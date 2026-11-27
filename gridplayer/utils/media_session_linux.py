@@ -10,6 +10,7 @@ reach the player at all.
 import configparser
 import logging
 import os
+import secrets
 
 from PyQt6.QtCore import (
     QMetaType,
@@ -44,6 +45,9 @@ OBJECT_PATH = "/org/mpris/MediaPlayer2"
 ROOT_INTERFACE = "org.mpris.MediaPlayer2"
 PLAYER_INTERFACE = "org.mpris.MediaPlayer2.Player"
 
+# what Flatpak says of the sandbox, from inside it
+FLATPAK_INFO = "/.flatpak-info"
+
 
 def _service_name() -> str:
     # one name for each player running, as the spec has it
@@ -52,13 +56,14 @@ def _service_name() -> str:
 
     # A Flatpak may own org.mpris.MediaPlayer2.<its app id>.* and no other
     # such name. Its process number is the same in every sandbox: the
-    # sandbox's own number tells the copies apart
+    # sandbox's own number tells the copies apart, or, should it be missing
+    # or unreadable (ValueError: not UTF-8), a random one
     instance = configparser.ConfigParser(interpolation=None)
     try:
-        instance.read("/.flatpak-info", encoding="utf-8")
+        instance.read(FLATPAK_INFO, encoding="utf-8")
         instance_id = instance.get("Instance", "instance-id")
-    except (OSError, configparser.Error):
-        instance_id = str(os.getpid())
+    except (OSError, ValueError, configparser.Error):
+        instance_id = secrets.token_hex(4)
 
     return f"org.mpris.MediaPlayer2.{os.environ['FLATPAK_ID']}.instance{instance_id}"
 
