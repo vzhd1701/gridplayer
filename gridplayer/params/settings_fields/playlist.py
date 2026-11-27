@@ -275,6 +275,15 @@ PLAYLIST_FIELDS: tuple[SettingField, ...] = (
         enabled_when=When("playlist/overlay_hide_on_timeout"),
     ),
     CheckboxField(
+        settings_key="playlist/overlay_on_keys",
+        label=translate("SettingsDialog", "Show overlay on key press"),
+        tooltip=translate(
+            "SettingsDialog",
+            "A key that acts on a video shows its overlay, as moving the mouse does.",
+        ),
+        enabled_when=When("playlist/overlay_hide_on_timeout"),
+    ),
+    CheckboxField(
         settings_key="playlist/shuffle_on_load",
         label=translate("Playlist Settings", "Shuffle on load"),
     ),

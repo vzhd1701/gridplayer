@@ -219,6 +219,7 @@ _default_settings = {
     "playlist/show_grid_lines": True,
     "playlist/overlay_hide_on_timeout": True,
     "playlist/overlay_timeout": 3,
+    "playlist/overlay_on_keys": True,
     "video_defaults/cell_view_mode": VideoCellViewMode.FILL,
     "video_defaults/aspect_ratio": "",
     "video_defaults/transform": VideoTransform.NONE,

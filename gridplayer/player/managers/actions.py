@@ -1,8 +1,10 @@
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QAction, QIcon, QKeySequence
+from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.actions import ACTIONS
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.keymap import (
     KeymapOverrides,
@@ -403,8 +405,11 @@ class ActionsManager(ManagerBase):
             action.is_menu_inline = cmd.get("is_menu_inline", False)
         else:
             command = self._ctx.commands.resolve(cmd["func"])
+            is_on_active = isinstance(cmd["func"], tuple) and cmd["func"][0] == "active"
             action.triggered.connect(
-                lambda _checked=False, a=action, c=command: self._run_action(a, c)
+                lambda _checked=False, a=action, c=command, o=is_on_active: (
+                    self._run_action(a, c, is_on_active=o)
+                )
             )
 
         action.is_choice = cmd.get("is_choice", False)
@@ -413,7 +418,9 @@ class ActionsManager(ManagerBase):
 
         return action
 
-    def _run_action(self, action: QDynamicAction, command) -> None:
+    def _run_action(
+        self, action: QDynamicAction, command, is_on_active: bool = False
+    ) -> None:
         if self._invoking or not action.is_enabled:
             return
 
@@ -422,6 +429,17 @@ class ActionsManager(ManagerBase):
             command()
         finally:
             self._invoking = False
+
+        # a key that acts on the active video brings its overlay up, or keeps
+        # it up a while longer, as the pointer moved over it does; not for a
+        # media key pressed while another app is in front, or the window is
+        # minimized or in the tray
+        if (
+            is_on_active
+            and PlaylistSettings().get("playlist/overlay_on_keys")
+            and QApplication.activeWindow() is not None
+        ):
+            self._ctx.commands.active("show_overlay")
 
     def _map_dynamic_functions(self, action, cmd):
         dynamic_functions = [

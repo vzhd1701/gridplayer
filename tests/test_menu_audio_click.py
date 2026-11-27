@@ -139,6 +139,10 @@ class _Block(QObject):
     def reload(self):
         pass
 
+    def show_overlay(self):
+        # shown after a choice from the menu, as after a key
+        return True
+
     def load_stream_quality(self, wanted):
         quality, _ = self.stream.ladder.by_quality(wanted)
 

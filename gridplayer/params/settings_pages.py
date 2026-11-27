@@ -77,6 +77,7 @@ PLAYLIST_PAGE = (
         "playlist/show_grid_lines",
         "playlist/overlay_hide_on_timeout",
         Indented("playlist/overlay_timeout"),
+        Indented("playlist/overlay_on_keys"),
     ),
     Section(
         translate("SettingsDialog", "Grid"),

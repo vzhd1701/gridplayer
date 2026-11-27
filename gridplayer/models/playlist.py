@@ -164,6 +164,7 @@ class Playlist(BaseModel):
     tile_auto_lock: bool | None = None
     overlay_hide_on_timeout: bool | None = None
     overlay_timeout: int | None = None
+    overlay_on_keys: bool | None = None
     unsaved_changes: UnsavedChangesMode | None = None
     save_window: bool | None = None
     save_position: bool | None = None

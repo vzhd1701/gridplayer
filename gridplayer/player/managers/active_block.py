@@ -38,6 +38,7 @@ from gridplayer.params.static import (
     is_crop_unpicked,
 )
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.single_mode import video_shown_alone
 from gridplayer.utils.bookmarks import default_bookmark_name
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import is_modal_open, topmost, translate
@@ -1357,8 +1358,12 @@ class ActiveBlockManager(ManagerBase):
         self._update_active_under_mouse()
 
     def _update_active_under_mouse(self):
-        self._update_active_block(self.get_video_block_under_mouse())
-        self.cmd_active("show_overlay")
+        under_mouse = self.get_video_block_under_mouse()
+        self._update_active_block(under_mouse)
+        # the one video in sight is active with the pointer off it, but its
+        # overlay comes up only with the pointer on it
+        if under_mouse is not None:
+            self.cmd_active("show_overlay")
 
     def _check_let_go(self):
         if QApplication.mouseButtons() != Qt.MouseButton.NoButton:
@@ -1377,8 +1382,10 @@ class ActiveBlockManager(ManagerBase):
             return
 
         global_pos = event_object.mapToGlobal(event.position().toPoint())
-        self._update_active_block(self.get_video_block_at(global_pos))
-        self.cmd_active("show_overlay")
+        under_drag = self.get_video_block_at(global_pos)
+        self._update_active_block(under_drag)
+        if under_drag is not None:
+            self.cmd_active("show_overlay")
 
     def update_active_reset(self):
         if is_modal_open():
@@ -1417,15 +1424,27 @@ class ActiveBlockManager(ManagerBase):
 
     def forget_closed(self, closed: list) -> None:
         """No video is active once the active one has closed, by itself or by a
-        reload or a driver change: it's to be deleted, or already is. With a
+        reload or a driver change: it's to be deleted, or already is. The one
+        left in sight is, if there is only one. With a
         menu or a dialog open too, which leaves the active one as it is
         otherwise: what it did can have closed it."""
 
         if self._ctx.active_block in closed:
             self._ctx.active_block = None
-            self.active_block_change.emit(None)
+
+            # the one video left in sight, as with the pointer off the videos
+            alone = video_shown_alone(self._ctx)
+            if alone is not None and alone not in closed:
+                self._update_active_block(alone)
+            else:
+                self.active_block_change.emit(None)
 
     def _update_active_block(self, new_active_block):
+        # with the pointer on no video, or away from the window, the keys
+        # still reach the one video in sight, if there is only one
+        if new_active_block is None:
+            new_active_block = video_shown_alone(self._ctx)
+
         old_active_block = self._ctx.active_block
         self._ctx.active_block = new_active_block
 

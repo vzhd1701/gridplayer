@@ -17,6 +17,8 @@ def _manager(mocker, active):
     mocker.patch.object(ActiveBlockManager, "active_block_change")
     manager = ActiveBlockManager(context=SimpleNamespace())
     manager._ctx.active_block = active
+    manager._ctx.video_blocks = []
+    manager._ctx.is_single_mode = False
     return manager
 
 
@@ -40,3 +42,70 @@ def test_the_active_video_stays_when_others_close(mocker):
 
     assert manager._ctx.active_block is block
     manager.active_block_change.emit.assert_not_called()
+
+
+class TestOneVideoInSight:
+    """With the pointer on no video, the keys reach the one video in sight."""
+
+    def _manager(self, mocker, blocks, single_mode_video=None):
+        manager = _manager(mocker, None)
+        manager._ctx.video_blocks = blocks
+        manager._ctx.is_single_mode = single_mode_video is not None
+        manager._ctx.commands = SimpleNamespace(
+            single_mode_video=lambda: single_mode_video
+        )
+        return manager
+
+    def test_the_only_one_open(self, mocker):
+        only = MagicMock()
+        manager = self._manager(mocker, [only])
+
+        manager.update_active_reset()
+
+        assert manager._ctx.active_block is only
+
+    def test_none_of_several(self, mocker):
+        manager = self._manager(mocker, [MagicMock(), MagicMock()])
+
+        manager.update_active_reset()
+
+        assert manager._ctx.active_block is None
+
+    def test_the_one_shown_big(self, mocker):
+        big = MagicMock()
+        manager = self._manager(mocker, [MagicMock(), big], single_mode_video=big)
+
+        manager.update_active_reset()
+
+        assert manager._ctx.active_block is big
+
+    def test_its_overlay_stays_down_with_the_pointer_off_it(self, mocker):
+        only = MagicMock()
+        manager = self._manager(mocker, [only])
+        mocker.patch.object(manager, "get_video_block_under_mouse", return_value=None)
+        manager.cmd_active = MagicMock()
+
+        manager.update_active_under_mouse()
+
+        assert manager._ctx.active_block is only
+        manager.cmd_active.assert_not_called()
+
+    def test_the_one_left_when_the_active_one_closes(self, mocker):
+        closed, left = MagicMock(), MagicMock()
+        manager = self._manager(mocker, [left])
+        manager._ctx.active_block = closed
+
+        manager.forget_closed([closed])
+
+        assert manager._ctx.active_block is left
+        manager.active_block_change.emit.assert_called_once_with(left)
+
+    def test_not_one_that_closed_too(self, mocker):
+        closed = MagicMock()
+        # still listed as it is told it closed
+        manager = self._manager(mocker, [closed])
+        manager._ctx.active_block = closed
+
+        manager.forget_closed([closed])
+
+        assert manager._ctx.active_block is None
