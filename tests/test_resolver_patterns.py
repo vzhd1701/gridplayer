@@ -1,4 +1,4 @@
-"""Which links a resolver pattern picks."""
+"""Which links a resolver pattern picks, and the examples shown for them."""
 
 import pytest
 
@@ -9,6 +9,10 @@ from gridplayer.models.resolver_patterns import (
     anchored_regex,
 )
 from gridplayer.params.static import URLResolver
+from gridplayer.widgets.resolver_patterns_list import (
+    pattern_examples,
+    pattern_examples_html,
+)
 
 HOST = ResolverPatternType.WILDCARD_HOST
 URL = ResolverPatternType.WILDCARD_URL
@@ -16,12 +20,62 @@ REGEX = ResolverPatternType.REGEX
 
 YOUTUBE = "https://youtube.com/watch?v=1"
 YOUTUBE_WWW = "https://www.youtube.com/watch?v=1"
+YOUTUBE_LIVE = "https://www.youtube.com/live/abc"
+YOUTUBE_SHORT = "https://youtube.com/shorts/abc"
+TWITCH_VOD = "https://www.twitch.tv/videos/123"
+TWITCH_CHANNEL = "https://twitch.tv/someone"
+M3U8 = "https://cdn.example.com/live/index.m3u8?token=1"
+OTHER = "https://example.com/youtube.com/live/"
+
+# what each example in the box is said to match, and links it must not
+EXAMPLE_LINKS = {
+    "youtube.com": ([YOUTUBE], [YOUTUBE_WWW, OTHER]),
+    "*.youtube.com": ([YOUTUBE, YOUTUBE_WWW, YOUTUBE_LIVE], [OTHER]),
+    "**.youtube.com": ([YOUTUBE_WWW], [YOUTUBE, OTHER]),
+    "*youtube.com/live/*": ([YOUTUBE_LIVE], [YOUTUBE_WWW, YOUTUBE_SHORT]),
+    "*.m3u8*": ([M3U8], [YOUTUBE]),
+    r"youtube\.com/(live|shorts)/": (
+        [YOUTUBE_LIVE, YOUTUBE_SHORT],
+        [YOUTUBE_WWW],
+    ),
+    r"^https?://(www\.)?twitch\.tv/videos/\d+": ([TWITCH_VOD], [TWITCH_CHANNEL]),
+}
 
 
 def _matches(pattern_type, pattern, url):
     return ResolverPattern(
         pattern=pattern, pattern_type=pattern_type, resolver=URLResolver.YT_DLP
     ).is_match(url)
+
+
+def _examples():
+    return [
+        (pattern_type, pattern)
+        for pattern_type, _, examples in pattern_examples()
+        for pattern, _ in examples
+    ]
+
+
+@pytest.mark.parametrize(("pattern_type", "pattern"), _examples())
+def test_an_example_matches_what_it_says(pattern_type, pattern):
+    matched, missed = EXAMPLE_LINKS[pattern]
+
+    assert [url for url in matched if not _matches(pattern_type, pattern, url)] == []
+    assert [url for url in missed if _matches(pattern_type, pattern, url)] == []
+
+
+def test_every_example_is_tried():
+    assert {pattern for _, pattern in _examples()} == set(EXAMPLE_LINKS)
+
+
+def test_the_examples_link_to_regex101():
+    assert '<a href="https://regex101.com/">' in pattern_examples_html()
+
+
+def test_the_examples_keep_their_patterns_as_written():
+    html = pattern_examples_html()
+
+    assert r"<code>^https?://(www\.)?twitch\.tv/videos/\d+</code>" in html
 
 
 class TestCase:

@@ -61,7 +61,7 @@ class TestTheButtons:
         assert patterns.table.rowCount() == 0
 
 
-def test_the_question_mark_explains_the_wildcards(patterns, monkeypatch):
+def test_the_question_mark_shows_examples(patterns, monkeypatch):
     """In a box of its own, rather than folded out over the table."""
 
     seen = {}
@@ -75,8 +75,47 @@ def test_the_question_mark_explains_the_wildcards(patterns, monkeypatch):
 
     patterns.help_button.click()
 
-    assert seen["text"] == "Wildcard syntax"
-    assert "*.example.com" in seen["info"]
+    assert seen["text"] == "Pattern examples"
+    assert "*.youtube.com" in seen["info"]
+
+
+class TestABrokenRegexIsMarked:
+    def _regex(self, pattern):
+        return ResolverPattern(
+            pattern=pattern,
+            pattern_type=ResolverPatternType.REGEX,
+            resolver=URLResolver.YT_DLP,
+        )
+
+    def test_as_it_is_loaded(self, patterns):
+        patterns.set_rows(ResolverPatterns([self._regex("(bad")]))
+
+        assert "missing )" in patterns.table.item(0, 0).toolTip()
+
+    def test_and_unmarked_once_mended(self, patterns):
+        patterns.set_rows(ResolverPatterns([self._regex("(bad")]))
+
+        patterns.table.item(0, 0).setText("(good)")
+
+        assert patterns.table.item(0, 0).toolTip() == ""
+
+    def test_once_its_type_is_regex(self, patterns):
+        patterns.set_rows(ResolverPatterns([_pattern("(bad")]))
+        assert patterns.table.item(0, 0).toolTip() == ""
+
+        combo = patterns.table.cellWidget(0, 1)
+        combo.setCurrentIndex(combo.findData(ResolverPatternType.REGEX))
+
+        assert "missing )" in patterns.table.item(0, 0).toolTip()
+
+    def test_marking_is_not_an_edit(self, patterns):
+        patterns.set_rows(ResolverPatterns([self._regex("(bad")]))
+
+        told = []
+        patterns.changed.connect(lambda: told.append(True))
+        patterns.mark_broken()
+
+        assert told == []
 
 
 class TestWhatIsLoadedComesBack:
@@ -205,3 +244,26 @@ def test_rows_saved_after_a_blank_one_are_loaded(patterns):
         "",
         "two.example",
     ]
+
+
+def test_a_broken_regex_tooltip_shows_the_whole_message(patterns):
+    """Python's message for (?<a has "<a" in it, read as a link's start."""
+
+    from PyQt6.QtGui import QTextDocument
+
+    patterns.set_rows(
+        ResolverPatterns(
+            [
+                ResolverPattern(
+                    pattern="(?<a",
+                    pattern_type=ResolverPatternType.REGEX,
+                    resolver=URLResolver.YT_DLP,
+                )
+            ]
+        )
+    )
+
+    shown = QTextDocument()
+    shown.setHtml(patterns.table.item(0, 0).toolTip())
+
+    assert "?<a at position" in shown.toPlainText()

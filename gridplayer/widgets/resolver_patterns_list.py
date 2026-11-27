@@ -1,8 +1,9 @@
 import contextlib
+from html import escape
 
 from PyQt6 import QtWidgets
-from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QDropEvent
+from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
+from PyQt6.QtGui import QDropEvent, QIcon
 
 from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.models.resolver_patterns import (
@@ -14,6 +15,108 @@ from gridplayer.params.static import URLResolver
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.combo_box import combo_index
 from gridplayer.widgets.settings_controls import RoundedBox, icon_button
+
+REGEX_SITE = "https://regex101.com/"
+
+
+def pattern_type_names() -> dict[ResolverPatternType, str]:
+    return {
+        ResolverPatternType.WILDCARD_HOST: translate(
+            "SettingsDialog - Resolver Pattern Type", "Host Wildcard"
+        ),
+        ResolverPatternType.WILDCARD_URL: translate(
+            "SettingsDialog - Resolver Pattern Type", "URL Wildcard"
+        ),
+        ResolverPatternType.REGEX: translate(
+            "SettingsDialog - Resolver Pattern Type", "URL Regex"
+        ),
+        ResolverPatternType.DISABLED: translate(
+            "SettingsDialog - Resolver Pattern Type", "Disabled"
+        ),
+    }
+
+
+def pattern_examples() -> list[tuple[ResolverPatternType, str, list[tuple[str, str]]]]:
+    """Each kind of pattern: a word on how it matches, and its examples
+    with what they match. tests/test_resolver_patterns.py tries every one
+    of them on links, so what is said here is what happens."""
+
+    return [
+        (
+            ResolverPatternType.WILDCARD_HOST,
+            translate("SettingsDialog", "Matches the site's name only."),
+            [
+                ("youtube.com", translate("SettingsDialog", "youtube.com only")),
+                (
+                    "*.youtube.com",
+                    translate("SettingsDialog", "youtube.com and its subdomains"),
+                ),
+                ("**.youtube.com", translate("SettingsDialog", "Its subdomains only")),
+            ],
+        ),
+        (
+            ResolverPatternType.WILDCARD_URL,
+            #: * is the wildcard character: keep it as it is
+            translate("SettingsDialog", "Matches the whole link, so start it with *."),
+            [
+                (
+                    "*youtube.com/live/*",
+                    translate("SettingsDialog", "YouTube live streams"),
+                ),
+                ("*.m3u8*", translate("SettingsDialog", "Links to .m3u8 playlists")),
+            ],
+        ),
+        (
+            ResolverPatternType.REGEX,
+            #: ^ and $ are regex characters: keep them as they are
+            translate(
+                "SettingsDialog",
+                "Matches anywhere in the link, and case matters. Use ^ and $ to"
+                " tie it to the start or the end.",
+            ),
+            [
+                (
+                    r"youtube\.com/(live|shorts)/",
+                    translate("SettingsDialog", "YouTube live streams and Shorts"),
+                ),
+                (
+                    r"^https?://(www\.)?twitch\.tv/videos/\d+",
+                    translate("SettingsDialog", "Past Twitch broadcasts"),
+                ),
+            ],
+        ),
+    ]
+
+
+def pattern_examples_html() -> str:
+    """The examples, each kind under a line of its own that wraps, and
+    its examples in a table: a box widens to a table's unwrapped width."""
+
+    names = pattern_type_names()
+
+    #: * and ? are wildcard characters: keep them as they are
+    wildcards = translate(
+        "SettingsDialog",
+        "In a wildcard, * stands for any text, ? for any one character,"
+        " and case doesn't matter.",
+    )
+    #: SITE is a link to regex101.com
+    regex_site = translate("SettingsDialog", "Try out a regex at {SITE}.")
+
+    site_link = f'<a href="{REGEX_SITE}">regex101.com</a>'
+
+    parts = [f"<p>{escape(wildcards)}</p>"]
+    for pattern_type, how, examples in pattern_examples():
+        parts.append(f"<p><b>{escape(names[pattern_type])}</b>: {escape(how)}</p>")
+        rows = "".join(
+            f'<tr><td style="padding-right: 16px"><code>{escape(pattern)}</code>'
+            f"</td><td>{escape(what)}</td></tr>"
+            for pattern, what in examples
+        )
+        parts.append(f"<table>{rows}</table>")
+    parts.append(f"<p>{escape(regex_site).format(SITE=site_link)}</p>")
+
+    return "".join(parts)
 
 
 class RowDropIndicatorStyle(QtWidgets.QProxyStyle):
@@ -235,6 +338,7 @@ class ResolverPatternsList(QtWidgets.QWidget):
         self.buttons = self.ui_buttons()
 
         self.table.edited.connect(self.changed)
+        self.table.edited.connect(self.mark_broken)
 
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -300,31 +404,44 @@ class ResolverPatternsList(QtWidgets.QWidget):
 
         self.help_button = self._create_button(
             "question",
-            translate("SettingsDialog", "Wildcard syntax"),
-            self.show_wildcard_help,
+            translate("SettingsDialog", "Pattern examples"),
+            self.show_pattern_examples,
             is_selection_needed=False,
         )
         buttons.addWidget(self.help_button)
 
         return buttons
 
-    def show_wildcard_help(self):
-        """What * and ? match, in a box of its own rather than folded out
-        under the table, where it took the room of the rows."""
+    def show_pattern_examples(self):
+        """Examples of each kind of pattern, in a box of its own rather than
+        folded out under the table, where it took the room of the rows."""
 
         QCustomMessageBox.information(
             self,
             translate("SettingsDialog", "Link Resolution"),
-            translate("SettingsDialog", "Wildcard syntax"),
-            info=translate(
-                "SettingsDialog",
-                "<p><b>The asterisk</b> * matches zero or more characters.<br>\n"
-                "<b>The question mark</b> ? matches exactly one character.</p>\n"
-                "<p><i>For Host Wildcard only:</i><br>\n"
-                "*.example.com will match both example.com and www.example.com<br>\n"
-                "**.example.com will match subdomains <b>only</b></p>",
-            ),
+            translate("SettingsDialog", "Pattern examples"),
+            info=pattern_examples_html(),
         )
+
+    def mark_broken(self):
+        """A pattern that can't be used, as a regex with a typo, marked with
+        why in its tooltip; it is skipped when links are opened."""
+
+        # an icon set is an edit of the row, told back here again
+        with QSignalBlocker(self.table):
+            for row_idx, row in enumerate(self.rows_data()):
+                item = self.table.item(row_idx, 0)
+                if row.error is None:
+                    item.setIcon(QIcon())
+                    item.setToolTip("")
+                    continue
+
+                item.setIcon(QIcon.fromTheme("warning"))
+                #: ERROR is Python's own message, in English, as
+                #: "missing ), unterminated subpattern at position 0"
+                tip = translate("SettingsDialog", "This regex doesn't work: {ERROR}")
+                # as rich text, or a message with "<a" in it is taken for a link
+                item.setToolTip(f"<p>{escape(tip.format(ERROR=row.error))}</p>")
 
     def add_blank_row(self):
         """A row to fill in.
@@ -429,23 +546,8 @@ class ResolverPatternsList(QtWidgets.QWidget):
         return button
 
     def _create_pattern_type_combo(self):
-        patterns = {
-            ResolverPatternType.WILDCARD_HOST: translate(
-                "SettingsDialog - Resolver Pattern Type", "Host Wildcard"
-            ),
-            ResolverPatternType.WILDCARD_URL: translate(
-                "SettingsDialog - Resolver Pattern Type", "URL Wildcard"
-            ),
-            ResolverPatternType.REGEX: translate(
-                "SettingsDialog - Resolver Pattern Type", "URL Regex"
-            ),
-            ResolverPatternType.DISABLED: translate(
-                "SettingsDialog - Resolver Pattern Type", "Disabled"
-            ),
-        }
-
         combo = QtWidgets.QComboBox(self)
-        for pattern_id, pattern_name in patterns.items():
+        for pattern_id, pattern_name in pattern_type_names().items():
             combo.addItem(pattern_name, pattern_id)
 
         return combo
