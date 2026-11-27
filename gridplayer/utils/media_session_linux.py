@@ -7,6 +7,7 @@ MPRIS player, the window in focus included: without it the keys never
 reach the player at all.
 """
 
+import configparser
 import logging
 import os
 
@@ -26,6 +27,7 @@ from PyQt6.QtDBus import (
     QDBusObjectPath,
 )
 
+from gridplayer.params import env
 from gridplayer.utils.media_session import (
     KEY_NEXT,
     KEY_PAUSE,
@@ -42,8 +44,26 @@ OBJECT_PATH = "/org/mpris/MediaPlayer2"
 ROOT_INTERFACE = "org.mpris.MediaPlayer2"
 PLAYER_INTERFACE = "org.mpris.MediaPlayer2.Player"
 
-# one name for each player running, as the spec has it
-SERVICE_NAME = f"org.mpris.MediaPlayer2.{__app_name__.lower()}.instance{os.getpid()}"
+
+def _service_name() -> str:
+    # one name for each player running, as the spec has it
+    if not env.IS_FLATPAK:
+        return f"org.mpris.MediaPlayer2.{__app_name__.lower()}.instance{os.getpid()}"
+
+    # A Flatpak may own org.mpris.MediaPlayer2.<its app id>.* and no other
+    # such name. Its process number is the same in every sandbox: the
+    # sandbox's own number tells the copies apart
+    instance = configparser.ConfigParser(interpolation=None)
+    try:
+        instance.read("/.flatpak-info", encoding="utf-8")
+        instance_id = instance.get("Instance", "instance-id")
+    except (OSError, configparser.Error):
+        instance_id = str(os.getpid())
+
+    return f"org.mpris.MediaPlayer2.{os.environ['FLATPAK_ID']}.instance{instance_id}"
+
+
+SERVICE_NAME = _service_name()
 
 # the one track there is: what the grid plays as a whole
 TRACK_ID = "/com/vzhd1701/gridplayer/grid"
