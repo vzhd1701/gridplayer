@@ -20,6 +20,10 @@ play as many videos as you like, the only limit is your hardware. It supports al
 formats that MPV and VLC support (which is all of them). You can save your playlist retaining
 information about the position, sound volume, loops, aspect ratio, etc.
 
+It is handy beyond watching, too: compare takes or camera angles side by side, study lab
+recordings of animals or plants, review sports or dance moves frame by frame, or show several
+clips to a class or an audience at once.
+
 ## Features
 
 - Cross-platform (Linux, Mac, and Windows)
