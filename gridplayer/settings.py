@@ -384,11 +384,15 @@ class _Settings:
             return
 
         if not self.settings.contains(new_key):
-            with suppress(ValueError, TypeError):
+            try:
                 patterns = ResolverPatterns.model_validate_json(
                     self.settings.value(old_key)
                 )
-                self.set(new_key, patterns.anchored())
+            except (ValueError, TypeError):
+                # kept as it is, for a version that can read it
+                return
+
+            self.set(new_key, patterns.anchored())
 
         self.settings.remove(old_key)
 

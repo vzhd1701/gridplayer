@@ -344,10 +344,10 @@ class TestMigrateResolverPatterns:
         assert [p.pattern for p in settings.get(self.NEW)] == ["new"]
         assert not settings.settings.contains(self.OLD)
 
-    def test_unreadable_ones_are_dropped(self, tmp_path):
+    def test_unreadable_ones_are_kept_for_a_version_that_can_read_them(self, tmp_path):
         settings = _make_settings(tmp_path, {self.OLD: "not json"})
 
         settings._migrate_resolver_patterns()
 
         assert list(settings.get(self.NEW)) == []
-        assert not settings.settings.contains(self.OLD)
+        assert settings.settings.value(self.OLD) == "not json"
