@@ -326,7 +326,7 @@ PAGES = (
             ),
             Section(
                 translate("SettingsDialog", "Resolver priority patterns"),
-                "streaming/resolver_priority_patterns",
+                "streaming/resolver_patterns",
             ),
             scroll=False,
             icon="page-resolution",

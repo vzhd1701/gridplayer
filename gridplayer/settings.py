@@ -271,7 +271,7 @@ _default_settings = {
     "internal/gl_line_fix": GLLineFix.AUTO,
     "streaming/hls_via_streamlink": True,
     "streaming/resolver_priority": URLResolver.STREAMLINK,
-    "streaming/resolver_priority_patterns": ResolverPatterns([]),
+    "streaming/resolver_patterns": ResolverPatterns([]),
     # empty means look in the usual places, which is most of them.
     # See gridplayer.utils.js_runtime for what those are and why
     "streaming/js_runtime_path": "",
@@ -366,6 +366,28 @@ class _Settings:
         self._migrate_repeat_to_end_action()
         self._migrate_mouse_triggers()
         self._migrate_aspect_to_cell_view_mode()
+        self._migrate_resolver_patterns()
+
+    def _migrate_resolver_patterns(self):
+        """URL Regex patterns were matched from the start of the link, and
+        are now matched anywhere in it: those saved before get a ^, so they
+        go on picking the links they did. The key is new so that this is
+        done once."""
+
+        old_key = "streaming/resolver_priority_patterns"
+        new_key = "streaming/resolver_patterns"
+
+        if not self.settings.contains(old_key):
+            return
+
+        if not self.settings.contains(new_key):
+            with suppress(ValueError, TypeError):
+                patterns = ResolverPatterns.model_validate_json(
+                    self.settings.value(old_key)
+                )
+                self.set(new_key, patterns.anchored())
+
+        self.settings.remove(old_key)
 
     def _migrate_track_changes_flag(self):
         """Legacy bool "warn about unsaved changes" flag → close mode enum."""

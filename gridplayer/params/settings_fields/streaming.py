@@ -47,7 +47,7 @@ STREAMING_FIELDS: tuple[SettingField, ...] = (
             " places.",
         ),
     ),
-    ResolverPatternsField(settings_key="streaming/resolver_priority_patterns"),
+    ResolverPatternsField(settings_key="streaming/resolver_patterns"),
     CheckboxField(
         settings_key="cookies/enabled",
         label=translate("SettingsDialog", "Use stored cookies"),

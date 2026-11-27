@@ -371,7 +371,9 @@ class ResolverPatternsList(QtWidgets.QWidget):
             self.setDataRows(data_rows)
 
     def add_row(self, row_data: ResolverPattern | None = None):
-        if self.empty_row_idx is not None:
+        # a blank row to fill in goes to the one there is; a saved row is
+        # loaded whatever is above it, a blank one too
+        if row_data is None and self.empty_row_idx is not None:
             self.table.set_current_row_idx(self.empty_row_idx)
             return
 

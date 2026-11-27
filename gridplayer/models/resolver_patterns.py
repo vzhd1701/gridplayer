@@ -1,11 +1,20 @@
+import logging
 import re
 from enum import auto
-from fnmatch import fnmatch
+from fnmatch import fnmatchcase
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, RootModel
 
 from gridplayer.params.static import AutoName, URLResolver
+
+logger = logging.getLogger(__name__)
+
+# inline flags, as (?i), which Python takes only at the start of a regex
+_GLOBAL_FLAGS = re.compile(r"^\(\?[aiLmsux]+\)")
+
+# the broken regexes already told of in the log
+_warned: set[str] = set()
 
 
 class ResolverPatternType(AutoName):
@@ -15,7 +24,48 @@ class ResolverPatternType(AutoName):
     DISABLED = auto()
 
 
+def regex_error(pattern: str) -> str | None:
+    """Why a URL Regex pattern can't be used, or None if it can."""
+
+    try:
+        re.compile(pattern)
+    except re.error as e:
+        return str(e)
+
+    return None
+
+
+def anchored_regex(pattern: str) -> str:
+    """A regex that matches anywhere in a link made to match only from its
+    start, as one saved when regexes were matched that way.
+
+    A pattern without | that starts with ^ is that already. Otherwise ^
+    goes in front, after any flags, and around the whole of it where a |
+    would leave the alternatives after it free.
+    """
+
+    if not pattern.strip():
+        return pattern
+
+    flags_match = _GLOBAL_FLAGS.match(pattern)
+    flags = flags_match.group() if flags_match else ""
+    body = pattern[len(flags) :]
+
+    if "|" not in body:
+        return pattern if body.startswith("^") else f"{flags}^{body}"
+
+    return f"{flags}^(?:{body})"
+
+
 class ResolverPattern(BaseModel):
+    """A link this resolver is tried first for.
+
+    A wildcard covers the whole link and doesn't mind case: fnmatch ignored
+    it on Windows only, so the same pattern matched one link there and
+    missed it elsewhere. A regex may match anywhere in the link (^ and $
+    tie it to an end) and minds case unless it starts with (?i).
+    """
+
     pattern: str
     pattern_type: ResolverPatternType
     resolver: URLResolver
@@ -33,24 +83,47 @@ class ResolverPattern(BaseModel):
 
         return False
 
+    @property
+    def error(self) -> str | None:
+        """Why this pattern can't be used, or None if it can."""
+
+        if self.pattern_type == ResolverPatternType.REGEX:
+            return regex_error(self.pattern)
+
+        return None
+
     def _match_wildcard_host(self, url: str) -> bool:
-        hostname = urlparse(url).hostname
+        # lower case already; None for a link with no host, as a magnet,
+        # and ValueError for a broken one, as http://[foo/
+        try:
+            hostname = urlparse(url).hostname
+        except ValueError:
+            return False
 
-        if self.pattern.startswith("*."):
-            return fnmatch(hostname, self.pattern) or fnmatch(
-                hostname, self.pattern[2:]
-            )
+        if not hostname:
+            return False
 
-        if self.pattern.startswith("**."):
-            return fnmatch(hostname, self.pattern[1:])
+        pattern = self.pattern.lower()
 
-        return fnmatch(hostname, self.pattern)
+        if pattern.startswith("*."):
+            return fnmatchcase(hostname, pattern) or fnmatchcase(hostname, pattern[2:])
+
+        if pattern.startswith("**."):
+            return fnmatchcase(hostname, pattern[1:])
+
+        return fnmatchcase(hostname, pattern)
 
     def _match_wildcard_url(self, url: str) -> bool:
-        return fnmatch(url, self.pattern)
+        return fnmatchcase(url.lower(), self.pattern.lower())
 
     def _match_regex(self, url: str) -> bool:
-        return re.match(self.pattern, url) is not None
+        try:
+            return re.search(self.pattern, url) is not None
+        except re.error as e:
+            if self.pattern not in _warned:
+                _warned.add(self.pattern)
+                logger.warning("Resolver pattern %r skipped: %s", self.pattern, e)
+            return False
 
 
 class ResolverPatterns(RootModel):
@@ -68,3 +141,15 @@ class ResolverPatterns(RootModel):
                 return pattern.resolver
 
         return None
+
+    def anchored(self) -> "ResolverPatterns":
+        """These, their regexes matching only from the start of a link."""
+
+        return ResolverPatterns(
+            [
+                pattern.model_copy(update={"pattern": anchored_regex(pattern.pattern)})
+                if pattern.pattern_type == ResolverPatternType.REGEX
+                else pattern
+                for pattern in self.root
+            ]
+        )

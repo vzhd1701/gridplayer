@@ -561,7 +561,7 @@ def test_a_default_of_none_is_looked_up_once():
 
 class TestWhatAnEditReads:
     def test_only_the_field_edited(self, dialog, monkeypatch):
-        patterns = dialog.widget("streaming/resolver_priority_patterns")
+        patterns = dialog.widget("streaming/resolver_patterns")
         reads = []
         rows_data = patterns.rows_data
         monkeypatch.setattr(

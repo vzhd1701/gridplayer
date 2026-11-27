@@ -314,7 +314,7 @@ def _get_resolvers(
     resolver_map = _resolver_map()
 
     priority_resolver: URLResolver = Settings().get("streaming/resolver_priority")
-    patterns: ResolverPatterns = Settings().get("streaming/resolver_priority_patterns")
+    patterns: ResolverPatterns = Settings().get("streaming/resolver_patterns")
 
     url_resolver = patterns.get_resolver(url) or priority_resolver
 

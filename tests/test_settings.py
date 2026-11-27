@@ -286,3 +286,68 @@ def test_migrate_aspect_noop_without_legacy_keys(tmp_path):
 
     assert not settings.settings.contains("video_defaults/cell_view_mode")
     assert not settings.settings.contains("player/keymap")
+
+
+class TestMigrateResolverPatterns:
+    """Regexes saved when they were matched from the start of a link keep
+    to it now they are matched anywhere."""
+
+    OLD = "streaming/resolver_priority_patterns"
+    NEW = "streaming/resolver_patterns"
+
+    @staticmethod
+    def _saved(*rows):
+        return (
+            "["
+            + ",".join(
+                f'{{"pattern": "{pattern}", "pattern_type": "{kind}",'
+                ' "resolver": "yt_dlp"}'
+                for pattern, kind in rows
+            )
+            + "]"
+        )
+
+    def test_a_regex_gets_a_caret(self, tmp_path):
+        settings = _make_settings(
+            tmp_path,
+            {
+                self.OLD: self._saved(
+                    ("https://x", "regex"), ("*.x.com", "wildcard_host")
+                )
+            },
+        )
+
+        settings._migrate_resolver_patterns()
+
+        assert [p.pattern for p in settings.get(self.NEW)] == ["^https://x", "*.x.com"]
+        assert not settings.settings.contains(self.OLD)
+
+    def test_once_only(self, tmp_path):
+        settings = _make_settings(tmp_path, {self.OLD: self._saved(("x", "regex"))})
+
+        settings._migrate_resolver_patterns()
+        settings._migrate_resolver_patterns()
+
+        assert [p.pattern for p in settings.get(self.NEW)] == ["^x"]
+
+    def test_patterns_saved_under_the_new_key_win(self, tmp_path):
+        settings = _make_settings(
+            tmp_path,
+            {
+                self.OLD: self._saved(("old", "regex")),
+                self.NEW: self._saved(("new", "regex")),
+            },
+        )
+
+        settings._migrate_resolver_patterns()
+
+        assert [p.pattern for p in settings.get(self.NEW)] == ["new"]
+        assert not settings.settings.contains(self.OLD)
+
+    def test_unreadable_ones_are_dropped(self, tmp_path):
+        settings = _make_settings(tmp_path, {self.OLD: "not json"})
+
+        settings._migrate_resolver_patterns()
+
+        assert list(settings.get(self.NEW)) == []
+        assert not settings.settings.contains(self.OLD)

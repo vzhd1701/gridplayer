@@ -189,3 +189,19 @@ class TestDroppingARow:
         rect = table.visualRect(table.model().index(0, 0))
 
         assert self._dropped_at(table, rect.bottom() - rect.height() // 4) == 1
+
+
+def test_rows_saved_after_a_blank_one_are_loaded(patterns):
+    """A blank row moved up and saved once hid the rows after it."""
+
+    patterns.set_rows(
+        ResolverPatterns(
+            [_pattern("one.example"), _pattern(""), _pattern("two.example")]
+        )
+    )
+
+    assert [row.pattern for row in patterns.rows_data()] == [
+        "one.example",
+        "",
+        "two.example",
+    ]
