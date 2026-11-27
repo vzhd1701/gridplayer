@@ -537,6 +537,41 @@ class TestLeavingTheList:
         assert block.video_params.title == "Mine"
 
 
+class TestOnceTheCellIsClosed:
+    """The list stays on, for other cells and for Reopen Closed Video; the
+    cell closed follows it no further."""
+
+    @pytest.fixture
+    def said(self):
+        return []
+
+    def test_the_list_taken_away_after(self, make_cell, lists, file_list):
+        block = make_cell(file_list)
+
+        block.close()
+        lists.remove(file_list.id)
+
+        assert lists.get(file_list.id) is None
+
+    def test_nothing_said_of_an_edit_after(self, make_cell, lists, file_list, said):
+        block = make_cell(file_list)
+        block.list_place_change.connect(said.append)
+
+        block.close()
+        lists.rename_item(file_list.id, file_list.items[0].key, "Pilot")
+
+        assert said == []
+
+    def test_one_that_failed_still_follows_it(self, make_cell, lists, file_list, said):
+        block = make_cell(file_list, end_action=VideoEndAction.LOOP_FILE)
+        block.list_place_change.connect(said.append)
+
+        block.error()
+        lists.rename_item(file_list.id, file_list.items[0].key, "Pilot")
+
+        assert said[-1] == "1/3"
+
+
 class TestWithTheListWindowOpen:
     def test_the_overlay_stays_up(self, make_cell, file_list):
         block = make_cell(file_list)

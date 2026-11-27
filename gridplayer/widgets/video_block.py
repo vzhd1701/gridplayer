@@ -706,6 +706,7 @@ class VideoBlock(QWidget):
         self.can_reopen = can_reopen
 
         self.bookmarker.close_manager()
+        self.navigation.stop_listening()
 
         self.closing.emit()
 

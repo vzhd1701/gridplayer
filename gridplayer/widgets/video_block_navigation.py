@@ -7,6 +7,7 @@ VideoBlock.media_list and VideoBlock.list_item); this is what is done with
 them.
 """
 
+import contextlib
 from pathlib import Path
 
 from PyQt6.QtCore import QTimer
@@ -93,6 +94,19 @@ class NavigationControl(VideoBlockPart):
 
     def close(self):
         self._folder_navigator.close()
+
+    def stop_listening(self):
+        """The cell closed: its lists, shared and kept on, are no longer its
+        own to follow. Not on a cleanup alone, which leaves a cell that
+        failed open with its list."""
+
+        lists = self._block._ctx.lists
+
+        with contextlib.suppress(TypeError):
+            lists.changed.disconnect(self._list_changed)
+
+        with contextlib.suppress(TypeError):
+            lists.reading_changed.disconnect(self._on_list_reading)
 
     def place(self):
         """Where the video playing is on the cell's list, None where it
