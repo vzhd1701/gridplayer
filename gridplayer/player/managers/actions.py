@@ -424,6 +424,8 @@ class ActionsManager(ManagerBase):
         if self._invoking or not action.is_enabled:
             return
 
+        acted_on = self._ctx.active_block if is_on_active else None
+
         self._invoking = True
         try:
             command()
@@ -434,8 +436,11 @@ class ActionsManager(ManagerBase):
         # it up a while longer, as the pointer moved over it does; not for a
         # media key pressed while another app is in front, or the window is
         # minimized or in the tray
+        # and only the one it acted on: a video closed by its key leaves
+        # another in sight, which it never touched
         if (
-            is_on_active
+            acted_on is not None
+            and acted_on is self._ctx.active_block
             and PlaylistSettings().get("playlist/overlay_on_keys")
             and QApplication.activeWindow() is not None
         ):

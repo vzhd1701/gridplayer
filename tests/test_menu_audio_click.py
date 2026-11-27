@@ -205,7 +205,8 @@ def _submenu(block):
     )
 
     actions_manager = SimpleNamespace(
-        _ctx=SimpleNamespace(commands=commands),
+        # the same context as the active block manager's, as in the player
+        _ctx=SimpleNamespace(commands=commands, active_block=block),
         parent=lambda: parent,
         _invoking=False,
     )

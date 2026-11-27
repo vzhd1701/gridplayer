@@ -1435,13 +1435,16 @@ class ActiveBlockManager(ManagerBase):
             # the one video left in sight, as with the pointer off the videos
             alone = video_shown_alone(self._ctx)
             if alone is not None and alone not in closed:
-                self._update_active_block(alone)
+                # unmarked, as with the pointer off it
+                self._update_active_block(None)
             else:
                 self.active_block_change.emit(None)
 
     def _update_active_block(self, new_active_block):
         # with the pointer on no video, or away from the window, the keys
-        # still reach the one video in sight, if there is only one
+        # still reach the one video in sight, if there is only one; it is
+        # not marked as the active one, the pointer not being on it
+        is_marked = new_active_block is not None
         if new_active_block is None:
             new_active_block = video_shown_alone(self._ctx)
 
@@ -1451,8 +1454,8 @@ class ActiveBlockManager(ManagerBase):
         # Asked at every move of the mouse: told only once, its overlay is
         # painted anew each time it is
         new_active = self._ctx.active_block
-        if new_active is not None and not new_active.is_active:
-            new_active.is_active = True
+        if new_active is not None and new_active.is_active is not is_marked:
+            new_active.is_active = is_marked
 
         if self._ctx.active_block != old_active_block:
             if old_active_block is not None:

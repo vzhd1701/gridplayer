@@ -17,7 +17,9 @@ def manager(monkeypatch):
 
     manager = Mock()
     manager._invoking = False
-    manager._ctx = SimpleNamespace(commands=SimpleNamespace(active=Mock()))
+    manager._ctx = SimpleNamespace(
+        active_block=object(), commands=SimpleNamespace(active=Mock())
+    )
     return manager
 
 
@@ -68,4 +70,17 @@ def test_a_disabled_action_shows_nothing(manager):
     )
 
     command.assert_not_called()
+    manager._ctx.commands.active.assert_not_called()
+
+
+def test_not_on_another_video_left_once_the_key_closed_its_own(manager):
+    other = object()
+
+    def close():
+        manager._ctx.active_block = other
+
+    ActionsManager._run_action(
+        manager, SimpleNamespace(is_enabled=True), close, is_on_active=True
+    )
+
     manager._ctx.commands.active.assert_not_called()

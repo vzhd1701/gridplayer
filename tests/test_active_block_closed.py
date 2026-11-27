@@ -63,6 +63,8 @@ class TestOneVideoInSight:
         manager.update_active_reset()
 
         assert manager._ctx.active_block is only
+        # not marked so: the pointer is not on it
+        assert only.is_active is False
 
     def test_none_of_several(self, mocker):
         manager = self._manager(mocker, [MagicMock(), MagicMock()])
