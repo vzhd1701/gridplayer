@@ -85,6 +85,11 @@ GENERAL_FIELDS: tuple[SettingField, ...] = (
         label=translate("SettingsDialog", "Control playback with media keys globally"),
     ),
     CheckboxField(
+        settings_key="player/video_title_in_window",
+        label=translate("SettingsDialog", "Show the video's name in the window title"),
+        tooltip=translate("SettingsDialog", "When only one video is shown."),
+    ),
+    CheckboxField(
         settings_key="player/tray_icon",
         label=tray_text(
             translate("SettingsDialog", "Show icon in the tray"),

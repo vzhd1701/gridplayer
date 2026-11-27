@@ -89,6 +89,8 @@ _default_settings = {
     "player/video_init_timeout": 120,
     "player/inhibit_screensaver": True,
     "player/media_keys_background": True,
+    # a video shown alone named in the window's title, as mpv does
+    "player/video_title_in_window": True,
     "player/one_instance": True,
     "player/stay_on_top": False,
     "player/start_maximized": False,

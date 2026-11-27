@@ -7,6 +7,27 @@ from gridplayer.settings import Settings
 from gridplayer.utils.layout.strip import StripVideos
 
 
+def video_shown_alone(ctx):
+    """The one video in sight on its own, None with several: the only one
+    open, or in Single Mode the one shown big, not those in the strip. The
+    window and the system's media controls are named after it."""
+
+    video_blocks = list(ctx.video_blocks)
+
+    if ctx.is_single_mode:
+        # closed, it is still the big one until Single Mode hears of it
+        big = ctx.commands.single_mode_video()
+        return big if any(vb is big for vb in video_blocks) else None
+
+    return video_blocks[0] if len(video_blocks) == 1 else None
+
+
+def video_name(vb) -> str:
+    """What a video is called: its title, or its file's or link's name."""
+
+    return vb.title or vb.video_params.uri_name
+
+
 class SingleModeManager(ManagerBase):
     """One video shown big, the others out of sight; or, with the strip on,
     small in a strip beside it, still playing (see strip_layout). Show Big

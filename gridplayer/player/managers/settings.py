@@ -24,6 +24,7 @@ class SettingsManager(ManagerBase):
     reload = pyqtSignal()
     set_screensaver = pyqtSignal(int)
     set_media_keys_background = pyqtSignal(bool)
+    set_video_title_in_window = pyqtSignal(bool)
     set_log_level = pyqtSignal(int)
     set_log_level_vlc = pyqtSignal(int)
     set_log_level_mpv = pyqtSignal(int)
@@ -113,6 +114,7 @@ class SettingsManager(ManagerBase):
             "player/mpv_picture_quality": self.set_mpv_picture_quality,
             "player/inhibit_screensaver": self.set_screensaver,
             "player/media_keys_background": self.set_media_keys_background,
+            "player/video_title_in_window": self.set_video_title_in_window,
             "player/recent_list_enabled": self.set_recent_list_enabled,
             "player/keymap": self.keymap_changed,
             "playlist/disable_mouse_click_events": self.set_disable_mouse_click_events,

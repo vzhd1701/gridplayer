@@ -17,6 +17,7 @@ from gridplayer.models.video import (
 from gridplayer.params.settings_bindings import VIDEO_PARAM_ATTRS
 from gridplayer.params.static import SeekSyncMode, UnsavedChangesMode, WindowState
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.single_mode import video_name, video_shown_alone
 from gridplayer.playlist_settings import (
     PlaylistSettings,
     grid_overrides_from_state,
@@ -26,8 +27,28 @@ from gridplayer.playlist_settings import (
 from gridplayer.settings import Settings
 from gridplayer.utils.files import get_playlist_path
 from gridplayer.utils.qt import is_modal_open, translate
+from gridplayer.version import __display_name__
 
 _TITLE_REFRESH_MS = 500
+
+
+def window_title(video_title: str | None, playlist_path: Path | None) -> str:
+    """The window's title, "" to leave it to Qt: the playlist file's name,
+    or the app's. [*] is where Qt puts the * of a playlist with changes."""
+
+    if video_title is None:
+        return ""
+
+    # [*] of a name's own, said as [*][*], is shown as it is
+    video_title = video_title.replace("[*]", "[*][*]")
+
+    if playlist_path is None:
+        return f"{video_title} - {__display_name__}"
+
+    playlist_name = playlist_path.name.replace("[*]", "[*][*]")
+
+    return f"{video_title} - {playlist_name}[*]"
+
 
 # how often files sent from outside look for the dialog they wait on to close
 _ARGUMENTS_WAIT_MS = 250
@@ -73,6 +94,13 @@ class PlaylistManager(ManagerBase):
         self._saved_playlist_path: Path | None = None
         self._saved_playlist_state: tuple | None = None
 
+        # the title set, "" leaving it to the playlist's file or the app;
+        # kept, as windowTitle() gives the file's name when it is ""
+        self._window_title = ""
+        self._is_video_title = Settings().get("player/video_title_in_window")
+
+        # a video's title comes when it loads, a stream's may change: no
+        # signal says so for every one of them
         self._title_timer = QTimer(self)
         self._title_timer.setInterval(_TITLE_REFRESH_MS)
         self._title_timer.timeout.connect(self.update_window_title)
@@ -85,6 +113,7 @@ class PlaylistManager(ManagerBase):
 
     def init(self):
         self._set_saved_playlist(None)
+        self._title_timer.start()
 
     @property
     def commands(self):
@@ -277,20 +306,38 @@ class PlaylistManager(ManagerBase):
     def cmd_save_playlist_as(self) -> bool:
         return self._save_playlist_via_dialog(self._make_playlist())
 
+    def set_video_title_in_window(self, is_on: bool) -> None:
+        self._is_video_title = is_on
+        self.update_window_title()
+
     def update_window_title(self) -> None:
+        """The playlist's file name, * after it while it has changes; a
+        video shown alone in front, as "Title - list.gpls" or "Title -
+        GridPlayer", for window managers' rules to tell windows apart by."""
+
         window = self.parent()
+
+        alone = video_shown_alone(self._ctx) if self._is_video_title else None
+        title = window_title(
+            None if alone is None else video_name(alone), self._saved_playlist_path
+        )
+        if title != self._window_title:
+            self._window_title = title
+            window.setWindowTitle(title)
 
         if self._saved_playlist_path is None:
             if window.windowFilePath():
                 window.setWindowFilePath("")
-            window.setWindowModified(False)
-            return
+            is_modified = False
+        else:
+            file_path = str(self._saved_playlist_path)
+            if window.windowFilePath() != file_path:
+                window.setWindowFilePath(file_path)
+            is_modified = self._is_playlist_changed()
 
-        file_path = str(self._saved_playlist_path)
-        if window.windowFilePath() != file_path:
-            window.setWindowFilePath(file_path)
-
-        window.setWindowModified(self._is_playlist_changed())
+        # set again or not, Qt hands the system the title anew: only on a change
+        if window.isWindowModified() != is_modified:
+            window.setWindowModified(is_modified)
 
     def process_arguments(self, argv):
         if not argv:
@@ -610,11 +657,6 @@ class PlaylistManager(ManagerBase):
     def _set_saved_playlist(self, path: Path | None) -> None:
         self._saved_playlist_path = path
         self._saved_playlist_state = _held_lightly(self._playlist_state())
-
-        if path is None:
-            self._title_timer.stop()
-        elif not self._title_timer.isActive():
-            self._title_timer.start()
 
         self.update_window_title()
 

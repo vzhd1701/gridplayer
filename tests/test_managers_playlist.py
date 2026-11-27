@@ -62,10 +62,16 @@ def _settings_get(mocker):
 
 
 def _without_bookmarks(ctx):
-    """The bookmarks' commands, answered as a player without any would."""
+    """The bookmarks' commands, answered as a player without any would;
+    and no video shown alone, for the window's title, unless said."""
 
     if not hasattr(ctx, "commands"):
         ctx.commands = SimpleNamespace()
+
+    if not hasattr(ctx, "is_single_mode"):
+        ctx.is_single_mode = False
+    if not hasattr(ctx, "video_blocks"):
+        ctx.video_blocks = []
 
     ctx.commands.bookmarks_to_save = list
     ctx.commands.is_bookmarks_shared = lambda: True
@@ -1013,13 +1019,20 @@ def test_playlist_dump_keeps_nonempty_cells_and_order():
     assert grid["video_order"] == ["a"]
 
 
+class _NoBlocks(list):
+    """No videos open, as the blocks' manager has it."""
+
+    def blocks_for_ids(self, ids):
+        return []
+
+
 def _ctx_with_grid(live_grid, commands=None):
     return SimpleNamespace(
         grid_state=live_grid,
         window_state=None,
         snapshots={},
         is_shuffle_on_load=False,
-        video_blocks=SimpleNamespace(blocks_for_ids=lambda ids: []),
+        video_blocks=_NoBlocks(),
         commands=commands
         if commands is not None
         else SimpleNamespace(layout_order=list),

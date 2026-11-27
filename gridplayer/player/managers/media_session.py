@@ -1,6 +1,7 @@
 from PyQt6.QtCore import QTimer
 
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.single_mode import video_name, video_shown_alone
 from gridplayer.settings import Settings
 from gridplayer.utils.media_session import (
     KEY_PAUSE,
@@ -158,16 +159,11 @@ class MediaSessionManager(ManagerBase):
         return MediaState(status=status, title=self._title(), keys=keys)
 
     def _title(self) -> str:
+        alone = video_shown_alone(self._ctx)
+        if alone is not None:
+            return video_name(alone)
+
         video_blocks = list(self._ctx.video_blocks)
-
-        if self._ctx.is_single_mode:
-            # the one shown big, not those in the strip
-            big = self._ctx.commands.single_mode_video()
-            video_blocks = [vb for vb in video_blocks if vb is big]
-
-        if len(video_blocks) == 1:
-            vb = video_blocks[0]
-            return vb.title or vb.video_params.uri_name
 
         playlist_path = self._ctx.commands.saved_playlist_path()
         if playlist_path is not None:
