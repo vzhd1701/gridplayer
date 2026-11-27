@@ -351,3 +351,12 @@ class TestMigrateResolverPatterns:
 
         assert list(settings.get(self.NEW)) == []
         assert settings.settings.value(self.OLD) == "not json"
+
+    def test_none_at_all_is_the_default_left_unwritten(self, tmp_path):
+        # for a default changed later to reach it
+        settings = _make_settings(tmp_path, {self.OLD: "[]"})
+
+        settings._migrate_resolver_patterns()
+
+        assert not settings.settings.contains(self.NEW)
+        assert not settings.settings.contains(self.OLD)

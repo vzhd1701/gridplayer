@@ -392,7 +392,11 @@ class _Settings:
                 # kept as it is, for a version that can read it
                 return
 
-            self.set(new_key, patterns.anchored())
+            anchored = patterns.anchored()
+            # none at all, the default: not written, for a later default to
+            # reach it
+            if anchored != _default_settings[new_key]:
+                self.set(new_key, anchored)
 
         self.settings.remove(old_key)
 
