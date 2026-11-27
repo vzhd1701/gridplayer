@@ -1520,6 +1520,20 @@ class TestWaitingForItsList:
 
         assert cell.video_params.uri == files[0]
 
+    def test_a_strm_read_plays_its_link_by_the_files_name(
+        self, cell, tmp_path, no_resolving
+    ):
+        url = "http://alist/d/film.mkv"
+        strm = tmp_path / "Film.strm"
+        strm.write_text(url, encoding="utf-8")
+        cell.set_video(Video(uri=strm, read_as_list=True))
+        cell.video_params.read_as_list = None
+
+        cell.navigation.play_read(url, "Film")
+
+        assert cell.video_params.uri == url
+        assert cell.title == "Film"
+
 
 class TestALinkThatTurnsOutToBeAList:
     SITE_LIST = ResolvedList(

@@ -10,7 +10,7 @@ interface thread; what is done with the result is not.
 import logging
 import urllib.parse
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from gridplayer.models.media_list import ListItem, ListSource
@@ -30,6 +30,7 @@ from gridplayer.utils.list_progress import ReadingEnough, ReadingStopped
 from gridplayer.utils.misc import is_url
 from gridplayer.utils.network_errors import failure_txt
 from gridplayer.utils.next_file import ScanRules, scan_folder
+from gridplayer.utils.strm import is_strm_file_name, strm_item, strm_link
 from gridplayer.utils.web_lists import is_web_list_url
 
 _log = logging.getLogger(__name__)
@@ -147,7 +148,48 @@ def _expand_one(uri, rules, fetch, read_web, expanding) -> None:
         _expand_list_file(path, expanding)
         return
 
+    if is_strm_file_name(path.name):
+        _expand_strm(path, rules, fetch, read_web, expanding)
+        return
+
     expanding.groups.append(ListItem(uri=path))
+
+
+def _expand_strm(path: Path, rules, fetch, read_web, expanding) -> None:
+    try:
+        link = strm_link(path)
+    except OSError as e:
+        _log.error(f"Failed to read {path}: {e}")
+        expanding.failed.append((str(path), str(e)))
+        return
+
+    if link is None:
+        expanding.failed.append((str(path), "no link in it"))
+        return
+
+    # a list, a folder or a link to a list: read as it is added by itself
+    if _is_list_link(link):
+        _expand_one(str(link), rules, fetch, read_web, expanding)
+        return
+
+    expanding.groups.append(ListItem(uri=link, title=path.stem))
+
+
+def _is_list_link(link: Path | str) -> bool:
+    if isinstance(link, str):
+        return is_list_url(link) or is_web_list_url(link)
+
+    if is_list_file_name(link.name):
+        return True
+
+    try:
+        return link.is_dir()
+    except OSError:
+        return False
+
+
+# how many .strm files of a folder are read between telling how far it is
+STRM_PROGRESS_EVERY = 50
 
 
 def _expand_folder(path: Path, rules: ScanRules, expanding) -> None:
@@ -167,18 +209,52 @@ def folder_list(
     asked for; None for none. progress is told how many are found so far,
     as in scan_folder."""
 
-    scan = scan_folder(path, is_recursive=is_recursive, rules=rules, progress=progress)
+    scan = scan_folder(
+        path,
+        is_recursive=is_recursive,
+        rules=replace(rules, is_strm_taken=True),
+        progress=progress,
+    )
 
     if not scan.files:
         return None
 
     return ListInput(
         name=path.name or str(path),
-        items=tuple(ListItem(uri=file_path) for file_path in scan.files),
+        items=_folder_items(scan.files, progress),
         source=ListSource(
             kind=ListSourceKind.FOLDER, location=path, is_recursive=is_recursive
         ),
     )
+
+
+def _folder_items(files: tuple[Path, ...], progress=None) -> tuple[ListItem, ...]:
+    """The files found, a .strm as the link in it. One with none stays a
+    file, to be seen on the list and passed over as one that won't play.
+
+    Each .strm is read, which on a network share takes a while for a
+    library of them: progress is told how many are done now and then, as
+    in reading a list ("items", count, percent), and may stop it there.
+    """
+
+    items = []
+    read = 0
+
+    for file_path in files:
+        if not is_strm_file_name(file_path.name):
+            items.append(ListItem(uri=file_path))
+            continue
+
+        if progress is not None and read and read % STRM_PROGRESS_EVERY == 0:
+            try:
+                progress("items", len(items), len(items) * 100 // len(files))
+            except ReadingEnough:
+                break
+
+        read += 1
+        items.append(strm_item(file_path) or ListItem(uri=file_path))
+
+    return tuple(items)
 
 
 def read_source(

@@ -6,13 +6,19 @@ from PyQt6.QtCore import QByteArray, QMimeData
 
 from gridplayer.models.media_list import MediaList
 from gridplayer.models.video import VideoBlockMime
-from gridplayer.params.extensions import SUPPORTED_LIST_EXT, SUPPORTED_MEDIA_EXT
+from gridplayer.params.extensions import (
+    SUPPORTED_LIST_EXT,
+    SUPPORTED_MEDIA_EXT,
+    SUPPORTED_STRM_EXT,
+)
 from gridplayer.utils.misc import is_url
 
 VIDEO_MIME = "application/x-gridplayer-video"
 
 # files dropped or pasted that are taken: anything else is left out
-_KNOWN_FILE_EXT = frozenset(SUPPORTED_MEDIA_EXT | SUPPORTED_LIST_EXT | {"gpls"})
+_KNOWN_FILE_EXT = frozenset(
+    SUPPORTED_MEDIA_EXT | SUPPORTED_LIST_EXT | SUPPORTED_STRM_EXT | {"gpls"}
+)
 
 # the list a dragged cell plays from, for another player to play it from too
 LIST_MIME = "application/x-gridplayer-list"

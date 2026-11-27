@@ -31,6 +31,7 @@ from gridplayer.models.video_uri import URL_ALLOWED_SCHEMES
 from gridplayer.params.extensions import (
     SUPPORTED_AUDIO_EXT,
     SUPPORTED_MEDIA_EXT,
+    SUPPORTED_STRM_EXT,
     SUPPORTED_VIDEO_EXT,
 )
 from gridplayer.params.static import (
@@ -72,6 +73,7 @@ from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.next_file import MAX_MISSING_FILES, ScanRules
 from gridplayer.utils.off_thread import interface_first
 from gridplayer.utils.qt import count_txt, translate
+from gridplayer.utils.strm import is_strm_file_name
 from gridplayer.utils.url_resolve.static import PLUGIN_URLS
 from gridplayer.utils.web_lists import (
     is_web_list_url,
@@ -383,7 +385,8 @@ def _is_read_slowly(uri: str) -> bool:
     if is_url(uri):
         return is_list_url(uri) or is_web_list_url(uri)
 
-    if is_list_file_name(uri):
+    # a .strm is read for the link in it, on a share that may be slow to wake
+    if is_list_file_name(uri) or is_strm_file_name(uri):
         return True
 
     try:
@@ -842,7 +845,7 @@ class AddVideosManager(ManagerBase):
         if isinstance(group, ListInput):
             is_played = self._play_read_list(block, group)
         else:
-            block.navigation.play_read(group.uri)
+            block.navigation.play_read(group.uri, group.title)
             is_played = True
 
         if is_played:
@@ -1444,7 +1447,7 @@ def media_name_filters() -> list[str]:
         {
             #: a kind of file in the open window: videos, audio and playlists
             "name": translate("Dialog - Add Files", "Media", "File formats"),
-            "extensions": SUPPORTED_MEDIA_EXT | LIST_FILE_EXT,
+            "extensions": SUPPORTED_MEDIA_EXT | LIST_FILE_EXT | SUPPORTED_STRM_EXT,
         },
         {
             "name": translate("Dialog - Add Files", "Video", "File formats"),

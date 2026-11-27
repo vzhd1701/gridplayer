@@ -19,6 +19,7 @@ from pathlib import Path
 
 from gridplayer.params.extensions import SUPPORTED_MEDIA_EXT
 from gridplayer.utils.list_progress import ReadingEnough
+from gridplayer.utils.strm import is_strm_file_name
 
 # folders that operating systems, NAS boxes and file managers keep their own
 # things in, not hidden where they were not made on a system that hides them
@@ -70,6 +71,10 @@ class ScanRules:
     # limit: a few videos among a whole drive's files are still a whole
     # drive to go through
     max_entries: int = 0
+    # whether .strm files are found too: a folder read as a list takes them
+    # as the links in them, a cell stepping to the next file of its folder
+    # plays files, and passes them over
+    is_strm_taken: bool = False
 
 
 @dataclass(frozen=True)
@@ -277,7 +282,10 @@ def _folder_entries(
 
                 if is_recursive and _is_folder_to_enter(entry, seen):
                     subfolders.append(entry.name)
-                elif is_media_file_name(entry.name) and _is_file(entry):
+                elif (
+                    is_media_file_name(entry.name)
+                    or (rules.is_strm_taken and is_strm_file_name(entry.name))
+                ) and _is_file(entry):
                     files.append(entry.name)
     except OSError:
         return [], []

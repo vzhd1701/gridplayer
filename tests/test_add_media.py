@@ -89,8 +89,9 @@ class _Cell:
         self.video_params.uri = media_list.items[index].uri
         self.video_params.list_index = index
 
-    def play_read(self, uri):
+    def play_read(self, uri, title=None):
         self.video_params.uri = uri
+        self.video_params.title = title
 
     def close(self, notify=True, can_reopen=True):
         self.is_closing = True

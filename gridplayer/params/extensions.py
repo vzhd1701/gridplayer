@@ -144,6 +144,10 @@ SUPPORTED_LIST_EXT = frozenset(
     SUPPORTED_M3U_EXT | SUPPORTED_PLS_EXT | SUPPORTED_XSPF_EXT
 )
 
+# one link in a text file, as Kodi, Jellyfin, Emby and Plex libraries are
+# made of; opened as the link in it, see utils/strm.py
+SUPPORTED_STRM_EXT = frozenset(("strm",))
+
 # https://github.com/videolan/vlc/blob/3.0.16/include/vlc_interface.h#L164
 SUPPORTED_SUBTITLE_EXT = frozenset(
     (
