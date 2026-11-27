@@ -22,8 +22,8 @@ finish-args:
 - "--filesystem=xdg-run/gvfs"
 # Screen inhibit
 - "--talk-name=org.freedesktop.ScreenSaver"
-# Media keys in the background
-- "--own-name=org.mpris.MediaPlayer2.{APP_MODULE}.*"
+# Media keys in the background: a Flatpak may own
+# org.mpris.MediaPlayer2.{APP_ID}.* without asking
 # Tray icon. Not its note that the player is still running: Flathub refuses
 # org.freedesktop.Notifications, a Flatpak is to use the notification portal
 - "--talk-name=org.kde.StatusNotifierWatcher"
