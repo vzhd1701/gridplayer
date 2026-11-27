@@ -225,3 +225,10 @@ def test_a_broken_regex_is_logged_once(caplog):
         _matches(REGEX, "(once", YOUTUBE_WWW)
 
     assert len([r for r in caplog.records if "(once" in r.getMessage()]) == 1
+
+
+@pytest.mark.parametrize("pattern", ["a{4294967296}", "(" * 2000 + ")" * 2000])
+def test_a_regex_too_big_to_compile_is_broken_not_a_crash(pattern):
+    assert regex_error(pattern)
+    assert not _matches(REGEX, pattern, YOUTUBE_WWW)
+    assert anchored_regex(pattern)

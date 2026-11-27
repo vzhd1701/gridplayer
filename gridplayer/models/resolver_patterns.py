@@ -25,13 +25,18 @@ class ResolverPatternType(AutoName):
     DISABLED = auto()
 
 
+# what compiling a regex raises besides re.error: a repeat too big to count
+# ("a{4294967296}"), groups nested too deep
+_REGEX_ERRORS = (re.error, OverflowError, RecursionError)
+
+
 def regex_error(pattern: str) -> str | None:
     """Why a URL Regex pattern can't be used, or None if it can."""
 
     try:
         re.compile(pattern)
-    except re.error as e:
-        return str(e)
+    except _REGEX_ERRORS as e:
+        return str(e) or type(e).__name__
 
     return None
 
@@ -130,7 +135,7 @@ class ResolverPattern(BaseModel):
     def _match_regex(self, url: str) -> bool:
         try:
             return re.search(self.pattern, url) is not None
-        except re.error as e:
+        except _REGEX_ERRORS as e:
             if self.pattern not in _warned:
                 _warned.add(self.pattern)
                 logger.warning("Resolver pattern %r skipped: %s", self.pattern, e)
