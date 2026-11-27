@@ -48,9 +48,16 @@ def strm_link(path: Path) -> Path | str | None:
     return None
 
 
+def is_strm_link(link: Path | str) -> bool:
+    """A link to another .strm file, which no player can play: Kodi
+    doesn't follow one either."""
+
+    return isinstance(link, Path) and is_strm_file_name(link.name)
+
+
 def strm_item(path: Path) -> ListItem | None:
     """What a .strm file is played as: the link in it, named after the file.
-    None where it cannot be read or holds no link."""
+    None where it cannot be read or holds no link to play."""
 
     try:
         link = strm_link(path)
@@ -58,7 +65,7 @@ def strm_item(path: Path) -> ListItem | None:
         _log.error(f"Failed to read {path}: {e}")
         return None
 
-    if link is None:
+    if link is None or is_strm_link(link):
         return None
 
     return ListItem(uri=link, title=path.stem)

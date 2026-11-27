@@ -158,3 +158,41 @@ def test_reading_a_folders_strm_files_can_be_stopped(tmp_path):
 
     assert len(items) == STRM_PROGRESS_EVERY
     assert "items" in told
+
+
+def test_the_videos_of_a_folder_kept_when_its_strm_files_stop_being_read(tmp_path):
+    # they take no reading: only the .strm files left are left out
+    from gridplayer.utils.list_progress import ReadingEnough
+    from gridplayer.utils.media_import import STRM_PROGRESS_EVERY
+
+    for n in range(STRM_PROGRESS_EVERY * 2):
+        _strm(tmp_path, f"a{n:03}.strm", LINK)
+    (tmp_path / "b.mp4").write_bytes(b"")
+
+    def progress(what, *_):
+        if what == "items":
+            raise ReadingEnough
+
+    items = folder_list(tmp_path, ScanRules(), progress=progress).items
+
+    assert len(items) == STRM_PROGRESS_EVERY + 1
+    assert items[-1].uri == tmp_path / "b.mp4"
+
+
+class TestALinkToAnotherStrm:
+    def test_opened_said_why_it_fails(self, tmp_path):
+        _strm(tmp_path, "b.strm", LINK)
+        path = _strm(tmp_path, "a.strm", "b.strm")
+
+        expanded = expand_inputs([path], ScanRules())
+
+        assert expanded.groups == ()
+        assert expanded.failed == ((str(path), "it links to another .strm file"),)
+
+    def test_in_a_folder_left_a_file_to_be_passed_over(self, tmp_path):
+        _strm(tmp_path, "b.strm", LINK)
+        _strm(tmp_path, "a.strm", "b.strm")
+
+        items = folder_list(tmp_path, ScanRules()).items
+
+        assert _seen(items) == [(tmp_path / "a.strm", None), (LINK, "b")]

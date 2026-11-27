@@ -30,7 +30,7 @@ from gridplayer.utils.list_progress import ReadingEnough, ReadingStopped
 from gridplayer.utils.misc import is_url
 from gridplayer.utils.network_errors import failure_txt
 from gridplayer.utils.next_file import ScanRules, scan_folder
-from gridplayer.utils.strm import is_strm_file_name, strm_item, strm_link
+from gridplayer.utils.strm import is_strm_file_name, is_strm_link, strm_item, strm_link
 from gridplayer.utils.web_lists import is_web_list_url
 
 _log = logging.getLogger(__name__)
@@ -167,6 +167,10 @@ def _expand_strm(path: Path, rules, fetch, read_web, expanding) -> None:
         expanding.failed.append((str(path), "no link in it"))
         return
 
+    if is_strm_link(link):
+        expanding.failed.append((str(path), "it links to another .strm file"))
+        return
+
     # a list, a folder or a link to a list: read as it is added by itself
     if _is_list_link(link):
         _expand_one(str(link), rules, fetch, read_web, expanding)
@@ -234,22 +238,29 @@ def _folder_items(files: tuple[Path, ...], progress=None) -> tuple[ListItem, ...
 
     Each .strm is read, which on a network share takes a while for a
     library of them: progress is told how many are done now and then, as
-    in reading a list ("items", count, percent), and may stop it there.
+    in reading a list ("items", count, percent), and may stop it there:
+    the .strm files left are left out then, the videos found are not, as
+    they take no reading.
     """
 
     items = []
     read = 0
+    is_enough = False
 
     for file_path in files:
         if not is_strm_file_name(file_path.name):
             items.append(ListItem(uri=file_path))
             continue
 
+        if is_enough:
+            continue
+
         if progress is not None and read and read % STRM_PROGRESS_EVERY == 0:
             try:
                 progress("items", len(items), len(items) * 100 // len(files))
             except ReadingEnough:
-                break
+                is_enough = True
+                continue
 
         read += 1
         items.append(strm_item(file_path) or ListItem(uri=file_path))

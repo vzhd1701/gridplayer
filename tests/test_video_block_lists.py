@@ -1534,6 +1534,20 @@ class TestWaitingForItsList:
         assert cell.video_params.uri == url
         assert cell.title == "Film"
 
+    @pytest.mark.parametrize("read_as", [None, "Film"])
+    def test_the_name_the_viewer_gave_it_kept(
+        self, cell, tmp_path, no_resolving, read_as
+    ):
+        # renamed while it waited to be read, or saved with the name
+        strm = tmp_path / "Film.strm"
+        strm.write_text("http://alist/d/film.mkv", encoding="utf-8")
+        cell.set_video(Video(uri=strm, title="Mine", read_as_list=True))
+        cell.video_params.read_as_list = None
+
+        cell.navigation.play_read("http://alist/d/film.mkv", read_as)
+
+        assert cell.video_params.title == "Mine"
+
 
 class TestALinkThatTurnsOutToBeAList:
     SITE_LIST = ResolvedList(

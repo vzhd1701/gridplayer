@@ -215,9 +215,11 @@ class NavigationControl(VideoBlockPart):
         """Play the one file or link that what the cell waited for turned
         out to be: a link to a stream rather than a list, a folder with one
         video in it, or the link in a .strm file, by the name it was read
-        with."""
+        with: unless the viewer named the cell already, as it waited."""
 
-        self._block.video_params.title = title
+        if title is not None and self._block.video_params.title is None:
+            self._block.video_params.title = title
+
         self.switch_to(uri)
 
     def take_list(self, list_id, index: int):
