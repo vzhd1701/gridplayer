@@ -10,8 +10,9 @@ from gridplayer.params.static import AutoName, URLResolver
 
 logger = logging.getLogger(__name__)
 
-# inline flags, as (?i), which Python takes only at the start of a regex
-_GLOBAL_FLAGS = re.compile(r"^\(\?[aiLmsux]+\)")
+# inline flags, as (?i) or (?i)(?s), which Python takes only at the start
+# of a regex
+_GLOBAL_FLAGS = re.compile(r"^(?:\(\?[aiLmsux]+\))+")
 
 # the broken regexes already told of in the log
 _warned: set[str] = set()
@@ -41,7 +42,9 @@ def anchored_regex(pattern: str) -> str:
 
     A pattern without | that starts with ^ is that already. Otherwise ^
     goes in front, after any flags, and around the whole of it where a |
-    would leave the alternatives after it free.
+    would leave the alternatives after it free. In a verbose one, (?x), the
+    group's ) goes on a line of its own, past a # comment the pattern may
+    end with. One the ^ would still break is kept as it was.
     """
 
     if not pattern.strip():
@@ -52,9 +55,17 @@ def anchored_regex(pattern: str) -> str:
     body = pattern[len(flags) :]
 
     if "|" not in body:
-        return pattern if body.startswith("^") else f"{flags}^{body}"
+        if body.startswith("^"):
+            return pattern
+        anchored = f"{flags}^{body}"
+    else:
+        end = "\n)" if "x" in flags else ")"
+        anchored = f"{flags}^(?:{body}{end}"
 
-    return f"{flags}^(?:{body})"
+    if regex_error(anchored) is not None and regex_error(pattern) is None:
+        return pattern
+
+    return anchored
 
 
 class ResolverPattern(BaseModel):

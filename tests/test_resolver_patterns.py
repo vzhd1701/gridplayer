@@ -7,6 +7,7 @@ from gridplayer.models.resolver_patterns import (
     ResolverPatterns,
     ResolverPatternType,
     anchored_regex,
+    regex_error,
 )
 from gridplayer.params.static import URLResolver
 from gridplayer.widgets.resolver_patterns_list import (
@@ -150,11 +151,34 @@ def test_a_link_with_no_host_matches_no_host_wildcard(url):
         ("^a|b", "^(?:^a|b)"),
         ("(?i)youtube", "(?i)^youtube"),
         ("(?i)a|b", "(?i)^(?:a|b)"),
+        # flags in groups of their own: all of them before the ^
+        ("(?i)(?s)youtube", "(?i)(?s)^youtube"),
+        # verbose: the group closed past the comment the pattern ends with
+        ("(?x)a|b  # c", "(?x)^(?:a|b  # c\n)"),
         ("", ""),
     ],
 )
 def test_a_regex_saved_before_is_anchored(saved, now):
     assert anchored_regex(saved) == now
+
+
+@pytest.mark.parametrize(
+    "saved", ["(?i)(?s)youtube", "(?x)a|b  # c", "(?x) you tube  # c", "(?im)a|b"]
+)
+def test_an_anchored_regex_still_works(saved):
+    assert regex_error(anchored_regex(saved)) is None
+
+
+def test_a_regex_the_caret_would_break_is_kept(monkeypatch):
+    """Should there be a pattern the ^ breaks that isn't thought of."""
+
+    from gridplayer.models import resolver_patterns
+
+    monkeypatch.setattr(
+        resolver_patterns, "regex_error", lambda p: "broken" if "^" in p else None
+    )
+
+    assert anchored_regex("youtube") == "youtube"
 
 
 @pytest.mark.parametrize(
@@ -165,6 +189,10 @@ def test_a_regex_saved_before_is_anchored(saved, now):
         ("youtube|https", "https://youtube.com"),
         ("(?i)HTTPS", "https://youtube.com"),
         (r"https://(www\.)?youtube", "https://youtube.com"),
+        ("(?i)(?s)YOUTUBE", "youtube.com"),
+        ("(?i)(?s)YOUTUBE", "https://youtube.com"),
+        ("(?x)x|htt  # c", "https://youtube.com"),
+        ("(?x)x|you  # c", "https://youtube.com"),
     ],
 )
 def test_an_anchored_regex_searched_matches_as_it_did(saved, url):
