@@ -3,6 +3,7 @@ from gridplayer.params import env
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.settings_fields.kinds import (
     CheckboxField,
+    ColorField,
     ComboField,
     FlagsField,
     FloatSpinField,
@@ -16,6 +17,7 @@ from gridplayer.params.static import (
     MAX_SEEK_STEP_SECONDS,
     MIN_SEEK_STEP_SECONDS,
     TILED_MODES,
+    Background,
     GridMode,
     StripMode,
 )
@@ -447,6 +449,29 @@ PLAYLIST_FIELDS: tuple[SettingField, ...] = (
             "A tile you move is locked where you drop it. Arrange and resizing"
             " the window leave it there.",
         ),
+    ),
+    ComboField(
+        settings_key="playlist/background",
+        label=translate("SettingsDialog", "Background"),
+        choices=choices.backgrounds,
+        buttons=True,
+        tooltip=translate(
+            "SettingsDialog",
+            "Around and between the videos, and in cells with no picture."
+            " Black bars inside a video stay black.",
+        ),
+    ),
+    ColorField(
+        settings_key="playlist/background_color",
+        label=translate("SettingsDialog", "Color"),
+        enabled_when=When("playlist/background", (Background.CUSTOM,)),
+    ),
+    CheckboxField(
+        settings_key="playlist/background_title_bar_theme",
+        label=translate("SettingsDialog", "Keep title bar in theme color"),
+        enabled_when=When("playlist/background", (Background.CUSTOM,)),
+        # the only system whose title bar takes it
+        shown_if=lambda: env.IS_WINDOWS_11,
     ),
     ComboField(
         settings_key="playlist/drop_action_internal",

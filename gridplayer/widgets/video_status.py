@@ -17,7 +17,6 @@ from PyQt6.QtGui import (
     QColor,
     QFont,
     QFontMetrics,
-    QIcon,
     QPainter,
     QPainterPath,
     QPen,
@@ -26,17 +25,17 @@ from PyQt6.QtWidgets import QGraphicsOpacityEffect, QSizePolicy, QWidget
 
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_errors import ShownError
+from gridplayer.widgets.canvas import take_canvas_color
 from gridplayer.widgets.cell_chrome import (
     CHROME_ALPHA,
+    DIM_ALPHA,
     TEXT_ALPHA,
     chrome_color,
     dashed_frame,
     paint_solid_outline,
+    paint_theme_icon,
 )
 from gridplayer.widgets.error_tag import paint_tag, tag_widths
-
-# the details, fainter than what it is doing, still easily read
-DIM_ALPHA = 140
 
 # the bar's groove
 TRACK_ALPHA = 40
@@ -169,8 +168,13 @@ def elapsed_txt(seconds: float) -> str:
 
 
 class VideoStatus(QWidget):
+    # in the colour picked for behind the videos, see widgets/canvas.py
+    is_on_canvas = True
+
     def __init__(self, icon="processing", is_framed=False, **kwargs):
         super().__init__(**kwargs)
+
+        take_canvas_color(self)
 
         self.setAutoFillBackground(True)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -456,7 +460,7 @@ class VideoStatus(QWidget):
 
         painter.save()
         painter.setOpacity(0.5)
-        QIcon.fromTheme(self._icon_name).paint(painter, rect.toRect())
+        paint_theme_icon(painter, self, self._icon_name, rect.toRect())
         painter.restore()
 
     # Each row: (height, paint(painter, rect), drop order). Rows that do not
@@ -893,7 +897,7 @@ class VideoStatus(QWidget):
 
         painter.save()
         painter.setOpacity(TEXT_ALPHA / 255)
-        QIcon.fromTheme(icon).paint(painter, box)
+        paint_theme_icon(painter, self, icon, box)
         painter.restore()
 
     def _row_error_title(self, painter, rect):

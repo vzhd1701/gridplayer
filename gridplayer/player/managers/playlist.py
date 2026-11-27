@@ -81,6 +81,8 @@ class PlaylistManager(ManagerBase):
     overlay_hide_on_timeout_loaded = pyqtSignal(bool)
     overlay_timeout_loaded = pyqtSignal(int)
     subtitle_encoding_loaded = pyqtSignal(str)
+    # the colour behind the videos, read where it is put
+    background_loaded = pyqtSignal()
     videos_loaded = pyqtSignal(list)
 
     alert = pyqtSignal()
@@ -653,6 +655,7 @@ class PlaylistManager(ManagerBase):
                     session.get("video_defaults/subtitle_encoding"),
                 ),
             )
+            self.background_loaded.emit()
 
     def _set_saved_playlist(self, path: Path | None) -> None:
         self._saved_playlist_path = path

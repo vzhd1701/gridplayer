@@ -28,6 +28,7 @@ from gridplayer.params.static import (
     AddMode,
     AudioChannelMode,
     AudioTrackMode,
+    Background,
     CacheMode,
     ColorScheme,
     DisplayServer,
@@ -173,6 +174,12 @@ _default_settings = {
     # in Mosaic, a tile moved by hand is locked once let go of (one sized
     # by hand is, whatever this says)
     "playlist/tile_auto_lock": False,
+    # what is behind the videos, around and between the cells and on those
+    # with no picture: the colour scheme's, or the colour below
+    "playlist/background": Background.THEME,
+    "playlist/background_color": "#000000",
+    # on Windows 11, the title bar in the theme's colour, not that one
+    "playlist/background_title_bar_theme": False,
     "playlist/save_paths_relative": False,
     # every setting written into the playlist, not only those it changes
     "playlist/save_all_settings": False,

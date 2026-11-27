@@ -1,8 +1,18 @@
-from PyQt6.QtCore import QRectF, Qt
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
+from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPen
+
+from gridplayer.widgets.canvas import contrast_ratio
 
 CHROME_ALPHA = 90
 TEXT_ALPHA = 170
+# the details, fainter than what is said, still easily read
+DIM_ALPHA = 140
+
+# The contrast with the cell's background each of the greys keeps at least,
+# made as opaque as it takes: on a colour picked for the background, a mid
+# grey or a red, the text sinks into it at its own opacity. The theme's
+# greys have it already.
+MIN_CONTRAST = {CHROME_ALPHA: 2.0, DIM_ALPHA: 3.5, TEXT_ALPHA: 4.5}
 
 # The frame of a cell with no picture runs close round its edge, where the
 # overlay's border runs round a video's, which leaves the overlay's controls
@@ -44,22 +54,64 @@ def _frame_dashes(widget, stroke: float) -> list[float]:
     return [max(dash - stroke, 1.0) / stroke, (gap + stroke) / stroke]
 
 
-def chrome_color(widget, alpha=CHROME_ALPHA) -> QColor:
-    color = QColor(widget.palette().color(widget.foregroundRole()))
-    color.setAlpha(alpha)
-    return color
-
-
-def chrome_color_on_cell(widget) -> QColor:
-    """Opaque color matching dashed chrome composited on this cell."""
-    fg = widget.palette().color(widget.foregroundRole())
-    bg = widget.palette().color(widget.backgroundRole())
-    t = CHROME_ALPHA / 255
+def _blend(fg: QColor, bg: QColor, alpha: int) -> QColor:
+    t = alpha / 255
     return QColor(
         round(fg.red() * t + bg.red() * (1 - t)),
         round(fg.green() * t + bg.green() * (1 - t)),
         round(fg.blue() * t + bg.blue() * (1 - t)),
     )
+
+
+def readable_alpha(fg: QColor, bg: QColor, alpha: int) -> int:
+    """The opacity a grey of this one is drawn at on that background: its
+    own, or more for the contrast it is to keep (MIN_CONTRAST)."""
+
+    least = MIN_CONTRAST.get(alpha)
+    if least is None:
+        return alpha
+
+    while alpha < 255 and contrast_ratio(_blend(fg, bg, alpha), bg) < least:
+        alpha = min(alpha + 5, 255)
+
+    return alpha
+
+
+def chrome_color(widget, alpha=CHROME_ALPHA) -> QColor:
+    palette = widget.palette()
+    color = QColor(palette.color(widget.foregroundRole()))
+    bg = palette.color(widget.backgroundRole())
+    color.setAlpha(readable_alpha(color, bg, alpha))
+    return color
+
+
+def chrome_color_on_cell(widget) -> QColor:
+    """Opaque color matching dashed chrome composited on this cell."""
+    color = chrome_color(widget)
+    bg = widget.palette().color(widget.backgroundRole())
+    return _blend(color, bg, color.alpha())
+
+
+def paint_theme_icon(painter: QPainter, widget, name: str, rect: QRect) -> None:
+    """A theme icon, in the middle of rect, in the cell's text colour: the
+    icon sets are drawn for the theme's background, and are lost on a
+    background picked of the other kind (white on white)."""
+
+    ratio = widget.devicePixelRatioF()
+    pixmap = QIcon.fromTheme(name).pixmap(rect.size(), ratio)
+    if pixmap.isNull():
+        return
+
+    image = pixmap.toImage().convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+    tint = QPainter(image)
+    tint.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    tint.fillRect(image.rect(), widget.palette().color(widget.foregroundRole()))
+    tint.end()
+
+    size = QRectF(0, 0, image.width() / ratio, image.height() / ratio)
+    size.moveCenter(QRectF(rect).center())
+    image.setDevicePixelRatio(ratio)
+    painter.drawImage(QPointF(size.topLeft()), image)
 
 
 def paint_outline(

@@ -190,6 +190,7 @@ def _collect_session_signals(manager):
         "show_overlay_border": [],
         "overlay_hide_on_timeout": [],
         "overlay_timeout": [],
+        "background": [],
         "grid_state": [],
     }
     manager.seek_sync_mode_loaded.connect(collected["seek_sync_mode"].append)
@@ -213,6 +214,7 @@ def _collect_session_signals(manager):
         collected["overlay_hide_on_timeout"].append
     )
     manager.overlay_timeout_loaded.connect(collected["overlay_timeout"].append)
+    manager.background_loaded.connect(lambda: collected["background"].append(True))
     manager.grid_state_loaded.connect(collected["grid_state"].append)
     return collected
 
@@ -277,6 +279,8 @@ def test_close_playlist_resets_session_to_settings_defaults(mocker):
     assert collected["show_overlay_border"] == [True]
     assert collected["overlay_hide_on_timeout"] == [False]
     assert collected["overlay_timeout"] == [7]
+    # read where it is put
+    assert collected["background"] == [True]
     assert collected["grid_state"] == [
         GridState(mode=GridMode.AUTO_COLS, is_fit=False, size=3)
     ]
@@ -325,6 +329,7 @@ def test_close_playlist_does_not_reset_when_save_cancelled(mocker):
         "show_overlay_border": [],
         "overlay_hide_on_timeout": [],
         "overlay_timeout": [],
+        "background": [],
         "grid_state": [],
     }
 

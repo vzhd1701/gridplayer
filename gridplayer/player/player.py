@@ -6,6 +6,7 @@ from gridplayer.player.manager import ManagersManager
 from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.add_videos import AddVideosManager
+from gridplayer.player.managers.background import BackgroundManager
 from gridplayer.player.managers.bookmarks import BookmarksManager
 from gridplayer.player.managers.closed_videos import ClosedVideosManager
 from gridplayer.player.managers.dialogs import DialogsManager
@@ -61,6 +62,7 @@ class Player(QWidget, ManagersManager):
             "grid_lines": GridLinesManager,
             "free_tiles": FreeTilesManager,
             "grid_edit": GridEditManager,
+            "background": BackgroundManager,
             "tile_edit": TileEditManager,
             "playlist": PlaylistManager,
             "snapshots": SnapshotsManager,
@@ -119,6 +121,10 @@ class Player(QWidget, ManagersManager):
             "tile_edit": editor_connections,
             "free_tiles": [
                 ("grid.tiles_settled", "show_landing"),
+            ],
+            "background": [
+                ("playlist.background_loaded", "apply"),
+                ("settings.background_changed", "apply"),
             ],
             "screensaver": [
                 ("video_blocks.playings_videos_count_changed", "screensaver_check")

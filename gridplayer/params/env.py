@@ -8,6 +8,8 @@ from pathlib import Path
 IS_LINUX = sys.platform.startswith("linux")
 IS_MACOS = sys.platform == "darwin"
 IS_WINDOWS = sys.platform == "win32"
+# where a window's title bar can be given a colour (DWMWA_CAPTION_COLOR)
+IS_WINDOWS_11 = IS_WINDOWS and sys.getwindowsversion().build >= 22000
 
 # The macOS package's libmpv is made for 12 and up, and won't load before
 IS_MACOS_BEFORE_12 = (

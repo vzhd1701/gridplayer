@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from gridplayer.params.static import FONT_SIZE_BIG_INFO, INFO_LABEL_MIN_SIZE
 from gridplayer.utils.drop_zone import DropIndicator
+from gridplayer.widgets.canvas import take_canvas_color
 from gridplayer.widgets.cell_chrome import (
     TEXT_ALPHA,
     chrome_color,
@@ -25,6 +26,8 @@ PLUS_BAR_MAX = 6.0
 
 class EmptyCell(QWidget):
     is_empty_cell = True
+    # in the colour picked for behind the videos, see widgets/canvas.py
+    is_on_canvas = True
 
     def __init__(self, message=None, **kwargs):
         super().__init__(**kwargs)
@@ -57,6 +60,7 @@ class EmptyCell(QWidget):
 
             layout.addWidget(self._message_label)
 
+        take_canvas_color(self)
         self._apply_colors()
 
     def set_drop_indicator(self, indicator: DropIndicator):

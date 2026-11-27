@@ -5,7 +5,7 @@ from PyQt6 import sip
 from PyQt6.QtWidgets import QApplication, QDialog, QWidget
 
 from gridplayer.models.grid_state import GridState
-from gridplayer.params.static import GridMode
+from gridplayer.params.static import Background, GridMode
 from gridplayer.player.managers import settings as settings_manager
 from gridplayer.player.managers.settings import SettingsManager
 from gridplayer.playlist_settings import PlaylistSettings
@@ -132,6 +132,37 @@ def test_apply_settings_leaves_sponsorblock_be_when_unchanged(mocker):
     manager = _manager(mocker.Mock())
     changed = mocker.Mock()
     manager.sponsorblock_changed.connect(changed)
+    mocker.patch.object(Settings(), "get", side_effect=_default_settings.__getitem__)
+
+    manager._apply_settings(dict(_default_settings))
+
+    changed.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("playlist/background", Background.CUSTOM),
+        ("playlist/background_color", "#1e3a5f"),
+    ],
+)
+def test_apply_settings_puts_the_background_on(mocker, key, value):
+    manager = _manager(mocker.Mock())
+    changed = mocker.Mock()
+    manager.background_changed.connect(changed)
+    current = dict(_default_settings)
+    current[key] = value
+    mocker.patch.object(Settings(), "get", side_effect=current.__getitem__)
+
+    manager._apply_settings(dict(_default_settings))
+
+    changed.assert_called_once_with()
+
+
+def test_apply_settings_leaves_the_background_be_when_unchanged(mocker):
+    manager = _manager(mocker.Mock())
+    changed = mocker.Mock()
+    manager.background_changed.connect(changed)
     mocker.patch.object(Settings(), "get", side_effect=_default_settings.__getitem__)
 
     manager._apply_settings(dict(_default_settings))

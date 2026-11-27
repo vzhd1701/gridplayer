@@ -71,6 +71,7 @@ from gridplayer.vlc_player.static import (
     is_loop_wrapped,
     seek_landing,
 )
+from gridplayer.widgets.canvas import take_canvas_color
 from gridplayer.widgets.cell_chrome import (
     chrome_color_on_cell,
     paint_idle_disc,
@@ -219,8 +220,15 @@ class VideoBlock(QWidget):
     # until the next video says, None before any has.
     picture_shape: float | None = None
 
+    # stopped, in the colour picked for behind the videos (see
+    # widgets/canvas.py); what it says loading or failed is its
+    # VideoStatus's, which is too
+    is_on_canvas = True
+
     def __init__(self, video_driver, context, **kwargs):
         super().__init__(**kwargs)
+
+        take_canvas_color(self)
 
         self._log = logging.getLogger(self.__class__.__name__)
 

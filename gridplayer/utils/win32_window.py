@@ -3,13 +3,14 @@
 The player's title bar is its background, the videos below it; a dialog's
 stands apart from what it holds. Light or dark title bar text and buttons
 are Qt's: it marks every window dark or light by the colour scheme it is
-told (theme._tell_qt_the_scheme).
+told (theme._tell_qt_the_scheme). Not the player's: its background may be
+a colour picked of the other kind (widgets/canvas.py), so its title and
+buttons go by that.
 """
 
 from __future__ import annotations
 
 import ctypes
-import sys
 from ctypes import wintypes
 
 from PyQt6.QtCore import QEvent, QObject, Qt
@@ -19,8 +20,11 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from gridplayer.params import env
 from gridplayer.params.theme import current_colors
 from gridplayer.utils.qt import CAPTION_AS_BACKGROUND
+from gridplayer.widgets.canvas import WHITE, is_title_bar_themed, text_color_on
 
+_DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 _DWMWA_CAPTION_COLOR = 35
+_DWMWA_TEXT_COLOR = 36
 _DWMWA_BORDER_COLOR = 34
 _DWMWA_SYSTEMBACKDROP_TYPE = 38
 _DWMSBT_NONE = 1
@@ -30,17 +34,9 @@ _TITLED = frozenset({Qt.WindowType.Window, Qt.WindowType.Dialog, Qt.WindowType.T
 
 _dwmapi = None
 
-_WIN11_BUILD = 22000  # first Windows 11 build number
-
 
 def _is_windows_11() -> bool:
-    if not env.IS_WINDOWS:
-        return False
-    try:
-        return sys.getwindowsversion().build >= _WIN11_BUILD
-    except AttributeError:
-        # sys.getwindowsversion only exists on Windows; defensive fallback
-        return False
+    return env.IS_WINDOWS_11
 
 
 def _colorref(color: QColor) -> int:
@@ -87,6 +83,9 @@ def _has_title_bar(widget: QWidget) -> bool:
 
 def _caption_color(widget: QWidget) -> QColor:
     if widget.property(CAPTION_AS_BACKGROUND):
+        # the theme's, where a colour picked is kept below it
+        if is_title_bar_themed():
+            return QApplication.palette(widget).color(widget.backgroundRole())
         return _palette(widget).color(widget.backgroundRole())
     return QColor(current_colors()["caption"])
 
@@ -100,8 +99,16 @@ def apply_native_background(widget: QWidget, *, create: bool = True) -> None:
     _load_dwmapi()
     hwnd = wintypes.HWND(int(widget.winId()))
     _dwm_set(hwnd, _DWMWA_SYSTEMBACKDROP_TYPE, _DWMSBT_NONE)
-    _dwm_set(hwnd, _DWMWA_CAPTION_COLOR, _colorref(_caption_color(widget)))
+    caption = _caption_color(widget)
+    _dwm_set(hwnd, _DWMWA_CAPTION_COLOR, _colorref(caption))
     _dwm_set(hwnd, _DWMWA_BORDER_COLOR, _colorref(QColor(current_colors()["border"])))
+
+    if widget.property(CAPTION_AS_BACKGROUND):
+        # the title, and the buttons by the window being dark or light, as
+        # read best on it
+        text = text_color_on(caption)
+        _dwm_set(hwnd, _DWMWA_TEXT_COLOR, _colorref(text))
+        _dwm_set(hwnd, _DWMWA_USE_IMMERSIVE_DARK_MODE, int(text == WHITE))
 
 
 class _TitleBars(QObject):

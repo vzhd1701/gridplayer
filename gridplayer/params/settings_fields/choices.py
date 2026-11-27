@@ -16,6 +16,7 @@ from gridplayer.params.static import (
     AddMode,
     AudioChannelMode,
     AudioTrackMode,
+    Background,
     CacheMode,
     ColorScheme,
     DisplayServer,
@@ -540,6 +541,14 @@ def color_schemes() -> dict:
         ColorScheme.SYSTEM: translate("SettingsDialog", "System"),
         ColorScheme.LIGHT: translate("SettingsDialog", "Light"),
         ColorScheme.DARK: translate("SettingsDialog", "Dark"),
+    }
+
+
+def backgrounds() -> dict:
+    return {
+        #: value of Background: the color scheme's own color
+        Background.THEME: translate("SettingsDialog", "Theme"),
+        Background.CUSTOM: translate("SettingsDialog", "Custom"),
     }
 
 

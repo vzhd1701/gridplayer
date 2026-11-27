@@ -19,6 +19,7 @@ from gridplayer.params.static import (
     AddMode,
     AudioChannelMode,
     AudioTrackMode,
+    Background,
     DropAction,
     ListEndAction,
     ListFailAction,
@@ -162,6 +163,9 @@ class Playlist(BaseModel):
     tile_pull: TilePull | None = None
     tile_animate: bool | None = None
     tile_auto_lock: bool | None = None
+    background: Background | None = None
+    background_color: str | None = None
+    background_title_bar_theme: bool | None = None
     overlay_hide_on_timeout: bool | None = None
     overlay_timeout: int | None = None
     overlay_on_keys: bool | None = None

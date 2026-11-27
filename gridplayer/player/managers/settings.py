@@ -8,6 +8,7 @@ from gridplayer.params.settings_bindings import GRID_STATE_ATTR
 from gridplayer.params.sponsorblock import SPONSORBLOCK_SETTINGS
 from gridplayer.params.subtitle_style import SUBTITLE_STYLE_SETTINGS
 from gridplayer.params.theme import apply_theme
+from gridplayer.player.managers.background import BACKGROUND_SETTINGS
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings, grid_values_from_state
 from gridplayer.settings import Settings
@@ -48,6 +49,7 @@ class SettingsManager(ManagerBase):
     set_bookmarks_shared = pyqtSignal(bool)
     sponsorblock_changed = pyqtSignal()
     tray_settings_changed = pyqtSignal()
+    background_changed = pyqtSignal()
 
     @property
     def commands(self):
@@ -152,6 +154,10 @@ class SettingsManager(ManagerBase):
 
         if self._setting_changes(previous_settings, TRAY_SETTINGS):
             self.tray_settings_changed.emit()
+
+        # what the playlist doesn't pick itself; read where it is put
+        if self._setting_changes(previous_settings, BACKGROUND_SETTINGS):
+            self.background_changed.emit()
 
         if self._is_setting_changed(previous_settings, "player/color_scheme"):
             apply_theme()

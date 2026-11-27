@@ -705,6 +705,13 @@ class ColorScheme(AutoName):
     DARK = auto()
 
 
+# behind the videos: the colour scheme's window colour, or a colour picked
+# (playlist/background_color)
+class Background(AutoName):
+    THEME = auto()
+    CUSTOM = auto()
+
+
 class ScreenshotFormat(AutoName):
     PNG = auto()
     JPG = auto()

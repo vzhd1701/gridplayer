@@ -20,6 +20,7 @@ from gridplayer.utils.darkmode import (
     is_dark_mode,
     is_system_dark_mode,
 )
+from gridplayer.widgets.canvas import repaint_canvas
 
 THEME_LIGHT = MappingProxyType(
     {
@@ -403,6 +404,9 @@ def apply_theme(app=None) -> None:
             combo_popup_stylesheet() + tooltip_stylesheet() + secondary_stylesheet()
         )
         _refresh_html_links(app)
+        # put back over by the style sheet just set, before the player's
+        # title bar is coloured as its background
+        repaint_canvas()
         _apply_native_window_chrome(app)
     finally:
         _applying_theme = False

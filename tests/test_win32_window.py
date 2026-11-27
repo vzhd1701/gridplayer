@@ -106,3 +106,60 @@ def test_coloured_as_a_window_is_shown(mocker, win32_window):
 
     title_bars.eventFilter(window, shown)
     apply.assert_called_once_with(window)
+
+
+def _set(win32_window, attribute):
+    return [
+        c.args[2]
+        for c in win32_window._dwm_set.call_args_list
+        if c.args[1] == attribute
+    ]
+
+
+@pytest.mark.parametrize(
+    ("background", "text", "is_dark"),
+    [("#ffffff", 0x000000, 0), ("#f5e6a0", 0x000000, 0), ("#1e3a5f", 0xFFFFFF, 1)],
+)
+def test_the_players_title_and_buttons_read_on_it(
+    win32_window, background, text, is_dark
+):
+    """Its background may be a colour picked, light in the dark scheme."""
+
+    widget = _player_window()
+    own = QPalette()
+    own.setColor(widget.backgroundRole(), QColor(background))
+    widget.setPalette(own)
+
+    win32_window.apply_native_background(widget)
+
+    assert _set(win32_window, win32_window._DWMWA_TEXT_COLOR) == [text]
+    assert _set(win32_window, win32_window._DWMWA_USE_IMMERSIVE_DARK_MODE) == [is_dark]
+
+
+def test_a_dialogs_title_and_buttons_left_to_qt(win32_window):
+    win32_window.apply_native_background(QDialog())
+
+    assert _set(win32_window, win32_window._DWMWA_TEXT_COLOR) == []
+    assert _set(win32_window, win32_window._DWMWA_USE_IMMERSIVE_DARK_MODE) == []
+
+
+def test_the_players_left_in_the_themes_colour(mocker, monkeypatch, win32_window):
+    """With "Keep title bar in theme color": the application's palette, not
+    the colour picked for the window's background."""
+
+    from gridplayer.widgets import canvas
+
+    monkeypatch.setattr(canvas, "_is_title_bar_themed", True)
+    widget = _player_window()
+    own = QPalette()
+    own.setColor(widget.backgroundRole(), QColor("#ffffff"))
+    widget.setPalette(own)
+    app_palette = QPalette(QApplication.palette(widget))
+    app_palette.setColor(widget.backgroundRole(), QColor(0x44, 0x44, 0x44))
+    mocker.patch.object(win32_window.QApplication, "palette", return_value=app_palette)
+
+    win32_window.apply_native_background(widget)
+
+    assert _caption(win32_window) == [0x444444]
+    # the title read on that, not on the white below it
+    assert _set(win32_window, win32_window._DWMWA_TEXT_COLOR) == [0xFFFFFF]
