@@ -13,4 +13,13 @@
     </magic>
     <icon name="{APP_ID}.gpls"/>
   </mime-type>
+  <!-- Kodi's, Jellyfin's and Emby's: a text file with a link to
+       a video in it. No other package names it, so without this
+       it is text/plain -->
+  <mime-type type="application/x-strm">
+    <comment>Media link</comment>
+    <sub-class-of type="text/plain"/>
+    <generic-icon name="video-x-generic"/>
+    <glob pattern="*.strm"/>
+  </mime-type>
 </mime-info>

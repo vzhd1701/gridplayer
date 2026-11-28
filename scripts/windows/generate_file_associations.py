@@ -4,6 +4,7 @@ from pathlib import Path
 from gridplayer.params.extensions import (
     SUPPORTED_AUDIO_EXT,
     SUPPORTED_LIST_EXT,
+    SUPPORTED_STRM_EXT,
     SUPPORTED_VIDEO_EXT,
 )
 from gridplayer.version import __app_name__
@@ -191,6 +192,11 @@ if __name__ == "__main__":
         # played as lists, a cell each, or one cell going through them
         *iter_ext_blocks(
             SUPPORTED_LIST_EXT, "Media List", is_multiselect=True, is_new_ext=False
+        ),
+        # a link to a video in a text file: offered in Open With, the
+        # extension left to whichever app has it (Kodi's, maybe)
+        *iter_ext_blocks(
+            SUPPORTED_STRM_EXT, "Media Link", is_multiselect=True, is_new_ext=False
         ),
         generate_ext_block("gpls", "Playlist", is_multiselect=False, is_new_ext=True),
     ]

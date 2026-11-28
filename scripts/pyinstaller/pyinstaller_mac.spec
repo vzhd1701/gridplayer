@@ -135,6 +135,14 @@ mime_plist["CFBundleDocumentTypes"] += [
         "CFBundleTypeName": "Media list",
         "CFBundleTypeRole": "Viewer",
     },
+    # a link to a video in a text file, as Kodi's and Jellyfin's
+    # libraries have them
+    {
+        "CFBundleTypeExtensions": ["strm"],
+        "CFBundleTypeIconFile": "mime.icns",
+        "CFBundleTypeName": "Media link",
+        "CFBundleTypeRole": "Viewer",
+    },
 ]
 
 mime_plist["UTExportedTypeDeclarations"] = [
