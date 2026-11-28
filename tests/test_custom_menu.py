@@ -6,7 +6,12 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from gridplayer.main.init_resources import init_resources
 from gridplayer.params.theme import current_colors
 from gridplayer.player.managers.actions import QDynamicAction
-from gridplayer.widgets.custom_menu import ICON_SIZE, CustomMenu, checked_icon
+from gridplayer.widgets.custom_menu import (
+    ARROW_GAP,
+    ICON_SIZE,
+    CustomMenu,
+    checked_icon,
+)
 
 RED = QColor("#ff0000")
 
@@ -161,3 +166,61 @@ def test_checked_menu_item_carries_the_mark_of_its_kind(window, is_choice):
         assert middle == _text()
     else:
         assert middle.alpha() == 0
+
+
+def _shown(menu):
+    menu.popup(menu.pos())
+    QApplication.processEvents()
+
+
+def _submenu(menu, title, icon=None):
+    sub = CustomMenu(parent=menu)
+    sub.setTitle(title)
+    sub.addAction("Inside")
+    if icon is not None:
+        sub.setIcon(icon)
+    menu.addMenu(sub)
+    return sub.menuAction()
+
+
+@pytest.mark.parametrize("is_submenu", [False, True])
+@pytest.mark.parametrize("has_icon", [False, True])
+def test_an_items_width_is_worked_out_as_the_menu_does(window, is_submenu, has_icon):
+    menu = CustomMenu(parent=window)
+    menu.setMinimumWidth(0)
+    icon = _red_icon() if has_icon else None
+    if is_submenu:
+        action = _submenu(menu, "Save Snapshot", icon)
+        # as Qt has it, with no room made for the arrow
+        menu.aboutToShow.disconnect()
+    else:
+        action = menu.addAction("Save Snapshot")
+        if icon is not None:
+            action.setIcon(icon)
+
+    _shown(menu)
+
+    assert menu.actionGeometry(action).width() == menu._item_width(action)
+    menu.close()
+
+
+def test_a_submenu_the_widest_has_a_gap_before_its_arrow(window):
+    menu = CustomMenu(parent=window)
+    action = _submenu(menu, "Save Snapshot")
+
+    _shown(menu)
+
+    assert menu.actionGeometry(action).width() >= (menu._item_width(action) + ARROW_GAP)
+    menu.close()
+
+
+def test_a_menu_wider_for_another_item_is_left_as_it_is(window):
+    menu = CustomMenu(parent=window)
+    wide = menu.addAction("A plain item much longer than the submenu beside it")
+    _submenu(menu, "Sub")
+
+    _shown(menu)
+
+    assert menu.minimumWidth() == 0
+    assert menu.actionGeometry(wide).width() == menu._item_width(wide)
+    menu.close()

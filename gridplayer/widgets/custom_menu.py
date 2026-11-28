@@ -1,4 +1,4 @@
-from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, Qt
+from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import (
     QColor,
     QIcon,
@@ -8,11 +8,16 @@ from PyQt6.QtGui import (
     QPen,
     QPixmap,
 )
-from PyQt6.QtWidgets import QMenu, QProxyStyle, QStyle
+from PyQt6.QtWidgets import QMenu, QProxyStyle, QStyle, QStyleOptionMenuItem
 
 from gridplayer.params.theme import current_colors
 
 ICON_SIZE = 24
+
+# between a submenu's title and its arrow, as much as there is after the
+# arrow: the style sheet's sizes leave the arrow no room, and it is drawn
+# right after the title of the widest item
+ARROW_GAP = 12
 
 # A checked item says so on its icon rather than across its whole row: a
 # disc at the icon's corner, ticked for a setting that is on, holed for the
@@ -70,6 +75,63 @@ class CustomMenu(QMenu):
             self.windowFlags()
             | Qt.WindowType.FramelessWindowHint
             | Qt.WindowType.NoDropShadowWindowHint
+        )
+
+        # before its size is worked out, whoever shows it
+        self.aboutToShow.connect(self._make_room_for_arrows)
+
+    def _make_room_for_arrows(self):
+        """Wide enough for a gap before each submenu's arrow.
+
+        The items are all as wide as the widest, so only a submenu that is
+        the widest, or nearly, has its arrow against its title.
+        """
+
+        self.setMinimumWidth(0)
+
+        submenus = [
+            a
+            for a in self.actions()
+            if a.menu() is not None and a.isVisible() and not a.isSeparator()
+        ]
+        if not submenus:
+            return
+
+        needed = max(self._item_width(a) for a in submenus) + ARROW_GAP
+
+        # the items' width as they are, and what the menu has around them
+        menu_width = self.sizeHint().width()
+        items_width = self.actionGeometry(submenus[0]).width()
+
+        if needed > items_width:
+            self.setMinimumWidth(menu_width + needed - items_width)
+
+    def _item_width(self, action) -> int:
+        """An item's width on its own, as the menu works it out."""
+
+        option = QStyleOptionMenuItem()
+        self.initStyleOption(option, action)
+
+        text_width = (
+            self.fontMetrics()
+            .boundingRect(
+                QRect(),
+                (Qt.TextFlag.TextSingleLine | Qt.TextFlag.TextShowMnemonic).value,
+                action.text(),
+            )
+            .width()
+        )
+        height = max(self.fontMetrics().height(), ICON_SIZE)
+
+        return (
+            self.style()
+            .sizeFromContents(
+                QStyle.ContentsType.CT_MenuItem,
+                option,
+                QSize(text_width, height),
+                self,
+            )
+            .width()
         )
 
     def setActiveAction(self, act):
