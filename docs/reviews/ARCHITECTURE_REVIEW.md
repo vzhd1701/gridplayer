@@ -604,6 +604,37 @@ These are big more than they are tangled. `media_list.py` would split along its 
 (`ListItemsModel`, `_RowDelegate`, `ItemList`, `MediaListDialog`) into a small package with no change of behaviour.
 Low priority: it helps reading and review, not extension.
 
+## Special cases
+
+Weak spots a feature built after this review ran into, with the bugs they caused. They show where the findings above
+bite in practice.
+
+### Site subtitles (#84, 2026-11-28)
+
+The subtitles a site has for a video, fetched into files and handed to the player.
+It took three rounds of review. Most of the bugs found came from three things in the design, not from subtitles.
+Audio tracks, external audio and chapters work the same way.
+
+- **Two places decide which track shows (finding 6).** Each driver picks from a copy of the cell's settings made at
+  load (in another process for multi-process VLC). The block then corrects it on load, on track changes and when a
+  file arrives. Bugs from this:
+  - the player and the menu disagreeing;
+  - a seek too many after load, or one missing for a pick made while loading;
+  - preferred languages going wrong;
+  - a pick the next video doesn't have leaving no subtitles.
+
+  The patches are flags that depend on which event comes first. Better: the block alone decides, and tells the driver
+  "show this track" or "open with this file", never a choice to work out.
+- **Files that aren't the viewer's ride on the viewer's (no finding above).** Site subtitle files go through the
+  machinery for files the viewer picks: the attached-files list, the cache folder, the menu's file rows, the Encoding
+  row. A side list says which are the site's, and each place that didn't check it was a bug: double rows on a `.strm`
+  cell, the cache counting and clearing them, the Encoding row. Better: where a file came from is part of its record.
+- **A cell outlives its video with no edge between loads (findings 5 and 16).** Reload, Try Again and a list's next
+  item reuse the cell. What belongs to one load (fetcher connections, the site's offers, the pick, flags) is spread
+  over fields, each cleared at a different moment. Bugs from this: cleanup cutting a connection the next load needed,
+  and a pick carried over to a video that doesn't have it. Better: an object for each load, made at its start and
+  dropped at its end, driven by the block's part lifecycle.
+
 ---
 
 ## What is already right
