@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtCore import QSettings
+from PyQt6.QtCore import QPoint, QSettings
 
 from gridplayer.dialogs.playlist_lists import Column, PlaylistListsPage
 from gridplayer.models.media_list import ListItem, ListSource, MediaList
@@ -201,3 +201,25 @@ class TestOpening:
         dialog._open()
 
         assert dialog.calls.opened == [(unused.id, 0)]
+
+
+class TestRowMenu:
+    def test_each_item_named(self, make_dialog, monkeypatch):
+        shown = []
+
+        def _exec(menu, _pos):
+            shown.extend(a.text() for a in menu.actions() if not a.isSeparator())
+
+        monkeypatch.setattr("gridplayer.dialogs.playlist_lists.CustomMenu.exec", _exec)
+        dialog = make_dialog()
+        _pick(dialog, 0)
+
+        dialog._show_row_menu(QPoint())
+
+        assert shown == [
+            "Open in a New Cell",
+            "Edit…",
+            "Duplicate",
+            "Export…",
+            "Remove",
+        ]

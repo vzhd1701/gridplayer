@@ -75,11 +75,13 @@ def _is_dark(widget: QWidget) -> bool:
 
 
 def icon_button(icon: str, tooltip: str = "") -> QPushButton:
-    """An icon alone, with what it does in its tooltip. Not the dialog's
-    default once clicked: Enter is still OK."""
+    """An icon alone, with what it does in its tooltip and its accessible
+    name, which stays when the tooltip says why it's greyed out. Not the
+    dialog's default once clicked: Enter is still OK."""
 
     button = QPushButton(QIcon.fromTheme(icon), "")
     button.setToolTip(tooltip)
+    button.setAccessibleName(tooltip)
     button.setFixedSize(ICON_BUTTON_SIZE)
     button.setAutoDefault(False)
     return button

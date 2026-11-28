@@ -524,7 +524,10 @@ class PlaylistListsPage(QWidget):
                 menu.addSeparator()
                 continue
 
-            action = menu.addAction(button.icon(), button.text(), button.click)
+            # an icon alone on the page: its name is its accessible name
+            action = menu.addAction(
+                button.icon(), button.accessibleName(), button.click
+            )
             action.setEnabled(button.isEnabled())
 
         menu.exec(global_pos)
