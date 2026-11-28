@@ -506,3 +506,19 @@ class TestLookingItUp:
         sponsorblock.sponsorblock_fetcher().fetched.emit(VIDEO_ID, (SPONSOR,))
 
         assert len(_segment_marks(block)) == 1
+
+    def test_taken_up_again_after_a_failed_load_let_go_of_it(self, block, mocker):
+        """cleanup lets go of the lookup; the next load listens again."""
+
+        mocker.patch.object(block.stream, "load_quality")
+        mocker.patch.object(
+            sponsorblock.sponsorblock_fetcher(), "fetch", return_value=None
+        )
+
+        block.sponsorblock.stop_listening()
+        block.sponsorblock.listen()
+
+        block.set_video_url(self._resolved())
+        sponsorblock.sponsorblock_fetcher().fetched.emit(VIDEO_ID, (SPONSOR,))
+
+        assert len(_segment_marks(block)) == 1

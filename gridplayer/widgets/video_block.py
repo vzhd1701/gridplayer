@@ -1989,6 +1989,9 @@ class VideoBlock(QWidget):
         if self.recovery.retries == 0:
             self.status.last_error = None
 
+        # a failed load let go of what it was told, see cleanup
+        self.sponsorblock.listen()
+
         self.recovery.stop_skip_note()
 
         # named from the start, on the overlay shown while it loads: a link

@@ -42,7 +42,8 @@ class SponsorBlockControl(VideoBlockPart):
         # skipped, left to play until the time is out of it
         self._span_left_alone: SkipSpan | None = None
 
-        sponsorblock_fetcher().fetched.connect(self._fetched)
+        self._is_listening = False
+        self.listen()
 
     @property
     def shown_segments(self) -> tuple[SponsorSegment, ...]:
@@ -50,8 +51,18 @@ class SponsorBlockControl(VideoBlockPart):
 
         return self._shown_segments
 
+    def listen(self):
+        """Hear what the lookup finds: again on every load, after a failed
+        one let go of it, and a cell is tried again."""
+
+        if not self._is_listening:
+            self._is_listening = True
+            sponsorblock_fetcher().fetched.connect(self._fetched)
+
     def stop_listening(self):
         """The lookup outlives the video, it answers every one of them."""
+
+        self._is_listening = False
 
         with contextlib.suppress(TypeError):
             sponsorblock_fetcher().fetched.disconnect(self._fetched)
