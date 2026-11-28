@@ -1,4 +1,5 @@
 import ctypes
+import logging
 import multiprocessing
 import os
 
@@ -54,6 +55,33 @@ def pick_qt_platform() -> None:
         settings.get("player/mpv_output"),
     )
     env.IS_QT_PLATFORM_PICKED = env.QT_PLATFORM is not None
+
+
+def qt_platforms_to_try() -> str | None:
+    """The -platform for Qt: the one picked, then Wayland if it's X11 on a
+    Wayland desktop. DISPLAY may name an X server that can't be reached (left
+    over, or not let into a sandbox), and Qt quits if its one platform fails.
+    Only X11 if --platform said so."""
+
+    if env.IS_QT_PLATFORM_PICKED and env.QT_PLATFORM == "xcb" and env.has_wayland():
+        return "xcb;wayland"
+
+    return env.QT_PLATFORM
+
+
+def settle_qt_platform(app: QApplication) -> None:
+    """Once Qt has fallen back to Wayland: the X server is as good as none, for
+    the settings and for whatever asks DISPLAY later, the video libraries and
+    the players' processes too."""
+
+    if env.QT_PLATFORM != "xcb" or app.platformName() != "wayland":
+        return
+
+    logging.getLogger(__name__).warning(
+        "No X server at DISPLAY %s, running on Wayland", os.environ.get("DISPLAY")
+    )
+    os.environ.pop("DISPLAY", None)
+    env.QT_PLATFORM = "wayland"
 
 
 def gl_line_fix():

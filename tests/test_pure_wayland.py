@@ -7,6 +7,8 @@ swaps each Hardware driver for its Software twin, keeping the one picked for
 when it runs on X11 again.
 """
 
+import os
+
 import pytest
 from PyQt6.QtCore import QEvent, QSettings
 from PyQt6.QtWidgets import QApplication
@@ -14,7 +16,11 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer import settings as settings_module
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.dialogs.settings import SettingsDialog
-from gridplayer.main.init_app_env import pick_qt_platform
+from gridplayer.main.init_app_env import (
+    pick_qt_platform,
+    qt_platforms_to_try,
+    settle_qt_platform,
+)
 from gridplayer.params import env
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
 from gridplayer.player.managers import settings as settings_manager
@@ -145,6 +151,76 @@ def test_platform_given_is_kept(monkeypatch, given, expected, is_picked):
     pick_qt_platform()
 
     assert (env.QT_PLATFORM, env.IS_QT_PLATFORM_PICKED) == (expected, is_picked)
+
+
+@pytest.mark.parametrize(
+    ("wayland_display", "picked", "is_picked", "expected"),
+    [
+        # X11 on a Wayland desktop: Wayland if the X server can't be reached
+        ("wayland-0", "xcb", True, "xcb;wayland"),
+        ("wayland-0", "wayland", True, "wayland"),
+        # an X11 desktop has nothing to fall back to
+        (None, "xcb", True, "xcb"),
+        # --platform xcb is kept to
+        ("wayland-0", "xcb", False, "xcb"),
+    ],
+)
+def test_platforms_to_try(monkeypatch, wayland_display, picked, is_picked, expected):
+    _desktop(monkeypatch, wayland_display, ":0")
+    monkeypatch.setattr(env, "QT_PLATFORM", picked)
+    monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", is_picked)
+
+    assert qt_platforms_to_try() == expected
+
+
+class _App:
+    def __init__(self, platform):
+        self._platform = platform
+
+    def platformName(self):
+        return self._platform
+
+
+@pytest.mark.parametrize(
+    ("picked", "running", "display", "platform"),
+    [
+        # fell back: the X server is gone for the rest of the run
+        ("xcb", "wayland", None, "wayland"),
+        ("xcb", "xcb", ":42", "xcb"),
+        ("wayland", "wayland", ":42", "wayland"),
+    ],
+)
+def test_fallen_back_to_wayland(monkeypatch, picked, running, display, platform):
+    _desktop(monkeypatch, "wayland-0", ":42")
+    monkeypatch.setattr(env, "QT_PLATFORM", picked)
+    monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", True)
+
+    settle_qt_platform(_App(running))
+
+    assert (os.environ.get("DISPLAY"), env.QT_PLATFORM) == (display, platform)
+    assert env.has_x_server() is (display is not None)
+
+
+def test_no_restart_asked_after_falling_back(monkeypatch):
+    """With no X server, VLC Hardware stays a Software twin: no restart helps."""
+
+    _desktop(monkeypatch, "wayland-0", ":42")
+    monkeypatch.setattr(env, "QT_PLATFORM", "xcb")
+    monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", True)
+    monkeypatch.setattr(
+        settings_manager,
+        "Settings",
+        lambda: FakeSettings(_platform_values(VideoDriver.VLC_HW)),
+    )
+
+    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "wayland")
+
+    settle_qt_platform(_App("wayland"))
+
+    assert not video_driver.is_hw_video_possible()
+    assert not SettingsManager._is_qt_platform_due(
+        None, _platform_values(VideoDriver.MPV_HW)
+    )
 
 
 def _platform_values(driver, display_server=AUTO, output=MpvOutput.READBACK):
