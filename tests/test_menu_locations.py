@@ -88,6 +88,13 @@ class TestWhereTheyAre:
 
         assert names[at : at + 4] == ["Stream Quality", "File", "URL", "Rename"]
 
+    def test_duplicate_is_between_rename_and_reload(self):
+        names = _names(SECTIONS["video_active"])
+
+        at = names.index("Rename")
+
+        assert names[at : at + 3] == ["Rename", "Duplicate", "Reload"]
+
     def test_the_file_submenu_copies_then_shows_then_deletes(self):
         assert _submenu(SECTIONS["video_active"], "File") == [
             "Copy File Name",

@@ -57,6 +57,7 @@ ALSO_ON_MPV = (
     "cookies",
     "crop_ratio",
     "dubs",
+    "duplicate",
     "external_audio_jump",
     "hls_numbered_from_one",
     "list_shape",

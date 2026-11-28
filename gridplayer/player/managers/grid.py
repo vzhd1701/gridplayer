@@ -299,6 +299,7 @@ class GridManager(ManagerBase):
             "grid_place_of": self.place_of,
             "put_back_videos": self.put_back_videos,
             "layout_drop": self.cmd_layout_drop,
+            "add_video_after": self.add_video_after,
             "layout_order": lambda: self._layout.order(),
             "shuffle_layout": self.cmd_shuffle_layout,
             "get_cell_at": self.get_cell_at,
@@ -2517,6 +2518,15 @@ class GridManager(ManagerBase):
         if dst is not None:
             self._stop_reordering()
         self._drop_new(videos, dst, row, col, zone, is_replace, dst_id)
+
+    def add_video_after(self, video, block) -> None:
+        """A new video in the cell after a video's own, as a drop on its
+        right edge puts one, but Reorder to Fit left as it is: no place was
+        picked for it, so it may go where the order puts it."""
+
+        self._drop_new(
+            [video], block, None, None, DropZone.AFTER, False, block.video_id
+        )
 
     def _stop_reordering(self):
         """Reorder to Fit turned off for a drop where a video goes, so that

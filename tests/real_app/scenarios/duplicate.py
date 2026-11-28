@@ -1,0 +1,140 @@
+"""Duplicate: the video again in a new cell after its own, where it is,
+paused as it is, zoomed as it is, and muted, the first one keeping its
+sound. In Fit Shapes the copy comes in with Reorder to Fit left on. A full
+Fixed Grid says there is no room; one with room puts the copy after the
+cell copied. In Single Mode it comes in as any new video does, leaving
+Single Mode. In Free Tiles with no room, arranging the tiles is asked for,
+and turned down, no copy is made; with room, the copy gets a tile of its
+own.
+"""
+
+from PyQt6.QtWidgets import QLabel
+
+from gridplayer.models.grid_state import GridState
+from gridplayer.params.static import GridMode
+
+
+def _names(d):
+    return [
+        b.video_params.uri.name
+        for b in d.ctx.video_blocks.blocks_for_ids(d.ctx.commands.layout_order())
+    ]
+
+
+def _by_name(d, name):
+    return next(b for b in d.cells if b.video_params.uri.name == name)
+
+
+def _copies(d, name):
+    return [b for b in d.cells if b.video_params.uri.name == name]
+
+
+def _says(text):
+    def inspect(window):
+        said = " ".join(label.text() for label in window.findChildren(QLabel))
+        assert text in said, said
+
+    return inspect
+
+
+def scenario(d):
+    d.open(*d.media.clips)
+    d.wait_until(lambda: len(d.cells) == 3, "three cells")
+    d.wait_until(lambda: all(c.is_video_initialized for c in d.cells), "loaded")
+
+    # Fit Shapes, reordered: a copy doesn't turn Reorder to Fit off, as a
+    # drop on a place does
+    d.ctx.commands.set_grid_mode(GridMode.AUTO_SHAPES)
+    if not d.ctx.commands.is_grid_reorder():
+        d.ctx.commands.switch_is_grid_reorder()
+    d.pump(0.3)
+
+    # the middle one: halfway, paused, zoomed in, with its sound
+    middle = _by_name(d, "b.mp4")
+    d.act(middle, "50%")
+    d.run(middle, "active", "set_pause", True)
+    d.wait_until(lambda: middle.video_params.is_paused, "paused")
+    if middle.video_params.is_muted:
+        d.act(middle, "Audio Volume - Mute / Unmute")
+    d.act(middle, "Zoom In")
+    d.pump(0.5)
+    position = middle.time
+
+    d.act(middle, "Duplicate")
+    d.wait_until(lambda: len(d.cells) == 4, "copied")
+    copy = next(b for b in _copies(d, "b.mp4") if b is not middle)
+    d.check("Reorder to Fit still on", d.ctx.commands.is_grid_reorder())
+    d.wait_until(lambda: copy.is_video_initialized, "the copy loaded")
+    # as the player has it, once it has had time to say
+    d.pump(1.0)
+    d.check("paused", copy.video_params.is_paused)
+    d.check("where it was", abs(copy.time - position) < 500, (copy.time, position))
+    d.check(
+        "zoomed as it is",
+        copy.video_params.scale == middle.video_params.scale > 1,
+        (copy.video_params.scale, middle.video_params.scale),
+    )
+    d.check("the copy muted", copy.video_params.is_muted)
+    d.check("the first one keeps its sound", not middle.video_params.is_muted)
+    d.shot("1_fit_shapes")
+
+    # a Fixed Grid 2x2, full: no room, said so
+    d.ctx.commands.apply_grid_config(
+        GridState(mode=GridMode.FIXED, rows=2, cols=2, preallocate=True)
+    )
+    d.pump(0.5)
+    d.through_modal(
+        lambda: d.act(copy, "Duplicate"),
+        "2_no_room",
+        inspect=_says("No room for a copy. Make the grid bigger."),
+    )
+    d.check("still four", len(d.cells) == 4, len(d.cells))
+
+    # 2x3, with room: right after the one copied
+    d.ctx.commands.apply_grid_config(
+        GridState(mode=GridMode.FIXED, rows=2, cols=3, preallocate=True)
+    )
+    d.pump(0.5)
+    before = _names(d)
+    d.act(_by_name(d, "a.mp4"), "Duplicate")
+    d.wait_until(lambda: len(d.cells) == 5, "copied in the Fixed Grid")
+    after = _names(d)
+    at = before.index("a.mp4")
+    d.check(
+        "right after a.mp4",
+        after[at : at + 2] == ["a.mp4", "a.mp4"],
+        (before, after),
+    )
+    d.shot("3_fixed")
+
+    # Single Mode, the grid's last cell free: in as a new video, which
+    # leaves Single Mode, as any video added or closed does
+    d.act(d.cells[0], "Single Mode ON / OFF")
+    d.pump(0.5)
+    d.check("Single Mode", d.ctx.is_single_mode)
+    d.act(d.ctx.active_block, "Duplicate")
+    d.wait_until(lambda: len(d.cells) == 6, "copied in Single Mode")
+    d.pump(0.5)
+    d.check("out of Single Mode", not d.ctx.is_single_mode)
+    d.shot("4_after_single_mode")
+
+    # Free Tiles, the six filling the window: asked to arrange them, and
+    # with that turned down, no copy
+    d.ctx.commands.set_grid_mode(GridMode.FREE)
+    d.pump(0.5)
+    d.through_modal(
+        lambda: d.act(_by_name(d, "c.mp4"), "Duplicate"),
+        "6_free_tiles_no_room",
+        inspect=_says("No room for the new videos."),
+    )
+    d.pump(0.5)
+    d.check("still six", len(d.cells) == 6, len(d.cells))
+
+    # one closed: room for a tile of its own
+    d.act(_by_name(d, "c.mp4"), "Close")
+    d.wait_until(lambda: len(d.cells) == 5, "one closed")
+    d.act(_by_name(d, "b.mp4"), "Duplicate")
+    d.wait_until(lambda: len(d.cells) == 6, "copied in Free Tiles")
+    d.pump(0.5)
+    d.check("three of b.mp4", len(_copies(d, "b.mp4")) == 3)
+    d.shot("7_free_tiles")

@@ -1529,6 +1529,14 @@ ACTIONS = MappingProxyType(
             "func": ("active", "rename"),
             "show_if": "is_active_playable",
         },
+        "Duplicate": {
+            #: a verb: the video again, in a new cell
+            "title": translate("Actions", "Duplicate"),
+            "key": "Ctrl+D",
+            "icon": "duplicate",
+            "func": "duplicate_active",
+            "show_if": "is_active_duplicable",
+        },
         "Reload": {
             "title": translate("Actions", "Reload"),
             "icon": "reload",

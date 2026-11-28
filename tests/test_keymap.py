@@ -359,6 +359,19 @@ def test_default_keymap_has_no_duplicate_shortcuts():
     assert find_duplicate_shortcuts(default_keymap()) == {}
 
 
+def test_duplicate_has_its_own_key():
+    assert default_keymap()["Duplicate"] == ["Ctrl+D"]
+
+
+def test_a_key_of_ones_own_wins_over_a_new_default():
+    # bound to something else before Duplicate took it
+    cleaned = merge_keymap(default_keymap(), {"Rename": ["Ctrl+D"]})
+
+    assert cleaned["Rename"] == ["Ctrl+D"]
+    assert cleaned["Duplicate"] == []
+    assert find_duplicate_shortcuts(cleaned) == {}
+
+
 def test_default_keymap_skips_menu_generators():
     defaults = default_keymap()
     assert "Stream Quality" not in defaults

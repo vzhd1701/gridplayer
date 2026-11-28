@@ -12,6 +12,7 @@ from gridplayer.player.managers.closed_videos import ClosedVideosManager
 from gridplayer.player.managers.delete_file import DeleteFileManager
 from gridplayer.player.managers.dialogs import DialogsManager
 from gridplayer.player.managers.drag_n_drop import DragNDropManager
+from gridplayer.player.managers.duplicate import DuplicateManager
 from gridplayer.player.managers.free_tiles import FreeTilesManager
 from gridplayer.player.managers.grid import GridManager
 from gridplayer.player.managers.grid_edit import GridEditManager
@@ -74,6 +75,7 @@ class Player(QWidget, ManagersManager):
             "active_block": ActiveBlockManager,
             "locations": LocationsManager,
             "delete_file": DeleteFileManager,
+            "duplicate": DuplicateManager,
             "mouse_hide": MouseHideManager,
             "drag_n_drop": DragNDropManager,
             "pan": PanManager,
@@ -274,6 +276,9 @@ class Player(QWidget, ManagersManager):
             ],
             "closed_videos": [
                 ("playlist.playlist_closed", "forget"),
+                ("warning", "dialogs.warning"),
+            ],
+            "duplicate": [
                 ("warning", "dialogs.warning"),
             ],
             "snapshots": [

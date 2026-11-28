@@ -1,3 +1,4 @@
+import contextlib
 from types import SimpleNamespace
 
 import pytest
@@ -951,6 +952,32 @@ def _reordered(ids):
     manager._flow.is_reordered = True
     manager._flow.fit_to(1920, 1080, dict(zip(ids, [16 / 9, 9 / 16] * 3)))
     return manager
+
+
+def _adding(manager):
+    manager._ctx.commands.video_count_batch = contextlib.nullcontext
+    manager._ctx.commands.add_video_blocks = lambda videos: [
+        SimpleNamespace(video_id=video) for video in videos
+    ]
+    return manager
+
+
+def test_a_video_added_after_another_keeps_reorder_to_fit():
+    manager = _adding(_reordered(list("ABCDEF")))
+
+    manager.add_video_after("G", SimpleNamespace(video_id="C"))
+
+    assert manager.grid_state().is_reordered
+    assert manager._flow.ids == list("ABCGDEF")
+
+
+def test_a_video_added_after_another_in_a_fixed_grid():
+    manager = _adding(_make_grid_manager(["A", "B"]))
+    _fixed_two_in_three(manager)
+
+    manager.add_video_after("C", SimpleNamespace(video_id="A"))
+
+    assert manager._grid_layout.order() == ["A", "C", "B"]
 
 
 def test_a_video_dropped_back_on_itself_keeps_reorder_to_fit():
