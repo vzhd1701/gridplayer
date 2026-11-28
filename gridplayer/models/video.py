@@ -13,7 +13,7 @@ from gridplayer.models.audio_selection import (
     AudioSelection,
 )
 from gridplayer.models.bookmark import Bookmark
-from gridplayer.models.media_list import HttpHeaders
+from gridplayer.models.media_list import HttpHeaders, file_name_of
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
     SubtitleDisabled,
@@ -383,7 +383,7 @@ class Video(BaseModel):
     @property
     def uri_name(self) -> str:
         if isinstance(self.uri, Path):
-            return self.uri.name
+            return file_name_of(self.uri)
 
         return str(self.uri)
 
@@ -393,7 +393,14 @@ class Video(BaseModel):
 
     @property
     def is_http_url(self):
-        return isinstance(self.uri, str) and self.uri.startswith(("http", "https"))
+        return is_http_url(self.uri)
+
+
+def is_http_url(uri) -> bool:
+    """A link to resolve: one of the web, not a file or a stream such as
+    RTSP that the player opens itself."""
+
+    return isinstance(uri, str) and uri.startswith("http")
 
 
 class VideoBlockMime(BaseModel):

@@ -23,6 +23,7 @@ from pydantic import (
     field_validator,
 )
 
+from gridplayer.params.extensions import SUPPORTED_STRM_EXT
 from gridplayer.params.static import (
     LIST_STEP_END_ACTIONS,
     ListSort,
@@ -315,9 +316,25 @@ class ListItem(BaseModel):
     @property
     def uri_name(self) -> str:
         if isinstance(self.uri, Path):
-            return self.uri.name
+            return file_name_of(self.uri)
 
         return self.uri
+
+
+def is_strm_file_name(name: str) -> bool:
+    _, dot, extension = name.rpartition(".")
+
+    return bool(dot) and extension.lower() in SUPPORTED_STRM_EXT
+
+
+def file_name_of(path: Path) -> str:
+    """What a file is called on a cell or a list: a .strm file without its
+    extension, as Kodi and Jellyfin name the film it links to."""
+
+    if is_strm_file_name(path.name):
+        return path.stem
+
+    return path.name
 
 
 def item_of_video(video) -> ListItem:

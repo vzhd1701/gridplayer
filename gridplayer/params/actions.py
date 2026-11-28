@@ -1547,7 +1547,7 @@ ACTIONS = MappingProxyType(
                 NetworkRetryMode.OFF,
             ),
             "is_choice": True,
-            "show_if": NOT("is_active_local_file"),
+            "show_if": NOT("is_active_playing_file"),
         },
         "On Network Error Retry Times": {
             "title": translate("On Network Error", "Reload a Few Times"),
@@ -1559,7 +1559,7 @@ ACTIONS = MappingProxyType(
                 NetworkRetryMode.TIMES,
             ),
             "is_choice": True,
-            "show_if": NOT("is_active_local_file"),
+            "show_if": NOT("is_active_playing_file"),
         },
         "On Network Error Retry Forever": {
             "title": translate("On Network Error", "Keep Reloading"),
@@ -1571,7 +1571,7 @@ ACTIONS = MappingProxyType(
                 NetworkRetryMode.INFINITE,
             ),
             "is_choice": True,
-            "show_if": NOT("is_active_local_file"),
+            "show_if": NOT("is_active_playing_file"),
         },
         "On Network Error Attempts: %v": {
             "title": "{}: %v".format(translate("Actions", "Attempts")),
@@ -1580,7 +1580,7 @@ ACTIONS = MappingProxyType(
             "func": ("active", "recovery.retry_times_dialog"),
             "value_getter": ("active", "recovery.get_retry_times"),
             "show_if": AND(
-                NOT("is_active_local_file"),
+                NOT("is_active_playing_file"),
                 (
                     "is_active_param_set_to",
                     "network_retry_mode",

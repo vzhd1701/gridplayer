@@ -1,19 +1,25 @@
-""".strm files, one link in a text file, opened as the link in them (#310)."""
+""".strm files, one link in a text file (#310): kept as they are, the link
+read as the video loads, as Kodi and Jellyfin do. How a cell plays one:
+TestOnAStrmFile in test_video_block_lists.py."""
 
 import codecs
+from pathlib import Path
 
 import pytest
 
+from gridplayer.models.media_list import ListItem
+from gridplayer.models.video import Video
+from gridplayer.utils.item_info import plan
 from gridplayer.utils.media_import import expand_inputs, folder_list
 from gridplayer.utils.next_file import ScanRules, scan_folder
-from gridplayer.utils.strm import strm_link
+from gridplayer.utils.strm import (
+    NoLinkError,
+    UnplayableLinkError,
+    read_strm,
+)
+from gridplayer.utils.url_resolve.url_resolve import resolve_url
 
 LINK = "https://alist.example.com/d/movies/Some.Movie.mkv"
-
-
-def _seen(items):
-    # each item has a key of its own besides
-    return [(item.uri, item.title) for item in items]
 
 
 def _strm(folder, name, text, encoding="utf-8"):
@@ -24,53 +30,84 @@ def _strm(folder, name, text, encoding="utf-8"):
 
 class TestTheLinkInIt:
     def test_a_link(self, tmp_path):
-        assert strm_link(_strm(tmp_path, "a.strm", LINK + "\n")) == LINK
+        assert read_strm(_strm(tmp_path, "a.strm", LINK + "\n")) == LINK
 
     def test_kodis_properties_are_passed_over(self, tmp_path):
         text = f"#KODIPROP:inputstream=inputstream.adaptive\n\n{LINK}\n"
 
-        assert strm_link(_strm(tmp_path, "a.strm", text)) == LINK
+        assert read_strm(_strm(tmp_path, "a.strm", text)) == LINK
+
+    def test_the_first_of_more(self, tmp_path):
+        # as Jellyfin and Emby play it: Kodi plays the others after it
+        text = f"{LINK}\nhttps://example.com/other.mkv\n"
+
+        assert read_strm(_strm(tmp_path, "a.strm", text)) == LINK
 
     def test_written_with_a_bom_and_windows_line_ends(self, tmp_path):
         path = tmp_path / "a.strm"
         path.write_bytes(codecs.BOM_UTF8 + f"{LINK}\r\n".encode())
 
-        assert strm_link(path) == LINK
+        assert read_strm(path) == LINK
+
+    def test_a_file(self, tmp_path):
+        (tmp_path / "a.mkv").write_bytes(b"")
+
+        assert (
+            read_strm(_strm(tmp_path, "a.strm", "a.mkv"))
+            == (tmp_path / "a.mkv").resolve()
+        )
 
     def test_a_path_relative_to_it(self, tmp_path):
         (tmp_path / "films").mkdir()
         path = _strm(tmp_path / "films", "a.strm", "../video/a.mkv")
 
-        assert strm_link(path) == (tmp_path / "video" / "a.mkv").resolve()
+        assert read_strm(path) == (tmp_path / "video" / "a.mkv").resolve()
+
+    @pytest.mark.parametrize("text", ["", "\n\n", "#KODIPROP:x=y\n"])
+    def test_nothing_in_it(self, tmp_path, text):
+        with pytest.raises(NoLinkError):
+            read_strm(_strm(tmp_path, "a.strm", text))
 
     @pytest.mark.parametrize(
-        "text", ["", "\n\n", "#KODIPROP:x=y\n", "plugin://plugin.video.x/?id=1"]
+        "link",
+        [
+            "b.strm",
+            "B.STRM",
+            "list.m3u",
+            "films",
+            "https://example.com/tv.m3u",
+            "https://www.youtube.com/playlist?list=PL0123456789",
+            # Kodi's own, which only its add-ons play
+            "plugin://plugin.video.x/?id=1",
+        ],
     )
-    def test_nothing_there_is_playing(self, tmp_path, text):
-        assert strm_link(_strm(tmp_path, "a.strm", text)) is None
+    def test_a_link_to_no_video(self, tmp_path, link):
+        # Kodi won't play a list in a list either
+        (tmp_path / "films").mkdir()
+
+        with pytest.raises(UnplayableLinkError):
+            read_strm(_strm(tmp_path, "a.strm", link))
+
+    def test_gone(self, tmp_path):
+        with pytest.raises(FileNotFoundError):
+            read_strm(tmp_path / "gone.strm")
 
 
-class TestOpened:
-    def test_as_the_link_named_after_the_file(self, tmp_path):
-        path = _strm(tmp_path, "Some Movie (2023).strm", LINK)
-
-        expanded = expand_inputs([path], ScanRules())
-
-        assert _seen(expanded.groups) == [(LINK, "Some Movie (2023)")]
-        assert expanded.failed == ()
-
-    def test_one_with_no_link_is_said_to_have_failed(self, tmp_path):
+class TestAdded:
+    def test_as_the_file_unread(self, tmp_path):
+        # nothing read until it plays: an empty one too
         path = _strm(tmp_path, "empty.strm", "")
 
         expanded = expand_inputs([path], ScanRules())
 
-        assert expanded.groups == ()
-        assert [where for where, _ in expanded.failed] == [str(path)]
+        assert [item.uri for item in expanded.groups] == [path]
+        assert expanded.failed == ()
 
-    def test_any_case_of_the_extension(self, tmp_path):
-        path = _strm(tmp_path, "A.STRM", LINK)
+    def test_named_after_it(self, tmp_path):
+        path = _strm(tmp_path, "Some Movie (2023).strm", LINK)
 
-        assert expand_inputs([path], ScanRules()).groups[0].uri == LINK
+        assert ListItem(uri=path).uri_name == "Some Movie (2023)"
+        assert Video(uri=path).uri_name == "Some Movie (2023)"
 
 
 class TestInAFolder:
@@ -78,121 +115,60 @@ class TestInAFolder:
     def folder(self, tmp_path):
         (tmp_path / "a.mp4").write_bytes(b"")
         _strm(tmp_path, "b.strm", LINK)
-        _strm(tmp_path, "c.strm", "")
+        (tmp_path / "c.txt").write_bytes(b"")
         return tmp_path
 
-    def test_read_as_a_list_they_are_their_links(self, folder):
+    def test_on_its_list_as_themselves(self, folder):
         items = folder_list(folder, ScanRules()).items
 
-        assert _seen(items) == [
-            (folder / "a.mp4", None),
-            (LINK, "b"),
-            # none in it: on the list, to be passed over
-            (folder / "c.strm", None),
-        ]
+        assert [item.uri for item in items] == [folder / "a.mp4", folder / "b.strm"]
 
-    def test_a_cell_stepping_through_the_folder_passes_them_over(self, folder):
+    def test_a_cell_stepping_through_it_plays_them(self, folder):
         scan = scan_folder(folder, is_recursive=False)
 
-        assert scan.files == (folder / "a.mp4",)
+        assert scan.files == (folder / "a.mp4", folder / "b.strm")
 
 
-class TestALinkToAList:
-    def test_read_as_the_list(self, tmp_path):
-        (tmp_path / "a.mp4").write_bytes(b"")
-        (tmp_path / "b.mp4").write_bytes(b"")
-        (tmp_path / "two.m3u").write_bytes(b"a.mp4\nb.mp4\n")
-        path = _strm(tmp_path, "list.strm", "two.m3u")
+class TestLookedUp:
+    """Get Info looks one up as what it links to: the item's own still,
+    by its key."""
 
-        (group,) = expand_inputs([path], ScanRules()).groups
+    def test_its_file_measured(self, tmp_path):
+        (tmp_path / "film.mkv").write_bytes(b"")
+        item = ListItem(uri=_strm(tmp_path, "film.strm", "film.mkv"))
 
-        assert [item.uri for item in group.items] == [
-            (tmp_path / "a.mp4").resolve(),
-            (tmp_path / "b.mp4").resolve(),
-        ]
+        (planned,) = plan([item], is_missing_only=False).files
 
-    def test_a_folder_read_as_the_folder(self, tmp_path):
-        (tmp_path / "films").mkdir()
-        (tmp_path / "films" / "a.mp4").write_bytes(b"")
-        path = _strm(tmp_path, "films.strm", "films")
+        assert planned.uri == (tmp_path / "film.mkv").resolve()
+        assert planned.key == item.key
 
-        (group,) = expand_inputs([path], ScanRules()).groups
+    def test_its_video_looked_up(self, tmp_path):
+        url = "https://www.youtube.com/watch?v=aaaaaaaaaaa"
+        item = ListItem(uri=_strm(tmp_path, "film.strm", url))
 
-        assert [item.uri.name for item in group.items] == ["a.mp4"]
+        (planned,) = plan([item], is_missing_only=False).youtube
 
+        assert planned.uri == url
 
-def test_one_that_cannot_be_read_says_why(tmp_path):
-    # a folder named as one: opening it fails as an unreadable file does
-    path = tmp_path / "locked.strm"
-    path.mkdir()
+    def test_not_one_with_nothing_to_play(self, tmp_path):
+        item = ListItem(uri=_strm(tmp_path, "empty.strm", ""))
 
-    from gridplayer.utils.media_import import _expand_strm
-
-    class _Expanding:
-        groups = []
-        failed = []
-
-    expanding = _Expanding()
-    _expand_strm(path, ScanRules(), None, None, expanding)
-
-    ((where, why),) = expanding.failed
-    assert where == str(path)
-    assert why != "no link in it"
+        assert plan([item], is_missing_only=False).count == 0
 
 
-def test_reading_a_folders_strm_files_can_be_stopped(tmp_path):
-    from gridplayer.utils.list_progress import ReadingEnough
-    from gridplayer.utils.media_import import STRM_PROGRESS_EVERY
+def test_a_stream_renewed_reads_it_again(tmp_path, mocker):
+    # the proxy renews an expired link by the .strm file it came from
+    strm = _strm(tmp_path, "film.strm", LINK)
+    tried = mocker.patch(
+        "gridplayer.utils.url_resolve.url_resolve._pick_resolvers", return_value=[]
+    )
 
-    for n in range(STRM_PROGRESS_EVERY * 3):
-        _strm(tmp_path, f"{n:03}.strm", LINK)
+    resolve_url(str(strm))
 
-    told = []
-
-    def progress(what, count, *_):
-        told.append(what)
-        if what == "items":
-            raise ReadingEnough
-
-    items = folder_list(tmp_path, ScanRules(), progress=progress).items
-
-    assert len(items) == STRM_PROGRESS_EVERY
-    assert "items" in told
+    tried.assert_called_once_with(LINK)
 
 
-def test_the_videos_of_a_folder_kept_when_its_strm_files_stop_being_read(tmp_path):
-    # they take no reading: only the .strm files left are left out
-    from gridplayer.utils.list_progress import ReadingEnough
-    from gridplayer.utils.media_import import STRM_PROGRESS_EVERY
+def test_files_dropped_take_them():
+    from gridplayer.utils.files import _KNOWN_FILE_EXT
 
-    for n in range(STRM_PROGRESS_EVERY * 2):
-        _strm(tmp_path, f"a{n:03}.strm", LINK)
-    (tmp_path / "b.mp4").write_bytes(b"")
-
-    def progress(what, *_):
-        if what == "items":
-            raise ReadingEnough
-
-    items = folder_list(tmp_path, ScanRules(), progress=progress).items
-
-    assert len(items) == STRM_PROGRESS_EVERY + 1
-    assert items[-1].uri == tmp_path / "b.mp4"
-
-
-class TestALinkToAnotherStrm:
-    def test_opened_said_why_it_fails(self, tmp_path):
-        _strm(tmp_path, "b.strm", LINK)
-        path = _strm(tmp_path, "a.strm", "b.strm")
-
-        expanded = expand_inputs([path], ScanRules())
-
-        assert expanded.groups == ()
-        assert expanded.failed == ((str(path), "it links to another .strm file"),)
-
-    def test_in_a_folder_left_a_file_to_be_passed_over(self, tmp_path):
-        _strm(tmp_path, "b.strm", LINK)
-        _strm(tmp_path, "a.strm", "b.strm")
-
-        items = folder_list(tmp_path, ScanRules()).items
-
-        assert _seen(items) == [(tmp_path / "a.strm", None), (LINK, "b")]
+    assert Path("a.strm").suffix[1:] in _KNOWN_FILE_EXT

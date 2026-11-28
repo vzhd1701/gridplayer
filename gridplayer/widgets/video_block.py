@@ -30,6 +30,7 @@ from gridplayer.models.stream import (
 from gridplayer.models.video import (
     Video,
     VideoBlockMime,
+    is_http_url,
 )
 from gridplayer.params.static import (
     MAX_RATE,
@@ -59,6 +60,7 @@ from gridplayer.utils.sponsorblock import (
     segment_mark,
 )
 from gridplayer.utils.step_sizes import seek_step_ms
+from gridplayer.utils.strm import is_strm_file
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
 from gridplayer.vlc_player.static import (
@@ -264,6 +266,11 @@ class VideoBlock(QWidget):
         # knows a YouTube video by
         self._site_length_ms = 0
         self._youtube_id: str | None = None
+
+        # what is played: the link in a .strm file the cell is on, read
+        # each time it loads; else the file or link itself. None until
+        # the load knows
+        self._played_uri: Path | str | None = None
 
         # what the seek bar was last told to mark
         self._seek_marks: tuple[SeekMark, ...] = ()
@@ -481,6 +488,8 @@ class VideoBlock(QWidget):
     def init_url_resolver(self):
         url_resolver = VideoURLResolver(parent=self)
         url_resolver.error.connect(self.network_error)
+        url_resolver.link_read.connect(self._link_read)
+        url_resolver.unplayable.connect(self.error)
         url_resolver.url_resolved.connect(self.set_video_url)
         url_resolver.list_resolved.connect(self.navigation.link_was_a_list)
         url_resolver.resolving.connect(self.status.on_resolving)
@@ -493,6 +502,8 @@ class VideoBlock(QWidget):
         self.url_resolver.error.disconnect()
         self.url_resolver.url_resolved.disconnect()
         self.url_resolver.list_resolved.disconnect()
+        self.url_resolver.link_read.disconnect()
+        self.url_resolver.unplayable.disconnect()
 
         self.url_resolver.cleanup()
 
@@ -639,7 +650,7 @@ class VideoBlock(QWidget):
         self.status.last_error = self.status.player_error(message, vlc_lines)
         self.status.set_text(message)
 
-        if not self.video_params.is_local_file:
+        if not self.is_playing_file:
             return self.network_error()
 
         return self.error()
@@ -963,6 +974,36 @@ class VideoBlock(QWidget):
     @property
     def is_local_file(self):
         return isinstance(self.video_params.uri, Path)
+
+    @property
+    def played_uri(self) -> Path | str:
+        """The file or link played: for a .strm file, the link in it, once
+        read for the load."""
+
+        if self._played_uri is not None:
+            return self._played_uri
+
+        return self.video_params.uri
+
+    @property
+    def is_playing_file(self) -> bool:
+        """Whether what is played is a file, not a link: one a .strm file
+        links to is a link, and one not read yet may be: a share out of
+        reach is tried again, as a link down is."""
+
+        if self._played_uri is None and is_strm_file(self.video_params.uri):
+            return False
+
+        return isinstance(self.played_uri, Path)
+
+    @property
+    def is_resolved_first(self) -> bool:
+        """Whether a load begins with resolving: a link, and a .strm file
+        read for the link in it."""
+
+        uri = self.video_params.uri
+
+        return is_http_url(uri) or is_strm_file(uri)
 
     @property
     def media_list(self) -> MediaList | None:
@@ -1868,6 +1909,7 @@ class VideoBlock(QWidget):
             video_params.list_index = None
 
         self.video_params = video_params
+        self._played_uri = None
 
         if video_params.list_id is not None:
             self._ctx.lists.take_up(video_params.list_id)
@@ -1981,7 +2023,7 @@ class VideoBlock(QWidget):
         was_listed = self.status.load_stage is LoadStage.LIST
         self.status.load_steps = (
             *((LoadStage.LIST,) if was_listed else ()),
-            *((LoadStage.LINK,) if self.video_params.is_http_url else ()),
+            *((LoadStage.LINK,) if self.is_resolved_first else ()),
             LoadStage.VIDEO,
         )
 
@@ -2000,25 +2042,43 @@ class VideoBlock(QWidget):
         # a file is never adaptive; a URL says so once its stream is picked
         self.stream.is_adaptive = False
 
-        if self.video_params.is_http_url:
+        # read anew each time, for the link the library put in it last
+        self._played_uri = None
+
+        if self.is_resolved_first:
             self.status.show_resolving_link()
-            self.url_resolver.resolve(self.video_params.uri, self._item_headers)
+            self.url_resolver.resolve(str(self.video_params.uri), self._item_headers)
         else:
-            self.status.show_opening()
-            self.load_video.emit(
-                MediaInput(
-                    uri=str(self.video_params.uri),
-                    is_live=False,
-                    is_audio_only=False,
-                    size=self.size_tuple,
-                    video=self.video_params,
-                    selected_audio_slave=self.audio.selected_slave_uri,
-                    selected_subtitle_slaves=self.subtitles.selected_slave_uris,
-                    list_aspect_ratio=self.list_aspect_ratio,
-                    list_crop_ratio=self.list_crop_ratio,
-                    fill_limit=self.view.fill_limit,
-                )
+            self._open(self.video_params.uri)
+
+    def _link_read(self, link: Path | str):
+        """The link in the .strm file the cell is on: resolved on, or, for
+        a file or a stream played as it is, opened."""
+
+        self._played_uri = link
+
+        if not is_http_url(link):
+            self.status.load_steps = tuple(
+                stage for stage in self.status.load_steps if stage is not LoadStage.LINK
             )
+            self._open(link)
+
+    def _open(self, uri: Path | str):
+        self.status.show_opening()
+        self.load_video.emit(
+            MediaInput(
+                uri=str(uri),
+                is_live=False,
+                is_audio_only=False,
+                size=self.size_tuple,
+                video=self.video_params,
+                selected_audio_slave=self.audio.selected_slave_uri,
+                selected_subtitle_slaves=self.subtitles.selected_slave_uris,
+                list_aspect_ratio=self.list_aspect_ratio,
+                list_crop_ratio=self.list_crop_ratio,
+                fill_limit=self.view.fill_limit,
+            )
+        )
 
     def _load_and_play(self):
         if self._is_error or self._is_state_change_in_progress:
@@ -2031,10 +2091,13 @@ class VideoBlock(QWidget):
         self._start_load()
 
     def set_video_url(self, video: ResolvedVideo):
-        self._default_title = video.title
+        # a .strm by the file's name, as a library of them names it: a
+        # cloud drive's link may be named anyhow
+        if not is_strm_file(self.video_params.uri):
+            self._default_title = video.title
 
-        if self._custom_title is None:
-            self.title = video.title
+            if self._custom_title is None:
+                self.title = video.title
 
         self.streams = video.streams
         self.is_live = video.is_live

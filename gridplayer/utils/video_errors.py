@@ -18,6 +18,7 @@ from gridplayer.utils.error_txts import (
     http_code_txt,
     http_error_txts,
     read_error_txts,
+    where_file_txt,
     where_link_txt,
     where_player_txt,
     where_server_txt,
@@ -31,6 +32,7 @@ from gridplayer.utils.list_errors import (
 )
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import translate
+from gridplayer.utils.strm import NoLinkError, UnplayableLinkError
 
 # an HTTP status in what VLC said, fetching a link itself: "HTTP 404",
 # "HTTP/1.1 403 Forbidden", "status 410"
@@ -215,6 +217,32 @@ def file_error(kind: ReadErrorKind, path) -> ShownError:
     read = ReadError(kind=kind, raw=str(path), source_kind=ListSourceKind.FILE)
 
     return shown_read_error(read, str(path))
+
+
+def strm_error(error: Exception, path) -> ShownError:
+    """Why the link in a .strm file could not be read: the file gone or
+    not to be opened, nothing in it, or a link that is no video."""
+
+    if isinstance(error, NoLinkError):
+        title = translate("Video Error", "Nothing to play")
+        about = translate("Video Error", "The .strm file has no link in it.")
+        code = translate("Video Error", "Empty")
+    elif isinstance(error, UnplayableLinkError):
+        title = translate("Video Error", "Can't play the link")
+        about = translate("Video Error", "The .strm file doesn't link to a video.")
+        code = translate("Video Error", "Unsupported")
+    else:
+        read = read_error_of(error, ListSource(kind=ListSourceKind.FILE, location=path))
+        return shown_read_error(read, chain_txt(error))
+
+    return ShownError(
+        title=title,
+        about=about,
+        where=where_file_txt(),
+        code=code,
+        raw=str(error),
+        is_retryable=False,
+    )
 
 
 @dataclass(frozen=True)

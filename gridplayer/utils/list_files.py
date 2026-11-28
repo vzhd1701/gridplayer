@@ -102,6 +102,19 @@ def is_list_file_name(name: str) -> bool:
     return bool(dot) and extension.lower() in LIST_FILE_EXT
 
 
+def is_list_path(path: Path) -> bool:
+    """A list file or a folder, read as the list of what is in it."""
+
+    if is_list_file_name(path.name):
+        return True
+
+    # before 3.14, is_dir() raises on a share that can't be reached
+    try:
+        return path.is_dir()
+    except OSError:
+        return False
+
+
 def read_list_file(path: Path, progress=None, max_bytes=None) -> ReadList:
     """The list a file saved by a player or a channel provider holds, if it
     is no larger than max_bytes.

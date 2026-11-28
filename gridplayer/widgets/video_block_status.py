@@ -8,6 +8,7 @@ VideoBlock.error and RecoveryControl); this is how it is shown.
 
 import dataclasses
 from datetime import UTC, datetime
+from pathlib import Path
 
 from gridplayer.dialogs.error_details import (
     DetailRows,
@@ -55,10 +56,10 @@ class StatusControl(VideoBlockPart):
         """Why the player could not play it: the file gone, what the proxy was
         told fetching the stream, or what the player said."""
 
-        uri = self._block.video_params.uri
+        uri = self._block.played_uri
         media_lib = self._block.driver_class.media_lib
 
-        if self._block.video_params.is_local_file:
+        if self._block.is_playing_file:
             if not uri.exists():
                 return file_error(ReadErrorKind.MISSING, uri)
 
@@ -150,10 +151,12 @@ class StatusControl(VideoBlockPart):
 
             rows.append((translate("Error Details", "List"), name))
 
-        if self._block.video_params.is_local_file:
-            rows.append((translate("Error Details", "File"), str(uri)))
-        else:
-            rows.append((translate("Error Details", "Link"), str(uri)))
+        # and what a .strm file links to
+        for place in dict.fromkeys((uri, self._block.played_uri)):
+            if isinstance(place, Path):
+                rows.append((translate("Error Details", "File"), str(place)))
+            else:
+                rows.append((translate("Error Details", "Link"), place))
 
         step = {
             LoadStage.LIST: translate("Error Details", "Reading the list"),
@@ -324,7 +327,7 @@ class StatusControl(VideoBlockPart):
     def show_load_start(self):
         """The first stage of a load begun afresh: its link, or its video."""
 
-        is_link = self._block.video_params.is_http_url
+        is_link = self._block.is_resolved_first
         self.load_steps = (*((LoadStage.LINK,) if is_link else ()), LoadStage.VIDEO)
 
         if is_link:

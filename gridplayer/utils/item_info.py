@@ -27,6 +27,7 @@ from gridplayer.utils.libvlc import set_embed_vlc_env
 from gridplayer.utils.list_errors import is_site_refusal, site_name
 from gridplayer.utils.media_libs import MediaLib, lib_problem
 from gridplayer.utils.network_errors import failure_txt
+from gridplayer.utils.strm import StrmError, is_strm_file, read_strm
 from gridplayer.utils.web_lists import (
     LINK_RESULT_TYPES,
     LIST_RESULT_TYPES,
@@ -120,7 +121,9 @@ def plan(items, is_missing_only: bool, is_site_link=None) -> Planned:
     files, youtube, links = [], [], []
 
     for item in items:
-        if is_missing_only and not needs_info(item):
+        item = _as_its_link(item)
+
+        if item is None or (is_missing_only and not needs_info(item)):
             continue
 
         if isinstance(item.uri, Path):
@@ -131,6 +134,20 @@ def plan(items, is_missing_only: bool, is_site_link=None) -> Planned:
             links.append(item)
 
     return Planned(files=tuple(files), youtube=tuple(youtube), links=tuple(links))
+
+
+def _as_its_link(item: ListItem) -> ListItem | None:
+    """A .strm file looked up as the file or video it links to; what is
+    learned is the item's still, by its key. None for one with nothing
+    to play."""
+
+    if not is_strm_file(item.uri):
+        return item
+
+    try:
+        return item.model_copy(update={"uri": read_strm(item.uri)})
+    except (OSError, StrmError):
+        return None
 
 
 def needs_info(item: ListItem) -> bool:

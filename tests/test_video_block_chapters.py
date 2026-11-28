@@ -453,6 +453,8 @@ def url_block(monkeypatch):
             resolving = pyqtSignal(str)
             reading = pyqtSignal(str)
             failed = pyqtSignal(object)
+            link_read = pyqtSignal(object)
+            unplayable = pyqtSignal()
 
             def resolve(self, url, headers=None):
                 self.url_resolved.emit(resolved)

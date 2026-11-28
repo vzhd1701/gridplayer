@@ -53,6 +53,7 @@ from gridplayer.utils.list_files import (
     ListTooLargeError,
     decode_list_text,
     is_list_file_name,
+    is_list_path,
     looks_like_list,
 )
 from gridplayer.utils.list_progress import ReadingStopped, Throttled, reading_txt
@@ -73,7 +74,6 @@ from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.next_file import MAX_MISSING_FILES, ScanRules
 from gridplayer.utils.off_thread import interface_first
 from gridplayer.utils.qt import count_txt, translate
-from gridplayer.utils.strm import is_strm_file_name
 from gridplayer.utils.url_resolve.static import PLUGIN_URLS
 from gridplayer.utils.web_lists import (
     is_web_list_url,
@@ -385,14 +385,7 @@ def _is_read_slowly(uri: str) -> bool:
     if is_url(uri):
         return is_list_url(uri) or is_web_list_url(uri)
 
-    # a .strm is read for the link in it, on a share that may be slow to wake
-    if is_list_file_name(uri) or is_strm_file_name(uri):
-        return True
-
-    try:
-        return Path(uri).is_dir()
-    except OSError:
-        return False
+    return is_list_path(Path(uri))
 
 
 class AddVideosManager(ManagerBase):
@@ -845,7 +838,7 @@ class AddVideosManager(ManagerBase):
         if isinstance(group, ListInput):
             is_played = self._play_read_list(block, group)
         else:
-            block.navigation.play_read(group.uri, group.title)
+            block.navigation.play_read(group.uri)
             is_played = True
 
         if is_played:

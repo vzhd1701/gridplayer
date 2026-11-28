@@ -1,18 +1,23 @@
 import logging
 import threading
 from collections.abc import Iterator
+from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QObject, QThread, pyqtSignal
 
+from gridplayer.models.media_list import is_strm_file_name
 from gridplayer.models.resolver_patterns import ResolverPatterns
+from gridplayer.models.video import is_http_url
 from gridplayer.params.static import URLResolver
 from gridplayer.settings import Settings
 from gridplayer.utils.list_errors import host_of
 from gridplayer.utils.list_progress import ReadingStopped, Throttled, reading_txt
+from gridplayer.utils.misc import is_url
 from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.off_thread import interface_first
+from gridplayer.utils.strm import UnplayableLinkError, read_strm
 from gridplayer.utils.url_resolve.static import (
     BadURLException,
     NoResolverPlugin,
@@ -27,6 +32,7 @@ from gridplayer.utils.video_errors import (
     empty_link_list_error,
     resolve_error,
     stream_offline_error,
+    strm_error,
     unresolved_error,
 )
 
@@ -75,7 +81,16 @@ def resolve_url(
 
     Where a resolver took the link for its own and none could read it,
     raises what that one ran into.
+
+    A .strm file is resolved as the link in it, read again: the library
+    may have put another in it since.
     """
+
+    if is_strm_path(url):
+        url = read_strm(Path(url))
+
+        if not is_http_url(url):
+            return None
 
     failure = None
 
@@ -98,10 +113,20 @@ def resolve_url(
     return None
 
 
+def is_strm_path(uri: str) -> bool:
+    return not is_url(uri) and is_strm_file_name(uri)
+
+
 class VideoURLResolverWorker(QObject):
     url_resolved = pyqtSignal(ResolvedVideo)
     list_resolved = pyqtSignal(ResolvedList)
     error = pyqtSignal()
+
+    # the link in a .strm file, read: resolved on where it is of the web,
+    # else played as it is; and a .strm file that has nothing to play,
+    # after what is wrong with it is said
+    link_read = pyqtSignal(object)
+    unplayable = pyqtSignal()
 
     # the resolver tried, by name; a list the link turns out to be, as far as
     # it is read; and what went wrong, before the error itself
@@ -118,6 +143,26 @@ class VideoURLResolverWorker(QObject):
         self.stop = threading.Event()
 
     def resolve(self, url, headers=None):
+        strm = None
+
+        if is_strm_path(url):
+            strm = Path(url)
+
+            try:
+                url = read_strm(strm)
+            except Exception as e:
+                error = strm_error(e, strm)
+
+                if error.is_retryable:
+                    return self._error(error)
+
+                return self._unplayable(error)
+
+            self.link_read.emit(url)
+
+            if not is_http_url(url):
+                return None
+
         progress = Throttled(self._tell_reading, stop=self.stop)
 
         try:
@@ -135,6 +180,11 @@ class VideoURLResolverWorker(QObject):
             self._log.debug("Stream is offline")
             return self._error(stream_offline_error(url))
         except PlaylistURLError as e:
+            # a list of a .strm file is not played, as a list file in one isn't
+            if strm is not None:
+                error = UnplayableLinkError(f"{strm} links to a list: {url}")
+                return self._unplayable(strm_error(error, strm))
+
             return self._list(url, e.info)
         except BadURLException as e:
             self._log.error(e)
@@ -158,6 +208,11 @@ class VideoURLResolverWorker(QObject):
         self.failed.emit(error)
         self.error.emit()
 
+    def _unplayable(self, error: ShownError) -> None:
+        self._log.warning(f"Nothing to play: {error.raw}")
+        self.failed.emit(error)
+        self.unplayable.emit()
+
     def _list(self, url: str, info: dict) -> None:
         from gridplayer.utils.web_lists import web_list_items
 
@@ -179,6 +234,8 @@ class VideoURLResolver(QObject):
     # the link leads to a list of videos rather than to one
     list_resolved = pyqtSignal(ResolvedList)
     error = pyqtSignal()
+    link_read = pyqtSignal(object)
+    unplayable = pyqtSignal()
     resolving = pyqtSignal(str)
     reading = pyqtSignal(str)
     failed = pyqtSignal(object)
@@ -199,6 +256,8 @@ class VideoURLResolver(QObject):
         self.worker.url_resolved.connect(self._on_resolved)
         self.worker.list_resolved.connect(self._on_list)
         self.worker.error.connect(self._on_error)
+        self.worker.link_read.connect(self._on_link_read)
+        self.worker.unplayable.connect(self._on_unplayable)
         self.worker.resolving.connect(self._on_resolving)
         self.worker.reading.connect(self._on_reading)
         self.worker.failed.connect(self._on_failed)
@@ -217,6 +276,8 @@ class VideoURLResolver(QObject):
         self.worker.url_resolved.disconnect()
         self.worker.list_resolved.disconnect()
         self.worker.error.disconnect()
+        self.worker.link_read.disconnect()
+        self.worker.unplayable.disconnect()
         self.worker.resolving.disconnect()
         self.worker.reading.disconnect()
         self.worker.failed.disconnect()
@@ -256,6 +317,19 @@ class VideoURLResolver(QObject):
         self._is_busy = False
         if not self._is_closed:
             self.error.emit()
+
+    def _on_link_read(self, link):
+        # a file, or a stream the player opens itself: done here
+        if not is_http_url(link):
+            self._is_busy = False
+
+        if not self._is_closed:
+            self.link_read.emit(link)
+
+    def _on_unplayable(self):
+        self._is_busy = False
+        if not self._is_closed:
+            self.unplayable.emit()
 
     def _on_resolving(self, name: str):
         if not self._is_closed:

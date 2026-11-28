@@ -3,6 +3,7 @@ its end, which neither player says: loaded again soon once the proxy was turned 
 fetching it, else after the buffering timeout; started over, at once."""
 
 import logging
+from pathlib import Path
 
 import pytest
 from PyQt6.QtCore import QSettings
@@ -54,6 +55,10 @@ def block(mocker):
     block = mocker.Mock()
     block._log = logging.getLogger("test")
     block.video_params = Video(uri="http://example.com/a.mp4")
+    # as the block tells it, of the video it is on (a Mock is a class of its own)
+    type(block).is_playing_file = property(
+        lambda self: isinstance(self.video_params.uri, Path)
+    )
     block.video_driver.length = LENGTH_MS
     block.loop_end = LENGTH_MS
     block.time = 60_000
