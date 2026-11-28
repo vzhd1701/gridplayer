@@ -13,6 +13,11 @@
 
 The videos in the screenshots are [Blender's open movies](https://github.com/vzhd1701/gridplayer/blob/master/scripts/screenshots/CREDITS.md) (CC BY).
 
+> [!WARNING]
+> **gridplayer.org is not mine.** I have nothing to do with it and don't know who runs it. Its
+> downloads are an old version, repacked into zip files on its own server, so there is no
+> telling what is in them. Get GridPlayer only from the links on this page.
+
 ## About
 
 Simple media player that can play multiple videos at the same time, with MPV or VLC. You can
