@@ -1619,7 +1619,7 @@ ACTIONS = MappingProxyType(
         },
         "Close": {
             "title": translate("Actions", "Close"),
-            "key": "Ctrl+F4",
+            "keys": ["Ctrl+W", "Ctrl+F4"],
             "icon": "close",
             "func": ("active", "close"),
         },

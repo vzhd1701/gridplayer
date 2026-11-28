@@ -359,15 +359,22 @@ def test_default_keymap_has_no_duplicate_shortcuts():
     assert find_duplicate_shortcuts(default_keymap()) == {}
 
 
-def test_duplicate_has_its_own_key():
-    assert default_keymap()["Duplicate"] == ["Ctrl+D"]
+def test_close_takes_the_browsers_key_too_and_duplicate_its_own():
+    defaults = default_keymap()
+    # the first is the one the menu shows
+    assert defaults["Close"] == ["Ctrl+W", "Ctrl+F4"]
+    assert defaults["Duplicate"] == ["Ctrl+D"]
 
 
 def test_a_key_of_ones_own_wins_over_a_new_default():
-    # bound to something else before Duplicate took it
-    cleaned = merge_keymap(default_keymap(), {"Rename": ["Ctrl+D"]})
+    # bound to something else before Close and Duplicate took them
+    cleaned = merge_keymap(
+        default_keymap(), {"Reload": ["Ctrl+W"], "Rename": ["Ctrl+D"]}
+    )
 
+    assert cleaned["Reload"] == ["Ctrl+W"]
     assert cleaned["Rename"] == ["Ctrl+D"]
+    assert cleaned["Close"] == ["Ctrl+F4"]
     assert cleaned["Duplicate"] == []
     assert find_duplicate_shortcuts(cleaned) == {}
 
