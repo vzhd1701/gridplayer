@@ -20,9 +20,10 @@ class LayoutDragManager(ManagerBase):
     dragged is looked for here, filtering the whole application. A press
     taken is taken at the window it comes to, before Qt hands it to a
     widget: a drag of the video would start from it (see
-    DragNDropManager), and so would a click. The moves and the release of
-    it are taken there too, the release of a press that no widget saw
-    being nothing of any widget's; the keys at the widget they are for.
+    DragNDropManager), and so would a click. The moves of it are taken
+    there too, and the keys at the widget they are for. The release is
+    seen to there, and goes on, for Qt to let go of the widget pressed on,
+    if any (see mouse_release); at the widget, it is taken.
 
     While it is dragged, it is one change to undo, no video's overlay is
     shown, and the mouse is the player window's, whatever window under it
@@ -74,6 +75,8 @@ class LayoutDragManager(ManagerBase):
 
         # the mouse at the window it comes to, the keys at the widget
         if is_key == isinstance(event_object, QWindow):
+            if event.type() == QEvent.Type.MouseButtonRelease:
+                return self._widget_release(event)
             return False
 
         # the List window over a video, its own
@@ -103,14 +106,35 @@ class LayoutDragManager(ManagerBase):
         return self._press(event)
 
     def mouse_release(self, event):
+        """A release as it comes to a window, before Qt picks a widget.
+
+        It goes on all the same. A tile is moved from a press the video had
+        (see FreeTilesManager), and Qt lets go of the widget it went down on
+        only once the window has had the release: taken here, Qt would take
+        the button for held on it still, and no button of that overlay would
+        show the pointer over it until the next click (see PanManager).
+        Where it reaches a widget, it is nothing of that one's (see
+        _widget_release).
+        """
+
         if self._drag is not None and event.button() == Qt.MouseButton.LeftButton:
             self._finish()
+
+        return None
+
+    def _widget_release(self, event) -> bool:
+        """A release as it comes to a widget, after the window had it: one
+        of a button pressed on what was dragged is not a click.
+
+        A press taken at the window went down on no widget, and its release
+        comes to none: the button is forgotten at the next press of it (see
+        mouse_press)."""
 
         if event.button() in self._swallowed_buttons:
             self._swallowed_buttons.discard(event.button())
             return True
 
-        return None
+        return False
 
     def shortcut_override(self, event):
         if self._drag is None or event.key() != Qt.Key.Key_Escape:
