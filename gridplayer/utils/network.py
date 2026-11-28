@@ -17,6 +17,7 @@ needs_relay.
 
 import contextlib
 import socket
+import threading
 import urllib.parse
 from dataclasses import dataclass
 
@@ -247,6 +248,27 @@ def apply_to_streamlink(session, opts: NetworkOpts | None = None) -> None:
     # anything this session owns, so not forcing it has to be said
     # outright or it means "whatever was asked for last".
     session.http.set_address_family(socket.AF_INET if opts.force_ipv4 else None)
+
+
+_session_local = threading.local()
+
+
+def thread_session():
+    """A streamlink session for each thread fetching, made again when the
+    network settings or the cookies have changed since."""
+
+    from streamlink import Streamlink
+
+    stamp = session_stamp()
+
+    if getattr(_session_local, "stamp", None) != stamp:
+        session = Streamlink()
+        configure_session(session)
+
+        _session_local.session = session
+        _session_local.stamp = stamp
+
+    return _session_local.session
 
 
 def fetch_capped(

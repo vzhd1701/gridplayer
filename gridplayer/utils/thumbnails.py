@@ -5,7 +5,6 @@ reaches out, and kept in the cache for the next time.
 
 import contextlib
 import logging
-import threading
 from collections import OrderedDict
 from collections.abc import Callable, Collection
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -39,8 +38,6 @@ THUMBNAILS_AT_ONCE = 4
 # scrolled back up: a window shows a dozen or so at a time
 THUMBNAILS_KEPT = 200
 
-_session_local = threading.local()
-
 
 def fetch_thumbnail(url: str) -> bytes:
     """A picture, from the cache, or else from the site and then kept."""
@@ -72,9 +69,9 @@ def _is_picture(data: bytes) -> bool:
 
 
 def _download(url: str) -> bytes:
-    from gridplayer.utils.network import HTTPStatusError, fetch_capped
+    from gridplayer.utils.network import HTTPStatusError, fetch_capped, thread_session
 
-    status, data = fetch_capped(_session(), url, MAX_THUMBNAIL_BYTES + 1)
+    status, data = fetch_capped(thread_session(), url, MAX_THUMBNAIL_BYTES + 1)
 
     if status >= 400:
         raise HTTPStatusError(status)
@@ -87,26 +84,6 @@ def _download(url: str) -> bytes:
         raise ValueError("not a picture")
 
     return data
-
-
-def _session():
-    """A session for each thread fetching, made again when the network
-    settings or the cookies have changed since."""
-
-    from streamlink import Streamlink
-
-    from gridplayer.utils.network import configure_session, session_stamp
-
-    stamp = session_stamp()
-
-    if getattr(_session_local, "stamp", None) != stamp:
-        session = Streamlink()
-        configure_session(session)
-
-        _session_local.session = session
-        _session_local.stamp = stamp
-
-    return _session_local.session
 
 
 class ThumbnailLoader(QObject):

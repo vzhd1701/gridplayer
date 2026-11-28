@@ -88,7 +88,7 @@ class TestFetched:
         mocker.patch(
             "gridplayer.utils.network.fetch_capped", return_value=(404, b"Not Found")
         )
-        mocker.patch.object(thumbnails, "_session")
+        mocker.patch("gridplayer.utils.network.thread_session")
 
         with pytest.raises(OSError, match="404"):
             thumbnails._download(URL)
@@ -98,7 +98,7 @@ class TestFetched:
             "gridplayer.utils.network.fetch_capped",
             return_value=(200, b"<!doctype html><p>Sign in</p>"),
         )
-        mocker.patch.object(thumbnails, "_session")
+        mocker.patch("gridplayer.utils.network.thread_session")
 
         with pytest.raises(ValueError, match="picture"):
             thumbnails._download(URL)
@@ -108,7 +108,7 @@ class TestFetched:
         mocker.patch(
             "gridplayer.utils.network.fetch_capped", return_value=(200, too_large)
         )
-        mocker.patch.object(thumbnails, "_session")
+        mocker.patch("gridplayer.utils.network.thread_session")
 
         with pytest.raises(ValueError, match="large"):
             thumbnails._download(URL)
