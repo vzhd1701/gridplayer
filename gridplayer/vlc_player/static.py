@@ -18,6 +18,7 @@ from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
     SubtitleDisabled,
     SubtitleLanguage,
+    SubtitleSite,
     SubtitleTrackId,
 )
 from gridplayer.models.video import Video
@@ -182,7 +183,9 @@ def wanted_subtitle_track_id(video, tracks: dict, external_ids=()):
 
     selection = video.subtitle_selection
 
-    if isinstance(selection, SubtitleDisabled):
+    # the site's subtitles are files only the block knows, which it switches
+    # to once their track is in: none until then
+    if isinstance(selection, (SubtitleDisabled, SubtitleSite)):
         return DISABLED_TRACK
 
     if isinstance(selection, SubtitleDefault):

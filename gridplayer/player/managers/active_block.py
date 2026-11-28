@@ -17,6 +17,7 @@ from gridplayer.models.audio_selection import (
     AudioPreferred,
     AudioTrackId,
 )
+from gridplayer.models.site_subtitle import SiteSubtitleKind
 from gridplayer.models.stream import (
     STREAM_QUALITY_AUDIO_ONLY,
     STREAM_QUALITY_AUTO,
@@ -28,6 +29,7 @@ from gridplayer.models.subtitle_selection import (
     SubtitleExternal,
     SubtitleLanguage,
     SubtitlePreferred,
+    SubtitleSite,
     SubtitleTrackId,
 )
 from gridplayer.mpv_player import abilities
@@ -43,10 +45,17 @@ from gridplayer.utils.bookmarks import default_bookmark_name
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import is_modal_open, topmost, translate
 from gridplayer.utils.time_txt import timed_title
-from gridplayer.utils.track_language import language_name
+from gridplayer.utils.track_language import (
+    language_name,
+)
 from gridplayer.vlc_player.static import DISABLED_TRACK
 from gridplayer.widgets.bookmark_colors import bookmark_icon
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_subtitles import (
+    preferred_site_subtitle,
+    site_choice,
+    site_language_name,
+)
 
 # A video that is loading or showing a network error is not playable, and
 # these are the commands whose whole point is to be reachable from that
@@ -86,6 +95,7 @@ LOADING_COMMANDS = frozenset(
         "subtitles.get_languages",
         "subtitles.add_external_dialog",
         "subtitles.show_external",
+        "subtitles.show_site",
         "subtitles.remove_external",
         "subtitles.set_external_autodiscover",
         "subtitles.set_encoding",
@@ -171,6 +181,7 @@ class ActiveBlockManager(ManagerBase):
             "is_active_subtitle_preferred": self.is_active_subtitle_preferred,
             "is_active_subtitle_default": self.is_active_subtitle_default,
             "is_active_subtitle_disabled": self.is_active_subtitle_disabled,
+            "is_active_subtitle_site": self.is_active_subtitle_site,
             "is_active_has_chapters": self.is_active_has_chapters,
             "is_active_chapter_playing": self.is_active_chapter_playing,
             "is_active_chapter_reachable": self.is_active_chapter_reachable,
@@ -556,6 +567,11 @@ class ActiveBlockManager(ManagerBase):
 
     def is_active_subtitle_disabled(self) -> bool:
         return isinstance(self._active_subtitle_selection(), SubtitleDisabled)
+
+    def is_active_subtitle_site(self, language: str, source) -> bool:
+        return self._active_subtitle_selection() == SubtitleSite(
+            language=language, source=source
+        )
 
     def _active_subtitle_selection(self):
         if self.is_no_active_block:
@@ -1098,11 +1114,21 @@ class ActiveBlockManager(ManagerBase):
         block = self._ctx.active_block
 
         external = self._external_subtitle_menu_items()
+        site = self._site_subtitle_menu_items()
 
-        if not block.subtitles.tracks:
+        if not block.subtitles.tracks and not site:
             # a video carrying none is still worth looking beside, which is
             # where most subtitles live anyway
             return external or {}
+
+        # the site's files are UTF-8, which both players read as UTF-8 whatever
+        # is set, forced sets on MPV included (tried on both): for them alone,
+        # no need
+        is_site_only = (
+            block.subtitles.site_offers
+            and not block.subtitles.has_files_or_tracks_of_its_own
+        )
+        encoding = [] if is_site_only else [_subtitle_encoding_menu_item()]
 
         return _separated(
             [
@@ -1112,9 +1138,46 @@ class ActiveBlockManager(ManagerBase):
                 _subtitle_languages_menu_item(),
             ],
             self._subtitle_choice_menu_items(),
+            site,
             external,
-            [_subtitle_encoding_menu_item()],
+            encoding,
         )
+
+    def _site_subtitle_menu_items(self):
+        """The site's subtitles: its own, the speech it wrote out, and that
+        auto-translated.
+
+        Translations come in every language there is: the ones asked for, the
+        app's own and the one picked are rows here, the rest are picked from
+        a box, where they can be typed for.
+        """
+
+        subtitles = self._ctx.active_block.subtitles
+        offers = subtitles.site_offers
+        showing = subtitles.site_showing
+
+        own = sorted(
+            (offer for offer in offers if offer.kind == SiteSubtitleKind.OWN),
+            key=lambda offer: site_language_name(offer).casefold(),
+        )
+        auto = [offer for offer in offers if offer.kind == SiteSubtitleKind.AUTO]
+
+        rows = [
+            _site_subtitle_menu_item(offer, showing)
+            for offer in (*own, *auto, *subtitles.quick_translations)
+        ]
+
+        if any(offer.kind == SiteSubtitleKind.TRANSLATED for offer in offers):
+            rows.append(
+                {
+                    "title": translate("Actions", "Auto-Translated..."),
+                    "icon": "empty",
+                    "func": ("active", "subtitles.translations_dialog"),
+                    "show_if": "is_active_initialized",
+                }
+            )
+
+        return rows
 
     def _subtitle_default_menu_items(self):
         """The track the container marks, where it marks one at all.
@@ -1172,7 +1235,11 @@ class ActiveBlockManager(ManagerBase):
         track = block.subtitles.tracks.get(block.subtitles.preferred_track_id)
 
         if track is None:
-            return None
+            site = preferred_site_subtitle(
+                block.video_params.subtitle_languages, block.subtitles.site_offers
+            )
+
+            return None if site is None else _site_subtitle_title(site)
 
         name = language_name(track.language) or track.language
 
@@ -1281,7 +1348,12 @@ class ActiveBlockManager(ManagerBase):
 
         block = self._ctx.active_block
 
-        by_track = block.subtitles.external_tracks
+        # the site's files are rows of their own, under the site's
+        by_track = {
+            track_id: file_path
+            for track_id, file_path in block.subtitles.external_tracks.items()
+            if file_path not in block.subtitles.site_files
+        }
 
         if not by_track:
             return []
@@ -1586,6 +1658,37 @@ def _subtitle_encoding_menu_item():
         "value_getter": ("active", "subtitles.get_encoding"),
         "show_if": "is_active_initialized",
     }
+
+
+def _site_subtitle_menu_item(offer, showing):
+    """A row for one of the site's subtitles; showing, the one on screen."""
+
+    return {
+        "title": _site_subtitle_title(offer),
+        "icon": "play" if site_choice(offer) == showing else "empty",
+        "func": ("active", "subtitles.show_site", offer.language, offer.kind),
+        "check_if": ("is_active_subtitle_site", offer.language, offer.kind),
+        "is_choice": True,
+        "show_if": "is_active_initialized",
+    }
+
+
+def _site_subtitle_title(offer) -> str:
+    name = site_language_name(offer)
+
+    if offer.kind == SiteSubtitleKind.AUTO:
+        #: subtitles the site wrote out of the speech; LANGUAGE is its name, as "English"
+        return translate("Subtitle Track", "{LANGUAGE} (auto-generated)").format(
+            LANGUAGE=name
+        )
+
+    if offer.kind == SiteSubtitleKind.TRANSLATED:
+        #: those machine translated; LANGUAGE is the name of the one they are in
+        return translate("Subtitle Track", "{LANGUAGE} (auto-translated)").format(
+            LANGUAGE=name
+        )
+
+    return name
 
 
 def _subtitle_track_title(track) -> str:

@@ -5,6 +5,7 @@ from streamlink import PluginError
 
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.media_list import ItemDetails
+from gridplayer.models.site_subtitle import SiteSubtitle
 from gridplayer.models.stream import (
     HashableDict,
     Stream,
@@ -75,6 +76,12 @@ class ResolverBase(ABC):
 
         return None
 
+    @property
+    def subtitles(self) -> tuple[SiteSubtitle, ...]:
+        """The subtitles the site has for the video, where the resolver can tell."""
+
+        return ()
+
     @staticmethod
     @abstractmethod
     def is_able_to_handle(url) -> bool: ...
@@ -88,6 +95,7 @@ class ResolverBase(ABC):
             duration_ms=self.duration_ms,
             youtube_id=self.youtube_id,
             details=self.details,
+            subtitles=self.subtitles,
         )
 
 

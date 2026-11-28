@@ -386,6 +386,7 @@ class VideoBlock(QWidget):
             (video_driver.view_followed, self.view.remember_followed),
             (video_driver.picture_shape_changed, self._picture_shape_changed),
             (video_driver.tracks_changed, self.audio.tracks_changed),
+            (video_driver.tracks_changed, self.subtitles.tracks_changed),
             (video_driver.chapters_changed, self.chapters.update),
             (video_driver.time_changed, self.time_changed),
             (video_driver.frame_stepped, self._frame_stepped),
@@ -634,6 +635,7 @@ class VideoBlock(QWidget):
         self.url_resolver.cleanup()
 
         self.sponsorblock.stop_listening()
+        self.subtitles.stop_listening()
 
         self.navigation.close()
 
@@ -1991,6 +1993,7 @@ class VideoBlock(QWidget):
 
         # a failed load let go of what it was told, see cleanup
         self.sponsorblock.listen()
+        self.subtitles.listen()
 
         self.recovery.stop_skip_note()
 
@@ -2030,11 +2033,13 @@ class VideoBlock(QWidget):
             LoadStage.VIDEO,
         )
 
+        # the video may not be the one that was here, whatever else stays;
+        # a URL is resolved again and brings the site's lists back with it
+        self.subtitles.set_site_offers(())
+
         self.audio.take_file_for_load()
         self.subtitles.take_files_for_load()
 
-        # the video may not be the one that was here, whatever else stays;
-        # a URL is resolved again and brings the site's list back with it
         self.chapters.set_site_chapters(())
         self._site_length_ms = 0
 
@@ -2107,6 +2112,7 @@ class VideoBlock(QWidget):
 
         # kept, like the streams, through a switch of quality or of dub
         self.chapters.set_site_chapters(video.chapters)
+        self.subtitles.set_site_offers(video.subtitles)
         self._site_length_ms = video.duration_ms
 
         self._youtube_id = video.youtube_id
@@ -2161,6 +2167,7 @@ class VideoBlock(QWidget):
 
         self.chapters.update()
         self.sponsorblock.update()
+        self.subtitles.load_finished()
 
         self.is_audio_present_change.emit(bool(self.audio.tracks))
 

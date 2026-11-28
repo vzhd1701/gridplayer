@@ -101,8 +101,8 @@ def default_audio_selection() -> AudioSelection:
     return _DEFAULT_AUDIO_SELECTION.get(mode, AudioDefault)()
 
 
-# The same three of the six for subtitles. The others name a track, a
-# language or a file, none of which mean anything until there is a video.
+# The same three for subtitles. The others name a track, a language, a file
+# or one of the site's, none of which mean anything until there is a video.
 _DEFAULT_SUBTITLE_SELECTION = {
     SubtitleTrackMode.DISABLED: SubtitleDisabled,
     SubtitleTrackMode.PREFERRED: SubtitlePreferred,
@@ -281,7 +281,7 @@ class Video(BaseModel):
     )
 
     # Subtitles
-    # what this video's subtitles were chosen to be, whichever of the six
+    # what this video's subtitles were chosen to be, whichever of the seven
     # ways they were chosen; see models/subtitle_selection.py
     subtitle_selection: SubtitleSelection = Field(
         default_factory=default_subtitle_selection

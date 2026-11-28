@@ -16,6 +16,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from gridplayer.models.site_subtitle import SiteSubtitleKind
 from gridplayer.models.track_number import TrackNumber
 
 
@@ -85,13 +86,26 @@ class SubtitleExternal(_Choice):
     track: int = 0
 
 
+class SubtitleSite(_Choice):
+    """One of the subtitles the site has for the video, by its language and
+    by whose they are: the site's own, or the speech it wrote out, as it is
+    or translated. Fetched only once picked, into a file that lasts a run,
+    so that is all there is to name it by."""
+
+    kind: Literal["site"] = "site"
+
+    language: str
+    source: SiteSubtitleKind = SiteSubtitleKind.OWN
+
+
 SubtitleSelection = Annotated[
     SubtitleDisabled
     | SubtitlePreferred
     | SubtitleDefault
     | SubtitleTrackId
     | SubtitleLanguage
-    | SubtitleExternal,
+    | SubtitleExternal
+    | SubtitleSite,
     Field(discriminator="kind"),
 ]
 

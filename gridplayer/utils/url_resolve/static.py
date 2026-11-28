@@ -4,6 +4,7 @@ from types import MappingProxyType
 
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.media_list import ItemDetails
+from gridplayer.models.site_subtitle import SiteSubtitle
 from gridplayer.models.stream import Streams
 
 YOUTUBE_MATCH = re.compile(r"^(?:https?://)?(?:www\.)?(?:youtube\.com|youtu\.be)")
@@ -67,3 +68,5 @@ class ResolvedVideo:
     youtube_id: str | None = None
     # what the site says of the video, for a list it is on to show
     details: ItemDetails | None = None
+    # the subtitles the site has for it, none of them fetched yet
+    subtitles: tuple[SiteSubtitle, ...] = ()

@@ -6,11 +6,13 @@ from types import SimpleNamespace
 import pytest
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
     SubtitleDisabled,
     SubtitleLanguage,
     SubtitlePreferred,
+    SubtitleSite,
     SubtitleTrackId,
 )
 from gridplayer.params.menu import SECTIONS
@@ -58,6 +60,12 @@ def _manager(
     offered=(),
     external=(),
     is_autodiscover=True,
+    site_offers=(),
+    site_showing=None,
+    quick_translations=(),
+    site_files=(),
+    has_own=True,
+    languages="",
 ):
     subtitle_tracks = FILE_TRACKS if tracks is None else tracks
     external = list(external)
@@ -113,9 +121,15 @@ def _manager(
             external_track_name=_external_track_name,
             number_in_file=_number_in_file,
             language_key=_language_key,
+            site_offers=tuple(site_offers),
+            site_showing=site_showing,
+            quick_translations=list(quick_translations),
+            site_files=frozenset(site_files),
+            has_files_or_tracks_of_its_own=has_own,
         ),
         is_local_file=is_local_file,
         video_params=SimpleNamespace(
+            subtitle_languages=languages,
             subtitle_selection=SubtitleDisabled() if selection is None else selection,
             external_subtitles=external,
             is_external_subtitle_autodiscover=is_autodiscover,
@@ -325,3 +339,121 @@ class TestFilesKeptBesideTheVideo:
 
         assert "Movie.en.srt" in _titles(menu)
         assert "Add External Subtitles..." in _titles(menu)
+
+
+def _offer(language, kind=SiteSubtitleKind.OWN, name=None):
+    return SiteSubtitle(language, kind, f"https://site/{language}.srt", "srt", name)
+
+
+TRANSLATED = SiteSubtitleKind.TRANSLATED
+AUTO = SiteSubtitleKind.AUTO
+
+SITE_OFFERS = (
+    _offer("pt-BR", name="Portuguese (Brazil)"),
+    _offer("en", name="English"),
+    _offer("en", AUTO, name="English"),
+    _offer("de", TRANSLATED),
+    _offer("ru", TRANSLATED),
+    _offer("pt", TRANSLATED),
+    _offer("pt-PT", TRANSLATED),
+)
+
+
+class TestTheSitesSubtitles:
+    def _menu(self, **kwargs):
+        return _manager(tracks={}, site_offers=SITE_OFFERS, has_own=False, **kwargs)
+
+    def test_a_link_with_none_of_its_own_gets_them(self):
+        titles = _titles(self._menu().menu_generator_subtitle_track())
+
+        assert titles == [
+            "Off",
+            "Preferred",
+            "Languages: %v",
+            "---",
+            "English",
+            "Portuguese (Brazil)",
+            "English (auto-generated)",
+            "Auto-Translated...",
+        ]
+
+    def test_the_translations_put_out_in_front_are_rows(self):
+        quick = [_offer("de", TRANSLATED), _offer("pt-PT", TRANSLATED)]
+
+        menu = self._menu(quick_translations=quick).menu_generator_subtitle_track()
+
+        assert _titles(menu)[-3:] == [
+            "German (auto-translated)",
+            "Portuguese (auto-translated)",
+            "Auto-Translated...",
+        ]
+        assert _row(menu, "Portuguese (auto-translated)")["check_if"] == (
+            "is_active_subtitle_site",
+            "pt-PT",
+            "translated",
+        )
+
+    def test_the_rest_are_picked_from_a_box(self):
+        row = _row(self._menu().menu_generator_subtitle_track(), "Auto-Translated...")
+
+        assert row["func"] == ("active", "subtitles.translations_dialog")
+
+    def test_a_row_shows_that_one(self):
+        row = _row(
+            self._menu().menu_generator_subtitle_track(), "English (auto-generated)"
+        )
+
+        assert row["func"] == ("active", "subtitles.show_site", "en", "auto")
+        assert row["check_if"] == ("is_active_subtitle_site", "en", "auto")
+
+    def test_the_one_picked_is_ticked(self):
+        manager = self._menu(selection=SubtitleSite(language="en", source=AUTO))
+
+        assert manager.is_active_subtitle_site("en", "auto")
+        assert not manager.is_active_subtitle_site("en", "own")
+
+    def test_the_one_on_screen_is_marked(self):
+        menu = self._menu(
+            site_showing=SubtitleSite(language="pt-BR")
+        ).menu_generator_subtitle_track()
+
+        assert _marked(menu) == ["Portuguese (Brazil)"]
+
+    def test_preferred_says_which_of_the_sites_it_comes_to(self):
+        menu = self._menu(languages="en").menu_generator_subtitle_track()
+
+        assert "Preferred (English)" in _titles(menu)
+
+    def test_no_encoding_for_the_sites_alone(self):
+        titles = _titles(
+            _manager(
+                site_offers=SITE_OFFERS, has_own=False
+            ).menu_generator_subtitle_track()
+        )
+
+        assert not any(title.startswith("Encoding") for title in titles)
+
+    def test_encoding_beside_them_for_the_videos_own_or_the_viewers(self):
+        titles = _titles(
+            _manager(
+                site_offers=SITE_OFFERS, has_own=True
+            ).menu_generator_subtitle_track()
+        )
+
+        assert any(title.startswith("Encoding") for title in titles)
+
+    def test_a_strm_files_link_lists_the_sites_once(self):
+        """A .strm cell is a file's, and lists the files on: not the site's."""
+
+        site_file = Path("C:/cache/site-subtitles/run/3f2a9c1b7e44.en.srt")
+
+        menu = _manager(
+            tracks={0: _track("C:/cache/site-subtitles/run/3f2a9c1b7e44.en")},
+            is_local_file=True,
+            external=[site_file],
+            site_files=[site_file],
+            site_offers=SITE_OFFERS,
+            showing=0,
+        ).menu_generator_subtitle_track()
+
+        assert "3f2a9c1b7e44.en.srt" not in _titles(menu)

@@ -387,6 +387,9 @@ class StreamControl(VideoBlockPart):
 
         self._block.status.show_opening()
 
+        # a new player: the site's subtitle picked goes in with the video
+        self._block.subtitles.take_files_for_load()
+
         self._block.load_video.emit(
             MediaInput(
                 uri=url,
@@ -401,6 +404,7 @@ class StreamControl(VideoBlockPart):
                     self._block._item_headers if stream.protocol == "direct" else {}
                 ),
                 stream_audio=stream_audio,
+                selected_subtitle_slaves=self._block.subtitles.selected_slave_uris,
                 has_fragmented_file=stream.has_fragmented_file,
                 is_proxied=stream.protocol != "direct",
                 list_aspect_ratio=self._block.list_aspect_ratio,

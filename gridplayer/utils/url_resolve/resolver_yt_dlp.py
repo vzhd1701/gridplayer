@@ -7,13 +7,14 @@ import threading
 from collections import Counter
 from functools import cached_property
 from types import MappingProxyType
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, urljoin, urlparse
 
 from yt_dlp import DownloadError, YoutubeDL
 from yt_dlp.utils import UnsupportedError, float_or_none
 
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.media_list import ItemDetails
+from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.models.stream import (
     HashableDict,
     Stream,
@@ -106,6 +107,16 @@ UNTITLED_CHAPTER = re.compile(r"<Untitled Chapter \d+>")
 # how many lists of one, one inside the other, are looked into for the video
 MAX_LIST_NESTING = 3
 
+# the subtitle formats to take, best first: ones both players read, of which
+# YouTube's srt has no timing tag in every word, as its vtt does. json3 and
+# srv1-3 are YouTube's own, which neither reads
+SUBTITLE_FORMATS = ("srt", "vtt", "ass", "ssa", "ttml", "dfxp")
+
+# what YouTube's automatic captions are keyed by in the video's own
+# language, with the plain key a copy of them
+ORIGINAL_CAPTIONS_SUFFIX = "-orig"
+ORIGINAL_CAPTIONS_NAME_SUFFIX = " (Original)"
+
 
 # see YoutubeDLResolver.is_able_to_handle
 _HANDLE_LOCK = threading.Lock()
@@ -171,6 +182,17 @@ class YoutubeDLResolver(ResolverBase):
     def details(self) -> ItemDetails | None:
         # looked up on its own, when it was put up is known to the second
         return item_details(self._video_info, is_exact=True)
+
+    @property
+    def subtitles(self) -> tuple[SiteSubtitle, ...]:
+        # a live video has a chat where they would be, nothing to show
+        if self.is_live:
+            return ()
+
+        return _get_subtitles(
+            self._video_info.get("subtitles"),
+            self._video_info.get("automatic_captions"),
+        )
 
     @staticmethod
     def is_able_to_handle(url: str) -> bool:
@@ -896,3 +918,87 @@ def _chapter_name(title) -> str | None:
         return None
 
     return title
+
+
+def _get_subtitles(own, automatic) -> tuple[SiteSubtitle, ...]:
+    """The subtitles the site has, each in the one format to fetch it in.
+
+    YouTube writes out the speech of most of its videos, keys that by the
+    language with "-orig" after it and by the language alone again, and
+    offers it machine translated into every other language too: those are
+    the ones whose link asks for a translation ("tlang").
+    """
+
+    subtitles = [
+        subtitle
+        for language, formats in (own or {}).items()
+        if (subtitle := _site_subtitle(language, formats, SiteSubtitleKind.OWN))
+    ]
+
+    automatic = automatic or {}
+
+    originals = {
+        language.removesuffix(ORIGINAL_CAPTIONS_SUFFIX)
+        for language in automatic
+        if language.endswith(ORIGINAL_CAPTIONS_SUFFIX)
+    }
+
+    for key, formats in automatic.items():
+        language = key.removesuffix(ORIGINAL_CAPTIONS_SUFFIX)
+
+        # the copy of the original under its plain key
+        if language == key and language in originals:
+            continue
+
+        subtitle = _site_subtitle(language, formats, SiteSubtitleKind.AUTO)
+
+        if subtitle is None:
+            continue
+
+        if _is_translation(subtitle.url):
+            subtitle = dataclasses.replace(subtitle, kind=SiteSubtitleKind.TRANSLATED)
+
+        subtitles.append(subtitle)
+
+    return tuple(subtitles)
+
+
+def _site_subtitle(language: str, formats, kind) -> SiteSubtitle | None:
+    """The language in the best format of it the players read, if any.
+
+    One served as a playlist of pieces (HLS) is left out: it is no file to
+    fetch and hand over.
+    """
+
+    by_ext = {}
+
+    for fmt in formats or ():
+        url = fmt.get("url") or ""
+        is_one_file = fmt.get("protocol") in {None, "http", "https"}
+
+        if url.startswith("http") and is_one_file:
+            by_ext.setdefault(str(fmt.get("ext") or "").lower(), fmt)
+
+    ext = next((ext for ext in SUBTITLE_FORMATS if ext in by_ext), None)
+
+    if not language or ext is None:
+        return None
+
+    fmt = by_ext[ext]
+
+    name = fmt.get("name") or None
+    if name is not None:
+        name = name.removesuffix(ORIGINAL_CAPTIONS_NAME_SUFFIX)
+
+    return SiteSubtitle(
+        language=language,
+        kind=kind,
+        url=fmt["url"],
+        ext=ext,
+        name=name,
+        headers=HashableDict(fmt.get("http_headers") or {}),
+    )
+
+
+def _is_translation(url: str) -> bool:
+    return "tlang" in parse_qs(urlparse(url).query)

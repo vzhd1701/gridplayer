@@ -69,6 +69,7 @@ ALSO_ON_MPV = (
     "playback",
     "seek_sync_scrub",
     "short_loops",
+    "site_subtitles",
     "stream_errors",
     "stream_stalls",
     "streams",

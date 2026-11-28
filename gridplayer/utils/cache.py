@@ -30,6 +30,11 @@ MB = 1024 * 1024
 # is allowed: a few thousand thumbnails
 MAX_MEMORY_BYTES = 32 * MB
 
+# A folder under the cache that holds files of the run, the players reading
+# them: neither counted, nor cut, nor cleared with the cache. See
+# utils/site_subtitles.py
+SITE_SUBTITLES_DIR = "site-subtitles"
+
 # grown past its size, the cache is cut to this much of it, so that it is
 # not cut again for each thing kept after
 TRIMMED_TO = 0.9
@@ -199,7 +204,7 @@ def _keep_on_disk(path: Path, data: bytes) -> None:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         replaced = _size(path)
-        _write_whole(path, data)
+        write_whole(path, data)
     except OSError as e:
         _log.debug(f"Not kept in the cache: {e}")
         return
@@ -208,7 +213,7 @@ def _keep_on_disk(path: Path, data: bytes) -> None:
     _trim_if_over()
 
 
-def _write_whole(path: Path, data: bytes) -> None:
+def write_whole(path: Path, data: bytes) -> None:
     """Written to a file of its own, then put in place whole: never read
     half written by another thread, nor left so by a crash."""
 
@@ -306,7 +311,8 @@ def _files(folder: Path) -> Iterator[_File]:
     for entry in entries:
         try:
             if entry.is_dir(follow_symlinks=False):
-                yield from _files(Path(entry.path))
+                if entry.name != SITE_SUBTITLES_DIR:
+                    yield from _files(Path(entry.path))
                 continue
 
             if not entry.is_file(follow_symlinks=False):
