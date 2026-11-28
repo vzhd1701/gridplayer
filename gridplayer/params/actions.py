@@ -1498,6 +1498,12 @@ ACTIONS = MappingProxyType(
             "func": "show_active_in_folder",
             "show_if": "is_active_file",
         },
+        "Delete File": {
+            "title": translate("Actions", "Delete File"),
+            "icon": "trash",
+            "func": "delete_active_file",
+            "show_if": "is_active_deletable",
+        },
         "Copy URL": {
             "title": translate("Actions", "Copy URL"),
             "icon": "copy",

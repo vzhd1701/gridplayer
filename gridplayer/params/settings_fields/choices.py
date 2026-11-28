@@ -19,6 +19,7 @@ from gridplayer.params.static import (
     Background,
     CacheMode,
     ColorScheme,
+    DeleteMode,
     DisplayServer,
     DropAction,
     GLLineFix,
@@ -265,6 +266,22 @@ def add_modes() -> dict:
         AddMode.ONE_CELL: translate("Adding", "One for all"),
         AddMode.CELL_PER_FILE: translate("Adding", "One per video"),
         AddMode.ASK: translate("Adding", "Ask"),
+    }
+
+
+def delete_modes() -> dict:
+    if env.IS_WINDOWS:
+        #: Windows only: a choice of where Delete File puts the file
+        trash = translate("SettingsDialog", "Recycle Bin")
+    else:
+        #: macOS and Linux only: a choice of where Delete File puts the file
+        trash = translate("SettingsDialog", "Trash")
+
+    return {
+        DeleteMode.TRASH: trash,
+        #: a choice of what Delete File does: the file deleted for good, not
+        #: moved to the Recycle Bin or the Trash
+        DeleteMode.PERMANENT: translate("SettingsDialog", "Permanent"),
     }
 
 

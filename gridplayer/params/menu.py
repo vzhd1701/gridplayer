@@ -457,6 +457,8 @@ SECTIONS = MappingProxyType(
                 "Copy File Path",
                 "---",
                 "Show in Folder",
+                "---",
+                "Delete File",
             ),
             (
                 "URL",

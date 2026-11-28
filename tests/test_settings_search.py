@@ -270,7 +270,7 @@ class TestTheDialog:
         assert _found_on(dialog, "network") == 2
         assert not _shown(dialog.forms["network"], "network/verify_tls")
 
-        dialog.search("recycle")
+        dialog.search("system folders")
         assert _found_on(dialog, "playlist") == 1
         assert _shown(dialog.forms["playlist"], "playlist/folder_skip_hidden")
 

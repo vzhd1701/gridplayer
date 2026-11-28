@@ -88,12 +88,14 @@ class TestWhereTheyAre:
 
         assert names[at : at + 4] == ["Stream Quality", "File", "URL", "Rename"]
 
-    def test_the_file_submenu_copies_then_shows(self):
+    def test_the_file_submenu_copies_then_shows_then_deletes(self):
         assert _submenu(SECTIONS["video_active"], "File") == [
             "Copy File Name",
             "Copy File Path",
             "---",
             "Show in Folder",
+            "---",
+            "Delete File",
         ]
 
     def test_the_url_submenu_copies_then_opens(self):

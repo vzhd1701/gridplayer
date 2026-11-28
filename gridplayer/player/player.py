@@ -9,6 +9,7 @@ from gridplayer.player.managers.add_videos import AddVideosManager
 from gridplayer.player.managers.background import BackgroundManager
 from gridplayer.player.managers.bookmarks import BookmarksManager
 from gridplayer.player.managers.closed_videos import ClosedVideosManager
+from gridplayer.player.managers.delete_file import DeleteFileManager
 from gridplayer.player.managers.dialogs import DialogsManager
 from gridplayer.player.managers.drag_n_drop import DragNDropManager
 from gridplayer.player.managers.free_tiles import FreeTilesManager
@@ -72,6 +73,7 @@ class Player(QWidget, ManagersManager):
             "screensaver": ScreensaverManager,
             "active_block": ActiveBlockManager,
             "locations": LocationsManager,
+            "delete_file": DeleteFileManager,
             "mouse_hide": MouseHideManager,
             "drag_n_drop": DragNDropManager,
             "pan": PanManager,

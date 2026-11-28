@@ -232,6 +232,11 @@ PAGES = (
                 "player/video_title_in_window",
             ),
             Section(
+                translate("SettingsDialog", "File Operations"),
+                "player/delete_mode",
+                "player/ask_before_delete",
+            ),
+            Section(
                 tray_text(
                     translate("SettingsDialog", "Tray"),
                     #: section title; macOS only, where the tray icon sits in the menu

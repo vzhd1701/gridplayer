@@ -453,6 +453,14 @@ class AddMode(AutoName):
     ASK = auto()
 
 
+class DeleteMode(AutoName):
+    """What Delete File does with the file."""
+
+    # to the Recycle Bin, or the Trash
+    TRASH = auto()
+    PERMANENT = auto()
+
+
 class ListView(AutoName):
     """What the items of a list are shown by in its window."""
 

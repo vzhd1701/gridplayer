@@ -10,6 +10,7 @@ them.
 import contextlib
 from pathlib import Path
 
+from PyQt6 import sip
 from PyQt6.QtCore import QTimer
 
 from gridplayer.models.media_list import (
@@ -88,6 +89,10 @@ class NavigationControl(VideoBlockPart):
         # read again to go on along it from there
         self.is_waiting_for_list_read = False
 
+        # the file deleted, by its key, that the cell goes on from: closed
+        # where there is nothing else to go on to
+        self._deleted_key = None
+
         # shared with other cells, the list may change in any of them
         block._ctx.lists.changed.connect(self._list_changed)
         block._ctx.lists.reading_changed.connect(self._on_list_reading)
@@ -157,10 +162,54 @@ class NavigationControl(VideoBlockPart):
     def shuffle(self, is_end=False):
         self._navigator.step(FolderStep.RANDOM, is_end=is_end)
 
+    def go_on_from_deleted(self):
+        """Its file deleted: the next one in its place, as Next would put
+        it there; the cell closed where there is none."""
+
+        self._deleted_key = file_key(self._block.video_params.uri)
+
+        self.next()
+
+    def _is_going_on_from_deleted(self) -> bool:
+        """Whether the cell is still on the file deleted, going on from
+        it: another video put in its place some other way meanwhile
+        leaves the deleted one behind."""
+
+        if self._deleted_key is None:
+            return False
+
+        if file_key(self._block.video_params.uri) != self._deleted_key:
+            self._deleted_key = None
+            return False
+
+        return True
+
+    def _close_if_deleted(self) -> bool:
+        """Whether the cell is closed for having nothing to go on to from
+        the file deleted."""
+
+        if not self._is_going_on_from_deleted():
+            return False
+
+        self._deleted_key = None
+
+        block = self._block
+
+        def close():
+            # gone meanwhile, with the playlist closed
+            if not sip.isdeleted(block):
+                # nothing to open again either
+                block.close(can_reopen=False)
+
+        QTimer.singleShot(0, close)
+
+        return True
+
     def cancel_steps(self):
         """Take no step for the end of the video still on its way: the
         viewer did something else with it meanwhile."""
 
+        self._deleted_key = None
         self._folder_navigator.cancel()
         self._block.recovery.stop_skip()
 
@@ -261,6 +310,9 @@ class NavigationControl(VideoBlockPart):
 
         # none to play, every one around gone
         if index is None or not 0 <= index < len(media_list.items):
+            if self._close_if_deleted():
+                return
+
             self._block.status.last_error = ShownError(
                 title=translate("Lists", "Nothing on the list to play")
             )
@@ -607,6 +659,9 @@ class NavigationControl(VideoBlockPart):
     def switch_video(self, new_video: Path):
         # If single file in the dir and was removed, highly unlikely but still
         if new_video is None:
+            if self._close_if_deleted():
+                return
+
             self._block.status.last_error = file_error(
                 ReadErrorKind.MISSING, self._block.video_params.uri
             )
@@ -619,6 +674,14 @@ class NavigationControl(VideoBlockPart):
         """Put another file or link in the cell's place, the one after
         this one or before it, in the folder or on the list; the cell's
         settings stay as they are."""
+
+        # the file deleted all there was: none other found
+        if (
+            self._is_going_on_from_deleted()
+            and file_key(new_video) == self._deleted_key
+        ):
+            self._close_if_deleted()
+            return
 
         if new_video == self._block.video_params.uri:
             if self._block.is_video_initialized:

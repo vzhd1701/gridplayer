@@ -89,6 +89,17 @@ GENERAL_FIELDS: tuple[SettingField, ...] = (
         label=translate("SettingsDialog", "Show the video's name in the window title"),
         tooltip=translate("SettingsDialog", "When only one video is shown."),
     ),
+    ComboField(
+        settings_key="player/delete_mode",
+        label=translate("SettingsDialog", "Delete File"),
+        choices=choices.delete_modes,
+        buttons=True,
+        tooltip=translate("SettingsDialog", "What Delete File in a video's menu does."),
+    ),
+    CheckboxField(
+        settings_key="player/ask_before_delete",
+        label=translate("SettingsDialog", "Ask before deleting"),
+    ),
     CheckboxField(
         settings_key="player/tray_icon",
         label=tray_text(

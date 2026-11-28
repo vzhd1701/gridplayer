@@ -31,6 +31,7 @@ from gridplayer.params.static import (
     Background,
     CacheMode,
     ColorScheme,
+    DeleteMode,
     DisplayServer,
     DropAction,
     GLLineFix,
@@ -92,6 +93,8 @@ _default_settings = {
     "player/media_keys_background": True,
     # a video shown alone named in the window's title, as mpv does
     "player/video_title_in_window": True,
+    "player/delete_mode": DeleteMode.TRASH,
+    "player/ask_before_delete": True,
     "player/one_instance": True,
     "player/stay_on_top": False,
     "player/start_maximized": False,
