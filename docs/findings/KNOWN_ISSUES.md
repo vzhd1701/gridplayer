@@ -95,6 +95,25 @@ When one ends (a new Qt, a driver), check it and take it out, saying so in the c
   and bar clicked there with the mouse; the package dragged across and back by its title bar, and moved by Win+Shift+→.
   The floating overlay of Windows 7 was right all along. The Windows on Arm plugin imports the call the same way.
 
+## Hardware video on Windows: cells scaled twice when another program moved the window
+
+- **Seen:** Windows, hardware VLC or MPV Direct, the window put on a screen of another scale by another program's
+  `SetWindowPos` (window tools, scripts): the cells 1.5 times too big on a 150% screen and their videos bigger still,
+  or 1.5 times too small back on a 100% one. Dragged, or moved by Win+Shift+arrow, it was right.
+- **Why:** Qt's bug. Windows tells each child window of the change with `WM_DPICHANGED_AFTERPARENT`, and Qt scales the
+  child's place by it (`QWindowsWindow::handleDpiChangedAfterParent`), taking it to be the one for the old scale. Moved
+  by the window's own thread, the children are told before Qt lays them out again. Moved from another process, Qt has
+  already laid them out for the new scale when they are told, and scales them once more.
+- **What the app does:** a child window already the size Qt gives it at the new scale is laid out again once Qt is done,
+  outermost first: by its parent's layout as it places it then, or, placed by hand, given back its place unless its
+  parent was resized meanwhile (`utils/win32_child_dpi.py`, 2026-11-29).
+- **What would end it:** Qt scaling a child only when it isn't laid out for the new scale yet. Check with a new Qt by
+  taking the filter out.
+- **Measured:** 2026-11-29, the virtual monitor as above, another process's `SetWindowPos` there and back: before, every
+  native window inside the cells 1.5 times its parent; after, all the size Qt gives them, MPV Direct and hardware VLC.
+  Drags and Win+Shift+→ were right before and after; the monitor's scaling changed under the window (150%, 125%,
+  150%) is right after, not tried before.
+
 ## VLC with seek sync: a quick drag of the bar can leave the videos apart
 
 - **Seen:** any VLC driver, seek sync on, a cell's bar dragged quickly: now and then the videos play on from the last

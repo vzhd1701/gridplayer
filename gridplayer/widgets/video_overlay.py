@@ -1066,12 +1066,15 @@ class OverlayBlockChild(OverlayBlock):
 
     def __init__(self, parent):
         # before Qt first draws one, which would put it outside its cell on
-        # a scaled screen that doesn't start at 0
+        # a scaled screen that doesn't start at 0; and the cells, native
+        # windows from now on, scaled once on a screen of another scale
+        from gridplayer.utils.win32_child_dpi import scale_children_once
         from gridplayer.utils.win32_layered_child import (
             keep_layered_children_in_place,
         )
 
         keep_layered_children_in_place()
+        scale_children_once()
 
         super().__init__(parent)
 

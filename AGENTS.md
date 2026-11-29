@@ -218,6 +218,14 @@ use nothing newer than 6.11.
 * macOS has no mouse grab: a drag's moves and release go to the window that
   got the press, and are lost once it is hidden. A window the press may
   have reached goes see-through during a drag instead (`set_out_of_sight`).
+* Windows: Qt places a see-through child window (the overlay over a
+  hardware video) as if it were a top-level one, on every paint: off its
+  cell on a scaled screen that doesn't start at 0. And moved by another
+  program to a screen of another scale, it scales child windows twice.
+  Both are taken care of (`utils/win32_layered_child.py`,
+  `utils/win32_child_dpi.py`). To try more than one screen with one
+  monitor, add virtual ones with a virtual display driver, each with its
+  own scaling.
 
 ## Translatable strings
 
