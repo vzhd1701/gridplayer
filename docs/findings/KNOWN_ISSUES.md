@@ -76,6 +76,25 @@ When one ends (a new Qt, a driver), check it and take it out, saying so in the c
   `:input-repeat` or by the media list player or not at all; 1.3 s and longer play out; WASAPI plays them all. The
   real-app scenario `short_loops` holds MPV to playing a 1 s sound out.
 
+## Hardware video on Windows: the controls left their cells on a scaled second screen
+
+- **Seen:** Windows, hardware VLC or MPV Direct, the window on a screen that is scaled (150%, say) and doesn't start at
+  0, so not the main one: no controls, or only part of them. On the main screen, or one at 100%, they were right.
+- **Why:** Qt's bug. There the controls are a see-through child window of the cell (`OverlayBlockChild`). Qt draws a
+  window with alpha by `UpdateLayeredWindowIndirect`, which places it too, and works out where as for a top-level
+  window, from the screen's origin (`qwindowsbackingstore.cpp`, `QHighDpi::toNativePixels(window->frameGeometry(),
+  window)`): on a 150% screen right of a 1920 wide one, (0 - 1920) * 1.5 + 1920 = -960 px into the cell, on every
+  paint. Qt's own geometry stays right, and a `SetWindowPos` lasts only until the next paint.
+- **What the app does:** points that call in `qwindows.dll`'s import table at one that draws a child window where it is,
+  with no place given (`utils/win32_layered_child.py`, 2026-11-29). Qt still places it, rightly, as it moves.
+- **What would end it:** Qt leaving a child window's place out of that call, or converting it as a child's. Check with a
+  new Qt by taking the hook out.
+- **Measured:** 2026-11-29, a virtual monitor (Virtual Display Driver) at 3840x2160 and 150% beside a 1920x1080 one at
+  100%, the window opened there and moved across and back. Right of it, before: the overlays 960 px left of their cells,
+  hardware VLC and MPV Direct alike. After: on them, there and with the monitor left of the main one; the play, sound
+  and bar clicked there with the mouse; the package dragged across and back by its title bar, and moved by Win+Shift+→.
+  The floating overlay of Windows 7 was right all along. The Windows on Arm plugin imports the call the same way.
+
 ## VLC with seek sync: a quick drag of the bar can leave the videos apart
 
 - **Seen:** any VLC driver, seek sync on, a cell's bar dragged quickly: now and then the videos play on from the last

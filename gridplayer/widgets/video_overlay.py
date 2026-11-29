@@ -1065,6 +1065,14 @@ class OverlayBlockChild(OverlayBlock):
     """
 
     def __init__(self, parent):
+        # before Qt first draws one, which would put it outside its cell on
+        # a scaled screen that doesn't start at 0
+        from gridplayer.utils.win32_layered_child import (
+            keep_layered_children_in_place,
+        )
+
+        keep_layered_children_in_place()
+
         super().__init__(parent)
 
         # frameless with alpha is what Qt draws with UpdateLayeredWindow
