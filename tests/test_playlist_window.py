@@ -20,6 +20,7 @@ from gridplayer.params.settings_bindings import (
     VIDEO_DEFAULT_ATTRS,
     VIDEO_PARAM_ATTRS,
 )
+from gridplayer.params.settings_fields.registry import FIELDS
 from gridplayer.params.static import (
     AudioChannelMode,
     VideoCellViewMode,
@@ -218,6 +219,15 @@ class TestTheBookmarksSharing:
         assert abs(top + row.height() // 2 - viewport.height() // 2) <= 2
 
 
+def _is_shown_here(key: str) -> bool:
+    """A setting only one system has (Windows 11's title bar) is left out
+    elsewhere."""
+
+    shown_if = FIELDS[key].shown_if
+
+    return shown_if is None or shown_if()
+
+
 class TestKeepingAllSettings:
     def test_saves_every_value(self, make_window):
         window = make_window()
@@ -226,7 +236,8 @@ class TestKeepingAllSettings:
         result = window.result_overrides()
 
         for key in (*PLAYLIST_ATTRS, *VIDEO_DEFAULT_ATTRS, *GRID_STATE_ATTR):
-            assert key in result, key
+            if _is_shown_here(key):
+                assert key in result, key
         assert result[SAVE_ALL_KEY] is True
 
     def test_says_so_at_the_top(self, make_window):
