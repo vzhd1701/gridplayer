@@ -39,6 +39,7 @@ def _srt(*cues):
 def _own_run_folder(monkeypatch):
     # each test's cache is a folder of its own, see conftest
     monkeypatch.setattr(site_subtitles, "_run_dir", None)
+    monkeypatch.setattr(site_subtitles, "_run_lock", None)
 
 
 @pytest.fixture
@@ -170,6 +171,9 @@ class TestFetch:
         answers[OWN.url] = SRT
         first = fetch_subtitle(SubtitleRequest(PAGE, OWN))
 
+        # taken away as a cleaner could on Linux; Windows keeps a folder
+        # whose lock is held
+        site_subtitles._run_lock.unlock()
         shutil.rmtree(first.parent)
 
         assert fetch_subtitle(SubtitleRequest(PAGE, OWN)).read_bytes() == SRT
@@ -382,6 +386,32 @@ def test_a_folder_a_run_left_a_day_ago_goes(tmp_path, monkeypatch):
     assert folder.parent == root
     assert not old.exists()
     assert recent.exists()
+
+
+def test_a_folder_of_a_run_still_going_stays_however_old(tmp_path):
+    root = tmp_path / "cache" / site_subtitles.SUBTITLES_DIR
+    going = root / "going-run"
+    going.mkdir(parents=True)
+    # another copy of the app, open for over a day with nothing fetched
+    held = site_subtitles._lock_of(going)
+    assert held.tryLock(0)
+    day_ago = time.time() - site_subtitles.STALE_AFTER_SEC - 60
+    os.utime(going, (day_ago, day_ago))
+
+    try:
+        site_subtitles._folder()
+
+        assert going.exists()
+    finally:
+        held.unlock()
+
+
+def test_a_run_holds_its_folder_from_the_start(tmp_path):
+    folder = site_subtitles._folder()
+
+    other = site_subtitles._lock_of(folder)
+
+    assert not other.tryLock(0)
 
 
 def test_the_cache_neither_counts_nor_clears_them(tmp_path):

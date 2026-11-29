@@ -26,7 +26,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from PyQt6.QtCore import QObject, QTimer, pyqtSignal
+from PyQt6.QtCore import QLockFile, QObject, QTimer, pyqtSignal
 
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.utils import cache
@@ -358,6 +358,9 @@ def _srt_time(sec: float) -> str:
 # the folder of this run, made on first use
 _run_dir: Path | None = None
 _run_dir_lock = threading.Lock()
+# held while the run goes on, so that another one leaves its folder alone
+_run_lock: QLockFile | None = None
+RUN_LOCK = "run.lock"
 
 
 def _path_of(request: SubtitleRequest) -> Path:
@@ -372,7 +375,7 @@ def _path_of(request: SubtitleRequest) -> Path:
 
 
 def _folder() -> Path:
-    global _run_dir
+    global _run_dir, _run_lock
 
     with _run_dir_lock:
         if _run_dir is None:
@@ -382,14 +385,31 @@ def _folder() -> Path:
             _remove_stale(root)
 
             _run_dir = Path(tempfile.mkdtemp(dir=root))
+            _run_lock = _lock_of(_run_dir)
+            _run_lock.tryLock(0)
 
         return _run_dir
 
 
 def _remove_stale(root: Path) -> None:
-    """The folders of runs that ended without tidying up after themselves."""
+    """The folders of runs that ended without tidying up after themselves.
+    A run going on holds its lock, however long ago it last wrote there."""
 
     for folder in root.iterdir():
         with contextlib.suppress(OSError):
-            if time.time() - folder.stat().st_mtime > STALE_AFTER_SEC:
-                shutil.rmtree(folder, ignore_errors=True)
+            if time.time() - folder.stat().st_mtime <= STALE_AFTER_SEC:
+                continue
+
+            lock = _lock_of(folder)
+            if not lock.tryLock(0):
+                continue
+            lock.unlock()
+
+            shutil.rmtree(folder, ignore_errors=True)
+
+
+def _lock_of(folder: Path) -> QLockFile:
+    lock = QLockFile(str(folder / RUN_LOCK))
+    # taken over only once the run that took it has ended, never for its age
+    lock.setStaleLockTime(0)
+    return lock
