@@ -203,7 +203,7 @@ class TestReading:
 
         monkeypatch.setattr("yt_dlp.cookies.extract_cookies_from_browser", without_key)
 
-        with pytest.raises(BrowserCookiesError, match="keyring"):
+        with pytest.raises(BrowserCookiesError, match="cookies are locked"):
             read_cookies("chrome", tmp_path)
 
     def test_no_key_refuses_the_blank_cookies(self, monkeypatch, tmp_path):
@@ -218,7 +218,7 @@ class TestReading:
 
         monkeypatch.setattr("yt_dlp.cookies.extract_cookies_from_browser", blank)
 
-        with pytest.raises(BrowserCookiesError, match="keyring"):
+        with pytest.raises(BrowserCookiesError, match="cookies are locked"):
             read_cookies("chrome", tmp_path)
 
     def test_one_cookie_that_wont_open_leaves_the_rest(self, monkeypatch, tmp_path):
@@ -248,7 +248,7 @@ class TestReading:
 
         monkeypatch.setattr("yt_dlp.cookies.extract_cookies_from_browser", wrong)
 
-        with pytest.raises(BrowserCookiesError, match="keyring"):
+        with pytest.raises(BrowserCookiesError, match="cookies are locked"):
             read_cookies("chrome", tmp_path)
 
     def test_safari_hidden_by_macos_says_to_allow_it(self, tmp_path):
