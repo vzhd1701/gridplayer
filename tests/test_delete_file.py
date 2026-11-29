@@ -97,9 +97,9 @@ def make_cell(context):
 def trash(mocker):
     """The Trash taking whatever it is given, as a local drive's does."""
 
-    def _move(path):
+    def _move(path, done):
         path.unlink()
-        return True
+        done(True)
 
     return mocker.patch.object(delete_file, "move_to_trash", side_effect=_move)
 
@@ -156,7 +156,8 @@ class TestInAFolder:
 
         manager.cmd_delete_active_file()
 
-        trash.assert_called_once_with(folder / "b.mp4")
+        trash.assert_called_once()
+        assert trash.call_args.args[0] == folder / "b.mp4"
         assert not (folder / "b.mp4").exists()
 
     def test_the_next_file_in_its_place(self, make_cell, manager, folder, trash, asked):
@@ -200,10 +201,10 @@ class TestInAFolder:
         cell = make_cell(folder / "b.mp4")
         released = []
 
-        def _move(path):
+        def _move(path, done):
             released.append(cell.video_driver is None)
             path.unlink()
-            return True
+            done(True)
 
         mocker.patch.object(delete_file, "move_to_trash", side_effect=_move)
 
@@ -239,7 +240,8 @@ class TestInAFolder:
 
         manager.cmd_delete_active_file()
 
-        trash.assert_called_once_with(strm)
+        trash.assert_called_once()
+        assert trash.call_args.args[0] == strm
         assert (folder / "a.mp4").exists()
 
     def test_a_strm_cell_playing_it_lets_go_too(
@@ -252,10 +254,10 @@ class TestInAFolder:
         make_cell(folder / "b.mp4")
         released = []
 
-        def _move(path):
+        def _move(path, done):
             released.append(by_strm.video_driver is None)
             path.unlink()
-            return True
+            done(True)
 
         mocker.patch.object(delete_file, "move_to_trash", side_effect=_move)
 
@@ -397,10 +399,66 @@ class TestPermanently:
         assert not (folder / "b.mp4").exists()
 
 
+class TestPortalAnswersLater:
+    @pytest.fixture
+    def waiting(self, mocker):
+        """The Trash portal not answered yet: its answer given by the test."""
+
+        answers = []
+        mocker.patch.object(
+            delete_file,
+            "move_to_trash",
+            side_effect=lambda path, done: answers.append((path, done)),
+        )
+        return answers
+
+    def test_nothing_else_deleted_meanwhile(
+        self, make_cell, manager, folder, waiting, asked
+    ):
+        make_cell(folder / "b.mp4")
+
+        manager.cmd_delete_active_file()
+
+        assert not manager.is_active_deletable()
+        manager.cmd_delete_active_file()
+        assert len(waiting) == 1
+
+    def test_goes_on_once_moved(self, make_cell, manager, folder, waiting, asked):
+        cell = make_cell(folder / "b.mp4")
+        manager.cmd_delete_active_file()
+        path, done = waiting[0]
+
+        path.unlink()
+        done(True)
+
+        assert _uri(cell) == folder / "c.mp4"
+        assert manager.is_active_deletable()
+
+    def test_a_cell_closed_meanwhile_is_passed_over(
+        self, make_cell, manager, folder, waiting, asked, mocker
+    ):
+        cell = make_cell(folder / "b.mp4")
+        mocker.patch.object(
+            delete_file.DeleteFileManager, "_is_permanent_confirmed", return_value=False
+        )
+        manager.cmd_delete_active_file()
+        _path, done = waiting[0]
+        # closed while the portal took its time
+        mocker.patch.object(delete_file, "sip", isdeleted=lambda one: one is cell)
+        reload = mocker.patch.object(cell, "reload")
+
+        done(False)
+
+        reload.assert_not_called()
+        assert (folder / "b.mp4").exists()
+
+
 class TestNoTrash:
     @pytest.fixture
     def no_trash(self, mocker):
-        return mocker.patch.object(delete_file, "move_to_trash", return_value=False)
+        return mocker.patch.object(
+            delete_file, "move_to_trash", side_effect=lambda path, done: done(False)
+        )
 
     def test_deleted_for_good_if_said_so(
         self, make_cell, manager, folder, no_trash, asked

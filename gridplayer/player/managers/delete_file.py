@@ -4,10 +4,14 @@ on to its next video, as Next would put it there; a cell with no other
 to go on to closed.
 
 The cells let go of the file first: Windows moves no file that is open.
+In a Flatpak or a Snap the Trash portal answers later, the player going on
+meanwhile; no other file is deleted before it has.
 """
 
+from collections.abc import Callable
 from pathlib import Path
 
+from PyQt6 import sip
 from PyQt6.QtWidgets import QMessageBox
 
 from gridplayer.dialogs.messagebox import QCustomMessageBox
@@ -23,6 +27,12 @@ from gridplayer.utils.trash import move_to_trash
 
 
 class DeleteFileManager(ManagerBase):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # a file on its way to the Trash, the portal not done with it yet
+        self._is_deleting = False
+
     @property
     def commands(self):
         return {
@@ -34,6 +44,9 @@ class DeleteFileManager(ManagerBase):
         """Whether the active cell has a video file of its own to delete:
         not a link, and not a list file or a folder it reads, or failed
         to."""
+
+        if self._is_deleting:
+            return False
 
         block = self._ctx.active_block
 
@@ -74,12 +87,20 @@ class DeleteFileManager(ManagerBase):
         for cell in cells:
             cell.release_player()
 
-        if not self._delete(path, is_permanent):
-            for cell in cells:
-                cell.reload()
-            return
+        def deleted(is_gone: bool) -> None:
+            self._is_deleting = False
 
-        self._go_on_from(path)
+            if is_gone:
+                self._go_on_from(path)
+                return
+
+            # those still there: closed meanwhile, or not
+            for cell in cells:
+                if not sip.isdeleted(cell):
+                    cell.reload()
+
+        self._is_deleting = True
+        self._delete(path, is_permanent, deleted)
 
     def _cells_of(self, path: Path) -> list:
         """The cells with the file open: as their own, or as the file a
@@ -158,19 +179,26 @@ class DeleteFileManager(ManagerBase):
             info=_goes_to_trash_txt(),
         )
 
-    def _delete(self, path: Path, is_permanent: bool) -> bool:
-        """Whether the file is gone: to the Trash, or permanently, where
-        the settings say so, or there could be no Trash and the viewer
-        says so."""
+    def _delete(
+        self, path: Path, is_permanent: bool, done: Callable[[bool], None]
+    ) -> None:
+        """The file deleted, and done told whether it is gone: to the
+        Trash, or permanently, where the settings say so, or there could
+        be no Trash and the viewer says so."""
 
-        if not is_permanent:
-            if move_to_trash(path):
-                return True
+        if is_permanent:
+            done(self._delete_permanently(path))
+            return
 
-            if not self._is_permanent_confirmed(path):
-                return False
+        def trashed(is_moved: bool) -> None:
+            if is_moved:
+                done(True)
+            elif not self._is_permanent_confirmed(path):
+                done(False)
+            else:
+                done(self._delete_permanently(path))
 
-        return self._delete_permanently(path)
+        move_to_trash(path, trashed)
 
     def _is_permanent_confirmed(self, path: Path) -> bool:
         return QCustomMessageBox.confirm(
