@@ -298,7 +298,7 @@ class TestTheDialog:
         form = dialog.forms["cookies"]
         section = dict(form.sections())["Stored cookies"]
 
-        dialog.search("refresh")
+        dialog.search("new cookies")
 
         assert _shown(form, "cookies/allow_update")
         assert _put_away(section)
@@ -309,15 +309,17 @@ class TestTheDialog:
         assert not any(_put_away(note) for note in form._notes)
 
     @pytest.mark.parametrize(
-        ("page_id", "key"),
+        ("page_id", "key", "text"),
         [
-            ("cookies", "cookies/allow_update"),
-            ("resolution", "streaming/resolver_priority"),
+            ("cookies", "cookies/allow_update", "new cookies"),
+            ("resolution", "streaming/resolver_priority", "yt"),
         ],
     )
-    def test_what_is_found_beside_a_list_is_not_stretched(self, dialog, page_id, key):
+    def test_what_is_found_beside_a_list_is_not_stretched(
+        self, dialog, page_id, key, text
+    ):
         # the list that fills the page is away, and its room with it
-        dialog.search("yt")
+        dialog.search(text)
         dialog.show_page(page_id)
         _settle()
 

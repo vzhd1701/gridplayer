@@ -40,6 +40,37 @@ def test_the_system_s_values_while_inside_ours_after(apprun):
     assert os.environ["LD_LIBRARY_PATH"] == "/app/usr/lib"
 
 
+def test_yt_dlps_programs_get_the_system_s_values(apprun, monkeypatch):
+    from yt_dlp.utils import Popen
+
+    fixed = []
+    monkeypatch.setattr(
+        Popen, "_fix_pyinstaller_issues", staticmethod(lambda env: fixed.append(1))
+    )
+
+    host_env.yt_dlp_programs_in_host_environment()
+    host_env.yt_dlp_programs_in_host_environment()
+
+    environ = {"PATH": "/app/usr/bin:/usr/bin", "LD_LIBRARY_PATH": "/app/usr/lib"}
+    Popen._fix_pyinstaller_issues(environ)
+
+    # yt-dlp's own fix, then ours, once
+    assert fixed == [1]
+    assert environ == {"PATH": "/usr/bin"}
+    assert os.environ["LD_LIBRARY_PATH"] == "/app/usr/lib"
+
+
+def test_yt_dlps_programs_left_alone_outside_the_appimage(monkeypatch):
+    from yt_dlp.utils import Popen
+
+    fix = Popen._fix_pyinstaller_issues
+    monkeypatch.delenv(host_env.HOST_VARS, raising=False)
+
+    host_env.yt_dlp_programs_in_host_environment()
+
+    assert Popen._fix_pyinstaller_issues is fix
+
+
 def test_ours_back_when_what_ran_inside_failed(apprun):
     with pytest.raises(RuntimeError), host_env.host_environment():
         raise RuntimeError

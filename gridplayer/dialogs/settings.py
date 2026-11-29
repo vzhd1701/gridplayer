@@ -1,6 +1,7 @@
 import contextlib
 import html
 import threading
+from functools import cached_property
 
 from PyQt6.QtCore import QLocale, QUrl, pyqtSignal
 from PyQt6.QtGui import QDesktopServices, QIcon
@@ -27,7 +28,12 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, default_value
 from gridplayer.utils import cache
 from gridplayer.utils.app_dir import get_app_data_dir
-from gridplayer.utils.cookies import cookie_store, same_cookies
+from gridplayer.utils.cookies import (
+    cookie_store,
+    of_sites,
+    replaced_sites,
+    same_cookies,
+)
 from gridplayer.utils.media_libs import MediaLib, lib_of_driver
 from gridplayer.utils.network import opts_for
 from gridplayer.utils.qt import translate
@@ -279,14 +285,27 @@ class SettingsDialog(PagedDialog):
         self.streamingTestButton.clicked.connect(self.run_youtube_checkup)
         return _on_the_right(self.streamingTestButton)
 
-    def _slot_cookies_list(self):
-        self.cookiesList = CookieStoreList()
-        self.cookiesList.error.connect(self.cookie_import_failed)
+    def _slot_browser_cookies(self):
+        card = self.cookiesList.browser_card
+        card.help_button.clicked.connect(self.show_browser_cookies_help)
 
-        self.cookiesHowToButton = self.cookiesList.help_button
+        return card
+
+    def _slot_cookies_list(self):
+        return self.cookiesList
+
+    @cached_property
+    def cookiesList(self) -> CookieStoreList:
+        """The cookie list, made by whichever of its two slots comes first:
+        the browser's card above it is its own."""
+
+        cookies_list = CookieStoreList()
+        cookies_list.error.connect(self.cookie_import_failed)
+
+        self.cookiesHowToButton = cookies_list.help_button
         self.cookiesHowToButton.clicked.connect(self.show_cookies_howto)
 
-        return self.cookiesList
+        return cookies_list
 
     def _slot_network_test(self):
         self.networkTestButton = QPushButton(
@@ -345,7 +364,10 @@ class SettingsDialog(PagedDialog):
         for form in self.forms.values():
             form.set_values({key: Settings().get(key) for key in form.keys()})
 
-        self.cookiesList.set_jar(cookie_store().jar)
+        # what the page started with, to tell if it changed them
+        self._cookies_as_loaded = cookie_store().jar
+        self.cookiesList.set_jar(self._cookies_as_loaded)
+        self.cookiesList.set_source(Settings().get("cookies/browser_source"))
 
         self.cache_mode_selected()
         self.mpv_conf_switched()
@@ -372,6 +394,36 @@ class SettingsDialog(PagedDialog):
 
         store = cookie_store()
         jar = self.cookiesList.jar
+
+        saved_source = Settings().get("cookies/browser_source")
+        source = self.cookiesList.source
+        if source != saved_source:
+            if source.is_set:
+                Settings().set("cookies/browser_source", source)
+            else:
+                Settings().reset("cookies/browser_source")
+
+        self.cookiesList.keep_reads()
+
+        # Untouched here: what the store got meanwhile stays, the browser
+        # read again on start or on a lost login, cookies sites renewed
+        if same_cookies(jar, self._cookies_as_loaded):
+            return
+
+        # Edited here, and the browser read again meanwhile: its sites as it
+        # gave them, the page's edits to the rest kept
+        if (
+            jar is not None
+            and source.is_set
+            and source == saved_source
+            and not self.cookiesList.took_from_browser
+        ):
+            stored = of_sites(store.jar, source.sites)
+
+            if not same_cookies(
+                stored, of_sites(self._cookies_as_loaded, source.sites)
+            ):
+                jar = replaced_sites(jar, source.sites, stored)
 
         if jar is None:
             if not store.is_empty:
@@ -510,6 +562,46 @@ class SettingsDialog(PagedDialog):
             translate("SettingsDialog - Cookies", "Cookies", "Header"),
             translate("SettingsDialog - Cookies", "How to export cookies"),
             info=howto,
+        )
+
+    def show_browser_cookies_help(self):
+        """When the cookies are taken from the browser again, which the
+        card has no room to say."""
+
+        how = translate(
+            "SettingsDialog - Cookies",
+            "<p>GridPlayer keeps its own copy of the cookies of the sites you"
+            " picked. It takes them from the browser again:</p>"
+            "<ul>"
+            "<li>each time GridPlayer starts,</li>"
+            "<li>when YouTube stops seeing you as logged in, and then tries the"
+            " video once more,</li>"
+            "<li>when you press Read now.</li>"
+            "</ul>"
+            "<p>In between, sites renew their cookies as you watch, if"
+            " “Save new cookies from sites” is on.</p>"
+            "<p>Logged in or out in the browser? Press Read now. If a read"
+            " fails, the cookies from before are kept. Nothing is ever written"
+            " to your browser.</p>",
+        )
+
+        # Chrome-like browsers' key is in the keychain, which asks on each read
+        # unless told to trust GridPlayer
+        if env.IS_MACOS:
+            #: macOS only: “Always Allow” is a button of macOS's own prompt,
+            #: write it as macOS does in your language
+            how += translate(
+                "SettingsDialog - Cookies",
+                "<p>For Chrome and browsers like it, macOS asks to let GridPlayer"
+                " use your keychain. Choose “Always Allow”, or it asks at every"
+                " read.</p>",
+            )
+
+        QCustomMessageBox.information(
+            self,
+            translate("SettingsDialog - Cookies", "Cookies", "Header"),
+            translate("SettingsDialog - Cookies", "Cookies from your browser"),
+            info=how,
         )
 
     def show_mpv_output_help(self):

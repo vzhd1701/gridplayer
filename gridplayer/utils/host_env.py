@@ -37,6 +37,39 @@ def host_values() -> dict[str, str | None]:
     }
 
 
+def yt_dlp_programs_in_host_environment() -> None:
+    """Every program yt-dlp starts (a JavaScript engine, KWallet's
+    kwallet-query and dbus-send) started with the system's values of what
+    AppRun changed.
+
+    yt-dlp passes each one's environment, its own or the one it was given,
+    through Popen._fix_pyinstaller_issues, which undoes what PyInstaller
+    changed: ours goes after it.
+    """
+
+    if not host_values():
+        return
+
+    from yt_dlp.utils import Popen
+
+    from gridplayer.utils.percent_re import untangle_percent_re
+
+    # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
+    untangle_percent_re()
+
+    fix = Popen._fix_pyinstaller_issues
+
+    if getattr(fix, "is_for_host", False):
+        return
+
+    def fix_for_host(environ):
+        fix(environ)
+        _set(host_values(), environ)
+
+    fix_for_host.is_for_host = True
+    Popen._fix_pyinstaller_issues = staticmethod(fix_for_host)
+
+
 @contextmanager
 def host_environment():
     """The system's values of what AppRun changed, while inside."""
@@ -51,12 +84,12 @@ def host_environment():
         _set(ours)
 
 
-def _set(values: dict[str, str | None]) -> None:
+def _set(values: dict[str, str | None], environ=os.environ) -> None:
     for name, value in values.items():
         if value is None:
-            os.environ.pop(name, None)
+            environ.pop(name, None)
         else:
-            os.environ[name] = value
+            environ[name] = value
 
 
 class _HostOpener(QObject):

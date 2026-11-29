@@ -299,11 +299,60 @@ works after a restart.
 Some links won't resolve without a login, especially YouTube with it's *"Sign in to confirm you're not a
 bot"*. GridPlayer can store cookies and pass them to both yt-dlp and Streamlink.
 
-Go to **Settings -> Streaming -> Cookies** and import a `cookies.txt` file, or paste one from the clipboard.
+Go to **Settings -> Streaming -> Cookies** and import them from your browser, from a `cookies.txt` file, or
+paste one from the clipboard.
+
+### Importing from your browser
+
+**Import** under **From browser** reads the cookies of a browser profile and takes only the sites you tick
+(YouTube, Google and X are ticked to start with). Pick **Other profile folder...** for a profile kept somewhere
+else, such as a portable Firefox's `Data` folder.
+
+- Firefox and its forks (LibreWolf, Waterfox, Floorp, Zen, r3dfox) work everywhere, even while open.
+- Chrome, Edge, Brave, Opera and Vivaldi work on Linux and macOS, not on Windows: there they lock their cookies
+  to themselves. On Linux your desktop's keyring must be unlocked. macOS asks to let GridPlayer use the keychain:
+  choose **Always Allow**, or it asks at every read.
+- Safari needs GridPlayer allowed under Full Disk Access.
+- In the Flatpak and the Snap, only Firefox, and some only once you allow it or pick it: see
+  [Firefox in the Flatpak and the Snap](#firefox-in-the-flatpak-and-the-snap).
+
+YouTube rotates cookies while a YouTube tab is open, so a copy goes stale. GridPlayer reads the browser again
+each time it starts, and whenever yt-dlp finds the YouTube login gone.
+
+The **From browser** box on the Cookies page shows the browser, its sites, how many of their cookies are stored
+and when they were last read. **Read now** reads them again at once, after you log in or out in the browser;
+the cross stops reading the browser and keeps the cookies. Removing or clearing stored cookies leaves the
+browser's sites as they are: **Read now** brings them back.
+
+#### Firefox in the Flatpak and the Snap
+
+The Flatpak reads Firefox and the Snap's Firefox as they are. Firefox from Flathub it can't see until you allow
+its folder, then restart GridPlayer and pick it from the list:
+
+```text
+flatpak override --user --filesystem=~/.var/app/org.mozilla.firefox:ro com.vzhd1701.gridplayer
+```
+
+Or in [Flatseal](https://flathub.org/apps/com.github.tchx84.Flatseal): GridPlayer, **Other files**, add
+`~/.var/app/org.mozilla.firefox:ro`.
+
+The Snap can't see Firefox's folder by itself. Show it to GridPlayer: in the import window pick **Other profile
+folder...**, press Ctrl+L in the folder chooser, type the folder below and choose it. GridPlayer takes the
+profile Firefox used last; choose a profile inside it for another one.
+
+| Firefox | Folder |
+|---|---|
+| Ubuntu's Firefox (Snap) | `~/snap/firefox/common/.mozilla/firefox/` |
+| Firefox from your distribution | `~/.mozilla/firefox/` |
+| Firefox from Flathub | `~/.var/app/org.mozilla.firefox/config/mozilla/firefox/` |
+
+From then on the Snap can read the folder you chose, and nothing else of Firefox's, also when it reads it again
+on start. Tick **Open directories read-only** in the chooser if you like: GridPlayer only reads.
 
 ### Exporting cookies from your browser
 
-Export from a private window, and close it when you're done:
+For browsers that can't be read, or to keep a login apart from your browser. Export from a private window, and
+close it when you're done:
 
 1. Open a private browsing window and log in to your site (youtube in this example).
 2. In the same tab, go to `https://www.youtube.com/robots.txt` (any static page on the site).

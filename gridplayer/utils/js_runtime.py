@@ -30,10 +30,14 @@ from yt_dlp.globals import supported_js_runtimes
 from gridplayer.params import env
 from gridplayer.settings import Settings
 from gridplayer.utils.app_dir import get_app_data_dir
+from gridplayer.utils.host_env import yt_dlp_programs_in_host_environment
 from gridplayer.utils.percent_re import untangle_percent_re
 
 # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
 untangle_percent_re()
+
+# the engines are the system's, and in the AppImage would get its libraries
+yt_dlp_programs_in_host_environment()
 
 # what each engine's binary is called on disk, which is not always what
 # yt-dlp calls the engine: quickjs ships as "qjs". Only consulted for

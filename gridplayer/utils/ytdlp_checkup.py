@@ -30,7 +30,7 @@ from yt_dlp.globals import supported_js_runtimes
 from yt_dlp.version import __version__ as YT_DLP_VERSION
 
 from gridplayer.utils.checkup import Check, CheckResult, CheckStatus, Checkup
-from gridplayer.utils.cookies import RewindingBuffer, merged_with
+from gridplayer.utils.cookies import RewindingBuffer, is_of_site, merged_with
 from gridplayer.utils.js_runtime import configured_dir, ytdl_js_runtimes
 from gridplayer.utils.network import (
     apply_to_streamlink,
@@ -356,7 +356,7 @@ class YouTubeCheckup(Checkup):
                 translate(
                     "yt-dlp Checkup",
                     "The rest of the checkup runs without them, as playback"
-                    ' would. Tick "Use stored cookies" to have them sent.',
+                    ' would. Turn on "Use cookies" to have them sent.',
                 ),
             )
 
@@ -789,11 +789,7 @@ def _youtube_domains(jar) -> list[tuple[str, int]]:
 
 
 def _is_youtube_domain(domain: str) -> bool:
-    host = domain.lstrip(".")
-
-    return any(
-        host == site or host.endswith(f".{site}") for site in YOUTUBE_COOKIE_SITES
-    )
+    return any(is_of_site(domain, site) for site in YOUTUBE_COOKIE_SITES)
 
 
 def _sample_format(video_info):

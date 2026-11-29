@@ -11,6 +11,7 @@ there are and which hosts they belong to.
 
 import contextlib
 import io
+import ipaddress
 import json
 import logging
 import os
@@ -18,6 +19,7 @@ import re
 import threading
 import time
 import urllib.request
+from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 from http.cookiejar import (
@@ -37,6 +39,18 @@ _log = logging.getLogger(__name__)
 
 _STORE = None
 _STORE_LOCK = threading.Lock()
+
+# what yt-dlp waits for the cookies being read from the browser, at most
+READ_WAIT_S = 5
+
+YOUTUBE_SITE = "youtube.com"
+YOUTUBE_LOGIN_COOKIE = "LOGIN_INFO"
+
+_reads_done = threading.Event()
+_reads_done.set()
+
+_login_lost_handler = None
+_login_renewed_at = None
 
 NETSCAPE_MAGIC = "# Netscape HTTP Cookie File"
 
@@ -255,6 +269,23 @@ class CookieStore:
         with self._lock:
             self._write(jar)
 
+    def replace_sites(self, jar, sites) -> None:
+        """Put this jar in place of what is stored for these sites, the rest
+        left as it is: a cookie the browser no longer has goes too."""
+
+        with self._lock:
+            stored = self.jar
+            replaced = replaced_sites(stored, sites, jar)
+
+            if same_cookies(replaced, stored):
+                return
+
+            if not len(replaced):
+                self.clear()
+                return
+
+            self._write(replaced)
+
     def clear(self) -> None:
         """Take the jar off the disk entirely, rather than leaving it empty."""
 
@@ -403,6 +434,8 @@ def ytdl_cookies():
     back out is merged in on our terms, or dropped when the setting says so.
     """
 
+    _reads_done.wait(READ_WAIT_S)
+
     jar = cookie_jar()
 
     if jar is None:
@@ -414,8 +447,77 @@ def ytdl_cookies():
     try:
         yield {"cookiefile": buffer}
     finally:
+        handed_back = buffer.getvalue()
+
         if Settings().get("cookies/allow_update"):
-            cookie_store().merge(buffer.getvalue())
+            cookie_store().merge(handed_back)
+
+        if _has_youtube_login(jar) and not _has_youtube_login(
+            _cookies_from_dump(handed_back)
+        ):
+            _login_lost()
+
+
+@contextlib.contextmanager
+def held_for_reading():
+    """While the cookies are being taken from the browser again, yt-dlp
+    waits for them, READ_WAIT_S at most: a video opened as the app starts
+    is opened with the fresh ones."""
+
+    _reads_done.clear()
+
+    try:
+        yield
+    finally:
+        _reads_done.set()
+
+
+def on_login_lost(handler) -> None:
+    """Call handler when YouTube's login goes from the cookies handed to
+    yt-dlp: the browser rotated them, and the copy here is no longer
+    good. It calls note_login_renewed if it got fresh ones (see
+    browser_cookies)."""
+
+    global _login_lost_handler
+
+    _login_lost_handler = handler
+
+
+def is_login_renewed_since(moment: float) -> bool:
+    """Whether a login lost after this moment (time.monotonic) was got back,
+    so a link that failed without it is worth trying again."""
+
+    return _login_renewed_at is not None and _login_renewed_at >= moment
+
+
+def note_login_renewed() -> None:
+    """Fresh cookies came in for a lost login: a link that failed without
+    it may try again."""
+
+    global _login_renewed_at
+
+    _login_renewed_at = time.monotonic()
+
+
+def _login_lost() -> None:
+    _log.info("YouTube's login went from the cookies")
+
+    if _login_lost_handler is None:
+        return
+
+    # on the way out of a resolve: what it got stays, whatever happens here
+    try:
+        _login_lost_handler()
+    except Exception:
+        _log.exception("Could not take the cookies again")
+
+
+def _has_youtube_login(cookies) -> bool:
+    # what yt-dlp itself goes by: YouTube clears it from rotated cookies
+    return any(
+        cookie.name == YOUTUBE_LOGIN_COOKIE and is_of_site(cookie.domain, YOUTUBE_SITE)
+        for cookie in cookies or ()
+    )
 
 
 def domain_summary(jar, now: float | None = None) -> list[DomainRow]:
@@ -493,6 +595,93 @@ def without_domains(jar, domains) -> CookieJar:
 
     for cookie in jar or ():
         if cookie.domain not in unwanted:
+            kept.set_cookie(cookie)
+
+    return kept
+
+
+def of_sites(jar, sites) -> CookieJar:
+    """Only the cookies of these sites, as "google.com": the site and every
+    host under it."""
+
+    return _filtered(jar, sites, keep_of_sites=True)
+
+
+def without_sites(jar, sites) -> CookieJar:
+    """The jar with these sites taken out of it, every host under them too."""
+
+    return _filtered(jar, sites, keep_of_sites=False)
+
+
+def replaced_sites(jar, sites, incoming) -> CookieJar:
+    """The jar with what it has of these sites replaced by incoming: a
+    cookie incoming lacks goes too."""
+
+    return merged_with(without_sites(jar, sites), incoming)
+
+
+def is_of_site(domain: str, site: str) -> bool:
+    host = domain.lstrip(".").lower()
+
+    return host == site or host.endswith(f".{site}")
+
+
+def site_of(domain: str) -> str:
+    """The site a host belongs to, as the list folds them: google.com for
+    accounts.google.com, bbc.co.uk for www.bbc.co.uk.
+
+    No public suffix list: two labels, or three under a country's own
+    "co." and the like, which covers the sites people play from.
+    """
+
+    host = domain.lstrip(".").lower()
+
+    # a local server's, as 127.0.0.1: the address is the site
+    if _is_address(host):
+        return host
+
+    labels = host.split(".")
+
+    if len(labels) > 2 and len(labels[-1]) == 2 and _is_second_level(labels[-2]):
+        return ".".join(labels[-3:])
+
+    return ".".join(labels[-2:])
+
+
+def _is_address(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+    except ValueError:
+        return False
+
+    return True
+
+
+def site_counts(jar) -> list[tuple[str, int]]:
+    """How many cookies each site has, by site."""
+
+    # the site worked out once a host, not once a cookie
+    hosts = Counter(cookie.domain for cookie in jar or ())
+    counts = Counter()
+
+    for domain, count in hosts.items():
+        counts[site_of(domain)] += count
+
+    return sorted(counts.items(), key=lambda item: _domain_sort_key(item[0]))
+
+
+def _is_second_level(label: str) -> bool:
+    return label in {"co", "com", "net", "org", "gov", "edu", "ac", "ne", "or", "go"}
+
+
+def _filtered(jar, sites, keep_of_sites: bool) -> CookieJar:
+    sites = tuple(sites)
+    kept = CookieJar()
+
+    for cookie in jar or ():
+        is_of = any(is_of_site(cookie.domain, site) for site in sites)
+
+        if is_of == keep_of_sites:
             kept.set_cookie(cookie)
 
     return kept

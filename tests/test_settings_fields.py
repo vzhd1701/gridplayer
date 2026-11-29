@@ -40,6 +40,7 @@ from tests.settings_layout import layout_keys
 ALL_PAGES = [page for group in PAGES for page in group.pages]
 
 INTERNAL_SETTINGS = {
+    "cookies/browser_source",
     "last_playlist",
     "player/grid_templates",
     "player/tray_note_shown",

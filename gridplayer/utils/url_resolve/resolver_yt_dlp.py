@@ -4,6 +4,7 @@ import logging
 import math
 import re
 import threading
+import time
 from collections import Counter
 from functools import cached_property
 from types import MappingProxyType
@@ -23,7 +24,7 @@ from gridplayer.models.stream import (
     StreamSessionOpts,
 )
 from gridplayer.settings import Settings
-from gridplayer.utils.cookies import ytdl_cookies
+from gridplayer.utils.cookies import is_login_renewed_since, ytdl_cookies
 from gridplayer.utils.js_runtime import ytdl_js_runtimes
 from gridplayer.utils.network import needs_relay, ytdl_network_opts
 from gridplayer.utils.network_errors import failure_txt, log_failure
@@ -206,6 +207,21 @@ class YoutubeDLResolver(ResolverBase):
 
     @cached_property
     def _video_info(self):
+        started = time.monotonic()
+
+        try:
+            return self._read_info()
+        except ResolverFailed:
+            # the browser had rotated YouTube's cookies, and they were just
+            # taken from it again (see browser_cookies)
+            if not is_login_renewed_since(started):
+                raise
+
+            self._log.info("Trying again with the cookies read again")
+
+            return self._read_info()
+
+    def _read_info(self):
         network_opts = ytdl_network_opts()
 
         # on top of the settings' user agent: the formats carry them on into

@@ -50,7 +50,7 @@ STREAMING_FIELDS: tuple[SettingField, ...] = (
     ResolverPatternsField(settings_key="streaming/resolver_patterns"),
     CheckboxField(
         settings_key="cookies/enabled",
-        label=translate("SettingsDialog", "Use stored cookies"),
+        label=translate("SettingsDialog", "Use cookies"),
         tooltip=translate(
             "SettingsDialog",
             "Send the stored cookies when resolving and streaming links",
@@ -58,7 +58,7 @@ STREAMING_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="cookies/allow_update",
-        label=translate("SettingsDialog", "Let yt-dlp refresh stored cookies"),
+        label=translate("SettingsDialog", "Save new cookies from sites"),
         tooltip=translate(
             "SettingsDialog",
             "Save new cookies that sites send while you watch. Keeps logins working"

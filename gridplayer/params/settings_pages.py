@@ -361,6 +361,10 @@ PAGES = (
             "cookies/enabled",
             "cookies/allow_update",
             Section(
+                translate("SettingsDialog", "From browser"),
+                Slot("browser_cookies", under_card=True),
+            ),
+            Section(
                 translate("SettingsDialog", "Stored cookies"),
                 Slot("cookies_list", fills=True),
                 Note(

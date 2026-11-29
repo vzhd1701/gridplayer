@@ -7,6 +7,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 from PyQt6.QtCore import QSettings
 
+from gridplayer.models.browser_cookie_source import BrowserCookieSource
 from gridplayer.models.grid_templates import OwnGridTemplates
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.models.recent_list import (
@@ -305,6 +306,9 @@ _default_settings = {
     "sponsorblock/poi_highlight": SponsorBlockMode.SHOW,
     "cookies/enabled": True,
     "cookies/allow_update": True,
+    # where the cookies of some sites were last taken from a browser, to
+    # take them again as the app starts (see browser_cookies)
+    "cookies/browser_source": BrowserCookieSource(),
     "network/proxy_mode": ProxyMode.SYSTEM,
     "network/proxy_url": "",
     # empty means the one built in, which is what every request goes out

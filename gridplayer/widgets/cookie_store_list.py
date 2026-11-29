@@ -1,3 +1,4 @@
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -6,15 +7,28 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QFileDialog
 
+from gridplayer.models.browser_cookie_source import BrowserCookieSource
+from gridplayer.utils.browser_cookies import (
+    BrowserCookiesError,
+    LastRead,
+    last_read,
+    note_read,
+    read_again,
+)
 from gridplayer.utils.cookies import (
     CookieImportError,
     domain_summary,
     jar_or_none,
     merged_with,
+    of_sites,
     parse_cookies,
+    replaced_sites,
+    site_of,
     without_domains,
 )
+from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import translate
+from gridplayer.widgets.browser_cookie_card import BrowserCookieCard
 from gridplayer.widgets.settings_controls import (
     ICON_BUTTON_SIZE,
     RoundedBox,
@@ -49,6 +63,26 @@ class CookieStoreList(QtWidgets.QWidget):
         super().__init__(*args, **kwargs)
 
         self._jar = None
+        # where the cookies of some sites were taken from a browser, to take
+        # them again on start; staged like the jar
+        self._source = BrowserCookieSource()
+        # the source being read by Read now
+        self._reading: BrowserCookieSource | None = None
+        # the browser read by Import here, kept as the last read once OK
+        # is pressed
+        self._imported: LastRead | None = None
+        # the browser's sites taken here, by Import or Read now: OK puts
+        # them in as they are
+        self._took_from_browser = False
+
+        self._reader = OffThread(self)
+        self._reader.done.connect(self._read_now_done)
+
+        # in a section of its own, above the list: the dialog places it
+        self.browser_card = BrowserCookieCard()
+        self.browser_card.import_clicked.connect(self.import_from_browser)
+        self.browser_card.read_clicked.connect(self.read_now)
+        self.browser_card.stop_clicked.connect(self.stop_reading)
 
         self.table = self.ui_table()
         self.summary = QtWidgets.QLabel()
@@ -147,6 +181,42 @@ class CookieStoreList(QtWidgets.QWidget):
         return self._jar
 
     @property
+    def source(self) -> BrowserCookieSource:
+        """Where the cookies would be taken from again, were the dialog
+        accepted now."""
+
+        return self._source
+
+    @property
+    def took_from_browser(self) -> bool:
+        """Whether the browser's sites were taken here, by Import or Read
+        now, rather than left as the page started."""
+
+        return self._took_from_browser
+
+    def set_source(self, source: BrowserCookieSource) -> None:
+        self._source = source
+
+        self.refresh_card()
+
+    def keep_reads(self) -> None:
+        """The dialog was accepted: an Import's read is the last read."""
+
+        if self._imported is not None and _is_read_of(self._imported, self._source):
+            note_read(self._source)
+
+    def refresh_card(self) -> None:
+        source = self._source
+        imported = self._imported
+
+        self.browser_card.show_source(
+            source,
+            len(of_sites(self._jar, source.sites)),
+            imported if _is_read_of(imported, source) else last_read(source),
+            is_reading=self._reading is not None,
+        )
+
+    @property
     def selected_domains(self) -> list[str]:
         rows = sorted({item.row() for item in self.table.selectedItems()})
 
@@ -169,6 +239,7 @@ class CookieStoreList(QtWidgets.QWidget):
         self.summary.setText(_summary_text(rows))
 
         self.refresh_buttons()
+        self.refresh_card()
 
     def refresh_buttons(self) -> None:
         self.remove_button.setEnabled(bool(self.table.selectedItems()))
@@ -195,6 +266,61 @@ class CookieStoreList(QtWidgets.QWidget):
 
         self.import_text(text)
 
+    def import_from_browser(self) -> None:
+        # the dialog's own module reads the browsers: loaded once asked for
+        from gridplayer.dialogs.browser_cookies import ImportBrowserCookiesDialog
+
+        stored_sites = {site_of(cookie.domain) for cookie in self._jar or ()}
+
+        picked = ImportBrowserCookiesDialog.get(
+            stored_sites=stored_sites, source=self._source, parent=self
+        )
+
+        if picked is None:
+            return
+
+        jar, source = picked
+
+        # the dialog read it just now; the run's last read once OK is pressed
+        self._imported = LastRead(source.browser, source.path, time.time())
+        self._took_from_browser = True
+
+        # what the browser has now for those sites, in place of what was
+        self._source = source
+        self.set_jar(replaced_sites(self._jar, source.sites, jar))
+
+    def read_now(self) -> None:
+        """Take the source's sites from the browser again, now.
+
+        Into the store at once, as a read on start would, and into what
+        the page shows: OK saves that, and Cancel keeps what was read.
+        """
+
+        if not self._source.is_set or self._reading is not None:
+            return
+
+        self._reading = self._source
+        self.refresh_card()
+
+        self._reader.run("read", read_again, self._source)
+
+    def _read_now_done(self, _what: str, jar, error) -> None:
+        source, self._reading = self._reading, None
+
+        if error is None and source == self._source:
+            self._took_from_browser = True
+            self.set_jar(replaced_sites(self._jar, source.sites, jar))
+        elif error is not None and not isinstance(error, BrowserCookiesError):
+            # the store couldn't be written: the card says only how reads go
+            self.error.emit(str(error))
+
+        self.refresh_card()
+
+    def stop_reading(self) -> None:
+        """Take nothing from the browser again; what it gave stays."""
+
+        self.set_source(BrowserCookieSource())
+
     def import_from_clipboard(self) -> None:
         self.import_text(QApplication.clipboard().text())
 
@@ -215,6 +341,8 @@ class CookieStoreList(QtWidgets.QWidget):
         if not domains:
             return
 
+        # the browser's sites stay as they are: Read now, or the next start,
+        # takes them again; ✕ on its card is how to stop that
         self.set_jar(without_domains(self._jar, domains))
 
     def clear(self) -> None:
@@ -281,3 +409,10 @@ def _summary_text(rows) -> str:
     return translate(
         "SettingsDialog - Cookies", "Cookies: {COOKIES}    Domains: {DOMAINS}"
     ).format(COOKIES=cookies, DOMAINS=len(rows))
+
+
+def _is_read_of(read: LastRead | None, source: BrowserCookieSource) -> bool:
+    return read is not None and (read.browser, read.path) == (
+        source.browser,
+        source.path,
+    )
