@@ -1247,6 +1247,94 @@ ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
+        "Video Parameters": {
+            #: menu item: opens the window with the video's picture settings
+            "title": translate("Actions", "Parameters…"),
+            "keymap_title": translate("Actions", "Parameters"),
+            "icon": "empty",
+            "func": "open_video_parameters",
+            "show_if": "is_active_has_video",
+        },
+        "Brightness Up": {
+            #: menu item: the video's picture made a step brighter
+            "title": translate("Actions", "Brighter"),
+            "keymap_title": translate("Actions", "Brightness Up"),
+            "icon": "empty",
+            "func": ("active", "picture.step", "brightness", 1),
+            "show_if": "is_active_has_video",
+        },
+        "Brightness Down": {
+            #: menu item: the video's picture made a step darker
+            "title": translate("Actions", "Darker"),
+            "keymap_title": translate("Actions", "Brightness Down"),
+            "icon": "empty",
+            "func": ("active", "picture.step", "brightness", -1),
+            "show_if": "is_active_has_video",
+        },
+        "Contrast Up": {
+            "title": translate("Actions", "More Contrast"),
+            "keymap_title": translate("Actions", "Contrast Up"),
+            "icon": "empty",
+            "func": ("active", "picture.step", "contrast", 1),
+            "show_if": "is_active_has_video",
+        },
+        "Contrast Down": {
+            "title": translate("Actions", "Less Contrast"),
+            "keymap_title": translate("Actions", "Contrast Down"),
+            "icon": "empty",
+            "func": ("active", "picture.step", "contrast", -1),
+            "show_if": "is_active_has_video",
+        },
+        "Invert": {
+            #: an effect: the picture's colours turned to their opposites
+            "title": translate("Video Parameters", "Invert"),
+            "icon": "empty",
+            "func": ("active", "picture.toggle", "invert"),
+            "check_if": ("is_active_effect_on", "invert"),
+            "enable_if": ("is_active_effect_possible", "invert"),
+            "show_if": "is_active_has_video",
+        },
+        "Grayscale": {
+            "title": translate("Video Parameters", "Grayscale"),
+            "icon": "empty",
+            "func": ("active", "picture.toggle", "grayscale"),
+            "check_if": ("is_active_effect_on", "grayscale"),
+            "enable_if": ("is_active_effect_possible", "grayscale"),
+            "show_if": "is_active_has_video",
+        },
+        "Sepia": {
+            "title": translate("Video Parameters", "Sepia"),
+            "icon": "empty",
+            "func": ("active", "picture.toggle", "sepia"),
+            "check_if": ("is_active_effect_on", "sepia"),
+            "enable_if": ("is_active_effect_possible", "sepia"),
+            "show_if": "is_active_has_video",
+        },
+        "Posterize": {
+            #: an effect: the picture in a few flat colours
+            "title": translate("Video Parameters", "Posterize"),
+            "icon": "empty",
+            "func": ("active", "picture.toggle", "posterize"),
+            "check_if": ("is_active_effect_on", "posterize"),
+            "enable_if": ("is_active_effect_possible", "posterize"),
+            "show_if": "is_active_has_video",
+        },
+        "Sharpen": {
+            #: an effect: the picture's edges made crisper
+            "title": translate("Video Parameters", "Sharpen"),
+            "icon": "empty",
+            "func": ("active", "picture.toggle", "sharpen"),
+            "check_if": ("is_active_effect_on", "sharpen"),
+            "enable_if": ("is_active_effect_possible", "sharpen"),
+            "show_if": "is_active_has_video",
+        },
+        "Reset Picture": {
+            "title": translate("Actions", "Reset Picture"),
+            "icon": "reset",
+            "func": ("active", "picture.reset"),
+            "show_if": "is_active_has_video",
+            "enable_if": "is_active_picture_changed",
+        },
         "Take Screenshot": {
             "title": translate("Actions", "Take Screenshot"),
             "key": "Alt+S",
@@ -2348,6 +2436,21 @@ ACTIONS = MappingProxyType(
             "icon": "empty",
             "func": ("all", "set_transform", VideoTransform.NONE),
             "show_if": "is_any_videos_have_video",
+        },
+        "Video Parameters [ALL]": {
+            #: menu item: opens the window with the video's picture settings
+            "title": translate("Actions", "Parameters…"),
+            "keymap_title": translate("Actions", "Parameters"),
+            "icon": "empty",
+            "func": "open_video_parameters_all",
+            "show_if": "is_any_videos_have_video",
+        },
+        "Reset Picture [ALL]": {
+            "title": translate("Actions", "Reset Picture"),
+            "icon": "reset",
+            "func": "reset_all_pictures",
+            "show_if": "is_any_videos_have_video",
+            "enable_if": "is_any_picture_changed",
         },
         "Take Screenshot [ALL]": {
             "title": translate("Actions", "Take Screenshot"),

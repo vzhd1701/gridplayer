@@ -40,6 +40,7 @@ from gridplayer.widgets.video_overlay_buttons import (
     OverlayFitVideoButton,
     OverlayListPlaceButton,
     OverlayLockTileButton,
+    OverlayParametersButton,
     OverlayPlayPauseButton,
     OverlayTextButton,
     OverlayVolumeButton,
@@ -49,6 +50,8 @@ from gridplayer.widgets.video_overlay_elements import (
     OverlayBar,
     OverlayBookmarkMarkers,
     OverlayBorder,
+    OverlayCellMarks,
+    OverlayCellTag,
     OverlayDropIndicator,
     OverlayLabel,
     OverlayListWindowTag,
@@ -154,6 +157,9 @@ class OverlayBlock(QWidget):
     fit_video_clicked = pyqtSignal()
     lock_tile_clicked = pyqtSignal()
 
+    # the Video Parameters window asked for, for its video
+    parameters_clicked = pyqtSignal()
+
     # the actions of a cell still loading, or failed
     stop_clicked = pyqtSignal()
     retry_clicked = pyqtSignal()
@@ -171,6 +177,8 @@ class OverlayBlock(QWidget):
         self._is_on_chrome = False
         self._last_position = (0, 0)
         self._volume_button_wanted = True
+        # it has a picture to change
+        self._parameters_button_wanted = False
         self._cell_size_wanted = False
         self._cell_size_picker_wanted = False
         self._tile_buttons_wanted = False
@@ -215,6 +223,7 @@ class OverlayBlock(QWidget):
             (self.list_place_button, False),
             *((button, False) for button in self._cell_size_buttons()),
             (self.label_list_window, False),
+            (self.label_cell_tag, False),
             (self.label_progress, False),
             (self.progress_bar, False),
             (self.play_button, False),
@@ -243,6 +252,7 @@ class OverlayBlock(QWidget):
             (self.fill_space_button.clicked, self.fill_space_clicked),
             (self.fit_video_button.clicked, self.fit_video_clicked),
             (self.lock_tile_button.clicked, self.lock_tile_clicked),
+            (self.parameters_button.clicked, self.parameters_clicked),
             (self.play_pause_button.clicked, self.play_pause),
             (self.progress_bar.position_changed, self.emit_position),
             (self.volume_button.clicked, self.mute_unmute),
@@ -269,6 +279,11 @@ class OverlayBlock(QWidget):
         self.border_widget = OverlayBorder(parent=self)
         self.border_widget.hide()
 
+        # its number and ring while the Video Parameters window is open, and
+        # the mark of its picture changed
+        self.cell_marks = OverlayCellMarks(parent=self)
+        self.cell_marks.hide()
+
         layout_control = QVBoxLayout(self.control_widget)
         layout_control.setContentsMargins(
             CONTROL_MARGIN, CONTROL_MARGIN, CONTROL_MARGIN, CONTROL_MARGIN
@@ -282,6 +297,7 @@ class OverlayBlock(QWidget):
 
         layout_main.addWidget(self.control_widget)
         layout_main.addWidget(self.border_widget)
+        layout_main.addWidget(self.cell_marks)
         layout_main.addWidget(self.drop_indicator)
         layout_main.addWidget(self.zoom_selection)
         layout_main.addWidget(self.zoom_hint)
@@ -313,6 +329,9 @@ class OverlayBlock(QWidget):
         self.fit_video_button = OverlayFitVideoButton(parent=self)
         self.lock_tile_button = OverlayLockTileButton(parent=self)
 
+        # the Video Parameters window, for this video
+        self.parameters_button = OverlayParametersButton(parent=self)
+
         self.title_bar = QHBoxLayout()
         self.title_bar.addWidget(self.list_place_button)
         self.title_bar.addWidget(self.label_text, 1)
@@ -320,6 +339,7 @@ class OverlayBlock(QWidget):
         self.title_bar.addStretch()
         for button in self._cell_size_buttons():
             self.title_bar.addWidget(button)
+        self.title_bar.addWidget(self.parameters_button)
         self.title_bar.addWidget(self.exit_button)
 
         self.label_info = OverlayShortLabel(parent=self)
@@ -329,8 +349,12 @@ class OverlayBlock(QWidget):
         #: tag on a cell: the List window open now is this cell's list
         self.label_list_window.text = translate("Lists", "Current list")
 
+        # the same marks, under the title with the controls shown
+        self.label_cell_tag = OverlayCellTag(parent=self)
+
         self.info_bar = QHBoxLayout()
         self.info_bar.addWidget(self.label_list_window)
+        self.info_bar.addWidget(self.label_cell_tag)
         self.info_bar.addWidget(self.label_info)
         self.info_bar.addStretch()
 
@@ -596,10 +620,8 @@ class OverlayBlock(QWidget):
                 self.title_bar.removeWidget(button)
                 self.info_bar.removeWidget(button)
             if is_in_title:
-                at = self.title_bar.indexOf(self.exit_button)
-                # at the end, the close button being in the bottom row
-                if at < 0:
-                    at = self.title_bar.count()
+                # before the parameters and close buttons
+                at = self.title_bar.indexOf(self.parameters_button)
                 for offset, button in enumerate(self._cell_size_buttons()):
                     self.title_bar.insertWidget(at + offset, button)
             else:
@@ -639,6 +661,38 @@ class OverlayBlock(QWidget):
         """Said under the title while the List window plays in the cell."""
 
         self._set_wanted((self.label_list_window, is_shown))
+
+    def set_cell_marks(
+        self, number: int | None, is_picked: bool, is_pointed: bool, is_changed: bool
+    ):
+        """See OverlayCellMarks."""
+
+        marks = self.cell_marks
+        if (number, is_picked, is_pointed, is_changed) == (
+            marks.number,
+            marks.is_picked,
+            marks.is_pointed,
+            marks.is_changed,
+        ):
+            return
+
+        self.cell_marks.set_marks(number, is_picked, is_pointed, is_changed)
+        self.label_cell_tag.set_marks(number, is_changed)
+        self._set_wanted((self.label_cell_tag, self.label_cell_tag.has_marks()))
+
+    def _sync_cell_marks(self):
+        """The number and the mark in the corners, where the tag under the
+        title is out of sight; and the marks shown where there are any."""
+
+        is_tag_shown = self.control_widget.isVisibleTo(
+            self
+        ) and self.label_cell_tag.isVisibleTo(self)
+        self.cell_marks.set_badges_shown(not is_tag_shown)
+        self.cell_marks.setVisible(self.cell_marks.has_marks())
+
+        # the opaque overlay cut to it again; not made opaque yet as it starts
+        if getattr(self, "is_opaque", False):
+            self.refresh_opaque_mask()
 
     @pyqtSlot(str)
     def set_color(self, color):
@@ -781,6 +835,7 @@ class OverlayBlock(QWidget):
                 (self.retry_button, is_error),
                 (self.details_button, is_error and self._has_error_details),
                 (self.next_button, is_error and self._can_go_next),
+                (self.parameters_button, is_video and self._parameters_button_wanted),
             )
         )
 
@@ -797,6 +852,13 @@ class OverlayBlock(QWidget):
                 and (is_wide or not self.progress_bar.isEnabled()),
             )
         )
+
+    @pyqtSlot(bool)
+    def set_parameters_button_visible(self, is_visible: bool):
+        """Whether the video has a picture, for the Video Parameters window."""
+
+        self._parameters_button_wanted = is_visible
+        self._sync_bottom_bar()
 
     @pyqtSlot(bool)
     def set_volume_button_visible(self, is_visible):
@@ -856,12 +918,15 @@ class OverlayBlock(QWidget):
         if self.progress_bar.isHidden() or self.control_widget.isHidden():
             self.floating_progress.hide()
 
+        self._sync_cell_marks()
+
     def _left_out_of_narrower(self) -> list[tuple[object, ...]]:
         """What goes as the cell gets narrower, the first first."""
 
         return [
             (self.label_progress,),
             self._cell_size_buttons(),
+            (self.parameters_button,),
             (self.list_place_button,),
             (self.volume_button, self.volume_bar),
             (self.details_button,),
@@ -882,6 +947,7 @@ class OverlayBlock(QWidget):
             self.list_place_button,
             self.label_text,
             *cell_size,
+            self.parameters_button,
         )
 
         return [(self.volume_bar,), self._info_row(), title_row]
@@ -897,11 +963,22 @@ class OverlayBlock(QWidget):
 
     def _info_row(self) -> tuple[QWidget, ...]:
         cell_size = () if self._is_cell_size_in_title else self._cell_size_buttons()
-        return (self.label_list_window, self.label_info, *cell_size)
+        return (
+            self.label_list_window,
+            self.label_cell_tag,
+            self.label_info,
+            *cell_size,
+        )
 
     def _title_row(self) -> tuple[QWidget, ...]:
         cell_size = self._cell_size_buttons() if self._is_cell_size_in_title else ()
-        return (self.list_place_button, self.label_text, *cell_size, self.exit_button)
+        return (
+            self.list_place_button,
+            self.label_text,
+            *cell_size,
+            self.parameters_button,
+            self.exit_button,
+        )
 
     def _bottom_row(self) -> tuple[QWidget, ...]:
         return (

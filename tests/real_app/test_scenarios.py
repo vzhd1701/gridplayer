@@ -76,6 +76,7 @@ ALSO_ON_MPV = (
     "streams",
     "tls_untrusted",
     "tracks",
+    "video_parameters",
 )
 MPV_DRIVERS = ("mpv_hw", "mpv_sw")
 

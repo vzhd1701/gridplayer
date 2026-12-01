@@ -239,7 +239,7 @@ class ViewControl(VideoBlockPart):
             block.overlay.show()
             return
 
-        block.overlay.set_is_chrome_visible(not block._ctx.is_drag_ui)
+        block._sync_overlay_chrome()
 
         if block._ctx.is_disable_overlay:
             block.overlay_hide_timer.stop()

@@ -38,6 +38,7 @@ from gridplayer.player.managers.tile_edit import TileEditManager
 from gridplayer.player.managers.tray import TrayManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.player.managers.video_driver import VideoDriverManager
+from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.player.managers.window_state import WindowStateManager
 from gridplayer.player.managers.zoom_select import ZoomSelectManager
 from gridplayer.utils.qt import CAPTION_AS_BACKGROUND
@@ -76,6 +77,7 @@ class Player(QWidget, ManagersManager):
             "locations": LocationsManager,
             "delete_file": DeleteFileManager,
             "duplicate": DuplicateManager,
+            "video_parameters": VideoParametersManager,
             "mouse_hide": MouseHideManager,
             "drag_n_drop": DragNDropManager,
             "pan": PanManager,

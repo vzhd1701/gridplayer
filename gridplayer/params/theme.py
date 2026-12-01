@@ -265,6 +265,9 @@ def set_secondary(widget: QWidget, is_secondary: bool = True) -> None:
     """A label in the secondary text colour, or back in the text colour;
     it follows the theme as it switches."""
 
+    if widget.property("secondary") == is_secondary:
+        return
+
     widget.setProperty("secondary", is_secondary)
 
     # a property is matched by the style sheet only as the widget is polished

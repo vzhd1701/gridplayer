@@ -1,0 +1,1362 @@
+"""The Video Parameters window: its map of the grid, its sliders, the videos
+it is for and what it does to them; and the cells' marks while it is open,
+and of a picture changed."""
+
+from functools import partial
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt
+from PyQt6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent
+from PyQt6.QtWidgets import QWidget
+
+from gridplayer.dialogs.video_parameters import (
+    MIXED_TEXT,
+    PictureSlider,
+    PictureValueBox,
+    VideoParametersWindow,
+)
+from gridplayer.models.video import Video
+from gridplayer.models.video_picture import VideoPicture
+from gridplayer.player.managers.video_parameters import VideoParametersManager
+from gridplayer.settings import Settings
+from gridplayer.utils.cell_map import MIN_BOX, CellPlace, MapBox, boxes_at, map_boxes
+from gridplayer.widgets.cell_map import CellMap
+from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_marks import CellMarks
+from gridplayer.widgets.video_block_picture import PICTURE_STEP, PictureControl
+from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
+
+URI = "http://example.com/a.mp4"
+
+
+@pytest.fixture(autouse=True)
+def _isolated_settings(tmp_path):
+    settings = Settings()
+    real_settings = settings.settings
+
+    settings.settings = QSettings(
+        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
+    )
+
+    yield
+
+    settings.settings = real_settings
+
+
+def _rounded(rect):
+    return tuple(round(v, 3) for v in rect)
+
+
+class TestTheMap:
+    def test_each_cell_where_it_is(self):
+        places = [
+            CellPlace("a", 1, (0, 0, 500, 400)),
+            CellPlace("b", 2, (500, 0, 500, 400)),
+        ]
+
+        boxes, aspect = map_boxes(places, (1000, 400))
+
+        assert aspect == 0.4
+        assert [_rounded(box.rect) for box in boxes] == [
+            (0, 0, 0.5, 1),
+            (0.5, 0, 0.5, 1),
+        ]
+        assert not any(box.is_under or box.is_dim for box in boxes)
+
+    def test_a_tiny_tile_is_still_a_box_to_hit(self):
+        boxes, _ = map_boxes([CellPlace("a", 1, (995, 395, 2, 2))], (1000, 400))
+
+        x, y, w, h = boxes[0].rect
+
+        assert w == h == MIN_BOX
+        # kept inside the map
+        assert x + w <= 1
+        assert y + h <= 1
+
+    def test_a_tile_wholly_under_others_is_under(self):
+        places = [
+            CellPlace("hidden", 1, (100, 100, 100, 100)),
+            CellPlace("left", 2, (0, 0, 150, 400)),
+            CellPlace("right", 3, (150, 0, 150, 400)),
+        ]
+
+        boxes, _ = map_boxes(places, (1000, 400))
+
+        assert [box.is_under for box in boxes] == [True, False, False]
+
+    def test_one_partly_under_is_on_the_map(self):
+        places = [
+            CellPlace("behind", 1, (100, 100, 100, 100)),
+            CellPlace("front", 2, (0, 0, 150, 400)),
+        ]
+
+        boxes, _ = map_boxes(places, (1000, 400))
+
+        assert not boxes[0].is_under
+
+    def test_with_some_out_of_sight_an_even_grid_the_one_shown_framed(self):
+        places = [
+            CellPlace("a", 2, None),
+            CellPlace("b", 1, (0, 0, 1000, 400)),
+            CellPlace("c", 3, None),
+        ]
+
+        boxes, _ = map_boxes(places, (1000, 400))
+
+        assert [box.number for box in boxes] == [1, 2, 3]
+        assert [(box.is_shown, box.is_dim) for box in boxes] == [
+            (True, False),
+            (False, True),
+            (False, True),
+        ]
+
+    def test_where_boxes_overlap_the_top_one_first(self):
+        boxes = [
+            MapBox("back", 1, (0, 0, 0.6, 0.6)),
+            MapBox("front", 2, (0.4, 0.4, 0.6, 0.6)),
+            MapBox("under", 3, (0.45, 0.45, 0.1, 0.1), is_under=True),
+        ]
+
+        assert [box.video_id for box in boxes_at(boxes, (0.5, 0.5))] == [
+            "front",
+            "back",
+        ]
+        assert boxes_at(boxes, (0.9, 0.1)) == []
+
+    def test_nothing_open_is_no_boxes(self):
+        assert map_boxes([], (1000, 400)) == ([], 0.4)
+
+
+def _press(widget, pos: QPointF, shift=False):
+    modifiers = (
+        Qt.KeyboardModifier.ShiftModifier if shift else Qt.KeyboardModifier.NoModifier
+    )
+    widget.mousePressEvent(
+        QMouseEvent(
+            QEvent.Type.MouseButtonPress,
+            pos,
+            widget.mapToGlobal(pos),
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.LeftButton,
+            modifiers,
+        )
+    )
+
+
+def _move(widget, pos: QPointF):
+    widget.mouseMoveEvent(
+        QMouseEvent(
+            QEvent.Type.MouseMove,
+            pos,
+            widget.mapToGlobal(pos),
+            Qt.MouseButton.NoButton,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+    )
+
+
+@pytest.fixture
+def cell_map():
+    widget = CellMap()
+    widget.set_map(
+        [
+            MapBox("back", 1, (0, 0, 0.6, 0.6)),
+            MapBox("front", 2, (0.4, 0.4, 0.6, 0.6)),
+            MapBox("under", 3, (0.1, 0.1, 0.1, 0.1), is_under=True),
+        ],
+        0.5,
+        {"back": "back.mp4", "front": "front.mp4"},
+        set(),
+    )
+    clicked = []
+    pointed = []
+    widget.clicked.connect(lambda video_id, shift: clicked.append((video_id, shift)))
+    widget.pointed.connect(pointed.append)
+    return widget, clicked, pointed
+
+
+def _on_map(widget, x, y) -> QPointF:
+    area = widget._map_rect()
+    return QPointF(area.width() * x, area.height() * y)
+
+
+class TestTheMapWidget:
+    def test_a_click_picks_the_top_one(self, cell_map):
+        widget, clicked, _ = cell_map
+
+        _press(widget, _on_map(widget, 0.5, 0.5))
+
+        assert clicked == [("front", False)]
+
+    def test_again_on_the_same_spot_the_one_under_it(self, cell_map):
+        widget, clicked, _ = cell_map
+        spot = _on_map(widget, 0.5, 0.5)
+
+        _press(widget, spot)
+        _press(widget, spot)
+        _press(widget, spot)
+
+        assert [video_id for video_id, _ in clicked] == ["front", "back", "front"]
+
+    def test_shift_is_said(self, cell_map):
+        widget, clicked, _ = cell_map
+
+        _press(widget, _on_map(widget, 0.1, 0.9), shift=True)
+        _press(widget, _on_map(widget, 0.2, 0.2), shift=True)
+
+        assert clicked == [("back", True)]
+
+    def test_one_under_others_has_a_box_below(self, cell_map):
+        widget, clicked, _ = cell_map
+
+        (box, rect), *_ = widget._chips()
+        _press(widget, rect.center())
+
+        assert box.video_id == "under"
+        assert clicked == [("under", False)]
+        assert widget.sizeHint().height() > widget._map_height()
+
+    def test_pointing_at_a_box_names_its_video(self, cell_map):
+        widget, _, pointed = cell_map
+
+        _move(widget, _on_map(widget, 0.9, 0.9))
+        _move(widget, _on_map(widget, 0.95, 0.95))
+
+        assert pointed == ["front"]
+        assert widget.toolTip() == "2 · front.mp4"
+
+        _move(widget, _on_map(widget, 0.9, 0.1))
+
+        assert pointed == ["front", None]
+        assert widget.toolTip() == ""
+
+
+def _wheel(turn: int) -> QWheelEvent:
+    return QWheelEvent(
+        QPointF(5, 5),
+        QPointF(5, 5),
+        QPoint(),
+        QPoint(0, turn),
+        Qt.MouseButton.NoButton,
+        Qt.KeyboardModifier.NoModifier,
+        Qt.ScrollPhase.NoScrollPhase,
+        False,
+    )
+
+
+class TestTheSlider:
+    def test_moved_by_the_viewer_it_says_so(self):
+        slider = PictureSlider("Gamma")
+        said = []
+        slider.value_changed.connect(said.append)
+
+        for key in (Qt.Key.Key_Right, Qt.Key.Key_PageUp, Qt.Key.Key_Down):
+            slider.keyPressEvent(
+                QKeyEvent(QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier)
+            )
+        slider.mouseDoubleClickEvent(None)
+
+        assert said == [1, 11, 10, 0]
+
+    @pytest.mark.parametrize("turn", [120, -120, 15, -15])
+    def test_a_wheel_or_a_touchpad_steps_either_way(self, turn):
+        """A touchpad's small turns add up to a wheel's notch."""
+
+        slider = PictureSlider("Gamma")
+        said = []
+        slider.value_changed.connect(said.append)
+
+        for _ in range(120 // abs(turn)):
+            slider.wheelEvent(_wheel(turn))
+
+        assert said == [2 if turn > 0 else -2]
+
+    def test_told_it_says_nothing(self):
+        slider = PictureSlider("Gamma")
+        said = []
+        slider.value_changed.connect(said.append)
+
+        slider.set_values([20])
+
+        assert slider.value == 20
+        assert said == []
+
+    def test_several_different_are_mixed(self):
+        slider = PictureSlider("Gamma")
+
+        slider.set_values([0, 20, 20])
+
+        assert slider.is_mixed
+
+    def test_moved_while_mixed_they_all_get_it(self):
+        slider = PictureSlider("Gamma")
+        said = []
+        slider.value_changed.connect(said.append)
+        slider.set_values([0, 20])
+
+        slider.keyPressEvent(
+            QKeyEvent(
+                QEvent.Type.KeyPress, Qt.Key.Key_Right, Qt.KeyboardModifier.NoModifier
+            )
+        )
+
+        assert said == [1]
+        assert not slider.is_mixed
+
+    def test_not_told_while_held(self):
+        slider = PictureSlider("Gamma")
+        slider.resize(200, 20)
+        _press(slider, QPointF(150, 10))
+        held = slider.value
+
+        slider.set_values([-50])
+
+        assert slider.value == held
+
+
+class TestTheValueBox:
+    def test_signed(self):
+        box = PictureValueBox("Gamma")
+
+        box.set_values([20])
+        assert box.text() == "+20"
+
+        box.set_values([-5])
+        assert box.text() == "-5"
+
+        box.set_values([0])
+        assert box.text() == "0"
+
+    def test_a_dash_for_different_ones(self):
+        box = PictureValueBox("Gamma")
+
+        box.set_values([0, 20])
+
+        assert box.text() == MIXED_TEXT
+
+    def test_the_first_ones_value_typed_over_the_dash_is_said(self):
+        box = PictureValueBox("Gamma")
+        box.set_values([10, 30])
+        taken = []
+        box.valueChanged.connect(taken.append)
+
+        box.lineEdit().setText("10")
+        box.editingFinished.emit()
+
+        assert taken == [10]
+        assert box.text() == "+10"
+
+    def test_another_value_typed_over_the_dash_is_said_once(self):
+        box = PictureValueBox("Gamma")
+        box.set_values([10, 30])
+        taken = []
+        box.valueChanged.connect(taken.append)
+
+        box.lineEdit().setText("20")
+        box.interpretText()
+        box.editingFinished.emit()
+
+        assert taken == [20]
+
+    def test_the_dash_left_as_it_is_says_nothing(self):
+        box = PictureValueBox("Gamma")
+        box.set_values([10, 30])
+        taken = []
+        box.valueChanged.connect(taken.append)
+
+        box.editingFinished.emit()
+
+        assert taken == []
+
+    def test_typed_and_taken_it_follows_the_slider_again(self):
+        """+20 typed where +20 is written: Enter changes no text, and an
+        undo after must still show in it."""
+
+        box = PictureValueBox("Gamma")
+        box.set_values([20])
+        box.lineEdit().setModified(True)
+
+        box.editingFinished.emit()
+
+        assert not box.lineEdit().isModified()
+
+    def test_typed_with_its_sign(self):
+        box = PictureValueBox("Gamma")
+
+        assert box.valueFromText("+30") == 30
+        assert box.valueFromText("-30") == -30
+
+
+class _Marks:
+    """A cell's marks, as the manager tells them."""
+
+    def __init__(self, block):
+        self._block = block
+        self.window_marks = (None, False, False)
+
+    @property
+    def is_picture_changed(self):
+        return self._block.video_params.picture.is_changed
+
+    def set_window_marks(self, number, is_picked, is_pointed):
+        self.window_marks = (number, is_picked, is_pointed)
+
+    def clear_window_marks(self):
+        self.window_marks = (None, False, False)
+
+
+class _Picture:
+    """A cell's picture part, as the manager asks it."""
+
+    def __init__(self, block):
+        self._block = block
+        # what its player can't do
+        self.lacking = frozenset()
+
+    def unavailable(self):
+        return self.lacking
+
+    def is_effect_on(self, effect):
+        return getattr(self._block.video_params.picture, effect)
+
+
+class _Block:
+    def __init__(self, parent: QWidget, rect):
+        self.video_params = Video(uri=URI)
+        self.video_id = str(self.video_params.id)
+        self._parent = parent
+        self._rect = rect
+        self.marks = _Marks(self)
+        self.picture = _Picture(self)
+        self.title = None
+
+    def set_picture(self, picture):
+        self.video_params.picture = picture
+
+    def isVisible(self):
+        return True
+
+    def mapTo(self, _widget, _point):
+        return QPoint(self._rect[0], self._rect[1])
+
+    def width(self):
+        return self._rect[2]
+
+    def height(self):
+        return self._rect[3]
+
+    def parent(self):
+        return None
+
+
+class _Blocks(list):
+    def blocks_for_ids(self, ids):
+        by_id = {block.video_id: block for block in self}
+        return [by_id[i] for i in ids if i in by_id]
+
+
+@pytest.fixture
+def setup():
+    player = QWidget()
+    player.resize(1000, 400)
+    blocks = _Blocks(
+        [
+            _Block(player, (0, 0, 500, 400)),
+            _Block(player, (500, 0, 500, 200)),
+            _Block(player, (500, 200, 500, 200)),
+        ]
+    )
+    ctx = SimpleNamespace(
+        active_block=blocks[1],
+        video_blocks=blocks,
+        commands=SimpleNamespace(layout_order=lambda: [b.video_id for b in blocks]),
+    )
+    manager = VideoParametersManager(context=ctx, parent=player)
+    manager.open_for_active()
+
+    yield manager, blocks, ctx
+
+    manager._window.close()
+
+
+def _window(manager) -> VideoParametersWindow:
+    return manager._window
+
+
+class TestTheWindow:
+    def test_opened_for_the_video_under_the_mouse(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+
+        assert manager._picked == [blocks[1].video_id]
+        assert window.title.text() == "Video 2"
+        assert window.isVisible()
+
+    def test_the_cells_are_numbered_and_the_one_picked_ringed(self, setup):
+        _, blocks, _ = setup
+
+        assert [b.marks.window_marks for b in blocks] == [
+            (1, False, False),
+            (2, True, False),
+            (3, False, False),
+        ]
+
+    def test_a_value_goes_to_the_videos_picked_alone(self, setup):
+        manager, blocks, _ = setup
+
+        _window(manager).sliders["gamma"]._set_by_viewer(40)
+
+        assert [b.video_params.picture.gamma for b in blocks] == [0, 40, 0]
+
+    def test_shift_click_adds_and_takes_away(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+
+        window.map_clicked.emit(blocks[0].video_id, True)
+        assert manager._picked == [blocks[1].video_id, blocks[0].video_id]
+        assert window.title.text() == "2 videos"
+        assert window.detail.text() == "Videos 2, 1"
+
+        window.map_clicked.emit(blocks[1].video_id, True)
+        assert manager._picked == [blocks[0].video_id]
+
+        window.map_clicked.emit(blocks[2].video_id, False)
+        assert manager._picked == [blocks[2].video_id]
+
+    def test_several_set_to_one_value(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        blocks[0].set_picture(VideoPicture(hue=10))
+        window.pick_all_asked.emit()
+
+        window.sliders["hue"]._set_by_viewer(-30)
+
+        assert [b.video_params.picture.hue for b in blocks] == [-30, -30, -30]
+
+    def test_copy_and_paste(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        blocks[1].set_picture(VideoPicture(brightness=20))
+        manager._refresh()
+
+        window.copy_button.click()
+        window.map_clicked.emit(blocks[2].video_id, False)
+        window.paste_button.click()
+
+        assert blocks[2].video_params.picture == VideoPicture(brightness=20)
+        assert blocks[0].video_params.picture == VideoPicture()
+
+    def test_with_several_picked_nothing_to_copy_or_apply(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+
+        # alike or not: whose settings they are is the question
+        window.pick_all_asked.emit()
+
+        assert not window.copy_button.isEnabled()
+        assert not window.apply_to_all_button.isEnabled()
+        assert window.copy_button.toolTip().startswith("Pick one video")
+        assert window.apply_to_all_button.toolTip().startswith("Pick one video")
+
+    def test_pasted_onto_several(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        blocks[1].set_picture(VideoPicture(hue=15))
+        manager._refresh()
+        window.copy_button.click()
+
+        window.pick_all_asked.emit()
+
+        assert window.paste_button.isEnabled()
+        window.paste_button.click()
+        assert {b.video_params.picture for b in blocks} == {VideoPicture(hue=15)}
+
+    def test_one_picked_again_they_are_back(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        window.pick_all_asked.emit()
+
+        window.map_clicked.emit(blocks[0].video_id, False)
+
+        assert window.copy_button.isEnabled()
+        assert window.apply_to_all_button.isEnabled()
+        assert window.copy_button.toolTip() == "Copy this picture's settings"
+
+    def test_apply_to_all(self, setup):
+        manager, blocks, _ = setup
+        blocks[1].set_picture(VideoPicture(contrast=-10))
+        manager._refresh()
+
+        _window(manager).apply_to_all_button.click()
+
+        assert {b.video_params.picture for b in blocks} == {VideoPicture(contrast=-10)}
+
+    def test_a_long_name_leaves_its_width_alone(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        width = window.width()
+
+        blocks[1].title = "a video with a very long name " * 8
+        manager._refresh()
+        window.layout().activate()
+
+        assert window.width() == width
+        assert window.detail.text().endswith("…")
+        assert window.detail.toolTip() == blocks[1].title
+
+    def test_a_short_name_is_shown_whole(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+
+        blocks[1].title = "short.mp4"
+        manager._refresh()
+
+        assert window.detail.text() == "short.mp4"
+        assert not window.detail.toolTip()
+
+    def test_each_value_put_back_alone(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        blocks[1].set_picture(VideoPicture(brightness=20, contrast=-30))
+        manager._refresh()
+
+        assert window.resets["brightness"].isEnabled()
+        assert not window.resets["gamma"].isEnabled()
+
+        window.resets["brightness"].click()
+
+        assert blocks[1].video_params.picture == VideoPicture(contrast=-30)
+        assert window.boxes["brightness"].text() == "0"
+        assert not window.resets["brightness"].isEnabled()
+
+    def test_one_reset_gives_all_picked_as_it_was(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        blocks[0].set_picture(VideoPicture(hue=10))
+        manager._on_map_clicked(blocks[0].video_id, True)
+
+        window.resets["hue"].click()
+
+        assert [b.video_params.picture.hue for b in blocks] == [0, 0, 0]
+
+    def test_reset_the_picked(self, setup):
+        manager, blocks, _ = setup
+        for block in blocks:
+            block.set_picture(VideoPicture(gamma=10))
+
+        _window(manager).reset_button.click()
+
+        assert [b.video_params.picture.gamma for b in blocks] == [10, 0, 10]
+
+    def test_a_cell_closed_is_picked_no_more(self, setup):
+        manager, blocks, _ = setup
+
+        blocks.pop(1)
+        manager._refresh()
+
+        assert manager._picked == []
+        assert _window(manager).title.text() == "No video picked"
+        assert not _window(manager).adjust_card.isEnabled()
+
+    def test_pointing_at_a_box_outlines_its_cell(self, setup):
+        manager, blocks, _ = setup
+
+        _window(manager).map_pointed.emit(blocks[2].video_id)
+
+        assert blocks[2].marks.window_marks == (3, False, True)
+
+    def test_closed_the_cells_are_marked_no_more(self, setup):
+        manager, blocks, _ = setup
+
+        _window(manager).close()
+
+        assert all(b.marks.window_marks == (None, False, False) for b in blocks)
+        assert not manager.is_open()
+
+    def test_reset_all(self, setup):
+        manager, blocks, ctx = setup
+        for block in blocks:
+            block.set_picture(VideoPicture(saturation=-100))
+        ctx.active_block = blocks[0]
+
+        assert manager.is_any_picture_changed()
+        assert manager.is_active_picture_changed()
+
+        manager.reset_all()
+
+        assert not manager.is_any_picture_changed()
+
+
+class TestTheEffects:
+    def test_a_switch_turns_one_on_for_the_videos_picked(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+
+        window.switches["sepia"].click()
+
+        assert [b.video_params.picture.sepia for b in blocks] == [False, True, False]
+        assert window.switches["sepia"].isChecked()
+
+    def test_its_amount_greyed_out_while_it_is_off(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+
+        assert not window.sliders["sharpen_amount"].isEnabled()
+
+        window.switches["sharpen"].click()
+
+        assert window.sliders["sharpen_amount"].isEnabled()
+        assert window.boxes["sharpen_amount"].isEnabled()
+
+    def test_an_amount_goes_to_the_videos_picked(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        window.switches["posterize"].click()
+
+        window.sliders["posterize_levels"]._set_by_viewer(3)
+
+        assert blocks[1].video_params.picture.posterize_levels == 3
+        assert window.boxes["posterize_levels"].text() == "3"
+
+    def test_amounts_stay_on_their_scale(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        window.switches["posterize"].click()
+
+        window.sliders["posterize_levels"]._set_by_viewer(500)
+
+        assert blocks[1].video_params.picture.posterize_levels == 16
+
+    def test_an_amount_put_back_to_where_it_starts(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        window.switches["posterize"].click()
+        window.sliders["posterize_levels"]._set_by_viewer(3)
+
+        window.resets["posterize_levels"].click()
+
+        picture = blocks[1].video_params.picture
+        assert picture.posterize
+        assert picture.posterize_levels == VideoPicture().posterize_levels
+
+    def test_an_amount_off_has_no_reset(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        blocks[1].set_picture(VideoPicture(posterize_levels=3))
+        manager._refresh()
+
+        assert not window.resets["posterize_levels"].isEnabled()
+
+    def test_an_amount_starts_where_the_model_does(self, setup):
+        manager, _, _ = setup
+
+        slider = _window(manager).sliders["sepia_amount"]
+
+        assert slider.value == VideoPicture().sepia_amount
+
+    def test_on_for_some_it_is_half_ticked(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        blocks[0].set_picture(VideoPicture(invert=True))
+
+        window.pick_all_asked.emit()
+
+        switch = window.switches["invert"]
+        assert switch.checkState() == Qt.CheckState.PartiallyChecked
+        assert window.mixed_note.isVisible()
+
+    def test_half_ticked_a_click_turns_it_on_for_all(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        blocks[0].set_picture(VideoPicture(invert=True))
+        window.pick_all_asked.emit()
+
+        window.switches["invert"].click()
+
+        assert all(b.video_params.picture.invert for b in blocks)
+        assert window.switches["invert"].checkState() == Qt.CheckState.Checked
+
+    def test_greyed_out_where_a_video_picked_cant(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        blocks[2].picture.lacking = frozenset({"sharpen", "hue"})
+
+        window.map_clicked.emit(blocks[2].video_id, True)
+
+        assert not window.switches["sharpen"].isEnabled()
+        assert not window.sliders["sharpen_amount"].isEnabled()
+        assert not window.sliders["hue"].isEnabled()
+        assert window.sliders["gamma"].isEnabled()
+        assert window.switches["sepia"].isEnabled()
+
+        window.map_clicked.emit(blocks[1].video_id, False)
+
+        assert window.switches["sharpen"].isEnabled()
+        assert window.sliders["hue"].isEnabled()
+
+    def test_the_menu_ticks_and_greys_out(self, setup):
+        manager, blocks, ctx = setup
+        blocks[1].set_picture(VideoPicture(grayscale=True))
+        blocks[1].picture.lacking = frozenset({"sharpen"})
+
+        assert manager.is_active_effect_on("grayscale")
+        assert not manager.is_active_effect_on("invert")
+        assert not manager.is_active_effect_possible("sharpen")
+        assert manager.is_active_effect_possible("sepia")
+
+        ctx.active_block = None
+        assert not manager.is_active_effect_on("grayscale")
+
+
+def _part_block(picture=None):
+    block = Mock(spec=VideoBlock)
+    block.video_params = Video(uri=URI, picture=picture or VideoPicture())
+    block.set_picture = lambda p: setattr(block.video_params, "picture", p)
+    block.info_change = Mock()
+    return block
+
+
+class TestStepsOnACell:
+    def test_a_step_at_a_time(self):
+        block = _part_block()
+        part = PictureControl(block)
+
+        part.step("brightness", 1)
+        part.step("brightness", 1)
+        part.step("contrast", -1)
+
+        assert block.video_params.picture == VideoPicture(
+            brightness=2 * PICTURE_STEP, contrast=-PICTURE_STEP
+        )
+        block.info_change.emit.assert_called_with(f"Contrast -{PICTURE_STEP}")
+
+    def test_never_past_the_end(self):
+        block = _part_block(VideoPicture(brightness=98))
+        part = PictureControl(block)
+
+        part.step("brightness", 1)
+
+        assert block.video_params.picture.brightness == 100
+
+    def test_reset(self):
+        block = _part_block(VideoPicture(hue=40, sepia=True, sepia_amount=80))
+        part = PictureControl(block)
+
+        part.reset()
+
+        assert block.video_params.picture == VideoPicture()
+
+    def test_an_effect_on_and_off(self):
+        block = _part_block(VideoPicture(sharpen_amount=70))
+        part = PictureControl(block)
+
+        part.toggle("sharpen")
+        assert part.is_effect_on("sharpen")
+        block.info_change.emit.assert_called_with("Sharpen on")
+
+        part.toggle("sharpen")
+        assert not part.is_effect_on("sharpen")
+        block.info_change.emit.assert_called_with("Sharpen off")
+        # its amount kept, for the next time
+        assert block.video_params.picture.sharpen_amount == 70
+
+    def test_what_its_player_cant_do(self):
+        block = _part_block()
+        block.video_driver = Mock()
+        block.video_driver.unavailable_picture_fields.return_value = frozenset({"hue"})
+
+        assert PictureControl(block).unavailable() == {"hue"}
+
+        block.video_driver = None
+        assert PictureControl(block).unavailable() == frozenset()
+
+
+class TestCellMarks:
+    def _marks(self, picture=None):
+        block = _part_block(picture)
+        block.overlay = Mock()
+        return CellMarks(block), block
+
+    def test_nothing_to_show(self):
+        marks, block = self._marks()
+
+        marks.sync()
+
+        assert not marks.is_kept
+        block.overlay.set_cell_marks.assert_called_with(None, False, False, False)
+        block.keep_overlay_marks.assert_called_once()
+
+    def test_a_picture_changed_is_marked_with_the_controls_alone(self):
+        marks, block = self._marks(VideoPicture(gamma=5))
+
+        marks.sync()
+
+        # said, for the tag under the title, but no overlay kept up for it
+        assert not marks.is_kept
+        block.overlay.set_cell_marks.assert_called_with(None, False, False, True)
+
+    def test_the_windows_marks(self):
+        marks, block = self._marks()
+
+        marks.set_window_marks(4, True, False)
+        marks.set_window_marks(4, True, False)
+
+        assert marks.is_kept
+        block.overlay.set_cell_marks.assert_called_once_with(4, True, False, False)
+
+        marks.clear_window_marks()
+        assert not marks.is_kept
+
+
+def _overlay_block(is_kept=True, is_shown=False, marks_only=False):
+    block = Mock()
+    block.marks.is_kept = is_kept
+    block.isVisible.return_value = True
+    block._ctx.is_drag_ui = False
+    block._ctx.is_disable_overlay = False
+    block._is_layout_drag = False
+    block.overlay.is_shown = is_shown
+    block._is_overlay_marks_only = marks_only
+    block.view.is_zoom_ui.return_value = False
+    for name in (
+        "put_overlay_away",
+        "keep_overlay_marks",
+        "_set_overlay_marks_only",
+        "_sync_overlay_chrome",
+    ):
+        setattr(block, name, partial(getattr(VideoBlock, name), block))
+    return block
+
+
+class TestTheOverlayKeptForMarks:
+    def test_put_away_it_stays_with_the_marks_alone(self):
+        block = _overlay_block()
+
+        block.put_overlay_away()
+
+        block.overlay.show.assert_called_once()
+        block.overlay.hide.assert_not_called()
+        block.overlay.set_is_chrome_visible.assert_called_once_with(False)
+
+    def test_with_no_marks_it_goes(self):
+        block = _overlay_block(is_kept=False)
+
+        block.put_overlay_away()
+
+        block.overlay.hide.assert_called_once()
+        block.overlay.show.assert_not_called()
+
+    def test_not_while_something_is_dragged(self):
+        block = _overlay_block()
+        block._ctx.is_drag_ui = True
+
+        block.put_overlay_away()
+
+        block.overlay.hide.assert_called_once()
+
+    def test_marks_coming_show_it(self):
+        block = _overlay_block()
+
+        block.keep_overlay_marks()
+
+        block.overlay.show.assert_called_once()
+
+    def test_marks_coming_leave_its_controls_as_they_are(self):
+        block = _overlay_block(is_shown=True)
+
+        block.keep_overlay_marks()
+
+        block.overlay.show.assert_not_called()
+        block.overlay.hide.assert_not_called()
+
+    def test_marks_gone_it_goes(self):
+        block = _overlay_block(is_kept=False, is_shown=True, marks_only=True)
+
+        block.keep_overlay_marks()
+
+        block.overlay.hide.assert_called_once()
+
+    @pytest.mark.parametrize("drag", ["_is_layout_drag", "is_drag_ui"])
+    def test_left_as_it_is_while_something_is_dragged(self, drag):
+        block = _overlay_block(is_kept=False, is_shown=True, marks_only=True)
+        setattr(block._ctx if drag == "is_drag_ui" else block, drag, True)
+
+        block.keep_overlay_marks()
+
+        block.overlay.hide.assert_not_called()
+        block.overlay.show.assert_not_called()
+
+
+class TestAPictureChangedWhileOpening:
+    def _block(self, opened_with, now):
+        block = Mock()
+        block.video_params.picture = now
+        block._picture_opened_with = opened_with
+        block.video_tracks = {0: "video"}
+        return block
+
+    def test_sent_once_the_video_is_up(self):
+        block = self._block(VideoPicture(), VideoPicture(brightness=20))
+
+        VideoBlock._send_picture_changed_while_opening(block)
+
+        block.video_driver.set_picture.assert_called_once_with(
+            VideoPicture(brightness=20)
+        )
+
+    def test_not_sent_again_if_unchanged(self):
+        block = self._block(VideoPicture(invert=True), VideoPicture(invert=True))
+
+        VideoBlock._send_picture_changed_while_opening(block)
+
+        block.video_driver.set_picture.assert_not_called()
+
+    def test_noted_as_the_player_gets_it(self):
+        """A file or a stream: each goes through send_load."""
+
+        block = self._block(None, VideoPicture(gamma=10))
+        sent = Mock()
+        sent.video.picture = VideoPicture(gamma=10)
+
+        VideoBlock.send_load(block, sent)
+
+        assert block._picture_opened_with == VideoPicture(gamma=10)
+        block.load_video.emit.assert_called_once_with(sent)
+
+    def test_not_for_sound_alone(self):
+        block = self._block(VideoPicture(), VideoPicture(brightness=20))
+        block.video_tracks = {}
+
+        VideoBlock._send_picture_changed_while_opening(block)
+
+        block.video_driver.set_picture.assert_not_called()
+
+
+class TestOnTheOverlay:
+    @pytest.fixture
+    def overlay(self):
+        overlay = OverlayBlock()
+        overlay.resize(400, 250)
+        overlay.show()
+        yield overlay
+        overlay.hide()
+
+    def test_none_shows_nothing(self, overlay):
+        overlay.set_cell_marks(None, False, False, False)
+
+        assert not overlay.cell_marks.isVisible()
+        assert not overlay.label_cell_tag.isVisible()
+
+    def test_with_the_controls_the_tag_says_them(self, overlay):
+        overlay.set_cell_marks(3, True, False, True)
+
+        assert overlay.label_cell_tag.isVisible()
+        # the ring stays on the cell, the number and the mark go on the tag
+        assert overlay.cell_marks.isVisible()
+        assert not overlay.cell_marks.is_badges_shown
+
+    def test_without_them_one_box_in_the_top_left_corner_does(self, overlay):
+        overlay.set_cell_marks(3, False, False, True)
+
+        overlay.set_is_chrome_visible(False)
+
+        assert overlay.cell_marks.isVisible()
+        assert overlay.cell_marks.is_badges_shown
+        shape = overlay.cell_marks.opaque_shape()
+        box = shape.boundingRect()
+        assert shape.rectCount() == 1
+        assert box.topLeft() == QPoint(14, 14)
+        # wide enough for the number and the mark side by side
+        assert box.width() > box.height()
+        assert not shape.contains(QPoint(overlay.width() - 15, 15))
+
+    def test_the_mark_alone_isnt_shown_without_the_controls(self, overlay):
+        overlay.set_cell_marks(None, False, False, True)
+
+        overlay.set_is_chrome_visible(False)
+
+        assert not overlay.cell_marks.isVisible()
+
+    def test_the_mark_alone_is_on_the_tag_with_the_controls(self, overlay):
+        overlay.set_cell_marks(None, False, False, True)
+
+        assert overlay.label_cell_tag.isVisible()
+
+    def test_a_cell_pointed_at_has_its_corners_alone(self, overlay):
+        overlay.set_cell_marks(None, False, True, False)
+
+        shape = overlay.cell_marks.opaque_shape()
+        width, height = overlay.width(), overlay.height()
+
+        for x, y in ((8, 8), (width - 9, 8), (8, height - 9), (width - 9, height - 9)):
+            assert shape.contains(QPoint(x, y)), (x, y)
+        # not along the middle of the sides
+        assert not shape.contains(QPoint(width // 2, 8))
+        assert not shape.contains(QPoint(8, height // 2))
+
+    def test_picked_and_pointed_at_the_whole_ring(self, overlay):
+        overlay.set_cell_marks(None, True, True, False)
+
+        shape = overlay.cell_marks.opaque_shape()
+
+        assert shape.contains(QPoint(overlay.width() // 2, 8))
+
+    def test_a_ring_is_only_a_ring(self, overlay):
+        overlay.set_cell_marks(None, True, False, False)
+
+        shape = overlay.cell_marks.opaque_shape()
+
+        assert shape.contains(QPoint(8, 125))
+        assert not shape.contains(QPoint(200, 125))
+
+
+class TestTheGearOnTheCell:
+    @pytest.fixture
+    def overlay(self):
+        overlay = OverlayBlock()
+        overlay.resize(640, 360)
+        overlay.show()
+        yield overlay
+        overlay.hide()
+
+    def _is_shown(self, overlay) -> bool:
+        return not overlay.parameters_button.isHidden()
+
+    def test_only_with_a_picture(self, overlay):
+        assert not self._is_shown(overlay)
+
+        overlay.set_parameters_button_visible(True)
+
+        assert self._is_shown(overlay)
+
+    def test_only_while_it_plays(self, overlay):
+        overlay.set_parameters_button_visible(True)
+
+        overlay.set_mode(OverlayMode.STOPPED)
+
+        assert not self._is_shown(overlay)
+
+    def test_beside_the_close_button(self, overlay):
+        overlay.set_cell_size_controls(True, True)
+        row = overlay.title_bar
+
+        gear = row.indexOf(overlay.parameters_button)
+
+        assert gear == row.indexOf(overlay.exit_button) - 1
+        assert row.indexOf(overlay.cell_size_button) < gear
+
+    def test_a_click_says_so(self, overlay):
+        overlay.set_parameters_button_visible(True)
+        clicked = Mock()
+        overlay.parameters_clicked.connect(clicked)
+
+        overlay.parameters_button.clicked.emit()
+
+        clicked.assert_called_once()
+
+    def test_it_goes_before_the_close_button_in_a_narrow_cell(self, overlay):
+        overlay.set_parameters_button_visible(True)
+
+        for width in range(640, 20, -4):
+            overlay.resize(width, 360)
+            if overlay.exit_button.isHidden():
+                break
+            if not self._is_shown(overlay):
+                return
+
+        pytest.fail("the gear stayed as long as the close button")
+
+
+class TestTheGearOpensTheWindow:
+    def test_for_its_video(self, setup):
+        manager, blocks, _ = setup
+
+        manager.open_for(blocks[2].video_id)
+
+        assert manager._picked == [blocks[2].video_id]
+        assert _window(manager).title.text() == "Video 3"
+
+    def test_the_block_asks_for_itself(self):
+        block = Mock(spec=VideoBlock)
+        block.video_id = "abc"
+        block._ctx = Mock()
+
+        VideoBlock.open_parameters(block)
+
+        block._ctx.commands.open_video_parameters_for.assert_called_once_with("abc")
+
+
+def test_parameters_is_above_close_in_the_cells_menu():
+    from gridplayer.params.menu import SECTIONS
+
+    menu = SECTIONS["video_active"]
+
+    assert menu.index("Video Parameters") == menu.index("Close") - 1
+
+
+class TestUndo:
+    @pytest.fixture
+    def clock(self, monkeypatch):
+        """The time the manager sees, moved on by hand."""
+
+        now = [100.0]
+        monkeypatch.setattr(
+            "gridplayer.player.managers.video_parameters.time.monotonic",
+            lambda: now[0],
+        )
+        return now
+
+    def test_nothing_to_undo_at_first(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+
+        assert not window.undo_button.isEnabled()
+        assert not window.redo_button.isEnabled()
+
+    def test_apply_to_all_undone_and_redone(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        blocks[0].set_picture(VideoPicture(gamma=10))
+        blocks[1].set_picture(VideoPicture(contrast=-10))
+        manager._refresh()
+
+        window.apply_to_all_button.click()
+        window.undo_button.click()
+
+        assert [b.video_params.picture for b in blocks] == [
+            VideoPicture(gamma=10),
+            VideoPicture(contrast=-10),
+            VideoPicture(),
+        ]
+        assert window.redo_button.isEnabled()
+
+        window.redo_button.click()
+
+        assert {b.video_params.picture for b in blocks} == {VideoPicture(contrast=-10)}
+
+    def test_a_slider_moved_is_one_change(self, setup, clock):
+        manager, blocks, _ = setup
+        window = _window(manager)
+
+        for value in (5, 10, 20):
+            window.sliders["brightness"]._set_by_viewer(value)
+            clock[0] += 0.05
+
+        window.undo_button.click()
+
+        assert blocks[1].video_params.picture.brightness == 0
+        assert not window.undo_button.isEnabled()
+
+    def test_moved_again_later_is_another(self, setup, clock):
+        manager, blocks, _ = setup
+        window = _window(manager)
+
+        window.sliders["brightness"]._set_by_viewer(10)
+        clock[0] += 5
+        window.sliders["brightness"]._set_by_viewer(30)
+
+        window.undo_button.click()
+
+        assert blocks[1].video_params.picture.brightness == 10
+
+    def test_two_sliders_are_two_changes(self, setup, clock):
+        manager, blocks, _ = setup
+        window = _window(manager)
+
+        window.sliders["brightness"]._set_by_viewer(10)
+        window.sliders["contrast"]._set_by_viewer(10)
+
+        window.undo_button.click()
+
+        assert blocks[1].video_params.picture == VideoPicture(brightness=10)
+
+    def test_an_effect_switched(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+
+        window.switches["invert"].click()
+        window.undo_button.click()
+
+        assert not blocks[1].video_params.picture.invert
+
+    def test_a_new_change_forgets_what_was_undone(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+
+        window.switches["invert"].click()
+        window.undo_button.click()
+        window.switches["sepia"].click()
+
+        assert not window.redo_button.isEnabled()
+
+    def test_nothing_changed_is_nothing_to_undo(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+
+        window.reset_button.click()
+
+        assert not window.undo_button.isEnabled()
+
+    def test_reset_all_from_the_menu_too(self, setup):
+        manager, blocks, _ = setup
+        blocks[2].set_picture(VideoPicture(hue=40))
+
+        manager.reset_all()
+        manager.undo()
+
+        assert blocks[2].video_params.picture == VideoPicture(hue=40)
+
+    def test_a_change_to_videos_closed_since_is_passed_by(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        window.switches["invert"].click()
+        manager._on_map_clicked(blocks[2].video_id, False)
+        window.switches["sepia"].click()
+
+        blocks.pop(2)
+        manager.undo()
+
+        assert not blocks[1].video_params.picture.invert
+
+    @pytest.mark.parametrize(
+        ("key", "modifiers", "signal"),
+        [
+            (Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier, "undo_asked"),
+            (
+                Qt.Key.Key_Z,
+                Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier,
+                "redo_asked",
+            ),
+            (Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier, "pick_all_asked"),
+        ],
+    )
+    def test_its_keys_are_its_own(self, setup, key, modifiers, signal):
+        """Claimed before the player's shortcuts on the same keys."""
+
+        manager, _, _ = setup
+        window = _window(manager)
+        asked = Mock()
+        getattr(window, signal).connect(asked)
+
+        override = QKeyEvent(QEvent.Type.ShortcutOverride, key, modifiers)
+        override.ignore()
+        window.event(override)
+        window.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, key, modifiers))
+
+        assert override.isAccepted()
+        asked.assert_called_once()
+
+    def test_other_keys_left_to_the_player(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+
+        override = QKeyEvent(
+            QEvent.Type.ShortcutOverride, Qt.Key.Key_S, Qt.KeyboardModifier.NoModifier
+        )
+        override.ignore()
+        window.event(override)
+
+        assert not override.isAccepted()

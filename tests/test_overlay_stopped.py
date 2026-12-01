@@ -850,9 +850,7 @@ def test_set_drag_ui_hides_opaque_overlay_before_chrome_change(mocker):
     block.overlay.is_opaque = True
     order = []
     block.overlay.hide.side_effect = lambda: order.append("hide")
-    block.overlay.set_is_chrome_visible.side_effect = lambda *_a, **_k: order.append(
-        "chrome"
-    )
+    block._sync_overlay_chrome.side_effect = lambda: order.append("chrome")
 
     VideoBlock.set_drag_ui(block, True)
 
@@ -862,6 +860,7 @@ def test_set_drag_ui_hides_opaque_overlay_before_chrome_change(mocker):
 def test_overlays_are_hidden_while_a_tile_is_dragged_and_shown_again(mocker):
     block = mocker.Mock()
     block.overlay.is_shown = True
+    block._is_overlay_marks_only = False
 
     VideoBlock.set_layout_drag(block, True)
 
@@ -983,8 +982,10 @@ def test_an_overlay_not_to_be_shown_once_a_tile_is_let_go_of_is_hidden(mocker):
     block.overlay.is_shown = True
     # the overlay turned off meanwhile, say
     block.show_overlay.return_value = False
+    block._is_overlay_marks_only = False
     order = []
-    block.overlay.hide.side_effect = lambda: order.append("hide")
+    # hidden, with no marks to keep it up for
+    block.put_overlay_away.side_effect = lambda: order.append("hide")
     block.overlay.set_out_of_sight.side_effect = lambda is_out: order.append(is_out)
 
     VideoBlock.set_layout_drag(block, True)

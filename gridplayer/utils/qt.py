@@ -103,16 +103,25 @@ def bold(widget: QWidget) -> None:
     widget.setFont(font)
 
 
-def topmost(widgets) -> QWidget | None:
-    """Of these widgets, all of one parent, the one in front of the
-    others: the last of its parent's children, which raise_() puts last."""
+def stacking_order(widgets) -> list[QWidget]:
+    """These widgets, all of one parent, back to front: in the order of
+    their parent's children, which raise_() puts last."""
 
     widgets = list(widgets)
-    if len(widgets) < 2:
-        return widgets[0] if widgets else None
+    parent = widgets[0].parent() if widgets else None
+    if parent is None:
+        return widgets
 
-    order = {id(child): at for at, child in enumerate(widgets[0].parent().children())}
-    return max(widgets, key=lambda widget: order.get(id(widget), -1))
+    order = {id(child): at for at, child in enumerate(parent.children())}
+    return sorted(widgets, key=lambda widget: order.get(id(widget), -1))
+
+
+def topmost(widgets) -> QWidget | None:
+    """Of these widgets, all of one parent, the one in front of the
+    others."""
+
+    widgets = stacking_order(widgets)
+    return widgets[-1] if widgets else None
 
 
 def refresh_interval_s(screen: QScreen | None) -> float:

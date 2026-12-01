@@ -106,7 +106,7 @@ playback, seeking, rate and its Qt events. Everything else lives in a part, a
 `VideoBlockPart` subclass in its own `video_block_<part>.py`, kept on the
 block as an attribute: `status`, `bookmarker`, `view`, `chapters`,
 `sponsorblock`, `subtitles`, `audio`, `loop`, `screenshot`, `recovery`,
-`stream`, `navigation`, `time_ahead` and `picture`.
+`stream`, `navigation`, `time_ahead`, `picture` and `marks`.
 
 * A part reaches its block through `self._block`. When moving a method into
   a part, every `self.x` that is the block's must become `self._block.x`. A
@@ -244,8 +244,10 @@ the entry happens to exist, but never reaches translators.
 * A choice or toggle shown both in the menu (`params/actions.py`,
   `player/managers/active_block.py`) and in the settings form
   (`params/settings_fields/`) uses one context named after the setting
-  (e.g. `Transform`, `When Finished`, `Playlist Settings`). Other menu strings
-  use `Actions`; other settings form strings use `SettingsDialog`.
+  (e.g. `Transform`, `When Finished`, `Playlist Settings`); one shown in the
+  menu and the Parameters window uses the window's, `Video Parameters`.
+  Other menu strings use `Actions`; other settings form strings use
+  `SettingsDialog`.
 * A translator note (`#: ...` on the line above the call; pylupdate6 makes
   it an `<extracomment>`, shown on Crowdin and to the AI) says what the
   translator can't see in the text itself. Write one only for:

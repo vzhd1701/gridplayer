@@ -170,6 +170,8 @@ def test_stopped_overlay_uses_hide_timer(mocker):
     block.view.is_zoom_ui.return_value = False
     block.navigation.is_list_window_shown = False
     block.isVisible.return_value = True
+    block.marks.is_kept = False
+    block.put_overlay_away = partial(VideoBlock.put_overlay_away, block)
 
     VideoBlock.show_overlay(block)
 

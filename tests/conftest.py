@@ -58,6 +58,7 @@ def _block_parts():
     from gridplayer.widgets.video_block_cell_size import CellSizeControl
     from gridplayer.widgets.video_block_chapters import ChapterControl
     from gridplayer.widgets.video_block_loop import LoopControl
+    from gridplayer.widgets.video_block_marks import CellMarks
     from gridplayer.widgets.video_block_navigation import NavigationControl
     from gridplayer.widgets.video_block_picture import PictureControl
     from gridplayer.widgets.video_block_recovery import RecoveryControl
@@ -75,6 +76,7 @@ def _block_parts():
         "cell_size": CellSizeControl,
         "chapters": ChapterControl,
         "loop": LoopControl,
+        "marks": CellMarks,
         "navigation": NavigationControl,
         "picture": PictureControl,
         "recovery": RecoveryControl,

@@ -4,6 +4,8 @@ See ZoomSelectManager for the selecting, and ViewControl.show_zoom_selection
 for the overlay shown for it.
 """
 
+from functools import partial
+
 import pytest
 from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtGui import QFontMetrics, QRegion
@@ -162,6 +164,7 @@ class TestItsOwnControls:
 
 
 def _block(mocker, **ctx):
+    from gridplayer.widgets.video_block import VideoBlock
     from gridplayer.widgets.video_block_view import ViewControl
 
     block = mocker.Mock()
@@ -169,6 +172,8 @@ def _block(mocker, **ctx):
     block._ctx.is_drag_ui = False
     block._ctx.is_disable_overlay = ctx.get("is_disable_overlay", False)
     block._ctx.is_overlay_hide_on_timeout = True
+    block._is_overlay_marks_only = False
+    block._sync_overlay_chrome = partial(VideoBlock._sync_overlay_chrome, block)
 
     return block
 

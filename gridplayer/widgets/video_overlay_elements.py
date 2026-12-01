@@ -2730,3 +2730,289 @@ class OverlayDropIndicator(OverlayDiscBadge):
                 ]
             )
         )
+
+
+def draw_picture_changed(painter: QPainter, center: QPointF, radius: float, color):
+    """The mark of a picture changed: a circle, half of it filled."""
+
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+    pen = QPen(color)
+    pen.setWidthF(max(1.0, radius / 4))
+    painter.setPen(pen)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawEllipse(center, radius, radius)
+
+    half = QPainterPath()
+    half.moveTo(center.x(), center.y() - radius)
+    half.arcTo(
+        QRectF(center.x() - radius, center.y() - radius, radius * 2, radius * 2),
+        90,
+        -180,
+    )
+    half.closeSubpath()
+    painter.fillPath(half, color)
+
+    painter.restore()
+
+
+class OverlayCellMarks(OverlayWidget):
+    """What the cell is marked with, over all of it, while the Video
+    Parameters window is open: its number, as on the window's map, with the
+    mark of its picture changed beside it; and a ring when the window is
+    for its video, its corners alone while its box is pointed at.
+
+    The number and the mark are in one box in the top left corner only with
+    the controls out of sight: with them, the same box is the tag under the
+    title (OverlayCellTag), which shows the mark with the window closed too.
+    Only what is drawn is in its shape, for the opaque overlay to be cut to.
+    """
+
+    casts_shadow = False
+
+    ring_inset = 7
+    ring_width = 2
+    # inside the ring, clear of it
+    badge_margin = 14
+    badge_height = 20
+    icon_size = 12
+    # the corners of a cell pointed at: a little bolder than the ring
+    corner_width = 3
+    corner_arm_least = 10
+    corner_arm_most = 32
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self.number: int | None = None
+        self.is_picked = False
+        self.is_pointed = False
+        self.is_changed = False
+        self.is_badges_shown = True
+
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    def set_marks(
+        self, number: int | None, is_picked: bool, is_pointed: bool, is_changed: bool
+    ):
+        self.number = number
+        self.is_picked = is_picked
+        self.is_pointed = is_pointed
+        self.is_changed = is_changed
+        self._marks_changed()
+
+    def set_badges_shown(self, is_shown: bool):
+        if is_shown != self.is_badges_shown:
+            self.is_badges_shown = is_shown
+            self._marks_changed()
+
+    def has_marks(self) -> bool:
+        return not self._shape().isEmpty()
+
+    def _marks_changed(self):
+        shape = self._shape()
+        self.setMask(QRegion(0, 0, 1, 1) if shape.isEmpty() else shape)
+        self.update()
+
+    def resizeEvent(self, event):
+        self._marks_changed()
+
+    def opaque_shape(self) -> QRegion:
+        return self._shape()
+
+    def _ring_rect(self) -> QRect:
+        inset = self.ring_inset
+        return self.rect().adjusted(inset, inset, -inset, -inset)
+
+    def _label(self) -> str:
+        return "" if self.number is None else str(self.number)
+
+    def _badge_rect(self) -> QRect | None:
+        """The number and the mark, in one box, as on the tag."""
+
+        # the window open: every cell is numbered then
+        label = self._label()
+        if not self.is_badges_shown or not label:
+            return None
+
+        width = self.fontMetrics().horizontalAdvance(label)
+        if self.is_changed:
+            width += self.icon_size + (4 if label else 0)
+        width = max(self.badge_height, width + 10)
+
+        return QRect(self.badge_margin, self.badge_margin, width, self.badge_height)
+
+    def _shape(self) -> QRegion:
+        shape = QRegion()
+
+        if self.is_picked:
+            width = self.ring_width + OPAQUE_RING_EDGE
+            shape += _band(_inset(self._ring_rect(), -1), width + 1)
+        elif self.is_pointed:
+            shape += self._corners_shape()
+
+        badge = self._badge_rect()
+        if badge is not None:
+            shape += QRegion(badge)
+
+        return shape
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, not self._is_solid)
+
+        if self.is_picked:
+            self._paint_ring(painter)
+        elif self.is_pointed:
+            self._paint_corners(painter)
+
+        badge = self._badge_rect()
+        if badge is not None:
+            self._paint_badge_content(painter, badge)
+
+    def _paint_badge_content(self, painter: QPainter, badge: QRect):
+        self._paint_badge(painter, badge)
+
+        inside = QRectF(badge).adjusted(5, 0, -5, 0)
+
+        if self.is_changed:
+            draw_picture_changed(
+                painter,
+                QPointF(inside.right() - self.icon_size / 2, inside.center().y()),
+                self.icon_size / 2 - 1,
+                self.text_color,
+            )
+            inside.setRight(inside.right() - self.icon_size - 4)
+
+        painter.setPen(self.text_color)
+        painter.drawText(inside, Qt.AlignmentFlag.AlignCenter, self._label())
+
+    def _paint_badge(self, painter: QPainter, rect: QRect):
+        radius = 0 if self._is_solid else BOX_RADIUS
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.fillPath(_rounded_rect_path(QRectF(rect), radius), self.fill_color)
+
+    def _paint_ring(self, painter: QPainter):
+        ring = QRectF(self._ring_rect()).adjusted(
+            self.ring_width / 2,
+            self.ring_width / 2,
+            -self.ring_width / 2,
+            -self.ring_width / 2,
+        )
+
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        for pen in self._ring_pens(self.ring_width):
+            painter.setPen(pen)
+            painter.drawRect(ring)
+
+    def _ring_pens(self, width: float) -> tuple[QPen, QPen]:
+        """The line, and the edge under it that keeps it seen on any
+        picture."""
+
+        edge = QPen(self.color_contrast_mid)
+        edge.setWidthF(width + 2 * OPAQUE_RING_EDGE)
+        line = QPen(self.color)
+        line.setWidthF(width)
+
+        for pen in (edge, line):
+            pen.setCapStyle(Qt.PenCapStyle.FlatCap)
+            pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+
+        return edge, line
+
+    def _corner_arm(self) -> int:
+        ring = self._ring_rect()
+        arm = min(ring.width(), ring.height()) // 5
+        return min(max(arm, self.corner_arm_least), self.corner_arm_most)
+
+    def _corners_shape(self) -> QRegion:
+        outer = _inset(self._ring_rect(), -1)
+        thickness = self.corner_width + OPAQUE_RING_EDGE + 1
+        reach = self._corner_arm() + OPAQUE_RING_EDGE + 1
+
+        squares = QRegion()
+        for x in (outer.left(), outer.right() + 1 - reach):
+            for y in (outer.top(), outer.bottom() + 1 - reach):
+                squares += QRegion(x, y, reach, reach)
+
+        return _band(outer, thickness) & squares
+
+    def _paint_corners(self, painter: QPainter):
+        """The ring's corners alone, as a viewfinder's."""
+
+        half = self.corner_width / 2
+        ring = QRectF(self._ring_rect()).adjusted(half, half, -half, -half)
+        arm = self._corner_arm() - half
+
+        path = QPainterPath()
+        for corner, across, down in (
+            (ring.topLeft(), 1, 1),
+            (ring.topRight(), -1, 1),
+            (ring.bottomLeft(), 1, -1),
+            (ring.bottomRight(), -1, -1),
+        ):
+            path.moveTo(corner.x(), corner.y() + down * arm)
+            path.lineTo(corner)
+            path.lineTo(corner.x() + across * arm, corner.y())
+
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        for pen in self._ring_pens(self.corner_width):
+            painter.setPen(pen)
+            painter.drawPath(path)
+
+
+class OverlayCellTag(OverlayShortLabel):
+    """Under the title, with the controls shown: the cell's number while
+    the Video Parameters window is open, and the mark of a picture changed
+    (see OverlayCellMarks)."""
+
+    icon_size = 12
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self.number: int | None = None
+        self.is_changed = False
+
+    def set_marks(self, number: int | None, is_changed: bool):
+        self.number = number
+        self.is_changed = is_changed
+        self.text = self._label()
+        self.update_visuals()
+
+    def has_marks(self) -> bool:
+        return self.number is not None or self.is_changed
+
+    def _label(self) -> str:
+        return "" if self.number is None else str(self.number)
+
+    def update_visuals(self):
+        padding = 10
+        width = self.fontMetrics().horizontalAdvance(self._label())
+        if self.is_changed:
+            width += self.icon_size + (4 if self.number is not None else 0)
+        self.setMinimumWidth(width + padding)
+        self._is_visuals_updated = True
+
+    def paintEvent(self, event):
+        if not self._is_visuals_updated:
+            self.update_visuals()
+
+        painter = QPainter(self)
+        self.paint_box(painter)
+        painter.setPen(self.text_color)
+
+        rect = QRectF(self.rect()).adjusted(5, 0, -5, 0)
+        label = self._label()
+
+        if label:
+            painter.drawText(
+                rect, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, label
+            )
+
+        if self.is_changed:
+            center = QPointF(rect.right() - self.icon_size / 2, rect.center().y())
+            draw_picture_changed(
+                painter, center, self.icon_size / 2 - 1, self.text_color
+            )
