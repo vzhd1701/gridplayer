@@ -32,6 +32,7 @@ from gridplayer.models.video import (
     VideoBlockMime,
     is_http_url,
 )
+from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.static import (
     MAX_RATE,
     MIN_RATE,
@@ -91,6 +92,7 @@ from gridplayer.widgets.video_block_guards import (
 )
 from gridplayer.widgets.video_block_loop import LoopControl
 from gridplayer.widgets.video_block_navigation import NavigationControl
+from gridplayer.widgets.video_block_picture import PictureControl
 from gridplayer.widgets.video_block_recovery import RecoveryControl
 from gridplayer.widgets.video_block_screenshot import ScreenshotControl
 from gridplayer.widgets.video_block_sponsorblock import SponsorBlockControl
@@ -286,6 +288,9 @@ class VideoBlock(QWidget):
         # a tile, or a line between cells, dragged; the overlay hidden
         # for it, to be shown again after
         self._is_layout_drag = False
+        # the picture the video was opened with: one changed while it loads
+        # is sent once it's up (load_video_finish)
+        self._picture_opened_with: VideoPicture | None = None
         self._is_overlay_held_back = False
         self.overlay_hide_timer = QTimer(self)
         self.overlay_hide_timer.setSingleShot(True)
@@ -344,6 +349,7 @@ class VideoBlock(QWidget):
         self.navigation = NavigationControl(self)
         self.cell_size = CellSizeControl(self)
         self.time_ahead = TimeAhead(self)
+        self.picture = PictureControl(self)
 
         self.url_resolver = self.init_url_resolver()
 
@@ -1773,6 +1779,7 @@ class VideoBlock(QWidget):
         self.view.set_cell_view_mode(snapshot.cell_view_mode)
         self.view.set_aspect_ratio(snapshot.aspect_ratio, is_silent=True)
         self.set_deinterlace_params(snapshot.deinterlace, snapshot.deinterlace_mode)
+        self.set_picture(snapshot.picture)
         self.audio.set_muted(snapshot.is_muted)
         self.set_pause(snapshot.is_paused)
         self.view.set_scale(snapshot.scale, is_silent=True)
@@ -2073,7 +2080,7 @@ class VideoBlock(QWidget):
 
     def _open(self, uri: Path | str):
         self.status.show_opening()
-        self.load_video.emit(
+        self.send_load(
             MediaInput(
                 uri=str(uri),
                 is_live=False,
@@ -2087,6 +2094,14 @@ class VideoBlock(QWidget):
                 fill_limit=self.view.fill_limit,
             )
         )
+
+    def send_load(self, media_input: MediaInput):
+        """The video opened by the player, a file or a stream, with the
+        picture it has now: one changed while it loads is sent once it's up
+        (load_video_finish)."""
+
+        self._picture_opened_with = media_input.video.picture
+        self.load_video.emit(media_input)
 
     def _load_and_play(self):
         if self._is_error or self._is_state_change_in_progress:
@@ -2159,6 +2174,8 @@ class VideoBlock(QWidget):
         self.stream.set_reload_timer(self.video_params.auto_reload_timer_min)
 
         self.video_params.video_track_id = self.video_driver.cur_video_track_id
+
+        self._send_picture_changed_while_opening()
 
         # a fresh player shows the picture, loaded in the tray it is not to
         self._is_video_stopped_in_tray = False
@@ -2240,6 +2257,26 @@ class VideoBlock(QWidget):
             deinterlace = VideoDeinterlace.ON
 
         self.set_deinterlace_params(deinterlace, mode)
+
+    def _send_picture_changed_while_opening(self):
+        """The player has the picture the video was opened with."""
+
+        picture = self.video_params.picture
+        if self.video_tracks and picture != self._picture_opened_with:
+            self.video_driver.set_picture(picture)
+
+    def set_picture(self, picture: VideoPicture):
+        """Brightness and the rest, changed as it plays. Kept on a video not
+        playing, for when it is."""
+
+        was = self.video_params.picture
+        if picture == was:
+            return
+
+        self.video_params.picture = picture
+
+        if self.is_video_initialized and self.video_tracks:
+            self.video_driver.set_picture(picture)
 
     @only_with_video_tacks
     def set_deinterlace_params(

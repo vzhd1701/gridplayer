@@ -65,6 +65,7 @@ ALSO_ON_MPV = (
     "live_dash",
     "marks",
     "navigation",
+    "picture",
     "pixel_shape",
     "playback",
     "seek_sync_scrub",

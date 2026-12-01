@@ -49,7 +49,7 @@ class VlcPlayerThreaded(CommandLoopThreaded, VlcPlayerBase):
         self.cmd_send("playback_started_emit")
 
     def _schedule_view_reapply(self):
-        self.cmd_send_self("_apply_media_input_view")
+        self.cmd_send_self("_reapply_to_output")
 
     def _schedule_tracks_reapply(self):
         self.cmd_send_self("_reapply_tracks")

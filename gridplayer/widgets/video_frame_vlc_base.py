@@ -1863,6 +1863,14 @@ class VideoFrameVLC(QWidget, metaclass=QABC):
     def set_deinterlace(self, deinterlace, mode):
         self.video_driver.set_deinterlace(deinterlace, mode)
 
+    def set_picture(self, picture):
+        self.video_driver.set_picture(picture)
+
+    def unavailable_picture_fields(self) -> frozenset[str]:
+        """What of the picture this player can't change: VLC can all."""
+
+        return frozenset()
+
     def set_audio_delay(self, delay_ms):
         self.video_driver.set_audio_delay(delay_ms)
 

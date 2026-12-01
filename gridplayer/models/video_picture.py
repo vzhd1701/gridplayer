@@ -1,0 +1,101 @@
+"""How a video's picture is changed: brightness and the rest, and effects.
+
+One neutral scale for every driver, each adjust value from -100 to 100 with 0
+for the picture as it is; each driver turns it into what it takes (see
+vlc_player/picture.py and mpv_player/picture.py). The same value won't look
+exactly alike on two drivers, which nobody compares.
+
+An effect is on or off. The amount of one that has an amount is kept while
+it's off, so that turning it off and on again compares the two.
+
+A video's own, never a default for new ones: a picture is changed to make up
+for a source, and a default would change every video opened after, unseen.
+"""
+
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+
+PICTURE_MIN = -100
+PICTURE_MAX = 100
+
+_Value = Annotated[int, Field(ge=PICTURE_MIN, le=PICTURE_MAX)]
+
+ADJUST_FIELDS = ("brightness", "contrast", "saturation", "hue", "gamma")
+
+# in the order the drivers put them on, after adjust's
+EFFECT_FIELDS = ("invert", "grayscale", "sepia", "posterize", "sharpen")
+
+AMOUNT_MIN = 1
+AMOUNT_MAX = 100
+LEVELS_MIN = 2
+LEVELS_MAX = 16
+
+_Amount = Annotated[int, Field(ge=AMOUNT_MIN, le=AMOUNT_MAX)]
+
+# an effect's amount, by the effect, and its range
+EFFECT_AMOUNTS = {
+    "sepia": ("sepia_amount", AMOUNT_MIN, AMOUNT_MAX),
+    "posterize": ("posterize_levels", LEVELS_MIN, LEVELS_MAX),
+    "sharpen": ("sharpen_amount", AMOUNT_MIN, AMOUNT_MAX),
+}
+
+# Sharpening adds the difference from the pixels around, times this at the
+# most: VLC's sharpen at 2 (its sigma 0.25), mpv's unsharp at 2.
+SHARPEN_MAX = 2.0
+
+
+def plain_number(value: float) -> str:
+    """A value as a filter takes it: no more than 4 places, none trailing."""
+
+    return f"{value:.4f}".rstrip("0").rstrip(".")
+
+
+class VideoPicture(BaseModel):
+    """A value, not a record: two pictures changed alike are the same."""
+
+    model_config = ConfigDict(frozen=True)
+
+    brightness: _Value = 0
+    contrast: _Value = 0
+    saturation: _Value = 0
+    hue: _Value = 0
+    gamma: _Value = 0
+
+    invert: bool = False
+    grayscale: bool = False
+    sepia: bool = False
+    posterize: bool = False
+    sharpen: bool = False
+
+    # how strong the tint is: VLC's sepia intensity, 0 to 255, as a share
+    sepia_amount: _Amount = 50
+    # how many each colour is brought down to
+    posterize_levels: Annotated[int, Field(ge=LEVELS_MIN, le=LEVELS_MAX)] = 6
+    sharpen_amount: _Amount = 50
+
+    @property
+    def is_adjusted(self) -> bool:
+        return any(getattr(self, name) for name in ADJUST_FIELDS)
+
+    @property
+    def has_effects(self) -> bool:
+        return any(getattr(self, name) for name in EFFECT_FIELDS)
+
+    @property
+    def is_changed(self) -> bool:
+        """Anything other than the picture as it is."""
+
+        return self.is_adjusted or self.has_effects
+
+    @property
+    def saturation_shown(self) -> int:
+        """Grayscale is no colour at all, whatever the saturation."""
+
+        return PICTURE_MIN if self.grayscale else self.saturation
+
+    @property
+    def sharpen_strength(self) -> float:
+        """Times the difference from the pixels around, added."""
+
+        return SHARPEN_MAX * self.sharpen_amount / AMOUNT_MAX

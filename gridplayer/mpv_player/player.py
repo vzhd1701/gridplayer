@@ -7,6 +7,7 @@ does comes through command(), which never waits.
 
 import collections
 import dataclasses
+import hashlib
 import logging
 import os
 import re
@@ -26,6 +27,7 @@ from PyQt6.QtGui import QImage
 from gridplayer.models.audio_device import AudioDevice, resolve_device_id
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.subtitle_selection import SubtitleExternal, track_of_file
+from gridplayer.models.video_picture import VideoPicture
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.conf import (
     ConfLine,
@@ -40,6 +42,11 @@ from gridplayer.mpv_player.deinterlace import (
     makes_field_pictures,
     unavailable_modes,
 )
+from gridplayer.mpv_player.picture import (
+    lavfi_filter,
+    shader,
+)
+from gridplayer.mpv_player.picture import properties as picture_props
 from gridplayer.mpv_player.quality import FAST, high_options, is_high
 from gridplayer.mpv_player.subtitles import (
     SubtitleView,
@@ -288,6 +295,56 @@ def _flip_shader_file(flip: tuple[bool, bool]) -> str | None:
         return None
 
     return str(path)
+
+
+_EFFECTS_SHADER_PREFIX = "mpv_effects_"
+_EFFECTS_SHADER_KEPT_S = 24 * 60 * 60
+# those written in this run: each cell with a slider moved asks for the same
+_effects_shaders_written: set[Path] = set()
+
+
+def _effects_shader_file(picture: VideoPicture) -> str | None:
+    """Where the shader of the picture's effects is, None for none. mpv reads
+    a file once and keeps it, so each shader is a file of its own, named by
+    what's in it: a slider moved makes a few. Those not written for a day go
+    as the first is written in a run."""
+
+    text = shader(picture)
+
+    if text is None:
+        return None
+
+    digest = hashlib.sha1(text.encode("ascii")).hexdigest()[:12]
+    folder = get_app_cache_dir()
+    path = folder / f"{_EFFECTS_SHADER_PREFIX}{digest}.hook"
+
+    # another copy of the player may have cleared it as old
+    if path in _effects_shaders_written and path.exists():
+        return str(path)
+
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        _clear_old_effects_shaders(folder)
+        path.write_text(text, encoding="ascii")
+    except OSError:
+        _log.exception("Could not write the shader for the picture's effects")
+        return None
+
+    _effects_shaders_written.add(path)
+
+    return str(path)
+
+
+@cache
+def _clear_old_effects_shaders(folder: Path) -> None:
+    """Once a run."""
+
+    too_old = time.time() - _EFFECTS_SHADER_KEPT_S
+
+    for path in folder.glob(f"{_EFFECTS_SHADER_PREFIX}*.hook"):
+        with suppress(OSError):
+            if path.stat().st_mtime < too_old:
+                path.unlink()
 
 
 def _screenshot_image(result) -> QImage | None:
@@ -611,7 +668,16 @@ class MpvPlayer(QObject):
         self._is_decoder_due = cpu_when_low and hwdec != "no"
         # room on the GPU given to it, until its decoder has it
         self._memory_claim: object | None = None
-        self._picture_filters = {"turn": "", "flip": ""}
+        # the picture as mpv was last told it, for what changed
+        self._picture_sent = media_input.video.picture
+        # the software renderer's: see _TURN_FILTERS, and picture.py for adjust's
+        self._picture_filters = {
+            "adjust": self._adjust_filter(media_input.video.picture)
+            if is_software
+            else "",
+            "turn": "",
+            "flip": "",
+        }
         self._shown_video_track: VideoTrack | None = None
         # degrees clockwise the turn filter turns the picture by, after what
         # video-params says of it
@@ -636,6 +702,15 @@ class MpvPlayer(QObject):
         self._subtitle_view = SubtitleView()
         self._subtitle_options = {}
         self._flip_in_mpv: tuple[bool, bool] | None = None
+        # our user shaders, by what they do, and the list as mpv was last told
+        # it: see _send_shaders
+        self._shader_files: dict[str, str | None] = {
+            "effects": None
+            if is_software
+            else _effects_shader_file(media_input.video.picture),
+            "flip": None,
+        }
+        self._shaders_sent: tuple[str, ...] = ()
         # where all of the picture goes in its own window, see set_window_picture
         self._window_picture: WindowPicture | None = None
         self._window_options: dict[str, str] = {}
@@ -867,6 +942,16 @@ class MpvPlayer(QObject):
         elif video.transform in _TURNS:
             options["video_rotate"] = _TURNS[video.transform]
 
+        # the software renderer's are filters, sent with the turn
+        if not self._is_software:
+            options.update(
+                {
+                    name: value
+                    for name, value in picture_props(video.picture).items()
+                    if value
+                }
+            )
+
         # a random start is only known with the length: see _pick_random_start
         if video.current_position and not media_input.is_live:
             options["start"] = str(video.current_position / 1000)
@@ -975,6 +1060,9 @@ class MpvPlayer(QObject):
         self._apply_subtitle_options()
         self._apply_deinterlace()
         self._apply_conf()
+
+        if self._shader_files["effects"] is not None:
+            self._send_shaders()
 
         stream_audio = self.media_input.stream_audio
         audio_file = self.media_input.selected_audio_slave
@@ -1317,21 +1405,62 @@ class MpvPlayer(QObject):
 
             return flip is not None
 
-        if flip is None:
-            self.command("change-list", "glsl-shaders", "clr", "")
-            self._flip_in_mpv = None
+        shader = None if flip is None else _flip_shader_file(flip)
+
+        if flip is not None and shader is None:
             return False
 
-        shader = _flip_shader_file(flip)
-
-        if shader is None:
-            return False
-
-        self.command("change-list", "glsl-shaders", "clr", "")
-        self.command("change-list", "glsl-shaders", "append", shader)
         self._flip_in_mpv = flip
+        self._shader_files["flip"] = shader
+        self._send_shaders()
 
-        return True
+        return flip is not None
+
+    def set_picture(self, picture: VideoPicture) -> None:
+        self.media_input.video.picture = picture
+
+        was_sent = self._picture_sent
+        self._picture_sent = picture
+
+        if self._is_software:
+            with self._telling:
+                self._picture_filters["adjust"] = self._adjust_filter(picture)
+                self._send_filters()
+            return
+
+        sent = picture_props(was_sent)
+        for name, value in picture_props(picture).items():
+            if value != sent[name]:
+                self.set_option(name, value)
+
+        if shader(picture) != shader(was_sent):
+            self._shader_files["effects"] = _effects_shader_file(picture)
+            self._send_shaders()
+
+    def _send_shaders(self) -> None:
+        """Ours, after any of mpv.conf's: the effects', on the picture as it
+        is, then the flip's, on what's drawn. Ours are taken out and put
+        back in that order; mpv.conf's are left as they are."""
+
+        shaders = tuple(path for path in self._shader_files.values() if path)
+
+        if shaders == self._shaders_sent:
+            return
+
+        for path in self._shaders_sent:
+            self.command("change-list", "glsl-shaders", "remove", path)
+        for path in shaders:
+            self.command("change-list", "glsl-shaders", "append", path)
+
+        self._shaders_sent = shaders
+
+    @staticmethod
+    def _adjust_filter(picture: VideoPicture) -> str:
+        found = abilities.known()
+
+        return lavfi_filter(
+            picture, found.has_filters if found is not None else lambda _names: True
+        )
 
     def take_screenshot(self, on_taken) -> None:
         """The picture mpv has on show, at its own size, turned and flipped as it's

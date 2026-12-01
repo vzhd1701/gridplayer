@@ -390,7 +390,7 @@ class StreamControl(VideoBlockPart):
         # a new player: the site's subtitle picked goes in with the video
         self._block.subtitles.take_files_for_load()
 
-        self._block.load_video.emit(
+        self._block.send_load(
             MediaInput(
                 uri=url,
                 is_live=self._block.is_live,

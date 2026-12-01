@@ -55,7 +55,7 @@ def _fix_plugins_path():
         if Path(vlc_module.plugin_path).name == "plugins":
             return
 
-    vlc_lib_root = _get_libvlc_root_path()
+    vlc_lib_root = get_libvlc_root_path()
     if vlc_lib_root is None:
         logging.getLogger(__name__).warning(
             "VLC lib root not found, won't be using plugin cache"
@@ -72,7 +72,7 @@ def _fix_plugins_path():
         raise RuntimeError("Unsupported platform")
 
 
-def _get_libvlc_root_path() -> Path | None:
+def get_libvlc_root_path() -> Path | None:
     vlc_module = sys.modules["gridplayer.vlc_player.vlc"]
 
     if vlc_module.dll is None or vlc_module.dll._name is None:

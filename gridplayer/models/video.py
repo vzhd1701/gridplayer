@@ -20,6 +20,7 @@ from gridplayer.models.subtitle_selection import (
     SubtitlePreferred,
     SubtitleSelection,
 )
+from gridplayer.models.video_picture import VideoPicture
 from gridplayer.models.video_uri import VideoURI
 from gridplayer.params.static import (
     LEGACY_VIEW_MODES,
@@ -235,6 +236,9 @@ class Video(BaseModel):
     deinterlace_mode: VideoDeinterlaceMode = session_field(
         "video_defaults/deinterlace_mode"
     )
+    # brightness and the rest; the video's own, with no default for new
+    # ones (see models/video_picture.py)
+    picture: VideoPicture = Field(default_factory=VideoPicture)
 
     # Streamable
     stream_quality: str = session_field("video_defaults/stream_quality")

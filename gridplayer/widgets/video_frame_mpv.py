@@ -18,7 +18,9 @@ from PyQt6.QtCore import QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QImage
 
 from gridplayer.models.stream import Stream
+from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.conf import conf_lines
+from gridplayer.mpv_player.picture import unavailable_fields
 from gridplayer.mpv_player.player import MpvPlayer
 from gridplayer.mpv_player.renderer import MpvRenderService, RenderedVideo
 from gridplayer.mpv_player.subtitles import (
@@ -731,6 +733,10 @@ class VideoDriverMpv(VLCVideoDriver):
         if self._player is not None:
             self._player.set_deinterlace(deinterlace, mode)
 
+    def set_picture(self, picture):
+        if self._player is not None:
+            self._player.set_picture(picture)
+
 
 class MpvFrame:
     """What every frame playing with mpv has, however its frames reach the
@@ -882,6 +888,17 @@ class VideoFrameMpv(MpvFrame, PaintedVideoFrame, VideoFrameVLC):
 
         # shown for the first time, it goes to its size for good right away
         self._is_first_size_due = True
+
+    def unavailable_picture_fields(self) -> frozenset[str]:
+        """The software renderer's are lavfi's filters, which a small libmpv
+        lacks some of: see mpv_player/picture.py."""
+
+        if not self._is_software:
+            return frozenset()
+
+        known = abilities.known()
+
+        return frozenset() if known is None else unavailable_fields(known.has_filters)
 
     def grab(self, *args):
         # the picture, not the hole the window has for it

@@ -3,8 +3,10 @@ is in tests/real_app/scenarios/mpv_basics.py."""
 
 import ctypes
 import logging
+import os
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -25,6 +27,7 @@ from gridplayer.models.subtitle_selection import (
     SubtitleTrackId,
 )
 from gridplayer.models.video import Video
+from gridplayer.models.video_picture import VideoPicture
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player import player as player_module
 from gridplayer.mpv_player.conf import parse_conf
@@ -5150,7 +5153,6 @@ def test_flip_in_mpv_is_a_shader_for_as_long_as_it_is_asked(tmp_path):
     shader = tmp_path / "mpv_flip_across.hook"
 
     assert player.mpv.commands == [
-        ("change-list", "glsl-shaders", "clr", ""),
         ("change-list", "glsl-shaders", "append", str(shader)),
     ]
     assert "1.0 - HOOKED_pos.x" in shader.read_text()
@@ -5159,7 +5161,9 @@ def test_flip_in_mpv_is_a_shader_for_as_long_as_it_is_asked(tmp_path):
     assert not player.set_flip_in_mpv(None)
     assert not player.set_flip_in_mpv(None)
 
-    assert player.mpv.commands == [("change-list", "glsl-shaders", "clr", "")]
+    assert player.mpv.commands == [
+        ("change-list", "glsl-shaders", "remove", str(shader))
+    ]
 
 
 def test_flip_in_mpv_that_cant_be_written_stays_painted(tmp_path):
@@ -5780,3 +5784,233 @@ def test_not_on_auto_no_room_is_asked_for():
         _preloaded(player)
 
     room.assert_not_called()
+
+
+def _picture_set(player) -> list[tuple]:
+    return [
+        command[1:]
+        for command in player.mpv.commands
+        if command[0] == "set"
+        and command[1] in {"brightness", "contrast", "saturation", "hue", "gamma"}
+    ]
+
+
+def test_a_picture_as_it_is_tells_mpv_nothing():
+    options = _player().mpv.options
+
+    assert not {"brightness", "contrast", "saturation", "hue", "gamma"} & set(options)
+
+
+def test_mpv_starts_with_the_picture_changed():
+    options = _player(picture=VideoPicture(brightness=20, gamma=-10)).mpv.options
+
+    assert options["brightness"] == 20
+    assert options["gamma"] == -10
+    assert "contrast" not in options
+
+
+def test_a_picture_changed_sends_what_changed():
+    player = _player(picture=VideoPicture(brightness=20))
+
+    player.set_picture(VideoPicture(brightness=20, hue=30))
+    player.set_picture(VideoPicture(hue=30))
+
+    assert _picture_set(player) == [("hue", 30), ("brightness", 0)]
+    assert player.media_input.video.picture == VideoPicture(hue=30)
+
+
+def test_the_software_renderer_starts_with_the_picture_in_its_filters():
+    player = _software_player(picture=VideoPicture(gamma=50))
+    _preloaded(player)
+
+    assert _filters_sent(player) == [
+        "lavfi=[eq=brightness=0:contrast=1:saturation=1:gamma=2.8284]"
+    ]
+    assert "gamma" not in player.mpv.options
+
+
+def test_the_software_renderer_changes_its_filters():
+    player = _software_player(90)
+    _preloaded(player)
+
+    player.set_picture(VideoPicture(hue=50))
+    player.set_picture(VideoPicture())
+
+    assert _filters_sent(player) == [
+        "lavfi=[transpose=clock]",
+        "lavfi=[hue=h=90],lavfi=[transpose=clock]",
+        "lavfi=[transpose=clock]",
+    ]
+    assert _picture_set(player) == []
+
+
+def test_the_software_renderer_without_eq_takes_lutyuv(monkeypatch):
+    """As the Mac package's libmpv, which has no eq or hue."""
+
+    monkeypatch.setattr(
+        abilities,
+        "_known",
+        abilities.Abilities(frozenset({"lutyuv", "negate"}), frozenset()),
+    )
+    player = _software_player()
+    _preloaded(player)
+
+    player.set_picture(VideoPicture(brightness=10, hue=50))
+
+    assert _filters_sent(player)[-1].startswith("lavfi=[lutyuv=")
+    assert "hue" not in _filters_sent(player)[-1]
+
+
+def _shaders_sent(player) -> list[tuple]:
+    return [
+        command[2:]
+        for command in player.mpv.commands
+        if command[:2] == ("change-list", "glsl-shaders")
+    ]
+
+
+@pytest.fixture
+def cache_dir(tmp_path):
+    with patch.object(player_module, "get_app_cache_dir", return_value=tmp_path):
+        yield tmp_path
+
+
+def test_grayscale_is_the_saturation_property():
+    player = _player()
+
+    player.set_picture(VideoPicture(grayscale=True, saturation=30))
+
+    assert _picture_set(player) == [("saturation", -100)]
+    assert _shaders_sent(player) == []
+
+
+def test_an_effect_is_a_shader_of_its_own(cache_dir):
+    player = _player()
+
+    player.set_picture(VideoPicture(invert=True))
+
+    (shader,) = cache_dir.glob("mpv_effects_*.hook")
+    assert "1.0 - c.rgb" in shader.read_text()
+    assert _shaders_sent(player) == [("append", str(shader))]
+
+
+def test_the_same_shader_is_not_sent_again(cache_dir):
+    player = _player(picture=VideoPicture(invert=True))
+    player.mpv.commands.clear()
+
+    player.set_picture(VideoPicture(invert=True, brightness=10))
+
+    assert _shaders_sent(player) == []
+
+
+def test_an_amount_changed_is_another_shader(cache_dir):
+    """mpv reads a file once: the same name would never be read again."""
+
+    player = _player()
+
+    player.set_picture(VideoPicture(sharpen=True, sharpen_amount=50))
+    player.set_picture(VideoPicture(sharpen=True, sharpen_amount=60))
+
+    first, second = (sent[1] for sent in _shaders_sent(player) if sent[0] == "append")
+    assert first != second
+    assert "* dot(c.rgb - around" in (cache_dir / second).read_text()
+
+
+def test_the_effects_go_before_a_flip(cache_dir):
+    player = _player()
+    player.set_flip_in_mpv((True, False))
+    player.mpv.commands.clear()
+
+    player.set_picture(VideoPicture(sepia=True))
+    player.set_picture(VideoPicture())
+
+    flip = str(cache_dir / "mpv_flip_across.hook")
+    effects = next(cache_dir.glob("mpv_effects_*.hook"))
+    assert _shaders_sent(player) == [
+        ("remove", flip),
+        ("append", str(effects)),
+        ("append", flip),
+        ("remove", str(effects)),
+        ("remove", flip),
+        ("append", flip),
+    ]
+
+
+def test_mpv_starts_with_its_effects(cache_dir):
+    player = _player(picture=VideoPicture(posterize=True))
+
+    player.start((640, 360))
+
+    effects = next(cache_dir.glob("mpv_effects_*.hook"))
+    assert _shaders_sent(player) == [("append", str(effects))]
+
+
+def test_mpv_confs_shaders_are_left(cache_dir):
+    """Ours are taken out by name, never the whole list."""
+
+    player = _player()
+
+    player.set_picture(VideoPicture(invert=True))
+    player.set_picture(VideoPicture())
+
+    assert all(sent[0] in ("append", "remove") for sent in _shaders_sent(player))
+
+
+def test_a_shader_cleared_by_another_copy_is_written_again(cache_dir):
+    picture = VideoPicture(invert=True)
+    path = Path(player_module._effects_shader_file(picture))
+    path.unlink()
+
+    assert player_module._effects_shader_file(picture) == str(path)
+    assert path.exists()
+
+
+def test_the_gpu_renderer_has_no_picture_filter(cache_dir):
+    """Its picture is properties and a shader: the filters sent for
+    deinterlacing carry none of it."""
+
+    player = _player(picture=VideoPicture(brightness=30, invert=True))
+
+    assert player._filter_chain() == ""
+
+
+def test_old_effects_shaders_go(tmp_path):
+    old = tmp_path / "mpv_effects_000000000000.hook"
+    old.write_text("")
+    os.utime(old, (0, 0))
+    kept = tmp_path / "mpv_effects_111111111111.hook"
+    kept.write_text("")
+
+    with patch.object(player_module, "get_app_cache_dir", return_value=tmp_path):
+        player_module._effects_shader_file(VideoPicture(invert=True))
+
+    assert not old.exists()
+    assert kept.exists()
+
+
+def test_the_software_renderer_has_its_effects_as_filters(cache_dir):
+    player = _software_player()
+    _preloaded(player)
+
+    player.set_picture(VideoPicture(invert=True, sharpen=True))
+
+    assert _filters_sent(player)[-1] == "lavfi=[unsharp=lx=3:ly=3:la=1,negate]"
+    assert _shaders_sent(player) == []
+    assert not list(cache_dir.glob("*.hook"))
+
+
+def test_a_small_libmpv_leaves_sharpen_out(monkeypatch):
+    """As the Mac package's: no unsharp."""
+
+    monkeypatch.setattr(
+        abilities,
+        "_known",
+        abilities.Abilities(frozenset({"lutyuv", "lutrgb", "negate"}), frozenset()),
+    )
+    player = _software_player()
+    _preloaded(player)
+
+    player.set_picture(VideoPicture(sharpen=True, sepia=True))
+
+    assert _filters_sent(player)[-1].startswith("lavfi=[lutyuv=u=")
+    assert "unsharp" not in _filters_sent(player)[-1]

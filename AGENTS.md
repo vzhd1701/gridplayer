@@ -106,7 +106,7 @@ playback, seeking, rate and its Qt events. Everything else lives in a part, a
 `VideoBlockPart` subclass in its own `video_block_<part>.py`, kept on the
 block as an attribute: `status`, `bookmarker`, `view`, `chapters`,
 `sponsorblock`, `subtitles`, `audio`, `loop`, `screenshot`, `recovery`,
-`stream`, `navigation` and `time_ahead`.
+`stream`, `navigation`, `time_ahead` and `picture`.
 
 * A part reaches its block through `self._block`. When moving a method into
   a part, every `self.x` that is the block's must become `self._block.x`. A
@@ -306,6 +306,9 @@ matters while doing anything else:
   needs of the libmpv loaded is asked of it once a run
   (`mpv_player/abilities.py`), and what it hasn't got is greyed out or
   left out, never assumed from the platform.
+* A user shader is read once per file name and kept for good, and 0.40's
+  OpenGL renderer refuses `//!PARAM`: write the values into the shader and
+  give each text a file of its own (`_effects_shader_file`).
 * With no PipeWire server, libmpv 0.41 (Ubuntu 26.04) can hang for good
   giving up on PipeWire's output: opening the sound, or listing the devices
   (`audio-device-list` tries every output). Nothing waits on that list
