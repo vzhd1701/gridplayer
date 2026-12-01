@@ -5838,7 +5838,7 @@ def test_the_software_renderer_changes_its_filters():
 
     assert _filters_sent(player) == [
         "lavfi=[transpose=clock]",
-        "lavfi=[hue=h=90],lavfi=[transpose=clock]",
+        "lavfi=[hue=h=-90],lavfi=[transpose=clock]",
         "lavfi=[transpose=clock]",
     ]
     assert _picture_set(player) == []
@@ -5898,9 +5898,28 @@ def test_the_same_shader_is_not_sent_again(cache_dir):
     player = _player(picture=VideoPicture(invert=True))
     player.mpv.commands.clear()
 
-    player.set_picture(VideoPicture(invert=True, brightness=10))
+    # an amount kept for an effect that's off
+    player.set_picture(VideoPicture(invert=True, sepia_amount=40))
 
     assert _shaders_sent(player) == []
+
+
+def test_with_an_effect_on_brightness_is_the_shaders(cache_dir):
+    """After the effects, as VLC: mpv's own comes before any shader."""
+
+    player = _player(picture=VideoPicture(brightness=20))
+    player.mpv.commands.clear()
+
+    player.set_picture(VideoPicture(invert=True, brightness=20))
+
+    assert _picture_set(player) == [("brightness", 0)]
+    ((_, shader_file),) = _shaders_sent(player)
+    assert "+ 0.5 + 0.2" in Path(shader_file).read_text()
+
+    player.mpv.commands.clear()
+    player.set_picture(VideoPicture(brightness=20))
+
+    assert _picture_set(player) == [("brightness", 20)]
 
 
 def test_an_amount_changed_is_another_shader(cache_dir):

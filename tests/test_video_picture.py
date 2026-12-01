@@ -203,12 +203,15 @@ class TestInMpv:
         picture = VideoPicture(brightness=20, contrast=-50, gamma=50, hue=10)
 
         assert lavfi_filter(picture, lambda _names: True) == (
-            "lavfi=[eq=brightness=0.2:contrast=0.5:saturation=1:gamma=2.8284,hue=h=18]"
+            "lavfi=[eq=brightness=0.2:contrast=0.5:saturation=1:gamma=2.8284,hue=h=-18]"
         )
 
     def test_hue_alone_is_hue_alone(self):
+        """FFmpeg's hue turns the other way from VLC's and mpv's: red goes
+        to magenta with more of it on all three."""
+
         assert lavfi_filter(VideoPicture(hue=-50), lambda _names: True) == (
-            "lavfi=[hue=h=-90]"
+            "lavfi=[hue=h=90]"
         )
 
     def test_without_eq_it_is_lutyuv(self):
@@ -719,6 +722,37 @@ class TestEffectsInMpv:
     def test_grayscale_is_saturation_at_its_lowest(self):
         assert properties(VideoPicture(grayscale=True))["saturation"] == -100
 
+    def test_grayscale_leaves_sepias_tint(self):
+        assert VideoPicture(grayscale=True, sepia=True).saturation_shown == 0
+
+    def test_with_an_effect_on_mpvs_own_are_left_at_0(self):
+        picture = VideoPicture(invert=True, brightness=30, hue=20, gamma=10)
+
+        assert set(properties(picture).values()) == {0}
+
+    def test_with_an_effect_on_the_shader_adjusts_after_it(self):
+        """As VLC: brighter is brighter with invert on."""
+
+        text = shader(VideoPicture(invert=True, brightness=30, contrast=-20))
+
+        assert text.index("1.0 - c.rgb") < text.index("float y = dot")
+        assert "(y - 0.5) * 0.8 + 0.5 + 0.3" in text
+
+    def test_hue_and_saturation_turn_and_scale_the_colour(self):
+        text = shader(VideoPicture(sepia=True, saturation=-50, hue=50))
+
+        # 90 degrees, half the colour
+        assert "float u2 = u * 0.0 + v * 0.5;" in text
+        assert "float v2 = v * 0.0 - u * 0.5;" in text
+
+    def test_grayscale_with_another_effect_is_in_the_shader(self):
+        text = shader(VideoPicture(grayscale=True, invert=True))
+
+        assert "float u2 = u * 0.0 + v * 0.0;" in text
+
+    def test_no_adjusting_in_the_shader_for_none(self):
+        assert "float y = dot" not in shader(VideoPicture(invert=True))
+
     def test_the_shader_has_only_the_effects_on(self):
         text = shader(VideoPicture(invert=True, posterize=True, posterize_levels=4))
 
@@ -733,26 +767,39 @@ class TestEffectsInMpv:
         assert shader(VideoPicture()) is None
 
     def test_the_software_renderers_filters_in_order(self):
+        """The effects, then the adjustments, as VLC."""
+
         picture = VideoPicture(
-            grayscale=True,
             sharpen=True,
             sepia=True,
             posterize=True,
             posterize_levels=2,
             invert=True,
+            saturation=-50,
+            hue=10,
         )
 
         chain = lavfi_filter(picture, lambda _names: True)
 
-        assert chain.startswith("lavfi=[eq=brightness=0:contrast=1:saturation=0:")
-        names = [part.split("=")[0] for part in chain[7:-1].split(",") if "=" in part]
-        assert [n for n in names if n in {"eq", "unsharp", "lutyuv", "lutrgb"}] == [
-            "eq",
-            "unsharp",
-            "lutyuv",
-            "lutrgb",
-        ]
-        assert chain.endswith(",negate]")
+        names = ["unsharp=", "lutyuv=", "lutrgb=", "negate,", "eq=", "hue="]
+        places = [chain.index(name) for name in names]
+        assert places == sorted(places)
+
+    def test_the_software_renderers_grayscale_comes_after_too(self):
+        chain = lavfi_filter(
+            VideoPicture(grayscale=True, invert=True), lambda _names: True
+        )
+
+        assert chain.startswith(
+            "lavfi=[negate,eq=brightness=0:contrast=1:saturation=0:"
+        )
+
+    def test_the_software_renderers_grayscale_leaves_sepia_alone(self):
+        chain = lavfi_filter(
+            VideoPicture(grayscale=True, sepia=True), lambda _names: True
+        )
+
+        assert "eq" not in chain
 
     def test_what_a_small_libmpv_cant_do(self):
         small = {"lutyuv", "lutrgb", "negate"}

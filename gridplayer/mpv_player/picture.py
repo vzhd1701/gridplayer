@@ -1,26 +1,35 @@
 """A video's picture in what mpv takes.
 
+The effects come first and the adjustments after, as in VLC, whose adjust
+is at the end of its chain: brighter is brighter with invert on, and less
+saturation fades sepia's tint.
+
 mpv's own brightness, contrast, saturation, hue and gamma are on the same
 scale as the model's, -100 to 100, and change live on the GPU, decoding
 kept there. Its contrast scales the light from black, where VLC's and eq's
 scale it from the middle grey: brightness gives back what it takes there,
 or the two drivers' less contrast would be a darker picture on one only.
-libmpv's software renderer leaves them out: there it's lavfi's eq and hue,
-the frames being on the CPU anyway.
+They are done before any user shader, in the colour conversion: with an
+effect on, the effects' shader does them after the effects instead, by
+VLC's adjust's sums, and mpv's own are left at 0. A shader costs, so not
+for the adjustments alone.
 
-The Mac package's libmpv hasn't got eq or hue: lutyuv does the rest there,
-and hue is left out (abilities.py).
+libmpv's software renderer leaves the properties out: there it's lavfi's
+eq and hue, the frames being on the CPU anyway. The Mac package's libmpv
+hasn't got eq or hue: lutyuv does the rest there, and hue is left out
+(abilities.py). FFmpeg's hue turns the other way from VLC's and mpv's.
 
-Grayscale is saturation at its lowest. The other effects are a user shader
-on the GPU made for the picture (shader), which keeps decoding there too;
-on the software renderer, which has no shaders, lavfi's filters: unsharp,
-lutyuv for sepia, lutrgb for posterize, negate. Sepia is VLC's: the light
-as it is, the colour one tint. Posterize is in red, green and blue, as is
-usual, where VLC's own goes by the light and colour and changes the colour
-more. The Mac package's libmpv has no unsharp, so no sharpen on the
-software renderer there.
+Grayscale is saturation at its lowest, but with sepia (VLC's way). The
+other effects are a user shader on the GPU made for the picture (shader),
+which keeps decoding there too; on the software renderer, which has no
+shaders, lavfi's filters: unsharp, lutyuv for sepia, lutrgb for posterize,
+negate. Sepia is VLC's: the light as it is, the colour one tint. Posterize
+is in red, green and blue, as is usual, where VLC's own goes by the light
+and colour and changes the colour more. The Mac package's libmpv has no
+unsharp, so no sharpen on the software renderer there.
 """
 
+import math
 from collections.abc import Callable, Iterable
 
 from gridplayer.models.video_picture import (
@@ -55,8 +64,17 @@ _NEEDED_FILTERS = {
 }
 
 
+def _has_shader_effects(picture: VideoPicture) -> bool:
+    return picture.sharpen or picture.sepia or picture.posterize or picture.invert
+
+
 def properties(picture: VideoPicture) -> dict[str, int]:
+    """mpv's own; all 0 with an effect on, the shader adjusting then."""
+
     # mpv's names for them are the model's
+    if _has_shader_effects(picture):
+        return dict.fromkeys(ADJUST_FIELDS, 0)
+
     values = {name: getattr(picture, name) for name in ADJUST_FIELDS}
     values["saturation"] = picture.saturation_shown
 
@@ -125,19 +143,7 @@ def lavfi_filter(
 
     parts = []
 
-    if (
-        picture.brightness
-        or picture.contrast
-        or picture.saturation_shown
-        or picture.gamma
-    ):
-        if has_filters(["eq"]):
-            parts.append(_eq(picture))
-        elif has_filters(["lutyuv"]):
-            parts.append(_lutyuv(picture))
-
     effects = {
-        "hue": lambda: f"hue=h={plain_number(picture.hue * 1.8)}",
         "sharpen": lambda: (
             f"unsharp=lx=3:ly=3:la={plain_number(picture.sharpen_strength)}"
         ),
@@ -149,6 +155,21 @@ def lavfi_filter(
     for name, made in effects.items():
         if getattr(picture, name) and has_filters(_NEEDED_FILTERS[name]):
             parts.append(made())
+
+    if (
+        picture.brightness
+        or picture.contrast
+        or picture.saturation_shown
+        or picture.gamma
+    ):
+        if has_filters(["eq"]):
+            parts.append(_eq(picture))
+        elif has_filters(["lutyuv"]):
+            parts.append(_lutyuv(picture))
+
+    # turned VLC's and mpv's way
+    if picture.hue and has_filters(_NEEDED_FILTERS["hue"]):
+        parts.append(f"hue=h={plain_number(-picture.hue * 1.8)}")
 
     if not parts:
         return ""
@@ -208,6 +229,24 @@ _SHADER_POSTERIZE = """    c.rgb = min(floor(c.rgb * %s), %s) / %s;
 _SHADER_INVERT = """    c.rgb = 1.0 - c.rgb;
 """
 
+# VLC's adjust's sums, on the light and colour of BT.709 as the sepia's: the
+# light from the middle by contrast, brightness added, then gamma; the
+# colour turned by hue and scaled by saturation
+_SHADER_ADJUST = """    {
+        float y = dot(c.rgb, luma);
+        float u = (c.b - y) / 1.8556;
+        float v = (c.r - y) / 1.5748;
+        y = pow(clamp((y - 0.5) * %s + 0.5 + %s, 0.0, 1.0), %s);
+        float u2 = u * %s + v * %s;
+        float v2 = v * %s - u * %s;
+        c.rgb = clamp(
+            y + vec3(1.5748 * v2, -0.1873 * u2 - 0.4681 * v2, 1.8556 * u2),
+            0.0,
+            1.0
+        );
+    }
+"""
+
 _SHADER_TAIL = """    return c;
 }
 """
@@ -218,9 +257,26 @@ def _float(value: float) -> str:
     return text if "." in text else f"{text}.0"
 
 
+def _shader_adjust(picture: VideoPicture) -> str:
+    turn = math.radians(picture.hue * 1.8)
+    saturation = 1 + picture.saturation_shown / 100
+    cos = _float(math.cos(turn) * saturation)
+    sin = _float(math.sin(turn) * saturation)
+
+    return _SHADER_ADJUST % (
+        _float(1 + picture.contrast / 100),
+        _float(picture.brightness / 100),
+        _float(1 / 8 ** (picture.gamma / 100)),
+        cos,
+        sin,
+        cos,
+        sin,
+    )
+
+
 def shader(picture: VideoPicture) -> str | None:
-    """The effects on, past grayscale (a property), as a user shader; None
-    for none."""
+    """The effects on as a user shader, then the adjustments, grayscale's
+    among them; None with no effect on, mpv's own properties adjusting."""
 
     parts = []
 
@@ -241,6 +297,9 @@ def shader(picture: VideoPicture) -> str | None:
 
     if not parts:
         return None
+
+    if picture.is_adjusted or picture.saturation_shown:
+        parts.append(_shader_adjust(picture))
 
     head = _SHADER_HEAD % tuple(_float(v) for v in _LUMA)
 

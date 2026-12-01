@@ -90,9 +90,11 @@ class VideoPicture(BaseModel):
 
     @property
     def saturation_shown(self) -> int:
-        """Grayscale is no colour at all, whatever the saturation."""
+        """Grayscale is no colour at all, whatever the saturation; but with
+        sepia, whose picture is grey already, tinted, and would lose the
+        tint (the adjustments come after the effects)."""
 
-        return PICTURE_MIN if self.grayscale else self.saturation
+        return PICTURE_MIN if self.grayscale and not self.sepia else self.saturation
 
     @property
     def sharpen_strength(self) -> float:
