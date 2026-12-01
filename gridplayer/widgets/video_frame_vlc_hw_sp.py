@@ -9,6 +9,7 @@ from gridplayer.params.static import (
     SeekAim,
     VideoDeinterlace,
     VideoDeinterlaceMode,
+    VideoTransform,
     ViewParams,
 )
 from gridplayer.settings import Settings
@@ -27,6 +28,7 @@ from gridplayer.widgets.video_frame_vlc_base import (
 class PlayerProcessSingleVLCHWSP(QThread, VlcPlayerBase, metaclass=QABC):
     is_picture_on_gpu = True
     is_gl_output = env.IS_LINUX
+    is_placed_by_vlc = True
 
     playback_status_changed = pyqtSignal(bool)
     time_changed = pyqtSignal(MILLISECONDS)
@@ -244,6 +246,7 @@ class VideoDriverVLCHWSP(VLCVideoDriver):
     cmd_set_audio_channel_mode = pyqtSignal(AudioChannelMode)
     cmd_set_deinterlace = pyqtSignal(VideoDeinterlace, VideoDeinterlaceMode)
     cmd_set_picture = pyqtSignal(object)
+    cmd_set_transform = pyqtSignal(VideoTransform)
     cmd_set_audio_delay = pyqtSignal(int)
     cmd_set_subtitle_delay = pyqtSignal(int)
     cmd_adjust_view = pyqtSignal(tuple, ViewParams)
@@ -287,6 +290,7 @@ class VideoDriverVLCHWSP(VLCVideoDriver):
             (self.cmd_set_audio_channel_mode, self.player.set_audio_channel_mode),
             (self.cmd_set_deinterlace, self.player.set_deinterlace),
             (self.cmd_set_picture, self.player.set_picture),
+            (self.cmd_set_transform, self.player.set_transform),
             (self.cmd_set_audio_delay, self.player.set_audio_delay),
             (self.cmd_set_subtitle_delay, self.player.set_subtitle_delay),
             (self.cmd_adjust_view, self.player.adjust_view),
@@ -359,6 +363,9 @@ class VideoDriverVLCHWSP(VLCVideoDriver):
 
     def set_picture(self, picture):
         self.cmd_set_picture.emit(picture)
+
+    def set_transform(self, transform):
+        self.cmd_set_transform.emit(transform)
 
     def set_audio_delay(self, delay_ms):
         self.cmd_set_audio_delay.emit(delay_ms)

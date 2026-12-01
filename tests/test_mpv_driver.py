@@ -4980,6 +4980,52 @@ def _software_player(file_turn=0, **video):
     return player
 
 
+def test_turned_as_it_plays():
+    player = _player()
+    player.mpv.commands.clear()
+
+    player.set_transform(VideoTransform.ROTATE_270)
+    player.set_transform(VideoTransform.HFLIP)
+
+    assert [c for c in player.mpv.commands if c[0] == "set"] == [
+        ("set", "video-rotate", 270),
+        # the flip is the frame's
+        ("set", "video-rotate", 0),
+    ]
+    assert player.media_input.video.transform == VideoTransform.HFLIP
+
+
+def test_software_turned_as_it_plays_by_its_filter():
+    player = _software_player(90)
+    _preloaded(player)
+
+    player.set_transform(VideoTransform.ROTATE_90)
+    player.set_transform(VideoTransform.ROTATE_270)
+
+    assert _filters_sent(player) == [
+        "lavfi=[transpose=clock]",
+        "lavfi=[hflip,vflip]",
+        "",
+    ]
+
+
+def test_software_turned_on_its_side_takes_its_size_turned():
+    """video-params is of the picture before the filters: it says nothing."""
+
+    player = _software_player()
+    _preloaded(player)
+    player._dims = (1920, 1080)
+
+    player.set_transform(VideoTransform.ROTATE_90)
+    assert player._dims == (1080, 1920)
+
+    player.set_transform(VideoTransform.ROTATE_270)
+    assert player._dims == (1080, 1920)
+
+    player.set_transform(VideoTransform.NONE)
+    assert player._dims == (1920, 1080)
+
+
 def test_software_leaves_turns_to_filters_and_scales_cheaply():
     options = _player(is_software=True, transform=VideoTransform.ROTATE_90).mpv.options
 

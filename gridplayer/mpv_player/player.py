@@ -1416,6 +1416,27 @@ class MpvPlayer(QObject):
 
         return flip is not None
 
+    def set_transform(self, transform: VideoTransform) -> None:
+        """A turn as it plays: video-rotate, or the software renderer's filter.
+        The flips are the frame's (see video_frame_mpv._FLIPS)."""
+
+        self.media_input.video.transform = transform
+
+        if self._is_software:
+            with self._telling:
+                was_turn = self._turn
+                self._turn_by(self._shown_video_track)
+                self._send_filters()
+
+                # video-params, before the filters, says nothing of it: see
+                # _on_video_params
+                if self._dims is not None and (self._turn - was_turn) % 180:
+                    self._dims = self._dims[::-1]
+                    self._place_picture()
+            return
+
+        self.set_option("video-rotate", _TURNS.get(transform, 0))
+
     def set_picture(self, picture: VideoPicture) -> None:
         self.media_input.video.picture = picture
 

@@ -159,6 +159,9 @@ class VLCVideoDriver(QObject, metaclass=QABC):
     def set_picture(self, picture): ...
 
     @abstractmethod
+    def set_transform(self, transform): ...
+
+    @abstractmethod
     def set_audio_delay(self, delay_ms): ...
 
     @abstractmethod

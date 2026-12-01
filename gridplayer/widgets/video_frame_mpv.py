@@ -737,6 +737,10 @@ class VideoDriverMpv(VLCVideoDriver):
         if self._player is not None:
             self._player.set_picture(picture)
 
+    def set_transform(self, transform):
+        if self._player is not None:
+            self._player.set_transform(transform)
+
 
 class MpvFrame:
     """What every frame playing with mpv has, however its frames reach the

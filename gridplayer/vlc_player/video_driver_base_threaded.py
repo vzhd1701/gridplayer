@@ -100,6 +100,9 @@ class VLCVideoDriverThreaded(CommandLoopThreaded, VLCVideoDriver):
     def set_picture(self, picture):
         self.cmd_send("set_picture", picture)
 
+    def set_transform(self, transform):
+        self.cmd_send("set_transform", transform)
+
     def set_audio_delay(self, delay_ms):
         self.cmd_send("set_audio_delay", delay_ms)
 

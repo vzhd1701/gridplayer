@@ -452,10 +452,18 @@ class TestAVideoAdoptingThem:
     def test_what_is_read_as_it_opens_has_it_opened_again(self):
         block = _block()
 
-        VideoBlock.adopt_defaults(block, {"transform": VideoTransform.ROTATE_90})
+        VideoBlock.adopt_defaults(block, {"subtitle_encoding": "cp1251"})
 
         block.reload.assert_called_once()
-        assert block.video_params.transform is VideoTransform.ROTATE_90
+        assert block.video_params.subtitle_encoding == "cp1251"
+
+    def test_a_turn_as_it_plays(self):
+        block = _block()
+
+        VideoBlock.adopt_defaults(block, {"transform": VideoTransform.ROTATE_90})
+
+        block.set_transform.assert_called_once_with(VideoTransform.ROTATE_90)
+        block.reload.assert_not_called()
 
     def test_the_rest_read_when_next_needed(self):
         block = _block()

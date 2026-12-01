@@ -293,6 +293,7 @@ class VideoBlock(QWidget):
         # the picture the video was opened with: one changed while it loads
         # is sent once it's up (load_video_finish)
         self._picture_opened_with: VideoPicture | None = None
+        self._transform_opened_with: VideoTransform | None = None
         self._is_overlay_held_back = False
         self.overlay_hide_timer = QTimer(self)
         self.overlay_hide_timer.setSingleShot(True)
@@ -1854,6 +1855,7 @@ class VideoBlock(QWidget):
         self.view.set_aspect_ratio(snapshot.aspect_ratio, is_silent=True)
         self.set_deinterlace_params(snapshot.deinterlace, snapshot.deinterlace_mode)
         self.set_picture(snapshot.picture)
+        self.set_transform(snapshot.transform)
         self.audio.set_muted(snapshot.is_muted)
         self.set_pause(snapshot.is_paused)
         self.view.set_scale(snapshot.scale, is_silent=True)
@@ -1902,14 +1904,10 @@ class VideoBlock(QWidget):
             self.video_params = new
             return
 
-        if (
-            is_reopen_needed(params, new)
-            or new.transform != params.transform
-            or (
-                self.video_tracks
-                and _needs_deinterlace_reload(
-                    self, params, new.deinterlace, new.deinterlace_mode
-                )
+        if is_reopen_needed(params, new) or (
+            self.video_tracks
+            and _needs_deinterlace_reload(
+                self, params, new.deinterlace, new.deinterlace_mode
             )
         ):
             self.video_params = new
@@ -1928,6 +1926,7 @@ class VideoBlock(QWidget):
             "subtitle_selection": self.subtitles.restore_selection,
             "scale": lambda scale: self.view.set_scale(scale, is_silent=True),
             "is_zoom_to_cursor": self.view.set_zoom_to_cursor,
+            "transform": self.set_transform,
             # a shape or margins, whichever is the new one's: a crop comes
             # with its ratio, as above
             "crop_ratio": lambda ratio: (
@@ -2176,10 +2175,11 @@ class VideoBlock(QWidget):
 
     def send_load(self, media_input: MediaInput):
         """The video opened by the player, a file or a stream, with the
-        picture it has now: one changed while it loads is sent once it's up
-        (load_video_finish)."""
+        picture and transform it has now: one changed while it loads is sent
+        once it's up (load_video_finish)."""
 
         self._picture_opened_with = media_input.video.picture
+        self._transform_opened_with = media_input.video.transform
         self.load_video.emit(media_input)
 
     def _load_and_play(self):
@@ -2319,18 +2319,47 @@ class VideoBlock(QWidget):
         self.video_status.hide()
         self.show_overlay()
 
-    @only_with_video_tacks
     def set_transform(self, transform: VideoTransform):
+        """Turned or flipped as it plays, on every driver. Kept on a video
+        not playing, for when it is."""
+
+        if transform == self.video_params.transform:
+            return
+
         self.video_params.transform = transform
 
-        self.reload()
+        if not self.is_video_initialized or not self.video_tracks:
+            return
+
+        # Stopped, with the picture it paused on over it: a picture of the
+        # old shape. Opened again instead, as before turns were live.
+        if self.is_live and self.video_params.is_paused:
+            self.reload()
+            return
+
+        self._send_transform(transform)
+
+    def _send_transform(self, transform: VideoTransform):
+        self.video_driver.set_transform(transform)
+
+        # the view synced to, worked out again for the picture turned, as it
+        # is for one opened
+        self.view.follow_synced()
 
     def _send_picture_changed_while_opening(self):
-        """The player has the picture the video was opened with."""
+        """The player has the picture and the transform the video was opened
+        with."""
+
+        if not self.video_tracks:
+            return
 
         picture = self.video_params.picture
-        if self.video_tracks and picture != self._picture_opened_with:
+        if picture != self._picture_opened_with:
             self.video_driver.set_picture(picture)
+
+        transform = self.video_params.transform
+        if transform != self._transform_opened_with:
+            self._send_transform(transform)
 
     def set_picture(self, picture: VideoPicture):
         """Brightness and the rest, changed as it plays. Kept on a video not

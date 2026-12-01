@@ -1059,7 +1059,6 @@ class VideoFrameVLC(QWidget, metaclass=QABC):
 
         self._view = media_input.view
         self._list_ratios = (media_input.list_aspect_ratio, media_input.list_crop_ratio)
-        # changing it reloads the video, so it holds for as long as this does
         self._transform = video.transform
         self._shared_to_follow = None
 
@@ -1865,6 +1864,16 @@ class VideoFrameVLC(QWidget, metaclass=QABC):
 
     def set_picture(self, picture):
         self.video_driver.set_picture(picture)
+
+    def set_transform(self, transform: VideoTransform) -> None:
+        """Turned or flipped as it plays. The frame's copy at once, with the
+        player's: told alone, a player draws a turn wrong (stretched or
+        small), its view still worked out for the picture as it was."""
+
+        self._transform = transform
+        self.video_driver.set_transform(transform)
+
+        self.adjust_view()
 
     def unavailable_picture_fields(self) -> frozenset[str]:
         """What of the picture this player can't change: VLC can all."""

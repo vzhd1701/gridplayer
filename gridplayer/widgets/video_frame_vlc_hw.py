@@ -54,6 +54,7 @@ class InstanceProcessVLCHW(InstanceProcessVLC):
 class PlayerProcessSingleVLCHW(VlcPlayerThreaded):
     is_picture_on_gpu = True
     is_gl_output = env.IS_LINUX
+    is_placed_by_vlc = True
 
     def __init__(
         self,

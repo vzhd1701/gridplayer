@@ -12,8 +12,10 @@ off on the rest. A filter on the CPU in front brings the pictures there, and
 VLC's own adjust then does it right: croppadd, a crop of nothing. The
 transform is such a filter already, and so is every effect.
 
-The effects are VLC's own filters, in front of adjust (libvlc puts adjust at
-the end of the chain). Grayscale is adjust's saturation at 0; not with sepia,
+The transform comes first, then the effects, VLC's own filters, then adjust
+(libvlc puts adjust at the end of the chain). All are the player's, changed
+as it plays: none is an instance option, which would take a process of its
+own on the multi-process drivers. Grayscale is adjust's saturation at 0; not with sepia,
 whose picture is grey already, tinted, and would lose the tint.
 """
 

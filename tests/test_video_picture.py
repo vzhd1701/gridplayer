@@ -24,7 +24,7 @@ from gridplayer.mpv_player.picture import (
     shader,
     unavailable_fields,
 )
-from gridplayer.params.static import VideoTransform
+from gridplayer.params.static import VideoInitialState, VideoTransform
 from gridplayer.settings import Settings
 from gridplayer.vlc_player import core_vars
 from gridplayer.vlc_player import player_base as player_base_module
@@ -40,6 +40,7 @@ from gridplayer.vlc_player.picture import (
 from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.vlc_player.static import MediaInput
 from gridplayer.widgets.video_block import VideoBlock
+from tests.conftest import mock_block_parts
 
 URI = "http://example.com/a.mp4"
 
@@ -252,6 +253,10 @@ class _GlPlayer(_GpuPlayer):
     is_gl_output = True
 
 
+class _OwnWindowPlayer(_GpuPlayer):
+    is_placed_by_vlc = True
+
+
 class _FakeEventManager:
     def event_attach(self, event_type, callback): ...
 
@@ -416,6 +421,99 @@ class TestOnAVlcPlayer:
         assert core == [("video-filter", "adjust")]
         assert _enabled(player) == [0]
 
+    def test_a_transform_is_the_players_own_filter(self, core):
+        """Not the instance's: no process of its own for it."""
+
+        _loaded(transform=VideoTransform.ROTATE_90)
+
+        assert core == [("video-filter", "transform{type='90'}:adjust")]
+
+    def test_turned_as_it_plays(self, core):
+        player = _loaded(_GpuPlayer, picture=VideoPicture(invert=True))
+        core.clear()
+
+        player.set_transform(VideoTransform.HFLIP)
+
+        assert core == [("video-filter", "transform{type='hflip'}:invert:adjust")]
+        assert player.media_input.video.transform == VideoTransform.HFLIP
+
+    @pytest.mark.parametrize(
+        ("was", "now", "is_waited"),
+        [
+            (VideoTransform.NONE, VideoTransform.ROTATE_90, True),
+            (VideoTransform.TRANSPOSE, VideoTransform.HFLIP, True),
+            # the same shape: placed as it was
+            (VideoTransform.NONE, VideoTransform.HFLIP, False),
+            (VideoTransform.ROTATE_90, VideoTransform.ANTITRANSPOSE, False),
+        ],
+    )
+    def test_in_its_own_window_the_view_waits_for_a_turn_on_its_side(
+        self, core, monkeypatch, was, now, is_waited
+    ):
+        """VLC places it by the format it has as the view comes: the turned
+        one comes with the next pictures."""
+
+        waits = []
+        monkeypatch.setattr(
+            VlcPlayerBase,
+            "_wait_for_pictures",
+            lambda _self, counts=1: waits.append(counts),
+        )
+        player = _loaded(_OwnWindowPlayer, transform=was)
+
+        player.set_transform(now)
+
+        assert bool(waits) is is_waited
+
+    def test_paused_it_waits_no_pictures(self, core, monkeypatch):
+        """None come: the output takes the still one again at once."""
+
+        waits = []
+        monkeypatch.setattr(
+            VlcPlayerBase, "_wait_for_pictures", lambda _self, counts=1: waits.append(1)
+        )
+        slept = []
+        monkeypatch.setattr(player_base_module, "sleep", slept.append)
+        player = _loaded(_OwnWindowPlayer, playing=False)
+
+        player.set_transform(VideoTransform.ROTATE_90)
+
+        assert waits == []
+        assert slept == [player_base_module.PAUSED_TURN_WAIT_S]
+
+    def test_its_video_changed_before_it_is_told_it_still_waits(
+        self, core, monkeypatch
+    ):
+        """On a single process the media input's video is the cell's own."""
+
+        waits = []
+        monkeypatch.setattr(
+            VlcPlayerBase, "_wait_for_pictures", lambda _self, counts=1: waits.append(1)
+        )
+        player = _loaded(_OwnWindowPlayer)
+        player.media_input.video.transform = VideoTransform.ROTATE_90
+
+        player.set_transform(VideoTransform.ROTATE_90)
+
+        assert waits == [1]
+
+    def test_turned_back_the_transform_comes_off(self, core):
+        player = _loaded(transform=VideoTransform.VFLIP)
+        core.clear()
+
+        player.set_transform(VideoTransform.NONE)
+
+        assert core == [("video-filter", "adjust")]
+
+    def test_the_users_own_filters_stay_in_front_of_a_turn(self, core, monkeypatch):
+        monkeypatch.setattr(core_vars, "get_string", lambda _player, _name: "sharpen")
+        player = _loaded()
+        core.clear()
+
+        player.set_transform(VideoTransform.ROTATE_180)
+
+        assert core == [("video-filter", "sharpen:transform{type='180'}:adjust")]
+
     def test_an_output_of_a_picture_never_changed_is_left_alone(self, core):
         player = _loaded(_GpuPlayer)
 
@@ -442,7 +540,19 @@ class TestOnVlcsOpenGlOutput:
 
         _loaded(_GlPlayer, transform=VideoTransform.HFLIP)
 
-        assert core == [("glconv", "none")]
+        assert core[0] == ("glconv", "none")
+
+    def test_a_turn_while_it_plays_opens_its_output_anew(self, core, no_wait):
+        player = _loaded(_GlPlayer)
+
+        player.set_transform(VideoTransform.ROTATE_90)
+
+        assert core[0] == ("glconv", "none")
+        assert [c[0] for c in _restarted(player)] == [
+            "video_set_track",
+            "video_set_track",
+            "set_time",
+        ]
 
     def test_opened_with_none_it_takes_the_gpus(self, core):
         player = _loaded(_GlPlayer, picture=VideoPicture(gamma=50))
@@ -823,3 +933,93 @@ class TestEffectsInMpv:
             "sepia",
             "sharpen",
         }
+
+
+def _turnable_block(transform=VideoTransform.NONE, initialized=True, **video):
+    block = Mock(spec=VideoBlock)
+    block.video_params = Video(uri=URI, transform=transform, **video)
+    block.is_video_initialized = initialized
+    block.is_live = False
+    block.video_tracks = [0] if initialized else []
+    block.video_driver = Mock()
+    mock_block_parts(block)
+    for name in ("set_transform", "_send_transform"):
+        setattr(block, name, partial(getattr(VideoBlock, name), block))
+    return block
+
+
+class TestATurnOnTheBlock:
+    def test_turned_as_it_plays(self):
+        block = _turnable_block()
+
+        block.set_transform(VideoTransform.ROTATE_90)
+
+        block.video_driver.set_transform.assert_called_once_with(
+            VideoTransform.ROTATE_90
+        )
+        block.reload.assert_not_called()
+        assert block.video_params.transform == VideoTransform.ROTATE_90
+
+    def test_the_same_again_tells_nothing(self):
+        block = _turnable_block(VideoTransform.HFLIP)
+
+        block.set_transform(VideoTransform.HFLIP)
+
+        block.video_driver.set_transform.assert_not_called()
+
+    def test_the_view_synced_to_is_worked_out_again(self):
+        """As for a video opened: its shift is of the picture turned."""
+
+        block = _turnable_block()
+
+        block.set_transform(VideoTransform.ROTATE_90)
+
+        block.view.follow_synced.assert_called_once()
+
+    def test_one_loading_keeps_it_and_gets_it_once_up(self):
+        block = _turnable_block(initialized=False)
+        block._transform_opened_with = VideoTransform.NONE
+        block._picture_opened_with = VideoPicture()
+
+        block.set_transform(VideoTransform.ROTATE_90)
+
+        block.video_driver.set_transform.assert_not_called()
+        assert block.video_params.transform == VideoTransform.ROTATE_90
+
+        block.is_video_initialized = True
+        block.video_tracks = [0]
+        VideoBlock._send_picture_changed_while_opening(block)
+
+        block.video_driver.set_transform.assert_called_once_with(
+            VideoTransform.ROTATE_90
+        )
+
+    def test_opened_with_it_none_is_sent(self):
+        block = _turnable_block(VideoTransform.HFLIP)
+        block._transform_opened_with = VideoTransform.HFLIP
+        block._picture_opened_with = VideoPicture()
+
+        VideoBlock._send_picture_changed_while_opening(block)
+
+        block.video_driver.set_transform.assert_not_called()
+
+    def test_a_paused_live_stream_is_opened_again(self):
+        """Stopped, with the picture it paused on over it, of the old shape."""
+
+        block = _turnable_block(playback_state=VideoInitialState.PAUSED)
+        block.is_live = True
+
+        block.set_transform(VideoTransform.ROTATE_90)
+
+        block.reload.assert_called_once()
+        block.video_driver.set_transform.assert_not_called()
+
+    def test_a_snapshot_puts_its_turn_back(self):
+        block = _turnable_block(VideoTransform.ROTATE_90)
+        block._default_title = "a"
+        block._take_snapshot_params = partial(VideoBlock._take_snapshot_params, block)
+
+        VideoBlock.apply_snapshot(block, Video(uri=URI))
+
+        block.video_driver.set_transform.assert_called_once_with(VideoTransform.NONE)
+        block.reload.assert_not_called()

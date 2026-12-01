@@ -22,6 +22,7 @@ from gridplayer.params.menu import SECTIONS
 from gridplayer.params.settings_bindings import VIDEO_DEFAULT_ATTRS
 from gridplayer.params.settings_fields.choices import subtitle_encodings
 from gridplayer.params.settings_fields.video import VIDEO_FIELDS
+from gridplayer.params.static import VideoTransform
 from gridplayer.params.subtitle_encodings import DEFAULT_ENCODING, SUBTITLE_ENCODINGS
 from gridplayer.player.managers.active_block import (
     LOADING_COMMANDS,
@@ -240,6 +241,13 @@ class TestTakingHold:
 
     def test_the_first_video_has_nothing_to_differ_from(self):
         assert not is_reopen_needed(None, Video(uri=URI, subtitle_encoding="KOI8-R"))
+
+    def test_a_turn_is_not(self):
+        """The player's own filter, changed as it plays."""
+
+        assert not is_reopen_needed(
+            Video(uri=URI), Video(uri=URI, transform=VideoTransform.ROTATE_90)
+        )
 
     def test_a_change_reaches_the_videos_already_open(self):
         block = _block("")

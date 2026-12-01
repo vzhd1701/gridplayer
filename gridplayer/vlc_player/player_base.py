@@ -20,10 +20,12 @@ from gridplayer.models.subtitle_selection import track_of_file as subtitle_track
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params import env
 from gridplayer.params.static import (
+    ROTATION_TRANSFORMS,
     AudioChannelMode,
     VideoCrop,
     VideoDeinterlace,
     VideoDeinterlaceMode,
+    VideoTransform,
     ViewParams,
     is_crop_unpicked,
 )
@@ -43,7 +45,6 @@ from gridplayer.vlc_player.picture import (
     adjust_values,
     filter_chain,
     listed_filters,
-    transform_filter,
     users_own_filters,
     uses_adjust,
 )
@@ -73,6 +74,10 @@ MEDIA_EXTRACT_RETRY_TIME = 0.1
 _OUTPUT_RESTARTS = threading.Lock()
 RESTART_WAIT_S = 1.5
 RESTART_POLL_S = 0.05
+
+# How long a paused video's output has to take a turned picture, before the
+# view is set again: it shows no new pictures to wait for
+PAUSED_TURN_WAIT_S = 0.2
 
 # How long VLC has to know a video's length, past which it's taken for a live
 # stream: no seeking, and pausing stops it. 1 s was too little: an HLS video
@@ -239,6 +244,10 @@ class VlcPlayerBase(ABC):
     # take the CPU's pictures: see _set_gl_pictures_on_cpu.
     is_gl_output = False
 
+    # VLC places the picture in a window of its own (the hardware drivers):
+    # see set_transform
+    is_placed_by_vlc = False
+
     def __init__(self, vlc_instance, **kwargs):
         super().__init__(**kwargs)
 
@@ -319,6 +328,9 @@ class VlcPlayerBase(ABC):
         # them; None for as the instance starts it. See _apply_picture
         self._picture_told: tuple[tuple[str, ...], bool] | None = None
         self._picture_at_start: tuple[tuple[str, ...], bool] | None = None
+        # the transform in the chain told: on a single process the media
+        # input's video is the cell's own, changed before the player is told
+        self._transform_told = VideoTransform.NONE
         # told something else once: an output VLC kept may have it, and one
         # coming up gets the picture again, even if it's back to the start
         self._is_picture_ever_changed = False
@@ -1522,6 +1534,38 @@ class VlcPlayerBase(ABC):
 
         self._apply_picture(is_loaded=True)
 
+    @only_initialized_player
+    def set_transform(self, transform: VideoTransform):
+        """Turned or flipped as it plays: the transform is the first filter
+        of the chain. The view after it, which the frame sends next, goes
+        by the transform too (_apply_view)."""
+
+        was = self._transform_told
+        self.media_input.video.transform = transform
+
+        self._apply_picture(is_loaded=True)
+
+        # VLC places the picture in its window by the format its output has
+        # as the view is set, and a picture turned on its side comes only
+        # with the next pictures: placed for the one before, it was 1-2 px
+        # narrower than after a reload. So the view goes once it is shown:
+        # two counts, the first can be of pictures from before. Paused, there
+        # are none: the output takes the still one again at once.
+        is_side_changed = (was in ROTATION_TRANSFORMS) != (
+            transform in ROTATION_TRANSFORMS
+        )
+        if not (
+            self.is_placed_by_vlc
+            and is_side_changed
+            and self._media_player.has_vout() > 0
+        ):
+            return
+
+        if self._media_player.get_state() == vlc.State.Paused:
+            sleep(PAUSED_TURN_WAIT_S)
+        else:
+            self._wait_for_pictures(counts=2)
+
     def _apply_picture(self, is_loaded: bool):
         """Kept on the media player, as deinterlacing is, for the outputs it
         opens later too. VLC's own adjust calls put adjust on or take it off
@@ -1533,6 +1577,7 @@ class VlcPlayerBase(ABC):
         player = self._media_player
 
         chain = filter_chain(video.transform, picture, self.is_picture_on_gpu)
+        self._transform_told = video.transform
         is_adjusted = uses_adjust(picture)
 
         is_restart_due = self.is_gl_output and self._set_gl_pictures_on_cpu(
@@ -1571,15 +1616,12 @@ class VlcPlayerBase(ABC):
             self._is_output_restart_due = True
 
     def _started_filters(self) -> tuple[str, ...]:
-        """The player's chain as the instance gave it: the transform, or the
-        user's own from Settings' VLC options; and no adjust."""
+        """The player's chain as the instance gave it: the user's own from
+        Settings' VLC options, none of ours."""
 
         listed = core_vars.get_string(self._media_player, "video-filter")
-        if listed is not None:
-            return listed_filters(listed)
 
-        turn = transform_filter(self.media_input.video.transform)
-        return (turn,) if turn else ()
+        return () if listed is None else listed_filters(listed)
 
     def _send_adjust_values(self):
         for option, value in adjust_values(self.media_input.video.picture):
@@ -1677,9 +1719,11 @@ class VlcPlayerBase(ABC):
 
             self._wait_for_pictures()
 
-    def _wait_for_pictures(self):
+    def _wait_for_pictures(self, counts: int = 1):
         """Until the output shows a couple more, or a while has gone. VLC
-        counts them every quarter of a second."""
+        counts them every quarter of a second, so the first count that goes
+        up can be of pictures shown before the wait: `counts` is how many
+        times it has to."""
 
         started = time()
         shown_before = self._displayed_pictures()
@@ -1692,9 +1736,12 @@ class VlcPlayerBase(ABC):
                 return
 
             if shown >= shown_before + 2 and self._media_player.has_vout() > 0:
-                return
+                counts -= 1
+                if counts == 0:
+                    return
+                shown_before = shown
 
-        self._log.debug("The output opened anew shows no pictures yet")
+        self._log.debug("The output shows no new pictures yet")
 
     def _displayed_pictures(self) -> int | None:
         if self._media_input_vlc is None:
