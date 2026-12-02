@@ -40,6 +40,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.dialogs.video_parameters_controls import (
     WINDOW_WIDTH,
+    CheckBox,
     OneLineLabel,
     PagesScroll,
     PictureSlider,
@@ -449,7 +450,7 @@ class VideoParametersWindow(QWidget):
             row = 1 + 2 * index
             title = picture_field_name(name)
 
-            switch = QCheckBox(title, card_widget)
+            switch = CheckBox(title, card_widget)
             switch.clicked.connect(lambda _checked, n=name: self._on_switch(n))
             card.addWidget(switch, row, 0)
             self.switches[name] = switch

@@ -30,8 +30,11 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.models.video_picture import PICTURE_MAX, PICTURE_MIN
-from gridplayer.params.theme import set_secondary
+from gridplayer.params.theme import current_colors, set_secondary
 from gridplayer.widgets.settings_controls import (
+    DISABLED_OPACITY,
+    KEYBOARD_REASONS,
+    field_color,
     fit_fields,
     paint_card,
     theme_color,
@@ -507,6 +510,110 @@ class PictureValueBox(QSpinBox):
         else:
             # the page's, to scroll
             event.ignore()
+
+
+# the box of a CheckBox, its corners and the room before its text
+CHECK_SIZE = 16
+CHECK_RADIUS = 4
+CHECK_GAP = 8
+# room around it for its focus ring
+CHECK_RING = 2
+
+
+class CheckBox(QCheckBox):
+    """A checkbox of the window, drawn as its other controls are: a round
+    cornered box filled with the text colour and a check when on, a dash
+    when on for some of the videos picked, an outline when off. Its ring
+    only for the keyboard."""
+
+    def __init__(self, text: str = "", parent=None):
+        super().__init__(text, parent)
+
+        self._is_keyboard_focus = False
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        # painted again as the pointer comes and goes
+        self.setAttribute(Qt.WidgetAttribute.WA_Hover)
+
+    def sizeHint(self) -> QSize:
+        width = CHECK_SIZE + 2 * CHECK_RING
+        height = CHECK_SIZE + 2 * CHECK_RING
+        if self.text():
+            metrics = self.fontMetrics()
+            width += CHECK_GAP + metrics.horizontalAdvance(self.text())
+            height = max(height, metrics.height())
+        return QSize(width, height)
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+    def hitButton(self, pos) -> bool:
+        return self.rect().contains(pos)
+
+    def focusInEvent(self, event):
+        self._is_keyboard_focus = event.reason() in KEYBOARD_REASONS
+        super().focusInEvent(event)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if not self.isEnabled():
+            painter.setOpacity(DISABLED_OPACITY)
+
+        text_color = theme_color(self, "text")
+        box = QRectF(
+            CHECK_RING, (self.height() - CHECK_SIZE) / 2, CHECK_SIZE, CHECK_SIZE
+        )
+        state = self.checkState()
+
+        if state == Qt.CheckState.Unchecked:
+            edge = QColor(current_colors()["border"])
+            if self.underMouse() and self.isEnabled():
+                edge = text_color
+            painter.setPen(QPen(edge, 1.5))
+            painter.setBrush(field_color(self))
+            painter.drawRoundedRect(
+                box.adjusted(0.75, 0.75, -0.75, -0.75), CHECK_RADIUS, CHECK_RADIUS
+            )
+        else:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(text_color)
+            painter.drawRoundedRect(box, CHECK_RADIUS, CHECK_RADIUS)
+
+            mark = QPen(theme_color(self, "base"), 2)
+            mark.setCapStyle(Qt.PenCapStyle.RoundCap)
+            mark.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+            painter.setPen(mark)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            left, top = box.left(), box.top()
+            if state == Qt.CheckState.Checked:
+                path = QPainterPath(QPointF(left + 3.8, top + 8.3))
+                path.lineTo(left + 6.5, top + 11)
+                path.lineTo(left + 12.1, top + 5)
+                painter.drawPath(path)
+            else:
+                painter.drawLine(
+                    QPointF(left + 4.5, top + 8), QPointF(left + 11.5, top + 8)
+                )
+
+        if self.hasFocus() and self._is_keyboard_focus:
+            ring = QColor(text_color)
+            ring.setAlphaF(0.5)
+            painter.setPen(QPen(ring, 1, Qt.PenStyle.DotLine))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRoundedRect(
+                box.adjusted(-1.5, -1.5, 1.5, 1.5),
+                CHECK_RADIUS + 1.5,
+                CHECK_RADIUS + 1.5,
+            )
+
+        if self.text():
+            painter.setPen(self.palette().color(self.foregroundRole()))
+            left = box.right() + CHECK_GAP
+            painter.drawText(
+                QRectF(left, 0, self.width() - left, self.height()),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                self.text(),
+            )
 
 
 class FoldHeading(QAbstractButton):

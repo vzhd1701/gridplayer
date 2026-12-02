@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt
-from PyQt6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent
+from PyQt6.QtGui import QFocusEvent, QKeyEvent, QMouseEvent, QWheelEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractButton, QApplication, QWidget
 
@@ -24,6 +24,7 @@ from gridplayer.dialogs.video_parameters import (
 )
 from gridplayer.dialogs.video_parameters_controls import (
     MIXED_TEXT,
+    CheckBox,
     PictureSlider,
     PictureValueBox,
 )
@@ -1793,6 +1794,58 @@ class TestEachVideo:
         QTest.keyClick(button, Qt.Key.Key_Space)
 
         assert window.each.panels["hue"].isVisibleTo(window)
+
+
+class TestCheckBox:
+    def test_a_click_on_its_words_ticks_it(self):
+        box = CheckBox("Invert")
+        box.resize(box.sizeHint())
+
+        QTest.mouseClick(
+            box,
+            Qt.MouseButton.LeftButton,
+            pos=QPoint(box.width() - 4, box.height() // 2),
+        )
+
+        assert box.isChecked()
+
+    @pytest.mark.parametrize(
+        "state",
+        [
+            Qt.CheckState.Unchecked,
+            Qt.CheckState.PartiallyChecked,
+            Qt.CheckState.Checked,
+        ],
+    )
+    def test_it_paints_each_state(self, state):
+        box = CheckBox("Sepia")
+        box.setTristate(True)
+        box.setCheckState(state)
+        box.resize(box.sizeHint())
+
+        assert not box.grab().isNull()
+
+    @pytest.mark.parametrize(
+        ("reason", "is_ring"),
+        [
+            (Qt.FocusReason.TabFocusReason, True),
+            (Qt.FocusReason.MouseFocusReason, False),
+        ],
+    )
+    def test_its_ring_only_for_the_keyboard(self, reason, is_ring):
+        box = CheckBox("Grain")
+
+        box.focusInEvent(QFocusEvent(QEvent.Type.FocusIn, reason))
+
+        assert box._is_keyboard_focus is is_ring
+
+    def test_the_window_s_boxes_are_its_own(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+
+        assert all(isinstance(box, CheckBox) for box in window.switches.values())
+        assert isinstance(window.zoom_page.zoom_to_cursor, CheckBox)
+        assert isinstance(window.zoom_page.past_edges, CheckBox)
 
 
 class TestFoldingAndScrolling:

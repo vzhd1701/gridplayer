@@ -28,6 +28,7 @@ from PyQt6.QtWidgets import (
 from gridplayer.dialogs.video_parameters_controls import (
     MIXED_TEXT,
     Card,
+    CheckBox,
     PictureSlider,
     PictureValueBox,
     card_reset_button,
@@ -1017,7 +1018,7 @@ class ZoomPage(_Page):
         card.addWidget(self.zoom_reset, 1, 3)
         self.each.add(card, 1, "zoom", zoom_name, ZOOM_MIN, "%", is_signed=False)
 
-        self.zoom_to_cursor = QCheckBox(
+        self.zoom_to_cursor = CheckBox(
             translate("Video Parameters", "Zoom to the pointer"), card_widget
         )
         self.zoom_to_cursor.clicked.connect(
@@ -1090,7 +1091,7 @@ class ZoomPage(_Page):
         )
         card.addWidget(self.shift_reset, 2, 3)
 
-        self.past_edges = QCheckBox(
+        self.past_edges = CheckBox(
             translate("Video Parameters", "Allow moving past the edges"), card_widget
         )
         self.past_edges.clicked.connect(

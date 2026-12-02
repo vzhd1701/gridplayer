@@ -15,7 +15,6 @@ from itertools import pairwise
 from PyQt6.QtCore import QObject, QPoint, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter
 from PyQt6.QtWidgets import (
-    QCheckBox,
     QFrame,
     QGridLayout,
     QLabel,
@@ -26,6 +25,7 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.dialogs.video_parameters_controls import (
+    CheckBox,
     OneLineLabel,
     PictureSlider,
     PictureValueBox,
@@ -329,7 +329,7 @@ class EachPanel(QWidget):
             row_widgets = [names, slider, box, reset]
             self._rows.addWidget(names, row, 0)
             if has_switches:
-                switch = QCheckBox(parent)
+                switch = CheckBox(parent=parent)
                 switch.setAccessibleName(accessible)
                 switch.clicked.connect(
                     lambda on, v=video_id: self.switches_set.emit({v: on})
