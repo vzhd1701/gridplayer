@@ -1,6 +1,6 @@
 """A video's picture changed as it plays: brighter, greyer, inverted, sepia,
-grainy, then as it was, in what the app's screenshot saves of a paused video; and
-kept through a reload."""
+grainy, then as it was, in what the app's screenshot saves of a paused video;
+and kept through a reload."""
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QImage
@@ -52,7 +52,11 @@ def scenario(d):
 
     b.set_picture(VideoPicture(grain=True, grain_amount=100))
     grain = _grain(plain, _screenshot(d, b))
-    d.check("grainy", grain > 1.5, grain)
+    if "grain" in b.picture.unavailable():
+        # a libmpv whose FFmpeg has no noise (the Mac package's): left out
+        d.check("no grain where there is none", grain < 1, grain)
+    else:
+        d.check("grainy", grain > 1.5, grain)
 
     b.set_picture(VideoPicture())
     again = _screenshot(d, b)
