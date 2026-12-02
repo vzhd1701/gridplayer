@@ -44,6 +44,10 @@ _ADJUST_MAX = 2
 
 ADJUST = "adjust"
 
+# grain's strength, 0 to 10: read from what the filter inherits alone, so set
+# on the player (core_vars), not in the chain
+GRAIN_VARIANCE = "grain-variance"
+
 # VLC's sepia intensity, 0 to 255
 _SEPIA_MAX = 255
 # VLC's sharpen adds this many times its sigma of the difference from the 8
@@ -51,12 +55,18 @@ _SEPIA_MAX = 255
 _SHARPEN_NEIGHBOURS = 8
 
 
-def _is_grey_by_adjust(picture: VideoPicture) -> bool:
-    return picture.grayscale and not picture.sepia
+# grain's variance at the strongest grain, its highest
+_GRAIN_VARIANCE_MAX = 10.0
 
 
 def uses_adjust(picture: VideoPicture) -> bool:
-    return picture.is_adjusted or _is_grey_by_adjust(picture)
+    return picture.is_adjust_shown
+
+
+def grain_variance(picture: VideoPicture) -> float:
+    """Grain's variance: how strong its noise is."""
+
+    return _GRAIN_VARIANCE_MAX * picture.grain_amount / AMOUNT_MAX
 
 
 def adjust_values(
@@ -65,7 +75,7 @@ def adjust_values(
     """(VideoAdjustOption, value), as video_set_adjust_float takes them."""
 
     option = vlc.VideoAdjustOption
-    saturation = 1 + picture.saturation / 100
+    saturation = 1 + picture.saturation_shown / 100
     gamma = 8 ** (picture.gamma / 100)
     brightness, contrast = _ends_kept(
         1 + picture.brightness / 100, 1 + picture.contrast / 100, gamma
@@ -74,7 +84,7 @@ def adjust_values(
     return (
         (option.Brightness, brightness),
         (option.Contrast, contrast),
-        (option.Saturation, 0 if _is_grey_by_adjust(picture) else saturation),
+        (option.Saturation, saturation),
         (option.Hue, picture.hue * 1.8),
         (option.Gamma, gamma),
     )
@@ -121,6 +131,11 @@ def effect_filters(picture: VideoPicture) -> tuple[str, ...]:
 
     if picture.invert:
         filters.append("invert")
+
+    if picture.grain:
+        # the variance is left alone here, but a new one is a new chain: the
+        # filter opened again, to read it
+        filters.append(f"grain{{variance={plain_number(grain_variance(picture))}}}")
 
     return tuple(filters)
 

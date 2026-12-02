@@ -26,9 +26,10 @@ Grayscale is saturation at its lowest, but with sepia (VLC's way). The
 other effects are a user shader on the GPU made for the picture (shader),
 which keeps decoding there too; on the software renderer, which has no
 shaders, lavfi's filters: unsharp, lutyuv for sepia, lutrgb for posterize,
-negate. Sepia is VLC's: the light as it is, the colour one tint. Posterize
-is in red, green and blue, as is usual, where VLC's own goes by the light
-and colour and changes the colour more. The Mac package's libmpv has no
+negate, noise for grain. Grain is in the light alone, new each frame, as
+strong as VLC's grain looks. Sepia is VLC's: the light as it is, the colour
+one tint. Posterize is in red, green and blue, as is usual, where VLC's own
+goes by the light and colour and changes the colour more. The Mac package's libmpv has no
 unsharp, so no sharpen on the software renderer there.
 """
 
@@ -64,11 +65,30 @@ _NEEDED_FILTERS = {
     "sepia": ("lutyuv",),
     "posterize": ("lutrgb",),
     "invert": ("negate",),
+    "grain": ("noise",),
 }
 
 
+# Grain at its strongest, as VLC's at its highest variance looks: the light
+# of a flat grey 4 of 255 from where it was, on average. The shader's noise
+# is this much of all the light from end to end, lavfi noise's strength this.
+# Weaker by the square root of the amount, as VLC's variance makes it.
+_GRAIN_SHADER_MAX = 0.055
+_GRAIN_NOISE_MAX = 7
+
+
 def _has_shader_effects(picture: VideoPicture) -> bool:
-    return picture.sharpen or picture.sepia or picture.posterize or picture.invert
+    return (
+        picture.sharpen
+        or picture.sepia
+        or picture.posterize
+        or picture.invert
+        or picture.grain
+    )
+
+
+def _grain_share(picture: VideoPicture) -> float:
+    return math.sqrt(picture.grain_amount / AMOUNT_MAX)
 
 
 def properties(picture: VideoPicture) -> dict[str, int]:
@@ -157,6 +177,9 @@ def lavfi_filter(
         "sepia": lambda: _sepia_lutyuv(picture),
         "posterize": lambda: _posterize_lutrgb(picture),
         "invert": lambda: "negate",
+        "grain": lambda: (
+            f"noise=c0s={max(1, round(_GRAIN_NOISE_MAX * _grain_share(picture)))}:c0f=t"
+        ),
     }
 
     for name, made in effects.items():
@@ -240,6 +263,17 @@ _SHADER_POSTERIZE = """    c.rgb = min(floor(c.rgb * %s), %s) / %s;
 _SHADER_INVERT = """    c.rgb = 1.0 - c.rgb;
 """
 
+# noise in the light, new each frame: a hash of the pixel and mpv's random
+# number of the frame (no sin(), which loses its digits on some GPUs)
+_SHADER_GRAIN = """    {
+        vec2 p = HOOKED_pos * HOOKED_size + vec2(1013.0, 727.0) * random;
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        float noise = fract((p3.x + p3.y) * p3.z) - 0.5;
+        c.rgb = clamp(c.rgb + %s * noise, 0.0, 1.0);
+    }
+"""
+
 # VLC's adjust's sums, on the light and colour of BT.709 as the sepia's: the
 # light from the middle by contrast, brightness added, then gamma; the
 # colour turned by hue and scaled by saturation
@@ -306,10 +340,13 @@ def shader(picture: VideoPicture) -> str | None:
     if picture.invert:
         parts.append(_SHADER_INVERT)
 
+    if picture.grain:
+        parts.append(_SHADER_GRAIN % _float(_GRAIN_SHADER_MAX * _grain_share(picture)))
+
     if not parts:
         return None
 
-    if picture.is_adjusted or picture.saturation_shown:
+    if picture.is_adjust_shown:
         parts.append(_shader_adjust(picture))
 
     head = _SHADER_HEAD % tuple(_float(v) for v in _LUMA)

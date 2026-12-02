@@ -321,6 +321,7 @@ SECTIONS = MappingProxyType(
                     "Sepia",
                     "Posterize",
                     "Sharpen",
+                    "Grain",
                     "---",
                     "Reset Picture",
                 ),

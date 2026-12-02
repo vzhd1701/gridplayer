@@ -1328,6 +1328,15 @@ ACTIONS = MappingProxyType(
             "enable_if": ("is_active_effect_possible", "sharpen"),
             "show_if": "is_active_has_video",
         },
+        "Grain": {
+            #: an effect: fine noise over the picture, as film has
+            "title": translate("Video Parameters", "Grain"),
+            "icon": "empty",
+            "func": ("active", "picture.toggle", "grain"),
+            "check_if": ("is_active_effect_on", "grain"),
+            "enable_if": ("is_active_effect_possible", "grain"),
+            "show_if": "is_active_has_video",
+        },
         "Reset Picture": {
             "title": translate("Actions", "Reset Picture"),
             "icon": "reset",

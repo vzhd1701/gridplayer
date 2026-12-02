@@ -1,5 +1,5 @@
 """A video's picture changed as it plays: brighter, greyer, inverted, sepia,
-then as it was, in what the app's screenshot saves of a paused video; and
+grainy, then as it was, in what the app's screenshot saves of a paused video; and
 kept through a reload."""
 
 from PyQt6.QtCore import Qt
@@ -50,6 +50,10 @@ def scenario(d):
         (_colour(sepia), _warmth(sepia)),
     )
 
+    b.set_picture(VideoPicture(grain=True, grain_amount=100))
+    grain = _grain(plain, _screenshot(d, b))
+    d.check("grainy", grain > 1.5, grain)
+
     b.set_picture(VideoPicture())
     again = _screenshot(d, b)
     d.check(
@@ -89,6 +93,25 @@ def _screenshot(d, b) -> QImage:
     d.wait_until(taken, "the screenshot is saved")
 
     return found[0]
+
+
+def _grain(plain: QImage, grainy: QImage) -> float:
+    """How far each pixel's light moved, spread about how far all did, of
+    255: every pixel of the middle of the frame, which scaling would smooth."""
+
+    def light(image):
+        image = image.convertToFormat(QImage.Format.Format_RGB32)
+        w, h = image.width(), image.height()
+        return [
+            sum(image.pixelColor(x, y).getRgb()[:3]) / 3
+            for y in range(h // 4, 3 * h // 4, 2)
+            for x in range(w // 4, 3 * w // 4, 2)
+        ]
+
+    moved = [a - b for a, b in zip(light(grainy), light(plain))]
+    mean = sum(moved) / len(moved)
+
+    return (sum((m - mean) ** 2 for m in moved) / len(moved)) ** 0.5
 
 
 def _pixels(image: QImage):

@@ -24,7 +24,7 @@ _Value = Annotated[int, Field(ge=PICTURE_MIN, le=PICTURE_MAX)]
 ADJUST_FIELDS = ("brightness", "contrast", "saturation", "hue", "gamma")
 
 # in the order the drivers put them on, after adjust's
-EFFECT_FIELDS = ("invert", "grayscale", "sepia", "posterize", "sharpen")
+EFFECT_FIELDS = ("invert", "grayscale", "sepia", "posterize", "sharpen", "grain")
 
 AMOUNT_MIN = 1
 AMOUNT_MAX = 100
@@ -38,6 +38,7 @@ EFFECT_AMOUNTS = {
     "sepia": ("sepia_amount", AMOUNT_MIN, AMOUNT_MAX),
     "posterize": ("posterize_levels", LEVELS_MIN, LEVELS_MAX),
     "sharpen": ("sharpen_amount", AMOUNT_MIN, AMOUNT_MAX),
+    "grain": ("grain_amount", AMOUNT_MIN, AMOUNT_MAX),
 }
 
 # Sharpening adds the difference from the pixels around, times this at the
@@ -67,12 +68,14 @@ class VideoPicture(BaseModel):
     sepia: bool = False
     posterize: bool = False
     sharpen: bool = False
+    grain: bool = False
 
     # how strong the tint is: VLC's sepia intensity, 0 to 255, as a share
     sepia_amount: _Amount = 50
     # how many each colour is brought down to
     posterize_levels: Annotated[int, Field(ge=LEVELS_MIN, le=LEVELS_MAX)] = 6
     sharpen_amount: _Amount = 50
+    grain_amount: _Amount = 50
 
     @property
     def is_adjusted(self) -> bool:
@@ -95,6 +98,13 @@ class VideoPicture(BaseModel):
         tint (the adjustments come after the effects)."""
 
         return PICTURE_MIN if self.grayscale and not self.sepia else self.saturation
+
+    @property
+    def is_adjust_shown(self) -> bool:
+        """Whether the adjustments change the picture: grayscale's no colour
+        is theirs too."""
+
+        return self.is_adjusted or bool(self.saturation_shown)
 
     @property
     def sharpen_strength(self) -> float:

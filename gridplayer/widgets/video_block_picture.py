@@ -26,10 +26,13 @@ def picture_field_name(field: str) -> str:
         "posterize": translate("Video Parameters", "Posterize"),
         #: an effect: the picture's edges made crisper
         "sharpen": translate("Video Parameters", "Sharpen"),
+        #: an effect: fine noise over the picture, as film has
+        "grain": translate("Video Parameters", "Grain"),
         "sepia_amount": translate("Video Parameters", "Sepia strength"),
         #: how many shades of each colour posterize leaves
         "posterize_levels": translate("Video Parameters", "Posterize levels"),
         "sharpen_amount": translate("Video Parameters", "Sharpen strength"),
+        "grain_amount": translate("Video Parameters", "Grain strength"),
     }
     return names[field]
 

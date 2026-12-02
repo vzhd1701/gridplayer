@@ -11,6 +11,7 @@ libvlccore is loaded already, by libvlc; this only finds it.
 
 import ctypes
 import logging
+import struct
 import sys
 from contextlib import suppress
 
@@ -21,6 +22,7 @@ _log = logging.getLogger(__name__)
 
 # include/vlc_variables.h
 VLC_VAR_STRING = 0x0040
+VLC_VAR_FLOAT = 0x0050
 
 _CORE_NAMES = {
     "win32": "libvlccore.dll",
@@ -64,6 +66,17 @@ def _load_core() -> ctypes.CDLL | None:
                 ctypes.c_void_p,
             )
             core.var_GetChecked.restype = ctypes.c_int
+            # the same call for a float: vlc_value_t by value, its 8 bytes
+            # in one register, the float in the low 4
+            set_float = core["var_SetChecked"]
+            set_float.argtypes = (
+                ctypes.c_void_p,
+                ctypes.c_char_p,
+                ctypes.c_int,
+                ctypes.c_uint64,
+            )
+            set_float.restype = ctypes.c_int
+            core.gp_var_set_float = set_float
         except (OSError, AttributeError):
             continue
 
@@ -143,3 +156,21 @@ def set_string(media_player, name: str, value: str) -> bool:
     return (
         core.var_SetChecked(address, name.encode(), VLC_VAR_STRING, value.encode()) == 0
     )
+
+
+def set_float(media_player, name: str, value: float) -> bool:
+    """A variable of the player's own made for it, as a filter's setting its
+    outputs inherit: one a filter reads only from VLC's options, not from
+    its place in the chain. Whether it took."""
+
+    core = _get_core()
+    address = _address_of(media_player)
+    if core is None or not address:
+        return False
+
+    if core.var_Create(address, name.encode(), VLC_VAR_FLOAT) != 0:
+        return False
+
+    (bits,) = struct.unpack("<I", struct.pack("<f", value))
+
+    return core.gp_var_set_float(address, name.encode(), VLC_VAR_FLOAT, bits) == 0

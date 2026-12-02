@@ -42,8 +42,10 @@ from gridplayer.vlc_player import core_vars
 from gridplayer.vlc_player.libvlc import vlc
 from gridplayer.vlc_player.picture import (
     ADJUST,
+    GRAIN_VARIANCE,
     adjust_values,
     filter_chain,
+    grain_variance,
     listed_filters,
     users_own_filters,
     uses_adjust,
@@ -1596,6 +1598,10 @@ class VlcPlayerBase(ABC):
         # the user's own, from the VLC options in Settings, kept in front
         told = ((*self._users_filters, *chain), is_adjusted)
         is_changed = told != self._picture_told
+        if is_changed and picture.grain:
+            # read by grain only from what it inherits, as it opens: as the
+            # new chain, its variance in it, opens it again
+            core_vars.set_float(player, GRAIN_VARIANCE, grain_variance(picture))
         self._picture_told = told
         if told != self._picture_at_start:
             self._is_picture_ever_changed = True

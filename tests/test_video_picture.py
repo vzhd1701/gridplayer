@@ -33,6 +33,7 @@ from gridplayer.vlc_player.picture import (
     adjust_values,
     effect_filters,
     filter_chain,
+    grain_variance,
     listed_filters,
     users_own_filters,
     uses_adjust,
@@ -346,6 +347,11 @@ def core(monkeypatch):
         lambda _player, name, value: told.append((name, value)) or True,
     )
     monkeypatch.setattr(core_vars, "get_string", lambda _player, name: None)
+    monkeypatch.setattr(
+        core_vars,
+        "set_float",
+        lambda _player, name, value: told.append((name, value)) or True,
+    )
 
     return told
 
@@ -764,6 +770,10 @@ class TestTheEffects:
         assert VideoPicture(grayscale=True, saturation=40).saturation_shown == -100
         assert VideoPicture(saturation=40).saturation_shown == 40
 
+    def test_grains_variance(self):
+        assert grain_variance(VideoPicture(grain_amount=100)) == 10
+        assert grain_variance(VideoPicture()) == 5
+
     def test_sharpen_strength(self):
         assert VideoPicture(sharpen_amount=100).sharpen_strength == SHARPEN_MAX
         assert VideoPicture(sharpen_amount=50).sharpen_strength == SHARPEN_MAX / 2
@@ -787,6 +797,7 @@ class TestEffectsInVlc:
             posterize=True,
             posterize_levels=4,
             invert=True,
+            grain=True,
         )
 
         assert effect_filters(picture) == (
@@ -794,6 +805,7 @@ class TestEffectsInVlc:
             "sepia{intensity=128}",
             "posterize{level=4}",
             "invert",
+            "grain{variance=5}",
         )
 
     def test_after_the_transform(self):
@@ -841,6 +853,29 @@ class TestEffectsOnAVlcPlayer:
         player.set_picture(VideoPicture(sepia=True, sepia_amount=100))
 
         assert core == [("video-filter", "sepia{intensity=255}:adjust")]
+
+    def test_grains_strength_set_on_the_player_before_the_chain(self, core):
+        """grain reads it only from what it inherits, as it opens."""
+
+        player = _loaded(_GpuPlayer)
+
+        player.set_picture(VideoPicture(grain=True, grain_amount=30))
+
+        assert core == [
+            ("grain-variance", 3.0),
+            ("video-filter", "grain{variance=3}:adjust"),
+        ]
+
+    def test_a_new_strength_opens_grain_again(self, core):
+        player = _loaded(_GpuPlayer, picture=VideoPicture(grain=True))
+        core.clear()
+
+        player.set_picture(VideoPicture(grain=True, grain_amount=100))
+
+        assert core == [
+            ("grain-variance", 10.0),
+            ("video-filter", "grain{variance=10}:adjust"),
+        ]
 
     def test_on_the_opengl_output_it_takes_the_cpus_pictures(self, core, no_wait):
         player = _loaded(_GlPlayer)
@@ -910,6 +945,22 @@ class TestEffectsInMpv:
 
         assert "float u2 = u * 0.0 + v * 0.0;" in text
 
+    def test_grain_in_the_shader_as_strong_as_vlcs(self):
+        text = shader(VideoPicture(grain=True, grain_amount=100))
+
+        assert "* random" in text
+        assert "c.rgb = clamp(c.rgb + 0.055 * noise, 0.0, 1.0);" in text
+        # by the square root, as VLC's variance
+        assert "0.0275 * noise" in shader(VideoPicture(grain=True, grain_amount=25))
+
+    def test_grain_on_the_software_renderer_after_the_rest(self):
+        chain = lavfi_filter(
+            VideoPicture(grain=True, grain_amount=25, invert=True),
+            lambda _names: True,
+        )
+
+        assert chain == "lavfi=[negate,noise=c0s=4:c0f=t]"
+
     def test_no_adjusting_in_the_shader_for_none(self):
         assert "float y = dot" not in shader(VideoPicture(invert=True))
 
@@ -967,6 +1018,7 @@ class TestEffectsInMpv:
         assert unavailable_fields(lambda names: set(names) <= small) == {
             "hue",
             "sharpen",
+            "grain",
         }
         assert unavailable_fields(lambda _names: True) == frozenset()
 
@@ -982,6 +1034,7 @@ class TestEffectsInMpv:
             "grayscale",
             "sepia",
             "sharpen",
+            "grain",
         }
 
 
@@ -1073,6 +1126,29 @@ class TestATurnOnTheBlock:
 
         block.video_driver.set_transform.assert_called_once_with(VideoTransform.NONE)
         block.reload.assert_not_called()
+
+
+class TestAFloatOnThePlayer:
+    def test_made_then_set_its_bits_in_the_low_four_bytes(self, monkeypatch):
+        calls = []
+        core = Mock()
+        core.var_Create.side_effect = lambda *args: calls.append(args) or 0
+        core.gp_var_set_float.side_effect = lambda *args: calls.append(args) or 0
+        monkeypatch.setattr(core_vars, "_get_core", lambda: core)
+        player = Mock(_as_parameter_=1234)
+
+        assert core_vars.set_float(player, "grain-variance", 2.5)
+
+        assert calls == [
+            (1234, b"grain-variance", core_vars.VLC_VAR_FLOAT),
+            # 2.5 as a float, 0x40200000
+            (1234, b"grain-variance", core_vars.VLC_VAR_FLOAT, 0x40200000),
+        ]
+
+    def test_without_libvlccore_it_doesnt_take(self, monkeypatch):
+        monkeypatch.setattr(core_vars, "_get_core", lambda: None)
+
+        assert not core_vars.set_float(Mock(_as_parameter_=1), "x", 1.0)
 
 
 def _vlc_adjusts_light(values: dict, value: float) -> float:
