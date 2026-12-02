@@ -220,6 +220,13 @@ icon-symbolic,icons/lucide/page-cookies.svg,page-cookies
 icon-symbolic,icons/lucide/page-network.svg,page-network
 icon-symbolic,icons/lucide/page-decoder.svg,page-decoder
 icon-symbolic,icons/lucide/page-logging.svg,page-logging
+icon-symbolic,icons/custom/params picture.svg,params-picture
+icon-symbolic,icons/custom/params view.svg,params-view
+icon-symbolic,icons/custom/params zoom.svg,params-zoom
+icon-symbolic,icons/custom/flip horizontal.svg,flip-horizontal
+icon-symbolic,icons/custom/flip vertical.svg,flip-vertical
+icon-symbolic,icons/custom/preview.svg,preview
+icon-symbolic,icons/custom/crop link.svg,crop-link
 translation,translations/ar_SA.ts,ar_SA
 translation,translations/cs_CZ.ts,cs_CZ
 translation,translations/de_DE.ts,de_DE

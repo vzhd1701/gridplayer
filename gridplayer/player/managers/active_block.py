@@ -6,8 +6,6 @@ from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.dialogs.crop import SetCropDialog
-from gridplayer.dialogs.position import SetPositionDialog
 from gridplayer.models.audio_device import resolve_device_id
 from gridplayer.models.audio_selection import (
     AudioDefault,
@@ -143,8 +141,6 @@ class ActiveBlockManager(ManagerBase):
     def commands(self):
         return {
             "active": self.cmd_active,
-            "crop_dialog": self.cmd_crop_dialog,
-            "position_dialog": self.cmd_position_dialog,
             "is_active_runtime_param_set_to": self.is_active_runtime_param_set_to,
             "is_active_param_set_to": self.is_active_param_set_to,
             "is_active_crop_off": self.is_active_crop_off,
@@ -218,24 +214,6 @@ class ActiveBlockManager(ManagerBase):
 
         # a dotted name, "bookmarks.next", reaches a part of the block
         return attrgetter(command)(self._ctx.active_block)(*args)
-
-    def cmd_crop_dialog(self):
-        if self.is_no_active_block or not self.is_active_has_video():
-            return
-
-        dialog = SetCropDialog.for_video_block(
-            self._ctx.active_block, parent=self.parent()
-        )
-
-        dialog.exec()
-
-    def cmd_position_dialog(self):
-        if self.is_no_active_block or not self.is_active_has_video():
-            return
-
-        dialog = SetPositionDialog(self._ctx.active_block, parent=self.parent())
-
-        dialog.exec()
 
     def is_active_initialized(self):
         if self.is_no_active_block:

@@ -62,7 +62,7 @@ def scenario(d):
 
     window.map_clicked.emit(b.video_id, False)
     d.pump(0.3)
-    window.apply_to_all_button.click()
+    window.apply_card.give()
     d.pump(0.3)
     d.check(
         "every video has its picture",
@@ -74,7 +74,8 @@ def scenario(d):
     )
 
     window.pick_all_asked.emit()
-    window.reset_button.click()
+    d.pump(0.3)
+    window.card_resets["adjust"].click()
     d.pump(0.3)
     d.check(
         "reset, as they were",

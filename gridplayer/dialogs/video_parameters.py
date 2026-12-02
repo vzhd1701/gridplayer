@@ -1,5 +1,7 @@
 """The Video Parameters window: beside the player, for the videos picked on
-its map of the grid, their picture changed as the sliders move.
+its map of the grid, their picture changed as the sliders move. Its Video
+tab has three pages: Picture, how they look, View, their shape in their
+cells, and Zoom, how near and where (video_parameters_view.py).
 
 It shows and asks; VideoParametersManager does: it tells the window the map
 and the values of the videos picked, and acts on what the window says the
@@ -10,18 +12,13 @@ half ticked.
 
 from dataclasses import dataclass, field
 
-from PyQt6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtGui import (
-    QColor,
     QIcon,
     QKeyEvent,
     QKeySequence,
-    QPainter,
-    QPen,
-    QValidator,
 )
 from PyQt6.QtWidgets import (
-    QAbstractSpinBox,
     QCheckBox,
     QGridLayout,
     QHBoxLayout,
@@ -29,12 +26,34 @@ from PyQt6.QtWidgets import (
     QLayout,
     QPushButton,
     QSizePolicy,
-    QSpinBox,
     QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
+from gridplayer.dialogs.video_parameters_controls import (
+    WINDOW_WIDTH,
+    PictureSlider,
+    PictureValueBox,
+    card_reset_button,
+    heading_reset,
+    laid_out_unseen,
+    new_card,
+    show_check,
+    show_only,
+    take_check,
+)
+from gridplayer.dialogs.video_parameters_copy import (
+    DEFAULT_COPY_GROUPS,
+    GroupsCard,
+)
+from gridplayer.dialogs.video_parameters_view import (
+    ChoiceBox,
+    Choices,
+    ViewPage,
+    ViewPicked,
+    ZoomPage,
+)
 from gridplayer.models.video_picture import (
     ADJUST_FIELDS,
     EFFECT_AMOUNTS,
@@ -43,24 +62,18 @@ from gridplayer.models.video_picture import (
     PICTURE_MIN,
     VideoPicture,
 )
+from gridplayer.params.settings_fields.choices import (
+    deinterlace_modes,
+    deinterlace_states,
+)
+from gridplayer.params.static import VideoDeinterlace
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.cell_map import MapBox
 from gridplayer.utils.qt import bold, translate
 from gridplayer.widgets.cell_map import CellMap
-from gridplayer.widgets.settings_controls import fit_fields, paint_card, theme_color
-from gridplayer.widgets.video_block_picture import picture_field_name, signed
-
-# no value to show: the videos picked have different ones
-MIXED_TEXT = "—"
-
-SLIDER_HEIGHT = 20
-SLIDER_HANDLE = 6
-SLIDER_RING = 5
-SLIDER_PAGE = 10
-SLIDER_WHEEL_STEP = 2
-
-WINDOW_WIDTH = 400
-CARD_PADDING = 12
+from gridplayer.widgets.page_tabs import PagePills, UnderlineTabs
+from gridplayer.widgets.settings_controls import fit_fields
+from gridplayer.widgets.video_block_picture import picture_field_name
 
 
 @dataclass
@@ -77,8 +90,21 @@ class PickedState:
     can_copy: bool = False
     can_paste: bool = False
     can_apply_to_all: bool = False
+    # what Paste and Apply to All gave last, and whose settings were copied
+    copy_groups: frozenset = DEFAULT_COPY_GROUPS
+    copied_from: str = ""
+    # the cards with something to reset, by their keys: see CARD_RESETS
+    resettable: frozenset = frozenset()
     can_undo: bool = False
     can_redo: bool = False
+    # deinterlacing, for each video picked with a picture, and the modes
+    # one of them can't have
+    deinterlace: list[VideoDeinterlace] = field(default_factory=list)
+    deinterlace_mode: list = field(default_factory=list)
+    unavailable_modes: frozenset = frozenset()
+    # the View or Zoom page's, while it is shown: None where no video
+    # picked shows a picture
+    view: ViewPicked | None = None
 
     @property
     def has_videos(self) -> bool:
@@ -87,265 +113,6 @@ class PickedState:
     @property
     def count(self) -> int:
         return max((len(values) for values in self.values.values()), default=0)
-
-
-class PictureSlider(QWidget):
-    """A value from -100 to 100, 0 in the middle as it is: filled from the
-    middle to it. Or an effect's amount, filled from the left. With several,
-    a ring where each is and no fill. A double click puts it back to 0, or
-    to the amount an effect starts with."""
-
-    # moved by the viewer
-    value_changed = pyqtSignal(int)
-
-    def __init__(
-        self,
-        name: str,
-        parent=None,
-        minimum: int = PICTURE_MIN,
-        maximum: int = PICTURE_MAX,
-        default: int = 0,
-    ):
-        super().__init__(parent)
-
-        self._minimum = minimum
-        self._maximum = maximum
-        self._default = default
-        # where the fill starts from
-        self._origin = 0 if minimum < 0 < maximum else minimum
-
-        self._value = default
-        self._values: tuple[int, ...] = ()
-        self._is_pressed = False
-        # a touchpad's small turns, added up to a wheel's notch
-        self._wheel_turned = 0
-
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.setAccessibleName(name)
-
-    @property
-    def value(self) -> int:
-        return self._value
-
-    @property
-    def is_mixed(self) -> bool:
-        return len(set(self._values)) > 1
-
-    def sizeHint(self) -> QSize:
-        return QSize(160, SLIDER_HEIGHT)
-
-    def set_values(self, values: list[int]):
-        """Those of the videos picked; not while it is being moved."""
-
-        if self._is_pressed or tuple(values) == self._values:
-            return
-
-        self._values = tuple(values)
-        self._value = values[0] if values else self._default
-        self.update()
-
-    def _set_by_viewer(self, value: int):
-        value = min(max(value, self._minimum), self._maximum)
-
-        if value == self._value and not self.is_mixed:
-            return
-
-        self._value = value
-        self._values = (value,)
-        self.update()
-
-        self.value_changed.emit(value)
-
-    def _track(self) -> QRectF:
-        margin = SLIDER_HANDLE + 1
-        return QRectF(margin, 0, self.width() - 2 * margin, self.height())
-
-    def _x_of(self, value: int) -> float:
-        track = self._track()
-        share = (value - self._minimum) / (self._maximum - self._minimum)
-        return track.left() + share * track.width()
-
-    def _value_at(self, x: float) -> int:
-        track = self._track()
-        share = (x - track.left()) / track.width() if track.width() > 0 else 0.5
-        return round(self._minimum + share * (self._maximum - self._minimum))
-
-    def mousePressEvent(self, event):
-        if event.button() != Qt.MouseButton.LeftButton:
-            return
-
-        self._is_pressed = True
-        self._set_by_viewer(self._value_at(event.position().x()))
-
-    def mouseMoveEvent(self, event):
-        if self._is_pressed:
-            self._set_by_viewer(self._value_at(event.position().x()))
-
-    def mouseReleaseEvent(self, event):
-        self._is_pressed = False
-
-    def mouseDoubleClickEvent(self, event):
-        self._set_by_viewer(self._default)
-
-    def wheelEvent(self, event):
-        self._wheel_turned += event.angleDelta().y()
-        steps = int(self._wheel_turned / 120)
-        self._wheel_turned -= steps * 120
-        if steps:
-            self._set_by_viewer(self._value + steps * SLIDER_WHEEL_STEP)
-        event.accept()
-
-    def keyPressEvent(self, event):
-        steps = {
-            Qt.Key.Key_Left: -1,
-            Qt.Key.Key_Down: -1,
-            Qt.Key.Key_Right: 1,
-            Qt.Key.Key_Up: 1,
-            Qt.Key.Key_PageDown: -SLIDER_PAGE,
-            Qt.Key.Key_PageUp: SLIDER_PAGE,
-        }
-        key = Qt.Key(event.key())
-
-        if key in steps:
-            self._set_by_viewer(self._value + steps[key])
-        elif key == Qt.Key.Key_Home:
-            self._set_by_viewer(self._minimum)
-        elif key == Qt.Key.Key_End:
-            self._set_by_viewer(self._maximum)
-        else:
-            super().keyPressEvent(event)
-
-    def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-
-        text = theme_color(self, "text")
-        faint = QColor(text)
-        faint.setAlphaF(0.3 if self.isEnabled() else 0.15)
-        mid_line = QColor(text)
-        mid_line.setAlphaF(0.55 if self.isEnabled() else 0.25)
-        strong = QColor(text)
-        if not self.isEnabled():
-            strong.setAlphaF(0.35)
-
-        track = self._track()
-        y = track.center().y()
-        middle = self._x_of(self._origin)
-
-        painter.setPen(QPen(faint, 2))
-        painter.drawLine(QPointF(track.left(), y), QPointF(track.right(), y))
-
-        if self._origin > self._minimum:
-            painter.setPen(QPen(mid_line, 1))
-            painter.drawLine(QPointF(middle, y - 5), QPointF(middle, y + 5))
-
-        if self.is_mixed:
-            painter.setPen(QPen(strong, 1.5))
-            painter.setBrush(theme_color(self, "base"))
-            for value in sorted(set(self._values)):
-                painter.drawEllipse(
-                    QPointF(self._x_of(value), y), SLIDER_RING, SLIDER_RING
-                )
-        else:
-            x = self._x_of(self._value)
-            painter.setPen(QPen(strong, 2))
-            painter.drawLine(QPointF(middle, y), QPointF(x, y))
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(strong)
-            painter.drawEllipse(QPointF(x, y), SLIDER_HANDLE, SLIDER_HANDLE)
-
-        if self.hasFocus():
-            focus = QColor(text)
-            focus.setAlphaF(0.4)
-            painter.setPen(QPen(focus, 1, Qt.PenStyle.DotLine))
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawRoundedRect(
-                QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 3, 3
-            )
-
-
-class PictureValueBox(QSpinBox):
-    """The value as a number, signed; a dash where the videos picked have
-    different ones. Typed, it is taken on Enter."""
-
-    def __init__(
-        self,
-        name: str,
-        parent=None,
-        minimum: int = PICTURE_MIN,
-        maximum: int = PICTURE_MAX,
-    ):
-        super().__init__(parent)
-
-        self._is_mixed = False
-        # which way from as it is, where there are two ways
-        self._is_signed = minimum < 0
-
-        self.setRange(minimum, maximum)
-        self.setAlignment(Qt.AlignmentFlag.AlignRight)
-        self.setKeyboardTracking(False)
-        self.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
-        self.setFixedWidth(52)
-        self.setAccessibleName(name)
-
-        # first, before whoever is told of the value
-        self.valueChanged.connect(self._took_value)
-        self.editingFinished.connect(self._took_typed)
-
-    def _took_value(self):
-        self._is_mixed = False
-
-    def _took_typed(self):
-        """The first video's value typed over the dash: no change of the
-        box's value, so none said. Said here, for them all to take it.
-
-        Typed and taken, it follows the slider again (set_values)."""
-
-        if self._is_mixed and self.lineEdit().text().strip() not in ("", MIXED_TEXT):
-            self._is_mixed = False
-            self.interpretText()
-            self.lineEdit().setText(self.textFromValue(self.value()))
-            self.valueChanged.emit(self.value())
-
-        self.lineEdit().setModified(False)
-
-    def set_values(self, values: list[int]):
-        # not while something typed in it waits for Enter
-        if self.hasFocus() and self.lineEdit().isModified():
-            return
-
-        self.blockSignals(True)
-        self._is_mixed = len(set(values)) > 1
-        self.setValue(values[0] if values else 0)
-        text = self.textFromValue(self.value())
-        if self.lineEdit().text() != text:
-            self.lineEdit().setText(text)
-        self.blockSignals(False)
-
-    def textFromValue(self, value: int) -> str:
-        if self._is_mixed:
-            return MIXED_TEXT
-
-        return signed(value) if self._is_signed else str(value)
-
-    def valueFromText(self, text: str) -> int:
-        text = text.strip().replace(MIXED_TEXT, "")
-        try:
-            return int(text.lstrip("+")) if text else self.value()
-        except ValueError:
-            return self.value()
-
-    def validate(self, text, pos):
-        if text.strip() == MIXED_TEXT:
-            return QValidator.State.Acceptable, text, pos
-
-        state, _text, _pos = super().validate(text.replace("+", ""), pos)
-        return state, text, pos
-
-    def stepBy(self, steps):
-        self._is_mixed = False
-        super().stepBy(steps)
 
 
 class _OneLineLabel(QLabel):
@@ -376,16 +143,14 @@ class _OneLineLabel(QLabel):
         self.setToolTip("" if shown == self._full_text else self._full_text)
 
 
-class _Card(QWidget):
-    """A section of the window, as a card of the settings is."""
-
-    def paintEvent(self, event):
-        paint_card(self)
-
-    def changeEvent(self, event):
-        if event.type() == QEvent.Type.PaletteChange:
-            fit_fields(self)
-        super().changeEvent(event)
+# the Video tab's pages
+PICTURE_TAB = "picture"
+VIEW_TAB = "view"
+ZOOM_TAB = "zoom"
+# in the order shown, the first shown at first
+TABS = (VIEW_TAB, ZOOM_TAB, PICTURE_TAB)
+# those of a video's view (ViewState)
+VIEW_TABS = (VIEW_TAB, ZOOM_TAB)
 
 
 class VideoParametersWindow(QWidget):
@@ -398,10 +163,19 @@ class VideoParametersWindow(QWidget):
     value_set = pyqtSignal(str, int)
     # an effect turned on or off for the videos picked
     effect_set = pyqtSignal(str, bool)
+    # one thing of the view set for the videos picked: see _Page.view_set
+    view_set = pyqtSignal(str, object)
+    # deinterlacing set for the videos picked: "deinterlace" and a
+    # VideoDeinterlace, or "mode" and a VideoDeinterlaceMode
+    deinterlace_set = pyqtSignal(str, object)
+    # one of TABS shown
+    tab_changed = pyqtSignal(str)
     copy_asked = pyqtSignal()
-    paste_asked = pyqtSignal()
-    apply_to_all_asked = pyqtSignal()
-    reset_asked = pyqtSignal()
+    # with what to give: a frozenset of COPY_GROUPS
+    paste_asked = pyqtSignal(object)
+    apply_to_all_asked = pyqtSignal(object)
+    # a card's reset: its key, one of CARD_RESETS
+    card_reset = pyqtSignal(str)
     undo_asked = pyqtSignal()
     redo_asked = pyqtSignal()
     closed = pyqtSignal()
@@ -451,6 +225,9 @@ class VideoParametersWindow(QWidget):
         top.addWidget(self.map, 0, Qt.AlignmentFlag.AlignTop)
         top.addLayout(about, 1)
 
+        # each card's reset, by its key
+        self._card_resets: dict[str, QToolButton] = {}
+
         self.sliders: dict[str, PictureSlider] = {}
         self.boxes: dict[str, PictureValueBox] = {}
         self.resets: dict[str, QToolButton] = {}
@@ -460,7 +237,9 @@ class VideoParametersWindow(QWidget):
 
         self.adjust_card, card = self._card(
             #: heading over the brightness, contrast, saturation, hue and gamma sliders
-            translate("Video Parameters", "Adjust")
+            translate("Video Parameters", "Adjust"),
+            "adjust",
+            translate("Video Parameters", "Reset the adjustments"),
         )
 
         for row, name in enumerate(ADJUST_FIELDS, start=1):
@@ -483,35 +262,48 @@ class VideoParametersWindow(QWidget):
         fit_fields(self.adjust_card)
 
         self.effects_card = self._effects_card()
+        self.deinterlace_card = self._deinterlace_card()
 
-        # the sliders of both cards in one column
-        names = [*self.labels.values(), *self.switches.values()]
+        # the sliders of the cards in one column
+        names = [
+            *self.labels.values(),
+            *self.switches.values(),
+            *self._deinterlace_labels,
+        ]
         name_width = max(widget.sizeHint().width() for widget in names)
-        for card_widget in (self.adjust_card, self.effects_card):
+        for card_widget in (self.adjust_card, self.effects_card, self.deinterlace_card):
             card_widget.layout().setColumnMinimumWidth(0, name_width)
 
-        self.copy_button = self._tool_button(
-            "copy",
-            translate("Video Parameters", "Copy this picture's settings"),
+        self.copy_button = self._button(
+            #: a button: copies all of a video's settings, to paste on others
+            translate("Video Parameters", "Copy"),
+            translate("Video Parameters", "Copy all of this video's settings"),
             self.copy_asked,
         )
-        self.paste_button = self._tool_button(
-            "paste",
-            translate("Video Parameters", "Give the picked videos the settings copied"),
-            self.paste_asked,
-        )
-        self.apply_to_all_button = self._button(
-            translate("Video Parameters", "Apply to All"),
-            translate("Video Parameters", "Give every video these settings"),
-            self.apply_to_all_asked,
-        )
-        self.reset_button = self._button(
-            translate("Video Parameters", "Reset"),
+        self.copy_button.setIcon(QIcon.fromTheme("copy"))
+
+        #: a button: gives the picked videos some of the settings copied
+        paste = translate("Video Parameters", "Paste")
+        self.paste_button = self._button(
+            paste,
             translate(
-                "Video Parameters", "Put the picked videos' pictures back as they were"
+                "Video Parameters", "Give the picked videos some of the settings copied"
             ),
-            self.reset_asked,
         )
+        self.paste_button.setIcon(QIcon.fromTheme("paste"))
+        self.paste_card = GroupsCard(paste, self.paste_button)
+        self.paste_card.chosen.connect(self.paste_asked)
+
+        apply_to_all = translate("Video Parameters", "Apply to All")
+        self.apply_to_all_button = self._button(
+            apply_to_all,
+            translate(
+                "Video Parameters", "Give every video some of this one's settings"
+            ),
+        )
+        self.apply_card = GroupsCard(apply_to_all, self.apply_to_all_button)
+        self.apply_card.set_title(translate("Video Parameters", "Give every video"))
+        self.apply_card.chosen.connect(self.apply_to_all_asked)
 
         self.undo_button = self._tool_button(
             "grid-undo",
@@ -531,14 +323,71 @@ class VideoParametersWindow(QWidget):
         buttons.addStretch(1)
         buttons.addWidget(self.undo_button)
         buttons.addWidget(self.redo_button)
-        buttons.addWidget(self.reset_button)
+
+        # the tabs over the pages: the Video one, others to come
+        self.tabs = UnderlineTabs(self)
+        self.tabs.add_tab(
+            #: a heading: of a video's own settings, as a tab or a card
+            translate("Video Parameters", "Video"),
+            QIcon.fromTheme("page-video"),
+        )
+
+        self.pages = PagePills(self)
+        self.pages.add_page(
+            #: the page of a video's shape, turn and crop in its cell
+            translate("Video Parameters", "View"),
+            QIcon.fromTheme("params-view"),
+        )
+        self.pages.add_page(
+            #: the page of a video's zoom and position in its cell
+            translate("Video Parameters", "Zoom and position"),
+            QIcon.fromTheme("params-zoom"),
+        )
+        self.pages.add_page(
+            #: the page of a video's brightness, contrast and effects
+            translate("Video Parameters", "Picture"),
+            QIcon.fromTheme("params-picture"),
+        )
+        self.pages.current_changed.connect(self._on_tab)
+
+        self.picture_page = QWidget(self)
+        picture = QVBoxLayout(self.picture_page)
+        picture.setContentsMargins(0, 0, 0, 0)
+        picture.setSpacing(12)
+        picture.addWidget(self.adjust_card)
+        picture.addWidget(self.effects_card)
+        picture.addWidget(self.deinterlace_card)
+
+        self.view_page = ViewPage(self)
+        self.view_page.view_set.connect(self.view_set)
+        self.view_page.card_reset.connect(self.card_reset)
+
+        self.zoom_page = ZoomPage(self)
+        self.zoom_page.view_set.connect(self.view_set)
+        self.zoom_page.card_reset.connect(self.card_reset)
+
+        # every card's reset, by its key
+        self.card_resets = {
+            **self._card_resets,
+            **self.view_page.card_resets,
+            **self.zoom_page.card_resets,
+        }
+
+        # the window takes the height of the page shown
+        self._pages = (self.view_page, self.zoom_page, self.picture_page)
+        for page in self._pages[1:]:
+            page.hide()
 
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 12, 12, 12)
         root.setSpacing(12)
         root.addLayout(top)
-        root.addWidget(self.adjust_card)
-        root.addWidget(self.effects_card)
+        root.addSpacing(-4)
+        root.addWidget(self.tabs)
+        root.addSpacing(-2)
+        root.addWidget(self.pages)
+        for page in self._pages:
+            root.addWidget(page)
         root.addLayout(buttons)
         root.setSizeConstraint(QLayout.SizeConstraint.SetFixedSize)
 
@@ -554,7 +403,9 @@ class VideoParametersWindow(QWidget):
 
         card_widget, card = self._card(
             #: heading over the switches for invert, grayscale, sepia and the rest
-            translate("Video Parameters", "Effects")
+            translate("Video Parameters", "Effects"),
+            "effects",
+            translate("Video Parameters", "Turn the effects off"),
         )
 
         for row, name in enumerate(EFFECT_FIELDS, start=1):
@@ -577,19 +428,53 @@ class VideoParametersWindow(QWidget):
 
         return card_widget
 
-    def _card(self, heading: str) -> tuple[QWidget, QGridLayout]:
-        """A card of label, slider and box rows, under a heading."""
+    def _deinterlace_card(self) -> QWidget:
+        """Deinterlacing, and its mode."""
 
-        card_widget = _Card(self)
-        card = QGridLayout(card_widget)
-        card.setContentsMargins(CARD_PADDING, CARD_PADDING, CARD_PADDING, CARD_PADDING)
-        card.setHorizontalSpacing(10)
-        card.setVerticalSpacing(8)
-        card.setColumnStretch(1, 1)
+        card_widget, card = self._card(None)
 
-        label = QLabel(heading, card_widget)
-        set_secondary(label)
-        card.addWidget(label, 0, 0, 1, 4)
+        states = deinterlace_states()
+        self.deinterlace_choice = Choices(
+            translate("Video Parameters", "Deinterlace"),
+            [(state, states[state]) for state in VideoDeinterlace],
+            card_widget,
+        )
+        self.deinterlace_choice.chosen.connect(
+            lambda state: self.deinterlace_set.emit("deinterlace", state)
+        )
+
+        self.deinterlace_mode_box = ChoiceBox(
+            #: how a video is deinterlaced: Yadif, Bob and the rest
+            translate("Video Parameters", "Mode"),
+            card_widget,
+        )
+        self.deinterlace_mode_box.chosen.connect(
+            lambda mode: self.deinterlace_set.emit("mode", mode)
+        )
+
+        self._deinterlace_labels = []
+        for row, widget in enumerate(
+            (self.deinterlace_choice, self.deinterlace_mode_box)
+        ):
+            label = QLabel(widget.accessibleName(), card_widget)
+            label.setBuddy(widget)
+            card.addWidget(label, row, 0)
+            card.addWidget(widget, row, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
+            self._deinterlace_labels.append(label)
+
+        return card_widget
+
+    def _card(
+        self, heading: str | None, reset: str | None = None, reset_tip: str = ""
+    ) -> tuple[QWidget, QGridLayout]:
+        """A card of label, slider and box rows, under a heading; a reset
+        for all of it in the heading's row, where it has one."""
+
+        card_widget, card = new_card(self, heading)
+        if reset is not None:
+            self._card_resets[reset] = heading_reset(
+                card, reset_tip, lambda: self.card_reset.emit(reset)
+            )
 
         return card_widget, card
 
@@ -611,17 +496,15 @@ class VideoParametersWindow(QWidget):
         slider = PictureSlider(title, parent, minimum, maximum, default)
         box = PictureValueBox(title, parent, minimum, maximum)
 
-        reset = QToolButton(parent)
-        reset.setIcon(QIcon.fromTheme("reset"))
-        reset.setAutoRaise(True)
-        reset.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        reset.setToolTip(translate("Video Parameters", "Reset"))
-        reset.setAccessibleName(translate("Video Parameters", "Reset"))
+        reset = card_reset_button(
+            parent,
+            translate("Video Parameters", "Reset"),
+            lambda: self._take_value(name, default),
+        )
         reset.setEnabled(False)
 
-        slider.value_changed.connect(lambda value, n=name: self._take_value(n, value))
-        box.valueChanged.connect(lambda value, n=name: self._take_value(n, value))
-        reset.clicked.connect(lambda _checked, n=name: self._take_value(n, default))
+        slider.value_changed.connect(lambda value: self._take_value(name, value))
+        box.valueChanged.connect(lambda value: self._take_value(name, value))
 
         card.addWidget(slider, row, 1)
         card.addWidget(box, row, 2)
@@ -642,12 +525,36 @@ class VideoParametersWindow(QWidget):
         button.clicked.connect(signal)
         return button
 
-    def _button(self, text: str, tip: str, signal) -> QPushButton:
+    def _button(self, text: str, tip: str, signal=None) -> QPushButton:
         button = QPushButton(text, self)
         button.setToolTip(tip)
         button.setAutoDefault(False)
-        button.clicked.connect(signal)
+        if signal is not None:
+            button.clicked.connect(signal)
         return button
+
+    @property
+    def tab(self) -> str:
+        return TABS[max(self.pages.current_index(), 0)]
+
+    def show_tab(self, tab: str):
+        self.pages.set_current_index(TABS.index(tab))
+
+    def _on_tab(self, index: int):
+        """The page shown in place of the other, the window resized once.
+
+        Shown, a widget has the window's layout fit it at once: the old page
+        is hidden first, or the window would grow to hold both for a moment;
+        and the new one is filled in before, not resized again as it is.
+        """
+
+        with laid_out_unseen(self):
+            for page in self._pages:
+                if page is not self._pages[index]:
+                    page.hide()
+
+            self.tab_changed.emit(TABS[index])
+            self._pages[index].show()
 
     def show_map(self, boxes: list[MapBox], aspect: float, names: dict, picked: set):
         self.map.set_map(boxes, aspect, names, picked)
@@ -656,7 +563,6 @@ class VideoParametersWindow(QWidget):
     def show_picked(self, state: PickedState):
         self.title.set_full_text(state.title)
         self.detail.set_full_text(state.detail)
-        self.detail.setVisible(bool(state.detail))
 
         is_any_mixed = False
 
@@ -681,15 +587,48 @@ class VideoParametersWindow(QWidget):
 
         self.adjust_card.setEnabled(state.has_videos)
         self.effects_card.setEnabled(state.has_videos)
-        self.mixed_note.setVisible(is_any_mixed)
+        show_only({self.detail: bool(state.detail), self.mixed_note: is_any_mixed})
+        self._show_deinterlace(state)
+
+        if self.tab == VIEW_TAB:
+            self.view_page.show_picked(state.view)
+        elif self.tab == ZOOM_TAB:
+            self.zoom_page.show_picked(state.view)
+
+        for key, button in self.card_resets.items():
+            button.setEnabled(key in state.resettable)
 
         self.copy_button.setEnabled(state.can_copy)
         self._show_why_one(state.count > 1)
         self.paste_button.setEnabled(state.can_paste)
         self.apply_to_all_button.setEnabled(state.can_apply_to_all)
-        self.reset_button.setEnabled(state.has_videos)
+        self.paste_card.set_title(
+            #: VIDEO is as "Video 2": the one whose settings were copied
+            translate("Video Parameters", "Paste from {video}").format(
+                video=state.copied_from
+            )
+        )
+        for card in (self.paste_card, self.apply_card):
+            if card.isHidden():
+                card.set_groups(state.copy_groups)
         self.undo_button.setEnabled(state.can_undo)
         self.redo_button.setEnabled(state.can_redo)
+
+    def _show_deinterlace(self, state: PickedState):
+        self.deinterlace_card.setEnabled(bool(state.deinterlace))
+        self.deinterlace_choice.set_values(state.deinterlace)
+
+        names = deinterlace_modes()
+        self.deinterlace_mode_box.set_choices(list(names.items()))
+        self.deinterlace_mode_box.set_values(state.deinterlace_mode)
+        self.deinterlace_mode_box.setEnabled(
+            any(value != VideoDeinterlace.OFF for value in state.deinterlace)
+        )
+
+        # those this MPV can't have greyed out, as in the menu
+        model = self.deinterlace_mode_box.model()
+        for index, mode in enumerate(names):
+            model.item(index).setEnabled(mode not in state.unavailable_modes)
 
     def _show_why_one(self, is_several: bool):
         """With several picked, Copy and Apply to All greyed out, and why."""
@@ -702,8 +641,12 @@ class VideoParametersWindow(QWidget):
                 "Video Parameters", "Pick one video to give its settings to all"
             )
         else:
-            copy_tip = translate("Video Parameters", "Copy this picture's settings")
-            apply_tip = translate("Video Parameters", "Give every video these settings")
+            copy_tip = translate(
+                "Video Parameters", "Copy all of this video's settings"
+            )
+            apply_tip = translate(
+                "Video Parameters", "Give every video some of this one's settings"
+            )
 
         self.copy_button.setToolTip(copy_tip)
         self.apply_to_all_button.setToolTip(apply_tip)
@@ -716,11 +659,7 @@ class VideoParametersWindow(QWidget):
         is_unavailable = name in state.unavailable
 
         switch = self.switches[name]
-        switch.setTristate(is_mixed)
-        if is_mixed:
-            switch.setCheckState(Qt.CheckState.PartiallyChecked)
-        else:
-            switch.setChecked(any(values))
+        show_check(switch, values)
 
         if name not in EFFECT_AMOUNTS:
             self._show_available(is_unavailable, switch)
@@ -756,14 +695,7 @@ class VideoParametersWindow(QWidget):
             widget.setToolTip(tip)
 
     def _on_switch(self, name: str):
-        """Half ticked, a click turns it on for all of them."""
-
-        switch = self.switches[name]
-        is_on = switch.checkState() != Qt.CheckState.Unchecked
-        switch.setTristate(False)
-        switch.setChecked(is_on)
-
-        self.effect_set.emit(name, is_on)
+        self.effect_set.emit(name, take_check(self.switches[name]))
 
     def _take_value(self, name: str, value: int):
         """Set by its slider, its box or its reset: the others follow."""

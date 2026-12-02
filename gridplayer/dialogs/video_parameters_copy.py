@@ -1,0 +1,325 @@
+"""What Paste and Apply to All give of one video's settings: groups of them,
+pills in a card over the window's buttons, a row of them for each page, the
+ones on kept for the next time. Copy takes all of them."""
+
+from PyQt6.QtCore import QEvent, QObject, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtGui import QFont, QIcon, QKeyEvent, QPainter
+from PyQt6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from gridplayer.dialogs.video_parameters_controls import CARD_PADDING
+from gridplayer.params.theme import secondary_text_color
+from gridplayer.utils.qt import bold, translate
+from gridplayer.widgets.section_links import LINK_SPACING, Pill
+from gridplayer.widgets.settings_controls import (
+    CARD_RADIUS,
+    ToggleChips,
+    theme_color,
+    tinted,
+)
+from gridplayer.widgets.tooltip import TIP_SHADOW, paint_shadow
+
+ADJUST = "adjust"
+EFFECTS = "effects"
+DEINTERLACE = "deinterlace"
+VIEW_MODE = "view_mode"
+ASPECT = "aspect"
+TURN = "turn"
+CROP = "crop"
+ZOOM = "zoom"
+
+COPY_GROUPS = (VIEW_MODE, ASPECT, TURN, CROP, ZOOM, ADJUST, EFFECTS, DEINTERLACE)
+# deinterlacing loads the videos again: only where asked for
+DEFAULT_COPY_GROUPS = frozenset(COPY_GROUPS) - {DEINTERLACE}
+
+ICON_SIZE = 14
+# between the card and the buttons under it
+CARD_GAP = 6
+
+
+def copy_group_names() -> list[tuple[str, str | None, list[tuple[str, str]]]]:
+    """Each page's icon and heading, and its groups with their names, in the
+    pages' order."""
+
+    return [
+        (
+            "params-view",
+            #: the page of a video's shape, turn and crop in its cell
+            translate("Video Parameters", "View"),
+            [
+                (
+                    VIEW_MODE,
+                    #: how a video fits its cell: Fit, Fill or Stretch
+                    translate("Video Parameters", "View mode"),
+                ),
+                (ASPECT, translate("Video Parameters", "Aspect ratio")),
+                (
+                    TURN,
+                    #: how far a video is turned: 0°, 90°, 180° or 270°
+                    translate("Video Parameters", "Turn"),
+                ),
+                (CROP, translate("Video Parameters", "Crop")),
+            ],
+        ),
+        (
+            "params-zoom",
+            None,
+            [
+                (
+                    ZOOM,
+                    #: the page of a video's zoom and position in its cell
+                    translate("Video Parameters", "Zoom and position"),
+                )
+            ],
+        ),
+        (
+            "params-picture",
+            #: the page of a video's brightness, contrast and effects
+            translate("Video Parameters", "Picture"),
+            [
+                (
+                    ADJUST,
+                    #: heading over the brightness, contrast, saturation, hue and gamma sliders
+                    translate("Video Parameters", "Adjust"),
+                ),
+                (
+                    EFFECTS,
+                    #: heading over the switches for invert, grayscale, sepia and the rest
+                    translate("Video Parameters", "Effects"),
+                ),
+                (DEINTERLACE, translate("Video Parameters", "Deinterlace")),
+            ],
+        ),
+    ]
+
+
+class _Link(QAbstractButton):
+    """Underlined text that does something, as a link would."""
+
+    def __init__(self, text: str, parent=None):
+        super().__init__(parent)
+        self.setText(text)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+
+    def sizeHint(self):
+        width = self.fontMetrics().horizontalAdvance(self.text())
+        return QSize(width + 4, self.fontMetrics().height() + 2)
+
+    def paintEvent(self, event):
+        font = QFont(self.font())
+        font.setUnderline(True)
+
+        painter = QPainter(self)
+        painter.setFont(font)
+        painter.setPen(theme_color(self, "text"))
+        painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.text())
+        if self.hasFocus():
+            painter.drawRect(self.rect().adjusted(0, 0, -1, -1))
+
+
+class _PageIcon(QWidget):
+    """A page's icon, in the colour of secondary text, before its row."""
+
+    def __init__(self, icon: str, name: str | None, parent=None):
+        super().__init__(parent)
+        self._icon = QIcon.fromTheme(icon)
+        self.setFixedSize(ICON_SIZE + 4, Pill.box_height)
+        if name is not None:
+            self.setToolTip(name)
+            self.setAccessibleName(name)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        top = round((self.height() - ICON_SIZE) / 2)
+        painter.drawPixmap(
+            2, top, tinted(self, self._icon, ICON_SIZE, secondary_text_color())
+        )
+
+
+class GroupsCard(QWidget):
+    """The groups to give, in a card over the window, just above the
+    button that opens it: open while that is down, one card at a time;
+    closed by a click anywhere else, Esc, the button greyed out or giving
+    them."""
+
+    chosen = pyqtSignal(object)
+
+    def __init__(self, button_text: str, anchor: QPushButton):
+        super().__init__(anchor.window())
+        self.hide()
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+
+        self.anchor = anchor
+        anchor.setCheckable(True)
+        anchor.clicked.connect(self.toggle)
+
+        self.title = QLabel(self)
+        bold(self.title)
+
+        #: a link over the groups to paste: turns them all on
+        all_link = _Link(translate("Video Parameters", "All"), self)
+        all_link.clicked.connect(lambda: self.set_groups(frozenset(COPY_GROUPS)))
+        #: a link over the groups to paste: turns them all off
+        none_link = _Link(translate("Video Parameters", "None"), self)
+        none_link.clicked.connect(lambda: self.set_groups(frozenset()))
+
+        header = QHBoxLayout()
+        header.setSpacing(8)
+        header.addWidget(self.title, 1)
+        header.addWidget(all_link)
+        header.addWidget(none_link)
+
+        margin = TIP_SHADOW + CARD_PADDING
+        root = QVBoxLayout(self)
+        root.setContentsMargins(margin, margin, margin, margin)
+        root.setSpacing(10)
+        root.addLayout(header)
+
+        self.boxes: dict[str, Pill] = {}
+        for icon, heading, groups in copy_group_names():
+            pills = ToggleChips(self, Pill, LINK_SPACING)
+            pills.set_choices(dict(groups))
+            pills.changed.connect(self._sync_button)
+            self.boxes |= pills.chips
+
+            row = QHBoxLayout()
+            row.setSpacing(6)
+            row.addWidget(_PageIcon(icon, heading, self), 0, Qt.AlignmentFlag.AlignTop)
+            row.addWidget(pills, 1)
+            root.addLayout(row)
+
+        self.button = QPushButton(button_text, self)
+        self.button.setAutoDefault(False)
+        self.button.setDefault(True)
+        self.button.clicked.connect(self.give)
+
+        footer = QHBoxLayout()
+        footer.addStretch(1)
+        footer.addWidget(self.button)
+        root.addLayout(footer)
+
+    def set_title(self, title: str):
+        self.title.setText(title)
+        self.setAccessibleName(title)
+
+    def set_groups(self, groups: frozenset):
+        for key, pill in self.boxes.items():
+            pill.setChecked(key in groups)
+        self._sync_button()
+
+    def groups(self) -> frozenset:
+        return frozenset(key for key, pill in self.boxes.items() if pill.isChecked())
+
+    def give(self):
+        groups = self.groups()
+        if groups:
+            self.close_card()
+            self.chosen.emit(groups)
+
+    def toggle(self):
+        if self.isVisible():
+            self.close_card()
+        else:
+            self.open_card()
+
+    def open_card(self):
+        for other in self.parentWidget().findChildren(GroupsCard):
+            if other is not self:
+                other.close_card()
+
+        self.place()
+        self.raise_()
+        self.show()
+        self.setFocus(Qt.FocusReason.PopupFocusReason)
+        self.anchor.setChecked(True)
+        QApplication.instance().installEventFilter(self)
+
+    def close_card(self):
+        if self.isHidden():
+            return
+
+        QApplication.instance().removeEventFilter(self)
+        focus = QApplication.focusWidget()
+        had_focus = focus is self or self.isAncestorOf(focus)
+        self.hide()
+        self.anchor.setChecked(False)
+        if had_focus:
+            self.anchor.setFocus(Qt.FocusReason.PopupFocusReason)
+
+    def place(self):
+        """Across the window, its bottom just above the button."""
+
+        window = self.parentWidget()
+        margins = window.layout().contentsMargins()
+        width = window.width() - margins.left() - margins.right() + 2 * TIP_SHADOW
+        height = self.heightForWidth(width)
+        bottom = self.anchor.mapTo(window, self.anchor.rect().topLeft()).y()
+        top = max(0, bottom - CARD_GAP + TIP_SHADOW - height)
+        self.setGeometry(margins.left() - TIP_SHADOW, top, width, height)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """The app's events while it is open."""
+
+        kind = event.type()
+        if watched is self.parentWidget() and kind == QEvent.Type.Resize:
+            self.place()
+        elif kind == QEvent.Type.KeyPress and self._is_esc_here(watched, event):
+            # not the window's Esc, which would close it
+            self.close_card()
+            return True
+        elif (
+            (watched is self.parentWidget() and kind == QEvent.Type.Hide)
+            or (
+                watched is self.anchor
+                and kind == QEvent.Type.EnabledChange
+                and not self.anchor.isEnabled()
+            )
+            or (kind == QEvent.Type.MouseButtonPress and not self._is_ours(watched))
+        ):
+            self.close_card()
+        return False
+
+    def _is_ours(self, watched: QObject) -> bool:
+        """Inside the card, or its button, whose click closes it."""
+
+        if not isinstance(watched, QWidget):
+            return True
+        return any(
+            widget is watched or widget.isAncestorOf(watched)
+            for widget in (self, self.anchor)
+        )
+
+    def _is_esc_here(self, watched: QObject, event: QKeyEvent) -> bool:
+        return (
+            event.key() == Qt.Key.Key_Escape
+            and isinstance(watched, QWidget)
+            and watched.window() is self.window()
+        )
+
+    def keyPressEvent(self, event):
+        # Enter gives, as the button would
+        if event.key() in {Qt.Key.Key_Return, Qt.Key.Key_Enter}:
+            self.give()
+            return
+        super().keyPressEvent(event)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        edge = TIP_SHADOW + 0.5
+        box = QRectF(self.rect()).adjusted(edge, edge, -edge, -edge)
+        paint_shadow(painter, box, CARD_RADIUS)
+        painter.setPen(theme_color(self, "highlight"))
+        painter.setBrush(theme_color(self, "base"))
+        painter.drawRoundedRect(box, CARD_RADIUS, CARD_RADIUS)
+
+    def _sync_button(self):
+        self.button.setEnabled(bool(self.groups()))

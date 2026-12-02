@@ -397,7 +397,7 @@ class VideoBlock(QWidget):
         qt_connect(
             (video_driver.video_ready, self.load_video_finish),
             (video_driver.picture_shown, self._picture_shown),
-            (video_driver.view_followed, self.view.remember_followed),
+            (video_driver.view_followed, self.view.take_followed),
             (video_driver.picture_shape_changed, self._picture_shape_changed),
             (video_driver.tracks_changed, self.audio.tracks_changed),
             (video_driver.tracks_changed, self.subtitles.tracks_changed),

@@ -7,25 +7,80 @@ follows without anything having to say so. The cells are marked meanwhile:
 each with its number, the ones picked ringed (see video_block_marks.py).
 
 What is changed in it, and Reset Picture [ALL], can be undone in it: a
-slider's move as one change.
+slider's move as one change. While it is open, what is changed on a cell
+too, by the menu, a key or the mouse: a drag or a turn of the wheel as one
+change, found as the window is told the values (_note_cell_changes). Not the
+track shown or deinterlacing, which are as the menu sets them.
+
+Copy takes all of a video's settings; Paste and Apply to All give the groups
+of them ticked (video_parameters_copy.py), as one change to undo. The zoom is
+given to the others as Sync does: the same zoom and position for a video of
+the same size, else the same share of the picture shown, about the same point
+of it. Each card has its own reset, to a new video's settings.
 """
 
 import time
+from dataclasses import dataclass
 
 from PyQt6.QtCore import QPoint, QRect, QTimer
 from PyQt6.QtGui import QGuiApplication
 
-from gridplayer.dialogs.video_parameters import PickedState, VideoParametersWindow
+from gridplayer.dialogs.video_parameters import (
+    PICTURE_TAB,
+    TABS,
+    VIEW_TAB,
+    VIEW_TABS,
+    ZOOM_TAB,
+    PickedState,
+    VideoParametersWindow,
+)
+from gridplayer.dialogs.video_parameters_copy import (
+    ADJUST,
+    ASPECT,
+    CROP,
+    DEFAULT_COPY_GROUPS,
+    DEINTERLACE,
+    EFFECTS,
+    TURN,
+    VIEW_MODE,
+    ZOOM,
+)
+from gridplayer.dialogs.video_parameters_view import (
+    CUSTOM_CHOICE,
+    LIST_CHOICE,
+    MARGIN_FALLBACK,
+    OFF_CHOICE,
+    OWN_CHOICE,
+    PAIR_MARGINS,
+    CropFrame,
+    ViewPicked,
+    flipped,
+    turned,
+)
 from gridplayer.models.video_picture import (
     ADJUST_FIELDS,
     EFFECT_AMOUNTS,
     EFFECT_FIELDS,
     VideoPicture,
 )
+from gridplayer.mpv_player import abilities
+from gridplayer.mpv_player.deinterlace import unavailable_modes
+from gridplayer.params.static import (
+    NO_CROP_RATIO,
+    OWN_ASPECT_RATIO,
+    VideoCrop,
+    is_crop_unpicked,
+)
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.managers.single_mode import video_name
 from gridplayer.utils.cell_map import CellPlace, map_boxes
+from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import stacking_order, translate
+from gridplayer.widgets.video_block_view import (
+    SHAPE_FIELDS,
+    ZOOM_FIELDS,
+    new_video_view,
+)
 
 REFRESH_MS = 250
 
@@ -45,6 +100,47 @@ UNDO_LIMIT = 50
 # a slider being moved
 SAME_CHANGE_S = 1.0
 
+# an undo of the picture and the view both, as Paste and Apply to All give
+ALL_KINDS = "all"
+
+# what each group Paste and Apply to All give is, of a video's picture...
+PICTURE_GROUP_FIELDS = {
+    ADJUST: ADJUST_FIELDS,
+    EFFECTS: (
+        *EFFECT_FIELDS,
+        *(amount for amount, _low, _high in EFFECT_AMOUNTS.values()),
+    ),
+}
+# ...and of its view (ViewState)
+VIEW_GROUP_FIELDS = {
+    VIEW_MODE: ("cell_view_mode",),
+    ASPECT: ("aspect_ratio",),
+    TURN: ("transform",),
+    CROP: ("crop_ratio", "crop"),
+    ZOOM: ZOOM_FIELDS,
+}
+
+# what each card's reset puts back, by its key: the picture's...
+PICTURE_CARDS = {
+    "adjust": PICTURE_GROUP_FIELDS[ADJUST],
+    "effects": PICTURE_GROUP_FIELDS[EFFECTS],
+}
+# ...and the view's, as a new video's
+VIEW_CARDS = {
+    "view_mode": VIEW_GROUP_FIELDS[VIEW_MODE],
+    "shape": (
+        *VIEW_GROUP_FIELDS[ASPECT],
+        *VIEW_GROUP_FIELDS[TURN],
+        *VIEW_GROUP_FIELDS[CROP],
+    ),
+    "position": ("anchor", "shift", "is_shift_past_edges"),
+}
+
+# what of the view a slider or a number box sets, one change as it moves
+VIEW_NUMBERS = frozenset(
+    {"zoom", "left", "top", "right", "bottom", "across", "down", "x", "y"}
+)
+
 
 class VideoParametersManager(ManagerBase):
     def __init__(self, **kwargs):
@@ -58,15 +154,25 @@ class VideoParametersManager(ManagerBase):
         self._picked: list = []
         self._pointed = None
 
-        # a picture copied, to paste onto others
-        self._copied: VideoPicture | None = None
+        # the tab shown, the next time it opens too
+        self._tab = TABS[0]
 
-        # before each change, the pictures it changed, by video id
-        self._undo: list[dict[str, VideoPicture]] = []
-        self._redo: list[dict[str, VideoPicture]] = []
+        # all of the settings of the video copied, to paste onto others,
+        # and what of them Paste and Apply to All gave last
+        self._copied: _CopiedSettings | None = None
+        self._copy_groups = DEFAULT_COPY_GROUPS
+
+        # before each change, what it changed: the tab, and by video id what
+        # each video had of it and the names of what it changed (see
+        # _changed_fields), put back alone: what else changed since stays
+        self._undo: list[tuple[str, dict]] = []
+        self._redo: list[tuple[str, dict]] = []
         # what the last change set and when, to tell a slider's moves
         self._last_change: tuple | None = None
         self._last_change_at = 0.0
+        # each video's picture and view as last seen, by id, while the
+        # window is open: a change found since was made on its cell
+        self._seen: dict[str, tuple] = {}
 
         self._refresh_timer = QTimer(self)
         self._refresh_timer.setInterval(REFRESH_MS)
@@ -78,6 +184,8 @@ class VideoParametersManager(ManagerBase):
             "open_video_parameters": self.open_for_active,
             "open_video_parameters_all": self.open_for_all,
             "open_video_parameters_for": self.open_for,
+            "open_video_view": self.open_view_for_active,
+            "open_video_zoom": self.open_zoom_for_active,
             "is_video_parameters_open": self.is_open,
             "is_active_picture_changed": self.is_active_picture_changed,
             "is_any_picture_changed": self.is_any_picture_changed,
@@ -105,13 +213,27 @@ class VideoParametersManager(ManagerBase):
         return any(block.marks.is_picture_changed for block in self._ctx.video_blocks)
 
     def reset_all(self):
-        self._change(dict.fromkeys(self._ctx.video_blocks, VideoPicture()))
+        self._change(
+            PICTURE_TAB,
+            list(self._ctx.video_blocks),
+            lambda block: block.set_picture(VideoPicture()),
+        )
 
         self._refresh()
 
-    def open_for_active(self):
+    def open_for_active(self, tab: str | None = None):
         block = self._ctx.active_block
-        self.open([] if block is None else [block.video_id])
+        self.open([] if block is None else [block.video_id], tab)
+
+    def open_view_for_active(self):
+        """On its View page: the menu's Custom crop."""
+
+        self.open_for_active(VIEW_TAB)
+
+    def open_zoom_for_active(self):
+        """On its Zoom page: the menu's Set Position."""
+
+        self.open_for_active(ZOOM_TAB)
 
     def open_for(self, video_id):
         self.open([video_id])
@@ -119,7 +241,7 @@ class VideoParametersManager(ManagerBase):
     def open_for_all(self):
         self.open([block.video_id for block in self._cells()])
 
-    def open(self, picked: list):
+    def open(self, picked: list, tab: str | None = None):
         if self._window is None:
             self._window = self._make_window()
 
@@ -127,7 +249,12 @@ class VideoParametersManager(ManagerBase):
 
         window = self._window
 
+        if tab is not None:
+            self._tab = tab
+        window.show_tab(self._tab)
+
         if not window.isVisible():
+            self._seen = {}
             # its size, with the map as it is now, for where it goes
             self._refresh()
             self._place_window(window)
@@ -148,10 +275,13 @@ class VideoParametersManager(ManagerBase):
         window.pick_all_asked.connect(self._pick_all)
         window.value_set.connect(self._set_value)
         window.effect_set.connect(self._set_value)
+        window.view_set.connect(self._set_view)
+        window.deinterlace_set.connect(self._set_deinterlace)
+        window.tab_changed.connect(self._on_tab)
         window.copy_asked.connect(self._copy)
         window.paste_asked.connect(self._paste)
         window.apply_to_all_asked.connect(self._apply_to_all)
-        window.reset_asked.connect(self._reset)
+        window.card_reset.connect(self._reset_card)
         window.undo_asked.connect(self.undo)
         window.redo_asked.connect(self.redo)
         window.closed.connect(self._on_closed)
@@ -196,6 +326,7 @@ class VideoParametersManager(ManagerBase):
         self._place = self._window.frameGeometry()
         self._refresh_timer.stop()
         self._pointed = None
+        self._seen = {}
 
         for block in self._ctx.video_blocks:
             block.marks.clear_window_marks()
@@ -214,6 +345,9 @@ class VideoParametersManager(ManagerBase):
 
         cells = self._cells()
         numbers = {block.video_id: n for n, block in enumerate(cells, start=1)}
+
+        if window.isVisible():
+            self._note_cell_changes(cells)
 
         self._picked = [video_id for video_id in self._picked if video_id in numbers]
         if self._pointed not in numbers:
@@ -267,7 +401,21 @@ class VideoParametersManager(ManagerBase):
             can_apply_to_all=is_one and len(cells) > 1,
             can_undo=bool(self._undo),
             can_redo=bool(self._redo),
+            copy_groups=self._copy_groups,
+            copied_from=self._copied_from(numbers),
+            resettable=self._resettable(blocks),
         )
+
+        shown = _showing(blocks)
+        state.deinterlace = [block.video_params.deinterlace for block in shown]
+        state.deinterlace_mode = [
+            block.video_params.deinterlace_mode for block in shown
+        ]
+        if any(block.video_driver.media_lib == MediaLib.MPV for block in shown):
+            state.unavailable_modes = unavailable_modes(abilities.known())
+
+        if self._tab in VIEW_TABS:
+            state.view = _view_picked(shown) if shown else None
 
         if not blocks:
             state.title = translate("Video Parameters", "No video picked")
@@ -291,6 +439,18 @@ class VideoParametersManager(ManagerBase):
 
         return state
 
+    def _copied_from(self, numbers: dict) -> str:
+        """The video copied, by its number on the map while it is there."""
+
+        if self._copied is None:
+            return ""
+
+        number = numbers.get(self._copied.video_id)
+        if number is None:
+            return self._copied.name
+
+        return translate("Video Parameters", "Video {number}").format(number=number)
+
     # what it does --------------------------------------------------------
 
     def _on_map_clicked(self, video_id, is_shift: bool):
@@ -311,13 +471,27 @@ class VideoParametersManager(ManagerBase):
         self._picked = [block.video_id for block in self._cells()]
         self._refresh()
 
+    def _on_tab(self, tab: str):
+        self._tab = tab
+        self._refresh()
+
+    def _show_picked(self):
+        """The values changed shown at once; the map stays as it is."""
+
+        if self._window is not None:
+            self._window.show_picked(self._picked_state(self._cells()))
+
     def _set_value(self, name: str, value: int | bool):
         blocks = self._picked_blocks()
+
+        def set_value(block):
+            picture = block.video_params.picture
+            block.set_picture(picture.model_copy(update={name: value}))
+
         self._change(
-            {
-                block: block.video_params.picture.model_copy(update={name: value})
-                for block in blocks
-            },
+            PICTURE_TAB,
+            blocks,
+            set_value,
             # a slider moved, not an effect switched
             same_as=(
                 None
@@ -326,73 +500,205 @@ class VideoParametersManager(ManagerBase):
             ),
         )
 
-        # the map stays as it is
-        if self._window is not None:
-            self._window.show_picked(self._picked_state(self._cells()))
+        self._show_picked()
+
+    def _set_view(self, name: str, value):
+        blocks = _showing(self._picked_blocks())
+
+        if name == "track":
+            # as the menu picks it: not a change to undo
+            for block in blocks:
+                block.set_video_track(value)
+            self._show_picked()
+            return
+
+        self._change(
+            self._tab,
+            blocks,
+            lambda block: _set_view_of(block, name, value),
+            same_as=(
+                (name, tuple(block.video_id for block in blocks))
+                if name in VIEW_NUMBERS
+                else None
+            ),
+        )
+
+        self._show_picked()
+
+    def _set_deinterlace(self, name: str, value):
+        """As the menu sets it: not a change to undo. It may load the videos
+        again."""
+
+        for block in _showing(self._picked_blocks()):
+            if name == "mode":
+                block.set_deinterlace_mode(value)
+            else:
+                block.set_deinterlace(value)
+
+        self._show_picked()
 
     def _copy(self):
+        """All of one video's settings: what to give is asked as they are."""
+
         blocks = self._picked_blocks()
-        if blocks:
-            self._copied = blocks[0].video_params.picture
+        if len(blocks) != 1:
+            return
+
+        self._copied = _CopiedSettings.of(blocks[0])
         self._refresh()
 
-    def _paste(self):
+    def _paste(self, groups: frozenset):
         if self._copied is None:
             return
 
-        self._change(dict.fromkeys(self._picked_blocks(), self._copied))
+        self._copy_groups = groups
+        self._give(self._picked_blocks(), self._copied, groups)
 
         self._refresh()
 
-    def _apply_to_all(self):
+    def _apply_to_all(self, groups: frozenset):
         blocks = self._picked_blocks()
-        if not blocks:
+        if len(blocks) != 1:
             return
 
-        picture = blocks[0].video_params.picture
-        self._change(dict.fromkeys(self._ctx.video_blocks, picture))
+        self._copy_groups = groups
+        leader = blocks[0]
+        others = [block for block in self._ctx.video_blocks if block is not leader]
+        self._give(others, _CopiedSettings.of(leader), groups)
 
         self._refresh()
 
-    def _reset(self):
-        self._change(dict.fromkeys(self._picked_blocks(), VideoPicture()))
+    def _give(self, blocks: list, copied: "_CopiedSettings", groups: frozenset):
+        """Those groups of one video's settings given to these, as one change
+        to undo. The view only to those showing a picture, from one that
+        did; deinterlacing as the menu sets it, not undone."""
+
+        picture_fields = _fields_of(groups, PICTURE_GROUP_FIELDS)
+        view_fields = frozenset(_fields_of(groups, VIEW_GROUP_FIELDS))
+        picture = {name: getattr(copied.picture, name) for name in picture_fields}
+
+        def give(block):
+            if picture:
+                block.set_picture(block.video_params.picture.model_copy(update=picture))
+            if view_fields and copied.view is not None and _showing([block]):
+                state, synced = copied.view
+                block.view.take_view_of(state, synced, view_fields)
+
+        self._change(ALL_KINDS, blocks, give)
+
+        if DEINTERLACE in groups and copied.deinterlace is not None:
+            for block in _showing(blocks):
+                block.set_deinterlace_params(*copied.deinterlace)
+
+    def _reset_card(self, card: str):
+        """A card's settings as a new video has them, for the videos picked."""
+
+        blocks = self._picked_blocks()
+
+        if card in PICTURE_CARDS:
+            defaults = VideoPicture()
+            reset = {name: getattr(defaults, name) for name in PICTURE_CARDS[card]}
+            self._change(
+                PICTURE_TAB,
+                blocks,
+                lambda block: block.set_picture(
+                    block.video_params.picture.model_copy(update=reset)
+                ),
+            )
+        else:
+            new = new_video_view()
+            reset = {name: getattr(new, name) for name in VIEW_CARDS[card]}
+            self._change(
+                self._tab,
+                _showing(blocks),
+                lambda block: block.view.take_state(
+                    block.view.state()._replace(**reset)
+                ),
+            )
 
         self._refresh()
+
+    def _resettable(self, blocks: list) -> frozenset:
+        """The cards whose settings some video picked has changed."""
+
+        defaults = VideoPicture()
+        new = new_video_view()
+        states = [block.view.state() for block in _showing(blocks)]
+
+        cards = {
+            card
+            for card, names in PICTURE_CARDS.items()
+            if any(
+                getattr(block.video_params.picture, name) != getattr(defaults, name)
+                for block in blocks
+                for name in names
+            )
+        }
+        cards |= {
+            card
+            for card, names in VIEW_CARDS.items()
+            if any(
+                getattr(state, name) != getattr(new, name)
+                for state in states
+                for name in names
+            )
+        }
+
+        return frozenset(cards)
 
     # undo ------------------------------------------------------------------
 
-    def _change(self, pictures: dict, same_as: tuple | None = None):
-        """Each block given its picture, as one change to undo; or, with
-        same_as what the last change was too, a moment ago, part of it."""
+    def _change(self, tab: str, blocks: list, change, same_as: tuple | None = None):
+        """change(block) done to each block, as one change to undo; or, with
+        same_as what the last change was too, a moment ago, part of it.
+
+        What it changed of each is kept, for the page: of its picture, or
+        its view (ViewState).
+        """
+
+        before = {block: _settings_of(tab, block) for block in blocks}
+
+        for block in blocks:
+            change(block)
 
         changed = {
-            block: picture
-            for block, picture in pictures.items()
-            if block.video_params.picture != picture
+            block.video_id: (settings, _changed_fields(settings, now))
+            for block, settings in before.items()
+            if (now := _settings_of(tab, block)) != settings
         }
+
+        # the window's doing, and a synced video's following it
+        self._see_all()
+
+        self._record(tab, changed, same_as)
+
+    def _record(self, tab: str, changed: dict, same_as: tuple | None):
+        """What a change changed, by video id, as one to undo; or part of
+        the last one, where it is the same as it, a moment ago."""
+
         if not changed:
             return
-
-        before = {block.video_id: block.video_params.picture for block in changed}
 
         now = time.monotonic()
         is_same = (
             same_as is not None
-            and same_as == self._last_change
+            and (tab, same_as) == self._last_change
             and now - self._last_change_at < SAME_CHANGE_S
             and self._undo
         )
         if is_same:
-            for video_id, picture in before.items():
-                self._undo[-1].setdefault(video_id, picture)
+            last = self._undo[-1][1]
+            for video_id, (settings, fields) in changed.items():
+                if video_id in last:
+                    first, more = last[video_id]
+                    last[video_id] = (first, _fields_joined(more, fields))
+                else:
+                    last[video_id] = (settings, fields)
         else:
-            self._undo.append(before)
+            self._undo.append((tab, changed))
             del self._undo[:-UNDO_LIMIT]
         self._redo.clear()
-        self._last_change, self._last_change_at = same_as, now
-
-        for block, picture in changed.items():
-            block.set_picture(picture)
+        self._last_change, self._last_change_at = (tab, same_as), now
 
     def undo(self):
         self._go_back(self._undo, self._redo)
@@ -401,23 +707,348 @@ class VideoParametersManager(ManagerBase):
         self._go_back(self._redo, self._undo)
 
     def _go_back(self, source: list, target: list):
-        """The pictures of the last change in source put back, those they
-        had kept in target; a change to videos all closed since passed by."""
+        """What the last change in source changed put back, what they had
+        kept in target; a change to videos all closed since passed by."""
 
         self._last_change = None
 
         while source:
-            pictures = source.pop()
-            blocks = [b for b in self._ctx.video_blocks if b.video_id in pictures]
+            tab, settings = source.pop()
+            blocks = [b for b in self._ctx.video_blocks if b.video_id in settings]
             if not blocks:
                 continue
 
-            target.append({b.video_id: b.video_params.picture for b in blocks})
+            kept = {}
             for block in blocks:
-                block.set_picture(pictures[block.video_id])
+                was, fields = settings[block.video_id]
+                now = _settings_of(tab, block)
+                kept[block.video_id] = (now, fields)
+                _put_settings(tab, block, _with_fields(now, was, fields))
+            target.append((tab, kept))
             break
 
+        self._see_all()
         self._refresh()
+
+    def _see_all(self):
+        """Each video as it is now: what the window did is not a change on
+        a cell."""
+
+        if self._window is not None and self._window.isVisible():
+            self._seen = {b.video_id: _seen_of(b) for b in self._ctx.video_blocks}
+
+    def _note_cell_changes(self, cells: list):
+        """A video's picture or view changed since last seen, not by the
+        window: as a change to undo, the changes of a drag one change. One
+        whose video was changed for another is passed by."""
+
+        seen = {}
+
+        for block in cells:
+            now = seen[block.video_id] = _seen_of(block)
+            was = self._seen.get(block.video_id)
+
+            if was is None or was[0] != now[0]:
+                continue
+
+            # the same values changed again: the same drag or wheel
+            video_id = block.video_id
+            if was[1] != now[1]:
+                fields = _changed_fields(was[1], now[1])
+                self._record(
+                    PICTURE_TAB,
+                    {video_id: (was[1], fields)},
+                    ("cell", video_id, fields),
+                )
+            if was[2] != now[2]:
+                fields = _changed_fields(was[2], now[2])
+                tab = VIEW_TAB if fields & set(SHAPE_FIELDS) else ZOOM_TAB
+                self._record(
+                    tab, {video_id: (was[2], fields)}, ("cell", video_id, fields)
+                )
+
+        self._seen = seen
+
+
+@dataclass(frozen=True)
+class _CopiedSettings:
+    """All of one video's settings, to give some of to others."""
+
+    video_id: str
+    name: str
+    picture: VideoPicture
+    # deinterlacing and the view, None for a video showing no picture
+    deinterlace: tuple | None
+    view: tuple | None
+
+    @classmethod
+    def of(cls, block) -> "_CopiedSettings":
+        params = block.video_params
+        is_showing = bool(_showing([block]))
+
+        return cls(
+            video_id=block.video_id,
+            name=video_name(block),
+            picture=params.picture,
+            deinterlace=(
+                (params.deinterlace, params.deinterlace_mode) if is_showing else None
+            ),
+            view=(block.view.state(), block.view.synced()) if is_showing else None,
+        )
+
+
+def _fields_of(groups: frozenset, fields: dict) -> list:
+    return [name for group in groups for name in fields.get(group, ())]
+
+
+def _seen_of(block) -> tuple:
+    """What of a video a change on its cell is looked for in: which video
+    it is, and how many times its view followed another's late, the app's
+    doing (see ViewControl.take_followed); its picture and its view."""
+
+    params = block.video_params
+    return (params.uri, block.view.late_follows), params.picture, block.view.state()
+
+
+def _changed_fields(was, now):
+    """The names of what differs between two pictures or two views; for
+    both (ALL_KINDS), those of each."""
+
+    if type(was) is tuple:
+        return tuple(_changed_fields(w, n) for w, n in zip(was, now, strict=True))
+
+    if was == now:
+        return frozenset()
+    if isinstance(was, tuple):
+        names = was._fields
+    else:
+        names = type(was).model_fields
+    return frozenset(name for name in names if getattr(was, name) != getattr(now, name))
+
+
+def _fields_joined(fields, more):
+    if type(fields) is tuple:
+        return tuple(f | m for f, m in zip(fields, more, strict=True))
+    return fields | more
+
+
+def _with_fields(now, was, fields):
+    """A picture or a view as it is now, but for these, as they were."""
+
+    if type(now) is tuple:
+        return tuple(
+            _with_fields(n, w, f) for n, w, f in zip(now, was, fields, strict=True)
+        )
+
+    if not fields:
+        return now
+    values = {name: getattr(was, name) for name in fields}
+    if isinstance(now, tuple):
+        return now._replace(**values)
+    return now.model_copy(update=values)
+
+
+def _settings_of(tab: str, block):
+    if tab == ALL_KINDS:
+        return block.video_params.picture, block.view.state()
+
+    if tab in VIEW_TABS:
+        return block.view.state()
+
+    return block.video_params.picture
+
+
+def _put_settings(tab: str, block, settings):
+    if tab == ALL_KINDS:
+        picture, view = settings
+        block.set_picture(picture)
+        if _showing([block]):
+            block.view.take_state(view)
+    elif tab in VIEW_TABS:
+        block.view.take_state(settings)
+    else:
+        block.set_picture(settings)
+
+
+def _showing(blocks: list) -> list:
+    """Those with a picture to show: a view to change."""
+
+    return [
+        block for block in blocks if block.is_video_initialized and block.video_tracks
+    ]
+
+
+def _set_view_of(block, name: str, value):
+    """One thing of a video's view set, as the View or Zoom page says (see
+    _Page.view_set). A zoom or a move as one made on the cell, for the
+    others to follow where views are synced."""
+
+    view = block.view
+    transform = block.video_params.transform
+
+    if name == "view_mode":
+        if value != block.video_params.cell_view_mode:
+            view.set_cell_view_mode(value)
+    elif name == "turn":
+        block.set_transform(turned(transform, value))
+    elif name == "flip":
+        block.set_transform(flipped(transform, value))
+    elif name == "zoom_to_cursor":
+        view.set_zoom_to_cursor(value)
+    elif name == "aspect":
+        if value == OWN_CHOICE:
+            value = OWN_ASPECT_RATIO if block.list_aspect_ratio else ""
+        view.set_aspect_ratio(value, is_silent=True)
+    elif name == "crop":
+        _set_crop_choice(block, value)
+    elif name in {"left", "top", "right", "bottom", *PAIR_MARGINS}:
+        sides = PAIR_MARGINS.get(name, (name,))
+        margins = {side.capitalize(): value for side in sides}
+        view.set_crop(view.shown_crop()._replace(**margins), is_silent=True)
+    elif name == "transform":
+        block.set_transform(value)
+    elif name == "zoom":
+        block.manual_view("view.set_scale", value / 100, True)
+    elif name == "anchor":
+        block.manual_view("view.set_anchor", value)
+    elif name in {"x", "y"}:
+        lowest, highest = block.video_driver.shift_range()
+        axis = name.upper()
+        value = min(max(value, getattr(lowest, axis)), getattr(highest, axis))
+        shift = block.video_params.shift._replace(**{axis: value})
+        block.manual_view("view.set_shift", shift, True)
+    elif name == "shift":
+        block.manual_view("view.set_shift", value, True)
+    elif name == "past_edges":
+        block.manual_view("view.set_shift_past_edges", value)
+
+
+def _set_crop_choice(block, choice: str):
+    view = block.view
+
+    if choice == OFF_CHOICE:
+        if block.list_crop_ratio:
+            view.set_crop_ratio(NO_CROP_RATIO, is_silent=True)
+        else:
+            view.set_crop(VideoCrop(0, 0, 0, 0), is_silent=True)
+    elif choice == LIST_CHOICE:
+        view.set_crop(VideoCrop(0, 0, 0, 0), is_silent=True)
+    elif choice == CUSTOM_CHOICE:
+        # the margins it is cut by, now its own
+        view.set_crop(view.shown_crop(), is_silent=True)
+    else:
+        view.set_crop_ratio(choice, is_silent=True)
+
+
+def _aspect_choice(block) -> str:
+    """As the menu ticks it: Default where it is the video's own."""
+
+    picked = block.video_params.aspect_ratio
+
+    if picked == OWN_ASPECT_RATIO or (not picked and not block.list_aspect_ratio):
+        return OWN_CHOICE
+
+    return picked
+
+
+def _crop_choice(block) -> str:
+    params = block.video_params
+
+    if params.crop_ratio == NO_CROP_RATIO:
+        return OFF_CHOICE
+
+    if is_crop_unpicked(params.crop_ratio, params.crop):
+        return LIST_CHOICE if block.list_crop_ratio else OFF_CHOICE
+
+    return params.crop_ratio or CUSTOM_CHOICE
+
+
+def _list_title(context: str, ratios: set) -> str:
+    """LIST_CHOICE's name: "16:9 (list)" for one, else "The list's"."""
+
+    if not ratios:
+        return ""
+
+    if len(ratios) > 1:
+        if context == "Crop":
+            return translate("Crop", "The list's")
+        return translate("Aspect Ratio", "The list's")
+
+    (ratio,) = ratios
+    if context == "Crop":
+        #: the crop the list gives the video, as "16:9 (list)"
+        return translate("Crop", "{RATIO} (list)").format(RATIO=ratio)
+    #: the aspect ratio the list gives the video, as "16:9 (list)"
+    return translate("Aspect Ratio", "{RATIO} (list)").format(RATIO=ratio)
+
+
+def _track_of(block) -> int | None:
+    """The video track shown: the first where none was picked."""
+
+    track_id = block.video_params.video_track_id
+    if track_id is None:
+        return next(iter(block.video_tracks), None)
+    return track_id
+
+
+def _view_picked(blocks: list) -> ViewPicked:
+    """What the View and Zoom pages show of these, each with a picture."""
+
+    params = [block.video_params for block in blocks]
+    crops = [block.view.shown_crop() for block in blocks]
+    frames = [block.view.crop_frame() for block in blocks]
+    ranges = [block.video_driver.shift_range() for block in blocks]
+
+    sizes = [size for size, _shape in frames if all(size)]
+    limits = (
+        (min(w for w, _h in sizes), min(h for _w, h in sizes))
+        if sizes
+        else (MARGIN_FALLBACK, MARGIN_FALLBACK)
+    )
+
+    first = blocks[0]
+    size, pixel_shape = frames[0]
+    driver = first.video_driver
+
+    return ViewPicked(
+        key=tuple(block.video_id for block in blocks),
+        tracks=(
+            [(track_id, track.info) for track_id, track in first.video_tracks.items()]
+            if len(blocks) == 1
+            else []
+        ),
+        track=[_track_of(block) for block in blocks],
+        view_mode=[p.cell_view_mode for p in params],
+        aspect=[_aspect_choice(block) for block in blocks],
+        aspect_list_title=_list_title(
+            "Aspect Ratio",
+            {b.list_aspect_ratio for b in blocks if b.list_aspect_ratio},
+        ),
+        crop=[_crop_choice(block) for block in blocks],
+        crop_list_title=_list_title(
+            "Crop", {b.list_crop_ratio for b in blocks if b.list_crop_ratio}
+        ),
+        margins={
+            "left": [crop.Left for crop in crops],
+            "top": [crop.Top for crop in crops],
+            "right": [crop.Right for crop in crops],
+            "bottom": [crop.Bottom for crop in crops],
+        },
+        margin_limits=limits,
+        transform=[p.transform for p in params],
+        zoom=[round(p.scale * 100) for p in params],
+        zoom_to_cursor=[p.is_zoom_to_cursor for p in params],
+        anchor=[p.anchor for p in params],
+        shift={"x": [p.shift.X for p in params], "y": [p.shift.Y for p in params]},
+        shift_ranges={
+            "x": (min(low.X for low, _ in ranges), max(high.X for _, high in ranges)),
+            "y": (min(low.Y for low, _ in ranges), max(high.Y for _, high in ranges)),
+        },
+        past_edges=[p.is_shift_past_edges for p in params],
+        crop_frame=(CropFrame(size, pixel_shape, crops[0]) if all(size) else None),
+        pane=(driver.width(), driver.height()),
+        picture=driver.picture_rect(),
+    )
 
 
 def _place_of(block, player) -> tuple[int, int, int, int] | None:

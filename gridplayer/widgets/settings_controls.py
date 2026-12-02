@@ -2,7 +2,7 @@
 row of buttons for a choice short enough to show all of it, and buttons
 that stay pressed for some of a few."""
 
-from PyQt6.QtCore import QPoint, QRect, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPalette, QPixmap
 from PyQt6.QtWidgets import (
     QAbstractButton,
@@ -72,6 +72,24 @@ def theme_color(widget: QWidget, name: str) -> QColor:
 
 def _is_dark(widget: QWidget) -> bool:
     return theme_color(widget, "base").lightness() < 128
+
+
+def tinted(widget: QWidget, icon: QIcon, size: int, color: QColor) -> QPixmap:
+    """An icon all in one colour, as text beside it would be, sharp on the
+    widget's screen."""
+
+    ratio = widget.devicePixelRatioF()
+    side = round(size * ratio)
+    pixmap = QPixmap(side, side)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+    painter.drawPixmap(pixmap.rect(), icon.pixmap(QSize(side, side)))
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    painter.fillRect(pixmap.rect(), color)
+    painter.end()
+    pixmap.setDevicePixelRatio(ratio)
+    return pixmap
 
 
 def icon_button(icon: str, tooltip: str = "") -> QPushButton:
@@ -288,16 +306,27 @@ class ToggleBox(QAbstractButton):
     radius: float | None = SEGMENTS_RADIUS
     # the box while off
     off_color = "button"
+    # an icon before the name, in the name's colour
+    icon_size = 12
+    icon_gap = 5
 
-    def __init__(self, text: str):
+    def __init__(self, text: str, icon: QIcon | None = None):
         super().__init__()
         self.setText(text)
         self.setCheckable(True)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
 
+        self._icon = icon
+
+    def _icon_width(self) -> int:
+        return 0 if self._icon is None else self.icon_size + self.icon_gap
+
     def sizeHint(self):
         width = self.fontMetrics().horizontalAdvance(self.text())
-        return QSize(width + 2 * self.padding, self.box_height)
+        # a little less room before an icon than after the name: the icon's
+        # own edge is blank
+        padding = 2 * self.padding - (3 if self._icon is not None else 0)
+        return QSize(width + self._icon_width() + padding, self.box_height)
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -324,8 +353,23 @@ class ToggleBox(QAbstractButton):
         radius = box.height() / 2 if self.radius is None else self.radius
         painter.drawRoundedRect(box, radius, radius)
 
-        painter.setPen(theme_color(self, "base" if is_on else "text"))
-        painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.text())
+        color = theme_color(self, "base" if is_on else "text")
+        text_width = self.fontMetrics().horizontalAdvance(self.text())
+        left = (self.width() - text_width - self._icon_width()) / 2
+
+        if self._icon is not None:
+            top = (self.height() - self.icon_size) / 2
+            painter.drawPixmap(
+                QPointF(left, top), tinted(self, self._icon, self.icon_size, color)
+            )
+            left += self._icon_width()
+
+        painter.setPen(color)
+        painter.drawText(
+            QRectF(left, 0, text_width + 1, self.height()),
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+            self.text(),
+        )
 
     def enterEvent(self, event):
         self.update()
@@ -342,29 +386,31 @@ class ToggleChips(QWidget):
 
     changed = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, chip_class=None, spacing: int = CHIPS_SPACING):
         super().__init__(parent)
 
-        self._chips: dict = {}
-        self._flow = FlowLayout(self, CHIPS_SPACING)
+        # each chip, by its value
+        self.chips: dict = {}
+        self._chip_class = ToggleBox if chip_class is None else chip_class
+        self._flow = FlowLayout(self, spacing)
 
     def set_choices(self, choices: dict) -> None:
         """value -> text"""
 
         for value, text in choices.items():
-            chip = ToggleBox(text)
+            chip = self._chip_class(text)
             chip.toggled.connect(lambda *_: self.changed.emit())
-            self._chips[value] = chip
+            self.chips[value] = chip
             self._flow.addWidget(chip)
 
     def set_picked(self, picked: frozenset) -> None:
-        for value, chip in self._chips.items():
+        for value, chip in self.chips.items():
             chip.blockSignals(True)
             chip.setChecked(value in picked)
             chip.blockSignals(False)
 
     def picked(self) -> frozenset:
-        return frozenset(v for v, chip in self._chips.items() if chip.isChecked())
+        return frozenset(v for v, chip in self.chips.items() if chip.isChecked())
 
 
 class SegmentedChoice(QWidget):
@@ -516,25 +562,12 @@ class SegmentedChoice(QWidget):
             if icon is not None:
                 place = QRectF(0, 0, SEGMENT_ICON, SEGMENT_ICON)
                 place.moveCenter(segment.center())
-                painter.drawPixmap(place.topLeft(), self._tinted(icon, color))
+                painter.drawPixmap(
+                    place.topLeft(), tinted(self, icon, SEGMENT_ICON, color)
+                )
                 continue
             painter.setPen(color)
             painter.drawText(segment, Qt.AlignmentFlag.AlignCenter, text)
-
-    def _tinted(self, icon: QIcon, color: QColor) -> QPixmap:
-        # an icon all in the color, as the text would be
-        ratio = self.devicePixelRatioF()
-        side = round(SEGMENT_ICON * ratio)
-        tinted = QPixmap(side, side)
-        tinted.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(tinted)
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        painter.drawPixmap(tinted.rect(), icon.pixmap(QSize(side, side)))
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-        painter.fillRect(tinted.rect(), color)
-        painter.end()
-        tinted.setDevicePixelRatio(ratio)
-        return tinted
 
     # picked
 

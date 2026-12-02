@@ -1,0 +1,1298 @@
+"""The Video Parameters window's View and Zoom pages: the track, fit,
+shape, crop, turn, zoom and position of the videos picked, over real
+frames' geometry; and deinterlacing, on its Picture page."""
+
+from operator import attrgetter
+from types import SimpleNamespace
+from unittest.mock import MagicMock, Mock
+
+import pytest
+from PyQt6.QtCore import QEvent, QObject, QPoint, QSettings
+from PyQt6.QtWidgets import QApplication, QWidget
+
+from gridplayer.dialogs.video_parameters import (
+    PICTURE_TAB,
+    VIEW_TAB,
+    ZOOM_TAB,
+    PickedState,
+)
+from gridplayer.dialogs.video_parameters_copy import (
+    ADJUST,
+    ASPECT,
+    CROP,
+    DEINTERLACE,
+    TURN,
+    VIEW_MODE,
+    ZOOM,
+)
+from gridplayer.dialogs.video_parameters_view import (
+    CUSTOM_CHOICE,
+    FLIP_ACROSS,
+    FLIP_UP_DOWN,
+    LIST_CHOICE,
+    NO_TRACK,
+    OFF_CHOICE,
+    OWN_CHOICE,
+    TRANSFORM_PARTS,
+    CropFrame,
+    crop_sizes,
+    flipped,
+    transform_of,
+    turned,
+)
+from gridplayer.models.video import Video
+from gridplayer.models.video_picture import VideoPicture
+from gridplayer.params.settings_fields.choices import deinterlace_modes
+from gridplayer.params.static import (
+    NO_CROP_RATIO,
+    OWN_ASPECT_RATIO,
+    VideoAnchor,
+    VideoCellViewMode,
+    VideoCrop,
+    VideoDeinterlace,
+    VideoDeinterlaceMode,
+    VideoShift,
+    VideoTransform,
+    ViewParams,
+)
+from gridplayer.player.managers.video_parameters import VideoParametersManager
+from gridplayer.playlist_settings import PlaylistSettings
+from gridplayer.settings import Settings
+from gridplayer.vlc_player.static import VideoTrack
+from gridplayer.widgets.video_block_view import ViewControl, ViewState
+from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
+
+URI = "http://example.com/a.mp4"
+NO_CROP = VideoCrop(0, 0, 0, 0)
+NO_SHIFT = VideoShift(0, 0)
+
+
+@pytest.fixture(autouse=True)
+def _isolated_settings(tmp_path):
+    settings = Settings()
+    real_settings = settings.settings
+
+    settings.settings = QSettings(
+        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
+    )
+
+    yield
+
+    settings.settings = real_settings
+
+
+class _StubFrame(VideoFrameVLCHWSP):
+    def driver_setup(self, vlc_options):
+        return MagicMock()
+
+
+def _track(size=(1920, 1080), orientation=VideoTransform.NONE, sar=None):
+    return VideoTrack(
+        codec="h264",
+        bitrate=0,
+        language=None,
+        description=None,
+        video_dimensions=size,
+        fps=None,
+        orientation=orientation,
+        sar=sar,
+    )
+
+
+class _Marks:
+    is_picture_changed = False
+
+    def set_window_marks(self, *_args):
+        pass
+
+    def clear_window_marks(self):
+        pass
+
+
+class _Block:
+    """A cell, its view part real, over a real frame of a video playing.
+
+    In a 900x900 cell, the picture fitted: a 1920x1080 video is 900x506.25
+    of it, 420 frame pixels of room up or down from the middle.
+    """
+
+    def __init__(self, parent: QWidget, rect, size=(1920, 1080), pane=(900, 900)):
+        self.video_params = Video(uri=URI, cell_view_mode=VideoCellViewMode.FIT)
+        self.video_id = str(self.video_params.id)
+        self._parent = parent
+        self._rect = rect
+
+        self.marks = _Marks()
+        self.picture = SimpleNamespace(unavailable=frozenset)
+        self.title = None
+        self.info_change = Mock()
+        self.sync_view = Mock()
+        self._ctx = SimpleNamespace(synced_view=None)
+
+        self.is_video_initialized = True
+        self.list_aspect_ratio = ""
+        self.list_crop_ratio = ""
+
+        track = _track(size)
+        self.video_tracks = {0: track}
+        self.video_params.video_track_id = 0
+
+        self.video_driver = _StubFrame(vlc_options=[])
+        self.video_driver.resize(*pane)
+        self.video_driver.media = MagicMock(is_audio_only=False)
+        self.video_driver.media.cur_video_track = track
+        self.video_driver._view = ViewParams(cell_view_mode=VideoCellViewMode.FIT)
+
+        self.view = ViewControl(self)
+
+    @property
+    def shown_aspect_ratio(self):
+        return self.video_params.aspect_ratio or self.list_aspect_ratio
+
+    # as VideoBlock does them
+
+    def set_transform(self, transform):
+        self.video_params.transform = transform
+        self.video_driver.set_transform(transform)
+
+    def set_picture(self, picture):
+        self.video_params.picture = picture
+
+    def set_video_track(self, track_id):
+        self.video_params.video_track_id = track_id
+
+    def set_deinterlace(self, deinterlace):
+        self.video_params.deinterlace = deinterlace
+
+    def set_deinterlace_mode(self, mode):
+        self.video_params.deinterlace_mode = mode
+
+    def set_deinterlace_params(self, deinterlace, mode):
+        self.video_params.deinterlace = deinterlace
+        self.video_params.deinterlace_mode = mode
+
+    def manual_view(self, command, *args):
+        result = attrgetter(command)(self)(*args)
+        self.sync_view.emit(self.view.synced())
+        return result
+
+    def isVisible(self):
+        return True
+
+    def mapTo(self, _widget, _point):
+        return QPoint(self._rect[0], self._rect[1])
+
+    def width(self):
+        return self._rect[2]
+
+    def height(self):
+        return self._rect[3]
+
+    def parent(self):
+        return None
+
+
+class _Blocks(list):
+    def blocks_for_ids(self, ids):
+        by_id = {block.video_id: block for block in self}
+        return [by_id[i] for i in ids if i in by_id]
+
+
+@pytest.fixture
+def setup():
+    player = QWidget()
+    player.resize(1000, 400)
+    blocks = _Blocks(
+        [
+            _Block(player, (0, 0, 500, 400)),
+            _Block(player, (500, 0, 500, 200)),
+            # half the size, in a cell half the size: the same picture
+            _Block(player, (500, 200, 500, 200), (960, 540), (450, 450)),
+        ]
+    )
+    ctx = SimpleNamespace(
+        active_block=blocks[0],
+        video_blocks=blocks,
+        commands=SimpleNamespace(layout_order=lambda: [b.video_id for b in blocks]),
+    )
+    manager = VideoParametersManager(context=ctx, parent=player)
+    manager.open_view_for_active()
+
+    yield manager, blocks, ctx
+
+    manager._window.close()
+
+
+def _page(manager):
+    manager._window.show_tab(VIEW_TAB)
+    return manager._window.view_page
+
+
+def _zoom(manager):
+    manager._window.show_tab(ZOOM_TAB)
+    return manager._window.zoom_page
+
+
+def _pick(manager, *blocks):
+    window = manager._window
+    window.map_clicked.emit(blocks[0].video_id, False)
+    for block in blocks[1:]:
+        window.map_clicked.emit(block.video_id, True)
+
+
+class TestOpened:
+    def test_the_menu_s_custom_crop_opens_it_on_the_view_page(self, setup):
+        manager, blocks, _ = setup
+        window = manager._window
+
+        assert window.tab == VIEW_TAB
+        assert window.view_page.isVisibleTo(window)
+        assert not window.picture_page.isVisibleTo(window)
+        assert not window.zoom_page.isVisibleTo(window)
+        assert manager._picked == [blocks[0].video_id]
+
+    def test_set_position_opens_it_on_the_zoom_page(self, setup):
+        manager, _, _ = setup
+        window = manager._window
+
+        manager.open_zoom_for_active()
+
+        assert window.tab == ZOOM_TAB
+        assert window.pages.current_index() == 1
+        assert window.zoom_page.isVisibleTo(window)
+        assert not window.view_page.isVisibleTo(window)
+
+    def test_its_tabs_and_pages(self, setup):
+        manager, _, _ = setup
+        window = manager._window
+
+        assert [tab.text() for tab in window.tabs.buttons] == ["Video"]
+        assert [page.text() for page in window.pages.buttons] == [
+            "View",
+            "Zoom and position",
+            "Picture",
+        ]
+
+    def test_it_opens_on_the_view_page_at_first(self):
+        player = QWidget()
+        ctx = SimpleNamespace(
+            active_block=None,
+            video_blocks=_Blocks([]),
+            commands=SimpleNamespace(layout_order=list),
+        )
+        manager = VideoParametersManager(context=ctx, parent=player)
+
+        manager.open_for_all()
+
+        assert manager._window.tab == VIEW_TAB
+        assert manager._window.view_page.isVisibleTo(manager._window)
+        manager._window.close()
+
+    def test_it_shows_how_the_video_is_shown(self, setup):
+        manager, _, _ = setup
+        page = _page(manager)
+
+        assert page.track_box.currentText() == "h264, 1920x1080"
+        assert page.view_mode_choice.currentText() == "Fit"
+        assert page.aspect_box.currentText() == "Default"
+        assert page.crop_box.currentText() == "Off"
+        assert page.turn_choice.currentText() == "0°"
+        assert not any(b.isChecked() for b in page.flip_buttons.values())
+        assert page.margin_boxes["left"].maximum() == 1920
+        assert page.margin_boxes["top"].maximum() == 1080
+        assert not page.custom_crop.isVisibleTo(page)
+
+    def test_it_shows_how_near_and_where(self, setup):
+        manager, _, _ = setup
+        page = _zoom(manager)
+
+        assert page.zoom_box.text() == "100%"
+        assert not page.zoom_to_cursor.isChecked()
+        assert page.anchor_buttons[VideoAnchor.CENTER].isChecked()
+        assert page.shift_boxes["y"].minimum() == -420
+        assert not page.shift_boxes["x"].isEnabled()
+        assert not page.shift_sliders["x"].isEnabled()
+        assert not page.position_preview.isVisibleTo(page)
+
+    def test_a_page_shown_never_grows_it_past_both(self, setup):
+        """The old page hidden before the new is shown: never both at once."""
+
+        manager, _, _ = setup
+        window = manager._window
+        heights = []
+
+        class _Sizes(QObject):
+            def eventFilter(self, _obj, event):
+                if event.type() == QEvent.Type.Resize:
+                    heights.append(event.size().height())
+                return False
+
+        window.show_tab(ZOOM_TAB)
+        window.layout().activate()
+        zoom_height = window.height()
+
+        sizes = _Sizes()
+        window.installEventFilter(sizes)
+        window.show_tab(PICTURE_TAB)
+        window.layout().activate()
+        window.removeEventFilter(sizes)
+
+        assert heights
+        assert max(heights) == window.height() != zoom_height
+        assert len(set(heights)) == 1
+
+    @pytest.mark.parametrize("is_on", [True, False])
+    def test_a_preview_switched_never_painted_half_laid_out(self, setup, is_on):
+        """The card painted only at its new height, not its rows spread over
+        the old one."""
+
+        manager, _, _ = setup
+        qapp = QApplication.instance()
+        page = _zoom(manager)
+        button = page.position_preview_button
+        card = button.parentWidget()
+        manager._window.show()
+        if not is_on:
+            button.click()
+        qapp.processEvents()
+
+        heights = []
+
+        class _Paints(QObject):
+            def eventFilter(self, obj, event):
+                if obj is card and event.type() == QEvent.Type.Paint:
+                    heights.append(card.height())
+                return False
+
+        paints = _Paints()
+        qapp.installEventFilter(paints)
+        old_height = card.height()
+        button.click()
+        for _ in range(5):
+            qapp.processEvents()
+        qapp.removeEventFilter(paints)
+
+        assert heights
+        assert set(heights) == {card.height()} != {old_height}
+
+    def test_the_picture_page_again(self, setup):
+        manager, _, _ = setup
+        window = manager._window
+
+        window.show_tab(PICTURE_TAB)
+
+        assert manager._tab == PICTURE_TAB
+        assert window.picture_page.isVisibleTo(window)
+        assert window.copy_button.toolTip() == "Copy all of this video's settings"
+
+    def test_none_of_them_showing_a_picture_it_is_greyed_out(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].is_video_initialized = False
+
+        manager._refresh()
+
+        assert not _page(manager).isEnabled()
+        assert not manager._window.card_resets["shape"].isEnabled()
+
+
+class TestTheVideo:
+    def test_its_tracks_and_none(self, setup):
+        manager, blocks, _ = setup
+        box = _page(manager).track_box
+
+        assert [box.itemText(n) for n in range(box.count())] == [
+            "h264, 1920x1080",
+            "Off",
+        ]
+
+        box.chosen.emit(NO_TRACK)
+
+        assert blocks[0].video_params.video_track_id == NO_TRACK
+
+    def test_several_have_tracks_of_their_own(self, setup):
+        manager, blocks, _ = setup
+
+        _pick(manager, blocks[0], blocks[1])
+
+        assert not _page(manager).track_box.isEnabled()
+
+    def test_how_it_fits_its_cell(self, setup):
+        manager, blocks, _ = setup
+
+        _page(manager).view_mode_choice.chosen.emit(VideoCellViewMode.FILL)
+
+        assert blocks[0].video_params.cell_view_mode is VideoCellViewMode.FILL
+        assert _page(manager).view_mode_choice.currentText() == "Fill"
+
+
+class TestTheTurn:
+    def _transform(self, setup):
+        _, blocks, _ = setup
+        return blocks[0].video_params.transform
+
+    def test_turned(self, setup):
+        manager, _, _ = setup
+
+        _page(manager).turn_choice.chosen.emit(90)
+
+        assert self._transform(setup) is VideoTransform.ROTATE_90
+        assert _page(manager).turn_choice.currentText() == "90°"
+
+    def test_flipped_and_back(self, setup):
+        manager, _, _ = setup
+        button = _page(manager).flip_buttons[FLIP_ACROSS]
+
+        button.click()
+        assert self._transform(setup) is VideoTransform.HFLIP
+        assert button.isChecked()
+
+        button.click()
+        assert self._transform(setup) is VideoTransform.NONE
+        assert not button.isChecked()
+
+    def test_turned_then_flipped_is_flipped_as_shown(self, setup):
+        manager, _, _ = setup
+        page = _page(manager)
+
+        page.turn_choice.chosen.emit(90)
+        page.flip_buttons[FLIP_ACROSS].click()
+
+        assert self._transform(setup) is VideoTransform.TRANSPOSE
+        assert page.turn_choice.currentText() == "90°"
+        assert page.flip_buttons[FLIP_ACROSS].isChecked()
+
+    def test_flipped_then_half_turned_shows_as_set(self, setup):
+        """Flipped across after half a turn is flipped up and down: kept
+        showing as it was set."""
+
+        manager, _, _ = setup
+        page = _page(manager)
+
+        page.flip_buttons[FLIP_ACROSS].click()
+        page.turn_choice.chosen.emit(180)
+        manager._refresh()
+
+        assert self._transform(setup) is VideoTransform.VFLIP
+        assert page.turn_choice.currentText() == "180°"
+        assert page.flip_buttons[FLIP_ACROSS].isChecked()
+        assert not page.flip_buttons[FLIP_UP_DOWN].isChecked()
+
+    def test_flipped_both_ways_is_half_a_turn(self, setup):
+        manager, _, _ = setup
+        page = _page(manager)
+
+        page.flip_buttons[FLIP_ACROSS].click()
+        page.flip_buttons[FLIP_UP_DOWN].click()
+
+        assert self._transform(setup) is VideoTransform.ROTATE_180
+        assert page.turn_choice.currentText() == "180°"
+
+    def test_several_each_turned_keeping_its_flip(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].set_transform(VideoTransform.HFLIP)
+        _pick(manager, blocks[0], blocks[1])
+
+        assert _page(manager).turn_choice.currentText() == "0°"
+        assert not _page(manager).flip_buttons[FLIP_ACROSS].isChecked()
+
+        _page(manager).turn_choice.chosen.emit(90)
+
+        assert blocks[0].video_params.transform is VideoTransform.TRANSPOSE
+        assert blocks[1].video_params.transform is VideoTransform.ROTATE_90
+
+    def test_several_each_flipped(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].set_transform(VideoTransform.ROTATE_90)
+        _pick(manager, blocks[0], blocks[1])
+
+        _page(manager).flip_buttons[FLIP_UP_DOWN].click()
+
+        assert blocks[0].video_params.transform is VideoTransform.ANTITRANSPOSE
+        assert blocks[1].video_params.transform is VideoTransform.VFLIP
+
+    @pytest.mark.parametrize("transform", list(VideoTransform))
+    def test_each_transform_is_a_turn_and_a_flip(self, transform):
+        assert transform_of(*TRANSFORM_PARTS[transform]) is transform
+
+        for flip in (FLIP_ACROSS, FLIP_UP_DOWN):
+            assert flipped(flipped(transform, flip), flip) is transform
+
+        assert turned(turned(transform, 90), TRANSFORM_PARTS[transform][0]) is (
+            transform
+        )
+
+
+class TestTheShape:
+    def test_custom_shows_its_margins_none_set_yet(self, setup):
+        manager, blocks, _ = setup
+        page = _page(manager)
+
+        page.crop_box.chosen.emit(CUSTOM_CHOICE)
+
+        assert blocks[0].video_params.crop == NO_CROP
+        assert page.crop_box.currentText() == "Custom"
+        assert page.custom_crop.isVisibleTo(page)
+
+    def test_custom_is_forgotten_for_another_video(self, setup):
+        manager, blocks, _ = setup
+        _page(manager).crop_box.chosen.emit(CUSTOM_CHOICE)
+
+        _pick(manager, blocks[1])
+
+        assert _page(manager).crop_box.currentText() == "Off"
+        assert not _page(manager).custom_crop.isVisibleTo(_page(manager))
+
+    def test_a_margin_goes_to_the_video_picked_alone(self, setup):
+        manager, blocks, _ = setup
+        _page(manager).crop_box.chosen.emit(CUSTOM_CHOICE)
+
+        _page(manager).margin_boxes["left"].setValue(100)
+
+        assert blocks[0].video_params.crop == VideoCrop(100, 0, 0, 0)
+        assert blocks[1].video_params.crop == NO_CROP
+        assert _page(manager).crop_box.currentText() == "Custom"
+
+    def test_its_preview_when_asked_for(self, setup):
+        manager, blocks, _ = setup
+        page = _page(manager)
+        blocks[0].view.set_crop(VideoCrop(100, 0, 0, 0))
+        manager._refresh()
+
+        assert not page.crop_preview.isVisibleTo(page)
+
+        page.crop_preview_button.click()
+
+        assert page.crop_preview.isVisibleTo(page)
+        assert page.crop_size.text() == "1820x1080 of 1920x1080"
+
+    def test_linked_the_other_side_follows(self, setup):
+        manager, blocks, _ = setup
+        page = _page(manager)
+        page.crop_box.chosen.emit(CUSTOM_CHOICE)
+        page.margin_boxes["left"].setValue(100)
+
+        page.link_buttons["across"].click()
+        assert blocks[0].video_params.crop == VideoCrop(100, 0, 100, 0)
+
+        page.margin_boxes["right"].setValue(40)
+        assert blocks[0].video_params.crop == VideoCrop(40, 0, 40, 0)
+
+        page.margin_boxes["top"].setValue(10)
+        assert blocks[0].video_params.crop == VideoCrop(40, 10, 40, 0)
+
+    def test_linked_one_change_to_undo(self, setup):
+        manager, blocks, _ = setup
+        page = _page(manager)
+        page.crop_box.chosen.emit(CUSTOM_CHOICE)
+        page.link_buttons["down"].click()
+
+        page.margin_boxes["top"].setValue(30)
+        manager.undo()
+
+        assert blocks[0].video_params.crop == NO_CROP
+
+    def test_a_shape_hides_the_margins(self, setup):
+        manager, blocks, _ = setup
+
+        _page(manager).crop_box.chosen.emit("4:3")
+
+        assert blocks[0].video_params.crop_ratio == "4:3"
+        assert _page(manager).crop_box.currentText() == "4:3"
+        assert not _page(manager).custom_crop.isVisibleTo(_page(manager))
+
+    def test_custom_keeps_the_shape_s_margins(self, setup):
+        manager, blocks, _ = setup
+        _page(manager).crop_box.chosen.emit("4:3")
+
+        _page(manager).crop_box.chosen.emit(CUSTOM_CHOICE)
+
+        assert blocks[0].video_params.crop_ratio == ""
+        assert blocks[0].video_params.crop == VideoCrop(240, 0, 240, 0)
+        assert _page(manager).margin_boxes["left"].value() == 240
+
+    def test_no_crop(self, setup):
+        manager, blocks, _ = setup
+        _page(manager).crop_box.chosen.emit("4:3")
+
+        _page(manager).crop_box.chosen.emit(OFF_CHOICE)
+
+        assert blocks[0].video_params.crop == NO_CROP
+        assert blocks[0].video_params.crop_ratio == ""
+
+    def test_several_get_one_margin_each_keeping_the_rest(self, setup):
+        manager, blocks, _ = setup
+        for block in blocks:
+            block.view.set_crop(VideoCrop(0, 0, 0, 1))
+        blocks[1].view.set_crop(VideoCrop(0, 30, 0, 1))
+        _pick(manager, blocks[0], blocks[1], blocks[2])
+
+        page = _page(manager)
+        assert page.margin_boxes["top"].text() == "—"
+        # as far as the smallest frame goes
+        assert page.margin_boxes["left"].maximum() == 960
+
+        page.margin_boxes["left"].setValue(50)
+
+        assert [b.video_params.crop for b in blocks] == [
+            VideoCrop(50, 0, 0, 1),
+            VideoCrop(50, 30, 0, 1),
+            VideoCrop(50, 0, 0, 1),
+        ]
+
+    def test_an_aspect_ratio(self, setup):
+        manager, blocks, _ = setup
+
+        _page(manager).aspect_box.chosen.emit("4:3")
+
+        assert blocks[0].video_params.aspect_ratio == "4:3"
+
+    def test_different_ones_show_none(self, setup):
+        manager, blocks, _ = setup
+        blocks[1].view.set_aspect_ratio("4:3")
+
+        _pick(manager, blocks[0], blocks[1])
+
+        assert _page(manager).aspect_box.currentIndex() == -1
+
+
+class TestTheList:
+    """A video whose list says the shape to cut it to."""
+
+    def _listed(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].list_crop_ratio = "4:3"
+        blocks[0].video_driver._view = blocks[0].video_driver._view._replace(
+            crop_ratio="4:3", is_crop_ratio_listed=True
+        )
+        manager._refresh()
+        return manager, blocks[0]
+
+    def test_it_is_offered_by_its_shape(self, setup):
+        manager, _block = self._listed(setup)
+        page = _page(manager)
+
+        assert page.crop_box.currentText() == "4:3 (list)"
+        assert page.margin_boxes["left"].value() == 240
+
+    def test_its_margins_changed_are_its_own(self, setup):
+        manager, block = self._listed(setup)
+
+        _page(manager).margin_boxes["left"].setValue(250)
+
+        assert block.video_params.crop == VideoCrop(250, 0, 240, 0)
+
+    def test_off_is_off_whatever_the_list_says(self, setup):
+        manager, block = self._listed(setup)
+
+        _page(manager).crop_box.chosen.emit(OFF_CHOICE)
+
+        assert block.video_params.crop_ratio == NO_CROP_RATIO
+
+    def test_the_list_s_again(self, setup):
+        manager, block = self._listed(setup)
+        _page(manager).crop_box.chosen.emit(OFF_CHOICE)
+
+        _page(manager).crop_box.chosen.emit(LIST_CHOICE)
+
+        assert block.video_params.crop_ratio == ""
+        assert block.video_params.crop == NO_CROP
+
+    def test_default_is_its_own_over_the_list_s(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].list_aspect_ratio = "4:3"
+        manager._refresh()
+
+        assert _page(manager).aspect_box.currentText() == "4:3 (list)"
+
+        _page(manager).aspect_box.chosen.emit(OWN_CHOICE)
+
+        assert blocks[0].video_params.aspect_ratio == OWN_ASPECT_RATIO
+
+
+class TestZoomAndPosition:
+    def test_zoomed(self, setup):
+        manager, blocks, _ = setup
+
+        _zoom(manager).zoom_slider._set_by_viewer(150)
+
+        assert blocks[0].video_params.scale == 1.5
+        assert blocks[1].video_params.scale == 1.0
+        assert _zoom(manager).zoom_box.text() == "150%"
+        # as a zoom on the cell, for the others where views are synced
+        blocks[0].sync_view.emit.assert_called()
+
+    def test_typed_with_its_unit_or_without(self, setup):
+        manager, _, _ = setup
+        box = _zoom(manager).zoom_box
+
+        assert box.valueFromText("250%") == 250
+        assert box.valueFromText("250") == 250
+
+    def test_to_the_pointer(self, setup):
+        manager, blocks, _ = setup
+
+        _zoom(manager).zoom_to_cursor.click()
+
+        assert blocks[0].video_params.is_zoom_to_cursor
+
+    def test_aligned(self, setup):
+        manager, blocks, _ = setup
+        page = _zoom(manager)
+
+        page.anchor_buttons[VideoAnchor.TOP].click()
+
+        assert blocks[0].video_params.anchor is VideoAnchor.TOP
+        assert page.anchor_buttons[VideoAnchor.TOP].isChecked()
+        assert not page.anchor_buttons[VideoAnchor.CENTER].isChecked()
+        # nowhere to go but down
+        assert page.shift_boxes["y"].minimum() == 0
+        assert page.shift_boxes["y"].maximum() == 840
+
+    def test_moved_by_its_slider_and_back(self, setup):
+        manager, blocks, _ = setup
+
+        _zoom(manager).shift_sliders["y"]._set_by_viewer(100)
+        assert blocks[0].video_params.shift == VideoShift(0, 100)
+        assert _zoom(manager).shift_boxes["y"].value() == 100
+
+        _zoom(manager).shift_reset.click()
+        assert blocks[0].video_params.shift == NO_SHIFT
+
+    def test_moved_by_its_box(self, setup):
+        manager, blocks, _ = setup
+
+        _zoom(manager).shift_boxes["y"].setValue(-100)
+
+        assert blocks[0].video_params.shift == VideoShift(0, -100)
+
+    def test_several_moved_each_within_its_own_room(self, setup):
+        manager, blocks, _ = setup
+        _pick(manager, blocks[0], blocks[2])
+
+        # the bigger one's room
+        assert _zoom(manager).shift_boxes["y"].minimum() == -420
+
+        _zoom(manager).shift_boxes["y"].setValue(-300)
+
+        assert blocks[0].video_params.shift == VideoShift(0, -300)
+        assert blocks[2].video_params.shift == VideoShift(0, -210)
+
+    def test_past_the_edges(self, setup):
+        manager, blocks, _ = setup
+
+        _zoom(manager).past_edges.click()
+
+        assert blocks[0].video_params.is_shift_past_edges
+        assert _zoom(manager).shift_boxes["x"].isEnabled()
+
+    def test_the_preview_is_the_first_one_s_cell(self, setup):
+        manager, _, _ = setup
+        page = _zoom(manager)
+
+        page.position_preview_button.click()
+
+        assert page.position_preview.isVisibleTo(page)
+        assert page.position_preview.pane == (900, 900)
+        assert page.position_preview.picture.height() == pytest.approx(506.25)
+
+
+class TestDeinterlace:
+    def _picture(self, manager):
+        manager._window.show_tab(PICTURE_TAB)
+        return manager._window
+
+    def test_as_it_is(self, setup):
+        manager, _, _ = setup
+        window = self._picture(manager)
+
+        assert window.deinterlace_choice.currentText() == "Automatic"
+        assert window.deinterlace_mode_box.currentText() == "Auto"
+        assert window.deinterlace_mode_box.isEnabled()
+
+    def test_set_for_the_videos_picked(self, setup):
+        manager, blocks, _ = setup
+        window = self._picture(manager)
+        _pick(manager, blocks[0], blocks[1])
+
+        window.deinterlace_choice.chosen.emit(VideoDeinterlace.OFF)
+
+        assert [b.video_params.deinterlace for b in blocks] == [
+            VideoDeinterlace.OFF,
+            VideoDeinterlace.OFF,
+            VideoDeinterlace.AUTO,
+        ]
+        # no mode for none
+        assert not window.deinterlace_mode_box.isEnabled()
+
+    def test_a_mode(self, setup):
+        manager, blocks, _ = setup
+        window = self._picture(manager)
+
+        window.deinterlace_mode_box.chosen.emit(VideoDeinterlaceMode.BOB)
+
+        assert blocks[0].video_params.deinterlace_mode is VideoDeinterlaceMode.BOB
+
+    def test_not_undone(self, setup):
+        manager, _blocks, _ = setup
+        window = self._picture(manager)
+
+        window.deinterlace_choice.chosen.emit(VideoDeinterlace.ON)
+
+        assert not window.undo_button.isEnabled()
+
+    def test_a_mode_this_mpv_can_t_have_is_greyed_out(self, setup):
+        manager, _, _ = setup
+        window = self._picture(manager)
+
+        window.show_picked(
+            PickedState(
+                deinterlace=[VideoDeinterlace.ON],
+                deinterlace_mode=[VideoDeinterlaceMode.AUTO],
+                unavailable_modes=frozenset({VideoDeinterlaceMode.BOB}),
+            )
+        )
+
+        names = list(deinterlace_modes())
+        model = window.deinterlace_mode_box.model()
+        assert not model.item(names.index(VideoDeinterlaceMode.BOB)).isEnabled()
+        assert model.item(names.index(VideoDeinterlaceMode.YADIF)).isEnabled()
+
+
+class TestUndo:
+    def test_a_slider_s_move_is_one_change(self, setup):
+        manager, blocks, _ = setup
+        slider = _zoom(manager).zoom_slider
+
+        for zoom in (120, 140, 160):
+            slider._set_by_viewer(zoom)
+        manager.undo()
+
+        assert blocks[0].video_params.scale == 1.0
+
+    def test_undone_and_done_again(self, setup):
+        manager, blocks, _ = setup
+        _page(manager).crop_box.chosen.emit("4:3")
+        _zoom(manager).anchor_buttons[VideoAnchor.TOP].click()
+
+        manager.undo()
+        assert blocks[0].video_params.anchor is VideoAnchor.CENTER
+        assert blocks[0].video_params.crop_ratio == "4:3"
+
+        manager.undo()
+        assert blocks[0].video_params.crop_ratio == ""
+
+        manager.redo()
+        assert blocks[0].video_params.crop_ratio == "4:3"
+
+    def test_a_fit_undone(self, setup):
+        manager, blocks, _ = setup
+        _page(manager).view_mode_choice.chosen.emit(VideoCellViewMode.STRETCH)
+
+        manager.undo()
+
+        assert blocks[0].video_params.cell_view_mode is VideoCellViewMode.FIT
+
+    def test_all_pages_in_the_order_changed(self, setup):
+        manager, blocks, _ = setup
+        _zoom(manager).zoom_slider._set_by_viewer(200)
+        manager._window.show_tab(PICTURE_TAB)
+        manager._window.sliders["hue"]._set_by_viewer(20)
+
+        manager.undo()
+        assert blocks[0].video_params.picture.hue == 0
+        assert blocks[0].video_params.scale == 2.0
+
+        manager.undo()
+        assert blocks[0].video_params.scale == 1.0
+
+    def test_only_what_it_changed_put_back(self, setup):
+        """Not what was changed since, from the menu with the window closed."""
+
+        manager, blocks, _ = setup
+        _zoom(manager).zoom_slider._set_by_viewer(200)
+        manager._window.close()
+        blocks[0].view.set_aspect_ratio("4:3", is_silent=True)
+        manager.open_view_for_active()
+
+        manager.undo()
+        assert blocks[0].video_params.scale == 1.0
+        assert blocks[0].video_params.aspect_ratio == "4:3"
+
+        manager.redo()
+        assert blocks[0].video_params.scale == 2.0
+        assert blocks[0].video_params.aspect_ratio == "4:3"
+
+    def test_only_the_picture_s_values_it_changed_put_back(self, setup):
+        manager, blocks, _ = setup
+        manager._window.show_tab(PICTURE_TAB)
+        manager._window.sliders["hue"]._set_by_viewer(20)
+        manager._window.close()
+        blocks[0].set_picture(
+            blocks[0].video_params.picture.model_copy(update={"contrast": 30})
+        )
+        manager.open_for_active()
+
+        manager.undo()
+
+        assert blocks[0].video_params.picture.hue == 0
+        assert blocks[0].video_params.picture.contrast == 30
+
+    def test_a_track_is_not_a_change_to_undo(self, setup):
+        manager, _, _ = setup
+
+        _page(manager).track_box.chosen.emit(NO_TRACK)
+
+        assert not manager._window.undo_button.isEnabled()
+
+
+class TestChangesOnTheCell:
+    """Made with the window open: a change to undo in it."""
+
+    def test_a_zoom_on_the_cell_undone(self, setup):
+        manager, blocks, _ = setup
+
+        blocks[1].view.set_scale(2.0)
+        manager._refresh()
+        manager.undo()
+
+        assert blocks[1].video_params.scale == 1.0
+
+    def test_a_drag_is_one_change(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].view.set_scale(3.0)
+        manager._refresh()
+
+        for y in (10, 20, 30):
+            blocks[0].view.set_shift(VideoShift(0, y))
+            manager._refresh()
+        manager.undo()
+
+        assert blocks[0].video_params.shift == NO_SHIFT
+        assert blocks[0].video_params.scale == 3.0
+
+    def test_a_picture_changed_by_a_key(self, setup):
+        manager, blocks, _ = setup
+
+        blocks[2].set_picture(
+            blocks[2].video_params.picture.model_copy(update={"hue": 9})
+        )
+        manager._refresh()
+        manager.undo()
+
+        assert blocks[2].video_params.picture.hue == 0
+
+    def test_the_window_s_own_change_is_not_twice(self, setup):
+        manager, blocks, _ = setup
+
+        _zoom(manager).zoom_slider._set_by_viewer(200)
+        manager._refresh()
+        manager.undo()
+
+        assert blocks[0].video_params.scale == 1.0
+        assert not manager._window.undo_button.isEnabled()
+
+    def test_a_view_followed_late_is_not_one(self, setup):
+        """As a stream's frame size comes, synced: the app's doing."""
+
+        manager, blocks, _ = setup
+        _zoom(manager).zoom_slider._set_by_viewer(200)
+        manager.undo()
+
+        blocks[1].view.take_followed(
+            ViewParams(scale=3.0, anchor=VideoAnchor.TOP, shift=VideoShift(0, 9))
+        )
+        manager._refresh()
+
+        assert manager._window.redo_button.isEnabled()
+        assert not manager._window.undo_button.isEnabled()
+
+    def test_not_while_it_is_closed(self, setup):
+        manager, blocks, _ = setup
+        manager._window.close()
+
+        blocks[1].view.set_scale(2.0)
+        manager.open_for_active()
+
+        assert not manager._window.undo_button.isEnabled()
+
+
+class TestCopyApplyReset:
+    def _shaped(self, manager):
+        page = _page(manager)
+        page.flip_buttons[FLIP_ACROSS].click()
+        page.view_mode_choice.chosen.emit(VideoCellViewMode.FILL)
+
+    def _zoomed_and_moved(self, manager):
+        page = _zoom(manager)
+        page.zoom_slider._set_by_viewer(200)
+        page.shift_boxes["x"].setValue(-300)
+        page.shift_boxes["y"].setValue(50)
+
+    def _apply(self, manager, groups):
+        manager._window.apply_to_all_asked.emit(frozenset(groups))
+
+    def test_the_zoom_to_all_the_same_size_to_the_pixel(self, setup):
+        manager, blocks, _ = setup
+        blocks[1].video_driver.resize(900, 900)
+        self._zoomed_and_moved(manager)
+
+        manager._window.apply_card.give()
+
+        params = blocks[1].video_params
+        assert params.scale == 2.0
+        assert params.shift == VideoShift(-300, 50)
+
+    def test_the_zoom_to_all_another_size_the_same_share(self, setup):
+        manager, blocks, _ = setup
+        self._zoomed_and_moved(manager)
+
+        manager._window.apply_card.give()
+
+        params = blocks[2].video_params
+        assert params.scale == 2.0
+        # half the frame, half the pixels
+        assert params.shift == VideoShift(-150, 25)
+
+    def test_the_zoom_and_shift_where_the_frame_was_not_known(self, setup):
+        """Copied from a video whose part of the picture shown wasn't known:
+        its numbers as they are."""
+
+        manager, blocks, _ = setup
+        page = _zoom(manager)
+        page.anchor_buttons[VideoAnchor.LEFT].click()
+        page.zoom_slider._set_by_viewer(200)
+        page.shift_boxes["y"].setValue(40)
+        shift = blocks[0].video_params.shift
+        blocks[0].view.synced = lambda: None
+
+        self._apply(manager, {ZOOM})
+
+        params = blocks[1].video_params
+        assert params.anchor is VideoAnchor.LEFT
+        assert params.scale == 2.0
+        assert params.shift == shift != NO_SHIFT
+
+    def test_the_groups_ticked_alone(self, setup):
+        manager, blocks, _ = setup
+        self._shaped(manager)
+        self._zoomed_and_moved(manager)
+
+        self._apply(manager, {ZOOM})
+
+        assert blocks[1].video_params.transform is VideoTransform.NONE
+        assert blocks[1].video_params.cell_view_mode is VideoCellViewMode.FIT
+        assert blocks[1].video_params.scale == 2.0
+
+    def test_the_turn_without_the_crop(self, setup):
+        manager, blocks, _ = setup
+        self._shaped(manager)
+        _page(manager).crop_box.chosen.emit("4:3")
+
+        self._apply(manager, {TURN, VIEW_MODE})
+
+        params = blocks[1].video_params
+        assert params.transform is VideoTransform.HFLIP
+        assert params.cell_view_mode is VideoCellViewMode.FILL
+        assert params.crop_ratio == ""
+        assert params.scale == 1.0
+
+    def test_the_aspect_ratio_without_the_turn(self, setup):
+        manager, blocks, _ = setup
+        self._shaped(manager)
+        _page(manager).aspect_box.chosen.emit("1:1")
+
+        self._apply(manager, {ASPECT})
+
+        params = blocks[1].video_params
+        assert params.aspect_ratio == "1:1"
+        assert params.transform is VideoTransform.NONE
+
+    def test_the_picture_and_the_view_one_change(self, setup):
+        manager, blocks, _ = setup
+        self._shaped(manager)
+        manager._window.show_tab(PICTURE_TAB)
+        manager._window.sliders["hue"]._set_by_viewer(20)
+
+        self._apply(manager, {ADJUST, TURN})
+        assert blocks[1].video_params.picture.hue == 20
+        manager.undo()
+
+        assert blocks[1].video_params.picture.hue == 0
+        assert blocks[1].video_params.transform is VideoTransform.NONE
+
+    def test_deinterlacing_where_ticked(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].set_deinterlace(VideoDeinterlace.ON)
+
+        self._apply(manager, {ADJUST})
+        assert blocks[1].video_params.deinterlace is VideoDeinterlace.AUTO
+
+        self._apply(manager, {DEINTERLACE})
+        assert blocks[1].video_params.deinterlace is VideoDeinterlace.ON
+
+    def test_the_crop_s_margins_held_to_a_smaller_frame(self, setup):
+        manager, blocks, _ = setup
+        _page(manager).crop_box.chosen.emit(CUSTOM_CHOICE)
+        _page(manager).margin_boxes["left"].setValue(1500)
+
+        self._apply(manager, {CROP})
+
+        assert blocks[2].video_params.crop == VideoCrop(960, 0, 0, 0)
+
+    def test_copied_and_pasted(self, setup):
+        manager, blocks, _ = setup
+        _page(manager).aspect_box.chosen.emit("1:1")
+        manager._window.copy_button.click()
+
+        _pick(manager, blocks[1], blocks[2])
+        manager._window.paste_card.give()
+
+        assert [b.video_params.aspect_ratio for b in blocks] == ["1:1"] * 3
+
+    def test_copied_on_one_page_pasted_on_another(self, setup):
+        manager, blocks, _ = setup
+        self._zoomed_and_moved(manager)
+        manager._window.copy_button.click()
+
+        _pick(manager, blocks[1])
+        manager._window.show_tab(PICTURE_TAB)
+
+        assert manager._window.paste_button.isEnabled()
+        manager._window.paste_card.give()
+        assert blocks[1].video_params.scale == 2.0
+
+    def test_one_showing_no_picture_gives_its_picture_alone(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].set_picture(VideoPicture(hue=30))
+        blocks[0].view.set_scale(2.0)
+        blocks[0].is_video_initialized = False
+
+        self._apply(manager, {ADJUST, ZOOM})
+
+        assert blocks[1].video_params.picture.hue == 30
+        assert blocks[1].video_params.scale == 1.0
+
+    def test_reset_the_shape_as_new_videos_are(self, setup):
+        manager, blocks, _ = setup
+        PlaylistSettings().set("video_defaults/transform", VideoTransform.VFLIP)
+        self._zoomed_and_moved(manager)
+        self._shaped(manager)
+        _page(manager).crop_box.chosen.emit("4:3")
+
+        assert manager._window.card_resets["shape"].isEnabled()
+        manager._window.card_resets["shape"].click()
+
+        assert blocks[0].view.state() == ViewState(
+            aspect_ratio="",
+            crop_ratio="",
+            crop=NO_CROP,
+            transform=VideoTransform.VFLIP,
+            # each card its own
+            cell_view_mode=VideoCellViewMode.FILL,
+            scale=2.0,
+            anchor=VideoAnchor.CENTER,
+            shift=VideoShift(-300, 50),
+            is_shift_past_edges=False,
+            is_zoom_to_cursor=False,
+        )
+
+    def test_reset_the_view_mode(self, setup):
+        manager, blocks, _ = setup
+        self._shaped(manager)
+        _page(manager).view_mode_choice.chosen.emit(VideoCellViewMode.STRETCH)
+
+        manager._window.card_resets["view_mode"].click()
+
+        # the New Videos default
+        assert blocks[0].video_params.cell_view_mode is VideoCellViewMode.FILL
+        assert blocks[0].video_params.transform is VideoTransform.HFLIP
+
+    def test_reset_the_position(self, setup):
+        manager, blocks, _ = setup
+        self._zoomed_and_moved(manager)
+        _zoom(manager).anchor_buttons[VideoAnchor.TOP].click()
+        _zoom(manager).past_edges.click()
+
+        manager._window.card_resets["position"].click()
+
+        state = blocks[0].view.state()
+        assert (state.anchor, state.shift, state.is_shift_past_edges) == (
+            VideoAnchor.CENTER,
+            NO_SHIFT,
+            False,
+        )
+        # the zoom as it was
+        assert state.scale == 2.0
+
+    def test_nothing_to_reset_greyed_out(self, setup):
+        manager, _, _ = setup
+        _page(manager)
+
+        assert not manager._window.card_resets["shape"].isEnabled()
+        assert not manager._window.card_resets["position"].isEnabled()
+
+    def test_one_not_showing_a_picture_is_left_alone(self, setup):
+        manager, blocks, _ = setup
+        blocks[1].is_video_initialized = False
+        _zoom(manager).zoom_slider._set_by_viewer(200)
+
+        manager._window.apply_card.give()
+
+        assert blocks[1].video_params.scale == 1.0
+        assert blocks[2].video_params.scale == 2.0
+
+
+def _crop_block(size=(640, 360), transform=VideoTransform.NONE, **track):
+    track = SimpleNamespace(
+        video_dimensions=size,
+        is_turned=track.get("is_turned", False),
+        pixel_aspect=track.get("pixel_aspect", 1),
+    )
+    block = SimpleNamespace(
+        video_tracks={1: track},
+        video_params=SimpleNamespace(video_track_id=1, transform=transform),
+        shown_aspect_ratio="",
+    )
+    return ViewControl(block)
+
+
+def _crop_frame(view, crop=NO_CROP):
+    size, shape = view.crop_frame()
+    return CropFrame(size, shape, crop)
+
+
+class TestTheCropsFrame:
+    def test_unknown_is_none(self):
+        view = _crop_block((0, 0))
+
+        assert view.crop_frame()[0] == (0, 0)
+
+    def test_a_rotated_frame_is_cut_along_the_picture_on_screen(self):
+        """VLC keeps a rotated frame at its unrotated size, the turned
+        picture squeezed into it, and crops it after turning: Left takes
+        from the frame's 640 across, which span the picture's 360."""
+
+        view = _crop_block(transform=VideoTransform.ROTATE_90)
+
+        frame = _crop_frame(view, VideoCrop(160, 0, 0, 0))
+
+        assert frame.size == (640, 360)
+        assert crop_sizes(frame) == ((360, 640), (270, 640))
+
+    def test_a_turned_file_is_cut_as_it_is_shown(self):
+        view = _crop_block(is_turned=True)
+
+        frame = _crop_frame(view)
+
+        assert frame.size == (360, 640)
+        assert crop_sizes(frame) == ((360, 640), (360, 640))
+
+    def test_a_video_of_wide_pixels_is_sized_as_it_is_shown(self):
+        """320x360 of pixels twice as wide as tall is a 640x360 picture: the
+        margins are in the video's own pixels, 40 of them 80 on screen."""
+
+        view = _crop_block((320, 360), pixel_aspect=2)
+
+        frame = _crop_frame(view, VideoCrop(40, 0, 0, 0))
+
+        assert crop_sizes(frame) == ((640, 360), (560, 360))

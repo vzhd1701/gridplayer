@@ -680,7 +680,7 @@ ACTIONS = MappingProxyType(
             "title": translate("Crop", "Custom…"),
             "keymap_title": translate("Actions", "Set Crop"),
             "icon": "empty",
-            "func": "crop_dialog",
+            "func": "open_video_view",
             "check_if": "is_active_crop_custom",
             "is_choice": True,
             "show_if": "is_active_has_video",
@@ -812,7 +812,7 @@ ACTIONS = MappingProxyType(
         "Set Position": {
             "title": translate("Actions", "Set Position"),
             "icon": "empty",
-            "func": "position_dialog",
+            "func": "open_video_zoom",
             "show_if": "is_active_has_video",
         },
         "Position Reset": {

@@ -9,7 +9,6 @@ from unittest.mock import MagicMock, Mock
 import pytest
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.dialogs.crop import SetCropDialog
 from gridplayer.models.media_list import ItemShape, ListItem, MediaList
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
@@ -30,7 +29,6 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from tests.test_cb_vout import _make_player
-from tests.test_crop_dialog import _FakeBlock
 from tests.test_crop_ratio import _recorded_geometry
 
 URI = "http://example.com/a.ts"
@@ -445,44 +443,6 @@ class TestPickedOverTheList:
         assert not frame._view.is_crop_ratio_listed
         assert frame.shown_crop() == NO_CROP
         assert frame._pixel_aspect() == 1
-
-
-def _dialog_on_the_list_s():
-    block = _FakeBlock()
-    block.list_crop_ratio = "4:3"
-    block.ratio_crop = VideoCrop(80, 0, 80, 0)
-    return block, SetCropDialog.for_video_block(block)
-
-
-class TestTheSetCropDialog:
-    def test_opens_on_the_list_s_margins(self):
-        _block, dialog = _dialog_on_the_list_s()
-
-        assert dialog._spin_crop() == VideoCrop(80, 0, 80, 0)
-
-    def test_left_as_it_was_still_the_list_s(self):
-        block, dialog = _dialog_on_the_list_s()
-
-        dialog.accept()
-
-        assert block.video_params.crop == NO_CROP
-        assert block.video_params.crop_ratio == ""
-
-    def test_cancelled_the_list_s_again(self):
-        block, dialog = _dialog_on_the_list_s()
-        dialog._spins["left"].setValue(90)
-
-        dialog.reject()
-
-        assert block.video_params.crop == NO_CROP
-
-    def test_changed_margins_of_its_own(self):
-        block, dialog = _dialog_on_the_list_s()
-        dialog._spins["left"].setValue(90)
-
-        dialog.accept()
-
-        assert block.video_params.crop == VideoCrop(90, 0, 80, 0)
 
 
 class TestACellOfItsOwn:

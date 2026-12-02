@@ -2,6 +2,7 @@
 scrolls: the one in view marked, and a click scrolls to the one clicked."""
 
 from PyQt6.QtCore import QPoint, Qt
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QButtonGroup,
@@ -17,16 +18,17 @@ LINK_HEIGHT = 22
 LINK_SPACING = 6
 
 
-class _Link(ToggleBox):
-    """A section's name in a pill, filled in while it is the one in view."""
+class Pill(ToggleBox):
+    """A section's name in a pill, filled in while it is the one in view;
+    or a page's, while it is the one shown (widgets/page_tabs.py)."""
 
     padding = LINK_PADDING
     box_height = LINK_HEIGHT
     radius = None
     off_color = "base"
 
-    def __init__(self, text: str):
-        super().__init__(text)
+    def __init__(self, text: str, icon: QIcon | None = None):
+        super().__init__(text, icon)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
 
@@ -48,7 +50,7 @@ class SectionLinks(QWidget):
 
         layout = FlowLayout(self, LINK_SPACING)
         for index, (title, _) in enumerate(sections):
-            link = _Link(title)
+            link = Pill(title)
             self._group.addButton(link, index)
             layout.addWidget(link)
 

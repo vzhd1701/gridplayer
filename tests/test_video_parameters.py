@@ -9,14 +9,20 @@ from unittest.mock import Mock
 import pytest
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt
 from PyQt6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QAbstractButton, QWidget
 
 from gridplayer.dialogs.video_parameters import (
+    PICTURE_TAB,
+    PickedState,
+    VideoParametersWindow,
+)
+from gridplayer.dialogs.video_parameters_controls import (
     MIXED_TEXT,
     PictureSlider,
     PictureValueBox,
-    VideoParametersWindow,
 )
+from gridplayer.dialogs.video_parameters_copy import COPY_GROUPS
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.player.managers.video_parameters import VideoParametersManager
@@ -432,6 +438,11 @@ class _Block:
         self.marks = _Marks(self)
         self.picture = _Picture(self)
         self.title = None
+        # no picture on show: the View and Zoom pages are in
+        # test_video_parameters_view.py
+        self.is_video_initialized = False
+        self.video_tracks = {}
+        self.view = SimpleNamespace(state=lambda: None, late_follows=0)
 
     def set_picture(self, picture):
         self.video_params.picture = picture
@@ -475,7 +486,7 @@ def setup():
         commands=SimpleNamespace(layout_order=lambda: [b.video_id for b in blocks]),
     )
     manager = VideoParametersManager(context=ctx, parent=player)
-    manager.open_for_active()
+    manager.open_for_active(PICTURE_TAB)
 
     yield manager, blocks, ctx
 
@@ -544,7 +555,7 @@ class TestTheWindow:
 
         window.copy_button.click()
         window.map_clicked.emit(blocks[2].video_id, False)
-        window.paste_button.click()
+        window.paste_card.give()
 
         assert blocks[2].video_params.picture == VideoPicture(brightness=20)
         assert blocks[0].video_params.picture == VideoPicture()
@@ -571,7 +582,7 @@ class TestTheWindow:
         window.pick_all_asked.emit()
 
         assert window.paste_button.isEnabled()
-        window.paste_button.click()
+        window.paste_card.give()
         assert {b.video_params.picture for b in blocks} == {VideoPicture(hue=15)}
 
     def test_one_picked_again_they_are_back(self, setup):
@@ -583,14 +594,14 @@ class TestTheWindow:
 
         assert window.copy_button.isEnabled()
         assert window.apply_to_all_button.isEnabled()
-        assert window.copy_button.toolTip() == "Copy this picture's settings"
+        assert window.copy_button.toolTip() == "Copy all of this video's settings"
 
     def test_apply_to_all(self, setup):
         manager, blocks, _ = setup
         blocks[1].set_picture(VideoPicture(contrast=-10))
         manager._refresh()
 
-        _window(manager).apply_to_all_button.click()
+        _window(manager).apply_card.give()
 
         assert {b.video_params.picture for b in blocks} == {VideoPicture(contrast=-10)}
 
@@ -642,14 +653,80 @@ class TestTheWindow:
 
         assert [b.video_params.picture.hue for b in blocks] == [0, 0, 0]
 
-    def test_reset_the_picked(self, setup):
+    def test_a_card_reset_for_the_picked(self, setup):
         manager, blocks, _ = setup
         for block in blocks:
-            block.set_picture(VideoPicture(gamma=10))
+            block.set_picture(VideoPicture(gamma=10, invert=True))
+        manager._refresh()
+        window = _window(manager)
 
-        _window(manager).reset_button.click()
+        assert window.card_resets["adjust"].isEnabled()
+        window.card_resets["adjust"].click()
 
         assert [b.video_params.picture.gamma for b in blocks] == [10, 0, 10]
+        # the effects left as they are
+        assert blocks[1].video_params.picture.invert
+        assert not window.card_resets["adjust"].isEnabled()
+        assert window.card_resets["effects"].isEnabled()
+
+    def test_the_effects_card_reset(self, setup):
+        manager, blocks, _ = setup
+        blocks[1].set_picture(VideoPicture(gamma=10, sepia=True, sepia_amount=80))
+        manager._refresh()
+
+        _window(manager).card_resets["effects"].click()
+
+        assert blocks[1].video_params.picture == VideoPicture(gamma=10)
+
+    def test_paste_gives_the_groups_ticked(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        blocks[1].set_picture(VideoPicture(gamma=10, invert=True))
+        manager._refresh()
+        window.copy_button.click()
+        window.map_clicked.emit(blocks[2].video_id, False)
+
+        window.paste_card.boxes["effects"].setChecked(False)
+        window.paste_card.give()
+
+        assert blocks[2].video_params.picture == VideoPicture(gamma=10)
+
+    def test_the_ticks_kept_for_next_time(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        window.copy_button.click()
+
+        window.paste_card.boxes["crop"].setChecked(False)
+        window.paste_card.give()
+        manager._refresh()
+
+        assert not window.apply_card.boxes["crop"].isChecked()
+        assert window.apply_card.boxes["adjust"].isChecked()
+
+    def test_deinterlace_left_out_at_first(self, setup):
+        manager, _, _ = setup
+
+        boxes = _window(manager).paste_card.boxes
+
+        assert not boxes["deinterlace"].isChecked()
+        assert boxes["zoom"].isChecked()
+
+    def test_nothing_ticked_nothing_to_give(self, setup):
+        manager, _, _ = setup
+        menu = _window(manager).paste_card
+
+        for box in menu.boxes.values():
+            box.setChecked(False)
+
+        assert not menu.button.isEnabled()
+
+    def test_pasted_from_the_video_copied(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+
+        window.copy_button.click()
+
+        assert window.paste_card.title.text() == "Paste from Video 2"
 
     def test_a_cell_closed_is_picked_no_more(self, setup):
         manager, blocks, _ = setup
@@ -1189,6 +1266,123 @@ class TestTheGearOpensTheWindow:
         block._ctx.commands.open_video_parameters_for.assert_called_once_with("abc")
 
 
+@pytest.fixture
+def card_window():
+    window = VideoParametersWindow()
+    window.show_picked(
+        PickedState(can_copy=True, can_paste=True, can_apply_to_all=True)
+    )
+    window.show()
+    yield window
+    window.hide()
+    window.deleteLater()
+
+
+def _link(card, text):
+    return next(
+        button for button in card.findChildren(QAbstractButton) if button.text() == text
+    )
+
+
+class TestThePasteCard:
+    def test_its_button_opens_it_over_the_buttons_across_the_window(self, card_window):
+        window = card_window
+
+        window.paste_button.click()
+
+        card = window.paste_card
+        assert card.isVisible()
+        assert window.paste_button.isChecked()
+        button_top = window.paste_button.mapTo(window, QPoint(0, 0)).y()
+        assert card.geometry().bottom() < button_top + 12
+        assert card.geometry().top() >= 0
+        assert card.geometry().left() < 12
+        assert card.geometry().right() > window.width() - 12
+
+    def test_its_button_closes_it(self, card_window):
+        window = card_window
+        window.paste_button.click()
+
+        window.paste_button.click()
+
+        assert window.paste_card.isHidden()
+        assert not window.paste_button.isChecked()
+
+    def test_one_at_a_time(self, card_window):
+        window = card_window
+        window.paste_button.click()
+
+        window.apply_to_all_button.click()
+
+        assert window.paste_card.isHidden()
+        assert not window.paste_button.isChecked()
+        assert window.apply_card.isVisible()
+
+    def test_a_click_elsewhere_closes_it(self, card_window):
+        window = card_window
+        window.paste_button.click()
+
+        QTest.mousePress(window.tabs, Qt.MouseButton.LeftButton)
+
+        assert window.paste_card.isHidden()
+
+    def test_a_click_inside_keeps_it(self, card_window):
+        window = card_window
+        window.paste_button.click()
+
+        QTest.mouseClick(window.paste_card.boxes["crop"], Qt.MouseButton.LeftButton)
+
+        assert window.paste_card.isVisible()
+        assert not window.paste_card.boxes["crop"].isChecked()
+
+    def test_esc_closes_it_not_the_window(self, card_window):
+        window = card_window
+        window.paste_button.click()
+
+        QTest.keyClick(window.paste_card, Qt.Key.Key_Escape)
+
+        assert window.paste_card.isHidden()
+        assert window.isVisible()
+
+    def test_esc_on_the_window_closes_it_first(self, card_window):
+        window = card_window
+        window.paste_button.click()
+
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+
+        assert window.paste_card.isHidden()
+        assert window.isVisible()
+
+    def test_all_and_none(self, card_window):
+        card = card_window.paste_card
+
+        _link(card, "None").click()
+        assert card.groups() == frozenset()
+        assert not card.button.isEnabled()
+
+        _link(card, "All").click()
+        assert card.groups() == frozenset(COPY_GROUPS)
+
+    def test_giving_closes_it(self, card_window):
+        window = card_window
+        given = []
+        window.paste_asked.connect(given.append)
+        window.paste_button.click()
+
+        window.paste_card.button.click()
+
+        assert given
+        assert window.paste_card.isHidden()
+
+    def test_closed_as_its_button_greys_out(self, card_window):
+        window = card_window
+        window.paste_button.click()
+
+        window.show_picked(PickedState(can_copy=True, can_apply_to_all=True))
+
+        assert window.paste_card.isHidden()
+
+
 def test_parameters_is_above_close_in_the_cells_menu():
     from gridplayer.params.menu import SECTIONS
 
@@ -1223,7 +1417,7 @@ class TestUndo:
         blocks[1].set_picture(VideoPicture(contrast=-10))
         manager._refresh()
 
-        window.apply_to_all_button.click()
+        window.apply_card.give()
         window.undo_button.click()
 
         assert [b.video_params.picture for b in blocks] == [
@@ -1296,7 +1490,7 @@ class TestUndo:
         manager, _, _ = setup
         window = _window(manager)
 
-        window.reset_button.click()
+        manager._reset_card("adjust")
 
         assert not window.undo_button.isEnabled()
 

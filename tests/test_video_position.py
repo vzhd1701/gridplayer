@@ -340,12 +340,12 @@ class TestTheMenu:
         )
         _assert_set_for_all("Move Past Edges", "is_shift_past_edges")
 
-    def test_the_dialog_is_next_to_the_reset(self):
+    def test_the_window_is_next_to_the_reset(self):
         position = _submenu("video_active", "Position")
         action = ACTIONS["Set Position"]
 
         assert position[position.index("Position Reset") - 1] == "Set Position"
-        assert action["func"] == "position_dialog"
+        assert action["func"] == "open_video_zoom"
         assert action["show_if"] == "is_active_has_video"
 
     def test_the_reset_is_last(self):
