@@ -5866,11 +5866,11 @@ def test_a_picture_changed_sends_what_changed():
 
 
 def test_the_software_renderer_starts_with_the_picture_in_its_filters():
-    player = _software_player(picture=VideoPicture(gamma=50))
+    player = _software_player(picture=VideoPicture(brightness=50))
     _preloaded(player)
 
     assert _filters_sent(player) == [
-        "lavfi=[eq=brightness=0:contrast=1:saturation=1:gamma=2.8284]"
+        "lavfi=[eq=brightness=0.5:contrast=1:saturation=1:gamma=1]"
     ]
     assert "gamma" not in player.mpv.options
 

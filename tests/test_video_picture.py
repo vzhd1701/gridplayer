@@ -116,20 +116,12 @@ class TestInVlc:
     def test_the_ends_of_the_scale(self):
         low = dict(
             adjust_values(
-                VideoPicture(
-                    brightness=-100,
-                    contrast=-100,
-                    saturation=-100,
-                    hue=-100,
-                    gamma=-100,
-                )
+                VideoPicture(brightness=-100, contrast=-100, saturation=-100, hue=-100)
             )
         )
         high = dict(
             adjust_values(
-                VideoPicture(
-                    brightness=100, contrast=100, saturation=100, hue=100, gamma=100
-                )
+                VideoPicture(brightness=100, contrast=100, saturation=100, hue=100)
             )
         )
 
@@ -138,18 +130,41 @@ class TestInVlc:
             ADJUST.Contrast: 0,
             ADJUST.Saturation: 0,
             ADJUST.Hue: -180,
-            ADJUST.Gamma: 1 / 8,
+            ADJUST.Gamma: 1,
         }
         assert high == {
             ADJUST.Brightness: 2,
             ADJUST.Contrast: 2,
             ADJUST.Saturation: 2,
             ADJUST.Hue: 180,
-            ADJUST.Gamma: 8,
+            ADJUST.Gamma: 1,
         }
 
     def test_gamma_goes_by_powers_of_eight(self):
         assert dict(adjust_values(VideoPicture(gamma=50)))[ADJUST.Gamma] == 8**0.5
+        assert dict(adjust_values(VideoPicture(gamma=-100)))[ADJUST.Gamma] == 1 / 8
+
+    @pytest.mark.parametrize("gamma", [-100, -50, 30, 100])
+    @pytest.mark.parametrize(("brightness", "contrast"), [(0, 0), (20, -30)])
+    def test_gamma_keeps_black_and_white(self, gamma, brightness, contrast):
+        """What brightness and contrast make black and white, the gamma leaves
+        so."""
+
+        def light(picture, value):
+            return _vlc_adjusts_light(dict(adjust_values(picture)), value)
+
+        plain = VideoPicture(brightness=brightness, contrast=contrast)
+        changed = VideoPicture(brightness=brightness, contrast=contrast, gamma=gamma)
+        b, c = 1 + brightness / 100, 1 + contrast / 100
+
+        for shown in (16, 235):
+            value = (shown - 128 - (b - 1) * 255) / c + 128
+            assert light(plain, value) == pytest.approx(shown)
+            assert light(changed, value) == pytest.approx(shown, abs=1)
+
+        # the middle lighter above 0, darker below
+        middle_moved = light(changed, 126) - light(plain, 126)
+        assert middle_moved > 5 if gamma > 0 else middle_moved < -5
 
     def test_nothing_goes_in_front_of_adjust_on_the_cpu(self):
         assert filter_chain(VideoTransform.NONE, VideoPicture(gamma=10), False) == ()
@@ -201,11 +216,46 @@ class TestInMpv:
         assert lavfi_filter(VideoPicture(), lambda _names: True) == ""
 
     def test_the_software_renderer_takes_eq_and_hue(self):
-        picture = VideoPicture(brightness=20, contrast=-50, gamma=50, hue=10)
+        picture = VideoPicture(brightness=20, contrast=-50, hue=10)
 
         assert lavfi_filter(picture, lambda _names: True) == (
-            "lavfi=[eq=brightness=0.2:contrast=0.5:saturation=1:gamma=2.8284,hue=h=-18]"
+            "lavfi=[eq=brightness=0.2:contrast=0.5:saturation=1:gamma=1,hue=h=-18]"
         )
+
+    def test_with_a_gamma_lutyuv_keeps_black_and_white(self):
+        """eq's gamma is on all of the values, and moves a video's black."""
+
+        chain = lavfi_filter(VideoPicture(gamma=50, hue=10), lambda _names: True)
+
+        assert chain.startswith("lavfi=[lutyuv=y='")
+        assert chain.endswith(",hue=h=-18]")
+
+        y = chain.split("y='")[1].split("'")[0]
+        ranges = {(8, 16, 235), (10, 64, 940), (8, 0, 255)}
+        for depth, black, white in ranges:
+            assert _lut(y, black, black, white) == pytest.approx(black)
+            assert _lut(y, white, black, white) == pytest.approx(white, abs=1)
+            middle = (black + white) / 2
+            assert _lut(y, middle, black, white) > middle + 20 * 2 ** (depth - 8)
+
+    def test_lutyuv_on_a_full_range_video_turns_contrast_about_its_middle(self):
+        """A JPEG-range video's black is 0 and its white 255, as eq has it."""
+
+        y = lavfi_filter(VideoPicture(contrast=50, gamma=1), lambda _names: True)
+        y = y.split("y='")[1].split("'")[0]
+
+        assert _lut(y, 127.5, 0, 255) == pytest.approx(127.5, abs=3)
+        assert _lut(y, 200, 0, 255) == pytest.approx(127.5 + 72.5 * 1.5, abs=4)
+
+    def test_lutyuv_without_a_gamma_is_eqs_sums(self):
+        def has_filters(names):
+            return "eq" not in names
+
+        y = lavfi_filter(VideoPicture(brightness=20), has_filters).split("y='")[1]
+        y = y.split("'")[0]
+
+        # 0.2 of all of the values, 255
+        assert _lut(y, 100, 16, 235) == pytest.approx(151)
 
     def test_hue_alone_is_hue_alone(self):
         """FFmpeg's hue turns the other way from VLC's and mpv's: red goes
@@ -1023,3 +1073,30 @@ class TestATurnOnTheBlock:
 
         block.video_driver.set_transform.assert_called_once_with(VideoTransform.NONE)
         block.reload.assert_not_called()
+
+
+def _vlc_adjusts_light(values: dict, value: float) -> float:
+    """VLC 3's adjust on a value of the light (modules/video_filter/adjust.c)."""
+
+    contrast = values[ADJUST.Contrast]
+    moved = contrast * (value - 128) + 128 + (values[ADJUST.Brightness] - 1) * 255
+    moved = min(max(moved, 0), 255)
+
+    return 255 * (moved / 255) ** (1 / values[ADJUST.Gamma])
+
+
+def _lut(expression: str, val: float, minval: float, maxval: float) -> float:
+    """lutyuv's expression worked out for one value."""
+
+    def clip(x, low, high):
+        return min(max(x, low), high)
+
+    def if_(condition, then, otherwise):
+        return then if condition else otherwise
+
+    # our own expression, of numbers alone
+    return eval(
+        expression.replace("if(", "if_("),
+        {"clip": clip, "pow": pow, "if_": if_},
+        {"val": val, "minval": minval, "maxval": maxval},
+    )

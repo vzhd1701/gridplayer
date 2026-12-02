@@ -15,9 +15,12 @@ VLC's adjust's sums, and mpv's own are left at 0. A shader costs, so not
 for the adjustments alone.
 
 libmpv's software renderer leaves the properties out: there it's lavfi's
-eq and hue, the frames being on the CPU anyway. The Mac package's libmpv
-hasn't got eq or hue: lutyuv does the rest there, and hue is left out
-(abilities.py). FFmpeg's hue turns the other way from VLC's and mpv's.
+eq and hue, the frames being on the CPU anyway. eq's gamma, as VLC's, is on
+values from 0 to 255 where a video's black is 16, and moves black too:
+with a gamma, lutyuv does eq's sums with the gamma between the video's own
+black and white. The Mac package's libmpv hasn't got eq or hue: lutyuv
+does the rest there too, and hue is left out (abilities.py). FFmpeg's hue
+turns the other way from VLC's and mpv's.
 
 Grayscale is saturation at its lowest, but with sepia (VLC's way). The
 other effects are a user shader on the GPU made for the picture (shader),
@@ -95,17 +98,21 @@ def _eq(picture: VideoPicture) -> str:
 
 
 def _lutyuv(picture: VideoPicture) -> str:
-    """eq's sums: the light from the middle by contrast, brightness added, then
-    gamma; the colour from the middle by saturation."""
+    """eq's sums: the light from the middle of all of its values by contrast,
+    brightness added; then the gamma, from the video's black (minval) to its
+    white (maxval). The colour from the middle by saturation."""
 
     contrast = plain_number(1 + picture.contrast / 100)
     brightness = plain_number(picture.brightness / 100)
     gamma = plain_number(1 / 8 ** (picture.gamma / 100))
     saturation = plain_number(1 + picture.saturation_shown / 100)
 
+    # all of the values, 255 for 8 bits: a video's light runs 219 of them
+    whole = "if(minval,(maxval-minval)*255/219,maxval)"
+    moved = f"({whole}*((val/{whole}-0.5)*{contrast}+0.5+{brightness}))"
     light = (
-        f"minval+(maxval-minval)*pow(clip(((val-minval)/(maxval-minval)-0.5)"
-        f"*{contrast}+0.5+{brightness},0,1),{gamma})"
+        f"minval+(maxval-minval)*pow(clip(({moved}-minval)/(maxval-minval),0,1),"
+        f"{gamma})"
     )
     colour = f"clip({_MID}+(val-{_MID})*{saturation},minval,maxval)"
 
@@ -162,10 +169,14 @@ def lavfi_filter(
         or picture.saturation_shown
         or picture.gamma
     ):
-        if has_filters(["eq"]):
-            parts.append(_eq(picture))
-        elif has_filters(["lutyuv"]):
+        # eq's gamma moves black: lutyuv's keeps it
+        is_lutyuv = has_filters(["lutyuv"]) and (
+            bool(picture.gamma) or not has_filters(["eq"])
+        )
+        if is_lutyuv:
             parts.append(_lutyuv(picture))
+        elif has_filters(["eq"]):
+            parts.append(_eq(picture))
 
     # turned VLC's and mpv's way
     if picture.hue and has_filters(_NEEDED_FILTERS["hue"]):

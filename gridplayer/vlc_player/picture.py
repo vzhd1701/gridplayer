@@ -6,6 +6,13 @@ as it is; hue in degrees; gamma 0.01 to 10, above 1 lighter. The scale is
 mpv's, as near as the two go: brightness adds to the light, contrast and
 saturation multiply, gamma is 8 to the power of a hundredth of the value.
 
+Adjust's gamma is on its values from 0 to 255, where a video's black is 16
+and its white 235: alone, it would move black (+50 makes it a dark grey) and
+read much as brightness does. Its contrast and brightness move the light
+first, to where the gamma takes black and white back to themselves (the
+gamma with the ends kept, as mpv's own): exact at the ends, near in between
+for a lighter picture, less dark in between than it should be for a darker.
+
 Hardware VLC adjusts on the GPU when its pictures are there: Direct3D 11's
 leaves gamma out and gives a green snapshot, VAAPI's leaves gamma out and is
 off on the rest. A filter on the CPU in front brings the pictures there, and
@@ -26,6 +33,14 @@ from gridplayer.vlc_player.libvlc import vlc
 
 # a filter on the CPU that leaves the picture as it is
 CPU_PASS = "croppadd"
+
+# a video's black and white, of adjust's 0 to 255
+_BLACK = 16
+_WHITE = 235
+# adjust's contrast turns about this
+_ADJUST_MIDDLE = 128
+# adjust's brightness and contrast run 0 to 2
+_ADJUST_MAX = 2
 
 ADJUST = "adjust"
 
@@ -51,13 +66,42 @@ def adjust_values(
 
     option = vlc.VideoAdjustOption
     saturation = 1 + picture.saturation / 100
+    gamma = 8 ** (picture.gamma / 100)
+    brightness, contrast = _ends_kept(
+        1 + picture.brightness / 100, 1 + picture.contrast / 100, gamma
+    )
 
     return (
-        (option.Brightness, 1 + picture.brightness / 100),
-        (option.Contrast, 1 + picture.contrast / 100),
+        (option.Brightness, brightness),
+        (option.Contrast, contrast),
         (option.Saturation, 0 if _is_grey_by_adjust(picture) else saturation),
         (option.Hue, picture.hue * 1.8),
-        (option.Gamma, 8 ** (picture.gamma / 100)),
+        (option.Gamma, gamma),
+    )
+
+
+def _ends_kept(brightness: float, contrast: float, gamma: float) -> tuple:
+    """Adjust's brightness and contrast that, before its gamma, put black and
+    white where the gamma takes them back to themselves.
+
+    Adjust's light before the gamma is contrast * (v - 128) + 128 +
+    (brightness - 1) * 255, and after it 255 * (v / 255) ** (1 / gamma).
+    """
+
+    if gamma == 1:
+        return brightness, contrast
+
+    black = 255 * (_BLACK / 255) ** gamma
+    white = 255 * (_WHITE / 255) ** gamma
+    scale = (white - black) / (_WHITE - _BLACK)
+    shift = black - _BLACK * scale
+
+    middle = _ADJUST_MIDDLE + (brightness - 1) * 255
+    brightness = 1 + (scale * middle + shift - _ADJUST_MIDDLE) / 255
+
+    return (
+        min(max(brightness, 0), _ADJUST_MAX),
+        min(max(contrast * scale, 0), _ADJUST_MAX),
     )
 
 
