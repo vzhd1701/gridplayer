@@ -17,11 +17,9 @@ from PyQt6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
     QCheckBox,
-    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QScrollArea,
     QSizePolicy,
     QSpinBox,
     QToolButton,
@@ -31,14 +29,17 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.models.video_picture import PICTURE_MAX, PICTURE_MIN
 from gridplayer.params.theme import current_colors, set_secondary
+from gridplayer.utils.own_keys import claims_own_key, is_plain
+from gridplayer.utils.qt import translate
 from gridplayer.widgets.settings_controls import (
     DISABLED_OPACITY,
-    KEYBOARD_REASONS,
     field_color,
     fit_fields,
+    has_keyboard_focus,
     paint_card,
     theme_color,
 )
+from gridplayer.widgets.settings_page_scroll_area import PageScrollArea
 from gridplayer.widgets.video_block_picture import signed
 
 # no value to show: the videos picked have different ones
@@ -65,6 +66,29 @@ BOX_KEYS = frozenset(
 )
 
 
+# the cards, by name, in the order shown
+CARDS = ("view", "zoom", "position", "picture", "effects", "deinterlace")
+
+
+def card_headings() -> dict[str, str]:
+    """Each card's heading, by its name: over the card, on its pill, and in
+    Paste and Apply to All."""
+
+    return {
+        #: the page of a video's shape, turn and crop in its cell
+        "view": translate("Video Parameters", "View"),
+        #: heading over a video's zoom, and its slider's name
+        "zoom": translate("Video Parameters", "Zoom"),
+        #: heading over a video's alignment and offset in its cell
+        "position": translate("Video Parameters", "Position"),
+        #: the page of a video's brightness, contrast and effects
+        "picture": translate("Video Parameters", "Picture"),
+        #: heading over the switches for invert, grayscale, sepia and the rest
+        "effects": translate("Video Parameters", "Effects"),
+        "deinterlace": translate("Video Parameters", "Deinterlace"),
+    }
+
+
 @contextmanager
 def laid_out_unseen(*widgets: QWidget):
     """The window painted only once it is laid out again, from these up.
@@ -82,12 +106,12 @@ def laid_out_unseen(*widgets: QWidget):
     window.setUpdatesEnabled(False)
     try:
         yield
-        _lay_out_up(widgets)
+        lay_out_up(widgets)
     finally:
         window.setUpdatesEnabled(True)
 
 
-def _lay_out_up(widgets):
+def lay_out_up(widgets):
     """Their layouts and those they are in, the innermost first: each once,
     where they share them."""
 
@@ -164,6 +188,9 @@ class PictureSlider(QWidget):
     middle to it. Or an effect's amount, filled from the left. With several,
     a ring where each is and no fill. A double click puts it back to 0, or
     to the amount an effect starts with."""
+
+    # the wheel only once clicked or tabbed to (PageScrollArea)
+    TAKES_WHEEL_FOCUSED = True
 
     # moved by the viewer
     value_changed = pyqtSignal(int)
@@ -271,11 +298,6 @@ class PictureSlider(QWidget):
         self._set_by_viewer(self._default)
 
     def wheelEvent(self, event):
-        if not self.hasFocus():
-            # the page's, to scroll
-            event.ignore()
-            return
-
         self._wheel_turned += event.angleDelta().y()
         steps = int(self._wheel_turned / 120)
         self._wheel_turned -= steps * 120
@@ -286,7 +308,7 @@ class PictureSlider(QWidget):
     def _value_by_key(self, event) -> int | None:
         """Where a key takes it, None for a key it leaves alone."""
 
-        if event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier:
+        if not is_plain(event):
             return None
 
         steps = {
@@ -312,11 +334,7 @@ class PictureSlider(QWidget):
         on them (Left and Right seek, Page Up and Down go to another file)
         work in the window too, and would take them first."""
 
-        if (
-            event.type() == QEvent.Type.ShortcutOverride
-            and self._value_by_key(event) is not None
-        ):
-            event.accept()
+        if claims_own_key(event, lambda key: self._value_by_key(key) is not None):
             return True
 
         return super().event(event)
@@ -416,12 +434,7 @@ class PictureValueBox(QSpinBox):
         and Down would go to another file, Up and Down too where the player
         has them."""
 
-        if (
-            event.type() == QEvent.Type.ShortcutOverride
-            and event.key() in BOX_KEYS
-            and not event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
-        ):
-            event.accept()
+        if claims_own_key(event, lambda key: key.key() in BOX_KEYS and is_plain(key)):
             return True
 
         return super().event(event)
@@ -504,13 +517,6 @@ class PictureValueBox(QSpinBox):
         self._is_mixed = False
         super().stepBy(steps)
 
-    def wheelEvent(self, event):
-        if self.hasFocus():
-            super().wheelEvent(event)
-        else:
-            # the page's, to scroll
-            event.ignore()
-
 
 # the box of a CheckBox, its corners and the room before its text
 CHECK_SIZE = 16
@@ -529,7 +535,6 @@ class CheckBox(QCheckBox):
     def __init__(self, text: str = "", parent=None):
         super().__init__(text, parent)
 
-        self._is_keyboard_focus = False
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         # painted again as the pointer comes and goes
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
@@ -548,10 +553,6 @@ class CheckBox(QCheckBox):
 
     def hitButton(self, pos) -> bool:
         return self.rect().contains(pos)
-
-    def focusInEvent(self, event):
-        self._is_keyboard_focus = event.reason() in KEYBOARD_REASONS
-        super().focusInEvent(event)
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -595,7 +596,7 @@ class CheckBox(QCheckBox):
                     QPointF(left + 4.5, top + 8), QPointF(left + 11.5, top + 8)
                 )
 
-        if self.hasFocus() and self._is_keyboard_focus:
+        if has_keyboard_focus(self):
             ring = QColor(text_color)
             ring.setAlphaF(0.5)
             painter.setPen(QPen(ring, 1, Qt.PenStyle.DotLine))
@@ -673,7 +674,7 @@ class FoldHeading(QAbstractButton):
             self.text(),
         )
 
-        if self.hasFocus():
+        if has_keyboard_focus(self):
             focus = QColor(color)
             focus.setAlphaF(0.5)
             painter.setPen(QPen(focus, 1, Qt.PenStyle.DotLine))
@@ -748,8 +749,9 @@ def new_card(parent: QWidget, heading: str | None) -> tuple[Card, QGridLayout]:
     return card_widget, card_widget.grid
 
 
-class PagesScroll(QScrollArea):
-    """The window's page, scrolled: as tall as the window makes it.
+class PagesScroll(PageScrollArea):
+    """The window's page, scrolled as the settings' are (the wheel too): as
+    tall as the window makes it.
 
     Its bar is a thin handle of the settings' kind (the theme's style sheet),
     in room kept for it at the right whether it is shown or not, so the
@@ -758,10 +760,7 @@ class PagesScroll(QScrollArea):
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        self.setWidgetResizable(True)
-        self.setFrameShape(QFrame.Shape.NoFrame)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.setContentsMargins(0, 0, 0, 0)
         self.viewport().setAutoFillBackground(False)
         # the controls on its pages are Tab's stops, not it
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)

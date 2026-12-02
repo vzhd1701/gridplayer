@@ -5,7 +5,6 @@ plays; Apply to All giving the others the groups ticked, a video of
 another size the same share of its picture; Undo taking that back, the
 zoom's reset and the Shape card's giving them the view of a new video."""
 
-from gridplayer.dialogs.video_parameters import VIEW_TAB, ZOOM_TAB
 from gridplayer.dialogs.video_parameters_copy import ASPECT, CROP, TURN, ZOOM
 from gridplayer.dialogs.video_parameters_view import FLIP_ACROSS
 from gridplayer.params.static import VideoAnchor, VideoCellViewMode, VideoTransform
@@ -31,7 +30,7 @@ def scenario(d):
     d.wait_until(window.isVisible, "the window is open")
     page = window.view_page
 
-    d.check("on the View page", window.tab == VIEW_TAB)
+    d.check("at the View card", window.pages.current_index() == 0)
     d.check("for that video", manager._picked == [first.video_id])
 
     page.crop_box.chosen.emit("1:1")
@@ -70,7 +69,7 @@ def scenario(d):
 
     d.act(first, "Set Position")
     d.pump(1)
-    d.check("Set Position on the Zoom page", window.tab == ZOOM_TAB)
+    d.check("Set Position at the Position card", window.pages.current_index() == 2)
     zoom = window.zoom_page
 
     zoom.zoom_slider._set_by_viewer(200)
@@ -123,7 +122,7 @@ def scenario(d):
         [c.video_params for c in d.cells],
     )
 
-    window.show_tab(VIEW_TAB)
+    window.show_card("view")
     d.pump(0.5)
     window.card_resets["view"].click()
     d.pump(1)

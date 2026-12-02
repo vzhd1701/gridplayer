@@ -8,17 +8,14 @@ from unittest.mock import Mock
 
 import pytest
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt
-from PyQt6.QtGui import QFocusEvent, QKeyEvent, QMouseEvent, QWheelEvent
+from PyQt6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QAbstractButton, QApplication, QWidget
+from PyQt6.QtWidgets import QAbstractButton, QApplication, QPushButton, QWidget
 
 from gridplayer.dialogs.video_parameters import (
     DEFAULT_HEIGHT,
-    PICTURE_TAB,
     SCREEN_GAP,
     TITLE_BAR,
-    VIEW_TAB,
-    ZOOM_TAB,
     PickedState,
     VideoParametersWindow,
 )
@@ -40,10 +37,12 @@ from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.settings import Settings
 from gridplayer.utils.cell_map import MIN_BOX, CellPlace, MapBox, boxes_at, map_boxes
 from gridplayer.widgets.cell_map import CellMap
+from gridplayer.widgets.settings_controls import has_keyboard_focus
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_picture import PICTURE_STEP, PictureControl
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
+from tests.conftest import wheel_over
 
 URI = "http://example.com/a.mp4"
 
@@ -292,19 +291,6 @@ class TestTheSlider:
 
         assert said == [2 if turn > 0 else -2]
 
-    def test_the_wheel_on_its_way_past_scrolls_the_page(self):
-        """Not clicked, it leaves the wheel to the page."""
-
-        slider = PictureSlider("Gamma")
-        said = []
-        slider.value_changed.connect(said.append)
-        event = _wheel(120)
-
-        slider.wheelEvent(event)
-
-        assert said == []
-        assert not event.isAccepted()
-
     def test_told_it_says_nothing(self):
         slider = PictureSlider("Gamma")
         said = []
@@ -533,7 +519,7 @@ def setup():
         commands=SimpleNamespace(layout_order=lambda: [b.video_id for b in blocks]),
     )
     manager = VideoParametersManager(context=ctx, parent=player)
-    manager.open_for_active(PICTURE_TAB)
+    manager.open_for_active("picture")
 
     yield manager, blocks, ctx
 
@@ -1713,7 +1699,7 @@ class TestEachVideo:
         window.resize(window.width(), 560)
         QApplication.processEvents()
         _pick_all(manager)
-        window.show_tab(VIEW_TAB)
+        window.show_card("view")
         page = window.scroll
 
         window.each.buttons["gamma"].click()
@@ -1828,16 +1814,23 @@ class TestCheckBox:
     @pytest.mark.parametrize(
         ("reason", "is_ring"),
         [
-            (Qt.FocusReason.TabFocusReason, True),
+            (Qt.FocusReason.ShortcutFocusReason, True),
             (Qt.FocusReason.MouseFocusReason, False),
         ],
     )
     def test_its_ring_only_for_the_keyboard(self, reason, is_ring):
-        box = CheckBox("Grain")
+        window = QWidget()
+        other = QPushButton("Other", window)
+        box = CheckBox("Grain", window)
+        window.show()
+        window.activateWindow()
+        assert QTest.qWaitForWindowActive(window)
+        other.setFocus(Qt.FocusReason.MouseFocusReason)
 
-        box.focusInEvent(QFocusEvent(QEvent.Type.FocusIn, reason))
+        box.setFocus(reason)
 
-        assert box._is_keyboard_focus is is_ring
+        assert has_keyboard_focus(box) is is_ring
+        window.close()
 
     def test_the_window_s_boxes_are_its_own(self, setup):
         manager, _, _ = setup
@@ -1981,12 +1974,11 @@ class TestFoldingAndScrolling:
         card = window.zoom_page.cards[1]
         top = card.mapTo(window.pages_widget, QPoint(0, 0)).y()
         assert bar.value() == min(top, bar.maximum())
-        assert window.tab == ZOOM_TAB
         assert pills[2].isChecked()
 
         pills[4].click()
 
-        assert window.tab == PICTURE_TAB
+        assert pills[4].isChecked()
 
     def test_the_pill_of_the_section_in_view_is_filled_in(self, setup):
         manager, _, _ = setup
@@ -1995,39 +1987,79 @@ class TestFoldingAndScrolling:
         window.resize(window.width(), 560)
         QApplication.processEvents()
         bar = window.scroll.verticalScrollBar()
-        seen = []
-        window.tab_changed.connect(seen.append)
 
         bar.setValue(window.zoom_page.mapTo(window.pages_widget, QPoint(0, 0)).y())
 
-        assert window.tab == ZOOM_TAB
-        assert seen == [ZOOM_TAB]
+        assert window.pages.current_index() == 1
 
         bar.setValue(0)
 
-        assert window.tab == VIEW_TAB
+        assert window.pages.current_index() == 0
 
-    def test_a_section_asked_for_is_scrolled_to_once_shown(self, setup):
-        manager, _, _ = setup
+    def test_a_card_asked_for_is_scrolled_to_as_it_opens(self, setup):
+        manager, blocks, _ = setup
         window = _window(manager)
-        window.resize(window.width(), 560)
 
-        window.show_tab(PICTURE_TAB)
-        window.show()
-        QApplication.processEvents()
+        manager.open([blocks[0].video_id], "deinterlace")
 
         assert window.scroll.verticalScrollBar().value() > 0
-        assert window.tab == PICTURE_TAB
+        assert window.pages.links[5].isChecked()
 
-    def test_the_wheel_over_a_box_on_its_way_past_scrolls(self, setup):
+    def test_opened_again_it_is_where_it_was_left(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        manager.open([blocks[0].video_id])
+        bar = window.scroll.verticalScrollBar()
+        bar.setValue(bar.maximum() // 2)
+        left_at = bar.value()
+
+        # from the menu while open, and closed and opened again
+        manager.open([blocks[1].video_id])
+        assert bar.value() == left_at
+
+        window.close()
+        manager.open([blocks[1].video_id])
+        QApplication.processEvents()
+
+        assert bar.value() == left_at
+
+    @pytest.mark.parametrize("field", ["slider", "box"])
+    def test_the_wheel_over_a_field_on_its_way_past_scrolls(self, setup, field):
+        """Not clicked, it leaves the wheel to the page."""
+
         manager, _, _ = setup
-        box = _window(manager).boxes["gamma"]
-        event = _wheel(120)
+        window = _window(manager)
+        window.show()
+        window.resize(window.width(), 560)
+        QApplication.processEvents()
+        widget = {"slider": window.sliders, "box": window.boxes}[field]["gamma"]
+        bar = window.scroll.verticalScrollBar()
 
-        box.wheelEvent(event)
+        wheel_over(widget, -120)
 
-        assert box.value() == 0
-        assert not event.isAccepted()
+        assert bar.value() > 0
+        assert window.sliders["gamma"].value == 0
+
+    def test_a_panel_s_slider_too(self, setup):
+        """Made as it opens, after the page."""
+
+        manager, _, _ = setup
+        window = _window(manager)
+        _pick_all(manager)
+        window.show()
+        window.resize(window.width(), 560)
+        QApplication.processEvents()
+        _open_each(manager, "gamma")
+        QApplication.processEvents()
+        panel = window.each.panels["gamma"]
+        slider = next(iter(panel.sliders.values()))
+        bar = window.scroll.verticalScrollBar()
+        bar.setValue(0)
+
+        wheel_over(slider, -120)
+
+        assert bar.value() > 0
+        assert slider.value == 0
 
     @pytest.mark.parametrize(
         ("key", "modifiers"),
@@ -2114,10 +2146,30 @@ class TestFoldingAndScrolling:
                 break
             stops.append(at)
 
-        assert stops.index(window.sliders["gamma"]) < stops.index(window.copy_button)
-        assert stops.index(window.pages.links[-1]) < stops.index(
-            window.adjust_card.heading
-        )
+        # each where Tab stops, a box once for its line edit
+        stops = [
+            at
+            for at in stops
+            if at.focusPolicy() & Qt.FocusPolicy.TabFocus
+            and not isinstance(at.parentWidget(), PictureValueBox)
+        ]
+        cards = list(window.cards.values())
+        bottom = [
+            window.copy_button,
+            window.paste_button,
+            window.apply_to_all_button,
+            window.undo_button,
+            window.redo_button,
+        ]
+
+        # the tabs, the pills, the cards from the top, the buttons under them
+        assert stops[:7] == [window.tabs.buttons[0], *window.pages.links]
+        headings = [stops.index(card.heading) for card in cards]
+        assert headings == sorted(headings)
+        assert stops.index(window.view_page.track_box) < headings[1]
+        assert headings[3] < stops.index(window.sliders["brightness"]) < headings[4]
+        assert stops.index(window.sliders["gamma"]) < stops.index(bottom[0])
+        assert [stop for stop in stops if stop in bottom] == bottom
         assert window.scroll.focusPolicy() == Qt.FocusPolicy.NoFocus
 
 

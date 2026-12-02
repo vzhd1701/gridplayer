@@ -32,6 +32,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.params.static import GridMode
 from gridplayer.utils.compositor_linux import is_compositor_running
+from gridplayer.utils.own_keys import claims_own_key
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.closing_click import EatenClick
 from gridplayer.widgets.grid_line_mark import EDGE_COLOR, LINE_COLOR, GridLineTag
@@ -772,8 +773,7 @@ class LayoutEditor(QWidget):
         return event.key() in DONE_KEYS
 
     def event(self, event) -> bool:
-        if event.type() == QEvent.Type.ShortcutOverride and self._is_own_key(event):
-            event.accept()
+        if claims_own_key(event, self._is_own_key):
             return True
         return super().event(event)
 

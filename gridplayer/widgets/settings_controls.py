@@ -37,15 +37,6 @@ FOCUS_MARGIN = 2
 
 # how the switch and the buttons look while greyed out
 DISABLED_OPACITY = 0.4
-# how a control got the focus for its ring to show: by the keyboard, not by
-# a click or the window opening
-KEYBOARD_REASONS = frozenset(
-    {
-        Qt.FocusReason.TabFocusReason,
-        Qt.FocusReason.BacktabFocusReason,
-        Qt.FocusReason.ShortcutFocusReason,
-    }
-)
 
 SEGMENT_PADDING = 10
 SEGMENTS_HEIGHT = 24
@@ -77,6 +68,16 @@ def theme_color(widget: QWidget, name: str) -> QColor:
     """
 
     return widget.palette().color(QPalette.ColorGroup.Active, _ROLES[name])
+
+
+def has_keyboard_focus(widget: QWidget) -> bool:
+    """Whether a control shows its focus ring: it has the focus, and the
+    keyboard gave it (Tab, or a label's shortcut), not a click, code or the
+    window opening. Qt keeps how the focus last moved on the window."""
+
+    return widget.hasFocus() and widget.window().testAttribute(
+        Qt.WidgetAttribute.WA_KeyboardFocusChange
+    )
 
 
 def is_dark(widget: QWidget) -> bool:

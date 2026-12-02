@@ -1,7 +1,7 @@
 """A row of links to the sections of a long settings page, over what
 scrolls: the one in view marked, and a click scrolls to the one clicked."""
 
-from PyQt6.QtCore import QPoint, Qt, pyqtSignal
+from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QAbstractButton,
@@ -32,13 +32,19 @@ class Pill(ToggleBox):
 
 
 class SectionLinks(QWidget):
-    """Links to the sections of the page in a scroll area."""
+    """Links to the sections of the page in a scroll area.
 
-    # the index of the one now marked
-    current_changed = pyqtSignal(int)
+    Made before the sections, as the page's first Tab stops, their titles
+    first (None for each section) and the sections once made (set_sections).
+    """
 
-    def __init__(self, scroll: QScrollArea, sections: list[tuple[str, QWidget]]):
-        super().__init__()
+    def __init__(
+        self,
+        scroll: QScrollArea,
+        sections: list[tuple[str, QWidget | None]],
+        parent: QWidget | None = None,
+    ):
+        super().__init__(parent)
 
         self._scroll = scroll
         self._sections = [widget for _, widget in sections]
@@ -82,7 +88,16 @@ class SectionLinks(QWidget):
         bar.setValue(min(self._top_of(self._sections[index]), bar.maximum()))
         self._follow()
 
+    def set_sections(self, sections: list[QWidget]):
+        """The sections, in the links' order, once made."""
+
+        self._sections = list(sections)
+        self._follow()
+
     def _follow(self, *_):
+        if None in self._sections:
+            return
+
         bar = self._scroll.verticalScrollBar()
 
         shown = [
@@ -107,6 +122,4 @@ class SectionLinks(QWidget):
                     current = index
 
         self._group.button(current).setChecked(True)
-        if current != self._current:
-            self._current = current
-            self.current_changed.emit(current)
+        self._current = current

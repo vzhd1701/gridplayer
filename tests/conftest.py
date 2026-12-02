@@ -4,7 +4,8 @@ from threading import Thread
 from types import MappingProxyType, SimpleNamespace
 
 import pytest
-from PyQt6.QtCore import QLocale
+from PyQt6.QtCore import QLocale, QPoint, QPointF, Qt
+from PyQt6.QtGui import QWheelEvent
 from PyQt6.QtWidgets import QApplication
 from requests.cookies import RequestsCookieJar
 
@@ -295,3 +296,22 @@ def local_login(_no_real_cookies, monkeypatch):
     )
 
     return values
+
+
+def wheel_over(widget, turn: int):
+    """The wheel turned over a widget, as Qt gives it: its filters first."""
+
+    pos = QPointF(widget.rect().center())
+    QApplication.sendEvent(
+        widget,
+        QWheelEvent(
+            pos,
+            QPointF(widget.mapToGlobal(pos)),
+            QPoint(),
+            QPoint(0, turn),
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+            Qt.ScrollPhase.NoScrollPhase,
+            False,
+        ),
+    )

@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (
 from gridplayer.params.theme import secondary_text_color
 from gridplayer.widgets.settings_controls import (
     DISABLED_OPACITY,
-    KEYBOARD_REASONS,
+    has_keyboard_focus,
     theme_color,
     tinted,
 )
@@ -37,7 +37,6 @@ class _Tab(QAbstractButton):
         self.setText(text)
         self.setCheckable(True)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        self._is_keyboard_focus = False
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
         self._icon = icon
@@ -82,7 +81,7 @@ class _Tab(QAbstractButton):
                 QRectF(0, self.height() - UNDERLINE, self.width(), UNDERLINE), color
             )
 
-        if self.hasFocus() and self._is_keyboard_focus:
+        if has_keyboard_focus(self):
             ring = QColor(theme_color(self, "text"))
             ring.setAlphaF(0.4)
             painter.setPen(QPen(ring, 1, Qt.PenStyle.DotLine))
@@ -90,13 +89,6 @@ class _Tab(QAbstractButton):
             painter.drawRoundedRect(
                 QRectF(self.rect()).adjusted(0.5, 3.5, -0.5, -UNDERLINE - 1.5), 3, 3
             )
-
-    def focusInEvent(self, event):
-        """Its ring only for the keyboard: not when the window opens or is
-        clicked and hands it the focus."""
-
-        self._is_keyboard_focus = event.reason() in KEYBOARD_REASONS
-        super().focusInEvent(event)
 
     def enterEvent(self, event):
         self.update()

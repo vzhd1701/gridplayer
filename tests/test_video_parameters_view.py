@@ -7,14 +7,10 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
 import pytest
-from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QSettings, Qt
-from PyQt6.QtGui import QWheelEvent
+from PyQt6.QtCore import QEvent, QObject, QPoint, QSettings
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.dialogs.video_parameters import (
-    PICTURE_TAB,
-    VIEW_TAB,
-    ZOOM_TAB,
     PickedState,
 )
 from gridplayer.dialogs.video_parameters_copy import (
@@ -62,6 +58,7 @@ from gridplayer.settings import Settings
 from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_block_view import ViewControl, ViewState
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
+from tests.conftest import wheel_over
 
 URI = "http://example.com/a.mp4"
 NO_CROP = VideoCrop(0, 0, 0, 0)
@@ -225,12 +222,12 @@ def setup():
 
 
 def _page(manager):
-    manager._window.show_tab(VIEW_TAB)
+    manager._window.show_card("view")
     return manager._window.view_page
 
 
 def _zoom(manager):
-    manager._window.show_tab(ZOOM_TAB)
+    manager._window.show_card("zoom")
     return manager._window.zoom_page
 
 
@@ -246,8 +243,7 @@ class TestOpened:
         manager, blocks, _ = setup
         window = manager._window
 
-        assert window.tab == VIEW_TAB
-        assert window.view_page.isVisibleTo(window)
+        assert window.pages.current_index() == 0
         assert manager._picked == [blocks[0].video_id]
 
     def test_set_position_opens_it_on_the_zoom_page(self, setup):
@@ -256,10 +252,8 @@ class TestOpened:
 
         manager.open_zoom_for_active()
 
-        assert window.tab == ZOOM_TAB
-        # its first card's pill
-        assert window.pages.current_index() == 1
-        assert window.zoom_page.isVisibleTo(window)
+        # the Position card's pill
+        assert window.pages.current_index() == 2
 
     def test_its_tabs_and_pages(self, setup):
         manager, _, _ = setup
@@ -286,8 +280,7 @@ class TestOpened:
 
         manager.open_for_all()
 
-        assert manager._window.tab == VIEW_TAB
-        assert manager._window.view_page.isVisibleTo(manager._window)
+        assert manager._window.pages.current_index() == 0
         manager._window.close()
 
     def test_it_shows_how_the_video_is_shown(self, setup):
@@ -354,9 +347,8 @@ class TestOpened:
         manager, _, _ = setup
         window = manager._window
 
-        window.show_tab(PICTURE_TAB)
+        window.show_card("picture")
 
-        assert manager._tab == PICTURE_TAB
         assert window.picture_page.isVisibleTo(window)
         assert window.copy_button.toolTip() == "Copy all of this video's settings"
 
@@ -872,7 +864,7 @@ class TestEachVideosZoom:
 
 class TestDeinterlace:
     def _picture(self, manager):
-        manager._window.show_tab(PICTURE_TAB)
+        manager._window.show_card("picture")
         return manager._window
 
     def test_as_it_is(self, setup):
@@ -969,7 +961,7 @@ class TestUndo:
     def test_all_pages_in_the_order_changed(self, setup):
         manager, blocks, _ = setup
         _zoom(manager).zoom_slider._set_by_viewer(200)
-        manager._window.show_tab(PICTURE_TAB)
+        manager._window.show_card("picture")
         manager._window.sliders["hue"]._set_by_viewer(20)
 
         manager.undo()
@@ -998,7 +990,7 @@ class TestUndo:
 
     def test_only_the_picture_s_values_it_changed_put_back(self, setup):
         manager, blocks, _ = setup
-        manager._window.show_tab(PICTURE_TAB)
+        manager._window.show_card("picture")
         manager._window.sliders["hue"]._set_by_viewer(20)
         manager._window.close()
         blocks[0].set_picture(
@@ -1184,7 +1176,7 @@ class TestCopyApplyReset:
     def test_the_picture_and_the_view_one_change(self, setup):
         manager, blocks, _ = setup
         self._shaped(manager)
-        manager._window.show_tab(PICTURE_TAB)
+        manager._window.show_card("picture")
         manager._window.sliders["hue"]._set_by_viewer(20)
 
         self._apply(manager, {ADJUST, TURN})
@@ -1229,7 +1221,7 @@ class TestCopyApplyReset:
         manager._window.copy_button.click()
 
         _pick(manager, blocks[1])
-        manager._window.show_tab(PICTURE_TAB)
+        manager._window.show_card("picture")
 
         assert manager._window.paste_button.isEnabled()
         manager._window.paste_card.give()
@@ -1303,23 +1295,16 @@ class TestCopyApplyReset:
         """Even once picked from, when it keeps the focus."""
 
         manager, _, _ = setup
+        window = manager._window
+        window.resize(window.width(), 560)
+        QApplication.processEvents()
         box = _page(manager).aspect_box
         box.hasFocus = lambda: is_focused
-        event = QWheelEvent(
-            QPointF(5, 5),
-            QPointF(5, 5),
-            QPoint(),
-            QPoint(0, -120),
-            Qt.MouseButton.NoButton,
-            Qt.KeyboardModifier.NoModifier,
-            Qt.ScrollPhase.NoScrollPhase,
-            False,
-        )
 
-        box.wheelEvent(event)
+        wheel_over(box, -120)
 
         assert box.currentIndex() == 0
-        assert not event.isAccepted()
+        assert window.scroll.verticalScrollBar().value() > 0
 
     def test_nothing_to_reset_greyed_out(self, setup):
         manager, _, _ = setup

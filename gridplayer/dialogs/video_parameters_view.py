@@ -31,6 +31,7 @@ from gridplayer.dialogs.video_parameters_controls import (
     CheckBox,
     PictureSlider,
     PictureValueBox,
+    card_headings,
     card_reset_button,
     heading_reset,
     new_card,
@@ -196,10 +197,8 @@ class ViewPicked:
     zoom: list[int] = field(default_factory=list)
     zoom_to_cursor: list[bool] = field(default_factory=list)
     anchor: list[VideoAnchor] = field(default_factory=list)
-    # the offset, "x" and "y", and how far each goes for any of them, and
-    # for each video
+    # the offset, "x" and "y", and how far each goes for each video
     shift: dict[str, list[int]] = field(default_factory=dict)
-    shift_ranges: dict[str, tuple[int, int]] = field(default_factory=dict)
     shift_each_ranges: dict[str, list[tuple[int, int]]] = field(default_factory=dict)
     # each video's number on the map and its name
     labels: list[tuple[int, str]] = field(default_factory=list)
@@ -209,6 +208,16 @@ class ViewPicked:
     # its cell's size, and where all of its picture is in it
     pane: tuple[int, int] = (0, 0)
     picture: tuple[float, float, float, float] | None = None
+
+    @property
+    def shift_ranges(self) -> dict[str, tuple[int, int]]:
+        """How far each offset goes for any of the videos."""
+
+        return {
+            name: (min(low for low, _ in ranges), max(high for _, high in ranges))
+            for name, ranges in self.shift_each_ranges.items()
+            if ranges
+        }
 
 
 def _each_videos(picked: ViewPicked, values: list, ranges: list) -> list:
@@ -279,10 +288,6 @@ class ChoiceBox(QComboBox):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.activated.connect(lambda index: self.chosen.emit(self._keys[index]))
-
-    def wheelEvent(self, event):
-        # the page's, to scroll
-        event.ignore()
 
     def set_choices(self, choices: list[tuple]):
         """(key, text) for each: not changed while its list is open."""
@@ -668,8 +673,7 @@ class ViewPage(_Page):
         """The track shown, how it fits its cell, and its shape."""
 
         card_widget, card = self._card(
-            #: the page of a video's shape, turn and crop in its cell
-            translate("Video Parameters", "View"),
+            card_headings()["view"],
             "view",
             translate("Video Parameters", "Reset the view"),
         )
@@ -993,8 +997,7 @@ class ZoomPage(_Page):
         self._update_anchor_icons()
 
     def _zoom_card(self):
-        #: heading over a video's zoom, and its slider's name
-        zoom_name = translate("Video Parameters", "Zoom")
+        zoom_name = card_headings()["zoom"]
         card_widget, card = self._card(zoom_name)
 
         self.zoom_slider = PictureSlider(
@@ -1028,8 +1031,7 @@ class ZoomPage(_Page):
 
     def _position_card(self):
         card_widget, card = self._card(
-            #: heading over a video's alignment and offset in its cell
-            translate("Video Parameters", "Position"),
+            card_headings()["position"],
             "position",
             translate("Video Parameters", "Reset the position"),
         )

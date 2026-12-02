@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from gridplayer.dialogs.video_parameters_controls import CARD_PADDING
+from gridplayer.dialogs.video_parameters_controls import CARD_PADDING, card_headings
 from gridplayer.params.theme import secondary_text_color
 from gridplayer.utils.qt import bold, translate
 from gridplayer.widgets.section_links import LINK_SPACING, Pill
@@ -48,11 +48,12 @@ def copy_group_names() -> list[tuple[str, str | None, list[tuple[str, str]]]]:
     """Each page's icon and heading, and its groups with their names, in the
     pages' order."""
 
+    headings = card_headings()
+
     return [
         (
             "params-view",
-            #: the page of a video's shape, turn and crop in its cell
-            translate("Video Parameters", "View"),
+            headings["view"],
             [
                 (
                     VIEW_MODE,
@@ -81,20 +82,11 @@ def copy_group_names() -> list[tuple[str, str | None, list[tuple[str, str]]]]:
         ),
         (
             "params-picture",
-            #: the page of a video's brightness, contrast and effects
-            translate("Video Parameters", "Picture"),
+            headings["picture"],
             [
-                (
-                    ADJUST,
-                    #: the page of a video's brightness, contrast and effects
-                    translate("Video Parameters", "Picture"),
-                ),
-                (
-                    EFFECTS,
-                    #: heading over the switches for invert, grayscale, sepia and the rest
-                    translate("Video Parameters", "Effects"),
-                ),
-                (DEINTERLACE, translate("Video Parameters", "Deinterlace")),
+                (ADJUST, headings["picture"]),
+                (EFFECTS, headings["effects"]),
+                (DEINTERLACE, headings["deinterlace"]),
             ],
         ),
     ]

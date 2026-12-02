@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.params.settings_fields.kinds import Page
-from gridplayer.params.theme import set_html_with_links, set_secondary
+from gridplayer.params.theme import THIN_SCROLL_BARS, set_html_with_links, set_secondary
 from gridplayer.utils.qt import bold, translate
 from gridplayer.utils.text_search import Query
 from gridplayer.widgets.section_links import SectionLinks
@@ -211,8 +211,8 @@ class PagedDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
 
-        # by name in the theme's style sheet, for its thin scroll bars
-        self.setObjectName("settings_dialog")
+        # the theme's thin scroll bars
+        self.setProperty(THIN_SCROLL_BARS, True)
         self.setSizeGripEnabled(True)
         self.setModal(True)
 

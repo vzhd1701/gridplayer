@@ -9,8 +9,6 @@ from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractSpinBox, QComboBox, QLineEdit
 
-from gridplayer.dialogs.video_parameters import PICTURE_TAB, ZOOM_TAB
-
 SETTINGS = {"video_defaults/cell_view_mode": "fit"}
 
 
@@ -27,7 +25,7 @@ def scenario(d):
     d.act(a, "Video Parameters")
     window = manager._window
     d.wait_until(window.isVisible, "the window is open")
-    window.show_tab(PICTURE_TAB)
+    window.show_card("picture")
     d.pump(0.3)
 
     button = window.each.buttons["brightness"]
@@ -68,7 +66,7 @@ def scenario(d):
     d.pump(0.3)
     d.check("Shift undone", _brightness(d) == [0, 30, 95], _brightness(d))
 
-    window.show_tab(ZOOM_TAB)
+    window.show_card("zoom")
     d.pump(0.3)
     zoom = window.zoom_page
     zoom.each.buttons["zoom"].click()
