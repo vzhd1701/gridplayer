@@ -76,8 +76,9 @@ def test_wheel_over_unfocused_field_scrolls_the_page(page):
 def test_wheel_does_not_give_fields_focus(page):
     _, combo, spin = page
 
-    assert combo.focusPolicy() == Qt.FocusPolicy.StrongFocus
-    assert spin.focusPolicy() == Qt.FocusPolicy.StrongFocus
+    # a list as the system has it otherwise: a Mac's takes it by Tab alone
+    assert combo.focusPolicy() != Qt.FocusPolicy.WheelFocus
+    assert spin.focusPolicy() != Qt.FocusPolicy.WheelFocus
 
 
 def test_wheel_at_the_end_of_the_page_is_dropped(page):
@@ -133,7 +134,7 @@ def test_a_field_made_later_follows_the_rule(page):
     later.show()
     QApplication.processEvents()
 
-    assert later.focusPolicy() == Qt.FocusPolicy.StrongFocus
+    assert later.focusPolicy() != Qt.FocusPolicy.WheelFocus
 
     _wheel_down(later)
     assert later.currentIndex() == 0
