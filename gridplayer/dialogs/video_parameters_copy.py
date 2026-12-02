@@ -86,8 +86,8 @@ def copy_group_names() -> list[tuple[str, str | None, list[tuple[str, str]]]]:
             [
                 (
                     ADJUST,
-                    #: heading over the brightness, contrast, saturation, hue and gamma sliders
-                    translate("Video Parameters", "Adjust"),
+                    #: the page of a video's brightness, contrast and effects
+                    translate("Video Parameters", "Picture"),
                 ),
                 (
                     EFFECTS,
