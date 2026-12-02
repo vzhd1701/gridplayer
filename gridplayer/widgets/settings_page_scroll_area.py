@@ -31,7 +31,8 @@ class PageScrollArea(QScrollArea):
         super().setWidget(widget)
 
         # A field the pointer passes over while the page scrolls would take
-        # the wheel and change its value. It only gets it once clicked.
+        # the wheel and change its value. A box only gets it once clicked;
+        # a list never, as it keeps the focus once picked from.
         for field in widget.findChildren(_WHEEL_FIELDS):
             field.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
             field.installEventFilter(self)
@@ -42,7 +43,7 @@ class PageScrollArea(QScrollArea):
         if (
             event.type() == QEvent.Type.Wheel
             and isinstance(obj, _WHEEL_FIELDS)
-            and not obj.hasFocus()
+            and (isinstance(obj, QComboBox) or not obj.hasFocus())
         ):
             self.wheelEvent(event)
             return True

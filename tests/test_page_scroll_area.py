@@ -82,11 +82,24 @@ def test_wheel_at_the_end_of_the_page_is_dropped(page):
     assert bar.value() == bar.maximum()
 
 
-def test_focused_field_takes_the_wheel(page):
-    scroll, combo, _ = page
+def test_focused_box_takes_the_wheel(page):
+    scroll, _, spin = page
     # a window kept off the screen is never active, so focus can't be given
+    spin.hasFocus = lambda: True
+    spin.setValue(5)
+
+    _wheel_down(spin)
+    assert spin.value() == 4
+    assert scroll.verticalScrollBar().value() == 0
+
+
+def test_a_list_never_takes_the_wheel(page):
+    """It keeps the focus once picked from: the wheel on its way past would
+    change it."""
+
+    scroll, combo, _ = page
     combo.hasFocus = lambda: True
 
     _wheel_down(combo)
-    assert combo.currentIndex() == 1
-    assert scroll.verticalScrollBar().value() == 0
+    assert combo.currentIndex() == 0
+    assert scroll.verticalScrollBar().value() > 0
