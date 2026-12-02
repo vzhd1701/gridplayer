@@ -209,12 +209,19 @@ SCROLL_HANDLE_MIN_LENGTH = 24
 
 
 def settings_scroll_bar_stylesheet(colors) -> str:
-    """A thin rounded handle and nothing else, in the settings dialogs:
-    Fusion's arrows and track sat square in the round corners of the boxes."""
+    """A thin rounded handle and nothing else, in the settings dialogs and
+    the Video Parameters window: Fusion's arrows and track sat square in the
+    round corners of the boxes."""
 
+    return "".join(
+        _scroll_bar_stylesheet(colors, scope)
+        for scope in ("QDialog#settings_dialog", "QWidget#video_parameters")
+    )
+
+
+def _scroll_bar_stylesheet(colors, scope: str) -> str:
     extent = SCROLL_HANDLE_WIDTH + 2 * SCROLL_HANDLE_INSET
     radius = SCROLL_HANDLE_WIDTH // 2
-    scope = "QDialog#settings_dialog"
 
     return (
         f"{scope} QScrollBar {{"

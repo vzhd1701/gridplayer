@@ -1,25 +1,41 @@
-"""The controls of the Video Parameters window, its Picture and View tabs
+"""The controls of the Video Parameters window, on all of its cards
 alike: a slider with a ring for each video picked, a box with a dash where
-they differ, and the cards they are on."""
+they differ, the cards they are on, folded by their headings, and the
+scroll area the pages are in.
+
+A slider, a box or a list takes the wheel only once it has the focus, as in
+the settings: the wheel over one scrolls the page.
+"""
 
 from contextlib import contextmanager
 
 from PyQt6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPen, QValidator
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QValidator
 from PyQt6.QtWidgets import (
+    QAbstractButton,
+    QAbstractScrollArea,
     QAbstractSpinBox,
+    QApplication,
     QCheckBox,
+    QFrame,
     QGridLayout,
+    QHBoxLayout,
     QLabel,
+    QScrollArea,
     QSizePolicy,
     QSpinBox,
     QToolButton,
+    QVBoxLayout,
     QWidget,
 )
 
 from gridplayer.models.video_picture import PICTURE_MAX, PICTURE_MIN
 from gridplayer.params.theme import set_secondary
-from gridplayer.widgets.settings_controls import fit_fields, paint_card, theme_color
+from gridplayer.widgets.settings_controls import (
+    fit_fields,
+    paint_card,
+    theme_color,
+)
 from gridplayer.widgets.video_block_picture import signed
 
 # no value to show: the videos picked have different ones
@@ -33,6 +49,17 @@ SLIDER_WHEEL_STEP = 2
 
 WINDOW_WIDTH = 400
 CARD_PADDING = 12
+CARD_SPACING = 8
+
+# the chevron before a card's heading, and the gap after it
+CHEVRON = 10
+CHEVRON_GAP = 6
+# the window's page, at the least
+MIN_SCROLL_HEIGHT = 160
+# the keys a box steps its value by
+BOX_KEYS = frozenset(
+    {Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown}
+)
 
 
 @contextmanager
@@ -52,21 +79,40 @@ def laid_out_unseen(*widgets: QWidget):
     window.setUpdatesEnabled(False)
     try:
         yield
-        for widget in widgets:
-            _lay_out_up(widget)
+        _lay_out_up(widgets)
     finally:
         window.setUpdatesEnabled(True)
 
 
-def _lay_out_up(widget: QWidget):
-    """Its layout and those it is in, the innermost first."""
+def _lay_out_up(widgets):
+    """Their layouts and those they are in, the innermost first: each once,
+    where they share them."""
 
-    while widget is not None:
+    found: dict[QWidget, None] = {}
+    for start in widgets:
+        widget = start
+        while widget is not None and widget not in found:
+            found[widget] = None
+            if widget.isWindow():
+                break
+            widget = widget.parentWidget()
+
+    for widget in sorted(found, key=_depth, reverse=True):
         if widget.layout() is not None:
             widget.layout().activate()
-        if widget.isWindow():
-            break
+        if isinstance(widget, QAbstractScrollArea):
+            # its size is its page's, which it isn't the layout of; and it
+            # sizes its page only by an event, a paint later: at once
+            widget.updateGeometry()
+            QApplication.sendEvent(widget, QEvent(QEvent.Type.LayoutRequest))
+
+
+def _depth(widget: QWidget) -> int:
+    depth = 0
+    while not widget.isWindow() and widget.parentWidget() is not None:
         widget = widget.parentWidget()
+        depth += 1
+    return depth
 
 
 def show_only(shown: dict[QWidget, bool]):
@@ -80,6 +126,34 @@ def show_only(shown: dict[QWidget, bool]):
     with laid_out_unseen(*changed):
         for widget, on in changed.items():
             widget.setVisible(on)
+
+
+class OneLineLabel(QLabel):
+    """One line, cut short with "…" where it is too long, all of it in its
+    tooltip then: a long name doesn't make the window wider."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+
+        self._full_text = ""
+
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+
+    def set_full_text(self, text: str):
+        if text != self._full_text:
+            self._full_text = text
+            self._fit_text()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_text()
+
+    def _fit_text(self):
+        shown = self.fontMetrics().elidedText(
+            self._full_text, Qt.TextElideMode.ElideRight, self.width()
+        )
+        self.setText(shown)
+        self.setToolTip("" if shown == self._full_text else self._full_text)
 
 
 class PictureSlider(QWidget):
@@ -194,6 +268,11 @@ class PictureSlider(QWidget):
         self._set_by_viewer(self._default)
 
     def wheelEvent(self, event):
+        if not self.hasFocus():
+            # the page's, to scroll
+            event.ignore()
+            return
+
         self._wheel_turned += event.angleDelta().y()
         steps = int(self._wheel_turned / 120)
         self._wheel_turned -= steps * 120
@@ -201,7 +280,12 @@ class PictureSlider(QWidget):
             self._set_by_viewer(self._value + steps * SLIDER_WHEEL_STEP)
         event.accept()
 
-    def keyPressEvent(self, event):
+    def _value_by_key(self, event) -> int | None:
+        """Where a key takes it, None for a key it leaves alone."""
+
+        if event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier:
+            return None
+
         steps = {
             Qt.Key.Key_Left: -1,
             Qt.Key.Key_Down: -1,
@@ -210,16 +294,36 @@ class PictureSlider(QWidget):
             Qt.Key.Key_PageDown: -SLIDER_PAGE,
             Qt.Key.Key_PageUp: SLIDER_PAGE,
         }
-        key = Qt.Key(event.key())
+        key = event.key()
 
         if key in steps:
-            self._set_by_viewer(self._value + steps[key])
-        elif key == Qt.Key.Key_Home:
-            self._set_by_viewer(self._minimum)
-        elif key == Qt.Key.Key_End:
-            self._set_by_viewer(self._maximum)
-        else:
+            return self._value + steps[key]
+        if key == Qt.Key.Key_Home:
+            return self._minimum
+        if key == Qt.Key.Key_End:
+            return self._maximum
+        return None
+
+    def event(self, event):
+        """Its keys its own while it has the focus: the player's shortcuts
+        on them (Left and Right seek, Page Up and Down go to another file)
+        work in the window too, and would take them first."""
+
+        if (
+            event.type() == QEvent.Type.ShortcutOverride
+            and self._value_by_key(event) is not None
+        ):
+            event.accept()
+            return True
+
+        return super().event(event)
+
+    def keyPressEvent(self, event):
+        value = self._value_by_key(event)
+        if value is None:
             super().keyPressEvent(event)
+        else:
+            self._set_by_viewer(value)
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -296,11 +400,28 @@ class PictureValueBox(QSpinBox):
         self.setKeyboardTracking(False)
         self.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.setFixedWidth(52)
+        # the wheel once clicked, not on its way past
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAccessibleName(name)
 
         # first, before whoever is told of the value
         self.valueChanged.connect(self._took_value)
         self.editingFinished.connect(self._took_typed)
+
+    def event(self, event):
+        """Its keys its own while it has the focus, as a slider's: Page Up
+        and Down would go to another file, Up and Down too where the player
+        has them."""
+
+        if (
+            event.type() == QEvent.Type.ShortcutOverride
+            and event.key() in BOX_KEYS
+            and not event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        ):
+            event.accept()
+            return True
+
+        return super().event(event)
 
     def _took_value(self):
         self._is_mixed = False
@@ -380,9 +501,129 @@ class PictureValueBox(QSpinBox):
         self._is_mixed = False
         super().stepBy(steps)
 
+    def wheelEvent(self, event):
+        if self.hasFocus():
+            super().wheelEvent(event)
+        else:
+            # the page's, to scroll
+            event.ignore()
+
+
+class FoldHeading(QAbstractButton):
+    """A card's heading: a click on it, anywhere along its row, or Space,
+    folds the card to it. Checked, folded. Lit as the pointer is over it, as
+    the tabs are, to say so."""
+
+    def __init__(self, text: str, parent=None):
+        super().__init__(parent)
+
+        self.setText(text)
+        self.setCheckable(True)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setAccessibleName(text)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        # painted again as the pointer comes and goes
+        self.setAttribute(Qt.WidgetAttribute.WA_Hover)
+        set_secondary(self)
+
+    def sizeHint(self) -> QSize:
+        metrics = self.fontMetrics()
+        width = CHEVRON + CHEVRON_GAP + metrics.horizontalAdvance(self.text()) + 2
+        return QSize(width, max(metrics.height(), CHEVRON) + 2)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if self.underMouse() and self.isEnabled():
+            color = theme_color(self, "text")
+        else:
+            color = self.palette().color(self.foregroundRole())
+
+        middle = self.height() / 2
+        half = CHEVRON / 2
+        quarter = CHEVRON / 4
+        chevron = QPainterPath()
+        if self.isChecked():
+            # folded: pointing at the heading
+            chevron.moveTo(half - quarter, middle - half + 1)
+            chevron.lineTo(half + quarter, middle)
+            chevron.lineTo(half - quarter, middle + half - 1)
+        else:
+            chevron.moveTo(1, middle - quarter)
+            chevron.lineTo(half, middle + quarter)
+            chevron.lineTo(CHEVRON - 1, middle - quarter)
+        pen = QPen(color, 1.5)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+        painter.drawPath(chevron)
+
+        text = QRectF(self.rect()).adjusted(CHEVRON + CHEVRON_GAP, 0, 0, 0)
+        painter.drawText(
+            text,
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            self.text(),
+        )
+
+        if self.hasFocus():
+            focus = QColor(color)
+            focus.setAlphaF(0.5)
+            painter.setPen(QPen(focus, 1, Qt.PenStyle.DotLine))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            # around its words, not the row
+            ring = QRectF(
+                0, 0, min(self.sizeHint().width(), self.width()), self.height()
+            )
+            painter.drawRoundedRect(ring.adjusted(0.5, 0.5, -0.5, -0.5), 3, 3)
+
 
 class Card(QWidget):
-    """A section of the window, as a card of the settings is."""
+    """A section of the window, as a card of the settings is: its rows
+    under a heading that folds it, where it has one, with a reset of all of
+    it at the end of the heading's row.
+
+    Its rows: a label, then its controls in the columns after it (grid)."""
+
+    def __init__(self, parent=None, heading: str | None = None):
+        super().__init__(parent)
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(CARD_PADDING, CARD_PADDING, CARD_PADDING, CARD_PADDING)
+        root.setSpacing(CARD_SPACING)
+
+        self.heading: FoldHeading | None = None
+        self._heading_row: QHBoxLayout | None = None
+        if heading is not None:
+            self.heading = FoldHeading(heading, self)
+            self.heading.toggled.connect(self._on_fold)
+            self._heading_row = QHBoxLayout()
+            self._heading_row.setContentsMargins(0, 0, 0, 0)
+            # the whole row up to its reset: easy to hit
+            self._heading_row.addWidget(self.heading, 1)
+            root.addLayout(self._heading_row)
+
+        self.body = QWidget(self)
+        self.grid = QGridLayout(self.body)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setHorizontalSpacing(10)
+        self.grid.setVerticalSpacing(CARD_SPACING)
+        self.grid.setColumnStretch(1, 1)
+        root.addWidget(self.body)
+
+    @property
+    def is_folded(self) -> bool:
+        return self.heading is not None and self.heading.isChecked()
+
+    def set_folded(self, is_folded: bool):
+        if self.heading is not None:
+            self.heading.setChecked(is_folded)
+
+    def add_heading_button(self, button: QWidget):
+        self._heading_row.addWidget(button)
+
+    def _on_fold(self, is_folded: bool):
+        show_only({self.body: not is_folded})
 
     def paintEvent(self, event):
         paint_card(self)
@@ -394,22 +635,64 @@ class Card(QWidget):
 
 
 def new_card(parent: QWidget, heading: str | None) -> tuple[Card, QGridLayout]:
-    """A card of rows: a label, then its controls in the columns after it;
-    under a heading, where it has one."""
+    """A card, and the grid of its rows."""
 
-    card_widget = Card(parent)
-    card = QGridLayout(card_widget)
-    card.setContentsMargins(CARD_PADDING, CARD_PADDING, CARD_PADDING, CARD_PADDING)
-    card.setHorizontalSpacing(10)
-    card.setVerticalSpacing(8)
-    card.setColumnStretch(1, 1)
+    card_widget = Card(parent, heading)
+    return card_widget, card_widget.grid
 
-    if heading is not None:
-        label = QLabel(heading, card_widget)
-        set_secondary(label)
-        card.addWidget(label, 0, 0, 1, 3)
 
-    return card_widget, card
+class PagesScroll(QScrollArea):
+    """The window's page, scrolled: as tall as the window makes it.
+
+    Its bar is a thin handle of the settings' kind (the theme's style sheet),
+    in room kept for it at the right whether it is shown or not, so the
+    cards stay where they are as it comes and goes."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.viewport().setAutoFillBackground(False)
+        # the controls on its pages are Tab's stops, not it
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+        self.verticalScrollBar().rangeChanged.connect(self._keep_bar_room)
+
+    def setWidget(self, widget: QWidget):
+        widget.setAutoFillBackground(False)
+        super().setWidget(widget)
+        self._keep_bar_room()
+
+    def _bar_width(self) -> int:
+        return self.verticalScrollBar().sizeHint().width()
+
+    def _keep_bar_room(self, *_range):
+        """Its page's right margin the bar's room while it is hidden."""
+
+        page = self.widget()
+        if page is None or page.layout() is None:
+            return
+
+        is_bar = self.verticalScrollBar().maximum() > 0
+        right = 0 if is_bar else self._bar_width()
+        margins = page.layout().contentsMargins()
+        if margins.right() != right:
+            page.layout().setContentsMargins(0, 0, right, 0)
+
+    def sizeHint(self) -> QSize:
+        page = self.widget()
+        if page is None:
+            return QSize(self._bar_width(), 0)
+
+        hint = page.sizeHint()
+        right = page.layout().contentsMargins().right() if page.layout() else 0
+        return QSize(hint.width() - right + self._bar_width(), hint.height())
+
+    def minimumSizeHint(self) -> QSize:
+        return QSize(self.sizeHint().width(), MIN_SCROLL_HEIGHT)
 
 
 def card_reset_button(parent, tip: str, on_click) -> QToolButton:
@@ -425,11 +708,11 @@ def card_reset_button(parent, tip: str, on_click) -> QToolButton:
     return button
 
 
-def heading_reset(card: QGridLayout, tip: str, on_click) -> QToolButton:
+def heading_reset(card: Card, tip: str, on_click) -> QToolButton:
     """A reset of all of a card, at the end of its heading's row."""
 
-    button = card_reset_button(card.parentWidget(), tip, on_click)
-    card.addWidget(button, 0, 3)
+    button = card_reset_button(card, tip, on_click)
+    card.add_heading_button(button)
     return button
 
 

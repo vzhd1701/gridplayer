@@ -223,6 +223,7 @@ icon-symbolic,icons/lucide/page-logging.svg,page-logging
 icon-symbolic,icons/custom/params picture.svg,params-picture
 icon-symbolic,icons/custom/params view.svg,params-view
 icon-symbolic,icons/custom/params zoom.svg,params-zoom
+icon-symbolic,icons/custom/params each.svg,params-each
 icon-symbolic,icons/custom/flip horizontal.svg,flip-horizontal
 icon-symbolic,icons/custom/flip vertical.svg,flip-vertical
 icon-symbolic,icons/custom/preview.svg,preview

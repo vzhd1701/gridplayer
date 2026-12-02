@@ -1,31 +1,38 @@
 """The Video Parameters window: beside the player, for the videos picked on
 its map of the grid, their picture changed as the sliders move. Its Video
-tab has three pages: Picture, how they look, View, their shape in their
-cells, and Zoom, how near and where (video_parameters_view.py).
+tab is one page of cards, scrolled: their track and shape in their cells,
+their zoom and position (video_parameters_view.py), and how they look. A
+pill over it for each card, as the settings' links: a click goes to it, the
+one in view filled in. The cards in three groups, TABS, which the player
+opens it on. The window is as wide as it needs, and as tall as the viewer
+makes it.
 
 It shows and asks; VideoParametersManager does: it tells the window the map
 and the values of the videos picked, and acts on what the window says the
 viewer did. With several videos picked a slider shows a ring where each is,
 and moving it sets them all to one value; an effect on for some of them is
-half ticked.
+half ticked. A button at the end of the slider's row opens one for each of
+them (video_parameters_each.py).
 """
 
 from dataclasses import dataclass, field
+from itertools import repeat
 
-from PyQt6.QtCore import QEvent, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (
     QIcon,
     QKeyEvent,
     QKeySequence,
 )
 from PyQt6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
     QCheckBox,
+    QComboBox,
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QLayout,
     QPushButton,
-    QSizePolicy,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -33,11 +40,12 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.dialogs.video_parameters_controls import (
     WINDOW_WIDTH,
+    OneLineLabel,
+    PagesScroll,
     PictureSlider,
     PictureValueBox,
     card_reset_button,
     heading_reset,
-    laid_out_unseen,
     new_card,
     show_check,
     show_only,
@@ -47,6 +55,7 @@ from gridplayer.dialogs.video_parameters_copy import (
     DEFAULT_COPY_GROUPS,
     GroupsCard,
 )
+from gridplayer.dialogs.video_parameters_each import EachRows, EachVideo
 from gridplayer.dialogs.video_parameters_view import (
     ChoiceBox,
     Choices,
@@ -71,7 +80,8 @@ from gridplayer.params.theme import set_secondary
 from gridplayer.utils.cell_map import MapBox
 from gridplayer.utils.qt import bold, translate
 from gridplayer.widgets.cell_map import CellMap
-from gridplayer.widgets.page_tabs import PagePills, UnderlineTabs
+from gridplayer.widgets.page_tabs import UnderlineTabs
+from gridplayer.widgets.section_links import SectionLinks
 from gridplayer.widgets.settings_controls import fit_fields
 from gridplayer.widgets.video_block_picture import picture_field_name
 
@@ -87,6 +97,10 @@ class PickedState:
     # what of the picture a video picked can't have changed: see
     # VideoFrameVLC.unavailable_picture_fields
     unavailable: frozenset = frozenset()
+    # the videos picked, in the order of the values: their ids, numbers on
+    # the map and names; and what of the picture each can't have changed
+    videos: list[tuple[object, int, str]] = field(default_factory=list)
+    each_unavailable: list[frozenset] = field(default_factory=list)
     can_copy: bool = False
     can_paste: bool = False
     can_apply_to_all: bool = False
@@ -102,8 +116,7 @@ class PickedState:
     deinterlace: list[VideoDeinterlace] = field(default_factory=list)
     deinterlace_mode: list = field(default_factory=list)
     unavailable_modes: frozenset = frozenset()
-    # the View or Zoom page's, while it is shown: None where no video
-    # picked shows a picture
+    # the view's: None where no video picked shows a picture
     view: ViewPicked | None = None
 
     @property
@@ -115,33 +128,14 @@ class PickedState:
         return max((len(values) for values in self.values.values()), default=0)
 
 
-class _OneLineLabel(QLabel):
-    """One line, cut short with "…" where it is too long, all of it in its
-    tooltip then: a long name doesn't make the window wider."""
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-        self._full_text = ""
-
-        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-
-    def set_full_text(self, text: str):
-        if text != self._full_text:
-            self._full_text = text
-            self._fit_text()
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-        self._fit_text()
-
-    def _fit_text(self):
-        shown = self.fontMetrics().elidedText(
-            self._full_text, Qt.TextElideMode.ElideRight, self.width()
-        )
-        self.setText(shown)
-        self.setToolTip("" if shown == self._full_text else self._full_text)
-
+# around the window's contents
+MARGIN = 12
+# kept free under the window on its screen
+SCREEN_GAP = 16
+# its height at first, where the screen has room
+DEFAULT_HEIGHT = 720
+# allowed for a title bar, before the window has one
+TITLE_BAR = 40
 
 # the Video tab's pages
 PICTURE_TAB = "picture"
@@ -163,12 +157,15 @@ class VideoParametersWindow(QWidget):
     value_set = pyqtSignal(str, int)
     # an effect turned on or off for the videos picked
     effect_set = pyqtSignal(str, bool)
+    # a value of the picture or the view set for some of the videos picked,
+    # each its own: its name, and the values by video id
+    each_set = pyqtSignal(str, object)
     # one thing of the view set for the videos picked: see _Page.view_set
     view_set = pyqtSignal(str, object)
     # deinterlacing set for the videos picked: "deinterlace" and a
     # VideoDeinterlace, or "mode" and a VideoDeinterlaceMode
     deinterlace_set = pyqtSignal(str, object)
-    # one of TABS shown
+    # one of TABS in view
     tab_changed = pyqtSignal(str)
     copy_asked = pyqtSignal()
     # with what to give: a frozenset of COPY_GROUPS
@@ -184,15 +181,17 @@ class VideoParametersWindow(QWidget):
         super().__init__(parent, Qt.WindowType.Tool)
 
         self.setWindowTitle(translate("Video Parameters", "Parameters"))
+        # by name in the theme's style sheet: the settings' scroll bar
+        self.setObjectName("video_parameters")
 
         self.map = CellMap(self)
         self.map.clicked.connect(self.map_clicked)
         self.map.pointed.connect(self.map_pointed)
 
-        self.title = _OneLineLabel(self)
+        self.title = OneLineLabel(self)
         bold(self.title)
 
-        self.detail = _OneLineLabel(self)
+        self.detail = OneLineLabel(self)
 
         self.hint = QLabel(
             translate(
@@ -228,21 +227,29 @@ class VideoParametersWindow(QWidget):
         # each card's reset, by its key
         self._card_resets: dict[str, QToolButton] = {}
 
+        # the rows that open a slider for each video, on every card: one
+        # open at a time
+        self.each = EachRows(self)
+        self.each.values_set.connect(self.each_set)
+
         self.sliders: dict[str, PictureSlider] = {}
         self.boxes: dict[str, PictureValueBox] = {}
         self.resets: dict[str, QToolButton] = {}
         self.labels: dict[str, QLabel] = {}
-        # what each value's reset puts it back to
+        # what each value's reset puts it back to, and how far it goes
         self._defaults: dict[str, int] = {}
+        self._ranges: dict[str, tuple[int, int]] = {}
 
         self.adjust_card, card = self._card(
-            #: heading over the brightness, contrast, saturation, hue and gamma sliders
-            translate("Video Parameters", "Adjust"),
+            #: the page of a video's brightness, contrast and effects
+            translate("Video Parameters", "Picture"),
             "adjust",
             translate("Video Parameters", "Reset the adjustments"),
         )
 
-        for row, name in enumerate(ADJUST_FIELDS, start=1):
+        # a row for each value, and its panel's under it
+        for index, name in enumerate(ADJUST_FIELDS):
+            row = 1 + 2 * index
             label = QLabel(picture_field_name(name), self.adjust_card)
             label.setBuddy(self._value_row(card, row, name))
             card.addWidget(label, row, 0)
@@ -257,7 +264,7 @@ class VideoParametersWindow(QWidget):
         )
         self.mixed_note.setWordWrap(True)
         set_secondary(self.mixed_note)
-        card.addWidget(self.mixed_note, len(ADJUST_FIELDS) + 1, 0, 1, 4)
+        card.addWidget(self.mixed_note, 1 + 2 * len(ADJUST_FIELDS), 0, 1, 5)
 
         fit_fields(self.adjust_card)
 
@@ -272,7 +279,7 @@ class VideoParametersWindow(QWidget):
         ]
         name_width = max(widget.sizeHint().width() for widget in names)
         for card_widget in (self.adjust_card, self.effects_card, self.deinterlace_card):
-            card_widget.layout().setColumnMinimumWidth(0, name_width)
+            card_widget.grid.setColumnMinimumWidth(0, name_width)
 
         self.copy_button = self._button(
             #: a button: copies all of a video's settings, to paste on others
@@ -327,28 +334,10 @@ class VideoParametersWindow(QWidget):
         # the tabs over the pages: the Video one, others to come
         self.tabs = UnderlineTabs(self)
         self.tabs.add_tab(
-            #: a heading: of a video's own settings, as a tab or a card
+            #: a heading: of a video's own settings, as a tab
             translate("Video Parameters", "Video"),
             QIcon.fromTheme("page-video"),
         )
-
-        self.pages = PagePills(self)
-        self.pages.add_page(
-            #: the page of a video's shape, turn and crop in its cell
-            translate("Video Parameters", "View"),
-            QIcon.fromTheme("params-view"),
-        )
-        self.pages.add_page(
-            #: the page of a video's zoom and position in its cell
-            translate("Video Parameters", "Zoom and position"),
-            QIcon.fromTheme("params-zoom"),
-        )
-        self.pages.add_page(
-            #: the page of a video's brightness, contrast and effects
-            translate("Video Parameters", "Picture"),
-            QIcon.fromTheme("params-picture"),
-        )
-        self.pages.current_changed.connect(self._on_tab)
 
         self.picture_page = QWidget(self)
         picture = QVBoxLayout(self.picture_page)
@@ -358,11 +347,11 @@ class VideoParametersWindow(QWidget):
         picture.addWidget(self.effects_card)
         picture.addWidget(self.deinterlace_card)
 
-        self.view_page = ViewPage(self)
+        self.view_page = ViewPage(self.each, self)
         self.view_page.view_set.connect(self.view_set)
         self.view_page.card_reset.connect(self.card_reset)
 
-        self.zoom_page = ZoomPage(self)
+        self.zoom_page = ZoomPage(self.each, self)
         self.zoom_page.view_set.connect(self.view_set)
         self.zoom_page.card_reset.connect(self.card_reset)
 
@@ -373,25 +362,73 @@ class VideoParametersWindow(QWidget):
             **self.zoom_page.card_resets,
         }
 
-        # the window takes the height of the page shown
-        self._pages = (self.view_page, self.zoom_page, self.picture_page)
-        for page in self._pages[1:]:
-            page.hide()
+        # the groups of cards, one under another, in the order of TABS
+        # one asked for before the window is laid out
+        self._pending_tab: str | None = None
 
+        self.pages_widget = QWidget()
+        pages = QVBoxLayout(self.pages_widget)
+        pages.setContentsMargins(0, 0, 0, 0)
+        pages.setSpacing(12)
+        for page in (self.view_page, self.zoom_page, self.picture_page):
+            pages.addWidget(page)
+        pages.addStretch(1)
+        self.scroll = PagesScroll(self)
+        self.scroll.setWidget(self.pages_widget)
+
+        # a pill for each card, with the group it is in
+        cards = [
+            (self.view_page.cards, VIEW_TAB),
+            (self.zoom_page.cards, ZOOM_TAB),
+            (
+                [self.adjust_card, self.effects_card, self.deinterlace_card],
+                PICTURE_TAB,
+            ),
+        ]
+        self._card_tabs = [tab for group, tab in cards for _card in group]
+        self.pages = SectionLinks(
+            self.scroll,
+            [(card.heading.text(), card) for group, _ in cards for card in group],
+        )
+        self.pages.current_changed.connect(self._on_card_in_view)
+        self._tab = VIEW_TAB
+
+        # the scroll bar in the window's right margin: the rest kept from it
         root = QVBoxLayout(self)
-        root.setContentsMargins(12, 12, 12, 12)
+        root.setContentsMargins(MARGIN, MARGIN, 0, MARGIN)
         root.setSpacing(12)
-        root.addLayout(top)
+        root.addLayout(_inset(top))
         root.addSpacing(-4)
-        root.addWidget(self.tabs)
+        root.addLayout(_inset(self.tabs))
         root.addSpacing(-2)
-        root.addWidget(self.pages)
-        for page in self._pages:
-            root.addWidget(page)
-        root.addLayout(buttons)
-        root.setSizeConstraint(QLayout.SizeConstraint.SetFixedSize)
+        root.addLayout(_inset(self.pages))
+        root.addWidget(self.scroll)
+        root.addLayout(_inset(buttons))
 
-        self.setMinimumWidth(WINDOW_WIDTH)
+        # as wide as it needs; as tall as the viewer makes it
+        self.setFixedWidth(max(WINDOW_WIDTH, root.sizeHint().width()))
+
+        # Tab from the top down: the pills after the tabs, made after the
+        # page they go to; the buttons at the bottom last, after the page,
+        # which was put into the scroll area after them
+        last = self.tabs.buttons[-1]
+        for pill in self.pages.links:
+            QWidget.setTabOrder(last, pill)
+            last = pill
+
+        last = self.previousInFocusChain()
+        # after one that takes the focus: Qt passes one by that doesn't
+        while last.focusPolicy() == Qt.FocusPolicy.NoFocus and last is not self:
+            last = last.previousInFocusChain()
+        for button in (
+            self.copy_button,
+            self.paste_button,
+            self.apply_to_all_button,
+            self.undo_button,
+            self.redo_button,
+        ):
+            QWidget.setTabOrder(last, button)
+            last = button
 
         self.show_picked(PickedState())
 
@@ -408,7 +445,8 @@ class VideoParametersWindow(QWidget):
             translate("Video Parameters", "Turn the effects off"),
         )
 
-        for row, name in enumerate(EFFECT_FIELDS, start=1):
+        for index, name in enumerate(EFFECT_FIELDS):
+            row = 1 + 2 * index
             title = picture_field_name(name)
 
             switch = QCheckBox(title, card_widget)
@@ -421,7 +459,7 @@ class VideoParametersWindow(QWidget):
 
             amount, minimum, maximum = EFFECT_AMOUNTS[name]
             self._value_row(
-                card, row, amount, minimum, maximum, getattr(defaults, amount)
+                card, row, amount, minimum, maximum, getattr(defaults, amount), name
             )
 
         fit_fields(card_widget)
@@ -431,7 +469,7 @@ class VideoParametersWindow(QWidget):
     def _deinterlace_card(self) -> QWidget:
         """Deinterlacing, and its mode."""
 
-        card_widget, card = self._card(None)
+        card_widget, card = self._card(translate("Video Parameters", "Deinterlace"))
 
         states = deinterlace_states()
         self.deinterlace_choice = Choices(
@@ -473,7 +511,7 @@ class VideoParametersWindow(QWidget):
         card_widget, card = new_card(self, heading)
         if reset is not None:
             self._card_resets[reset] = heading_reset(
-                card, reset_tip, lambda: self.card_reset.emit(reset)
+                card_widget, reset_tip, lambda: self.card_reset.emit(reset)
             )
 
         return card_widget, card
@@ -486,9 +524,11 @@ class VideoParametersWindow(QWidget):
         minimum: int = PICTURE_MIN,
         maximum: int = PICTURE_MAX,
         default: int = 0,
+        switch: str | None = None,
     ) -> PictureSlider:
         """A value's slider, box and reset button, in the columns after its
-        label."""
+        label; a button opening a slider for each video after them, in the
+        row under it. An effect's amount, with the effect's name."""
 
         title = picture_field_name(name)
         parent = card.parentWidget()
@@ -514,6 +554,17 @@ class VideoParametersWindow(QWidget):
         self.boxes[name] = box
         self.resets[name] = reset
         self._defaults[name] = default
+        self._ranges[name] = (minimum, maximum)
+
+        self.each.add(
+            card,
+            row,
+            name,
+            title,
+            default,
+            is_signed=minimum < 0,
+            switch=switch,
+        )
 
         return slider
 
@@ -535,26 +586,36 @@ class VideoParametersWindow(QWidget):
 
     @property
     def tab(self) -> str:
-        return TABS[max(self.pages.current_index(), 0)]
+        """The group of the card in view."""
+
+        return self._tab
 
     def show_tab(self, tab: str):
-        self.pages.set_current_index(TABS.index(tab))
+        """Scrolled to the first card of a group: once laid out, where it
+        isn't yet."""
 
-    def _on_tab(self, index: int):
-        """The page shown in place of the other, the window resized once.
+        self._set_tab(tab)
+        if self.isVisible():
+            self._pending_tab = None
+            self.pages.go_to(self._card_tabs.index(tab))
+        else:
+            self._pending_tab = tab
 
-        Shown, a widget has the window's layout fit it at once: the old page
-        is hidden first, or the window would grow to hold both for a moment;
-        and the new one is filled in before, not resized again as it is.
-        """
+    def _on_card_in_view(self, index: int):
+        if self._pending_tab is None:
+            self._set_tab(self._card_tabs[index])
 
-        with laid_out_unseen(self):
-            for page in self._pages:
-                if page is not self._pages[index]:
-                    page.hide()
+    def _set_tab(self, tab: str):
+        if tab != self._tab:
+            self._tab = tab
+            self.tab_changed.emit(tab)
 
-            self.tab_changed.emit(TABS[index])
-            self._pages[index].show()
+    def fit_screen(self, screen):
+        """Its height at first: DEFAULT_HEIGHT, or the screen's room."""
+
+        room = screen.availableGeometry().height() - TITLE_BAR - SCREEN_GAP
+        height = max(min(DEFAULT_HEIGHT, room), self.minimumSizeHint().height())
+        self.resize(self.width(), height)
 
     def show_map(self, boxes: list[MapBox], aspect: float, names: dict, picked: set):
         self.map.set_map(boxes, aspect, names, picked)
@@ -581,6 +642,7 @@ class VideoParametersWindow(QWidget):
                 self.boxes[name],
             )
             self._sync_reset(name, values)
+            self._show_each(name, state)
 
         for name in EFFECT_FIELDS:
             is_any_mixed = self._show_effect(name, state) or is_any_mixed
@@ -590,10 +652,8 @@ class VideoParametersWindow(QWidget):
         show_only({self.detail: bool(state.detail), self.mixed_note: is_any_mixed})
         self._show_deinterlace(state)
 
-        if self.tab == VIEW_TAB:
-            self.view_page.show_picked(state.view)
-        elif self.tab == ZOOM_TAB:
-            self.zoom_page.show_picked(state.view)
+        self.view_page.show_picked(state.view)
+        self.zoom_page.show_picked(state.view)
 
         for key, button in self.card_resets.items():
             button.setEnabled(key in state.resettable)
@@ -679,8 +739,42 @@ class VideoParametersWindow(QWidget):
         slider.setEnabled(is_on)
         box.setEnabled(is_on)
         self._sync_reset(amount, amounts)
+        self._show_each(amount, state, name)
 
         return is_mixed or len(set(amounts)) > 1
+
+    def _show_each(self, name: str, state: PickedState, switch: str = ""):
+        """Its panel's sliders, a video's each; an effect's amount with
+        the effect's switch."""
+
+        minimum, maximum = self._ranges[name]
+        values = state.values.get(name, [])
+        switches = state.values.get(switch, []) if switch else []
+        unavailable = state.each_unavailable
+
+        videos = [
+            EachVideo(
+                video_id,
+                number,
+                video_name,
+                value,
+                minimum,
+                maximum,
+                is_on=None if is_on is None else bool(is_on),
+                is_unavailable=(switch or name) in cannot,
+            )
+            for (video_id, number, video_name), value, cannot, is_on in zip(
+                state.videos,
+                values,
+                unavailable,
+                switches or repeat(None),
+                strict=False,
+            )
+        ]
+        # open for the videos that can have it, where one can't
+        self.each.show_videos(
+            name, videos, is_enabled=any(not v.is_unavailable for v in videos)
+        )
 
     @staticmethod
     def _show_available(is_unavailable: bool, *widgets):
@@ -734,9 +828,10 @@ class VideoParametersWindow(QWidget):
         return None
 
     def event(self, event):
-        if (
-            event.type() == QEvent.Type.ShortcutOverride
-            and self._own_key(event) is not None
+        if event.type() == QEvent.Type.ShortcutOverride and (
+            self._own_key(event) is not None
+            or _is_tab(event)
+            or _is_space_for(event, QApplication.focusWidget())
         ):
             event.accept()
             return True
@@ -751,6 +846,58 @@ class VideoParametersWindow(QWidget):
 
         action()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+
+        if self._pending_tab is not None:
+            # once laid out: the cards' tops not known before
+            QTimer.singleShot(0, self._go_to_pending)
+
+    def _go_to_pending(self):
+        tab, self._pending_tab = self._pending_tab, None
+        if tab is not None:
+            self.pages_widget.layout().activate()
+            self.pages.go_to(self._card_tabs.index(tab))
+
     def closeEvent(self, event):
         self.closed.emit()
         super().closeEvent(event)
+
+
+def _is_tab(event: QKeyEvent) -> bool:
+    """Tab or Shift+Tab, which go from control to control: the player has
+    them too (Next Active, Previous Active), and its shortcuts work with a
+    tool window of it active."""
+
+    plain = event.modifiers() & ~(
+        Qt.KeyboardModifier.ShiftModifier | Qt.KeyboardModifier.KeypadModifier
+    )
+    return (
+        event.key() in {Qt.Key.Key_Tab, Qt.Key.Key_Backtab}
+        and plain == Qt.KeyboardModifier.NoModifier
+    )
+
+
+def _is_space_for(event: QKeyEvent, focused: QWidget | None) -> bool:
+    """Space, on a button or a list with the focus, which it presses or
+    opens: the player's Play/Pause is on it too. Elsewhere, on a slider,
+    Space is left to the player."""
+
+    return (
+        event.key() == Qt.Key.Key_Space
+        and not event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        and isinstance(focused, (QAbstractButton, QComboBox))
+    )
+
+
+def _inset(item) -> QHBoxLayout:
+    """A row of the window kept from its right edge, where the scroll bar
+    is."""
+
+    row = QHBoxLayout()
+    row.setContentsMargins(0, 0, MARGIN, 0)
+    if isinstance(item, QWidget):
+        row.addWidget(item)
+    else:
+        row.addLayout(item)
+    return row

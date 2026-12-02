@@ -125,10 +125,10 @@ def scenario(d):
 
     window.show_tab(VIEW_TAB)
     d.pump(0.5)
-    window.card_resets["shape"].click()
+    window.card_resets["view"].click()
     d.pump(1)
     d.check(
-        "the shape reset, as new videos are",
+        "the view reset, as new videos are",
         all(
             (c.video_params.crop_ratio, c.video_params.transform)
             == ("", VideoTransform.NONE)

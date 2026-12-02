@@ -1,9 +1,8 @@
-"""Tabs for a window's pages in two levels: a row of names with icons, the
-one shown underlined, over a row of pills for the pages within it, as the
-links to a settings page's sections look (section_links.py)."""
+"""Tabs for a window's pages: a row of names with icons, the one shown
+underlined."""
 
-from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QFontMetrics, QIcon, QPainter
+from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPen
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QButtonGroup,
@@ -13,9 +12,9 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.params.theme import secondary_text_color
-from gridplayer.widgets.section_links import LINK_SPACING, Pill
 from gridplayer.widgets.settings_controls import (
     DISABLED_OPACITY,
+    KEYBOARD_REASONS,
     theme_color,
     tinted,
 )
@@ -38,6 +37,7 @@ class _Tab(QAbstractButton):
         self.setText(text)
         self.setCheckable(True)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self._is_keyboard_focus = False
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
         self._icon = icon
@@ -82,12 +82,21 @@ class _Tab(QAbstractButton):
                 QRectF(0, self.height() - UNDERLINE, self.width(), UNDERLINE), color
             )
 
-        if self.hasFocus():
-            painter.setPen(theme_color(self, "text"))
+        if self.hasFocus() and self._is_keyboard_focus:
+            ring = QColor(theme_color(self, "text"))
+            ring.setAlphaF(0.4)
+            painter.setPen(QPen(ring, 1, Qt.PenStyle.DotLine))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(
                 QRectF(self.rect()).adjusted(0.5, 3.5, -0.5, -UNDERLINE - 1.5), 3, 3
             )
+
+    def focusInEvent(self, event):
+        """Its ring only for the keyboard: not when the window opens or is
+        clicked and hands it the focus."""
+
+        self._is_keyboard_focus = event.reason() in KEYBOARD_REASONS
+        super().focusInEvent(event)
 
     def enterEvent(self, event):
         self.update()
@@ -98,65 +107,34 @@ class _Tab(QAbstractButton):
         super().leaveEvent(event)
 
 
-class _Choice(QWidget):
-    """One of some buttons on: the page shown."""
+class UnderlineTabs(QWidget):
+    """The tabs, over a line across the window, the one shown underlined."""
 
-    current_changed = pyqtSignal(int)
-
-    def __init__(self, spacing: int, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
 
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
-        self._group.idToggled.connect(self._on_toggled)
 
         self._row = QHBoxLayout(self)
-        self._row.setContentsMargins(0, 0, 0, 0)
-        self._row.setSpacing(spacing)
+        self._row.setContentsMargins(TAB_PADDING, 0, TAB_PADDING, 0)
+        self._row.setSpacing(TAB_SPACING)
         self._row.addStretch(1)
 
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
-    def _add(self, button: QAbstractButton) -> int:
+    def add_tab(self, text: str, icon: QIcon) -> int:
         index = len(self._group.buttons())
-        self._group.addButton(button, index)
-        self._row.insertWidget(index, button)
-
+        tab = _Tab(text, icon)
+        self._group.addButton(tab, index)
+        self._row.insertWidget(index, tab)
         if index == 0:
-            button.setChecked(True)
-
+            tab.setChecked(True)
         return index
 
     @property
     def buttons(self) -> list[QAbstractButton]:
         return self._group.buttons()
-
-    def count(self) -> int:
-        return len(self._group.buttons())
-
-    def current_index(self) -> int:
-        return self._group.checkedId()
-
-    def set_current_index(self, index: int):
-        button = self._group.button(index)
-        if button is not None:
-            button.setChecked(True)
-
-    def _on_toggled(self, index: int, is_checked: bool):
-        if is_checked:
-            self.current_changed.emit(index)
-
-
-class UnderlineTabs(_Choice):
-    """The tabs, over a line across the window."""
-
-    def __init__(self, parent=None):
-        super().__init__(TAB_SPACING, parent)
-
-        self._row.setContentsMargins(TAB_PADDING, 0, TAB_PADDING, 0)
-
-    def add_tab(self, text: str, icon: QIcon) -> int:
-        return self._add(_Tab(text, icon))
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -164,13 +142,3 @@ class UnderlineTabs(_Choice):
             QRectF(0, self.height() - 1, self.width(), 1),
             theme_color(self, "highlight"),
         )
-
-
-class PagePills(_Choice):
-    """The pages within a tab, the one shown filled in."""
-
-    def __init__(self, parent=None):
-        super().__init__(LINK_SPACING, parent)
-
-    def add_page(self, text: str, icon: QIcon) -> int:
-        return self._add(Pill(text, icon))

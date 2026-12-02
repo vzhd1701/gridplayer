@@ -1,7 +1,7 @@
 """A row of links to the sections of a long settings page, over what
 scrolls: the one in view marked, and a click scrolls to the one clicked."""
 
-from PyQt6.QtCore import QPoint, Qt
+from PyQt6.QtCore import QPoint, Qt, pyqtSignal
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QAbstractButton,
@@ -19,8 +19,7 @@ LINK_SPACING = 6
 
 
 class Pill(ToggleBox):
-    """A section's name in a pill, filled in while it is the one in view;
-    or a page's, while it is the one shown (widgets/page_tabs.py)."""
+    """A section's name in a pill, filled in while it is the one in view."""
 
     padding = LINK_PADDING
     box_height = LINK_HEIGHT
@@ -35,6 +34,9 @@ class Pill(ToggleBox):
 class SectionLinks(QWidget):
     """Links to the sections of the page in a scroll area."""
 
+    # the index of the one now marked
+    current_changed = pyqtSignal(int)
+
     def __init__(self, scroll: QScrollArea, sections: list[tuple[str, QWidget]]):
         super().__init__()
 
@@ -42,6 +44,9 @@ class SectionLinks(QWidget):
         self._sections = [widget for _, widget in sections]
         # the one clicked last, for when the page can't scroll as far as it
         self._picked = None
+        # the one marked: told apart from the button checked, which a click
+        # checks before it is gone to
+        self._current = -1
 
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
 
@@ -54,8 +59,10 @@ class SectionLinks(QWidget):
             self._group.addButton(link, index)
             layout.addWidget(link)
 
-        self._group.idClicked.connect(self._go_to)
+        self._group.idClicked.connect(self.go_to)
         scroll.verticalScrollBar().valueChanged.connect(self._follow)
+        # a section folded or unfolded, the page shorter or longer
+        scroll.verticalScrollBar().rangeChanged.connect(self._follow)
 
         self._follow()
 
@@ -66,7 +73,10 @@ class SectionLinks(QWidget):
     def _top_of(self, section: QWidget) -> int:
         return section.mapTo(self._scroll.widget(), QPoint(0, 0)).y()
 
-    def _go_to(self, index: int):
+    def current_index(self) -> int:
+        return self._current
+
+    def go_to(self, index: int):
         self._picked = index
         bar = self._scroll.verticalScrollBar()
         bar.setValue(min(self._top_of(self._sections[index]), bar.maximum()))
@@ -97,3 +107,6 @@ class SectionLinks(QWidget):
                     current = index
 
         self._group.button(current).setChecked(True)
+        if current != self._current:
+            self._current = current
+            self.current_changed.emit(current)

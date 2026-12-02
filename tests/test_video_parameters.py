@@ -10,10 +10,15 @@ import pytest
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt
 from PyQt6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QAbstractButton, QWidget
+from PyQt6.QtWidgets import QAbstractButton, QApplication, QWidget
 
 from gridplayer.dialogs.video_parameters import (
+    DEFAULT_HEIGHT,
     PICTURE_TAB,
+    SCREEN_GAP,
+    TITLE_BAR,
+    VIEW_TAB,
+    ZOOM_TAB,
     PickedState,
     VideoParametersWindow,
 )
@@ -23,6 +28,11 @@ from gridplayer.dialogs.video_parameters_controls import (
     PictureValueBox,
 )
 from gridplayer.dialogs.video_parameters_copy import COPY_GROUPS
+from gridplayer.dialogs.video_parameters_each import (
+    SHOWN_VIDEOS,
+    EachPanel,
+    EachVideo,
+)
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.player.managers.video_parameters import VideoParametersManager
@@ -272,6 +282,7 @@ class TestTheSlider:
         """A touchpad's small turns add up to a wheel's notch."""
 
         slider = PictureSlider("Gamma")
+        slider.hasFocus = lambda: True
         said = []
         slider.value_changed.connect(said.append)
 
@@ -279,6 +290,19 @@ class TestTheSlider:
             slider.wheelEvent(_wheel(turn))
 
         assert said == [2 if turn > 0 else -2]
+
+    def test_the_wheel_on_its_way_past_scrolls_the_page(self):
+        """Not clicked, it leaves the wheel to the page."""
+
+        slider = PictureSlider("Gamma")
+        said = []
+        slider.value_changed.connect(said.append)
+        event = _wheel(120)
+
+        slider.wheelEvent(event)
+
+        assert said == []
+        assert not event.isAccepted()
 
     def test_told_it_says_nothing(self):
         slider = PictureSlider("Gamma")
@@ -321,6 +345,28 @@ class TestTheSlider:
         slider.set_values([-50])
 
         assert slider.value == held
+
+
+@pytest.mark.parametrize(
+    ("key", "modifiers", "is_its"),
+    [
+        (Qt.Key.Key_Right, Qt.KeyboardModifier.NoModifier, True),
+        (Qt.Key.Key_PageUp, Qt.KeyboardModifier.NoModifier, True),
+        (Qt.Key.Key_Home, Qt.KeyboardModifier.NoModifier, True),
+        (Qt.Key.Key_Right, Qt.KeyboardModifier.ControlModifier, False),
+        (Qt.Key.Key_Space, Qt.KeyboardModifier.NoModifier, False),
+    ],
+)
+def test_the_slider_s_keys_are_its_own_not_the_player_s(key, modifiers, is_its):
+    """Left and Right seek, Page Up and Down go to another file: not while a
+    slider has the focus."""
+
+    slider = PictureSlider("Brightness")
+    event = QKeyEvent(QEvent.Type.ShortcutOverride, key, modifiers)
+
+    slider.event(event)
+
+    assert event.isAccepted() == is_its
 
 
 class TestTheValueBox:
@@ -1389,6 +1435,637 @@ def test_parameters_is_above_close_in_the_cells_menu():
     menu = SECTIONS["video_active"]
 
     assert menu.index("Video Parameters") == menu.index("Close") - 1
+
+
+def _pick_all(manager):
+    _window(manager).pick_all_asked.emit()
+
+
+def _release(widget, pos: QPointF):
+    widget.mouseReleaseEvent(
+        QMouseEvent(
+            QEvent.Type.MouseButtonRelease,
+            pos,
+            widget.mapToGlobal(pos),
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+    )
+
+
+def _open_each(manager, name: str):
+    window = _window(manager)
+    window.each.buttons[name].click()
+    return window.each.panels[name]
+
+
+class TestEachVideo:
+    """A row's button opens a slider for each video picked."""
+
+    def test_its_button_only_with_two_or_more_picked(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        button = window.each.buttons["brightness"]
+
+        assert not button.isVisibleTo(window)
+
+        _pick_all(manager)
+
+        assert button.isVisibleTo(window)
+
+    def test_a_slider_for_each_video_in_the_map_s_order(self, setup):
+        manager, blocks, _ = setup
+        blocks[2].set_picture(VideoPicture(brightness=-20))
+        _pick_all(manager)
+
+        panel = _open_each(manager, "brightness")
+
+        assert panel.isVisibleTo(_window(manager))
+        assert list(panel.sliders) == [b.video_id for b in blocks]
+        assert [s.value for s in panel.sliders.values()] == [0, 0, -20]
+        assert [box.value() for box in panel.boxes.values()] == [0, 0, -20]
+
+    def test_one_open_at_a_time(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        _pick_all(manager)
+
+        _open_each(manager, "brightness")
+        _open_each(manager, "contrast")
+
+        assert not window.each.panels["brightness"].isVisibleTo(window)
+        assert not window.each.buttons["brightness"].isChecked()
+        assert window.each.panels["contrast"].isVisibleTo(window)
+
+    def test_a_closed_one_is_left_as_it_was(self, setup):
+        """Filled in only as it opens: not made again for each pick."""
+
+        manager, _, _ = setup
+        window = _window(manager)
+        _pick_all(manager)
+        panel = window.each.panels["gamma"]
+
+        assert panel.sliders == {}
+
+        _open_each(manager, "gamma")
+
+        assert len(panel.sliders) == 3
+
+    def test_its_button_closes_it(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        _pick_all(manager)
+
+        _open_each(manager, "brightness")
+        window.each.buttons["brightness"].click()
+
+        assert not window.each.panels["brightness"].isVisibleTo(window)
+
+    def test_closed_with_one_picked_again(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        _pick_all(manager)
+        _open_each(manager, "brightness")
+
+        window.map_clicked.emit(blocks[0].video_id, False)
+
+        assert not window.each.buttons["brightness"].isVisibleTo(window)
+        assert not window.each.panels["brightness"].isVisibleTo(window)
+
+    def test_its_rows_follow_the_videos_picked(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        window.map_clicked.emit(blocks[0].video_id, False)
+        window.map_clicked.emit(blocks[2].video_id, True)
+
+        panel = _open_each(manager, "brightness")
+        window.map_clicked.emit(blocks[1].video_id, True)
+
+        assert list(panel.sliders) == [
+            blocks[0].video_id,
+            blocks[2].video_id,
+            blocks[1].video_id,
+        ]
+
+    def test_a_video_s_slider_sets_it_alone(self, setup):
+        manager, blocks, _ = setup
+        _pick_all(manager)
+        panel = _open_each(manager, "brightness")
+
+        panel.sliders[blocks[1].video_id]._set_by_viewer(25)
+
+        assert [b.video_params.picture.brightness for b in blocks] == [0, 25, 0]
+        # the row's own slider shows a ring for each
+        assert _window(manager).sliders["brightness"].is_mixed
+
+    def test_a_video_s_box_and_reset(self, setup):
+        manager, blocks, _ = setup
+        _pick_all(manager)
+        panel = _open_each(manager, "brightness")
+        video_id = blocks[2].video_id
+
+        panel.boxes[video_id].setValue(-40)
+        assert blocks[2].video_params.picture.brightness == -40
+        assert panel.resets[video_id].isEnabled()
+
+        panel.resets[video_id].click()
+        assert blocks[2].video_params.picture.brightness == 0
+
+    def test_the_row_s_slider_still_gives_them_one_value(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        _pick_all(manager)
+        panel = _open_each(manager, "brightness")
+        panel.sliders[blocks[0].video_id]._set_by_viewer(25)
+
+        window.sliders["brightness"]._set_by_viewer(10)
+
+        assert {b.video_params.picture.brightness for b in blocks} == {10}
+        assert [s.value for s in panel.sliders.values()] == [10, 10, 10]
+
+    def test_shift_moves_them_all_each_held_at_its_end(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].set_picture(VideoPicture(brightness=95))
+        blocks[2].set_picture(VideoPicture(brightness=-30))
+        _pick_all(manager)
+        panel = _open_each(manager, "brightness")
+
+        QTest.keyClick(panel.shift_slider, Qt.Key.Key_PageUp)
+
+        assert [b.video_params.picture.brightness for b in blocks] == [100, 10, -20]
+        # a key moves them once: back to the middle
+        assert panel.shift_slider.value == 0
+        assert panel.shift_text.text() == "±0"
+
+    def test_shift_dragged_goes_from_where_they_were(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].set_picture(VideoPicture(brightness=50))
+        _pick_all(manager)
+        panel = _open_each(manager, "brightness")
+        slider = panel.shift_slider
+        slider.resize(410, 20)
+        middle = slider.width() / 2
+
+        _press(slider, QPointF(middle, 10))
+        assert blocks[0].video_params.picture.brightness == 50
+
+        # about a tenth of the track: 40 of the 400 it spans
+        _move(slider, QPointF(middle + 20, 10))
+        _move(slider, QPointF(middle + 40, 10))
+        offset = slider.value
+
+        assert offset > 0
+        assert [b.video_params.picture.brightness for b in blocks] == [
+            min(50 + offset, 100),
+            offset,
+            offset,
+        ]
+        assert panel.shift_text.text() == f"+{offset}"
+
+        _release(slider, QPointF(middle + 40, 10))
+
+        assert slider.value == 0
+        assert panel.shift_text.text() == "±0"
+        assert blocks[1].video_params.picture.brightness == offset
+
+    def test_a_shift_drag_is_one_change(self, setup):
+        manager, blocks, _ = setup
+        _pick_all(manager)
+        panel = _open_each(manager, "brightness")
+        slider = panel.shift_slider
+        slider.resize(410, 20)
+        middle = slider.width() / 2
+
+        _press(slider, QPointF(middle, 10))
+        for step in range(1, 6):
+            _move(slider, QPointF(middle + 10 * step, 10))
+        _release(slider, QPointF(middle + 50, 10))
+        manager.undo()
+
+        assert {b.video_params.picture.brightness for b in blocks} == {0}
+        assert not _window(manager).undo_button.isEnabled()
+
+    def test_a_video_s_slider_moved_is_one_change(self, setup):
+        manager, blocks, _ = setup
+        _pick_all(manager)
+        panel = _open_each(manager, "brightness")
+        blocks[0].set_picture(VideoPicture(brightness=5))
+        manager._refresh()
+
+        for value in (10, 20, 30):
+            panel.sliders[blocks[1].video_id]._set_by_viewer(value)
+        manager.undo()
+
+        assert [b.video_params.picture.brightness for b in blocks] == [5, 0, 0]
+
+    def test_an_effect_s_amount_with_a_box_for_each(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].set_picture(VideoPicture(sepia=True, sepia_amount=40))
+        _pick_all(manager)
+        panel = _open_each(manager, "sepia_amount")
+        switches = list(panel.switches.values())
+
+        assert [s.isChecked() for s in switches] == [True, False, False]
+        # the amount of an effect off is greyed out
+        assert [s.isEnabled() for s in panel.sliders.values()] == [True, False, False]
+
+        switches[2].click()
+
+        assert [b.video_params.picture.sepia for b in blocks] == [True, False, True]
+        assert list(panel.sliders.values())[2].isEnabled()
+
+    def test_shift_leaves_an_effect_off_alone(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].set_picture(VideoPicture(sepia=True, sepia_amount=40))
+        blocks[1].set_picture(VideoPicture(sepia_amount=30))
+        _pick_all(manager)
+        panel = _open_each(manager, "sepia_amount")
+
+        QTest.keyClick(panel.shift_slider, Qt.Key.Key_PageUp)
+
+        assert [b.video_params.picture.sepia_amount for b in blocks] == [50, 30, 50]
+
+    def test_shift_greyed_out_with_the_effect_off_for_all(self, setup):
+        manager, _, _ = setup
+        _pick_all(manager)
+        panel = _open_each(manager, "sepia_amount")
+
+        assert not panel.shift_slider.isEnabled()
+
+    def test_a_video_whose_player_can_t_greyed_out(self, setup):
+        manager, blocks, _ = setup
+        blocks[1].picture.lacking = frozenset({"gamma"})
+        _pick_all(manager)
+        panel = _open_each(manager, "gamma")
+
+        assert [s.isEnabled() for s in panel.sliders.values()] == [True, False, True]
+
+        QTest.keyClick(panel.shift_slider, Qt.Key.Key_PageUp)
+
+        assert [b.video_params.picture.gamma for b in blocks] == [10, 0, 10]
+
+    def test_opened_it_is_scrolled_into_view(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        window.show()
+        window.resize(window.width(), 560)
+        QApplication.processEvents()
+        _pick_all(manager)
+        window.show_tab(VIEW_TAB)
+        page = window.scroll
+
+        window.each.buttons["gamma"].click()
+        QApplication.processEvents()
+
+        panel = window.each.panels["gamma"]
+        top = panel.mapTo(page.widget(), QPoint(0, 0)).y()
+        bottom = top + panel.height()
+        bar = page.verticalScrollBar()
+        assert bar.value() <= top
+        assert bottom <= bar.value() + page.viewport().height()
+
+    def test_the_wheel_over_it_stays_with_it_at_its_end(self):
+        panel = EachPanel("Brightness")
+        panel.set_videos(
+            [EachVideo(i, i + 1, f"{i}.mp4", 0, -100, 100) for i in range(16)]
+        )
+        panel.show()
+        rows = panel._scroll
+        rows.verticalScrollBar().setValue(rows.verticalScrollBar().maximum())
+        event = _wheel(-120)
+
+        rows.wheelEvent(event)
+
+        assert event.isAccepted()
+
+    def test_its_height_stops_growing_past_a_few_videos(self):
+        def height(count):
+            panel = EachPanel("Brightness")
+            panel.set_videos(
+                [EachVideo(i, i + 1, f"{i}.mp4", 0, -100, 100) for i in range(count)]
+            )
+            return panel.sizeHint().height()
+
+        assert height(2) < height(SHOWN_VIDEOS) < height(SHOWN_VIDEOS + 1)
+        assert height(SHOWN_VIDEOS + 1) == height(16)
+
+    def test_tab_goes_through_it_in_the_map_s_order(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        _pick_all(manager)
+        panel = _open_each(manager, "brightness")
+        button = window.each.buttons["brightness"]
+
+        # the widgets Tab stops at, from the button on
+        chain = [button]
+        at = button
+        for _ in range(200):
+            at = at.nextInFocusChain()
+            is_stop = at.focusPolicy() & Qt.FocusPolicy.TabFocus
+            if not (is_stop and at.isVisibleTo(window) and at.isEnabled()):
+                continue
+            # a box's own line edit is it
+            widget = at
+            if isinstance(at.parentWidget(), PictureValueBox):
+                widget = at.parentWidget()
+            if widget is not chain[-1]:
+                chain.append(widget)
+            if len(chain) == 7:
+                break
+
+        sliders, boxes = list(panel.sliders.values()), list(panel.boxes.values())
+        assert chain[1:7] == [
+            panel.shift_slider,
+            sliders[0],
+            boxes[0],
+            sliders[1],
+            boxes[1],
+            sliders[2],
+        ]
+
+    def test_space_opens_it(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        _pick_all(manager)
+        button = window.each.buttons["hue"]
+
+        QTest.keyClick(button, Qt.Key.Key_Space)
+
+        assert window.each.panels["hue"].isVisibleTo(window)
+
+
+class TestFoldingAndScrolling:
+    def test_a_heading_folds_its_card_to_it(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        card = window.adjust_card
+
+        card.heading.click()
+
+        assert card.is_folded
+        assert not window.sliders["brightness"].isVisibleTo(window)
+        # its reset still at hand
+        assert window.card_resets["adjust"].isVisibleTo(window)
+
+        card.heading.click()
+
+        assert window.sliders["brightness"].isVisibleTo(window)
+
+    def test_a_click_along_its_row_folds_it(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        window.show()
+        QApplication.processEvents()
+        heading = window.effects_card.heading
+        reset = window.card_resets["effects"]
+
+        # its row, from its words up to the reset
+        assert heading.width() > heading.sizeHint().width() * 2
+        assert heading.geometry().right() < reset.geometry().left()
+
+        QTest.mouseClick(
+            heading,
+            Qt.MouseButton.LeftButton,
+            pos=QPoint(heading.width() - 5, heading.height() // 2),
+        )
+
+        assert window.effects_card.is_folded
+
+    def test_space_folds_it(self, setup):
+        manager, _, _ = setup
+        card = _window(manager).effects_card
+
+        QTest.keyClick(card.heading, Qt.Key.Key_Space)
+
+        assert card.is_folded
+
+    def test_every_card_s_reset_at_its_edge(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        window.show()
+        _pick_all(manager)
+        QApplication.processEvents()
+
+        def right_of(widget):
+            return widget.mapTo(window, widget.rect().topRight()).x()
+
+        edges = {right_of(reset) for reset in window.card_resets.values()}
+        assert len(edges) == 1
+
+    @pytest.mark.parametrize("card", ["adjust_card", "effects_card"])
+    def test_unfolded_at_the_bottom_it_is_laid_out_at_once(self, setup, card):
+        """Before a paint: not a frame of the card squeezed into the page
+        as it was, the page sized by its scroll area an event later."""
+
+        manager, _, _ = setup
+        window = _window(manager)
+        window.show()
+        window.resize(window.width(), 500)
+        card = getattr(window, card)
+        card.set_folded(True)
+        QApplication.processEvents()
+        bar = window.scroll.verticalScrollBar()
+        bar.setValue(bar.maximum())
+
+        card.set_folded(False)
+
+        assert card.height() == card.sizeHint().height()
+        page = window.pages_widget
+        assert page.height() == page.sizeHint().height()
+
+    def test_its_height_is_the_viewer_s(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        window.show()
+        window.resize(window.width(), 560)
+        window.layout().activate()
+
+        assert window.height() == 560
+        assert window.scroll.verticalScrollBar().maximum() > 0
+
+        window.resize(window.width(), 700)
+
+        assert window.height() == 700
+
+    def test_it_opens_as_tall_as_the_screen_has_room_for(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        screen = window.screen()
+
+        window.fit_screen(screen)
+
+        room = screen.availableGeometry().height()
+        assert window.height() == min(DEFAULT_HEIGHT, room - TITLE_BAR - SCREEN_GAP)
+
+    def test_all_sections_on_one_page(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+
+        for page in (window.view_page, window.zoom_page, window.picture_page):
+            assert page.isVisibleTo(window)
+
+    def test_a_pill_scrolls_to_its_section(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        window.show()
+        window.resize(window.width(), 560)
+        QApplication.processEvents()
+        bar = window.scroll.verticalScrollBar()
+
+        pills = window.pages.links
+        assert [pill.text() for pill in pills] == [
+            "View",
+            "Zoom",
+            "Position",
+            "Picture",
+            "Effects",
+            "Deinterlace",
+        ]
+
+        pills[2].click()
+
+        card = window.zoom_page.cards[1]
+        top = card.mapTo(window.pages_widget, QPoint(0, 0)).y()
+        assert bar.value() == min(top, bar.maximum())
+        assert window.tab == ZOOM_TAB
+        assert pills[2].isChecked()
+
+        pills[4].click()
+
+        assert window.tab == PICTURE_TAB
+
+    def test_the_pill_of_the_section_in_view_is_filled_in(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        window.show()
+        window.resize(window.width(), 560)
+        QApplication.processEvents()
+        bar = window.scroll.verticalScrollBar()
+        seen = []
+        window.tab_changed.connect(seen.append)
+
+        bar.setValue(window.zoom_page.mapTo(window.pages_widget, QPoint(0, 0)).y())
+
+        assert window.tab == ZOOM_TAB
+        assert seen == [ZOOM_TAB]
+
+        bar.setValue(0)
+
+        assert window.tab == VIEW_TAB
+
+    def test_a_section_asked_for_is_scrolled_to_once_shown(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        window.resize(window.width(), 560)
+
+        window.show_tab(PICTURE_TAB)
+        window.show()
+        QApplication.processEvents()
+
+        assert window.scroll.verticalScrollBar().value() > 0
+        assert window.tab == PICTURE_TAB
+
+    def test_the_wheel_over_a_box_on_its_way_past_scrolls(self, setup):
+        manager, _, _ = setup
+        box = _window(manager).boxes["gamma"]
+        event = _wheel(120)
+
+        box.wheelEvent(event)
+
+        assert box.value() == 0
+        assert not event.isAccepted()
+
+    @pytest.mark.parametrize(
+        ("key", "modifiers"),
+        [
+            (Qt.Key.Key_Tab, Qt.KeyboardModifier.NoModifier),
+            (Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier),
+        ],
+    )
+    def test_tab_is_the_window_s_not_the_player_s(self, setup, key, modifiers):
+        """The player's Next Active and Previous Active are on Tab and
+        Shift+Tab, and its shortcuts work with the window active."""
+
+        manager, _, _ = setup
+        window = _window(manager)
+        event = QKeyEvent(QEvent.Type.ShortcutOverride, key, modifiers)
+
+        window.event(event)
+
+        assert event.isAccepted()
+
+    @pytest.mark.parametrize(
+        ("focused", "is_its"),
+        [("button", True), ("heading", True), ("check", True), ("slider", False)],
+    )
+    def test_space_is_the_window_s_on_a_button(self, setup, focused, is_its):
+        """The player's Play/Pause is on Space: a button presses with it, a
+        slider leaves it to the player."""
+
+        from gridplayer.dialogs.video_parameters import _is_space_for
+
+        manager, _, _ = setup
+        window = _window(manager)
+        widget = {
+            "button": window.copy_button,
+            "heading": window.effects_card.heading,
+            "check": window.switches["invert"],
+            "slider": window.sliders["gamma"],
+        }[focused]
+        event = QKeyEvent(
+            QEvent.Type.ShortcutOverride,
+            Qt.Key.Key_Space,
+            Qt.KeyboardModifier.NoModifier,
+        )
+
+        assert _is_space_for(event, widget) is is_its
+
+    @pytest.mark.parametrize(
+        "key",
+        [Qt.Key.Key_PageUp, Qt.Key.Key_PageDown, Qt.Key.Key_Up, Qt.Key.Key_Down],
+    )
+    def test_a_box_s_keys_are_its_own_not_the_player_s(self, setup, key):
+        manager, _, _ = setup
+        box = _window(manager).boxes["gamma"]
+        event = QKeyEvent(
+            QEvent.Type.ShortcutOverride, key, Qt.KeyboardModifier.NoModifier
+        )
+
+        box.event(event)
+
+        assert event.isAccepted()
+
+    def test_ctrl_tab_is_left_to_the_player(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        event = QKeyEvent(
+            QEvent.Type.ShortcutOverride,
+            Qt.Key.Key_Tab,
+            Qt.KeyboardModifier.ControlModifier,
+        )
+        event.ignore()
+
+        window.event(event)
+
+        assert not event.isAccepted()
+
+    def test_tab_goes_down_the_window(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        stops = []
+        at = window.pick_all_button
+        for _ in range(2000):
+            at = at.nextInFocusChain()
+            if at is window.pick_all_button:
+                break
+            stops.append(at)
+
+        assert stops.index(window.sliders["gamma"]) < stops.index(window.copy_button)
+        assert stops.index(window.pages.links[-1]) < stops.index(
+            window.adjust_card.heading
+        )
+        assert window.scroll.focusPolicy() == Qt.FocusPolicy.NoFocus
 
 
 class TestUndo:

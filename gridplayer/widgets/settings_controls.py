@@ -37,6 +37,15 @@ FOCUS_MARGIN = 2
 
 # how the switch and the buttons look while greyed out
 DISABLED_OPACITY = 0.4
+# how a control got the focus for its ring to show: by the keyboard, not by
+# a click or the window opening
+KEYBOARD_REASONS = frozenset(
+    {
+        Qt.FocusReason.TabFocusReason,
+        Qt.FocusReason.BacktabFocusReason,
+        Qt.FocusReason.ShortcutFocusReason,
+    }
+)
 
 SEGMENT_PADDING = 10
 SEGMENTS_HEIGHT = 24
@@ -70,8 +79,18 @@ def theme_color(widget: QWidget, name: str) -> QColor:
     return widget.palette().color(QPalette.ColorGroup.Active, _ROLES[name])
 
 
-def _is_dark(widget: QWidget) -> bool:
+def is_dark(widget: QWidget) -> bool:
     return theme_color(widget, "base").lightness() < 128
+
+
+def field_color(widget: QWidget) -> QColor:
+    """What a field on a card is filled with: the card's colour, a shade
+    lighter in the dark theme (fit_fields)."""
+
+    fill = theme_color(widget, "base")
+    if is_dark(widget):
+        fill = fill.lighter(FIELD_LIGHTER)
+    return fill
 
 
 def tinted(widget: QWidget, icon: QIcon, size: int, color: QColor) -> QPixmap:
@@ -126,9 +145,7 @@ def fit_fields(card: QWidget):
     where they are filled with the card's own colour and their edge is
     barely darker than it. Again on each change of theme."""
 
-    fill = theme_color(card, "base")
-    if _is_dark(card):
-        fill = fill.lighter(FIELD_LIGHTER)
+    fill = field_color(card)
 
     for field in card.findChildren((QLineEdit, QAbstractSpinBox)):
         palette = field.palette()
@@ -213,7 +230,7 @@ class Switch(QCheckBox):
         else:
             left = track.left() + SWITCH_KNOB_MARGIN
             # light on the grey either way: dark on dark would be lost
-            fill = "text" if _is_dark(self) else "base"
+            fill = "text" if is_dark(self) else "base"
         painter.setBrush(theme_color(self, fill))
         painter.drawEllipse(QRectF(left, track.top() + SWITCH_KNOB_MARGIN, knob, knob))
 

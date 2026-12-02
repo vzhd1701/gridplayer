@@ -7,7 +7,8 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
 import pytest
-from PyQt6.QtCore import QEvent, QObject, QPoint, QSettings
+from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QSettings, Qt
+from PyQt6.QtGui import QWheelEvent
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.dialogs.video_parameters import (
@@ -247,8 +248,6 @@ class TestOpened:
 
         assert window.tab == VIEW_TAB
         assert window.view_page.isVisibleTo(window)
-        assert not window.picture_page.isVisibleTo(window)
-        assert not window.zoom_page.isVisibleTo(window)
         assert manager._picked == [blocks[0].video_id]
 
     def test_set_position_opens_it_on_the_zoom_page(self, setup):
@@ -258,19 +257,22 @@ class TestOpened:
         manager.open_zoom_for_active()
 
         assert window.tab == ZOOM_TAB
+        # its first card's pill
         assert window.pages.current_index() == 1
         assert window.zoom_page.isVisibleTo(window)
-        assert not window.view_page.isVisibleTo(window)
 
     def test_its_tabs_and_pages(self, setup):
         manager, _, _ = setup
         window = manager._window
 
         assert [tab.text() for tab in window.tabs.buttons] == ["Video"]
-        assert [page.text() for page in window.pages.buttons] == [
+        assert [pill.text() for pill in window.pages.links] == [
             "View",
-            "Zoom and position",
+            "Zoom",
+            "Position",
             "Picture",
+            "Effects",
+            "Deinterlace",
         ]
 
     def test_it_opens_on_the_view_page_at_first(self):
@@ -313,33 +315,6 @@ class TestOpened:
         assert not page.shift_boxes["x"].isEnabled()
         assert not page.shift_sliders["x"].isEnabled()
         assert not page.position_preview.isVisibleTo(page)
-
-    def test_a_page_shown_never_grows_it_past_both(self, setup):
-        """The old page hidden before the new is shown: never both at once."""
-
-        manager, _, _ = setup
-        window = manager._window
-        heights = []
-
-        class _Sizes(QObject):
-            def eventFilter(self, _obj, event):
-                if event.type() == QEvent.Type.Resize:
-                    heights.append(event.size().height())
-                return False
-
-        window.show_tab(ZOOM_TAB)
-        window.layout().activate()
-        zoom_height = window.height()
-
-        sizes = _Sizes()
-        window.installEventFilter(sizes)
-        window.show_tab(PICTURE_TAB)
-        window.layout().activate()
-        window.removeEventFilter(sizes)
-
-        assert heights
-        assert max(heights) == window.height() != zoom_height
-        assert len(set(heights)) == 1
 
     @pytest.mark.parametrize("is_on", [True, False])
     def test_a_preview_switched_never_painted_half_laid_out(self, setup, is_on):
@@ -392,7 +367,7 @@ class TestOpened:
         manager._refresh()
 
         assert not _page(manager).isEnabled()
-        assert not manager._window.card_resets["shape"].isEnabled()
+        assert not manager._window.card_resets["view"].isEnabled()
 
 
 class TestTheVideo:
@@ -796,6 +771,105 @@ class TestZoomAndPosition:
         assert page.position_preview.picture.height() == pytest.approx(506.25)
 
 
+class TestEachVideosZoom:
+    def test_a_video_s_zoom_alone(self, setup):
+        manager, blocks, _ = setup
+        zoom = _zoom(manager)
+        _pick(manager, blocks[0], blocks[1])
+        zoom.each.buttons["zoom"].click()
+        panel = zoom.each.panels["zoom"]
+
+        assert zoom.each.buttons["zoom"].isVisibleTo(zoom)
+        assert panel.isVisibleTo(zoom)
+
+        panel.boxes[blocks[1].video_id].setValue(150)
+
+        assert blocks[0].video_params.scale == 1
+        assert blocks[1].video_params.scale == 1.5
+        assert panel.shift_text.text() == "±0%"
+
+    def test_each_its_own_not_followed_where_views_are_synced(self, setup):
+        """Synced views follow a zoom on one cell; a zoom given each video
+        of its own is not one for them to follow."""
+
+        manager, blocks, _ = setup
+        zoom = _zoom(manager)
+        _pick(manager, blocks[0], blocks[1])
+        for block in blocks:
+            block.sync_view.reset_mock()
+        zoom.each.buttons["zoom"].click()
+
+        zoom.each.panels["zoom"].boxes[blocks[1].video_id].setValue(150)
+
+        assert blocks[1].video_params.scale == 1.5
+        for block in blocks:
+            block.sync_view.emit.assert_not_called()
+
+    def test_a_row_with_nowhere_to_go_greyed_out(self, setup):
+        manager, blocks, _ = setup
+        zoom = _zoom(manager)
+        _pick(manager, blocks[0], blocks[2])
+        zoom.zoom_slider._set_by_viewer(200)
+        _pick(manager, blocks[0], blocks[2])
+        blocks[2].view.set_scale(1.0, True)
+        manager._refresh()
+        zoom.each.buttons["x"].click()
+
+        panel = zoom.each.panels["x"]
+        assert panel.sliders[blocks[0].video_id].isEnabled()
+        assert not panel.sliders[blocks[2].video_id].isEnabled()
+        assert not panel.boxes[blocks[2].video_id].isEnabled()
+
+    def test_greyed_out_its_panel_closes(self, setup):
+        manager, blocks, _ = setup
+        zoom = _zoom(manager)
+        _pick(manager, blocks[0], blocks[2])
+        zoom.zoom_slider._set_by_viewer(200)
+        zoom.each.buttons["x"].click()
+        assert zoom.each.panels["x"].isVisibleTo(zoom)
+
+        zoom.zoom_slider._set_by_viewer(100)
+
+        assert not zoom.each.buttons["x"].isEnabled()
+        assert not zoom.each.buttons["x"].isChecked()
+        assert not zoom.each.panels["x"].isVisibleTo(zoom)
+
+    def test_one_open_in_the_whole_window(self, setup):
+        manager, blocks, _ = setup
+        zoom = _zoom(manager)
+        window = manager._window
+        _pick(manager, blocks[0], blocks[1])
+        window.each.buttons["brightness"].click()
+
+        zoom.each.buttons["zoom"].click()
+
+        assert zoom.each is window.each
+        assert zoom.each.panels["zoom"].isVisibleTo(window)
+        assert not window.each.panels["brightness"].isVisibleTo(window)
+
+    def test_each_offset_held_to_its_own_range(self, setup):
+        manager, blocks, _ = setup
+        zoom = _zoom(manager)
+        _pick(manager, blocks[0], blocks[2])
+        for block in (blocks[0], blocks[2]):
+            block.manual_view("view.set_scale", 2.0, True)
+        manager._refresh()
+
+        zoom.each.buttons["x"].click()
+        panel = zoom.each.panels["x"]
+        ranges = [(s._minimum, s._maximum) for s in panel.sliders.values()]
+        expected = [
+            (low.X, high.X)
+            for low, high in (
+                blocks[0].video_driver.shift_range(),
+                blocks[2].video_driver.shift_range(),
+            )
+        ]
+
+        assert ranges == expected
+        assert ranges[0] != ranges[1]
+
+
 class TestDeinterlace:
     def _picture(self, manager):
         manager._window.show_tab(PICTURE_TAB)
@@ -1179,8 +1253,8 @@ class TestCopyApplyReset:
         self._shaped(manager)
         _page(manager).crop_box.chosen.emit("4:3")
 
-        assert manager._window.card_resets["shape"].isEnabled()
-        manager._window.card_resets["shape"].click()
+        assert manager._window.card_resets["view"].isEnabled()
+        manager._window.card_resets["view"].click()
 
         assert blocks[0].view.state() == ViewState(
             aspect_ratio="",
@@ -1196,16 +1270,16 @@ class TestCopyApplyReset:
             is_zoom_to_cursor=False,
         )
 
-    def test_reset_the_view_mode(self, setup):
+    def test_reset_the_view_mode_with_the_shape(self, setup):
         manager, blocks, _ = setup
         self._shaped(manager)
         _page(manager).view_mode_choice.chosen.emit(VideoCellViewMode.STRETCH)
 
-        manager._window.card_resets["view_mode"].click()
+        manager._window.card_resets["view"].click()
 
         # the New Videos default
         assert blocks[0].video_params.cell_view_mode is VideoCellViewMode.FILL
-        assert blocks[0].video_params.transform is VideoTransform.HFLIP
+        assert blocks[0].video_params.transform is not VideoTransform.HFLIP
 
     def test_reset_the_position(self, setup):
         manager, blocks, _ = setup
@@ -1224,12 +1298,38 @@ class TestCopyApplyReset:
         # the zoom as it was
         assert state.scale == 2.0
 
+    @pytest.mark.parametrize("is_focused", [False, True])
+    def test_the_wheel_over_a_list_scrolls_the_page(self, setup, is_focused):
+        """Even once picked from, when it keeps the focus."""
+
+        manager, _, _ = setup
+        box = _page(manager).aspect_box
+        box.hasFocus = lambda: is_focused
+        event = QWheelEvent(
+            QPointF(5, 5),
+            QPointF(5, 5),
+            QPoint(),
+            QPoint(0, -120),
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+            Qt.ScrollPhase.NoScrollPhase,
+            False,
+        )
+
+        box.wheelEvent(event)
+
+        assert box.currentIndex() == 0
+        assert not event.isAccepted()
+
     def test_nothing_to_reset_greyed_out(self, setup):
         manager, _, _ = setup
         _page(manager)
+        resets = manager._window.card_resets
+        # their view mode not a new video's, as the shape is
+        resets["view"].click()
 
-        assert not manager._window.card_resets["shape"].isEnabled()
-        assert not manager._window.card_resets["position"].isEnabled()
+        assert not resets["view"].isEnabled()
+        assert not resets["position"].isEnabled()
 
     def test_one_not_showing_a_picture_is_left_alone(self, setup):
         manager, blocks, _ = setup

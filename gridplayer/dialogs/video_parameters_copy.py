@@ -258,8 +258,10 @@ class GroupsCard(QWidget):
         """Across the window, its bottom just above the button."""
 
         window = self.parentWidget()
+        # as far from either edge: the window's right margin holds its scroll
+        # bar, and isn't its layout's
         margins = window.layout().contentsMargins()
-        width = window.width() - margins.left() - margins.right() + 2 * TIP_SHADOW
+        width = window.width() - 2 * margins.left() + 2 * TIP_SHADOW
         height = self.heightForWidth(width)
         bottom = self.anchor.mapTo(window, self.anchor.rect().topLeft()).y()
         top = max(0, bottom - CARD_GAP + TIP_SHADOW - height)

@@ -37,6 +37,7 @@ from gridplayer.dialogs.video_parameters_controls import (
     show_only,
     take_check,
 )
+from gridplayer.dialogs.video_parameters_each import EachRows, EachVideo
 from gridplayer.params.settings_fields.choices import cell_view_modes, transforms
 from gridplayer.params.static import (
     ASPECT_RATIO_PRESETS,
@@ -194,15 +195,30 @@ class ViewPicked:
     zoom: list[int] = field(default_factory=list)
     zoom_to_cursor: list[bool] = field(default_factory=list)
     anchor: list[VideoAnchor] = field(default_factory=list)
-    # the offset, "x" and "y", and how far each goes for any of them
+    # the offset, "x" and "y", and how far each goes for any of them, and
+    # for each video
     shift: dict[str, list[int]] = field(default_factory=dict)
     shift_ranges: dict[str, tuple[int, int]] = field(default_factory=dict)
+    shift_each_ranges: dict[str, list[tuple[int, int]]] = field(default_factory=dict)
+    # each video's number on the map and its name
+    labels: list[tuple[int, str]] = field(default_factory=list)
     past_edges: list[bool] = field(default_factory=list)
     # the first video's, for the previews
     crop_frame: CropFrame | None = None
     # its cell's size, and where all of its picture is in it
     pane: tuple[int, int] = (0, 0)
     picture: tuple[float, float, float, float] | None = None
+
+
+def _each_videos(picked: ViewPicked, values: list, ranges: list) -> list:
+    """Each video's value, with how far it goes."""
+
+    return [
+        EachVideo(video_id, number, name, value, *value_range)
+        for video_id, (number, name), value, value_range in zip(
+            picked.key, picked.labels, values, ranges, strict=False
+        )
+    ]
 
 
 def anchor_names() -> dict:
@@ -256,8 +272,16 @@ class ChoiceBox(QComboBox):
 
         self.setPlaceholderText(MIXED_TEXT)
         self.setAccessibleName(name)
+        # not by the wheel: picked from, it keeps the focus, and the page
+        # scrolled later over it would change it; a slider wants the wheel,
+        # a list hardly ever
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.activated.connect(lambda index: self.chosen.emit(self._keys[index]))
+
+    def wheelEvent(self, event):
+        # the page's, to scroll
+        event.ignore()
 
     def set_choices(self, choices: list[tuple]):
         """(key, text) for each: not changed while its list is open."""
@@ -548,8 +572,12 @@ class _Page(QWidget):
     # a card's reset: its key
     card_reset = pyqtSignal(str)
 
-    def __init__(self, parent=None):
+    def __init__(self, each: EachRows, parent=None):
         super().__init__(parent)
+
+        # the window's rows that open a slider for each video: one open of
+        # all of them
+        self.each = each
 
         self._root = QVBoxLayout(self)
         self._root.setContentsMargins(0, 0, 0, 0)
@@ -569,7 +597,7 @@ class _Page(QWidget):
         card_widget, card = new_card(self, heading)
         if reset is not None:
             self.card_resets[reset] = heading_reset(
-                card, reset_tip, lambda: self.card_reset.emit(reset)
+                card_widget, reset_tip, lambda: self.card_reset.emit(reset)
             )
 
         self._root.addWidget(card_widget)
@@ -593,12 +621,16 @@ class _Page(QWidget):
             card.addWidget(label, row, 0, alignment)
         self._labels.append(label)
 
+    @property
+    def cards(self) -> list[Card]:
+        return list(self._cards)
+
     def _align_labels(self):
         """The controls of all the cards in one column."""
 
         width = max(label.sizeHint().width() for label in self._labels)
         for card in self._cards:
-            card.layout().setColumnMinimumWidth(0, width)
+            card.grid.setColumnMinimumWidth(0, width)
             fit_fields(card)
 
     def _on_check(self, box: QCheckBox, name: str):
@@ -618,8 +650,8 @@ class _Page(QWidget):
 class ViewPage(_Page):
     """The View page: the track, the fit, the shape, the turn and the crop."""
 
-    def __init__(self, parent=None):
-        super().__init__(parent)
+    def __init__(self, each: EachRows, parent=None):
+        super().__init__(each, parent)
 
         # the videos Custom was chosen for: their margins shown, none set yet
         self._custom_for: tuple | None = None
@@ -628,16 +660,17 @@ class ViewPage(_Page):
         # same flipped up and down unturned
         self._turn_shown: tuple[int, str | None] | None = None
 
-        self._video_card()
-        self._shape_card()
+        self._view_card()
         self._align_labels()
 
-    def _video_card(self):
+    def _view_card(self):
+        """The track shown, how it fits its cell, and its shape."""
+
         card_widget, card = self._card(
-            #: a heading: of a video's own settings, as a tab or a card
-            translate("Video Parameters", "Video"),
-            "view_mode",
-            translate("Video Parameters", "Reset the view mode"),
+            #: the page of a video's shape, turn and crop in its cell
+            translate("Video Parameters", "View"),
+            "view",
+            translate("Video Parameters", "Reset the view"),
         )
 
         self.track_box = ChoiceBox(
@@ -669,20 +702,17 @@ class ViewPage(_Page):
         )
         card.addWidget(self.view_mode_choice, 2, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
 
-    def _shape_card(self):
-        card_widget, card = self._card(
-            #: heading over the aspect ratio, turn and crop of a video
-            translate("Video Parameters", "Shape"),
-            "shape",
-            translate("Video Parameters", "Reset the shape and crop"),
-        )
+        self._shape_rows(card_widget, card)
+
+    def _shape_rows(self, card_widget: QWidget, card: QGridLayout):
+        """Its aspect ratio, turn and crop, under the view mode."""
 
         self.aspect_box = ChoiceBox(
             translate("Video Parameters", "Aspect ratio"), card_widget
         )
         self.aspect_box.chosen.connect(lambda key: self.view_set.emit("aspect", key))
-        self._label(card, 1, self.aspect_box.accessibleName(), self.aspect_box)
-        card.addWidget(self.aspect_box, 1, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
+        self._label(card, 3, self.aspect_box.accessibleName(), self.aspect_box)
+        card.addWidget(self.aspect_box, 3, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
 
         self.turn_choice = Choices(
             #: how far a video is turned: 0°, 90°, 180° or 270°
@@ -714,13 +744,13 @@ class ViewPage(_Page):
             turn_row.addWidget(button)
         turn_row.addStretch(1)
 
-        self._label(card, 2, self.turn_choice.accessibleName(), self.turn_choice)
-        card.addLayout(turn_row, 2, 1, 1, 3)
+        self._label(card, 4, self.turn_choice.accessibleName(), self.turn_choice)
+        card.addLayout(turn_row, 4, 1, 1, 3)
 
         self.crop_box = ChoiceBox(translate("Video Parameters", "Crop"), card_widget)
         self.crop_box.chosen.connect(self._on_crop)
-        self._label(card, 3, self.crop_box.accessibleName(), self.crop_box)
-        card.addWidget(self.crop_box, 3, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
+        self._label(card, 5, self.crop_box.accessibleName(), self.crop_box)
+        card.addWidget(self.crop_box, 5, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
 
         self.custom_crop = QWidget(card_widget)
         custom = QGridLayout(self.custom_crop)
@@ -780,7 +810,7 @@ class ViewPage(_Page):
         preview.addWidget(self.crop_size, 1)
         custom.addLayout(preview, 2, 0, 1, 7)
 
-        card.addWidget(self.custom_crop, 4, 1, 1, 3)
+        card.addWidget(self.custom_crop, 6, 1, 1, 3)
 
     # what it shows -----------------------------------------------------
 
@@ -952,8 +982,8 @@ class ViewPage(_Page):
 class ZoomPage(_Page):
     """The Zoom page: the zoom, the alignment and the offset."""
 
-    def __init__(self, parent=None):
-        super().__init__(parent)
+    def __init__(self, each: EachRows, parent=None):
+        super().__init__(each, parent)
 
         self._zoom_card()
         self._position_card()
@@ -985,6 +1015,7 @@ class ZoomPage(_Page):
         card.addWidget(self.zoom_slider, 1, 1)
         card.addWidget(self.zoom_box, 1, 2)
         card.addWidget(self.zoom_reset, 1, 3)
+        self.each.add(card, 1, "zoom", zoom_name, ZOOM_MIN, "%", is_signed=False)
 
         self.zoom_to_cursor = QCheckBox(
             translate("Video Parameters", "Zoom to the pointer"), card_widget
@@ -992,7 +1023,7 @@ class ZoomPage(_Page):
         self.zoom_to_cursor.clicked.connect(
             lambda: self._on_check(self.zoom_to_cursor, "zoom_to_cursor")
         )
-        card.addWidget(self.zoom_to_cursor, 2, 1, 1, 3)
+        card.addWidget(self.zoom_to_cursor, 3, 1, 1, 3)
 
     def _position_card(self):
         card_widget, card = self._card(
@@ -1034,7 +1065,7 @@ class ZoomPage(_Page):
             #: how far a video is moved from its place, left or right
             (2, "x", translate("Video Parameters", "Across")),
             #: how far a video is moved from its place, up or down
-            (3, "y", translate("Video Parameters", "Up / down")),
+            (4, "y", translate("Video Parameters", "Up / down")),
         ):
             slider = PictureSlider(title, card_widget, 0, 0, 0)
             slider.value_changed.connect(
@@ -1048,6 +1079,7 @@ class ZoomPage(_Page):
             self._label(card, row, title, slider)
             card.addWidget(slider, row, 1)
             card.addWidget(box, row, 2)
+            self.each.add(card, row, name, title)
             self.shift_sliders[name] = slider
             self.shift_boxes[name] = box
 
@@ -1070,13 +1102,13 @@ class ZoomPage(_Page):
             lambda _on: self._show(self._picked)
         )
 
-        card.addWidget(self.past_edges, 4, 1, 1, 2)
+        card.addWidget(self.past_edges, 6, 1, 1, 2)
         card.addWidget(
-            self.position_preview_button, 4, 2, 1, 2, Qt.AlignmentFlag.AlignRight
+            self.position_preview_button, 6, 2, 1, 2, Qt.AlignmentFlag.AlignRight
         )
 
         self.position_preview = PositionPreview(card_widget)
-        card.addWidget(self.position_preview, 5, 0, 1, 4)
+        card.addWidget(self.position_preview, 7, 0, 1, 5)
 
     # what it shows -----------------------------------------------------
 
@@ -1084,6 +1116,12 @@ class ZoomPage(_Page):
         self.zoom_slider.set_values(picked.zoom)
         self.zoom_box.set_values(picked.zoom)
         self.zoom_reset.setEnabled(any(zoom != ZOOM_MIN for zoom in picked.zoom))
+        self.each.show_videos(
+            "zoom",
+            _each_videos(
+                picked, picked.zoom, [(ZOOM_MIN, ZOOM_MAX)] * len(picked.zoom)
+            ),
+        )
         show_check(self.zoom_to_cursor, picked.zoom_to_cursor)
 
         anchors = set(picked.anchor)
@@ -1102,6 +1140,13 @@ class ZoomPage(_Page):
             # nowhere for the picture to go that way
             slider.setEnabled(low != high)
             box.setEnabled(low != high)
+
+            ranges = picked.shift_each_ranges.get(name, [])
+            self.each.show_videos(
+                name,
+                _each_videos(picked, values, ranges),
+                is_enabled=low != high,
+            )
 
         self.shift_reset.setEnabled(
             any(any(values) for values in picked.shift.values())

@@ -12,6 +12,9 @@ too, by the menu, a key or the mouse: a drag or a turn of the wheel as one
 change, found as the window is told the values (_note_cell_changes). Not the
 track shown or deinterlacing, which are as the menu sets them.
 
+A row's panel sets each video picked its own value, or moves them all by
+the same amount: one change to undo for a slider's move.
+
 Copy takes all of a video's settings; Paste and Apply to All give the groups
 of them ticked (video_parameters_copy.py), as one change to undo. The zoom is
 given to the others as Sync does: the same zoom and position for a video of
@@ -21,6 +24,7 @@ of it. Each card has its own reset, to a new video's settings.
 
 import time
 from dataclasses import dataclass
+from operator import attrgetter
 
 from PyQt6.QtCore import QPoint, QRect, QTimer
 from PyQt6.QtGui import QGuiApplication
@@ -77,7 +81,6 @@ from gridplayer.utils.cell_map import CellPlace, map_boxes
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import stacking_order, translate
 from gridplayer.widgets.video_block_view import (
-    SHAPE_FIELDS,
     ZOOM_FIELDS,
     new_video_view,
 )
@@ -127,8 +130,8 @@ PICTURE_CARDS = {
 }
 # ...and the view's, as a new video's
 VIEW_CARDS = {
-    "view_mode": VIEW_GROUP_FIELDS[VIEW_MODE],
-    "shape": (
+    "view": (
+        *VIEW_GROUP_FIELDS[VIEW_MODE],
         *VIEW_GROUP_FIELDS[ASPECT],
         *VIEW_GROUP_FIELDS[TURN],
         *VIEW_GROUP_FIELDS[CROP],
@@ -162,7 +165,8 @@ class VideoParametersManager(ManagerBase):
         self._copied: _CopiedSettings | None = None
         self._copy_groups = DEFAULT_COPY_GROUPS
 
-        # before each change, what it changed: the tab, and by video id what
+        # before each change, what it changed: its kind (PICTURE_TAB,
+        # VIEW_TAB or ALL_KINDS), and by video id what
         # each video had of it and the names of what it changed (see
         # _changed_fields), put back alone: what else changed since stays
         self._undo: list[tuple[str, dict]] = []
@@ -249,9 +253,12 @@ class VideoParametersManager(ManagerBase):
 
         window = self._window
 
+        # scrolled to a section asked for, or to the last one as it opens;
+        # open, left where the viewer has it
         if tab is not None:
             self._tab = tab
-        window.show_tab(self._tab)
+        if tab is not None or not window.isVisible():
+            window.show_tab(self._tab)
 
         if not window.isVisible():
             self._seen = {}
@@ -275,6 +282,7 @@ class VideoParametersManager(ManagerBase):
         window.pick_all_asked.connect(self._pick_all)
         window.value_set.connect(self._set_value)
         window.effect_set.connect(self._set_value)
+        window.each_set.connect(self._set_each)
         window.view_set.connect(self._set_view)
         window.deinterlace_set.connect(self._set_deinterlace)
         window.tab_changed.connect(self._on_tab)
@@ -296,13 +304,13 @@ class VideoParametersManager(ManagerBase):
             window.move(self._place.topLeft())
             return
 
-        window.adjustSize()
         player = self.parent().window()
         frame = player.frameGeometry()
-        size = window.frameGeometry().size()
-
         screen = player.screen() or QGuiApplication.primaryScreen()
         room = screen.availableGeometry()
+
+        window.fit_screen(screen)
+        size = window.frameGeometry().size()
 
         right = QPoint(frame.right() + WINDOW_GAP, frame.top())
         left = QPoint(frame.left() - WINDOW_GAP - size.width(), frame.top())
@@ -389,13 +397,19 @@ class VideoParametersManager(ManagerBase):
         # whose settings to copy, or give to all: one video's alone
         is_one = len(blocks) == 1
 
+        unavailable = [block.picture.unavailable() for block in blocks]
+        names = {block.video_id: video_name(block) for block in blocks}
+
         state = PickedState(
             values={
                 name: [getattr(p, name) for p in pictures] for name in SHOWN_FIELDS
             },
-            unavailable=frozenset().union(
-                *(block.picture.unavailable() for block in blocks)
-            ),
+            unavailable=frozenset().union(*unavailable),
+            videos=[
+                (block.video_id, numbers[block.video_id], names[block.video_id])
+                for block in blocks
+            ],
+            each_unavailable=unavailable,
             can_copy=is_one,
             can_paste=bool(blocks) and self._copied is not None,
             can_apply_to_all=is_one and len(cells) > 1,
@@ -414,8 +428,11 @@ class VideoParametersManager(ManagerBase):
         if any(block.video_driver.media_lib == MediaLib.MPV for block in shown):
             state.unavailable_modes = unavailable_modes(abilities.known())
 
-        if self._tab in VIEW_TABS:
-            state.view = _view_picked(shown) if shown else None
+        if shown:
+            state.view = _view_picked(shown)
+            state.view.labels = [
+                (numbers[block.video_id], names[block.video_id]) for block in shown
+            ]
 
         if not blocks:
             state.title = translate("Video Parameters", "No video picked")
@@ -472,8 +489,8 @@ class VideoParametersManager(ManagerBase):
         self._refresh()
 
     def _on_tab(self, tab: str):
+        # what it shows doesn't hang on it: only where it opens next
         self._tab = tab
-        self._refresh()
 
     def _show_picked(self):
         """The values changed shown at once; the map stays as it is."""
@@ -513,13 +530,51 @@ class VideoParametersManager(ManagerBase):
             return
 
         self._change(
-            self._tab,
+            VIEW_TAB,
             blocks,
             lambda block: _set_view_of(block, name, value),
             same_as=(
                 (name, tuple(block.video_id for block in blocks))
                 if name in VIEW_NUMBERS
                 else None
+            ),
+        )
+
+        self._show_picked()
+
+    def _set_each(self, name: str, values: dict):
+        """Some of the videos picked given each its own value: one of the
+        picture, an effect on or off, or the zoom or offset. A slider's
+        move one change to undo, as Shift's."""
+
+        if name in VIEW_NUMBERS:
+            tab = VIEW_TAB
+            blocks = _showing(self._picked_blocks())
+
+            def change(block):
+                # its own: not for the synced others to follow
+                _set_view_of(block, name, values[block.video_id], is_synced=False)
+
+        else:
+            tab = PICTURE_TAB
+            blocks = self._picked_blocks()
+
+            def change(block):
+                picture = block.video_params.picture
+                update = {name: values[block.video_id]}
+                block.set_picture(picture.model_copy(update=update))
+
+        blocks = [block for block in blocks if block.video_id in values]
+        is_switch = any(isinstance(value, bool) for value in values.values())
+
+        self._change(
+            tab,
+            blocks,
+            change,
+            same_as=(
+                None
+                if is_switch
+                else ("each", name, tuple(block.video_id for block in blocks))
             ),
         )
 
@@ -609,7 +664,7 @@ class VideoParametersManager(ManagerBase):
             new = new_video_view()
             reset = {name: getattr(new, name) for name in VIEW_CARDS[card]}
             self._change(
-                self._tab,
+                VIEW_TAB,
                 _showing(blocks),
                 lambda block: block.view.take_state(
                     block.view.state()._replace(**reset)
@@ -762,9 +817,8 @@ class VideoParametersManager(ManagerBase):
                 )
             if was[2] != now[2]:
                 fields = _changed_fields(was[2], now[2])
-                tab = VIEW_TAB if fields & set(SHAPE_FIELDS) else ZOOM_TAB
                 self._record(
-                    tab, {video_id: (was[2], fields)}, ("cell", video_id, fields)
+                    VIEW_TAB, {video_id: (was[2], fields)}, ("cell", video_id, fields)
                 )
 
         self._seen = seen
@@ -878,12 +932,20 @@ def _showing(blocks: list) -> list:
     ]
 
 
-def _set_view_of(block, name: str, value):
+def _set_view_of(block, name: str, value, is_synced: bool = True):
     """One thing of a video's view set, as the View or Zoom page says (see
     _Page.view_set). A zoom or a move as one made on the cell, for the
-    others to follow where views are synced."""
+    others to follow where views are synced; not where it is the video's
+    own (is_synced False), one of several each given theirs."""
 
     view = block.view
+
+    def manual_view(command, *args):
+        if is_synced:
+            block.manual_view(command, *args)
+        else:
+            attrgetter(command)(block)(*args)
+
     transform = block.video_params.transform
 
     if name == "view_mode":
@@ -908,19 +970,19 @@ def _set_view_of(block, name: str, value):
     elif name == "transform":
         block.set_transform(value)
     elif name == "zoom":
-        block.manual_view("view.set_scale", value / 100, True)
+        manual_view("view.set_scale", value / 100, True)
     elif name == "anchor":
-        block.manual_view("view.set_anchor", value)
+        manual_view("view.set_anchor", value)
     elif name in {"x", "y"}:
         lowest, highest = block.video_driver.shift_range()
         axis = name.upper()
         value = min(max(value, getattr(lowest, axis)), getattr(highest, axis))
         shift = block.video_params.shift._replace(**{axis: value})
-        block.manual_view("view.set_shift", shift, True)
+        manual_view("view.set_shift", shift, True)
     elif name == "shift":
-        block.manual_view("view.set_shift", value, True)
+        manual_view("view.set_shift", value, True)
     elif name == "past_edges":
-        block.manual_view("view.set_shift_past_edges", value)
+        manual_view("view.set_shift_past_edges", value)
 
 
 def _set_crop_choice(block, choice: str):
@@ -1043,6 +1105,10 @@ def _view_picked(blocks: list) -> ViewPicked:
         shift_ranges={
             "x": (min(low.X for low, _ in ranges), max(high.X for _, high in ranges)),
             "y": (min(low.Y for low, _ in ranges), max(high.Y for _, high in ranges)),
+        },
+        shift_each_ranges={
+            "x": [(low.X, high.X) for low, high in ranges],
+            "y": [(low.Y, high.Y) for low, high in ranges],
         },
         past_edges=[p.is_shift_past_edges for p in params],
         crop_frame=(CropFrame(size, pixel_shape, crops[0]) if all(size) else None),
