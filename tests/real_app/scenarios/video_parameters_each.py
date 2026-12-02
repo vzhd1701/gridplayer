@@ -5,7 +5,9 @@ takes that back as one change. On the Zoom page, each video its own zoom,
 as it plays. Tab, Space and Page Up are the window's, not the player's."""
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QAbstractSpinBox, QComboBox, QLineEdit
 
 from gridplayer.dialogs.video_parameters import PICTURE_TAB, ZOOM_TAB
 
@@ -85,11 +87,14 @@ def scenario(d):
     d.pump(0.1)
     QTest.keyClick(start, Qt.Key.Key_Tab)
     d.pump(0.3)
-    d.check(
-        "Tab moves to the next control",
-        window.focusWidget() is window.pages.links[0],
-        type(window.focusWidget()).__name__,
-    )
+    focused = window.focusWidget()
+    behavior = QGuiApplication.styleHints().tabFocusBehavior()
+    if behavior == Qt.TabFocusBehavior.TabFocusAllControls:
+        is_next = focused is window.pages.links[0]
+    else:
+        # macOS, with its Keyboard Navigation off: only to fields and lists
+        is_next = isinstance(focused, (QComboBox, QAbstractSpinBox, QLineEdit))
+    d.check("Tab moves to the next control", is_next, type(focused).__name__)
     d.check("and the active video stays", d.ctx.active_block is active)
 
     # Space presses a button: not the player's Play/Pause
