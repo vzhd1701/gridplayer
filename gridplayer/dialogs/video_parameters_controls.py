@@ -33,8 +33,8 @@ from gridplayer.utils.own_keys import claims_own_key, is_plain
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.settings_controls import (
     DISABLED_OPACITY,
+    FittedFields,
     field_color,
-    fit_fields,
     has_keyboard_focus,
     paint_card,
     theme_color,
@@ -684,7 +684,7 @@ class FoldHeading(QAbstractButton):
             painter.drawRoundedRect(ring.adjusted(0.5, 0.5, -0.5, -0.5), 3, 3)
 
 
-class Card(QWidget):
+class Card(FittedFields, QWidget):
     """A section of the window, as a card of the settings is: its rows
     under a heading that folds it, where it has one, with a reset of all of
     it at the end of the heading's row.
@@ -733,11 +733,6 @@ class Card(QWidget):
 
     def paintEvent(self, event):
         paint_card(self)
-
-    def changeEvent(self, event):
-        if event.type() == QEvent.Type.PaletteChange:
-            fit_fields(self)
-        super().changeEvent(event)
 
 
 def new_card(parent: QWidget, heading: str | None) -> tuple[Card, QGridLayout]:

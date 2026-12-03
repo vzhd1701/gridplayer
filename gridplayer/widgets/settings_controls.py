@@ -2,7 +2,17 @@
 row of buttons for a choice short enough to show all of it, and buttons
 that stay pressed for some of a few."""
 
-from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import (
+    QEvent,
+    QPoint,
+    QPointF,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    QTimer,
+    pyqtSignal,
+)
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPalette, QPixmap
 from PyQt6.QtWidgets import (
     QAbstractButton,
@@ -152,6 +162,22 @@ def fit_fields(card: QWidget):
         palette = field.palette()
         palette.setColor(QPalette.ColorRole.Base, fill)
         field.setPalette(palette)
+
+
+class FittedFields:
+    """For a card (a QWidget) whose fields fit_fields fills: again on each
+    change of theme, and once more after it. The theme sets its style sheet
+    after its palette, and the style sheet puts back the palette a field had
+    as it was last polished: the old theme's fill."""
+
+    def changeEvent(self, event):
+        if event.type() == QEvent.Type.PaletteChange:
+            fit_fields(self)
+            QTimer.singleShot(0, self._fit_fields)
+        super().changeEvent(event)
+
+    def _fit_fields(self):
+        fit_fields(self)
 
 
 class RoundedBox(QWidget):

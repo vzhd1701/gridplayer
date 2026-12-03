@@ -8,9 +8,9 @@ from unittest.mock import MagicMock, Mock
 
 import pytest
 from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QSettings, Qt
-from PyQt6.QtGui import QMouseEvent
+from PyQt6.QtGui import QMouseEvent, QPalette
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QAbstractSpinBox, QApplication, QWidget
 
 from gridplayer.dialogs.video_parameters import (
     PickedState,
@@ -43,6 +43,7 @@ from gridplayer.dialogs.video_parameters_view import (
 )
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
+from gridplayer.params import theme
 from gridplayer.params.settings_fields.choices import deinterlace_modes
 from gridplayer.params.static import (
     NO_CROP_RATIO,
@@ -363,6 +364,37 @@ class TestOpened:
 
         assert not _page(manager).isEnabled()
         assert not manager._window.card_resets["view"].isEnabled()
+
+
+class TestTheThemeSwitched:
+    def test_the_number_boxes_follow_it(self, setup, monkeypatch):
+        """The theme's style sheet, set after its palette, puts back each
+        box's fill of the old theme: the cards fill them again after."""
+
+        app = QApplication.instance()
+        style_sheet, palette = app.styleSheet(), app.palette()
+        manager, _, _ = setup
+        window = manager._window
+        try:
+            monkeypatch.setattr(theme, "is_dark_mode", lambda: False)
+            theme.apply_theme(app)
+            window.show()
+            QApplication.processEvents()
+
+            monkeypatch.setattr(theme, "is_dark_mode", lambda: True)
+            theme.apply_theme(app)
+            QApplication.processEvents()
+
+            boxes = window.findChildren(QAbstractSpinBox)
+            assert boxes
+            for box in boxes:
+                fill = box.palette().color(
+                    QPalette.ColorGroup.Active, QPalette.ColorRole.Base
+                )
+                assert fill.lightness() < 128
+        finally:
+            app.setStyleSheet(style_sheet)
+            app.setPalette(palette)
 
 
 class TestTheVideo:

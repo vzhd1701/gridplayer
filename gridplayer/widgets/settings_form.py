@@ -46,7 +46,12 @@ from gridplayer.params.settings_fields.registry import FIELDS
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import bold, translate
 from gridplayer.utils.text_search import Query, plain_text
-from gridplayer.widgets.settings_controls import fit_fields, paint_card, theme_color
+from gridplayer.widgets.settings_controls import (
+    FittedFields,
+    fit_fields,
+    paint_card,
+    theme_color,
+)
 from gridplayer.widgets.settings_editors import Editor, make_editor
 
 RESET_ICON_PX = 14
@@ -239,7 +244,7 @@ class _FormRow(QWidget):
         painter.drawRoundedRect(self.mark_bar(), MARK_WIDTH / 2, MARK_WIDTH / 2)
 
 
-class _Card(_Shown):
+class _Card(FittedFields, _Shown):
     """The rows of a section on the base colour, with a line between them
     and none above a sub-option."""
 
@@ -257,11 +262,6 @@ class _Card(_Shown):
         self.layout().addWidget(row)
         self.watch(row)
         fit_fields(self)
-
-    def changeEvent(self, event):
-        if event.type() == QEvent.Type.PaletteChange:
-            fit_fields(self)
-        super().changeEvent(event)
 
     def paintEvent(self, event):
         painter = paint_card(self)
