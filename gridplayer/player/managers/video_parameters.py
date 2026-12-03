@@ -15,6 +15,11 @@ track shown or deinterlacing, which are as the menu sets them.
 A row's panel sets each video picked its own value, or moves them all by
 the same amount: one change to undo for a slider's move.
 
+The previews are handles too: the cell's box dragged in the position's, or
+a side of it, and the margins in the crop's. A drag is worked out for the
+video the preview shows, the first picked, and what it comes to given them
+all, as a slider's value is; one change to undo for each drag.
+
 Copy takes all of a video's settings; Paste and Apply to All give the groups
 of them ticked (video_parameters_copy.py), as one change to undo. The zoom is
 given to the others as Sync does: the same zoom and position for a video of
@@ -68,6 +73,7 @@ from gridplayer.params.static import (
     NO_CROP_RATIO,
     OWN_ASPECT_RATIO,
     VideoCrop,
+    VideoShift,
     is_crop_unpicked,
 )
 from gridplayer.player.managers.base import ManagerBase
@@ -134,13 +140,18 @@ VIEW_CARDS = {
         *VIEW_GROUP_FIELDS[TURN],
         *VIEW_GROUP_FIELDS[CROP],
     ),
-    "position": ("anchor", "shift", "is_shift_past_edges"),
+    "zoom": VIEW_GROUP_FIELDS[ZOOM],
 }
 
 # what of the view a slider or a number box sets, one change as it moves
 VIEW_NUMBERS = frozenset(
     {"zoom", "left", "top", "right", "bottom", "across", "down", "x", "y"}
 )
+
+# what a preview's drag sets, with whether it is the drag's first: the
+# picture moved so many of the cell's pixels, zoomed about a point of the
+# cell, or the margins
+PREVIEW_DRAGS = frozenset({"pan", "zoom_at", "margins"})
 
 
 class VideoParametersManager(ManagerBase):
@@ -169,6 +180,10 @@ class VideoParametersManager(ManagerBase):
         # what the last change set and when, to tell a slider's moves
         self._last_change: tuple | None = None
         self._last_change_at = 0.0
+        # the previews' drags so far, each one change; what of the
+        # picture's move is left over, less than a frame pixel
+        self._drags = 0
+        self._pan_left = (0.0, 0.0)
         # each video's picture and view as last seen, by id, while the
         # window is open: a change found since was made on its cell
         self._seen: dict[str, tuple] = {}
@@ -230,9 +245,9 @@ class VideoParametersManager(ManagerBase):
         self.open_for_active("view")
 
     def open_zoom_for_active(self):
-        """At its Position card: the menu's Set Position."""
+        """At its Zoom and position card: the menu's Set Position."""
 
-        self.open_for_active("position")
+        self.open_for_active("zoom")
 
     def open_for(self, video_id):
         self.open([video_id])
@@ -518,18 +533,55 @@ class VideoParametersManager(ManagerBase):
             self._show_picked()
             return
 
-        self._change(
+        ids = tuple(block.video_id for block in blocks)
+        same_as = (name, ids) if name in VIEW_NUMBERS else None
+
+        is_drag = name in PREVIEW_DRAGS
+        # a drag: one change till it is let go; else a wheel's turns
+        is_held = False
+        if is_drag:
+            value, is_first = value
+            if is_first:
+                self._drags += 1
+                self._pan_left = (0.0, 0.0)
+            if not blocks:
+                return
+            is_held = is_first is not None
+            same_as = (name, ids, self._drags) if is_held else (name, ids)
+            name, value = self._dragged(name, value, blocks[0])
+
+        is_changed = self._change(
             VIEW_KIND,
             blocks,
             lambda block: _set_view_of(block, name, value),
-            same_as=(
-                (name, tuple(block.video_id for block in blocks))
-                if name in VIEW_NUMBERS
-                else None
-            ),
+            same_as=same_as,
+            is_held=is_held,
         )
 
-        self._show_picked()
+        # a drag's step too small to move it, or held at an edge: the
+        # preview already as it is
+        if is_changed or not is_drag:
+            self._show_picked()
+
+    def _dragged(self, name: str, value, first) -> tuple[str, object]:
+        """A preview's drag as what it comes to for the video it shows,
+        the first picked: the others are given the same, as by a slider."""
+
+        driver = first.video_driver
+
+        if name == "pan":
+            (moved_x, moved_y), (left_x, left_y) = value, self._pan_left
+            shift, self._pan_left = driver.dragged_shift(
+                moved_x + left_x, moved_y + left_y
+            )
+            return "shift", shift
+
+        if name == "zoom_at":
+            zoom, (x, y) = value
+            # the same point of each one's cell
+            return "zoom_at", (zoom / 100, (x / driver.width(), y / driver.height()))
+
+        return name, value
 
     def _set_each(self, name: str, values: dict):
         """Some of the videos picked given each its own value: one of the
@@ -692,9 +744,17 @@ class VideoParametersManager(ManagerBase):
 
     # undo ------------------------------------------------------------------
 
-    def _change(self, tab: str, blocks: list, change, same_as: tuple | None = None):
+    def _change(
+        self,
+        tab: str,
+        blocks: list,
+        change,
+        same_as: tuple | None = None,
+        is_held: bool = False,
+    ) -> bool:
         """change(block) done to each block, as one change to undo; or, with
-        same_as what the last change was too, a moment ago, part of it.
+        same_as what the last change was too, a moment ago (or at any time,
+        held), part of it. Whether it changed any.
 
         What it changed of each is kept, for the page: of its picture, or
         its view (ViewState).
@@ -714,11 +774,20 @@ class VideoParametersManager(ManagerBase):
         # the window's doing, and a synced video's following it
         self._see_all()
 
-        self._record(tab, changed, same_as)
+        self._record(tab, changed, same_as, is_held)
 
-    def _record(self, tab: str, changed: dict, same_as: tuple | None):
+        return bool(changed)
+
+    def _record(
+        self,
+        tab: str,
+        changed: dict,
+        same_as: tuple | None,
+        is_held: bool = False,
+    ):
         """What a change changed, by video id, as one to undo; or part of
-        the last one, where it is the same as it, a moment ago."""
+        the last one, where it is the same as it, a moment ago (or at any
+        time, held: a drag not let go)."""
 
         if not changed:
             return
@@ -727,7 +796,7 @@ class VideoParametersManager(ManagerBase):
         is_same = (
             same_as is not None
             and (tab, same_as) == self._last_change
-            and now - self._last_change_at < SAME_CHANGE_S
+            and (is_held or now - self._last_change_at < SAME_CHANGE_S)
             and self._undo
         )
         if is_same:
@@ -952,10 +1021,19 @@ def _set_view_of(block, name: str, value, is_synced: bool = True):
         view.set_aspect_ratio(value, is_silent=True)
     elif name == "crop":
         _set_crop_choice(block, value)
-    elif name in {"left", "top", "right", "bottom", *PAIR_MARGINS}:
-        sides = PAIR_MARGINS.get(name, (name,))
-        margins = {side.capitalize(): value for side in sides}
-        view.set_crop(view.shown_crop()._replace(**margins), is_silent=True)
+    elif name in {"left", "top", "right", "bottom", "margins", *PAIR_MARGINS}:
+        # a side, a pair as one, or a preview's {side: margin}
+        if name != "margins":
+            value = dict.fromkeys(PAIR_MARGINS.get(name, (name,)), value)
+        margins = {side.capitalize(): margin for side, margin in value.items()}
+        was = view.shown_crop()
+        crop = was._replace(**margins)
+        if name == "margins":
+            moved = {
+                side for side, margin in margins.items() if getattr(was, side) != margin
+            }
+            crop = _kept_some(crop, moved, view.crop_frame()[0])
+        view.set_crop(crop, is_silent=True)
     elif name == "transform":
         block.set_transform(value)
     elif name == "zoom":
@@ -963,15 +1041,47 @@ def _set_view_of(block, name: str, value, is_synced: bool = True):
     elif name == "anchor":
         manual_view("view.set_anchor", value)
     elif name in {"x", "y"}:
-        lowest, highest = block.video_driver.shift_range()
-        axis = name.upper()
-        value = min(max(value, getattr(lowest, axis)), getattr(highest, axis))
-        shift = block.video_params.shift._replace(**{axis: value})
-        manual_view("view.set_shift", shift, True)
+        shift = block.video_params.shift._replace(**{name.upper(): value})
+        manual_view("view.set_shift", _held_shift(block, shift), True)
     elif name == "shift":
-        manual_view("view.set_shift", value, True)
+        manual_view("view.set_shift", _held_shift(block, value), True)
+    elif name == "zoom_at":
+        scale, (along_x, along_y) = value
+        driver = block.video_driver
+        focus = (along_x * driver.width(), along_y * driver.height())
+        manual_view("view.place", scale, driver.zoomed_shift(scale, focus))
     elif name == "past_edges":
         manual_view("view.set_shift_past_edges", value)
+
+
+def _kept_some(crop: VideoCrop, held, frame_size) -> VideoCrop:
+    """A preview's margins, of the first picked's frame, kept within this
+    one's: the sides moved give up what is past it, some of it kept."""
+
+    width, height = frame_size
+    if not width or not height:
+        return crop
+
+    for sides, whole in ((("Left", "Right"), width), (("Top", "Bottom"), height)):
+        moved = [side for side in sides if side in held]
+        over = sum(getattr(crop, side) for side in sides) - (whole - 1)
+        if moved and over > 0:
+            cut = -(-over // len(moved))
+            crop = crop._replace(
+                **{side: max(getattr(crop, side) - cut, 0) for side in moved}
+            )
+
+    return crop
+
+
+def _held_shift(block, shift: VideoShift) -> VideoShift:
+    """As far as it can go, each way."""
+
+    lowest, highest = block.video_driver.shift_range()
+    return VideoShift(
+        min(max(shift.X, lowest.X), highest.X),
+        min(max(shift.Y, lowest.Y), highest.Y),
+    )
 
 
 def _set_crop_choice(block, choice: str):

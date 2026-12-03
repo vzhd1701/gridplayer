@@ -7,7 +7,9 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
 import pytest
-from PyQt6.QtCore import QEvent, QObject, QPoint, QSettings
+from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QSettings, Qt
+from PyQt6.QtGui import QMouseEvent
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.dialogs.video_parameters import (
@@ -32,6 +34,8 @@ from gridplayer.dialogs.video_parameters_view import (
     OWN_CHOICE,
     TRANSFORM_PARTS,
     CropFrame,
+    _cut,
+    _on_canvas,
     crop_sizes,
     flipped,
     transform_of,
@@ -252,8 +256,8 @@ class TestOpened:
 
         manager.open_zoom_for_active()
 
-        # the Position card's pill
-        assert window.pages.current_index() == 2
+        # the Zoom and position card's pill
+        assert window.pages.current_index() == 1
 
     def test_its_tabs_and_pages(self, setup):
         manager, _, _ = setup
@@ -262,8 +266,7 @@ class TestOpened:
         assert [tab.text() for tab in window.tabs.buttons] == ["Video"]
         assert [pill.text() for pill in window.pages.links] == [
             "View",
-            "Zoom",
-            "Position",
+            "Zoom and position",
             "Picture",
             "Effects",
             "Deinterlace",
@@ -519,6 +522,39 @@ class TestTheShape:
         assert blocks[1].video_params.crop == NO_CROP
         assert _page(manager).crop_box.currentText() == "Custom"
 
+    def test_a_shape_s_margins_shown(self, setup):
+        manager, _, _ = setup
+        page = _page(manager)
+
+        assert not page.custom_crop.isVisibleTo(page)
+
+        page.crop_box.chosen.emit("1:1")
+
+        assert page.custom_crop.isVisibleTo(page)
+        # a 1920x1080 frame cut square
+        assert page.margin_boxes["left"].value() == 420
+        assert page.margin_boxes["right"].value() == 420
+        assert page.margin_boxes["top"].value() == 0
+
+    def test_a_shape_s_margin_changed_makes_it_custom_from_them(self, setup):
+        manager, blocks, _ = setup
+        page = _page(manager)
+        page.crop_box.chosen.emit("1:1")
+
+        page.margin_boxes["left"].setValue(400)
+
+        assert blocks[0].video_params.crop == VideoCrop(400, 0, 420, 0)
+        assert blocks[0].video_params.crop_ratio == ""
+        assert page.crop_box.currentText() == "Custom"
+
+    def test_off_no_margins(self, setup):
+        manager, _, _ = setup
+        page = _page(manager)
+        page.crop_box.chosen.emit("1:1")
+        page.crop_box.chosen.emit(OFF_CHOICE)
+
+        assert not page.custom_crop.isVisibleTo(page)
+
     def test_its_preview_when_asked_for(self, setup):
         manager, blocks, _ = setup
         page = _page(manager)
@@ -558,14 +594,13 @@ class TestTheShape:
 
         assert blocks[0].video_params.crop == NO_CROP
 
-    def test_a_shape_hides_the_margins(self, setup):
+    def test_a_shape_is_kept_as_picked(self, setup):
         manager, blocks, _ = setup
 
         _page(manager).crop_box.chosen.emit("4:3")
 
         assert blocks[0].video_params.crop_ratio == "4:3"
         assert _page(manager).crop_box.currentText() == "4:3"
-        assert not _page(manager).custom_crop.isVisibleTo(_page(manager))
 
     def test_custom_keeps_the_shape_s_margins(self, setup):
         manager, blocks, _ = setup
@@ -1273,22 +1308,21 @@ class TestCopyApplyReset:
         assert blocks[0].video_params.cell_view_mode is VideoCellViewMode.FILL
         assert blocks[0].video_params.transform is not VideoTransform.HFLIP
 
-    def test_reset_the_position(self, setup):
+    def test_reset_the_zoom_and_position(self, setup):
         manager, blocks, _ = setup
         self._zoomed_and_moved(manager)
         _zoom(manager).anchor_buttons[VideoAnchor.TOP].click()
         _zoom(manager).past_edges.click()
 
-        manager._window.card_resets["position"].click()
+        manager._window.card_resets["zoom"].click()
 
         state = blocks[0].view.state()
-        assert (state.anchor, state.shift, state.is_shift_past_edges) == (
+        assert (state.scale, state.anchor, state.shift, state.is_shift_past_edges) == (
+            1.0,
             VideoAnchor.CENTER,
             NO_SHIFT,
             False,
         )
-        # the zoom as it was
-        assert state.scale == 2.0
 
     @pytest.mark.parametrize("is_focused", [False, True])
     def test_the_wheel_over_a_list_scrolls_the_page(self, setup, is_focused):
@@ -1314,7 +1348,7 @@ class TestCopyApplyReset:
         resets["view"].click()
 
         assert not resets["view"].isEnabled()
-        assert not resets["position"].isEnabled()
+        assert not resets["zoom"].isEnabled()
 
     def test_one_not_showing_a_picture_is_left_alone(self, setup):
         manager, blocks, _ = setup
@@ -1381,3 +1415,390 @@ class TestTheCropsFrame:
         frame = _crop_frame(view, VideoCrop(40, 0, 0, 0))
 
         assert crop_sizes(frame) == ((640, 360), (560, 360))
+
+
+def _drag(widget, start: QPointF, end: QPointF, steps: int = 4):
+    """Pressed at start, moved there in steps, let go."""
+
+    left = Qt.MouseButton.LeftButton
+    QTest.mousePress(widget, left, Qt.KeyboardModifier.NoModifier, start.toPoint())
+    for step in range(1, steps + 1):
+        at = start + (end - start) * (step / steps)
+        QTest.mouseMove(widget, at.toPoint())
+    QTest.mouseRelease(widget, left, Qt.KeyboardModifier.NoModifier, end.toPoint())
+
+
+def _position_preview(manager):
+    page = _zoom(manager)
+    page.position_preview_button.click()
+    QApplication.processEvents()
+    return page.position_preview
+
+
+def _held_on_preview(preview):
+    """What a preview's drag takes hold of, where it is on it."""
+
+    return preview._held_rect(preview._mapping())
+
+
+def _on_preview(preview, rect):
+    shown = _on_canvas(rect, preview._mapping())
+    return tuple(
+        round(n, 1) for n in (shown.x(), shown.y(), shown.width(), shown.height())
+    )
+
+
+class TestThePositionPreviewDragged:
+    """The cell's box the handle, over the picture, as the crop's."""
+
+    def test_unzoomed_the_box_moves_the_picture_in_its_bars(self, setup):
+        manager, blocks, _ = setup
+        preview = _position_preview(manager)
+        was = preview.picture.y()
+        box = _held_on_preview(preview)
+
+        _drag(preview, box.center(), box.center() + QPointF(0, 8))
+
+        # the picture the other way in the cell
+        assert preview.picture.y() < was
+        assert blocks[0].video_params.shift.Y != 0
+
+    def test_zoomed_in_the_cell_s_box_moves_over_the_picture(self, setup):
+        manager, blocks, _ = setup
+        _zoom(manager).zoom_box.setValue(200)
+        preview = _position_preview(manager)
+        was = preview.picture.x()
+        box = _held_on_preview(preview)
+
+        _drag(preview, box.center(), box.center() + QPointF(8, 0))
+
+        # the picture the other way in the cell
+        assert preview.picture.x() < was
+        assert blocks[0].video_params.shift.Y == 0
+
+    def test_what_stays_stays_through_the_drag(self, setup):
+        manager, _, _ = setup
+        _zoom(manager).zoom_box.setValue(200)
+        preview = _position_preview(manager)
+        picture = _on_preview(preview, preview.picture)
+        box = _held_on_preview(preview)
+        left, plain = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+
+        QTest.mousePress(preview, left, plain, box.center().toPoint())
+        QTest.mouseMove(preview, (box.center() + QPointF(8, 4)).toPoint())
+
+        assert _on_preview(preview, preview.picture) == picture
+        assert _held_on_preview(preview).center().x() > box.center().x()
+
+        QTest.mouseRelease(
+            preview, left, plain, (box.center() + QPointF(8, 4)).toPoint()
+        )
+
+        assert _on_preview(preview, preview.picture) == picture
+        assert _held_on_preview(preview).center().x() > box.center().x()
+
+    def test_all_picked_given_the_same(self, setup):
+        manager, blocks, _ = setup
+        _pick(manager, blocks[0], blocks[1])
+        _zoom(manager).zoom_box.setValue(200)
+        preview = _position_preview(manager)
+        box = _held_on_preview(preview)
+
+        _drag(preview, box.center(), box.center() + QPointF(8, 0))
+
+        assert blocks[0].video_params.shift.X != 0
+        assert blocks[1].video_params.shift == blocks[0].video_params.shift
+
+    def test_a_drag_is_one_change_to_undo(self, setup):
+        manager, blocks, _ = setup
+        _zoom(manager).zoom_box.setValue(200)
+        preview = _position_preview(manager)
+        box = _held_on_preview(preview)
+
+        _drag(preview, box.center(), box.center() + QPointF(8, 4), steps=6)
+        manager.undo()
+
+        assert blocks[0].video_params.shift == VideoShift(0, 0)
+        assert blocks[0].video_params.scale == 2
+
+    def test_unzoomed_the_box_made_smaller_zooms_in(self, setup):
+        manager, blocks, _ = setup
+        preview = _position_preview(manager)
+        box = _held_on_preview(preview)
+
+        _drag(preview, box.bottomRight(), box.bottomRight() - QPointF(20, 20))
+
+        assert blocks[0].video_params.scale > 1
+        assert _zoom(manager).zoom_box.value() > 100
+
+    def test_the_box_made_smaller_zooms_in(self, setup):
+        manager, blocks, _ = setup
+        _zoom(manager).zoom_box.setValue(200)
+        preview = _position_preview(manager)
+        box = _held_on_preview(preview)
+        side = QPointF(box.right(), box.center().y())
+
+        _drag(preview, side, side - QPointF(box.width() / 3, 0))
+
+        assert blocks[0].video_params.scale > 2
+
+    def test_the_box_made_bigger_zooms_out(self, setup):
+        manager, blocks, _ = setup
+        _zoom(manager).zoom_box.setValue(300)
+        preview = _position_preview(manager)
+        box = _held_on_preview(preview)
+
+        _drag(preview, box.topLeft(), box.topLeft() - QPointF(box.width() / 3, 0))
+
+        assert 1 < blocks[0].video_params.scale < 3
+
+    def test_the_pointer_shows_what_it_would_take(self, setup):
+        manager, _, _ = setup
+        preview = _position_preview(manager)
+        box = _held_on_preview(preview)
+
+        for at, cursor in (
+            (box.center(), Qt.CursorShape.OpenHandCursor),
+            (box.bottomRight(), Qt.CursorShape.SizeFDiagCursor),
+            (QPointF(box.right(), box.center().y()), Qt.CursorShape.SizeHorCursor),
+            # beside the cell's box
+            (QPointF(box.left() - 10, box.center().y()), Qt.CursorShape.ArrowCursor),
+        ):
+            QTest.mouseMove(preview, at.toPoint())
+            assert preview.cursor().shape() == cursor
+
+    def test_the_wheel_beside_the_cell_left_to_the_page(self, setup):
+        """Not taken: Qt gives it to the page then (a wheel the system sent;
+        one sent as here goes no further)."""
+
+        manager, blocks, _ = setup
+        preview = _position_preview(manager)
+        preview.setFocus(Qt.FocusReason.MouseFocusReason)
+        box = _held_on_preview(preview)
+
+        for at, is_taken in (
+            (QPointF(box.left() - 10, box.center().y()), False),
+            (box.center(), True),
+        ):
+            wheel = wheel_over(preview, 120, at)
+
+            assert wheel.isAccepted() is is_taken
+            assert (blocks[0].video_params.scale > 1) is is_taken
+
+    def test_the_wheel_zooms_once_it_is_clicked(self, setup):
+        manager, blocks, _ = setup
+        preview = _position_preview(manager)
+
+        wheel_over(preview, 120)
+        assert blocks[0].video_params.scale == 1
+
+        preview.setFocus(Qt.FocusReason.MouseFocusReason)
+        wheel_over(preview, 120)
+        assert blocks[0].video_params.scale > 1
+
+    def test_a_touchpad_s_small_turns_add_up_to_a_notch(self, setup):
+        manager, blocks, _ = setup
+        preview = _position_preview(manager)
+        preview.setFocus(Qt.FocusReason.MouseFocusReason)
+
+        for _ in range(3):
+            wheel_over(preview, 30)
+        assert blocks[0].video_params.scale == 1
+
+        wheel_over(preview, 30)
+        assert blocks[0].video_params.scale > 1
+
+    def test_the_wheel_after_a_drag_is_a_change_of_its_own(self, setup):
+        manager, blocks, _ = setup
+        preview = _position_preview(manager)
+        box = _held_on_preview(preview)
+        _drag(preview, box.bottomRight(), box.bottomRight() - QPointF(20, 20))
+        dragged = blocks[0].video_params.scale
+
+        preview.setFocus(Qt.FocusReason.MouseFocusReason)
+        wheel_over(preview, 120)
+        assert blocks[0].video_params.scale > dragged
+
+        manager.undo()
+        assert blocks[0].video_params.scale == dragged
+
+    def test_a_drag_held_still_is_still_one_change(self, setup, monkeypatch):
+        manager, blocks, _ = setup
+        now = [100.0]
+        monkeypatch.setattr(
+            "gridplayer.player.managers.video_parameters.time.monotonic",
+            lambda: now[0],
+        )
+        _zoom(manager).zoom_box.setValue(200)
+        preview = _position_preview(manager)
+        box = _held_on_preview(preview)
+        left, plain = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+        now[0] += 5
+
+        QTest.mousePress(preview, left, plain, box.center().toPoint())
+        QTest.mouseMove(preview, (box.center() + QPointF(4, 0)).toPoint())
+        now[0] += 5
+        QTest.mouseMove(preview, (box.center() + QPointF(8, 0)).toPoint())
+        QTest.mouseRelease(
+            preview, left, plain, (box.center() + QPointF(8, 0)).toPoint()
+        )
+        manager.undo()
+
+        assert blocks[0].video_params.shift == VideoShift(0, 0)
+        assert blocks[0].video_params.scale == 2
+
+    @pytest.mark.parametrize("is_hidden", [False, True])
+    def test_a_drag_let_go_unseen_ends(self, setup, is_hidden):
+        manager, blocks, _ = setup
+        _zoom(manager).zoom_box.setValue(200)
+        preview = _position_preview(manager)
+        box = _held_on_preview(preview)
+        QTest.mousePress(
+            preview,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            box.center().toPoint(),
+        )
+
+        if is_hidden:
+            preview.hide()
+            preview.show()
+        at = box.center() + QPointF(8, 0)
+        QApplication.sendEvent(
+            preview,
+            QMouseEvent(
+                QEvent.Type.MouseMove,
+                at,
+                QPointF(preview.mapToGlobal(at)),
+                Qt.MouseButton.NoButton,
+                Qt.MouseButton.NoButton,
+                Qt.KeyboardModifier.NoModifier,
+            ),
+        )
+
+        assert blocks[0].video_params.shift == VideoShift(0, 0)
+
+    def test_each_picked_zoomed_about_the_same_point_of_its_cell(self, setup):
+        """The second's cell is half the size: its offset about half the
+        first's, within what it can take."""
+
+        manager, blocks, _ = setup
+        _pick(manager, blocks[0], blocks[2])
+        preview = _position_preview(manager)
+        box = _held_on_preview(preview)
+
+        _drag(preview, box.topLeft(), box.topLeft() + QPointF(20, 20))
+
+        first, second = blocks[0].video_params, blocks[2].video_params
+        assert first.scale == second.scale > 1
+        assert first.shift != VideoShift(0, 0)
+        assert second.shift.X == pytest.approx(first.shift.X / 2, abs=8)
+        lowest, highest = blocks[2].video_driver.shift_range()
+        assert lowest.X <= second.shift.X <= highest.X
+
+
+def _crop_preview(manager, crop=NO_CROP):
+    page = _page(manager)
+    page.crop_box.chosen.emit(CUSTOM_CHOICE)
+    if crop != NO_CROP:
+        for name, value in zip(("left", "top", "right", "bottom"), crop):
+            if value:
+                page.margin_boxes[name].setValue(value)
+    page.crop_preview_button.click()
+    QApplication.processEvents()
+    return page.crop_preview
+
+
+class TestTheCropPreviewDragged:
+    def test_a_side_cuts(self, setup):
+        manager, blocks, _ = setup
+        preview = _crop_preview(manager)
+        kept = _held_on_preview(preview)
+        side = QPointF(kept.left() + 1, kept.center().y())
+
+        _drag(preview, side, side + QPointF(20, 0))
+
+        crop = blocks[0].video_params.crop
+        assert crop.Left > 0
+        assert (crop.Top, crop.Right, crop.Bottom) == (0, 0, 0)
+        assert _page(manager).margin_boxes["left"].value() == crop.Left
+
+    def test_a_corner_cuts_both_ways_as_one_change(self, setup):
+        manager, blocks, _ = setup
+        preview = _crop_preview(manager)
+        kept = _held_on_preview(preview)
+
+        _drag(preview, kept.bottomRight(), kept.bottomRight() - QPointF(20, 10))
+
+        crop = blocks[0].video_params.crop
+        assert crop.Right > 0
+        assert crop.Bottom > 0
+        assert (crop.Left, crop.Top) == (0, 0)
+
+        manager.undo()
+        assert blocks[0].video_params.crop == VideoCrop(0, 0, 0, 0)
+
+    def test_linked_both_sides(self, setup):
+        manager, blocks, _ = setup
+        preview = _crop_preview(manager)
+        _page(manager).link_buttons["across"].click()
+        kept = _held_on_preview(preview)
+        side = QPointF(kept.left() + 1, kept.center().y())
+
+        _drag(preview, side, side + QPointF(20, 0))
+
+        crop = blocks[0].video_params.crop
+        assert crop.Left > 0
+        assert crop.Right == crop.Left
+
+    def test_what_is_kept_moved_keeps_its_size(self, setup):
+        manager, blocks, _ = setup
+        preview = _crop_preview(manager, VideoCrop(400, 200, 400, 200))
+        kept = _held_on_preview(preview)
+
+        _drag(preview, kept.center(), kept.center() + QPointF(-10, 5))
+
+        crop = blocks[0].video_params.crop
+        assert crop.Left < 400
+        assert crop.Top > 200
+        assert crop.Left + crop.Right == 800
+        assert crop.Top + crop.Bottom == 400
+
+    def test_held_to_keep_some_of_it(self, setup):
+        manager, blocks, _ = setup
+        preview = _crop_preview(manager)
+        kept = _held_on_preview(preview)
+        side = QPointF(kept.left() + 1, kept.center().y())
+
+        _drag(preview, side, side + QPointF(kept.width() * 2, 0))
+
+        assert blocks[0].video_params.crop.Left == 1920 - 96
+
+    def test_a_smaller_video_keeps_some_of_its_frame(self, setup):
+        manager, blocks, _ = setup
+        _pick(manager, blocks[0], blocks[2])
+        preview = _crop_preview(manager, VideoCrop(0, 0, 400, 0))
+        kept = _held_on_preview(preview)
+        side = QPointF(kept.left() + 1, kept.center().y())
+
+        _drag(preview, side, side + QPointF(kept.width() * 2, 0))
+
+        # 1920 wide, the other 960
+        assert blocks[0].video_params.crop.Left == 1920 - 400 - 96
+        crop = blocks[2].video_params.crop
+        assert crop.Right == 400
+        assert crop.Left + crop.Right == 960 - 1
+
+    @pytest.mark.parametrize(
+        ("low", "high", "moved", "grip", "is_linked", "cut"),
+        [
+            # 2 of 100 kept, less than the 5 a drag keeps: as it is
+            (10, 88, 1, -1, False, (10, 88)),
+            (10, 88, -1, -1, False, (9, 88)),
+            (88, 10, -1, 1, False, (88, 10)),
+            (49, 49, 1, -1, True, (49, 49)),
+            (49, 49, -1, -1, True, (48, 48)),
+        ],
+    )
+    def test_a_margin_past_the_most_stays(self, low, high, moved, grip, is_linked, cut):
+        assert _cut(low, high, 100, moved, grip, is_linked) == cut

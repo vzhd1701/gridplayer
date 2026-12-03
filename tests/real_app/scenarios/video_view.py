@@ -1,9 +1,14 @@
 """The Video Parameters window's View and Zoom pages: opened by the menu's
 Custom crop on View, and by Set Position on Zoom, for that video; a shape,
 a turn and a fit set on one, a zoom and an alignment on the other, as it
-plays; Apply to All giving the others the groups ticked, a video of
-another size the same share of its picture; Undo taking that back, the
-zoom's reset and the Shape card's giving them the view of a new video."""
+plays; the previews dragged, the margins in one and, in the other, the
+cell's box, which moves the picture or, by a corner, zooms; Apply to All
+giving the others the groups ticked, a video of another size the same
+share of its picture; Undo taking that back, the zoom's reset and the
+Shape card's giving them the view of a new video."""
+
+from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtTest import QTest
 
 from gridplayer.dialogs.video_parameters_copy import ASPECT, CROP, TURN, ZOOM
 from gridplayer.dialogs.video_parameters_view import FLIP_ACROSS
@@ -55,6 +60,19 @@ def scenario(d):
     d.check("and its preview", page.crop_preview.isVisible())
     d.shot("view-custom", window)
 
+    was = params.crop
+    kept = _held(page.crop_preview)
+    side = QPointF(kept.left() + 1, kept.center().y())
+    _drag(d, page.crop_preview, side, side + QPointF(12, 0))
+    d.check(
+        "the preview's side dragged cuts the left more",
+        params.crop.Left > was.Left and params.crop.Right == was.Right,
+        (was, params.crop),
+    )
+    window.undo_button.click()
+    d.pump(0.5)
+    d.check("one change to undo", params.crop == was, params.crop)
+
     _give_all(d, window, {ASPECT, TURN, CROP})
     d.check(
         "every video shaped as it is",
@@ -69,7 +87,9 @@ def scenario(d):
 
     d.act(first, "Set Position")
     d.pump(1)
-    d.check("Set Position at the Position card", window.pages.current_index() == 2)
+    d.check(
+        "Set Position at the Zoom and position card", window.pages.current_index() == 1
+    )
     zoom = window.zoom_page
 
     zoom.zoom_slider._set_by_viewer(200)
@@ -87,6 +107,38 @@ def scenario(d):
     )
     d.shot("zoom-page", window)
     d.shot("zoom-set", first)
+
+    # zoomed in, the cell's box is the handle, over the picture
+    preview = zoom.position_preview
+    box = _held(preview)
+    was = first.video_driver.picture_rect()
+    _drag(d, preview, box.center(), box.center() + QPointF(15, 8))
+    now = first.video_driver.picture_rect()
+    d.check(
+        "the preview's box dragged moves the picture the other way",
+        now[0] < was[0] and now[1] < was[1],
+        (was, now),
+    )
+    d.shot("zoom-dragged", first)
+
+    box = _held(preview)
+    corner = box.bottomRight()
+    _drag(d, preview, corner, corner + QPointF(box.width() / 4, 0))
+    d.check(
+        "its corner dragged out zooms out",
+        1.0 < params.scale < 2.0,
+        params.scale,
+    )
+    d.shot("zoom-cornered", first)
+
+    window.undo_button.click()
+    window.undo_button.click()
+    d.pump(1)
+    d.check(
+        "a drag each one change to undo",
+        (params.scale, tuple(params.shift)) == (2.0, (0, 0)),
+        params,
+    )
 
     _give_all(d, window, {ZOOM})
     d.check(
@@ -150,4 +202,20 @@ def _give_all(d, window, groups):
     d.shot("apply-list-" + "-".join(sorted(groups)), window)
 
     card.give()
+    d.pump(1)
+
+
+def _held(preview):
+    """What a preview's drag takes hold of, where it is on it."""
+
+    return preview._held_rect(preview._mapping())
+
+
+def _drag(d, widget, start, end, steps=5):
+    left, plain = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+    QTest.mousePress(widget, left, plain, start.toPoint())
+    for step in range(1, steps + 1):
+        QTest.mouseMove(widget, (start + (end - start) * (step / steps)).toPoint())
+        d.pump(0.05)
+    QTest.mouseRelease(widget, left, plain, end.toPoint())
     d.pump(1)

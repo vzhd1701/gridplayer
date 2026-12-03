@@ -67,7 +67,7 @@ BOX_KEYS = frozenset(
 
 
 # the cards, by name, in the order shown
-CARDS = ("view", "zoom", "position", "picture", "effects", "deinterlace")
+CARDS = ("view", "zoom", "picture", "effects", "deinterlace")
 
 
 def card_headings() -> dict[str, str]:
@@ -77,10 +77,8 @@ def card_headings() -> dict[str, str]:
     return {
         #: the page of a video's shape, turn and crop in its cell
         "view": translate("Video Parameters", "View"),
-        #: heading over a video's zoom, and its slider's name
-        "zoom": translate("Video Parameters", "Zoom"),
-        #: heading over a video's alignment and offset in its cell
-        "position": translate("Video Parameters", "Position"),
+        #: the page of a video's zoom and position in its cell
+        "zoom": translate("Video Parameters", "Zoom and position"),
         #: the page of a video's brightness, contrast and effects
         "picture": translate("Video Parameters", "Picture"),
         #: heading over the switches for invert, grayscale, sepia and the rest

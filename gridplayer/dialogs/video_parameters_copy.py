@@ -63,8 +63,8 @@ def copy_group_names() -> list[tuple[str, str | None, list[tuple[str, str]]]]:
                 (ASPECT, translate("Video Parameters", "Aspect ratio")),
                 (
                     TURN,
-                    #: how far a video is turned: 0°, 90°, 180° or 270°
-                    translate("Video Parameters", "Turn"),
+                    #: heading over how a video is turned and flipped, as the menu's
+                    translate("Video Parameters", "Transform"),
                 ),
                 (CROP, translate("Video Parameters", "Crop")),
             ],
@@ -72,13 +72,7 @@ def copy_group_names() -> list[tuple[str, str | None, list[tuple[str, str]]]]:
         (
             "params-zoom",
             None,
-            [
-                (
-                    ZOOM,
-                    #: the page of a video's zoom and position in its cell
-                    translate("Video Parameters", "Zoom and position"),
-                )
-            ],
+            [(ZOOM, headings["zoom"])],
         ),
         (
             "params-picture",

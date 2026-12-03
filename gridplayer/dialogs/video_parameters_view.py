@@ -9,9 +9,10 @@ same number, each held within its own frame. The previews are drawn for the
 first video picked.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from PyQt6.QtCore import QEvent, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -56,6 +57,8 @@ from gridplayer.params.static import (
 )
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import translate
+from gridplayer.utils.step_sizes import zoom_stepped
+from gridplayer.widgets.layout_editor import SIZE_CURSORS
 from gridplayer.widgets.settings_controls import (
     SegmentedChoice,
     ToggleBox,
@@ -366,18 +369,181 @@ class _PreviewButton(ToggleBox):
         self.setParent(parent)
 
 
-class CropPreview(QWidget):
-    """The frame, shaded where it is cut away."""
+# how near a side or a corner the pointer takes hold of it, in pixels
+GRIP = 6
+
+# what a part of a rect the pointer holds is, as _grip_at says it
+GRIP_CURSORS = {**SIZE_CURSORS, (0, 0): Qt.CursorShape.OpenHandCursor}
+
+# the least a crop by dragging keeps of the frame, each way
+CROP_KEPT_MIN = 0.05
+
+
+def _grip_at(rect: QRectF, point: QPointF) -> tuple[int, int] | None:
+    """The part of a rect at a point: each way -1 for its left or top side,
+    1 for its right or bottom one, 0 between them; None off it."""
+
+    # a small rect keeps a middle to move it by, as a tile does
+    reach = min(GRIP, rect.width() / 4, rect.height() / 4)
+    if not rect.adjusted(-reach, -reach, reach, reach).contains(point):
+        return None
+
+    def side(at: float, low: float, high: float) -> int:
+        if abs(at - low) <= reach:
+            return -1
+        return 1 if abs(at - high) <= reach else 0
+
+    return (
+        side(point.x(), rect.left(), rect.right()),
+        side(point.y(), rect.top(), rect.bottom()),
+    )
+
+
+@dataclass
+class _Drag:
+    """A drag on a preview, as it was at the press."""
+
+    grip: tuple[int, int]
+    start: QPointF
+    # the preview's place and scale, kept as they were till it is let go
+    mapping: tuple[float, float, float]
+    # what is held, on the preview
+    rect: QRectF
+    # the zoom, or the margins: left, top, right, bottom
+    values: tuple
+    last: QPointF
+    # the last sent, not to send it again
+    sent: object = None
+    is_sent: bool = False
+
+    def moved(self, point: QPointF) -> tuple[float, float]:
+        return point.x() - self.start.x(), point.y() - self.start.y()
+
+
+class _DragPreview(QWidget):
+    """A preview whose picture is a handle: the pointer shows what it would
+    take hold of."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+
+        self.setMouseTracking(True)
+
+        self._drag: _Drag | None = None
+
+    def _held_rect(self, mapping) -> QRectF | None:
+        """What can be taken hold of, on the preview."""
+
+        raise NotImplementedError
+
+    def _mapping(self) -> tuple[float, float, float] | None:
+        """Where the preview's (0, 0) is, and its pixels for one of what it
+        shows: as they were at the press while dragging."""
+
+        raise NotImplementedError
+
+    def _values(self) -> tuple:
+        raise NotImplementedError
+
+    def _dragged(self, drag: _Drag, point: QPointF, is_first: bool) -> bool:
+        """Whether it sent anything."""
+
+        raise NotImplementedError
+
+    def _grip(self, point: QPointF) -> tuple[tuple[int, int], tuple, QRectF] | None:
+        mapping = self._mapping()
+        if mapping is None:
+            return None
+
+        rect = self._held_rect(mapping)
+        if rect is None:
+            return None
+
+        grip = _grip_at(rect, point)
+        if grip is None:
+            return None
+
+        return grip, mapping, rect
+
+    def mousePressEvent(self, event):
+        if event.button() != Qt.MouseButton.LeftButton:
+            super().mousePressEvent(event)
+            return
+
+        point = event.position()
+        held = self._grip(point)
+        if held is None:
+            super().mousePressEvent(event)
+            return
+
+        grip, mapping, rect = held
+        self._drag = _Drag(grip, point, mapping, rect, self._values(), point)
+        if grip == (0, 0):
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
+
+    def mouseMoveEvent(self, event):
+        point = event.position()
+        drag = self._drag
+
+        if drag is not None and not event.buttons() & Qt.MouseButton.LeftButton:
+            # let go where it didn't see it: hidden, or away
+            self._drag = drag = None
+            self.update()
+
+        if drag is None:
+            held = self._grip(point)
+            if held is None:
+                self.unsetCursor()
+            else:
+                self.setCursor(GRIP_CURSORS[held[0]])
+            return
+
+        if self._dragged(drag, point, is_first=not drag.is_sent):
+            drag.is_sent = True
+        drag.last = point
+
+    def hideEvent(self, event):
+        self._drag = None
+        super().hideEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self._drag is None or event.button() != Qt.MouseButton.LeftButton:
+            super().mouseReleaseEvent(event)
+            return
+
+        self._drag = None
+        self.mouseMoveEvent(event)
+        # laid out again for what it is now
+        self.update()
+
+
+class CropPreview(_DragPreview):
+    """The frame, shaded where it is cut away. A side or a corner of what
+    is kept dragged cuts more or less; what is kept dragged moves it,
+    keeping its size. Linked margins, both sides as one."""
+
+    # the margins by name, in frame pixels; the first of a drag
+    cut = pyqtSignal(dict, bool)
 
     def __init__(self, parent=None):
         super().__init__(parent)
 
         self.setFixedSize(CROP_PREVIEW_WIDTH, PREVIEW_HEIGHT)
+        self.setToolTip(
+            translate(
+                "Video Parameters", "Drag a side or a corner to crop more or less"
+            )
+        )
 
         self.frame_size = (0, 0)
         self.edges = (0.0, 0.0, 0.0, 0.0)
+        self._frame: CropFrame | None = None
+        # whether a pair of margins is linked: "across", "down"
+        self.is_linked: Callable[[str], bool] = lambda _pair: False
 
     def set_crop(self, frame: CropFrame | None):
+        self._frame = frame
+
         if frame is None:
             frame_size, edges = (0, 0), (0.0, 0.0, 0.0, 0.0)
         else:
@@ -397,13 +563,10 @@ class CropPreview(QWidget):
             self.frame_size, self.edges = frame_size, edges
             self.update()
 
-    def paintEvent(self, _event):
+    def _mapping(self):
         frame_w, frame_h = self.frame_size
-        if not frame_w or not frame_h:
-            return
-
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if not frame_w or not frame_h or self._frame is None:
+            return None
 
         margin = 2
         scale = min(
@@ -411,11 +574,65 @@ class CropPreview(QWidget):
             (self.height() - margin * 2) / frame_h,
         )
         if scale <= 0:
+            return None
+
+        return margin, (self.height() - frame_h * scale) / 2, scale
+
+    def _held_rect(self, mapping):
+        x0, y0, scale = mapping
+        frame_w, frame_h = self.frame_size
+        left, top, right, bottom = (edge * scale for edge in self.edges)
+
+        kept = QRectF(
+            x0 + left,
+            y0 + top,
+            frame_w * scale - left - right,
+            frame_h * scale - top - bottom,
+        )
+        return kept if kept.width() > 0 and kept.height() > 0 else None
+
+    def _values(self):
+        crop = self._frame.crop
+        return crop.Left, crop.Top, crop.Right, crop.Bottom
+
+    def _dragged(self, drag, point, is_first):
+        if self._frame is None:
+            return False
+
+        _, _, scale = drag.mapping
+        unit_x, unit_y = self._frame.pixel_shape
+        width, height = self._frame.size
+        moved_x, moved_y = drag.moved(point)
+        left, top, right, bottom = drag.values
+        is_moved = drag.grip == (0, 0)
+
+        margins = {}
+        for pair, grip, moved, margin_pair, whole in (
+            ("across", drag.grip[0], moved_x / scale / unit_x, (left, right), width),
+            ("down", drag.grip[1], moved_y / scale / unit_y, (top, bottom), height),
+        ):
+            # a side held leaves the other way as it is
+            if grip or is_moved:
+                cut = _cut(*margin_pair, whole, moved, grip, self.is_linked(pair))
+                margins.update(zip(PAIR_MARGINS[pair], cut))
+
+        if margins == drag.sent:
+            return False
+        drag.sent = margins
+        self.cut.emit(margins, is_first)
+        return True
+
+    def paintEvent(self, _event):
+        mapping = self._mapping()
+        if mapping is None:
             return
+        x0, y0, scale = mapping
+        frame_w, frame_h = self.frame_size
+
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         width, height = frame_w * scale, frame_h * scale
-        x0 = margin
-        y0 = (self.height() - height) / 2
 
         painter.setPen(QPen(self.palette().mid(), 1))
         painter.setBrush(self.palette().base())
@@ -445,67 +662,217 @@ class CropPreview(QWidget):
             painter.drawRect(QRectF(x0 + left, y0 + top, kept_w, kept_h))
 
 
-class PositionPreview(QWidget):
-    """The cell, and all of the picture where it is."""
+def _cut(
+    low: int, high: int, whole: int, moved: float, grip: int, is_linked: bool
+) -> tuple[int, int]:
+    """The margins one way, a side or what is kept dragged so many frame
+    pixels: the side held goes with the pointer, held to keep some of the
+    frame; what is kept moved, both, within the frame."""
+
+    least = max(round(whole * CROP_KEPT_MIN), 1)
+    moved = round(moved)
+
+    if grip == 0:
+        if is_linked:
+            # the same both sides: it can't go either way
+            return low, high
+        moved = min(max(moved, -low), high)
+        return low + moved, high - moved
+
+    # a margin already past the most, as typed, kept where it is
+    if is_linked:
+        was = low if grip < 0 else high
+        side = (low + moved) if grip < 0 else (high - moved)
+        side = min(max(side, 0), max((whole - least) // 2, was))
+        return side, side
+
+    if grip < 0:
+        return min(max(low + moved, 0), max(whole - high - least, low)), high
+    return low, min(max(high - moved, 0), max(whole - low - least, high))
+
+
+class PositionPreview(_DragPreview):
+    """The cell, and all of the picture where it is. The cell's box is the
+    handle, over the picture, as the crop's is over the frame: dragged, the
+    picture goes the other way in the cell; a side or a corner of it
+    dragged zooms, about the one across from it, a box made smaller zooming
+    in. The picture stays where it is on the preview while it is dragged.
+    The wheel over it, once clicked, zooms about the pointer."""
+
+    # how far the picture goes, right and down, in the cell's pixels; the
+    # first of a drag
+    moved = pyqtSignal(float, float, bool)
+    # the zoom in percent, about a point of the cell; the first of a drag
+    zoomed = pyqtSignal(int, float, float, bool)
+    # the same by the wheel
+    wheeled = pyqtSignal(int, float, float)
+
+    # the page's to scroll, as a slider's, till it is clicked
+    TAKES_WHEEL_FOCUSED = True
 
     def __init__(self, parent=None):
         super().__init__(parent)
 
         self.setFixedHeight(PREVIEW_HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        self.setToolTip(
+            translate("Video Parameters", "Drag to move the picture, a corner to zoom")
+        )
 
         self.pane = (0, 0)
         self.picture: QRectF | None = None
+        self.zoom = ZOOM_MIN
+        # while dragging: where the picture was on the preview at the press
+        self._picture_at = QRectF()
+        # a touchpad's small turns, added up to a wheel's notch
+        self._wheel_turned = 0
 
-    def set_layout(self, pane: tuple[int, int], picture):
+    def set_layout(self, pane: tuple[int, int], picture, zoom: int):
         picture = QRectF(*picture) if picture is not None else None
 
         if (pane, picture) != (self.pane, self.picture):
             self.pane, self.picture = pane, picture
             self.update()
+        self.zoom = zoom
 
-    def paintEvent(self, _event):
+    def _mapping(self):
+        picture = self.picture
+
+        if self._drag is not None and picture is not None and picture.width() > 0:
+            # the picture as it was at the press, its size too
+            scale = self._picture_at.width() / picture.width()
+            return (
+                self._picture_at.x() - picture.x() * scale,
+                self._picture_at.y() - picture.y() * scale,
+                scale,
+            )
+
         pane_w, pane_h = self.pane
         if pane_w <= 0 or pane_h <= 0:
-            return
-
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            return None
 
         margin = 4
         pane = QRectF(0, 0, pane_w, pane_h)
-        picture = self.picture
-
         # all of both, the picture being bigger than the cell or out of it
-        drawn = pane.united(picture) if picture is not None else pane
+        drawn = pane.united(self.picture) if self.picture is not None else pane
 
         scale = min(
             (self.width() - margin * 2) / drawn.width(),
             (self.height() - margin * 2) / drawn.height(),
         )
         if scale <= 0:
+            return None
+
+        return (
+            (self.width() - drawn.width() * scale) / 2 - drawn.x() * scale,
+            (self.height() - drawn.height() * scale) / 2 - drawn.y() * scale,
+            scale,
+        )
+
+    def _held_rect(self, mapping):
+        if self.picture is None:
+            return None
+        return self._pane_on_canvas(mapping)
+
+    def _pane_on_canvas(self, mapping) -> QRectF:
+        return _on_canvas(QRectF(0, 0, *self.pane), mapping)
+
+    def _values(self):
+        return (self.zoom,)
+
+    def mousePressEvent(self, event):
+        super().mousePressEvent(event)
+
+        if self._drag is not None:
+            self._picture_at = _on_canvas(self.picture, self._drag.mapping)
+
+    def _dragged(self, drag, point, is_first):
+        x0, y0, scale = drag.mapping
+
+        if drag.grip == (0, 0):
+            # the box moved one way, the picture goes the other in it
+            self.moved.emit(
+                (drag.last.x() - point.x()) / scale,
+                (drag.last.y() - point.y()) / scale,
+                is_first,
+            )
+            return True
+
+        rect = drag.rect
+        grip_x, grip_y = drag.grip
+
+        # the point held, and the one across from it, which stays
+        half = QPointF(grip_x * rect.width() / 2, grip_y * rect.height() / 2)
+        held, across = rect.center() + half, rect.center() - half
+
+        # how much bigger it is, as far along the line from the point
+        # across to the one held
+        way_x, way_y = held.x() - across.x(), held.y() - across.y()
+        to_x, to_y = point.x() - across.x(), point.y() - across.y()
+        along = (to_x * way_x + to_y * way_y) / (way_x * way_x + way_y * way_y)
+        along = max(along, 0.01)
+
+        (zoom,) = drag.values
+        zoom = zoom / along
+        zoom = min(max(round(zoom), ZOOM_MIN), ZOOM_MAX)
+        if zoom == drag.sent:
+            return False
+        drag.sent = zoom
+        self.zoomed.emit(
+            zoom, (across.x() - x0) / scale, (across.y() - y0) / scale, is_first
+        )
+        return True
+
+    def wheelEvent(self, event):
+        """A zoom over the cell or the picture; beside them, the page's to
+        scroll."""
+
+        mapping = self._mapping()
+        steps = event.angleDelta().y()
+        point = event.position()
+        if (
+            mapping is None
+            or self.picture is None
+            or not steps
+            or not self._pane_on_canvas(mapping)
+            .united(_on_canvas(self.picture, mapping))
+            .contains(point)
+        ):
+            event.ignore()
             return
 
-        x0 = (self.width() - drawn.width() * scale) / 2 - drawn.x() * scale
-        y0 = (self.height() - drawn.height() * scale) / 2 - drawn.y() * scale
+        event.accept()
 
-        def on_canvas(rect: QRectF) -> QRectF:
-            return QRectF(
-                x0 + rect.x() * scale,
-                y0 + rect.y() * scale,
-                rect.width() * scale,
-                rect.height() * scale,
-            )
+        self._wheel_turned += steps
+        notches = int(self._wheel_turned / 120)
+        self._wheel_turned -= notches * 120
+        if not notches:
+            return
 
-        pane_rect = on_canvas(pane)
+        x0, y0, scale = mapping
+        zoom = round(zoom_stepped(self.zoom / 100, notches) * 100)
+        if zoom != self.zoom:
+            self.zoom = zoom
+            self.wheeled.emit(zoom, (point.x() - x0) / scale, (point.y() - y0) / scale)
+
+    def paintEvent(self, _event):
+        mapping = self._mapping()
+        if mapping is None:
+            return
+
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        pane_rect = self._pane_on_canvas(mapping)
 
         # black where the picture leaves the cell, as it is on screen
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(Qt.GlobalColor.black))
         painter.drawRect(pane_rect)
 
-        if picture is not None:
-            picture_rect = on_canvas(picture)
+        if self.picture is not None:
+            picture_rect = _on_canvas(self.picture, mapping)
 
             painter.setPen(QPen(self.palette().mid(), 1))
             painter.setBrush(self.palette().base())
@@ -521,9 +888,20 @@ class PositionPreview(QWidget):
             painter.setBrush(QColor(0, 0, 0, 130))
             painter.drawPath(past.subtracted(inside))
 
+        # the handle drawn round
         painter.setPen(QPen(self.palette().text(), 1.5))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRect(pane_rect)
+
+
+def _on_canvas(rect: QRectF, mapping) -> QRectF:
+    x0, y0, scale = mapping
+    return QRectF(
+        x0 + rect.x() * scale,
+        y0 + rect.y() * scale,
+        rect.width() * scale,
+        rect.height() * scale,
+    )
 
 
 def anchor_pixmap(anchor: VideoAnchor, color: QColor) -> QPixmap:
@@ -679,8 +1057,7 @@ class ViewPage(_Page):
         )
 
         self.track_box = ChoiceBox(
-            #: the video track shown
-            translate("Video Parameters", "Track"),
+            translate("Video Parameters", "Video track"),
             card_widget,
         )
         self.track_box.chosen.connect(lambda key: self.view_set.emit("track", key))
@@ -720,8 +1097,8 @@ class ViewPage(_Page):
         card.addWidget(self.aspect_box, 3, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
 
         self.turn_choice = Choices(
-            #: how far a video is turned: 0°, 90°, 180° or 270°
-            translate("Video Parameters", "Turn"),
+            #: heading over how a video is turned and flipped, as the menu's
+            translate("Video Parameters", "Transform"),
             [(turn, f"{turn}°") for turn in TURNS],
             card_widget,
         )
@@ -805,6 +1182,10 @@ class ViewPage(_Page):
         custom.addWidget(self.crop_preview_button, 0, 6, Qt.AlignmentFlag.AlignRight)
 
         self.crop_preview = CropPreview(self.custom_crop)
+        self.crop_preview.is_linked = lambda pair: self.link_buttons[pair].isChecked()
+        self.crop_preview.cut.connect(
+            lambda margins, is_first: self.view_set.emit("margins", (margins, is_first))
+        )
         self.crop_size = QLabel(self.custom_crop)
         self.crop_size.setWordWrap(True)
         set_secondary(self.crop_size)
@@ -896,14 +1277,17 @@ class ViewPage(_Page):
             box.set_range(0, across if name in {"left", "right"} else down)
             box.set_values(picked.margins.get(name, []))
 
+        # any crop's margins, a shape's too: one changed makes it Custom,
+        # from them
+        is_cut = is_custom or any(choice != OFF_CHOICE for choice in picked.crop)
         is_preview = (
-            is_custom
+            is_cut
             and self.crop_preview_button.isChecked()
             and picked.crop_frame is not None
         )
         show_only(
             {
-                self.custom_crop: is_custom,
+                self.custom_crop: is_cut,
                 self.crop_preview: is_preview,
                 self.crop_size: is_preview,
             }
@@ -985,20 +1369,26 @@ class ViewPage(_Page):
 
 
 class ZoomPage(_Page):
-    """The Zoom page: the zoom, the alignment and the offset."""
+    """The Zoom and position card: the zoom, the alignment and the
+    offset, and the preview of both."""
 
     def __init__(self, each: EachRows, parent=None):
         super().__init__(each, parent)
 
-        self._zoom_card()
-        self._position_card()
+        card_widget, card = self._card(
+            card_headings()["zoom"],
+            "zoom",
+            translate("Video Parameters", "Reset zoom and position"),
+        )
+        self._zoom_rows(card_widget, card)
+        self._position_rows(card_widget, card)
         self._align_labels()
 
         self._update_anchor_icons()
 
-    def _zoom_card(self):
-        zoom_name = card_headings()["zoom"]
-        card_widget, card = self._card(zoom_name)
+    def _zoom_rows(self, card_widget: QWidget, card: QGridLayout):
+        #: the name of a video's zoom slider
+        zoom_name = translate("Video Parameters", "Zoom")
 
         self.zoom_slider = PictureSlider(
             zoom_name, card_widget, ZOOM_MIN, ZOOM_MAX, ZOOM_MIN
@@ -1022,20 +1412,14 @@ class ZoomPage(_Page):
         self.each.add(card, 1, "zoom", zoom_name, ZOOM_MIN, "%", is_signed=False)
 
         self.zoom_to_cursor = CheckBox(
-            translate("Video Parameters", "Zoom to the pointer"), card_widget
+            translate("Video Parameters", "Zoom to cursor"), card_widget
         )
         self.zoom_to_cursor.clicked.connect(
             lambda: self._on_check(self.zoom_to_cursor, "zoom_to_cursor")
         )
         card.addWidget(self.zoom_to_cursor, 3, 1, 1, 3)
 
-    def _position_card(self):
-        card_widget, card = self._card(
-            card_headings()["position"],
-            "position",
-            translate("Video Parameters", "Reset the position"),
-        )
-
+    def _position_rows(self, card_widget: QWidget, card: QGridLayout):
         anchors = QGridLayout()
         anchors.setSpacing(2)
         self.anchor_buttons: dict[VideoAnchor, QToolButton] = {}
@@ -1054,21 +1438,20 @@ class ZoomPage(_Page):
 
         self._label(
             card,
-            1,
-            #: where in its cell a video is put: against which side or corner
-            translate("Video Parameters", "Align to"),
+            4,
+            translate("Video Parameters", "Alignment"),
             self.anchor_buttons[VideoAnchor.CENTER],
             Qt.AlignmentFlag.AlignTop,
         )
-        card.addLayout(anchors, 1, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
+        card.addLayout(anchors, 4, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
 
         self.shift_sliders: dict[str, PictureSlider] = {}
         self.shift_boxes: dict[str, PictureValueBox] = {}
         for row, name, title in (
             #: how far a video is moved from its place, left or right
-            (2, "x", translate("Video Parameters", "Across")),
+            (5, "x", translate("Video Parameters", "Across")),
             #: how far a video is moved from its place, up or down
-            (4, "y", translate("Video Parameters", "Up / down")),
+            (7, "y", translate("Video Parameters", "Up / down")),
         ):
             slider = PictureSlider(title, card_widget, 0, 0, 0)
             slider.value_changed.connect(
@@ -1088,10 +1471,10 @@ class ZoomPage(_Page):
 
         self.shift_reset = card_reset_button(
             card_widget,
-            translate("Video Parameters", "Back to its alignment"),
+            translate("Video Parameters", "Position reset"),
             lambda: self.view_set.emit("shift", VideoShift(0, 0)),
         )
-        card.addWidget(self.shift_reset, 2, 3)
+        card.addWidget(self.shift_reset, 5, 3)
 
         self.past_edges = CheckBox(
             translate("Video Parameters", "Allow moving past the edges"), card_widget
@@ -1105,13 +1488,25 @@ class ZoomPage(_Page):
             lambda _on: self._show(self._picked)
         )
 
-        card.addWidget(self.past_edges, 6, 1, 1, 2)
+        card.addWidget(self.past_edges, 9, 1, 1, 2)
         card.addWidget(
-            self.position_preview_button, 6, 2, 1, 2, Qt.AlignmentFlag.AlignRight
+            self.position_preview_button, 9, 2, 1, 2, Qt.AlignmentFlag.AlignRight
         )
 
         self.position_preview = PositionPreview(card_widget)
-        card.addWidget(self.position_preview, 7, 0, 1, 5)
+        self.position_preview.moved.connect(
+            lambda x, y, is_first: self.view_set.emit("pan", ((x, y), is_first))
+        )
+        self.position_preview.zoomed.connect(
+            lambda zoom, x, y, is_first: self.view_set.emit(
+                "zoom_at", ((zoom, (x, y)), is_first)
+            )
+        )
+        # as a slider's wheel: its turns a moment apart one change
+        self.position_preview.wheeled.connect(
+            lambda zoom, x, y: self.view_set.emit("zoom_at", ((zoom, (x, y)), None))
+        )
+        card.addWidget(self.position_preview, 10, 0, 1, 5)
 
     # what it shows -----------------------------------------------------
 
@@ -1160,7 +1555,9 @@ class ZoomPage(_Page):
         is_preview = self.position_preview_button.isChecked() and picked.pane != (0, 0)
         show_only({self.position_preview: is_preview})
         if is_preview:
-            self.position_preview.set_layout(picked.pane, picked.picture)
+            self.position_preview.set_layout(
+                picked.pane, picked.picture, picked.zoom[0] if picked.zoom else ZOOM_MIN
+            )
 
     # what it does ------------------------------------------------------
 

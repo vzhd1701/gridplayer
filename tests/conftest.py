@@ -298,20 +298,21 @@ def local_login(_no_real_cookies, monkeypatch):
     return values
 
 
-def wheel_over(widget, turn: int):
-    """The wheel turned over a widget, as Qt gives it: its filters first."""
+def wheel_over(widget, turn: int, pos: QPointF | None = None) -> QWheelEvent:
+    """The wheel turned over a widget, in its middle or at pos, as Qt gives
+    it: its filters first. The event, to see whether it was taken."""
 
-    pos = QPointF(widget.rect().center())
-    QApplication.sendEvent(
-        widget,
-        QWheelEvent(
-            pos,
-            QPointF(widget.mapToGlobal(pos)),
-            QPoint(),
-            QPoint(0, turn),
-            Qt.MouseButton.NoButton,
-            Qt.KeyboardModifier.NoModifier,
-            Qt.ScrollPhase.NoScrollPhase,
-            False,
-        ),
+    if pos is None:
+        pos = QPointF(widget.rect().center())
+    wheel = QWheelEvent(
+        pos,
+        QPointF(widget.mapToGlobal(pos)),
+        QPoint(),
+        QPoint(0, turn),
+        Qt.MouseButton.NoButton,
+        Qt.KeyboardModifier.NoModifier,
+        Qt.ScrollPhase.NoScrollPhase,
+        False,
     )
+    QApplication.sendEvent(widget, wheel)
+    return wheel

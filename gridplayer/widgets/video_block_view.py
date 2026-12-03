@@ -146,6 +146,14 @@ class ViewControl(VideoBlockPart):
 
         self._set_zoom(scale, self._block.video_driver.zoomed_shift(scale, focus))
 
+    @only_with_video_tacks
+    @only_initialized
+    def place(self, scale, shift: VideoShift):
+        """Zoom and move the picture in one: a zoom about a point of the
+        cell worked out elsewhere, as the position preview's."""
+
+        self._set_zoom(scale, shift, is_silent=True)
+
     def _set_zoom(self, scale, shift: VideoShift, is_silent=False):
         self._block.video_params.scale = scale
         self._block.video_params.shift = shift

@@ -1962,19 +1962,18 @@ class TestFoldingAndScrolling:
         pills = window.pages.links
         assert [pill.text() for pill in pills] == [
             "View",
-            "Zoom",
-            "Position",
+            "Zoom and position",
             "Picture",
             "Effects",
             "Deinterlace",
         ]
 
-        pills[2].click()
+        pills[1].click()
 
-        card = window.zoom_page.cards[1]
+        card = window.zoom_page.cards[0]
         top = card.mapTo(window.pages_widget, QPoint(0, 0)).y()
         assert bar.value() == min(top, bar.maximum())
-        assert pills[2].isChecked()
+        assert pills[1].isChecked()
 
         pills[4].click()
 
@@ -2003,7 +2002,7 @@ class TestFoldingAndScrolling:
         manager.open([blocks[0].video_id], "deinterlace")
 
         assert window.scroll.verticalScrollBar().value() > 0
-        assert window.pages.links[5].isChecked()
+        assert window.pages.links[4].isChecked()
 
     def test_opened_again_it_is_where_it_was_left(self, setup):
         manager, blocks, _ = setup
@@ -2163,11 +2162,11 @@ class TestFoldingAndScrolling:
         ]
 
         # the tabs, the pills, the cards from the top, the buttons under them
-        assert stops[:7] == [window.tabs.buttons[0], *window.pages.links]
+        assert stops[:6] == [window.tabs.buttons[0], *window.pages.links]
         headings = [stops.index(card.heading) for card in cards]
         assert headings == sorted(headings)
         assert stops.index(window.view_page.track_box) < headings[1]
-        assert headings[3] < stops.index(window.sliders["brightness"]) < headings[4]
+        assert headings[2] < stops.index(window.sliders["brightness"]) < headings[3]
         assert stops.index(window.sliders["gamma"]) < stops.index(bottom[0])
         assert [stop for stop in stops if stop in bottom] == bottom
         assert window.scroll.focusPolicy() == Qt.FocusPolicy.NoFocus
