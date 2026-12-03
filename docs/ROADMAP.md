@@ -118,6 +118,20 @@ from 2026-11-09, which should end it too: try each Qt release.
 Another way is the QAdwaitaDecorations plugin, GNOME's look for Qt's frame, but a packaged app has its own Qt and the
 plugin must be built for exactly that one: a compiled part to keep up for every Qt release and CPU.
 
+## A time offset for each video
+
+Talked about 2026-12-03, while planning the Parameters window's Playback tab.
+
+How far one video runs ahead of or behind the others, for clips of one event that start at different moments, such
+as several cameras. Seek Sync then keeps them that far apart: a seek in one takes the others to the same moment of
+the event, not the same time in their files.
+
+- Set in the Playback tab of the Parameters window, a number with a slider for each picked video (as the zoom has),
+  and nudged by keys from the cell's menu.
+- Kept with the video and saved in the playlist.
+- Seek Sync's percent mode needs a rule for it too, and so does a video that would have to go before its start or
+  past its end.
+
 ## Architecture refactor
 
 After the move to Qt 6 (said 2026-11-18), so the big diff of each isn't fought twice. What and in what order is in
