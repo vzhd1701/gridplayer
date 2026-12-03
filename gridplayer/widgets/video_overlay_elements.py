@@ -515,6 +515,7 @@ def _rounded_rect_path(rect: QRectF, radius: float) -> QPainterPath:
 
 class OverlayWidget(QWidget):
     padding = 10
+    font_height = 13
 
     # whether the overlay casts a soft shadow round its box, see OverlayBlock
     casts_shadow = True
@@ -522,7 +523,6 @@ class OverlayWidget(QWidget):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
-        font_height = 13
         self._color = QColor(Qt.GlobalColor.white)
 
         # on the opaque overlay, which shows nothing through it: no see-through
@@ -544,7 +544,12 @@ class OverlayWidget(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
         self.setAutoFillBackground(False)
 
-        self.setMinimumHeight(font_height + self.padding)
+        self.setMinimumHeight(self.box_height())
+
+    def box_height(self) -> int:
+        """How tall a box of one line is."""
+
+        return self.font_height + self.padding
 
     def set_overlay_opacity(self, opacity):
         """Solid on the opaque overlay, at 1; see-through everywhere else."""
@@ -2757,6 +2762,41 @@ def draw_picture_changed(painter: QPainter, center: QPointF, radius: float, colo
     painter.restore()
 
 
+# the mark of a picture changed, beside a cell's number
+TAG_ICON_SIZE = 12
+
+
+def _tag_width(metrics: QFontMetrics, label: str, is_changed: bool, height: int) -> int:
+    """A cell's number and mark, in the corner or under the title: as wide
+    as they need, and no narrower than tall."""
+
+    width = metrics.horizontalAdvance(label)
+    if is_changed:
+        width += TAG_ICON_SIZE + (4 if label else 0)
+    return max(height, width + 10)
+
+
+def _paint_tag(
+    painter: QPainter, rect: QRectF, label: str, is_changed: bool, color: QColor
+):
+    """The number in the middle, the mark of a picture changed at the end."""
+
+    inside = rect.adjusted(5, 0, -5, 0)
+
+    if is_changed:
+        draw_picture_changed(
+            painter,
+            QPointF(inside.right() - TAG_ICON_SIZE / 2, inside.center().y()),
+            TAG_ICON_SIZE / 2 - 1,
+            color,
+        )
+        inside.setRight(inside.right() - TAG_ICON_SIZE - 4)
+
+    if label:
+        painter.setPen(color)
+        painter.drawText(inside, Qt.AlignmentFlag.AlignCenter, label)
+
+
 class OverlayCellMarks(OverlayWidget):
     """What the cell is marked with, over all of it, while the Video
     Parameters window is open: its number, as on the window's map, with the
@@ -2775,8 +2815,6 @@ class OverlayCellMarks(OverlayWidget):
     ring_width = 2
     # inside the ring, clear of it
     badge_margin = 14
-    badge_height = 20
-    icon_size = 12
     # the corners of a cell pointed at: a little bolder than the ring
     corner_width = 3
     corner_arm_least = 10
@@ -2836,12 +2874,10 @@ class OverlayCellMarks(OverlayWidget):
         if not self.is_badges_shown or not label:
             return None
 
-        width = self.fontMetrics().horizontalAdvance(label)
-        if self.is_changed:
-            width += self.icon_size + (4 if label else 0)
-        width = max(self.badge_height, width + 10)
+        height = self.box_height()
+        width = _tag_width(self.fontMetrics(), label, self.is_changed, height)
 
-        return QRect(self.badge_margin, self.badge_margin, width, self.badge_height)
+        return QRect(self.badge_margin, self.badge_margin, width, height)
 
     def _shape(self) -> QRegion:
         shape = QRegion()
@@ -2869,29 +2905,15 @@ class OverlayCellMarks(OverlayWidget):
 
         badge = self._badge_rect()
         if badge is not None:
-            self._paint_badge_content(painter, badge)
+            self._paint_badge(painter, badge)
 
-    def _paint_badge_content(self, painter: QPainter, badge: QRect):
-        self._paint_badge(painter, badge)
-
-        inside = QRectF(badge).adjusted(5, 0, -5, 0)
-
-        if self.is_changed:
-            draw_picture_changed(
-                painter,
-                QPointF(inside.right() - self.icon_size / 2, inside.center().y()),
-                self.icon_size / 2 - 1,
-                self.text_color,
-            )
-            inside.setRight(inside.right() - self.icon_size - 4)
-
-        painter.setPen(self.text_color)
-        painter.drawText(inside, Qt.AlignmentFlag.AlignCenter, self._label())
-
-    def _paint_badge(self, painter: QPainter, rect: QRect):
+    def _paint_badge(self, painter: QPainter, badge: QRect):
         radius = 0 if self._is_solid else BOX_RADIUS
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.fillPath(_rounded_rect_path(QRectF(rect), radius), self.fill_color)
+        painter.fillPath(_rounded_rect_path(QRectF(badge), radius), self.fill_color)
+        _paint_tag(
+            painter, QRectF(badge), self._label(), self.is_changed, self.text_color
+        )
 
     def _paint_ring(self, painter: QPainter):
         ring = QRectF(self._ring_rect()).adjusted(
@@ -2967,8 +2989,6 @@ class OverlayCellTag(OverlayShortLabel):
     the Video Parameters window is open, and the mark of a picture changed
     (see OverlayCellMarks)."""
 
-    icon_size = 12
-
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
@@ -2988,11 +3008,11 @@ class OverlayCellTag(OverlayShortLabel):
         return "" if self.number is None else str(self.number)
 
     def update_visuals(self):
-        padding = 10
-        width = self.fontMetrics().horizontalAdvance(self._label())
-        if self.is_changed:
-            width += self.icon_size + (4 if self.number is not None else 0)
-        self.setMinimumWidth(width + padding)
+        self.setMinimumWidth(
+            _tag_width(
+                self.fontMetrics(), self._label(), self.is_changed, self.box_height()
+            )
+        )
         self._is_visuals_updated = True
 
     def paintEvent(self, event):
@@ -3001,18 +3021,10 @@ class OverlayCellTag(OverlayShortLabel):
 
         painter = QPainter(self)
         self.paint_box(painter)
-        painter.setPen(self.text_color)
-
-        rect = QRectF(self.rect()).adjusted(5, 0, -5, 0)
-        label = self._label()
-
-        if label:
-            painter.drawText(
-                rect, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, label
-            )
-
-        if self.is_changed:
-            center = QPointF(rect.right() - self.icon_size / 2, rect.center().y())
-            draw_picture_changed(
-                painter, center, self.icon_size / 2 - 1, self.text_color
-            )
+        _paint_tag(
+            painter,
+            QRectF(self.rect()),
+            self._label(),
+            self.is_changed,
+            self.text_color,
+        )
