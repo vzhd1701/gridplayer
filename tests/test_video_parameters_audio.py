@@ -1,0 +1,682 @@
+"""The Video Parameters window's Audio tab, with cells whose audio part is
+real over a mock player: what it shows of the videos picked, and what its
+controls do to them."""
+
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+from PyQt6.QtCore import QPoint
+from PyQt6.QtGui import QValidator
+from PyQt6.QtWidgets import QWidget
+
+from gridplayer.dialogs.video_parameters_copy import (
+    DEFAULT_COPY_GROUPS,
+    DELAY,
+    DEVICE,
+    MODE,
+    VOLUME,
+)
+from gridplayer.models.audio_device import AudioDevice
+from gridplayer.models.audio_selection import AudioDefault, AudioPreferred
+from gridplayer.models.video import Video
+from gridplayer.models.video_picture import VideoPicture
+from gridplayer.params.static import AudioChannelMode
+from gridplayer.player.managers.video_parameters import VideoParametersManager
+from gridplayer.player.managers.video_parameters_audio import (
+    DEFAULT_TRACK,
+    OFF_TRACK,
+    PREFERRED_TRACK,
+    SYSTEM_DEVICE,
+    AudioFiles,
+    SoundState,
+)
+from gridplayer.vlc_player.static import DISABLED_TRACK, AudioTrack
+from gridplayer.widgets.video_block_audio import AudioControl
+
+URI = "http://example.com/a.mp4"
+
+SPEAKERS = AudioDevice(id="speakers", name="Speakers")
+HEADPHONES = AudioDevice(id="headphones", name="Headphones")
+
+
+def _track(language: str) -> AudioTrack:
+    return AudioTrack(
+        codec="AAC", bitrate=0, language=language, description=None, channels=2, rate=0
+    )
+
+
+class _Marks:
+    is_picture_changed = False
+
+    def set_window_marks(self, *_args):
+        pass
+
+    def clear_window_marks(self):
+        pass
+
+
+class _Block:
+    """A cell playing a video with two audio tracks, or with none."""
+
+    def __init__(self, parent: QWidget, rect, has_sound: bool = True):
+        self.video_params = Video(uri=URI, is_muted=False)
+        self.video_id = str(self.video_params.id)
+        self._parent = parent
+        self._rect = rect
+        self._log = Mock()
+        self._ctx = SimpleNamespace(commands=Mock())
+
+        self.marks = _Marks()
+        self.picture = SimpleNamespace(unavailable=frozenset)
+        self.title = None
+        self.is_video_initialized = True
+        self.is_local_file = False
+        # no picture: the View and Zoom pages are in
+        # test_video_parameters_view.py
+        self.video_tracks = {}
+        self.view = SimpleNamespace(state=lambda: None, late_follows=0)
+        self.stream = SimpleNamespace(
+            audio_language_options=(), follow_audio_language=Mock()
+        )
+
+        for signal in (
+            "is_muted_change",
+            "volume_change",
+            "info_change",
+            "is_audio_present_change",
+        ):
+            setattr(self, signal, Mock())
+
+        tracks = {1: _track("eng"), 2: _track("spa")} if has_sound else {}
+        self.video_driver = Mock(
+            audio_tracks=tracks,
+            cur_audio_track_id=1 if has_sound else None,
+            cur_video_track_id=0,
+            external_audio_ids=(),
+            default_audio_track_id=1 if has_sound else None,
+            audio_devices=(SPEAKERS, HEADPHONES),
+        )
+        self.audio = AudioControl(self)
+
+    def set_picture(self, picture):
+        self.video_params.picture = picture
+
+    def isVisible(self):
+        return True
+
+    def mapTo(self, _widget, _point):
+        return QPoint(self._rect[0], self._rect[1])
+
+    def width(self):
+        return self._rect[2]
+
+    def height(self):
+        return self._rect[3]
+
+    def parent(self):
+        return None
+
+
+class _Blocks(list):
+    def blocks_for_ids(self, ids):
+        by_id = {block.video_id: block for block in self}
+        return [by_id[i] for i in ids if i in by_id]
+
+
+@pytest.fixture
+def setup():
+    player = QWidget()
+    player.resize(1000, 400)
+    blocks = _Blocks(
+        [
+            _Block(player, (0, 0, 500, 400)),
+            _Block(player, (500, 0, 500, 200)),
+            _Block(player, (500, 200, 500, 200), has_sound=False),
+        ]
+    )
+    ctx = SimpleNamespace(
+        active_block=blocks[0],
+        video_blocks=blocks,
+        commands=SimpleNamespace(layout_order=lambda: [b.video_id for b in blocks]),
+    )
+    manager = VideoParametersManager(context=ctx, parent=player)
+    manager.open_for_active("sound")
+
+    yield manager, blocks
+
+    manager._window.close()
+
+
+def _pick(manager, *blocks):
+    manager._picked = [block.video_id for block in blocks]
+    manager._refresh()
+
+
+def _volumes(blocks) -> list:
+    return [block.video_params.volume for block in blocks]
+
+
+class TestTheTab:
+    def test_a_card_of_it_opens_its_tab(self, setup):
+        manager, _ = setup
+        window = manager._window
+
+        assert window.tabs.current_index() == 1
+        assert window.audio_scroll.isVisible()
+        assert not window.scroll.isVisible()
+        assert [pill.text() for pill in window.audio_pages.links] == [
+            "Track",
+            "Sound",
+        ]
+
+        window.show_card("picture")
+
+        assert window.tabs.current_index() == 0
+        assert window.scroll.isVisible()
+        assert not window.audio_scroll.isVisible()
+
+    def test_a_video_without_sound_keeps_its_track_card(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+
+        _pick(manager, blocks[2])
+
+        assert page.track_card.isEnabled()
+        assert not page.sound_card.body.isEnabled()
+        assert page.no_sound_note.isVisible()
+        assert page.no_sound_note.text() == "This video has no sound."
+
+
+class TestSound:
+    def test_the_volume_goes_to_the_videos_picked(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        _pick(manager, blocks[0], blocks[1])
+
+        page.volume_box.setValue(40)
+
+        assert _volumes(blocks) == [0.4, 0.4, 1.0]
+        blocks[0].video_driver.audio_set_volume.assert_called_with(0.4)
+
+    def test_a_slider_s_moves_are_one_change_to_undo(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        page = window.audio_page
+
+        for volume in (90, 80, 70):
+            page.volume_slider._set_by_viewer(volume)
+        assert _volumes(blocks)[0] == 0.7
+
+        window.undo_button.click()
+
+        assert _volumes(blocks)[0] == 1.0
+        assert not window.undo_button.isEnabled()
+
+    def test_any_delay_can_be_typed_past_the_slider_s_ends(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+
+        page.delay_box.setValue(5000)
+
+        assert blocks[0].video_params.audio_delay_ms == 5000
+        blocks[0].video_driver.set_audio_delay.assert_called_with(5000)
+        assert page.delay_slider.value == 5000
+
+    @pytest.mark.parametrize(
+        ("delay", "reach", "end"),
+        [(1500, 2000, "+2 s"), (5000, 10000, "+10 s"), (-30000, 60000, "+60 s")],
+    )
+    def test_the_slider_widens_for_a_delay_past_its_ends(
+        self, setup, delay, reach, end
+    ):
+        manager, blocks = setup
+        window = manager._window
+        page = window.audio_page
+        _pick(manager, blocks[0], blocks[1])
+        window.each.buttons["audio_delay_ms"].click()
+
+        page.delay_box.setValue(delay)
+        manager._refresh()
+
+        panel = window.each.panels["audio_delay_ms"]
+        sliders = [page.delay_slider, *panel.sliders.values()]
+        assert {(s._minimum, s._maximum) for s in sliders} == {(-reach, reach)}
+        assert page.delay_scale._ends[2].text() == end
+
+        page.delay_box.setValue(0)
+        manager._refresh()
+
+        assert (page.delay_slider._minimum, page.delay_slider._maximum) == (
+            -2000,
+            2000,
+        )
+
+    def test_not_while_it_is_held(self, setup):
+        manager, _ = setup
+        page = manager._window.audio_page
+        slider = page.delay_slider
+
+        slider._is_pressed = True
+        page.delay_box.setValue(5000)
+        manager._refresh()
+
+        assert slider._maximum == 2000
+
+    def test_a_double_click_puts_a_new_video_s_volume_back(self, setup, monkeypatch):
+        monkeypatch.setattr(
+            "gridplayer.player.managers.video_parameters_audio.new_video_sound",
+            lambda: SoundState(0.8, 0, AudioChannelMode.UNSET),
+        )
+        manager, blocks = setup
+        page = manager._window.audio_page
+        _pick(manager, blocks[0])
+        page.volume_box.setValue(50)
+
+        page.volume_slider.mouseDoubleClickEvent(None)
+
+        assert blocks[0].video_params.volume == 0.8
+
+    @pytest.mark.parametrize("typed", ["500 ms", "500ms", "500 m", "500"])
+    def test_the_delay_typed_with_its_unit_or_without(self, setup, typed):
+        manager, _ = setup
+        box = manager._window.audio_page.delay_box
+
+        state, _text, _pos = box.validate(typed, len(typed))
+
+        assert state != QValidator.State.Invalid
+        assert box.valueFromText(typed) == 500
+
+    def test_the_mode(self, setup):
+        manager, blocks = setup
+        box = manager._window.audio_page.mode_box
+
+        box.activated.emit(box._keys.index(AudioChannelMode.MONO))
+
+        assert blocks[0].video_params.audio_channel_mode == AudioChannelMode.MONO
+
+    def test_the_card_s_reset_puts_a_new_video_s_sound_back(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        page = window.audio_page
+        reset = window.card_resets["sound"]
+
+        assert not reset.isEnabled()
+
+        page.volume_box.setValue(30)
+        page.delay_box.setValue(-200)
+        assert reset.isEnabled()
+
+        reset.click()
+
+        params = blocks[0].video_params
+        assert (params.volume, params.audio_delay_ms) == (1.0, 0)
+        assert not reset.isEnabled()
+
+    def test_a_change_on_the_cell_can_be_undone(self, setup):
+        manager, blocks = setup
+        window = manager._window
+
+        blocks[0].audio.set_volume(0.5)
+        manager._refresh()
+        assert window.undo_button.isEnabled()
+
+        window.undo_button.click()
+
+        assert _volumes(blocks)[0] == 1.0
+
+    def test_not_a_change_tried_in_a_dialog_and_taken_back(self, setup, monkeypatch):
+        manager, blocks = setup
+        dialog = QWidget()
+        monkeypatch.setattr(
+            "gridplayer.player.managers.video_parameters.QApplication.activeModalWidget",
+            lambda: dialog,
+        )
+
+        # Audio Delay's, tried and cancelled
+        blocks[0].audio.set_delay(500, is_silent=True)
+        manager._refresh()
+        blocks[0].audio.set_delay(0, is_silent=True)
+        manager._refresh()
+
+        monkeypatch.setattr(
+            "gridplayer.player.managers.video_parameters.QApplication.activeModalWidget",
+            lambda: None,
+        )
+        manager._refresh()
+
+        assert not manager._window.undo_button.isEnabled()
+
+    def test_an_undo_reaches_a_video_loading_again(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        page = window.audio_page
+        page.device_box.activated.emit(page.device_box._keys.index("headphones"))
+        page.volume_box.setValue(50)
+
+        # as System Default reloads it on VLC
+        blocks[0].is_video_initialized = False
+        window.undo_button.click()
+        window.undo_button.click()
+
+        params = blocks[0].video_params
+        assert (params.volume, params.audio_device) == (1.0, None)
+        assert not window.undo_button.isEnabled()
+
+
+class TestFilesBeside:
+    def _block(self, files):
+        return SimpleNamespace(
+            video_id="1",
+            is_local_file=True,
+            video_params=SimpleNamespace(
+                uri="a.mp4", is_external_audio_autodiscover=True, external_audio=[]
+            ),
+            audio=SimpleNamespace(attached_file=None, offered_files=files),
+        )
+
+    def test_not_looked_for_while_the_tab_is_hidden(self):
+        files = AudioFiles()
+        block = self._block([Path("a.en.m4a")])
+
+        assert files.offered(block, is_looking=False) == []
+        assert files.offered(block) == [Path("a.en.m4a")]
+
+        block.audio.offered_files = []
+        assert files.offered(block, is_looking=False) == [Path("a.en.m4a")]
+
+
+class TestMute:
+    def test_some_muted_a_click_mutes_them_all(self, setup):
+        manager, blocks = setup
+        button = manager._window.audio_page.mute_button
+        blocks[1].audio.set_muted(True)
+        _pick(manager, blocks[0], blocks[1])
+
+        assert button.toolTip() == "Some are muted. Click to mute all."
+
+        button.click()
+
+        assert [b.video_params.is_muted for b in blocks[:2]] == [True, True]
+        assert button.isChecked()
+
+    def test_it_is_not_a_change_to_undo(self, setup):
+        manager, blocks = setup
+        window = manager._window
+
+        window.audio_page.mute_button.click()
+
+        assert blocks[0].video_params.is_muted
+        assert not window.undo_button.isEnabled()
+
+    def test_each_video_s_mute_in_its_row(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        _pick(manager, blocks[0], blocks[1])
+
+        window.each.buttons["volume"].click()
+        panel = window.each.panels["volume"]
+        panel.toggles[blocks[1].video_id].click()
+
+        assert [b.video_params.is_muted for b in blocks[:2]] == [False, True]
+        assert panel.toggles[blocks[1].video_id].isChecked()
+
+    def test_the_panel_has_only_the_videos_with_sound(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        manager._pick_all()
+
+        window.each.buttons["volume"].click()
+        panel = window.each.panels["volume"]
+        panel.boxes[blocks[1].video_id].setValue(25)
+
+        assert list(panel.sliders) == [blocks[0].video_id, blocks[1].video_id]
+        assert _volumes(blocks) == [1.0, 0.25, 1.0]
+
+
+class TestTrack:
+    def test_as_the_menu_lists_them(self, setup):
+        manager, _ = setup
+        box = manager._window.audio_page.track_box
+
+        assert box._keys == [
+            DEFAULT_TRACK,
+            PREFERRED_TRACK,
+            OFF_TRACK,
+            ("track", 1),
+            ("track", 2),
+        ]
+        assert box.itemText(3) == "English, AAC, 2 ch"
+
+    def test_the_one_heard_shown_where_one_was_picked(self, setup):
+        manager, blocks = setup
+        box = manager._window.audio_page.track_box
+
+        box.activated.emit(box._keys.index(("track", 2)))
+        blocks[0].video_driver.cur_audio_track_id = 2
+        manager._refresh()
+
+        blocks[0].video_driver.set_audio_track.assert_called_with(2)
+        assert box.currentIndex() == box._keys.index(("track", 2))
+
+    @pytest.mark.parametrize(
+        ("key", "selection"),
+        [(DEFAULT_TRACK, AudioDefault), (PREFERRED_TRACK, AudioPreferred)],
+    )
+    def test_the_video_s_own_or_the_preference(self, setup, key, selection):
+        manager, blocks = setup
+        box = manager._window.audio_page.track_box
+
+        box.activated.emit(box._keys.index(key))
+
+        assert isinstance(blocks[0].video_params.audio_selection, selection)
+        assert box.currentIndex() == box._keys.index(key)
+
+    def test_off(self, setup):
+        manager, blocks = setup
+        box = manager._window.audio_page.track_box
+
+        box.activated.emit(box._keys.index(OFF_TRACK))
+
+        blocks[0].video_driver.set_audio_track.assert_called_with(DISABLED_TRACK)
+
+    def test_with_several_picked_none_to_choose(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        _pick(manager, blocks[0], blocks[1])
+
+        assert not page.track_box.isEnabled()
+        assert page.track_note.isVisible()
+
+    def test_languages_for_all_picked(self, setup):
+        manager, blocks = setup
+        box = manager._window.audio_page.languages_box
+        _pick(manager, blocks[0], blocks[1])
+
+        box.setText("ja, en")
+        box.setModified(True)
+        box.editingFinished.emit()
+
+        assert [b.video_params.audio_languages for b in blocks] == [
+            "ja, en",
+            "ja, en",
+            "",
+        ]
+
+    def test_languages_typed_go_to_the_videos_typed_for(self, setup):
+        manager, blocks = setup
+        box = manager._window.audio_page.languages_box
+        _pick(manager, blocks[0])
+        box.setFocus()
+        box.setText("ja")
+        box.setModified(True)
+
+        # the map takes no focus: the box isn't left
+        _pick(manager, blocks[1])
+        box.editingFinished.emit()
+
+        assert [b.video_params.audio_languages for b in blocks[:2]] == ["ja", ""]
+        assert box.text() == ""
+
+    def test_blank_for_one_whose_track_is_not_listed(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        blocks[0].is_video_initialized = False
+        _pick(manager, blocks[0])
+
+        assert page.track_box.currentIndex() == -1
+        assert page.track_box.placeholderText() == ""
+
+    def test_add_file_says_why_not_for_a_stream(self, setup):
+        manager, blocks = setup
+        button = manager._window.audio_page.add_file_button
+        _pick(manager, blocks[0])
+
+        assert not button.isEnabled()
+        assert button.toolTip() == "Only for a file on this computer"
+
+    def test_remove_files_where_some_were_added(self, setup, tmp_path):
+        manager, blocks = setup
+        button = manager._window.audio_page.remove_files_button
+        _pick(manager, blocks[0], blocks[1])
+        assert not button.isVisibleTo(manager._window)
+
+        added = tmp_path / "a.en.m4a"
+        added.touch()
+        blocks[0].is_local_file = True
+        blocks[0].video_params.external_audio = [added]
+        blocks[0].reload = Mock()
+        manager._refresh()
+        assert button.isVisibleTo(manager._window)
+
+        button.click()
+
+        assert blocks[0].video_params.external_audio == []
+        blocks[0].reload.assert_called_once()
+
+
+class TestDevice:
+    def test_the_system_s_and_this_machine_s(self, setup):
+        manager, blocks = setup
+        box = manager._window.audio_page.device_box
+
+        assert [box.itemText(i) for i in range(box.count())] == [
+            "System Default",
+            "Speakers",
+            "Headphones",
+        ]
+        assert box.currentIndex() == box._keys.index(SYSTEM_DEVICE)
+
+        box.activated.emit(box._keys.index("headphones"))
+
+        assert blocks[0].video_params.audio_device == HEADPHONES
+        blocks[0].video_driver.set_audio_device.assert_called_with(HEADPHONES)
+
+    def test_only_those_every_video_picked_has(self, setup):
+        manager, blocks = setup
+        blocks[1].video_driver.audio_devices = (HEADPHONES,)
+        blocks[1].audio = AudioControl(blocks[1])
+        _pick(manager, blocks[0], blocks[1])
+        box = manager._window.audio_page.device_box
+
+        assert [box.itemText(i) for i in range(box.count())] == [
+            "System Default",
+            "Headphones",
+        ]
+
+    def test_a_change_to_undo_the_card_s_reset_keeps_it(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        page = window.audio_page
+        page.device_box.activated.emit(page.device_box._keys.index("headphones"))
+        page.volume_box.setValue(50)
+
+        window.card_resets["sound"].click()
+
+        params = blocks[0].video_params
+        assert (params.volume, params.audio_device) == (1.0, HEADPHONES)
+
+        # the reset, the volume, the device
+        blocks[0].reload = Mock()
+        for _ in range(3):
+            window.undo_button.click()
+
+        assert (params.volume, params.audio_device) == (1.0, None)
+        blocks[0].video_driver.set_audio_device.assert_called_with(None)
+
+    def test_one_not_plugged_in_named(self, setup):
+        manager, blocks = setup
+        blocks[0].video_params.audio_device = AudioDevice(id="usb", name="USB")
+        manager._refresh()
+        box = manager._window.audio_page.device_box
+
+        assert box.currentText() == "USB (not connected)"
+
+
+class TestCopy:
+    def test_sound_given_only_where_ticked(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        page = window.audio_page
+
+        assert VOLUME not in DEFAULT_COPY_GROUPS
+        assert DELAY not in DEFAULT_COPY_GROUPS
+        assert MODE in DEFAULT_COPY_GROUPS
+
+        page.volume_box.setValue(50)
+        page.delay_box.setValue(300)
+        blocks[0].set_picture(VideoPicture(hue=10))
+        window.copy_asked.emit()
+        _pick(manager, blocks[1])
+
+        window.paste_asked.emit(DEFAULT_COPY_GROUPS)
+        assert blocks[1].video_params.volume == 1.0
+
+        window.paste_asked.emit(frozenset({VOLUME, DELAY}))
+        params = blocks[1].video_params
+        assert (params.volume, params.audio_delay_ms) == (0.5, 300)
+
+        window.undo_button.click()
+        assert (params.volume, params.audio_delay_ms) == (1.0, 0)
+
+    def test_the_device_where_their_list_has_it(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        box = window.audio_page.device_box
+        box.activated.emit(box._keys.index("headphones"))
+        blocks[1].video_driver.audio_devices = (SPEAKERS,)
+        blocks[1].audio = AudioControl(blocks[1])
+        assert DEVICE not in DEFAULT_COPY_GROUPS
+
+        window.apply_to_all_asked.emit(frozenset({DEVICE}))
+
+        # the second hasn't got it; the third has no sound
+        assert [b.video_params.audio_device for b in blocks] == [
+            HEADPHONES,
+            None,
+            None,
+        ]
+
+        blocks[1].video_driver.audio_devices = (SPEAKERS, HEADPHONES)
+        blocks[1].audio = AudioControl(blocks[1])
+        window.apply_to_all_asked.emit(frozenset({DEVICE}))
+
+        assert blocks[1].video_params.audio_device == HEADPHONES
+
+    def test_the_mode_alone(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        page = window.audio_page
+        page.volume_box.setValue(50)
+        page.mode_box.activated.emit(page.mode_box._keys.index(AudioChannelMode.MONO))
+        window.copy_asked.emit()
+        _pick(manager, blocks[1])
+
+        window.paste_asked.emit(frozenset({MODE}))
+
+        params = blocks[1].video_params
+        assert (params.volume, params.audio_channel_mode) == (
+            1.0,
+            AudioChannelMode.MONO,
+        )

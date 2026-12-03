@@ -1,7 +1,7 @@
 """Tabs for a window's pages: a row of names with icons, the one shown
 underlined."""
 
-from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
+from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPen
 from PyQt6.QtWidgets import (
     QAbstractButton,
@@ -102,11 +102,15 @@ class _Tab(QAbstractButton):
 class UnderlineTabs(QWidget):
     """The tabs, over a line across the window, the one shown underlined."""
 
+    # another tab shown: its index
+    current_changed = pyqtSignal(int)
+
     def __init__(self, parent=None):
         super().__init__(parent)
 
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
+        self._group.idToggled.connect(self._on_toggled)
 
         self._row = QHBoxLayout(self)
         self._row.setContentsMargins(TAB_PADDING, 0, TAB_PADDING, 0)
@@ -127,6 +131,16 @@ class UnderlineTabs(QWidget):
     @property
     def buttons(self) -> list[QAbstractButton]:
         return self._group.buttons()
+
+    def _on_toggled(self, index: int, is_on: bool):
+        if is_on:
+            self.current_changed.emit(index)
+
+    def current_index(self) -> int:
+        return self._group.checkedId()
+
+    def set_current(self, index: int):
+        self._group.button(index).setChecked(True)
 
     def paintEvent(self, event):
         painter = QPainter(self)

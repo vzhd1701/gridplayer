@@ -147,6 +147,11 @@ class _Block:
         self.video_driver._view = ViewParams(cell_view_mode=VideoCellViewMode.FIT)
 
         self.view = ViewControl(self)
+        # no sound: the Audio tab is in test_video_parameters_audio.py
+        self.is_local_file = False
+        self.audio = SimpleNamespace(
+            tracks={}, attached_file=None, external_track_ids=(), devices=()
+        )
 
     @property
     def shown_aspect_ratio(self):
@@ -264,7 +269,7 @@ class TestOpened:
         manager, _, _ = setup
         window = manager._window
 
-        assert [tab.text() for tab in window.tabs.buttons] == ["Video"]
+        assert [tab.text() for tab in window.tabs.buttons] == ["Video", "Audio"]
         assert [pill.text() for pill in window.pages.links] == [
             "View",
             "Zoom and position",

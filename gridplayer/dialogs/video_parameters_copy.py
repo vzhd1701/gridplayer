@@ -34,10 +34,28 @@ ASPECT = "aspect"
 TURN = "turn"
 CROP = "crop"
 ZOOM = "zoom"
+VOLUME = "volume"
+DELAY = "delay"
+MODE = "mode"
+DEVICE = "device"
 
-COPY_GROUPS = (VIEW_MODE, ASPECT, TURN, CROP, ZOOM, ADJUST, EFFECTS, DEINTERLACE)
-# deinterlacing loads the videos again: only where asked for
-DEFAULT_COPY_GROUPS = frozenset(COPY_GROUPS) - {DEINTERLACE}
+COPY_GROUPS = (
+    VIEW_MODE,
+    ASPECT,
+    TURN,
+    CROP,
+    ZOOM,
+    ADJUST,
+    EFFECTS,
+    DEINTERLACE,
+    VOLUME,
+    DELAY,
+    MODE,
+    DEVICE,
+)
+# only where asked for: deinterlacing loads the videos again, a delay is one
+# file's, its volume often too, and a device where it plays
+DEFAULT_COPY_GROUPS = frozenset(COPY_GROUPS) - {DEINTERLACE, VOLUME, DELAY, DEVICE}
 
 ICON_SIZE = 14
 # between the card and the buttons under it
@@ -81,6 +99,28 @@ def copy_group_names() -> list[tuple[str, str | None, list[tuple[str, str]]]]:
                 (ADJUST, headings["picture"]),
                 (EFFECTS, headings["effects"]),
                 (DEINTERLACE, headings["deinterlace"]),
+            ],
+        ),
+        (
+            "page-audio",
+            headings["sound"],
+            [
+                (VOLUME, translate("Video Parameters", "Volume")),
+                (
+                    DELAY,
+                    #: how far a video's sound runs behind its picture
+                    translate("Video Parameters", "Delay"),
+                ),
+                (
+                    MODE,
+                    #: how the sound's channels are played: Stereo, Mono, Left...
+                    translate("Video Parameters", "Mode", "audio channels"),
+                ),
+                (
+                    DEVICE,
+                    #: where a video's sound goes out: speakers, headphones...
+                    translate("Video Parameters", "Device"),
+                ),
             ],
         ),
     ]

@@ -22,20 +22,17 @@ from PyQt6.QtWidgets import (
     QLabel,
     QSizePolicy,
     QToolButton,
-    QVBoxLayout,
     QWidget,
 )
 
 from gridplayer.dialogs.video_parameters_controls import (
     MIXED_TEXT,
-    Card,
+    CardsPage,
     CheckBox,
     PictureSlider,
     PictureValueBox,
     card_headings,
     card_reset_button,
-    heading_reset,
-    new_card,
     show_check,
     show_only,
     take_check,
@@ -62,7 +59,6 @@ from gridplayer.widgets.layout_editor import SIZE_CURSORS
 from gridplayer.widgets.settings_controls import (
     SegmentedChoice,
     ToggleBox,
-    fit_fields,
 )
 
 # the choices of the shape and the crop that aren't a shape: as the video
@@ -278,7 +274,7 @@ class ChoiceBox(QComboBox):
 
     chosen = pyqtSignal(object)
 
-    def __init__(self, name: str, parent=None):
+    def __init__(self, name: str, parent=None, is_cut_short: bool = False):
         super().__init__(parent)
 
         self._keys: list = []
@@ -289,7 +285,14 @@ class ChoiceBox(QComboBox):
         # scrolled later over it would change it; a slider wants the wheel,
         # a list hardly ever
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        if is_cut_short:
+            # a long choice cut short: it doesn't make the window wider
+            self.setSizeAdjustPolicy(
+                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+            )
+            self.setMinimumContentsLength(12)
+        else:
+            self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.activated.connect(lambda index: self.chosen.emit(self._keys[index]))
 
     def set_choices(self, choices: list[tuple]):
@@ -942,8 +945,8 @@ def anchor_pixmap(anchor: VideoAnchor, color: QColor) -> QPixmap:
     return pixmap
 
 
-class _Page(QWidget):
-    """A page of cards, its labels in one column."""
+class _Page(CardsPage):
+    """A page of the Video tab."""
 
     # one thing set for the videos picked: its name, and its value
     #   track: a track's id; view_mode, transform, anchor: one of them
@@ -953,69 +956,12 @@ class _Page(QWidget):
     #   shift: a VideoShift
     #   past_edges, zoom_to_cursor: a bool
     view_set = pyqtSignal(str, object)
-    # a card's reset: its key
-    card_reset = pyqtSignal(str)
 
     def __init__(self, each: EachRows, parent=None):
-        super().__init__(parent)
-
-        # the window's rows that open a slider for each video: one open of
-        # all of them
-        self.each = each
-
-        self._root = QVBoxLayout(self)
-        self._root.setContentsMargins(0, 0, 0, 0)
-        self._root.setSpacing(12)
-
-        self._labels: list[QLabel] = []
-        self._cards: list[Card] = []
-        # each card's reset, by its key
-        self.card_resets: dict[str, QToolButton] = {}
+        super().__init__(each, parent)
 
         # what was shown last: shown again as a preview is switched
         self._picked = ViewPicked()
-
-    def _card(
-        self, heading: str, reset: str | None = None, reset_tip: str = ""
-    ) -> tuple[Card, QGridLayout]:
-        card_widget, card = new_card(self, heading)
-        if reset is not None:
-            self.card_resets[reset] = heading_reset(
-                card_widget, reset_tip, lambda: self.card_reset.emit(reset)
-            )
-
-        self._root.addWidget(card_widget)
-        self._cards.append(card_widget)
-
-        return card_widget, card
-
-    def _label(
-        self,
-        card: QGridLayout,
-        row: int,
-        text: str,
-        buddy: QWidget,
-        alignment: Qt.AlignmentFlag | None = None,
-    ):
-        label = QLabel(text, card.parentWidget())
-        label.setBuddy(buddy)
-        if alignment is None:
-            card.addWidget(label, row, 0)
-        else:
-            card.addWidget(label, row, 0, alignment)
-        self._labels.append(label)
-
-    @property
-    def cards(self) -> list[Card]:
-        return list(self._cards)
-
-    def _align_labels(self):
-        """The controls of all the cards in one column."""
-
-        width = max(label.sizeHint().width() for label in self._labels)
-        for card in self._cards:
-            card.grid.setColumnMinimumWidth(0, width)
-            fit_fields(card)
 
     def _on_check(self, box: QCheckBox, name: str):
         self.view_set.emit(name, take_check(box))
@@ -1059,13 +1005,9 @@ class ViewPage(_Page):
         self.track_box = ChoiceBox(
             translate("Video Parameters", "Video track"),
             card_widget,
+            is_cut_short=True,
         )
         self.track_box.chosen.connect(lambda key: self.view_set.emit("track", key))
-        # a track's long name cut short: it doesn't make the window wider
-        self.track_box.setSizeAdjustPolicy(
-            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
-        )
-        self.track_box.setMinimumContentsLength(12)
         self._label(card, 1, self.track_box.accessibleName(), self.track_box)
         card.addWidget(self.track_box, 1, 1, 1, 3)
 

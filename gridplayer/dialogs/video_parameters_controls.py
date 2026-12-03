@@ -35,6 +35,7 @@ from gridplayer.widgets.settings_controls import (
     DISABLED_OPACITY,
     FittedFields,
     field_color,
+    fit_fields,
     has_keyboard_focus,
     paint_card,
     theme_color,
@@ -60,14 +61,20 @@ CHEVRON = 10
 CHEVRON_GAP = 6
 # the window's page, at the least
 MIN_SCROLL_HEIGHT = 160
+# a value box's width, at the least, and its room beside its text
+BOX_WIDTH = 52
+BOX_ROOM = 14
 # the keys a box steps its value by
 BOX_KEYS = frozenset(
     {Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown}
 )
 
 
-# the cards, by name, in the order shown
-CARDS = ("view", "zoom", "picture", "effects", "deinterlace")
+# the cards, by name, in the order shown: the Video tab's, then the Audio
+# tab's
+VIDEO_CARDS = ("view", "zoom", "picture", "effects", "deinterlace")
+AUDIO_CARDS = ("track", "sound")
+CARDS = (*VIDEO_CARDS, *AUDIO_CARDS)
 
 
 def card_headings() -> dict[str, str]:
@@ -84,6 +91,10 @@ def card_headings() -> dict[str, str]:
         #: heading over the switches for invert, grayscale, sepia and the rest
         "effects": translate("Video Parameters", "Effects"),
         "deinterlace": translate("Video Parameters", "Deinterlace"),
+        #: the card of a video's audio track, its languages and audio files
+        "track": translate("Video Parameters", "Track"),
+        #: the card of a video's volume, audio delay, mode and device
+        "sound": translate("Video Parameters", "Sound"),
     }
 
 
@@ -185,7 +196,11 @@ class PictureSlider(QWidget):
     """A value from -100 to 100, 0 in the middle as it is: filled from the
     middle to it. Or an effect's amount, filled from the left. With several,
     a ring where each is and no fill. A double click puts it back to 0, or
-    to the amount an effect starts with."""
+    to the amount an effect starts with.
+
+    A key moves it by its step, Page Up and Down by ten; a value past its
+    ends is shown at the end. Dimmed, it is drawn as greyed out but can
+    still be moved: the volume of a video muted."""
 
     # the wheel only once clicked or tabbed to (PageScrollArea)
     TAKES_WHEEL_FOCUSED = True
@@ -200,12 +215,15 @@ class PictureSlider(QWidget):
         minimum: int = PICTURE_MIN,
         maximum: int = PICTURE_MAX,
         default: int = 0,
+        step: int = 1,
     ):
         super().__init__(parent)
 
         self._minimum = minimum
         self._maximum = maximum
         self._default = default
+        self._step = step
+        self._is_dimmed = False
         # where the fill starts from
         self._origin = 0 if minimum < 0 < maximum else minimum
 
@@ -227,6 +245,15 @@ class PictureSlider(QWidget):
     def is_mixed(self) -> bool:
         return len(set(self._values)) > 1
 
+    @property
+    def is_pressed(self) -> bool:
+        return self._is_pressed
+
+    def set_default(self, default: int):
+        """Where a double click puts it."""
+
+        self._default = default
+
     def sizeHint(self) -> QSize:
         return QSize(160, SLIDER_HEIGHT)
 
@@ -240,6 +267,11 @@ class PictureSlider(QWidget):
         self._minimum, self._maximum = minimum, maximum
         self._origin = 0 if minimum <= 0 <= maximum else minimum
         self.update()
+
+    def set_dimmed(self, is_dimmed: bool):
+        if is_dimmed != self._is_dimmed:
+            self._is_dimmed = is_dimmed
+            self.update()
 
     def set_values(self, values: list[int]):
         """Those of the videos picked; not while it is being moved."""
@@ -271,7 +303,7 @@ class PictureSlider(QWidget):
         track = self._track()
         span = self._maximum - self._minimum
         share = (value - self._minimum) / span if span else 0.5
-        return track.left() + share * track.width()
+        return track.left() + min(max(share, 0.0), 1.0) * track.width()
 
     def _value_at(self, x: float) -> int:
         track = self._track()
@@ -300,7 +332,7 @@ class PictureSlider(QWidget):
         steps = int(self._wheel_turned / 120)
         self._wheel_turned -= steps * 120
         if steps:
-            self._set_by_viewer(self._value + steps * SLIDER_WHEEL_STEP)
+            self._set_by_viewer(self._value + steps * SLIDER_WHEEL_STEP * self._step)
         event.accept()
 
     def _value_by_key(self, event) -> int | None:
@@ -320,7 +352,7 @@ class PictureSlider(QWidget):
         key = event.key()
 
         if key in steps:
-            return self._value + steps[key]
+            return self._value + steps[key] * self._step
         if key == Qt.Key.Key_Home:
             return self._minimum
         if key == Qt.Key.Key_End:
@@ -349,12 +381,13 @@ class PictureSlider(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         text = theme_color(self, "text")
+        is_bright = self.isEnabled() and not self._is_dimmed
         faint = QColor(text)
-        faint.setAlphaF(0.3 if self.isEnabled() else 0.15)
+        faint.setAlphaF(0.3 if is_bright else 0.15)
         mid_line = QColor(text)
-        mid_line.setAlphaF(0.55 if self.isEnabled() else 0.25)
+        mid_line.setAlphaF(0.55 if is_bright else 0.25)
         strong = QColor(text)
-        if not self.isEnabled():
+        if not is_bright:
             strong.setAlphaF(0.35)
 
         track = self._track()
@@ -418,7 +451,7 @@ class PictureValueBox(QSpinBox):
         self.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.setKeyboardTracking(False)
         self.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
-        self.setFixedWidth(52)
+        self._fit_width()
         # the wheel once clicked, not on its way past
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAccessibleName(name)
@@ -436,6 +469,16 @@ class PictureValueBox(QSpinBox):
             return True
 
         return super().event(event)
+
+    def _fit_width(self):
+        """BOX_WIDTH, or as wide as its widest value, "+60000 ms"."""
+
+        metrics = self.fontMetrics()
+        widest = max(
+            metrics.horizontalAdvance(self.textFromValue(value))
+            for value in (self.minimum(), self.maximum())
+        )
+        self.setFixedWidth(max(BOX_WIDTH, widest + BOX_ROOM))
 
     def _took_value(self):
         self._is_mixed = False
@@ -495,7 +538,7 @@ class PictureValueBox(QSpinBox):
     def valueFromText(self, text: str) -> int:
         text = text.strip().replace(MIXED_TEXT, "")
         if self._unit:
-            text = text.replace(self._unit, "").strip()
+            text = _without_unit(text, self._unit)
         try:
             return int(text.lstrip("+")) if text else self.value()
         except ValueError:
@@ -507,13 +550,20 @@ class PictureValueBox(QSpinBox):
 
         number = text.replace("+", "")
         if self._unit:
-            number = number.replace(self._unit, "")
+            number = _without_unit(number, self._unit)
         state, _text, _pos = super().validate(number, pos)
         return state, text, pos
 
     def stepBy(self, steps):
         self._is_mixed = False
         super().stepBy(steps)
+
+
+def _without_unit(text: str, unit: str) -> str:
+    """The number of a box's text: its unit after it, whole or as far as
+    typed, with or without a space, taken off."""
+
+    return text.rstrip(unit + " ")
 
 
 # the box of a CheckBox, its corners and the room before its text
@@ -794,6 +844,71 @@ class PagesScroll(PageScrollArea):
         return QSize(self.sizeHint().width(), MIN_SCROLL_HEIGHT)
 
 
+class CardsPage(QWidget):
+    """A page of cards, its labels in one column."""
+
+    # a card's reset: its key
+    card_reset = pyqtSignal(str)
+
+    def __init__(self, each, parent=None):
+        super().__init__(parent)
+
+        # the window's rows that open a slider for each video: one open of
+        # all of them (an EachRows)
+        self.each = each
+
+        self._root = QVBoxLayout(self)
+        self._root.setContentsMargins(0, 0, 0, 0)
+        self._root.setSpacing(12)
+
+        self._labels: list[QLabel] = []
+        self._cards: list[Card] = []
+        # each card's reset, by its key
+        self.card_resets: dict[str, QToolButton] = {}
+
+    def _card(
+        self, heading: str, reset: str | None = None, reset_tip: str = ""
+    ) -> tuple[Card, QGridLayout]:
+        card_widget, card = new_card(self, heading)
+        if reset is not None:
+            self.card_resets[reset] = heading_reset(
+                card_widget, reset_tip, lambda: self.card_reset.emit(reset)
+            )
+
+        self._root.addWidget(card_widget)
+        self._cards.append(card_widget)
+
+        return card_widget, card
+
+    def _label(
+        self,
+        card: QGridLayout,
+        row: int,
+        text: str,
+        buddy: QWidget,
+        alignment: Qt.AlignmentFlag | None = None,
+    ):
+        label = QLabel(text, card.parentWidget())
+        label.setBuddy(buddy)
+        if alignment is None:
+            card.addWidget(label, row, 0)
+        else:
+            card.addWidget(label, row, 0, alignment)
+        self._labels.append(label)
+
+    @property
+    def cards(self) -> list[Card]:
+        return list(self._cards)
+
+    def _align_labels(self):
+        """The controls of all the cards in one column."""
+
+        width = max(label.sizeHint().width() for label in self._labels)
+        for card in self._cards:
+            card.grid.setColumnMinimumWidth(0, width)
+            fit_fields(card)
+
+
 def card_reset_button(parent, tip: str, on_click) -> QToolButton:
     """A reset: of a value, in its row, or of a card, in its heading's."""
 
@@ -833,3 +948,60 @@ def take_check(box: QCheckBox) -> bool:
     box.setTristate(False)
     box.setChecked(is_on)
     return is_on
+
+
+class MuteButton(QToolButton):
+    """Mutes the videos it is for, or unmutes them: a speaker, crossed out
+    while they are muted, with a dash where only some of them are. A click
+    with some muted mutes them all, as a half ticked box ticks."""
+
+    # clicked: whether they are to be muted
+    muted_set = pyqtSignal(bool)
+
+    def __init__(self, name: str, parent=None):
+        super().__init__(parent)
+
+        self._is_mixed = False
+        # (mixed, muted) as shown: told the values each refresh, it changes
+        # its icon only when they do
+        self._shown: tuple[bool, bool] | None = None
+
+        self.setCheckable(True)
+        self.setAccessibleName(name)
+        self.clicked.connect(self._on_click)
+        self._show()
+
+    def set_values(self, values: list[bool]):
+        self._is_mixed = len(set(values)) > 1
+
+        self.blockSignals(True)
+        self.setChecked(bool(values) and all(values))
+        self.blockSignals(False)
+        self._show()
+
+    def _on_click(self, is_checked: bool):
+        is_muted = True if self._is_mixed else is_checked
+
+        self._is_mixed = False
+        self.setChecked(is_muted)
+        self._show()
+        self.muted_set.emit(is_muted)
+
+    def _show(self):
+        shown = (self._is_mixed, self.isChecked())
+        if shown == self._shown:
+            return
+        self._shown = shown
+
+        if self._is_mixed:
+            icon = "params-mute-some"
+            tip = translate("Video Parameters", "Some are muted. Click to mute all.")
+        elif self.isChecked():
+            icon = "volume-mute"
+            tip = translate("Video Parameters", "Unmute")
+        else:
+            icon = "audio"
+            tip = translate("Video Parameters", "Mute")
+
+        self.setIcon(QIcon.fromTheme(icon))
+        self.setToolTip(tip)

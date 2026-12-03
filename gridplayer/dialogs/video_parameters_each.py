@@ -6,7 +6,8 @@ with two or more picked; one row open at a time.
 The row's own slider stays as it is: one value for all. The panel's Shift
 moves them all by the same amount instead, each stopping at its own end: it
 shows how far, "±0" at rest, and springs back to the middle once let go.
-An effect's amount has a box beside each video's slider, to turn it on.
+An effect's amount has a box beside each video's slider, to turn it on;
+the volume a mute button, a muted video's slider dimmed.
 """
 
 from dataclasses import dataclass
@@ -26,6 +27,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.dialogs.video_parameters_controls import (
     CheckBox,
+    MuteButton,
     OneLineLabel,
     PictureSlider,
     PictureValueBox,
@@ -95,6 +97,8 @@ class EachVideo:
     maximum: int
     # an effect's amount: whether the effect is on, None for a value of its own
     is_on: bool | None = None
+    # the volume: whether it is muted, None for another value
+    is_muted: bool | None = None
     # its player can't change it
     is_unavailable: bool = False
 
@@ -103,6 +107,17 @@ def _is_on(video: EachVideo) -> bool:
     """Its value can be changed: its player can, and an effect is on."""
 
     return not video.is_unavailable and video.is_on is not False
+
+
+def _toggle_kind(videos: list[EachVideo]) -> str | None:
+    """What is before each slider: an effect's switch, the volume's mute
+    button, or nothing."""
+
+    if any(video.is_on is not None for video in videos):
+        return "switch"
+    if any(video.is_muted is not None for video in videos):
+        return "mute"
+    return None
 
 
 class EachButton(QToolButton):
@@ -132,8 +147,8 @@ class _ShiftSlider(PictureSlider):
     pressed = pyqtSignal()
     released = pyqtSignal()
 
-    def __init__(self, name: str, parent=None):
-        super().__init__(name, parent)
+    def __init__(self, name: str, parent=None, step: int = 1):
+        super().__init__(name, parent, step=step)
         self._pressed_at = 0
 
     def mousePressEvent(self, event):
@@ -164,8 +179,8 @@ class EachPanel(QWidget):
 
     # their values, by video id: one video's, or all of them shifted
     values_set = pyqtSignal(object)
-    # an effect turned on or off, by video id
-    switches_set = pyqtSignal(object)
+    # an effect turned on or off, or muted or not: by video id
+    toggles_set = pyqtSignal(object)
 
     def __init__(
         self,
@@ -174,6 +189,7 @@ class EachPanel(QWidget):
         default: int = 0,
         unit: str = "",
         is_signed: bool = True,
+        step: int = 1,
     ):
         super().__init__(parent)
 
@@ -181,6 +197,9 @@ class EachPanel(QWidget):
         self._default = default
         self._unit = unit
         self._is_signed = is_signed
+        # how far the sliders go, where a box goes further: a delay
+        self._slider_range: tuple[int, int] | None = None
+        self._step = step
 
         self._videos: list[EachVideo] = []
         # each video's value as Shift was pressed
@@ -189,7 +208,9 @@ class EachPanel(QWidget):
         self.sliders: dict = {}
         self.boxes: dict = {}
         self.resets: dict = {}
-        self.switches: dict = {}
+        # before each slider: an effect's switch, or the volume's mute
+        self.toggles: dict = {}
+        self._toggle_kind: str | None = None
         self._names: dict = {}
         self._row_widgets: list[QWidget] = []
 
@@ -197,7 +218,7 @@ class EachPanel(QWidget):
         shift_title = translate("Video Parameters", "Shift")
         self.shift_label = QLabel(shift_title, self)
         bold(self.shift_label)
-        self.shift_slider = _ShiftSlider(shift_title, self)
+        self.shift_slider = _ShiftSlider(shift_title, self, step)
         self.shift_slider.setToolTip(
             translate("Video Parameters", "Move them all by the same amount")
         )
@@ -237,21 +258,44 @@ class EachPanel(QWidget):
 
     # what it shows -------------------------------------------------------
 
+    def set_default(self, default: int):
+        """What a video's reset puts it back to: a new video's volume."""
+
+        self._default = default
+        for slider in self.sliders.values():
+            slider.set_default(default)
+
+    def set_slider_range(self, slider_range: tuple[int, int]):
+        """How far the sliders go once shown again: a delay's widened for a
+        value past their ends. Not while one is held: it would jump under
+        the pointer."""
+
+        is_held = self._base is not None or any(
+            slider.is_pressed for slider in self.sliders.values()
+        )
+        if not is_held:
+            self._slider_range = slider_range
+
+    def _slider_range_of(self, video: EachVideo) -> tuple[int, int]:
+        return self._slider_range or (video.minimum, video.maximum)
+
     def set_videos(self, videos: list[EachVideo]) -> bool:
         """The videos picked, in the map's order, as they are now. Whether
         its rows were made again, for others."""
 
         ids = [video.video_id for video in videos]
-        has_switches = any(video.is_on is not None for video in videos)
-        is_new = ids != [video.video_id for video in self._videos] or (
-            has_switches != bool(self.switches)
-        )
+        is_new = ids != [
+            video.video_id for video in self._videos
+        ] or self._toggle_kind != _toggle_kind(videos)
         if is_new:
-            self._make_rows(videos, has_switches)
+            self._make_rows(videos)
 
         self._videos = list(videos)
 
-        span = max((video.maximum - video.minimum for video in videos), default=0)
+        span = max(
+            (high - low for low, high in map(self._slider_range_of, videos)),
+            default=0,
+        )
         self.shift_slider.set_range(-span, span)
         # back to the middle, not while it is held: set_values waits
         self.shift_slider.set_values([0])
@@ -263,7 +307,7 @@ class EachPanel(QWidget):
 
         return is_new
 
-    def _make_rows(self, videos: list[EachVideo], has_switches: bool):
+    def _make_rows(self, videos: list[EachVideo]):
         for widget in self._row_widgets:
             self._rows.removeWidget(widget)
             # gone at once: deleted only once back in the event loop
@@ -274,10 +318,11 @@ class EachPanel(QWidget):
             self.sliders,
             self.boxes,
             self.resets,
-            self.switches,
+            self.toggles,
             self._names,
         ):
             widgets.clear()
+        self._toggle_kind = _toggle_kind(videos)
 
         parent = self._rows_widget
         for row, video in enumerate(videos):
@@ -298,7 +343,11 @@ class EachPanel(QWidget):
             ).format(number=video.number, title=self._title)
 
             slider = PictureSlider(
-                accessible, parent, video.minimum, video.maximum, self._default
+                accessible,
+                parent,
+                *self._slider_range_of(video),
+                self._default,
+                self._step,
             )
             slider.value_changed.connect(
                 lambda value, v=video_id: self._set_one(v, value)
@@ -311,6 +360,7 @@ class EachPanel(QWidget):
                 unit=self._unit,
                 is_signed=self._is_signed,
             )
+            box.setSingleStep(self._step)
             box.valueChanged.connect(lambda value, v=video_id: self._set_one(v, value))
             reset = card_reset_button(
                 parent,
@@ -328,15 +378,11 @@ class EachPanel(QWidget):
 
             row_widgets = [names, slider, box, reset]
             self._rows.addWidget(names, row, 0)
-            if has_switches:
-                switch = CheckBox(parent=parent)
-                switch.setAccessibleName(accessible)
-                switch.clicked.connect(
-                    lambda on, v=video_id: self.switches_set.emit({v: on})
-                )
-                self._rows.addWidget(switch, row, 1)
-                self.switches[video_id] = switch
-                row_widgets.append(switch)
+            toggle = self._make_toggle(video, accessible)
+            if toggle is not None:
+                self._rows.addWidget(toggle, row, 1)
+                self.toggles[video_id] = toggle
+                row_widgets.append(toggle)
             self._rows.addWidget(slider, row, 2)
             self._rows.addWidget(box, row, 3)
             self._rows.addWidget(reset, row, 4)
@@ -351,6 +397,29 @@ class EachPanel(QWidget):
         self._fit_height(len(videos))
         self._align_shift(len(videos))
 
+    def _make_toggle(self, video: EachVideo, accessible: str) -> QWidget | None:
+        video_id = video.video_id
+        parent = self._rows_widget
+
+        if self._toggle_kind == "switch":
+            switch = CheckBox(parent=parent)
+            switch.setAccessibleName(accessible)
+            switch.clicked.connect(
+                lambda on, v=video_id: self.toggles_set.emit({v: on})
+            )
+            return switch
+
+        if self._toggle_kind == "mute":
+            #: NUMBER is the video's on the map
+            mute_name = translate("Video Parameters", "Mute video {number}")
+            mute = MuteButton(mute_name.format(number=video.number), parent)
+            mute.muted_set.connect(
+                lambda muted, v=video_id: self.toggles_set.emit({v: muted})
+            )
+            return mute
+
+        return None
+
     def _fit_height(self, count: int):
         """As tall as its rows, up to SHOWN_VIDEOS and half of one more.
         From the controls' sizes: the rows aren't laid out while hidden."""
@@ -361,11 +430,8 @@ class EachPanel(QWidget):
 
         row = max(
             widget.sizeHint().height()
-            for widget in (
-                next(iter(self.sliders.values())),
-                next(iter(self.boxes.values())),
-                next(iter(self.resets.values())),
-            )
+            for widgets in (self.sliders, self.boxes, self.resets, self.toggles)
+            for widget in list(widgets.values())[:1]
         )
         spacing = self._rows.verticalSpacing()
         shown = min(count, SHOWN_VIDEOS)
@@ -388,9 +454,9 @@ class EachPanel(QWidget):
         spacing = self._rows.horizontalSpacing()
         top.setHorizontalSpacing(spacing)
 
-        switch = next(iter(self.switches.values()), None)
+        before = next(iter(self.toggles.values()), None)
         top.setColumnMinimumWidth(
-            1, 0 if switch is None else switch.sizeHint().width() + spacing
+            1, 0 if before is None else before.sizeHint().width() + spacing
         )
         top.setColumnMinimumWidth(3, next(iter(self.boxes.values())).width())
 
@@ -424,8 +490,8 @@ class EachPanel(QWidget):
 
         chain = [button, self.shift_slider]
         for video_id, slider in self.sliders.items():
-            if video_id in self.switches:
-                chain.append(self.switches[video_id])
+            if video_id in self.toggles:
+                chain.append(self.toggles[video_id])
             chain.extend((slider, self.boxes[video_id]))
 
         # each put after the one before it, from the button on
@@ -437,7 +503,7 @@ class EachPanel(QWidget):
         slider = self.sliders[video_id]
         box = self.boxes[video_id]
 
-        slider.set_range(video.minimum, video.maximum)
+        slider.set_range(*self._slider_range_of(video))
         box.set_range(video.minimum, video.maximum)
         slider.set_values([video.value])
         box.set_values([video.value])
@@ -456,11 +522,14 @@ class EachPanel(QWidget):
             widget.setEnabled(is_on and can_move)
             widget.setToolTip(tip)
 
-        switch = self.switches.get(video_id)
-        if switch is not None:
-            switch.setChecked(bool(video.is_on))
-            switch.setEnabled(not video.is_unavailable)
-            switch.setToolTip(tip)
+        toggle = self.toggles.get(video_id)
+        if self._toggle_kind == "mute":
+            toggle.set_values([bool(video.is_muted)])
+            slider.set_dimmed(bool(video.is_muted))
+        elif self._toggle_kind == "switch":
+            toggle.setChecked(bool(video.is_on))
+            toggle.setEnabled(not video.is_unavailable)
+            toggle.setToolTip(tip)
 
         self.resets[video_id].setEnabled(is_on and video.value != self._default)
 
@@ -546,10 +615,13 @@ class EachRows(QObject):
         default: int = 0,
         unit: str = "",
         is_signed: bool = True,
-        switch: str | None = None,
+        toggle: str | None = None,
+        step: int = 1,
+        panel_row: int | None = None,
     ) -> EachPanel:
-        """A button at the end of a row, its panel in the row under it; an
-        effect's amount with its switch's name."""
+        """A button at the end of a row, its panel in the row under it, or
+        in panel_row; toggle the name of what is before each slider, an
+        effect's switch or the volume's mute."""
 
         parent = card.parentWidget()
 
@@ -558,14 +630,16 @@ class EachRows(QObject):
         button.toggled.connect(lambda on: self._toggle(name, on))
         card.addWidget(button, row, BUTTON_COLUMN)
 
-        panel = EachPanel(title, parent, default, unit, is_signed)
+        panel = EachPanel(title, parent, default, unit, is_signed, step)
         panel.hide()
         panel.values_set.connect(lambda values: self.values_set.emit(name, values))
-        if switch is not None:
-            panel.switches_set.connect(
-                lambda values: self.values_set.emit(switch, values)
+        if toggle is not None:
+            panel.toggles_set.connect(
+                lambda values: self.values_set.emit(toggle, values)
             )
-        card.addWidget(panel, row + 1, 0, 1, PANEL_COLUMNS)
+        card.addWidget(
+            panel, row + 1 if panel_row is None else panel_row, 0, 1, PANEL_COLUMNS
+        )
 
         self.buttons[name] = button
         self.panels[name] = panel

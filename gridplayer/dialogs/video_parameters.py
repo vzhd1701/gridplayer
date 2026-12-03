@@ -7,6 +7,9 @@ one in view filled in. Opened again, it is where it was left; the menu's
 Custom crop and Set Position go to their card. The window is as wide as it
 needs, and as tall as the viewer makes it.
 
+Its Audio tab is a page of its own, with its own pills: the videos' audio
+track, volume, delay, mode and device (video_parameters_audio.py).
+
 It shows and asks; VideoParametersManager does: it tells the window the map
 and the values of the videos picked, and acts on what the window says the
 viewer did. With several videos picked a slider shows a ring where each is,
@@ -38,8 +41,11 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from gridplayer.dialogs.video_parameters_audio import AudioPage, AudioPicked
 from gridplayer.dialogs.video_parameters_controls import (
+    AUDIO_CARDS,
     CARDS,
+    VIDEO_CARDS,
     WINDOW_WIDTH,
     CheckBox,
     OneLineLabel,
@@ -123,6 +129,7 @@ class PickedState:
     unavailable_modes: frozenset = frozenset()
     # the view's: None where no video picked shows a picture
     view: ViewPicked | None = None
+    audio: AudioPicked = field(default_factory=AudioPicked)
 
     @property
     def has_videos(self) -> bool:
@@ -161,6 +168,8 @@ class VideoParametersWindow(QWidget):
     # deinterlacing set for the videos picked: "deinterlace" and a
     # VideoDeinterlace, or "mode" and a VideoDeinterlaceMode
     deinterlace_set = pyqtSignal(str, object)
+    # one thing of the sound set for the videos picked: see AudioPage.audio_set
+    audio_set = pyqtSignal(str, object)
     copy_asked = pyqtSignal()
     # with what to give: a frozenset of COPY_GROUPS
     paste_asked = pyqtSignal(object)
@@ -234,12 +243,17 @@ class VideoParametersWindow(QWidget):
         self._defaults: dict[str, int] = {}
         self._ranges: dict[str, tuple[int, int]] = {}
 
-        # the tabs over the pages: the Video one, others to come
+        # the tabs over the pages, each page with its pills
         self.tabs = UnderlineTabs(self)
         self.tabs.add_tab(
             #: a heading: of a video's own settings, as a tab
             translate("Video Parameters", "Video"),
             QIcon.fromTheme("page-video"),
+        )
+        self.tabs.add_tab(
+            #: a heading: of a video's sound settings, as a tab
+            translate("Video Parameters", "Audio"),
+            QIcon.fromTheme("page-audio"),
         )
 
         # Tab goes in the order things are made, as they are shown: the
@@ -255,7 +269,7 @@ class VideoParametersWindow(QWidget):
         # a pill for each card, over the page
         headings = card_headings()
         self.pages = SectionLinks(
-            self.scroll, [(headings[name], None) for name in CARDS], self
+            self.scroll, [(headings[name], None) for name in VIDEO_CARDS], self
         )
 
         self.view_page = ViewPage(self.each, self)
@@ -314,16 +328,27 @@ class VideoParametersWindow(QWidget):
         picture.addWidget(self.effects_card)
         picture.addWidget(self.deinterlace_card)
 
+        for page in (self.view_page, self.zoom_page, self.picture_page):
+            pages.addWidget(page)
+        pages.addStretch(1)
+
+        # the Audio tab's page, in a scroll of its own, under its pills
+        self.audio_scroll = PagesScroll(self)
+        self.audio_pages = SectionLinks(
+            self.audio_scroll, [(headings[name], None) for name in AUDIO_CARDS], self
+        )
+        self.audio_page = AudioPage(self.each)
+        self.audio_page.audio_set.connect(self.audio_set)
+        self.audio_page.card_reset.connect(self.card_reset)
+        self.audio_scroll.setWidget(self.audio_page)
+
         # every card's reset, by its key
         self.card_resets = {
             **self._card_resets,
             **self.view_page.card_resets,
             **self.zoom_page.card_resets,
+            **self.audio_page.card_resets,
         }
-
-        for page in (self.view_page, self.zoom_page, self.picture_page):
-            pages.addWidget(page)
-        pages.addStretch(1)
 
         # the cards by name, the pills' sections
         self.cards = dict(
@@ -335,11 +360,18 @@ class VideoParametersWindow(QWidget):
                     self.adjust_card,
                     self.effects_card,
                     self.deinterlace_card,
+                    *self.audio_page.cards,
                 ],
                 strict=True,
             )
         )
-        self.pages.set_sections(list(self.cards.values()))
+        # each tab's cards, pills and page, in the tabs' order
+        self._tab_pages = [
+            (VIDEO_CARDS, self.pages, self.scroll),
+            (AUDIO_CARDS, self.audio_pages, self.audio_scroll),
+        ]
+        for names, pills, _scroll in self._tab_pages:
+            pills.set_sections([self.cards[name] for name in names])
 
         self.copy_button = self._button(
             #: a button: copies all of a video's settings, to paste on others
@@ -399,12 +431,27 @@ class VideoParametersWindow(QWidget):
         root.addSpacing(-4)
         root.addLayout(_inset(self.tabs))
         root.addSpacing(-2)
-        root.addLayout(_inset(self.pages))
-        root.addWidget(self.scroll)
+        for _names, pills, scroll in self._tab_pages:
+            root.addLayout(_inset(pills))
+            # the room the window has left: a short page doesn't push the
+            # rest apart
+            root.addWidget(scroll, 1)
         root.addLayout(_inset(buttons))
 
-        # as wide as it needs; as tall as the viewer makes it
-        self.setFixedWidth(max(WINDOW_WIDTH, root.sizeHint().width()))
+        # as wide as it needs, on any tab; as tall as the viewer makes it
+        self.setFixedWidth(
+            max(
+                WINDOW_WIDTH,
+                root.sizeHint().width(),
+                *(
+                    scroll.sizeHint().width() + MARGIN
+                    for _names, _pills, scroll in self._tab_pages
+                ),
+            )
+        )
+
+        self.tabs.current_changed.connect(self._show_tab)
+        self._show_tab(self.tabs.current_index())
 
         self.show_picked(PickedState())
 
@@ -538,7 +585,7 @@ class VideoParametersWindow(QWidget):
             title,
             default,
             is_signed=minimum < 0,
-            switch=switch,
+            toggle=switch,
         )
 
         return slider
@@ -559,13 +606,33 @@ class VideoParametersWindow(QWidget):
             button.clicked.connect(signal)
         return button
 
-    def show_card(self, name: str):
-        """Scrolled to a card, one of CARDS, as its pill does: laid out
-        first, where it has only just been shown."""
+    def _show_tab(self, index: int):
+        """Its pills and its page, the others' hidden."""
 
-        card = self.cards[name]
-        lay_out_up([card])
-        self.pages.go_to(CARDS.index(name))
+        show_only(
+            {
+                widget: tab == index
+                for tab, (_names, *widgets) in enumerate(self._tab_pages)
+                for widget in widgets
+            }
+        )
+
+    def is_tab_shown(self, card: str) -> bool:
+        """Whether the tab with this card, one of CARDS, is the one shown."""
+
+        return card in self._tab_pages[self.tabs.current_index()][0]
+
+    def show_card(self, name: str):
+        """At its tab, scrolled to a card, one of CARDS, as its pill does:
+        laid out first, where it has only just been shown."""
+
+        tab, (names, pills, _scroll) = next(
+            (tab, page) for tab, page in enumerate(self._tab_pages) if name in page[0]
+        )
+        self.tabs.set_current(tab)
+
+        lay_out_up([self.cards[name]])
+        pills.go_to(names.index(name))
 
     def fit_screen(self, screen):
         """Its height at first: DEFAULT_HEIGHT, or the screen's room."""
@@ -611,6 +678,7 @@ class VideoParametersWindow(QWidget):
 
         self.view_page.show_picked(state.view)
         self.zoom_page.show_picked(state.view)
+        self.audio_page.show_picked(state.audio)
 
         for key, button in self.card_resets.items():
             button.setEnabled(key in state.resettable)

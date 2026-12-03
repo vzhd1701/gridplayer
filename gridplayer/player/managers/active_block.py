@@ -829,7 +829,7 @@ class ActiveBlockManager(ManagerBase):
             [_audio_device_default_menu_item()],
             [
                 {
-                    "title": device.name or device.id,
+                    "title": device_title(device),
                     "icon": "empty",
                     "func": ("active", "audio.set_device", device),
                     "check_if": ("is_active_audio_device", device.id),
@@ -860,10 +860,7 @@ class ActiveBlockManager(ManagerBase):
 
         return [
             {
-                #: an audio device picked but not plugged in; {} is its name
-                "title": translate("Actions", "{} (not connected)").format(
-                    chosen.name or chosen.id
-                ),
+                "title": missing_device_title(chosen),
                 "icon": "empty",
                 "func": ("active", "audio.set_device", chosen),
                 "check_if": "is_active_audio_device_missing",
@@ -968,7 +965,7 @@ class ActiveBlockManager(ManagerBase):
 
         rows = [
             {
-                "title": _external_track_title(file_path, tracks[track_id], number),
+                "title": external_track_title(file_path, tracks[track_id], number),
                 "icon": "play" if track_id == playing else "empty",
                 "func": ("active", "audio.set_track", track_id),
                 "check_if": ("is_active_audio_track", track_id),
@@ -986,50 +983,6 @@ class ActiveBlockManager(ManagerBase):
                 "show_if": "is_active_local_file",
             }
         ]
-
-    @property
-    def _preferred_audio_name(self) -> str | None:
-        """What following the preference would give, spelled out.
-
-        A language says it for a video dubbed into several, where the
-        whole ladder is reloaded to change it. A file is picked from by
-        track, and one language can cover several of those, so there the
-        track is named the way the list below names it.
-        """
-
-        block = self._ctx.active_block
-
-        if len(block.stream.audio_language_options) > 1:
-            language = block.stream.preferred_audio_language
-
-            return language_name(language) or language
-
-        track = self._preferred_audio_track
-
-        if track is None:
-            return None
-
-        name = language_name(track.language) or track.language
-
-        return _join_track_name(name, _track_description(track, name)) or None
-
-    @property
-    def _preferred_audio_track(self):
-        """The track the preference settles on, out of the ones a file has.
-
-        A file whose tracks answer to none of the languages asked for is
-        left to open with its own choice, and while the preference is what
-        is being followed, that choice is the answer it gave.
-        """
-
-        block = self._ctx.active_block
-
-        track = block.audio.tracks.get(block.audio.preferred_track_id)
-
-        if track is None and self.is_active_audio_preferred():
-            track = block.audio.tracks.get(block.audio.track_playing)
-
-        return track
 
     def _audio_choice_menu_items(self):
         """What there is to choose between, with the one being heard marked.
@@ -1066,7 +1019,7 @@ class ActiveBlockManager(ManagerBase):
 
         return [
             {
-                "title": _audio_track_title(track),
+                "title": audio_track_title(track),
                 "icon": "play" if track_id == playing else "empty",
                 "func": ("active", "audio.set_track", track_id),
                 "check_if": ("is_active_audio_track", track_id),
@@ -1378,15 +1331,8 @@ class ActiveBlockManager(ManagerBase):
         the menu is the only place it is ever spelled out.
         """
 
-        title = translate("Audio Track", "Preferred")
-
-        name = self._preferred_audio_name
-
-        if name:
-            title = f"{title} ({name})"
-
         return {
-            "title": title,
+            "title": preferred_audio_title(self._ctx.active_block),
             "icon": "empty",
             "func": ("active", "audio.apply_preference"),
             "check_if": "is_active_audio_preferred",
@@ -1541,6 +1487,75 @@ class ActiveBlockManager(ManagerBase):
         return found
 
 
+def preferred_audio_title(block) -> str:
+    """Going back to the preference, with what it would give: "Preferred
+    (English)"."""
+
+    #: an audio choice: the preferred languages' track, "Preferred (English)"
+    title = translate("Video Parameters", "Preferred")
+
+    name = _preferred_audio_name(block)
+
+    return f"{title} ({name})" if name else title
+
+
+def _preferred_audio_name(block) -> str | None:
+    """What following the preference would give, spelled out.
+
+    A language says it for a video dubbed into several, where the
+    whole ladder is reloaded to change it. A file is picked from by
+    track, and one language can cover several of those, so there the
+    track is named the way the list below names it.
+    """
+
+    if len(block.stream.audio_language_options) > 1:
+        language = block.stream.preferred_audio_language
+
+        return language_name(language) or language
+
+    track = _preferred_audio_track(block)
+
+    if track is None:
+        return None
+
+    name = language_name(track.language) or track.language
+
+    return _join_track_name(name, _track_description(track, name)) or None
+
+
+def _preferred_audio_track(block):
+    """The track the preference settles on, out of the ones a file has.
+
+    A file whose tracks answer to none of the languages asked for is
+    left to open with its own choice, and while the preference is what
+    is being followed, that choice is the answer it gave.
+    """
+
+    track = block.audio.tracks.get(block.audio.preferred_track_id)
+
+    if track is None and isinstance(block.video_params.audio_selection, AudioPreferred):
+        track = block.audio.tracks.get(block.audio.track_playing)
+
+    return track
+
+
+def device_title(device) -> str:
+    return device.name or device.id
+
+
+def missing_device_title(device) -> str:
+    """A device picked but not plugged in."""
+
+    #: an audio device picked but not plugged in; {} is its name
+    return translate("Video Parameters", "{} (not connected)").format(
+        device_title(device)
+    )
+
+
+def system_device_title() -> str:
+    return translate("Video Parameters", "System Default")
+
+
 def _audio_device_default_menu_item():
     """Whichever way out of the machine everything else is using.
 
@@ -1549,7 +1564,7 @@ def _audio_device_default_menu_item():
     """
 
     return {
-        "title": translate("Actions", "System Default"),
+        "title": system_device_title(),
         "icon": "empty",
         "func": ("active", "audio.set_device", None),
         "check_if": "is_active_audio_device_default",
@@ -1696,7 +1711,7 @@ def _external_subtitle_title(label: str, track_name=None, number=None) -> str:
     return _join_track_name(label, told_apart)
 
 
-def _external_track_title(file_path, track, number=None) -> str:
+def external_track_title(file_path, track, number=None) -> str:
     """Name a track by the file it came in, and by whatever tells it apart.
 
     Most files hold one track, and the name they were saved under is the
@@ -1714,7 +1729,7 @@ def _external_track_title(file_path, track, number=None) -> str:
     return f"{_join_track_name(file_path.name, told_apart)}, {track.codec_info}"
 
 
-def _audio_track_title(track) -> str:
+def audio_track_title(track) -> str:
     """Name a track by its language and by what the container called it.
 
     libVLC passes on whatever was written into the file, which is a three

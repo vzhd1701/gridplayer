@@ -25,6 +25,9 @@ of them ticked (video_parameters_copy.py), as one change to undo. The zoom is
 given to the others as Sync does: the same zoom and position for a video of
 the same size, else the same share of the picture shown, about the same point
 of it. Each card has its own reset, to a new video's settings.
+
+The Audio tab's volume, delay and mode are undone, copied and reset as the
+picture is; the rest of it is as the menu sets it (video_parameters_audio.py).
 """
 
 import time
@@ -33,6 +36,7 @@ from operator import attrgetter
 
 from PyQt6.QtCore import QPoint, QRect, QTimer
 from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtWidgets import QApplication
 
 from gridplayer.dialogs.video_parameters import (
     PickedState,
@@ -44,9 +48,13 @@ from gridplayer.dialogs.video_parameters_copy import (
     CROP,
     DEFAULT_COPY_GROUPS,
     DEINTERLACE,
+    DELAY,
+    DEVICE,
     EFFECTS,
+    MODE,
     TURN,
     VIEW_MODE,
+    VOLUME,
     ZOOM,
 )
 from gridplayer.dialogs.video_parameters_view import (
@@ -78,6 +86,22 @@ from gridplayer.params.static import (
 )
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.managers.single_mode import video_name
+from gridplayer.player.managers.video_parameters_audio import (
+    NOT_LISTED,
+    AudioFiles,
+    SoundState,
+    audio_picked,
+    device_here,
+    has_sound,
+    new_video_sound,
+    put_sound,
+    reset_sound,
+    set_device,
+    set_sound_of,
+    set_track,
+    sound_of,
+    sounding,
+)
 from gridplayer.utils.cell_map import CellPlace, map_boxes
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import stacking_order, translate
@@ -104,11 +128,14 @@ UNDO_LIMIT = 50
 # a slider being moved
 SAME_CHANGE_S = 1.0
 
-# what a change changed, for its undo: a video's picture, its view, or
-# both, as Paste and Apply to All give
+# what a change changed, for its undo: a video's picture, its view, its
+# sound (SoundState), or all of them, as Paste and Apply to All give
 PICTURE_KIND = "picture"
 VIEW_KIND = "view"
+SOUND_KIND = "sound"
 ALL_KINDS = "all"
+# what ALL_KINDS holds of each, in this order
+KINDS = (PICTURE_KIND, VIEW_KIND, SOUND_KIND)
 
 # what each group Paste and Apply to All give is, of a video's picture...
 PICTURE_GROUP_FIELDS = {
@@ -118,6 +145,15 @@ PICTURE_GROUP_FIELDS = {
         *(amount for amount, _low, _high in EFFECT_AMOUNTS.values()),
     ),
 }
+# ...and of its sound (SoundState)
+SOUND_GROUP_FIELDS = {
+    VOLUME: ("volume",),
+    DELAY: ("audio_delay_ms",),
+    MODE: ("audio_channel_mode",),
+    DEVICE: ("audio_device",),
+}
+# the Sound card, as its reset names it
+SOUND_CARD = "sound"
 # ...and of its view (ViewState)
 VIEW_GROUP_FIELDS = {
     VIEW_MODE: ("cell_view_mode",),
@@ -142,6 +178,9 @@ VIEW_CARDS = {
     ),
     "zoom": VIEW_GROUP_FIELDS[ZOOM],
 }
+
+# what of the sound a slider or a number box sets, one change as it moves
+SOUND_NUMBERS = frozenset({"volume", "audio_delay_ms"})
 
 # what of the view a slider or a number box sets, one change as it moves
 VIEW_NUMBERS = frozenset(
@@ -171,8 +210,8 @@ class VideoParametersManager(ManagerBase):
         self._copied: _CopiedSettings | None = None
         self._copy_groups = DEFAULT_COPY_GROUPS
 
-        # before each change, what it changed: its kind (PICTURE_KIND,
-        # VIEW_KIND or ALL_KINDS), and by video id what
+        # before each change, what it changed: its kind (one of KINDS, or
+        # ALL_KINDS for all three), and by video id what
         # each video had of it and the names of what it changed (see
         # _changed_fields), put back alone: what else changed since stays
         self._undo: list[tuple[str, dict]] = []
@@ -184,9 +223,11 @@ class VideoParametersManager(ManagerBase):
         # picture's move is left over, less than a frame pixel
         self._drags = 0
         self._pan_left = (0.0, 0.0)
-        # each video's picture and view as last seen, by id, while the
-        # window is open: a change found since was made on its cell
+        # each video's picture, view and sound as last seen, by id, while
+        # the window is open: a change found since was made on its cell
         self._seen: dict[str, tuple] = {}
+        # the audio files beside the video picked, for its track list
+        self._audio_files = AudioFiles()
 
         self._refresh_timer = QTimer(self)
         self._refresh_timer.setInterval(REFRESH_MS)
@@ -294,6 +335,9 @@ class VideoParametersManager(ManagerBase):
         window.each_set.connect(self._set_each)
         window.view_set.connect(self._set_view)
         window.deinterlace_set.connect(self._set_deinterlace)
+        window.audio_set.connect(self._set_audio)
+        # the tab shown caught up at once: its files looked for
+        window.tabs.current_changed.connect(self._show_picked)
         window.copy_asked.connect(self._copy)
         window.paste_asked.connect(self._paste)
         window.apply_to_all_asked.connect(self._apply_to_all)
@@ -362,7 +406,10 @@ class VideoParametersManager(ManagerBase):
         cells = self._cells()
         numbers = {block.video_id: n for n, block in enumerate(cells, start=1)}
 
-        if window.isVisible():
+        # not while a dialog is open on the player, the delay's as it is
+        # tried out: what it comes to once closed, one change
+        modal = QApplication.activeModalWidget()
+        if window.isVisible() and modal in {None, window}:
             self._note_cell_changes(cells)
 
         self._picked = [video_id for video_id in self._picked if video_id in numbers]
@@ -441,6 +488,14 @@ class VideoParametersManager(ManagerBase):
             state.view.labels = [
                 (numbers[block.video_id], names[block.video_id]) for block in shown
             ]
+
+        state.audio = audio_picked(
+            blocks,
+            numbers,
+            names,
+            self._audio_files,
+            is_shown=self._window is None or self._window.is_tab_shown("track"),
+        )
 
         if not blocks:
             state.title = translate("Video Parameters", "No video picked")
@@ -588,6 +643,14 @@ class VideoParametersManager(ManagerBase):
         picture, an effect on or off, or the zoom or offset. A slider's
         move one change to undo, as Shift's."""
 
+        if name == "is_muted":
+            # turned on and off, not undone
+            for block in sounding(self._picked_blocks()):
+                if block.video_id in values:
+                    block.audio.set_muted(values[block.video_id])
+            self._show_picked()
+            return
+
         if name in VIEW_NUMBERS:
             tab = VIEW_KIND
             blocks = _showing(self._picked_blocks())
@@ -595,6 +658,13 @@ class VideoParametersManager(ManagerBase):
             def change(block):
                 # its own: not for the synced others to follow
                 _set_view_of(block, name, values[block.video_id], is_synced=False)
+
+        elif name in SoundState._fields:
+            tab = SOUND_KIND
+            blocks = sounding(self._picked_blocks())
+
+            def change(block):
+                set_sound_of(block, name, values[block.video_id])
 
         else:
             tab = PICTURE_KIND
@@ -633,6 +703,48 @@ class VideoParametersManager(ManagerBase):
 
         self._show_picked()
 
+    def _set_audio(self, name: str, value):
+        """One thing of the Audio tab set for the videos picked. The volume,
+        the delay and the mode as a change to undo, a slider's move as one;
+        the rest as the menu sets it."""
+
+        blocks = self._picked_blocks()
+        with_sound = sounding(blocks)
+
+        if name in SoundState._fields:
+            ids = tuple(block.video_id for block in with_sound)
+            self._change(
+                SOUND_KIND,
+                with_sound,
+                lambda block: set_sound_of(block, name, value),
+                same_as=(name, ids) if name in SOUND_NUMBERS else None,
+            )
+        elif name == "is_muted":
+            self._set_each(name, {block.video_id: value for block in with_sound})
+            return
+        elif name == "device":
+            self._change(SOUND_KIND, with_sound, lambda block: set_device(block, value))
+        elif name == "languages":
+            # typed for these, maybe others picked since
+            ids, languages = value
+            for block in self._cells():
+                if block.video_id in ids:
+                    block.audio.set_languages(languages)
+        elif name == "detect":
+            for block in blocks:
+                if block.is_local_file:
+                    block.audio.set_external_autodiscover(value)
+        elif len(blocks) == 1 and name == "track":
+            set_track(blocks[0], value)
+        elif len(blocks) == 1 and name == "add_file":
+            blocks[0].audio.add_external_dialog()
+        elif name == "remove_files":
+            for block in blocks:
+                if block.is_local_file:
+                    block.audio.remove_external()
+
+        self._show_picked()
+
     def _copy(self):
         """All of one video's settings: what to give is asked as they are."""
 
@@ -667,11 +779,21 @@ class VideoParametersManager(ManagerBase):
     def _give(self, blocks: list, copied: "_CopiedSettings", groups: frozenset):
         """Those groups of one video's settings given to these, as one change
         to undo. The view only to those showing a picture, from one that
-        did; deinterlacing as the menu sets it, not undone."""
+        did; the sound to those with sound, from one with, a device only
+        where their list has it; deinterlacing as the menu sets it, not
+        undone."""
 
         picture_fields = _fields_of(groups, PICTURE_GROUP_FIELDS)
         view_fields = frozenset(_fields_of(groups, VIEW_GROUP_FIELDS))
         picture = {name: getattr(copied.picture, name) for name in picture_fields}
+        sound = (
+            {
+                name: getattr(copied.sound, name)
+                for name in _fields_of(groups, SOUND_GROUP_FIELDS)
+            }
+            if copied.sound is not None
+            else {}
+        )
 
         def give(block):
             if picture:
@@ -679,6 +801,13 @@ class VideoParametersManager(ManagerBase):
             if view_fields and copied.view is not None and _showing([block]):
                 state, synced = copied.view
                 block.view.take_view_of(state, synced, view_fields)
+            given = dict(sound)
+            if "audio_device" in given:
+                given["audio_device"] = device_here(block, given["audio_device"])
+                if given["audio_device"] is NOT_LISTED:
+                    del given["audio_device"]
+            if given:
+                put_sound(block, sound_of(block)._replace(**given))
 
         self._change(ALL_KINDS, blocks, give)
 
@@ -691,7 +820,14 @@ class VideoParametersManager(ManagerBase):
 
         blocks = self._picked_blocks()
 
-        if card in PICTURE_CARDS:
+        if card == SOUND_CARD:
+            new = new_video_sound()
+            self._change(
+                SOUND_KIND,
+                sounding(blocks),
+                lambda block: put_sound(block, reset_sound(sound_of(block), new)),
+            )
+        elif card in PICTURE_CARDS:
             defaults = VideoPicture()
             reset = {name: getattr(defaults, name) for name in PICTURE_CARDS[card]}
             self._change(
@@ -739,6 +875,11 @@ class VideoParametersManager(ManagerBase):
                 for name in names
             )
         }
+
+        new_sound = new_video_sound()
+        sounds = [sound_of(block) for block in sounding(blocks)]
+        if any(sound != reset_sound(sound, new_sound) for sound in sounds):
+            cards.add(SOUND_CARD)
 
         return frozenset(cards)
 
@@ -866,18 +1007,14 @@ class VideoParametersManager(ManagerBase):
 
             # the same values changed again: the same drag or wheel
             video_id = block.video_id
-            if was[1] != now[1]:
-                fields = _changed_fields(was[1], now[1])
-                self._record(
-                    PICTURE_KIND,
-                    {video_id: (was[1], fields)},
-                    ("cell", video_id, fields),
-                )
-            if was[2] != now[2]:
-                fields = _changed_fields(was[2], now[2])
-                self._record(
-                    VIEW_KIND, {video_id: (was[2], fields)}, ("cell", video_id, fields)
-                )
+            for kind, before, after in zip(KINDS, was[1], now[1], strict=True):
+                if before != after:
+                    fields = _changed_fields(before, after)
+                    self._record(
+                        kind,
+                        {video_id: (before, fields)},
+                        ("cell", video_id, fields),
+                    )
 
         self._seen = seen
 
@@ -892,6 +1029,8 @@ class _CopiedSettings:
     # deinterlacing and the view, None for a video showing no picture
     deinterlace: tuple | None
     view: tuple | None
+    # None for a video with no sound
+    sound: SoundState | None
 
     @classmethod
     def of(cls, block) -> "_CopiedSettings":
@@ -906,6 +1045,7 @@ class _CopiedSettings:
                 (params.deinterlace, params.deinterlace_mode) if is_showing else None
             ),
             view=(block.view.state(), block.view.synced()) if is_showing else None,
+            sound=sound_of(block) if has_sound(block) else None,
         )
 
 
@@ -916,10 +1056,12 @@ def _fields_of(groups: frozenset, fields: dict) -> list:
 def _seen_of(block) -> tuple:
     """What of a video a change on its cell is looked for in: which video
     it is, and how many times its view followed another's late, the app's
-    doing (see ViewControl.take_followed); its picture and its view."""
+    doing (see ViewControl.take_followed); its settings of each of KINDS."""
 
-    params = block.video_params
-    return (params.uri, block.view.late_follows), params.picture, block.view.state()
+    return (
+        (block.video_params.uri, block.view.late_follows),
+        _settings_of(ALL_KINDS, block),
+    )
 
 
 def _changed_fields(was, now):
@@ -962,22 +1104,27 @@ def _with_fields(now, was, fields):
 
 def _settings_of(tab: str, block):
     if tab == ALL_KINDS:
-        return block.video_params.picture, block.view.state()
+        return tuple(_settings_of(kind, block) for kind in KINDS)
 
     if tab == VIEW_KIND:
         return block.view.state()
+
+    if tab == SOUND_KIND:
+        return sound_of(block)
 
     return block.video_params.picture
 
 
 def _put_settings(tab: str, block, settings):
     if tab == ALL_KINDS:
-        picture, view = settings
-        block.set_picture(picture)
-        if _showing([block]):
-            block.view.take_state(view)
+        for kind, kept in zip(KINDS, settings, strict=True):
+            # a view only for a picture shown
+            if kind != VIEW_KIND or _showing([block]):
+                _put_settings(kind, block, kept)
     elif tab == VIEW_KIND:
         block.view.take_state(settings)
+    elif tab == SOUND_KIND:
+        put_sound(block, settings)
     else:
         block.set_picture(settings)
 

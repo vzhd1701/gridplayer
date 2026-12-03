@@ -476,6 +476,11 @@ class _Block:
         self.is_video_initialized = False
         self.video_tracks = {}
         self.view = SimpleNamespace(state=lambda: None, late_follows=0)
+        # no sound: the Audio tab is in test_video_parameters_audio.py
+        self.is_local_file = False
+        self.audio = SimpleNamespace(
+            tracks={}, attached_file=None, external_track_ids=(), devices=()
+        )
 
     def set_picture(self, picture):
         self.video_params.picture = picture
@@ -1651,7 +1656,7 @@ class TestEachVideo:
         blocks[0].set_picture(VideoPicture(sepia=True, sepia_amount=40))
         _pick_all(manager)
         panel = _open_each(manager, "sepia_amount")
-        switches = list(panel.switches.values())
+        switches = list(panel.toggles.values())
 
         assert [s.isChecked() for s in switches] == [True, False, False]
         # the amount of an effect off is greyed out
@@ -1896,7 +1901,16 @@ class TestFoldingAndScrolling:
         def right_of(widget):
             return widget.mapTo(window, widget.rect().topRight()).x()
 
-        edges = {right_of(reset) for reset in window.card_resets.values()}
+        # on each tab, those shown
+        edges = set()
+        for tab in range(len(window.tabs.buttons)):
+            window.tabs.set_current(tab)
+            QApplication.processEvents()
+            edges |= {
+                right_of(reset)
+                for reset in window.card_resets.values()
+                if reset.isVisible()
+            }
         assert len(edges) == 1
 
     @pytest.mark.parametrize("card", ["adjust_card", "effects_card"])
@@ -2162,7 +2176,8 @@ class TestFoldingAndScrolling:
         ]
 
         # the tabs, the pills, the cards from the top, the buttons under them
-        assert stops[:6] == [window.tabs.buttons[0], *window.pages.links]
+        tabs = len(window.tabs.buttons)
+        assert stops[: tabs + 5] == [*window.tabs.buttons, *window.pages.links]
         headings = [stops.index(card.heading) for card in cards]
         assert headings == sorted(headings)
         assert stops.index(window.view_page.track_box) < headings[1]

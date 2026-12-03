@@ -212,6 +212,7 @@ icon-symbolic,icons/lucide/page-shortcuts.svg,page-shortcuts
 icon-symbolic,icons/lucide/page-language.svg,page-language
 icon-symbolic,icons/lucide/page-playlist.svg,page-playlist
 icon-symbolic,icons/lucide/page-video.svg,page-video
+icon-symbolic,icons/lucide/page-audio.svg,page-audio
 icon-symbolic,icons/lucide/page-bookmarks.svg,page-bookmarks
 icon-symbolic,icons/lucide/page-lists.svg,page-lists
 icon-symbolic,icons/lucide/page-resolution.svg,page-resolution
@@ -224,6 +225,7 @@ icon-symbolic,icons/custom/params picture.svg,params-picture
 icon-symbolic,icons/custom/params view.svg,params-view
 icon-symbolic,icons/custom/params zoom.svg,params-zoom
 icon-symbolic,icons/custom/params each.svg,params-each
+icon-symbolic,icons/custom/params mute some.svg,params-mute-some
 icon-symbolic,icons/custom/flip horizontal.svg,flip-horizontal
 icon-symbolic,icons/custom/flip vertical.svg,flip-vertical
 icon-symbolic,icons/custom/preview.svg,preview
