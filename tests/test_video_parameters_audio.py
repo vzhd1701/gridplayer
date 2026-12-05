@@ -34,7 +34,7 @@ from gridplayer.player.managers.video_parameters_audio import (
 )
 from gridplayer.vlc_player.static import DISABLED_TRACK, AudioTrack
 from gridplayer.widgets.video_block_audio import AudioControl
-from tests.fake_playback import add_playback
+from tests.fake_playback import add_playback, no_subtitles
 
 URI = "http://example.com/a.mp4"
 
@@ -100,6 +100,7 @@ class _Block:
             audio_devices=(SPEAKERS, HEADPHONES),
         )
         self.audio = AudioControl(self)
+        self.subtitles = no_subtitles()
         # playing a file: the Playback tab is in test_video_parameters_playback.py
         add_playback(self)
 

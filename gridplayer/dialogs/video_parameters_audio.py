@@ -13,32 +13,24 @@ be its sound. The Sound card is greyed out till one plays, with a line why.
 from dataclasses import dataclass, field
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
-    QPushButton,
-    QToolButton,
     QWidget,
 )
 
 from gridplayer.dialogs.video_parameters_controls import (
     MIXED_TEXT,
     Card,
-    CardsPage,
-    CheckBox,
     MuteButton,
     PictureSlider,
     PictureValueBox,
     card_headings,
-    card_reset_button,
-    show_check,
     show_only,
-    take_check,
 )
-from gridplayer.dialogs.video_parameters_each import EachRows, EachVideo
+from gridplayer.dialogs.video_parameters_each import EachRows
+from gridplayer.dialogs.video_parameters_tracks import TrackPage, each_videos
 from gridplayer.dialogs.video_parameters_view import ChoiceBox
 from gridplayer.params.settings_fields.choices import audio_modes
 from gridplayer.params.static import (
@@ -49,11 +41,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import translate
-from gridplayer.widgets.video_block_picture import signed
 
-# how far the delay's slider goes, each way: the first that holds the
-# delays of the videos picked, fine at first. A box takes any delay
-DELAY_RANGES_MS = (2000, 10000, MAX_AUDIO_DELAY_MS)
 VOLUME_MAX = 100
 VOLUME_STEP = 5
 
@@ -91,7 +79,7 @@ class AudioPicked:
     default_volume: int = VOLUME_MAX
 
 
-class AudioPage(CardsPage):
+class AudioPage(TrackPage):
     """The Audio tab's page: its cards, their labels in one column."""
 
     # one thing set for the videos picked: its name, and its value
@@ -100,6 +88,8 @@ class AudioPage(CardsPage):
     #   add_file, remove_files: None; volume: percent; is_muted: a bool;
     #   audio_delay_ms: milliseconds; audio_channel_mode: an AudioChannelMode
     audio_set = pyqtSignal(str, object)
+
+    DELAY_RANGES_MS = (2000, 10000, MAX_AUDIO_DELAY_MS)
 
     def __init__(self, each: EachRows, parent=None):
         super().__init__(each, parent)
@@ -136,62 +126,23 @@ class AudioPage(CardsPage):
         set_secondary(self.track_note)
         card.addWidget(self.track_note, 1, 1, 1, 3)
 
-        self.languages_box = QLineEdit(card_widget)
-        self.languages_box.setAccessibleName(translate("Video Parameters", "Languages"))
-        self.languages_box.setToolTip(
-            translate(
-                "Video Parameters",
-                "The languages to play first, as en, ja. Empty for any.",
-            )
+        self._files_rows(
+            card,
+            2,
+            translate("Video Parameters", "Audio files"),
+            {
+                "languages": translate(
+                    "Video Parameters",
+                    "The languages to play first, as en, ja. Empty for any.",
+                ),
+                "detect": translate(
+                    "Video Parameters", "Offer the audio files beside the video"
+                ),
+                "remove_files": translate(
+                    "Video Parameters", "Play the videos with their own sound"
+                ),
+            },
         )
-        self.languages_box.editingFinished.connect(self._on_languages)
-        self._label(card, 2, self.languages_box.accessibleName(), self.languages_box)
-        card.addWidget(self.languages_box, 2, 1, 1, 3)
-
-        self.detect_check = CheckBox(
-            #: a switch: offers the audio files named after the video, beside it
-            translate("Video Parameters", "Detect"),
-            card_widget,
-        )
-        self.detect_check.setToolTip(
-            translate("Video Parameters", "Offer the audio files beside the video")
-        )
-        self.detect_check.clicked.connect(
-            lambda: self.audio_set.emit("detect", take_check(self.detect_check))
-        )
-
-        self.add_file_button = QPushButton(
-            translate("Video Parameters", "Add File..."), card_widget
-        )
-        self.add_file_button.setAutoDefault(False)
-        self.add_file_button.clicked.connect(
-            lambda: self.audio_set.emit("add_file", None)
-        )
-
-        self.remove_files_button = QPushButton(
-            #: a button: the audio files added to the videos picked taken off
-            translate("Video Parameters", "Remove Files"),
-            card_widget,
-        )
-        self.remove_files_button.setToolTip(
-            translate("Video Parameters", "Play the videos with their own sound")
-        )
-        self.remove_files_button.setAutoDefault(False)
-        self.remove_files_button.clicked.connect(
-            lambda: self.audio_set.emit("remove_files", None)
-        )
-
-        files = QHBoxLayout()
-        files.setSpacing(12)
-        files.addWidget(self.detect_check)
-        files.addWidget(self.add_file_button)
-        files.addWidget(self.remove_files_button)
-        files.addStretch(1)
-
-        self._label(
-            card, 3, translate("Video Parameters", "Audio files"), self.detect_check
-        )
-        card.addLayout(files, 3, 1, 1, 3)
 
         return card_widget
 
@@ -205,7 +156,13 @@ class AudioPage(CardsPage):
         )
 
         self._volume_rows(card_widget, card)
-        self._delay_rows(card_widget, card)
+        self._delay_rows(
+            card,
+            2,
+            "audio_delay_ms",
+            (MIN_AUDIO_DELAY_MS, MAX_AUDIO_DELAY_MS, AUDIO_DELAY_STEP_MS),
+            translate("Video Parameters", "Above 0, the sound plays later"),
+        )
 
         # one column of boxes, as wide as the widest
         boxes = (self.volume_box, self.delay_box)
@@ -235,41 +192,9 @@ class AudioPage(CardsPage):
         self._label(card, 6, self.device_box.accessibleName(), self.device_box)
         card.addWidget(self.device_box, 6, 1, 1, 3)
 
-        # under the rows greyed out, itself not
-        self.no_sound_note = QLabel(card_widget)
-        self.no_sound_note.setWordWrap(True)
-        set_secondary(self.no_sound_note)
-        card_widget.layout().addWidget(self.no_sound_note)
+        self.no_sound_note = self._card_note(card_widget)
 
         return card_widget
-
-    def _number_row(
-        self,
-        card: QGridLayout,
-        row: int,
-        name: str,
-        title: str,
-        slider: PictureSlider,
-        box: PictureValueBox,
-        reset_to,
-    ) -> QToolButton:
-        """Its label, a slider and a box that follow each other, and a reset
-        to what reset_to() gives; the box and the reset in their columns,
-        the slider left to place."""
-
-        reset = card_reset_button(
-            card.parentWidget(),
-            translate("Video Parameters", "Reset"),
-            lambda: self._take(slider, box, name, reset_to()),
-        )
-        slider.value_changed.connect(lambda v: self._take(slider, box, name, v))
-        box.valueChanged.connect(lambda v: self._take(slider, box, name, v))
-
-        self._label(card, row, title, slider)
-        card.addWidget(box, row, 2)
-        card.addWidget(reset, row, 3)
-
-        return reset
 
     def _volume_rows(self, card_widget: QWidget, card: QGridLayout):
         """The mute button before the volume's slider, its panel under it."""
@@ -318,75 +243,14 @@ class AudioPage(CardsPage):
             step=VOLUME_STEP,
         )
 
-    def _delay_rows(self, card_widget: QWidget, card: QGridLayout):
-        """The delay's slider, its scale under it, and its panel under
-        that. The box takes any delay."""
-
-        #: how far a video's sound runs behind its picture
-        title = translate("Video Parameters", "Delay")
-        #: "ms" is short for milliseconds, after a number
-        unit = " " + translate("Video Parameters", "ms")
-
-        self.delay_slider = PictureSlider(
-            title,
-            card_widget,
-            -DELAY_RANGES_MS[0],
-            DELAY_RANGES_MS[0],
-            step=AUDIO_DELAY_STEP_MS,
-        )
-        self.delay_box = PictureValueBox(
-            title, card_widget, MIN_AUDIO_DELAY_MS, MAX_AUDIO_DELAY_MS, unit=unit
-        )
-        self.delay_box.setSingleStep(AUDIO_DELAY_STEP_MS)
-        self.delay_box.setToolTip(
-            translate("Video Parameters", "Above 0, the sound plays later")
-        )
-        self.delay_reset = self._number_row(
-            card,
-            2,
-            "audio_delay_ms",
-            title,
-            self.delay_slider,
-            self.delay_box,
-            lambda: 0,
-        )
-
-        card.addWidget(self.delay_slider, 2, 1)
-        self.delay_scale = _DelayScale(card_widget)
-        card.addWidget(self.delay_scale, 3, 1)
-
-        self.each.add(
-            card,
-            2,
-            "audio_delay_ms",
-            title,
-            0,
-            unit,
-            step=AUDIO_DELAY_STEP_MS,
-            panel_row=4,
-        )
-
     # what it shows -------------------------------------------------------
 
-    def show_picked(self, picked: AudioPicked):
-        """Its card's reset is the window's to enable, as the others'.
-        Languages typed and not yet taken go to the videos they were typed
-        for, others picked meanwhile: the map takes no focus from the box."""
+    def _send(self, name: str, value):
+        self.audio_set.emit(name, value)
 
-        ids = [video_id for video_id, _number, _name in picked.videos]
-        typed = None
-        if self.languages_box.isModified() and ids != self._picked_ids():
-            typed = self._take_languages()
-
-        self._picked = picked
+    def _show(self, picked: AudioPicked):
         self._show_track(picked)
         self._show_sound(picked)
-
-        if typed is not None:
-            self.audio_set.emit("languages", typed)
-
-    def _picked_ids(self) -> list:
-        return [video_id for video_id, _number, _name in self._picked.videos]
 
     def _show_track(self, picked: AudioPicked):
         is_one = len(picked.videos) == 1
@@ -399,53 +263,26 @@ class AudioPage(CardsPage):
         self.track_box.setEnabled(bool(picked.tracks))
         show_only({self.track_note: len(picked.videos) > 1})
 
-        languages = self.languages_box
-        is_typing = languages.hasFocus() and languages.isModified()
-        if not is_typing:
-            is_mixed = len(set(picked.languages)) > 1
-            text = "" if is_mixed or not picked.languages else picked.languages[0]
-            if languages.text() != text:
-                languages.setText(text)
-            languages.setPlaceholderText(
-                MIXED_TEXT
-                if is_mixed
-                #: an example of the languages to type: their codes, kept as they are
-                else translate("Video Parameters", "en, ja")
-            )
-
-        show_check(self.detect_check, picked.detect)
-        self.detect_check.setEnabled(bool(picked.detect))
-        self.add_file_button.setEnabled(picked.can_add_file)
-        if picked.can_add_file or not picked.loaded_videos:
-            tip = ""
-        elif is_one:
-            tip = translate("Video Parameters", "Only for a file on this computer")
-        else:
-            tip = translate("Video Parameters", "Pick one video to add a file")
-        self.add_file_button.setToolTip(tip)
-        # as the menu's Remove External Audio: only where there are some
-        show_only({self.remove_files_button: picked.can_remove_files})
+        self._show_files(picked)
 
     def _show_sound(self, picked: AudioPicked):
         has_sound = bool(picked.sound_videos)
 
         self.sound_card.body.setEnabled(has_sound)
         # none loaded: the window says so
-        is_silent = bool(picked.loaded_videos) and not has_sound
-        if is_silent:
-            self.no_sound_note.setText(
-                translate("Video Parameters", "This video has no sound.")
-                if len(picked.loaded_videos) == 1
-                else translate("Video Parameters", "These videos have no sound.")
-            )
-        show_only({self.no_sound_note: is_silent})
+        self._show_note(
+            self.no_sound_note,
+            bool(picked.loaded_videos) and not has_sound,
+            translate("Video Parameters", "This video has no sound.")
+            if len(picked.loaded_videos) == 1
+            else translate("Video Parameters", "These videos have no sound."),
+        )
 
         self.volume_slider.set_default(picked.default_volume)
         self.each.panels["volume"].set_default(picked.default_volume)
 
         # with none, greyed out as a new video's
         volumes = picked.volume or [picked.default_volume]
-        delays = picked.delay or [0]
 
         self.mute_button.set_values(picked.muted)
         self.volume_slider.set_values(volumes)
@@ -455,10 +292,7 @@ class AudioPage(CardsPage):
             any(volume != picked.default_volume for volume in picked.volume)
         )
 
-        self._fit_delay_range(delays)
-        self.delay_slider.set_values(delays)
-        self.delay_box.set_values(delays)
-        self.delay_reset.setEnabled(any(picked.delay))
+        self._show_delay(picked.sound_videos, picked.delay)
 
         self.mode_box.set_values(picked.mode or [AudioChannelMode.UNSET])
         self.device_box.set_choices(picked.devices)
@@ -467,100 +301,7 @@ class AudioPage(CardsPage):
 
         self.each.show_videos(
             "volume",
-            _each_videos(
+            each_videos(
                 picked.sound_videos, picked.volume, 0, VOLUME_MAX, picked.muted
             ),
         )
-        self.each.show_videos(
-            "audio_delay_ms",
-            _each_videos(
-                picked.sound_videos,
-                picked.delay,
-                MIN_AUDIO_DELAY_MS,
-                MAX_AUDIO_DELAY_MS,
-            ),
-        )
-
-    def _fit_delay_range(self, delays: list[int]):
-        """The slider's and the panel's sliders' range, wide enough for the
-        delays shown: not while one is held."""
-
-        if self.delay_slider.is_pressed:
-            return
-
-        far = max(map(abs, delays), default=0)
-        reach = next((ms for ms in DELAY_RANGES_MS if far <= ms), DELAY_RANGES_MS[-1])
-
-        self.delay_slider.set_range(-reach, reach)
-        self.delay_scale.set_reach(reach)
-        self.each.panels["audio_delay_ms"].set_slider_range((-reach, reach))
-
-    # what it does --------------------------------------------------------
-
-    def _take(self, slider: PictureSlider, box: PictureValueBox, name: str, value: int):
-        """Set by its slider, its box or its reset: the others follow."""
-
-        slider.set_values([value])
-        box.set_values([value])
-        self.audio_set.emit(name, value)
-
-    def _on_languages(self):
-        if self.languages_box.isModified():
-            self.audio_set.emit("languages", self._take_languages())
-
-    def _take_languages(self) -> tuple[list, str]:
-        """The videos picked and the languages typed for them, taken."""
-
-        box = self.languages_box
-        box.setModified(False)
-        return self._picked_ids(), box.text().strip()
-
-
-def _each_videos(
-    videos: list[tuple], values: list[int], minimum: int, maximum: int, muted=None
-) -> list[EachVideo]:
-    """The panel's rows: the videos with sound, each with its value."""
-
-    muted = muted or [None] * len(values)
-    return [
-        EachVideo(*video, value, minimum, maximum, is_muted=is_muted)
-        for video, value, is_muted in zip(videos, values, muted, strict=True)
-    ]
-
-
-class _DelayScale(QWidget):
-    """Under the delay's slider: its ends and its middle."""
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-        row = QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 0, 0)
-
-        self._ends = []
-        for alignment in (
-            Qt.AlignmentFlag.AlignLeft,
-            Qt.AlignmentFlag.AlignHCenter,
-            Qt.AlignmentFlag.AlignRight,
-        ):
-            label = QLabel("0", self)
-            font = QFont(label.font())
-            font.setPointSizeF(font.pointSizeF() * 0.85)
-            label.setFont(font)
-            set_secondary(label)
-            row.addWidget(label, 1, alignment)
-            self._ends.append(label)
-
-        self._reach = 0
-        self.set_reach(DELAY_RANGES_MS[0])
-
-    def set_reach(self, reach_ms: int):
-        if reach_ms == self._reach:
-            return
-
-        self._reach = reach_ms
-        #: SECONDS is a number of seconds, as "-2" or "+2"
-        seconds = translate("Video Parameters", "{seconds} s")
-        left, _middle, right = self._ends
-        left.setText(seconds.format(seconds=signed(-reach_ms // 1000)))
-        right.setText(seconds.format(seconds=signed(reach_ms // 1000)))

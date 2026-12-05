@@ -256,6 +256,22 @@ class SubtitleControl(VideoBlockPart):
         return bool(self._own) or bool(self._block.video_params.external_subtitles)
 
     @property
+    def is_site_only(self) -> bool:
+        """Whether its only subtitles are the site's: UTF-8, which both
+        players read as UTF-8 whatever is set, forced sets on MPV included
+        (tried on both), so no encoding to set."""
+
+        return bool(self._site_offers) and not self.has_files_or_tracks_of_its_own
+
+    @property
+    def can_translate(self) -> bool:
+        """Whether the site translates its subtitles into other languages."""
+
+        return any(
+            offer.kind == SiteSubtitleKind.TRANSLATED for offer in self._site_offers
+        )
+
+    @property
     def site_showing(self) -> SubtitleSite | None:
         """Which of the site's subtitles is on screen, if one is."""
 
@@ -344,13 +360,14 @@ class SubtitleControl(VideoBlockPart):
         return sorted(choices, key=lambda choice: choice[1].casefold())
 
     @only_initialized
-    def translations_dialog(self) -> None:
-        """Pick the language to have the automatic captions translated into."""
+    def translations_dialog(self, parent=None) -> None:
+        """Pick the language to have the automatic captions translated into,
+        in a dialog over the parent: the player's window, else."""
 
         language = PickTranslationDialog.get_language(
             self.translation_choices,
             current=self.picked_translation,
-            parent=self._block.parent(),
+            parent=parent or self._block.parent(),
         )
 
         if language is not None:
@@ -928,23 +945,25 @@ class SubtitleControl(VideoBlockPart):
         return language_name(track.language) or track.language
 
     @only_local_file
-    def add_external_dialog(self) -> None:
-        """Pick subtitle files to show over this video."""
+    def add_external_dialog(self, parent=None) -> None:
+        """Pick subtitle files to show over this video, in a dialog over the
+        parent: the player's window, else."""
 
+        parent = parent or self._block.parent()
         file_names, _ = QFileDialog.getOpenFileNames(
-            self._block.parent(),
+            parent,
             translate(
                 "Dialog - Add external subtitles", "Add External Subtitles", "Header"
             ),
             str(self._block.video_params.uri.parent),
-            _files_filter(self._is_readable),
+            _files_filter(self.is_readable),
         )
 
         picked = [Path(file_name) for file_name in file_names]
-        unreadable = [path for path in picked if not self._is_readable(path)]
+        unreadable = [path for path in picked if not self.is_readable(path)]
 
         if unreadable:
-            self._tell_unreadable(unreadable)
+            self._tell_unreadable(unreadable, parent)
 
         self.add_external([path for path in picked if path not in unreadable])
 
@@ -957,9 +976,9 @@ class SubtitleControl(VideoBlockPart):
         if offer.ext in MPV_UNREADABLE_SITE_FORMATS:
             return False
 
-        return self._is_readable(Path(f"subtitles.{offer.ext}"))
+        return self.is_readable(Path(f"subtitles.{offer.ext}"))
 
-    def _is_readable(self, file_path: Path) -> bool:
+    def is_readable(self, file_path: Path) -> bool:
         """Whether the player can read this file's format: an MPV with a small
         FFmpeg can't read some (MPVKit's, on macOS). See mpv_player/abilities.py."""
 
@@ -970,7 +989,7 @@ class SubtitleControl(VideoBlockPart):
 
         return known is None or known.reads_subtitle_file(file_path)
 
-    def _tell_unreadable(self, file_paths) -> None:
+    def _tell_unreadable(self, file_paths, parent) -> None:
         names = "\n".join(path.name for path in file_paths)
         info = translate(
             "Dialog - Add external subtitles",
@@ -978,7 +997,7 @@ class SubtitleControl(VideoBlockPart):
         )
 
         QCustomMessageBox.warning(
-            self._block.parent(),
+            parent,
             "GridPlayer",
             translate(
                 "Dialog - Add external subtitles",

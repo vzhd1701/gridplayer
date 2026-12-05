@@ -155,25 +155,26 @@ def sounding(blocks: list) -> list:
     return [block for block in blocks if has_sound(block)]
 
 
-class AudioFiles:
-    """The audio files a video can be played with, as its track list offers
-    them: looked for beside it once in a while, not each time the window is
-    told the values; while the Audio tab is hidden, not again (is_looking
-    False). One video's: only one picked has a track list."""
+class OfferedFiles:
+    """The files a video can be played with, as its track list offers them:
+    looked for beside it once in a while, not each time the window is told
+    the values; while its tab is hidden, not again (is_looking False). One
+    video's: only one picked has a track list of its files."""
 
     def __init__(self):
         # the video's id and what is looked for by, when, and the files
         self._kept: tuple | None = None
 
+    def _key(self, block) -> tuple:
+        """What the files are looked for by, the video's id first."""
+
+        raise NotImplementedError
+
+    def _files(self, block) -> list[Path]:
+        raise NotImplementedError
+
     def offered(self, block, is_looking: bool = True) -> list[Path]:
-        params = block.video_params
-        key = (
-            block.video_id,
-            params.uri,
-            params.is_external_audio_autodiscover,
-            tuple(params.external_audio),
-            block.audio.attached_file,
-        )
+        key = self._key(block)
 
         now = time.monotonic()
         is_kept = self._kept is not None and self._kept[0] == key
@@ -182,9 +183,26 @@ class AudioFiles:
         if is_kept and now - self._kept[1] < FILES_KEPT_S:
             return self._kept[2]
 
-        files = block.audio.offered_files if block.is_local_file else []
+        files = self._files(block) if block.is_local_file else []
         self._kept = key, now, files
         return files
+
+
+class AudioFiles(OfferedFiles):
+    """The audio files beside a video, and those added to it."""
+
+    def _key(self, block) -> tuple:
+        params = block.video_params
+        return (
+            block.video_id,
+            params.uri,
+            params.is_external_audio_autodiscover,
+            tuple(params.external_audio),
+            block.audio.attached_file,
+        )
+
+    def _files(self, block) -> list[Path]:
+        return block.audio.offered_files
 
 
 def audio_picked(

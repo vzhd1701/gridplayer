@@ -45,7 +45,7 @@ from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_picture import PICTURE_STEP, PictureControl
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
 from tests.conftest import wheel_over
-from tests.fake_playback import add_playback
+from tests.fake_playback import add_playback, no_subtitles
 
 URI = "http://example.com/a.mp4"
 
@@ -484,6 +484,7 @@ class _Block:
         self.audio = SimpleNamespace(
             tracks={}, attached_file=None, external_track_ids=(), devices=()
         )
+        self.subtitles = no_subtitles()
         # playing a file: the Playback tab is in test_video_parameters_playback.py
         add_playback(self)
 

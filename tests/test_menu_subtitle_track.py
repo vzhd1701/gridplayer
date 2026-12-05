@@ -126,6 +126,11 @@ def _manager(
             quick_translations=list(quick_translations),
             site_files=frozenset(site_files),
             has_files_or_tracks_of_its_own=has_own,
+            # as the part works them out
+            is_site_only=bool(site_offers) and not has_own,
+            can_translate=any(
+                offer.kind == SiteSubtitleKind.TRANSLATED for offer in site_offers
+            ),
         ),
         is_local_file=is_local_file,
         video_params=SimpleNamespace(

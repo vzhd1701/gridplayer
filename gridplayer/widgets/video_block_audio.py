@@ -462,11 +462,12 @@ class AudioControl(VideoBlockPart):
         return None if wanted is None else wanted.as_uri()
 
     @only_local_file
-    def add_external_dialog(self) -> None:
-        """Pick audio files to play this video with."""
+    def add_external_dialog(self, parent=None) -> None:
+        """Pick audio files to play this video with, in a dialog over the
+        parent: the player's window, else."""
 
         file_names, _ = QFileDialog.getOpenFileNames(
-            self._block.parent(),
+            parent or self._block.parent(),
             translate("Dialog - Add external audio", "Add External Audio", "Header"),
             str(self._block.video_params.uri.parent),
             _files_filter(),

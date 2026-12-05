@@ -10,8 +10,10 @@ needs, and as tall as the viewer makes it.
 Its Playback tab, first, is a page of its own, with its own pills: the
 videos' speed, what they do once finished, their chapters and bookmarks,
 their loop, and their list's or stream's settings
-(video_parameters_playback.py). Its Audio tab, last, too: the videos' audio
-track, volume, delay, mode and device (video_parameters_audio.py).
+(video_parameters_playback.py). Its Audio tab too: the videos' audio
+track, volume, delay, mode and device (video_parameters_audio.py); and its
+Subtitles tab, last: their subtitles, the site's translations, and the delay
+(video_parameters_subtitles.py).
 
 It shows and asks; VideoParametersManager does: it tells the window the map
 and the values of the videos picked, and acts on what the window says the
@@ -50,6 +52,7 @@ from gridplayer.dialogs.video_parameters_controls import (
     AUDIO_CARDS,
     CARDS,
     PLAYBACK_CARDS,
+    SUBTITLE_CARDS,
     VIDEO_CARDS,
     WINDOW_WIDTH,
     CheckBox,
@@ -74,6 +77,10 @@ from gridplayer.dialogs.video_parameters_each import EachRows, EachVideo
 from gridplayer.dialogs.video_parameters_playback import (
     PlaybackPage,
     PlaybackPicked,
+)
+from gridplayer.dialogs.video_parameters_subtitles import (
+    SubtitlesPage,
+    SubtitlesPicked,
 )
 from gridplayer.dialogs.video_parameters_view import (
     ChoiceBox,
@@ -142,6 +149,7 @@ class PickedState:
     # zoom and position synced: shown with or without a picture picked
     is_zoom_synced: bool = False
     audio: AudioPicked = field(default_factory=AudioPicked)
+    subtitles: SubtitlesPicked = field(default_factory=SubtitlesPicked)
     playback: PlaybackPicked = field(default_factory=PlaybackPicked)
 
     @property
@@ -179,6 +187,9 @@ class VideoParametersWindow(QWidget):
     deinterlace_set = pyqtSignal(str, object)
     # one thing of the sound set for the videos picked: see AudioPage.audio_set
     audio_set = pyqtSignal(str, object)
+    # one thing of the subtitles set for the videos picked: see
+    # SubtitlesPage.subtitles_set
+    subtitles_set = pyqtSignal(str, object)
     # one thing of playback set or done for the videos picked: see
     # PlaybackPage.playback_set
     playback_set = pyqtSignal(str, object)
@@ -270,6 +281,11 @@ class VideoParametersWindow(QWidget):
             #: a heading: of a video's sound settings, as a tab
             translate("Video Parameters", "Audio"),
             QIcon.fromTheme("page-audio"),
+        )
+        self.tabs.add_tab(
+            #: a heading: of a video's subtitle settings, as a tab
+            translate("Video Parameters", "Subtitles"),
+            QIcon.fromTheme("page-subtitles"),
         )
 
         # Tab goes in the order things are made, as they are shown: the
@@ -375,6 +391,18 @@ class VideoParametersWindow(QWidget):
         self.audio_page.card_reset.connect(self.card_reset)
         self.audio_scroll.setWidget(self.audio_page)
 
+        # the Subtitles tab's page, in a scroll of its own, under its pills
+        self.subtitles_scroll = PagesScroll(self)
+        self.subtitles_pages = SectionLinks(
+            self.subtitles_scroll,
+            [(headings[name], None) for name in SUBTITLE_CARDS],
+            self,
+        )
+        self.subtitles_page = SubtitlesPage(self.each)
+        self.subtitles_page.subtitles_set.connect(self.subtitles_set)
+        self.subtitles_page.card_reset.connect(self.card_reset)
+        self.subtitles_scroll.setWidget(self.subtitles_page)
+
         # every card's reset, by its key
         self.card_resets = {
             **self.playback_page.card_resets,
@@ -382,6 +410,7 @@ class VideoParametersWindow(QWidget):
             **self.view_page.card_resets,
             **self.zoom_page.card_resets,
             **self.audio_page.card_resets,
+            **self.subtitles_page.card_resets,
         }
 
         # the cards by name, the pills' sections
@@ -396,6 +425,7 @@ class VideoParametersWindow(QWidget):
                     self.effects_card,
                     self.deinterlace_card,
                     *self.audio_page.cards,
+                    *self.subtitles_page.cards,
                 ],
                 strict=True,
             )
@@ -405,6 +435,7 @@ class VideoParametersWindow(QWidget):
             (PLAYBACK_CARDS, self.playback_pages, self.playback_scroll),
             (VIDEO_CARDS, self.pages, self.scroll),
             (AUDIO_CARDS, self.audio_pages, self.audio_scroll),
+            (SUBTITLE_CARDS, self.subtitles_pages, self.subtitles_scroll),
         ]
         for names, pills, _scroll in self._tab_pages:
             pills.set_sections([self.cards[name] for name in names])
@@ -715,6 +746,7 @@ class VideoParametersWindow(QWidget):
         self.view_page.show_picked(state.view)
         self.zoom_page.show_picked(state.view, state.is_zoom_synced)
         self.audio_page.show_picked(state.audio)
+        self.subtitles_page.show_picked(state.subtitles)
         self.playback_page.show_picked(state.playback)
         # a card hidden, its pill too
         for _names, pills, _scroll in self._tab_pages:

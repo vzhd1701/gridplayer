@@ -151,3 +151,29 @@ def add_playback(
     block.stream = stream
 
     return block
+
+
+def no_subtitles():
+    """A cell's subtitles part for one showing none, with no site's, for
+    the tests of the window's other tabs: the Subtitles tab is in
+    test_video_parameters_subtitles.py."""
+
+    return SimpleNamespace(
+        has_any=False,
+        tracks={},
+        track_showing=None,
+        default_track_id=None,
+        preferred_track_id=None,
+        external_track_ids=(),
+        external_tracks={},
+        attached_files=[],
+        offered_files=[],
+        site_offers=(),
+        site_files=frozenset(),
+        quick_translations=[],
+        can_translate=False,
+        is_site_only=False,
+        translation_choices=[],
+        picked_translation=None,
+        has_files_or_tracks_of_its_own=False,
+    )

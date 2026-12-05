@@ -2284,6 +2284,9 @@ class VideoBlock(QWidget):
         self.chapters.update()
         self.sponsorblock.update()
         self.subtitles.load_finished()
+        # set while it loaded (pasted, undone), as the sound's: the player
+        # took the delay it had as it started
+        self.subtitles.set_delay(self.video_params.subtitle_delay_ms, is_silent=True)
 
         self.is_audio_present_change.emit(bool(self.audio.tracks))
 

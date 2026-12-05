@@ -39,7 +39,7 @@ from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.utils.step_sizes import seek_step_label
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_loop import LoopControl
-from tests.fake_playback import add_playback
+from tests.fake_playback import add_playback, no_subtitles
 
 URI = "http://example.com/a.mp4"
 
@@ -74,6 +74,7 @@ class _Block:
         self.audio = SimpleNamespace(
             tracks={}, attached_file=None, external_track_ids=(), devices=()
         )
+        self.subtitles = no_subtitles()
         add_playback(self, **playback)
 
     def set_picture(self, picture):
@@ -189,6 +190,7 @@ class TestTheTab:
             "Playback",
             "Video",
             "Audio",
+            "Subtitles",
         ]
         assert window.tabs.current_index() == 0
         assert [pill.text() for pill in window.playback_pages.links] == [

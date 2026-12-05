@@ -65,7 +65,7 @@ from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_block_view import ViewControl, ViewState
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from tests.conftest import wheel_over
-from tests.fake_playback import add_playback
+from tests.fake_playback import add_playback, no_subtitles
 
 URI = "http://example.com/a.mp4"
 NO_CROP = VideoCrop(0, 0, 0, 0)
@@ -157,6 +157,7 @@ class _Block:
         self.audio = SimpleNamespace(
             tracks={}, attached_file=None, external_track_ids=(), devices=()
         )
+        self.subtitles = no_subtitles()
         # playing a file: the Playback tab is in test_video_parameters_playback.py
         add_playback(self)
 
@@ -284,6 +285,7 @@ class TestOpened:
             "Playback",
             "Video",
             "Audio",
+            "Subtitles",
         ]
         assert [pill.text() for pill in window.pages.links] == [
             "View",

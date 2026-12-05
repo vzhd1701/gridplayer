@@ -980,14 +980,9 @@ class ActiveBlockManager(ManagerBase):
             # where most subtitles live anyway
             return external or {}
 
-        # the site's files are UTF-8, which both players read as UTF-8 whatever
-        # is set, forced sets on MPV included (tried on both): for them alone,
-        # no need
-        is_site_only = (
-            block.subtitles.site_offers
-            and not block.subtitles.has_files_or_tracks_of_its_own
+        encoding = (
+            [] if block.subtitles.is_site_only else [_subtitle_encoding_menu_item()]
         )
-        encoding = [] if is_site_only else [_subtitle_encoding_menu_item()]
 
         return _separated(
             [
@@ -1012,21 +1007,14 @@ class ActiveBlockManager(ManagerBase):
         """
 
         subtitles = self._ctx.active_block.subtitles
-        offers = subtitles.site_offers
         showing = subtitles.site_showing
-
-        own = sorted(
-            (offer for offer in offers if offer.kind == SiteSubtitleKind.OWN),
-            key=lambda offer: site_language_name(offer).casefold(),
-        )
-        auto = [offer for offer in offers if offer.kind == SiteSubtitleKind.AUTO]
 
         rows = [
             _site_subtitle_menu_item(offer, showing)
-            for offer in (*own, *auto, *subtitles.quick_translations)
+            for offer in site_subtitle_rows(subtitles)
         ]
 
-        if any(offer.kind == SiteSubtitleKind.TRANSLATED for offer in offers):
+        if subtitles.can_translate:
             rows.append(
                 {
                     "title": translate("Actions", "Auto-Translated..."),
@@ -1064,45 +1052,14 @@ class ActiveBlockManager(ManagerBase):
     def _preferred_subtitle_menu_item(self):
         """Going back to the languages asked for, from a track picked by hand."""
 
-        title = translate("Subtitle Track", "Preferred")
-
-        name = self._preferred_subtitle_name
-
-        if name:
-            title = f"{title} ({name})"
-
         return {
-            "title": title,
+            "title": preferred_subtitle_title(self._ctx.active_block),
             "icon": "empty",
             "func": ("active", "subtitles.apply_preference"),
             "check_if": "is_active_subtitle_preferred",
             "is_choice": True,
             "show_if": "is_active_initialized",
         }
-
-    @property
-    def _preferred_subtitle_name(self) -> str | None:
-        """What following the preference would give, spelled out.
-
-        Nothing at all is a real answer here, where the sound would fall
-        back on whatever it could find: subtitles in a language nobody
-        asked for are worse than a bare picture.
-        """
-
-        block = self._ctx.active_block
-
-        track = block.subtitles.tracks.get(block.subtitles.preferred_track_id)
-
-        if track is None:
-            site = preferred_site_subtitle(
-                block.video_params.subtitle_languages, block.subtitles.site_offers
-            )
-
-            return None if site is None else _site_subtitle_title(site)
-
-        name = language_name(track.language) or track.language
-
-        return _join_track_name(name, _track_description(track, name)) or None
 
     def _subtitle_choice_menu_items(self):
         """The tracks the video carries, with the one on screen marked.
@@ -1119,7 +1076,7 @@ class ActiveBlockManager(ManagerBase):
 
         return [
             {
-                "title": _subtitle_track_title(track),
+                "title": subtitle_track_title(track),
                 "icon": "play" if track_id == showing else "empty",
                 "func": ("active", "subtitles.set_track", track_id),
                 "check_if": ("is_active_subtitle_track", track_id),
@@ -1196,61 +1153,22 @@ class ActiveBlockManager(ManagerBase):
         return _separated(files, commands)
 
     def _attached_subtitle_menu_items(self):
-        """A row for every track the files already handed over brought.
-
-        Most files hold one, and the name they were saved under is the
-        whole answer. One holding several is listed once per track, since
-        which of them to show is as much a choice as which file: a VobSub
-        index off a DVD can carry a dozen languages, and it says which
-        each of them is.
-        """
+        """A row for every track the files already handed over brought."""
 
         block = self._ctx.active_block
-
-        # the site's files are rows of their own, under the site's
-        by_track = {
-            track_id: file_path
-            for track_id, file_path in block.subtitles.external_tracks.items()
-            if file_path not in block.subtitles.site_files
-        }
-
-        if not by_track:
-            return []
-
         showing = block.subtitles.track_showing
 
-        tracks_per_file = Counter(by_track.values())
-        seen_in_file: Counter = Counter()
-
-        rows = []
-
-        for track_id, file_path in by_track.items():
-            if track_id not in block.subtitles.tracks:
-                continue
-
-            number = None
-
-            # a file with one track in it needs no telling apart from itself
-            if tracks_per_file[file_path] > 1:
-                seen_in_file[file_path] += 1
-                number = seen_in_file[file_path]
-
-            rows.append(
-                {
-                    "title": _external_subtitle_title(
-                        block.subtitles.file_name(file_path),
-                        block.subtitles.external_track_name(track_id),
-                        number,
-                    ),
-                    "icon": "play" if track_id == showing else "empty",
-                    "func": ("active", "subtitles.set_track", track_id),
-                    "check_if": ("is_active_subtitle_track", track_id),
-                    "is_choice": True,
-                    "show_if": "is_active_local_file",
-                }
-            )
-
-        return rows
+        return [
+            {
+                "title": title,
+                "icon": "play" if track_id == showing else "empty",
+                "func": ("active", "subtitles.set_track", track_id),
+                "check_if": ("is_active_subtitle_track", track_id),
+                "is_choice": True,
+                "show_if": "is_active_local_file",
+            }
+            for track_id, title in attached_subtitle_tracks(block)
+        ]
 
     def _preferred_audio_track_menu_item(self):
         """Going back to the languages asked for, from a track picked by hand.
@@ -1646,11 +1564,107 @@ def _subtitle_encoding_menu_item():
     }
 
 
+def preferred_subtitle_title(block) -> str:
+    """Going back to the languages asked for, with what it would give:
+    "Preferred (English)"."""
+
+    title = translate("Subtitle Track", "Preferred")
+
+    name = _preferred_subtitle_name(block)
+
+    return f"{title} ({name})" if name else title
+
+
+def _preferred_subtitle_name(block) -> str | None:
+    """What following the preference would give, spelled out.
+
+    Nothing at all is a real answer here, where the sound would fall
+    back on whatever it could find: subtitles in a language nobody
+    asked for are worse than a bare picture.
+    """
+
+    track = block.subtitles.tracks.get(block.subtitles.preferred_track_id)
+
+    if track is None:
+        site = preferred_site_subtitle(
+            block.video_params.subtitle_languages, block.subtitles.site_offers
+        )
+
+        return None if site is None else site_subtitle_title(site)
+
+    name = language_name(track.language) or track.language
+
+    return _join_track_name(name, _track_description(track, name)) or None
+
+
+def site_subtitle_rows(subtitles) -> list:
+    """The site's subtitles a list offers: its own by name, those it wrote
+    out of the speech, and the translations most likely wanted."""
+
+    offers = subtitles.site_offers
+
+    own = sorted(
+        (offer for offer in offers if offer.kind == SiteSubtitleKind.OWN),
+        key=lambda offer: site_language_name(offer).casefold(),
+    )
+    auto = [offer for offer in offers if offer.kind == SiteSubtitleKind.AUTO]
+
+    return [*own, *auto, *subtitles.quick_translations]
+
+
+def attached_subtitle_tracks(block) -> list[tuple]:
+    """(track id, title) for every track the files handed over brought.
+
+    Most files hold one, and the name they were saved under is the
+    whole answer. One holding several is listed once per track, since
+    which of them to show is as much a choice as which file: a VobSub
+    index off a DVD can carry a dozen languages, and it says which
+    each of them is. The site's files are rows of their own.
+    """
+
+    subtitles = block.subtitles
+
+    by_track = {
+        track_id: file_path
+        for track_id, file_path in subtitles.external_tracks.items()
+        if file_path not in subtitles.site_files
+    }
+
+    tracks_per_file = Counter(by_track.values())
+    seen_in_file: Counter = Counter()
+
+    rows = []
+
+    for track_id, file_path in by_track.items():
+        if track_id not in subtitles.tracks:
+            continue
+
+        number = None
+
+        # a file with one track in it needs no telling apart from itself
+        if tracks_per_file[file_path] > 1:
+            seen_in_file[file_path] += 1
+            number = seen_in_file[file_path]
+
+        rows.append(
+            (
+                track_id,
+                external_subtitle_title(
+                    subtitles.file_name(file_path),
+                    subtitles.external_track_name(track_id),
+                    number,
+                ),
+            )
+        )
+
+    return rows
+
+
 def _site_subtitle_menu_item(offer, showing):
     """A row for one of the site's subtitles; showing, the one on screen."""
 
     return {
-        "title": _site_subtitle_title(offer),
+        "title": site_subtitle_title(offer),
         "icon": "play" if site_choice(offer) == showing else "empty",
         "func": ("active", "subtitles.show_site", offer.language, offer.kind),
         "check_if": ("is_active_subtitle_site", offer.language, offer.kind),
@@ -1659,7 +1673,7 @@ def _site_subtitle_menu_item(offer, showing):
     }
 
 
-def _site_subtitle_title(offer) -> str:
+def site_subtitle_title(offer) -> str:
     name = site_language_name(offer)
 
     if offer.kind == SiteSubtitleKind.AUTO:
@@ -1677,7 +1691,7 @@ def _site_subtitle_title(offer) -> str:
     return name
 
 
-def _subtitle_track_title(track) -> str:
+def subtitle_track_title(track) -> str:
     """Name a subtitle by its language and by what the container called it.
 
     Without the codec the sound tracks carry: how many channels a dub has
@@ -1688,7 +1702,7 @@ def _subtitle_track_title(track) -> str:
     return _track_name(track) or track.codec
 
 
-def _external_subtitle_title(label: str, track_name=None, number=None) -> str:
+def external_subtitle_title(label: str, track_name=None, number=None) -> str:
     """Name a subtitle by the file it came in, and by whatever tells it apart.
 
     The file's own name is the whole answer for the ones holding a single

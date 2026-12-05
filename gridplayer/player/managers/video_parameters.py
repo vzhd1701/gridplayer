@@ -28,6 +28,8 @@ of it. Each card has its own reset, to a new video's settings.
 
 The Audio tab's volume, delay and mode are undone, copied and reset as the
 picture is; the rest of it is as the menu sets it (video_parameters_audio.py).
+So is the Subtitles tab's delay; its track, languages, files and encoding
+as the menu sets them (video_parameters_subtitles.py).
 So are the Playback tab's speed, loop, When finished and list and stream
 settings; its jumps, bookmarks and quality as the menu does them
 (video_parameters_playback.py).
@@ -60,6 +62,7 @@ from gridplayer.dialogs.video_parameters_copy import (
     NETWORK,
     RANDOM_START,
     SPEED,
+    SUBTITLE_DELAY,
     TURN,
     VIEW_MODE,
     VOLUME,
@@ -136,6 +139,21 @@ from gridplayer.player.managers.video_parameters_playback import (
     set_paused,
     set_rate,
 )
+from gridplayer.player.managers.video_parameters_subtitles import (
+    SHARED_TRACKS,
+    SubtitleFiles,
+    SubtitleState,
+    has_subtitles,
+    put_subtitles,
+    set_subtitles_of,
+    subtitled,
+    subtitles_of,
+    subtitles_picked,
+    takes_encoding,
+)
+from gridplayer.player.managers.video_parameters_subtitles import (
+    set_track as set_subtitle_track,
+)
 from gridplayer.utils.cell_map import CellPlace, map_boxes
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import stacking_order, translate
@@ -163,15 +181,16 @@ UNDO_LIMIT = 50
 SAME_CHANGE_S = 1.0
 
 # what a change changed, for its undo: a video's picture, its view, its
-# sound (SoundState), its playback (PlayState), or all of them, as Paste
-# and Apply to All give
+# sound (SoundState), its playback (PlayState), its subtitles
+# (SubtitleState), or all of them, as Paste and Apply to All give
 PICTURE_KIND = "picture"
 VIEW_KIND = "view"
 SOUND_KIND = "sound"
 PLAY_KIND = "play"
+SUBTITLES_KIND = "subtitles"
 ALL_KINDS = "all"
 # what ALL_KINDS holds of each, in this order
-KINDS = (PICTURE_KIND, VIEW_KIND, SOUND_KIND, PLAY_KIND)
+KINDS = (PICTURE_KIND, VIEW_KIND, SOUND_KIND, PLAY_KIND, SUBTITLES_KIND)
 
 # what each group Paste and Apply to All give is, of a video's picture...
 PICTURE_GROUP_FIELDS = {
@@ -190,6 +209,8 @@ SOUND_GROUP_FIELDS = {
 }
 # the Sound card, as its reset names it
 SOUND_CARD = "sound"
+# ...and of its subtitles (SubtitleState)
+SUBTITLE_GROUP_FIELDS = {SUBTITLE_DELAY: ("subtitle_delay_ms",)}
 # ...and of its playback (PlayState): not the loop's times, one file's
 PLAY_GROUP_FIELDS = {
     SPEED: ("rate",),
@@ -253,6 +274,10 @@ SYNC_MENUS = {
 VIEW_SYNCED = frozenset({"zoom", "anchor", "x", "y", "shift", "zoom_at"})
 
 
+# what the Audio and Subtitles tabs set alike: the languages and the files
+TRACK_FILES_NAMES = frozenset({"languages", "detect", "add_file", "remove_files"})
+
+
 class VideoParametersManager(ManagerBase):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -286,8 +311,10 @@ class VideoParametersManager(ManagerBase):
         # each video's picture, view and sound as last seen, by id, while
         # the window is open: a change found since was made on its cell
         self._seen: dict[str, tuple] = {}
-        # the audio files beside the video picked, for its track list
+        # the audio and subtitle files beside the video picked, for their
+        # track lists
         self._audio_files = AudioFiles()
+        self._subtitle_files = SubtitleFiles()
 
         self._refresh_timer = QTimer(self)
         self._refresh_timer.setInterval(REFRESH_MS)
@@ -401,6 +428,7 @@ class VideoParametersManager(ManagerBase):
         window.view_set.connect(self._set_view)
         window.deinterlace_set.connect(self._set_deinterlace)
         window.audio_set.connect(self._set_audio)
+        window.subtitles_set.connect(self._set_subtitles)
         window.playback_set.connect(self._set_playback)
         # the tab shown caught up at once: its files looked for
         window.tabs.current_changed.connect(self._show_picked)
@@ -578,6 +606,15 @@ class VideoParametersManager(ManagerBase):
             self._audio_files,
             is_shown=self._window is None or self._window.is_tab_shown("track"),
         )
+        state.subtitles = subtitles_picked(
+            blocks,
+            numbers,
+            names,
+            self._subtitle_files,
+            is_shown=(
+                self._window is None or self._window.is_tab_shown("subtitle_track")
+            ),
+        )
 
         state.title, state.detail = _header(blocks, numbers, names)
 
@@ -752,6 +789,13 @@ class VideoParametersManager(ManagerBase):
             def change(block):
                 set_sound_of(block, name, values[block.video_id])
 
+        elif name in SubtitleState._fields:
+            tab = SUBTITLES_KIND
+            blocks = subtitled(self._picked_blocks())
+
+            def change(block):
+                set_subtitles_of(block, name, values[block.video_id])
+
         else:
             tab = PICTURE_KIND
             blocks = _loaded(self._picked_blocks())
@@ -810,24 +854,63 @@ class VideoParametersManager(ManagerBase):
             return
         elif name == "device":
             self._change(SOUND_KIND, with_sound, lambda block: set_device(block, value))
-        elif name == "languages":
+        elif name in TRACK_FILES_NAMES:
+            self._set_track_files("audio", name, value, blocks)
+        elif len(blocks) == 1 and name == "track":
+            set_track(blocks[0], value)
+
+        self._show_picked()
+
+    def _set_track_files(self, part: str, name: str, value, blocks: list):
+        """The languages and the files of the Audio or Subtitles tab, as the
+        menu sets them: part names the cells' part, "audio" or "subtitles"."""
+
+        if name == "languages":
             # typed for these, maybe others picked since
             ids, languages = value
             for block in self._cells():
                 if block.video_id in ids and block.is_video_initialized:
-                    block.audio.set_languages(languages)
+                    getattr(block, part).set_languages(languages)
         elif name == "detect":
             for block in blocks:
                 if block.is_local_file:
-                    block.audio.set_external_autodiscover(value)
-        elif len(blocks) == 1 and name == "track":
-            set_track(blocks[0], value)
-        elif len(blocks) == 1 and name == "add_file":
-            blocks[0].audio.add_external_dialog()
+                    getattr(block, part).set_external_autodiscover(value)
+        elif name == "add_file":
+            if len(blocks) == 1:
+                getattr(blocks[0], part).add_external_dialog(parent=self._window)
         elif name == "remove_files":
             for block in blocks:
                 if block.is_local_file:
-                    block.audio.remove_external()
+                    getattr(block, part).remove_external()
+
+    def _set_subtitles(self, name: str, value):
+        """One thing of the Subtitles tab set for the videos picked. The
+        delay as a change to undo, a slider's move as one; the rest as the
+        menu sets it."""
+
+        blocks = _loaded(self._picked_blocks())
+
+        if name in SubtitleState._fields:
+            with_subtitles = subtitled(blocks)
+            ids = tuple(block.video_id for block in with_subtitles)
+            self._change(
+                SUBTITLES_KIND,
+                with_subtitles,
+                lambda block: set_subtitles_of(block, name, value),
+                same_as=(name, ids),
+            )
+        elif name == "track" and (len(blocks) == 1 or value in SHARED_TRACKS):
+            for block in blocks:
+                set_subtitle_track(block, value)
+        elif name == "translation" and len(blocks) == 1:
+            blocks[0].subtitles.translations_dialog(parent=self._window)
+        elif name in TRACK_FILES_NAMES:
+            self._set_track_files("subtitles", name, value, blocks)
+        elif name == "encoding":
+            # loads each again
+            for block in blocks:
+                if takes_encoding(block):
+                    block.subtitles.set_encoding(value)
 
         self._show_picked()
 
@@ -921,6 +1004,14 @@ class VideoParametersManager(ManagerBase):
             name: getattr(copied.play, name)
             for name in _fields_of(groups, PLAY_GROUP_FIELDS)
         }
+        subtitles = (
+            {
+                name: getattr(copied.subtitles, name)
+                for name in _fields_of(groups, SUBTITLE_GROUP_FIELDS)
+            }
+            if copied.subtitles is not None
+            else {}
+        )
 
         def give(block):
             if play:
@@ -937,6 +1028,8 @@ class VideoParametersManager(ManagerBase):
                     del given["audio_device"]
             if given:
                 put_sound(block, sound_of(block)._replace(**given))
+            if subtitles:
+                put_subtitles(block, subtitles_of(block)._replace(**subtitles))
 
         self._change(ALL_KINDS, blocks, give)
 
@@ -1197,6 +1290,8 @@ class _CopiedSettings:
     # None for a video with no sound
     sound: SoundState | None
     play: PlayState
+    # None for a video showing no subtitles
+    subtitles: SubtitleState | None
 
     @classmethod
     def of(cls, block) -> "_CopiedSettings":
@@ -1213,6 +1308,7 @@ class _CopiedSettings:
             view=(block.view.state(), block.view.synced()) if is_showing else None,
             sound=sound_of(block) if has_sound(block) else None,
             play=play_of(block),
+            subtitles=subtitles_of(block) if has_subtitles(block) else None,
         )
 
 
@@ -1290,6 +1386,9 @@ def _settings_of(tab: str, block):
     if tab == PLAY_KIND:
         return play_of(block)
 
+    if tab == SUBTITLES_KIND:
+        return subtitles_of(block)
+
     return block.video_params.picture
 
 
@@ -1305,6 +1404,8 @@ def _put_settings(tab: str, block, settings):
         put_sound(block, settings)
     elif tab == PLAY_KIND:
         put_play(block, settings)
+    elif tab == SUBTITLES_KIND:
+        put_subtitles(block, settings)
     else:
         block.set_picture(settings)
 
