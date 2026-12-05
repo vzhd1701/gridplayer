@@ -1886,6 +1886,9 @@ class VideoFrameVLC(QWidget, metaclass=QABC):
     def set_subtitle_delay(self, delay_ms):
         self.video_driver.set_subtitle_delay(delay_ms)
 
+    def set_subtitle_look(self, look):
+        self.video_driver.set_subtitle_look(look)
+
 
 class VideoFrameVLCProcess(VideoFrameVLC, ABC):
     def __init__(self, process_manager, **kwargs):

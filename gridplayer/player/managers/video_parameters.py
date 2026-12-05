@@ -28,8 +28,8 @@ of it. Each card has its own reset, to a new video's settings.
 
 The Audio tab's volume, delay and mode are undone, copied and reset as the
 picture is; the rest of it is as the menu sets it (video_parameters_audio.py).
-So is the Subtitles tab's delay; its track, languages, files and encoding
-as the menu sets them (video_parameters_subtitles.py).
+So are the Subtitles tab's delay and look; its track, languages, files and
+encoding as the menu sets them (video_parameters_subtitles.py).
 So are the Playback tab's speed, loop, When finished and list and stream
 settings; its jumps, bookmarks and quality as the menu does them
 (video_parameters_playback.py).
@@ -63,6 +63,7 @@ from gridplayer.dialogs.video_parameters_copy import (
     RANDOM_START,
     SPEED,
     SUBTITLE_DELAY,
+    SUBTITLE_LOOK,
     TURN,
     VIEW_MODE,
     VOLUME,
@@ -140,6 +141,7 @@ from gridplayer.player.managers.video_parameters_playback import (
     set_rate,
 )
 from gridplayer.player.managers.video_parameters_subtitles import (
+    LOOK_FIELDS,
     SHARED_TRACKS,
     SubtitleFiles,
     SubtitleState,
@@ -210,7 +212,14 @@ SOUND_GROUP_FIELDS = {
 # the Sound card, as its reset names it
 SOUND_CARD = "sound"
 # ...and of its subtitles (SubtitleState)
-SUBTITLE_GROUP_FIELDS = {SUBTITLE_DELAY: ("subtitle_delay_ms",)}
+SUBTITLE_GROUP_FIELDS = {
+    SUBTITLE_DELAY: ("subtitle_delay_ms",),
+    SUBTITLE_LOOK: tuple(LOOK_FIELDS.values()),
+}
+# the Look card, as its reset names it: back to Settings'
+SUBTITLE_LOOK_CARD = "subtitle_look"
+# what of the subtitles a slider or a number box sets, one change as it moves
+SUBTITLE_NUMBERS = frozenset({"subtitle_delay_ms", "subtitle_size", "subtitle_margin"})
 # ...and of its playback (PlayState): not the loop's times, one file's
 PLAY_GROUP_FIELDS = {
     SPEED: ("rate",),
@@ -885,8 +894,8 @@ class VideoParametersManager(ManagerBase):
 
     def _set_subtitles(self, name: str, value):
         """One thing of the Subtitles tab set for the videos picked. The
-        delay as a change to undo, a slider's move as one; the rest as the
-        menu sets it."""
+        delay and the look as a change to undo, a slider's move as one; the
+        rest as the menu sets it."""
 
         blocks = _loaded(self._picked_blocks())
 
@@ -897,7 +906,7 @@ class VideoParametersManager(ManagerBase):
                 SUBTITLES_KIND,
                 with_subtitles,
                 lambda block: set_subtitles_of(block, name, value),
-                same_as=(name, ids),
+                same_as=(name, ids) if name in SUBTITLE_NUMBERS else None,
             )
         elif name == "track" and (len(blocks) == 1 or value in SHARED_TRACKS):
             for block in blocks:
@@ -1060,6 +1069,15 @@ class VideoParametersManager(ManagerBase):
                 card_targets(blocks, card),
                 lambda block: put_play(block, reset_play(play_of(block), new, card)),
             )
+        elif card == SUBTITLE_LOOK_CARD:
+            settings = dict.fromkeys(LOOK_FIELDS.values())
+            self._change(
+                SUBTITLES_KIND,
+                subtitled(blocks),
+                lambda block: put_subtitles(
+                    block, subtitles_of(block)._replace(**settings)
+                ),
+            )
         elif card == SOUND_CARD:
             new = new_video_sound()
             self._change(
@@ -1127,6 +1145,9 @@ class VideoParametersManager(ManagerBase):
         sounds = [sound_of(block) for block in sounding(blocks)]
         if any(sound != reset_sound(sound, new_sound) for sound in sounds):
             cards.add(SOUND_CARD)
+
+        if any(block.video_params.subtitle_look.is_set for block in subtitled(blocks)):
+            cards.add(SUBTITLE_LOOK_CARD)
 
         cards |= resettable_play(blocks, new_play)
 

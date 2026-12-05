@@ -249,6 +249,7 @@ class VideoDriverVLCHWSP(VLCVideoDriver):
     cmd_set_transform = pyqtSignal(VideoTransform)
     cmd_set_audio_delay = pyqtSignal(int)
     cmd_set_subtitle_delay = pyqtSignal(int)
+    cmd_set_subtitle_look = pyqtSignal(object)
     cmd_adjust_view = pyqtSignal(tuple, ViewParams)
     cmd_set_log_level_vlc = pyqtSignal(int)
 
@@ -293,6 +294,7 @@ class VideoDriverVLCHWSP(VLCVideoDriver):
             (self.cmd_set_transform, self.player.set_transform),
             (self.cmd_set_audio_delay, self.player.set_audio_delay),
             (self.cmd_set_subtitle_delay, self.player.set_subtitle_delay),
+            (self.cmd_set_subtitle_look, self.player.set_subtitle_look),
             (self.cmd_adjust_view, self.player.adjust_view),
             (self.cmd_set_log_level_vlc, self.player.set_log_level_vlc),
         )
@@ -372,6 +374,9 @@ class VideoDriverVLCHWSP(VLCVideoDriver):
 
     def set_subtitle_delay(self, delay_ms):
         self.cmd_set_subtitle_delay.emit(delay_ms)
+
+    def set_subtitle_look(self, look):
+        self.cmd_set_subtitle_look.emit(look)
 
     def adjust_view(self, size, view):
         self.cmd_adjust_view.emit(size, view)

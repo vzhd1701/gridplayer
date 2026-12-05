@@ -108,3 +108,6 @@ class VLCVideoDriverThreaded(CommandLoopThreaded, VLCVideoDriver):
 
     def set_subtitle_delay(self, delay_ms):
         self.cmd_send("set_subtitle_delay", delay_ms)
+
+    def set_subtitle_look(self, look):
+        self.cmd_send("set_subtitle_look", look)

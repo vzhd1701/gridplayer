@@ -21,6 +21,7 @@ from gridplayer.models.audio_selection import (
     AudioLanguage,
 )
 from gridplayer.models.chapter import Chapter
+from gridplayer.models.subtitle_look import SubtitleLook
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
     SubtitleExternal,
@@ -4939,6 +4940,32 @@ def test_subtitle_options_go_on_only_when_they_change():
 
     player.set_subtitle_style({**SUBTITLE_STYLE_DEFAULTS, "subtitles/bold": True})
     assert _option_sets(player)[told:] == [("sub-bold", "yes")]
+
+
+def test_a_video_s_own_subtitle_look_over_settings():
+    player = _player()
+    player.start((100, 100))
+    told = len(_option_sets(player))
+
+    player.set_subtitle_look(SubtitleLook(color="#ff8800"))
+
+    assert _option_sets(player)[told:] == [("sub-color", "#ff8800")]
+
+    player.set_subtitle_look(SubtitleLook())
+
+    assert _option_sets(player)[-1] == ("sub-color", "#ffffff")
+
+
+def test_a_video_opens_with_its_own_subtitle_look():
+    plain = _player()
+    plain.start((100, 100))
+    own = _player(subtitle_look=SubtitleLook(size=200))
+    own.start((100, 100))
+
+    def scale(player):
+        return float(dict(_option_sets(player))["sub-scale"])
+
+    assert scale(own) == 2 * scale(plain)
 
 
 def test_render_size_keeps_a_small_picture_small_with_nothing_to_keep_sharp():

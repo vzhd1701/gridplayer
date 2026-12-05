@@ -380,6 +380,9 @@ class SubtitleControl(VideoBlockPart):
         Not nudged into view, here nor once its track is in: what it would
         seek back to is the start, or where a reload picked up, with nothing
         much missed of either. Unless it was picked by hand as it loaded.
+
+        The delay and the look set while it loaded (pasted, undone) are sent
+        again, as the sound's: the player took what it had as it started.
         """
 
         self._is_shown_quietly = not self._is_picked_by_hand
@@ -387,6 +390,10 @@ class SubtitleControl(VideoBlockPart):
 
         self._ask_for_site_wanted()
         self._show_site_if_wanted()
+
+        params = self._block.video_params
+        self.set_delay(params.subtitle_delay_ms, is_silent=True)
+        self._block.video_driver.set_subtitle_look(params.subtitle_look)
 
     def tracks_changed(self) -> None:
         """A track turned up: the site's subtitle asked for, perhaps."""
@@ -1216,6 +1223,18 @@ class SubtitleControl(VideoBlockPart):
             self._block.info_change.emit(
                 f"Subtitle delay: {subtitle_delay_txt(delay_ms)}"
             )
+
+    def set_look(self, look) -> None:
+        """Its own size, raise and colour, over Settings'. Kept on a video
+        not playing, for its load to set."""
+
+        if look == self._block.video_params.subtitle_look:
+            return
+
+        self._block.video_params.subtitle_look = look
+
+        if self._block.is_video_initialized:
+            self._block.video_driver.set_subtitle_look(look)
 
     @only_initialized
     def delay_increase(self):

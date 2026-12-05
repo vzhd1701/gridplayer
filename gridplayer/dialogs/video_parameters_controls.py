@@ -82,7 +82,7 @@ BOX_KEYS = frozenset(
 PLAYBACK_CARDS = ("jump", "speed", "loop", "source", "stream")
 VIDEO_CARDS = ("view", "zoom", "picture", "effects", "deinterlace")
 AUDIO_CARDS = ("track", "sound")
-SUBTITLE_CARDS = ("subtitle_track", "subtitle_delay")
+SUBTITLE_CARDS = ("subtitle_track", "subtitle_delay", "subtitle_look")
 CARDS = (*PLAYBACK_CARDS, *VIDEO_CARDS, *AUDIO_CARDS, *SUBTITLE_CARDS)
 
 
@@ -117,6 +117,8 @@ def card_headings() -> dict[str, str]:
         "subtitle_track": translate("Video Parameters", "Track"),
         #: how far a video's sound or subtitles run behind its picture
         "subtitle_delay": translate("Video Parameters", "Delay"),
+        #: the card of how a video's subtitles look: their size, place and color
+        "subtitle_look": translate("Video Parameters", "Look"),
     }
 
 
@@ -321,8 +323,12 @@ class PictureSlider(QWidget):
         self._value = values[0] if values else self._default
         self.update()
 
-    def _set_by_viewer(self, value: int):
-        value = min(max(value, self._minimum), self._maximum)
+    def _set_by_viewer(self, value: int, is_exact: bool = False):
+        """is_exact: sent as it is, past its range too (its default: a
+        subtitle size Settings has at 400 on a slider to 300)."""
+
+        if not is_exact:
+            value = min(max(value, self._minimum), self._maximum)
 
         if value == self._value and not self.is_mixed:
             return
@@ -372,7 +378,7 @@ class PictureSlider(QWidget):
         self._is_pressed = False
 
     def mouseDoubleClickEvent(self, event):
-        self._set_by_viewer(self._default)
+        self._set_by_viewer(self._default, is_exact=True)
 
     def wheelEvent(self, event):
         self._wheel_turned += event.angleDelta().y()

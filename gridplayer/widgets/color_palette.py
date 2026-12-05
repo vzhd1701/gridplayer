@@ -382,6 +382,8 @@ class QCompactColorPicker(QtWidgets.QAbstractButton):
 
         self._color = QColor("#ffffff")
         self._popup: _ColorPopup | None = None
+        # shown in place of the colour, as for several with different ones
+        self._text_instead: str | None = None
 
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setSizePolicy(
@@ -396,13 +398,24 @@ class QCompactColorPicker(QtWidgets.QAbstractButton):
 
     @color.setter
     def color(self, color_rgb):
+        """A colour set shows, in place of any text: the same one picked
+        under the text is taken all the same."""
+
         new_color = QColor(*color_rgb)
-        if new_color == self._color:
+        if new_color == self._color and self._text_instead is None:
             return
 
         self._color = new_color
+        self._text_instead = None
         self.update()
         self.color_changed.emit()
+
+    def set_text_instead(self, text: str | None):
+        """Shown in place of the colour, with no dot; None for the colour."""
+
+        if text != self._text_instead:
+            self._text_instead = text
+            self.update()
 
     def sizeHint(self):
         return FIELD_SIZE
@@ -424,9 +437,10 @@ class QCompactColorPicker(QtWidgets.QAbstractButton):
         painter.drawRoundedRect(field, FIELD_RADIUS, FIELD_RADIUS)
 
         dot = QRectF(FIELD_PADDING, (self.height() - DOT_PX) / 2, DOT_PX, DOT_PX)
-        painter.setPen(QPen(_edge(self), 1))
-        painter.setBrush(self._color)
-        painter.drawEllipse(dot.adjusted(0.5, 0.5, -0.5, -0.5))
+        if self._text_instead is None:
+            painter.setPen(QPen(_edge(self), 1))
+            painter.setBrush(self._color)
+            painter.drawEllipse(dot.adjusted(0.5, 0.5, -0.5, -0.5))
 
         text_left = int(dot.right()) + FIELD_PADDING
         arrow_left = self.width() - FIELD_PADDING - ARROW_PX
@@ -434,7 +448,9 @@ class QCompactColorPicker(QtWidgets.QAbstractButton):
         painter.drawText(
             QRect(text_left, 0, arrow_left - text_left, self.height()),
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            self._color.name(QColor.NameFormat.HexRgb).upper(),
+            self._color.name(QColor.NameFormat.HexRgb).upper()
+            if self._text_instead is None
+            else self._text_instead,
         )
 
         middle = self.height() / 2

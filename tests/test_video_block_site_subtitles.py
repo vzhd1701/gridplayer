@@ -125,6 +125,13 @@ class _Driver:
     def set_time(self, seek_ms, aim=None):
         self.times_set.append(seek_ms)
 
+    # sent again once it plays
+    def set_subtitle_delay(self, delay_ms):
+        pass
+
+    def set_subtitle_look(self, look):
+        pass
+
     def bring(self, track_id, path: Path):
         """The track a file handed over brought, as libVLC names it."""
 

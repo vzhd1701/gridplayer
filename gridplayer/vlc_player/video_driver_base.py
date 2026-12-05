@@ -167,6 +167,9 @@ class VLCVideoDriver(QObject, metaclass=QABC):
     @abstractmethod
     def set_subtitle_delay(self, delay_ms): ...
 
+    @abstractmethod
+    def set_subtitle_look(self, look): ...
+
     def error_state(self, error, vlc_lines=()):
         self.error.emit(error, tuple(vlc_lines))
 

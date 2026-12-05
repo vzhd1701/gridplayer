@@ -44,6 +44,7 @@ RANDOM_START = "random_start"
 LIST = "list"
 NETWORK = "network"
 SUBTITLE_DELAY = "subtitle_delay"
+SUBTITLE_LOOK = "subtitle_look"
 
 COPY_GROUPS = (
     SPEED,
@@ -64,6 +65,7 @@ COPY_GROUPS = (
     MODE,
     DEVICE,
     SUBTITLE_DELAY,
+    SUBTITLE_LOOK,
 )
 # only where asked for: deinterlacing loads the videos again, a delay is one
 # file's, its volume and speed often too, and a device where it plays
@@ -166,7 +168,10 @@ def copy_group_names() -> list[tuple[str, str | None, list[tuple[str, str]]]]:
             "page-subtitles",
             #: a heading: of a video's subtitle settings, as a tab
             translate("Video Parameters", "Subtitles"),
-            [(SUBTITLE_DELAY, headings["subtitle_delay"])],
+            [
+                (SUBTITLE_DELAY, headings["subtitle_delay"]),
+                (SUBTITLE_LOOK, headings["subtitle_look"]),
+            ],
         ),
     ]
 

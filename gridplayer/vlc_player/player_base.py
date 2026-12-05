@@ -15,6 +15,7 @@ from gridplayer.models.audio_device import (
     resolve_device_id,
 )
 from gridplayer.models.chapter import Chapter
+from gridplayer.models.subtitle_look import SubtitleLook
 from gridplayer.models.subtitle_selection import SubtitleExternal
 from gridplayer.models.subtitle_selection import track_of_file as subtitle_track_of_file
 from gridplayer.models.video_picture import VideoPicture
@@ -66,6 +67,7 @@ from gridplayer.vlc_player.static import (
     wanted_audio_track_id,
     wanted_subtitle_track_id,
 )
+from gridplayer.vlc_player.subtitle_look import VlcSubtitleLook
 from gridplayer.vlc_player.vlc_errors import note_video_thread, vlc_errors_since
 
 MEDIA_EXTRACT_RETRY_TIME = 0.1
@@ -342,6 +344,7 @@ class VlcPlayerBase(ABC):
         # the OpenGL output takes the CPU's pictures: see is_gl_output
         self._is_gl_on_cpu = False
         self._has_glconv_var = False
+        self._subtitle_look = VlcSubtitleLook()
         # its output to be opened anew once the video plays again: see
         # _restart_video_output
         self._is_output_restart_due = False
@@ -1277,6 +1280,11 @@ class VlcPlayerBase(ABC):
 
         self._playlist_player.set_media_list(self._media_list)
 
+        # before the output opens, which takes the raise as it does
+        self._subtitle_look.apply(
+            self._media_player, self.media_input.video.subtitle_look
+        )
+
         self._event_waiter.async_wait_for(
             event="buffering",
             on_completed=self.loopback_load_video_st3_extract_media_track,
@@ -1766,6 +1774,12 @@ class VlcPlayerBase(ABC):
     @only_initialized_player
     def set_subtitle_delay(self, delay_ms: int):
         self._tracks_manager.set_subtitle_delay_ms(delay_ms)
+
+    @only_initialized_player
+    def set_subtitle_look(self, look: SubtitleLook):
+        self.media_input.video.subtitle_look = look
+
+        self._subtitle_look.apply(self._media_player, look)
 
     def _shown_video_track(self):
         """The video track on show, None where there is none."""

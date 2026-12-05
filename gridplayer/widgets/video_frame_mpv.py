@@ -729,6 +729,10 @@ class VideoDriverMpv(VLCVideoDriver):
     def set_subtitle_delay(self, delay_ms):
         self._set_option("sub-delay", str(delay_ms / 1000))
 
+    def set_subtitle_look(self, look):
+        if self._player is not None:
+            self._player.set_subtitle_look(look)
+
     def set_deinterlace(self, deinterlace, mode):
         if self._player is not None:
             self._player.set_deinterlace(deinterlace, mode)

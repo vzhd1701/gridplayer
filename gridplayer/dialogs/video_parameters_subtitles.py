@@ -1,5 +1,5 @@
-"""The Subtitles tab of the Video Parameters window: two cards, Track and
-Delay.
+"""The Subtitles tab of the Video Parameters window: three cards, Track,
+Delay and Look.
 
 Track: the subtitles shown, as the menu picks them; with several videos
 picked, only what means the same for each (off, the file's own, the
@@ -7,16 +7,18 @@ preferred languages). A site's video has a row for the languages the site
 translates into. The languages a video would rather be subtitled in, the
 subtitle files beside it, found or added, and what its text files are read
 as. Delay: how far the subtitles run behind the picture, with a slider for
-each video (video_parameters_each.py).
+each video (video_parameters_each.py). Look: the size, the place and the
+colour of each video's own, Settings' till changed (models/subtitle_look.py).
 
 A video with no subtitles of its own keeps its Track card: a file beside it
-can be its subtitles. The Delay card is greyed out till one shows some, with
-a line why.
+can be its subtitles. The Delay and Look cards are greyed out till one shows
+some, with a line why under Delay.
 """
 
 from dataclasses import dataclass, field
 
 from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QPushButton,
 )
@@ -24,20 +26,40 @@ from PyQt6.QtWidgets import (
 from gridplayer.dialogs.video_parameters_controls import (
     MIXED_TEXT,
     Card,
+    PictureSlider,
+    PictureValueBox,
     card_headings,
+    card_reset_button,
     show_only,
 )
 from gridplayer.dialogs.video_parameters_each import EachRows
-from gridplayer.dialogs.video_parameters_tracks import TrackPage
+from gridplayer.dialogs.video_parameters_tracks import TrackPage, each_videos
 from gridplayer.dialogs.video_parameters_view import ChoiceBox
+from gridplayer.models.subtitle_look import (
+    MARGIN_MAX,
+    MARGIN_MIN,
+    SIZE_MAX,
+    SIZE_MIN,
+    SubtitleLook,
+    look_from,
+)
 from gridplayer.params.settings_fields.choices import subtitle_encodings
 from gridplayer.params.static import (
     MAX_SUBTITLE_DELAY_MS,
     MIN_SUBTITLE_DELAY_MS,
     SUBTITLE_DELAY_STEP_MS,
 )
+from gridplayer.params.subtitle_style import SUBTITLE_STYLE_DEFAULTS
 from gridplayer.utils.qt import translate
+from gridplayer.widgets.color_palette import QCompactColorPicker
 from gridplayer.widgets.combo_box import cap_popup_height
+
+# a step of the size's and the place's slider and box
+LOOK_STEP = 5
+# how far their sliders go: what is used, fine to set; the boxes take all
+# Settings takes
+SIZE_SLIDER = (50, 300)
+MARGIN_SLIDER = (0, 200)
 
 
 @dataclass
@@ -70,6 +92,16 @@ class SubtitlesPicked:
     # the videos picked showing subtitles: as videos, and the delay of each
     delay_videos: list[tuple[object, int, str]] = field(default_factory=list)
     delay: list[int] = field(default_factory=list)
+    # Settings' look; and of each showing subtitles its size, raise and
+    # colour, Settings' where it has none of its own
+    settings_look: SubtitleLook = field(
+        default_factory=lambda: look_from(SUBTITLE_STYLE_DEFAULTS)
+    )
+    size: list[int] = field(default_factory=list)
+    margin: list[int] = field(default_factory=list)
+    color: list[str] = field(default_factory=list)
+    # whether some of them have their own, by its name in SubtitleLook
+    own_look: dict[str, bool] = field(default_factory=dict)
 
 
 class SubtitlesPage(TrackPage):
@@ -80,7 +112,8 @@ class SubtitlesPage(TrackPage):
     #   languages: the ids of the videos typed for, and the text;
     #   detect: a bool; add_file, remove_files: None;
     #   encoding: a character set's name, "" for the default;
-    #   subtitle_delay_ms: milliseconds
+    #   subtitle_delay_ms: milliseconds; subtitle_size: percent;
+    #   subtitle_margin: pixels; subtitle_color: "#rrggbb", None for Settings'
     subtitles_set = pyqtSignal(str, object)
 
     DELAY_RANGES_MS = (2000, 10000, 60000, MAX_SUBTITLE_DELAY_MS)
@@ -92,6 +125,7 @@ class SubtitlesPage(TrackPage):
 
         self.track_card = self._track_card()
         self.delay_card = self._delay_card()
+        self.look_card = self._look_card()
         self._root.addStretch(1)
         self._align_labels()
 
@@ -196,6 +230,107 @@ class SubtitlesPage(TrackPage):
 
         return card_widget
 
+    def _look_card(self) -> Card:
+        """The size with a slider for each video, the place, the colour:
+        each with its reset back to Settings', as the card's is for all."""
+
+        card_widget, card = self._card(
+            card_headings()["subtitle_look"],
+            "subtitle_look",
+            translate("Video Parameters", "As in Settings"),
+        )
+        size_title = translate("Video Parameters", "Size")
+        self.size_slider, self.size_box, self.size_reset = self._look_row(
+            card,
+            0,
+            "size",
+            size_title,
+            (SIZE_SLIDER, SIZE_MIN, SIZE_MAX),
+            "%",
+            translate("Video Parameters", "Of the usual size, which follows the video"),
+        )
+        panel = self.each.add(
+            card,
+            0,
+            "subtitle_size",
+            size_title,
+            self._picked.settings_look.size,
+            "%",
+            is_signed=False,
+            step=LOOK_STEP,
+        )
+        panel.set_slider_range(SIZE_SLIDER)
+
+        self.margin_slider, self.margin_box, self.margin_reset = self._look_row(
+            card,
+            2,
+            "margin",
+            #: where a video's subtitles are: how far up from the bottom
+            translate("Video Parameters", "Position"),
+            (MARGIN_SLIDER, MARGIN_MIN, MARGIN_MAX),
+            #: "px" is short for pixels, after a number
+            " " + translate("Video Parameters", "px"),
+            translate(
+                "Video Parameters", "How far up from the bottom, in the video's pixels"
+            ),
+        )
+
+        self.color_picker = QCompactColorPicker(card_widget)
+        self.color_picker.setAccessibleName(translate("Video Parameters", "Color"))
+        self.color_picker.color_changed.connect(self._on_color)
+        self.color_reset = card_reset_button(
+            card_widget,
+            translate("Video Parameters", "Reset"),
+            lambda: self.subtitles_set.emit("subtitle_color", None),
+        )
+        self._label(card, 3, self.color_picker.accessibleName(), self.color_picker)
+        card.addWidget(self.color_picker, 3, 1, Qt.AlignmentFlag.AlignLeft)
+        card.addWidget(self.color_reset, 3, 3)
+
+        return card_widget
+
+    def _look_row(
+        self,
+        card,
+        row: int,
+        name: str,
+        title: str,
+        limits: tuple[tuple[int, int], int, int],
+        unit: str,
+        tip: str,
+    ) -> tuple[PictureSlider, PictureValueBox, object]:
+        """One of the look's numbers: its slider, its box and its reset to
+        Settings'. limits: the slider's range, the box's least and most."""
+
+        card_widget = card.parentWidget()
+        slider_range, minimum, maximum = limits
+        default = getattr(self._picked.settings_look, name)
+
+        slider = PictureSlider(
+            title, card_widget, *slider_range, default, step=LOOK_STEP
+        )
+        box = PictureValueBox(
+            title, card_widget, minimum, maximum, unit=unit, is_signed=False
+        )
+        box.setSingleStep(LOOK_STEP)
+        box.setToolTip(tip)
+        reset = self._number_row(
+            card,
+            row,
+            f"subtitle_{name}",
+            title,
+            slider,
+            box,
+            lambda: getattr(self._picked.settings_look, name),
+        )
+        card.addWidget(slider, row, 1)
+
+        return slider, box, reset
+
+    def _on_color(self):
+        color = self.color_picker.color.name(QColor.NameFormat.HexRgb)
+        self.subtitles_set.emit("subtitle_color", color)
+
     # what it shows -------------------------------------------------------
 
     def _send(self, name: str, value):
@@ -204,6 +339,7 @@ class SubtitlesPage(TrackPage):
     def _show(self, picked: SubtitlesPicked):
         self._show_track(picked)
         self._show_delay_card(picked)
+        self._show_look(picked)
 
     def _show_track(self, picked: SubtitlesPicked):
         is_one = len(picked.videos) == 1
@@ -249,3 +385,45 @@ class SubtitlesPage(TrackPage):
         )
 
         self._show_delay(picked.delay_videos, picked.delay)
+
+    def _show_look(self, picked: SubtitlesPicked):
+        """Greyed out as the delay is, with none showing subtitles: with
+        none, Settings' look."""
+
+        settings = picked.settings_look
+        own = picked.own_look
+
+        self.look_card.body.setEnabled(bool(picked.delay_videos))
+
+        for name, slider, box, reset, values in (
+            ("size", self.size_slider, self.size_box, self.size_reset, picked.size),
+            (
+                "margin",
+                self.margin_slider,
+                self.margin_box,
+                self.margin_reset,
+                picked.margin,
+            ),
+        ):
+            default = getattr(settings, name)
+            shown = values or [default]
+            slider.set_default(default)
+            slider.set_values(shown)
+            box.set_values(shown)
+            reset.setEnabled(own.get(name, False))
+
+        panel = self.each.panels["subtitle_size"]
+        panel.set_default(settings.size)
+        self.each.show_videos(
+            "subtitle_size",
+            each_videos(picked.delay_videos, picked.size, SIZE_MIN, SIZE_MAX),
+        )
+
+        colors = picked.color or [settings.color]
+        is_mixed = len(set(colors)) > 1
+        if self.color_picker.color != QColor(colors[0]) or not is_mixed:
+            self.color_picker.blockSignals(True)
+            self.color_picker.color = QColor(colors[0]).getRgb()[:3]
+            self.color_picker.blockSignals(False)
+        self.color_picker.set_text_instead(MIXED_TEXT if is_mixed else None)
+        self.color_reset.setEnabled(own.get("color", False))

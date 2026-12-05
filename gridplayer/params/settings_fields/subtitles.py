@@ -1,3 +1,4 @@
+from gridplayer.models.subtitle_look import MARGIN_MAX, MARGIN_MIN, SIZE_MAX, SIZE_MIN
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.settings_fields.kinds import (
     CheckboxField,
@@ -27,8 +28,8 @@ SUBTITLE_STYLE_FIELDS: tuple[SettingField, ...] = (
     SpinField(
         settings_key="subtitles/size_scale",
         label=translate("SettingsDialog", "Size"),
-        minimum=10,
-        maximum=500,
+        minimum=SIZE_MIN,
+        maximum=SIZE_MAX,
         suffix="%",
         tooltip=translate(
             "SettingsDialog",
@@ -83,8 +84,8 @@ SUBTITLE_STYLE_FIELDS: tuple[SettingField, ...] = (
     SpinField(
         settings_key="subtitles/margin",
         label=translate("SettingsDialog", "Raise from bottom"),
-        minimum=0,
-        maximum=500,
+        minimum=MARGIN_MIN,
+        maximum=MARGIN_MAX,
         special_text=translate("SettingsDialog", "Default"),
         suffix=translate("SettingsDialog", "px"),
         tooltip=translate(

@@ -1871,6 +1871,7 @@ class VideoBlock(QWidget):
 
         self.subtitles.restore_selection(snapshot.subtitle_selection)
         self.subtitles.set_delay(snapshot.subtitle_delay_ms, is_silent=True)
+        self.subtitles.set_look(snapshot.subtitle_look)
 
         self.view.set_cell_view_mode(snapshot.cell_view_mode)
         self.view.set_aspect_ratio(snapshot.aspect_ratio, is_silent=True)
@@ -2284,9 +2285,6 @@ class VideoBlock(QWidget):
         self.chapters.update()
         self.sponsorblock.update()
         self.subtitles.load_finished()
-        # set while it loaded (pasted, undone), as the sound's: the player
-        # took the delay it had as it started
-        self.subtitles.set_delay(self.video_params.subtitle_delay_ms, is_silent=True)
 
         self.is_audio_present_change.emit(bool(self.audio.tracks))
 

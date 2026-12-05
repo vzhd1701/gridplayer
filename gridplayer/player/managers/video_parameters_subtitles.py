@@ -1,16 +1,17 @@
 """The Video Parameters window's Subtitles tab, for VideoParametersManager:
 what it shows of the videos picked, and what its controls do to them.
 
-The delay is the window's to undo and copy (SubtitleState), as the
-sound's; its row's reset puts it back to 0. The track, the languages, the
-files and their encoding are as the menu sets them, the file's: not undone,
-copied or reset.
+The delay and the look are the window's to undo and copy (SubtitleState),
+as the sound's; the delay's row's reset puts it back to 0, the look's resets
+back to Settings'. The track, the languages, the files and their encoding
+are as the menu sets them, the file's: not undone, copied or reset.
 """
 
 from pathlib import Path
 from typing import NamedTuple
 
 from gridplayer.dialogs.video_parameters_subtitles import SubtitlesPicked
+from gridplayer.models.subtitle_look import LOOK_SETTINGS, SubtitleLook, look_from
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
     SubtitleDisabled,
@@ -30,6 +31,7 @@ from gridplayer.player.managers.video_parameters_audio import (
     PREFERRED_TRACK,
     OfferedFiles,
 )
+from gridplayer.settings import Settings
 from gridplayer.utils.qt import translate
 
 # the track list's choices: as the Audio tab's, none, the file's own, the
@@ -39,13 +41,26 @@ SHARED_TRACKS = (OFF_TRACK, DEFAULT_TRACK, PREFERRED_TRACK)
 
 
 class SubtitleState(NamedTuple):
-    """What of a video's subtitles the window undoes and copies."""
+    """What of a video's subtitles the window undoes and copies: the look's,
+    None for as Settings has it."""
 
     subtitle_delay_ms: int
+    subtitle_size: int | None = None
+    subtitle_margin: int | None = None
+    subtitle_color: str | None = None
+
+
+# the look's, in SubtitleState, by its name in SubtitleLook
+LOOK_FIELDS = {name: f"subtitle_{name}" for name in LOOK_SETTINGS}
 
 
 def subtitles_of(block) -> SubtitleState:
-    return SubtitleState(block.video_params.subtitle_delay_ms)
+    params = block.video_params
+    look = params.subtitle_look
+    return SubtitleState(
+        params.subtitle_delay_ms,
+        **{field: getattr(look, name) for name, field in LOOK_FIELDS.items()},
+    )
 
 
 def put_subtitles(block, state: SubtitleState):
@@ -53,8 +68,11 @@ def put_subtitles(block, state: SubtitleState):
     subtitles, nothing. A video loading again keeps it for its load to set,
     as the sound is kept."""
 
+    look = _look_of(block, state)
+
     if not block.is_video_initialized:
         block.video_params.subtitle_delay_ms = state.subtitle_delay_ms
+        block.subtitles.set_look(look)
         return
 
     if not has_subtitles(block):
@@ -62,6 +80,38 @@ def put_subtitles(block, state: SubtitleState):
 
     if state.subtitle_delay_ms != block.video_params.subtitle_delay_ms:
         block.subtitles.set_delay(state.subtitle_delay_ms, is_silent=True)
+
+    block.subtitles.set_look(look)
+
+
+def _look_of(block, state: SubtitleState) -> SubtitleLook:
+    """Its look: a value changed to Settings' is as Settings has it,
+    following it from then on. Those not changed are kept as they are, one
+    of its own that Settings came to have too."""
+
+    current = block.video_params.subtitle_look
+    changed = {
+        name: value
+        for name, field in LOOK_FIELDS.items()
+        for value in (getattr(state, field),)
+        if value != getattr(current, name)
+    }
+    if not changed:
+        return current
+
+    settings = settings_look()
+    return current.model_copy(
+        update={
+            name: None if value == getattr(settings, name) else value
+            for name, value in changed.items()
+        }
+    )
+
+
+def settings_look() -> SubtitleLook:
+    """Settings' look, for every video without one of its own."""
+
+    return look_from({key: Settings().get(key) for key in LOOK_SETTINGS.values()})
 
 
 def set_subtitles_of(block, name: str, value):
@@ -143,6 +193,7 @@ def subtitles_picked(
         delay_videos=[video(block) for block in with_subtitles],
         delay=[block.video_params.subtitle_delay_ms for block in with_subtitles],
     )
+    _pick_look(picked, with_subtitles)
 
     if is_one:
         block = blocks[0]
@@ -155,6 +206,24 @@ def subtitles_picked(
         picked.track = [_shared_taken(block) for block in loaded]
 
     return picked
+
+
+def _pick_look(picked: SubtitlesPicked, with_subtitles: list):
+    """The look of each showing subtitles, Settings' where it has none of
+    its own, and which have one."""
+
+    settings = settings_look()
+    looks = [block.video_params.subtitle_look for block in with_subtitles]
+    shown = [look.over(settings) for look in looks]
+
+    picked.settings_look = settings
+    picked.size = [look.size for look in shown]
+    picked.margin = [look.margin for look in shown]
+    picked.color = [look.color for look in shown]
+    picked.own_look = {
+        name: any(getattr(look, name) is not None for look in looks)
+        for name in LOOK_FIELDS
+    }
 
 
 def _translation_name(block) -> str | None:

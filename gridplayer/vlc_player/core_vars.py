@@ -2,9 +2,11 @@
 
 A libvlc media player is a VLC object, and its variables are what its video
 outputs inherit as they open: the video filter chain ("video-filter"), and
-which converter VLC's OpenGL output takes pictures through ("glconv"). Set
-on the player, a variable holds for every output it opens after; libvlc's
-own adjust calls work the same way.
+which converter VLC's OpenGL output takes pictures through ("glconv"), the
+subtitles' look ("freetype-color"). Set on the player, a variable holds for
+every output it opens after; libvlc's own adjust calls work the same way.
+An output open has its own copy of some ("sub-margin"), set on the output
+itself: it is one of the player's children.
 
 libvlccore is loaded already, by libvlc; this only finds it.
 """
@@ -21,14 +23,31 @@ from gridplayer.vlc_player.libvlc import vlc
 _log = logging.getLogger(__name__)
 
 # include/vlc_variables.h
+VLC_VAR_INTEGER = 0x0030
 VLC_VAR_STRING = 0x0040
 VLC_VAR_FLOAT = 0x0050
+# made with the value it would inherit
+VLC_VAR_DOINHERIT = 0x8000
 
 _CORE_NAMES = {
     "win32": "libvlccore.dll",
     "darwin": "libvlccore.dylib",
 }
 _CORE_NAME_LINUX = "libvlccore.so.9"
+
+
+class _VlcList(ctypes.Structure):
+    """VLC 3's vlc_list_t: its values are vlc_value_t, 8 bytes, here the
+    objects' addresses."""
+
+    _fields_ = (
+        ("i_type", ctypes.c_int),
+        ("i_count", ctypes.c_int),
+        ("p_values", ctypes.c_void_p),
+    )
+
+
+_VALUE_STRIDE = 8
 
 _core: ctypes.CDLL | None = None
 _is_core_looked_for = False
@@ -77,14 +96,46 @@ def _load_core() -> ctypes.CDLL | None:
             )
             set_float.restype = ctypes.c_int
             core.gp_var_set_float = set_float
+            # and for an integer, an int64_t
+            set_integer = core["var_SetChecked"]
+            set_integer.argtypes = (
+                ctypes.c_void_p,
+                ctypes.c_char_p,
+                ctypes.c_int,
+                ctypes.c_int64,
+            )
+            set_integer.restype = ctypes.c_int
+            core.gp_var_set_integer = set_integer
         except (OSError, AttributeError):
             continue
+
+        _load_children_calls(core)
 
         return core
 
     _log.warning("libvlccore not found: VLC's filters stay as they start")
 
     return None
+
+
+def _load_children_calls(core: ctypes.CDLL):
+    """For an output open: without them, a variable it has its own copy of
+    changes only for the next."""
+
+    # VLC 4's vlc_list_children takes other arguments
+    core.gp_has_children = _is_vlc3()
+    if not core.gp_has_children:
+        return
+
+    try:
+        core.var_Type.argtypes = (ctypes.c_void_p, ctypes.c_char_p)
+        core.var_Type.restype = ctypes.c_int
+        core.vlc_list_children.argtypes = (ctypes.c_void_p,)
+        core.vlc_list_children.restype = ctypes.POINTER(_VlcList)
+        core.vlc_list_release.argtypes = (ctypes.POINTER(_VlcList),)
+        core.vlc_list_release.restype = None
+    except AttributeError:
+        core.gp_has_children = False
 
 
 def _get_core() -> ctypes.CDLL | None:
@@ -174,3 +225,93 @@ def set_float(media_player, name: str, value: float) -> bool:
     (bits,) = struct.unpack("<I", struct.pack("<f", value))
 
     return core.gp_var_set_float(address, name.encode(), VLC_VAR_FLOAT, bits) == 0
+
+
+def create_integer(media_player, name: str) -> int | None:
+    """A variable of the player's own, made with the value it would inherit,
+    from VLC's options: that value, None if it can't be made. Made again, it
+    is the same one, kept as it was set."""
+
+    core = _get_core()
+    address = _address_of(media_player)
+    if core is None or not address:
+        return None
+
+    kind = VLC_VAR_INTEGER | VLC_VAR_DOINHERIT
+    if core.var_Create(address, name.encode(), kind) != 0:
+        return None
+
+    return _get_integer(core, address, name)
+
+
+def get_integer(media_player, name: str) -> int | None:
+    """None if it can't be read: no libvlccore, or no such variable."""
+
+    core = _get_core()
+    address = _address_of(media_player)
+    if core is None or not address:
+        return None
+
+    return _get_integer(core, address, name)
+
+
+def set_integer(media_player, name: str, value: int) -> bool:
+    """Whether it took: a variable the player hasn't got is refused."""
+
+    core = _get_core()
+    address = _address_of(media_player)
+    if core is None or not address:
+        return False
+
+    return _set_integer(core, address, name, value)
+
+
+def set_integer_on_outputs(media_player, name: str, value: int) -> int:
+    """On each of the player's children that has it, its outputs open: how
+    many took it."""
+
+    core = _get_core()
+    address = _address_of(media_player)
+    if core is None or not address or not core.gp_has_children:
+        return 0
+
+    children = core.vlc_list_children(address)
+    if not children:
+        return 0
+
+    took = 0
+    encoded = name.encode()
+    try:
+        listed = children.contents
+        for i in range(listed.i_count):
+            child = ctypes.c_void_p.from_address(
+                listed.p_values + i * _VALUE_STRIDE
+            ).value
+            if child and core.var_Type(child, encoded):
+                took += _set_integer(core, child, name, value)
+    finally:
+        core.vlc_list_release(children)
+
+    return took
+
+
+def _get_integer(core, address: int, name: str) -> int | None:
+    value = ctypes.c_int64()
+    is_read = core.var_GetChecked(
+        address, name.encode(), VLC_VAR_INTEGER, ctypes.addressof(value)
+    )
+    if is_read != 0:
+        return None
+
+    return value.value
+
+
+def _set_integer(core, address: int, name: str, value: int) -> bool:
+    return core.gp_var_set_integer(address, name.encode(), VLC_VAR_INTEGER, value) == 0
+
+
+def _is_vlc3() -> bool:
+    with suppress(AttributeError, OSError):
+        return vlc.libvlc_get_version().startswith(b"3.")
+
+    return False

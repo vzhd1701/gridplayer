@@ -14,6 +14,7 @@ from gridplayer.models.audio_selection import (
 )
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.media_list import HttpHeaders, file_name_of
+from gridplayer.models.subtitle_look import SubtitleLook
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
     SubtitleDisabled,
@@ -297,6 +298,10 @@ class Video(BaseModel):
     subtitle_delay_ms: Annotated[
         int, Field(ge=MIN_SUBTITLE_DELAY_MS, le=MAX_SUBTITLE_DELAY_MS)
     ] = 0
+
+    # its size, raise and colour where they aren't Settings'; the video's
+    # own, with no default for new ones (see models/subtitle_look.py)
+    subtitle_look: SubtitleLook = Field(default_factory=SubtitleLook)
 
     # the languages to go by where nothing was picked by hand
     subtitle_languages: str = session_field("video_defaults/subtitle_languages")

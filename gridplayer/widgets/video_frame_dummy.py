@@ -58,6 +58,8 @@ class VideoDriverDummy(VLCVideoDriver):
 
     def set_subtitle_delay(self, delay_ms): ...
 
+    def set_subtitle_look(self, look): ...
+
 
 class VideoFrameDummy(VideoFrameVLC):
     def __init__(self, **kwargs):

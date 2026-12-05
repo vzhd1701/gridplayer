@@ -1,8 +1,13 @@
 """The Video Parameters window's Subtitles tab: the track picked there is the
 one shown, a file found beside the video too; the delay goes to the video, a
-slider's moves one change to undo, and its reset puts it back; with
-two picked, Off turns both off; one with no subtitles of its own has its
-delay greyed out."""
+slider's moves one change to undo, and its reset puts it back; its own look
+goes to its player, and the card's reset back to Settings'; with two picked,
+Off turns both off; one with no subtitles of its own has its delay greyed
+out."""
+
+from PyQt6.QtGui import QColor
+
+from gridplayer.models.subtitle_look import SubtitleLook
 
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
@@ -82,6 +87,30 @@ def scenario(d):
     d.pump(0.3)
     d.check("on time again", params.subtitle_delay_ms == 0, params.subtitle_delay_ms)
 
+    page.size_box.setValue(150)
+    page.margin_box.setValue(40)
+    page.color_picker._take(QColor("#ffff00"))
+    d.pump(0.3)
+    look = params.subtitle_look
+    d.check(
+        "its look", look == SubtitleLook(size=150, margin=40, color="#ffff00"), look
+    )
+    told = _player_look(feature)
+    d.check(
+        "its player told",
+        told is None or told == (150, 40, "#ffff00"),
+        told,
+    )
+    # VLC draws the next line so
+    d.pump(5.5)
+    d.shot("subtitles-look", feature)
+
+    window.card_resets["subtitle_look"].click()
+    d.pump(0.3)
+    d.check("back to Settings'", params.subtitle_look == SubtitleLook())
+    told = _player_look(feature)
+    d.check("its player told", told is None or told == (100, 0, "#ffffff"), told)
+
     window.pick_all_asked.emit()
     d.pump(0.5)
     shared = [tracks.itemText(i) for i in range(tracks.count())]
@@ -102,3 +131,32 @@ def scenario(d):
     d.pump(0.5)
     d.check("a clip with none: no delay", not page.delay_card.body.isEnabled())
     d.check("and a line why", page.no_subtitles_note.isVisible())
+
+
+def _player_look(block):
+    """The size, the raise and the colour its player has, as (150, 40,
+    "#ffff00"); None for a player in a process of its own."""
+
+    frame = block.video_driver
+    name = type(frame).__name__
+    if name.startswith("VideoFrameMpv"):
+        options = frame.video_driver._player._subtitle_options
+        scale = float(options["sub-scale"])
+        plain = float(frame.video_driver._player._subtitle_view.height)
+        return (
+            round(scale / plain * 100),
+            # mpv's place is a share of the picture: the raise as asked
+            frame.video_driver._player.media_input.video.subtitle_look.margin or 0,
+            options["sub-color"].lower()[:7],
+        )
+    if name in ("VideoFrameVLCSWSP", "VideoFrameVLCHWSP"):
+        from gridplayer.vlc_player import core_vars
+
+        player = frame.video_driver.player._media_player
+        color = core_vars.get_integer(player, "freetype-color")
+        return (
+            core_vars.get_integer(player, "sub-text-scale"),
+            core_vars.get_integer(player, "sub-margin"),
+            None if color is None else f"#{color:06x}",
+        )
+    return None
