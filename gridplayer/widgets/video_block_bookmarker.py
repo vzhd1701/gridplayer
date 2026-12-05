@@ -462,16 +462,16 @@ class Bookmarker(VideoBlockPart):
 
     @only_initialized
     @only_seekable
-    def manage(self, indexes=None):
+    def manage(self, indexes=None, parent=None):
         """The bookmarks manager, the ones told picked out in it, or the one
-        the video is at."""
+        the video is at; over the window given, or the player's."""
 
         if indexes is None:
             here = self.here
             indexes = () if here is None else (here,)
 
         dialog = BookmarksDialog(
-            self._block, selected=indexes, parent=self._block.parent()
+            self._block, selected=indexes, parent=parent or self._block.parent()
         )
 
         self._manager = dialog

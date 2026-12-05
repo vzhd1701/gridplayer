@@ -425,6 +425,12 @@ class ListFailAction(AutoName):
 # how long a failed item's error may be shown before the next one, in seconds
 MAX_LIST_FAIL_WAIT_SEC = 300
 
+# the most times a network video is reloaded after an error, as asked
+MAX_NETWORK_RETRIES = 1000
+
+# the longest a live stream's auto reload timer is set to, in minutes
+MAX_RELOAD_MIN = 1000
+
 
 class ListEndAction(AutoName):
     """What a cell does once it has played through its list.

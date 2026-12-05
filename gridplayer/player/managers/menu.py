@@ -47,6 +47,16 @@ class MenuManager(ManagerBase):
 
         return True
 
+    @property
+    def commands(self):
+        return {"fill_menu": self.fill_menu}
+
+    def fill_menu(self, menu, items):
+        """Some of the menu's items, as it has them, put in a menu shown
+        elsewhere: the Parameters window's Sync switches."""
+
+        self._add_menu_items(menu, items)
+
     def make_menu(self):
         menu = CustomMenu(parent=self.parent())
 

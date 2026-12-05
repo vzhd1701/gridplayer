@@ -92,6 +92,17 @@ class SectionLinks(QWidget):
         """The sections, in the links' order, once made."""
 
         self._sections = list(sections)
+        self.show_links()
+
+    def show_links(self):
+        """A link for each section not hidden, one hidden or shown again
+        since."""
+
+        if None in self._sections:
+            return
+
+        for index, section in enumerate(self._sections):
+            self._group.button(index).setHidden(section.isHidden())
         self._follow()
 
     def _follow(self, *_):
@@ -116,7 +127,7 @@ class SectionLinks(QWidget):
             current = shown[-1]
         else:
             self._picked = None
-            current = 0
+            current = shown[0] if shown else 0
             for index in shown:
                 if self._top_of(self._sections[index]) <= bar.value():
                     current = index

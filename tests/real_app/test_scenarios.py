@@ -78,6 +78,9 @@ ALSO_ON_MPV = (
     "tracks",
     "video_parameters",
     "video_parameters_audio",
+    "video_parameters_playback",
+    "video_parameters_time",
+    "video_parameters_unloaded",
     "video_parameters_each",
     "video_view",
 )

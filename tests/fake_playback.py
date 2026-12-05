@@ -1,0 +1,153 @@
+"""What of a cell the Video Parameters window's Playback tab asks of, for
+the fake cells of its tests: each part as VideoBlock's sets its video's
+params, and notes what it was asked to do."""
+
+from operator import attrgetter
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+from gridplayer.params.static import VideoInitialState
+
+LENGTH_MS = 60_000
+
+
+class _Loop:
+    def __init__(self, block):
+        self._block = block
+
+    def set_random(self, is_start_random):
+        self._block.video_params.is_start_random = is_start_random
+
+    def set_start(self):
+        self.set_start_time(self._block.time)
+
+    def set_end(self):
+        self.set_end_time(self._block.time)
+
+    def set_start_time(self, time_ms):
+        params = self._block.video_params
+        if None not in {params.loop_end, time_ms} and time_ms >= params.loop_end:
+            return
+        params.loop_start = time_ms
+
+    def set_end_time(self, time_ms):
+        params = self._block.video_params
+        if None not in {params.loop_start, time_ms} and time_ms <= params.loop_start:
+            return
+        params.loop_end = time_ms
+
+    def reset(self):
+        self.set_start_time(None)
+        self.set_end_time(None)
+
+
+class _Chapters:
+    def __init__(self, block, names):
+        self._block = block
+        self._names = list(names)
+        self.all = [object() for _name in self._names]
+        self.playing = 0 if self._names else None
+
+    def name(self, index):
+        return self._names[index]
+
+    def loop(self):
+        index = self.playing
+        self._block.video_params.loop_start = index * 10_000
+        self._block.video_params.loop_end = (index + 1) * 10_000
+
+
+def add_playback(
+    block,
+    is_live: bool = False,
+    is_list: bool = False,
+    is_local: bool | None = None,
+    chapters: tuple = (),
+    bookmarks: tuple = (),
+    time_ms: int = 0,
+):
+    """The block given the parts and the state the tab reads."""
+
+    params = block.video_params
+
+    block.is_live = is_live
+    if is_local is not None:
+        block.is_local_file = is_local
+    # as VideoBlock's: one with other files to go to, of its folder or list
+    block.is_navigable = is_list or block.is_local_file
+    # a file, local or not, unless live: a stream
+    block.is_playing_file = not is_live
+    # its list, as the tab only asks whether there is one
+    block.media_list = object() if is_list else None
+    block.streams = ()
+    block.bookmarks = tuple(bookmarks)
+    block.time = time_ms
+    if not hasattr(block, "video_driver"):
+        block.video_driver = SimpleNamespace()
+    try:
+        block.video_driver.length = LENGTH_MS
+    except AttributeError:
+        # a frame of the real kind, its length its own
+        pass
+
+    block.sync_rate = Mock()
+    block.sync_pause = Mock()
+
+    def set_pause(is_paused):
+        params.playback_state = (
+            VideoInitialState.PAUSED if is_paused else VideoInitialState.PLAYING
+        )
+
+    block.set_pause = set_pause
+
+    def play_pause():
+        is_paused = not params.is_paused
+        set_pause(is_paused)
+        block.sync_pause.emit(is_paused)
+
+    block.play_pause = play_pause
+    block.follow_rate = lambda rate: setattr(params, "rate", rate)
+
+    def manual_rate(command, *args):
+        attrgetter(command)(block)(*args)
+        if block.is_video_initialized and not block.is_live:
+            block.sync_rate.emit(params.rate)
+
+    block.manual_rate = manual_rate
+    block.set_end_action = lambda action: setattr(params, "end_action", action)
+    # what was asked as the menu asks it, (command, *args)
+    block.seeks = []
+    block.manual_seek = lambda command, *args: block.seeks.append((command, *args))
+
+    block.loop = _Loop(block)
+    block.chapters = _Chapters(block, chapters)
+    block.bookmarker = Mock()
+    block.navigation = SimpleNamespace(
+        set_dir_recursive=lambda on: setattr(params, "is_dir_recursive", on),
+        set_list_end_action=lambda a: setattr(params, "list_end_action", a),
+        list_place_txt="3/12" if is_list else "",
+        leave_list=Mock(),
+        show_list_window=Mock(),
+        next=Mock(),
+        previous=Mock(),
+        shuffle=Mock(),
+    )
+
+    def set_retry_times(times):
+        params.network_retry_times = times
+
+    block.recovery = SimpleNamespace(
+        set_fail_action=lambda a: setattr(params, "list_fail_action", a),
+        set_fail_wait=lambda sec: setattr(params, "list_fail_wait_sec", sec),
+        set_retry_mode=lambda mode: setattr(params, "network_retry_mode", mode),
+        set_retry_times=set_retry_times,
+    )
+
+    stream = getattr(block, "stream", None) or SimpleNamespace()
+    stream.set_reload_timer = lambda m: setattr(params, "auto_reload_timer_min", m)
+    stream.switch_quality = Mock()
+    stream.ladder = SimpleNamespace(video_streams={}, audio_only_streams={})
+    stream.quality_playing = None
+    block.stream = stream
+
+    return block

@@ -7,7 +7,10 @@ one in view filled in. Opened again, it is where it was left; the menu's
 Custom crop and Set Position go to their card. The window is as wide as it
 needs, and as tall as the viewer makes it.
 
-Its Audio tab is a page of its own, with its own pills: the videos' audio
+Its Playback tab, first, is a page of its own, with its own pills: the
+videos' speed, what they do once finished, their chapters and bookmarks,
+their loop, and their list's or stream's settings
+(video_parameters_playback.py). Its Audio tab, last, too: the videos' audio
 track, volume, delay, mode and device (video_parameters_audio.py).
 
 It shows and asks; VideoParametersManager does: it tells the window the map
@@ -35,6 +38,7 @@ from PyQt6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QPushButton,
     QToolButton,
     QVBoxLayout,
@@ -45,6 +49,7 @@ from gridplayer.dialogs.video_parameters_audio import AudioPage, AudioPicked
 from gridplayer.dialogs.video_parameters_controls import (
     AUDIO_CARDS,
     CARDS,
+    PLAYBACK_CARDS,
     VIDEO_CARDS,
     WINDOW_WIDTH,
     CheckBox,
@@ -66,6 +71,10 @@ from gridplayer.dialogs.video_parameters_copy import (
     GroupsCard,
 )
 from gridplayer.dialogs.video_parameters_each import EachRows, EachVideo
+from gridplayer.dialogs.video_parameters_playback import (
+    PlaybackPage,
+    PlaybackPicked,
+)
 from gridplayer.dialogs.video_parameters_view import (
     ChoiceBox,
     Choices,
@@ -108,8 +117,9 @@ class PickedState:
     # what of the picture a video picked can't have changed: see
     # VideoFrameVLC.unavailable_picture_fields
     unavailable: frozenset = frozenset()
-    # the videos picked, in the order of the values: their ids, numbers on
-    # the map and names; and what of the picture each can't have changed
+    # the videos picked that have loaded, in the order of the values: their
+    # ids, numbers on the map and names; and what of the picture each can't
+    # have changed
     videos: list[tuple[object, int, str]] = field(default_factory=list)
     each_unavailable: list[frozenset] = field(default_factory=list)
     can_copy: bool = False
@@ -129,15 +139,14 @@ class PickedState:
     unavailable_modes: frozenset = frozenset()
     # the view's: None where no video picked shows a picture
     view: ViewPicked | None = None
+    # zoom and position synced: shown with or without a picture picked
+    is_zoom_synced: bool = False
     audio: AudioPicked = field(default_factory=AudioPicked)
+    playback: PlaybackPicked = field(default_factory=PlaybackPicked)
 
     @property
     def has_videos(self) -> bool:
         return any(self.values.values())
-
-    @property
-    def count(self) -> int:
-        return max((len(values) for values in self.values.values()), default=0)
 
 
 # around the window's contents
@@ -170,12 +179,20 @@ class VideoParametersWindow(QWidget):
     deinterlace_set = pyqtSignal(str, object)
     # one thing of the sound set for the videos picked: see AudioPage.audio_set
     audio_set = pyqtSignal(str, object)
+    # one thing of playback set or done for the videos picked: see
+    # PlaybackPage.playback_set
+    playback_set = pyqtSignal(str, object)
     copy_asked = pyqtSignal()
     # with what to give: a frozenset of COPY_GROUPS
     paste_asked = pyqtSignal(object)
     apply_to_all_asked = pyqtSignal(object)
     # a card's reset: its key, one of CARD_RESETS
     card_reset = pyqtSignal(str)
+    # a Sync switch clicked; one's settings asked for, to put in the menu,
+    # and one of them picked
+    sync_toggled = pyqtSignal(str)
+    sync_menu = pyqtSignal(str, QMenu)
+    sync_switched = pyqtSignal()
     undo_asked = pyqtSignal()
     redo_asked = pyqtSignal()
     closed = pyqtSignal()
@@ -194,22 +211,12 @@ class VideoParametersWindow(QWidget):
         self.title = OneLineLabel(self)
         bold(self.title)
 
+        # its number, and whether it has loaded: why most of it is greyed out
         self.detail = OneLineLabel(self)
-
-        self.hint = QLabel(
-            translate(
-                "Video Parameters", "Click a box to pick a video. Shift-click for more."
-            ),
-            self,
-        )
-        self.hint.setWordWrap(True)
-        set_secondary(self.hint)
+        set_secondary(self.detail)
 
         self.pick_all_button = QPushButton(
             translate("Video Parameters", "Pick All"), self
-        )
-        self.pick_all_button.setToolTip(
-            translate("Video Parameters", "Pick every video (Ctrl+A)")
         )
         self.pick_all_button.setAutoDefault(False)
         self.pick_all_button.clicked.connect(self.pick_all_asked)
@@ -218,13 +225,17 @@ class VideoParametersWindow(QWidget):
         about.setSpacing(4)
         about.addWidget(self.title)
         about.addWidget(self.detail)
-        about.addWidget(self.hint)
-        about.addWidget(self.pick_all_button, 0, Qt.AlignmentFlag.AlignLeft)
         about.addStretch(1)
+
+        # Pick All under the map
+        mapped = QVBoxLayout()
+        mapped.setSpacing(6)
+        mapped.addWidget(self.map, 0, Qt.AlignmentFlag.AlignLeft)
+        mapped.addWidget(self.pick_all_button, 0, Qt.AlignmentFlag.AlignLeft)
 
         top = QHBoxLayout()
         top.setSpacing(12)
-        top.addWidget(self.map, 0, Qt.AlignmentFlag.AlignTop)
+        top.addLayout(mapped)
         top.addLayout(about, 1)
 
         # each card's reset, by its key
@@ -246,6 +257,11 @@ class VideoParametersWindow(QWidget):
         # the tabs over the pages, each page with its pills
         self.tabs = UnderlineTabs(self)
         self.tabs.add_tab(
+            #: a heading: of a video's speed, loop, list and stream, as a tab
+            translate("Video Parameters", "Playback"),
+            QIcon.fromTheme("page-player"),
+        )
+        self.tabs.add_tab(
             #: a heading: of a video's own settings, as a tab
             translate("Video Parameters", "Video"),
             QIcon.fromTheme("page-video"),
@@ -259,6 +275,23 @@ class VideoParametersWindow(QWidget):
         # Tab goes in the order things are made, as they are shown: the
         # page in the window before its pills, and they before its cards
 
+        headings = card_headings()
+
+        # the Playback tab's page, in a scroll of its own, under its pills
+        self.playback_scroll = PagesScroll(self)
+        self.playback_pages = SectionLinks(
+            self.playback_scroll,
+            [(headings[name], None) for name in PLAYBACK_CARDS],
+            self,
+        )
+        self.playback_page = PlaybackPage(self.each)
+        self.playback_page.playback_set.connect(self.playback_set)
+        self.playback_page.card_reset.connect(self.card_reset)
+        self.playback_page.sync_toggled.connect(self.sync_toggled)
+        self.playback_page.sync_menu.connect(self.sync_menu)
+        self.playback_page.sync_switched.connect(self.sync_switched)
+        self.playback_scroll.setWidget(self.playback_page)
+
         self.pages_widget = QWidget()
         pages = QVBoxLayout(self.pages_widget)
         pages.setContentsMargins(0, 0, 0, 0)
@@ -267,7 +300,6 @@ class VideoParametersWindow(QWidget):
         self.scroll.setWidget(self.pages_widget)
 
         # a pill for each card, over the page
-        headings = card_headings()
         self.pages = SectionLinks(
             self.scroll, [(headings[name], None) for name in VIDEO_CARDS], self
         )
@@ -279,6 +311,7 @@ class VideoParametersWindow(QWidget):
         self.zoom_page = ZoomPage(self.each, self)
         self.zoom_page.view_set.connect(self.view_set)
         self.zoom_page.card_reset.connect(self.card_reset)
+        self.zoom_page.sync_toggled.connect(self.sync_toggled)
 
         self.adjust_card, card = self._card(
             card_headings()["picture"],
@@ -344,6 +377,7 @@ class VideoParametersWindow(QWidget):
 
         # every card's reset, by its key
         self.card_resets = {
+            **self.playback_page.card_resets,
             **self._card_resets,
             **self.view_page.card_resets,
             **self.zoom_page.card_resets,
@@ -355,6 +389,7 @@ class VideoParametersWindow(QWidget):
             zip(
                 CARDS,
                 [
+                    *self.playback_page.cards,
                     *self.view_page.cards,
                     *self.zoom_page.cards,
                     self.adjust_card,
@@ -367,6 +402,7 @@ class VideoParametersWindow(QWidget):
         )
         # each tab's cards, pills and page, in the tabs' order
         self._tab_pages = [
+            (PLAYBACK_CARDS, self.playback_pages, self.playback_scroll),
             (VIDEO_CARDS, self.pages, self.scroll),
             (AUDIO_CARDS, self.audio_pages, self.audio_scroll),
         ]
@@ -677,14 +713,18 @@ class VideoParametersWindow(QWidget):
         self._show_deinterlace(state)
 
         self.view_page.show_picked(state.view)
-        self.zoom_page.show_picked(state.view)
+        self.zoom_page.show_picked(state.view, state.is_zoom_synced)
         self.audio_page.show_picked(state.audio)
+        self.playback_page.show_picked(state.playback)
+        # a card hidden, its pill too
+        for _names, pills, _scroll in self._tab_pages:
+            pills.show_links()
 
         for key, button in self.card_resets.items():
             button.setEnabled(key in state.resettable)
 
         self.copy_button.setEnabled(state.can_copy)
-        self._show_why_one(state.count > 1)
+        self._show_why_one(len(state.playback.videos) > 1)
         self.paste_button.setEnabled(state.can_paste)
         self.apply_to_all_button.setEnabled(state.can_apply_to_all)
         self.paste_card.set_title(

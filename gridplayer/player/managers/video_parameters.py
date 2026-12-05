@@ -28,6 +28,9 @@ of it. Each card has its own reset, to a new video's settings.
 
 The Audio tab's volume, delay and mode are undone, copied and reset as the
 picture is; the rest of it is as the menu sets it (video_parameters_audio.py).
+So are the Playback tab's speed, loop, When finished and list and stream
+settings; its jumps, bookmarks and quality as the menu does them
+(video_parameters_playback.py).
 """
 
 import time
@@ -51,7 +54,12 @@ from gridplayer.dialogs.video_parameters_copy import (
     DELAY,
     DEVICE,
     EFFECTS,
+    FINISHED,
+    LIST,
     MODE,
+    NETWORK,
+    RANDOM_START,
+    SPEED,
     TURN,
     VIEW_MODE,
     VOLUME,
@@ -80,7 +88,9 @@ from gridplayer.mpv_player.deinterlace import unavailable_modes
 from gridplayer.params.static import (
     NO_CROP_RATIO,
     OWN_ASPECT_RATIO,
+    SeekSyncMode,
     VideoCrop,
+    VideoInitialState,
     VideoShift,
     is_crop_unpicked,
 )
@@ -101,6 +111,30 @@ from gridplayer.player.managers.video_parameters_audio import (
     set_track,
     sound_of,
     sounding,
+)
+from gridplayer.player.managers.video_parameters_playback import (
+    EACH_DOES,
+    PLAY_CARDS,
+    PLAY_NUMBERS,
+    SEEK_MOVES,
+    SPEED_SCALE,
+    UNDONE,
+    PlayState,
+    card_targets,
+    change_play,
+    change_targets,
+    do_playback,
+    is_any_playing,
+    moves,
+    new_video_play,
+    play_of,
+    playback_picked,
+    put_play,
+    reset_play,
+    resettable_play,
+    seekable,
+    set_paused,
+    set_rate,
 )
 from gridplayer.utils.cell_map import CellPlace, map_boxes
 from gridplayer.utils.media_libs import MediaLib
@@ -129,13 +163,15 @@ UNDO_LIMIT = 50
 SAME_CHANGE_S = 1.0
 
 # what a change changed, for its undo: a video's picture, its view, its
-# sound (SoundState), or all of them, as Paste and Apply to All give
+# sound (SoundState), its playback (PlayState), or all of them, as Paste
+# and Apply to All give
 PICTURE_KIND = "picture"
 VIEW_KIND = "view"
 SOUND_KIND = "sound"
+PLAY_KIND = "play"
 ALL_KINDS = "all"
 # what ALL_KINDS holds of each, in this order
-KINDS = (PICTURE_KIND, VIEW_KIND, SOUND_KIND)
+KINDS = (PICTURE_KIND, VIEW_KIND, SOUND_KIND, PLAY_KIND)
 
 # what each group Paste and Apply to All give is, of a video's picture...
 PICTURE_GROUP_FIELDS = {
@@ -154,6 +190,18 @@ SOUND_GROUP_FIELDS = {
 }
 # the Sound card, as its reset names it
 SOUND_CARD = "sound"
+# ...and of its playback (PlayState): not the loop's times, one file's
+PLAY_GROUP_FIELDS = {
+    SPEED: ("rate",),
+    FINISHED: ("end_action", "is_dir_recursive"),
+    RANDOM_START: ("is_start_random",),
+    LIST: ("list_end_action", "list_fail_action", "list_fail_wait_sec"),
+    NETWORK: (
+        "network_retry_mode",
+        "network_retry_times",
+        "auto_reload_timer_min",
+    ),
+}
 # ...and of its view (ViewState)
 VIEW_GROUP_FIELDS = {
     VIEW_MODE: ("cell_view_mode",),
@@ -191,6 +239,18 @@ VIEW_NUMBERS = frozenset(
 # picture moved so many of the cell's pixels, zoomed about a point of the
 # cell, or the margins
 PREVIEW_DRAGS = frozenset({"pan", "zoom_at", "margins"})
+# the Sync menu's switches in the cards' headings, by their keys: those
+# turned on and off, and Seek's settings
+SYNC_SWITCHES = {
+    "pause": "Sync Play / Pause",
+    "speed": "Sync Speed",
+    "zoom": "Sync Zoom and Position",
+}
+SYNC_MENUS = {
+    "seek": ["Seek Sync (Disabled)", "Seek Sync (Percent)", "Seek Sync (Timecode)"],
+}
+# what of the view the others follow, where views are synced
+VIEW_SYNCED = frozenset({"zoom", "anchor", "x", "y", "shift", "zoom_at"})
 
 
 class VideoParametersManager(ManagerBase):
@@ -318,6 +378,11 @@ class VideoParametersManager(ManagerBase):
         # and the cells marked, now it is shown
         self._refresh()
 
+        # none loaded: where its list's and its stream's settings are
+        blocks = self._picked_blocks()
+        if card is None and blocks and not _loaded(blocks):
+            card = "jump"
+
         if card is not None:
             window.show_card(card)
 
@@ -336,12 +401,16 @@ class VideoParametersManager(ManagerBase):
         window.view_set.connect(self._set_view)
         window.deinterlace_set.connect(self._set_deinterlace)
         window.audio_set.connect(self._set_audio)
+        window.playback_set.connect(self._set_playback)
         # the tab shown caught up at once: its files looked for
         window.tabs.current_changed.connect(self._show_picked)
         window.copy_asked.connect(self._copy)
         window.paste_asked.connect(self._paste)
         window.apply_to_all_asked.connect(self._apply_to_all)
         window.card_reset.connect(self._reset_card)
+        window.sync_toggled.connect(self._toggle_sync)
+        window.sync_menu.connect(self._fill_sync_menu)
+        window.sync_switched.connect(self._refresh)
         window.undo_asked.connect(self.undo)
         window.redo_asked.connect(self.redo)
         window.closed.connect(self._on_closed)
@@ -448,12 +517,18 @@ class VideoParametersManager(ManagerBase):
     def _picked_state(self, cells: list) -> PickedState:
         numbers = {block.video_id: n for n, block in enumerate(cells, start=1)}
         blocks = self._picked_blocks(cells)
-        pictures = [block.video_params.picture for block in blocks]
+        # the picture's: of those loaded; the view's: of those showing one
+        loaded = _loaded(blocks)
+        shown = _showing(blocks)
+        pictures = [block.video_params.picture for block in loaded]
         # whose settings to copy, or give to all: one video's alone
         is_one = len(blocks) == 1
 
-        unavailable = [block.picture.unavailable() for block in blocks]
+        unavailable = [block.picture.unavailable() for block in loaded]
         names = {block.video_id: video_name(block) for block in blocks}
+        # read once a refresh: its settings, for the speed's default and the
+        # resets
+        new_play = new_video_play()
 
         state = PickedState(
             values={
@@ -462,7 +537,7 @@ class VideoParametersManager(ManagerBase):
             unavailable=frozenset().union(*unavailable),
             videos=[
                 (block.video_id, numbers[block.video_id], names[block.video_id])
-                for block in blocks
+                for block in loaded
             ],
             each_unavailable=unavailable,
             can_copy=is_one,
@@ -472,10 +547,9 @@ class VideoParametersManager(ManagerBase):
             can_redo=bool(self._redo),
             copy_groups=self._copy_groups,
             copied_from=self._copied_from(numbers),
-            resettable=self._resettable(blocks),
+            resettable=self._resettable(blocks, new_play),
         )
 
-        shown = _showing(blocks)
         state.deinterlace = [block.video_params.deinterlace for block in shown]
         state.deinterlace_mode = [
             block.video_params.deinterlace_mode for block in shown
@@ -483,11 +557,19 @@ class VideoParametersManager(ManagerBase):
         if any(block.video_driver.media_lib == MediaLib.MPV for block in shown):
             state.unavailable_modes = unavailable_modes(abilities.known())
 
+        ctx = self._ctx
+
         if shown:
             state.view = _view_picked(shown)
             state.view.labels = [
                 (numbers[block.video_id], names[block.video_id]) for block in shown
             ]
+
+        state.is_zoom_synced = ctx.is_view_sync
+        state.playback = playback_picked(blocks, numbers, names, new_play)
+        state.playback.is_speed_synced = ctx.is_rate_sync
+        state.playback.is_seek_synced = ctx.seek_sync_mode != SeekSyncMode.DISABLED
+        state.playback.is_pause_synced = ctx.is_pause_sync
 
         state.audio = audio_picked(
             blocks,
@@ -497,25 +579,7 @@ class VideoParametersManager(ManagerBase):
             is_shown=self._window is None or self._window.is_tab_shown("track"),
         )
 
-        if not blocks:
-            state.title = translate("Video Parameters", "No video picked")
-        elif len(blocks) == 1:
-            video_id = blocks[0].video_id
-            #: the video the window is for, by its number on the map
-            state.title = translate("Video Parameters", "Video {number}").format(
-                number=numbers[video_id]
-            )
-            state.detail = video_name(blocks[0])
-        else:
-            #: how many videos the window is for
-            state.title = translate("Video Parameters", "{count} videos").format(
-                count=len(blocks)
-            )
-            listed = ", ".join(str(numbers[block.video_id]) for block in blocks)
-            #: NUMBERS is as "4, 5, 6": the videos' numbers on the map
-            state.detail = translate("Video Parameters", "Videos {numbers}").format(
-                numbers=listed
-            )
+        state.title, state.detail = _header(blocks, numbers, names)
 
         return state
 
@@ -558,7 +622,7 @@ class VideoParametersManager(ManagerBase):
             self._window.show_picked(self._picked_state(self._cells()))
 
     def _set_value(self, name: str, value: int | bool):
-        blocks = self._picked_blocks()
+        blocks = _loaded(self._picked_blocks())
 
         def set_value(block):
             picture = block.video_params.picture
@@ -604,6 +668,11 @@ class VideoParametersManager(ManagerBase):
             is_held = is_first is not None
             same_as = (name, ids, self._drags) if is_held else (name, ids)
             name, value = self._dragged(name, value, blocks[0])
+
+        # zoomed or moved where views are synced: by the first picked, the
+        # one the preview shows, the others following it
+        if self._ctx.is_view_sync and name in VIEW_SYNCED:
+            blocks = blocks[:1]
 
         is_changed = self._change(
             VIEW_KIND,
@@ -651,7 +720,24 @@ class VideoParametersManager(ManagerBase):
             self._show_picked()
             return
 
-        if name in VIEW_NUMBERS:
+        if name == "time":
+            # moves, not changes to undo: each its own, its button off while
+            # seeks are synced
+            for block in seekable(self._picked_blocks()):
+                if block.video_id in values:
+                    block.manual_seek("seek", values[block.video_id])
+            self._show_picked()
+            return
+
+        if name == "rate":
+            tab = PLAY_KIND
+            blocks = seekable(self._picked_blocks())
+
+            def change(block):
+                # its own: not for the synced others to follow
+                set_rate(block, values[block.video_id] / SPEED_SCALE, is_synced=False)
+
+        elif name in VIEW_NUMBERS:
             tab = VIEW_KIND
             blocks = _showing(self._picked_blocks())
 
@@ -668,7 +754,7 @@ class VideoParametersManager(ManagerBase):
 
         else:
             tab = PICTURE_KIND
-            blocks = self._picked_blocks()
+            blocks = _loaded(self._picked_blocks())
 
             def change(block):
                 picture = block.video_params.picture
@@ -708,7 +794,7 @@ class VideoParametersManager(ManagerBase):
         the delay and the mode as a change to undo, a slider's move as one;
         the rest as the menu sets it."""
 
-        blocks = self._picked_blocks()
+        blocks = _loaded(self._picked_blocks())
         with_sound = sounding(blocks)
 
         if name in SoundState._fields:
@@ -728,7 +814,7 @@ class VideoParametersManager(ManagerBase):
             # typed for these, maybe others picked since
             ids, languages = value
             for block in self._cells():
-                if block.video_id in ids:
+                if block.video_id in ids and block.is_video_initialized:
                     block.audio.set_languages(languages)
         elif name == "detect":
             for block in blocks:
@@ -742,6 +828,42 @@ class VideoParametersManager(ManagerBase):
             for block in blocks:
                 if block.is_local_file:
                     block.audio.remove_external()
+
+        self._show_picked()
+
+    def _set_playback(self, name: str, value):
+        """One thing of the Playback tab set or done for the videos picked.
+        Its settings as a change to undo, a slider's move as one; a jump,
+        a bookmark, the list or the quality as the menu does it."""
+
+        blocks = self._picked_blocks()
+
+        if name == "play_pause":
+            # all paused while any of them plays, as a half ticked box ticks
+            is_paused = is_any_playing(blocks)
+            for block in blocks:
+                set_paused(block, is_paused)
+        elif name in UNDONE:
+            targets = change_targets(blocks, name, value)
+            ids = tuple(block.video_id for block in targets)
+            self._change(
+                PLAY_KIND,
+                targets,
+                lambda block: change_play(block, name, value),
+                same_as=(name, ids) if name in PLAY_NUMBERS else None,
+            )
+        elif name in EACH_DOES:
+            # each its own; a move where seeks are synced made once, by the
+            # first it is for, the others following it
+            if name in SEEK_MOVES and self._ctx.seek_sync_mode != SeekSyncMode.DISABLED:
+                blocks = [block for block in blocks if moves(block, name)][:1]
+            for block in blocks:
+                do_playback(block, name, value)
+        elif name == "make_list" and len(blocks) == 1:
+            # the lists' to ask about, over the window
+            self._ctx.commands.make_list_for(blocks[0], parent=self._window)
+        elif len(blocks) == 1:
+            do_playback(blocks[0], name, value, window=self._window)
 
         self._show_picked()
 
@@ -795,7 +917,14 @@ class VideoParametersManager(ManagerBase):
             else {}
         )
 
+        play = {
+            name: getattr(copied.play, name)
+            for name in _fields_of(groups, PLAY_GROUP_FIELDS)
+        }
+
         def give(block):
+            if play:
+                put_play(block, play_of(block)._replace(**play))
             if picture:
                 block.set_picture(block.video_params.picture.model_copy(update=picture))
             if view_fields and copied.view is not None and _showing([block]):
@@ -815,12 +944,30 @@ class VideoParametersManager(ManagerBase):
             for block in _showing(blocks):
                 block.set_deinterlace_params(*copied.deinterlace)
 
+    def _toggle_sync(self, key: str):
+        """A switch of the Sync menu turned, as the menu turns it."""
+
+        self._ctx.actions[SYNC_SWITCHES[key]].trigger()
+        self._refresh()
+
+    def _fill_sync_menu(self, key: str, menu):
+        """A switch's settings, as the Sync menu has them."""
+
+        self._ctx.commands.fill_menu(menu, SYNC_MENUS[key])
+
     def _reset_card(self, card: str):
         """A card's settings as a new video has them, for the videos picked."""
 
         blocks = self._picked_blocks()
 
-        if card == SOUND_CARD:
+        if card in PLAY_CARDS:
+            new = new_video_play()
+            self._change(
+                PLAY_KIND,
+                card_targets(blocks, card),
+                lambda block: put_play(block, reset_play(play_of(block), new, card)),
+            )
+        elif card == SOUND_CARD:
             new = new_video_sound()
             self._change(
                 SOUND_KIND,
@@ -832,7 +979,7 @@ class VideoParametersManager(ManagerBase):
             reset = {name: getattr(defaults, name) for name in PICTURE_CARDS[card]}
             self._change(
                 PICTURE_KIND,
-                blocks,
+                _loaded(blocks),
                 lambda block: block.set_picture(
                     block.video_params.picture.model_copy(update=reset)
                 ),
@@ -840,18 +987,25 @@ class VideoParametersManager(ManagerBase):
         else:
             new = new_video_view()
             reset = {name: getattr(new, name) for name in VIEW_CARDS[card]}
-            self._change(
-                VIEW_KIND,
-                _showing(blocks),
-                lambda block: block.view.take_state(
-                    block.view.state()._replace(**reset)
-                ),
-            )
+            shown = _showing(blocks)
+            # zoomed and moved as one: the others follow the first's reset
+            is_led = card == "zoom" and shown and self._ctx.is_view_sync
+            leader = shown[0] if is_led else None
+
+            def reset_view(block):
+                block.view.take_state(block.view.state()._replace(**reset))
+                if block is leader:
+                    synced = block.view.synced()
+                    if synced is not None:
+                        block.sync_view.emit(synced)
+
+            self._change(VIEW_KIND, shown, reset_view)
 
         self._refresh()
 
-    def _resettable(self, blocks: list) -> frozenset:
-        """The cards whose settings some video picked has changed."""
+    def _resettable(self, blocks: list, new_play: PlayState) -> frozenset:
+        """The cards whose settings some video picked has changed; new_play
+        as a new video has its playback."""
 
         defaults = VideoPicture()
         new = new_video_view()
@@ -862,7 +1016,7 @@ class VideoParametersManager(ManagerBase):
             for card, names in PICTURE_CARDS.items()
             if any(
                 getattr(block.video_params.picture, name) != getattr(defaults, name)
-                for block in blocks
+                for block in _loaded(blocks)
                 for name in names
             )
         }
@@ -880,6 +1034,8 @@ class VideoParametersManager(ManagerBase):
         sounds = [sound_of(block) for block in sounding(blocks)]
         if any(sound != reset_sound(sound, new_sound) for sound in sounds):
             cards.add(SOUND_CARD)
+
+        cards |= resettable_play(blocks, new_play)
 
         return frozenset(cards)
 
@@ -901,7 +1057,16 @@ class VideoParametersManager(ManagerBase):
         its view (ViewState).
         """
 
-        before = {block: _settings_of(tab, block) for block in blocks}
+        # a speed, a zoom or a position set for those picked is followed at
+        # once by the others, where it is synced: theirs is part of the
+        # change, each put back as it was (a put back doesn't sync)
+        if tab == PLAY_KIND and self._ctx.is_rate_sync:
+            watched = list(self._ctx.video_blocks)
+        elif tab == VIEW_KIND and self._ctx.is_view_sync:
+            watched = _showing(self._ctx.video_blocks)
+        else:
+            watched = blocks
+        before = {block: _settings_of(tab, block) for block in watched}
 
         for block in blocks:
             change(block)
@@ -1031,6 +1196,7 @@ class _CopiedSettings:
     view: tuple | None
     # None for a video with no sound
     sound: SoundState | None
+    play: PlayState
 
     @classmethod
     def of(cls, block) -> "_CopiedSettings":
@@ -1046,6 +1212,7 @@ class _CopiedSettings:
             ),
             view=(block.view.state(), block.view.synced()) if is_showing else None,
             sound=sound_of(block) if has_sound(block) else None,
+            play=play_of(block),
         )
 
 
@@ -1056,10 +1223,18 @@ def _fields_of(groups: frozenset, fields: dict) -> list:
 def _seen_of(block) -> tuple:
     """What of a video a change on its cell is looked for in: which video
     it is, and how many times its view followed another's late, the app's
-    doing (see ViewControl.take_followed); its settings of each of KINDS."""
+    doing (see ViewControl.take_followed), its list, and whether it is
+    stopped (stopping it clears its loop, a list taken sets When finished:
+    the app's doing too); its settings of each of KINDS."""
 
+    params = block.video_params
     return (
-        (block.video_params.uri, block.view.late_follows),
+        (
+            params.uri,
+            block.view.late_follows,
+            params.list_id,
+            params.playback_state == VideoInitialState.STOPPED,
+        ),
         _settings_of(ALL_KINDS, block),
     )
 
@@ -1112,6 +1287,9 @@ def _settings_of(tab: str, block):
     if tab == SOUND_KIND:
         return sound_of(block)
 
+    if tab == PLAY_KIND:
+        return play_of(block)
+
     return block.video_params.picture
 
 
@@ -1125,8 +1303,61 @@ def _put_settings(tab: str, block, settings):
         block.view.take_state(settings)
     elif tab == SOUND_KIND:
         put_sound(block, settings)
+    elif tab == PLAY_KIND:
+        put_play(block, settings)
     else:
         block.set_picture(settings)
+
+
+def _header(blocks: list, numbers: dict, names: dict) -> tuple[str, str]:
+    """The window's title and the line under it: the video's name, its
+    number and whether it has loaded; or how many, their numbers."""
+
+    if not blocks:
+        return (
+            translate("Video Parameters", "No video picked"),
+            translate(
+                "Video Parameters", "Click a box to pick a video. Shift-click for more."
+            ),
+        )
+
+    if len(blocks) == 1:
+        block = blocks[0]
+        title = names[block.video_id]
+        #: the video the window is for, by its number on the map
+        detail = translate("Video Parameters", "Video {number}").format(
+            number=numbers[block.video_id]
+        )
+    else:
+        #: how many videos: as "3 videos"
+        title = translate("Video Parameters", "{count} videos").format(
+            count=len(blocks)
+        )
+        listed = ", ".join(str(numbers[block.video_id]) for block in blocks)
+        #: NUMBERS is as "4, 5, 6": the videos' numbers on the map
+        detail = translate("Video Parameters", "Videos {numbers}").format(
+            numbers=listed
+        )
+
+    unloaded = sum(not block.is_video_initialized for block in blocks)
+    if unloaded == len(blocks):
+        #: after a video's number: it failed, is stopped or is still loading
+        state = translate("Video Parameters", "Not loaded")
+    elif unloaded:
+        #: after the numbers of the videos picked: some failed, are stopped
+        #: or are still loading
+        state = translate("Video Parameters", "Not all loaded")
+    else:
+        return title, detail
+
+    return title, f"{detail} · {state}"
+
+
+def _loaded(blocks: list) -> list:
+    """Those loaded: the tabs set for them alone, as the menu, but for what
+    a list or a stream does on failing or finishing."""
+
+    return [block for block in blocks if block.is_video_initialized]
 
 
 def _showing(blocks: list) -> list:

@@ -38,8 +38,18 @@ VOLUME = "volume"
 DELAY = "delay"
 MODE = "mode"
 DEVICE = "device"
+SPEED = "speed"
+FINISHED = "finished"
+RANDOM_START = "random_start"
+LIST = "list"
+NETWORK = "network"
 
 COPY_GROUPS = (
+    SPEED,
+    FINISHED,
+    RANDOM_START,
+    LIST,
+    NETWORK,
     VIEW_MODE,
     ASPECT,
     TURN,
@@ -54,8 +64,14 @@ COPY_GROUPS = (
     DEVICE,
 )
 # only where asked for: deinterlacing loads the videos again, a delay is one
-# file's, its volume often too, and a device where it plays
-DEFAULT_COPY_GROUPS = frozenset(COPY_GROUPS) - {DEINTERLACE, VOLUME, DELAY, DEVICE}
+# file's, its volume and speed often too, and a device where it plays
+DEFAULT_COPY_GROUPS = frozenset(COPY_GROUPS) - {
+    DEINTERLACE,
+    VOLUME,
+    DELAY,
+    DEVICE,
+    SPEED,
+}
 
 ICON_SIZE = 14
 # between the card and the buttons under it
@@ -69,6 +85,26 @@ def copy_group_names() -> list[tuple[str, str | None, list[tuple[str, str]]]]:
     headings = card_headings()
 
     return [
+        (
+            "page-player",
+            #: a heading: of a video's speed, loop, list and stream, as a tab
+            translate("Video Parameters", "Playback"),
+            [
+                (SPEED, translate("Video Parameters", "Speed")),
+                (
+                    FINISHED,
+                    #: what a video does once it gets to its end: play the next file...
+                    translate("Video Parameters", "When finished"),
+                ),
+                (RANDOM_START, translate("Video Parameters", "Random start")),
+                (LIST, translate("Video Parameters", "List")),
+                (
+                    NETWORK,
+                    #: what is done on a network error, and a live stream's reloads
+                    translate("Video Parameters", "Network"),
+                ),
+            ],
+        ),
         (
             "params-view",
             headings["view"],

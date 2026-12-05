@@ -42,7 +42,6 @@ from gridplayer.widgets.settings_controls import (
     is_dark,
     theme_color,
 )
-from gridplayer.widgets.video_block_picture import signed
 
 # the column of the button, after a row's reset
 BUTTON_COLUMN = 4
@@ -190,13 +189,23 @@ class EachPanel(QWidget):
         unit: str = "",
         is_signed: bool = True,
         step: int = 1,
+        decimals: int = 0,
+        is_log: bool = False,
+        box_type: type[PictureValueBox] = PictureValueBox,
+        has_reset: bool = True,
     ):
         super().__init__(parent)
 
         self._title = title
+        # each video's box: a number, or a time
+        self._box_type = box_type
+        self._has_reset = has_reset
         self._default = default
         self._unit = unit
         self._is_signed = is_signed
+        # a speed: in hundredths, its sliders on a log scale
+        self._decimals = decimals
+        self._is_log = is_log
         # how far the sliders go, where a box goes further: a delay
         self._slider_range: tuple[int, int] | None = None
         self._step = step
@@ -348,25 +357,22 @@ class EachPanel(QWidget):
                 *self._slider_range_of(video),
                 self._default,
                 self._step,
+                is_log=self._is_log,
             )
             slider.value_changed.connect(
                 lambda value, v=video_id: self._set_one(v, value)
             )
-            box = PictureValueBox(
+            box = self._box_type(
                 accessible,
                 parent,
                 video.minimum,
                 video.maximum,
                 unit=self._unit,
                 is_signed=self._is_signed,
+                decimals=self._decimals,
             )
             box.setSingleStep(self._step)
             box.valueChanged.connect(lambda value, v=video_id: self._set_one(v, value))
-            reset = card_reset_button(
-                parent,
-                translate("Video Parameters", "Reset"),
-                lambda v=video_id: self._set_one(v, self._default),
-            )
 
             names_row = QGridLayout(names)
             names_row.setContentsMargins(0, 0, 0, 0)
@@ -376,7 +382,7 @@ class EachPanel(QWidget):
             names_row.addWidget(name, 0, 1)
             names.setFixedWidth(NAME_WIDTH)
 
-            row_widgets = [names, slider, box, reset]
+            row_widgets = [names, slider, box]
             self._rows.addWidget(names, row, 0)
             toggle = self._make_toggle(video, accessible)
             if toggle is not None:
@@ -385,11 +391,18 @@ class EachPanel(QWidget):
                 row_widgets.append(toggle)
             self._rows.addWidget(slider, row, 2)
             self._rows.addWidget(box, row, 3)
-            self._rows.addWidget(reset, row, 4)
+            if self._has_reset:
+                reset = card_reset_button(
+                    parent,
+                    translate("Video Parameters", "Reset"),
+                    lambda v=video_id: self._set_one(v, self._default),
+                )
+                self._rows.addWidget(reset, row, 4)
+                self.resets[video_id] = reset
+                row_widgets.append(reset)
 
             self.sliders[video_id] = slider
             self.boxes[video_id] = box
-            self.resets[video_id] = reset
             self._names[video_id] = name
             self._row_widgets.extend(row_widgets)
 
@@ -460,7 +473,8 @@ class EachPanel(QWidget):
         )
         top.setColumnMinimumWidth(3, next(iter(self.boxes.values())).width())
 
-        reset = next(iter(self.resets.values())).sizeHint().width() + spacing
+        first_reset = next(iter(self.resets.values()), None)
+        reset = 0 if first_reset is None else first_reset.sizeHint().width() + spacing
         if count > SHOWN_VIDEOS:
             reset += self._scroll.verticalScrollBar().sizeHint().width()
         top.setColumnMinimumWidth(4, reset)
@@ -520,7 +534,9 @@ class EachPanel(QWidget):
         can_move = video.minimum < video.maximum
         for widget in (slider, box):
             widget.setEnabled(is_on and can_move)
-            widget.setToolTip(tip)
+            # kept up four times a second, its times changing as they play
+            if widget.toolTip() != tip:
+                widget.setToolTip(tip)
 
         toggle = self.toggles.get(video_id)
         if self._toggle_kind == "mute":
@@ -531,11 +547,12 @@ class EachPanel(QWidget):
             toggle.setEnabled(not video.is_unavailable)
             toggle.setToolTip(tip)
 
-        self.resets[video_id].setEnabled(is_on and video.value != self._default)
+        if video_id in self.resets:
+            self.resets[video_id].setEnabled(is_on and video.value != self._default)
 
     def _show_shift(self, offset: int):
         if offset:
-            text = (signed(offset) if self._is_signed else f"{offset:+d}") + self._unit
+            text = self._box_type.offset_text(offset, self._unit, self._decimals)
         else:
             text = "±0" + self._unit
         self.shift_text.setText(text)
@@ -618,6 +635,11 @@ class EachRows(QObject):
         toggle: str | None = None,
         step: int = 1,
         panel_row: int | None = None,
+        decimals: int = 0,
+        is_log: bool = False,
+        box_type: type[PictureValueBox] = PictureValueBox,
+        has_reset: bool = True,
+        button_column: int = BUTTON_COLUMN,
     ) -> EachPanel:
         """A button at the end of a row, its panel in the row under it, or
         in panel_row; toggle the name of what is before each slider, an
@@ -628,9 +650,20 @@ class EachRows(QObject):
         button = EachButton(title, parent)
         button.hide()
         button.toggled.connect(lambda on: self._toggle(name, on))
-        card.addWidget(button, row, BUTTON_COLUMN)
+        card.addWidget(button, row, button_column)
 
-        panel = EachPanel(title, parent, default, unit, is_signed, step)
+        panel = EachPanel(
+            title,
+            parent,
+            default,
+            unit,
+            is_signed,
+            step,
+            decimals,
+            is_log,
+            box_type=box_type,
+            has_reset=has_reset,
+        )
         panel.hide()
         panel.values_set.connect(lambda values: self.values_set.emit(name, values))
         if toggle is not None:

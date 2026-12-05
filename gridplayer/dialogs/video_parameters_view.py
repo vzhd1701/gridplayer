@@ -207,6 +207,9 @@ class ViewPicked:
     # its cell's size, and where all of its picture is in it
     pane: tuple[int, int] = (0, 0)
     picture: tuple[float, float, float, float] | None = None
+    # zoom and position synced, as the Sync menu has it: all the videos
+    # follow one of them
+    is_zoom_synced: bool = False
 
     @property
     def shift_ranges(self) -> dict[str, tuple[int, int]]:
@@ -966,11 +969,12 @@ class _Page(CardsPage):
     def _on_check(self, box: QCheckBox, name: str):
         self.view_set.emit(name, take_check(box))
 
-    def show_picked(self, picked: ViewPicked | None):
+    def show_picked(self, picked: ViewPicked | None, is_zoom_synced: bool = False):
         """None where no video picked shows a picture."""
 
         self.setEnabled(picked is not None)
         self._picked = ViewPicked() if picked is None else picked
+        self._picked.is_zoom_synced = is_zoom_synced
         self._show(self._picked)
 
     def _show(self, picked: ViewPicked):
@@ -1322,6 +1326,10 @@ class ZoomPage(_Page):
             "zoom",
             translate("Video Parameters", "Reset zoom and position"),
         )
+        #: in a card's heading: turns the Sync menu's switch of what the
+        #: card sets on and off, all the videos following one
+        sync = translate("Video Parameters", "Sync")
+        self.sync_chip = self._sync_chip(card_widget, "zoom", sync)
         self._zoom_rows(card_widget, card)
         self._position_rows(card_widget, card)
         self._align_labels()
@@ -1453,6 +1461,15 @@ class ZoomPage(_Page):
     # what it shows -----------------------------------------------------
 
     def _show(self, picked: ViewPicked):
+        is_own = not picked.is_zoom_synced
+        self.sync_chip.show_on(
+            picked.is_zoom_synced,
+            translate(
+                "Video Parameters",
+                "Zoom and position are synced: all videos follow.",
+            ),
+        )
+
         self.zoom_slider.set_values(picked.zoom)
         self.zoom_box.set_values(picked.zoom)
         self.zoom_reset.setEnabled(any(zoom != ZOOM_MIN for zoom in picked.zoom))
@@ -1461,6 +1478,8 @@ class ZoomPage(_Page):
             _each_videos(
                 picked, picked.zoom, [(ZOOM_MIN, ZOOM_MAX)] * len(picked.zoom)
             ),
+            # one zoom for them all: none of its own
+            is_enabled=is_own,
         )
         show_check(self.zoom_to_cursor, picked.zoom_to_cursor)
 
@@ -1485,7 +1504,7 @@ class ZoomPage(_Page):
             self.each.show_videos(
                 name,
                 _each_videos(picked, values, ranges),
-                is_enabled=low != high,
+                is_enabled=low != high and is_own,
             )
 
         self.shift_reset.setEnabled(

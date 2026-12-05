@@ -472,6 +472,7 @@ class ListsManager(ManagerBase):
             "is_any_videos_list_cell": self.is_any_videos_list_cell,
             "is_active_video_set": self.is_active_video_set,
             "manage_list": self.cmd_manage_list,
+            "make_list_for": self.make_list_for,
             "list_window_for": self.list_window_for,
             "lists_in_playlist": self.cmd_lists_in_playlist,
             "let_go_of_list_window": self.let_go_of_list_window,
@@ -740,10 +741,26 @@ class ListsManager(ManagerBase):
             self.list_window_for(block)
             return
 
+        self.make_list_for(block)
+
+    def make_list_for(self, block, parent=None):
+        """A cell that plays one video made to play a list, of it alone or
+        of its folder, as asked; over the window given, or the player."""
+
+        if (
+            block.video_params is None
+            or block.media_list is not None
+            or self._reading_for
+            or self._registry.is_waiting(block.video_params.id)
+        ):
+            return
+
         params = block.video_params
         folder = params.uri.parent if isinstance(params.uri, Path) else None
 
-        choice = MakeListDialog.ask(folder, params.is_dir_recursive, self.parent())
+        choice = MakeListDialog.ask(
+            folder, params.is_dir_recursive, parent or self.parent()
+        )
 
         if choice is None:
             return

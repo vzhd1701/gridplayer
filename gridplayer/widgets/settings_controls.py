@@ -327,6 +327,9 @@ class FlowLayout(QLayout):
         x, y, line_height = rect.x(), rect.y(), 0
 
         for item in self._items:
+            # a hidden one takes no room, nor the spacing after it
+            if item.isEmpty():
+                continue
             hint = item.sizeHint()
             if x + hint.width() > rect.right() + 1 and line_height > 0:
                 x = rect.x()

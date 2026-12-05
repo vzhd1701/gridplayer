@@ -22,7 +22,7 @@ from gridplayer.models.audio_device import AudioDevice
 from gridplayer.models.audio_selection import AudioDefault, AudioPreferred
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
-from gridplayer.params.static import AudioChannelMode
+from gridplayer.params.static import AudioChannelMode, SeekSyncMode
 from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.player.managers.video_parameters_audio import (
     DEFAULT_TRACK,
@@ -34,6 +34,7 @@ from gridplayer.player.managers.video_parameters_audio import (
 )
 from gridplayer.vlc_player.static import DISABLED_TRACK, AudioTrack
 from gridplayer.widgets.video_block_audio import AudioControl
+from tests.fake_playback import add_playback
 
 URI = "http://example.com/a.mp4"
 
@@ -99,6 +100,8 @@ class _Block:
             audio_devices=(SPEAKERS, HEADPHONES),
         )
         self.audio = AudioControl(self)
+        # playing a file: the Playback tab is in test_video_parameters_playback.py
+        add_playback(self)
 
     def set_picture(self, picture):
         self.video_params.picture = picture
@@ -137,6 +140,10 @@ def setup():
         ]
     )
     ctx = SimpleNamespace(
+        is_rate_sync=False,
+        seek_sync_mode=SeekSyncMode.DISABLED,
+        is_pause_sync=False,
+        is_view_sync=False,
         active_block=blocks[0],
         video_blocks=blocks,
         commands=SimpleNamespace(layout_order=lambda: [b.video_id for b in blocks]),
@@ -163,7 +170,7 @@ class TestTheTab:
         manager, _ = setup
         window = manager._window
 
-        assert window.tabs.current_index() == 1
+        assert window.tabs.current_index() == 2
         assert window.audio_scroll.isVisible()
         assert not window.scroll.isVisible()
         assert [pill.text() for pill in window.audio_pages.links] == [
@@ -173,7 +180,7 @@ class TestTheTab:
 
         window.show_card("picture")
 
-        assert window.tabs.current_index() == 0
+        assert window.tabs.current_index() == 1
         assert window.scroll.isVisible()
         assert not window.audio_scroll.isVisible()
 
@@ -519,6 +526,22 @@ class TestTrack:
         assert [b.video_params.audio_languages for b in blocks[:2]] == ["ja", ""]
         assert box.text() == ""
 
+    def test_languages_typed_kept_as_one_picked_loads(self, setup, monkeypatch):
+        manager, blocks = setup
+        box = manager._window.audio_page.languages_box
+        blocks[1].is_video_initialized = False
+        _pick(manager, blocks[0], blocks[1])
+        # being typed in
+        monkeypatch.setattr(box, "hasFocus", lambda: True)
+        box.setText("en, j")
+        box.setModified(True)
+
+        blocks[1].is_video_initialized = True
+        manager._refresh()
+
+        assert box.text() == "en, j"
+        assert blocks[0].video_params.audio_languages == ""
+
     def test_blank_for_one_whose_track_is_not_listed(self, setup):
         manager, blocks = setup
         page = manager._window.audio_page
@@ -680,3 +703,28 @@ class TestCopy:
             1.0,
             AudioChannelMode.MONO,
         )
+
+
+class TestNotLoaded:
+    def test_its_track_greyed_out_and_no_word_of_sound(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        blocks[0].is_video_initialized = False
+
+        _pick(manager, blocks[0])
+
+        assert not page.track_card.isEnabled()
+        assert not page.sound_card.body.isEnabled()
+        assert page.no_sound_note.isHidden()
+        assert manager._window.detail.text() == "Video 1 · Not loaded"
+
+    def test_its_languages_left_as_they_are(self, setup):
+        manager, blocks = setup
+        blocks[1].is_video_initialized = False
+        _pick(manager, blocks[0], blocks[1])
+
+        manager._window.audio_set.emit(
+            "languages", ([blocks[0].video_id, blocks[1].video_id], "fr")
+        )
+
+        assert [b.video_params.audio_languages for b in blocks[:2]] == ["fr", ""]

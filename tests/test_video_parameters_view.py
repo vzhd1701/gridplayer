@@ -48,6 +48,7 @@ from gridplayer.params.settings_fields.choices import deinterlace_modes
 from gridplayer.params.static import (
     NO_CROP_RATIO,
     OWN_ASPECT_RATIO,
+    SeekSyncMode,
     VideoAnchor,
     VideoCellViewMode,
     VideoCrop,
@@ -64,6 +65,7 @@ from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_block_view import ViewControl, ViewState
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from tests.conftest import wheel_over
+from tests.fake_playback import add_playback
 
 URI = "http://example.com/a.mp4"
 NO_CROP = VideoCrop(0, 0, 0, 0)
@@ -85,6 +87,9 @@ def _isolated_settings(tmp_path):
 
 
 class _StubFrame(VideoFrameVLCHWSP):
+    # a minute long, as the Playback tab's fake cells
+    length = 60_000
+
     def driver_setup(self, vlc_options):
         return MagicMock()
 
@@ -152,6 +157,8 @@ class _Block:
         self.audio = SimpleNamespace(
             tracks={}, attached_file=None, external_track_ids=(), devices=()
         )
+        # playing a file: the Playback tab is in test_video_parameters_playback.py
+        add_playback(self)
 
     @property
     def shown_aspect_ratio(self):
@@ -219,6 +226,10 @@ def setup():
         ]
     )
     ctx = SimpleNamespace(
+        is_rate_sync=False,
+        seek_sync_mode=SeekSyncMode.DISABLED,
+        is_pause_sync=False,
+        is_view_sync=False,
         active_block=blocks[0],
         video_blocks=blocks,
         commands=SimpleNamespace(layout_order=lambda: [b.video_id for b in blocks]),
@@ -269,7 +280,11 @@ class TestOpened:
         manager, _, _ = setup
         window = manager._window
 
-        assert [tab.text() for tab in window.tabs.buttons] == ["Video", "Audio"]
+        assert [tab.text() for tab in window.tabs.buttons] == [
+            "Playback",
+            "Video",
+            "Audio",
+        ]
         assert [pill.text() for pill in window.pages.links] == [
             "View",
             "Zoom and position",
@@ -281,6 +296,10 @@ class TestOpened:
     def test_it_opens_on_the_view_page_at_first(self):
         player = QWidget()
         ctx = SimpleNamespace(
+            is_rate_sync=False,
+            seek_sync_mode=SeekSyncMode.DISABLED,
+            is_pause_sync=False,
+            is_view_sync=False,
             active_block=None,
             video_blocks=_Blocks([]),
             commands=SimpleNamespace(layout_order=list),
@@ -833,6 +852,117 @@ class TestZoomAndPosition:
         assert page.position_preview.isVisibleTo(page)
         assert page.position_preview.pane == (900, 900)
         assert page.position_preview.picture.height() == pytest.approx(506.25)
+
+
+class TestZoomSynced:
+    """Where views are synced (the Sync menu's Zoom and Position), one
+    zoom and position for all: the card says so, and gives none their own."""
+
+    def test_said_and_none_its_own(self, setup):
+        manager, blocks, ctx = setup
+        zoom = _zoom(manager)
+        _pick(manager, blocks[0], blocks[1])
+        assert not zoom.sync_chip.is_on
+        assert zoom.each.buttons["zoom"].isEnabled()
+
+        ctx.is_view_sync = True
+        manager._refresh()
+
+        assert zoom.sync_chip.is_on
+        assert not zoom.each.buttons["zoom"].isEnabled()
+        assert not zoom.each.buttons["x"].isEnabled()
+
+    def test_said_with_no_picture_picked(self, setup):
+        manager, blocks, ctx = setup
+        ctx.is_view_sync = True
+        blocks[0].is_video_initialized = False
+
+        _pick(manager, blocks[0])
+
+        assert _zoom(manager).sync_chip.is_on
+
+    def test_no_two_rows_in_one_place(self, setup):
+        manager, _, _ = setup
+
+        for page in (_zoom(manager), _page(manager)):
+            for card in page.cards:
+                grid = card.grid
+                places = [grid.getItemPosition(i)[:2] for i in range(grid.count())]
+                assert len(places) == len(set(places)), card
+
+    def test_turned_on_and_off_with_its_switch(self, setup):
+        """As the Sync menu's Zoom and Position does it."""
+
+        manager, _, ctx = setup
+        ctx.actions = {
+            "Sync Zoom and Position": Mock(
+                trigger=lambda: setattr(ctx, "is_view_sync", not ctx.is_view_sync)
+            )
+        }
+        zoom = _zoom(manager)
+        chip = zoom.sync_chip
+
+        chip.click()
+
+        assert ctx.is_view_sync
+        assert chip.is_on
+        assert chip.toolTip() == "Zoom and position are synced: all videos follow."
+        assert not zoom.each.buttons["zoom"].isEnabled()
+
+        chip.click()
+
+        # each its own zoom again
+        assert not chip.is_on
+        assert zoom.each.buttons["zoom"].isEnabled()
+
+    def test_zoomed_by_the_first_the_others_following(self, setup):
+        manager, blocks, ctx = setup
+        ctx.is_view_sync = True
+        _pick(manager, blocks[0], blocks[1])
+        followed = []
+        blocks[0].sync_view.emit.side_effect = lambda synced: followed.append(synced)
+
+        _zoom(manager).zoom_slider._set_by_viewer(150)
+
+        assert blocks[0].video_params.scale == 1.5
+        # not zoomed itself: Sync's to give it the first's
+        assert blocks[1].video_params.scale == 1.0
+        assert len(followed) == 1
+        blocks[1].sync_view.emit.assert_not_called()
+
+    def test_the_followers_undone_with_it(self, setup):
+        manager, blocks, ctx = setup
+        ctx.is_view_sync = True
+
+        def follow(_synced):
+            # as Sync does: the others to the leader's zoom
+            for block in blocks[1:]:
+                block.video_params.scale = blocks[0].video_params.scale
+
+        blocks[0].sync_view.emit.side_effect = follow
+
+        _zoom(manager).zoom_slider._set_by_viewer(150)
+        assert [b.video_params.scale for b in blocks] == [1.5] * 3
+
+        manager.undo()
+
+        assert [b.video_params.scale for b in blocks] == [1.0] * 3
+
+    def test_its_reset_followed(self, setup):
+        manager, blocks, ctx = setup
+        ctx.is_view_sync = True
+
+        def follow(_synced):
+            for block in blocks[1:]:
+                block.video_params.scale = blocks[0].video_params.scale
+
+        blocks[0].sync_view.emit.side_effect = follow
+        _zoom(manager).zoom_slider._set_by_viewer(150)
+
+        _zoom(manager).card_resets["zoom"].click()
+
+        # not the first alone: all of them
+        assert [b.video_params.scale for b in blocks] == [1.0] * 3
 
 
 class TestEachVideosZoom:

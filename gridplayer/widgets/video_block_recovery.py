@@ -14,6 +14,7 @@ from PyQt6.QtCore import Qt, QTimer
 from gridplayer.dialogs.input_dialog import QCustomSpinboxInput
 from gridplayer.params.static import (
     MAX_LIST_FAIL_WAIT_SEC,
+    MAX_NETWORK_RETRIES,
     ListFailAction,
     NetworkRetryMode,
     VideoEndAction,
@@ -22,8 +23,6 @@ from gridplayer.settings import Settings
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_status import LoadStage
-
-MAX_NETWORK_RETRIES = 1000
 
 # how long to wait before trying a failed network video again. A host that
 # just turned us away is unlikely to change its mind within a second, and
@@ -462,6 +461,11 @@ class RecoveryControl(VideoBlockPart):
             _min=1,
             _max=MAX_NETWORK_RETRIES,
         )
+
+        self.set_retry_times(times)
+
+    def set_retry_times(self, times: int):
+        """How many times to reload it, with a full budget."""
 
         self._block.video_params.network_retry_times = times
 

@@ -1253,7 +1253,6 @@ ACTIONS = MappingProxyType(
             "keymap_title": translate("Actions", "Parameters"),
             "icon": "empty",
             "func": "open_video_parameters",
-            "show_if": "is_active_has_video",
         },
         "Brightness Up": {
             #: menu item: the video's picture made a step brighter
@@ -2640,7 +2639,8 @@ ACTIONS = MappingProxyType(
             "check_if": "is_view_sync",
         },
         "Sync Play / Pause": {
-            "title": translate("Sync", "Play / Pause"),
+            # as in the Parameters window's Jump card
+            "title": translate("Video Parameters", "Play / Pause"),
             "icon": "play-pause",
             "func": "toggle_pause_sync",
             "check_if": "is_pause_sync",

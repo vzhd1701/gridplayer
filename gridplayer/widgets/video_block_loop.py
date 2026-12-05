@@ -37,9 +37,7 @@ class LoopControl(VideoBlockPart):
         if new_time is None:
             self._block.loop_start_change.emit(0)
         else:
-            self._block.loop_start_change.emit(
-                new_time / self._block.video_driver.length
-            )
+            self._block.loop_start_change.emit(self._share(new_time, 0))
 
     @only_seekable
     def set_end(self):
@@ -56,7 +54,14 @@ class LoopControl(VideoBlockPart):
         if new_time is None:
             self._block.loop_end_change.emit(100.0)
         else:
-            self._block.loop_end_change.emit(new_time / self._block.video_driver.length)
+            self._block.loop_end_change.emit(self._share(new_time, 100.0))
+
+    def _share(self, time_ms: int, unknown: float) -> float:
+        """A time as a share of the video; as given while its length isn't
+        known yet."""
+
+        length = self._block.video_driver.length
+        return time_ms / length if length else unknown
 
     @only_seekable
     def reset(self):

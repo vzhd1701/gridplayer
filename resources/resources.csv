@@ -207,6 +207,8 @@ icon-symbolic,icons/basic/231-web.svg,browser-window
 icon-symbolic,icons/lucide/expand-all.svg,expand-all
 icon-symbolic,icons/lucide/collapse-all.svg,collapse-all
 icon-symbolic,icons/lucide/page-player.svg,page-player
+icon-symbolic,icons/lucide/chevron-left.svg,chevron-left
+icon-symbolic,icons/lucide/chevron-right.svg,chevron-right
 icon-symbolic,icons/lucide/page-subtitles.svg,page-subtitles
 icon-symbolic,icons/lucide/page-shortcuts.svg,page-shortcuts
 icon-symbolic,icons/lucide/page-language.svg,page-language

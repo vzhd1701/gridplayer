@@ -34,6 +34,7 @@ from gridplayer.models.video import (
 )
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.static import (
+    LIST_STEP_END_ACTIONS,
     MAX_RATE,
     MIN_RATE,
     OVERLAY_ACTIVITY_EVENT,
@@ -177,6 +178,28 @@ def _needs_deinterlace_reload(
     )
 
 
+# When finished's choices for one that isn't live, and for one with other
+# files to go on to: of its folder, or of its list, live or not
+_ENDING_HERE = frozenset(
+    {
+        VideoEndAction.LOOP_FILE,
+        VideoEndAction.PAUSE,
+        VideoEndAction.STOP,
+        VideoEndAction.CLOSE,
+    }
+)
+
+
+def end_actions_for(block) -> frozenset:
+    """When finished's choices for a video, as the menu offers them: none
+    for a live stream off a list, which never ends that way."""
+
+    actions = frozenset() if block.is_live else _ENDING_HERE
+    if block.is_navigable:
+        actions |= LIST_STEP_END_ACTIONS
+    return actions
+
+
 class VideoBlock(QWidget):
     load_video = pyqtSignal(MediaInput)
 
@@ -217,7 +240,6 @@ class VideoBlock(QWidget):
     is_in_progress_change = pyqtSignal()
     is_active_change = pyqtSignal(bool)
     is_audio_present_change = pyqtSignal(bool)
-    is_video_present_change = pyqtSignal(bool)
     # picture_shape is known now, or changed
     picture_shape_change = pyqtSignal()
 
@@ -601,7 +623,6 @@ class VideoBlock(QWidget):
             (self.info_change, overlay.set_info_label),
             (self.is_active_change, overlay.set_is_active),
             (self.is_audio_present_change, overlay.set_volume_button_visible),
-            (self.is_video_present_change, overlay.set_parameters_button_visible),
         )
 
         return overlay
@@ -2063,7 +2084,6 @@ class VideoBlock(QWidget):
 
         self.color = self.video_params.color.as_hex()
         self.is_audio_present_change.emit(False)
-        self.is_video_present_change.emit(False)
         self.is_paused_change.emit(True)
         self.is_stopped_change.emit(True)
         self.video_status.hide()
@@ -2266,7 +2286,6 @@ class VideoBlock(QWidget):
         self.subtitles.load_finished()
 
         self.is_audio_present_change.emit(bool(self.audio.tracks))
-        self.is_video_present_change.emit(bool(self.video_tracks))
 
         self.audio.adopt_if_silent()
 
@@ -2451,8 +2470,14 @@ class VideoBlock(QWidget):
 
         return self._ctx.bookmarks.get(self.video_params.uri, self.video_params.id)
 
-    @only_seekable
     def set_end_action(self, end_action: VideoEndAction):
+        """What it does once finished. A live stream takes only what it is
+        offered: going on to its list's next, none off a list ([ALL]
+        When Finished keeps it as it is)."""
+
+        if self.is_live and end_action not in end_actions_for(self):
+            return
+
         self.navigation.cancel_steps()
 
         self.video_params.end_action = end_action
@@ -2749,11 +2774,11 @@ class VideoBlock(QWidget):
 
         return result
 
-    def manual_rate(self, command):
+    def manual_rate(self, command, *args):
         """Change the speed as the viewer asked, for the others to follow
         where speeds are synced (see VideoBlocksManager)."""
 
-        attrgetter(command)(self)()
+        attrgetter(command)(self)(*args)
 
         if self.is_video_initialized and not self.is_live:
             self.sync_rate.emit(self.video_params.rate)

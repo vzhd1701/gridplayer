@@ -194,19 +194,22 @@ def audio_picked(
     files: AudioFiles,
     is_shown: bool = True,
 ):
-    """What the Audio tab shows of these, the videos picked; its files
-    looked for again only while it is shown."""
+    """What the Audio tab shows of these, the videos picked: only of those
+    loaded, as the menu; its files looked for again only while it is
+    shown."""
 
-    with_sound = sounding(blocks)
-    local = [block for block in blocks if block.is_local_file]
-    is_one = len(blocks) == 1
+    loaded = [block for block in blocks if block.is_video_initialized]
+    with_sound = sounding(loaded)
+    local = [block for block in loaded if block.is_local_file]
+    is_one = len(blocks) == 1 and bool(loaded)
 
     def video(block) -> tuple:
         return block.video_id, numbers[block.video_id], names[block.video_id]
 
     picked = AudioPicked(
         videos=[video(block) for block in blocks],
-        languages=[block.video_params.audio_languages for block in blocks],
+        loaded_videos=[video(block) for block in loaded],
+        languages=[block.video_params.audio_languages for block in loaded],
         detect=[block.video_params.is_external_audio_autodiscover for block in local],
         can_add_file=is_one and bool(local),
         can_remove_files=any(block.video_params.external_audio for block in local),

@@ -62,13 +62,15 @@ VOLUME_STEP = 5
 class AudioPicked:
     """What the Audio tab shows of the videos picked."""
 
-    # the videos picked: their ids, numbers on the map and names
+    # the videos picked: their ids, numbers on the map and names; and those
+    # of them loaded, the rest of it for them alone
     videos: list[tuple[object, int, str]] = field(default_factory=list)
+    loaded_videos: list[tuple[object, int, str]] = field(default_factory=list)
     # one video picked: the ways its sound can be chosen, (key, name), and
     # the one taken; none with several
     tracks: list[tuple] = field(default_factory=list)
     track: object = None
-    # for each video picked
+    # for each video loaded
     languages: list[str] = field(default_factory=list)
     # for each with a file of its own, beside which files are looked for
     detect: list[bool] = field(default_factory=list)
@@ -389,7 +391,7 @@ class AudioPage(CardsPage):
     def _show_track(self, picked: AudioPicked):
         is_one = len(picked.videos) == 1
 
-        self.track_card.setEnabled(bool(picked.videos))
+        self.track_card.setEnabled(bool(picked.loaded_videos))
         self.track_box.set_choices(picked.tracks)
         # blank for one whose track isn't listed yet: "mixed" only for several
         self.track_box.setPlaceholderText("" if is_one else MIXED_TEXT)
@@ -414,7 +416,7 @@ class AudioPage(CardsPage):
         show_check(self.detect_check, picked.detect)
         self.detect_check.setEnabled(bool(picked.detect))
         self.add_file_button.setEnabled(picked.can_add_file)
-        if picked.can_add_file or not picked.videos:
+        if picked.can_add_file or not picked.loaded_videos:
             tip = ""
         elif is_one:
             tip = translate("Video Parameters", "Only for a file on this computer")
@@ -428,13 +430,15 @@ class AudioPage(CardsPage):
         has_sound = bool(picked.sound_videos)
 
         self.sound_card.body.setEnabled(has_sound)
-        if picked.videos and not has_sound:
+        # none loaded: the window says so
+        is_silent = bool(picked.loaded_videos) and not has_sound
+        if is_silent:
             self.no_sound_note.setText(
                 translate("Video Parameters", "This video has no sound.")
-                if len(picked.videos) == 1
+                if len(picked.loaded_videos) == 1
                 else translate("Video Parameters", "These videos have no sound.")
             )
-        show_only({self.no_sound_note: bool(picked.videos) and not has_sound})
+        show_only({self.no_sound_note: is_silent})
 
         self.volume_slider.set_default(picked.default_volume)
         self.each.panels["volume"].set_default(picked.default_volume)

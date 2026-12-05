@@ -21,6 +21,7 @@ from gridplayer.dialogs.video_parameters import (
 )
 from gridplayer.dialogs.video_parameters_controls import (
     MIXED_TEXT,
+    VIDEO_CARDS,
     CheckBox,
     PictureSlider,
     PictureValueBox,
@@ -33,6 +34,7 @@ from gridplayer.dialogs.video_parameters_each import (
 )
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
+from gridplayer.params.static import SeekSyncMode
 from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.settings import Settings
 from gridplayer.utils.cell_map import MIN_BOX, CellPlace, MapBox, boxes_at, map_boxes
@@ -43,6 +45,7 @@ from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_picture import PICTURE_STEP, PictureControl
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
 from tests.conftest import wheel_over
+from tests.fake_playback import add_playback
 
 URI = "http://example.com/a.mp4"
 
@@ -471,9 +474,9 @@ class _Block:
         self.marks = _Marks(self)
         self.picture = _Picture(self)
         self.title = None
-        # no picture on show: the View and Zoom pages are in
+        # loaded, with no picture on show: the View and Zoom pages are in
         # test_video_parameters_view.py
-        self.is_video_initialized = False
+        self.is_video_initialized = True
         self.video_tracks = {}
         self.view = SimpleNamespace(state=lambda: None, late_follows=0)
         # no sound: the Audio tab is in test_video_parameters_audio.py
@@ -481,6 +484,8 @@ class _Block:
         self.audio = SimpleNamespace(
             tracks={}, attached_file=None, external_track_ids=(), devices=()
         )
+        # playing a file: the Playback tab is in test_video_parameters_playback.py
+        add_playback(self)
 
     def set_picture(self, picture):
         self.video_params.picture = picture
@@ -519,6 +524,10 @@ def setup():
         ]
     )
     ctx = SimpleNamespace(
+        is_rate_sync=False,
+        seek_sync_mode=SeekSyncMode.DISABLED,
+        is_pause_sync=False,
+        is_view_sync=False,
         active_block=blocks[1],
         video_blocks=blocks,
         commands=SimpleNamespace(layout_order=lambda: [b.video_id for b in blocks]),
@@ -541,7 +550,8 @@ class TestTheWindow:
         window = _window(manager)
 
         assert manager._picked == [blocks[1].video_id]
-        assert window.title.text() == "Video 2"
+        assert window.title.text() == blocks[1].video_params.uri_name
+        assert window.detail.text() == "Video 2"
         assert window.isVisible()
 
     def test_the_cells_are_numbered_and_the_one_picked_ringed(self, setup):
@@ -653,8 +663,8 @@ class TestTheWindow:
         window.layout().activate()
 
         assert window.width() == width
-        assert window.detail.text().endswith("…")
-        assert window.detail.toolTip() == blocks[1].title
+        assert window.title.text().endswith("…")
+        assert window.title.toolTip() == blocks[1].title
 
     def test_a_short_name_is_shown_whole(self, setup):
         manager, blocks, _ = setup
@@ -663,8 +673,8 @@ class TestTheWindow:
         blocks[1].title = "short.mp4"
         manager._refresh()
 
-        assert window.detail.text() == "short.mp4"
-        assert not window.detail.toolTip()
+        assert window.title.text() == "short.mp4"
+        assert not window.title.toolTip()
 
     def test_each_value_put_back_alone(self, setup):
         manager, blocks, _ = setup
@@ -1240,19 +1250,19 @@ class TestTheGearOnTheCell:
     def _is_shown(self, overlay) -> bool:
         return not overlay.parameters_button.isHidden()
 
-    def test_only_with_a_picture(self, overlay):
-        assert not self._is_shown(overlay)
-
-        overlay.set_parameters_button_visible(True)
+    @pytest.mark.parametrize(
+        "mode",
+        [
+            OverlayMode.VIDEO,
+            OverlayMode.STOPPED,
+            OverlayMode.LOADING,
+            OverlayMode.ERROR,
+        ],
+    )
+    def test_on_every_cell_as_the_close_button(self, overlay, mode):
+        overlay.set_mode(mode)
 
         assert self._is_shown(overlay)
-
-    def test_only_while_it_plays(self, overlay):
-        overlay.set_parameters_button_visible(True)
-
-        overlay.set_mode(OverlayMode.STOPPED)
-
-        assert not self._is_shown(overlay)
 
     def test_beside_the_close_button(self, overlay):
         overlay.set_cell_size_controls(True, True)
@@ -1264,7 +1274,6 @@ class TestTheGearOnTheCell:
         assert row.indexOf(overlay.cell_size_button) < gear
 
     def test_a_click_says_so(self, overlay):
-        overlay.set_parameters_button_visible(True)
         clicked = Mock()
         overlay.parameters_clicked.connect(clicked)
 
@@ -1273,7 +1282,6 @@ class TestTheGearOnTheCell:
         clicked.assert_called_once()
 
     def test_it_goes_before_the_close_button_in_a_narrow_cell(self, overlay):
-        overlay.set_parameters_button_visible(True)
 
         for width in range(640, 20, -4):
             overlay.resize(width, 360)
@@ -1292,7 +1300,7 @@ class TestTheGearOpensTheWindow:
         manager.open_for(blocks[2].video_id)
 
         assert manager._picked == [blocks[2].video_id]
-        assert _window(manager).title.text() == "Video 3"
+        assert _window(manager).detail.text() == "Video 3"
 
     def test_the_block_asks_for_itself(self):
         block = Mock(spec=VideoBlock)
@@ -2151,6 +2159,7 @@ class TestFoldingAndScrolling:
     def test_tab_goes_down_the_window(self, setup):
         manager, _, _ = setup
         window = _window(manager)
+        window.show_card("view")
         stops = []
         at = window.pick_all_button
         for _ in range(2000):
@@ -2164,9 +2173,10 @@ class TestFoldingAndScrolling:
             at
             for at in stops
             if at.focusPolicy() & Qt.FocusPolicy.TabFocus
+            and at.isVisible()
             and not isinstance(at.parentWidget(), PictureValueBox)
         ]
-        cards = list(window.cards.values())
+        cards = [window.cards[name] for name in VIDEO_CARDS]
         bottom = [
             window.copy_button,
             window.paste_button,
@@ -2350,3 +2360,35 @@ class TestUndo:
         window.event(override)
 
         assert not override.isAccepted()
+
+
+class TestNotLoaded:
+    def test_its_picture_greyed_out(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        blocks[1].is_video_initialized = False
+
+        manager._refresh()
+
+        assert not window.adjust_card.isEnabled()
+        assert not window.effects_card.isEnabled()
+        assert window.detail.text() == "Video 2 · Not loaded"
+
+    def test_its_picture_left_as_it_is_with_others(self, setup):
+        manager, blocks, _ = setup
+        blocks[1].is_video_initialized = False
+        _pick_all(manager)
+
+        _window(manager).sliders["gamma"]._set_by_viewer(40)
+
+        assert [b.video_params.picture.gamma for b in blocks] == [40, 0, 40]
+        assert _window(manager).detail.text() == "Videos 1, 2, 3 · Not all loaded"
+
+    def test_several_not_loaded(self, setup):
+        manager, blocks, _ = setup
+        for block in blocks:
+            block.is_video_initialized = False
+
+        _pick_all(manager)
+
+        assert _window(manager).detail.text() == "Videos 1, 2, 3 · Not loaded"

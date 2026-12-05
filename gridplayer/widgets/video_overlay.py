@@ -177,8 +177,6 @@ class OverlayBlock(QWidget):
         self._is_on_chrome = False
         self._last_position = (0, 0)
         self._volume_button_wanted = True
-        # it has a picture to change
-        self._parameters_button_wanted = False
         self._cell_size_wanted = False
         self._cell_size_picker_wanted = False
         self._tile_buttons_wanted = False
@@ -835,7 +833,6 @@ class OverlayBlock(QWidget):
                 (self.retry_button, is_error),
                 (self.details_button, is_error and self._has_error_details),
                 (self.next_button, is_error and self._can_go_next),
-                (self.parameters_button, is_video and self._parameters_button_wanted),
             )
         )
 
@@ -852,13 +849,6 @@ class OverlayBlock(QWidget):
                 and (is_wide or not self.progress_bar.isEnabled()),
             )
         )
-
-    @pyqtSlot(bool)
-    def set_parameters_button_visible(self, is_visible: bool):
-        """Whether the video has a picture, for the Video Parameters window."""
-
-        self._parameters_button_wanted = is_visible
-        self._sync_bottom_bar()
 
     @pyqtSlot(bool)
     def set_volume_button_visible(self, is_visible):

@@ -652,94 +652,22 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return []
 
-        # a dubbed video is the same ladder over again in every language,
-        # and only one of them is the one being played
-        ladder = self._ctx.active_block.stream.ladder
+        standing, video_rungs, audio_rungs = stream_qualities(self._ctx.active_block)
 
-        playing = self._ctx.active_block.stream.quality_playing
-
-        # a ladder is stored worst first, and a menu of it reads the other way
-        video_rungs = [
-            _stream_menu_item(quality, is_playing=quality == playing)
-            for quality in reversed(list(ladder.video_streams))
-        ]
-        audio_rungs = [
-            _stream_menu_item(quality, is_playing=quality == playing)
-            for quality in reversed(list(ladder.audio_only_streams))
-        ]
-
-        return _separated(
-            self._standing_quality_items(
-                has_video=bool(video_rungs), has_audio=bool(audio_rungs)
-            ),
-            video_rungs,
-            audio_rungs,
-        )
-
-    def _standing_quality_items(self, has_video: bool, has_audio: bool) -> list:
-        """The choices that name what to pick rather than which rung.
-
-        One of these stays chosen from one reload to the next, so it has
-        to be on the menu even where this ladder cannot honour it. A
-        choice left off the menu while it is still in force is a menu
-        that looks like nothing is chosen at all, and the pane then has
-        nowhere left to say why it is playing what it is playing.
-
-        Where there are no video rungs the three of them all come to the
-        same rung, so only the one that was asked for is worth offering.
-        """
-
-        wanted = (
-            (STREAM_QUALITY_AUTO, translate("Stream Quality", "Auto"), has_video),
-            (STREAM_QUALITY_BEST, translate("Stream Quality", "Best"), has_video),
-            (
-                STREAM_QUALITY_AUDIO_ONLY,
-                translate("Stream Quality", "Audio Only"),
-                has_audio,
-            ),
-        )
-
-        items = []
-
-        for quality, title, is_on_offer in wanted:
-            if not (is_on_offer or self._is_quality_chosen(quality)):
-                continue
-
-            items.append(self._standing_quality_menu_item(quality, title))
+        standing_items = []
+        for quality, title, _is_playing in standing:
+            standing_items.append(_standing_quality_menu_item(quality, title))
 
             # the wait belongs with the switch that makes it matter, and
             # there is nothing for a pane to adapt to without video rungs
-            if quality == STREAM_QUALITY_AUTO and has_video:
-                items.append(_quality_adapt_delay_menu_item())
+            if quality == STREAM_QUALITY_AUTO and video_rungs:
+                standing_items.append(_quality_adapt_delay_menu_item())
 
-        return items
-
-    def _standing_quality_menu_item(self, quality: str, title: str):
-        """A rung asked for by what it is rather than by name.
-
-        The name the choice lands on is the one thing it does not say, and
-        that name is the whole list underneath, so the menu is the only
-        place the pane ever admits which rung it settled on. That goes
-        double for a choice this ladder could not honour, where the rung
-        named here is the only sign that it could not.
-        """
-
-        playing = self._ctx.active_block.stream.quality_playing
-
-        if self._is_quality_chosen(quality) and playing:
-            title = f"{title} ({playing})"
-
-        return {
-            "title": title,
-            "icon": "empty",
-            "func": ("active", "stream.switch_quality", quality),
-            "check_if": ("is_active_param_set_to", "stream_quality", quality),
-            "is_choice": True,
-            "show_if": "is_active_multistream",
-        }
-
-    def _is_quality_chosen(self, quality: str) -> bool:
-        return self._ctx.active_block.video_params.stream_quality == quality
+        return _separated(
+            standing_items,
+            [_stream_menu_item(q, is_playing=p) for q, _t, p in video_rungs],
+            [_stream_menu_item(q, is_playing=p) for q, _t, p in audio_rungs],
+        )
 
     def menu_generator_video_track(self):
         if self.is_no_active_block or not self._ctx.active_block.video_tracks:
@@ -1485,6 +1413,71 @@ class ActiveBlockManager(ManagerBase):
             # the big video's place held in the Fixed Strip stands for it
             return self._ctx.commands.strip_held_video_at(global_pos)
         return found
+
+
+def stream_qualities(block) -> tuple[list, list, list]:
+    """A stream's qualities as the menu lists them, each (quality, title,
+    whether it is the rung on screen): those named by what they are, then
+    the video rungs and the audio-only ones, best first.
+
+    One named by what it is stays chosen from one reload to the next, so it
+    is listed even where this ladder cannot honour it: a choice left off
+    while still in force looks like nothing is chosen at all. Chosen, it
+    says the rung it came to, the one place the pane admits which; that
+    goes double where it could not be honoured. Where there are no video
+    rungs Auto, Best and Audio Only all come to the same one, so only the
+    one asked for is listed.
+
+    A dubbed video is the same ladder over again in every language, and
+    only one of them is the one being played.
+    """
+
+    ladder = block.stream.ladder
+    playing = block.stream.quality_playing
+    chosen = block.video_params.stream_quality
+
+    # a ladder is stored worst first, and a list of it reads the other way
+    video_rungs = [
+        (quality, quality, quality == playing)
+        for quality in reversed(list(ladder.video_streams))
+    ]
+    audio_rungs = [
+        (quality, quality, quality == playing)
+        for quality in reversed(list(ladder.audio_only_streams))
+    ]
+
+    wanted = (
+        (STREAM_QUALITY_AUTO, translate("Stream Quality", "Auto"), video_rungs),
+        (STREAM_QUALITY_BEST, translate("Stream Quality", "Best"), video_rungs),
+        (
+            STREAM_QUALITY_AUDIO_ONLY,
+            translate("Stream Quality", "Audio Only"),
+            audio_rungs,
+        ),
+    )
+
+    standing = []
+    for quality, title, rungs in wanted:
+        if not (rungs or quality == chosen):
+            continue
+        if quality == chosen and playing:
+            title = f"{title} ({playing})"
+        standing.append((quality, title, False))
+
+    return standing, video_rungs, audio_rungs
+
+
+def _standing_quality_menu_item(quality: str, title: str):
+    """A rung asked for by what it is rather than by name."""
+
+    return {
+        "title": title,
+        "icon": "empty",
+        "func": ("active", "stream.switch_quality", quality),
+        "check_if": ("is_active_param_set_to", "stream_quality", quality),
+        "is_choice": True,
+        "show_if": "is_active_multistream",
+    }
 
 
 def preferred_audio_title(block) -> str:
