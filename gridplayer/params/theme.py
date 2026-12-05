@@ -1,7 +1,7 @@
 from types import MappingProxyType
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QIcon, QPalette, QTextCursor
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPixmap, QTextCursor
 from PyQt6.QtWidgets import (
     QApplication,
     QLabel,
@@ -88,14 +88,40 @@ _DIALOG_ICON_ROLES = (
 )
 
 
-class NoDialogButtonIcons(QProxyStyle):
-    """Blanks the standard OK/Cancel/etc icons that Linux themes add."""
+class AppStyle(QProxyStyle):
+    """Fusion, with what the app wants of it.
+
+    A disabled icon drawn in the disabled text's grey: Fusion blends it
+    towards the window's colour, which leaves a white icon of the dark theme
+    almost as it was. And on Linux, the standard OK/Cancel/etc icons its
+    themes add blanked.
+    """
 
     def standardIcon(self, element, option=None, widget=None):
-        if element in _DIALOG_ICON_ROLES:
+        if env.IS_LINUX and element in _DIALOG_ICON_ROLES:
             return QIcon()
 
         return super().standardIcon(element, option, widget)
+
+    def generatedIconPixmap(self, mode, pixmap, option):
+        if mode != QIcon.Mode.Disabled or pixmap.isNull():
+            return super().generatedIconPixmap(mode, pixmap, option)
+
+        palette = option.palette if option is not None else QApplication.palette()
+        grey = palette.color(
+            QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText
+        )
+
+        # the icon's shape, all of it that grey
+        tinted = QPixmap(pixmap.size())
+        tinted.setDevicePixelRatio(pixmap.devicePixelRatio())
+        tinted.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(tinted)
+        painter.drawPixmap(0, 0, pixmap)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+        painter.fillRect(tinted.rect(), grey)
+        painter.end()
+        return tinted
 
 
 def current_colors():
@@ -103,11 +129,9 @@ def current_colors():
 
 
 def create_fusion_style() -> QProxyStyle:
-    """Fusion style with the platform icons stripped from dialog buttons."""
-    if env.IS_LINUX:
-        return NoDialogButtonIcons(QStyleFactory.create("Fusion"))
+    """Fusion style, as the app wants it (see AppStyle)."""
 
-    return QStyleFactory.create("Fusion")
+    return AppStyle(QStyleFactory.create("Fusion"))
 
 
 # The shades Fusion and our borders (palette(mid)) draw with, as Windows' light
@@ -465,7 +489,7 @@ def _install_dialog_button_style(app) -> None:
     if _dialog_button_style_installed:
         return
 
-    app.setStyle(NoDialogButtonIcons(QStyleFactory.create("Fusion")))
+    app.setStyle(create_fusion_style())
     _dialog_button_style_installed = True
 
 

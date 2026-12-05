@@ -246,3 +246,27 @@ def test_qt_is_told_the_scheme_of_the_palette(
     theme._tell_qt_the_scheme(app)
 
     assert asked == [told]
+
+
+def test_a_disabled_icon_in_the_disabled_text_s_grey():
+    """Fusion blends a disabled icon towards the window's colour, which
+    leaves a white icon of the dark theme almost white."""
+
+    from PyQt6.QtCore import QSize
+    from PyQt6.QtGui import QColor, QIcon, QPixmap
+
+    from gridplayer.params.theme import create_fusion_style
+
+    style = create_fusion_style()
+    white = QPixmap(QSize(8, 8))
+    white.fill(QColor("#ffffff"))
+    icon = QIcon(white)
+
+    app = QApplication.instance() or QApplication([])
+    grey = app.palette().color(
+        QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText
+    )
+    disabled = style.generatedIconPixmap(QIcon.Mode.Disabled, white, None)
+
+    assert disabled.toImage().pixelColor(4, 4) == grey
+    assert icon.pixmap(QSize(8, 8)).toImage().pixelColor(4, 4) == QColor("#ffffff")
