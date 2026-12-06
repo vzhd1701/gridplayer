@@ -112,7 +112,10 @@ def _load_core() -> ctypes.CDLL | None:
 
         return core
 
-    _log.warning("libvlccore not found: VLC's filters stay as they start")
+    _log.warning(
+        "libvlccore not found: on VLC, the picture effects and the subtitle"
+        " style stay as VLC starts them"
+    )
 
     return None
 
