@@ -275,7 +275,7 @@ class TestSound:
     def test_a_double_click_puts_a_new_video_s_volume_back(self, setup, monkeypatch):
         monkeypatch.setattr(
             "gridplayer.player.managers.video_parameters_audio.new_video_sound",
-            lambda: SoundState(0.8, 0, AudioChannelMode.UNSET),
+            lambda: SoundState(0.8, 100, 0, AudioChannelMode.UNSET),
         )
         manager, blocks = setup
         page = manager._window.audio_page
@@ -704,6 +704,134 @@ class TestCopy:
             1.0,
             AudioChannelMode.MONO,
         )
+
+
+class TestMaximumVolume:
+    def test_a_higher_one_lets_it_go_past_100(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        box = page.volume_max_box
+        _pick(manager, blocks[0])
+
+        box.setCurrentIndex(box._keys.index(200))
+        page.volume_box.setValue(150)
+
+        params = blocks[0].video_params
+        assert (params.volume_max, params.volume) == (200, 1.5)
+        assert page.volume_slider._maximum == 200
+        blocks[0].video_driver.audio_set_volume.assert_called_with(1.5)
+
+    def test_one_lowered_holds_it_there_and_keeps_its_own(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        box = page.volume_max_box
+        _pick(manager, blocks[0])
+        box.setCurrentIndex(box._keys.index(200))
+        page.volume_box.setValue(150)
+
+        box.setCurrentIndex(box._keys.index(100))
+
+        assert blocks[0].video_params.volume == 1.5
+        blocks[0].video_driver.audio_set_volume.assert_called_with(1.0)
+        # the bar shows it as it plays: at the top
+        blocks[0].volume_change.emit.assert_called_with(1.0, 1.0)
+
+        box.setCurrentIndex(box._keys.index(150))
+
+        blocks[0].video_driver.audio_set_volume.assert_called_with(1.5)
+
+    def test_the_keys_go_from_what_plays_up_to_it(self, setup):
+        _manager, blocks = setup
+        params = blocks[0].video_params
+        params.volume, params.volume_max = 1.5, 100
+
+        blocks[0].audio.volume_decrease()
+
+        assert params.volume == 0.95
+
+        params.volume_max = 150
+        for _ in range(20):
+            blocks[0].audio.volume_increase()
+
+        assert params.volume == 1.5
+
+    def test_up_at_its_maximum_keeps_one_held_there(self, setup):
+        _manager, blocks = setup
+        params = blocks[0].video_params
+        params.volume, params.volume_max = 2.0, 100
+
+        blocks[0].audio.volume_increase()
+
+        assert params.volume == 2.0
+
+    def test_one_held_shown_at_its_maximum(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        params = blocks[0].video_params
+        params.volume, params.volume_max = 1.5, 100
+        _pick(manager, blocks[0])
+
+        assert page._picked.volume == [100]
+
+    def test_each_video_s_row_goes_as_far_as_its_own(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        blocks[1].audio.set_volume_max(200)
+        _pick(manager, blocks[0], blocks[1])
+
+        page.each.buttons["volume"].click()
+
+        sliders = page.each.panels["volume"].sliders
+        assert [sliders[b.video_id]._maximum for b in blocks[:2]] == [100, 200]
+        assert page.volume_slider._maximum == 200
+        # mixed
+        assert page.volume_max_box.currentIndex() == -1
+
+    def test_copied_with_the_volume(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        box = window.audio_page.volume_max_box
+        box.setCurrentIndex(box._keys.index(150))
+        window.copy_asked.emit()
+        _pick(manager, blocks[1])
+
+        window.paste_asked.emit(frozenset({MODE}))
+        assert blocks[1].video_params.volume_max == 100
+
+        window.paste_asked.emit(frozenset({VOLUME}))
+        assert blocks[1].video_params.volume_max == 150
+
+    def test_its_row_s_reset_puts_new_videos_back(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        box = page.volume_max_box
+        _pick(manager, blocks[0])
+
+        assert not page.volume_max_reset.isEnabled()
+
+        box.setCurrentIndex(box._keys.index(150))
+        page.volume_box.setValue(120)
+
+        assert page.volume_max_reset.isEnabled()
+
+        page.volume_max_reset.click()
+
+        params = blocks[0].video_params
+        assert (params.volume_max, params.volume) == (100, 1.2)
+        assert not page.volume_max_reset.isEnabled()
+
+    def test_the_card_s_reset_puts_new_videos_back(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        box = window.audio_page.volume_max_box
+        _pick(manager, blocks[0])
+        box.setCurrentIndex(box._keys.index(200))
+
+        assert window.card_resets["sound"].isEnabled()
+
+        window.card_resets["sound"].click()
+
+        assert blocks[0].video_params.volume_max == 100
 
 
 class TestNotLoaded:

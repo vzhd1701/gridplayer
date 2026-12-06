@@ -660,7 +660,7 @@ class VideoDriverMpv(VLCVideoDriver):
         self._set_option("mute", "yes" if is_muted else "no")
 
     def audio_set_volume(self, volume):
-        self._set_option("volume", str(int(volume * 100)))
+        self._set_option("volume", str(round(volume * 100)))
 
     def set_audio_track(self, track_id):
         if self._media is None:

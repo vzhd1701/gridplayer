@@ -111,6 +111,9 @@ class _NumberField(SettingField):
     # shown in place of the lowest value, for when that one means something else
     special_text: str | None = None
     suffix: str | None = None
+    # the number shown for 1 stored: 100 for a fraction shown in percent;
+    # minimum and maximum are as shown
+    scale: int = 1
 
 
 @dataclass(frozen=True, kw_only=True)

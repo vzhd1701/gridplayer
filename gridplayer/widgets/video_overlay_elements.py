@@ -53,6 +53,12 @@ BAR_PROGRESS_COLOR = "#d14747"
 BAR_PROGRESS_COLOR_ON_RED = "#47d147"
 BAR_SELECT_COLOR = "#4775d1"
 BAR_AHEAD_FADE = 0.4
+# the volume bar past 100%: its fill faded this far into the bar's own, the
+# mark at 100% the bar's own this far to black (seen over both), and a drag
+# held to 100% this near it
+BAR_PAST_FULL_FADE = 0.45
+BAR_FULL_MARK_MIX = 0.45
+BAR_FULL_SNAP_PX = 3
 
 # A chapter is marked the way mpv marks it: a wedge cut into the top and the
 # bottom edge of the bar, which leaves the middle of it to the loop marks'
@@ -2030,6 +2036,10 @@ class OverlayBookmarkMarkers(OverlayWidget):
 
 
 class OverlayVolumeBar(OverlayBar):
+    """The volume, from 0 at the bottom to the video's maximum at the top:
+    past 100% a lighter fill over a mark, which a drag holds to a moment."""
+
+    # the volume picked, 1.0 for 100%
     position_changed = pyqtSignal(float)
 
     def __init__(self, **kwargs):
@@ -2043,6 +2053,8 @@ class OverlayVolumeBar(OverlayBar):
         self.setMouseTracking(True)
 
         self._position = 0
+        # the most it may be set to, 1.0 for 100%
+        self._maximum = 1.0
         self.progress_select_y = None
 
     def leaveEvent(self, event):
@@ -2085,7 +2097,51 @@ class OverlayVolumeBar(OverlayBar):
 
         is_hovered = self.progress_select_y is not None and self.underMouse()
 
-        self.paint_bar(painter, self._filled_parts(is_hovered))
+        self.paint_bar(painter, self._past_full(self._filled_parts(is_hovered)))
+
+        full = self._full_y()
+        if full is not None:
+            painter.fillRect(QRect(0, full, self.width(), 1), self.color_full_mark)
+
+    @property
+    def color_full_mark(self):
+        """The line at 100%, across whatever is under it."""
+
+        return mixed_color(
+            self.fill_color, QColor(Qt.GlobalColor.black), BAR_FULL_MARK_MIX
+        )
+
+    def _full_y(self) -> int | None:
+        """Where 100% is, None with nothing past it."""
+
+        if self._maximum <= 1.0:
+            return None
+
+        return self.height() - round(self.height() / self._maximum)
+
+    def _past_full(self, parts):
+        """The parts above 100% lighter: each cut in two there."""
+
+        full = self._full_y()
+        if full is None:
+            return parts
+
+        width = self.width()
+        above = QRect(0, 0, width, full)
+        below = QRect(0, full, width, self.height() - full)
+
+        # paint_bar leaves out a part cut to nothing
+        return [
+            cut
+            for rect, color in parts
+            for cut in (
+                (
+                    rect.intersected(above),
+                    mixed_color(QColor(color), self.fill_color, BAR_PAST_FULL_FADE),
+                ),
+                (rect.intersected(below), color),
+            )
+        ]
 
     def _filled_parts(self, is_hovered):
         """The volume from the bottom, and under the mouse up to it."""
@@ -2112,17 +2168,27 @@ class OverlayVolumeBar(OverlayBar):
 
     @property
     def position(self):
+        """How far up the bar the volume is, 0 to 1."""
+
         return self._position
 
-    @position.setter
-    def position(self, position):
-        self._position = position
+    def set_volume(self, volume: float, maximum: float):
+        """The volume as it plays, never past its maximum."""
+
+        self._maximum = maximum
+        self._position = volume / maximum
         self.update()
 
     def _update_position(self, y):
         self.progress_select_y = y
-        new_position = 1.0 - (self.progress_select_y / self.height())
-        self.position_changed.emit(new_position)
+        volume = (1.0 - self.progress_select_y / self.height()) * self._maximum
+
+        # held at 100% near its mark
+        full = self._full_y()
+        if full is not None and abs(y - full) <= BAR_FULL_SNAP_PX:
+            volume = 1.0
+
+        self.position_changed.emit(volume)
 
     def _get_y_within_bounds(self, y):
         if y < 0:

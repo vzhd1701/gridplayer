@@ -132,6 +132,14 @@ GRID_CROPS = (0, 5, 10, 20, 30, 50)
 # percent
 TILE_CROPS = (0, 5, 10, 20, 30, 50)
 
+# how loud a video may be set, in percent: past 100% the players raise it
+# themselves (VLC and MPV alike, cubed: 150% is 3.4 times the signal, 200%
+# 8 times), and a loud video clips
+VOLUME_MAXIMUMS = (100, 150, 200)
+
+# a video's volume of 1.0, in the percent shown
+VOLUME_PERCENT = 100
+
 # a fill limit of all the picture: any cut allowed
 NO_FILL_LIMIT = 100
 

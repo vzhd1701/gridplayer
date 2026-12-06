@@ -291,14 +291,22 @@ class TrackPage(CardsPage):
 
 
 def each_videos(
-    videos: list[tuple], values: list[int], minimum: int, maximum: int, muted=None
+    videos: list[tuple],
+    values: list[int],
+    minimum: int,
+    maximum: int | list[int],
+    muted=None,
 ) -> list[EachVideo]:
-    """A panel's rows: the videos, each with its value."""
+    """A panel's rows: the videos, each with its value, and its maximum
+    when each has its own."""
 
     muted = muted or [None] * len(values)
+    maximums = maximum if isinstance(maximum, list) else [maximum] * len(values)
     return [
-        EachVideo(*video, value, minimum, maximum, is_muted=is_muted)
-        for video, value, is_muted in zip(videos, values, muted, strict=True)
+        EachVideo(*video, value, minimum, most, is_muted=is_muted)
+        for video, value, most, is_muted in zip(
+            videos, values, maximums, muted, strict=True
+        )
     ]
 
 

@@ -7,6 +7,7 @@ from gridplayer.params.static import (
     GRID_TEMPLATES,
     SINGLE_MODE_CROPS,
     TILE_CROPS,
+    VOLUME_MAXIMUMS,
     GridMode,
     TileOverlap,
     TilePull,
@@ -147,6 +148,10 @@ SUBMENUS = MappingProxyType(
             "title": translate("Actions", "Audio Delay"),
             "icon": "delay",
         },
+        "Maximum Volume": {
+            "title": translate("Actions", "Maximum Volume"),
+            "icon": "volume-max",
+        },
         "Subtitles": {"title": translate("Actions", "Subtitles"), "icon": "subtitles"},
         "Subtitle Delay": {
             "title": translate("Actions", "Subtitle Delay"),
@@ -236,6 +241,10 @@ SECTIONS = MappingProxyType(
                 "Audio Volume - Increase",
                 "Audio Volume - Decrease",
                 "Audio Volume - Mute / Unmute",
+                (
+                    "Maximum Volume",
+                    *(f"Maximum Volume {percent}%" for percent in VOLUME_MAXIMUMS),
+                ),
             ),
             (
                 "Video",
@@ -534,6 +543,13 @@ SECTIONS = MappingProxyType(
                     "Audio Volume - Decrease [ALL]",
                     "Audio Volume - Mute [ALL]",
                     "Audio Volume - Unmute [ALL]",
+                    (
+                        "Maximum Volume",
+                        *(
+                            f"Maximum Volume {percent}% [ALL]"
+                            for percent in VOLUME_MAXIMUMS
+                        ),
+                    ),
                 ),
                 (
                     "Video",

@@ -34,6 +34,8 @@ from gridplayer.params.static import (
     MIN_SUBTITLE_DELAY_MS,
     NO_CROP_RATIO,
     OWN_ASPECT_RATIO,
+    VOLUME_MAXIMUMS,
+    VOLUME_PERCENT,
     AudioChannelMode,
     AudioTrackMode,
     ListEndAction,
@@ -232,6 +234,9 @@ class Video(BaseModel):
     shift: VideoShift = VideoShift(0, 0)
     is_shift_past_edges: bool = session_field("video_defaults/shift_past_edges")
     volume: float = session_field("video_defaults/volume")
+    # how loud it may be set, in percent (VOLUME_MAXIMUMS); one lowered
+    # below its volume holds it there as it plays, its volume kept
+    volume_max: int = session_field("video_defaults/volume_max")
     transform: VideoTransform = session_field("video_defaults/transform")
     deinterlace: VideoDeinterlace = session_field("video_defaults/deinterlace")
     deinterlace_mode: VideoDeinterlaceMode = session_field(
@@ -339,6 +344,13 @@ class Video(BaseModel):
 
         return value if parse_aspect_ratio(value) is not None else ""
 
+    @field_validator("volume_max")
+    @classmethod
+    def _known_volume_max(cls, value: int) -> int:
+        """One edited by hand to another: the nearest offered."""
+
+        return min(VOLUME_MAXIMUMS, key=lambda known: abs(known - value))
+
     @field_validator("crop_ratio")
     @classmethod
     def _known_crop_ratio(cls, value: str) -> str:
@@ -392,6 +404,18 @@ class Video(BaseModel):
             data.pop(legacy_audio_key, None)
 
         return data
+
+    @property
+    def volume_limit(self) -> float:
+        """Its maximum as a volume: 1.0 for 100%."""
+
+        return self.volume_max / VOLUME_PERCENT
+
+    @property
+    def played_volume(self) -> float:
+        """Its volume as it plays: held to its maximum."""
+
+        return min(self.volume, self.volume_limit)
 
     @property
     def is_paused(self) -> bool:

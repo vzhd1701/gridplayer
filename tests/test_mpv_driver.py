@@ -70,6 +70,7 @@ from gridplayer.mpv_player.subtitles import (
     subtitle_view,
 )
 from gridplayer.params.static import (
+    VOLUME_MAXIMUMS,
     AudioChannelMode,
     MpvCpuDecoding,
     MpvOutput,
@@ -6099,3 +6100,9 @@ def test_a_small_libmpv_leaves_sharpen_out(monkeypatch):
 
     assert _filters_sent(player)[-1].startswith("lavfi=[lutyuv=u=")
     assert "unsharp" not in _filters_sent(player)[-1]
+
+
+def test_a_volume_up_to_the_highest_maximum_taken():
+    """mpv's own refuses past 130%."""
+
+    assert _player().mpv.options["volume_max"] == max(VOLUME_MAXIMUMS)

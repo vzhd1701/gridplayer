@@ -1465,7 +1465,7 @@ class VlcPlayerBase(ABC):
 
     @only_initialized_player
     def audio_set_volume(self, volume_percent: float):
-        volume = int(volume_percent * 100)
+        volume = round(volume_percent * 100)
 
         self._media_player.audio_set_volume(volume)
 

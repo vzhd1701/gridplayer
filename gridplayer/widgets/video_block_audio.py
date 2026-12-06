@@ -43,6 +43,9 @@ from gridplayer.widgets.video_block_guards import (
     only_local_file,
 )
 
+# a volume key's step, 1.0 for 100%
+VOLUME_KEY_STEP = 0.05
+
 
 def _file_names(file_paths) -> str:
     return ", ".join(file_path.name for file_path in file_paths)
@@ -701,34 +704,48 @@ class AudioControl(VideoBlockPart):
         self._block.is_muted_change.emit(self._block.video_params.is_muted)
 
     @only_initialized
-    def set_volume(self, percent):
-        self._block.video_params.volume = round(percent, 2)
+    def set_volume(self, volume: float):
+        """1.0 for 100%; past the video's maximum kept, played at it."""
 
-        self._block.video_driver.audio_set_volume(self._block.video_params.volume)
+        self._block.video_params.volume = round(volume, 2)
 
-        self._block.volume_change.emit(percent)
+        self._send_volume()
+
+    def set_volume_max(self, percent: int):
+        """How loud it may be set: one of VOLUME_MAXIMUMS. For a video not
+        loaded too, which plays it once it is."""
+
+        self._block.video_params.volume_max = percent
+
+        if self._block.is_video_initialized:
+            self._send_volume()
+
+    def _send_volume(self):
+        params = self._block.video_params
+
+        self._block.video_driver.audio_set_volume(params.played_volume)
+
+        self._block.volume_change.emit(params.played_volume, params.volume_limit)
 
     @only_initialized
     def volume_increase(self):
-        self.set_muted(False)
-
-        self._block.video_params.volume += 0.05
-        self._block.video_params.volume = min(
-            round(self._block.video_params.volume, 2), 1.0
-        )
-
-        self.set_volume(self._block.video_params.volume)
+        self._step_volume(VOLUME_KEY_STEP)
 
     @only_initialized
     def volume_decrease(self):
+        self._step_volume(-VOLUME_KEY_STEP)
+
+    def _step_volume(self, step: float):
+        """From the volume as it plays, up to its maximum at most."""
+
         self.set_muted(False)
 
-        self._block.video_params.volume -= 0.05
-        self._block.video_params.volume = max(
-            round(self._block.video_params.volume, 2), 0
-        )
+        params = self._block.video_params
+        volume = min(max(round(params.played_volume + step, 2), 0), params.volume_limit)
 
-        self.set_volume(self._block.video_params.volume)
+        # up at its maximum: one held there keeps its own
+        if volume != params.played_volume:
+            self.set_volume(volume)
 
     @only_initialized
     def set_channel_mode(self, mode):

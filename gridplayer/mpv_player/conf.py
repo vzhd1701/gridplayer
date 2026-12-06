@@ -79,6 +79,7 @@ _APP_OWN = frozenset(
         "pause",
         "mute",
         "volume",
+        "volume-max",
         "speed",
         "start",
         "end",

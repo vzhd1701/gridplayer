@@ -85,6 +85,7 @@ ALSO_ON_MPV = (
     "video_parameters_unloaded",
     "video_parameters_each",
     "video_view",
+    "volume_past_full",
 )
 MPV_DRIVERS = ("mpv_hw", "mpv_sw")
 

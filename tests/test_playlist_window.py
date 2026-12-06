@@ -280,7 +280,7 @@ class TestNewVideos:
     def test_what_was_changed_for_them(self, make_window):
         window = make_window()
 
-        window.widget(VOLUME).setValue(0.5)
+        window.widget(VOLUME).setValue(50)
 
         assert window.video_changes() == {VOLUME: 0.5}
 
@@ -299,7 +299,7 @@ class TestNewVideos:
         monkeypatch.setattr(
             window, "_ask_for_videos_here", lambda c: asked.append(c) or answer
         )
-        window.widget(VOLUME).setValue(0.5)
+        window.widget(VOLUME).setValue(50)
 
         window.accept()
 
@@ -310,7 +310,7 @@ class TestNewVideos:
     def test_cancel_in_the_question_goes_back(self, make_window, monkeypatch):
         window = make_window(has_videos=True)
         monkeypatch.setattr(window, "_ask_for_videos_here", lambda _changes: None)
-        window.widget(VOLUME).setValue(0.5)
+        window.widget(VOLUME).setValue(50)
         window.show()
 
         window.accept()
@@ -322,7 +322,7 @@ class TestNewVideos:
         window = make_window(has_videos=False)
         asked = Mock()
         monkeypatch.setattr(window, "_ask_for_videos_here", asked)
-        window.widget(VOLUME).setValue(0.5)
+        window.widget(VOLUME).setValue(50)
 
         window.accept()
 
@@ -440,6 +440,15 @@ class TestAVideoAdoptingThem:
         block.audio.set_muted.assert_called_once_with(True)
         block.reload.assert_not_called()
         assert block.video_params.volume == 0.5
+
+    def test_a_maximum_volume_as_it_plays(self):
+        block = _block()
+
+        VideoBlock.adopt_defaults(block, {"volume_max": 200})
+
+        block.audio.set_volume_max.assert_called_once_with(200)
+        block.reload.assert_not_called()
+        assert block.video_params.volume_max == 200
 
     def test_one_not_opened_yet_takes_them_as_it_opens(self):
         block = _block(initialized=False)

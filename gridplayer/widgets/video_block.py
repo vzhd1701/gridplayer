@@ -227,7 +227,8 @@ class VideoBlock(QWidget):
     sync_view_single = pyqtSignal(object)
 
     time_change = pyqtSignal(MILLISECONDS, MILLISECONDS)
-    volume_change = pyqtSignal(float)
+    # the volume as it plays, and the most it may be set to (1.0 for 100%)
+    volume_change = pyqtSignal(float, float)
     label_change = pyqtSignal(str)
     # the cell is closing, for a window open on it to close with it
     closing = pyqtSignal()
@@ -1893,6 +1894,8 @@ class VideoBlock(QWidget):
         self.view.set_anchor(snapshot.anchor)
         self.view.set_shift_past_edges(snapshot.is_shift_past_edges)
         self.view.set_shift(snapshot.shift, is_silent=True)
+        # its maximum first, which the volume is played to
+        self.video_params.volume_max = snapshot.volume_max
         self.audio.set_volume(snapshot.volume)
 
         self.seek(snapshot.current_position)
@@ -1947,6 +1950,7 @@ class VideoBlock(QWidget):
             ),
             "is_muted": self.audio.set_muted,
             "volume": self.audio.set_volume,
+            "volume_max": self.audio.set_volume_max,
             "audio_channel_mode": self.audio.set_channel_mode,
             "audio_selection": self.audio.restore_selection,
             "subtitle_selection": self.subtitles.restore_selection,

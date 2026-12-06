@@ -132,6 +132,7 @@ VIDEO_PAGE = (
         "video_defaults/external_audio_autodiscover",
         "video_defaults/audio_mode",
         "video_defaults/volume",
+        "video_defaults/volume_max",
         "video_defaults/muted",
     ),
     Section(

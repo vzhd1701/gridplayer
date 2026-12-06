@@ -771,9 +771,9 @@ class OverlayBlock(QWidget):
         self.volume_button.is_off = is_muted
         self._sync_volume_chrome()
 
-    @pyqtSlot(float)
-    def set_volume_position(self, position):
-        self.volume_bar.position = position
+    @pyqtSlot(float, float)
+    def set_volume_position(self, volume, maximum):
+        self.volume_bar.set_volume(volume, maximum)
 
     @pyqtSlot()
     def exit(self):
@@ -792,8 +792,8 @@ class OverlayBlock(QWidget):
         self.set_vid_pos.emit(position)
 
     @pyqtSlot(float)
-    def emit_volume_position(self, position):
-        self.set_volume.emit(position)
+    def emit_volume_position(self, volume):
+        self.set_volume.emit(volume)
 
     @pyqtSlot(bool)
     def set_is_active(self, is_active):

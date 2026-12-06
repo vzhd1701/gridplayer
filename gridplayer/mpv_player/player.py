@@ -57,6 +57,7 @@ from gridplayer.mpv_player.subtitles import (
 )
 from gridplayer.params import env
 from gridplayer.params.static import (
+    VOLUME_MAXIMUMS,
     AudioChannelMode,
     MpvPictureQuality,
     VideoDeinterlace,
@@ -856,6 +857,9 @@ class MpvPlayer(QObject):
             # the only pause that's not asked for, and it would be kept with the video
             "keep_open_pause": False,
             "mute": True,
+            # mpv refuses a volume past 130% otherwise: as far as a video's
+            # maximum may go
+            "volume_max": max(VOLUME_MAXIMUMS),
             "osd_level": 0,
             "demuxer_max_bytes": "32MiB",
             "demuxer_max_back_bytes": "16MiB",

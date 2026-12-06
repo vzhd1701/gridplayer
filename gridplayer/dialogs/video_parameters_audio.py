@@ -27,22 +27,23 @@ from gridplayer.dialogs.video_parameters_controls import (
     PictureSlider,
     PictureValueBox,
     card_headings,
+    card_reset_button,
     show_only,
 )
 from gridplayer.dialogs.video_parameters_each import EachRows
 from gridplayer.dialogs.video_parameters_tracks import TrackPage, each_videos
-from gridplayer.dialogs.video_parameters_view import ChoiceBox
-from gridplayer.params.settings_fields.choices import audio_modes
+from gridplayer.dialogs.video_parameters_view import ChoiceBox, Choices
+from gridplayer.params.settings_fields.choices import audio_modes, volume_maximums
 from gridplayer.params.static import (
     AUDIO_DELAY_STEP_MS,
     MAX_AUDIO_DELAY_MS,
     MIN_AUDIO_DELAY_MS,
+    VOLUME_PERCENT,
     AudioChannelMode,
 )
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import translate
 
-VOLUME_MAX = 100
 VOLUME_STEP = 5
 
 
@@ -69,6 +70,8 @@ class AudioPicked:
     # the videos picked with sound: as videos, and theirs for each
     sound_videos: list[tuple[object, int, str]] = field(default_factory=list)
     volume: list[int] = field(default_factory=list)
+    # how loud each may be set, in percent
+    volume_max: list[int] = field(default_factory=list)
     muted: list[bool] = field(default_factory=list)
     delay: list[int] = field(default_factory=list)
     mode: list[AudioChannelMode] = field(default_factory=list)
@@ -76,7 +79,8 @@ class AudioPicked:
     devices: list[tuple] = field(default_factory=list)
     device: list = field(default_factory=list)
     # what a reset puts them back to: a new video's
-    default_volume: int = VOLUME_MAX
+    default_volume: int = VOLUME_PERCENT
+    default_volume_max: int = VOLUME_PERCENT
 
 
 class AudioPage(TrackPage):
@@ -85,7 +89,8 @@ class AudioPage(TrackPage):
     # one thing set for the videos picked: its name, and its value
     #   track, device: a choice's key; detect: a bool;
     #   languages: the ids of the videos typed for, and the text;
-    #   add_file, remove_files: None; volume: percent; is_muted: a bool;
+    #   add_file, remove_files: None; volume, volume_max: percent;
+    #   is_muted: a bool;
     #   audio_delay_ms: milliseconds; audio_channel_mode: an AudioChannelMode
     audio_set = pyqtSignal(str, object)
 
@@ -156,9 +161,38 @@ class AudioPage(TrackPage):
         )
 
         self._volume_rows(card_widget, card)
+
+        self.volume_max_box = Choices(
+            translate("Video Parameters", "Maximum volume"),
+            list(volume_maximums().items()),
+            card_widget,
+        )
+        self.volume_max_box.setToolTip(
+            translate(
+                "Video Parameters",
+                "Past 100%, quiet videos get louder and loud ones distort",
+            )
+        )
+        self.volume_max_box.chosen.connect(
+            lambda percent: self.audio_set.emit("volume_max", percent)
+        )
+        self.volume_max_reset = card_reset_button(
+            card_widget,
+            translate("Video Parameters", "Reset"),
+            lambda: self.audio_set.emit("volume_max", self._picked.default_volume_max),
+        )
+        self._label(card, 2, self.volume_max_box.accessibleName(), self.volume_max_box)
+        # its reset beside it, not out in the resets' column
+        volume_max = QHBoxLayout()
+        volume_max.setSpacing(6)
+        volume_max.addWidget(self.volume_max_box)
+        volume_max.addWidget(self.volume_max_reset)
+        volume_max.addStretch(1)
+        card.addLayout(volume_max, 2, 1, 1, 3)
+
         self._delay_rows(
             card,
-            2,
+            3,
             "audio_delay_ms",
             (MIN_AUDIO_DELAY_MS, MAX_AUDIO_DELAY_MS, AUDIO_DELAY_STEP_MS),
             translate("Video Parameters", "Above 0, the sound plays later"),
@@ -179,8 +213,8 @@ class AudioPage(TrackPage):
         self.mode_box.chosen.connect(
             lambda mode: self.audio_set.emit("audio_channel_mode", mode)
         )
-        self._label(card, 5, self.mode_box.accessibleName(), self.mode_box)
-        card.addWidget(self.mode_box, 5, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
+        self._label(card, 6, self.mode_box.accessibleName(), self.mode_box)
+        card.addWidget(self.mode_box, 6, 1, 1, 3, Qt.AlignmentFlag.AlignLeft)
 
         self.device_box = ChoiceBox(
             #: where a video's sound goes out: speakers, headphones...
@@ -189,8 +223,8 @@ class AudioPage(TrackPage):
             is_cut_short=True,
         )
         self.device_box.chosen.connect(lambda key: self.audio_set.emit("device", key))
-        self._label(card, 6, self.device_box.accessibleName(), self.device_box)
-        card.addWidget(self.device_box, 6, 1, 1, 3)
+        self._label(card, 7, self.device_box.accessibleName(), self.device_box)
+        card.addWidget(self.device_box, 7, 1, 1, 3)
 
         self.no_sound_note = self._card_note(card_widget)
 
@@ -209,10 +243,10 @@ class AudioPage(TrackPage):
         )
 
         self.volume_slider = PictureSlider(
-            title, card_widget, 0, VOLUME_MAX, VOLUME_MAX, step=VOLUME_STEP
+            title, card_widget, 0, VOLUME_PERCENT, VOLUME_PERCENT, step=VOLUME_STEP
         )
         self.volume_box = PictureValueBox(
-            title, card_widget, 0, VOLUME_MAX, unit="%", is_signed=False
+            title, card_widget, 0, VOLUME_PERCENT, unit="%", is_signed=False
         )
         self.volume_box.setSingleStep(VOLUME_STEP)
         self.volume_reset = self._number_row(
@@ -236,7 +270,7 @@ class AudioPage(TrackPage):
             0,
             "volume",
             title,
-            VOLUME_MAX,
+            VOLUME_PERCENT,
             "%",
             is_signed=False,
             toggle="is_muted",
@@ -283,6 +317,16 @@ class AudioPage(TrackPage):
 
         # with none, greyed out as a new video's
         volumes = picked.volume or [picked.default_volume]
+        maximums = picked.volume_max or [picked.default_volume_max]
+
+        # as far as the loudest may go: each video's own on its row
+        reach = max(maximums)
+        self.volume_slider.set_range(0, reach)
+        self.volume_box.set_range(0, reach)
+        self.volume_max_box.set_values(maximums)
+        self.volume_max_reset.setEnabled(
+            any(maximum != picked.default_volume_max for maximum in picked.volume_max)
+        )
 
         self.mute_button.set_values(picked.muted)
         self.volume_slider.set_values(volumes)
@@ -302,6 +346,10 @@ class AudioPage(TrackPage):
         self.each.show_videos(
             "volume",
             each_videos(
-                picked.sound_videos, picked.volume, 0, VOLUME_MAX, picked.muted
+                picked.sound_videos,
+                picked.volume,
+                0,
+                picked.volume_max,
+                picked.muted,
             ),
         )

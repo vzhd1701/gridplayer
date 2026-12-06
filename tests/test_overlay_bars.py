@@ -86,7 +86,7 @@ class TestRoundedCorners:
         )
 
     def test_the_volume_bar_has_no_pale_fringe_round_the_volume(self, volume_bar):
-        volume_bar.position = 0.5
+        volume_bar.set_volume(0.5, 1.0)
 
         image = _over_dark_picture(volume_bar)
         right = image.width() - 1
@@ -113,3 +113,49 @@ class TestAheadOfTheMouse:
         assert ahead.name() == seek_bar.color_ahead.name()
         assert ahead.blue() - ahead.red() > 60
         assert abs(rest.blue() - rest.red()) < 5
+
+
+class TestPastFull:
+    """A video whose volume may go past 100%: the bar spans to its maximum."""
+
+    def test_its_volume_over_the_whole_reach(self, volume_bar):
+        volume_bar.set_volume(1.5, 2.0)
+
+        assert volume_bar.position == 0.75
+
+    def test_past_100_lighter_and_100_marked(self, volume_bar):
+        volume_bar.set_volume(2.0, 2.0)
+
+        image = _over_dark_picture(volume_bar)
+        middle = image.width() // 2
+        full = volume_bar._full_y()
+
+        below = QColor(image.pixel(middle, full + 10))
+        above = QColor(image.pixel(middle, full - 10))
+        mark = QColor(image.pixel(middle, full))
+
+        assert below.name() == volume_bar.color_progress.name()
+        assert above.name() != below.name()
+        assert above.lightness() > below.lightness()
+        assert mark.name() == volume_bar.color_full_mark.name()
+
+    def test_nothing_marked_with_nothing_past_100(self, volume_bar):
+        volume_bar.set_volume(1.0, 1.0)
+
+        image = _over_dark_picture(volume_bar)
+        middle = image.width() // 2
+
+        assert {QColor(image.pixel(middle, y)).name() for y in range(10, 80)} == {
+            volume_bar.color_progress.name()
+        }
+
+    def test_a_drag_near_100_held_to_it(self, volume_bar):
+        volume_bar.set_volume(0.5, 2.0)
+        picked = []
+        volume_bar.position_changed.connect(picked.append)
+
+        full = volume_bar._full_y()
+        volume_bar._update_position(full + 2)
+        volume_bar._update_position(full - 23)
+
+        assert picked == [1.0, pytest.approx(1.5, abs=0.01)]

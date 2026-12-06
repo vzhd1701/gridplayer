@@ -12,14 +12,14 @@ import time
 from pathlib import Path
 from typing import NamedTuple
 
-from gridplayer.dialogs.video_parameters_audio import VOLUME_MAX, AudioPicked
+from gridplayer.dialogs.video_parameters_audio import AudioPicked
 from gridplayer.models.audio_device import resolve_device_id
 from gridplayer.models.audio_selection import (
     AudioDefault,
     AudioDisabled,
     AudioPreferred,
 )
-from gridplayer.params.static import AudioChannelMode
+from gridplayer.params.static import VOLUME_PERCENT, AudioChannelMode
 from gridplayer.player.managers.active_block import (
     audio_track_title,
     device_title,
@@ -56,6 +56,8 @@ class SoundState(NamedTuple):
     """What of a video's sound the window undoes and copies."""
 
     volume: float
+    # in percent: one of VOLUME_MAXIMUMS
+    volume_max: int
     audio_delay_ms: int
     audio_channel_mode: AudioChannelMode
     # an AudioDevice, None for the system's
@@ -66,6 +68,7 @@ def sound_of(block) -> SoundState:
     params = block.video_params
     return SoundState(
         params.volume,
+        params.volume_max,
         params.audio_delay_ms,
         params.audio_channel_mode,
         params.audio_device,
@@ -80,6 +83,7 @@ def new_video_sound() -> SoundState:
 
     return SoundState(
         volume=settings.get("video_defaults/volume"),
+        volume_max=settings.get("video_defaults/volume_max"),
         audio_delay_ms=0,
         audio_channel_mode=settings.get("video_defaults/audio_mode"),
     )
@@ -97,6 +101,7 @@ def put_sound(block, sound: SoundState):
     if not block.is_video_initialized:
         params = block.video_params
         params.volume = sound.volume
+        params.volume_max = sound.volume_max
         params.audio_delay_ms = sound.audio_delay_ms
         params.audio_channel_mode = sound.audio_channel_mode
         if sound.audio_device != now.audio_device:
@@ -106,8 +111,12 @@ def put_sound(block, sound: SoundState):
     if not has_sound(block):
         return
 
+    # both told the player at once
     if sound.volume != now.volume:
+        block.video_params.volume_max = sound.volume_max
         audio.set_volume(sound.volume)
+    elif sound.volume_max != now.volume_max:
+        audio.set_volume_max(sound.volume_max)
     if sound.audio_delay_ms != now.audio_delay_ms:
         audio.set_delay(sound.audio_delay_ms, is_silent=True)
     if sound.audio_channel_mode != now.audio_channel_mode:
@@ -140,7 +149,7 @@ def set_sound_of(block, name: str, value):
     """One of SoundState's set, the volume as a percent."""
 
     if name == "volume":
-        value = value / VOLUME_MAX
+        value = value / VOLUME_PERCENT
 
     put_sound(block, sound_of(block)._replace(**{name: value}))
 
@@ -224,6 +233,7 @@ def audio_picked(
     def video(block) -> tuple:
         return block.video_id, numbers[block.video_id], names[block.video_id]
 
+    new = new_video_sound()
     picked = AudioPicked(
         videos=[video(block) for block in blocks],
         loaded_videos=[video(block) for block in loaded],
@@ -232,11 +242,17 @@ def audio_picked(
         can_add_file=is_one and bool(local),
         can_remove_files=any(block.video_params.external_audio for block in local),
         sound_videos=[video(block) for block in with_sound],
-        volume=[round(block.video_params.volume * VOLUME_MAX) for block in with_sound],
+        # as it plays: one held to its maximum shown there
+        volume=[
+            round(block.video_params.played_volume * VOLUME_PERCENT)
+            for block in with_sound
+        ],
+        volume_max=[block.video_params.volume_max for block in with_sound],
         muted=[block.video_params.is_muted for block in with_sound],
         delay=[block.video_params.audio_delay_ms for block in with_sound],
         mode=[block.video_params.audio_channel_mode for block in with_sound],
-        default_volume=round(new_video_sound().volume * VOLUME_MAX),
+        default_volume=round(new.volume * VOLUME_PERCENT),
+        default_volume_max=new.volume_max,
     )
 
     if is_one:

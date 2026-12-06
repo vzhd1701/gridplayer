@@ -139,6 +139,16 @@ def single_mode_crops() -> dict:
     }
 
 
+def volume_maximums() -> dict:
+    """Shown in the menu too, under Maximum Volume."""
+
+    return {
+        100: translate("Maximum Volume", "100%"),
+        150: translate("Maximum Volume", "150%"),
+        200: translate("Maximum Volume", "200%"),
+    }
+
+
 def grid_crops() -> dict:
     return {
         0: translate("Allow Cropping", "Off"),

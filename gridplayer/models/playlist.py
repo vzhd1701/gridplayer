@@ -111,6 +111,7 @@ class PlaylistVideoDefaults(BaseModel):
     scale: float | None = None
     zoom_to_cursor: bool | None = None
     volume: float | None = None
+    volume_max: int | None = None
     color: Color | None = None
     crop: VideoCrop | None = None
     crop_ratio: str | None = None

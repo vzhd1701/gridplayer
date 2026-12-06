@@ -192,6 +192,7 @@ icon-symbolic,icons/custom/view mode.svg,view-mode
 icon-symbolic,icons/custom/aspect ratio.svg,aspect-ratio
 icon-symbolic,icons/custom/volume decrease.svg,volume-decrease
 icon-symbolic,icons/custom/volume increase.svg,volume-increase
+icon-symbolic,icons/custom/volume max.svg,volume-max
 icon-symbolic,icons/custom/volume unmute.svg,volume-unmute
 icon-symbolic,icons/custom/warning.svg,warning
 icon-symbolic,icons/custom/stop.svg,stop

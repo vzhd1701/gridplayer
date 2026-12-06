@@ -17,6 +17,7 @@ from gridplayer.params.static import (
     MAX_SCALE,
     MIN_RATE,
     MIN_SCALE,
+    VOLUME_MAXIMUMS,
     AudioTrackMode,
     ListFailAction,
     NetworkRetryMode,
@@ -68,13 +69,22 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
         label=translate("SettingsDialog", "Audio mode"),
         choices=choices.audio_modes,
     ),
-    FloatSpinField(
+    SpinField(
         settings_key="video_defaults/volume",
         label=translate("SettingsDialog", "Volume"),
         minimum=0,
-        maximum=1,
-        decimals=2,
-        step=0.05,
+        maximum=max(VOLUME_MAXIMUMS),
+        suffix="%",
+        scale=100,
+    ),
+    ComboField(
+        settings_key="video_defaults/volume_max",
+        label=translate("SettingsDialog", "Maximum volume"),
+        choices=choices.volume_maximums,
+        buttons=True,
+        tooltip=translate(
+            "SettingsDialog", "Past 100%, quiet videos get louder and loud ones distort"
+        ),
     ),
     CheckboxField(
         settings_key="video_defaults/muted",

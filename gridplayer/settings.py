@@ -256,6 +256,7 @@ _default_settings = {
     "video_defaults/scale": 1.0,
     "video_defaults/zoom_to_cursor": False,
     "video_defaults/volume": 1.0,
+    "video_defaults/volume_max": 100,
     "video_defaults/color": "#ffffff",
     "video_defaults/crop": VideoCrop(0, 0, 0, 0),
     "video_defaults/crop_ratio": "",

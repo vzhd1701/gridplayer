@@ -91,6 +91,21 @@ def _block_parts():
     }
 
 
+def menu_item_names() -> set[str]:
+    """Every action the menus offer, by name, submenus' too."""
+
+    from gridplayer.params.menu import SECTIONS
+
+    def items(menu):
+        for item in menu:
+            if isinstance(item, tuple):
+                yield from items(item)
+            else:
+                yield item
+
+    return {name for section in SECTIONS.values() for name in items(section)}
+
+
 def is_block_command(command: str) -> bool:
     """Whether a VideoBlock command, "reload" or "chapters.next", is there:
     the block's own, or one of a part of it (see VideoBlockPart)."""

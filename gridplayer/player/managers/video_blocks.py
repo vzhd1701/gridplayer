@@ -207,6 +207,7 @@ class VideoBlocksManager(ManagerBase):
 
     all_volume_increase = pyqtSignal()
     all_volume_decrease = pyqtSignal()
+    all_set_volume_max = pyqtSignal(int)
     all_set_muted = pyqtSignal(bool)
 
     def __init__(self, **kwargs):
@@ -970,6 +971,7 @@ class VideoBlocksManager(ManagerBase):
             (self.all_subtitle_delay_reset, vb.subtitles.delay_reset),
             (self.all_volume_increase, vb.audio.volume_increase),
             (self.all_volume_decrease, vb.audio.volume_decrease),
+            (self.all_set_volume_max, vb.audio.set_volume_max),
             (self.all_set_muted, vb.audio.set_muted),
             (self.all_previous_video, vb.navigation.previous),
             (self.all_next_video, vb.navigation.next),

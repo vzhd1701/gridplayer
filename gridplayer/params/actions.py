@@ -5,6 +5,7 @@ from gridplayer.params.static import (
     ASPECT_RATIO_PRESETS,
     CROP_RATIO_PRESETS,
     SINGLE_MODE_CROPS,
+    VOLUME_MAXIMUMS,
     AudioChannelMode,
     GridMode,
     ListEndAction,
@@ -29,6 +30,11 @@ _IN_SINGLE_MODE = AND("is_single_mode", "is_more_than_one_video")
 # the Crop Limit menu's items, by their names in the keymap
 _SINGLE_MODE_CROP_ITEMS = tuple(
     (f"Crop When Big {crop}%", crop) for crop in SINGLE_MODE_CROPS
+)
+
+# the Maximum Volume menu's items, by their names in the keymap
+_VOLUME_MAX_ITEMS = tuple(
+    (f"Maximum Volume {percent}%", percent) for percent in VOLUME_MAXIMUMS
 )
 
 # the Strip Mode menu's items: their names in the keymap, and icons
@@ -1566,6 +1572,17 @@ ACTIONS = MappingProxyType(
             "show_if": "is_active_has_audio",
             "func": ("active", "audio.volume_decrease"),
         },
+        **{
+            name: {
+                "title": choices.volume_maximums()[percent],
+                "icon": "empty",
+                "show_if": "is_active_has_audio",
+                "func": ("active", "audio.set_volume_max", percent),
+                "check_if": ("is_active_param_set_to", "volume_max", percent),
+                "is_choice": True,
+            }
+            for name, percent in _VOLUME_MAX_ITEMS
+        },
         "Audio Volume - Mute / Unmute": {
             "title": (
                 translate("Audio Volume", "Mute"),
@@ -2542,6 +2559,17 @@ ACTIONS = MappingProxyType(
             "icon": "empty",
             "func": ("all", "audio_delay_reset"),
             "show_if": "is_any_videos_have_audio",
+        },
+        **{
+            f"{name} [ALL]": {
+                "title": choices.volume_maximums()[percent],
+                "icon": "empty",
+                "show_if": "is_any_videos_have_audio",
+                "func": ("all", "set_volume_max", percent),
+                "check_if": ("is_all_videos_param_set_to", "volume_max", percent),
+                "is_choice": True,
+            }
+            for name, percent in _VOLUME_MAX_ITEMS
         },
         "Audio Volume - Increase [ALL]": {
             "title": translate("Audio Volume", "Increase Volume"),

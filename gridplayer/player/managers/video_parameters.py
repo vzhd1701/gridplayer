@@ -215,7 +215,7 @@ PICTURE_GROUP_FIELDS = {
 }
 # ...and of its sound (SoundState)
 SOUND_GROUP_FIELDS = {
-    VOLUME: ("volume",),
+    VOLUME: ("volume", "volume_max"),
     DELAY: ("audio_delay_ms",),
     MODE: ("audio_channel_mode",),
     DEVICE: ("audio_device",),
