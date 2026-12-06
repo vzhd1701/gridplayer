@@ -312,20 +312,22 @@ def _showing_the_line(d, size):
 
 
 def _style_as_it_plays(d):
+    from gridplayer.models.subtitle_style import SubtitleStyle
+
     b = _showing_the_line(d, "640x360")
     mpv_before = _mpv(b)
 
-    d.change_setting("subtitles/color", "#ff0000")
+    b.subtitles.set_style(SubtitleStyle(color="#ff0000"))
     d.wait_until(lambda: _is_line(b, QColor("#ff0000")), "it turns red")
     d.check("with no reload", _mpv(b) is mpv_before)
 
-    d.change_setting("subtitles/color", "#ffffff")
+    b.subtitles.set_style(SubtitleStyle())
     d.wait_until(lambda: _is_line(b, QColor("#ffffff")), "and back")
 
     small = _lit(b)
-    d.change_setting("subtitles/size_scale", 200)
+    b.subtitles.set_style(SubtitleStyle(size=200))
     d.wait_until(lambda: _lit(b) > small * 2, "bigger")
-    d.change_setting("subtitles/size_scale", 100)
+    b.subtitles.set_style(SubtitleStyle())
 
     d.check("still with no reload", _mpv(b) is mpv_before)
 

@@ -1,5 +1,5 @@
-"""The Subtitles tab of the Video Parameters window: three cards, Track,
-Delay and Look.
+"""The Subtitles tab of the Video Parameters window: four cards, Track,
+Delay, Look and Effects.
 
 Track: the subtitles shown, as the menu picks them; with several videos
 picked, only what means the same for each (off, the file's own, the
@@ -7,49 +7,55 @@ preferred languages). A site's video has a row for the languages the site
 translates into. The languages a video would rather be subtitled in, the
 subtitle files beside it, found or added, and what its text files are read
 as. Delay: how far the subtitles run behind the picture, with a slider for
-each video (video_parameters_each.py). Look: the size, the place and the
-colour of each video's own, Settings' till changed (models/subtitle_look.py).
+each video (video_parameters_each.py). Look: the size, the place, the
+colour, the font and the weight; Effects: the outline, the shadow and the
+box. Each video's own, a new video's as New Videos has it
+(models/subtitle_style.py).
 
 A video with no subtitles of its own keeps its Track card: a file beside it
-can be its subtitles. The Delay and Look cards are greyed out till one shows
-some, with a line why under Delay.
+can be its subtitles. The other cards are greyed out till one shows some,
+with a line why under Delay.
 """
 
 from dataclasses import dataclass, field
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import (
-    QPushButton,
-)
+from PyQt6.QtWidgets import QHBoxLayout, QPushButton
 
 from gridplayer.dialogs.video_parameters_controls import (
     MIXED_TEXT,
     Card,
+    CheckBox,
     PictureSlider,
     PictureValueBox,
     card_headings,
     card_reset_button,
+    show_check,
     show_only,
+    take_check,
 )
 from gridplayer.dialogs.video_parameters_each import EachRows
 from gridplayer.dialogs.video_parameters_tracks import TrackPage, each_videos
-from gridplayer.dialogs.video_parameters_view import ChoiceBox
-from gridplayer.models.subtitle_look import (
+from gridplayer.dialogs.video_parameters_view import ChoiceBox, Choices
+from gridplayer.models.subtitle_style import (
     MARGIN_MAX,
     MARGIN_MIN,
     SIZE_MAX,
     SIZE_MIN,
-    SubtitleLook,
-    look_from,
+    SubtitleStyle,
 )
-from gridplayer.params.settings_fields.choices import subtitle_encodings
+from gridplayer.params.settings_fields.choices import (
+    font_families,
+    subtitle_encodings,
+    subtitle_outlines,
+)
 from gridplayer.params.static import (
     MAX_SUBTITLE_DELAY_MS,
     MIN_SUBTITLE_DELAY_MS,
     SUBTITLE_DELAY_STEP_MS,
+    SubtitleOutline,
 )
-from gridplayer.params.subtitle_style import SUBTITLE_STYLE_DEFAULTS
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.color_palette import QCompactColorPicker
 from gridplayer.widgets.combo_box import cap_popup_height
@@ -92,16 +98,19 @@ class SubtitlesPicked:
     # the videos picked showing subtitles: as videos, and the delay of each
     delay_videos: list[tuple[object, int, str]] = field(default_factory=list)
     delay: list[int] = field(default_factory=list)
-    # Settings' look; and of each showing subtitles its size, raise and
-    # colour, Settings' where it has none of its own
-    settings_look: SubtitleLook = field(
-        default_factory=lambda: look_from(SUBTITLE_STYLE_DEFAULTS)
-    )
-    size: list[int] = field(default_factory=list)
-    margin: list[int] = field(default_factory=list)
-    color: list[str] = field(default_factory=list)
-    # whether some of them have their own, by its name in SubtitleLook
-    own_look: dict[str, bool] = field(default_factory=dict)
+    # the style of each showing subtitles; a new video's; and the names of
+    # what some of them have other than that
+    styles: list[SubtitleStyle] = field(default_factory=list)
+    new_style: SubtitleStyle = field(default_factory=SubtitleStyle)
+    changed: frozenset[str] = frozenset()
+
+    def style_values(self, name: str) -> list:
+        """One of the style's, of each showing subtitles; a new video's
+        with none."""
+
+        return [getattr(style, name) for style in self.styles] or [
+            getattr(self.new_style, name)
+        ]
 
 
 class SubtitlesPage(TrackPage):
@@ -113,7 +122,11 @@ class SubtitlesPage(TrackPage):
     #   detect: a bool; add_file, remove_files: None;
     #   encoding: a character set's name, "" for the default;
     #   subtitle_delay_ms: milliseconds; subtitle_size: percent;
-    #   subtitle_margin: pixels; subtitle_color: "#rrggbb", None for Settings'
+    #   subtitle_margin: pixels; subtitle_font: a family, "" for the
+    #   player's own pick; subtitle_outline: a SubtitleOutline; the colours
+    #   "#rrggbb"; bold, shadow and background a bool;
+    #   style: several of these, {"subtitle_<name>": value}, as a reset sets
+    #   them
     subtitles_set = pyqtSignal(str, object)
 
     DELAY_RANGES_MS = (2000, 10000, 60000, MAX_SUBTITLE_DELAY_MS)
@@ -126,6 +139,7 @@ class SubtitlesPage(TrackPage):
         self.track_card = self._track_card()
         self.delay_card = self._delay_card()
         self.look_card = self._look_card()
+        self.effects_card = self._effects_card()
         self._root.addStretch(1)
         self._align_labels()
 
@@ -231,13 +245,14 @@ class SubtitlesPage(TrackPage):
         return card_widget
 
     def _look_card(self) -> Card:
-        """The size with a slider for each video, the place, the colour:
-        each with its reset back to Settings', as the card's is for all."""
+        """The size with a slider for each video, the place, the colour,
+        the font, bold: each with its reset back to a new video's, as the
+        card's is for all."""
 
         card_widget, card = self._card(
             card_headings()["subtitle_look"],
             "subtitle_look",
-            translate("Video Parameters", "As in Settings"),
+            translate("Video Parameters", "Reset the look"),
         )
         size_title = translate("Video Parameters", "Size")
         self.size_slider, self.size_box, self.size_reset = self._look_row(
@@ -254,7 +269,7 @@ class SubtitlesPage(TrackPage):
             0,
             "subtitle_size",
             size_title,
-            self._picked.settings_look.size,
+            self._picked.new_style.size,
             "%",
             is_signed=False,
             step=LOOK_STEP,
@@ -275,19 +290,147 @@ class SubtitlesPage(TrackPage):
             ),
         )
 
-        self.color_picker = QCompactColorPicker(card_widget)
-        self.color_picker.setAccessibleName(translate("Video Parameters", "Color"))
-        self.color_picker.color_changed.connect(self._on_color)
-        self.color_reset = card_reset_button(
-            card_widget,
-            translate("Video Parameters", "Reset"),
-            lambda: self.subtitles_set.emit("subtitle_color", None),
+        self.color_picker = self._color_picker(
+            card_widget, "subtitle_color", translate("Video Parameters", "Color")
         )
+        self.color_reset = self._reset(card_widget, "color")
         self._label(card, 3, self.color_picker.accessibleName(), self.color_picker)
         card.addWidget(self.color_picker, 3, 1, Qt.AlignmentFlag.AlignLeft)
         card.addWidget(self.color_reset, 3, 3)
 
+        # a script the usual font hasn't got: a font of the video's own
+        self.font_box = ChoiceBox(
+            translate("Video Parameters", "Font"), card_widget, is_cut_short=True
+        )
+        self._fonts = list(font_families().items())
+        self._listed_fonts = {key for key, _text in self._fonts}
+        # those shown that this machine hasn't got, listed after its own
+        self._missing_fonts: tuple[str, ...] = ()
+        self.font_box.set_choices(self._fonts)
+        cap_popup_height(self.font_box, len(self._fonts))
+        self.font_box.chosen.connect(
+            lambda font: self.subtitles_set.emit("subtitle_font", font)
+        )
+        self.font_reset = self._reset(card_widget, "font")
+        self._label(card, 4, self.font_box.accessibleName(), self.font_box)
+        card.addWidget(self.font_box, 4, 1, 1, 2)
+        card.addWidget(self.font_reset, 4, 3)
+
+        self.bold_check = self._check(card_widget, "subtitle_bold")
+        self.bold_reset = self._reset(card_widget, "bold")
+        self._label(card, 5, translate("Video Parameters", "Bold"), self.bold_check)
+        card.addWidget(self.bold_check, 5, 1, Qt.AlignmentFlag.AlignLeft)
+        card.addWidget(self.bold_reset, 5, 3)
+
         return card_widget
+
+    def _effects_card(self) -> Card:
+        """The outline and its colour; the shadow, the box, each switched
+        on or off with its colour beside: each row with its reset back to
+        a new video's, as the card's is for all."""
+
+        card_widget, card = self._card(
+            card_headings()["subtitle_effects"],
+            "subtitle_effects",
+            translate("Video Parameters", "Reset the effects"),
+        )
+
+        outline_title = translate("Video Parameters", "Outline")
+        self.outline_choices = Choices(
+            outline_title, list(subtitle_outlines().items()), card_widget
+        )
+        self.outline_choices.chosen.connect(
+            lambda outline: self.subtitles_set.emit("subtitle_outline", outline)
+        )
+        self.outline_reset = self._reset(card_widget, "outline")
+        self._label(card, 0, outline_title, self.outline_choices)
+        card.addWidget(self.outline_choices, 0, 1, 1, 2, Qt.AlignmentFlag.AlignLeft)
+        card.addWidget(self.outline_reset, 0, 3)
+
+        self.outline_color_picker = self._color_picker(
+            card_widget,
+            "subtitle_outline_color",
+            translate("Video Parameters", "Outline color"),
+        )
+        self.outline_color_reset = self._reset(card_widget, "outline_color")
+        card.addWidget(self.outline_color_picker, 1, 1, Qt.AlignmentFlag.AlignLeft)
+        card.addWidget(self.outline_color_reset, 1, 3)
+
+        self.shadow_check, self.shadow_color_picker, self.shadow_reset = (
+            self._switch_row(
+                card,
+                2,
+                "shadow",
+                translate("Video Parameters", "Shadow"),
+                translate("Video Parameters", "Shadow color"),
+            )
+        )
+        (
+            self.background_check,
+            self.background_color_picker,
+            self.background_reset,
+        ) = self._switch_row(
+            card,
+            3,
+            "background",
+            translate("Video Parameters", "Background box"),
+            translate("Video Parameters", "Background color"),
+        )
+        self.background_check.setToolTip(
+            translate(
+                "Video Parameters", "Text on a solid box, readable over any picture"
+            )
+        )
+
+        return card_widget
+
+    def _switch_row(
+        self, card, row: int, name: str, title: str, color_title: str
+    ) -> tuple[CheckBox, QCompactColorPicker, object]:
+        """A switch and its colour beside it, one reset for both."""
+
+        card_widget = card.parentWidget()
+        check = self._check(card_widget, f"subtitle_{name}")
+        picker = self._color_picker(card_widget, f"subtitle_{name}_color", color_title)
+
+        reset_button = self._reset(card_widget, name, f"{name}_color")
+
+        self._label(card, row, title, check)
+        line = QHBoxLayout()
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(check)
+        line.addWidget(picker)
+        line.addStretch(1)
+        card.addLayout(line, row, 1, 1, 2)
+        card.addWidget(reset_button, row, 3)
+
+        return check, picker, reset_button
+
+    def _check(self, parent, name: str) -> CheckBox:
+        check = CheckBox(parent=parent)
+        check.clicked.connect(lambda: self.subtitles_set.emit(name, take_check(check)))
+        return check
+
+    def _color_picker(self, parent, name: str, title: str) -> QCompactColorPicker:
+        picker = QCompactColorPicker(parent)
+        picker.setAccessibleName(title)
+        picker.color_changed.connect(
+            lambda: self.subtitles_set.emit(
+                name, picker.color.name(QColor.NameFormat.HexRgb)
+            )
+        )
+        return picker
+
+    def _reset(self, parent, *names: str):
+        """A row's reset, back to a new video's: of the style, by name."""
+
+        def reset():
+            new = self._picked.new_style
+            self.subtitles_set.emit(
+                "style", {f"subtitle_{name}": getattr(new, name) for name in names}
+            )
+
+        return card_reset_button(parent, translate("Video Parameters", "Reset"), reset)
 
     def _look_row(
         self,
@@ -300,11 +443,12 @@ class SubtitlesPage(TrackPage):
         tip: str,
     ) -> tuple[PictureSlider, PictureValueBox, object]:
         """One of the look's numbers: its slider, its box and its reset to
-        Settings'. limits: the slider's range, the box's least and most."""
+        a new video's. limits: the slider's range, the box's least and
+        most."""
 
         card_widget = card.parentWidget()
         slider_range, minimum, maximum = limits
-        default = getattr(self._picked.settings_look, name)
+        default = getattr(self._picked.new_style, name)
 
         slider = PictureSlider(
             title, card_widget, *slider_range, default, step=LOOK_STEP
@@ -321,15 +465,11 @@ class SubtitlesPage(TrackPage):
             title,
             slider,
             box,
-            lambda: getattr(self._picked.settings_look, name),
+            lambda: getattr(self._picked.new_style, name),
         )
         card.addWidget(slider, row, 1)
 
         return slider, box, reset
-
-    def _on_color(self):
-        color = self.color_picker.color.name(QColor.NameFormat.HexRgb)
-        self.subtitles_set.emit("subtitle_color", color)
 
     # what it shows -------------------------------------------------------
 
@@ -340,6 +480,7 @@ class SubtitlesPage(TrackPage):
         self._show_track(picked)
         self._show_delay_card(picked)
         self._show_look(picked)
+        self._show_effects(picked)
 
     def _show_track(self, picked: SubtitlesPicked):
         is_one = len(picked.videos) == 1
@@ -388,42 +529,95 @@ class SubtitlesPage(TrackPage):
 
     def _show_look(self, picked: SubtitlesPicked):
         """Greyed out as the delay is, with none showing subtitles: with
-        none, Settings' look."""
+        none, a new video's look."""
 
-        settings = picked.settings_look
-        own = picked.own_look
+        new = picked.new_style
+        changed = picked.changed
 
         self.look_card.body.setEnabled(bool(picked.delay_videos))
 
-        for name, slider, box, reset, values in (
-            ("size", self.size_slider, self.size_box, self.size_reset, picked.size),
-            (
-                "margin",
-                self.margin_slider,
-                self.margin_box,
-                self.margin_reset,
-                picked.margin,
-            ),
+        for name, slider, box, reset in (
+            ("size", self.size_slider, self.size_box, self.size_reset),
+            ("margin", self.margin_slider, self.margin_box, self.margin_reset),
         ):
-            default = getattr(settings, name)
-            shown = values or [default]
+            default = getattr(new, name)
+            shown = picked.style_values(name)
             slider.set_default(default)
             slider.set_values(shown)
             box.set_values(shown)
-            reset.setEnabled(own.get(name, False))
+            reset.setEnabled(name in changed)
 
         panel = self.each.panels["subtitle_size"]
-        panel.set_default(settings.size)
+        panel.set_default(new.size)
         self.each.show_videos(
             "subtitle_size",
-            each_videos(picked.delay_videos, picked.size, SIZE_MIN, SIZE_MAX),
+            each_videos(
+                picked.delay_videos,
+                [style.size for style in picked.styles],
+                SIZE_MIN,
+                SIZE_MAX,
+            ),
         )
 
-        colors = picked.color or [settings.color]
-        is_mixed = len(set(colors)) > 1
-        if self.color_picker.color != QColor(colors[0]) or not is_mixed:
-            self.color_picker.blockSignals(True)
-            self.color_picker.color = QColor(colors[0]).getRgb()[:3]
-            self.color_picker.blockSignals(False)
-        self.color_picker.set_text_instead(MIXED_TEXT if is_mixed else None)
-        self.color_reset.setEnabled(own.get("color", False))
+        _show_color(self.color_picker, picked.style_values("color"))
+        self.color_reset.setEnabled("color" in changed)
+
+        fonts = picked.style_values("font")
+        # one this machine hasn't got (a playlist made elsewhere) as itself,
+        # not as several different
+        missing = tuple(sorted(set(fonts) - self._listed_fonts))
+        if missing != self._missing_fonts:
+            self._missing_fonts = missing
+            self.font_box.set_choices([*self._fonts, *((f, f) for f in missing)])
+        self.font_box.set_values(fonts)
+        self.font_reset.setEnabled("font" in changed)
+
+        show_check(self.bold_check, picked.style_values("bold"))
+        self.bold_reset.setEnabled("bold" in changed)
+
+    def _show_effects(self, picked: SubtitlesPicked):
+        """A colour greyed out where none of them draws what it is of."""
+
+        changed = picked.changed
+
+        self.effects_card.body.setEnabled(bool(picked.delay_videos))
+
+        outlines = picked.style_values("outline")
+        self.outline_choices.set_values(outlines)
+        self.outline_reset.setEnabled("outline" in changed)
+        _show_color(self.outline_color_picker, picked.style_values("outline_color"))
+        self.outline_color_picker.setEnabled(
+            any(outline != SubtitleOutline.NONE for outline in outlines)
+        )
+        self.outline_color_reset.setEnabled("outline_color" in changed)
+
+        for name, check, picker, reset in (
+            (
+                "shadow",
+                self.shadow_check,
+                self.shadow_color_picker,
+                self.shadow_reset,
+            ),
+            (
+                "background",
+                self.background_check,
+                self.background_color_picker,
+                self.background_reset,
+            ),
+        ):
+            values = picked.style_values(name)
+            show_check(check, values)
+            _show_color(picker, picked.style_values(f"{name}_color"))
+            picker.setEnabled(any(values))
+            reset.setEnabled(not changed.isdisjoint({name, f"{name}_color"}))
+
+
+def _show_color(picker: QCompactColorPicker, colors: list[str]):
+    """The colour of the videos picked: "mixed" where they differ."""
+
+    is_mixed = len(set(colors)) > 1
+    if picker.color != QColor(colors[0]) or not is_mixed:
+        picker.blockSignals(True)
+        picker.color = QColor(colors[0]).getRgb()[:3]
+        picker.blockSignals(False)
+    picker.set_text_instead(MIXED_TEXT if is_mixed else None)

@@ -7,15 +7,9 @@ with it. As VLC Hardware does, they stay in the part on show, the same size on s
 from dataclasses import dataclass
 from math import inf
 
+from gridplayer.models.subtitle_style import SubtitleStyle
 from gridplayer.params.static import SubtitleOutline
-from gridplayer.params.subtitle_style import (
-    BACKGROUND_OPACITY,
-    SHADOW_OPACITY,
-    SUBTITLE_STYLE_DEFAULTS,
-    SUBTITLE_STYLE_SETTINGS,
-    hex_digits,
-)
-from gridplayer.settings import Settings
+from gridplayer.params.subtitle_style import BACKGROUND_OPACITY, SHADOW_OPACITY
 
 # Files in these have no byte that isn't also ASCII, so they'd pass for UTF-8, which
 # mpv tries first unless told not to
@@ -81,10 +75,6 @@ def subtitle_limits(option_info) -> SubtitleLimits:
     )
 
 
-def current_subtitle_style() -> dict:
-    return {key: Settings().get(key) for key in SUBTITLE_STYLE_SETTINGS}
-
-
 def subtitle_codepage(encoding: str) -> str:
     return f"+{encoding}" if encoding in _SEVEN_BIT_ENCODINGS else encoding
 
@@ -119,40 +109,38 @@ def subtitle_view(
 
 
 def subtitle_options(
-    style: dict, view: SubtitleView, limits: SubtitleLimits = _NO_LIMITS
+    style: SubtitleStyle, view: SubtitleView, limits: SubtitleLimits = _NO_LIMITS
 ) -> dict[str, str]:
     """Everything mpv is to be told, so that going back to a default gets there too."""
 
-    background = style["subtitles/background"]
-    outline = style["subtitles/outline"]
-    margin = style["subtitles/margin"]
-
-    size = max(style["subtitles/size_scale"] / 100, _LEAST_SIZE)
+    size = max(style.size / 100, _LEAST_SIZE)
     # as much as the picture is bigger than what's on show
     scale = size * view.height
-    raised = margin / view.pixels_high * view.height
+    raised = style.margin / view.pixels_high * view.height
     # past the top mpv would refuse it, and stay where it was
     position = max(view.bottom - raised, 0) * 100
     side_margin = (_MARGIN_SIDES * view.height + view.cut_off_each_side) / scale
 
     options = {
-        "sub-font": style["subtitles/font"] or _FONT_DEFAULT,
+        "sub-font": style.font or _FONT_DEFAULT,
         "sub-font-size": str(_FONT_SIZE),
         "sub-scale": f"{scale:.4f}",
-        "sub-color": _color(style, "subtitles/color"),
-        "sub-bold": "yes" if style["subtitles/bold"] else "no",
-        "sub-outline-size": str(_OUTLINE_SIZES[outline]),
-        "sub-outline-color": _color(style, "subtitles/outline_color"),
-        "sub-shadow-offset": str(_SHADOW_OFFSET if style["subtitles/shadow"] else 0),
-        "sub-shadow-color": _color(style, "subtitles/shadow_color", SHADOW_OPACITY),
-        "sub-border-style": "background-box" if background else "outline-and-shadow",
+        "sub-color": style.color,
+        "sub-bold": "yes" if style.bold else "no",
+        "sub-outline-size": str(_OUTLINE_SIZES[style.outline]),
+        "sub-outline-color": style.outline_color,
+        "sub-shadow-offset": str(_SHADOW_OFFSET if style.shadow else 0),
+        "sub-shadow-color": _with_opacity(style.shadow_color, SHADOW_OPACITY),
+        "sub-border-style": (
+            "background-box" if style.background else "outline-and-shadow"
+        ),
         # any colour there shows with no box too, in place of the shadow's. And it's
         # all an older libmpv has to go by for whether to draw a box
-        "sub-back-color": _color(
-            style, "subtitles/background_color", BACKGROUND_OPACITY
-        )
-        if background
-        else _NO_COLOR,
+        "sub-back-color": (
+            _with_opacity(style.background_color, BACKGROUND_OPACITY)
+            if style.background
+            else _NO_COLOR
+        ),
         # both grow with sub-scale, and only the size is to
         "sub-margin-x": str(round(min(side_margin, limits.largest_side_margin))),
         "sub-margin-y": str(round(_MARGIN_BOTTOM / size)),
@@ -169,10 +157,7 @@ def subtitle_options(
     return options
 
 
-def _color(style: dict, key: str, opacity: int | None = None) -> str:
-    """As mpv spells it, or what's usual for something in a hand-edited file that
-    isn't one: left to itself mpv would refuse it and keep the last."""
+def _with_opacity(color: str, opacity: int) -> str:
+    """As mpv spells a colour that isn't solid: "#aarrggbb"."""
 
-    digits = hex_digits(style[key]) or hex_digits(SUBTITLE_STYLE_DEFAULTS[key])
-
-    return f"#{digits}" if opacity is None else f"#{opacity:02X}{digits}"
+    return f"#{opacity:02X}{color.lstrip('#')}"

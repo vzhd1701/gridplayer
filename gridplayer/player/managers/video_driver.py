@@ -5,7 +5,6 @@ from PyQt6.QtCore import QTimer
 
 from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.exceptions import PlayerException
-from gridplayer.mpv_player.subtitles import current_subtitle_style
 from gridplayer.params import env
 from gridplayer.params.static import MpvCpuDecoding, MpvOutput, VideoDriver
 from gridplayer.player.managers.base import ManagerBase
@@ -182,10 +181,6 @@ class VideoDriverManager(ManagerBase):
     def set_mpv_picture_quality(self, quality):
         if self._mpv_render_service:
             self._mpv_render_service.set_picture_quality(quality)
-
-    def apply_subtitle_style(self):
-        if self._mpv_render_service:
-            self._mpv_render_service.set_subtitle_style(current_subtitle_style())
 
     def set_log_level(self, log_level):
         for process_manager in self._process_managers.values():

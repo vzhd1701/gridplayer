@@ -82,7 +82,12 @@ BOX_KEYS = frozenset(
 PLAYBACK_CARDS = ("jump", "speed", "loop", "source", "stream")
 VIDEO_CARDS = ("view", "zoom", "picture", "effects", "deinterlace")
 AUDIO_CARDS = ("track", "sound")
-SUBTITLE_CARDS = ("subtitle_track", "subtitle_delay", "subtitle_look")
+SUBTITLE_CARDS = (
+    "subtitle_track",
+    "subtitle_delay",
+    "subtitle_look",
+    "subtitle_effects",
+)
 CARDS = (*PLAYBACK_CARDS, *VIDEO_CARDS, *AUDIO_CARDS, *SUBTITLE_CARDS)
 
 
@@ -117,8 +122,10 @@ def card_headings() -> dict[str, str]:
         "subtitle_track": translate("Video Parameters", "Track"),
         #: how far a video's sound or subtitles run behind its picture
         "subtitle_delay": translate("Video Parameters", "Delay"),
-        #: the card of how a video's subtitles look: their size, place and color
+        #: the card of how a video's subtitles look: their size, place, color, font
         "subtitle_look": translate("Video Parameters", "Look"),
+        #: the card of the outline, shadow and box around a video's subtitles
+        "subtitle_effects": translate("Video Parameters", "Effects", "Subtitles"),
     }
 
 

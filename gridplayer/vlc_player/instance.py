@@ -11,10 +11,6 @@ import certifi
 from gridplayer.multiprocess.instance_process import InstanceProcess
 from gridplayer.multiprocess.process_manager import ProcessManager
 from gridplayer.params import env
-from gridplayer.params.subtitle_style import (
-    SUBTITLE_STYLE_SETTINGS,
-    subtitle_style_options,
-)
 from gridplayer.settings import Settings
 from gridplayer.utils.network import vlc_user_agent
 from gridplayer.utils.win32_com import keep_mta_alive
@@ -194,9 +190,9 @@ class InstanceVLC:
             "--no-mouse-events",
             *self.vlc_options,
             *_audio_output_options(),
-            # before the options typed by hand, which are last so that
-            # they still win over anything a page here has set
-            *_subtitle_style_options(),
+            # the options typed by hand last, so that they win over anything
+            # a page here has set; the subtitle style, set on each player,
+            # leaves alone what they name (typed_option_names)
             *_iter_settings_options(),
         ]
 
@@ -360,18 +356,6 @@ def _is_plugin_cache_exists() -> bool:
     return plugin_cache_path.is_file()
 
 
-def _subtitle_style_options() -> list[str]:
-    """What subtitles are to look like in the process about to start.
-
-    Read here rather than passed in because this runs in that process,
-    where the settings are read off the disk like every other one.
-    """
-
-    style = {key: Settings().sync_get(key) for key in SUBTITLE_STYLE_SETTINGS}
-
-    return subtitle_style_options(style)
-
-
 def _audio_output_options() -> list[str]:
     """Audio output to ask VLC for, ahead of any typed by hand."""
 
@@ -379,6 +363,18 @@ def _audio_output_options() -> list[str]:
         return ["--aout=pulse,any"]
 
     return []
+
+
+def typed_option_names() -> frozenset[str]:
+    """The names of the VLC options typed by hand in Settings, "no-" taken
+    off: what they set is theirs."""
+
+    names = set()
+    for option in _iter_settings_options():
+        name = option.lstrip("-").split("=", 1)[0]
+        names.add(name.removeprefix("no-"))
+
+    return frozenset(names)
 
 
 def _iter_settings_options() -> Iterator[str]:

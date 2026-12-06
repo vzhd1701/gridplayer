@@ -45,6 +45,7 @@ LIST = "list"
 NETWORK = "network"
 SUBTITLE_DELAY = "subtitle_delay"
 SUBTITLE_LOOK = "subtitle_look"
+SUBTITLE_EFFECTS = "subtitle_effects"
 
 COPY_GROUPS = (
     SPEED,
@@ -66,6 +67,7 @@ COPY_GROUPS = (
     DEVICE,
     SUBTITLE_DELAY,
     SUBTITLE_LOOK,
+    SUBTITLE_EFFECTS,
 )
 # only where asked for: deinterlacing loads the videos again, a delay is one
 # file's, its volume and speed often too, and a device where it plays
@@ -171,6 +173,7 @@ def copy_group_names() -> list[tuple[str, str | None, list[tuple[str, str]]]]:
             [
                 (SUBTITLE_DELAY, headings["subtitle_delay"]),
                 (SUBTITLE_LOOK, headings["subtitle_look"]),
+                (SUBTITLE_EFFECTS, headings["subtitle_effects"]),
             ],
         ),
     ]

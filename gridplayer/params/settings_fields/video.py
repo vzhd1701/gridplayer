@@ -10,6 +10,7 @@ from gridplayer.params.settings_fields.kinds import (
     TextField,
     When,
 )
+from gridplayer.params.settings_fields.subtitles import SUBTITLE_STYLE_FIELDS
 from gridplayer.params.static import (
     MAX_LIST_FAIL_WAIT_SEC,
     MAX_RATE,
@@ -317,4 +318,5 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
         special_text=translate("SettingsDialog", "Disabled"),
         suffix=translate("SettingsDialog", "(min)"),
     ),
+    *SUBTITLE_STYLE_FIELDS,
 )

@@ -29,6 +29,7 @@ from gridplayer.params.static import (
     SeekSyncMode,
     StripMode,
     StripSide,
+    SubtitleOutline,
     SubtitleTrackMode,
     TileOverlap,
     TilePull,
@@ -84,10 +85,25 @@ class PlaylistVideoDefaults(BaseModel):
     audio_track_mode: AudioTrackMode | None = None
     audio_languages: str | None = None
     external_audio_autodiscover: bool | None = None
+    # New Videos' Subtitles
     subtitle_track_mode: SubtitleTrackMode | None = None
     subtitle_languages: str | None = None
     subtitle_encoding: str | None = None
     external_subtitle_autodiscover: bool | None = None
+    # ...Subtitle Look
+    subtitle_size: int | None = None
+    subtitle_margin: int | None = None
+    subtitle_color: str | None = None
+    subtitle_font: str | None = None
+    subtitle_bold: bool | None = None
+    # ...and Subtitle Effects
+    subtitle_outline: SubtitleOutline | None = None
+    subtitle_outline_color: str | None = None
+    subtitle_shadow: bool | None = None
+    subtitle_shadow_color: str | None = None
+    subtitle_background: bool | None = None
+    subtitle_background_color: str | None = None
+
     random_loop: bool | None = None
     muted: bool | None = None
     initial_state: VideoInitialState | None = None

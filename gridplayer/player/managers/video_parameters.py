@@ -63,6 +63,7 @@ from gridplayer.dialogs.video_parameters_copy import (
     RANDOM_START,
     SPEED,
     SUBTITLE_DELAY,
+    SUBTITLE_EFFECTS,
     SUBTITLE_LOOK,
     TURN,
     VIEW_MODE,
@@ -80,6 +81,13 @@ from gridplayer.dialogs.video_parameters_view import (
     ViewPicked,
     flipped,
     turned,
+)
+from gridplayer.models.subtitle_style import (
+    EFFECT_NAMES,
+    LOOK_NAMES,
+    STYLE_FIELDS,
+    SubtitleStyle,
+    style_of,
 )
 from gridplayer.models.video_picture import (
     ADJUST_FIELDS,
@@ -143,9 +151,12 @@ from gridplayer.player.managers.video_parameters_playback import (
 from gridplayer.player.managers.video_parameters_subtitles import (
     LOOK_FIELDS,
     SHARED_TRACKS,
+    SUBTITLE_EFFECT_FIELDS,
     SubtitleFiles,
     SubtitleState,
+    changed_style,
     has_subtitles,
+    new_video_style,
     put_subtitles,
     set_subtitles_of,
     subtitled,
@@ -214,10 +225,12 @@ SOUND_CARD = "sound"
 # ...and of its subtitles (SubtitleState)
 SUBTITLE_GROUP_FIELDS = {
     SUBTITLE_DELAY: ("subtitle_delay_ms",),
-    SUBTITLE_LOOK: tuple(LOOK_FIELDS.values()),
+    SUBTITLE_LOOK: LOOK_FIELDS,
+    SUBTITLE_EFFECTS: SUBTITLE_EFFECT_FIELDS,
 }
-# the Look card, as its reset names it: back to Settings'
-SUBTITLE_LOOK_CARD = "subtitle_look"
+# the Look and Effects cards, by the names in SubtitleStyle of theirs: back
+# to New Videos' with their resets
+SUBTITLE_STYLE_CARDS = {SUBTITLE_LOOK: LOOK_NAMES, SUBTITLE_EFFECTS: EFFECT_NAMES}
 # what of the subtitles a slider or a number box sets, one change as it moves
 SUBTITLE_NUMBERS = frozenset({"subtitle_delay_ms", "subtitle_size", "subtitle_margin"})
 # ...and of its playback (PlayState): not the loop's times, one file's
@@ -564,8 +577,9 @@ class VideoParametersManager(ManagerBase):
         unavailable = [block.picture.unavailable() for block in loaded]
         names = {block.video_id: video_name(block) for block in blocks}
         # read once a refresh: its settings, for the speed's default and the
-        # resets
+        # resets; and a new video's subtitle style
         new_play = new_video_play()
+        new_style = new_video_style()
 
         state = PickedState(
             values={
@@ -584,7 +598,7 @@ class VideoParametersManager(ManagerBase):
             can_redo=bool(self._redo),
             copy_groups=self._copy_groups,
             copied_from=self._copied_from(numbers),
-            resettable=self._resettable(blocks, new_play),
+            resettable=self._resettable(blocks, new_play, new_style),
         )
 
         state.deinterlace = [block.video_params.deinterlace for block in shown]
@@ -620,6 +634,7 @@ class VideoParametersManager(ManagerBase):
             numbers,
             names,
             self._subtitle_files,
+            new_style,
             is_shown=(
                 self._window is None or self._window.is_tab_shown("subtitle_track")
             ),
@@ -803,7 +818,7 @@ class VideoParametersManager(ManagerBase):
             blocks = subtitled(self._picked_blocks())
 
             def change(block):
-                set_subtitles_of(block, name, values[block.video_id])
+                set_subtitles_of(block, {name: values[block.video_id]})
 
         else:
             tab = PICTURE_KIND
@@ -899,13 +914,14 @@ class VideoParametersManager(ManagerBase):
 
         blocks = _loaded(self._picked_blocks())
 
-        if name in SubtitleState._fields:
+        if name in SubtitleState._fields or name == "style":
+            changes = value if name == "style" else {name: value}
             with_subtitles = subtitled(blocks)
             ids = tuple(block.video_id for block in with_subtitles)
             self._change(
                 SUBTITLES_KIND,
                 with_subtitles,
-                lambda block: set_subtitles_of(block, name, value),
+                lambda block: set_subtitles_of(block, changes),
                 same_as=(name, ids) if name in SUBTITLE_NUMBERS else None,
             )
         elif name == "track" and (len(blocks) == 1 or value in SHARED_TRACKS):
@@ -1069,14 +1085,16 @@ class VideoParametersManager(ManagerBase):
                 card_targets(blocks, card),
                 lambda block: put_play(block, reset_play(play_of(block), new, card)),
             )
-        elif card == SUBTITLE_LOOK_CARD:
-            settings = dict.fromkeys(LOOK_FIELDS.values())
+        elif card in SUBTITLE_STYLE_CARDS:
+            new = new_video_style()
+            reset = {
+                STYLE_FIELDS[name]: getattr(new, name)
+                for name in SUBTITLE_STYLE_CARDS[card]
+            }
             self._change(
                 SUBTITLES_KIND,
                 subtitled(blocks),
-                lambda block: put_subtitles(
-                    block, subtitles_of(block)._replace(**settings)
-                ),
+                lambda block: set_subtitles_of(block, reset),
             )
         elif card == SOUND_CARD:
             new = new_video_sound()
@@ -1114,9 +1132,11 @@ class VideoParametersManager(ManagerBase):
 
         self._refresh()
 
-    def _resettable(self, blocks: list, new_play: PlayState) -> frozenset:
+    def _resettable(
+        self, blocks: list, new_play: PlayState, new_style: SubtitleStyle
+    ) -> frozenset:
         """The cards whose settings some video picked has changed; new_play
-        as a new video has its playback."""
+        and new_style as a new video has its playback and subtitles."""
 
         defaults = VideoPicture()
         new = new_video_view()
@@ -1146,8 +1166,14 @@ class VideoParametersManager(ManagerBase):
         if any(sound != reset_sound(sound, new_sound) for sound in sounds):
             cards.add(SOUND_CARD)
 
-        if any(block.video_params.subtitle_look.is_set for block in subtitled(blocks)):
-            cards.add(SUBTITLE_LOOK_CARD)
+        changed = changed_style(
+            [style_of(block.video_params) for block in subtitled(blocks)], new_style
+        )
+        cards |= {
+            card
+            for card, names in SUBTITLE_STYLE_CARDS.items()
+            if not changed.isdisjoint(names)
+        }
 
         cards |= resettable_play(blocks, new_play)
 

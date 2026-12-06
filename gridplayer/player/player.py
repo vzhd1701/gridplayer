@@ -178,7 +178,6 @@ class Player(QWidget, ManagersManager):
                     "set_mpv_picture_quality",
                     "video_driver.set_mpv_picture_quality",
                 ),
-                ("subtitle_style_changed", "video_driver.apply_subtitle_style"),
                 ("set_recent_list_enabled", "recent_list.set_recent_list_state"),
                 ("keymap_changed", "actions.apply_bindings"),
                 # after the keymap's own, which its buttons go by

@@ -135,13 +135,6 @@ VIDEO_PAGE = (
         "video_defaults/muted",
     ),
     Section(
-        translate("SettingsDialog", "Subtitles"),
-        "video_defaults/subtitle_track_mode",
-        Indented("video_defaults/subtitle_languages"),
-        "video_defaults/subtitle_encoding",
-        "video_defaults/external_subtitle_autodiscover",
-    ),
-    Section(
         translate("SettingsDialog", "Video"),
         "video_defaults/scale",
         "video_defaults/zoom_to_cursor",
@@ -174,28 +167,36 @@ VIDEO_PAGE = (
         Indented("video_defaults/network_retry_times"),
         "video_defaults/auto_reload_timer",
     ),
-)
-
-SUBTITLE_STYLE_PAGE = (
     Section(
-        translate("SettingsDialog", "Text"),
-        "subtitles/font",
-        "subtitles/size_scale",
-        "subtitles/color",
-        "subtitles/bold",
+        translate("SettingsDialog", "Subtitles"),
+        "video_defaults/subtitle_track_mode",
+        Indented("video_defaults/subtitle_languages"),
+        "video_defaults/subtitle_encoding",
+        "video_defaults/external_subtitle_autodiscover",
     ),
     Section(
-        translate("SettingsDialog", "Effects"),
-        "subtitles/outline",
-        Indented("subtitles/outline_color"),
-        "subtitles/shadow",
-        Indented("subtitles/shadow_color"),
-        "subtitles/background",
-        Indented("subtitles/background_color"),
+        translate("SettingsDialog", "Subtitle Look"),
+        Note(
+            translate(
+                "SettingsDialog",
+                "Applies to text subtitles. ASS and SSA subtitles keep their own"
+                " style, except the position.",
+            )
+        ),
+        "video_defaults/subtitle_size",
+        "video_defaults/subtitle_margin",
+        "video_defaults/subtitle_color",
+        "video_defaults/subtitle_font",
+        "video_defaults/subtitle_bold",
     ),
     Section(
-        translate("SettingsDialog", "Position"),
-        "subtitles/margin",
+        translate("SettingsDialog", "Subtitle Effects"),
+        "video_defaults/subtitle_outline",
+        Indented("video_defaults/subtitle_outline_color"),
+        "video_defaults/subtitle_shadow",
+        Indented("video_defaults/subtitle_shadow_color"),
+        "video_defaults/subtitle_background",
+        Indented("video_defaults/subtitle_background_color"),
     ),
 )
 
@@ -281,17 +282,6 @@ PAGES = (
                 Indented("screenshots/jpg_quality"),
             ),
             icon="page-player",
-        ),
-        Page(
-            "subtitle_style",
-            translate("SettingsDialog", "Subtitle Style"),
-            *SUBTITLE_STYLE_PAGE,
-            icon="page-subtitles",
-            note=translate(
-                "SettingsDialog",
-                "Applies to text subtitles. ASS and SSA subtitles keep their own"
-                " style, except the position.",
-            ),
         ),
         Page(
             "shortcuts",

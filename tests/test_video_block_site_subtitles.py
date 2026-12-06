@@ -129,7 +129,7 @@ class _Driver:
     def set_subtitle_delay(self, delay_ms):
         pass
 
-    def set_subtitle_look(self, look):
+    def set_subtitle_style(self, style):
         pass
 
     def bring(self, track_id, path: Path):

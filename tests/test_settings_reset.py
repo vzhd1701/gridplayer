@@ -434,7 +434,7 @@ class TestPreservingValues:
     @pytest.mark.parametrize(
         ("key", "stored"),
         [
-            ("subtitles/font", "GridPlayer Missing Test Font"),
+            ("video_defaults/subtitle_font", "GridPlayer Missing Test Font"),
             ("video_defaults/stream_quality", "540p"),
             ("video_defaults/scale", 1.05),
         ],
@@ -452,7 +452,7 @@ class TestPreservingValues:
     @pytest.mark.parametrize(
         ("key", "stored"),
         [
-            ("subtitles/font", "GridPlayer Missing Test Font"),
+            ("video_defaults/subtitle_font", "GridPlayer Missing Test Font"),
             ("video_defaults/stream_quality", "540p"),
             ("video_defaults/scale", 1.05),
         ],

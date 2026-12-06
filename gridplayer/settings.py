@@ -53,6 +53,7 @@ from gridplayer.params.static import (
     SponsorBlockMode,
     StripMode,
     StripSide,
+    SubtitleOutline,
     SubtitleTrackMode,
     TileOverlap,
     TilePull,
@@ -71,7 +72,6 @@ from gridplayer.params.static import (
     VideoTransform,
 )
 from gridplayer.params.subtitle_encodings import DEFAULT_ENCODING
-from gridplayer.params.subtitle_style import SUBTITLE_STYLE_DEFAULTS
 from gridplayer.utils.app_dir import get_app_data_dir
 from gridplayer.utils.log_config import DISABLED
 
@@ -266,9 +266,18 @@ _default_settings = {
     "video_defaults/network_retry_mode": NetworkRetryMode.TIMES,
     "video_defaults/network_retry_times": 3,
     "video_defaults/auto_reload_timer": 0,
-    # what subtitles look like, which VLC settles per process rather
-    # than per video; see gridplayer.params.subtitle_style
-    **SUBTITLE_STYLE_DEFAULTS,
+    # how text subtitles look, VLC's own; see models/subtitle_style.py
+    "video_defaults/subtitle_font": "",
+    "video_defaults/subtitle_size": 100,
+    "video_defaults/subtitle_color": "#ffffff",
+    "video_defaults/subtitle_bold": False,
+    "video_defaults/subtitle_margin": 0,
+    "video_defaults/subtitle_outline": SubtitleOutline.NORMAL,
+    "video_defaults/subtitle_outline_color": "#000000",
+    "video_defaults/subtitle_shadow": True,
+    "video_defaults/subtitle_shadow_color": "#000000",
+    "video_defaults/subtitle_background": False,
+    "video_defaults/subtitle_background_color": "#000000",
     "misc/mouse_hide": True,
     "misc/mouse_hide_timeout": 5,
     "misc/vlc_options": "",
@@ -371,6 +380,18 @@ class _Settings:
             "player/show_overlay_border": "playlist/show_overlay_border",
             "misc/overlay_hide": "playlist/overlay_hide_on_timeout",
             "misc/overlay_timeout": "playlist/overlay_timeout",
+            # 0.6.0's subtitle style, for every video; now New Videos'
+            "subtitles/font": "video_defaults/subtitle_font",
+            "subtitles/size_scale": "video_defaults/subtitle_size",
+            "subtitles/color": "video_defaults/subtitle_color",
+            "subtitles/bold": "video_defaults/subtitle_bold",
+            "subtitles/margin": "video_defaults/subtitle_margin",
+            "subtitles/outline": "video_defaults/subtitle_outline",
+            "subtitles/outline_color": "video_defaults/subtitle_outline_color",
+            "subtitles/shadow": "video_defaults/subtitle_shadow",
+            "subtitles/shadow_color": "video_defaults/subtitle_shadow_color",
+            "subtitles/background": "video_defaults/subtitle_background",
+            "subtitles/background_color": "video_defaults/subtitle_background_color",
         }
         for old_key, new_key in renames.items():
             if self.settings.contains(old_key) and not self.settings.contains(new_key):

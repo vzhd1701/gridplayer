@@ -24,12 +24,10 @@ from gridplayer.params.settings_fields.kinds import (
 )
 from gridplayer.params.settings_fields.playlist import PLAYLIST_FIELDS
 from gridplayer.params.settings_fields.registry import ALL_FIELDS, FIELDS
-from gridplayer.params.settings_fields.subtitles import SUBTITLE_STYLE_FIELDS
 from gridplayer.params.settings_fields.video import VIDEO_FIELDS
 from gridplayer.params.settings_pages import (
     PAGES,
     PLAYLIST_PAGE,
-    SUBTITLE_STYLE_PAGE,
     VIDEO_PAGE,
 )
 from gridplayer.params.static import GRID_CROPS, SINGLE_MODE_CROPS, TILE_CROPS
@@ -53,9 +51,8 @@ SHARED_PAGES = pytest.mark.parametrize(
     [
         (PLAYLIST_FIELDS, PLAYLIST_PAGE),
         (VIDEO_FIELDS, VIDEO_PAGE),
-        (SUBTITLE_STYLE_FIELDS, SUBTITLE_STYLE_PAGE),
     ],
-    ids=["playlist", "video", "subtitle_style"],
+    ids=["playlist", "video"],
 )
 
 EVERY_PAGE = pytest.mark.parametrize("page", ALL_PAGES, ids=lambda p: p.id)

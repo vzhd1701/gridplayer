@@ -500,9 +500,6 @@ class VideoFrameVLC(QWidget, metaclass=QABC):
     # shows a subtitle only from the next line, or from a seek: see
     # SubtitleControl._nudge_into_view
     is_late_with_subtitles = True
-    # what they look like is settled when a VLC process starts, so a video has to
-    # be opened again to be redrawn
-    must_reload_for_subtitle_style = True
     # see is_deinterlace_reload_needed
     must_reload_for_automatic_deinterlace = True
     # as an error's tag has it
@@ -1886,8 +1883,8 @@ class VideoFrameVLC(QWidget, metaclass=QABC):
     def set_subtitle_delay(self, delay_ms):
         self.video_driver.set_subtitle_delay(delay_ms)
 
-    def set_subtitle_look(self, look):
-        self.video_driver.set_subtitle_look(look)
+    def set_subtitle_style(self, style):
+        self.video_driver.set_subtitle_style(style)
 
 
 class VideoFrameVLCProcess(VideoFrameVLC, ABC):

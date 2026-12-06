@@ -2,6 +2,7 @@ import pytest
 from PyQt6.QtCore import QSettings
 
 from gridplayer.params.static import (
+    SubtitleOutline,
     UnsavedChangesMode,
     VideoCellViewMode,
     VideoEndAction,
@@ -286,6 +287,26 @@ def test_migrate_aspect_noop_without_legacy_keys(tmp_path):
 
     assert not settings.settings.contains("video_defaults/cell_view_mode")
     assert not settings.settings.contains("player/keymap")
+
+
+def test_the_subtitle_style_of_0_6_0_becomes_new_videos(tmp_path):
+    settings = _make_settings(
+        tmp_path,
+        {
+            "subtitles/size_scale": 150,
+            "subtitles/color": "#ffff00",
+            "subtitles/bold": True,
+            "subtitles/outline": SubtitleOutline.THICK.value,
+        },
+    )
+
+    settings._migrate_legacy_keys()
+
+    assert settings.get("video_defaults/subtitle_size") == 150
+    assert settings.get("video_defaults/subtitle_color") == "#ffff00"
+    assert settings.get("video_defaults/subtitle_bold") is True
+    assert settings.get("video_defaults/subtitle_outline") is SubtitleOutline.THICK
+    assert not any(key.startswith("subtitles/") for key in settings.settings.allKeys())
 
 
 class TestMigrateResolverPatterns:

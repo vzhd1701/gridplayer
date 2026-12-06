@@ -21,12 +21,12 @@ from gridplayer.models.audio_selection import (
     AudioLanguage,
 )
 from gridplayer.models.chapter import Chapter
-from gridplayer.models.subtitle_look import SubtitleLook
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
     SubtitleExternal,
     SubtitleTrackId,
 )
+from gridplayer.models.subtitle_style import SubtitleStyle
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.mpv_player import abilities
@@ -85,7 +85,6 @@ from gridplayer.params.static import (
     VideoTransform,
     ViewParams,
 )
-from gridplayer.params.subtitle_style import SUBTITLE_STYLE_DEFAULTS
 from gridplayer.player.managers.video_driver import VideoDriverManager
 from gridplayer.settings import Settings
 from gridplayer.utils.aspect_calc import (
@@ -549,7 +548,6 @@ def _player(
         media_input,
         hwdec=hwdec,
         wake_renderer=MagicMock(),
-        subtitle_style=SUBTITLE_STYLE_DEFAULTS,
         skip_frames=skip_frames,
         direct_rendering=direct_rendering,
         is_software=is_software,
@@ -4700,7 +4698,7 @@ def test_a_character_set_of_seven_bits_is_taken_at_its_word():
     assert subtitle_codepage("KOI8-R") == "KOI8-R"
 
 
-_STYLE = dict(SUBTITLE_STYLE_DEFAULTS)
+_STYLE = SubtitleStyle()
 
 
 def test_subtitle_style_of_nothing_touched_has_everything_to_go_back_to():
@@ -4715,34 +4713,34 @@ def test_subtitle_style_of_nothing_touched_has_everything_to_go_back_to():
 
 
 @pytest.mark.parametrize(
-    ("setting", "value", "option", "expected"),
+    ("name", "value", "option", "expected"),
     [
-        ("subtitles/font", "Arial", "sub-font", "Arial"),
-        ("subtitles/size_scale", 200, "sub-scale", "2.0000"),
-        ("subtitles/color", "#ff0000", "sub-color", "#ff0000"),
-        ("subtitles/bold", True, "sub-bold", "yes"),
-        ("subtitles/outline", SubtitleOutline.NONE, "sub-outline-size", "0"),
-        ("subtitles/outline_color", "#00ff00", "sub-outline-color", "#00ff00"),
-        ("subtitles/shadow", False, "sub-shadow-offset", "0"),
-        ("subtitles/shadow_color", "#0000ff", "sub-shadow-color", "#800000ff"),
-        ("subtitles/background", True, "sub-border-style", "background-box"),
+        ("font", "Arial", "sub-font", "Arial"),
+        ("size", 200, "sub-scale", "2.0000"),
+        ("color", "#ff0000", "sub-color", "#ff0000"),
+        ("bold", True, "sub-bold", "yes"),
+        ("outline", SubtitleOutline.NONE, "sub-outline-size", "0"),
+        ("outline_color", "#00ff00", "sub-outline-color", "#00ff00"),
+        ("shadow", False, "sub-shadow-offset", "0"),
+        ("shadow_color", "#0000ff", "sub-shadow-color", "#800000ff"),
+        ("background", True, "sub-border-style", "background-box"),
     ],
 )
-def test_subtitle_style_says_what_each_setting_asks(setting, value, option, expected):
-    assert subtitle_options({**_STYLE, setting: value}, SubtitleView())[option] == (
-        expected
-    )
+def test_subtitle_style_says_what_each_setting_asks(name, value, option, expected):
+    style = SubtitleStyle(**{name: value})
+
+    assert subtitle_options(style, SubtitleView())[option] == expected
 
 
 def test_subtitle_colour_that_isnt_one_is_the_usual():
-    style = {**_STYLE, "subtitles/color": "not a colour"}
+    style = SubtitleStyle(color="not a colour")
 
     assert subtitle_options(style, SubtitleView())["sub-color"] == "#ffffff"
 
 
 def test_subtitle_raised_goes_for_what_mpv_doesnt_style_too():
     # sub-pos reaches ASS, where sub-margin-y doesn't
-    style = {**_STYLE, "subtitles/margin": 72}
+    style = SubtitleStyle(margin=72)
 
     assert subtitle_options(style, SubtitleView())["sub-pos"] == "90.00"
 
@@ -4764,13 +4762,13 @@ def test_subtitle_raised_goes_by_the_more_pixels(
     size = (frame_height, frame_height)
     view = subtitle_view(source, size, size, picture_height)
 
-    style = {**_STYLE, "subtitles/margin": 72}
+    style = SubtitleStyle(margin=72)
 
     assert subtitle_options(style, view)["sub-pos"] == expected
 
 
 def test_subtitle_raised_past_the_top_stays_at_the_top():
-    style = {**_STYLE, "subtitles/margin": 500}
+    style = SubtitleStyle(margin=500)
     view = subtitle_view((0, 0, 360, 360), (360, 360), (360, 360), 360)
 
     assert subtitle_options(style, view)["sub-pos"] == "0.00"
@@ -4819,11 +4817,7 @@ def _limits_of(version):
 
 @pytest.mark.parametrize("version", ["0.37"])
 def test_subtitle_outline_goes_by_its_old_name_on_an_old_libmpv(version):
-    style = {
-        **_STYLE,
-        "subtitles/outline": SubtitleOutline.THICK,
-        "subtitles/outline_color": "#00ff00",
-    }
+    style = SubtitleStyle(outline=SubtitleOutline.THICK, outline_color="#00ff00")
 
     options = subtitle_options(style, SubtitleView(), _limits_of(version))
 
@@ -4839,11 +4833,7 @@ def test_subtitle_box_is_only_its_colour_on_an_old_libmpv(version):
 
     plain = subtitle_options(_STYLE, SubtitleView(), limits)
     boxed = subtitle_options(
-        {
-            **_STYLE,
-            "subtitles/background": True,
-            "subtitles/background_color": "#123456",
-        },
+        SubtitleStyle(background=True, background_color="#123456"),
         SubtitleView(),
         limits,
     )
@@ -4854,10 +4844,12 @@ def test_subtitle_box_is_only_its_colour_on_an_old_libmpv(version):
 
 
 def test_subtitle_box_colour_is_only_there_with_a_box():
-    style = {**_STYLE, "subtitles/background_color": "#123456"}
+    style = SubtitleStyle(background_color="#123456")
 
     plain = subtitle_options(style, SubtitleView())
-    boxed = subtitle_options({**style, "subtitles/background": True}, SubtitleView())
+    boxed = subtitle_options(
+        style.model_copy(update={"background": True}), SubtitleView()
+    )
 
     assert plain["sub-back-color"] == "#00000000"
     assert boxed["sub-back-color"] == "#FF123456"
@@ -4894,14 +4886,14 @@ def test_subtitle_options_a_player_sends_are_for_its_libmpv():
 
 
 def test_subtitle_size_of_nothing_in_a_hand_edited_file_is_the_least_there_is():
-    style = {**_STYLE, "subtitles/size_scale": 0}
+    style = SubtitleStyle(size=0)
 
     assert subtitle_options(style, SubtitleView())["sub-scale"] == "0.1000"
 
 
 def test_subtitle_margins_dont_grow_with_its_size():
     plain = subtitle_options(_STYLE, SubtitleView())
-    double = subtitle_options({**_STYLE, "subtitles/size_scale": 200}, SubtitleView())
+    double = subtitle_options(SubtitleStyle(size=200), SubtitleView())
 
     assert int(double["sub-margin-y"]) == int(plain["sub-margin-y"]) / 2
     assert int(double["sub-margin-x"]) == round(int(plain["sub-margin-x"]) / 2)
@@ -4938,28 +4930,29 @@ def test_subtitle_options_go_on_only_when_they_change():
     player.set_subtitle_view(SubtitleView())
     assert len(_option_sets(player)) == told
 
-    player.set_subtitle_style({**SUBTITLE_STYLE_DEFAULTS, "subtitles/bold": True})
+    player.set_subtitle_style(SubtitleStyle(bold=True))
     assert _option_sets(player)[told:] == [("sub-bold", "yes")]
 
 
-def test_a_video_s_own_subtitle_look_over_settings():
+def test_a_video_s_style_changed_as_it_plays():
     player = _player()
     player.start((100, 100))
     told = len(_option_sets(player))
 
-    player.set_subtitle_look(SubtitleLook(color="#ff8800"))
+    player.set_subtitle_style(SubtitleStyle(color="#ff8800"))
 
     assert _option_sets(player)[told:] == [("sub-color", "#ff8800")]
+    assert player.media_input.video.subtitle_color == "#ff8800"
 
-    player.set_subtitle_look(SubtitleLook())
+    player.set_subtitle_style(SubtitleStyle())
 
     assert _option_sets(player)[-1] == ("sub-color", "#ffffff")
 
 
-def test_a_video_opens_with_its_own_subtitle_look():
+def test_a_video_opens_with_its_own_subtitle_style():
     plain = _player()
     plain.start((100, 100))
-    own = _player(subtitle_look=SubtitleLook(size=200))
+    own = _player(subtitle_size=200)
     own.start((100, 100))
 
     def scale(player):

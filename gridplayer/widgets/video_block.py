@@ -27,6 +27,7 @@ from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.models.stream import (
     Streams,
 )
+from gridplayer.models.subtitle_style import STYLE_FIELDS, style_of
 from gridplayer.models.video import (
     Video,
     VideoBlockMime,
@@ -117,6 +118,9 @@ from gridplayer.widgets.video_status import (
 )
 
 IN_PROGRESS_THRESHOLD_MS = 500
+
+# the video's fields of its subtitle style
+_STYLE_FIELDS = frozenset(STYLE_FIELDS.values())
 
 # A seek sends the time backwards the same way the end of a pass does, and the
 # player takes a few time updates to settle on the new position. Loop detection
@@ -1871,7 +1875,7 @@ class VideoBlock(QWidget):
 
         self.subtitles.restore_selection(snapshot.subtitle_selection)
         self.subtitles.set_delay(snapshot.subtitle_delay_ms, is_silent=True)
-        self.subtitles.set_look(snapshot.subtitle_look)
+        self.subtitles.set_style(style_of(snapshot))
 
         self.view.set_cell_view_mode(snapshot.cell_view_mode)
         self.view.set_aspect_ratio(snapshot.aspect_ratio, is_silent=True)
@@ -1972,6 +1976,9 @@ class VideoBlock(QWidget):
 
             # what a setter turned away, as one with no tracks to set it on
             setattr(self.video_params, field, getattr(new, field))
+
+        if not _STYLE_FIELDS.isdisjoint(update):
+            self.subtitles.send_style()
 
     def _take_snapshot_params(self, snapshot: Video):
         """The snapshot's video in place of the cell's, and named as it

@@ -23,11 +23,10 @@ from gridplayer.vlc_player.libvlc import vlc
 _log = logging.getLogger(__name__)
 
 # include/vlc_variables.h
+VLC_VAR_BOOL = 0x0020
 VLC_VAR_INTEGER = 0x0030
 VLC_VAR_STRING = 0x0040
 VLC_VAR_FLOAT = 0x0050
-# made with the value it would inherit
-VLC_VAR_DOINHERIT = 0x8000
 
 _CORE_NAMES = {
     "win32": "libvlccore.dll",
@@ -227,21 +226,26 @@ def set_float(media_player, name: str, value: float) -> bool:
     return core.gp_var_set_float(address, name.encode(), VLC_VAR_FLOAT, bits) == 0
 
 
-def create_integer(media_player, name: str) -> int | None:
-    """A variable of the player's own, made with the value it would inherit,
-    from VLC's options: that value, None if it can't be made. Made again, it
-    is the same one, kept as it was set."""
+def set_own(media_player, name: str, value: bool | int | str) -> bool:
+    """A variable of the player's own, as its outputs inherit, made if it
+    isn't there and set: a bool, an integer or a string. Whether it took."""
 
     core = _get_core()
     address = _address_of(media_player)
     if core is None or not address:
-        return None
+        return False
 
-    kind = VLC_VAR_INTEGER | VLC_VAR_DOINHERIT
+    if isinstance(value, str):
+        return create_string(media_player, name) and set_string(
+            media_player, name, value
+        )
+
+    # a bool is a vlc_value_t's low byte, as an integer's
+    kind = VLC_VAR_BOOL if isinstance(value, bool) else VLC_VAR_INTEGER
     if core.var_Create(address, name.encode(), kind) != 0:
-        return None
+        return False
 
-    return _get_integer(core, address, name)
+    return _set_integer(core, address, name, int(value), kind)
 
 
 def get_integer(media_player, name: str) -> int | None:
@@ -253,17 +257,6 @@ def get_integer(media_player, name: str) -> int | None:
         return None
 
     return _get_integer(core, address, name)
-
-
-def set_integer(media_player, name: str, value: int) -> bool:
-    """Whether it took: a variable the player hasn't got is refused."""
-
-    core = _get_core()
-    address = _address_of(media_player)
-    if core is None or not address:
-        return False
-
-    return _set_integer(core, address, name, value)
 
 
 def set_integer_on_outputs(media_player, name: str, value: int) -> int:
@@ -306,8 +299,10 @@ def _get_integer(core, address: int, name: str) -> int | None:
     return value.value
 
 
-def _set_integer(core, address: int, name: str, value: int) -> bool:
-    return core.gp_var_set_integer(address, name.encode(), VLC_VAR_INTEGER, value) == 0
+def _set_integer(
+    core, address: int, name: str, value: int, kind: int = VLC_VAR_INTEGER
+) -> bool:
+    return core.gp_var_set_integer(address, name.encode(), kind, value) == 0
 
 
 def _is_vlc3() -> bool:

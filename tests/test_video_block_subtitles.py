@@ -12,9 +12,11 @@ from gridplayer.models.subtitle_selection import (
     SubtitleLanguage,
     SubtitleTrackId,
 )
+from gridplayer.models.subtitle_style import SubtitleStyle
 from gridplayer.models.video import Video
 from gridplayer.mpv_player import abilities
 from gridplayer.params.static import VideoInitialState
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.vlc_player.static import DISABLED_TRACK, SubtitleTrack
@@ -454,3 +456,39 @@ class TestFormatsThePlayerCantRead:
         assert [path.name for path in block.video_params.external_subtitles] == [
             "Movie.idx"
         ]
+
+
+class TestStyle:
+    """The video's style, kept in its fields and sent to its player."""
+
+    def test_sent_to_the_player_as_it_changes(self, tmp_path):
+        block = _block(tmp_path)
+        block.video_driver.styles = []
+        block.video_driver.set_subtitle_style = block.video_driver.styles.append
+        style = SubtitleStyle(bold=True, shadow_color="#112233")
+
+        block.subtitles.set_style(style)
+        block.subtitles.set_style(style.model_copy())
+
+        assert block.video_driver.styles == [style]
+        assert block.video_params.subtitle_bold is True
+        assert block.video_params.subtitle_shadow_color == "#112233"
+
+    def test_a_new_video_s_as_new_videos_has_it(self, tmp_path):
+        PlaylistSettings().set("video_defaults/subtitle_size", 150)
+        try:
+            block = _block(tmp_path)
+        finally:
+            PlaylistSettings().clear()
+
+        assert block.subtitles.style.size == 150
+
+    def test_kept_on_one_not_playing_for_its_load(self, tmp_path):
+        block = _block(tmp_path, is_initialized=False)
+        block.video_driver.styles = []
+        block.video_driver.set_subtitle_style = block.video_driver.styles.append
+
+        block.subtitles.set_style(SubtitleStyle(bold=True))
+
+        assert block.video_driver.styles == []
+        assert block.subtitles.style == SubtitleStyle(bold=True)

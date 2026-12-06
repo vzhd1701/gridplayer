@@ -532,8 +532,8 @@ def stream_qualities() -> dict:
 def font_families() -> dict:
     """Every font on this machine, with VLC's own pick at the top.
 
-    Default is an empty name rather than a font, so that nothing is
-    passed and VLC goes on choosing for itself.
+    Default is an empty name rather than a font: VLC takes its own family
+    for it, MPV is given its own (mpv_player/subtitles.py).
     """
 
     families = QFontDatabase.families()

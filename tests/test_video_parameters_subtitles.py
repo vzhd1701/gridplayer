@@ -8,33 +8,36 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QObject, QPoint, QSettings, pyqtSignal
+from PyQt6.QtCore import QObject, QPoint, QSettings, Qt, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QWidget
 
+from gridplayer.dialogs import video_parameters_subtitles as subtitles_page_module
 from gridplayer.dialogs.site_translation import PickTranslationDialog
 from gridplayer.dialogs.video_parameters_controls import MIXED_TEXT
 from gridplayer.dialogs.video_parameters_copy import (
     DEFAULT_COPY_GROUPS,
     SUBTITLE_DELAY,
+    SUBTITLE_EFFECTS,
     SUBTITLE_LOOK,
 )
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
-from gridplayer.models.subtitle_look import SubtitleLook
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
     SubtitleDisabled,
     SubtitlePreferred,
     SubtitleSite,
 )
+from gridplayer.models.subtitle_style import SubtitleStyle, style_of
 from gridplayer.models.video import Video
-from gridplayer.params.static import SeekSyncMode
+from gridplayer.params.static import SeekSyncMode, SubtitleOutline
 from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.player.managers.video_parameters_subtitles import (
     DEFAULT_TRACK,
     OFF_TRACK,
     PREFERRED_TRACK,
 )
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.vlc_player.static import DISABLED_TRACK, SubtitleTrack
@@ -108,7 +111,7 @@ class _Driver:
         self.external_subtitle_ids = ()
         self.slaves = []
         self.delays = []
-        self.looks = []
+        self.styles = []
         self.length = 60_000
 
     @property
@@ -121,8 +124,8 @@ class _Driver:
     def set_subtitle_delay(self, delay_ms):
         self.delays.append(delay_ms)
 
-    def set_subtitle_look(self, look):
-        self.looks.append(look)
+    def set_subtitle_style(self, style):
+        self.styles.append(style)
 
     def add_subtitle_slave(self, uri):
         self.slaves.append(uri)
@@ -296,8 +299,11 @@ def _delays(blocks) -> list[int]:
     return [block.video_params.subtitle_delay_ms for block in blocks]
 
 
-def _looks(blocks) -> list[SubtitleLook]:
-    return [block.video_params.subtitle_look for block in blocks]
+def _styles(blocks) -> list[SubtitleStyle]:
+    return [style_of(block.video_params) for block in blocks]
+
+
+PLAIN = SubtitleStyle()
 
 
 class TestTheTab:
@@ -312,6 +318,7 @@ class TestTheTab:
             "Track",
             "Delay",
             "Look",
+            "Effects",
         ]
 
     def test_a_video_without_subtitles_keeps_its_track_card(self, setup):
@@ -665,13 +672,23 @@ class TestDelay:
         assert _delays(blocks)[0] == 0
 
 
+@pytest.fixture
+def fonts(monkeypatch):
+    """The fonts listed: none offscreen."""
+
+    monkeypatch.setattr(
+        subtitles_page_module,
+        "font_families",
+        lambda: {"": "Default", "Serif One": "Serif One"},
+    )
+
+
 class TestLook:
-    def test_settings_look_where_none_of_its_own(self, setup):
+    def test_shown_as_the_video_has_it(self, setup):
         manager, blocks = setup
-        Settings().set("subtitles/size_scale", 120)
-        Settings().set("subtitles/margin", 30)
-        Settings().set("subtitles/color", "#ffff00")
         page = _page(manager)
+        style = SubtitleStyle(size=120, margin=30, color="#ffff00")
+        blocks[0].subtitles.set_style(style)
 
         _pick(manager, blocks[0])
 
@@ -679,9 +696,45 @@ class TestLook:
         assert page.size_slider.value == 120
         assert page.margin_box.value() == 30
         assert page.color_picker.color.name() == "#ffff00"
+        assert page.size_reset.isEnabled()
+
+    def test_no_reset_where_it_is_as_new_videos_have_it(self, setup):
+        manager, blocks = setup
+        page = _page(manager)
+        _pick(manager, blocks[0])
+
         assert not page.size_reset.isEnabled()
         assert not page.color_reset.isEnabled()
+        assert not page.bold_reset.isEnabled()
         assert not manager._window.card_resets["subtitle_look"].isEnabled()
+
+    def test_new_videos_changed_later_leaves_it(self, setup):
+        manager, blocks = setup
+        page = _page(manager)
+        Settings().set("video_defaults/subtitle_size", 150)
+
+        _pick(manager, blocks[0])
+
+        assert page.size_box.value() == 100
+        assert page.size_reset.isEnabled()
+
+        page.size_reset.click()
+
+        assert _styles(blocks)[0].size == 150
+
+    def test_a_reset_goes_to_the_playlist_s_new_videos(self, setup):
+        manager, blocks = setup
+        page = _page(manager)
+        Settings().set("video_defaults/subtitle_size", 120)
+        PlaylistSettings().set("video_defaults/subtitle_size", 140)
+        try:
+            _pick(manager, blocks[0])
+
+            page.size_reset.click()
+
+            assert _styles(blocks)[0].size == 140
+        finally:
+            PlaylistSettings().clear()
 
     def test_it_goes_to_those_picked_with_subtitles(self, setup):
         manager, blocks = setup
@@ -691,13 +744,10 @@ class TestLook:
         page.size_box.setValue(150)
         page.margin_box.setValue(40)
 
-        assert _looks(blocks) == [
-            SubtitleLook(size=150, margin=40),
-            SubtitleLook(size=150, margin=40),
-            SubtitleLook(),
-        ]
-        assert blocks[0].video_driver.looks[-1] == SubtitleLook(size=150, margin=40)
-        assert blocks[2].video_driver.looks == []
+        changed = SubtitleStyle(size=150, margin=40)
+        assert _styles(blocks) == [changed, changed, PLAIN]
+        assert blocks[0].video_driver.styles[-1] == changed
+        assert blocks[2].video_driver.styles == []
         assert page.size_reset.isEnabled()
         assert manager._window.card_resets["subtitle_look"].isEnabled()
 
@@ -709,50 +759,28 @@ class TestLook:
 
         for size in (110, 120, 130):
             page.size_slider._set_by_viewer(size)
-        assert _looks(blocks)[0].size == 130
+        assert _styles(blocks)[0].size == 130
 
         window.undo_button.click()
 
-        assert _looks(blocks)[0] == SubtitleLook()
+        assert _styles(blocks)[0] == PLAIN
         assert not window.undo_button.isEnabled()
 
-    def test_set_to_settings_follows_settings(self, setup):
+    def test_a_double_click_past_the_slider_is_new_videos(self, setup):
         manager, blocks = setup
-        page = _page(manager)
-        _pick(manager, blocks[0])
-
-        page.size_box.setValue(150)
-        page.size_box.setValue(100)
-
-        assert _looks(blocks)[0] == SubtitleLook()
-
-    def test_one_of_its_own_settings_came_to_have_is_kept(self, setup):
-        manager, blocks = setup
-        page = _page(manager)
-        _pick(manager, blocks[0])
-        page.color_picker.color = (255, 255, 0)
-        Settings().set("subtitles/color", "#ffff00")
-        manager._refresh()
-
-        page.size_box.setValue(150)
-
-        assert _looks(blocks)[0] == SubtitleLook(size=150, color="#ffff00")
-
-    def test_a_double_click_past_the_slider_is_settings(self, setup):
-        manager, blocks = setup
-        Settings().set("subtitles/size_scale", 400)
+        Settings().set("video_defaults/subtitle_size", 400)
         page = _page(manager)
         _pick(manager, blocks[0])
         page.size_box.setValue(150)
 
         page.size_slider.mouseDoubleClickEvent(None)
 
-        assert _looks(blocks)[0] == SubtitleLook()
+        assert _styles(blocks)[0].size == 400
 
-    def test_settings_edited_past_a_look_shown_within_it(self, setup):
+    def test_one_edited_by_hand_past_it_shown_within_it(self, setup):
         manager, blocks = setup
-        Settings().settings.setValue("subtitles/size_scale", 900)
-        Settings().settings.setValue("subtitles/color", "red")
+        blocks[0].video_params.subtitle_size = 900
+        blocks[0].video_params.subtitle_color = "red"
         page = _page(manager)
 
         _pick(manager, blocks[0])
@@ -767,17 +795,18 @@ class TestLook:
 
         page.color_picker._take(QColor("#ff8800"))
 
-        assert [look.color for look in _looks(blocks)] == ["#ff8800", "#ff8800", None]
+        colors = [style.color for style in _styles(blocks)]
+        assert colors == ["#ff8800", "#ff8800", "#ffffff"]
         assert page.color_reset.isEnabled()
 
         page.color_reset.click()
 
-        assert _looks(blocks)[:2] == [SubtitleLook(), SubtitleLook()]
+        assert _styles(blocks)[:2] == [PLAIN, PLAIN]
 
     def test_different_colours_shown_mixed(self, setup):
         manager, blocks = setup
         page = _page(manager)
-        blocks[0].subtitles.set_look(SubtitleLook(color="#ff0000"))
+        blocks[0].subtitles.set_style(SubtitleStyle(color="#ff0000"))
 
         _pick(manager, blocks[0], blocks[1])
 
@@ -791,31 +820,97 @@ class TestLook:
     def test_the_mixed_colour_shown_taken_by_all(self, setup):
         manager, blocks = setup
         page = _page(manager)
-        blocks[0].subtitles.set_look(SubtitleLook(color="#ff0000"))
+        blocks[0].subtitles.set_style(SubtitleStyle(color="#ff0000"))
         _pick(manager, blocks[0], blocks[1])
 
         page.color_picker._take(QColor("#ff0000"))
 
-        assert [look.color for look in _looks(blocks)[:2]] == ["#ff0000"] * 2
+        assert [style.color for style in _styles(blocks)[:2]] == ["#ff0000"] * 2
 
-    def test_the_card_s_reset_back_to_settings(self, setup):
+    def test_bold(self, setup):
+        manager, blocks = setup
+        page = _page(manager)
+        _pick(manager, blocks[0])
+
+        page.bold_check.click()
+
+        assert _styles(blocks)[0] == SubtitleStyle(bold=True)
+        assert page.bold_reset.isEnabled()
+
+        page.bold_reset.click()
+
+        assert _styles(blocks)[0] == PLAIN
+
+    def test_bold_for_some_half_ticked_and_then_for_all(self, setup):
+        manager, blocks = setup
+        page = _page(manager)
+        blocks[0].subtitles.set_style(SubtitleStyle(bold=True))
+        _pick(manager, blocks[0], blocks[1])
+
+        assert page.bold_check.checkState() == Qt.CheckState.PartiallyChecked
+
+        page.bold_check.click()
+
+        assert [style.bold for style in _styles(blocks)[:2]] == [True, True]
+
+    def test_the_card_s_reset_back_to_new_videos(self, setup):
         manager, blocks = setup
         window = manager._window
         _pick(manager, blocks[0], blocks[1])
-        look = SubtitleLook(size=200, margin=10, color="#00ff00")
+        style = SubtitleStyle(
+            size=200, margin=10, color="#00ff00", bold=True, shadow=False
+        )
         for block in blocks[:2]:
-            block.subtitles.set_look(look)
+            block.subtitles.set_style(style)
             block.subtitles.set_delay(500)
         manager._refresh()
 
         window.card_resets["subtitle_look"].click()
 
-        assert _looks(blocks) == [SubtitleLook()] * 3
+        # the effects are the other card's
+        assert _styles(blocks) == [SubtitleStyle(shadow=False)] * 2 + [PLAIN]
         assert _delays(blocks) == [500, 500, 0]
 
         window.undo_button.click()
 
-        assert _looks(blocks)[:2] == [look, look]
+        assert _styles(blocks)[:2] == [style, style]
+
+    def test_a_font_of_its_own(self, fonts, setup):
+        manager, blocks = setup
+        page = _page(manager)
+        family = "Serif One"
+        _pick(manager, blocks[0])
+
+        _choose(page.font_box, family)
+
+        assert _styles(blocks)[0] == SubtitleStyle(font=family)
+        assert blocks[0].video_driver.styles[-1] == SubtitleStyle(font=family)
+        assert page.font_reset.isEnabled()
+
+        page.font_reset.click()
+
+        assert _styles(blocks)[0] == PLAIN
+
+    def test_a_font_this_machine_hasn_t_got_shown_as_itself(self, fonts, setup):
+        manager, blocks = setup
+        page = _page(manager)
+        blocks[0].subtitles.set_style(SubtitleStyle(font="Elsewhere Sans"))
+
+        _pick(manager, blocks[0])
+
+        assert page.font_box.currentText() == "Elsewhere Sans"
+
+    def test_different_fonts_shown_as_mixed(self, fonts, setup):
+        manager, blocks = setup
+        page = _page(manager)
+        blocks[0].subtitles.set_style(SubtitleStyle(font="Serif One"))
+        _pick(manager, blocks[0], blocks[1])
+
+        assert page.font_box.currentIndex() == -1
+
+        _pick(manager, blocks[0])
+
+        assert page.font_box.currentText() == "Serif One"
 
     def test_each_video_its_own_size(self, setup):
         manager, blocks = setup
@@ -825,7 +920,7 @@ class TestLook:
             "subtitle_size", {blocks[0].video_id: 80, blocks[1].video_id: 180}
         )
 
-        assert [look.size for look in _looks(blocks)[:2]] == [80, 180]
+        assert [style.size for style in _styles(blocks)[:2]] == [80, 180]
 
     def test_greyed_out_with_no_subtitles(self, setup):
         manager, blocks = setup
@@ -834,10 +929,12 @@ class TestLook:
         _pick(manager, blocks[2])
 
         assert not page.look_card.body.isEnabled()
+        assert not page.effects_card.body.isEnabled()
 
         _pick(manager, blocks[0])
 
         assert page.look_card.body.isEnabled()
+        assert page.effects_card.body.isEnabled()
 
     def test_one_loading_keeps_it_for_its_load(self, setup):
         manager, blocks = setup
@@ -849,13 +946,91 @@ class TestLook:
         _pick(manager, blocks[1])
         manager._paste(frozenset({SUBTITLE_LOOK}))
 
-        assert _looks(blocks)[1] == SubtitleLook(size=150)
-        assert blocks[1].video_driver.looks == []
+        assert _styles(blocks)[1] == SubtitleStyle(size=150)
+        assert blocks[1].video_driver.styles == []
+
+
+class TestEffects:
+    def test_the_outline(self, setup):
+        manager, blocks = setup
+        page = _page(manager)
+        _pick(manager, blocks[0])
+
+        page.outline_choices.chosen.emit(SubtitleOutline.THICK)
+
+        assert _styles(blocks)[0] == SubtitleStyle(outline=SubtitleOutline.THICK)
+        assert page.outline_reset.isEnabled()
+        assert not page.outline_color_reset.isEnabled()
+
+    def test_no_outline_greys_its_colour_out(self, setup):
+        manager, blocks = setup
+        page = _page(manager)
+        _pick(manager, blocks[0])
+
+        assert page.outline_color_picker.isEnabled()
+
+        page.outline_choices.chosen.emit(SubtitleOutline.NONE)
+        manager._refresh()
+
+        assert not page.outline_color_picker.isEnabled()
+
+    def test_the_shadow_and_its_colour_reset_together(self, setup):
+        manager, blocks = setup
+        page = _page(manager)
+        _pick(manager, blocks[0])
+
+        page.shadow_check.click()
+        page.shadow_color_picker._take(QColor("#ff0000"))
+        manager._refresh()
+
+        assert _styles(blocks)[0] == SubtitleStyle(shadow=False, shadow_color="#ff0000")
+        assert not page.shadow_color_picker.isEnabled()
+
+        page.shadow_reset.click()
+
+        assert _styles(blocks)[0] == PLAIN
+
+        # one change: one undo brings both back
+        manager._window.undo_button.click()
+
+        assert _styles(blocks)[0] == SubtitleStyle(shadow=False, shadow_color="#ff0000")
+
+    def test_the_box(self, setup):
+        manager, blocks = setup
+        page = _page(manager)
+        _pick(manager, blocks[0])
+
+        assert not page.background_color_picker.isEnabled()
+
+        page.background_check.click()
+        page.background_color_picker._take(QColor("#202020"))
+        manager._refresh()
+
+        assert _styles(blocks)[0] == SubtitleStyle(
+            background=True, background_color="#202020"
+        )
+        assert page.background_color_picker.isEnabled()
+        assert blocks[0].video_driver.styles[-1] == _styles(blocks)[0]
+
+    def test_the_card_s_reset_back_to_new_videos(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        _pick(manager, blocks[0])
+        style = SubtitleStyle(size=150, outline=SubtitleOutline.THIN, background=True)
+        blocks[0].subtitles.set_style(style)
+        manager._refresh()
+
+        assert window.card_resets["subtitle_effects"].isEnabled()
+
+        window.card_resets["subtitle_effects"].click()
+
+        assert _styles(blocks)[0] == SubtitleStyle(size=150)
+        assert not window.card_resets["subtitle_effects"].isEnabled()
 
 
 class TestPaste:
-    def test_the_look_given_unless_asked_not_to(self, setup):
-        assert SUBTITLE_LOOK in DEFAULT_COPY_GROUPS
+    def test_the_look_and_effects_given_unless_asked_not_to(self, setup):
+        assert {SUBTITLE_LOOK, SUBTITLE_EFFECTS} <= DEFAULT_COPY_GROUPS
 
     def test_the_look_given(self, setup):
         manager, blocks = setup
@@ -866,11 +1041,22 @@ class TestPaste:
         _pick(manager, blocks[1], blocks[2])
         manager._paste(DEFAULT_COPY_GROUPS)
 
-        assert [look.margin for look in _looks(blocks)] == [60, 60, None]
+        assert [style.margin for style in _styles(blocks)] == [60, 60, 0]
 
         manager._window.undo_button.click()
 
-        assert [look.margin for look in _looks(blocks)] == [60, None, None]
+        assert [style.margin for style in _styles(blocks)] == [60, 0, 0]
+
+    def test_the_effects_alone_given(self, setup):
+        manager, blocks = setup
+        blocks[0].subtitles.set_style(SubtitleStyle(size=150, background=True))
+        _pick(manager, blocks[0])
+        manager._copy()
+
+        _pick(manager, blocks[1])
+        manager._paste(frozenset({SUBTITLE_EFFECTS}))
+
+        assert _styles(blocks)[1] == SubtitleStyle(background=True)
 
     def test_the_delay_not_given_unless_asked(self, setup):
         assert SUBTITLE_DELAY not in DEFAULT_COPY_GROUPS

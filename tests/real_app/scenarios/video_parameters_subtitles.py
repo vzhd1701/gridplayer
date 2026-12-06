@@ -1,13 +1,13 @@
 """The Video Parameters window's Subtitles tab: the track picked there is the
 one shown, a file found beside the video too; the delay goes to the video, a
 slider's moves one change to undo, and its reset puts it back; its own look
-goes to its player, and the card's reset back to Settings'; with two picked,
+goes to its player, and the card's reset back to New Videos'; with two picked,
 Off turns both off; one with no subtitles of its own has its delay greyed
 out."""
 
 from PyQt6.QtGui import QColor
 
-from gridplayer.models.subtitle_look import SubtitleLook
+from gridplayer.models.subtitle_style import SubtitleStyle, style_of
 
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
@@ -91,9 +91,11 @@ def scenario(d):
     page.margin_box.setValue(40)
     page.color_picker._take(QColor("#ffff00"))
     d.pump(0.3)
-    look = params.subtitle_look
+    style = style_of(params)
     d.check(
-        "its look", look == SubtitleLook(size=150, margin=40, color="#ffff00"), look
+        "its look",
+        style == SubtitleStyle(size=150, margin=40, color="#ffff00"),
+        style,
     )
     told = _player_look(feature)
     d.check(
@@ -107,7 +109,7 @@ def scenario(d):
 
     window.card_resets["subtitle_look"].click()
     d.pump(0.3)
-    d.check("back to Settings'", params.subtitle_look == SubtitleLook())
+    d.check("back to New Videos'", style_of(params) == SubtitleStyle())
     told = _player_look(feature)
     d.check("its player told", told is None or told == (100, 0, "#ffffff"), told)
 
@@ -146,7 +148,7 @@ def _player_look(block):
         return (
             round(scale / plain * 100),
             # mpv's place is a share of the picture: the raise as asked
-            frame.video_driver._player.media_input.video.subtitle_look.margin or 0,
+            frame.video_driver._player.media_input.video.subtitle_margin,
             options["sub-color"].lower()[:7],
         )
     if name in ("VideoFrameVLCSWSP", "VideoFrameVLCHWSP"):

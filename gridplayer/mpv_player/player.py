@@ -26,8 +26,8 @@ from PyQt6.QtGui import QImage
 
 from gridplayer.models.audio_device import AudioDevice, resolve_device_id
 from gridplayer.models.chapter import Chapter
-from gridplayer.models.subtitle_look import SubtitleLook, with_look
 from gridplayer.models.subtitle_selection import SubtitleExternal, track_of_file
+from gridplayer.models.subtitle_style import SubtitleStyle, put_style, style_of
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.conf import (
@@ -632,7 +632,6 @@ class MpvPlayer(QObject):
         media_input: MediaInput,
         hwdec,
         wake_renderer,
-        subtitle_style: dict,
         skip_frames: bool = False,
         picture_quality: MpvPictureQuality = MpvPictureQuality.FAST,
         direct_rendering: bool = True,
@@ -699,7 +698,6 @@ class MpvPlayer(QObject):
         self._is_output_wanted = True
         self._is_output_up = False
         self._wake_renderer = wake_renderer
-        self._subtitle_style = subtitle_style
         self._subtitle_view = SubtitleView()
         self._subtitle_options = {}
         self._flip_in_mpv: tuple[bool, bool] | None = None
@@ -1527,15 +1525,10 @@ class MpvPlayer(QObject):
 
         self._window_options.update(options)
 
-    def set_subtitle_style(self, style: dict) -> None:
-        self._subtitle_style = style
+    def set_subtitle_style(self, style: SubtitleStyle) -> None:
+        """Live, the line on screen too."""
 
-        self._apply_subtitle_options()
-
-    def set_subtitle_look(self, look: SubtitleLook) -> None:
-        """Its own, over Settings' style: live, the line on screen too."""
-
-        self.media_input.video.subtitle_look = look
+        put_style(self.media_input.video, style)
 
         self._apply_subtitle_options()
 
@@ -1551,8 +1544,11 @@ class MpvPlayer(QObject):
         """Only what changed. Each goes on its own, as an option an older libmpv hasn't
         got is then only that one left out."""
 
-        style = with_look(self._subtitle_style, self.media_input.video.subtitle_look)
-        options = subtitle_options(style, self._subtitle_view, self._subtitle_limits)
+        options = subtitle_options(
+            style_of(self.media_input.video),
+            self._subtitle_view,
+            self._subtitle_limits,
+        )
 
         for option, value in options.items():
             if value != self._subtitle_options.get(option):

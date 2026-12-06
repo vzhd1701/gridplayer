@@ -25,7 +25,6 @@ from gridplayer.mpv_player.player import MpvPlayer
 from gridplayer.mpv_player.renderer import MpvRenderService, RenderedVideo
 from gridplayer.mpv_player.subtitles import (
     SubtitleView,
-    current_subtitle_style,
     subtitle_view,
 )
 from gridplayer.params.static import (
@@ -377,7 +376,6 @@ class VideoDriverMpv(VLCVideoDriver):
             is_software=self._is_software,
             cpu_when_low=self._cpu_when_low,
             log_level=Settings().get("logging/log_level_mpv"),
-            subtitle_style=current_subtitle_style(),
             wake_renderer=self._render_service.wake,
             conf=conf_lines() if Settings().get("player/mpv_conf") else None,
             **options,
@@ -729,9 +727,9 @@ class VideoDriverMpv(VLCVideoDriver):
     def set_subtitle_delay(self, delay_ms):
         self._set_option("sub-delay", str(delay_ms / 1000))
 
-    def set_subtitle_look(self, look):
+    def set_subtitle_style(self, style):
         if self._player is not None:
-            self._player.set_subtitle_look(look)
+            self._player.set_subtitle_style(style)
 
     def set_deinterlace(self, deinterlace, mode):
         if self._player is not None:
@@ -753,7 +751,6 @@ class MpvFrame:
     is_picky_about_audio_files = False
     must_reload_for_system_device = False
     is_late_with_subtitles = False
-    must_reload_for_subtitle_style = False
     must_reload_for_automatic_deinterlace = False
     media_lib = MediaLib.MPV
     has_adaptive_demuxer = False

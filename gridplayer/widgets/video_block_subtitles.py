@@ -35,6 +35,7 @@ from gridplayer.models.subtitle_selection import (
 from gridplayer.models.subtitle_selection import (
     track_of_file as subtitle_track_of_file,
 )
+from gridplayer.models.subtitle_style import SubtitleStyle, put_style, style_of
 from gridplayer.models.video import default_subtitle_selection
 from gridplayer.mpv_player import abilities
 from gridplayer.params.extensions import SUPPORTED_SUBTITLE_EXT
@@ -381,7 +382,7 @@ class SubtitleControl(VideoBlockPart):
         seek back to is the start, or where a reload picked up, with nothing
         much missed of either. Unless it was picked by hand as it loaded.
 
-        The delay and the look set while it loaded (pasted, undone) are sent
+        The delay and the style set while it loaded (pasted, undone) are sent
         again, as the sound's: the player took what it had as it started.
         """
 
@@ -393,7 +394,7 @@ class SubtitleControl(VideoBlockPart):
 
         params = self._block.video_params
         self.set_delay(params.subtitle_delay_ms, is_silent=True)
-        self._block.video_driver.set_subtitle_look(params.subtitle_look)
+        self._block.video_driver.set_subtitle_style(style_of(params))
 
     def tracks_changed(self) -> None:
         """A track turned up: the site's subtitle asked for, perhaps."""
@@ -1224,17 +1225,26 @@ class SubtitleControl(VideoBlockPart):
                 f"Subtitle delay: {subtitle_delay_txt(delay_ms)}"
             )
 
-    def set_look(self, look) -> None:
-        """Its own size, raise and colour, over Settings'. Kept on a video
-        not playing, for its load to set."""
+    @property
+    def style(self) -> SubtitleStyle:
+        return style_of(self._block.video_params)
 
-        if look == self._block.video_params.subtitle_look:
+    def set_style(self, style: SubtitleStyle) -> None:
+        """How its text subtitles look. Kept on a video not playing, for
+        its load to set."""
+
+        if style == self.style:
             return
 
-        self._block.video_params.subtitle_look = look
+        put_style(self._block.video_params, style)
+
+        self.send_style()
+
+    def send_style(self) -> None:
+        """Its style to its player, one playing."""
 
         if self._block.is_video_initialized:
-            self._block.video_driver.set_subtitle_look(look)
+            self._block.video_driver.set_subtitle_style(self.style)
 
     @only_initialized
     def delay_increase(self):

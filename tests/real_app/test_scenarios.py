@@ -74,6 +74,7 @@ ALSO_ON_MPV = (
     "stream_errors",
     "stream_stalls",
     "streams",
+    "subtitle_style",
     "tls_untrusted",
     "tracks",
     "video_parameters",

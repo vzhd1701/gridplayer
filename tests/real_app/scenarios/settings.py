@@ -4,7 +4,7 @@ SETTINGS = {
     "player/media_keys_background": False,
     "video_defaults/scale": 1.05,
     "video_defaults/stream_quality": "540p",
-    "subtitles/font": "GridPlayer Missing Test Font",
+    "video_defaults/subtitle_font": "GridPlayer Missing Test Font",
     "network/proxy_url": "http://old:8080",
     "network/force_ipv4": True,
 }
@@ -58,7 +58,7 @@ def scenario(d):
         "the superseded reset does not save a disabled edit",
         store.get(url) == SETTINGS[url],
     )
-    for key in (scale, "video_defaults/stream_quality", "subtitles/font"):
+    for key in (scale, "video_defaults/stream_quality", "video_defaults/subtitle_font"):
         d.check(
             f"untouched {key} keeps its original value", store.get(key) == SETTINGS[key]
         )

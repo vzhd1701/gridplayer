@@ -15,9 +15,9 @@ from gridplayer.models.audio_device import (
     resolve_device_id,
 )
 from gridplayer.models.chapter import Chapter
-from gridplayer.models.subtitle_look import SubtitleLook
 from gridplayer.models.subtitle_selection import SubtitleExternal
 from gridplayer.models.subtitle_selection import track_of_file as subtitle_track_of_file
+from gridplayer.models.subtitle_style import SubtitleStyle, put_style, style_of
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params import env
 from gridplayer.params.static import (
@@ -40,6 +40,7 @@ from gridplayer.utils.aspect_calc import (
 from gridplayer.utils.libvlc_options_parser import DeinterlaceModeMap
 from gridplayer.utils.misc import is_url
 from gridplayer.vlc_player import core_vars
+from gridplayer.vlc_player.instance import typed_option_names
 from gridplayer.vlc_player.libvlc import vlc
 from gridplayer.vlc_player.picture import (
     ADJUST,
@@ -67,7 +68,7 @@ from gridplayer.vlc_player.static import (
     wanted_audio_track_id,
     wanted_subtitle_track_id,
 )
-from gridplayer.vlc_player.subtitle_look import VlcSubtitleLook
+from gridplayer.vlc_player.subtitle_style import VlcSubtitleStyle
 from gridplayer.vlc_player.vlc_errors import note_video_thread, vlc_errors_since
 
 MEDIA_EXTRACT_RETRY_TIME = 0.1
@@ -344,7 +345,8 @@ class VlcPlayerBase(ABC):
         # the OpenGL output takes the CPU's pictures: see is_gl_output
         self._is_gl_on_cpu = False
         self._has_glconv_var = False
-        self._subtitle_look = VlcSubtitleLook()
+        # what the player was told of the video's subtitle style
+        self._subtitle_vars = VlcSubtitleStyle(typed_option_names())
         # its output to be opened anew once the video plays again: see
         # _restart_video_output
         self._is_output_restart_due = False
@@ -1280,10 +1282,8 @@ class VlcPlayerBase(ABC):
 
         self._playlist_player.set_media_list(self._media_list)
 
-        # before the output opens, which takes the raise as it does
-        self._subtitle_look.apply(
-            self._media_player, self.media_input.video.subtitle_look
-        )
+        # before the output opens, which takes most of it as it does
+        self._subtitle_vars.apply(self._media_player, self._styled())
 
         self._event_waiter.async_wait_for(
             event="buffering",
@@ -1776,10 +1776,29 @@ class VlcPlayerBase(ABC):
         self._tracks_manager.set_subtitle_delay_ms(delay_ms)
 
     @only_initialized_player
-    def set_subtitle_look(self, look: SubtitleLook):
-        self.media_input.video.subtitle_look = look
+    def set_subtitle_style(self, style: SubtitleStyle):
+        put_style(self.media_input.video, style)
 
-        self._subtitle_look.apply(self._media_player, look)
+        self._show_subtitle_style()
+
+    def _styled(self) -> SubtitleStyle:
+        return style_of(self.media_input.video)
+
+    def _show_subtitle_style(self):
+        """Told to the player; what shows only as an output opens, opened
+        again at once, or once it plays, as a CPU filter is
+        (_restart_video_output)."""
+
+        player = self._media_player
+
+        is_restart_due = self._subtitle_vars.apply(player, self._styled())
+        if not is_restart_due or player.has_vout() <= 0:
+            return
+
+        if player.get_state() == vlc.State.Paused:
+            self._is_output_restart_due = True
+        else:
+            self._restart_video_output()
 
     def _shown_video_track(self):
         """The video track on show, None where there is none."""

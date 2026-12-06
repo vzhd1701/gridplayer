@@ -1174,10 +1174,6 @@ class MpvRenderService(QObject):
         for player in self._players():
             player.set_picture_quality(quality)
 
-    def set_subtitle_style(self, style: dict) -> None:
-        for player in self._players():
-            player.set_subtitle_style(style)
-
     def cleanup(self) -> None:
         self._listeners.clear()
 
