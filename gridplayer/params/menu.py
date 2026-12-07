@@ -56,7 +56,7 @@ SUBMENUS = MappingProxyType(
         "Move Past Edges": {"title": translate("Actions", "Move Past Edges")},
         "Transform": {"title": translate("Actions", "Transform"), "icon": "rotate"},
         #: submenu: the video's brightness, contrast and the rest
-        "Picture": {"title": translate("Actions", "Picture"), "icon": "empty"},
+        "Picture": {"title": translate("Actions", "Picture"), "icon": "params-picture"},
         "Deinterlace": {
             "title": translate("Actions", "Deinterlace"),
             "icon": "deinterlace",

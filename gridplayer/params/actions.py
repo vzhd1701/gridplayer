@@ -1271,10 +1271,9 @@ ACTIONS = MappingProxyType(
             "show_if": "is_active_has_video",
         },
         "Video Parameters": {
-            #: menu item: opens the window with the video's picture settings
-            "title": translate("Actions", "Parameters…"),
-            "keymap_title": translate("Actions", "Parameters"),
-            "icon": "empty",
+            #: menu item: opens the window with the video's settings
+            "title": translate("Actions", "Parameters"),
+            "icon": "video-parameters",
             "func": "open_video_parameters",
         },
         "Brightness Up": {
@@ -2534,10 +2533,9 @@ ACTIONS = MappingProxyType(
             "show_if": "is_any_videos_have_video",
         },
         "Video Parameters [ALL]": {
-            #: menu item: opens the window with the video's picture settings
-            "title": translate("Actions", "Parameters…"),
-            "keymap_title": translate("Actions", "Parameters"),
-            "icon": "empty",
+            #: menu item: opens the window with the video's settings
+            "title": translate("Actions", "Parameters"),
+            "icon": "video-parameters",
             "func": "open_video_parameters_all",
             "show_if": "is_any_videos_have_video",
         },

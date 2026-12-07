@@ -274,45 +274,23 @@ def draw_spin_circle(
     painter.drawArc(rect_spin, (-spin + 90) * 16, 16 * 270)
 
 
-def draw_gear(rect, painter, color_fg, color_bg):
-    """A gear, six teeth round a hole: the video's parameters."""
+def draw_sliders(rect, painter, color_fg, color_bg):
+    """Three sliders, each a line and its knob: the video's parameters, as
+    the menu's icon has it."""
 
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
     # as big as the cross beside it
     box = QRectF(QRect(rect).adjusted(4, 4, -4, -4))
-    center = box.center()
-    outer = box.width() / 2
-    inner = outer * 0.72
-    teeth = 6
+    knob = box.width() * 0.17
+    line = QPen(_line_pen(color_fg))
+    line.setWidthF(max(2.0, box.width() * 0.14))
 
-    path = QPainterPath()
-    path.setFillRule(Qt.FillRule.OddEvenFill)
+    for row, at in ((0.16, 0.3), (0.5, 0.7), (0.84, 0.45)):
+        y = box.top() + row * box.height()
+        painter.setPen(line)
+        painter.drawLine(QPointF(box.left() + 1, y), QPointF(box.right() - 1, y))
 
-    # each tooth: up from the rim, across its top, down again
-    corners = []
-    for tooth in range(teeth):
-        middle = 360 / teeth * tooth
-        corners += [
-            (inner, middle - 17),
-            (outer, middle - 11),
-            (outer, middle + 11),
-            (inner, middle + 17),
-        ]
-
-    for at, (radius, degrees) in enumerate(corners):
-        point = QPointF(
-            center.x() + radius * math.cos(math.radians(degrees)),
-            center.y() + radius * math.sin(math.radians(degrees)),
-        )
-        if at == 0:
-            path.moveTo(point)
-        else:
-            path.lineTo(point)
-    path.closeSubpath()
-
-    hole = outer * 0.3
-    path.addEllipse(center, hole, hole)
-
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.fillPath(path, color_fg)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(color_fg)
+        painter.drawEllipse(QPointF(box.left() + at * box.width(), y), knob, knob)

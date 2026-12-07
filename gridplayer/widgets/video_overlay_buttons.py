@@ -19,13 +19,13 @@ from gridplayer.widgets.video_overlay_icons import (
     draw_cross,
     draw_fill_space,
     draw_fit_video,
-    draw_gear,
     draw_grow,
     draw_list,
     draw_lock,
     draw_pause,
     draw_play,
     draw_shrink,
+    draw_sliders,
     draw_spin_circle,
     draw_volume_off,
     draw_volume_on,
@@ -211,7 +211,7 @@ class OverlayExitButton(OverlayButton):
 
 class OverlayParametersButton(OverlayButton):
     def icon(self, rect, painter, color_fg, color_bg):
-        return draw_gear(rect, painter, color_fg, color_bg)
+        return draw_sliders(rect, painter, color_fg, color_bg)
 
     def icon_off(self, rect, painter, color_fg, color_bg): ...
 
