@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import QFileDialog
 
 from gridplayer.dialogs.audio_delay import SetAudioDelayDialog, audio_delay_txt
 from gridplayer.dialogs.input_dialog import QCustomTextInput
+from gridplayer.models.audio_effects import AudioEffects, Levelling
 from gridplayer.models.audio_selection import (
     AudioDefault,
     AudioDisabled,
@@ -754,6 +755,43 @@ class AudioControl(VideoBlockPart):
 
         self._block.video_params.audio_channel_mode = mode
         self._block.video_driver.set_audio_channel_mode(mode)
+
+    def set_effects(self, effects: AudioEffects) -> None:
+        """Its volume evened out, night mode and the equalizer. Kept on a
+        video not playing, for its load to set."""
+
+        if effects == self._block.video_params.audio_effects:
+            return
+
+        self._block.video_params.audio_effects = effects
+
+        self.send_effects()
+
+    def set_levelling(self, levelling: Levelling) -> None:
+        self._set_effect("levelling", levelling)
+
+    def set_night_mode(self, is_on: bool) -> None:
+        self._set_effect("is_night_mode", is_on)
+
+    def toggle_night_mode(self) -> None:
+        self.set_night_mode(not self._block.video_params.audio_effects.is_night_mode)
+
+    def set_eq_preset(self, preset: str) -> None:
+        self._set_effect("eq_preset", preset)
+
+    def _set_effect(self, name: str, value) -> None:
+        self.set_effects(
+            self._block.video_params.audio_effects.with_setting(name, value)
+        )
+
+    def send_effects(self) -> None:
+        """Its effects to its player, one playing: the player leaves alone
+        what it has already."""
+
+        if self._block.is_video_initialized:
+            self._block.video_driver.set_audio_effects(
+                self._block.video_params.audio_effects
+            )
 
     @only_initialized
     def set_delay(self, delay_ms, is_silent=False):

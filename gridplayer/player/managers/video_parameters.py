@@ -50,6 +50,7 @@ from gridplayer.dialogs.video_parameters import (
 from gridplayer.dialogs.video_parameters_copy import (
     ADJUST,
     ASPECT,
+    AUDIO_EFFECTS,
     CROP,
     DEFAULT_COPY_GROUPS,
     DEINTERLACE,
@@ -70,6 +71,7 @@ from gridplayer.dialogs.video_parameters_copy import (
     VOLUME,
     ZOOM,
 )
+from gridplayer.dialogs.video_parameters_equalizer import band_of
 from gridplayer.dialogs.video_parameters_view import (
     CUSTOM_CHOICE,
     LIST_CHOICE,
@@ -89,6 +91,7 @@ from gridplayer.models.subtitle_style import (
     SubtitleStyle,
     style_of,
 )
+from gridplayer.models.video import new_video_effects
 from gridplayer.models.video_picture import (
     ADJUST_FIELDS,
     EFFECT_AMOUNTS,
@@ -115,6 +118,7 @@ from gridplayer.player.managers.video_parameters_audio import (
     audio_picked,
     device_here,
     has_sound,
+    is_effect_name,
     new_video_sound,
     put_sound,
     reset_sound,
@@ -219,9 +223,11 @@ SOUND_GROUP_FIELDS = {
     DELAY: ("audio_delay_ms",),
     MODE: ("audio_channel_mode",),
     DEVICE: ("audio_device",),
+    AUDIO_EFFECTS: ("audio_effects",),
 }
-# the Sound card, as its reset names it
+# the Sound card, as its reset names it, and the Effects card
 SOUND_CARD = "sound"
+AUDIO_EFFECTS_CARD = "audio_effects"
 # ...and of its subtitles (SubtitleState)
 SUBTITLE_GROUP_FIELDS = {
     SUBTITLE_DELAY: ("subtitle_delay_ms",),
@@ -271,7 +277,7 @@ VIEW_CARDS = {
 }
 
 # what of the sound a slider or a number box sets, one change as it moves
-SOUND_NUMBERS = frozenset({"volume", "audio_delay_ms"})
+SOUND_NUMBERS = frozenset({"volume", "audio_delay_ms", "eq_preamp"})
 
 # what of the view a slider or a number box sets, one change as it moves
 VIEW_NUMBERS = frozenset(
@@ -350,6 +356,8 @@ class VideoParametersManager(ManagerBase):
             "open_video_parameters_for": self.open_for,
             "open_video_view": self.open_view_for_active,
             "open_video_zoom": self.open_zoom_for_active,
+            "open_equalizer": self.open_equalizer_for_active,
+            "open_equalizer_all": self.open_equalizer_for_all,
             "is_video_parameters_open": self.is_open,
             "is_active_picture_changed": self.is_active_picture_changed,
             "is_any_picture_changed": self.is_any_picture_changed,
@@ -399,11 +407,22 @@ class VideoParametersManager(ManagerBase):
 
         self.open_for_active("zoom")
 
+    def open_equalizer_for_active(self):
+        """At the Effects card, the equalizer's sliders shown: the menu's
+        Custom."""
+
+        self.open_for_active(AUDIO_EFFECTS_CARD)
+        self._window.audio_page.show_bands()
+
+    def open_equalizer_for_all(self):
+        self.open_for_all(AUDIO_EFFECTS_CARD)
+        self._window.audio_page.show_bands()
+
     def open_for(self, video_id):
         self.open([video_id])
 
-    def open_for_all(self):
-        self.open([block.video_id for block in self._cells()])
+    def open_for_all(self, card: str | None = None):
+        self.open([block.video_id for block in self._cells()], card)
 
     def open(self, picked: list, card: str | None = None):
         """For these videos; scrolled to a card, one of CARDS, where one is
@@ -865,13 +884,14 @@ class VideoParametersManager(ManagerBase):
         blocks = _loaded(self._picked_blocks())
         with_sound = sounding(blocks)
 
-        if name in SoundState._fields:
+        if name in SoundState._fields or is_effect_name(name):
             ids = tuple(block.video_id for block in with_sound)
+            is_number = name in SOUND_NUMBERS or band_of(name) is not None
             self._change(
                 SOUND_KIND,
                 with_sound,
                 lambda block: set_sound_of(block, name, value),
-                same_as=(name, ids) if name in SOUND_NUMBERS else None,
+                same_as=(name, ids) if is_number else None,
             )
         elif name == "is_muted":
             self._set_each(name, {block.video_id: value for block in with_sound})
@@ -1103,6 +1123,15 @@ class VideoParametersManager(ManagerBase):
                 sounding(blocks),
                 lambda block: put_sound(block, reset_sound(sound_of(block), new)),
             )
+        elif card == AUDIO_EFFECTS_CARD:
+            new_effects = new_video_effects()
+            self._change(
+                SOUND_KIND,
+                sounding(blocks),
+                lambda block: put_sound(
+                    block, sound_of(block)._replace(audio_effects=new_effects)
+                ),
+            )
         elif card in PICTURE_CARDS:
             defaults = VideoPicture()
             reset = {name: getattr(defaults, name) for name in PICTURE_CARDS[card]}
@@ -1165,6 +1194,9 @@ class VideoParametersManager(ManagerBase):
         sounds = [sound_of(block) for block in sounding(blocks)]
         if any(sound != reset_sound(sound, new_sound) for sound in sounds):
             cards.add(SOUND_CARD)
+        new_effects = new_video_effects()
+        if any(sound.audio_effects != new_effects for sound in sounds):
+            cards.add(AUDIO_EFFECTS_CARD)
 
         changed = changed_style(
             [style_of(block.video_params) for block in subtitled(blocks)], new_style

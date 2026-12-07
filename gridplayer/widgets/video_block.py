@@ -1873,6 +1873,7 @@ class VideoBlock(QWidget):
 
         self.audio.set_channel_mode(snapshot.audio_channel_mode)
         self.audio.set_delay(snapshot.audio_delay_ms, is_silent=True)
+        self.audio.set_effects(snapshot.audio_effects)
 
         self.subtitles.restore_selection(snapshot.subtitle_selection)
         self.subtitles.set_delay(snapshot.subtitle_delay_ms, is_silent=True)
@@ -1952,6 +1953,7 @@ class VideoBlock(QWidget):
             "volume": self.audio.set_volume,
             "volume_max": self.audio.set_volume_max,
             "audio_channel_mode": self.audio.set_channel_mode,
+            "audio_effects": self.audio.set_effects,
             "audio_selection": self.audio.restore_selection,
             "subtitle_selection": self.subtitles.restore_selection,
             "scale": lambda scale: self.view.set_scale(scale, is_silent=True),
@@ -2274,6 +2276,8 @@ class VideoBlock(QWidget):
 
         self.audio.set_channel_mode(self.video_params.audio_channel_mode)
         self.audio.set_delay(self.video_params.audio_delay_ms, is_silent=True)
+        # set as it loaded (pasted, undone): the player took what it had
+        self.audio.send_effects()
 
         self.audio.set_volume(self.video_params.volume)
         self.audio.set_muted(self.video_params.is_muted)

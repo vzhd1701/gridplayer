@@ -1,5 +1,6 @@
 from types import MappingProxyType
 
+from gridplayer.params.actions import EQUALIZER_ITEMS, LEVELLING_ITEMS
 from gridplayer.params.static import (
     ASPECT_RATIO_PRESETS,
     CROP_RATIO_PRESETS,
@@ -152,6 +153,15 @@ SUBMENUS = MappingProxyType(
             "title": translate("Actions", "Maximum Volume"),
             "icon": "volume-max",
         },
+        "Even Out Volume": {
+            "title": translate("Actions", "Even Out Volume"),
+            "icon": "even-out-volume",
+        },
+        "Night Mode": {
+            "title": translate("Actions", "Night Mode"),
+            "icon": "night-mode",
+        },
+        "Equalizer": {"title": translate("Actions", "Equalizer"), "icon": "equalizer"},
         "Subtitles": {"title": translate("Actions", "Subtitles"), "icon": "subtitles"},
         "Subtitle Delay": {
             "title": translate("Actions", "Subtitle Delay"),
@@ -244,6 +254,15 @@ SECTIONS = MappingProxyType(
                 (
                     "Maximum Volume",
                     *(f"Maximum Volume {percent}%" for percent in VOLUME_MAXIMUMS),
+                ),
+                "---",
+                ("Even Out Volume", *(name for name, _ in LEVELLING_ITEMS)),
+                "Night Mode",
+                (
+                    "Equalizer",
+                    *(name for name, _ in EQUALIZER_ITEMS),
+                    "---",
+                    "Equalizer - Custom",
                 ),
             ),
             (
@@ -549,6 +568,18 @@ SECTIONS = MappingProxyType(
                             f"Maximum Volume {percent}% [ALL]"
                             for percent in VOLUME_MAXIMUMS
                         ),
+                    ),
+                    "---",
+                    (
+                        "Even Out Volume",
+                        *(f"{name} [ALL]" for name, _ in LEVELLING_ITEMS),
+                    ),
+                    ("Night Mode", "Night Mode On [ALL]", "Night Mode Off [ALL]"),
+                    (
+                        "Equalizer",
+                        *(f"{name} [ALL]" for name, _ in EQUALIZER_ITEMS),
+                        "---",
+                        "Equalizer - Custom [ALL]",
                     ),
                 ),
                 (

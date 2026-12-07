@@ -6,6 +6,7 @@ from pydantic import UUID4, BaseModel, Field, field_validator, model_validator
 from pydantic_extra_types.color import Color
 
 from gridplayer.models.audio_device import AudioDevice
+from gridplayer.models.audio_effects import AudioEffects, Levelling
 from gridplayer.models.audio_selection import (
     AudioDefault,
     AudioDisabled,
@@ -166,6 +167,17 @@ def _playback_state_from_legacy(data: dict):
     return None
 
 
+def new_video_effects() -> AudioEffects:
+    """A new video's effects: the defaults for new videos."""
+
+    settings = PlaylistSettings()
+
+    return AudioEffects(
+        levelling=Levelling(settings.get("video_defaults/audio_levelling")),
+        is_night_mode=settings.get("video_defaults/night_mode"),
+    ).with_setting("eq_preset", settings.get("video_defaults/equalizer"))
+
+
 class Video(BaseModel):
     id: UUID4 = Field(default_factory=uuid4)
     uri: VideoURI
@@ -270,6 +282,11 @@ class Video(BaseModel):
     audio_delay_ms: Annotated[
         int, Field(ge=MIN_AUDIO_DELAY_MS, le=MAX_AUDIO_DELAY_MS)
     ] = 0
+
+    # its volume evened out, night mode and the equalizer; the video's own,
+    # the defaults for new videos' to start with (see
+    # models/audio_effects.py)
+    audio_effects: AudioEffects = Field(default_factory=new_video_effects)
 
     # the languages to go by where nothing was picked by hand, which is a
     # standing preference rather than a choice of track

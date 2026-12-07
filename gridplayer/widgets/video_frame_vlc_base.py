@@ -1886,6 +1886,9 @@ class VideoFrameVLC(QWidget, metaclass=QABC):
     def set_subtitle_style(self, style):
         self.video_driver.set_subtitle_style(style)
 
+    def set_audio_effects(self, effects):
+        self.video_driver.set_audio_effects(effects)
+
 
 class VideoFrameVLCProcess(VideoFrameVLC, ABC):
     def __init__(self, process_manager, **kwargs):

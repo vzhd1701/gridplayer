@@ -6,6 +6,7 @@ from typing import Any, NoReturn
 from pydantic import BaseModel, Field, ValidationError, model_validator
 from pydantic_extra_types.color import Color
 
+from gridplayer.models.audio_effects import Levelling
 from gridplayer.models.audio_selection import AudioExternal
 from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.models.grid_state import GridState
@@ -112,6 +113,9 @@ class PlaylistVideoDefaults(BaseModel):
     zoom_to_cursor: bool | None = None
     volume: float | None = None
     volume_max: int | None = None
+    audio_levelling: Levelling | None = None
+    night_mode: bool | None = None
+    equalizer: str | None = None
     color: Color | None = None
     crop: VideoCrop | None = None
     crop_ratio: str | None = None

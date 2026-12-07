@@ -10,7 +10,7 @@ the settings: the wheel over one scrolls the page.
 from contextlib import contextmanager
 from math import log
 
-from PyQt6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QValidator
 from PyQt6.QtWidgets import (
     QAbstractButton,
@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMenu,
+    QScrollArea,
     QSizePolicy,
     QSpinBox,
     QToolButton,
@@ -38,6 +39,7 @@ from gridplayer.widgets.custom_menu import CustomMenu
 from gridplayer.widgets.settings_controls import (
     DISABLED_OPACITY,
     FittedFields,
+    ToggleBox,
     field_color,
     fit_fields,
     has_keyboard_focus,
@@ -81,7 +83,7 @@ BOX_KEYS = frozenset(
 # tab's, then the Audio tab's
 PLAYBACK_CARDS = ("jump", "speed", "loop", "source", "stream")
 VIDEO_CARDS = ("view", "zoom", "picture", "effects", "deinterlace")
-AUDIO_CARDS = ("track", "sound")
+AUDIO_CARDS = ("track", "sound", "audio_effects")
 SUBTITLE_CARDS = (
     "subtitle_track",
     "subtitle_delay",
@@ -118,6 +120,8 @@ def card_headings() -> dict[str, str]:
         "track": translate("Video Parameters", "Track"),
         #: the card of a video's volume, audio delay, mode and device
         "sound": translate("Video Parameters", "Sound"),
+        #: the card of a video's sound evened out, night mode and equalizer
+        "audio_effects": translate("Video Parameters", "Effects", "Audio"),
         #: the card of a video's audio or subtitle track, its languages and files
         "subtitle_track": translate("Video Parameters", "Track"),
         #: how far a video's sound or subtitles run behind its picture
@@ -180,6 +184,39 @@ def _depth(widget: QWidget) -> int:
         widget = widget.parentWidget()
         depth += 1
     return depth
+
+
+def come_into_view(widget: QWidget, above: int = 0):
+    """The page it is on scrolled to show it all and what is just above it,
+    or as much as fits from there down. Once it is laid out, as show_only
+    leaves it."""
+
+    page = widget.parentWidget()
+    while page is not None and not isinstance(page, QScrollArea):
+        page = page.parentWidget()
+    if page is None or not widget.isVisible():
+        return
+
+    bar = page.verticalScrollBar()
+    top = widget.mapTo(page.widget(), QPoint(0, 0)).y() - above
+    bottom = widget.mapTo(page.widget(), QPoint(0, widget.height())).y()
+    shown = page.viewport().height()
+    if bottom - bar.value() > shown:
+        bar.setValue(min(top, bottom - shown))
+    elif top < bar.value():
+        bar.setValue(top)
+
+
+class ShowButton(ToggleBox):
+    """Shows a part of a card, or hides it (a preview, the equalizer's
+    bands): filled in while it is shown, as a button of a row of choices
+    is."""
+
+    icon_size = 14
+
+    def __init__(self, text: str, parent=None):
+        super().__init__(text, QIcon.fromTheme("preview"))
+        self.setParent(parent)
 
 
 def show_only(shown: dict[QWidget, bool]):

@@ -68,6 +68,6 @@ class VlcSubtitleStyle:
         self._told[name] = value
 
         if name in _OUTPUTS_OWN:
-            core_vars.set_integer_on_outputs(self._player, name, value)
+            core_vars.set_on_outputs(self._player, name, value)
 
         return True

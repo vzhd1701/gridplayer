@@ -1,5 +1,12 @@
 from types import MappingProxyType
 
+from gridplayer.models.audio_effects import (
+    EQ_CUSTOM,
+    EQ_OFF,
+    EQ_PRESETS,
+    Levelling,
+    eq_presets,
+)
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.static import (
     ASPECT_RATIO_PRESETS,
@@ -35,6 +42,16 @@ _SINGLE_MODE_CROP_ITEMS = tuple(
 # the Maximum Volume menu's items, by their names in the keymap
 _VOLUME_MAX_ITEMS = tuple(
     (f"Maximum Volume {percent}%", percent) for percent in VOLUME_MAXIMUMS
+)
+
+# the Even Out Volume and Equalizer menus' items, by their names in the keymap
+LEVELLING_ITEMS = tuple(
+    (f"Even Out Volume - {levelling.name.title()}", levelling)
+    for levelling in Levelling
+)
+EQUALIZER_ITEMS = tuple(
+    (f"Equalizer - {preset.replace('_', ' ').title()}", preset)
+    for preset in (EQ_OFF, *EQ_PRESETS)
 )
 
 # the Strip Mode menu's items: their names in the keymap, and icons
@@ -1583,6 +1600,60 @@ ACTIONS = MappingProxyType(
             }
             for name, percent in _VOLUME_MAX_ITEMS
         },
+        **{
+            name: {
+                "title": choices.levellings()[levelling],
+                "icon": "empty",
+                "show_if": "is_active_has_audio",
+                "enable_if": ("is_audio_effect_possible", "levelling"),
+                "func": ("active", "audio.set_levelling", levelling),
+                "check_if": (
+                    "is_active_param_set_to",
+                    "audio_effects.levelling",
+                    levelling,
+                ),
+                "is_choice": True,
+            }
+            for name, levelling in LEVELLING_ITEMS
+        },
+        "Night Mode": {
+            "title": translate("Actions", "Night Mode"),
+            "icon": "night-mode",
+            "show_if": "is_active_has_audio",
+            "enable_if": ("is_audio_effect_possible", "is_night_mode"),
+            "func": ("active", "audio.toggle_night_mode"),
+            "check_if": ("is_active_param_set_to", "audio_effects.is_night_mode", True),
+        },
+        **{
+            name: {
+                "title": eq_presets()[preset],
+                "icon": "empty",
+                "show_if": "is_active_has_audio",
+                "enable_if": ("is_audio_effect_possible", "eq_preset"),
+                "func": ("active", "audio.set_eq_preset", preset),
+                "check_if": (
+                    "is_active_param_set_to",
+                    "audio_effects.eq_preset",
+                    preset,
+                ),
+                "is_choice": True,
+            }
+            for name, preset in EQUALIZER_ITEMS
+        },
+        "Equalizer - Custom": {
+            "title": translate("Equalizer", "Custom…"),
+            "keymap_title": translate("Actions", "Custom Equalizer"),
+            "icon": "empty",
+            "show_if": "is_active_has_audio",
+            "enable_if": ("is_audio_effect_possible", "eq_preset"),
+            "func": "open_equalizer",
+            "check_if": (
+                "is_active_param_set_to",
+                "audio_effects.eq_preset",
+                EQ_CUSTOM,
+            ),
+            "is_choice": True,
+        },
         "Audio Volume - Mute / Unmute": {
             "title": (
                 translate("Audio Volume", "Mute"),
@@ -2570,6 +2641,80 @@ ACTIONS = MappingProxyType(
                 "is_choice": True,
             }
             for name, percent in _VOLUME_MAX_ITEMS
+        },
+        **{
+            f"{name} [ALL]": {
+                "title": choices.levellings()[levelling],
+                "icon": "empty",
+                "show_if": "is_any_videos_have_audio",
+                "enable_if": ("is_all_audio_effect_possible", "levelling"),
+                "func": ("all", "set_levelling", levelling),
+                "check_if": (
+                    "is_all_videos_param_set_to",
+                    "audio_effects.levelling",
+                    levelling,
+                ),
+                "is_choice": True,
+            }
+            for name, levelling in LEVELLING_ITEMS
+        },
+        "Night Mode On [ALL]": {
+            #: a switch turned on
+            "title": translate("Video Parameters", "On", "switch"),
+            "icon": "empty",
+            "show_if": "is_any_videos_have_audio",
+            "enable_if": ("is_all_audio_effect_possible", "is_night_mode"),
+            "func": ("all", "set_night_mode", True),
+            "check_if": (
+                "is_all_videos_param_set_to",
+                "audio_effects.is_night_mode",
+                True,
+            ),
+            "is_choice": True,
+        },
+        "Night Mode Off [ALL]": {
+            #: a switch turned off
+            "title": translate("Video Parameters", "Off", "switch"),
+            "icon": "empty",
+            "show_if": "is_any_videos_have_audio",
+            "enable_if": ("is_all_audio_effect_possible", "is_night_mode"),
+            "func": ("all", "set_night_mode", False),
+            "check_if": (
+                "is_all_videos_param_set_to",
+                "audio_effects.is_night_mode",
+                False,
+            ),
+            "is_choice": True,
+        },
+        **{
+            f"{name} [ALL]": {
+                "title": eq_presets()[preset],
+                "icon": "empty",
+                "show_if": "is_any_videos_have_audio",
+                "enable_if": ("is_all_audio_effect_possible", "eq_preset"),
+                "func": ("all", "set_eq_preset", preset),
+                "check_if": (
+                    "is_all_videos_param_set_to",
+                    "audio_effects.eq_preset",
+                    preset,
+                ),
+                "is_choice": True,
+            }
+            for name, preset in EQUALIZER_ITEMS
+        },
+        "Equalizer - Custom [ALL]": {
+            "title": translate("Equalizer", "Custom…"),
+            "keymap_title": translate("Actions", "Custom Equalizer"),
+            "icon": "empty",
+            "show_if": "is_any_videos_have_audio",
+            "enable_if": ("is_all_audio_effect_possible", "eq_preset"),
+            "func": "open_equalizer_all",
+            "check_if": (
+                "is_all_videos_param_set_to",
+                "audio_effects.eq_preset",
+                EQ_CUSTOM,
+            ),
+            "is_choice": True,
         },
         "Audio Volume - Increase [ALL]": {
             "title": translate("Audio Volume", "Increase Volume"),

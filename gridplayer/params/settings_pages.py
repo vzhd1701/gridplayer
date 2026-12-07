@@ -134,6 +134,9 @@ VIDEO_PAGE = (
         "video_defaults/volume",
         "video_defaults/volume_max",
         "video_defaults/muted",
+        "video_defaults/audio_levelling",
+        "video_defaults/night_mode",
+        "video_defaults/equalizer",
     ),
     Section(
         translate("SettingsDialog", "Video"),

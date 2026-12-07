@@ -13,7 +13,7 @@ the volume a mute button, a muted video's slider dimmed.
 from dataclasses import dataclass
 from itertools import pairwise
 
-from PyQt6.QtCore import QObject, QPoint, QRectF, Qt, pyqtSignal
+from PyQt6.QtCore import QObject, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter
 from PyQt6.QtWidgets import (
     QFrame,
@@ -32,6 +32,7 @@ from gridplayer.dialogs.video_parameters_controls import (
     PictureSlider,
     PictureValueBox,
     card_reset_button,
+    come_into_view,
     show_only,
 )
 from gridplayer.params.theme import set_secondary
@@ -483,20 +484,7 @@ class EachPanel(QWidget):
         """The page it is on scrolled to show it all, its row with it, or
         as much as fits from its row down."""
 
-        page = self.parentWidget()
-        while page is not None and not isinstance(page, QScrollArea):
-            page = page.parentWidget()
-        if page is None or not self.isVisible():
-            return
-
-        bar = page.verticalScrollBar()
-        top = self.mapTo(page.widget(), QPoint(0, 0)).y() - ROW_ABOVE
-        bottom = self.mapTo(page.widget(), QPoint(0, self.height())).y()
-        shown = page.viewport().height()
-        if bottom - bar.value() > shown:
-            bar.setValue(min(top, bottom - shown))
-        elif top < bar.value():
-            bar.setValue(top)
+        come_into_view(self, ROW_ABOVE)
 
     def chain_focus(self, button: QWidget):
         """Tab from its button to Shift, then through each video's slider

@@ -111,3 +111,6 @@ class VLCVideoDriverThreaded(CommandLoopThreaded, VLCVideoDriver):
 
     def set_subtitle_style(self, style):
         self.cmd_send("set_subtitle_style", style)
+
+    def set_audio_effects(self, effects):
+        self.cmd_send("set_audio_effects", effects)

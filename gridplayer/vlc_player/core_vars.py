@@ -262,9 +262,9 @@ def get_integer(media_player, name: str) -> int | None:
     return _get_integer(core, address, name)
 
 
-def set_integer_on_outputs(media_player, name: str, value: int) -> int:
+def set_on_outputs(media_player, name: str, value: int | float | str) -> int:
     """On each of the player's children that has it, its outputs open: how
-    many took it."""
+    many took it. An integer, a float or a string."""
 
     core = _get_core()
     address = _address_of(media_player)
@@ -284,11 +284,22 @@ def set_integer_on_outputs(media_player, name: str, value: int) -> int:
                 listed.p_values + i * _VALUE_STRIDE
             ).value
             if child and core.var_Type(child, encoded):
-                took += _set_integer(core, child, name, value)
+                took += _set_value(core, child, encoded, value)
     finally:
         core.vlc_list_release(children)
 
     return took
+
+
+def _set_value(core, address: int, name: bytes, value: int | float | str) -> bool:
+    if isinstance(value, str):
+        return core.var_SetChecked(address, name, VLC_VAR_STRING, value.encode()) == 0
+
+    if isinstance(value, float):
+        (bits,) = struct.unpack("<I", struct.pack("<f", value))
+        return core.gp_var_set_float(address, name, VLC_VAR_FLOAT, bits) == 0
+
+    return core.gp_var_set_integer(address, name, VLC_VAR_INTEGER, value) == 0
 
 
 def _get_integer(core, address: int, name: str) -> int | None:

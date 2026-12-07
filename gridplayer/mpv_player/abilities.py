@@ -9,7 +9,8 @@ Flatpak's had no X11, which Direct draws into, the runtime lacking a library.
 
 Asked once a run, of an mpv of its own made with the first video's (70 ms on a
 Mac, a few here): the demuxers are a property, the filters what mpv lists for
-`vf set lavfi=[help]`, the GPU contexts what it lists for `gpu-context=help`.
+`vf set lavfi=[help]` and `af set lavfi=[help]` (the video ones, then the
+sound ones), the GPU contexts what it lists for `gpu-context=help`.
 Not known before then, or if mpv lists nothing, which is taken as everything
 being there.
 """
@@ -132,9 +133,11 @@ def _ask(mpv_module) -> Abilities:
         # its options are there only with it
         has_zimg = player.option_info("zimg-scaler") is not None
 
-        # it lists them and says no, there being no filter called help
-        with suppress(Exception):
-            player.command("vf", "set", "lavfi=[help]")
+        # it lists them and says no, there being no filter called help: the
+        # picture's, then the sound's
+        for chain in ("vf", "af"):
+            with suppress(Exception):
+                player.command(chain, "set", "lavfi=[help]")
 
         # likewise, and the value is refused
         with suppress(Exception):
@@ -164,8 +167,8 @@ def _ask(mpv_module) -> Abilities:
 
 
 def _names_under(heading: str | tuple[str, ...], lines: list[str]):
-    """The names under a heading mpv printed, up to the first line that isn't
-    one: after the filters, mpv's own lavfi options."""
+    """The names under each time a heading mpv printed, up to the first line
+    that isn't one: after the filters, mpv's own lavfi options."""
 
     in_list = False
 
@@ -180,6 +183,7 @@ def _names_under(heading: str | tuple[str, ...], lines: list[str]):
         name = _LISTED_NAME.match(line)
 
         if name is None:
-            return
+            in_list = False
+            continue
 
         yield name.group(1)

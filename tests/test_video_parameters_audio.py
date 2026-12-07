@@ -12,6 +12,7 @@ from PyQt6.QtGui import QValidator
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.dialogs.video_parameters_copy import (
+    AUDIO_EFFECTS,
     DEFAULT_COPY_GROUPS,
     DELAY,
     DEVICE,
@@ -19,6 +20,7 @@ from gridplayer.dialogs.video_parameters_copy import (
     VOLUME,
 )
 from gridplayer.models.audio_device import AudioDevice
+from gridplayer.models.audio_effects import EQ_CUSTOM, AudioEffects, Levelling
 from gridplayer.models.audio_selection import AudioDefault, AudioPreferred
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
@@ -32,7 +34,9 @@ from gridplayer.player.managers.video_parameters_audio import (
     AudioFiles,
     SoundState,
 )
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.vlc_player.static import DISABLED_TRACK, AudioTrack
+from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.video_block_audio import AudioControl
 from tests.fake_playback import add_playback, no_subtitles
 
@@ -177,6 +181,7 @@ class TestTheTab:
         assert [pill.text() for pill in window.audio_pages.links] == [
             "Track",
             "Sound",
+            "Effects",
         ]
 
         window.show_card("picture")
@@ -857,3 +862,192 @@ class TestNotLoaded:
         )
 
         assert [b.video_params.audio_languages for b in blocks[:2]] == ["fr", ""]
+
+
+class TestEffects:
+    def test_the_choices_go_to_the_video_and_its_player(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        _pick(manager, blocks[0])
+
+        page.levelling_box.setCurrentIndex(
+            page.levelling_box._keys.index(Levelling.STRONG)
+        )
+        page.night_box.setCurrentIndex(page.night_box._keys.index(True))
+
+        effects = blocks[0].video_params.audio_effects
+        assert (effects.levelling, effects.is_night_mode) == (Levelling.STRONG, True)
+        blocks[0].video_driver.set_audio_effects.assert_called_with(effects)
+        assert blocks[1].video_params.audio_effects == AudioEffects()
+
+    def test_a_preset_shown_on_the_sliders(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        _pick(manager, blocks[0])
+
+        page.eq_box.activated.emit(page.eq_box._keys.index("rock"))
+
+        assert blocks[0].video_params.audio_effects.eq_preset == "rock"
+        assert page.eq_bands._sliders["eq_band_0"].value() == 80
+        assert page.eq_bands._values["eq_preamp"].text() == "-7"
+
+    def test_a_band_moved_is_custom_and_one_change_as_it_moves(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        page = window.audio_page
+        _pick(manager, blocks[0])
+        page.eq_box.activated.emit(page.eq_box._keys.index("rock"))
+
+        slider = page.eq_bands._sliders["eq_band_4"]
+        for steps in (-40, -50, -60):
+            slider.setValue(steps)
+
+        effects = blocks[0].video_params.audio_effects
+        assert (effects.eq_preset, effects.eq_bands[4]) == (EQ_CUSTOM, -6.0)
+        assert page.eq_box.currentText() == "Custom"
+
+        window.undo_button.click()
+
+        assert blocks[0].video_params.audio_effects.eq_preset == "rock"
+
+    def test_several_picked_each_keep_their_other_bands(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        blocks[0].audio.set_effects(AudioEffects().with_preset("rock"))
+        _pick(manager, blocks[0], blocks[1])
+
+        assert page.eq_box.currentIndex() == -1
+        assert page.eq_bands._values["eq_band_0"].text() == "—"
+
+        page.eq_bands._sliders["eq_band_9"].setValue(30)
+
+        first, second = (b.video_params.audio_effects for b in blocks[:2])
+        assert (first.eq_bands[0], first.eq_bands[9]) == (8.0, 3.0)
+        assert (second.eq_bands[0], second.eq_bands[9]) == (0.0, 3.0)
+
+    def test_the_card_s_reset_the_effects_alone(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        page = window.audio_page
+        _pick(manager, blocks[0])
+        page.volume_box.setValue(50)
+        page.night_box.setCurrentIndex(page.night_box._keys.index(True))
+
+        window.card_resets["sound"].click()
+
+        params = blocks[0].video_params
+        assert params.volume == 1.0
+        assert params.audio_effects.is_night_mode
+
+        assert window.card_resets["audio_effects"].isEnabled()
+        window.card_resets["audio_effects"].click()
+
+        assert params.audio_effects == AudioEffects()
+        assert not window.card_resets["audio_effects"].isEnabled()
+
+    def test_the_equalizer_s_reset_flat_and_off(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        _pick(manager, blocks[0])
+        page.night_box.setCurrentIndex(page.night_box._keys.index(True))
+        page.eq_box.activated.emit(page.eq_box._keys.index("rock"))
+        assert page.eq_reset.isEnabled()
+
+        page.eq_reset.click()
+
+        effects = blocks[0].video_params.audio_effects
+        assert effects == AudioEffects(is_night_mode=True)
+
+    def test_copied_where_ticked_ticked_at_first(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        page = window.audio_page
+        assert AUDIO_EFFECTS in DEFAULT_COPY_GROUPS
+        page.eq_box.activated.emit(page.eq_box._keys.index("pop"))
+        window.copy_asked.emit()
+        _pick(manager, blocks[1])
+
+        window.paste_asked.emit(DEFAULT_COPY_GROUPS)
+
+        assert blocks[1].video_params.audio_effects.eq_preset == "pop"
+
+    def test_greyed_out_for_a_video_without_sound(self, setup):
+        manager, blocks = setup
+        page = manager._window.audio_page
+
+        _pick(manager, blocks[2])
+
+        assert not page.effects_card.body.isEnabled()
+
+    def test_what_its_player_can_t_do_greyed_out_with_a_line_why(
+        self, setup, monkeypatch
+    ):
+        manager, blocks = setup
+        page = manager._window.audio_page
+        monkeypatch.setattr(
+            "gridplayer.player.managers.video_parameters_audio._unavailable_effects",
+            lambda _blocks: frozenset({"levelling", "is_night_mode"}),
+        )
+
+        _pick(manager, blocks[0])
+
+        assert not page.levelling_box.isEnabled()
+        assert not page.night_box.isEnabled()
+        assert page.eq_box.isEnabled()
+        assert not page.effects_note.isHidden()
+
+    def test_kept_on_a_video_not_loaded_for_its_load(self, setup):
+        _manager, blocks = setup
+        block = blocks[0]
+        block.is_video_initialized = False
+
+        block.audio.set_effects(AudioEffects(is_night_mode=True))
+
+        block.video_driver.set_audio_effects.assert_not_called()
+        assert block.video_params.audio_effects.is_night_mode
+
+        block.is_video_initialized = True
+        block.audio.send_effects()
+
+        block.video_driver.set_audio_effects.assert_called_once()
+
+    def test_the_bands_shown_as_last_time_and_remembered(self, setup, monkeypatch):
+        manager, _blocks = setup
+        page = manager._window.audio_page
+        told = {}
+        monkeypatch.setattr(
+            "gridplayer.dialogs.video_parameters_audio.Settings",
+            lambda: SimpleNamespace(set=told.__setitem__),
+        )
+        # out of the box, hidden
+        assert page.eq_bands.isHidden()
+
+        page.eq_fold.click()
+
+        assert not page.eq_bands.isHidden()
+        assert told == {"player/equalizer_bands_shown": True}
+
+    def test_resets_go_to_a_new_video_s(self, setup):
+        manager, blocks = setup
+        window = manager._window
+        page = window.audio_page
+        PlaylistSettings().set("video_defaults/equalizer", "pop")
+        _pick(manager, blocks[0])
+        page.eq_box.activated.emit(page.eq_box._keys.index("rock"))
+
+        page.eq_reset.click()
+
+        assert blocks[0].video_params.audio_effects.eq_preset == "pop"
+        # a new video's: nothing to reset
+        assert not window.card_resets["audio_effects"].isEnabled()
+
+        page.night_box.setCurrentIndex(page.night_box._keys.index(True))
+        window.card_resets["audio_effects"].click()
+
+        assert blocks[0].video_params.audio_effects == AudioEffects().with_preset("pop")
+
+    def test_the_presets_a_short_list_that_scrolls(self, setup):
+        manager, _blocks = setup
+        box = manager._window.audio_page.eq_box
+
+        assert box.maxVisibleItems() == MAX_VISIBLE_COMBO_ITEMS < box.count()

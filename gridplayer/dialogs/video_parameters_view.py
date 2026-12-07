@@ -31,6 +31,7 @@ from gridplayer.dialogs.video_parameters_controls import (
     CheckBox,
     PictureSlider,
     PictureValueBox,
+    ShowButton,
     card_headings,
     card_reset_button,
     show_check,
@@ -58,7 +59,6 @@ from gridplayer.utils.step_sizes import zoom_stepped
 from gridplayer.widgets.layout_editor import SIZE_CURSORS
 from gridplayer.widgets.settings_controls import (
     SegmentedChoice,
-    ToggleBox,
 )
 
 # the choices of the shape and the crop that aren't a shape: as the video
@@ -358,21 +358,6 @@ class Choices(SegmentedChoice):
     def _on_index(self, index: int):
         if index >= 0:
             self.chosen.emit(self._keys[index])
-
-
-class _PreviewButton(ToggleBox):
-    """Shows a preview, or hides it: filled in while it is shown, as a
-    button of a row of choices is."""
-
-    icon_size = 14
-
-    def __init__(self, parent=None):
-        super().__init__(
-            #: a button that shows or hides a small picture of the change
-            translate("Video Parameters", "Preview"),
-            QIcon.fromTheme("preview"),
-        )
-        self.setParent(parent)
 
 
 # how near a side or a corner the pointer takes hold of it, in pixels
@@ -1123,7 +1108,11 @@ class ViewPage(_Page):
         custom.setColumnMinimumWidth(1, 0)
         custom.setColumnStretch(5, 1)
 
-        self.crop_preview_button = _PreviewButton(self.custom_crop)
+        self.crop_preview_button = ShowButton(
+            #: a button that shows or hides a small picture of the change
+            translate("Video Parameters", "Preview"),
+            self.custom_crop,
+        )
         self.crop_preview_button.toggled.connect(lambda _on: self._show(self._picked))
         custom.addWidget(self.crop_preview_button, 0, 6, Qt.AlignmentFlag.AlignRight)
 
@@ -1433,7 +1422,11 @@ class ZoomPage(_Page):
             lambda: self._on_check(self.past_edges, "past_edges")
         )
 
-        self.position_preview_button = _PreviewButton(card_widget)
+        self.position_preview_button = ShowButton(
+            #: a button that shows or hides a small picture of the change
+            translate("Video Parameters", "Preview"),
+            card_widget,
+        )
         self.position_preview_button.toggled.connect(
             lambda _on: self._show(self._picked)
         )

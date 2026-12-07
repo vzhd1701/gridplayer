@@ -25,11 +25,17 @@ from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QImage
 
 from gridplayer.models.audio_device import AudioDevice, resolve_device_id
+from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.subtitle_selection import SubtitleExternal, track_of_file
 from gridplayer.models.subtitle_style import SubtitleStyle, put_style, style_of
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.mpv_player import abilities
+from gridplayer.mpv_player.audio_effects import (
+    effect_filters,
+    eq_commands,
+    unavailable_effects,
+)
 from gridplayer.mpv_player.conf import (
     ConfLine,
     Skip,
@@ -409,8 +415,13 @@ def _placing_options(placed: WindowPicture, dims: tuple[int, int]) -> dict[str, 
     }
 
 
-def audio_chain(mode: AudioChannelMode, track_channels: int) -> dict:
-    """The options that make a channel mode out of a track with this many channels."""
+def audio_chain(
+    mode: AudioChannelMode,
+    track_channels: int,
+    effects: AudioEffects | None = None,
+) -> dict:
+    """The options that make a channel mode out of a track with this many channels,
+    and the sound's effects after it."""
 
     audio_filter = ""
 
@@ -425,6 +436,10 @@ def audio_chain(mode: AudioChannelMode, track_channels: int) -> dict:
 
     is_one_channel = track_channels == 1
     is_left_to_mpv = mode == AudioChannelMode.UNSET and not is_one_channel
+
+    if effects is not None:
+        chain = [audio_filter] if audio_filter else []
+        audio_filter = ",".join(chain + effect_filters(effects, abilities.known()))
 
     return {
         "audio-swresample-o": _ONE_CHANNEL_UP if is_one_channel else "",
@@ -762,6 +777,7 @@ class MpvPlayer(QObject):
         self._audio_devices: tuple[AudioDevice, ...] = ()
         self.has_restarted = False
         self._channel_mode = media_input.video.audio_channel_mode
+        self._effects = media_input.video.audio_effects
         # of the track being heard, 0 for none or not saying
         self._heard_channels = 0
         self._audio_chain = audio_chain(AudioChannelMode.UNSET, 0)
@@ -1375,6 +1391,29 @@ class MpvPlayer(QObject):
 
         self._apply_audio_chain()
 
+    def set_audio_effects(self, effects: AudioEffects) -> None:
+        """The equalizer's bands and preamp changed where they are, the rest
+        with the chain set anew."""
+
+        was, self._effects = self._effects, effects
+        if effects == was:
+            return
+
+        commands = eq_commands(was, effects)
+        if commands is None or "eq_preset" in unavailable_effects(abilities.known()):
+            self._apply_audio_chain()
+            return
+
+        # mpv's af keeps the bands it was set with (_audio_chain): set anew
+        # as the sound starts over (a track, a file), they're heard there too
+        for command in commands:
+            self.command(*command, callback=self._on_eq_command)
+
+    def _on_eq_command(self, error, _result) -> None:
+        # a chain mpv hasn't made yet takes none: set anew, with them
+        if error:
+            self._apply_audio_chain()
+
     def _apply_audio_chain(self) -> None:
         for option, value in self._audio_chain_changes():
             self.set_option(option, value)
@@ -1383,7 +1422,7 @@ class MpvPlayer(QObject):
         """Only what changed: it's asked on every load, and telling mpv starts the
         sound over."""
 
-        chain = audio_chain(self._channel_mode, self._heard_channels)
+        chain = audio_chain(self._channel_mode, self._heard_channels, self._effects)
         changes = [
             (option, value)
             for option, value in chain.items()

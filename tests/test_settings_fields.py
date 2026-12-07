@@ -40,6 +40,7 @@ ALL_PAGES = [page for group in PAGES for page in group.pages]
 INTERNAL_SETTINGS = {
     "cookies/browser_source",
     "last_playlist",
+    "player/equalizer_bands_shown",
     "player/grid_templates",
     "player/tray_note_shown",
     "recent_list_videos",

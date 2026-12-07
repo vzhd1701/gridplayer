@@ -731,6 +731,10 @@ class VideoDriverMpv(VLCVideoDriver):
         if self._player is not None:
             self._player.set_subtitle_style(style)
 
+    def set_audio_effects(self, effects):
+        if self._player is not None:
+            self._player.set_audio_effects(effects)
+
     def set_deinterlace(self, deinterlace, mode):
         if self._player is not None:
             self._player.set_deinterlace(deinterlace, mode)

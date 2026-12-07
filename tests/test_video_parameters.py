@@ -2010,11 +2010,14 @@ class TestFoldingAndScrolling:
         QApplication.processEvents()
         bar = window.scroll.verticalScrollBar()
 
-        bar.setValue(window.zoom_page.mapTo(window.pages_widget, QPoint(0, 0)).y())
+        # as the viewer scrolls: past a pill the window was opened at
+        bar.setSliderPosition(
+            window.zoom_page.mapTo(window.pages_widget, QPoint(0, 0)).y()
+        )
 
         assert window.pages.current_index() == 1
 
-        bar.setValue(0)
+        bar.setSliderPosition(0)
 
         assert window.pages.current_index() == 0
 

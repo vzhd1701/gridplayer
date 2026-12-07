@@ -1,9 +1,10 @@
 """The Video Parameters window's Audio tab, for VideoParametersManager: what
 it shows of the videos picked, and what its controls do to them.
 
-The volume, the delay, the mode and the device are the window's to undo
-and copy (SoundState), as the picture is; the card's reset puts back all
-but the device, a new video's sound wherever it plays. The track, the
+The volume, the delay, the mode, the device and the effects are the
+window's to undo and copy (SoundState), as the picture is; the Sound card's
+reset puts back all but the device and the effects, a new video's sound
+wherever it plays; the Effects card's, the effects. The track, the
 languages and the files are as the menu sets them, the file's: not undone,
 copied or reset; so is mute, which is turned on and off, not undone.
 """
@@ -13,12 +14,17 @@ from pathlib import Path
 from typing import NamedTuple
 
 from gridplayer.dialogs.video_parameters_audio import AudioPicked
+from gridplayer.dialogs.video_parameters_equalizer import PREAMP, band_of
 from gridplayer.models.audio_device import resolve_device_id
+from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.models.audio_selection import (
     AudioDefault,
     AudioDisabled,
     AudioPreferred,
 )
+from gridplayer.models.video import new_video_effects
+from gridplayer.mpv_player import abilities
+from gridplayer.mpv_player.audio_effects import unavailable_effects
 from gridplayer.params.static import VOLUME_PERCENT, AudioChannelMode
 from gridplayer.player.managers.active_block import (
     audio_track_title,
@@ -29,6 +35,7 @@ from gridplayer.player.managers.active_block import (
     system_device_title,
 )
 from gridplayer.playlist_settings import PlaylistSettings
+from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import translate
 from gridplayer.utils.track_language import language_name
 from gridplayer.vlc_player.static import DISABLED_TRACK, NO_TRACK
@@ -62,6 +69,7 @@ class SoundState(NamedTuple):
     audio_channel_mode: AudioChannelMode
     # an AudioDevice, None for the system's
     audio_device: object = None
+    audio_effects: AudioEffects = AudioEffects()
 
 
 def sound_of(block) -> SoundState:
@@ -72,6 +80,7 @@ def sound_of(block) -> SoundState:
         params.audio_delay_ms,
         params.audio_channel_mode,
         params.audio_device,
+        params.audio_effects,
     )
 
 
@@ -104,6 +113,7 @@ def put_sound(block, sound: SoundState):
         params.volume_max = sound.volume_max
         params.audio_delay_ms = sound.audio_delay_ms
         params.audio_channel_mode = sound.audio_channel_mode
+        audio.set_effects(sound.audio_effects)
         if sound.audio_device != now.audio_device:
             audio.set_device(sound.audio_device)
         return
@@ -123,13 +133,50 @@ def put_sound(block, sound: SoundState):
         audio.set_channel_mode(sound.audio_channel_mode)
     if sound.audio_device != now.audio_device:
         audio.set_device(sound.audio_device)
+    audio.set_effects(sound.audio_effects)
 
 
 def reset_sound(sound: SoundState, new: SoundState) -> SoundState:
     """A new video's sound, as new_video_sound gives it, where this one
-    plays: the card's reset leaves the device be."""
+    plays: the Sound card's reset leaves the device and the effects be."""
 
-    return new._replace(audio_device=sound.audio_device)
+    return new._replace(
+        audio_device=sound.audio_device, audio_effects=sound.audio_effects
+    )
+
+
+def is_effect_name(name: str) -> bool:
+    """One of the Effects card's, as the tab says it is set."""
+
+    return name in _EFFECT_NAMES or band_of(name) is not None
+
+
+_EFFECT_NAMES = frozenset(
+    {"levelling", "is_night_mode", "eq_preset", PREAMP, "eq_reset"}
+)
+
+
+def effects_with(effects: AudioEffects, name: str, value) -> AudioEffects:
+    """The effects, one thing of the Effects card set."""
+
+    if name == "eq_preset":
+        return effects.with_preset(value)
+    if name == PREAMP:
+        return effects.with_preamp(value)
+    if (band := band_of(name)) is not None:
+        return effects.with_band(band, value)
+    if name == "eq_reset":
+        # a new video's
+        new = new_video_effects()
+        return effects.model_copy(
+            update={
+                "eq_preset": new.eq_preset,
+                "eq_preamp": new.eq_preamp,
+                "eq_bands": new.eq_bands,
+            }
+        )
+
+    return effects.model_copy(update={name: value})
 
 
 def device_here(block, device):
@@ -146,7 +193,13 @@ def device_here(block, device):
 
 
 def set_sound_of(block, name: str, value):
-    """One of SoundState's set, the volume as a percent."""
+    """One of SoundState's set, the volume as a percent; or one thing of
+    the Effects card."""
+
+    if is_effect_name(name):
+        effects = effects_with(block.video_params.audio_effects, name, value)
+        put_sound(block, sound_of(block)._replace(audio_effects=effects))
+        return
 
     if name == "volume":
         value = value / VOLUME_PERCENT
@@ -251,8 +304,11 @@ def audio_picked(
         muted=[block.video_params.is_muted for block in with_sound],
         delay=[block.video_params.audio_delay_ms for block in with_sound],
         mode=[block.video_params.audio_channel_mode for block in with_sound],
+        effects=[block.video_params.audio_effects for block in with_sound],
+        unavailable_effects=_unavailable_effects(with_sound),
         default_volume=round(new.volume * VOLUME_PERCENT),
         default_volume_max=new.volume_max,
+        default_effects=new_video_effects(),
     )
 
     if is_one:
@@ -263,6 +319,16 @@ def audio_picked(
     picked.devices, picked.device = _devices(with_sound)
 
     return picked
+
+
+def _unavailable_effects(blocks: list) -> frozenset:
+    """The effects some of these videos' players can't do: a libmpv without
+    a filter for it. VLC can all."""
+
+    if not any(block.video_driver.media_lib == MediaLib.MPV for block in blocks):
+        return frozenset()
+
+    return unavailable_effects(abilities.known())
 
 
 def _track_choices(block, offered: list[Path]) -> list[tuple]:

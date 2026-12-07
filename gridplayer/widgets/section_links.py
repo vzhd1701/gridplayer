@@ -5,6 +5,7 @@ from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QAbstractButton,
+    QApplication,
     QButtonGroup,
     QScrollArea,
     QSizePolicy,
@@ -53,6 +54,9 @@ class SectionLinks(QWidget):
         # the one marked: told apart from the button checked, which a click
         # checks before it is gone to
         self._current = -1
+        # the one gone to for the viewer (hold), marked whatever else
+        # scrolls the page until they scroll it themselves
+        self._held = None
 
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
 
@@ -66,6 +70,10 @@ class SectionLinks(QWidget):
             layout.addWidget(link)
 
         self._group.idClicked.connect(self.go_to)
+        # by the wheel, the keys or the bar: not by the page itself
+        scroll.verticalScrollBar().actionTriggered.connect(self._let_go)
+        # nor by Tab, which scrolls to the box it reaches
+        QApplication.instance().focusChanged.connect(self._on_focus)
         scroll.verticalScrollBar().valueChanged.connect(self._follow)
         # a section folded or unfolded, the page shorter or longer
         scroll.verticalScrollBar().rangeChanged.connect(self._follow)
@@ -82,11 +90,35 @@ class SectionLinks(QWidget):
     def current_index(self) -> int:
         return self._current
 
-    def go_to(self, index: int):
-        self._picked = index
+    def go_to(self, index: int, is_held: bool = False):
+        # one held is marked whatever the end of the page: the viewer's
+        # scrolling lets go of it, as of one clicked
+        self._held = index if is_held else None
+        self._picked = None if is_held else index
         bar = self._scroll.verticalScrollBar()
         bar.setValue(min(self._top_of(self._sections[index]), bar.maximum()))
         self._follow()
+
+    def hold(self, index: int):
+        """Gone to and kept marked, as the page is scrolled to show a part
+        of it (the end of a section, short of the page's): till the viewer
+        scrolls, or goes to another."""
+
+        self.go_to(index, is_held=True)
+
+    def _let_go(self, *_):
+        self._held = None
+
+    def _on_focus(self, _old, now: QWidget | None):
+        if self._held is None or now is None:
+            return
+
+        held = self._sections[self._held]
+        page = self._scroll.widget()
+        is_elsewhere = page is not None and page.isAncestorOf(now)
+        if is_elsewhere and held is not None and not held.isAncestorOf(now):
+            self._let_go()
+            self._follow()
 
     def set_sections(self, sections: list[QWidget]):
         """The sections, in the links' order, once made."""
@@ -118,7 +150,9 @@ class SectionLinks(QWidget):
         ]
         is_at_end = bar.maximum() > 0 and bar.value() >= bar.maximum()
 
-        if self._picked is not None and is_at_end:
+        if self._held is not None and self._held in shown:
+            current = self._held
+        elif self._picked is not None and is_at_end:
             # down at the end, the one clicked rather than one above it
             current = self._picked
         elif is_at_end and shown:

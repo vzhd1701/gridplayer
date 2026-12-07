@@ -699,7 +699,8 @@ class VideoParametersWindow(QWidget):
         self.tabs.set_current(tab)
 
         lay_out_up([self.cards[name]])
-        pills.go_to(names.index(name))
+        # its pill marked while the window scrolls to show a part of it
+        pills.hold(names.index(name))
 
     def fit_screen(self, screen):
         """Its height at first: DEFAULT_HEIGHT, or the screen's room."""

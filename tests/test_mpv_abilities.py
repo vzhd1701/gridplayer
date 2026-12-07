@@ -56,6 +56,27 @@ def test_the_filters_are_read_from_the_list_up_to_its_end():
     ]
 
 
+def test_the_sound_s_filters_read_after_the_picture_s():
+    # as mpv logs it for `af set lavfi=[help]` next
+    listed = [
+        *_LISTED,
+        "Available libavfilter filters:\n",
+        "  acompressor      Audio compressor.\n",
+        "  dynaudnorm       Dynamic Audio Normalizer.\n",
+        "\n",
+        "This lists audio->audio filters only. Refer to\n",
+        "    o-remove\n",
+    ]
+
+    assert list(_names_under(abilities._FILTERS_HEADING, listed)) == [
+        "bwdif",
+        "scale",
+        "yadif",
+        "acompressor",
+        "dynaudnorm",
+    ]
+
+
 def test_nothing_listed_is_no_filter_at_all():
     assert list(_names_under(abilities._FILTERS_HEADING, ["Total: 9 options\n"])) == []
 

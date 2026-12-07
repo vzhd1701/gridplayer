@@ -8,6 +8,7 @@ import logging
 
 from PyQt6.QtGui import QFontDatabase
 
+from gridplayer.models.audio_effects import EQ_CUSTOM, Levelling, eq_presets
 from gridplayer.params import env
 from gridplayer.params.static import (
     ASPECT_RATIO_PRESETS,
@@ -137,6 +138,43 @@ def single_mode_crops() -> dict:
         50: translate("Playlist Settings", "50%"),
         NO_FILL_LIMIT: translate("Playlist Settings", "Any"),
     }
+
+
+def levellings() -> dict:
+    """Shown in the menu and the Parameters window too, under Even Out
+    Volume."""
+
+    return {
+        #: the effect turned off
+        Levelling.OFF: translate("Even Out Volume", "Off"),
+        #: how much the volume is evened out: a little
+        Levelling.LIGHT: translate("Even Out Volume", "Light"),
+        #: how much the volume is evened out: a lot
+        Levelling.STRONG: translate("Even Out Volume", "Strong"),
+    }
+
+
+def equalizer_presets() -> dict:
+    """A new video's equalizer: off or a preset, Custom being a video's own
+    bands."""
+
+    return {key: name for key, name in eq_presets().items() if key != EQ_CUSTOM}
+
+
+def unavailable_audio_effect(name: str):
+    """A setting's reason to be greyed out where this MPV's FFmpeg hasn't
+    the effect's filters (by its name in AudioEffects); VLC has them all."""
+
+    def unavailable() -> str | None:
+        from gridplayer.mpv_player.audio_effects import unavailable_effects
+
+        if name not in unavailable_effects(_mpv_abilities()):
+            return None
+
+        #: why a setting is greyed out: the MPV library in use can't do it
+        return translate("SettingsDialog", "Not available in this MPV")
+
+    return unavailable
 
 
 def volume_maximums() -> dict:

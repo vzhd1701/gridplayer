@@ -86,6 +86,28 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
             "SettingsDialog", "Past 100%, quiet videos get louder and loud ones distort"
         ),
     ),
+    ComboField(
+        settings_key="video_defaults/audio_levelling",
+        label=translate("SettingsDialog", "Even out volume"),
+        choices=choices.levellings,
+        buttons=True,
+        unavailable=choices.unavailable_audio_effect("levelling"),
+        tooltip=translate("SettingsDialog", "Every video about as loud as the others"),
+    ),
+    CheckboxField(
+        settings_key="video_defaults/night_mode",
+        label=translate("SettingsDialog", "Night mode"),
+        unavailable=choices.unavailable_audio_effect("is_night_mode"),
+        tooltip=translate(
+            "SettingsDialog", "Sudden loud sounds quieter, speech easier to hear"
+        ),
+    ),
+    ComboField(
+        settings_key="video_defaults/equalizer",
+        label=translate("SettingsDialog", "Equalizer"),
+        choices=choices.equalizer_presets,
+        unavailable=choices.unavailable_audio_effect("eq_preset"),
+    ),
     CheckboxField(
         settings_key="video_defaults/muted",
         label=translate("SettingsDialog", "Muted"),

@@ -7,6 +7,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 from PyQt6.QtCore import QSettings
 
+from gridplayer.models.audio_effects import EQ_OFF, Levelling
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
 from gridplayer.models.grid_templates import OwnGridTemplates
 from gridplayer.models.keymap_overrides import KeymapOverrides
@@ -109,6 +110,7 @@ _default_settings = {
     # the note that the player is still running, shown the first time it
     # is closed to the tray
     "player/tray_note_shown": False,
+    "player/equalizer_bands_shown": False,
     "player/language": get_system_language(),
     "player/color_scheme": ColorScheme.SYSTEM,
     "player/keymap": KeymapOverrides({}),
@@ -257,6 +259,9 @@ _default_settings = {
     "video_defaults/zoom_to_cursor": False,
     "video_defaults/volume": 1.0,
     "video_defaults/volume_max": 100,
+    "video_defaults/audio_levelling": Levelling.OFF,
+    "video_defaults/night_mode": False,
+    "video_defaults/equalizer": EQ_OFF,
     "video_defaults/color": "#ffffff",
     "video_defaults/crop": VideoCrop(0, 0, 0, 0),
     "video_defaults/crop_ratio": "",

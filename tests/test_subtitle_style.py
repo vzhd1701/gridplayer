@@ -274,7 +274,7 @@ class _Core:
         self.calls.append((name, value))
         return True
 
-    def set_integer_on_outputs(self, _player, name, value):
+    def set_on_outputs(self, _player, name, value):
         if name not in self.output:
             return 0
         self.output[name] = value
@@ -284,7 +284,7 @@ class _Core:
 @pytest.fixture
 def core(monkeypatch):
     core = _Core()
-    for name in ("set_own", "set_integer_on_outputs"):
+    for name in ("set_own", "set_on_outputs"):
         monkeypatch.setattr(vlc_style.core_vars, name, getattr(core, name))
     return core
 

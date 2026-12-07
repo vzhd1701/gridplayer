@@ -2,6 +2,7 @@
 its bookmarks and its lists, as pages of one window; a playlist that keeps
 all its settings; new videos' settings given to the videos already there."""
 
+from operator import attrgetter
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -12,6 +13,7 @@ from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 from gridplayer.dialogs import playlist_settings
 from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.playlist_settings import PlaylistSettingsDialog
+from gridplayer.models.audio_effects import AudioEffects, Levelling
 from gridplayer.models.grid_state import GridState
 from gridplayer.models.video import Video
 from gridplayer.params.settings_bindings import (
@@ -358,7 +360,11 @@ def test_every_video_default_fills_a_field_of_a_video():
     assert set(VIDEO_PARAM_ATTRS) == set(VIDEO_DEFAULT_ATTRS)
 
     for key, field in VIDEO_PARAM_ATTRS.items():
+        # or a part of one, as "audio_effects.levelling"
+        field, *part = field.split(".")
         assert field in Video.model_fields, key
+        if part:
+            assert part[0] in Video.model_fields[field].annotation.model_fields, key
 
 
 def test_each_video_default_is_where_a_video_takes_it_from():
@@ -375,7 +381,7 @@ def test_each_video_default_is_where_a_video_takes_it_from():
 
     video = Video(uri="http://example.com/a.mp4")
 
-    assert {field: getattr(video, field) for field in wanted} == wanted
+    assert {field: attrgetter(field)(video) for field in wanted} == wanted
 
 
 class _Blocks(list):
@@ -410,6 +416,29 @@ class TestGivenToTheVideosHere:
         (update,), _ = block.adopt_defaults.call_args
         assert update["color"].as_hex() == "#f00"
 
+    def test_effects_set_in_each_video_s_own(self):
+        block = Mock()
+        own = AudioEffects(levelling=Levelling.LIGHT).with_band(0, 5)
+        block.video_params = Video(uri="http://example.com/a.mp4", audio_effects=own)
+        manager = self._manager([block])
+
+        manager._give_videos_here({"video_defaults/night_mode": True, VOLUME: 0.5})
+
+        (update,), _ = block.adopt_defaults.call_args
+        assert update["volume"] == 0.5
+        # its levelling and bands its own still
+        assert update["audio_effects"] == own.model_copy(update={"is_night_mode": True})
+
+    def test_a_preset_with_its_bands(self):
+        block = Mock()
+        block.video_params = Video(uri="http://example.com/a.mp4")
+        manager = self._manager([block])
+
+        manager._give_videos_here({"video_defaults/equalizer": "rock"})
+
+        (update,), _ = block.adopt_defaults.call_args
+        assert update["audio_effects"] == AudioEffects().with_preset("rock")
+
     def test_a_track_mode_is_the_pick_it_makes(self):
         block = Mock()
         block.video_params = Video(uri="http://example.com/a.mp4")
@@ -440,6 +469,15 @@ class TestAVideoAdoptingThem:
         block.audio.set_muted.assert_called_once_with(True)
         block.reload.assert_not_called()
         assert block.video_params.volume == 0.5
+
+    def test_effects_as_it_plays(self):
+        block = _block()
+        effects = AudioEffects(is_night_mode=True)
+
+        VideoBlock.adopt_defaults(block, {"audio_effects": effects})
+
+        block.audio.set_effects.assert_called_once_with(effects)
+        block.reload.assert_not_called()
 
     def test_a_maximum_volume_as_it_plays(self):
         block = _block()

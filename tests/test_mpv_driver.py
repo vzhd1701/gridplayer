@@ -15,6 +15,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.audio_device import AudioDevice
+from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.models.audio_selection import (
     AudioDisabled,
     AudioExternal,
@@ -6106,3 +6107,44 @@ def test_a_volume_up_to_the_highest_maximum_taken():
     """mpv's own refuses past 130%."""
 
     assert _player().mpv.options["volume_max"] == max(VOLUME_MAXIMUMS)
+
+
+def _moved_band():
+    """A player with Rock on, its first band moved since."""
+
+    player = _audio_player()
+    player._media = Media(length=1000, video_tracks={}, audio_tracks={})
+    rock = AudioEffects().with_preset("rock")
+    player.set_audio_effects(rock)
+    player.mpv.commands.clear()
+
+    player.set_audio_effects(rock.with_band(0, 2.0))
+
+    return player
+
+
+def _af_set(player):
+    return [value for name, value in _option_sets(player) if name == "af"]
+
+
+def test_bands_moved_where_they_are_and_kept_as_the_sound_starts_over():
+    player = _moved_band()
+
+    assert [command[0] for command in player.mpv.commands] == ["af-command"]
+    assert _af_set(player) == []
+
+    # a track picked: mpv makes the chain anew from its af
+    player.select_track("aid", 1)
+
+    (af,) = _af_set(player)
+    assert "entry(60,2.0)" in af
+
+
+def test_bands_a_chain_not_made_yet_refuses_set_anew():
+    player = _moved_band()
+    (command,) = player.mpv.commands
+
+    player.mpv.callbacks[command](RuntimeError("no such filter"), None)
+
+    (af,) = _af_set(player)
+    assert "entry(60,2.0)" in af

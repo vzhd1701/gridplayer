@@ -14,6 +14,7 @@ from gridplayer.models.audio_device import (
     AudioDevice,
     resolve_device_id,
 )
+from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.subtitle_selection import SubtitleExternal
 from gridplayer.models.subtitle_selection import track_of_file as subtitle_track_of_file
@@ -40,6 +41,7 @@ from gridplayer.utils.aspect_calc import (
 from gridplayer.utils.libvlc_options_parser import DeinterlaceModeMap
 from gridplayer.utils.misc import is_url
 from gridplayer.vlc_player import core_vars
+from gridplayer.vlc_player.audio_effects import VlcAudioEffects
 from gridplayer.vlc_player.instance import typed_option_names
 from gridplayer.vlc_player.libvlc import vlc
 from gridplayer.vlc_player.picture import (
@@ -347,6 +349,8 @@ class VlcPlayerBase(ABC):
         self._has_glconv_var = False
         # what the player was told of the video's subtitle style
         self._subtitle_vars = VlcSubtitleStyle(typed_option_names())
+        # ...and of its sound's effects
+        self._effect_vars = VlcAudioEffects(typed_option_names())
         # its output to be opened anew once the video plays again: see
         # _restart_video_output
         self._is_output_restart_due = False
@@ -1284,6 +1288,11 @@ class VlcPlayerBase(ABC):
 
         # before the output opens, which takes most of it as it does
         self._subtitle_vars.apply(self._media_player, self._styled())
+        # the sound's filters before the sound output opens: put in later,
+        # they start it over
+        self._effect_vars.start(
+            self._media_player, self.media_input.video.audio_effects
+        )
 
         self._event_waiter.async_wait_for(
             event="buffering",
@@ -1780,6 +1789,12 @@ class VlcPlayerBase(ABC):
         put_style(self.media_input.video, style)
 
         self._show_subtitle_style()
+
+    @only_initialized_player
+    def set_audio_effects(self, effects: AudioEffects):
+        self.media_input.video.audio_effects = effects
+
+        self._effect_vars.apply(self._media_player, effects)
 
     def _styled(self) -> SubtitleStyle:
         return style_of(self.media_input.video)

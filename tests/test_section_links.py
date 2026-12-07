@@ -92,3 +92,50 @@ def test_at_the_end_of_the_page_the_last_one_is_marked(dialog):
     bar.setValue(bar.maximum())
 
     assert _checked(links) == [links.links[-1].text()]
+
+
+def test_one_held_stays_marked_as_the_page_scrolls_itself(dialog):
+    links = dialog.section_links["playlist"]
+    bar = links._scroll.verticalScrollBar()
+    title = links.links[1].text()
+
+    links.hold(1)
+    # as a part of it is brought into view
+    bar.setValue(bar.value() + 40)
+
+    assert _checked(links) == [title]
+
+
+def test_the_viewer_scrolling_lets_it_go(dialog):
+    links = dialog.section_links["playlist"]
+    bar = links._scroll.verticalScrollBar()
+    links.hold(1)
+
+    bar.triggerAction(bar.SliderAction.SliderToMaximum)
+
+    assert _checked(links) == [links.links[-1].text()]
+
+
+def test_a_click_holds_nothing(dialog):
+    links = dialog.section_links["playlist"]
+    bar = links._scroll.verticalScrollBar()
+    title, section = dialog.forms["playlist"].sections()[2]
+    links.hold(0)
+
+    links.links[1].click()
+    top = section.mapTo(links._scroll.widget(), section.rect().topLeft()).y()
+    bar.setValue(top + 5)
+
+    assert _checked(links) == [title]
+
+
+def test_one_held_let_go_as_focus_moves_into_another_section(dialog):
+    links = dialog.section_links["playlist"]
+    sections = [section for _, section in dialog.forms["playlist"].sections()]
+    links.hold(1)
+
+    QApplication.instance().focusChanged.emit(None, sections[1])
+    assert links._held == 1
+
+    QApplication.instance().focusChanged.emit(None, sections[0])
+    assert links._held is None

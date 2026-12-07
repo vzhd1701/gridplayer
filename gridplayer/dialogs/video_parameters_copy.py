@@ -38,6 +38,7 @@ VOLUME = "volume"
 DELAY = "delay"
 MODE = "mode"
 DEVICE = "device"
+AUDIO_EFFECTS = "audio_effects"
 SPEED = "speed"
 FINISHED = "finished"
 RANDOM_START = "random_start"
@@ -65,6 +66,7 @@ COPY_GROUPS = (
     DELAY,
     MODE,
     DEVICE,
+    AUDIO_EFFECTS,
     SUBTITLE_DELAY,
     SUBTITLE_LOOK,
     SUBTITLE_EFFECTS,
@@ -164,6 +166,7 @@ def copy_group_names() -> list[tuple[str, str | None, list[tuple[str, str]]]]:
                     #: where a video's sound goes out: speakers, headphones...
                     translate("Video Parameters", "Device"),
                 ),
+                (AUDIO_EFFECTS, headings["audio_effects"]),
             ],
         ),
         (

@@ -31,6 +31,7 @@ from gridplayer.models.subtitle_selection import (
     SubtitleTrackId,
 )
 from gridplayer.mpv_player import abilities
+from gridplayer.mpv_player.audio_effects import unavailable_effects
 from gridplayer.mpv_player.deinterlace import unavailable_modes
 from gridplayer.params.static import (
     NO_CROP_RATIO,
@@ -171,6 +172,7 @@ class ActiveBlockManager(ManagerBase):
             "is_active_has_audio": self.is_active_has_audio,
             "is_active_has_video": self.is_active_has_video,
             "is_deinterlace_mode_possible": self.is_deinterlace_mode_possible,
+            "is_audio_effect_possible": self.is_audio_effect_possible,
             "is_subtitle_file_readable": self.is_subtitle_file_readable,
             "is_active_has_subtitles": self.is_active_has_subtitles,
             "is_active_subtitle_track": self.is_active_subtitle_track,
@@ -237,7 +239,8 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
-        active_video_param = getattr(self._ctx.active_block.video_params, param_name)
+        # a part of one, as "audio_effects.levelling", by its dotted name
+        active_video_param = attrgetter(param_name)(self._ctx.active_block.video_params)
 
         return active_video_param == param_value
 
@@ -390,6 +393,15 @@ class ActiveBlockManager(ManagerBase):
             return True
 
         return mode not in unavailable_modes(abilities.known())
+
+    def is_audio_effect_possible(self, name):
+        """Greyed out where this MPV's FFmpeg hasn't got the effect's
+        filters, by its name in AudioEffects. VLC has them all."""
+
+        if not self._is_active_on_mpv():
+            return True
+
+        return name not in unavailable_effects(abilities.known())
 
     def is_subtitle_file_readable(self, file_path):
         """Greyed out where this MPV's FFmpeg can't read the file's format."""

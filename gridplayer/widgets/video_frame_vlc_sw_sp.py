@@ -296,6 +296,7 @@ class VideoDriverVLCSWSP(VLCVideoDriver):
     cmd_set_audio_delay = pyqtSignal(int)
     cmd_set_subtitle_delay = pyqtSignal(int)
     cmd_set_subtitle_style = pyqtSignal(object)
+    cmd_set_audio_effects = pyqtSignal(object)
     cmd_set_log_level_vlc = pyqtSignal(int)
 
     cmd_cleanup = pyqtSignal()
@@ -353,6 +354,7 @@ class VideoDriverVLCSWSP(VLCVideoDriver):
             (self.cmd_set_audio_delay, self.player.set_audio_delay),
             (self.cmd_set_subtitle_delay, self.player.set_subtitle_delay),
             (self.cmd_set_subtitle_style, self.player.set_subtitle_style),
+            (self.cmd_set_audio_effects, self.player.set_audio_effects),
             (self.cmd_set_log_level_vlc, self.player.set_log_level_vlc),
         )
         # at once, on this thread, not queued behind a wait for VLC
@@ -450,6 +452,9 @@ class VideoDriverVLCSWSP(VLCVideoDriver):
 
     def set_subtitle_style(self, style):
         self.cmd_set_subtitle_style.emit(style)
+
+    def set_audio_effects(self, effects):
+        self.cmd_set_audio_effects.emit(effects)
 
     def set_log_level_vlc(self, log_level):
         self.cmd_set_log_level_vlc.emit(log_level)

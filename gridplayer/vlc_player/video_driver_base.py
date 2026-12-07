@@ -170,6 +170,9 @@ class VLCVideoDriver(QObject, metaclass=QABC):
     @abstractmethod
     def set_subtitle_style(self, style): ...
 
+    @abstractmethod
+    def set_audio_effects(self, effects): ...
+
     def error_state(self, error, vlc_lines=()):
         self.error.emit(error, tuple(vlc_lines))
 

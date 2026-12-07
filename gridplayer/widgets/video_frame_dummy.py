@@ -60,6 +60,8 @@ class VideoDriverDummy(VLCVideoDriver):
 
     def set_subtitle_style(self, style): ...
 
+    def set_audio_effects(self, effects): ...
+
 
 class VideoFrameDummy(VideoFrameVLC):
     def __init__(self, **kwargs):
