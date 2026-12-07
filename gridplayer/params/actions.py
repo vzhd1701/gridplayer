@@ -3022,7 +3022,8 @@ ACTIONS = MappingProxyType(
         },
         "Ask Before Auto-Arranging": {
             # asked before all tiles are arranged anew to make room for new
-            # videos, where that loses tiles placed by hand
+            # videos, where that loses tiles placed by hand, or for the tiles
+            # Make Room moves
             "title": translate(
                 "Ask Before Auto-Arranging", "Ask Before Auto-Arranging"
             ),

@@ -456,7 +456,8 @@ PLAYLIST_FIELDS: tuple[SettingField, ...] = (
         shown_when=When("playlist/grid_mode", tuple(TILED_MODES)),
         tooltip=translate(
             "Ask Before Auto-Arranging",
-            "When new videos don't fit, ask before arranging all tiles to make room.",
+            "Ask before arranging all tiles when new videos, or the tiles Make"
+            " Room moves, don't fit.",
         ),
     ),
     ComboField(
