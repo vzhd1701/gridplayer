@@ -5,7 +5,8 @@ Fixed Grid says there is no room; one with room puts the copy after the
 cell copied. In Single Mode it comes in as any new video does, leaving
 Single Mode. In Free Tiles with no room, arranging the tiles is asked for,
 and turned down, no copy is made; with room, the copy gets a tile of its
-own.
+own. Where the tiles are as Arrange left them, or in Mosaic, they are
+arranged anew without asking.
 """
 
 from PyQt6.QtWidgets import QLabel
@@ -35,6 +36,26 @@ def _says(text):
         assert text in said, said
 
     return inspect
+
+
+def _asked(d, do) -> list[str]:
+    """The windows that came up while doing it, closed at once."""
+
+    from PyQt6.QtCore import QTimer
+
+    asked = []
+    before = set(d.windows())
+
+    def look():
+        for window in d.windows():
+            if window not in before:
+                asked.append(type(window).__name__)
+                window.close()
+
+    QTimer.singleShot(500, look)
+    do()
+    d.pump(0.7)
+    return asked
 
 
 def scenario(d):
@@ -138,3 +159,22 @@ def scenario(d):
     d.pump(0.5)
     d.check("three of b.mp4", len(_copies(d, "b.mp4")) == 3)
     d.shot("7_free_tiles")
+
+    # tiles as Arrange left them, or Mosaic: nothing placed by hand to
+    # lose, so all arranged anew without asking
+    d.act(d.cells[0], "Arrange Tiles")
+    d.pump(0.5)
+    d.check(
+        "not asked, arranged",
+        not _asked(d, lambda: d.act(_by_name(d, "a.mp4"), "Duplicate")),
+    )
+    d.wait_until(lambda: len(d.cells) == 7, "copied in arranged Free Tiles")
+    d.ctx.commands.set_grid_mode(GridMode.MOSAIC)
+    d.pump(0.5)
+    d.check(
+        "not asked, Mosaic",
+        not _asked(d, lambda: d.act(_by_name(d, "a.mp4"), "Duplicate")),
+    )
+    d.wait_until(lambda: len(d.cells) == 8, "copied in Mosaic")
+    d.pump(0.5)
+    d.shot("8_mosaic")

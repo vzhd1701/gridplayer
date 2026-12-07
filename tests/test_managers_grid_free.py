@@ -229,6 +229,63 @@ def test_adding_with_no_room_asks_first_and_cancelled_adds_nothing(mocker):
     question.assert_called_once()
 
 
+def test_adding_to_tiles_as_arrange_left_them_does_not_ask(mocker):
+    manager = _manager({"A": 2.0})
+    _free(manager, A=(0, 0, 1000, 500))
+    manager.cmd_arrange_tiles()
+    question = mocker.patch(
+        "gridplayer.player.managers.grid.QCustomMessageBox.confirm",
+        return_value=False,
+    )
+
+    assert manager.add_videos_to_layout(["new.mp4"]) == ["new.mp4"]
+    question.assert_not_called()
+
+
+def test_adding_to_arranged_tiles_asks_where_a_locked_one_would_move(mocker):
+    # locked, filling the window: arranged anew, it would be moved
+    manager = _manager({"A": 2.0})
+    _free(manager, A=(0, 0, 1000, 500))
+    manager._mode = GridMode.MOSAIC
+    manager._free.locked.add("A")
+    question = mocker.patch(
+        "gridplayer.player.managers.grid.QCustomMessageBox.confirm",
+        return_value=False,
+    )
+
+    assert manager.add_videos_to_layout(["new.mp4"]) == []
+    question.assert_called_once()
+
+
+def test_adding_to_arranged_tiles_with_room_around_a_locked_one_does_not_ask(
+    mocker,
+):
+    manager = _manager({"A": 2.0, "B": 2.0})
+    _free(manager, A=(0, 0, 500, 500), B=(500, 0, 1000, 500))
+    manager.cmd_arrange_tiles()
+    manager._free.locked.add("A")
+    question = mocker.patch(
+        "gridplayer.player.managers.grid.QCustomMessageBox.confirm",
+        return_value=False,
+    )
+
+    assert manager.add_videos_to_layout(["new.mp4"]) == ["new.mp4"]
+    question.assert_not_called()
+
+
+def test_adding_in_mosaic_does_not_ask(mocker):
+    manager = _manager({"A": 2.0})
+    _free(manager, A=(0, 0, 1000, 500))
+    manager._mode = GridMode.MOSAIC
+    question = mocker.patch(
+        "gridplayer.player.managers.grid.QCustomMessageBox.confirm",
+        return_value=False,
+    )
+
+    assert manager.add_videos_to_layout(["new.mp4"]) == ["new.mp4"]
+    question.assert_not_called()
+
+
 def test_arranged_without_cropping_tiles_are_laid_out_as_fit_shapes():
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 200, 100), B=(700, 300, 900, 400))

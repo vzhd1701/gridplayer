@@ -955,18 +955,44 @@ class GridManager(ManagerBase):
 
     def _is_room_for(self, count: int) -> bool:
         """In Free Tiles, whether there is room for so many videos more, or
-        all of them are to be arranged anew to make some."""
+        all of them are to be arranged anew to make some. Asked only where
+        that loses tiles placed by hand: in Mosaic, or as Arrange left them,
+        it loses nothing but locked tiles with no room left around them."""
 
         if not self._is_free or not self._free.tiles:
             return True
 
-        tiles = self._free.filled(*self._area_size())
-        if not tiles.add([f"new {index}" for index in range(count)]):
+        new = [f"new {index}" for index in range(count)]
+        if self._is_kept_arranged:
+            if self._keeps_locked_tiles(new):
+                return True
+        elif not self._free.filled(*self._area_size()).add(new):
             return True
 
         return self._ask_to_arrange(
             translate("Dialog - Free Tiles", "No room for the new videos.")
         )
+
+    def _keeps_locked_tiles(self, new: list[str]) -> bool:
+        """Whether all tiles arranged anew with these new videos, of the
+        usual shape as theirs is not known yet, leave the locked tiles
+        where they are: there is room left around them (see _arranged)."""
+
+        locked = self._locked()
+        if not locked:
+            return True
+
+        width, height = self._area_size()
+        rects = self._free.filled(width, height).rects(width, height)
+        if self._is_mosaic:
+            rects.update(self._free.home_rects(locked, width, height))
+        walls = {i: rect for i, rect in rects.items() if i in locked}
+        ids, at, shapes, crop = self._to_arrange(walls, rects, width, height)
+
+        arranged = arrange_around(
+            width, height, list(walls.values()), ids + new, at, shapes, crop
+        )
+        return arranged is not None
 
     def _ask_to_arrange(self, text: str) -> bool:
         return QCustomMessageBox.confirm(
