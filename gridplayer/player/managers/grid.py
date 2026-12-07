@@ -363,6 +363,8 @@ class GridManager(ManagerBase):
             "toggle_tile_animate": self.toggle_tile_animate,
             "is_tile_auto_lock": self.is_tile_auto_lock,
             "toggle_tile_auto_lock": self.toggle_tile_auto_lock,
+            "is_tile_ask_arrange": self.is_tile_ask_arrange,
+            "toggle_tile_ask_arrange": self.toggle_tile_ask_arrange,
             "has_locked_tiles": self.has_locked_tiles,
             "unlock_all_tiles": self.cmd_unlock_all_tiles,
             "free_tile_landing": self.free_tile_landing,
@@ -956,10 +958,12 @@ class GridManager(ManagerBase):
     def _is_room_for(self, count: int) -> bool:
         """In Free Tiles, whether there is room for so many videos more, or
         all of them are to be arranged anew to make some. Asked only where
-        that loses tiles placed by hand: in Mosaic, or as Arrange left them,
-        it loses nothing but locked tiles with no room left around them."""
+        that loses tiles placed by hand, as the playlist says: in Mosaic, or
+        as Arrange left them, it loses nothing but locked tiles with no room
+        left around them. Don't ask again, ticked as they are arranged, is
+        for this playlist and those after it."""
 
-        if not self._is_free or not self._free.tiles:
+        if not self._is_free or not self._free.tiles or not self.is_tile_ask_arrange():
             return True
 
         new = [f"new {index}" for index in range(count)]
@@ -970,7 +974,8 @@ class GridManager(ManagerBase):
             return True
 
         return self._ask_to_arrange(
-            translate("Dialog - Free Tiles", "No room for the new videos.")
+            translate("Dialog - Free Tiles", "No room for the new videos."),
+            can_stop_asking=True,
         )
 
     def _keeps_locked_tiles(self, new: list[str]) -> bool:
@@ -994,14 +999,27 @@ class GridManager(ManagerBase):
         )
         return arranged is not None
 
-    def _ask_to_arrange(self, text: str) -> bool:
-        return QCustomMessageBox.confirm(
+    def _ask_to_arrange(self, text: str, can_stop_asking: bool = False) -> bool:
+        """Whether to arrange all tiles anew. Where asking can be stopped,
+        Don't ask again, ticked as they are arranged, turns it off."""
+
+        check = ""
+        if can_stop_asking:
+            check = translate("Dialog - Free Tiles", "Don't ask again")
+
+        is_arranged, is_checked = QCustomMessageBox.confirm_with_check(
             self.parent(),
             translate("Dialog - Free Tiles", "Free Tiles", "Header"),
             text,
             translate("Dialog - Free Tiles", "Arrange"),
             info=translate("Dialog - Free Tiles", "Arrange all videos to make room?"),
+            check=check,
         )
+
+        if is_arranged and is_checked:
+            PlaylistSettings().set_from_now_on("playlist/tile_ask_arrange", False)
+
+        return is_arranged
 
     def _clip_videos(self, videos, is_replace=False):
         cap = self._layout.free_capacity()
@@ -2250,6 +2268,14 @@ class GridManager(ManagerBase):
 
     def toggle_tile_auto_lock(self) -> None:
         PlaylistSettings().set("playlist/tile_auto_lock", not self.is_tile_auto_lock())
+
+    def is_tile_ask_arrange(self) -> bool:
+        return PlaylistSettings().get("playlist/tile_ask_arrange")
+
+    def toggle_tile_ask_arrange(self) -> None:
+        PlaylistSettings().set(
+            "playlist/tile_ask_arrange", not self.is_tile_ask_arrange()
+        )
 
     def is_tile_overlap_on(self) -> bool:
         return self.tile_overlap() == TileOverlap.ON

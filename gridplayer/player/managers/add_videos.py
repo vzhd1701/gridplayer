@@ -1018,10 +1018,7 @@ class AddVideosManager(ManagerBase):
         is_added, is_warned_again = ManyCellsDialog.ask(cells, self.parent())
 
         if is_added and not is_warned_again:
-            Settings().set("playlist/warn_many_cells", False)
-
-            if PlaylistSettings().is_overridden("playlist/warn_many_cells"):
-                PlaylistSettings().set("playlist/warn_many_cells", False)
+            PlaylistSettings().set_from_now_on("playlist/warn_many_cells", False)
 
         return is_added
 

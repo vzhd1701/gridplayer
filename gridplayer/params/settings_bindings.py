@@ -39,6 +39,7 @@ PLAYLIST_ATTRS: MappingProxyType[str, str] = MappingProxyType(
         "playlist/tile_pull": "tile_pull",
         "playlist/tile_animate": "tile_animate",
         "playlist/tile_auto_lock": "tile_auto_lock",
+        "playlist/tile_ask_arrange": "tile_ask_arrange",
         "playlist/background": "background",
         "playlist/background_color": "background_color",
         "playlist/background_title_bar_theme": "background_title_bar_theme",

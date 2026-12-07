@@ -180,6 +180,9 @@ _default_settings = {
     # in Mosaic, a tile moved by hand is locked once let go of (one sized
     # by hand is, whatever this says)
     "playlist/tile_auto_lock": False,
+    # in Free Tiles and Mosaic, asked before all the tiles are arranged
+    # anew to make room for new videos, where that loses tiles placed by hand
+    "playlist/tile_ask_arrange": True,
     # what is behind the videos, around and between the cells and on those
     # with no picture: the colour scheme's, or the colour below
     "playlist/background": Background.THEME,

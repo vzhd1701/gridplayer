@@ -450,6 +450,15 @@ PLAYLIST_FIELDS: tuple[SettingField, ...] = (
             " the window leave it there.",
         ),
     ),
+    CheckboxField(
+        settings_key="playlist/tile_ask_arrange",
+        label=translate("Ask Before Auto-Arranging", "Ask before auto-arranging"),
+        shown_when=When("playlist/grid_mode", tuple(TILED_MODES)),
+        tooltip=translate(
+            "Ask Before Auto-Arranging",
+            "When new videos don't fit, ask before arranging all tiles to make room.",
+        ),
+    ),
     ComboField(
         settings_key="playlist/background",
         label=translate("SettingsDialog", "Background"),

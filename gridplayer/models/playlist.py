@@ -184,6 +184,7 @@ class Playlist(BaseModel):
     tile_pull: TilePull | None = None
     tile_animate: bool | None = None
     tile_auto_lock: bool | None = None
+    tile_ask_arrange: bool | None = None
     background: Background | None = None
     background_color: str | None = None
     background_title_bar_theme: bool | None = None

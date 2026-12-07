@@ -869,6 +869,8 @@ SECTIONS = MappingProxyType(
                     "Arrange Tiles",
                     "Arrange Reorder to Fit",
                     ("Tile Crop Limit", *(f"Tile Crop {crop}%" for crop in TILE_CROPS)),
+                    "---",
+                    "Ask Before Auto-Arranging",
                 ),
                 (
                     "Pull to Edge",

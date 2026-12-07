@@ -100,6 +100,7 @@ PLAYLIST_PAGE = (
         "playlist/tile_pull",
         "playlist/tile_animate",
         "playlist/tile_auto_lock",
+        "playlist/tile_ask_arrange",
         "playlist/background",
         Indented("playlist/background_color"),
         Indented("playlist/background_title_bar_theme"),

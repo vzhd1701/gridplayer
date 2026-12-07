@@ -33,6 +33,15 @@ class _PlaylistSettings:
             return
         self._overrides[key] = value
 
+    def set_from_now_on(self, key: str, value) -> None:
+        """For this playlist and those after it, as "Don't ask again" says:
+        the setting, and the playlist's own value, if it has one."""
+
+        Settings().set(key, value)
+
+        if self.is_overridden(key):
+            self.set(key, value)
+
     def reset(self, key: str) -> None:
         self._overrides.pop(key, None)
 

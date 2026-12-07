@@ -359,8 +359,34 @@ class QCustomMessageBox(QDialog):
         """Whether the button named for what is asked was pressed, rather
         than Cancel. Where it loses something, Cancel is the default."""
 
+        is_confirmed, _ = cls.confirm_with_check(
+            parent, title, text, action, info, is_destructive, icon
+        )
+        return is_confirmed
+
+    @classmethod
+    def confirm_with_check(
+        cls,
+        parent,
+        title,
+        text,
+        action: str,
+        info: str = "",
+        is_destructive: bool = False,
+        icon=QMessageBox.Icon.Question,
+        check: str = "",
+    ) -> tuple[bool, bool]:
+        """As confirm, with a box to tick on the left where check says
+        what, such as "Don't ask again": whether it was confirmed, and
+        whether the box was ticked."""
+
         box = cls(icon, title, text, parent=parent)
         box.setInformativeText(info)
+
+        check_box = None
+        if check:
+            check_box = QCheckBox(check)
+            box.setCheckBox(check_box)
 
         role = (
             QMessageBox.ButtonRole.DestructiveRole
@@ -374,10 +400,11 @@ class QCustomMessageBox(QDialog):
         box.exec()
 
         is_confirmed = box.clickedButton() is action_button
+        is_checked = check_box is not None and check_box.isChecked()
 
         box.deleteLater()
 
-        return is_confirmed
+        return is_confirmed, is_checked
 
     @classmethod
     def _asked(

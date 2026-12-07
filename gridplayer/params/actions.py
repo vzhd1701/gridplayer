@@ -3020,6 +3020,17 @@ ACTIONS = MappingProxyType(
             }
             for crop, title in choices.tile_crops().items()
         },
+        "Ask Before Auto-Arranging": {
+            # asked before all tiles are arranged anew to make room for new
+            # videos, where that loses tiles placed by hand
+            "title": translate(
+                "Ask Before Auto-Arranging", "Ask Before Auto-Arranging"
+            ),
+            "icon": "empty",
+            "func": "toggle_tile_ask_arrange",
+            "check_if": "is_tile_ask_arrange",
+            "show_if": "is_grid_free",
+        },
         **{
             f"Pull to Edge {pull.name.title()}": {
                 "title": title,

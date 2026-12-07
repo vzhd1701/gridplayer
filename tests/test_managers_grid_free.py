@@ -9,6 +9,7 @@ from gridplayer.models.grid_state import GridCell, GridState
 from gridplayer.params.static import GridMode, TileOverlap, TilePull, TileResize
 from gridplayer.player.managers import grid as grid_module
 from gridplayer.player.managers.grid import GridManager
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.drop_zone import DropZone
 from gridplayer.utils.layout import Box, GridLayout
@@ -76,6 +77,16 @@ def _manager(shapes) -> GridManager:
     manager = GridManager(context=ctx, parent=parent)
     manager._keep_parent = parent
     return manager
+
+
+def _question(mocker, is_arranged=False, is_ticked=False):
+    """The question to arrange all tiles, answered so: Arrange or Cancel,
+    and Don't ask again ticked or not."""
+
+    return mocker.patch(
+        "gridplayer.player.managers.grid.QCustomMessageBox.confirm_with_check",
+        return_value=(is_arranged, is_ticked),
+    )
 
 
 def _rects(manager) -> dict[str, Rect]:
@@ -220,10 +231,7 @@ def test_videos_with_no_room_are_arranged_with_the_crop_limit():
 def test_adding_with_no_room_asks_first_and_cancelled_adds_nothing(mocker):
     manager = _manager({"A": 2.0})
     _free(manager, A=(0, 0, 1000, 500))
-    question = mocker.patch(
-        "gridplayer.player.managers.grid.QCustomMessageBox.confirm",
-        return_value=False,
-    )
+    question = _question(mocker)
 
     assert manager.add_videos_to_layout(["new.mp4"]) == []
     question.assert_called_once()
@@ -233,13 +241,60 @@ def test_adding_to_tiles_as_arrange_left_them_does_not_ask(mocker):
     manager = _manager({"A": 2.0})
     _free(manager, A=(0, 0, 1000, 500))
     manager.cmd_arrange_tiles()
-    question = mocker.patch(
-        "gridplayer.player.managers.grid.QCustomMessageBox.confirm",
-        return_value=False,
-    )
+    question = _question(mocker)
 
     assert manager.add_videos_to_layout(["new.mp4"]) == ["new.mp4"]
     question.assert_not_called()
+
+
+def test_adding_with_asking_turned_off_arranges_without_asking(mocker):
+    manager = _manager({"A": 2.0})
+    _free(manager, A=(0, 0, 1000, 500))
+    PlaylistSettings().set("playlist/tile_ask_arrange", False)
+    question = _question(mocker)
+
+    assert manager.add_videos_to_layout(["new.mp4"]) == ["new.mp4"]
+    question.assert_not_called()
+
+
+@pytest.mark.parametrize("is_overridden", [False, True])
+def test_dont_ask_again_ticked_as_they_are_arranged(mocker, is_overridden):
+    manager = _manager({"A": 2.0})
+    _free(manager, A=(0, 0, 1000, 500))
+    if is_overridden:
+        PlaylistSettings().set("playlist/tile_ask_arrange", True)
+    saved = mocker.patch.object(Settings(), "set")
+    _question(mocker, is_arranged=True, is_ticked=True)
+
+    assert manager.add_videos_to_layout(["new.mp4"]) == ["new.mp4"]
+    # for those after it, and for this playlist, whatever it said
+    saved.assert_called_once_with("playlist/tile_ask_arrange", False)
+    if is_overridden:
+        assert PlaylistSettings().get("playlist/tile_ask_arrange") is False
+    else:
+        assert not PlaylistSettings().is_overridden("playlist/tile_ask_arrange")
+
+
+def test_dont_ask_again_ticked_and_cancelled_is_forgotten(mocker):
+    manager = _manager({"A": 2.0})
+    _free(manager, A=(0, 0, 1000, 500))
+    saved = mocker.patch.object(Settings(), "set")
+    _question(mocker, is_ticked=True)
+
+    assert manager.add_videos_to_layout(["new.mp4"]) == []
+    saved.assert_not_called()
+
+
+def test_asking_switched_in_the_menu_for_this_playlist(mocker):
+    manager = _manager({"A": 2.0})
+    saved = mocker.patch.object(Settings(), "set")
+
+    assert manager.is_tile_ask_arrange()
+    manager.toggle_tile_ask_arrange()
+
+    assert not manager.is_tile_ask_arrange()
+    assert PlaylistSettings().is_overridden("playlist/tile_ask_arrange")
+    saved.assert_not_called()
 
 
 def test_adding_to_arranged_tiles_asks_where_a_locked_one_would_move(mocker):
@@ -248,10 +303,7 @@ def test_adding_to_arranged_tiles_asks_where_a_locked_one_would_move(mocker):
     _free(manager, A=(0, 0, 1000, 500))
     manager._mode = GridMode.MOSAIC
     manager._free.locked.add("A")
-    question = mocker.patch(
-        "gridplayer.player.managers.grid.QCustomMessageBox.confirm",
-        return_value=False,
-    )
+    question = _question(mocker)
 
     assert manager.add_videos_to_layout(["new.mp4"]) == []
     question.assert_called_once()
@@ -264,10 +316,7 @@ def test_adding_to_arranged_tiles_with_room_around_a_locked_one_does_not_ask(
     _free(manager, A=(0, 0, 500, 500), B=(500, 0, 1000, 500))
     manager.cmd_arrange_tiles()
     manager._free.locked.add("A")
-    question = mocker.patch(
-        "gridplayer.player.managers.grid.QCustomMessageBox.confirm",
-        return_value=False,
-    )
+    question = _question(mocker)
 
     assert manager.add_videos_to_layout(["new.mp4"]) == ["new.mp4"]
     question.assert_not_called()
@@ -277,10 +326,7 @@ def test_adding_in_mosaic_does_not_ask(mocker):
     manager = _manager({"A": 2.0})
     _free(manager, A=(0, 0, 1000, 500))
     manager._mode = GridMode.MOSAIC
-    question = mocker.patch(
-        "gridplayer.player.managers.grid.QCustomMessageBox.confirm",
-        return_value=False,
-    )
+    question = _question(mocker)
 
     assert manager.add_videos_to_layout(["new.mp4"]) == ["new.mp4"]
     question.assert_not_called()
@@ -765,10 +811,7 @@ def test_a_drop_with_no_room_asks_first_and_cancelled_adds_nothing(mocker):
     manager = _manager({"A": 2.0})
     _free(manager, A=(0, 0, 1000, 500))
     manager._ctx.commands.add_video_blocks = Mock()
-    question = mocker.patch(
-        "gridplayer.player.managers.grid.QCustomMessageBox.confirm",
-        return_value=False,
-    )
+    question = _question(mocker)
 
     manager.cmd_layout_drop(["new.mp4"], None, None, DropZone.CENTER, False)
 
@@ -813,10 +856,7 @@ def test_room_made_with_too_little_asks_to_arrange(mocker):
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 1000, 500), B=(400, 100, 600, 200))
     manager._ctx.active_block = manager._ctx.video_blocks.by_video_id("A")
-    question = mocker.patch(
-        "gridplayer.player.managers.grid.QCustomMessageBox.confirm",
-        return_value=True,
-    )
+    question = _question(mocker, is_arranged=True)
 
     manager.cmd_make_room()
 
