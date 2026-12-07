@@ -778,18 +778,19 @@ class FreeTiles:
             **{i: box for i, box in self.tiles.items() if i in self.locked},
         }
 
-    def is_under(self, video_id: str) -> bool:
-        """Whether another tile is over this one, which it can be put in
-        front of (see stack)."""
+    def is_under(self, video_id: str, apart_from=frozenset()) -> bool:
+        """Whether another tile, not one of those apart, is over this one,
+        which it can be put in front of (see stack)."""
 
-        ids = list(self.tiles)
+        ids = [i for i in self.tiles if i not in apart_from or i == video_id]
         in_front = ids[ids.index(video_id) + 1 :]
         return self._overlaps_any(video_id, self._alike(video_id, in_front))
 
-    def is_over(self, video_id: str) -> bool:
-        """Whether this tile is over another, which it can be put behind."""
+    def is_over(self, video_id: str, apart_from=frozenset()) -> bool:
+        """Whether this tile is over another, not one of those apart, which
+        it can be put behind."""
 
-        ids = list(self.tiles)
+        ids = [i for i in self.tiles if i not in apart_from or i == video_id]
         behind = ids[: ids.index(video_id)]
         return self._overlaps_any(video_id, self._alike(video_id, behind))
 

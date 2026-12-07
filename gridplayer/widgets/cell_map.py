@@ -3,27 +3,31 @@ the cell is, to pick the videos the window is for (see utils/cell_map.py).
 
 A click picks that video alone; Shift-click adds one or takes it away.
 Where tiles overlap, a click picks the top one, and another click there
-the one under it. A tile wholly under others gets a box of its own below
-the map. Pointing at a box names its video, and outlines its cell.
+the one under it. A tile wholly under others can't be clicked: the window
+lists those apart (Hidden), and one picked or pointed at there is drawn
+as an outline over the tiles that hide it. Pointing at a box names its
+video, and outlines its cell.
+
+What is drawn is the tiles, not the window: the room around them left out
+(Free Tiles in a window grown much wider or taller than they are), at the
+window's shape. The map takes their shape, as big as fits in MAP_MAX: a
+narrow grid makes a narrow map, with no room either side. A video that
+failed has its box hatched, one still loading its box dashed.
 """
 
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtGui import QBrush, QColor, QPainter, QPen
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
+from gridplayer.dialogs.video_parameters_head import FAILED, LOADING
 from gridplayer.params.theme import secondary_text_color
 from gridplayer.utils.cell_map import MapBox, boxes_at
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.settings_controls import theme_color
 
-MAP_WIDTH = 150
-MAP_MIN_HEIGHT = 60
-MAP_MAX_HEIGHT = 160
-
-# the row of boxes under the map, for tiles wholly under others
-CHIP_SIZE = QSize(22, 18)
-CHIP_GAP = 4
-CHIPS_TOP_GAP = 6
+# the most the map takes, and the least, for tiles of an odd shape
+MAP_MAX = QSize(160, 96)
+MAP_MIN = QSize(48, 40)
 
 # a click this near the last one is on the same spot: the next one down
 SAME_SPOT_PX = 3
@@ -47,8 +51,17 @@ class CellMap(QWidget):
         self._aspect = 9 / 16
         self._names: dict = {}
         self._picked: set = set()
+        # the boxes of videos failed or loading: their states, by id
+        self._states: dict = {}
+        # the tiles' bounds, as shares of the player's window; the map's
+        # size for them; and where the window is on it: see _window_on_map
+        self._bounds = (0.0, 0.0, 1.0, 1.0)
+        self._area = self._map_rect()
+        self._window = self._window_on_map()
 
         self._pointed = None
+        # a tile under others pointed at in the window's list of them
+        self._pointed_hidden = None
         # the last click: where, and the box it picked
         self._last_click: tuple[QPointF, object] | None = None
 
@@ -56,55 +69,103 @@ class CellMap(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self.setAccessibleName(translate("Video Parameters", "Grid map"))
 
-    def set_map(self, boxes: list[MapBox], aspect: float, names: dict, picked: set):
-        """names: what each video is called, by its id. Told again and
-        again while the window is open: painted only when it changed."""
+    def set_map(
+        self,
+        boxes: list[MapBox],
+        aspect: float,
+        names: dict,
+        picked: set,
+        states: dict | None = None,
+    ):
+        """names: what each video is called, by its id; states: FAILED or
+        LOADING, by id, for those that are. Told again and again while the
+        window is open: painted only when it changed."""
 
-        if (boxes, aspect, names, set(picked)) == (
+        states = states or {}
+
+        if (boxes, aspect, names, set(picked), states) == (
             self._boxes,
             self._aspect,
             self._names,
             self._picked,
+            self._states,
         ):
             return
 
-        is_resized = aspect != self._aspect or self._has_chips() != any(
-            box.is_under for box in boxes
-        )
+        was_area = self._area
 
         self._boxes = boxes
         self._aspect = aspect
         self._names = names
         self._picked = set(picked)
+        self._states = dict(states)
+        self._bounds = self._tiles_bounds()
+        self._area = self._map_rect()
+        self._window = self._window_on_map()
 
-        if is_resized:
+        if self._area != was_area:
             self.updateGeometry()
 
         self.update()
 
     def sizeHint(self) -> QSize:
-        height = self._map_height()
-
-        if self._has_chips():
-            height += CHIPS_TOP_GAP + CHIP_SIZE.height()
-
-        return QSize(MAP_WIDTH, height)
+        return self._area.size().toSize()
 
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
 
-    def _map_height(self) -> int:
-        height = round(MAP_WIDTH * self._aspect)
-        return min(max(height, MAP_MIN_HEIGHT), MAP_MAX_HEIGHT)
+    def _tiles_bounds(self) -> tuple[float, float, float, float]:
+        shown = [box.rect for box in self._boxes if not box.is_under]
+        if not shown:
+            return 0.0, 0.0, 1.0, 1.0
 
-    def _has_chips(self) -> bool:
-        return any(box.is_under for box in self._boxes)
+        return (
+            min(x for x, _y, _w, _h in shown),
+            min(y for _x, y, _w, _h in shown),
+            max(x + w for x, _y, w, _h in shown),
+            max(y + h for _x, y, _w, h in shown),
+        )
+
+    def _tiles_size(self) -> tuple[float, float]:
+        """The tiles' bounds in widths of the window, across and down."""
+
+        left, top, right, bottom = self._bounds
+        return max(right - left, 1e-6), max((bottom - top) * self._aspect, 1e-6)
 
     def _map_rect(self) -> QRectF:
-        return QRectF(0, 0, MAP_WIDTH, self._map_height())
+        """As big as fits in MAP_MAX at the tiles' shape, and no smaller
+        than MAP_MIN."""
+
+        across, down = self._tiles_size()
+        scale = min(MAP_MAX.width() / across, MAP_MAX.height() / down)
+        return QRectF(
+            0,
+            0,
+            max(round(across * scale), MAP_MIN.width()),
+            max(round(down * scale), MAP_MIN.height()),
+        )
+
+    def _window_on_map(self) -> QRectF:
+        """The player's window as it is laid on the map, maybe bigger than
+        the map: the tiles' bounds fitted to it, at the window's shape."""
+
+        left, top, _right, _bottom = self._bounds
+        across, down = self._tiles_size()
+
+        area = self._area
+        scale = min(area.width() / across, area.height() / down)
+        tiles_left = area.left() + (area.width() - across * scale) / 2
+        tiles_top = area.top() + (area.height() - down * scale) / 2
+
+        return QRectF(
+            tiles_left - left * scale,
+            tiles_top - top * scale * self._aspect,
+            scale,
+            scale * self._aspect,
+        )
 
     def _box_rect(self, box: MapBox) -> QRectF:
-        area = self._map_rect()
+        area = self._window
         x, y, w, h = box.rect
         return QRectF(
             area.left() + x * area.width(),
@@ -113,37 +174,13 @@ class CellMap(QWidget):
             h * area.height(),
         ).adjusted(1.5, 1.5, -1.5, -1.5)
 
-    def _chips(self) -> list[tuple[MapBox, QRectF]]:
-        top = self._map_height() + CHIPS_TOP_GAP
-        left = self._chips_label_width()
-
-        chips = []
-        for box in (box for box in self._boxes if box.is_under):
-            chips.append(
-                (box, QRectF(left, top, CHIP_SIZE.width(), CHIP_SIZE.height()))
-            )
-            left += CHIP_SIZE.width() + CHIP_GAP
-
-        return chips
-
-    def _chips_label(self) -> str:
-        #: under the grid's map, before the boxes of tiles hidden whole
-        return translate("Video Parameters", "Under others:")
-
-    def _chips_label_width(self) -> int:
-        return self.fontMetrics().horizontalAdvance(self._chips_label()) + CHIP_GAP
-
     def _boxes_under(self, pos: QPointF) -> list[MapBox]:
         """Top first."""
 
-        for box, rect in self._chips():
-            if rect.contains(pos):
-                return [box]
-
-        area = self._map_rect()
-        if not area.contains(pos):
+        if not self._area.contains(pos):
             return []
 
+        area = self._window
         point = (
             (pos.x() - area.left()) / area.width(),
             (pos.y() - area.top()) / area.height(),
@@ -192,6 +229,30 @@ class CellMap(QWidget):
         self._point(None)
         super().leaveEvent(event)
 
+    def hidden(self) -> list[tuple[object, str]]:
+        """The tiles wholly under others, by their numbers: each video's id
+        and its number and name."""
+
+        under = sorted(
+            (box for box in self._boxes if box.is_under), key=lambda box: box.number
+        )
+        return [(box.video_id, self._label(box)) for box in under]
+
+    def is_picked(self, video_id) -> bool:
+        return video_id in self._picked
+
+    def point_hidden(self, video_id):
+        """A tile under others pointed at, where they are listed: outlined
+        on the map; None for none."""
+
+        if video_id != self._pointed_hidden:
+            self._pointed_hidden = video_id
+            self.update()
+
+    def _label(self, box: MapBox) -> str:
+        name = self._names.get(box.video_id, "")
+        return f"{box.number} · {name}" if name else str(box.number)
+
     def _point(self, box: MapBox | None):
         video_id = None if box is None else box.video_id
 
@@ -200,11 +261,7 @@ class CellMap(QWidget):
 
         self._pointed = video_id
 
-        if box is None:
-            self.setToolTip("")
-        else:
-            name = self._names.get(video_id, "")
-            self.setToolTip(f"{box.number} · {name}" if name else str(box.number))
+        self.setToolTip("" if box is None else self._label(box))
 
         self.update()
         self.pointed.emit(video_id)
@@ -219,20 +276,25 @@ class CellMap(QWidget):
             if not box.is_under:
                 self._paint_box(painter, box, self._box_rect(box), colors)
 
-        chips = self._chips()
-        if chips:
-            painter.setOpacity(1)
-            painter.setPen(colors["text_secondary"])
-            label_rect = QRectF(
-                0, chips[0][1].top(), self._chips_label_width(), CHIP_SIZE.height()
-            )
-            painter.drawText(
-                label_rect,
-                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                self._chips_label(),
-            )
-            for box, rect in chips:
-                self._paint_box(painter, box, rect, colors)
+        # those under others, picked or pointed at: over the rest
+        for box in self._boxes:
+            if box.is_under and (
+                box.video_id in self._picked or box.video_id == self._pointed_hidden
+            ):
+                self._paint_outline(painter, box, colors)
+
+    def _paint_outline(self, painter: QPainter, box: MapBox, colors):
+        rect = self._box_rect(box)
+
+        pen = QPen(colors["text"])
+        pen.setWidthF(1.5)
+        pen.setStyle(Qt.PenStyle.DashLine)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(rect, 2, 2)
+
+        # on a patch of its own, over the number of the tile over it
+        self._paint_number(painter, box, rect, colors["text"], colors["base"])
 
     def _colors(self) -> dict[str, QColor]:
         text = theme_color(self, "text")
@@ -269,16 +331,49 @@ class CellMap(QWidget):
             DIM_OPACITY if box.is_dim and not (is_picked or is_pointed) else 1
         )
 
+        state = self._states.get(box.video_id)
+
         pen = QPen(border)
         pen.setWidthF(2 if box.is_shown else 1)
+        if state == LOADING:
+            pen.setStyle(Qt.PenStyle.DashLine)
         painter.setPen(pen)
         painter.setBrush(fill)
         painter.drawRoundedRect(rect, 2, 2)
 
-        painter.setPen(number)
-        is_roomy = min(rect.width(), rect.height()) >= NUMBER_MIN_PX
-        painter.drawText(
-            rect, Qt.AlignmentFlag.AlignCenter, str(box.number) if is_roomy else "·"
-        )
+        if state == FAILED:
+            hatch = QColor(colors["base"] if is_picked else colors["edge"])
+            if is_picked:
+                hatch.setAlphaF(0.5)
+            painter.save()
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QBrush(hatch, Qt.BrushStyle.BDiagPattern))
+            painter.drawRoundedRect(rect, 2, 2)
+            painter.restore()
+
+        self._paint_number(painter, box, rect, number)
 
         painter.setOpacity(1)
+
+    def _paint_number(self, painter, box: MapBox, rect: QRectF, color, patch=None):
+        """In the middle of its box, a dot where there is no room; on a
+        patch of that colour, if any."""
+
+        if min(rect.width(), rect.height()) < NUMBER_MIN_PX:
+            if patch is None:
+                painter.setPen(color)
+                painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, "·")
+            return
+
+        number = str(box.number)
+
+        if patch is not None:
+            around = QRectF(self.fontMetrics().boundingRect(number))
+            around = around.adjusted(-3, -1, 3, 1)
+            around.moveCenter(rect.center())
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(patch)
+            painter.drawRoundedRect(around, 2, 2)
+
+        painter.setPen(color)
+        painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, number)

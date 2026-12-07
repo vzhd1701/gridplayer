@@ -72,6 +72,13 @@ from gridplayer.dialogs.video_parameters_copy import (
     ZOOM,
 )
 from gridplayer.dialogs.video_parameters_equalizer import band_of
+from gridplayer.dialogs.video_parameters_head import (
+    FAILED,
+    LOADING,
+    PAUSED,
+    PLAYING,
+    STOPPED,
+)
 from gridplayer.dialogs.video_parameters_view import (
     CUSTOM_CHOICE,
     LIST_CHOICE,
@@ -446,10 +453,14 @@ class VideoParametersManager(ManagerBase):
         # and the cells marked, now it is shown
         self._refresh()
 
-        # none loaded: where its list's and its stream's settings are
+        # none loaded: where its list's and its stream's settings are; none
+        # showing a picture, left at the Video tab: at its sound
         blocks = self._picked_blocks()
         if card is None and blocks and not _loaded(blocks):
             card = "jump"
+        elif card is None and blocks and not _showing(blocks):
+            if window.is_tab_shown("view"):
+                card = SOUND_CARD
 
         if card is not None:
             window.show_card(card)
@@ -463,6 +474,7 @@ class VideoParametersManager(ManagerBase):
         window.map_clicked.connect(self._on_map_clicked)
         window.map_pointed.connect(self._on_map_pointed)
         window.pick_all_asked.connect(self._pick_all)
+        window.stack_asked.connect(self._stack)
         window.value_set.connect(self._set_value)
         window.effect_set.connect(self._set_value)
         window.each_set.connect(self._set_each)
@@ -487,8 +499,8 @@ class VideoParametersManager(ManagerBase):
         return window
 
     def _place_window(self, window: VideoParametersWindow):
-        """Where it was; the first time, beside the player, on the side
-        with room, or over its right edge with none."""
+        """Where it was; the first time, beside the player, level with its
+        middle, on the side with room, or over its right edge with none."""
 
         if self._place is not None:
             window.move(self._place.topLeft())
@@ -502,15 +514,16 @@ class VideoParametersManager(ManagerBase):
         window.fit_screen(screen)
         size = window.frameGeometry().size()
 
-        right = QPoint(frame.right() + WINDOW_GAP, frame.top())
-        left = QPoint(frame.left() - WINDOW_GAP - size.width(), frame.top())
+        top = frame.center().y() - size.height() // 2
+        right = QPoint(frame.right() + WINDOW_GAP, top)
+        left = QPoint(frame.left() - WINDOW_GAP - size.width(), top)
 
         if right.x() + size.width() <= room.right():
             spot = right
         elif left.x() >= room.left():
             spot = left
         else:
-            spot = QPoint(frame.right() - size.width() - WINDOW_GAP, frame.top() + 40)
+            spot = QPoint(frame.right() - size.width() - WINDOW_GAP, top)
 
         spot.setY(
             min(
@@ -561,8 +574,14 @@ class VideoParametersManager(ManagerBase):
         ]
         boxes, aspect = map_boxes(places, (player.width(), player.height()))
         names = {block.video_id: video_name(block) for block in cells}
+        states = {
+            block.video_id: state
+            for block in cells
+            if (state := _state_of(block)) in {FAILED, LOADING}
+        }
 
-        window.show_map(boxes, aspect, names, set(self._picked))
+        window.show_map(boxes, aspect, names, set(self._picked), states)
+        window.show_stack(*self._stackable())
         window.show_picked(self._picked_state(cells))
 
         if not window.isVisible():
@@ -576,6 +595,20 @@ class VideoParametersManager(ManagerBase):
                 block.video_id == self._pointed,
             )
 
+    def _stackable(self) -> tuple[bool, bool, bool]:
+        """Whether tiles can be stacked; and whether one of the videos
+        picked has its tile under another, or over another."""
+
+        commands = self._ctx.commands
+        if not commands.is_tiles_stacked():
+            return False, False, False
+
+        return (
+            True,
+            commands.are_tiles_stackable("front", self._picked),
+            commands.are_tiles_stackable("back", self._picked),
+        )
+
     def _picked_blocks(self, cells: list | None = None) -> list:
         by_id = {
             block.video_id: block
@@ -586,14 +619,14 @@ class VideoParametersManager(ManagerBase):
     def _picked_state(self, cells: list) -> PickedState:
         numbers = {block.video_id: n for n, block in enumerate(cells, start=1)}
         blocks = self._picked_blocks(cells)
-        # the picture's: of those loaded; the view's: of those showing one
-        loaded = _loaded(blocks)
+        # the picture's and the view's: of those showing one, as the menu
+        # has them (a sound alone has none to change)
         shown = _showing(blocks)
-        pictures = [block.video_params.picture for block in loaded]
+        pictures = [block.video_params.picture for block in shown]
         # whose settings to copy, or give to all: one video's alone
         is_one = len(blocks) == 1
 
-        unavailable = [block.picture.unavailable() for block in loaded]
+        unavailable = [block.picture.unavailable() for block in shown]
         names = {block.video_id: video_name(block) for block in blocks}
         # read once a refresh: its settings, for the speed's default and the
         # resets; and a new video's subtitle style
@@ -607,7 +640,7 @@ class VideoParametersManager(ManagerBase):
             unavailable=frozenset().union(*unavailable),
             videos=[
                 (block.video_id, numbers[block.video_id], names[block.video_id])
-                for block in loaded
+                for block in shown
             ],
             each_unavailable=unavailable,
             can_copy=is_one,
@@ -660,6 +693,7 @@ class VideoParametersManager(ManagerBase):
         )
 
         state.title, state.detail = _header(blocks, numbers, names)
+        state.state = _state_line(blocks)
 
         return state
 
@@ -673,7 +707,8 @@ class VideoParametersManager(ManagerBase):
         if number is None:
             return self._copied.name
 
-        return translate("Video Parameters", "Video {number}").format(number=number)
+        #: a cell, by its number on the map
+        return translate("Video Parameters", "Cell {number}").format(number=number)
 
     # what it does --------------------------------------------------------
 
@@ -688,7 +723,15 @@ class VideoParametersManager(ManagerBase):
         self._refresh()
 
     def _on_map_pointed(self, video_id):
-        self._pointed = video_id
+        if video_id != self._pointed:
+            self._pointed = video_id
+            self._refresh()
+
+    def _stack(self, is_front: bool):
+        """The tiles of the videos picked put in front of the others, or
+        behind them, as one change (see GridManager.stack_free_tiles)."""
+
+        self._ctx.commands.stack_free_tiles(self._picked, is_front)
         self._refresh()
 
     def _pick_all(self):
@@ -702,7 +745,7 @@ class VideoParametersManager(ManagerBase):
             self._window.show_picked(self._picked_state(self._cells()))
 
     def _set_value(self, name: str, value: int | bool):
-        blocks = _loaded(self._picked_blocks())
+        blocks = _showing(self._picked_blocks())
 
         def set_value(block):
             picture = block.video_params.picture
@@ -841,7 +884,7 @@ class VideoParametersManager(ManagerBase):
 
         else:
             tab = PICTURE_KIND
-            blocks = _loaded(self._picked_blocks())
+            blocks = _showing(self._picked_blocks())
 
             def change(block):
                 picture = block.video_params.picture
@@ -1028,14 +1071,18 @@ class VideoParametersManager(ManagerBase):
 
     def _give(self, blocks: list, copied: "_CopiedSettings", groups: frozenset):
         """Those groups of one video's settings given to these, as one change
-        to undo. The view only to those showing a picture, from one that
-        did; the sound to those with sound, from one with, a device only
+        to undo. The picture not to a sound alone; the view only to those
+        showing a picture, from one that did; the sound to those with sound, from one with, a device only
         where their list has it; deinterlacing as the menu sets it, not
         undone."""
 
         picture_fields = _fields_of(groups, PICTURE_GROUP_FIELDS)
         view_fields = frozenset(_fields_of(groups, VIEW_GROUP_FIELDS))
-        picture = {name: getattr(copied.picture, name) for name in picture_fields}
+        picture = (
+            {name: getattr(copied.picture, name) for name in picture_fields}
+            if copied.picture is not None
+            else {}
+        )
         sound = (
             {
                 name: getattr(copied.sound, name)
@@ -1061,7 +1108,7 @@ class VideoParametersManager(ManagerBase):
         def give(block):
             if play:
                 put_play(block, play_of(block)._replace(**play))
-            if picture:
+            if picture and not _is_sound_alone(block):
                 block.set_picture(block.video_params.picture.model_copy(update=picture))
             if view_fields and copied.view is not None and _showing([block]):
                 state, synced = copied.view
@@ -1137,7 +1184,7 @@ class VideoParametersManager(ManagerBase):
             reset = {name: getattr(defaults, name) for name in PICTURE_CARDS[card]}
             self._change(
                 PICTURE_KIND,
-                _loaded(blocks),
+                _showing(blocks),
                 lambda block: block.set_picture(
                     block.video_params.picture.model_copy(update=reset)
                 ),
@@ -1176,7 +1223,7 @@ class VideoParametersManager(ManagerBase):
             for card, names in PICTURE_CARDS.items()
             if any(
                 getattr(block.video_params.picture, name) != getattr(defaults, name)
-                for block in _loaded(blocks)
+                for block in _showing(blocks)
                 for name in names
             )
         }
@@ -1362,7 +1409,8 @@ class _CopiedSettings:
 
     video_id: str
     name: str
-    picture: VideoPicture
+    # None for a sound alone: kept for one not loaded, as it plays then
+    picture: VideoPicture | None
     # deinterlacing and the view, None for a video showing no picture
     deinterlace: tuple | None
     view: tuple | None
@@ -1380,7 +1428,7 @@ class _CopiedSettings:
         return cls(
             video_id=block.video_id,
             name=video_name(block),
-            picture=params.picture,
+            picture=None if _is_sound_alone(block) else params.picture,
             deinterlace=(
                 (params.deinterlace, params.deinterlace_mode) if is_showing else None
             ),
@@ -1490,47 +1538,138 @@ def _put_settings(tab: str, block, settings):
 
 
 def _header(blocks: list, numbers: dict, names: dict) -> tuple[str, str]:
-    """The window's title and the line under it: the video's name, its
-    number and whether it has loaded; or how many, their numbers."""
+    """The window's title and the line under it: the video's name and its
+    number; or how many, their numbers."""
 
     if not blocks:
         return (
-            translate("Video Parameters", "No video picked"),
+            translate("Video Parameters", "No cell picked"),
             translate(
-                "Video Parameters", "Click a box to pick a video. Shift-click for more."
+                "Video Parameters", "Click a box to pick a cell. Shift-click for more."
             ),
         )
 
     if len(blocks) == 1:
         block = blocks[0]
-        title = names[block.video_id]
-        #: the video the window is for, by its number on the map
-        detail = translate("Video Parameters", "Video {number}").format(
-            number=numbers[block.video_id]
-        )
-    else:
-        #: how many videos: as "3 videos"
-        title = translate("Video Parameters", "{count} videos").format(
-            count=len(blocks)
-        )
-        listed = ", ".join(str(numbers[block.video_id]) for block in blocks)
-        #: NUMBERS is as "4, 5, 6": the videos' numbers on the map
-        detail = translate("Video Parameters", "Videos {numbers}").format(
-            numbers=listed
-        )
+        #: a cell, by its number on the map
+        return names[block.video_id], translate(
+            "Video Parameters", "Cell {number}"
+        ).format(number=numbers[block.video_id])
 
-    unloaded = sum(not block.is_video_initialized for block in blocks)
-    if unloaded == len(blocks):
-        #: after a video's number: it failed, is stopped or is still loading
-        state = translate("Video Parameters", "Not loaded")
-    elif unloaded:
-        #: after the numbers of the videos picked: some failed, are stopped
-        #: or are still loading
-        state = translate("Video Parameters", "Not all loaded")
-    else:
-        return title, detail
+    #: how many cells: as "3 cells"
+    title = translate("Video Parameters", "{count} cells").format(count=len(blocks))
+    listed = _runs(sorted(numbers[block.video_id] for block in blocks))
+    #: NUMBERS is as "1, 3, 6-10" (with an en dash): the cells' numbers on the map
+    detail = translate("Video Parameters", "Cells {numbers}").format(numbers=listed)
+    return title, detail
 
-    return title, f"{detail} · {state}"
+
+# between the first and last of numbers in a row
+RUN_DASH = "\u2013"
+
+
+def _runs(numbers: list[int]) -> str:
+    """As "1, 3, 6-10" (an en dash): three or more in a row joined."""
+
+    runs: list[list[int]] = []
+    for number in numbers:
+        if runs and number == runs[-1][-1] + 1:
+            runs[-1].append(number)
+        else:
+            runs.append([number])
+
+    return ", ".join(
+        f"{run[0]}{RUN_DASH}{run[-1]}" if len(run) > 2 else ", ".join(map(str, run))
+        for run in runs
+    )
+
+
+def _state_of(block) -> str:
+    if block.is_error:
+        return FAILED
+    if block.video_params.is_stopped:
+        return STOPPED
+    if not block.is_video_initialized:
+        return LOADING
+    if block.video_params.is_paused:
+        return PAUSED
+    return PLAYING
+
+
+def _state_line(blocks: list) -> list[tuple[str | None, str]]:
+    """How the videos picked are doing: one's state, and whether it is
+    muted, live or has no picture; or how many of them are in each state."""
+
+    if not blocks:
+        return []
+
+    states = [_state_of(block) for block in blocks]
+    # of those not failed: the rest is of no use till they play
+    muted = sum(
+        block.video_params.is_muted
+        for block, state in zip(blocks, states, strict=True)
+        if state != FAILED
+    )
+
+    if len(blocks) == 1:
+        block, state = blocks[0], states[0]
+        line = [(state, _state_name(state))]
+        if state == FAILED:
+            # the rest is of no use till it plays
+            return line
+        if muted:
+            #: the video picked: its sound off
+            line.append((None, translate("Video Parameters", "Muted")))
+        if block.is_live:
+            #: the video picked: a live stream
+            line.append((None, translate("Video Parameters", "Live")))
+        if _is_sound_alone(block):
+            #: the video picked: sound with no picture
+            line.append((None, translate("Video Parameters", "Audio only")))
+        return line
+
+    line = [
+        (state, _state_count(state, states.count(state)))
+        for state in (PLAYING, PAUSED, STOPPED, LOADING, FAILED)
+        if state in states
+    ]
+    if muted:
+        #: COUNT is how many of the videos picked: as "2 muted"
+        text = translate("Video Parameters", "{count} muted").format(count=muted)
+        line.append((None, text))
+    return line
+
+
+def _state_name(state: str) -> str:
+    names = {
+        #: the state of the video picked
+        PLAYING: translate("Video Parameters", "Playing"),
+        #: the state of the video picked
+        PAUSED: translate("Video Parameters", "Paused"),
+        #: the state of the video picked
+        STOPPED: translate("Video Parameters", "Stopped"),
+        #: the state of the video picked
+        LOADING: translate("Video Parameters", "Loading"),
+        #: the state of the video picked: it could not be opened or played
+        FAILED: translate("Video Parameters", "Failed"),
+    }
+    return names[state]
+
+
+def _state_count(state: str, count: int) -> str:
+    texts = {
+        #: COUNT is how many of the videos picked: as "4 playing"
+        PLAYING: translate("Video Parameters", "{count} playing"),
+        #: COUNT is how many of the videos picked: as "1 paused"
+        PAUSED: translate("Video Parameters", "{count} paused"),
+        #: COUNT is how many of the videos picked: as "2 stopped"
+        STOPPED: translate("Video Parameters", "{count} stopped"),
+        #: COUNT is how many of the videos picked: as "3 loading"
+        LOADING: translate("Video Parameters", "{count} loading"),
+        #: COUNT is how many of the videos picked: as "1 failed"
+        FAILED: translate("Video Parameters", "{count} failed"),
+    }
+    return texts[state].format(count=count)
 
 
 def _loaded(blocks: list) -> list:
@@ -1546,6 +1685,12 @@ def _showing(blocks: list) -> list:
     return [
         block for block in blocks if block.is_video_initialized and block.video_tracks
     ]
+
+
+def _is_sound_alone(block) -> bool:
+    """Loaded, with no picture: none to change."""
+
+    return block.is_video_initialized and not block.video_tracks
 
 
 def _set_view_of(block, name: str, value, is_synced: bool = True):

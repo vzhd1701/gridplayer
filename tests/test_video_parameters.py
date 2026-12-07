@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QSettings, QSize, Qt
 from PyQt6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractButton, QApplication, QPushButton, QWidget
@@ -32,20 +32,35 @@ from gridplayer.dialogs.video_parameters_each import (
     EachPanel,
     EachVideo,
 )
+from gridplayer.dialogs.video_parameters_head import (
+    FAILED,
+    LOADING,
+    PAUSED,
+    PLAYING,
+    StateLine,
+    two_lines,
+)
+from gridplayer.dialogs.video_parameters_view import ViewPicked
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
-from gridplayer.params.static import SeekSyncMode
-from gridplayer.player.managers.video_parameters import VideoParametersManager
+from gridplayer.params.static import SeekSyncMode, VideoInitialState
+from gridplayer.player.managers.video_parameters import (
+    RUN_DASH,
+    VideoParametersManager,
+    _runs,
+)
 from gridplayer.settings import Settings
 from gridplayer.utils.cell_map import MIN_BOX, CellPlace, MapBox, boxes_at, map_boxes
-from gridplayer.widgets.cell_map import CellMap
+from gridplayer.utils.media_libs import MediaLib
+from gridplayer.widgets.cell_map import MAP_MAX, MAP_MIN, CellMap
 from gridplayer.widgets.settings_controls import has_keyboard_focus
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_picture import PICTURE_STEP, PictureControl
+from gridplayer.widgets.video_block_view import new_video_view
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
 from tests.conftest import wheel_over
-from tests.fake_playback import add_playback, no_subtitles
+from tests.fake_playback import add_playback, grid_commands, no_subtitles
 
 URI = "http://example.com/a.mp4"
 
@@ -198,8 +213,11 @@ def cell_map():
 
 
 def _on_map(widget, x, y) -> QPointF:
-    area = widget._map_rect()
-    return QPointF(area.width() * x, area.height() * y)
+    """A point of the player's window, as a share across and down, where
+    it is on the map."""
+
+    area = widget._window
+    return QPointF(area.left() + area.width() * x, area.top() + area.height() * y)
 
 
 class TestTheMapWidget:
@@ -228,15 +246,12 @@ class TestTheMapWidget:
 
         assert clicked == [("back", True)]
 
-    def test_one_under_others_has_a_box_below(self, cell_map):
+    def test_one_under_others_cant_be_clicked(self, cell_map):
         widget, clicked, _ = cell_map
 
-        (box, rect), *_ = widget._chips()
-        _press(widget, rect.center())
+        _press(widget, _on_map(widget, 0.15, 0.15))
 
-        assert box.video_id == "under"
-        assert clicked == [("under", False)]
-        assert widget.sizeHint().height() > widget._map_height()
+        assert clicked == [("back", False)]
 
     def test_pointing_at_a_box_names_its_video(self, cell_map):
         widget, _, pointed = cell_map
@@ -465,6 +480,30 @@ class _Picture:
         return getattr(self._block.video_params.picture, effect)
 
 
+class _View:
+    """The view part, kept as a state alone: the View and Zoom pages are in
+    test_video_parameters_view.py."""
+
+    late_follows = 0
+
+    def __init__(self):
+        self._state = new_video_view()
+
+    def state(self):
+        return self._state
+
+    def take_state(self, state):
+        self._state = state
+
+    def synced(self):
+        return None
+
+    def take_view_of(self, state, _synced, fields):
+        self._state = self._state._replace(
+            **{name: getattr(state, name) for name in fields}
+        )
+
+
 class _Block:
     def __init__(self, parent: QWidget, rect):
         self.video_params = Video(uri=URI)
@@ -474,11 +513,12 @@ class _Block:
         self.marks = _Marks(self)
         self.picture = _Picture(self)
         self.title = None
-        # loaded, with no picture on show: the View and Zoom pages are in
+        # loaded, with a picture to change: the View and Zoom pages are in
         # test_video_parameters_view.py
         self.is_video_initialized = True
-        self.video_tracks = {}
-        self.view = SimpleNamespace(state=lambda: None, late_follows=0)
+        self.video_tracks = {0: SimpleNamespace(video_dimensions=(1920, 1080))}
+        self.view = _View()
+        self.video_driver = SimpleNamespace(media_lib=MediaLib.VLC)
         # no sound: the Audio tab is in test_video_parameters_audio.py
         self.is_local_file = False
         self.audio = SimpleNamespace(
@@ -514,7 +554,12 @@ class _Blocks(list):
 
 
 @pytest.fixture
-def setup():
+def setup(monkeypatch):
+    # the View and Zoom pages left out: they are in test_video_parameters_view.py
+    monkeypatch.setattr(
+        "gridplayer.player.managers.video_parameters._view_picked",
+        lambda _blocks: ViewPicked(),
+    )
     player = QWidget()
     player.resize(1000, 400)
     blocks = _Blocks(
@@ -531,7 +576,7 @@ def setup():
         is_view_sync=False,
         active_block=blocks[1],
         video_blocks=blocks,
-        commands=SimpleNamespace(layout_order=lambda: [b.video_id for b in blocks]),
+        commands=grid_commands(blocks),
     )
     manager = VideoParametersManager(context=ctx, parent=player)
     manager.open_for_active("picture")
@@ -552,8 +597,48 @@ class TestTheWindow:
 
         assert manager._picked == [blocks[1].video_id]
         assert window.title.text() == blocks[1].video_params.uri_name
-        assert window.detail.text() == "Video 2"
+        assert window.detail.text() == "Cell 2"
         assert window.isVisible()
+
+    @pytest.mark.parametrize(
+        ("player_x", "side"),
+        [(100, "right"), (1800, "left"), (0, "over")],
+        ids=["right", "left", "over"],
+    )
+    def test_opened_level_with_the_player_s_middle(self, setup, player_x, side):
+        manager, _, _ = setup
+        window = _window(manager)
+        player = manager.parent()
+        width = 2900 if side == "over" else 1000
+        player.setGeometry(player_x, 600, width, 400)
+        room = QRect(0, 0, 3000, 2000)
+        player.screen = lambda: SimpleNamespace(availableGeometry=lambda: room)
+        manager._place = None
+
+        manager._place_window(window)
+
+        frame = window.frameGeometry()
+        assert abs(frame.center().y() - player.frameGeometry().center().y()) <= 1
+        is_right = frame.left() > player.frameGeometry().right()
+        is_left = frame.right() < player.frameGeometry().left()
+        assert {
+            "right": is_right,
+            "left": is_left,
+            "over": not is_right and not is_left,
+        }[side]
+
+    def test_level_with_the_player_but_on_the_screen(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        player = manager.parent()
+        player.setGeometry(100, 0, 1000, 200)
+        room = QRect(0, 0, 3000, 2000)
+        player.screen = lambda: SimpleNamespace(availableGeometry=lambda: room)
+        manager._place = None
+
+        manager._place_window(window)
+
+        assert window.frameGeometry().top() == room.top()
 
     def test_the_cells_are_numbered_and_the_one_picked_ringed(self, setup):
         _, blocks, _ = setup
@@ -577,8 +662,9 @@ class TestTheWindow:
 
         window.map_clicked.emit(blocks[0].video_id, True)
         assert manager._picked == [blocks[1].video_id, blocks[0].video_id]
-        assert window.title.text() == "2 videos"
-        assert window.detail.text() == "Videos 2, 1"
+        assert window.title.text() == "2 cells"
+        # in their order on the map, whatever the order picked
+        assert window.detail.text() == "Cells 1, 2"
 
         window.map_clicked.emit(blocks[1].video_id, True)
         assert manager._picked == [blocks[0].video_id]
@@ -664,7 +750,11 @@ class TestTheWindow:
         window.layout().activate()
 
         assert window.width() == width
-        assert window.title.text().endswith("…")
+        # two lines, the second cut short in the middle: its end kept
+        first, second = window.title.text().splitlines()
+        assert blocks[1].title.startswith(first)
+        assert "…" in second
+        assert blocks[1].title.endswith(second.rsplit("…", 1)[1])
         assert window.title.toolTip() == blocks[1].title
 
     def test_a_short_name_is_shown_whole(self, setup):
@@ -775,7 +865,7 @@ class TestTheWindow:
 
         window.copy_button.click()
 
-        assert window.paste_card.title.text() == "Paste from Video 2"
+        assert window.paste_card.title.text() == "Paste from Cell 2"
 
     def test_a_cell_closed_is_picked_no_more(self, setup):
         manager, blocks, _ = setup
@@ -784,7 +874,7 @@ class TestTheWindow:
         manager._refresh()
 
         assert manager._picked == []
-        assert _window(manager).title.text() == "No video picked"
+        assert _window(manager).title.text() == "No cell picked"
         assert not _window(manager).adjust_card.isEnabled()
 
     def test_pointing_at_a_box_outlines_its_cell(self, setup):
@@ -1301,7 +1391,7 @@ class TestTheGearOpensTheWindow:
         manager.open_for(blocks[2].video_id)
 
         assert manager._picked == [blocks[2].video_id]
-        assert _window(manager).detail.text() == "Video 3"
+        assert _window(manager).detail.text() == "Cell 3"
 
     def test_the_block_asks_for_itself(self):
         block = Mock(spec=VideoBlock)
@@ -2366,6 +2456,58 @@ class TestUndo:
         assert not override.isAccepted()
 
 
+class TestSoundAlone:
+    def test_its_picture_greyed_out_and_left_as_it_is(self, setup):
+        manager, blocks, _ = setup
+        blocks[1].video_tracks = {}
+        manager._refresh()
+        window = _window(manager)
+
+        assert not window.adjust_card.isEnabled()
+        manager._set_value("brightness", 30)
+        assert blocks[1].video_params.picture.brightness == 0
+
+    def test_with_a_video_the_video_alone_gets_it(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].video_tracks = {}
+        manager._picked = [blocks[0].video_id, blocks[1].video_id]
+        manager._refresh()
+
+        assert _window(manager).adjust_card.isEnabled()
+        manager._set_value("brightness", 30)
+        assert blocks[0].video_params.picture.brightness == 0
+        assert blocks[1].video_params.picture.brightness == 30
+
+    def test_given_no_picture_nor_gives_one(self, setup):
+        manager, blocks, _ = setup
+        blocks[0].video_tracks = {}
+        blocks[0].set_picture(VideoPicture(contrast=-10))
+        blocks[1].set_picture(VideoPicture(hue=30))
+        manager._refresh()
+
+        # from the sound: nothing of the picture
+        _window(manager).apply_card.give()
+        assert blocks[1].video_params.picture == VideoPicture(hue=30)
+
+        # to the sound: nothing either
+        window = _window(manager)
+        window.map_clicked.emit(blocks[1].video_id, False)
+        window.apply_card.give()
+        assert blocks[0].video_params.picture == VideoPicture(contrast=-10)
+        assert blocks[2].video_params.picture == VideoPicture(hue=30)
+
+    def test_opened_where_the_picture_was_it_is_at_its_sound(self, setup):
+        manager, blocks, _ = setup
+        window = _window(manager)
+        window.show_card("picture")
+        window.close()
+        blocks[1].video_tracks = {}
+
+        manager.open_for_active()
+
+        assert window.is_tab_shown("sound")
+
+
 class TestNotLoaded:
     def test_its_picture_greyed_out(self, setup):
         manager, blocks, _ = setup
@@ -2376,7 +2518,8 @@ class TestNotLoaded:
 
         assert not window.adjust_card.isEnabled()
         assert not window.effects_card.isEnabled()
-        assert window.detail.text() == "Video 2 · Not loaded"
+        assert window.detail.text() == "Cell 2"
+        assert window.state_line.text().startswith("Loading")
 
     def test_its_picture_left_as_it_is_with_others(self, setup):
         manager, blocks, _ = setup
@@ -2386,7 +2529,7 @@ class TestNotLoaded:
         _window(manager).sliders["gamma"]._set_by_viewer(40)
 
         assert [b.video_params.picture.gamma for b in blocks] == [40, 0, 40]
-        assert _window(manager).detail.text() == "Videos 1, 2, 3 · Not all loaded"
+        assert _window(manager).state_line.text().startswith("2 playing · 1 loading")
 
     def test_several_not_loaded(self, setup):
         manager, blocks, _ = setup
@@ -2395,4 +2538,279 @@ class TestNotLoaded:
 
         _pick_all(manager)
 
-        assert _window(manager).detail.text() == "Videos 1, 2, 3 · Not loaded"
+        assert _window(manager).detail.text() == f"Cells 1{RUN_DASH}3"
+        assert _window(manager).state_line.text().startswith("3 loading")
+
+
+class TestTheHead:
+    def test_numbers_in_runs(self):
+        assert _runs([1, 2, 3, 5, 7, 8]) == f"1{RUN_DASH}3, 5, 7, 8"
+        assert _runs([6, 7, 8, 9, 10]) == f"6{RUN_DASH}10"
+
+    def test_one_video_s_state(self, setup):
+        manager, blocks, _ = setup
+        block = blocks[1]
+        block.video_params.is_muted = True
+        block.is_live = True
+        # loaded, with no video track
+        block.video_tracks = {}
+
+        manager._refresh()
+
+        assert _window(manager).state_line.parts() == [
+            (PLAYING, "Playing"),
+            (None, "Muted"),
+            (None, "Live"),
+            (None, "Audio only"),
+        ]
+
+    def test_one_failed(self, setup):
+        manager, blocks, _ = setup
+        blocks[1].is_error = True
+        blocks[1].is_video_initialized = False
+
+        manager._refresh()
+
+        window = _window(manager)
+        assert window.state_line.parts() == [(FAILED, "Failed")]
+        assert window.map._states == {blocks[1].video_id: FAILED}
+
+    def test_several_counted(self, setup):
+        manager, blocks, _ = setup
+        for block in blocks:
+            block.video_params.is_muted = False
+        blocks[0].video_params.playback_state = VideoInitialState.PAUSED
+        blocks[2].is_video_initialized = False
+        _pick_all(manager)
+
+        window = _window(manager)
+        assert window.state_line.text() == "1 playing · 1 paused · 1 loading"
+        # loading: its box dashed
+        assert window.map._states == {blocks[2].video_id: LOADING}
+
+    def test_a_long_state_line_wraps(self):
+        line = StateLine()
+        line.set_parts([(PLAYING, "27 playing"), (PAUSED, "1 paused")])
+        one = line.heightForWidth(1000)
+
+        assert line.heightForWidth(60) == 2 * one
+
+
+class TestTwoLines:
+    def _metrics(self):
+        return QWidget().fontMetrics()
+
+    def test_one_line_where_it_fits(self):
+        metrics = self._metrics()
+
+        assert two_lines("a.mp4", metrics, 200) == ["a.mp4"]
+
+    def test_broken_at_a_space_or_after_a_dash(self):
+        metrics = self._metrics()
+        width = metrics.horizontalAdvance("Family trip-")
+
+        assert two_lines("Family trip-drone.mp4", metrics, width) == [
+            "Family trip-",
+            "drone.mp4",
+        ]
+        assert two_lines("Family trip drone.mp4", metrics, width) == [
+            "Family trip",
+            "drone.mp4",
+        ]
+
+    def test_the_second_cut_in_the_middle_its_end_kept(self):
+        metrics = self._metrics()
+        width = metrics.horizontalAdvance("Holiday 2024 day")
+
+        first, second = two_lines(
+            "Holiday 2024 day 3 beach walk at sunset edited.mp4", metrics, width
+        )
+
+        assert first == "Holiday 2024 day"
+        assert "…" in second
+        assert second.endswith(".mp4")
+
+
+class TestTheMapSize:
+    def _map(self, boxes, aspect=9 / 16):
+        widget = CellMap()
+        widget.set_map(boxes, aspect, {}, set())
+        return widget
+
+    def _box(self, widget, video_id):
+        box = next(b for b in widget._boxes if b.video_id == video_id)
+        return widget._box_rect(box).adjusted(-1.5, -1.5, 1.5, 1.5)
+
+    def test_a_wide_window_as_wide_as_it_goes(self):
+        widget = self._map([MapBox("a", 1, (0, 0, 1, 1))])
+
+        assert widget.sizeHint() == QSize(160, 90)
+        assert self._box(widget, "a").toRect() == QRect(0, 0, 160, 90)
+
+    def test_a_tall_window_as_tall_as_it_goes_and_no_wider(self):
+        widget = self._map([MapBox("a", 1, (0, 0, 1, 1))], aspect=16 / 9)
+
+        assert widget.sizeHint() == QSize(54, 96)
+
+    def test_never_a_sliver(self):
+        widget = self._map([MapBox("a", 1, (0, 0, 1, 1))], aspect=10)
+
+        assert widget.sizeHint() == QSize(MAP_MIN.width(), MAP_MAX.height())
+
+    def test_the_room_around_the_tiles_left_out(self):
+        # two small tiles side by side in the middle of the window
+        widget = self._map(
+            [
+                MapBox("a", 1, (0.4, 0.4, 0.1, 0.1)),
+                MapBox("b", 2, (0.5, 0.4, 0.1, 0.1)),
+            ]
+        )
+
+        a, b = self._box(widget, "a"), self._box(widget, "b")
+
+        assert round(a.left()) == 0
+        assert round(b.right()) == widget.sizeHint().width() == MAP_MAX.width()
+        # at the window's shape
+        assert a.height() == pytest.approx(a.width() * 9 / 16)
+        assert round(a.bottom()) == widget.sizeHint().height()
+
+    def test_a_click_finds_the_tile_where_it_is_drawn(self):
+        widget = self._map(
+            [
+                MapBox("a", 1, (0.4, 0.4, 0.1, 0.1)),
+                MapBox("b", 2, (0.5, 0.4, 0.1, 0.1)),
+            ]
+        )
+        clicked = []
+        widget.clicked.connect(lambda video_id, _shift: clicked.append(video_id))
+
+        _press(widget, self._box(widget, "b").center())
+
+        assert clicked == ["b"]
+
+
+class TestStacking:
+    @pytest.fixture
+    def stacked(self, setup):
+        manager, blocks, ctx = setup
+        # front to back as the player has them: 3 over 2 over 1
+        order = [b.video_id for b in blocks]
+        under = {order[0]: True, order[1]: True, order[2]: False}
+        stacked = []
+
+        def stack(video_ids, is_front):
+            stacked.append((list(video_ids), is_front))
+
+        ctx.commands.is_tiles_stacked = lambda: True
+        ctx.commands.are_tiles_stackable = lambda where, video_ids: any(
+            under[video_id] if where == "front" else not under[video_id]
+            for video_id in video_ids
+        )
+        ctx.commands.stack_free_tiles = stack
+        manager._refresh()
+        return manager, blocks, stacked
+
+    def test_hidden_where_tiles_cant_be_stacked(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+
+        assert window.front_button.isHidden()
+        assert window.back_button.isHidden()
+
+    def test_greyed_where_it_would_move_none_picked(self, stacked):
+        manager, blocks, _ = stacked
+        window = _window(manager)
+        manager._picked = [blocks[2].video_id]
+        manager._refresh()
+
+        assert not window.front_button.isHidden()
+        assert not window.front_button.isEnabled()
+        assert window.back_button.isEnabled()
+
+    def test_the_picked_stacked_as_one(self, stacked):
+        manager, blocks, stacked_now = stacked
+        ids = [b.video_id for b in blocks]
+        _pick_all(manager)
+
+        _window(manager).front_button.click()
+        _window(manager).back_button.click()
+
+        assert stacked_now == [(ids, True), (ids, False)]
+
+
+class TestHidden:
+    BOXES = [
+        MapBox("back", 1, (0, 0, 0.6, 0.6)),
+        MapBox("front", 2, (0.4, 0.4, 0.6, 0.6)),
+        MapBox("under", 3, (0.1, 0.1, 0.1, 0.1), is_under=True),
+    ]
+    NAMES = {"back": "back.mp4", "front": "front.mp4", "under": "under.mp4"}
+
+    @pytest.fixture
+    def window(self, setup):
+        manager, _, _ = setup
+        window = _window(manager)
+        # the map as each test shows it, not as the player has it
+        window.map_pointed.disconnect()
+        window.map_clicked.disconnect()
+        return window
+
+    def test_shown_only_while_a_tile_is_under_others(self, window):
+        window.show_map(self.BOXES[:2], 0.5, self.NAMES, set())
+        assert window.hidden_button.isHidden()
+
+        window.show_map(self.BOXES, 0.5, self.NAMES, set())
+
+        assert not window.hidden_button.isHidden()
+        assert window.hidden_button.text() == "1"
+
+    def test_listed_by_number_and_name_picked_as_on_the_map(self, window):
+        clicked = []
+        window.map_clicked.connect(lambda *args: clicked.append(args))
+        window.show_map(self.BOXES, 0.5, self.NAMES, {"under"})
+
+        window._fill_hidden_menu()
+        (action,) = window.hidden_menu.actions()
+
+        assert action.text() == "3 · under.mp4"
+        assert action.isChecked()
+
+        action.trigger()
+
+        assert clicked == [("under", False)]
+
+    def test_pointed_at_outlined_on_the_map(self, window):
+        pointed = []
+        window.map_pointed.connect(pointed.append)
+        window.show_map(self.BOXES, 0.5, self.NAMES, set())
+        window._fill_hidden_menu()
+
+        window._on_hidden_hovered(window.hidden_menu.actions()[0])
+        window.hidden_menu.aboutToHide.emit()
+
+        assert pointed == ["under", None]
+
+    def test_kept_open_its_ticks_following_the_picks(self, window):
+        window.show_map(self.BOXES, 0.5, self.NAMES, set())
+        window._fill_hidden_menu()
+        menu = window.hidden_menu
+        menu.popup(QPoint(0, 0))
+        (action,) = menu.actions()
+
+        QTest.mouseClick(
+            menu, Qt.MouseButton.LeftButton, pos=menu.actionGeometry(action).center()
+        )
+
+        assert menu.isVisible()
+        window.show_map(self.BOXES, 0.5, self.NAMES, {"under"})
+        assert action.isChecked()
+
+        # uncovered: the list closed
+        window.show_map(self.BOXES[:2], 0.5, self.NAMES, set())
+        assert not menu.isVisible()
+
+    def test_the_buttons_as_tall_as_pick_all(self, window):
+        height = window.pick_all_button.sizeHint().height()
+
+        for button in (window.hidden_button, window.front_button, window.back_button):
+            assert button.height() == height

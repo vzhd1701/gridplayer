@@ -71,6 +71,9 @@ def add_playback(
     params = block.video_params
 
     block.is_live = is_live
+    if not hasattr(block, "is_error"):
+        # not failed: playing, paused, stopped or loading
+        block.is_error = False
     if is_local is not None:
         block.is_local_file = is_local
     # as VideoBlock's: one with other files to go to, of its folder or list
@@ -176,4 +179,14 @@ def no_subtitles():
         translation_choices=[],
         picked_translation=None,
         has_files_or_tracks_of_its_own=False,
+    )
+
+
+def grid_commands(blocks) -> SimpleNamespace:
+    """What the Video Parameters window asks of the grid: the cells in
+    their order, and not Free Tiles."""
+
+    return SimpleNamespace(
+        layout_order=lambda: [block.video_id for block in blocks],
+        is_tiles_stacked=lambda: False,
     )

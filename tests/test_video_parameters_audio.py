@@ -38,7 +38,7 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.vlc_player.static import DISABLED_TRACK, AudioTrack
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.video_block_audio import AudioControl
-from tests.fake_playback import add_playback, no_subtitles
+from tests.fake_playback import add_playback, grid_commands, no_subtitles
 
 URI = "http://example.com/a.mp4"
 
@@ -151,7 +151,7 @@ def setup():
         is_view_sync=False,
         active_block=blocks[0],
         video_blocks=blocks,
-        commands=SimpleNamespace(layout_order=lambda: [b.video_id for b in blocks]),
+        commands=grid_commands(blocks),
     )
     manager = VideoParametersManager(context=ctx, parent=player)
     manager.open_for_active("sound")
@@ -850,7 +850,7 @@ class TestNotLoaded:
         assert not page.track_card.isEnabled()
         assert not page.sound_card.body.isEnabled()
         assert page.no_sound_note.isHidden()
-        assert manager._window.detail.text() == "Video 1 · Not loaded"
+        assert manager._window.state_line.text().startswith("Loading")
 
     def test_its_languages_left_as_they_are(self, setup):
         manager, blocks = setup

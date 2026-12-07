@@ -39,7 +39,7 @@ from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.utils.step_sizes import seek_step_label
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_loop import LoopControl
-from tests.fake_playback import add_playback, no_subtitles
+from tests.fake_playback import add_playback, grid_commands, no_subtitles
 
 URI = "http://example.com/a.mp4"
 
@@ -122,7 +122,7 @@ def _manager(*kinds: dict):
         is_view_sync=False,
         active_block=blocks[0],
         video_blocks=blocks,
-        commands=SimpleNamespace(layout_order=lambda: [b.video_id for b in blocks]),
+        commands=grid_commands(blocks),
     )
     manager = VideoParametersManager(context=ctx, parent=player)
     manager.open_for_active("jump")
@@ -1194,7 +1194,7 @@ class TestNotLoaded:
         # the playlist's switches in their headings kept
         assert page.speed_sync.isEnabled()
         assert page.seek_sync.isEnabled()
-        assert manager._window.detail.text() == "Video 1 · Not loaded"
+        assert manager._window.state_line.text().startswith("Loading")
 
     def test_its_speed_left_as_it_is_with_others(self, files):
         manager, blocks = files
@@ -1204,7 +1204,7 @@ class TestNotLoaded:
         _page(manager).playback_set.emit("rate", 150)
 
         assert _rates(blocks[:2]) == [1.5, 1.0]
-        assert manager._window.detail.text() == "Videos 1, 2 · Not all loaded"
+        assert manager._window.state_line.text().startswith("1 playing · 1 loading")
 
     def test_its_loop_not_reset(self, files):
         manager, blocks = files
@@ -1231,7 +1231,7 @@ class TestNotLoaded:
 
         _pick(manager, blocks[0])
 
-        assert manager._window.detail.text() == "Video 1"
+        assert manager._window.detail.text() == "Cell 1"
 
 
 class TestTheTimeBar:
@@ -1256,7 +1256,7 @@ class TestTheTimeBar:
         assert page.time_slider.is_mixed
         assert page.go_to_box.text() == ""
         assert page.go_to_box.placeholderText() == MIXED_TEXT
-        assert page.time_length.text() == "2 videos"
+        assert page.time_length.text() == "2 cells"
 
     def test_moved_it_goes_there(self, mixed):
         manager, blocks = mixed

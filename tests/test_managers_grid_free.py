@@ -507,6 +507,48 @@ def test_a_tile_put_in_front_can_be_undone():
     assert not manager.is_tile_stackable("front")
 
 
+def test_several_put_in_front_in_their_own_order_one_undo():
+    manager = _manager({"A": 2.0, "B": 2.0, "C": 2.0})
+    # all over each other, A at the back
+    _free(manager, A=(0, 0, 400, 200), B=(100, 50, 500, 250), C=(200, 100, 600, 300))
+
+    manager.stack_free_tiles(["B", "A"], is_front=True)
+    assert list(manager._free.tiles) == ["C", "A", "B"]
+
+    manager.stack_free_tiles(["A", "B"], is_front=False)
+    assert list(manager._free.tiles) == ["A", "B", "C"]
+
+    manager.cmd_undo_grid()
+    assert list(manager._free.tiles) == ["C", "A", "B"]
+    manager.cmd_undo_grid()
+    assert list(manager._free.tiles) == ["A", "B", "C"]
+
+
+def test_several_over_each_other_alone_stay_as_they_are():
+    manager = _manager({"A": 2.0, "B": 2.0, "C": 2.0})
+    # A under B; C apart
+    _free(manager, A=(0, 0, 400, 200), B=(100, 50, 500, 250), C=(800, 0, 1000, 100))
+
+    assert not manager.are_tiles_stackable("front", ["A", "B"])
+    assert not manager.are_tiles_stackable("back", ["A", "B"])
+    manager.stack_free_tiles(["A", "B"], is_front=True)
+
+    assert list(manager._free.tiles) == ["A", "B", "C"]
+    assert not manager._undo
+    # A alone can go over B
+    assert manager.are_tiles_stackable("front", ["A"])
+
+
+def test_several_stacked_only_in_free_tiles(mocker):
+    manager = _manager({"A": 2.0, "B": 2.0})
+    _free(manager, A=(0, 0, 400, 200), B=(100, 50, 500, 250))
+    mocker.patch.object(manager, "_active_tile", return_value=None)
+
+    assert not manager.are_tiles_stackable("front", ["A"])
+    manager.stack_free_tiles(["A"], is_front=True)
+    assert list(manager._free.tiles) == ["A", "B"]
+
+
 def test_tiles_are_stacked_where_they_can_go_over_each_other(mocker):
 
     manager = _manager({"A": 2.0, "B": 2.0})

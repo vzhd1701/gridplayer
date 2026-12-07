@@ -26,7 +26,7 @@ them (video_parameters_each.py).
 from dataclasses import dataclass, field
 from itertools import repeat
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtGui import (
     QIcon,
     QKeyEvent,
@@ -74,6 +74,7 @@ from gridplayer.dialogs.video_parameters_copy import (
     GroupsCard,
 )
 from gridplayer.dialogs.video_parameters_each import EachRows, EachVideo
+from gridplayer.dialogs.video_parameters_head import StateLine, TitleLabel
 from gridplayer.dialogs.video_parameters_playback import (
     PlaybackPage,
     PlaybackPicked,
@@ -107,6 +108,7 @@ from gridplayer.utils.cell_map import MapBox
 from gridplayer.utils.own_keys import claims_own_key, is_plain
 from gridplayer.utils.qt import bold, translate
 from gridplayer.widgets.cell_map import CellMap
+from gridplayer.widgets.custom_menu import KeptOpenMenu
 from gridplayer.widgets.page_tabs import UnderlineTabs
 from gridplayer.widgets.section_links import SectionLinks
 from gridplayer.widgets.settings_controls import fit_fields
@@ -119,6 +121,8 @@ class PickedState:
 
     title: str = ""
     detail: str = ""
+    # how the videos picked are doing: a state's sign or None, and a text
+    state: list[tuple[str | None, str]] = field(default_factory=list)
     # each value of the picture, for each video picked
     values: dict[str, list[int]] = field(default_factory=dict)
     # what of the picture a video picked can't have changed: see
@@ -159,6 +163,11 @@ class PickedState:
 
 # around the window's contents
 MARGIN = 12
+# between the map and the text beside it; between the text's lines; and
+# over and between the buttons under the text
+HEAD_GAP = 12
+HEAD_SPACING = 4
+BUTTONS_GAP = 6
 # kept free under the window on its screen
 SCREEN_GAP = 16
 # its height at first, where the screen has room
@@ -173,6 +182,9 @@ class VideoParametersWindow(QWidget):
     # the video whose box is pointed at, None for none
     map_pointed = pyqtSignal(object)
     pick_all_asked = pyqtSignal()
+    # the tiles of the videos picked put in front of the others, or behind:
+    # True for in front
+    stack_asked = pyqtSignal(bool)
     # one value of the picture set for the videos picked: its name, and it
     value_set = pyqtSignal(str, int)
     # an effect turned on or off for the videos picked
@@ -208,6 +220,9 @@ class VideoParametersWindow(QWidget):
     redo_asked = pyqtSignal()
     closed = pyqtSignal()
 
+    # its buttons made: their heights matched again as the style changes
+    _is_built = False
+
     def __init__(self, parent=None):
         super().__init__(parent, Qt.WindowType.Tool)
 
@@ -219,12 +234,15 @@ class VideoParametersWindow(QWidget):
         self.map.clicked.connect(self.map_clicked)
         self.map.pointed.connect(self.map_pointed)
 
-        self.title = OneLineLabel(self)
+        self.title = TitleLabel(self)
         bold(self.title)
 
-        # its number, and whether it has loaded: why most of it is greyed out
+        # its number, or theirs
         self.detail = OneLineLabel(self)
         set_secondary(self.detail)
+
+        # playing, paused, failed...: why most of it may be greyed out
+        self.state_line = StateLine(self)
 
         self.pick_all_button = QPushButton(
             translate("Video Parameters", "Pick All"), self
@@ -232,20 +250,68 @@ class VideoParametersWindow(QWidget):
         self.pick_all_button.setAutoDefault(False)
         self.pick_all_button.clicked.connect(self.pick_all_asked)
 
+        # the tiles wholly under others, which can't be clicked on the map:
+        # shown only while there are any
+        self.hidden_button = self._tool_button(
+            "tiles-hidden",
+            translate("Video Parameters", "Videos whose tiles are wholly under others"),
+        )
+        self.hidden_button.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+        )
+        self.hidden_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.hidden_menu = KeptOpenMenu(parent=self.hidden_button)
+        self.hidden_button.setMenu(self.hidden_menu)
+        self.hidden_menu.aboutToShow.connect(self._fill_hidden_menu)
+        self.hidden_menu.hovered.connect(self._on_hidden_hovered)
+        self.hidden_menu.aboutToHide.connect(lambda: self._point_hidden(None))
+        self.hidden_button.hide()
+
+        # in Free Tiles, as the menu has them
+        self.front_button = self._tool_button(
+            "grid-tile-front",
+            translate("Video Parameters", "Bring to Front"),
+            lambda: self.stack_asked.emit(True),
+        )
+        self.back_button = self._tool_button(
+            "grid-tile-back",
+            translate("Video Parameters", "Send to Back"),
+            lambda: self.stack_asked.emit(False),
+        )
+
+        # Pick All, and the tiles' order beside it
+        buttons_row = QHBoxLayout()
+        buttons_row.setSpacing(2)
+        buttons_row.addWidget(self.pick_all_button)
+        buttons_row.addSpacing(BUTTONS_GAP - 2)
+        buttons_row.addWidget(self.hidden_button)
+        buttons_row.addSpacing(BUTTONS_GAP - 2)
+        buttons_row.addWidget(self.front_button)
+        buttons_row.addWidget(self.back_button)
+        buttons_row.addStretch(1)
+        # until the player says tiles can be stacked
+        self.show_stack(False, False, False)
+        self._match_buttons()
+        self._is_built = True
+
+        # the buttons under the text, at the foot of the map
         about = QVBoxLayout()
-        about.setSpacing(4)
+        about.setSpacing(HEAD_SPACING)
         about.addWidget(self.title)
         about.addWidget(self.detail)
+        about.addWidget(self.state_line)
         about.addStretch(1)
+        about.addSpacing(BUTTONS_GAP - HEAD_SPACING)
+        about.addLayout(buttons_row)
 
-        # Pick All under the map
+        # the map as tall as the head, the boxes of tiles under others in
+        # it under the map
         mapped = QVBoxLayout()
-        mapped.setSpacing(6)
         mapped.addWidget(self.map, 0, Qt.AlignmentFlag.AlignLeft)
-        mapped.addWidget(self.pick_all_button, 0, Qt.AlignmentFlag.AlignLeft)
+        mapped.addStretch(1)
 
         top = QHBoxLayout()
-        top.setSpacing(12)
+        top.setSpacing(HEAD_GAP)
         top.addLayout(mapped)
         top.addLayout(about, 1)
 
@@ -657,12 +723,13 @@ class VideoParametersWindow(QWidget):
 
         return slider
 
-    def _tool_button(self, icon: str, tip: str, signal) -> QToolButton:
+    def _tool_button(self, icon: str, tip: str, signal=None) -> QToolButton:
         button = QToolButton(self)
         button.setIcon(QIcon.fromTheme(icon))
         button.setToolTip(tip)
         button.setAccessibleName(tip)
-        button.clicked.connect(signal)
+        if signal is not None:
+            button.clicked.connect(signal)
         return button
 
     def _button(self, text: str, tip: str, signal=None) -> QPushButton:
@@ -709,13 +776,76 @@ class VideoParametersWindow(QWidget):
         height = max(min(DEFAULT_HEIGHT, room), self.minimumSizeHint().height())
         self.resize(self.width(), height)
 
-    def show_map(self, boxes: list[MapBox], aspect: float, names: dict, picked: set):
-        self.map.set_map(boxes, aspect, names, picked)
+    def show_map(
+        self,
+        boxes: list[MapBox],
+        aspect: float,
+        names: dict,
+        picked: set,
+        states: dict | None = None,
+    ):
+        self.map.set_map(boxes, aspect, names, picked, states)
         self.pick_all_button.setEnabled(bool(boxes) and len(picked) < len(boxes))
+
+        # how many, beside its eye
+        count = sum(box.is_under for box in boxes)
+        self.hidden_button.setText(str(count))
+        self.hidden_button.setVisible(bool(count))
+
+        # the list kept open as they are picked from it: as they are now
+        if self.hidden_menu.isVisible():
+            listed = [(a.data(), a.text()) for a in self.hidden_menu.actions()]
+            if not count:
+                self.hidden_menu.hide()
+            elif listed != self.map.hidden():
+                self._fill_hidden_menu()
+            else:
+                for action in self.hidden_menu.actions():
+                    action.setChecked(self.map.is_picked(action.data()))
+
+    def _fill_hidden_menu(self):
+        """Each by its number and name, ticked where picked: clicked, picked
+        as on the map, Shift adding it or taking it away; the list kept
+        open, to pick one after another."""
+
+        self.hidden_menu.clear()
+        for video_id, label in self.map.hidden():
+            action = self.hidden_menu.addAction(label)
+            action.setCheckable(True)
+            action.setChecked(self.map.is_picked(video_id))
+            action.setData(video_id)
+            action.triggered.connect(
+                lambda _checked, video_id=video_id: self.map_clicked.emit(
+                    video_id,
+                    bool(
+                        QApplication.keyboardModifiers()
+                        & Qt.KeyboardModifier.ShiftModifier
+                    ),
+                )
+            )
+
+    def _on_hidden_hovered(self, action):
+        self._point_hidden(action.data())
+
+    def _point_hidden(self, video_id):
+        """Outlined on the map and in the player, as a box pointed at."""
+
+        self.map.point_hidden(video_id)
+        self.map_pointed.emit(video_id)
+
+    def show_stack(self, is_shown: bool, can_front: bool, can_back: bool):
+        """Bring to Front and Send to Back, where tiles can be stacked: each
+        greyed out where it would move none of the videos picked."""
+
+        self.front_button.setVisible(is_shown)
+        self.back_button.setVisible(is_shown)
+        self.front_button.setEnabled(can_front)
+        self.back_button.setEnabled(can_back)
 
     def show_picked(self, state: PickedState):
         self.title.set_full_text(state.title)
         self.detail.set_full_text(state.detail)
+        self.state_line.set_parts(state.state)
 
         is_any_mixed = False
 
@@ -761,7 +891,7 @@ class VideoParametersWindow(QWidget):
         self.paste_button.setEnabled(state.can_paste)
         self.apply_to_all_button.setEnabled(state.can_apply_to_all)
         self.paste_card.set_title(
-            #: VIDEO is as "Video 2": the one whose settings were copied
+            #: VIDEO is as "Cell 2": the one whose settings were copied
             translate("Video Parameters", "Paste from {video}").format(
                 video=state.copied_from
             )
@@ -929,7 +1059,19 @@ class VideoParametersWindow(QWidget):
         if claims_own_key(event, self._is_own_key):
             return True
 
+        is_restyled = event.type() in {QEvent.Type.StyleChange, QEvent.Type.FontChange}
+        if is_restyled and self._is_built:
+            self._match_buttons()
+
         return super().event(event)
+
+    def _match_buttons(self):
+        """The buttons beside Pick All as tall as it: the row keeps its
+        height as they come and go."""
+
+        height = self.pick_all_button.sizeHint().height()
+        for button in (self.hidden_button, self.front_button, self.back_button):
+            button.setFixedHeight(height)
 
     def _is_own_key(self, event: QKeyEvent) -> bool:
         return (

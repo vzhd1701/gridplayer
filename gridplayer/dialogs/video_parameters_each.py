@@ -424,8 +424,8 @@ class EachPanel(QWidget):
             return switch
 
         if self._toggle_kind == "mute":
-            #: NUMBER is the video's on the map
-            mute_name = translate("Video Parameters", "Mute video {number}")
+            #: NUMBER is the cell's on the map
+            mute_name = translate("Video Parameters", "Mute cell {number}")
             mute = MuteButton(mute_name.format(number=video.number), parent)
             mute.muted_set.connect(
                 lambda muted, v=video_id: self.toggles_set.emit({v: muted})

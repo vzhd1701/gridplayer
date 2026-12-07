@@ -45,7 +45,7 @@ class MapBox:
     is_dim: bool = False
     # the one shown in Single Mode
     is_shown: bool = False
-    # a tile wholly under others, given a box of its own below the map
+    # a tile wholly under others: not on the map, listed apart (Hidden)
     is_under: bool = False
 
 

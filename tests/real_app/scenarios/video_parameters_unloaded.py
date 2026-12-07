@@ -1,8 +1,8 @@
 """The Video Parameters window for a video that failed to load: its cell's
-gear is there and opens the window on Playback; the header says it isn't
-loaded; what needs a loaded video is greyed out, Play and what a stream
-does on failing are not. Picked with a loaded one, it is left out of what
-only that one can take."""
+Parameters button is there and opens the window on Playback; the head
+says it failed, and its box is hatched; what needs a loaded video is
+greyed out, Play and what a stream does on failing are not. Picked with a
+loaded one, it is left out of what only that one can take."""
 
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
@@ -36,11 +36,9 @@ def scenario(d):
     d.check(
         "its name", window.title.text().endswith("missing.mp4"), window.title.text()
     )
-    d.check(
-        "not loaded",
-        window.detail.text() == "Video 2 · Not loaded",
-        window.detail.text(),
-    )
+    d.check("its number", window.detail.text() == "Cell 2", window.detail.text())
+    d.check("failed", window.state_line.text() == "Failed", window.state_line.text())
+    d.check("its box hatched", window.map._states == {failed.video_id: "failed"})
     d.check("Play still there", page.play_pause_button.isEnabled())
     d.check("no time", not page.time_slider.isEnabled())
     d.check("no time to type", not page.go_to_box.isEnabled())
@@ -51,11 +49,11 @@ def scenario(d):
 
     window.pick_all_asked.emit()
     d.pump(0.5)
-    d.check("both", window.title.text() == "2 videos", window.title.text())
+    d.check("both", window.title.text() == "2 cells", window.title.text())
     d.check(
-        "one not loaded",
-        window.detail.text() == "Videos 1, 2 · Not all loaded",
-        window.detail.text(),
+        "one failed",
+        "1 failed" in window.state_line.text().split(" · "),
+        window.state_line.text(),
     )
     d.check("the speed for the loaded one", page.speed_card.body.isEnabled())
 

@@ -318,3 +318,47 @@ def _get_theme_style():
         style = style.replace(f"{{{c_key}}}", c_value)
 
     return style.replace("{icon_size}", str(ICON_SIZE))
+
+
+class KeptOpenMenu(CustomMenu):
+    """A menu whose items are clicked one after another: it stays open as
+    one is, until clicked away from or Esc. A click is a press and a
+    release on it: a release after a press elsewhere (dragged on from the
+    button that opened it) goes as in any menu."""
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self._is_pressed = False
+
+    def mousePressEvent(self, event):
+        self._is_pressed = self.rect().contains(event.position().toPoint())
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        is_click, self._is_pressed = self._is_pressed, False
+        action = self.actionAt(event.position().toPoint())
+        if is_click and _is_item(action):
+            action.trigger()
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+    def hideEvent(self, event):
+        self._is_pressed = False
+        super().hideEvent(event)
+
+    def keyPressEvent(self, event):
+        action = self.activeAction()
+        is_enter = event.key() in {Qt.Key.Key_Return, Qt.Key.Key_Enter}
+        if is_enter and _is_item(action):
+            action.trigger()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+
+def _is_item(action) -> bool:
+    """An item to trigger: there, enabled, and no submenu."""
+
+    return action is not None and action.isEnabled() and not action.menu()

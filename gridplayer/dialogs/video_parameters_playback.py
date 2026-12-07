@@ -1204,8 +1204,8 @@ class PlaybackPage(CardsPage):
         )
 
         if len(times) > 1:
-            #: how many videos: as "3 videos"
-            text = translate("Video Parameters", "{count} videos").format(
+            #: how many cells: as "3 cells"
+            text = translate("Video Parameters", "{count} cells").format(
                 count=len(times)
             )
         elif times:

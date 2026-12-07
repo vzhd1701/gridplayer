@@ -45,7 +45,7 @@ from gridplayer.widgets import video_block_subtitles as subtitles_module
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
-from tests.fake_playback import add_playback
+from tests.fake_playback import add_playback, grid_commands
 
 PAGE = "https://www.youtube.com/watch?v=1"
 OWN = SiteSubtitleKind.OWN
@@ -229,7 +229,7 @@ def _manager(blocks: list) -> VideoParametersManager:
         is_view_sync=False,
         active_block=blocks[0],
         video_blocks=blocks,
-        commands=SimpleNamespace(layout_order=lambda: [b.video_id for b in blocks]),
+        commands=grid_commands(blocks),
     )
     manager = VideoParametersManager(context=ctx, parent=player)
     manager.open_for_active("subtitle_track")

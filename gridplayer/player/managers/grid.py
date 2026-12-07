@@ -368,8 +368,10 @@ class GridManager(ManagerBase):
             "free_tile_landing": self.free_tile_landing,
             "is_tiles_stacked": self.is_tiles_stacked,
             "is_tile_stackable": self.is_tile_stackable,
+            "are_tiles_stackable": self.are_tiles_stackable,
             "stack_tile": self.cmd_stack_tile,
             "stack_free_tile": self.stack_free_tile,
+            "stack_free_tiles": self.stack_free_tiles,
             "is_tile_lockable": self.is_tile_lockable,
             "is_tile_locked": self.is_tile_locked,
             "lock_tile": self.cmd_lock_tile,
@@ -2249,6 +2251,26 @@ class GridManager(ManagerBase):
             return self._free.is_under(video_id)
         return self._free.is_over(video_id)
 
+    def are_tiles_stackable(self, where: str, video_ids) -> bool:
+        """Whether one of these videos' tiles is under a tile not of theirs,
+        to be put in front ("front"), or over one, to be put behind
+        ("back"): one over the other alone, they stay as they are."""
+
+        return self._stackable_tiles(video_ids, where == "front") != []
+
+    def _stackable_tiles(self, video_ids, is_front: bool) -> list[str]:
+        """These videos' tiles, back to front, where one of them is under a
+        tile not of theirs (is_front), or over one; else none."""
+
+        wanted = {self._active_tile(video_id) for video_id in video_ids} - {None}
+        order = [video_id for video_id in self._free.tiles if video_id in wanted]
+
+        tiles = self._free
+        test = tiles.is_under if is_front else tiles.is_over
+        if any(test(video_id, wanted) for video_id in order):
+            return order
+        return []
+
     def _active_tile(self, video_id: str | None = None) -> str | None:
         """A video, the active one by default, with a tile to move or size
         by hand now."""
@@ -2275,6 +2297,21 @@ class GridManager(ManagerBase):
 
         with self._undoable():
             tiles.stack(video_id, is_front)
+        self._grid.invalidate()
+
+    def stack_free_tiles(self, video_ids, is_front: bool) -> None:
+        """Tiles put in front of the others, or behind them, as one change,
+        kept in their own order: raised from the back one on, or lowered
+        from the front one on. Only where one of them is under a tile not
+        of theirs, or over one (see are_tiles_stackable)."""
+
+        order = self._stackable_tiles(video_ids, is_front)
+        if not order:
+            return
+
+        with self._undoable():
+            for video_id in order if is_front else reversed(order):
+                self._free.stack(video_id, is_front)
         self._grid.invalidate()
 
     def is_tile_lockable(self) -> bool:
