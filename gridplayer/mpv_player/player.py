@@ -1352,8 +1352,21 @@ class MpvPlayer(QObject):
             self.output_due.emit(self)
 
     def _set_video_track(self, track_id: int, track: VideoTrack | None) -> None:
+        was_off = self._shown_video_track is None
         self._shown_video_track = track
         self.set_option("vid", _track_option(track_id))
+
+        # Back on while paused, mpv draws a black picture and nothing after it
+        # (Hardware MPV, 2 times in 4): asked to go where it is, it shows its
+        # frame. A paused live stream isn't held, so has none to show.
+        if (
+            was_off
+            and track is not None
+            and self.is_paused
+            and self._is_media_read
+            and not self.media_input.is_live
+        ):
+            self.command("seek", 0, "relative+exact")
 
     def add_audio_file(self, uri: str) -> None:
         self._keep_for_reopening("audio-files", uri)

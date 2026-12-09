@@ -2020,6 +2020,55 @@ def test_video_turned_off_and_on_at_once_through_the_render_api():
     assert _vid_told(player) == [("set", "vid", "no"), ("set", "vid", "1")]
 
 
+def _seeks_in_place(player):
+    return [c for c in player.mpv.commands if c == ("seek", 0, "relative+exact")]
+
+
+def _read_with_video(player, is_paused, is_live=False):
+    _video_tracks(player)
+    player._media = player._media_from_tracks()
+    player._is_media_read = True
+    player.is_paused = is_paused
+    player.media_input.is_live = is_live
+
+
+def test_video_back_on_while_paused_shows_its_frame():
+    """mpv draws black for it otherwise, and nothing after while paused."""
+
+    player = _player()
+    _read_with_video(player, is_paused=True)
+
+    player.select_track("vid", DISABLED_TRACK)
+    assert _seeks_in_place(player) == []
+
+    player.select_track("vid", 1)
+    assert _seeks_in_place(player) == [("seek", 0, "relative+exact")]
+
+    # another track, the picture never gone
+    player.select_track("vid", 2)
+    assert len(_seeks_in_place(player)) == 1
+
+
+def test_video_back_on_while_playing_needs_no_seek():
+    player = _player()
+    _read_with_video(player, is_paused=False)
+
+    player.select_track("vid", DISABLED_TRACK)
+    player.select_track("vid", 1)
+
+    assert _seeks_in_place(player) == []
+
+
+def test_video_back_on_on_a_paused_live_stream_needs_no_seek():
+    player = _player()
+    _read_with_video(player, is_paused=True, is_live=True)
+
+    player.select_track("vid", DISABLED_TRACK)
+    player.select_track("vid", 1)
+
+    assert _seeks_in_place(player) == []
+
+
 def test_random_start_is_picked_before_anything_is_decoded():
     player = _player(is_start_random=True)
 

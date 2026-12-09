@@ -407,9 +407,15 @@ def _picture_off_and_on(d):
     d.wait_until(lambda: _mpv(b).vid is False, "mpv draws nothing")
     d.act(b, "Play / Pause")
     d.wait_until(lambda: b.video_params.is_paused, "paused")
+    # long enough for mpv to let go of the picture: back at once, it never had
+    d.pump(0.5)
     b.set_video_track(1)
     d.wait_until(lambda: _mpv(b).vid == 1, "mpv draws again")
     d.wait_until(lambda: _picture_box(_grab(b)) is not None, "the picture, paused")
+    # the frame from before can still be on show a moment: mpv drew black after
+    # it, and nothing more while paused
+    d.pump(1)
+    d.check("still there", _picture_box(_grab(b)) is not None)
     d.shot("picture_on_paused")
 
     # the player in the tray does this
