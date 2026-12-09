@@ -61,6 +61,7 @@ from gridplayer.params.static import (
     TileResize,
     TileSnap,
     UnsavedChangesMode,
+    UpdateInterval,
     URLResolver,
     VideoAnchor,
     VideoCellViewMode,
@@ -119,6 +120,14 @@ _default_settings = {
     "player/recent_list_enabled": True,
     "player/recent_list_max_size": 10,
     "player/reopen_last_playlist": False,
+    # asking GitHub whether a newer version is out: only if asked to
+    "player/update_check": False,
+    "player/update_check_interval": UpdateInterval.WEEKLY,
+    "player/update_check_dev": False,
+    # when GitHub last answered, in seconds since the epoch
+    "player/update_last_check": 0.0,
+    # the version the user said not to be told of again
+    "player/update_skipped": "",
     "player/list_max_mb": 512,
     # empty means the screenshots folder in the app data folder, worked out
     # when a screenshot is taken so it follows a portable or moved data dir

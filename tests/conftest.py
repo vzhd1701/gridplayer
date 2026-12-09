@@ -148,6 +148,35 @@ class FakeSettings:
         return self._values[key]
 
 
+class AtOnce:
+    """OffThread, done at once rather than on a thread: patched in as the
+    class. What it was asked to run with is in ran."""
+
+    def __init__(self, parent=None):
+        self.done = _Signal()
+        self.ran = []
+
+    def run(self, what, function, *args):
+        self.ran.append(args)
+        try:
+            result, error = function(*args), None
+        except Exception as e:
+            result, error = None, e
+        self.done.emit(what, result, error)
+
+
+class _Signal:
+    def __init__(self):
+        self._slots = []
+
+    def connect(self, slot):
+        self._slots.append(slot)
+
+    def emit(self, *args):
+        for slot in self._slots:
+            slot(*args)
+
+
 class FakeStreamlinkSession:
     """Enough of a Streamlink session for the settings to land on.
 

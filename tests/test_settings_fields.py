@@ -43,6 +43,8 @@ INTERNAL_SETTINGS = {
     "player/equalizer_bands_shown",
     "player/grid_templates",
     "player/tray_note_shown",
+    "player/update_last_check",
+    "player/update_skipped",
     "recent_list_videos",
     "recent_list_playlists",
 }

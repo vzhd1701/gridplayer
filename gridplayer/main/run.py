@@ -11,6 +11,9 @@ from gridplayer.utils.qt import translate
 from gridplayer.utils.video_driver import prepare_video_libs
 from gridplayer.widgets.tooltip import install_tooltips
 
+# how long after start a check for updates waits, if it is due
+UPDATE_CHECK_DELAY_MS = 5000
+
 
 def run_app():
     app = init_app()
@@ -66,5 +69,8 @@ def run_app():
     # macOS sends as an event rather than an argument
     if not sys.argv[1:]:
         QTimer.singleShot(0, player.restore_last_playlist)
+
+    # once the window and the last playlist are up
+    QTimer.singleShot(UPDATE_CHECK_DELAY_MS, player.check_for_updates)
 
     return app.exec()

@@ -175,6 +175,26 @@ GENERAL_FIELDS: tuple[SettingField, ...] = (
         settings_key="player/reopen_last_playlist",
         label=translate("SettingsDialog", "Reopen last playlist on startup"),
     ),
+    CheckboxField(
+        settings_key="player/update_check",
+        label=translate("SettingsDialog", "Check for updates"),
+        tooltip=translate(
+            "SettingsDialog",
+            "Ask GitHub on startup whether a new version is out.",
+        ),
+    ),
+    ComboField(
+        settings_key="player/update_check_interval",
+        label=translate("SettingsDialog", "How often"),
+        choices=choices.update_intervals,
+        buttons=True,
+        enabled_when=When("player/update_check"),
+    ),
+    CheckboxField(
+        settings_key="player/update_check_dev",
+        label=translate("SettingsDialog", "Include development builds"),
+        enabled_when=When("player/update_check"),
+    ),
     SpinField(
         settings_key="player/video_init_timeout",
         label=translate("SettingsDialog", "Video initialization timeout"),

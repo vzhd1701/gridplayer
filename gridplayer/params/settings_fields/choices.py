@@ -48,6 +48,7 @@ from gridplayer.params.static import (
     TileResize,
     TileSnap,
     UnsavedChangesMode,
+    UpdateInterval,
     URLResolver,
     VideoAnchor,
     VideoCellViewMode,
@@ -621,6 +622,17 @@ def cache_modes() -> dict:
     return {
         CacheMode.DISK: translate("SettingsDialog", "On disk"),
         CacheMode.MEMORY: translate("SettingsDialog", "In memory"),
+    }
+
+
+def update_intervals() -> dict:
+    return {
+        #: how often to check for updates
+        UpdateInterval.DAILY: translate("SettingsDialog", "Daily"),
+        #: how often to check for updates
+        UpdateInterval.WEEKLY: translate("SettingsDialog", "Weekly"),
+        #: how often to check for updates
+        UpdateInterval.MONTHLY: translate("SettingsDialog", "Monthly"),
     }
 
 

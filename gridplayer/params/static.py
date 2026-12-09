@@ -721,6 +721,14 @@ class CacheMode(AutoName):
     MEMORY = auto()
 
 
+class UpdateInterval(AutoName):
+    """How often to ask whether a newer version is out."""
+
+    DAILY = auto()
+    WEEKLY = auto()
+    MONTHLY = auto()
+
+
 class ColorScheme(AutoName):
     SYSTEM = auto()
     LIGHT = auto()

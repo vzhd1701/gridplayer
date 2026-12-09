@@ -264,6 +264,12 @@ PAGES = (
                 "player/reopen_last_playlist",
             ),
             Section(
+                translate("SettingsDialog", "Updates"),
+                "player/update_check",
+                Indented("player/update_check_interval", "player/update_check_dev"),
+                Slot("update_check_now"),
+            ),
+            Section(
                 translate("SettingsDialog", "Timeouts"),
                 "player/video_init_timeout",
                 "misc/mouse_hide",

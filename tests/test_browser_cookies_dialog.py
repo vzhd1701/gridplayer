@@ -22,6 +22,7 @@ from gridplayer.utils.url_resolve.resolver_yt_dlp import YoutubeDLResolver
 from gridplayer.utils.url_resolve.static import ResolverFailed
 from gridplayer.widgets import cookie_store_list
 from gridplayer.widgets.cookie_store_list import CookieStoreList
+from tests.conftest import AtOnce
 
 NETSCAPE = "# Netscape HTTP Cookie File\n"
 
@@ -64,35 +65,9 @@ def reads(monkeypatch):
         return answer
 
     monkeypatch.setattr(dialog_module, "read_cookies", read)
-    monkeypatch.setattr(dialog_module, "OffThread", _AtOnce)
+    monkeypatch.setattr(dialog_module, "OffThread", AtOnce)
 
     return given, asked
-
-
-class _AtOnce:
-    """OffThread, done at once rather than on a thread."""
-
-    def __init__(self, parent=None):
-        self.done = _Signal()
-
-    def run(self, what, function, *args):
-        try:
-            result, error = function(*args), None
-        except Exception as e:
-            result, error = None, e
-        self.done.emit(what, result, error)
-
-
-class _Signal:
-    def __init__(self):
-        self._slots = []
-
-    def connect(self, slot):
-        self._slots.append(slot)
-
-    def emit(self, *args):
-        for slot in self._slots:
-            slot(*args)
 
 
 @pytest.fixture
@@ -421,7 +396,7 @@ def linked(monkeypatch):
     once by what the test puts in `answer`."""
 
     monkeypatch.setattr(browser_cookies, "_outcome", None)
-    monkeypatch.setattr(cookie_store_list, "OffThread", _AtOnce)
+    monkeypatch.setattr(cookie_store_list, "OffThread", AtOnce)
 
     answer = {"jar": _jar(_line(".youtube.com", "FRESH"))}
     asked = []

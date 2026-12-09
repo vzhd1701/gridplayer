@@ -16,6 +16,11 @@ from PyQt6.QtWidgets import (
 from gridplayer.dialogs.checkup import CheckupDialog
 from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.paged_dialog import Icon, NoticeBubble, PagedDialog
+from gridplayer.dialogs.update_notice import (
+    show_check_failed,
+    show_up_to_date,
+    show_update,
+)
 from gridplayer.models.settings_draft import SettingsMode, SetValue
 from gridplayer.mpv_player import conf
 from gridplayer.mpv_player.libmpv import load_mpv
@@ -36,9 +41,11 @@ from gridplayer.utils.cookies import (
 )
 from gridplayer.utils.media_libs import MediaLib, lib_of_driver
 from gridplayer.utils.network import opts_for
+from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import translate
 from gridplayer.utils.screenshots import unknown_specifiers
 from gridplayer.utils.show_in_folder import FolderRevealer, open_folder
+from gridplayer.utils.update_check import newer_release
 from gridplayer.utils.video_driver import is_mpv_window_output, session_video_driver
 from gridplayer.version import __app_url__
 from gridplayer.widgets.cookie_store_list import CookieStoreList
@@ -320,6 +327,16 @@ class SettingsDialog(PagedDialog):
         self.networkTestButton.clicked.connect(self.run_network_checkup)
         return _on_the_right(self.networkTestButton)
 
+    def _slot_update_check_now(self):
+        self.updateCheckButton = QPushButton()
+        self.updateCheckButton.clicked.connect(self.check_for_updates)
+        self._set_checking(False)
+
+        self._update_check = OffThread(self)
+        self._update_check.done.connect(self.update_checked)
+
+        return _on_the_right(self.updateCheckButton)
+
     def ui_connect(self):
         self.connect_pages()
 
@@ -522,6 +539,37 @@ class SettingsDialog(PagedDialog):
             timeout=self.value("network/timeout"),
             verify_tls=self.value("network/verify_tls"),
         )
+
+    def check_for_updates(self):
+        """Asked at once, a development build too if the box is ticked now:
+        not greyed out with the check off."""
+
+        self._set_checking(True)
+
+        include_dev = self.value("player/update_check") and self.value(
+            "player/update_check_dev"
+        )
+
+        self._update_check.run("update_check", newer_release, include_dev)
+
+    def update_checked(self, _what, release, error):
+        self._set_checking(False)
+
+        if error is not None:
+            show_check_failed(self, error)
+        elif release is not None:
+            show_update(self, release)
+        else:
+            show_up_to_date(self)
+
+    def _set_checking(self, is_checking: bool):
+        self.updateCheckButton.setEnabled(not is_checking)
+
+        if is_checking:
+            #: on the Check Now button while it asks
+            self.updateCheckButton.setText(translate("SettingsDialog", "Checking..."))
+        else:
+            self.updateCheckButton.setText(translate("SettingsDialog", "Check Now"))
 
     def cookie_import_failed(self, message):
         QCustomMessageBox.critical(self, translate("Dialog", "Error"), message)

@@ -36,6 +36,7 @@ from gridplayer.player.managers.snapshots import SnapshotsManager
 from gridplayer.player.managers.stream_proxy import StreamProxyManager
 from gridplayer.player.managers.tile_edit import TileEditManager
 from gridplayer.player.managers.tray import TrayManager
+from gridplayer.player.managers.update_check import UpdateCheckManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.player.managers.video_driver import VideoDriverManager
 from gridplayer.player.managers.video_parameters import VideoParametersManager
@@ -47,6 +48,7 @@ from gridplayer.utils.qt import CAPTION_AS_BACKGROUND
 class Player(QWidget, ManagersManager):
     arguments_received = pyqtSignal(list)
     restore_requested = pyqtSignal()
+    update_check_requested = pyqtSignal()
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -93,6 +95,7 @@ class Player(QWidget, ManagersManager):
             "menu": MenuManager,
             "media_session": MediaSessionManager,
             "tray": TrayManager,
+            "update_check": UpdateCheckManager,
         }
 
         # the editors of the cells and the tiles: each changed with the grid,
@@ -111,6 +114,9 @@ class Player(QWidget, ManagersManager):
         ]
 
         self.connections = {
+            "update_check": [
+                ("s.update_check_requested", "check_if_due"),
+            ],
             "window_state": [
                 ("pause_on_minimize", "video_blocks.cmd_all_pause"),
                 ("away_changed", "screensaver.set_away"),
@@ -368,3 +374,6 @@ class Player(QWidget, ManagersManager):
 
     def restore_last_playlist(self):
         self.restore_requested.emit()
+
+    def check_for_updates(self):
+        self.update_check_requested.emit()
