@@ -686,3 +686,55 @@ def test_with_nothing_to_play_with_the_cell_stays_empty(libs, told, manager, moc
     told.assert_called_once()
     assert told.call_args.args[2] == "libmpv won't load"
     assert told.call_args.kwargs["info"] == "Videos can't play without VLC or MPV."
+
+
+class TestVulkanLoader:
+    """The Windows libmpv takes vulkan-1.dll to load (#343): the system's,
+    or else the one the package has beside libmpv."""
+
+    @pytest.fixture
+    def asked(self, monkeypatch):
+        """What LoadLibrary is asked for, by name or by path; by name it
+        finds one only once the test has said the system has it."""
+
+        asked = []
+
+        def win_dll(name):
+            asked.append(name)
+            if name == libmpv.VULKAN_LOADER and "system" not in asked:
+                raise OSError(126, "The specified module could not be found")
+
+        monkeypatch.setattr(libmpv.ctypes, "WinDLL", win_dll, raising=False)
+
+        return asked
+
+    @pytest.fixture
+    def libmpv_path(self, tmp_path):
+        """A package's libmpv, with the loader beside it."""
+
+        ours = tmp_path / "libmpv" / "vulkan" / "vulkan-1.dll"
+        ours.parent.mkdir(parents=True)
+        ours.write_bytes(b"")
+
+        return tmp_path / "libmpv" / "libmpv-2.dll"
+
+    def test_the_systems_goes_first(self, asked, libmpv_path):
+        asked.append("system")
+
+        libmpv._load_vulkan_loader(str(libmpv_path))
+
+        assert asked == ["system", "vulkan-1.dll"]
+
+    def test_with_none_in_the_system_ours(self, asked, libmpv_path):
+        libmpv._load_vulkan_loader(str(libmpv_path))
+
+        ours = libmpv_path.parent / "vulkan" / "vulkan-1.dll"
+        assert asked == ["vulkan-1.dll", str(ours)]
+
+    def test_another_libmpv_is_left_alone(self, asked, tmp_path):
+        """One not the package's, maybe with a loader beside it, which
+        Windows gives it first unless the system's was loaded already."""
+
+        libmpv._load_vulkan_loader(str(tmp_path / "libmpv-2.dll"))
+
+        assert asked == []

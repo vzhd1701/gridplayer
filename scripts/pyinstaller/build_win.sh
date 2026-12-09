@@ -147,6 +147,28 @@ if [ ! -d "$DIST_DIR/$APP_NAME/libmpv" ]; then
     cp -a "$LIBMPV_EMBED_SRC" "$DIST_DIR/$APP_NAME/libmpv"
 fi
 
+echo "Embedding the Vulkan loader"
+
+# in a folder of its own, where Windows doesn't look: the app loads it only
+# where the system has no vulkan-1.dll (gridplayer/mpv_player/libmpv.py)
+VULKAN_RT_EMBED_SRC="$BUILD_DIR/vulkan-rt-$BUILD_ARCH-$VULKAN_RT_VERSION"
+
+if [ ! -d "$VULKAN_RT_EMBED_SRC" ]; then
+    if [ ! -f "$BUILD_DIR/$VULKAN_RT_ARCHIVE" ]; then
+        wget -q -O "$BUILD_DIR/$VULKAN_RT_ARCHIVE.part" "$VULKAN_RT_URL"
+        echo "$VULKAN_RT_SHA256 *$BUILD_DIR/$VULKAN_RT_ARCHIVE.part" | sha256sum -c -
+        mv "$BUILD_DIR/$VULKAN_RT_ARCHIVE.part" "$BUILD_DIR/$VULKAN_RT_ARCHIVE"
+    fi
+
+    mkdir -p "$VULKAN_RT_EMBED_SRC.part"
+    unzip -p "$BUILD_DIR/$VULKAN_RT_ARCHIVE" "$VULKAN_RT_LOADER" > "$VULKAN_RT_EMBED_SRC.part/vulkan-1.dll"
+    unzip -p "$BUILD_DIR/$VULKAN_RT_ARCHIVE" "${VULKAN_RT_LOADER%%/*}/VulkanRT-License.txt" > "$VULKAN_RT_EMBED_SRC.part/VulkanRT-License.txt"
+    mv "$VULKAN_RT_EMBED_SRC.part" "$VULKAN_RT_EMBED_SRC"
+fi
+
+mkdir -p "$DIST_DIR/$APP_NAME/libmpv/vulkan"
+cp "$VULKAN_RT_EMBED_SRC/vulkan-1.dll" "$DIST_DIR/$APP_NAME/libmpv/vulkan"
+
 echo "Adding licences"
 
 # VLC and libmpv are GPL builds: their licences go with them, and where
@@ -167,6 +189,7 @@ mkdir -p "$LICENSES_DIR"
 cp "$ROOT_DIR/LICENSE" "$LICENSES_DIR/GridPlayer-GPL-3.0.txt"
 unzip -p "$VLC_ZIP" "vlc-$VLC_VERSION/COPYING.txt" > "$LICENSES_DIR/VLC-GPL-2.0.txt"
 cp "$LIBMPV_LICENSES"/* "$LICENSES_DIR"
+cp "$VULKAN_RT_EMBED_SRC/VulkanRT-License.txt" "$LICENSES_DIR/Vulkan-Runtime-License.txt"
 
 cat > "$LICENSES_DIR/SOURCES.txt" <<EOF
 Where the source of what is bundled here is:
@@ -179,6 +202,10 @@ libmpv ($LIBMPV_ARCHIVE)
     built with FFmpeg and the libraries it takes by
     https://github.com/shinchiro/mpv-winbuild-cmake, whose build files name
     each one's source; the build: $LIBMPV_URL
+
+Vulkan loader (libmpv/vulkan/vulkan-1.dll), LunarG's Vulkan runtime $VULKAN_RT_VERSION
+    https://github.com/KhronosGroup/Vulkan-Loader
+    the build: $VULKAN_RT_URL
 
 VLC $VLC_VERSION (libVLC)
     https://download.videolan.org/pub/videolan/vlc/$VLC_VERSION/vlc-$VLC_VERSION.tar.xz

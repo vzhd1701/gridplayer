@@ -11,6 +11,7 @@ import logging
 import os
 from contextlib import contextmanager
 from functools import cache
+from pathlib import Path
 
 from gridplayer.params import env
 from gridplayer.utils.media_libs import find_libmpv
@@ -20,6 +21,15 @@ _log = logging.getLogger(__name__)
 # mpv 0.37, Ubuntu 24.04's. 0.35 (Debian 12) has no video-scale-x, which
 # Direct places the picture by, and no `fast` profile.
 MIN_CLIENT_API = (2, 2)
+
+# The Windows package's libmpv takes the Vulkan loader to load at all, which
+# only a GPU driver or the Vulkan runtime puts in System32: a VM may have none
+# (#343). The package has one in a folder of its own beside libmpv, where
+# Windows doesn't look, loaded only where the system has none, so a system's
+# own, likely newer, goes first. Loaded by its full path, it is the one
+# libmpv's import is given. Any other libmpv is left to find its own.
+VULKAN_LOADER = "vulkan-1.dll"
+VULKAN_LOADER_DIR = "vulkan"
 
 
 class LibmpvTooOldError(OSError):
@@ -35,6 +45,36 @@ def _answering_find_library(path: str):
         yield
     finally:
         ctypes.util.find_library = find_library
+
+
+def _load_vulkan_loader(libmpv_path: str) -> None:
+    """The system's Vulkan loader, or the one beside libmpv if it has none.
+
+    Only for the package's libmpv, the one with a loader of its own: any
+    other is left to find its loader itself, in its own folder first.
+    """
+
+    ours = Path(libmpv_path).parent / VULKAN_LOADER_DIR / VULKAN_LOADER
+
+    if not ours.is_file():
+        return
+
+    try:
+        # where libmpv would look for it too: the package's libmpv folder
+        # has none of its own
+        ctypes.WinDLL(VULKAN_LOADER)
+    except OSError:
+        pass
+    else:
+        return
+
+    _log.info(f"No Vulkan loader in the system, taking {ours}")
+
+    try:
+        ctypes.WinDLL(str(ours))
+    except OSError:
+        # libmpv won't load either, which says so
+        _log.exception("Failed to load the Vulkan loader")
 
 
 def check_client_api(version: tuple[int, int]) -> None:
@@ -64,6 +104,7 @@ def load_mpv():
     # this. Asked once and kept, read by mpv as its first player starts.
     if env.IS_WINDOWS:
         os.environ.setdefault("MPV_HRT", "always")
+        _load_vulkan_loader(path)
 
     try:
         with _answering_find_library(path):
