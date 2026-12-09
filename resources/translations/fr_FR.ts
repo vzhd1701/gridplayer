@@ -401,6 +401,79 @@
       <extra-gp-crowdin>24919</extra-gp-crowdin>
     </message>
     <message>
+      <source>Parameters</source>
+      <extracomment>menu item: opens the window with the video's settings</extracomment>
+      <translation type="unfinished">Paramètres</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73147</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Brighter</source>
+      <extracomment>menu item: the video's picture made a step brighter</extracomment>
+      <translation type="unfinished">Plus Clair</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73151</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Brightness Up</source>
+      <translation type="unfinished">Augmenter la Luminosité</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73145</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Darker</source>
+      <extracomment>menu item: the video's picture made a step darker</extracomment>
+      <translation type="unfinished">Plus Sombre</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73149</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Brightness Down</source>
+      <translation type="unfinished">Diminuer la Luminosité</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73157</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>More Contrast</source>
+      <translation type="unfinished">Plus de Contraste</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73153</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Contrast Up</source>
+      <translation type="unfinished">Augmenter le Contraste</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73155</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Less Contrast</source>
+      <translation type="unfinished">Moins de Contraste</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73159</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Contrast Down</source>
+      <translation type="unfinished">Diminuer le Contraste</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73161</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset Picture</source>
+      <translation type="unfinished">Réinitialiser l'Image</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73163</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Take Screenshot</source>
       <translation type="unfinished">Capture d’Écran</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
@@ -485,6 +558,20 @@
       <extra-gp-crowdin>24937</extra-gp-crowdin>
     </message>
     <message>
+      <source>Night Mode</source>
+      <translation type="unfinished">Mode Nuit</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73165</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Custom Equalizer</source>
+      <translation type="unfinished">Égaliseur Personnalisé</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73167</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Copy File Name</source>
       <translation type="unfinished">Copier le Nom du Fichier</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
@@ -504,6 +591,13 @@
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>24943</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Delete File</source>
+      <translation type="unfinished">Supprimer le Fichier</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73169</extra-gp-crowdin>
     </message>
     <message>
       <source>Copy URL</source>
@@ -529,6 +623,14 @@
     <message>
       <source>Rename</source>
       <translation>Renommer</translation>
+    </message>
+    <message>
+      <source>Duplicate</source>
+      <extracomment>a verb: the video again, in a new cell</extracomment>
+      <translation type="unfinished">Dupliquer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73171</extra-gp-crowdin>
     </message>
     <message>
       <source>Reload</source>
@@ -1115,6 +1217,14 @@
       <translation>Transformer</translation>
     </message>
     <message>
+      <source>Picture</source>
+      <extracomment>submenu: the video's brightness, contrast and the rest</extracomment>
+      <translation type="unfinished">Image</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73173</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Deinterlace</source>
       <translation type="unfinished">Désentrelacer</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
@@ -1196,6 +1306,27 @@
       <extra-gp-crowdin>25097</extra-gp-crowdin>
     </message>
     <message>
+      <source>Maximum Volume</source>
+      <translation type="unfinished">Volume Maximum</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73175</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Even Out Volume</source>
+      <translation type="unfinished">Uniformiser le Volume</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73177</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Equalizer</source>
+      <translation type="unfinished">Égaliseur</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73179</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Subtitles</source>
       <translation type="unfinished">Sous-titres</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
@@ -1251,14 +1382,6 @@
       <translation>Désactiver Vidéo</translation>
     </message>
     <message>
-      <source>{} (not connected)</source>
-      <extracomment>an audio device picked but not plugged in; {} is its name</extracomment>
-      <translation type="unfinished">{} (non connecté)</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>25111</extra-gp-crowdin>
-    </message>
-    <message>
       <source>Add External Audio...</source>
       <translation type="unfinished">Ajouter de l'Audio Externe...</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
@@ -1280,6 +1403,13 @@
       <extra-gp-crowdin>25117</extra-gp-crowdin>
     </message>
     <message>
+      <source>Auto-Translated...</source>
+      <translation type="unfinished">Traduits Automatiquement...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73181</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Add External Subtitles...</source>
       <translation type="unfinished">Ajouter des Sous-titres Externes...</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
@@ -1299,13 +1429,6 @@
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>25123</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>System Default</source>
-      <translation type="unfinished">Par Défaut (Système)</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>25125</extra-gp-crowdin>
     </message>
     <message>
       <source>Languages</source>
@@ -2177,20 +2300,44 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
     </message>
   </context>
   <context>
-    <name>Aspect Ratio</name>
+    <name>Ask Before Auto-Arranging</name>
     <message>
-      <source>The list's</source>
-      <translation type="unfinished">Selon la liste</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>25323</extra-gp-crowdin>
+      <source>Ask Before Auto-Arranging</source>
+      <translation type="unfinished">Demander Avant la Réorganisation Auto</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73183</extra-gp-crowdin>
     </message>
+    <message>
+      <source>Ask before auto-arranging</source>
+      <translation type="unfinished">Demander avant la réorganisation auto</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73185</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Ask before arranging all tiles when new videos, or the tiles Make Room moves, don't fit.</source>
+      <translation type="unfinished">Demander avant de réorganiser toutes les tuiles quand de nouvelles vidéos, ou les tuiles déplacées par Faire de la Place, ne rentrent pas.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73187</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
+    <name>Aspect Ratio</name>
     <message>
       <source>Default</source>
       <translation type="unfinished">Par défaut</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>25325</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The list's</source>
+      <translation type="unfinished">Selon la liste</translation>
+      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
+      <extra-gp-crowdin>25323</extra-gp-crowdin>
     </message>
     <message>
       <source>{RATIO} (list)</source>
@@ -2279,13 +2426,6 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>25337</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Preferred</source>
-      <translation type="unfinished">Préférée</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>25339</extra-gp-crowdin>
     </message>
   </context>
   <context>
@@ -2463,6 +2603,13 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
   <context>
     <name>Crop</name>
     <message>
+      <source>Off</source>
+      <translation type="unfinished">Désactivé</translation>
+      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
+      <extra-gp-crowdin>25381</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Custom…</source>
       <translation type="unfinished">Personnalisé…</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
@@ -2475,13 +2622,6 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>25379</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Off</source>
-      <translation type="unfinished">Désactivé</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>25381</extra-gp-crowdin>
     </message>
     <message>
       <source>Margins</source>
@@ -2601,6 +2741,107 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>25413</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
+    <name>Delete File</name>
+    <message>
+      <source>Delete File</source>
+      <translation type="unfinished">Supprimer le fichier</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73189</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The file isn't there.</source>
+      <translation type="unfinished">Le fichier est introuvable.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73191</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Delete {NAME} permanently?</source>
+      <extracomment>NAME is the file's name, as &quot;film.mp4&quot;</extracomment>
+      <translation type="unfinished">Supprimer {NAME} définitivement ?</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73193</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Delete Permanently</source>
+      <translation type="unfinished">Supprimer définitivement</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73195</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Delete {NAME}?</source>
+      <extracomment>NAME is the file's name, as &quot;film.mp4&quot;</extracomment>
+      <translation type="unfinished">Supprimer {NAME} ?</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73197</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Delete</source>
+      <translation type="unfinished">Supprimer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73199</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Delete it permanently? This can't be undone.</source>
+      <translation type="unfinished">Le supprimer définitivement ? Cette action est irréversible.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73201</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Couldn't delete {NAME}</source>
+      <extracomment>NAME is the file's name, as &quot;film.mp4&quot;</extracomment>
+      <translation type="unfinished">Impossible de supprimer {NAME}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73203</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>This can't be undone.</source>
+      <translation type="unfinished">Cette action est irréversible.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73205</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>It goes to the Recycle Bin.</source>
+      <extracomment>Windows only</extracomment>
+      <translation type="unfinished">Il sera placé dans la Corbeille.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73207</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>It goes to the Trash.</source>
+      <extracomment>macOS and Linux only</extracomment>
+      <translation type="unfinished">Il sera placé dans la Corbeille.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73209</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Couldn't move {NAME} to the Recycle Bin</source>
+      <extracomment>Windows only; NAME is the file's name, as &quot;film.mp4&quot;</extracomment>
+      <translation type="unfinished">Impossible de placer {NAME} dans la Corbeille</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73213</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Couldn't move {NAME} to the Trash</source>
+      <extracomment>macOS and Linux only; NAME is the file's name, as &quot;film.mp4&quot;</extracomment>
+      <translation type="unfinished">Impossible de placer {NAME} dans la Corbeille</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73211</extra-gp-crowdin>
     </message>
   </context>
   <context>
@@ -2757,6 +2998,30 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>25435</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
+    <name>Dialog - Auto-translated subtitles</name>
+    <message>
+      <source>Auto-Translated Subtitles</source>
+      <translation type="unfinished">Sous-titres traduits automatiquement</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73215</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Search</source>
+      <translation type="unfinished">Rechercher</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73217</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Machine translated from the automatic captions. Some sites only give them to signed-in users.</source>
+      <translation type="unfinished">Traduction automatique des sous-titres générés automatiquement. Certains sites ne les proposent qu'aux utilisateurs connectés.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73219</extra-gp-crowdin>
     </message>
   </context>
   <context>
@@ -3108,6 +3373,13 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>25527</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Don't ask again</source>
+      <translation type="unfinished">Ne plus demander</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73221</extra-gp-crowdin>
     </message>
     <message>
       <source>No room for the tiles it covers.</source>
@@ -5311,80 +5583,6 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>26099</extra-gp-crowdin>
     </message>
-    <message>
-      <source>Video</source>
-      <translation type="unfinished">Vidéo</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>26105</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Cropped</source>
-      <extracomment>the size after cropping, as &quot;Video: 1920x1080 | Cropped: 1280x720&quot;</extracomment>
-      <translation type="unfinished">Recadrée</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>26109</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>{}% of the original frame retained</source>
-      <translation type="unfinished">Il reste {}% de l'image d'origine</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>26107</extra-gp-crowdin>
-    </message>
-  </context>
-  <context>
-    <name>Dialog - Set Position</name>
-    <message>
-      <source>Set Position</source>
-      <translation type="unfinished">Régler la position</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>26111</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Alignment</source>
-      <translation type="unfinished">Alignement</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>26113</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Offset (px)</source>
-      <translation type="unfinished">Décalage (px)</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>26115</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Horizontal</source>
-      <translation type="unfinished">Horizontal</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>26117</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Vertical</source>
-      <translation type="unfinished">Vertical</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>26119</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Allow moving past the edges</source>
-      <translation type="unfinished">Autoriser le déplacement au-delà des bords</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>26121</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Reset</source>
-      <translation type="unfinished">Réinit.</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>26123</extra-gp-crowdin>
-    </message>
   </context>
   <context>
     <name>Dialog - Set audio delay</name>
@@ -5891,6 +6089,158 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
     </message>
   </context>
   <context>
+    <name>Equalizer</name>
+    <message>
+      <source>Off</source>
+      <extracomment>the equalizer turned off</extracomment>
+      <translation type="unfinished">Désactivé</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73223</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Flat</source>
+      <translation type="unfinished">Plat</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73225</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Classical</source>
+      <translation type="unfinished">Classique</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73227</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Club</source>
+      <translation type="unfinished">Club</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73229</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Dance</source>
+      <translation type="unfinished">Danse</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73231</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Full bass</source>
+      <translation type="unfinished">Plein basses</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73233</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Full bass and treble</source>
+      <translation type="unfinished">Plein basses et aigus</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73235</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Full treble</source>
+      <translation type="unfinished">Plein aigus</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73237</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Headphones</source>
+      <translation type="unfinished">Écouteurs</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73239</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Large hall</source>
+      <translation type="unfinished">Grande salle</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73241</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Live</source>
+      <translation type="unfinished">Live</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73243</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Party</source>
+      <translation type="unfinished">Fête</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73245</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pop</source>
+      <translation type="unfinished">Pop</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73247</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reggae</source>
+      <translation type="unfinished">Reggae</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73249</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Rock</source>
+      <translation type="unfinished">Rock</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73251</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Ska</source>
+      <translation type="unfinished">Ska</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73253</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Soft</source>
+      <translation type="unfinished">Doux</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73255</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Soft rock</source>
+      <translation type="unfinished">Soft rock</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73257</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Techno</source>
+      <translation type="unfinished">Techno</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73259</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Custom</source>
+      <extracomment>the equalizer's bands as the viewer set them, no preset's</extracomment>
+      <translation type="unfinished">Personnalisé</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73261</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Custom…</source>
+      <translation type="unfinished">Personnalisé…</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73263</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
     <name>Error</name>
     <message>
       <source>VLC or MPV is needed</source>
@@ -6124,6 +6474,33 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
     <message>
       <source>Debug</source>
       <translation>Débogage</translation>
+    </message>
+  </context>
+  <context>
+    <name>Even Out Volume</name>
+    <message>
+      <source>Off</source>
+      <extracomment>the effect turned off</extracomment>
+      <translation type="unfinished">Désactivé</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73265</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Light</source>
+      <extracomment>how much the volume is evened out: a little</extracomment>
+      <translation type="unfinished">Léger</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73269</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Strong</source>
+      <extracomment>how much the volume is evened out: a lot</extracomment>
+      <translation type="unfinished">Fort</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73267</extra-gp-crowdin>
     </message>
   </context>
   <context>
@@ -7339,6 +7716,30 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
     </message>
   </context>
   <context>
+    <name>Maximum Volume</name>
+    <message>
+      <source>100%</source>
+      <translation type="unfinished">100 %</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73271</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>150%</source>
+      <translation type="unfinished">150 %</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73273</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>200%</source>
+      <translation type="unfinished">200 %</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73275</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
     <name>Media Keys</name>
     <message>
       <source>Videos: {}</source>
@@ -8283,6 +8684,13 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
   <context>
     <name>SettingsDialog</name>
     <message>
+      <source>Cookies</source>
+      <translation type="unfinished">Cookies</translation>
+      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
+      <extra-gp-crowdin>27049</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Reset</source>
       <translation type="unfinished">Réinit.</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
@@ -8831,13 +9239,6 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-crowdin>27011</extra-gp-crowdin>
     </message>
     <message>
-      <source>Subtitles</source>
-      <translation type="unfinished">Sous-titres</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27013</extra-gp-crowdin>
-    </message>
-    <message>
       <source>Video</source>
       <translation>Vidéo</translation>
     </message>
@@ -8846,25 +9247,32 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <translation>Diffusion de Vidéos</translation>
     </message>
     <message>
-      <source>Text</source>
-      <translation type="unfinished">Texte</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
+      <source>Subtitles</source>
+      <translation type="unfinished">Sous-titres</translation>
+      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27017</extra-gp-crowdin>
+      <extra-gp-crowdin>27013</extra-gp-crowdin>
     </message>
     <message>
-      <source>Effects</source>
-      <translation type="unfinished">Effets</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27015</extra-gp-crowdin>
+      <source>Subtitle Look</source>
+      <translation type="unfinished">Apparence des sous-titres</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73277</extra-gp-crowdin>
     </message>
     <message>
-      <source>Position</source>
-      <translation type="unfinished">Position</translation>
+      <source>Applies to text subtitles. ASS and SSA subtitles keep their own style, except the position.</source>
+      <translation type="unfinished">S'applique aux sous-titres au format texte. Les sous-titres ASS et SSA gardent leur propre style, sauf pour la position.</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27019</extra-gp-crowdin>
+      <extra-gp-crowdin>27033</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Subtitle Effects</source>
+      <translation type="unfinished">Effets des sous-titres</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73279</extra-gp-crowdin>
     </message>
     <message>
       <source>General</source>
@@ -8873,6 +9281,13 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
     <message>
       <source>Player</source>
       <translation>Lecture</translation>
+    </message>
+    <message>
+      <source>File Operations</source>
+      <translation type="unfinished">Opérations sur les fichiers</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73281</extra-gp-crowdin>
     </message>
     <message>
       <source>Tray</source>
@@ -8920,20 +9335,6 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>27031</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Subtitle Style</source>
-      <translation type="unfinished">Style des sous-titres</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27035</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Applies to text subtitles. ASS and SSA subtitles keep their own style, except the position.</source>
-      <translation type="unfinished">S'applique aux sous-titres au format texte. Les sous-titres ASS et SSA gardent leur propre style, sauf pour la position.</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27033</extra-gp-crowdin>
     </message>
     <message>
       <source>Shortcuts</source>
@@ -8994,11 +9395,11 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-crowdin>27047</extra-gp-crowdin>
     </message>
     <message>
-      <source>Cookies</source>
-      <translation type="unfinished">Cookies</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27049</extra-gp-crowdin>
+      <source>From browser</source>
+      <translation type="unfinished">Depuis le navigateur</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73283</extra-gp-crowdin>
     </message>
     <message>
       <source>Stored cookies</source>
@@ -9366,6 +9767,15 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-crowdin>27137</extra-gp-crowdin>
     </message>
     <message>
+      <source>Not available in this MPV</source>
+      <extracomment>why a setting is greyed out: the MPV library in use can't do it</extracomment>
+      <translation type="unfinished">Non pris en charge par ce MPV</translation>
+      <extra-gp-rejected>[&quot;Indisponible dans cette version de MPV&quot;]</extra-gp-rejected>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73285</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Copy</source>
       <translation type="unfinished">Copie</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
@@ -9491,6 +9901,30 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-crowdin>27171</extra-gp-crowdin>
     </message>
     <message>
+      <source>Recycle Bin</source>
+      <extracomment>Windows only: a choice of where Delete File puts the file</extracomment>
+      <translation type="unfinished">Corbeille</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73287</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Trash</source>
+      <extracomment>macOS and Linux only: a choice of where Delete File puts the file</extracomment>
+      <translation type="unfinished">Corbeille</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73289</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Permanent</source>
+      <extracomment>a choice of what Delete File does: the file deleted for good, not moved to the Recycle Bin or the Trash</extracomment>
+      <translation type="unfinished">Suppression définitive</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73291</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Titles</source>
       <translation type="unfinished">Titres</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
@@ -9510,14 +9944,6 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>27179</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Not available in this MPV</source>
-      <extracomment>why a choice is greyed out: the MPV library in use can't do it</extracomment>
-      <translation type="unfinished">Indisponible dans cette version de MPV</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27177</extra-gp-crowdin>
     </message>
     <message>
       <source>Playing</source>
@@ -9591,6 +10017,21 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-crowdin>27197</extra-gp-crowdin>
     </message>
     <message>
+      <source>Theme</source>
+      <extracomment>value of Background: the color scheme's own color</extracomment>
+      <translation type="unfinished">Thème</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73293</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation type="unfinished">Personnalisé</translation>
+      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
+      <extra-gp-crowdin>27201</extra-gp-crowdin>
+    </message>
+    <message>
       <source>On disk</source>
       <translation type="unfinished">Sur le disque</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
@@ -9603,13 +10044,6 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>27205</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Custom</source>
-      <translation type="unfinished">Personnalisé</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27201</extra-gp-crowdin>
     </message>
     <message>
       <source>Skip</source>
@@ -9765,6 +10199,41 @@ Une par vidéo : chaque vidéo a sa propre cellule, même dans les dossiers et l
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>27239</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show the video's name in the window title</source>
+      <translation type="unfinished">Afficher le nom de la vidéo dans le titre de la fenêtre</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73295</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>When only one video is shown.</source>
+      <translation type="unfinished">Quand une seule vidéo est affichée.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73297</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Delete File</source>
+      <translation type="unfinished">Supprimer le fichier</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73299</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>What Delete File in a video's menu does.</source>
+      <translation type="unfinished">Ce que fait « Supprimer le fichier » dans le menu d'une vidéo.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73301</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Ask before deleting</source>
+      <translation type="unfinished">Demander avant de supprimer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73303</extra-gp-crowdin>
     </message>
     <message>
       <source>Show icon in the tray</source>
@@ -10186,6 +10655,20 @@ Désactivé : chaque cellule a ses propres signets, supprimés à sa fermeture.<
       <extra-gp-crowdin>27347</extra-gp-crowdin>
     </message>
     <message>
+      <source>Show overlay on key press</source>
+      <translation type="unfinished">Afficher la superposition à l'appui d'une touche</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73305</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>A key that acts on a video shows its overlay, as moving the mouse does.</source>
+      <translation type="unfinished">Une touche qui agit sur une vidéo affiche sa superposition, comme le fait un mouvement de la souris.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73307</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Grid mode</source>
       <translation>Mode grille</translation>
     </message>
@@ -10216,6 +10699,34 @@ Désactivé : chaque cellule a ses propres signets, supprimés à sa fermeture.<
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>27355</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Background</source>
+      <translation type="unfinished">Arrière-plan</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73309</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Around and between the videos, and in cells with no picture. Black bars inside a video stay black.</source>
+      <translation type="unfinished">Autour et entre les vidéos, et dans les cellules sans image. Les bandes noires d'une vidéo restent noires.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73311</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Color</source>
+      <translation type="unfinished">Couleur</translation>
+      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
+      <extra-gp-crowdin>27427</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Keep title bar in theme color</source>
+      <translation type="unfinished">Garder la barre de titre aux couleurs du thème</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73313</extra-gp-crowdin>
     </message>
     <message>
       <source>In-window drag</source>
@@ -10324,11 +10835,11 @@ Désactivé : chaque cellule a ses propres signets, supprimés à sa fermeture.<
       <extra-gp-crowdin>27383</extra-gp-crowdin>
     </message>
     <message>
-      <source>Use stored cookies</source>
-      <translation type="unfinished">Utiliser les cookies enregistrés</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27385</extra-gp-crowdin>
+      <source>Use cookies</source>
+      <translation type="unfinished">Utiliser les cookies</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73315</extra-gp-crowdin>
     </message>
     <message>
       <source>Send the stored cookies when resolving and streaming links</source>
@@ -10338,11 +10849,11 @@ Désactivé : chaque cellule a ses propres signets, supprimés à sa fermeture.<
       <extra-gp-crowdin>27387</extra-gp-crowdin>
     </message>
     <message>
-      <source>Let yt-dlp refresh stored cookies</source>
-      <translation type="unfinished">Laisser yt-dlp actualiser les cookies</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27389</extra-gp-crowdin>
+      <source>Save new cookies from sites</source>
+      <translation type="unfinished">Enregistrer les nouveaux cookies des sites</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73319</extra-gp-crowdin>
     </message>
     <message>
       <source>Save new cookies that sites send while you watch. Keeps logins working longer, but rewrites the cookies file often.</source>
@@ -10482,13 +10993,6 @@ Personnalisé : utiliser l'adresse du proxy que vous saisissez.</translation>
       <extra-gp-crowdin>27429</extra-gp-crowdin>
     </message>
     <message>
-      <source>Color</source>
-      <translation type="unfinished">Couleur</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27427</extra-gp-crowdin>
-    </message>
-    <message>
       <source>Bold</source>
       <translation type="unfinished">Gras</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
@@ -10617,6 +11121,55 @@ Personnalisé : utiliser l'adresse du proxy que vous saisissez.</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>27465</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Maximum volume</source>
+      <translation type="unfinished">Volume maximum</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73317</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Past 100%, quiet videos get louder and loud ones distort</source>
+      <translation type="unfinished">Au-delà de 100 %, les vidéos faibles deviennent plus fortes et les fortes saturent</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73321</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Even out volume</source>
+      <translation type="unfinished">Uniformiser le volume</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73325</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Every video about as loud as the others</source>
+      <translation type="unfinished">Toutes les vidéos à peu près au même volume</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73323</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Night mode</source>
+      <translation type="unfinished">Mode nuit</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73327</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sudden loud sounds quieter, speech easier to hear</source>
+      <translation type="unfinished">Sons forts soudains atténués, dialogues plus audibles</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73329</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Equalizer</source>
+      <translation type="unfinished">Égaliseur</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73331</extra-gp-crowdin>
     </message>
     <message>
       <source>Muted</source>
@@ -10977,6 +11530,94 @@ Avec le décodage matériel, le GPU peut utiliser un autre mode compatible.</tra
       <extra-gp-crowdin>27555</extra-gp-crowdin>
     </message>
     <message>
+      <source>Matches the site's name only.</source>
+      <translation type="unfinished">Correspond uniquement au nom du site.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73333</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>youtube.com only</source>
+      <translation type="unfinished">youtube.com uniquement</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73335</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>youtube.com and its subdomains</source>
+      <translation type="unfinished">youtube.com et ses sous-domaines</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73337</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Its subdomains only</source>
+      <translation type="unfinished">Ses sous-domaines uniquement</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73339</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Matches the whole link, so start it with *.</source>
+      <extracomment>* is the wildcard character: keep it as it is</extracomment>
+      <translation type="unfinished">Correspond au lien entier, commencez-le donc par *.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73341</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>YouTube live streams</source>
+      <translation type="unfinished">Diffusions en direct YouTube</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73343</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Links to .m3u8 playlists</source>
+      <translation type="unfinished">Liens vers des listes .m3u8</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73345</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Matches anywhere in the link, and case matters. Use ^ and $ to tie it to the start or the end.</source>
+      <extracomment>^ and $ are regex characters: keep them as they are</extracomment>
+      <translation type="unfinished">Correspond n'importe où dans le lien, en respectant la casse. Utilisez ^ et $ pour l'ancrer au début ou à la fin.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73347</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>YouTube live streams and Shorts</source>
+      <translation type="unfinished">Diffusions en direct et Shorts YouTube</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73349</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Past Twitch broadcasts</source>
+      <translation type="unfinished">Anciennes diffusions Twitch</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73351</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>In a wildcard, * stands for any text, ? for any one character, and case doesn't matter.</source>
+      <extracomment>* and ? are wildcard characters: keep them as they are</extracomment>
+      <translation type="unfinished">Dans un motif générique, * remplace n'importe quel texte, ? un seul caractère, et la casse ne compte pas.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73353</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Try out a regex at {SITE}.</source>
+      <extracomment>SITE is a link to regex101.com</extracomment>
+      <translation type="unfinished">Testez une regex sur {SITE}.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73355</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Pattern</source>
       <translation>Motif</translation>
     </message>
@@ -11003,20 +11644,19 @@ Avec le décodage matériel, le GPU peut utiliser un autre mode compatible.</tra
       <extra-gp-crowdin>27559</extra-gp-crowdin>
     </message>
     <message>
-      <source>Wildcard syntax</source>
-      <translation>Syntaxe générique</translation>
+      <source>Pattern examples</source>
+      <translation type="unfinished">Exemples de motifs</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73357</extra-gp-crowdin>
     </message>
     <message>
-      <source>&lt;p&gt;&lt;b&gt;The asterisk&lt;/b&gt; * matches zero or more characters.&lt;br&gt;
-&lt;b&gt;The question mark&lt;/b&gt; ? matches exactly one character.&lt;/p&gt;
-&lt;p&gt;&lt;i&gt;For Host Wildcard only:&lt;/i&gt;&lt;br&gt;
-*.example.com will match both example.com and www.example.com&lt;br&gt;
-**.example.com will match subdomains &lt;b&gt;only&lt;/b&gt;&lt;/p&gt;</source>
-      <translation>&lt;p&gt;&lt;b&gt;L'astérisque&lt;/b&gt; * correspond à zéro ou plusieurs caractères.&lt;br&gt;
-&lt;b&gt;Le point d'interrogation&lt;/b&gt; ? correspond exactement à un caractère.&lt;/p&gt;
-&lt;p&gt;&lt;i&gt;Pour Host Wildcard uniquement :&lt;/i&gt;&lt;br&gt;
-*.example.com correspondra à la fois à example.com et à www.example.com&lt;br&gt;
-**.example.com correspondra aux sous-domaines &lt;b&gt;uniquement&lt;/b&gt;&lt;/p&gt;</translation>
+      <source>This regex doesn't work: {ERROR}</source>
+      <extracomment>ERROR is Python's own message, in English, as &quot;missing ), unterminated subpattern at position 0&quot;</extracomment>
+      <translation type="unfinished">Cette regex ne fonctionne pas : {ERROR}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73359</extra-gp-crowdin>
     </message>
     <message>
       <source>All</source>
@@ -11047,6 +11687,22 @@ Avec le décodage matériel, le GPU peut utiliser un autre mode compatible.</tra
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>27567</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Wildcard syntax</source>
+      <translation type="vanished">Syntaxe générique</translation>
+    </message>
+    <message>
+      <source>&lt;p&gt;&lt;b&gt;The asterisk&lt;/b&gt; * matches zero or more characters.&lt;br&gt;
+&lt;b&gt;The question mark&lt;/b&gt; ? matches exactly one character.&lt;/p&gt;
+&lt;p&gt;&lt;i&gt;For Host Wildcard only:&lt;/i&gt;&lt;br&gt;
+*.example.com will match both example.com and www.example.com&lt;br&gt;
+**.example.com will match subdomains &lt;b&gt;only&lt;/b&gt;&lt;/p&gt;</source>
+      <translation type="vanished">&lt;p&gt;&lt;b&gt;L'astérisque&lt;/b&gt; * correspond à zéro ou plusieurs caractères.&lt;br&gt;
+&lt;b&gt;Le point d'interrogation&lt;/b&gt; ? correspond exactement à un caractère.&lt;/p&gt;
+&lt;p&gt;&lt;i&gt;Pour Host Wildcard uniquement :&lt;/i&gt;&lt;br&gt;
+*.example.com correspondra à la fois à example.com et à www.example.com&lt;br&gt;
+**.example.com correspondra aux sous-domaines &lt;b&gt;uniquement&lt;/b&gt;&lt;/p&gt;</translation>
     </message>
     <message>
       <source>Fit</source>
@@ -11208,6 +11864,142 @@ Avec le décodage matériel, le GPU peut utiliser un autre mode compatible.</tra
   <context>
     <name>SettingsDialog - Cookies</name>
     <message>
+      <source>Import from Browser</source>
+      <translation type="unfinished">Importer depuis le navigateur</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73361</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Search</source>
+      <translation type="unfinished">Rechercher</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73363</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Only the ticked sites are imported.</source>
+      <translation type="unfinished">Seuls les sites cochés sont importés.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73365</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Import</source>
+      <translation type="unfinished">Importer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73367</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Browser</source>
+      <translation type="unfinished">Navigateur</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73369</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Folder</source>
+      <translation type="unfinished">Dossier</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73371</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>No browser found. Choose a profile folder.</source>
+      <translation type="unfinished">Aucun navigateur trouvé. Choisissez un dossier de profil.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73373</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Site</source>
+      <translation type="unfinished">Site</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73375</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Chrome, Edge and other browsers like them lock their cookies on Windows. Use Firefox, or export a cookies.txt.</source>
+      <translation type="unfinished">Chrome, Edge et les navigateurs similaires verrouillent leurs cookies sous Windows. Utilisez Firefox, ou exportez un fichier cookies.txt.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73377</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Only Firefox can be read here. For other browsers, export a cookies.txt.</source>
+      <translation type="unfinished">Seul Firefox peut être lu ici. Pour les autres navigateurs, exportez un fichier cookies.txt.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73379</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>GridPlayer needs your permission to read the Flatpak Firefox.</source>
+      <translation type="unfinished">GridPlayer a besoin de votre autorisation pour lire le Firefox Flatpak.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73381</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>How to allow it</source>
+      <extracomment>a link after &quot;GridPlayer needs your permission to read the Flatpak Firefox.&quot;</extracomment>
+      <translation type="unfinished">Comment l'autoriser</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73383</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>To read Firefox, pick &quot;Other profile folder...&quot; and choose its profile folder.</source>
+      <extracomment>&quot;Other profile folder...&quot; is the last item of the Browser list</extracomment>
+      <translation type="unfinished">Pour lire Firefox, choisissez « Autre dossier de profil... » puis sélectionnez son dossier de profil.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73385</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Where to find it</source>
+      <extracomment>a link after &quot;To read Firefox, pick ... and choose its profile folder.&quot;</extracomment>
+      <translation type="unfinished">Où le trouver</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73389</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Other profile folder...</source>
+      <translation type="unfinished">Autre dossier de profil...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73387</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Choose a profile folder</source>
+      <translation type="unfinished">Choisir un dossier de profil</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73391</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>There's no browser profile in this folder.</source>
+      <translation type="unfinished">Ce dossier ne contient aucun profil de navigateur.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73393</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reading...</source>
+      <translation type="unfinished">Lecture en cours...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73395</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>There are no cookies in this profile.</source>
+      <translation type="unfinished">Ce profil ne contient pas de cookies.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73397</extra-gp-crowdin>
+    </message>
+    <message>
       <source>&lt;p&gt;Export from a private window, and close it when you are done:&lt;/p&gt;&lt;ol&gt;&lt;li&gt;Open a private browsing window and log in to the site.&lt;/li&gt;&lt;li&gt;In the same tab, go to a page that will not keep talking to the site, such as &lt;tt&gt;/robots.txt&lt;/tt&gt;.&lt;/li&gt;&lt;li&gt;Export the site's cookies with a cookies.txt browser extension.&lt;/li&gt;&lt;li&gt;Close the window &lt;b&gt;without logging out&lt;/b&gt;. Logging out kills the session you just exported.&lt;/li&gt;&lt;li&gt;Import the file here, or paste it.&lt;/li&gt;&lt;/ol&gt;&lt;p&gt;Sites like YouTube rotate cookies on open tabs. Export from your normal session, keep browsing, and your copy goes stale, usually within hours. A private window you never reopen has nothing left to rotate them.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;{README}&quot;&gt;Full instructions&lt;/a&gt; &amp;middot; &lt;a href=&quot;{FAQ}&quot;&gt;yt-dlp FAQ&lt;/a&gt;&lt;/p&gt;</source>
       <translation type="unfinished">&lt;p&gt;Exportez les cookies depuis une fenêtre de navigation privée, puis fermez-la.&lt;/p&gt;&lt;ol&gt;&lt;li&gt;Ouvrez une fenêtre de navigation privée et connectez-vous au site.&lt;/li&gt;&lt;li&gt;Dans le même onglet, ouvrez une page qui ne continuera pas à communiquer avec le site, comme &lt;tt&gt;/robots.txt&lt;/tt&gt;.&lt;/li&gt;&lt;li&gt;Exportez les cookies du site avec une extension de navigateur pour cookies.txt.&lt;/li&gt;&lt;li&gt;Fermez la fenêtre &lt;b&gt;sans vous déconnecter&lt;/b&gt;. Si vous vous déconnectez, la session que vous venez d'exporter prendra fin.&lt;/li&gt;&lt;li&gt;Importez le fichier ici ou collez son contenu.&lt;/li&gt;&lt;/ol&gt;&lt;p&gt;Les sites comme YouTube renouvellent leurs cookies dans les onglets ouverts. Si vous exportez les cookies de votre session habituelle et continuez à naviguer, votre copie ne sera plus valide, généralement au bout de quelques heures. En fermant la fenêtre privée sans la rouvrir, vous empêchez le renouvellement de ces cookies.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;{README}&quot;&gt;Instructions complètes&lt;/a&gt; &amp;middot; &lt;a href=&quot;{FAQ}&quot;&gt;FAQ de yt-dlp&lt;/a&gt;&lt;/p&gt;</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
@@ -11228,6 +12020,165 @@ Avec le décodage matériel, le GPU peut utiliser un autre mode compatible.</tra
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>27573</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>&lt;p&gt;GridPlayer keeps its own copy of the cookies of the sites you picked. It takes them from the browser again:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;each time GridPlayer starts,&lt;/li&gt;&lt;li&gt;when YouTube stops seeing you as logged in, and then tries the video once more,&lt;/li&gt;&lt;li&gt;when you press Read now.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;In between, sites renew their cookies as you watch, if “Save new cookies from sites” is on.&lt;/p&gt;&lt;p&gt;Logged in or out in the browser? Press Read now. If a read fails, the cookies from before are kept. Nothing is ever written to your browser.&lt;/p&gt;</source>
+      <translation type="unfinished">&lt;p&gt;GridPlayer garde sa propre copie des cookies des sites que vous avez choisis. Il les reprend du navigateur :&lt;/p&gt;&lt;ul&gt;&lt;li&gt;à chaque démarrage de GridPlayer,&lt;/li&gt;&lt;li&gt;quand YouTube ne vous voit plus comme connecté, puis il réessaie la vidéo une fois,&lt;/li&gt;&lt;li&gt;quand vous appuyez sur Lire maintenant.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Entre-temps, les sites renouvellent leurs cookies pendant que vous regardez, si « Enregistrer les nouveaux cookies des sites » est activé.&lt;/p&gt;&lt;p&gt;Connecté ou déconnecté dans le navigateur ? Appuyez sur Lire maintenant. Si une lecture échoue, les cookies d'avant sont conservés. Rien n'est jamais écrit dans votre navigateur.&lt;/p&gt;</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73399</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>&lt;p&gt;For Chrome and browsers like it, macOS asks to let GridPlayer use your keychain. Choose “Always Allow”, or it asks at every read.&lt;/p&gt;</source>
+      <extracomment>macOS only: “Always Allow” is a button of macOS's own prompt, write it as macOS does in your language</extracomment>
+      <translation type="unfinished">&lt;p&gt;Pour Chrome et les navigateurs similaires, macOS demande d'autoriser GridPlayer à utiliser votre trousseau. Choisissez « Toujours autoriser », sinon la demande revient à chaque lecture.&lt;/p&gt;</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73401</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Cookies from your browser</source>
+      <translation type="unfinished">Cookies de votre navigateur</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73403</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>macOS keeps these cookies private. Allow GridPlayer under Full Disk Access in System Settings, in Privacy &amp; Security.</source>
+      <translation type="unfinished">macOS protège ces cookies. Autorisez GridPlayer dans Accès complet au disque, dans Réglages Système, sous Confidentialité et sécurité.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73405</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The browser's cookies can't be opened. Close the browser and try again.</source>
+      <translation type="unfinished">Impossible d'ouvrir les cookies du navigateur. Fermez le navigateur et réessayez.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73407</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The browser is open, so its cookies can't be read. Close it and try again.</source>
+      <translation type="unfinished">Le navigateur est ouvert, ses cookies ne peuvent donc pas être lus. Fermez-le et réessayez.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73409</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>There are no cookies in this folder.</source>
+      <translation type="unfinished">Il n'y a aucun cookie dans ce dossier.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73411</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The browser's cookies are locked. Allow it when macOS asks for the keychain, then try again.</source>
+      <translation type="unfinished">Les cookies du navigateur sont verrouillés. Autorisez l'accès quand macOS demande le trousseau, puis réessayez.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73413</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The browser's cookies are locked in your desktop's keyring. Unlock it and try again.</source>
+      <translation type="unfinished">Les cookies du navigateur sont verrouillés dans le trousseau de votre bureau. Déverrouillez-le et réessayez.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73415</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Couldn't read the browser's cookies: {ERROR}</source>
+      <extracomment>ERROR is the reason, in English, as &quot;database disk image is malformed&quot;</extracomment>
+      <translation type="unfinished">Impossible de lire les cookies du navigateur : {ERROR}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73417</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Take your logins from a browser and keep them up to date.</source>
+      <translation type="unfinished">Reprenez vos connexions depuis un navigateur et gardez-les à jour.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73421</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Read now</source>
+      <translation type="unfinished">Lire maintenant</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73419</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Change...</source>
+      <translation type="unfinished">Changer...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73423</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Stop reading the browser</source>
+      <translation type="unfinished">Ne plus lire le navigateur</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73425</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>How it works</source>
+      <translation type="unfinished">Comment ça marche</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73427</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sites</source>
+      <translation type="unfinished">Sites</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73429</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Last read</source>
+      <translation type="unfinished">Dernière lecture</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73431</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Cookies: {COOKIES}</source>
+      <translation type="unfinished">Cookies : {COOKIES}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73433</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Not since GridPlayer started</source>
+      <translation type="unfinished">Pas depuis le démarrage de GridPlayer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73437</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{WHEN}, failed</source>
+      <extracomment>in &quot;Last read&quot; on the Cookies page: WHEN is as &quot;Today, 14:02&quot;</extracomment>
+      <translation type="unfinished">{WHEN}, échec</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73435</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{SITES} + {COUNT} more</source>
+      <extracomment>the sites read from the browser: SITES is as &quot;youtube.com, google.com, x.com&quot;, COUNT the number of the other sites</extracomment>
+      <translation type="unfinished">{SITES} + {COUNT} autres</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73439</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Today, {TIME}</source>
+      <extracomment>when the cookies were last read: TIME is as &quot;14:02&quot;</extracomment>
+      <translation type="unfinished">Aujourd'hui, {TIME}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73441</extra-gp-crowdin>
     </message>
     <message>
       <source>expired</source>
@@ -11640,6 +12591,29 @@ Avec le décodage matériel, le GPU peut utiliser un autre mode compatible.</tra
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>27677</extra-gp-crowdin>
     </message>
+    <message>
+      <source>{LANGUAGE} (auto-generated)</source>
+      <extracomment>subtitles the site wrote out of the speech; LANGUAGE is its name, as &quot;English&quot;</extracomment>
+      <translation type="unfinished">{LANGUAGE} (générés automatiquement)</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73443</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{LANGUAGE} (auto-translated)</source>
+      <extracomment>those machine translated; LANGUAGE is the name of the one they are in</extracomment>
+      <translation type="unfinished">{LANGUAGE} (traduits automatiquement)</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73445</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Couldn't get the subtitles</source>
+      <translation type="unfinished">Impossible d'obtenir les sous-titres</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73447</extra-gp-crowdin>
+    </message>
   </context>
   <context>
     <name>Sync</name>
@@ -11649,13 +12623,6 @@ Avec le décodage matériel, le GPU peut utiliser un autre mode compatible.</tra
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>27679</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Play / Pause</source>
-      <translation type="unfinished">Lecture / Pause</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27681</extra-gp-crowdin>
     </message>
     <message>
       <source>Speed</source>
@@ -12122,6 +13089,34 @@ Avec le décodage matériel, le GPU peut utiliser un autre mode compatible.</tra
       <extra-gp-crowdin>27805</extra-gp-crowdin>
     </message>
     <message>
+      <source>Nothing to play</source>
+      <translation type="unfinished">Rien à lire</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73449</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The .strm file has no link in it.</source>
+      <translation type="unfinished">Le fichier .strm ne contient aucun lien.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73451</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Can't play the link</source>
+      <translation type="unfinished">Impossible de lire le lien</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73453</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The .strm file doesn't link to a video.</source>
+      <translation type="unfinished">Le fichier .strm ne pointe pas vers une vidéo.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73455</extra-gp-crowdin>
+    </message>
+    <message>
       <source>MPV errors:</source>
       <extracomment>heading above the player's own messages, which stay in English</extracomment>
       <translation type="unfinished">Erreurs MPV :</translation>
@@ -12208,6 +13203,1957 @@ Avec le décodage matériel, le GPU peut utiliser un autre mode compatible.</tra
     <message>
       <source>Failed to resolve URL</source>
       <translation type="vanished">Impossible de valider l'URL</translation>
+    </message>
+  </context>
+  <context>
+    <name>Video Parameters</name>
+    <message>
+      <source>Parameters</source>
+      <translation type="unfinished">Paramètres</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73459</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pick All</source>
+      <translation type="unfinished">Tout sélectionner</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73457</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Videos whose tiles are wholly under others</source>
+      <translation type="unfinished">Vidéos dont les tuiles sont entièrement sous d'autres</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73461</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Bring to Front</source>
+      <translation type="unfinished">Mettre au premier plan</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73463</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Send to Back</source>
+      <translation type="unfinished">Mettre en arrière-plan</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73465</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Playback</source>
+      <extracomment>a heading: of a video's speed, loop, list and stream, as a tab</extracomment>
+      <translation type="unfinished">Lecture</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73467</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Video</source>
+      <extracomment>a heading: of a video's own settings, as a tab</extracomment>
+      <translation type="unfinished">Vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73469</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Audio</source>
+      <extracomment>a heading: of a video's sound settings, as a tab</extracomment>
+      <translation type="unfinished">Audio</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73471</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Subtitles</source>
+      <extracomment>a heading: of a video's subtitle settings, as a tab</extracomment>
+      <translation type="unfinished">Sous-titres</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73473</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset the adjustments</source>
+      <translation type="unfinished">Réinitialiser les réglages</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73475</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>A ring for each video picked. Move it to give them all one value.</source>
+      <translation type="unfinished">Un anneau par vidéo sélectionnée. Déplacez-le pour leur donner à toutes la même valeur.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73477</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Copy</source>
+      <extracomment>a button: copies all of a video's settings, to paste on others</extracomment>
+      <translation type="unfinished">Copier</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73479</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Copy all of this video's settings</source>
+      <translation type="unfinished">Copier tous les réglages de cette vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73481</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Paste</source>
+      <extracomment>a button: gives the picked videos some of the settings copied</extracomment>
+      <translation type="unfinished">Coller</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73483</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Give the picked videos some of the settings copied</source>
+      <translation type="unfinished">Donner aux vidéos sélectionnées une partie des réglages copiés</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73485</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Apply to All</source>
+      <translation type="unfinished">Appliquer à toutes</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73487</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Give every video some of this one's settings</source>
+      <translation type="unfinished">Donner à chaque vidéo une partie des réglages de celle-ci</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73489</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Give every video</source>
+      <translation type="unfinished">Donner à chaque vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73491</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Undo (Ctrl+Z)</source>
+      <translation type="unfinished">Annuler (Ctrl+Z)</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73493</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Redo (Ctrl+Shift+Z)</source>
+      <translation type="unfinished">Rétablir (Ctrl+Shift+Z)</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73495</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Turn the effects off</source>
+      <translation type="unfinished">Désactiver les effets</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73497</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Deinterlace</source>
+      <translation type="unfinished">Désentrelacement</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73499</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Mode</source>
+      <extracomment>how a video is deinterlaced: Yadif, Bob and the rest</extracomment>
+      <translation type="unfinished">Mode</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73501</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation type="unfinished">Réinit.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73503</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Paste from {video}</source>
+      <extracomment>VIDEO is as &quot;Cell 2&quot;: the one whose settings were copied</extracomment>
+      <translation type="unfinished">Coller depuis {video}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73505</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pick one video to copy its settings</source>
+      <translation type="unfinished">Sélectionnez une seule vidéo pour copier ses réglages</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73507</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pick one video to give its settings to all</source>
+      <translation type="unfinished">Sélectionnez une seule vidéo pour appliquer ses réglages à toutes</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73511</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Not with this video driver</source>
+      <translation type="unfinished">Indisponible avec ce pilote vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73509</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Audio track</source>
+      <translation type="unfinished">Piste audio</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73513</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pick one video to choose its track.</source>
+      <translation type="unfinished">Sélectionnez une seule vidéo pour choisir sa piste.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73515</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Audio files</source>
+      <translation type="unfinished">Fichiers audio</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73517</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The languages to play first, as en, ja. Empty for any.</source>
+      <translation type="unfinished">Les langues à lire en premier, comme en, ja. Vide pour toutes.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73519</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Offer the audio files beside the video</source>
+      <translation type="unfinished">Proposer les fichiers audio à côté de la vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73521</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play the videos with their own sound</source>
+      <translation type="unfinished">Lire les vidéos avec leur propre son</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73523</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset the sound</source>
+      <translation type="unfinished">Réinitialiser le son</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73527</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Maximum volume</source>
+      <translation type="unfinished">Volume maximum</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73525</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Past 100%, quiet videos get louder and loud ones distort</source>
+      <translation type="unfinished">Au-delà de 100 %, les vidéos faibles deviennent plus fortes et les fortes saturent</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73529</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Above 0, the sound plays later</source>
+      <translation type="unfinished">Au-dessus de 0, le son arrive plus tard</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73531</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Mode</source>
+      <comment>audio channels</comment>
+      <extracomment>how the sound's channels are played: Stereo, Mono, Left...</extracomment>
+      <translation type="unfinished">Mode</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73533</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Device</source>
+      <extracomment>where a video's sound goes out: speakers, headphones...</extracomment>
+      <translation type="unfinished">Périphérique</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73535</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset the effects</source>
+      <translation type="unfinished">Réinitialiser les effets</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73537</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Even out volume</source>
+      <translation type="unfinished">Uniformiser le volume</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73539</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Every video about as loud as the others</source>
+      <translation type="unfinished">Chaque vidéo à peu près aussi forte que les autres</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73541</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Night mode</source>
+      <translation type="unfinished">Mode nuit</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73543</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Off</source>
+      <comment>switch</comment>
+      <extracomment>a switch turned off</extracomment>
+      <translation type="unfinished">Désactivé</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73545</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>On</source>
+      <comment>switch</comment>
+      <extracomment>a switch turned on</extracomment>
+      <translation type="unfinished">Activé</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73549</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sudden loud sounds quieter, speech easier to hear</source>
+      <translation type="unfinished">Sons forts soudains atténués, voix plus faciles à entendre</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73547</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Equalizer</source>
+      <translation type="unfinished">Égaliseur</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73551</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Bands</source>
+      <extracomment>a button that shows or hides the equalizer's sliders</extracomment>
+      <translation type="unfinished">Bandes</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73553</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Volume</source>
+      <translation type="unfinished">Volume</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73555</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Mute</source>
+      <translation type="unfinished">Muet</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73557</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>This video has no sound.</source>
+      <translation type="unfinished">Cette vidéo n'a pas de son.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73559</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>These videos have no sound.</source>
+      <translation type="unfinished">Ces vidéos n'ont pas de son.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73561</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Greyed out: this player can't do it.</source>
+      <translation type="unfinished">Grisé : ce lecteur ne le permet pas.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73563</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Jump</source>
+      <extracomment>the card of buttons going to another time, file, chapter or bookmark</extracomment>
+      <translation type="unfinished">Aller à</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73565</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Speed</source>
+      <translation type="unfinished">Vitesse</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73567</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Loop</source>
+      <extracomment>the card of the stretch of a video played over and over</extracomment>
+      <translation type="unfinished">Boucle</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73569</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Source</source>
+      <extracomment>the card of what a video does once finished, its folder or its list</extracomment>
+      <translation type="unfinished">Source</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73573</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Network Stream</source>
+      <extracomment>the card of a video over the network: its quality, errors, reloads</extracomment>
+      <translation type="unfinished">Flux réseau</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73571</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>View</source>
+      <extracomment>the page of a video's shape, turn and crop in its cell</extracomment>
+      <translation type="unfinished">Affichage</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73577</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Zoom and position</source>
+      <extracomment>the page of a video's zoom and position in its cell</extracomment>
+      <translation type="unfinished">Zoom et position</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73575</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Picture</source>
+      <extracomment>the page of a video's brightness, contrast and effects</extracomment>
+      <translation type="unfinished">Image</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73579</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Effects</source>
+      <extracomment>heading over the switches for invert, grayscale, sepia and the rest</extracomment>
+      <translation type="unfinished">Effets</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73581</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Track</source>
+      <extracomment>the card of a video's audio or subtitle track, its languages and files</extracomment>
+      <translation type="unfinished">Piste</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73585</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sound</source>
+      <extracomment>the card of a video's volume, audio delay, mode and device</extracomment>
+      <translation type="unfinished">Son</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73583</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Effects</source>
+      <comment>Audio</comment>
+      <extracomment>the card of a video's sound evened out, night mode and equalizer</extracomment>
+      <translation type="unfinished">Effets</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73587</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Delay</source>
+      <extracomment>how far a video's sound or subtitles run behind its picture</extracomment>
+      <translation type="unfinished">Décalage</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73589</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Look</source>
+      <extracomment>the card of how a video's subtitles look: their size, place, color, font</extracomment>
+      <translation type="unfinished">Apparence</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73591</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Effects</source>
+      <comment>Subtitles</comment>
+      <extracomment>the card of the outline, shadow and box around a video's subtitles</extracomment>
+      <translation type="unfinished">Effets</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73593</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Not synced: each video is its own.</source>
+      <translation type="unfinished">Non synchronisé : chaque vidéo est indépendante.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73595</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Some are muted. Click to mute all.</source>
+      <translation type="unfinished">Certaines sont muettes. Cliquez pour toutes les couper.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73597</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Unmute</source>
+      <translation type="unfinished">Réactiver le son</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73599</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>When finished</source>
+      <extracomment>what a video does once it gets to its end: play the next file...</extracomment>
+      <translation type="unfinished">En fin de lecture</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73601</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Random start</source>
+      <translation type="unfinished">Démarrage aléatoire</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73603</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>List</source>
+      <translation type="unfinished">Liste</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73605</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Network</source>
+      <extracomment>what is done on a network error, and a live stream's reloads</extracomment>
+      <translation type="unfinished">Réseau</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73607</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>View mode</source>
+      <extracomment>how a video fits its cell: Fit, Fill or Stretch</extracomment>
+      <translation type="unfinished">Mode d'affichage</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73609</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Aspect ratio</source>
+      <translation type="unfinished">Rapport d'aspect</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73611</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Transform</source>
+      <extracomment>heading over how a video is turned and flipped, as the menu's</extracomment>
+      <translation type="unfinished">Transformer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73613</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Crop</source>
+      <translation type="unfinished">Recadrer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73615</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>All</source>
+      <extracomment>a link over the groups to paste: turns them all on</extracomment>
+      <translation type="unfinished">Tout</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73617</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>None</source>
+      <extracomment>a link over the groups to paste: turns them all off</extracomment>
+      <translation type="unfinished">Aucun</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73619</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>A slider for each picked video</source>
+      <translation type="unfinished">Un curseur par vidéo sélectionnée</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73621</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{title} for each video</source>
+      <extracomment>TITLE is a slider's name, as &quot;Brightness&quot;</extracomment>
+      <translation type="unfinished">{title} par vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73623</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Shift</source>
+      <extracomment>a slider moving every picked video's value by the same amount</extracomment>
+      <translation type="unfinished">Décalage</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73625</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Move them all by the same amount</source>
+      <translation type="unfinished">Tout décaler de la même valeur</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73631</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Video {number}, {title}</source>
+      <extracomment>NUMBER is the video's on the map, TITLE a slider's name, as &quot;Brightness&quot;</extracomment>
+      <translation type="unfinished">Vidéo {number}, {title}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73629</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Mute cell {number}</source>
+      <extracomment>NUMBER is the cell's on the map</extracomment>
+      <translation type="unfinished">Couper le son de la cellule {number}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73627</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Preamp</source>
+      <extracomment>the equalizer's gain before its bands, under its slider</extracomment>
+      <translation type="unfinished">Préampli</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73633</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{FREQUENCY} Hz</source>
+      <translation type="unfinished">{FREQUENCY} Hz</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73635</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>1:05 or 50%</source>
+      <extracomment>a time or a percent of the video, as one may type it</extracomment>
+      <translation type="unfinished">1:05 ou 50%</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73637</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Seek</source>
+      <extracomment>in the Jump card's heading: the Sync menu's Seek, all the videos following a seek of one</extracomment>
+      <translation type="unfinished">Saut</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73639</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play / Pause</source>
+      <translation type="unfinished">Lecture / Pause</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73641</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Chapter</source>
+      <translation type="unfinished">Chapitre</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73643</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Previous chapter</source>
+      <translation type="unfinished">Chapitre précédent</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73647</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Next chapter</source>
+      <translation type="unfinished">Chapitre suivant</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73645</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Previous bookmark</source>
+      <translation type="unfinished">Signet précédent</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73651</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Next bookmark</source>
+      <translation type="unfinished">Signet suivant</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73653</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Add</source>
+      <extracomment>a button: a bookmark where the video is</extracomment>
+      <translation type="unfinished">Ajouter</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73649</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Bookmark where the video is</source>
+      <translation type="unfinished">Ajouter un signet à la position actuelle</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73655</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Manage...</source>
+      <translation type="unfinished">Gérer...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73659</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Bookmarks</source>
+      <translation type="unfinished">Signets</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73657</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>x</source>
+      <comment>speed</comment>
+      <extracomment>&quot;x&quot; after a speed, as in &quot;1.5x&quot;</extracomment>
+      <translation type="unfinished">x</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73663</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync</source>
+      <extracomment>in a card's heading: turns the Sync menu's switch of what the card sets on and off, all the videos following one</extracomment>
+      <translation type="unfinished">Synchro.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73661</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Previous file</source>
+      <translation type="unfinished">Fichier précédent</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73665</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Next file</source>
+      <translation type="unfinished">Fichier suivant</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73669</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Random</source>
+      <comment>file</comment>
+      <extracomment>a button: play a file of the folder or list picked at random</extracomment>
+      <translation type="unfinished">Aléatoire</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73667</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play a random file</source>
+      <translation type="unfinished">Lire un fichier aléatoire</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73671</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>File</source>
+      <translation type="unfinished">Fichier</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73673</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Time</source>
+      <extracomment>a row's label: where the video is, to type another time over</extracomment>
+      <translation type="unfinished">Temps</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73675</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Go to</source>
+      <translation type="unfinished">Aller à</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73679</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>A time or a percent. Enter to go there.</source>
+      <translation type="unfinished">Un temps ou un pourcentage. Entrée pour y aller.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73677</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Random</source>
+      <comment>time</comment>
+      <extracomment>a button: go to a time of the video picked at random</extracomment>
+      <translation type="unfinished">Aléatoire</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73681</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Go to a random time</source>
+      <translation type="unfinished">Aller à un moment aléatoire</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73683</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Step</source>
+      <extracomment>a row's label: buttons going back or on by seconds or a frame</extracomment>
+      <translation type="unfinished">Pas</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73685</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Step %</source>
+      <extracomment>a row's label: buttons going back or on by a share of the video</extracomment>
+      <translation type="unfinished">Pas %</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73687</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Previous frame</source>
+      <translation type="unfinished">Image précédente</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73689</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Next frame</source>
+      <translation type="unfinished">Image suivante</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73691</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Loop the whole video</source>
+      <translation type="unfinished">Répéter toute la vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73693</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Start</source>
+      <translation type="unfinished">Début</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73695</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>End</source>
+      <translation type="unfinished">Fin</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73701</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Loop Chapter</source>
+      <translation type="unfinished">Répéter le chapitre</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73697</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Loop the chapter playing</source>
+      <translation type="unfinished">Répéter le chapitre en cours</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73699</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Start each pass at random</source>
+      <translation type="unfinished">Démarrer chaque passage à une position aléatoire</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73703</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset When finished and the list settings</source>
+      <translation type="unfinished">Réinitialiser En fin de lecture et les réglages de liste</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73705</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Include subfolders</source>
+      <translation type="unfinished">Inclure les sous-dossiers</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73707</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Go through the folders inside its folder too</source>
+      <translation type="unfinished">Parcourir aussi les dossiers contenus dans son dossier</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73711</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>List...</source>
+      <translation type="unfinished">Liste...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73709</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Leave</source>
+      <translation type="unfinished">Quitter</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73715</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play this video alone, off its list</source>
+      <translation type="unfinished">Lire cette vidéo seule, hors de sa liste</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73713</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Make List...</source>
+      <translation type="unfinished">Créer une liste...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73717</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Make this cell play a list</source>
+      <translation type="unfinished">Faire lire une liste à cette cellule</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73719</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>At the end</source>
+      <translation type="unfinished">À la fin</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73725</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>If one fails</source>
+      <translation type="unfinished">En cas d'échec</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73723</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>after</source>
+      <extracomment>after &quot;Play next&quot;: how long to wait first</extracomment>
+      <translation type="unfinished">après</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73721</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>s</source>
+      <extracomment>&quot;s&quot; is short for seconds, after a number</extracomment>
+      <translation type="unfinished">s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73727</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play next after</source>
+      <translation type="unfinished">Lire le suivant après</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73729</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset the network settings</source>
+      <translation type="unfinished">Réinitialiser les réglages réseau</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73733</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Quality</source>
+      <translation type="unfinished">Qualité</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73731</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Network error</source>
+      <translation type="unfinished">Erreur réseau</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73735</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Times</source>
+      <extracomment>after &quot;Reload a few times&quot;: how many</extracomment>
+      <translation type="unfinished">Nombre de fois</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73737</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>times</source>
+      <extracomment>after a number of reloads, as in &quot;3 times&quot;</extracomment>
+      <translation type="unfinished">fois</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73739</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Every</source>
+      <extracomment>a switch: a live stream reloaded every so many minutes</extracomment>
+      <translation type="unfinished">Toutes les</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73741</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reload a live stream every so often</source>
+      <translation type="unfinished">Recharger régulièrement un flux en direct</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73743</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>min</source>
+      <extracomment>&quot;min&quot; is short for minutes, after a number</extracomment>
+      <translation type="unfinished">min</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73745</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Auto reload</source>
+      <translation type="unfinished">Relecture auto</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73747</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>A time, as 1:05 or 1:05.5</source>
+      <translation type="unfinished">Un temps, comme 1:05 ou 1:05.5</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73749</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Set to Now</source>
+      <translation type="unfinished">Position actuelle</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73751</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Where the video is now</source>
+      <translation type="unfinished">Là où en est la vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73753</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Clear</source>
+      <translation type="unfinished">Effacer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73755</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Seeks are synced: all videos follow.</source>
+      <translation type="unfinished">Les sauts sont synchronisés : toutes les vidéos suivent.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73757</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play/Pause is synced: all videos follow.</source>
+      <translation type="unfinished">Lecture/Pause synchronisée : toutes les vidéos suivent.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73759</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>No chapters</source>
+      <translation type="unfinished">Aucun chapitre</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73761</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pause</source>
+      <translation type="unfinished">Pause</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73763</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play</source>
+      <comment>button</comment>
+      <translation type="unfinished">Lire</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73765</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Speeds are synced: all videos follow.</source>
+      <translation type="unfinished">Les vitesses sont synchronisées : toutes les vidéos suivent.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73767</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>A live stream plays at its own speed.</source>
+      <translation type="unfinished">Un flux en direct se lit à sa propre vitesse.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73769</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Live streams play at their own speed.</source>
+      <translation type="unfinished">Les flux en direct se lisent à leur propre vitesse.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73771</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Each its own. Set to Now: each where it is.</source>
+      <translation type="unfinished">Chacune la sienne. Position actuelle : chacune là où elle en est.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73773</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{count} cells</source>
+      <extracomment>how many cells: as &quot;3 cells&quot;</extracomment>
+      <translation type="unfinished">{count} cellules</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73775</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Subtitle track</source>
+      <translation type="unfinished">Piste de sous-titres</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73779</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Translate to</source>
+      <extracomment>the language a site's subtitles are machine translated into</extracomment>
+      <translation type="unfinished">Traduire en</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73777</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Subtitles translated by the site</source>
+      <translation type="unfinished">Sous-titres traduits par le site</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73783</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Subtitle files</source>
+      <translation type="unfinished">Fichiers de sous-titres</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73781</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The languages to show first, as en, ja. Empty for none.</source>
+      <translation type="unfinished">Les langues à afficher en premier, comme en, ja. Vide pour aucune.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73787</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Offer the subtitle files beside the video</source>
+      <translation type="unfinished">Proposer les fichiers de sous-titres à côté de la vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73785</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show the videos' own subtitles only</source>
+      <translation type="unfinished">Afficher seulement les sous-titres propres aux vidéos</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73789</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Encoding</source>
+      <extracomment>the character set a subtitle text file is read as</extracomment>
+      <translation type="unfinished">Encodage</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73791</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>For a text file that isn't UTF-8. Loads the video again.</source>
+      <translation type="unfinished">Pour un fichier texte qui n'est pas en UTF-8. Recharge la vidéo.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73795</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Above 0, the subtitles show later</source>
+      <translation type="unfinished">Au-dessus de 0, les sous-titres s'affichent plus tard</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73793</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset the look</source>
+      <translation type="unfinished">Réinitialiser l'apparence</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73799</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Size</source>
+      <translation type="unfinished">Taille</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73797</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Of the usual size, which follows the video</source>
+      <translation type="unfinished">Par rapport à la taille habituelle, qui suit la vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73801</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Position</source>
+      <extracomment>where a video's subtitles are: how far up from the bottom</extracomment>
+      <translation type="unfinished">Position</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73803</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>px</source>
+      <extracomment>&quot;px&quot; is short for pixels, after a number</extracomment>
+      <translation type="unfinished">px</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73805</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>How far up from the bottom, in the video's pixels</source>
+      <translation type="unfinished">Distance depuis le bas, en pixels de la vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73807</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Color</source>
+      <translation type="unfinished">Couleur</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73809</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Font</source>
+      <translation type="unfinished">Police</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73811</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Bold</source>
+      <translation type="unfinished">Gras</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73813</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Outline</source>
+      <translation type="unfinished">Contour</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73815</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Outline color</source>
+      <translation type="unfinished">Couleur du contour</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73817</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Shadow</source>
+      <translation type="unfinished">Ombre</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73819</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Shadow color</source>
+      <translation type="unfinished">Couleur de l'ombre</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73821</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Background box</source>
+      <translation type="unfinished">Fond opaque</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73823</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Background color</source>
+      <translation type="unfinished">Couleur du fond</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73825</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Text on a solid box, readable over any picture</source>
+      <translation type="unfinished">Texte sur un fond plein, lisible sur toute image</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73827</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Choose...</source>
+      <extracomment>a button, none picked yet: opens the list of languages to pick from</extracomment>
+      <translation type="unfinished">Choisir...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73829</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>This video has no subtitles.</source>
+      <translation type="unfinished">Cette vidéo n'a pas de sous-titres.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73833</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>These videos have no subtitles.</source>
+      <translation type="unfinished">Ces vidéos n'ont pas de sous-titres.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73831</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Languages</source>
+      <translation type="unfinished">Langues</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73835</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Detect</source>
+      <extracomment>a switch: offers the audio or subtitle files named after the video, beside it</extracomment>
+      <translation type="unfinished">Détecter</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73837</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Add File...</source>
+      <translation type="unfinished">Ajouter un fichier...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73839</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Remove Files</source>
+      <extracomment>a button: the audio or subtitle files added to the videos picked taken off</extracomment>
+      <translation type="unfinished">Retirer les fichiers</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73841</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>ms</source>
+      <extracomment>&quot;ms&quot; is short for milliseconds, after a number</extracomment>
+      <translation type="unfinished">ms</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73843</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>en, ja</source>
+      <extracomment>an example of the languages to type: their codes, kept as they are</extracomment>
+      <translation type="unfinished">en, ja</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73847</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Only for a file on this computer</source>
+      <translation type="unfinished">Uniquement pour un fichier sur cet ordinateur</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73845</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pick one video to add a file</source>
+      <translation type="unfinished">Sélectionnez une seule vidéo pour ajouter un fichier</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73849</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{seconds} s</source>
+      <extracomment>SECONDS is a number of seconds, as &quot;-2&quot; or &quot;+2&quot;</extracomment>
+      <translation type="unfinished">{seconds} s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73851</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Drag a side or a corner to crop more or less</source>
+      <translation type="unfinished">Glisser un côté ou un coin pour recadrer plus ou moins</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73855</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Drag to move the picture, a corner to zoom</source>
+      <translation type="unfinished">Glisser pour déplacer l'image, un coin pour zoomer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73857</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset the view</source>
+      <translation type="unfinished">Réinitialiser l'affichage</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73853</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Video track</source>
+      <translation type="unfinished">Piste vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73859</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Left</source>
+      <translation type="unfinished">Gauche</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73861</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Right</source>
+      <translation type="unfinished">Droite</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73863</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Top</source>
+      <translation type="unfinished">Haut</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73865</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Bottom</source>
+      <translation type="unfinished">Bas</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73867</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pixels of the video</source>
+      <translation type="unfinished">Pixels de la vidéo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73869</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Left and right the same</source>
+      <translation type="unfinished">Gauche et droite identiques</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73871</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Top and bottom the same</source>
+      <translation type="unfinished">Haut et bas identiques</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73873</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Preview</source>
+      <extracomment>a button that shows or hides a small picture of the change</extracomment>
+      <translation type="unfinished">Aperçu</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73875</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Off</source>
+      <extracomment>the video track's choice of none: no picture, the sound alone</extracomment>
+      <translation type="unfinished">Désactivée</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73877</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pick one video to choose its track</source>
+      <translation type="unfinished">Sélectionnez une seule vidéo pour choisir sa piste</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73879</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Custom</source>
+      <extracomment>a crop by margins set by hand, not to a shape</extracomment>
+      <translation type="unfinished">Personnalisé</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73881</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{shown} of {whole}</source>
+      <extracomment>SHOWN and WHOLE are sizes, as &quot;1280x720 of 1920x1080&quot;: the picture left after the crop, of all of it</extracomment>
+      <translation type="unfinished">{shown} sur {whole}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73883</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset zoom and position</source>
+      <translation type="unfinished">Réinitialiser le zoom et la position</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73885</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Zoom</source>
+      <extracomment>the name of a video's zoom slider</extracomment>
+      <translation type="unfinished">Zoom</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73887</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Zoom to cursor</source>
+      <translation type="unfinished">Zoom vers le curseur</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73889</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Alignment</source>
+      <translation type="unfinished">Alignement</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73891</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Across</source>
+      <extracomment>how far a video is moved from its place, left or right</extracomment>
+      <translation type="unfinished">Horizontal</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73893</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Up / down</source>
+      <extracomment>how far a video is moved from its place, up or down</extracomment>
+      <translation type="unfinished">Vertical</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73895</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Position reset</source>
+      <translation type="unfinished">Réinitialiser la position</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73897</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Allow moving past the edges</source>
+      <translation type="unfinished">Autoriser le déplacement au-delà des bords</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73899</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Zoom and position are synced: all videos follow.</source>
+      <translation type="unfinished">Le zoom et la position sont synchronisés : toutes les vidéos suivent.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73901</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Invert</source>
+      <extracomment>an effect: the picture's colours turned to their opposites</extracomment>
+      <translation type="unfinished">Négatif</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73903</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Grayscale</source>
+      <translation type="unfinished">Niveaux de gris</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73905</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sepia</source>
+      <translation type="unfinished">Sépia</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73907</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Posterize</source>
+      <extracomment>an effect: the picture in a few flat colours</extracomment>
+      <translation type="unfinished">Postérisation</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73909</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sharpen</source>
+      <extracomment>an effect: the picture's edges made crisper</extracomment>
+      <translation type="unfinished">Netteté</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73911</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Grain</source>
+      <extracomment>an effect: fine noise over the picture, as film has</extracomment>
+      <translation type="unfinished">Grain</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73913</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Preferred</source>
+      <extracomment>an audio choice: the preferred languages' track, &quot;Preferred (English)&quot;</extracomment>
+      <translation type="unfinished">Préférée</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73915</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{} (not connected)</source>
+      <extracomment>an audio device picked but not plugged in; {} is its name</extracomment>
+      <translation type="unfinished">{} (non connecté)</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73917</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>System Default</source>
+      <translation type="unfinished">Par défaut du système</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73921</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Cell {number}</source>
+      <extracomment>a cell, by its number on the map</extracomment>
+      <translation type="unfinished">Cellule {number}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73919</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>No cell picked</source>
+      <translation type="unfinished">Aucune cellule choisie</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73923</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Click a box to pick a cell. Shift-click for more.</source>
+      <translation type="unfinished">Cliquez sur une case pour choisir une cellule. Shift+clic pour en ajouter.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73927</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Cells {numbers}</source>
+      <extracomment>NUMBERS is as &quot;1, 3, 6-10&quot; (with an en dash): the cells' numbers on the map</extracomment>
+      <translation type="unfinished">Cellules {numbers}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73925</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Muted</source>
+      <extracomment>the video picked: its sound off</extracomment>
+      <translation type="unfinished">Muet</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73929</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Live</source>
+      <extracomment>the video picked: a live stream</extracomment>
+      <translation type="unfinished">En direct</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73931</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Audio only</source>
+      <extracomment>the video picked: sound with no picture</extracomment>
+      <translation type="unfinished">Audio seul</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73933</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{count} muted</source>
+      <extracomment>COUNT is how many of the videos picked: as &quot;2 muted&quot;</extracomment>
+      <translation type="unfinished">{count} en sourdine</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73935</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Playing</source>
+      <extracomment>the state of the video picked</extracomment>
+      <translation type="unfinished">En lecture</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73937</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Paused</source>
+      <extracomment>the state of the video picked</extracomment>
+      <translation type="unfinished">En pause</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73939</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Stopped</source>
+      <extracomment>the state of the video picked</extracomment>
+      <translation type="unfinished">À l'arrêt</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73941</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Loading</source>
+      <extracomment>the state of the video picked</extracomment>
+      <translation type="unfinished">Chargement</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73943</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Failed</source>
+      <extracomment>the state of the video picked: it could not be opened or played</extracomment>
+      <translation type="unfinished">Échec</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73947</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{count} playing</source>
+      <extracomment>COUNT is how many of the videos picked: as &quot;4 playing&quot;</extracomment>
+      <translation type="unfinished">{count} en lecture</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73945</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{count} paused</source>
+      <extracomment>COUNT is how many of the videos picked: as &quot;1 paused&quot;</extracomment>
+      <translation type="unfinished">{count} en pause</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73949</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{count} stopped</source>
+      <extracomment>COUNT is how many of the videos picked: as &quot;2 stopped&quot;</extracomment>
+      <translation type="unfinished">{count} à l'arrêt</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73951</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{count} loading</source>
+      <extracomment>COUNT is how many of the videos picked: as &quot;3 loading&quot;</extracomment>
+      <translation type="unfinished">{count} en chargement</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73955</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{count} failed</source>
+      <extracomment>COUNT is how many of the videos picked: as &quot;1 failed&quot;</extracomment>
+      <translation type="unfinished">{count} en échec</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73953</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Grid map</source>
+      <translation type="unfinished">Plan de la grille</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73957</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Brightness</source>
+      <translation type="unfinished">Luminosité</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73959</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Contrast</source>
+      <translation type="unfinished">Contraste</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73961</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Saturation</source>
+      <translation type="unfinished">Saturation</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73963</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Hue</source>
+      <translation type="unfinished">Teinte</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73965</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Gamma</source>
+      <translation type="unfinished">Gamma</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73967</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sepia strength</source>
+      <translation type="unfinished">Intensité sépia</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73969</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Posterize levels</source>
+      <extracomment>how many shades of each colour posterize leaves</extracomment>
+      <translation type="unfinished">Niveaux de postérisation</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73971</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sharpen strength</source>
+      <translation type="unfinished">Intensité de netteté</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73973</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Grain strength</source>
+      <translation type="unfinished">Intensité du grain</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73975</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{effect} on</source>
+      <extracomment>said on a cell: EFFECT is as &quot;Sepia&quot;, an effect of the picture</extracomment>
+      <translation type="unfinished">{effect} : activé</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73977</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>{effect} off</source>
+      <extracomment>said on a cell: EFFECT is as &quot;Sepia&quot;, an effect of the picture</extracomment>
+      <translation type="unfinished">{effect} : désactivé</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73979</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Picture reset</source>
+      <extracomment>said on a cell, its picture put back as it was</extracomment>
+      <translation type="unfinished">Image réinitialisée</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73981</extra-gp-crowdin>
     </message>
   </context>
   <context>
@@ -12379,6 +15325,13 @@ Avec le décodage matériel, le GPU peut utiliser un autre mode compatible.</tra
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>27857</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>No room for a copy. Make the grid bigger.</source>
+      <translation type="unfinished">Pas de place pour une copie. Agrandissez la grille.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73985</extra-gp-crowdin>
     </message>
     <message>
       <source>Grid is full ({COLS}x{ROWS}). {COUNT} files were not added.</source>
@@ -12821,11 +15774,11 @@ Avec le décodage matériel, le GPU peut utiliser un autre mode compatible.</tra
       <extra-gp-crowdin>27973</extra-gp-crowdin>
     </message>
     <message>
-      <source>The rest of the checkup runs without them, as playback would. Tick &quot;Use stored cookies&quot; to have them sent.</source>
-      <translation type="unfinished">Le reste du diagnostic se fait sans ces cookies, comme lors de la lecture. Cochez « Utiliser les cookies enregistrés » pour les envoyer.</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>27975</extra-gp-crowdin>
+      <source>The rest of the checkup runs without them, as playback would. Turn on &quot;Use cookies&quot; to have them sent.</source>
+      <translation type="unfinished">Le reste du diagnostic se fait sans eux, comme pour la lecture. Activez « Utiliser les cookies » pour les envoyer.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
+      <extra-gp-crowdin>73983</extra-gp-crowdin>
     </message>
     <message>
       <source>{STORED}, none of them still good</source>
