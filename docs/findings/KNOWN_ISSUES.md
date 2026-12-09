@@ -141,3 +141,8 @@ When one ends (a new Qt, a driver), check it and take it out, saying so in the c
   4.2.
 - **On Wayland the window's place isn't restored.** Wayland doesn't let an app place its own window. ROADMAP, Qt 6.
 - **Hiding the taskbar button does nothing under sway:** its X11 doesn't take the request. `docs/archive/QT6_PLAN.md`, 4.1.
+- **Hardware MPV crashes the app on the macOS VM** (`test_macos`), in Apple's software OpenGL renderer
+  (`glrFlushDrawFramebufferToIOSurface`, under a `glClear` in a `QOpenGLWidget`'s paint), often as a real-app scenario
+  grabs a cell or opens a file. The VM has no GPU; on it, Hardware MPV draws through that renderer. Seen since
+  2026-11-30 with no change of ours involved; Software MPV and VLC pass there. Not seen on a real Mac (`test_macos_real`).
+  `mpv_subtitles` crashes so on 2 runs of 2 (2026-12-09).

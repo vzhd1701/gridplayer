@@ -560,6 +560,48 @@ mid 11.2, High 6.9. NVIDIA was at its decoder's limit there whatever the level.
   on Auto: NVIDIA's CPU 37% to 88% (2 MP read back a frame against 0.2), the iGPU's 28% to 33%, both at 60 fps.
   Shared and Direct read nothing back.
 
+## Picture effects
+
+Measured 2026-11-30 for #24, the Parameters window's picture: the load bench with an effect put on every cell once
+loaded, `h264_1080p30` in every cell. Windows: RTX 3060, a real window on another desktop, MPV on Direct. `test_gpu`:
+Intel HD 4600, MPV on Copy. CPU in % of one core.
+
+| Windows, 16 cells | fps | CPU | GPU |
+|---|---:|---:|---:|
+| Hardware VLC, nothing | 30 | 44 | 13 |
+| Hardware VLC, its own GPU adjust | 30 | 55 | 28 |
+| Hardware VLC, adjust on the CPU (`croppadd` in front) | 30 | 264 | 33 |
+| MPV, nothing | 30 | 55 | 11 |
+| MPV, its colour properties | 30 | 47 | 11 |
+| MPV, a user shader (sharpen, sepia) | 30 | 48 | 22 |
+| MPV, lavfi (`eq`, `unsharp`, `colorchannelmixer`) | **12** | **1379** | 29 |
+
+| `test_gpu`, fps | 9 cells | 16 cells |
+|---|---:|---:|
+| MPV, nothing | 30 | 30 |
+| MPV, its colour properties | 30 | 30 |
+| MPV, a user shader | **15** | **8.5** |
+| MPV, lavfi | 5 | 1.8 |
+| Hardware VLC, its own GPU adjust | 30 | 30 |
+| Hardware VLC, adjust on the CPU | 17 (604% CPU) | a crash (i965, since fixed) |
+
+At 36 cells on Windows nothing holds 30 fps (the decoder is full at 6-12); the properties and the shader cost
+nothing more there, and the CPU adjust on Hardware VLC falls to 0.9 fps.
+
+- **MPV's colour properties are free** everywhere: brightness, contrast, saturation, hue and gamma.
+- **A user shader** is free on the RTX and halves the frames on the HD 4600, taking mpv off its fast path. So it is
+  on only while an effect that needs it is (invert, posterize, sharpen, sepia, grain); grayscale is a property.
+- **lavfi is out on Hardware MPV**: the frames come back from the GPU and the CPU filters every one. It is all
+  Software MPV has, where the CPU does the work anyway.
+- **Hardware VLC's adjust on the CPU** costs about 14% of a core per 1080p30 cell on Windows: fine for a few cells,
+  heavy for a grid. It is what gets gamma and the app's screenshots right there (VLC's GPU adjust leaves gamma out,
+  and on D3D11 its snapshot comes out green).
+- **Changing a shader on every step of a slider's drag** (every 30 ms, all cells) dropped no frames: the gap
+  between frames at the 99th percentile grew 5-10 ms (`test_gpu`, 4 cells, 49 to 56 ms; Windows 33 to 42 ms),
+  and each step took 1-5 ms of the GUI thread.
+- **Sound effects** cost little: per 120 s of stereo, one core spends 0.13 s on ten `equalizer` bands, 0.14 s on
+  `acompressor`, 0.03-0.08 s on `dynaudnorm`. With 16 cells and all three on, about 2.5% of one core.
+
 ## Overnight, 2026-11-09
 
 Plan item 10.16, at commit 2c53c16: about 3 hours on `test_gpu` and 2 on Windows, the Windows part in a real window on another

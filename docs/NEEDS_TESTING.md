@@ -51,6 +51,10 @@ From `docs/archive/MPV_PLAN.md` 10.4 and 10.12 (2026-11-11).
   - Linux on NVIDIA or AMD: Hardware MPV's decoding, its Copy, Shared and Direct outputs, VLC Hardware.
   - A switch from MPV to VLC Hardware while playing, on NVIDIA on Linux.
   - HEVC and 10-bit through VAAPI, which needs a newer Intel than `test_gpu`.
+  - Hardware VLC with a filter on the CPU (a turn, a flip, an effect or a picture change, #24) on Intel's iHD
+    driver or on AMD. On Intel's old i965 driver it crashed as a few videos played, VLC's OpenGL output sending
+    the filtered pictures back to the GPU; it now takes them on the CPU (`glconv`, `player_base.py`). Seen only
+    on i965.
 - **Look at:** which decoder MPV takes (the log says), and the bench's mix against `docs/findings/MPV_PERFORMANCE.md`.
 
 ## Macs
@@ -65,5 +69,9 @@ From `docs/archive/MPV_PLAN.md` 11.4 (2026-11-15).
   - A Retina screen, or a 4K one scaled: frames at the screen's pixels, cells, zoom and screenshots.
   - Two GPUs: which one Qt's context draws on.
   - Sleep and wake, a screen unplugged, the window moved between screens of different scales.
+  - The Parameters window's picture and effects (#24, 2026-12), seen only on the macOS VM, which has no GPU:
+    Hardware VLC's (macOS adjusts through CoreImage, `ci_filters`; the app puts a filter on the CPU in front,
+    as on Windows and Linux), and MPV Copy and Shared with an effect on, its shader on a real GPU. On screen and
+    in the app's screenshots alike.
 - **Look at:** Auto in "Decode on the CPU" reads no video memory on macOS, so it never moves a video to the CPU
   there. Metal can say how much a GPU has, if that turns out to be needed.

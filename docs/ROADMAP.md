@@ -132,6 +132,18 @@ the event, not the same time in their files.
 - Seek Sync's percent mode needs a rule for it too, and so does a video that would have to go before its start or
   past its end.
 
+## Looking for files beside a video in the background
+
+From the Parameters window's Audio tab (2026-12-03). The audio and subtitle files beside a video are found by listing
+its folder on the GUI thread: every 2 s while the Audio or Subtitles tab is shown (`OfferedFiles`), and each time the
+cell's menu opens. That takes 1 ms for 200 files and 20 ms for 5000 on a warm SSD, 0.2-0.3 s for 50000, and far longer
+on a network share or a disk that has to spin up, all of it with the window frozen.
+
+- List the folder on another thread, kept in the block's audio and subtitles parts: as the tab is shown, the picked
+  video changes, the track list opens, and after Detect, Add File or Remove Files. The 2 s timer goes.
+- The list opens at once with what is known; files found meanwhile are added at its end.
+- The cell's menu uses the same result.
+
 ## Architecture refactor
 
 After the move to Qt 6 (said 2026-11-18), so the big diff of each isn't fought twice. What and in what order is in
