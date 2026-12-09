@@ -117,10 +117,10 @@ chmod +x GridPlayer-0.6.0-x86_64.AppImage
 
 ### MacOS
 
-[![Download DMG](https://raw.githubusercontent.com/vzhd1701/gridplayer/master/resources/public/dl_dmg.png)](https://github.com/vzhd1701/gridplayer/releases/download/v0.6.0/GridPlayer.0.6.0_arm64.dmg)
+[![Download DMG for Apple Silicon](https://raw.githubusercontent.com/vzhd1701/gridplayer/master/resources/public/dl_dmg_apple_silicon.png)](https://github.com/vzhd1701/gridplayer/releases/download/v0.6.0/GridPlayer.0.6.0_arm64.dmg)
+[![Download DMG for Intel](https://raw.githubusercontent.com/vzhd1701/gridplayer/master/resources/public/dl_dmg_intel.png)](https://github.com/vzhd1701/gridplayer/releases/download/v0.6.0/GridPlayer.0.6.0_intel64.dmg)
 
-The button gets the DMG for Apple Silicon (`arm64`). For an Intel Mac, get
-[GridPlayer.0.6.0_intel64.dmg](https://github.com/vzhd1701/gridplayer/releases/download/v0.6.0/GridPlayer.0.6.0_intel64.dmg).
+Apple Silicon is a Mac with an M1 or later chip.
 
 **Needs macOS 14 or later.**
 
