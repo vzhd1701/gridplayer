@@ -36,6 +36,7 @@ from gridplayer.utils.network import (
     apply_to_streamlink,
     fetch_capped,
     ytdl_network_opts,
+    ytdl_temp_opts,
 )
 from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.percent_re import untangle_percent_re
@@ -565,6 +566,7 @@ class YouTubeCheckup(Checkup):
             # have in the state it expects
             "no_color": True,
             **ytdl_network_opts(self._net_opts),
+            **ytdl_temp_opts(),
         }
 
         jar = self._jar_in_use

@@ -26,7 +26,11 @@ from gridplayer.models.stream import (
 from gridplayer.settings import Settings
 from gridplayer.utils.cookies import is_login_renewed_since, ytdl_cookies
 from gridplayer.utils.js_runtime import ytdl_js_runtimes
-from gridplayer.utils.network import needs_relay, ytdl_network_opts
+from gridplayer.utils.network import (
+    needs_relay,
+    ytdl_network_opts,
+    ytdl_temp_opts,
+)
 from gridplayer.utils.network_errors import failure_txt, log_failure
 from gridplayer.utils.percent_re import untangle_percent_re
 from gridplayer.utils.track_language import language_name
@@ -250,6 +254,7 @@ class YoutubeDLResolver(ResolverBase):
                     **cookie_opts,
                     **ytdl_client_opts(has_cookies=bool(cookie_opts)),
                     **network_opts,
+                    **ytdl_temp_opts(),
                 }
             ) as ydl,
         ):

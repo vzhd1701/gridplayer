@@ -17,6 +17,7 @@ needs_relay.
 
 import contextlib
 import socket
+import tempfile
 import threading
 import urllib.parse
 from dataclasses import dataclass
@@ -336,6 +337,17 @@ def ytdl_network_opts(opts: NetworkOpts | None = None) -> dict:
         ydl_opts["socket_timeout"] = opts.timeout
 
     return ydl_opts
+
+
+def ytdl_temp_opts() -> dict:
+    """Where a YoutubeDL puts the file it tries a format out in.
+
+    Left alone it is the working folder on Windows, which for an app
+    started from its shortcut is where it is installed, and not ours to
+    write to (#347). Elsewhere it is the system's temporary folder already.
+    """
+
+    return {"paths": {"temp": tempfile.gettempdir()}}
 
 
 def vlc_user_agent() -> str:
