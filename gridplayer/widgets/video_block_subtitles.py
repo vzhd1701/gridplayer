@@ -390,23 +390,24 @@ class SubtitleControl(VideoBlockPart):
         self._is_picked_by_hand = False
 
         self._ask_for_site_wanted()
-        self._show_site_if_wanted()
+        self._show_file_if_wanted()
 
         params = self._block.video_params
         self.set_delay(params.subtitle_delay_ms, is_silent=True)
         self._block.video_driver.set_subtitle_style(style_of(params))
 
     def tracks_changed(self) -> None:
-        """A track turned up: the site's subtitle asked for, perhaps."""
+        """A track turned up: the file or the site's subtitle asked for, perhaps."""
 
-        self._show_site_if_wanted()
+        self._show_file_if_wanted()
 
-    def _show_site_if_wanted(self) -> None:
-        """Put the site's subtitle on screen, where it is the one called for.
+    def _show_file_if_wanted(self) -> None:
+        """Put a file's subtitle on screen, where it is the one called for.
 
-        Only the block knows which file is the site's. The player was told
-        the pick as it loaded, and has gone by that copy of it since: it
-        took the file's track for one nobody asked for.
+        Only the block knows which file is the site's. And the player was
+        told the pick as it loaded: one in a process of its own has gone by
+        that copy since, and took the track of a file picked later, or the
+        site's, for one nobody asked for.
         """
 
         if not self._block.is_video_initialized:
@@ -423,7 +424,7 @@ class SubtitleControl(VideoBlockPart):
             self._block.video_params.subtitle_selection, SubtitleSite
         )
 
-        if wanted not in self._site_track_ids() and not is_site_pick:
+        if wanted not in self.external_tracks and not is_site_pick:
             return
 
         self._block.video_driver.set_subtitle_track(wanted)
@@ -1078,6 +1079,10 @@ class SubtitleControl(VideoBlockPart):
         if not self._block.is_video_initialized:
             # part way through a load, which will open them with the video
             return
+
+        # picked by hand: put in view once its track is in, whatever the load
+        # before left this at
+        self._is_shown_quietly = False
 
         for file_path in self._files_to_attach:
             if file_path in self._attached_files:

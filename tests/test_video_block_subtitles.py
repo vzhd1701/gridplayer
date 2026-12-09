@@ -81,6 +81,13 @@ class _Driver:
     def set_time(self, seek_ms, aim=None):
         self.times_set.append(seek_ms)
 
+    # sent again once it plays
+    def set_subtitle_delay(self, delay_ms):
+        pass
+
+    def set_subtitle_style(self, style):
+        pass
+
 
 class _Block:
     """A block with its real subtitles part, and no player behind it."""
@@ -238,6 +245,44 @@ class TestFilesKeptBesideTheVideo:
         assert block.video_params.subtitle_selection == SubtitleExternal(
             file=subtitles, track=0
         )
+
+    @staticmethod
+    def _picked_and_in(block, tmp_path):
+        """A file picked on a playing video, and the track it brought, come
+        in with the player still showing what it showed."""
+
+        block.subtitles._attached_files = []
+        subtitles = _file(tmp_path, "Movie.en.srt")
+        block.subtitles.show_external(str(subtitles))
+        block.video_driver.subtitle_tracks = {
+            **block.video_driver.subtitle_tracks,
+            1: _track(str(subtitles.with_suffix(""))),
+        }
+        block.video_driver.external_subtitle_ids = (1,)
+        block.video_driver.cur_subtitle_track_id = DISABLED_TRACK
+
+        block.subtitles.tracks_changed()
+
+    def test_its_track_is_put_on_once_it_comes(self, tmp_path):
+        """Which the player leaves to the block: one in a process of its own
+        has the pick it loaded with."""
+
+        block = _block(tmp_path)
+
+        self._picked_and_in(block, tmp_path)
+
+        assert block.video_driver.tracks_set == [1]
+
+    def test_the_first_after_a_load_is_put_in_view(self, tmp_path):
+        """A load leaves what comes in to go on without a seek."""
+
+        block = _block(tmp_path)
+        block.subtitles.load_finished()
+
+        self._picked_and_in(block, tmp_path)
+
+        assert block.video_driver.tracks_set[-1] == 1
+        assert block.video_driver.times_set == [block.time]
 
     def test_one_already_on_is_only_switched_back_to(self, tmp_path):
         block = _block(tmp_path)

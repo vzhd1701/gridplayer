@@ -979,14 +979,9 @@ class VlcPlayerBase(ABC):
         if not is_arrived:
             self._log.warning("Subtitle slave brought no track")
 
-        if self._tracks_manager is not None:
-            self._tracks_manager.update_tracks(media_tracks)
-
-        # the file was picked to be read, so put it on screen now that
-        # there is something to put on. Before the refresh, so that the
-        # pane is told once, with the track already showing.
-        self._apply_wanted_subtitle_track()
-
+        # Which track to show is the block's to say, once it hears of this
+        # one (SubtitleControl.tracks_changed): a player in a process of its
+        # own still has the pick it loaded with, and would show that first.
         self._refresh_media_tracks(media_tracks)
 
     @only_initialized_player
