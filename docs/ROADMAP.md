@@ -196,3 +196,13 @@ costs a whole mode that works against the videos' shapes.
 
 From the On Window Resize work (2026-10-31). Free Tiles on a page bigger than the window: zoom in and pan around the
 tiles, zoom out no further than all of them fitting, Shift and the middle button to pan.
+
+### Lining videos up by the time they were recorded
+
+From the sync offset work (#284, #321, 2026-12). Sync offsets are set by hand or by Line Up Here; cameras write the
+time they started recording into the file, which could set them by itself. Put aside: VLC 3 can't read those tags,
+and phones write them only to the second.
+
+Keeping synced videos in step as they play was put aside too: two played synced for 10 minutes stayed within 10 ms of
+each other, on VLC and on MPV (synthetic 11-minute clips). Measure again before building it, should someone see them
+drift.
