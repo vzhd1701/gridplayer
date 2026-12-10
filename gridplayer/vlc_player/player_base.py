@@ -86,6 +86,12 @@ RESTART_POLL_S = 0.05
 # view is set again: it shows no new pictures to wait for
 PAUSED_TURN_WAIT_S = 0.2
 
+# How much of a file VLC 3 reads ahead after a seek before it says it has
+# buffered (its file-caching, 1 s unless told): paused, with less than that
+# left before the end, it never says so, and a paused video loaded there
+# waited out the whole load time
+FILE_CACHING_MS = 1000
+
 # How long VLC has to know a video's length, past which it's taken for a live
 # stream: no seeking, and pausing stops it. 1 s was too little: an HLS video
 # through the proxy took up to 1 s on a quiet machine, now and then more
@@ -2204,8 +2210,9 @@ class VlcPlayerBase(ABC):
             return
 
         if self._is_paused or seek_ms > 0:
-            # Event waiting hangs on init in MacOS
-            if env.IS_MACOS:
+            # Event waiting hangs on init in MacOS; and paused at the end,
+            # where VLC never says it has buffered (FILE_CACHING_MS)
+            if env.IS_MACOS or self._is_paused_at_the_end(seek_ms):
                 self._media_player.set_time(seek_ms)
             else:
                 with self._event_waiter.waiting_for("buffering", self.init_time_left):
@@ -2213,6 +2220,10 @@ class VlcPlayerBase(ABC):
 
                 if not self.media.is_audio_only:
                     self._event_waiter.wait_for("vout", self.init_time_left)
+
+    def _is_paused_at_the_end(self, seek_ms) -> bool:
+        length = self.media.length
+        return self._is_paused and 0 < length - seek_ms < FILE_CACHING_MS
 
     def _init_media_tracks(self):
         if self.media is not None:
