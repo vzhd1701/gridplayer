@@ -86,6 +86,20 @@ def parse_time_txt(text: str) -> int | None:
     return seconds * 1000 + fraction_ms
 
 
+def parse_offset_txt(text: str) -> int | None:
+    """An offset typed the way offset_txt shows one, in ms: +0:03, -1:00.5,
+    or 3 for +0:03; None for anything else."""
+
+    text = text.strip()
+    sign = -1 if text[:1] in {"-", "\u2212"} else 1
+    if text[:1] in {"+", "-", "\u2212"}:
+        text = text[1:]
+
+    time_ms = parse_time_txt(text)
+
+    return None if time_ms is None else sign * time_ms
+
+
 def timestamp_txt(time_ms: int, length_ms: int, is_precise: bool = False) -> str:
     """A time the way a video's description lists one: 3:27, or 1:02:03 in
     a video an hour long, in whole seconds; or precisely, to the
@@ -112,3 +126,16 @@ def _fmt_time(seconds, seconds_cnt):
         return time.strftime("%M:%S", time.gmtime(seconds))
 
     return time.strftime("0:%S", time.gmtime(seconds))
+
+
+def offset_txt(offset_ms: int) -> str:
+    """An offset as it reads, signed, since which way it goes is the point:
+    +0:03, -1:00, +0:00.100; the milliseconds only where there are some."""
+
+    if not offset_ms:
+        return "0:00"
+
+    sign = "+" if offset_ms > 0 else "-"
+    whole_ms = abs(offset_ms)
+
+    return sign + timestamp_txt(whole_ms, 0, is_precise=bool(whole_ms % 1000))

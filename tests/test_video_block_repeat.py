@@ -39,6 +39,8 @@ def _block(mocker, **video_kwargs):
     # no bookmarks being edited to hold the video where it is
     block.bookmarker.is_editing = False
     block._hold_end_for_bookmarks.return_value = False
+    # not synced by the time to others playing on
+    block.sync.hold_at_end.return_value = False
     block._step_at_end = partial(VideoBlock._step_at_end, block)
     return block
 
@@ -71,6 +73,24 @@ def test_loop_end_loop_file_still_loops(mocker):
 
     block._loop_to_start.assert_called_once()
     block.stop_playback.assert_not_called()
+
+
+def test_loop_end_synced_by_the_time_holds_at_the_end(mocker):
+    block = _block(mocker, end_action=VideoEndAction.LOOP_FILE, loop_end=None)
+    block.sync.hold_at_end.return_value = True
+
+    VideoBlock.loop_end_action(block)
+
+    block._loop_to_start.assert_not_called()
+
+
+def test_wrapped_by_vlc_synced_by_the_time_held_at_the_end(mocker):
+    block = _block(mocker, end_action=VideoEndAction.LOOP_FILE, loop_end=None)
+
+    VideoBlock._loop_wrapped(block)
+
+    block.sync.hold_at_end.assert_called_once_with()
+    block.loop_end_action.assert_not_called()
 
 
 def test_loop_end_next_file(mocker):
@@ -296,6 +316,7 @@ def test_set_pause_uninitialized_stopped_loads(mocker):
     block._is_state_change_in_progress = False
     block.is_video_initialized = False
     block.video_params = mocker.Mock()
+    block.set_own_pause = partial(VideoBlock.set_own_pause, block)
 
     VideoBlock.set_pause(block, False)
 
@@ -309,6 +330,7 @@ def test_set_pause_uninitialized_pause_is_noop(mocker):
     block._is_state_change_in_progress = False
     block.is_video_initialized = False
     block.video_params = mocker.Mock()
+    block.set_own_pause = partial(VideoBlock.set_own_pause, block)
 
     VideoBlock.set_pause(block, True)
 

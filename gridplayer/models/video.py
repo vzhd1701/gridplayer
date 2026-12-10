@@ -190,6 +190,9 @@ class Video(BaseModel):
     current_position: int = 0
     loop_start: int | None = None
     loop_end: int | None = None
+    # where seeks synced by the time put it: the same moment this much later
+    # in its file than at 0 (#284, #321); back to 0 on another file
+    sync_offset_ms: int = 0
 
     end_action: VideoEndAction = session_field("video_defaults/end_action")
     # whether the next, previous or a random file is looked for in the

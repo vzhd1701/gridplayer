@@ -68,6 +68,7 @@ def _block_parts():
     from gridplayer.widgets.video_block_status import StatusControl
     from gridplayer.widgets.video_block_stream import StreamControl
     from gridplayer.widgets.video_block_subtitles import SubtitleControl
+    from gridplayer.widgets.video_block_sync import SyncControl
     from gridplayer.widgets.video_block_time_ahead import TimeAhead
     from gridplayer.widgets.video_block_view import ViewControl
 
@@ -86,6 +87,7 @@ def _block_parts():
         "status": StatusControl,
         "stream": StreamControl,
         "subtitles": SubtitleControl,
+        "sync": SyncControl,
         "time_ahead": TimeAhead,
         "view": ViewControl,
     }

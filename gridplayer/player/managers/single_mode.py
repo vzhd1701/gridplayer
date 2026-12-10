@@ -332,7 +332,8 @@ class SingleModeManager(ManagerBase):
     def _pause_playing(self, vb):
         if not self._ctx.is_pause_background_videos:
             return
-        if vb.video_params.is_paused:
+        # held out of the time it follows to play once let go: as playing
+        if not vb.is_meant_to_play:
             return
         self._pre_sm_states[vb.id] = False
         vb.set_pause(True)

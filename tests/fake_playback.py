@@ -96,6 +96,17 @@ def add_playback(
     block.sync_rate = Mock()
     block.sync_pause = Mock()
 
+    # its offset in seeks synced by the time, a frame 40 ms
+    def set_offset(offset_ms):
+        params.sync_offset_ms = offset_ms
+
+    block.sync = SimpleNamespace(
+        set_offset=set_offset,
+        shift_offset=lambda step: set_offset(params.sync_offset_ms + step),
+        shift_offset_frames=lambda n: set_offset(params.sync_offset_ms + 40 * n),
+        reset_offset=lambda: set_offset(0),
+    )
+
     def set_pause(is_paused):
         params.playback_state = (
             VideoInitialState.PAUSED if is_paused else VideoInitialState.PLAYING

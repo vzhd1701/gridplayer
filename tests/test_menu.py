@@ -4,7 +4,7 @@ import pytest
 from PyQt6.QtWidgets import QApplication, QMenu
 
 from gridplayer.params.menu import SECTIONS
-from gridplayer.params.static import GridMode
+from gridplayer.params.static import GridMode, SeekSyncMode
 from gridplayer.player.managers.menu import MenuManager
 
 
@@ -88,3 +88,30 @@ def test_fixed_grid_is_ticked_as_the_grid_mode_it_is(is_fixed):
     assert fixed.isCheckable()
     assert fixed.isChecked() == is_fixed
     assert not fixed.icon().isNull()
+
+
+@pytest.mark.parametrize(
+    ("mode", "is_enabled"),
+    [
+        (SeekSyncMode.DISABLED, False),
+        (SeekSyncMode.PERCENT, False),
+        (SeekSyncMode.TIMECODE, True),
+    ],
+)
+def test_sync_offset_grayed_out_unless_seeks_go_by_the_time(mode, is_enabled):
+    commands = SimpleNamespace(
+        resolve=lambda command: {
+            ("is_seek_sync_mode_set_to", SeekSyncMode.TIMECODE): lambda: (
+                mode == SeekSyncMode.TIMECODE
+            )
+        }[command]
+    )
+    manager = MenuManager(
+        context=SimpleNamespace(video_blocks=[], active_block=None, commands=commands),
+        parent=None,
+    )
+    menu = QMenu()
+
+    manager._add_submenu(("Offset",), menu)
+
+    assert menu.actions()[-1].isEnabled() == is_enabled

@@ -145,3 +145,11 @@ class TestGrowing:
         assert not revealed.isEmpty()
         assert revealed.subtracted(repainted).isEmpty()
         assert label.isVisible()
+
+
+def test_the_offset_tag_inside_the_shape(overlay):
+    overlay.set_offset_tag("-0:03")
+    QApplication.processEvents()
+    tag = overlay.offset_tag
+
+    assert _covers(overlay.mask(), QRect(tag.mapTo(overlay, QPoint()), tag.size()))

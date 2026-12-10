@@ -3,9 +3,10 @@ Loop, Source and Network Stream.
 
 Jump: back and on by the seek steps, a frame or a share of the video, Play
 and Pause, to a time or a percent typed or one at random, a chapter or a
-bookmark, and the bookmarks added and managed; done at once, for each video
-picked. Speed: with a slider for each video. Loop: the stretch played over
-and over, its ends as times, the chapter playing as one, and a random start
+bookmark, and the bookmarks added and managed; each one's offset where
+seeks are synced by the time; done at once, for each video picked.
+Speed: with a slider for each video. Loop: the stretch played over and
+over, its ends as times, the chapter playing as one, and a random start
 for each pass. Source: what a video does once finished, the file before or
 after in its folder or list and the subfolders, and a list's place, end and
 failures. Network Stream: what comes over the network, its quality, what to
@@ -68,7 +69,13 @@ from gridplayer.params.static import (
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.own_keys import claims_own_key
 from gridplayer.utils.qt import translate
-from gridplayer.utils.time_txt import parse_time_txt, timestamp_txt
+from gridplayer.utils.step_sizes import seek_step_txt
+from gridplayer.utils.time_txt import (
+    offset_txt,
+    parse_offset_txt,
+    parse_time_txt,
+    timestamp_txt,
+)
 
 # the speed as the tab has it: in hundredths, 20 is 0.2x, 1200 is 12x;
 # shown with two decimals
@@ -82,6 +89,8 @@ SPEED_STEP = 5
 TIME_SHARES = 1000
 # the bars of the videos' own, by the arrow keys: a second
 TIME_STEP = 1000
+# the Offset row's steps, in ms, either way; a frame's between them
+OFFSET_STEPS = (1000, 100)
 
 
 @dataclass
@@ -124,6 +133,10 @@ class PlaybackPicked:
     is_speed_synced: bool = False
     is_seek_synced: bool = False
     is_pause_synced: bool = False
+    # whether seeks go by the time: the sync offset rows shown only then
+    is_seek_by_time: bool = False
+    # each one's offset in seeks synced by the time, in ms, as its times
+    offsets: list[int] = field(default_factory=list)
     # the short and the long seek step, as the menu names them: "5s"
     seek_steps: tuple[str, str] = ("", "")
     # for each one not live: the loop's start and end, None for its ends,
@@ -161,13 +174,15 @@ class TimeBox(QLineEdit):
     left as it is to be typed over. Enter goes there (the page's), Esc or
     leaving it shows where the video is again. Several: blank, a dash."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, placeholder: str | None = None):
         super().__init__(parent)
 
         self._is_following = True
         self._times: tuple[str, ...] = ()
-        #: a time or a percent of the video, as one may type it
-        self._empty_text = translate("Video Parameters", "1:05 or 50%")
+        if placeholder is None:
+            #: a time or a percent of the video, as one may type it
+            placeholder = translate("Video Parameters", "1:05 or 50%")
+        self._empty_text = placeholder
         self.setPlaceholderText(self._empty_text)
 
     def show_times(self, times: list[str]):
@@ -237,7 +252,9 @@ class PlaybackPage(CardsPage):
     #   "short" or "long", and -1 or 1; go_to: ("time", ms) or ("percent",
     #   0 to 1); add_bookmark, manage_bookmarks, random_file, random_time,
     #   make_list,
-    #   loop_chapter, open_list, leave_list: None; loop_start, loop_end: ms,
+    #   loop_chapter, open_list, leave_list, offset_reset: None;
+    #   offset_step: ms, either way; offset_frame_step: -1 or 1; offset_set: ms;
+    #   loop_start, loop_end: ms,
     #   or None for the video's end; loop_start_now, loop_end_now: None;
     #   list_fail_wait_sec, network_retry_times, auto_reload_timer_min: a
     #   number; quality: a choice's key
@@ -336,6 +353,8 @@ class PlaybackPage(CardsPage):
             card, 6, translate("Video Parameters", "Bookmarks"), self.bookmark_back
         )
         card.addLayout(bookmarks, 6, 1, 1, 3)
+
+        self._offset_rows(card, 7)
 
         # all but Play/Pause: for a video loaded
         self._moves = [
@@ -505,6 +524,82 @@ class PlaybackPage(CardsPage):
             has_reset=False,
             button_column=3,
         )
+
+    def _offset_rows(self, card: QGridLayout, row: int):
+        """Each video's offset where seeks are synced by the time: typed
+        with its reset; under it, stepped as the Step row steps, only that
+        video moving. Shown only where seeks go by the time."""
+
+        parent = card.parentWidget()
+
+        #: a row's label: how much later things happen in a video than in
+        #: the others, in seeks synced by the time
+        title = translate("Video Parameters", "Sync offset")
+        # each one's offset, following it as the time box follows the time
+        self.offset_box = TimeBox(parent, placeholder="+0:03")
+        self.offset_box.setAccessibleName(title)
+        self.offset_box.setFixedWidth(time_box_width(self.offset_box))
+        self.offset_box.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.offset_box.returnPressed.connect(self._on_offset)
+
+        self.offset_reset = card_reset_button(
+            parent,
+            translate("Video Parameters", "Reset"),
+            lambda: self.playback_set.emit("offset_reset", None),
+        )
+
+        value = QHBoxLayout()
+        value.setSpacing(6)
+        value.addWidget(self.offset_box)
+        value.addWidget(self.offset_reset)
+        value.addStretch(1)
+
+        self.offset_label = self._label(card, row, title, self.offset_box)
+        card.addLayout(value, row, 1, 1, 3)
+        tip = translate("Video Parameters", "Above 0, this video plays later")
+        self.offset_label.setToolTip(tip)
+        self.offset_box.setToolTip(tip)
+
+        # by the step, in ms, either way; a frame between them
+        self.offset_buttons = {}
+        steps = QHBoxLayout()
+        steps.setSpacing(4)
+        for step_ms in OFFSET_STEPS:
+            steps.addWidget(self._offset_button(parent, -step_ms))
+        self.offset_frame_back, self.offset_frame_on = self._steps(
+            parent,
+            "offset_frame",
+            translate("Video Parameters", "Sync offset -1 frame"),
+            translate("Video Parameters", "Sync offset +1 frame"),
+            icons=("previous-frame", "next-frame"),
+            is_raised=False,
+        )
+        steps.addSpacing(6)
+        steps.addWidget(self.offset_frame_back)
+        steps.addWidget(self.offset_frame_on)
+        steps.addSpacing(6)
+        for step_ms in reversed(OFFSET_STEPS):
+            steps.addWidget(self._offset_button(parent, step_ms))
+        steps.addStretch(1)
+        card.addLayout(steps, row + 1, 1, 1, 3)
+
+        # hidden but where seeks go by the time: it is of no use otherwise
+        self._offset_widgets = [
+            self.offset_label,
+            self.offset_box,
+            self.offset_reset,
+            self.offset_frame_back,
+            self.offset_frame_on,
+            *self.offset_buttons.values(),
+        ]
+
+    def _offset_button(self, parent: QWidget, step_ms: int) -> QToolButton:
+        button = QToolButton(parent)
+        sign = "+" if step_ms > 0 else "-"
+        button.setText(f"{sign}{seek_step_txt(abs(step_ms))}")
+        button.clicked.connect(lambda: self.playback_set.emit("offset_step", step_ms))
+        self.offset_buttons[step_ms] = button
+        return button
 
     def _step_row(self, card: QGridLayout, row: int):
         """Back and on by the long and the short seek step, and a frame;
@@ -974,6 +1069,10 @@ class PlaybackPage(CardsPage):
         for button in (self.add_bookmark_button, self.manage_bookmarks_button):
             button.setEnabled(picked.can_edit_bookmarks)
 
+        show_only(dict.fromkeys(self._offset_widgets, picked.is_seek_by_time))
+        self.offset_box.show_times([offset_txt(offset) for offset in picked.offsets])
+        self.offset_reset.setEnabled(any(picked.offsets))
+
     def _show_play_pause(self, is_playing: bool):
         """Pause while any of them plays, else Play."""
 
@@ -1244,6 +1343,15 @@ class PlaybackPage(CardsPage):
         self.go_to_box.follow()
         if go_to is not None:
             self.playback_set.emit("go_to", go_to)
+
+    def _on_offset(self):
+        """An offset typed, set for each video picked; anything else, taken
+        away: the box follows the videos again either way."""
+
+        offset_ms = parse_offset_txt(self.offset_box.text())
+        self.offset_box.follow()
+        if offset_ms is not None:
+            self.playback_set.emit("offset_set", offset_ms)
 
     def _on_reload_check(self):
         is_on = take_check(self.reload_check)

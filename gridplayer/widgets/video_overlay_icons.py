@@ -294,3 +294,29 @@ def draw_sliders(rect, painter, color_fg, color_bg):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(color_fg)
         painter.drawEllipse(QPointF(box.left() + at * box.width(), y), knob, knob)
+
+
+def draw_offset(rect: QRectF, painter, color_fg):
+    """The Offset sign, as the sync-offset icon is: two tracks, a marker
+    above the one and below the other, apart. Drawn on a 24-unit square."""
+
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    painter.translate(rect.topLeft())
+    painter.scale(rect.width() / 24, rect.height() / 24)
+    painter.setPen(Qt.PenStyle.NoPen)
+
+    path = QPainterPath()
+    path.addRect(QRectF(1.5, 9, 21, 1.5))
+    path.addRect(QRectF(1.5, 13.5, 21, 1.5))
+    for points in (
+        ((4.5, 2.25), (10.5, 2.25), (10.5, 5.25), (7.5, 7.5), (4.5, 5.25)),
+        ((13.5, 21.75), (19.5, 21.75), (19.5, 18.75), (16.5, 16.5), (13.5, 18.75)),
+    ):
+        path.moveTo(*points[0])
+        for point in points[1:]:
+            path.lineTo(*point)
+        path.closeSubpath()
+
+    painter.fillPath(path, QBrush(color_fg))
+    painter.restore()

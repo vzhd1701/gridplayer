@@ -37,6 +37,10 @@ MAX_RATE = 12
 # tune by ear and large enough to get somewhere.
 MIN_AUDIO_DELAY_MS = -60000
 MAX_AUDIO_DELAY_MS = 60000
+
+# a video's offset in seeks synced by the time, either way: a day, as far
+# as the Set Offset dialog's time box goes
+MAX_OFFSET_MS = 24 * 3600 * 1000 - 1
 AUDIO_DELAY_STEP_MS = 50
 
 # The same for the subtitles, over a wider range and in coarser steps. A

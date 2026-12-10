@@ -920,6 +920,84 @@ def _type(box, text: str):
     box.returnPressed.emit()
 
 
+class TestOffset:
+    def test_typed_for_each_not_live(self, mixed):
+        manager, blocks = mixed
+        page = _page(manager)
+        _pick(manager, *blocks)
+
+        _type(page.offset_box, "-0:03")
+
+        assert [b.video_params.sync_offset_ms for b in blocks] == [-3000, -3000, 0]
+        assert page.offset_box.text() == "-0:03"
+
+    def test_what_isn_t_one_is_dropped(self, files):
+        manager, blocks = files
+        page = _page(manager)
+
+        _type(page.offset_box, "soon")
+
+        assert blocks[0].video_params.sync_offset_ms == 0
+        assert page.offset_box.text() == "0:00"
+
+    def test_stepped_each_from_its_own(self, files):
+        manager, blocks = files
+        page = _page(manager)
+        blocks[1].video_params.sync_offset_ms = 500
+        _pick(manager, blocks[0], blocks[1])
+
+        assert [b.text() for b in page.offset_buttons.values()] == [
+            "-1s",
+            "-100ms",
+            "+100ms",
+            "+1s",
+        ]
+        page.offset_buttons[100].click()
+        page.offset_frame_back.click()
+
+        assert [b.video_params.sync_offset_ms for b in blocks[:2]] == [60, 560]
+        # each its own: no one value to show
+        assert page.offset_box.text() == ""
+        assert page.offset_box.placeholderText() == MIXED_TEXT
+
+    def test_reset_greyed_with_none(self, files):
+        manager, blocks = files
+        page = _page(manager)
+
+        assert not page.offset_reset.isEnabled()
+
+        page.offset_buttons[1000].click()
+
+        assert page.offset_reset.isEnabled()
+
+        page.offset_reset.click()
+
+        assert blocks[0].video_params.sync_offset_ms == 0
+        assert not page.offset_reset.isEnabled()
+
+    def test_shown_only_where_seeks_go_by_the_time(self, files):
+        manager, _blocks = files
+        page = _page(manager)
+
+        assert all(widget.isHidden() for widget in page._offset_widgets)
+
+        manager._ctx.seek_sync_mode = SeekSyncMode.TIMECODE
+        manager._refresh()
+
+        assert not any(widget.isHidden() for widget in page._offset_widgets)
+
+        manager._ctx.seek_sync_mode = SeekSyncMode.PERCENT
+        manager._refresh()
+
+        assert page.offset_label.isHidden()
+        assert page.offset_buttons[1000].isHidden()
+
+    def test_what_it_does_said_on_hovering(self, files):
+        page = _page(files[0])
+
+        assert page.offset_label.toolTip() == "Above 0, this video plays later"
+
+
 class TestLoop:
     def test_its_times_typed(self, files):
         manager, blocks = files

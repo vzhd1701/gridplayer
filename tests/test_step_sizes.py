@@ -239,6 +239,8 @@ class TestSeekSteps:
         PlaylistSettings().set("playlist/seek_step_long", 45.5)
 
         manager = Mock()
+        # not synced by the time, led by one of them
+        manager._seek_by_leader.return_value = False
         VideoBlocksManager.cmd_seek_step(manager, "long", 1)
 
         manager.all_seek_shift_ms.emit.assert_called_once_with(45500)

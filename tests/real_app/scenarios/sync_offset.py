@@ -1,0 +1,231 @@
+"""Sync with a time offset (#284, #321): a 60 s video and a 20 s one whose
+0:00 is the first's 0:03.
+
+Lined up where each is (Line Up Here), seeks synced by the time keep them 3 s
+apart, the offset on the 20 s one's bar. A step of its offset moves it alone.
+Sent before its start, it waits on its first frame, saying when it starts,
+and starts on time; past its end, it stays on its last frame, and plays
+again once back in; played to its end, it is held there too. Loaded again
+while held, at its end or before its start, it stays held. A frame step and
+Play line it up too. Seeks no longer synced by the time, nothing is held.
+The Parameters window shows and sets the offset; Clear Offsets takes them
+away.
+"""
+
+from gridplayer.params.static import SeekSyncMode
+from gridplayer.widgets.video_block_sync import SyncHold
+
+SETTINGS = {"playlist/pause_sync": True}
+
+# how far apart two videos in step may be, by their reported times
+IN_STEP_MS = 400
+
+
+def _gap(lead, follow) -> int:
+    """How far apart they are, by the shared time: 0 in step."""
+
+    return follow.time + 3000 - lead.time
+
+
+def _in_step(d, lead, follow, what):
+    """A second or so of both playing, their times reported, in step."""
+
+    d.pump(1.5)
+    gaps = []
+    for _ in range(6):
+        d.pump(0.25)
+        gaps.append(_gap(lead, follow))
+    d.check(what, all(abs(g) < IN_STEP_MS for g in gaps), gaps)
+
+
+def scenario(d):
+    d.open(d.media.feature, d.media.clips[0])
+    lead = d.wait_for_cell("feature.mkv")
+    follow = d.wait_for_cell("a.mp4")
+
+    # paused on "the same moment": 0:10 and 0:07
+    lead.play_pause()
+    d.wait_until(
+        lambda: lead.video_params.is_paused and follow.video_params.is_paused,
+        "both paused",
+    )
+    lead.seek(10_000)
+    follow.seek(7_000)
+    d.pump(0.8)
+
+    d.check("nothing to clear", not d.ctx.actions["Clear Offsets"].is_enabled)
+    d.act(lead, "Line Up Here")
+    d.check(
+        "lined up where they are",
+        (lead.sync.offset, follow.sync.offset) == (0, -3000),
+        [lead.sync.offset, follow.sync.offset],
+    )
+    d.check("seeks synced by the time", d.ctx.seek_sync_mode == SeekSyncMode.TIMECODE)
+    d.check(
+        "the offset on its bar",
+        follow.overlay.offset_tag.text == "-0:03"
+        and lead.overlay.offset_tag.text == "",
+        [follow.overlay.offset_tag.text, lead.overlay.offset_tag.text],
+    )
+    follow.show_overlay()
+    d.pump(0.3)
+    d.shot("offset-on-the-bar", follow)
+
+    # a step moves it alone
+    d.act(follow, "Offset +0.1 s")
+    d.wait_until(lambda: abs(follow.time - 7100) < 60, "moved by the step")
+    d.check("the other stays", abs(lead.time - 10_000) < 60, lead.time)
+    d.act(follow, "Offset -0.1 s")
+    d.check("back to -0:03", follow.sync.offset == -3000, follow.sync.offset)
+
+    # sought before its start: it waits, then starts on time
+    lead.play_pause()
+    d.wait_until(lambda: not lead.video_params.is_paused, "playing")
+    lead.manual_seek("seek", 1000)
+    d.wait_until(lambda: follow.sync.hold == SyncHold.WAITING, "waiting")
+    d.pump(0.5)
+    label = follow.overlay.label_info.text
+    d.check("says when it starts", label.startswith("Starts in"), label)
+    d.wait_until(lambda: not follow.sync.is_held, "started", timeout=5)
+    d.check("started at its start", follow.time < 700, follow.time)
+    _in_step(d, lead, follow, "in step once started")
+
+    # past its end: held on its last frame
+    lead.manual_seek("seek", 40_000)
+    d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held at its end")
+    d.pump(1.5)
+    d.check(
+        "still on its last frame",
+        follow.is_video_initialized
+        and follow.sync.is_held
+        and follow.video_params.is_paused
+        and 19_000 < follow.time < 20_000,
+        d.state(follow),
+    )
+
+    # back in: playing again
+    lead.manual_seek("seek", 12_000)
+    d.wait_until(
+        lambda: not follow.sync.is_held and not follow.video_params.is_paused,
+        "back in, playing",
+    )
+    _in_step(d, lead, follow, "in step back in")
+
+    # played to its end as the other plays on: held there, not looped
+    lead.manual_seek("seek", 21_500)
+    d.wait_until(
+        lambda: follow.sync.hold == SyncHold.ENDED,
+        "held at its end, played there",
+        timeout=6,
+    )
+    d.pump(0.8)
+    d.check(
+        "on its last frame, not looped",
+        follow.video_params.is_paused and follow.time > 19_000,
+        d.state(follow),
+    )
+    lead.manual_seek("seek", 12_000)
+    d.wait_until(
+        lambda: not follow.sync.is_held and not follow.video_params.is_paused,
+        "back in after its end, playing",
+    )
+
+    # a frame step
+    d.act(lead, "Next frame")
+    d.pump(0.5)
+    d.act(lead, "Next frame")
+    d.wait_until(
+        lambda: lead.video_params.is_paused and follow.video_params.is_paused,
+        "both paused by the step",
+    )
+    d.pump(1.0)
+    d.check("a step followed", abs(_gap(lead, follow)) < 300, _gap(lead, follow))
+
+    # put elsewhere alone, then played: lined up again
+    follow.seek(15_000)
+    d.pump(1.0)
+    lead.play_pause()
+    d.wait_until(
+        lambda: not lead.video_params.is_paused and not follow.video_params.is_paused,
+        "both playing",
+    )
+    _in_step(d, lead, follow, "Play lined it up")
+
+    # loaded again while held at its end, 0.25 s before it: still held, back
+    # in with the others
+    lead.manual_seek("seek", 40_000)
+    d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held at its end")
+    d.act(follow, "Reload")
+    d.wait_until(lambda: follow.is_video_initialized, "reloaded at its end", timeout=15)
+    d.pump(0.5)
+    d.check(
+        "still held at its end, paused",
+        follow.sync.hold == SyncHold.ENDED and follow.video_params.is_paused,
+        d.state(follow),
+    )
+    lead.manual_seek("seek", 12_000)
+    d.wait_until(
+        lambda: not follow.sync.is_held and not follow.video_params.is_paused,
+        "back in after the reload, playing",
+    )
+
+    # loaded again while waiting, the others paused: still waiting, and
+    # starting with them
+    lead.manual_seek("seek", 0)
+    d.wait_until(lambda: follow.sync.hold == SyncHold.WAITING, "waiting")
+    lead.play_pause()
+    d.wait_until(lambda: lead.video_params.is_paused, "the others paused")
+    d.act(follow, "Reload")
+    d.wait_until(lambda: follow.is_video_initialized, "reloaded", timeout=15)
+    d.pump(0.5)
+    d.check(
+        "still waiting, paused",
+        follow.sync.hold == SyncHold.WAITING and follow.video_params.is_paused,
+        d.state(follow),
+    )
+    lead.play_pause()
+    d.wait_until(
+        lambda: not follow.sync.is_held and not follow.video_params.is_paused,
+        "started after the reload",
+        timeout=8,
+    )
+    _in_step(d, lead, follow, "in step after the reload")
+
+    # seeks no longer by the time: nothing held, Play and Pause for all again
+    lead.manual_seek("seek", 40_000)
+    d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held at its end")
+    d.act(lead, "Seek Sync (Disabled)")
+    d.check("let go", not follow.sync.is_held)
+    d.wait_until(lambda: not follow.video_params.is_paused, "playing on its own")
+    d.check("its offset off the bar", follow.overlay.offset_tag.text == "")
+    d.act(lead, "Seek Sync (Timecode)")
+    lead.manual_seek("seek", 12_000)
+    d.wait_until(
+        lambda: not follow.video_params.is_paused and abs(_gap(lead, follow)) < 300,
+        "lined up again",
+    )
+
+    # the Parameters window
+    manager = d.player._managers_inst["video_parameters"]
+    d.act(follow, "Video Parameters")
+    window = manager._window
+    d.wait_until(window.isVisible, "the window is open")
+    window.show_card("jump")
+    d.pump(0.3)
+    page = window.playback_page
+    d.check(
+        "it shows the offset", page.offset_box.text() == "-0:03", page.offset_box.text()
+    )
+    d.shot("parameters-offset", window)
+
+    page.offset_box.setFocus()
+    page.offset_box.setText("-0:02")
+    page.offset_box.setModified(True)
+    page.offset_box.returnPressed.emit()
+    d.pump(0.5)
+    d.check("set there", follow.sync.offset == -2000, follow.sync.offset)
+    window.close()
+
+    d.act(lead, "Clear Offsets")
+    d.check("cleared", not any(cell.sync.offset for cell in d.cells))
+    d.check("off its bar", follow.overlay.offset_tag.text == "")

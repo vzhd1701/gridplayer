@@ -695,6 +695,7 @@ class NavigationControl(VideoBlockPart):
         self.cancel_steps()
 
         self._block.loop.reset()
+        self._block.sync.forget_offset()
         self._block.video_params.current_position = 0
         self._forget_files_of_previous_video()
         # its bookmarks, if it has any, come with the file: see bookmarks

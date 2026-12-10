@@ -5,8 +5,8 @@ The speed, what comes once finished, the loop and a list's and a stream's
 settings are the window's to undo (PlayState), as the picture is; copied in
 groups, all but the loop's times, which are one file's; each card's reset
 puts back a new video's. Jumps to a chapter, a bookmark, another file or by
-a step, bookmarks added, a list left and a stream's quality are as the menu
-does them: not undone.
+a step, bookmarks added, an offset, a list left and a stream's quality are
+as the menu does them: not undone.
 
 The speed set for the videos picked is as the menu sets it, for the others
 to follow where speeds are synced, those that follow part of the same change
@@ -248,6 +248,7 @@ def playback_picked(
         can_edit_bookmarks=is_one and bool(not_live),
         can_change_file=any(block.is_navigable for block in blocks),
         is_playing=is_any_playing(blocks),
+        offsets=[block.video_params.sync_offset_ms for block in not_live],
         seek_steps=(seek_step_label("short"), seek_step_label("long")),
         loop_start=[loop_time_txt(block.video_params.loop_start) for block in not_live],
         loop_end=[loop_time_txt(block.video_params.loop_end) for block in not_live],
@@ -319,6 +320,10 @@ def do_playback(block, name: str, value, window=None):
     if name in SEEK_MOVES and not moves(block, name):
         return
 
+    # an offset for one with no time to place it by: none
+    if name in OFFSET_CHANGES and not is_seekable(block):
+        return
+
     if name == "chapter":
         block.manual_seek("chapters.seek", value)
     elif name == "chapter_step":
@@ -357,6 +362,14 @@ def do_playback(block, name: str, value, window=None):
         block.navigation.leave_list()
     elif name == "quality":
         block.stream.switch_quality(value)
+    elif name == "offset_step":
+        block.sync.shift_offset(value)
+    elif name == "offset_frame_step":
+        block.sync.shift_offset_frames(value)
+    elif name == "offset_set":
+        block.sync.set_offset(value)
+    elif name == "offset_reset":
+        block.sync.reset_offset()
 
 
 # what is set for the videos picked as one change to undo, by the tab's
@@ -392,9 +405,14 @@ def moves(block, name: str) -> bool:
     return is_seekable(block)
 
 
+# an offset changed: each video moves by it on its own, the others staying
+OFFSET_CHANGES = frozenset(
+    {"offset_step", "offset_frame_step", "offset_set", "offset_reset"}
+)
+
 # what each of the videos picked does on its own, as the menu does it for one;
 # the rest of do_playback only where one is picked
-EACH_DOES = SEEK_MOVES | {"file_step", "random_file", "leave_list"}
+EACH_DOES = SEEK_MOVES | OFFSET_CHANGES | {"file_step", "random_file", "leave_list"}
 
 
 def change_play(block, name: str, value):

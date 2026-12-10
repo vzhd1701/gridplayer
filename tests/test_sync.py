@@ -40,6 +40,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.aspect_calc import SyncedView, calc_shared_view
 from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
@@ -88,6 +89,8 @@ class TestTheMenu:
                 "Seek Sync (Percent)",
                 "Seek Sync (Timecode)",
             ),
+            "Line Up Here",
+            "Clear Offsets",
             "---",
             "Sync Zoom and Position",
             "Sync Play / Pause",
@@ -223,6 +226,7 @@ def _block(is_initialized=True, has_picture=True, is_live=False):
     ):
         setattr(block, name, partial(getattr(VideoBlock, name), block))
 
+    block.sync = Mock(spec=SyncControl)
     block.view = Mock(spec=ViewControl)
     block.view._block = block
     block.view._is_zoomed_to_selection = False

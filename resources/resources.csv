@@ -169,6 +169,9 @@ icon-symbolic,icons/custom/grid template 2-8.svg,grid-template-2-8
 icon-symbolic,icons/custom/seek sync percent.svg,seek-sync-percent
 icon-symbolic,icons/custom/seek sync time.svg,seek-sync-time
 icon-symbolic,icons/custom/seek sync.svg,seek-sync
+icon-symbolic,icons/custom/sync offset.svg,sync-offset
+icon-symbolic,icons/custom/sync line up.svg,sync-line-up
+icon-symbolic,icons/custom/sync clear offsets.svg,sync-clear-offsets
 icon-symbolic,icons/custom/settings.svg,settings
 icon-symbolic,icons/custom/single mode off.svg,single-mode-off
 icon-symbolic,icons/custom/single mode on.svg,single-mode-on

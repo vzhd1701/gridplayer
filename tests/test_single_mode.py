@@ -32,6 +32,7 @@ def _block(mocker, *, block_id, is_paused, is_stopped=False):
     vb.id = block_id
     vb.video_id = block_id
     vb.video_params.is_paused = is_paused
+    vb.is_meant_to_play = not is_paused
     vb.is_stopped = is_stopped
     return vb
 
@@ -116,6 +117,10 @@ class _Cell(QWidget):
 
     def resizeEvent(self, event):
         self.sizes.append((event.size().width(), event.size().height()))
+
+    @property
+    def is_meant_to_play(self):
+        return not self.video_params.is_paused
 
 
 class _Cells:

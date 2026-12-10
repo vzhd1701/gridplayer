@@ -10,6 +10,7 @@ from gridplayer.params.static import (
     TILE_CROPS,
     VOLUME_MAXIMUMS,
     GridMode,
+    SeekSyncMode,
     TileOverlap,
     TilePull,
     TileResize,
@@ -128,6 +129,12 @@ SUBMENUS = MappingProxyType(
         "Sync Others": {
             "title": translate("Actions", "Sync Others"),
             "icon": "sync-others",
+        },
+        "Offset": {
+            "title": translate("Actions", "Sync Offset"),
+            "icon": "sync-offset",
+            # grayed out unless seeks are synced by the time: of no use then
+            "enable_if": ("is_seek_sync_mode_set_to", SeekSyncMode.TIMECODE),
         },
         "Percent": {
             "title": translate("Actions", "Percent"),
@@ -488,6 +495,19 @@ SECTIONS = MappingProxyType(
                     "Slower",
                     "Normal",
                 ),
+                (
+                    "Offset",
+                    "Offset: %v",
+                    "---",
+                    "Offset +1 Frame",
+                    "Offset -1 Frame",
+                    "Offset +0.1 s",
+                    "Offset -0.1 s",
+                    "Offset +1 s",
+                    "Offset -1 s",
+                    "---",
+                    "Offset Reset",
+                ),
             ),
             (
                 "Sync Others",
@@ -834,6 +854,8 @@ SECTIONS = MappingProxyType(
                     "Seek Sync (Percent)",
                     "Seek Sync (Timecode)",
                 ),
+                "Line Up Here",
+                "Clear Offsets",
                 "---",
                 "Sync Zoom and Position",
                 "Sync Play / Pause",

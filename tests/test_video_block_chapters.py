@@ -5,6 +5,7 @@ was given.
 """
 
 import dataclasses
+from functools import partial
 from operator import attrgetter
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -694,10 +695,17 @@ class TestAStepByThePlayersOwnFrames:
 class TestTheOthersFollowingAStep:
     @pytest.fixture
     def cells(self):
-        leader = SimpleNamespace(time=5200, position=0.25)
+        leader = SimpleNamespace(
+            time=5200, position=0.25, is_live=False, is_video_initialized=True
+        )
+        # 2 s into its file, the moment the others have at 0
+        leader.sync = SimpleNamespace(shared_time=lambda time_ms: time_ms - 2000)
         others = [MagicMock(), MagicMock()]
         manager = SimpleNamespace(
             _ctx=SimpleNamespace(video_blocks=[others[0], leader, others[1]])
+        )
+        manager.seek_others_timecode = partial(
+            VideoBlocksManager.seek_others_timecode, manager
         )
 
         return manager, leader, others
@@ -705,7 +713,7 @@ class TestTheOthersFollowingAStep:
     @pytest.mark.parametrize(
         ("mode", "method", "arg"),
         [
-            (SeekSyncMode.TIMECODE, "seek", 5200),
+            (SeekSyncMode.TIMECODE, "sync.go_to", 3200),
             (SeekSyncMode.PERCENT, "seek_percent", 0.25),
         ],
     )
@@ -716,7 +724,7 @@ class TestTheOthersFollowingAStep:
         VideoBlocksManager.sync_frame_step(manager, leader)
 
         for vb in others:
-            getattr(vb, method).assert_called_once_with(arg)
+            attrgetter(method)(vb).assert_called_once_with(arg)
 
     def test_none_where_seeks_are_not_synced(self, cells):
         manager, leader, others = cells

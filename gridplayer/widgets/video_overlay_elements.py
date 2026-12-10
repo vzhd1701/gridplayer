@@ -27,6 +27,7 @@ from gridplayer.utils.bookmarks import bookmark_on
 from gridplayer.utils.drop_zone import DropIndicator
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import ms_time_txt
+from gridplayer.widgets.video_overlay_icons import draw_offset
 
 # The overlay's boxes over a video: the fill lets the picture through, what
 # is written and drawn on it does not, and a soft shadow round each box gives
@@ -1452,6 +1453,118 @@ class OverlayBar(OverlayWidget):
         painter.restore()
 
 
+class OverlayOffsetTag(OverlayWidget):
+    """A cell's offset in seeks synced by the time: a small tag with the
+    Offset sign, over the picture right above the time on the bar, or the
+    bar's start with the time left out; above the bookmarks' strip where
+    it reaches over the bar while the strip is up. Up while the bar is and
+    it has an offset to show."""
+
+    padding = 4
+    # how much smaller than the bar's its text is
+    FONT_SCALE = 0.85
+    # between it and the bar
+    GAP = 3
+
+    def __init__(
+        self,
+        bar: "OverlayProgressBar",
+        time_label: QWidget,
+        strip: QWidget,
+        **kwargs,
+    ):
+        super().__init__(**kwargs)
+
+        self._bar = bar
+        self._time_label = time_label
+        self._strip = strip
+        self._text = ""
+        # its text's font, and how big the sign is: as last placed
+        self._font = QFont()
+        self._sign_side = 0
+
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setMinimumHeight(0)
+        self.hide()
+
+        bar.placed.connect(self._follow_bar)
+        strip.shown_changed.connect(self._follow_bar)
+
+    @property
+    def text(self) -> str:
+        return self._text
+
+    @text.setter
+    def text(self, text: str):
+        if text == self._text:
+            return
+
+        self._text = text
+        self._follow_bar()
+        self.update()
+
+    def _small_font(self) -> QFont:
+        font = QFont(self.parentWidget().font())
+
+        if font.pointSizeF() > 0:
+            font.setPointSizeF(font.pointSizeF() * self.FONT_SCALE)
+        else:
+            font.setPixelSize(max(1, round(font.pixelSize() * self.FONT_SCALE)))
+
+        return font
+
+    def _follow_bar(self):
+        bar = self._bar
+
+        is_up = bool(self._text) and not bar.isHidden()
+        if not is_up:
+            self.hide()
+            return
+
+        self._font = self._small_font()
+        metrics = QFontMetrics(self._font)
+        # a little taller than the text, for its markers to show
+        side = self._sign_side = metrics.height() + 2
+        width = (
+            self.padding * 2
+            + side
+            + self.padding
+            + metrics.horizontalAdvance(self._text)
+        )
+        height = side + self.padding
+
+        anchor = bar if self._time_label.isHidden() else self._time_label
+        left = anchor.x()
+        top = bar.y() - self.GAP - height
+        if left + width > bar.x() and not self._strip.isHidden():
+            top -= BOOKMARK_STRIP_HEIGHT
+
+        self.setGeometry(left, top, width, height)
+        self.show()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+
+        self.paint_box(painter)
+
+        side = self._sign_side
+        color = self.text_color
+
+        draw_offset(
+            QRectF(self.padding, (self.height() - side) // 2, side, side),
+            painter,
+            color,
+        )
+
+        painter.setFont(self._font)
+        painter.setPen(color)
+        painter.drawText(
+            QRectF(self.padding * 2 + side, 0, self.width(), self.height()),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            self._text,
+        )
+
+
 class OverlayProgressBar(OverlayBar):
     position_changed = pyqtSignal(float)
 
@@ -1809,6 +1922,9 @@ class OverlayBookmarkMarkers(OverlayWidget):
     # cut to a new shape on the opaque overlay, which cuts its window to it
     shape_changed = pyqtSignal()
 
+    # up or gone, the bar staying where it is
+    shown_changed = pyqtSignal()
+
     # the markers are rimmed, and the strip itself is no box
     casts_shadow = False
 
@@ -1862,7 +1978,10 @@ class OverlayBookmarkMarkers(OverlayWidget):
 
         self._update_markers()
 
+        was_hidden = self.isHidden()
         self.setVisible(not bar.isHidden() and bool(self._markers))
+        if self.isHidden() != was_hidden:
+            self.shown_changed.emit()
 
     def _update_markers(self):
         markers = bookmark_markers(self._bookmarks, self._length, self.width())

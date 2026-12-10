@@ -44,6 +44,10 @@ _VIEW_COMMANDS = frozenset(
     }
 )
 
+# what [ALL] seeks: made by the one the others follow where seeks are synced
+# by the time (see _seek_by_leader)
+_ALL_SEEKS = frozenset({"seek_percent", "seek_random"})
+
 
 class VideoBlocks:
     """Widget registry. Layout order lives on FlowLayout / GridLayout."""
@@ -84,7 +88,8 @@ class VideoBlocks:
 
     @property
     def unpaused(self):
-        return [v for v in self._by_instance.values() if not v.video_params.is_paused]
+        # held out of the time it follows to play once let go: playing
+        return [v for v in self._by_instance.values() if v.is_meant_to_play]
 
     @property
     def initialized(self):
@@ -288,6 +293,10 @@ class VideoBlocksManager(ManagerBase):
             "is_all_videos_param_set_to": self.is_all_videos_param_set_to,
             "is_seek_sync_mode_set_to": self.is_seek_sync_mode_set_to,
             "set_seek_sync_mode": self.set_seek_sync_mode,
+            "line_up_offsets": self.line_up_offsets,
+            "is_line_up_possible": self.is_line_up_possible,
+            "clear_offsets": self.clear_offsets,
+            "has_offsets": self.has_offsets,
             "is_view_sync": lambda: self._ctx.is_view_sync,
             "set_view_sync": self.set_view_sync,
             "toggle_view_sync": self.toggle_view_sync,
@@ -325,6 +334,9 @@ class VideoBlocksManager(ManagerBase):
         }
 
     def cmd_all(self, command, *args):
+        if command in _ALL_SEEKS and self._seek_by_leader(command, *args):
+            return
+
         getattr(self, f"all_{command}").emit(*args)
 
         if command in _VIEW_COMMANDS:
@@ -368,13 +380,45 @@ class VideoBlocksManager(ManagerBase):
         if time_ms is None:
             return
 
+        if self._seek_by_leader("seek", time_ms):
+            return
+
         self.all_seek.emit(time_ms)
 
     def cmd_seek_step(self, slot, direction):
         """Every video by one of the playlist's seek steps; see
         VideoBlock.seek_step."""
 
-        self.all_seek_shift_ms.emit(direction * seek_step_ms(slot))
+        shift_ms = direction * seek_step_ms(slot)
+
+        if self._seek_by_leader("seek_shift_ms", shift_ms):
+            return
+
+        self.all_seek_shift_ms.emit(shift_ms)
+
+    def _seek_by_leader(self, command, *args) -> bool:
+        """A seek of them all, where seeks are synced by the time: the
+        active one's (else the first that can lead), the others following
+        to the same moment, each in its own file, held where it is out of
+        it. Each sent its own way, they'd be out of step. Whether it was."""
+
+        if self._ctx.seek_sync_mode != SeekSyncMode.TIMECODE:
+            return False
+
+        leader = next(
+            (
+                vb
+                for vb in (self._ctx.active_block, *self._ctx.video_blocks)
+                if vb is not None and vb.is_video_initialized and not vb.is_live
+            ),
+            None,
+        )
+
+        if leader is None:
+            return False
+
+        leader.manual_seek(command, *args)
+        return True
 
     def cmd_set_auto_reload_timer(self):
         time_minutes = QCustomSpinboxInput.get_int(
@@ -531,9 +575,31 @@ class VideoBlocksManager(ManagerBase):
         if self._ctx.seek_sync_mode != SeekSyncMode.TIMECODE:
             return
 
-        for vb in self._ctx.video_blocks:
-            if vb is not leader:
+        self.seek_others_timecode(leader, timecode)
+
+    def seek_others_timecode(self, leader: VideoBlock, timecode):
+        """The others to the moment the leader is at, by its time, each as
+        far into its file as its offset says (see SyncControl). Not a live
+        one's: its time is the stream's, nothing the files go by.
+
+        Where seeks don't go by the time (Seek Others, once), to the same
+        time: the offsets are of no use there, and not shown.
+        """
+
+        if leader.is_live or not leader.is_video_initialized:
+            return
+
+        others = [vb for vb in self._ctx.video_blocks if vb is not leader]
+
+        if self._ctx.seek_sync_mode != SeekSyncMode.TIMECODE:
+            for vb in others:
                 vb.seek(timecode)
+            return
+
+        shared_ms = leader.sync.shared_time(timecode)
+
+        for vb in others:
+            vb.sync.go_to(shared_ms)
 
     def is_seek_sync_mode_set_to(self, mode):
         return self._ctx.seek_sync_mode == mode
@@ -541,6 +607,56 @@ class VideoBlocksManager(ManagerBase):
     def set_seek_sync_mode(self, mode):
         PlaylistSettings().set("playlist/seek_sync_mode", mode)
         self._ctx.seek_sync_mode = mode
+
+        # the offsets on the bars, there only where seeks go by the time;
+        # nothing held out of a time no longer shared
+        for vb in self._ctx.video_blocks:
+            vb.sync.show_offset()
+            if mode != SeekSyncMode.TIMECODE:
+                vb.sync.let_go()
+
+    def _lined_up(self) -> list:
+        return [
+            vb
+            for vb in self._ctx.video_blocks
+            if vb.is_video_initialized and not vb.is_live
+        ]
+
+    def is_line_up_possible(self) -> bool:
+        return len(self._lined_up()) > 1
+
+    def line_up_offsets(self):
+        """What each video shows now is the same moment: their offsets
+        from where they are, the active one's kept (the first's, with none
+        active), and seeks synced by the time from now on."""
+
+        blocks = self._lined_up()
+        if len(blocks) < 2:
+            return
+
+        active = self._ctx.active_block
+        first = active if active in blocks else blocks[0]
+        shared_ms = first.sync.shared_time(first.arriving_time)
+
+        for vb in blocks:
+            # where it is now, held there or not: in the shared time there,
+            # playing again if the others it follows are
+            vb.sync.take_offset(vb.arriving_time - shared_ms, is_silent=False)
+            vb.sync.let_go()
+
+        if self._ctx.seek_sync_mode != SeekSyncMode.TIMECODE:
+            self.set_seek_sync_mode(SeekSyncMode.TIMECODE)
+
+    def has_offsets(self) -> bool:
+        return any(vb.sync.offset for vb in self._ctx.video_blocks)
+
+    def clear_offsets(self):
+        """Seeks synced by the time to go to the same time in every video
+        again, each one left where it is."""
+
+        for vb in self._ctx.video_blocks:
+            if vb.sync.offset:
+                vb.sync.take_offset(0, is_silent=False)
 
     def set_view_sync(self, is_sync: bool):
         """Have the others show the part of their pictures one is zoomed or
@@ -629,7 +745,13 @@ class VideoBlocksManager(ManagerBase):
 
         Not those single mode keeps paused out of sight: they stay paused,
         to take up where they were once it is left.
+
+        Played where seeks are synced by the time with offsets, the others
+        go to its moment first: each was left where it was when opened.
         """
+
+        if not is_paused and self._is_lined_up_on_play():
+            self.seek_others_timecode(leader, leader.time)
 
         if not self._ctx.is_pause_sync:
             return
@@ -643,6 +765,28 @@ class VideoBlocksManager(ManagerBase):
                 continue
 
             vb.set_pause(is_paused)
+
+    def _is_lined_up_on_play(self) -> bool:
+        return self._ctx.seek_sync_mode == SeekSyncMode.TIMECODE and self.has_offsets()
+
+    def follow_clock(self, clock: VideoBlock, time_ms: int, _length: int):
+        """A time one playing is at, for those held out of the shared time
+        to go back into it by (see SyncControl). Not one whose seek is
+        still on its way: it says where it was until it lands; nor a live
+        one, whose time is the stream's."""
+
+        if (
+            self._ctx.seek_sync_mode != SeekSyncMode.TIMECODE
+            or clock.is_live
+            or clock.sync.is_held
+            or clock.video_params.is_paused
+            or clock.is_seek_on_its_way
+        ):
+            return
+
+        for vb in self._ctx.video_blocks:
+            if vb is not clock and vb.sync.is_held:
+                vb.sync.follow_clock(clock, time_ms)
 
     def sync_frame_step_pause(self, is_paused: bool):
         """All paused for a step to another frame, where the others follow:
@@ -658,14 +802,16 @@ class VideoBlocksManager(ManagerBase):
 
         mode = self._ctx.seek_sync_mode
 
-        for vb in self._ctx.video_blocks:
-            if vb is leader:
-                continue
+        if mode == SeekSyncMode.TIMECODE:
+            self.seek_others_timecode(leader, leader.time)
+            return
 
-            if mode == SeekSyncMode.PERCENT:
+        if mode != SeekSyncMode.PERCENT:
+            return
+
+        for vb in self._ctx.video_blocks:
+            if vb is not leader:
                 vb.seek_percent(leader.position)
-            elif mode == SeekSyncMode.TIMECODE:
-                vb.seek(leader.time)
 
     def sync_rate(self, leader: VideoBlock, rate: float):
         """The others to play at the leader's speed, where that is synced."""
@@ -930,13 +1076,14 @@ class VideoBlocksManager(ManagerBase):
             (vb.sync_percent, partial(self.seek_sync_percent, vb)),
             (vb.sync_time, partial(self.seek_sync_timecode, vb)),
             (vb.sync_percent_single, self.all_seek_percent),
-            (vb.sync_time_single, self.all_seek),
+            (vb.sync_time_single, partial(self.seek_others_timecode, vb)),
             (vb.sync_paused, self.sync_frame_step_pause),
             (vb.sync_stepped, partial(self.sync_frame_step, vb)),
             (vb.sync_pause, partial(self.sync_pause, vb)),
             (vb.sync_view, partial(self.sync_view, vb)),
             (vb.sync_view_single, partial(self.sync_view_single, vb)),
             (vb.sync_rate, partial(self.sync_rate, vb)),
+            (vb.time_change, partial(self.follow_clock, vb)),
             (self.set_pause, vb.set_pause),
             (self.all_stop_playback, vb.stop_playback),
             (self.all_seek_shift_percent, vb.seek_shift_percent),

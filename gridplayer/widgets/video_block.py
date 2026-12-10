@@ -102,6 +102,7 @@ from gridplayer.widgets.video_block_sponsorblock import SponsorBlockControl
 from gridplayer.widgets.video_block_status import StatusControl
 from gridplayer.widgets.video_block_stream import StreamControl
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
+from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_time_ahead import TimeAhead
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
@@ -242,6 +243,8 @@ class VideoBlock(QWidget):
     is_stopped_change = pyqtSignal(bool)
     is_muted_change = pyqtSignal(bool)
     info_change = pyqtSignal(str)
+    # the offset beside the time, or "" for none; see SyncControl.show_offset
+    sync_offset_note_change = pyqtSignal(str)
     is_in_progress_change = pyqtSignal()
     is_active_change = pyqtSignal(bool)
     is_audio_present_change = pyqtSignal(bool)
@@ -288,6 +291,12 @@ class VideoBlock(QWidget):
         self.streams = Streams()
 
         self._is_state_change_in_progress = False
+        # a play or pause asked for while another was on its way: the last
+        # one, sent once that one has landed (None for none)
+        self._wanted_pause: bool | None = None
+        # the play or pause sent and not yet reported, a load to play
+        # among them (None for none)
+        self._pause_on_its_way: bool | None = None
 
         # last time update seen, to tell a finished pass from a running one
         self._last_time = None
@@ -381,6 +390,7 @@ class VideoBlock(QWidget):
         self.time_ahead = TimeAhead(self)
         self.picture = PictureControl(self)
         self.marks = CellMarks(self)
+        self.sync = SyncControl(self)
 
         self.url_resolver = self.init_url_resolver()
 
@@ -474,6 +484,8 @@ class VideoBlock(QWidget):
 
     def _destroy_video_driver(self):
         self._is_state_change_in_progress = False
+        self._wanted_pause = None
+        self._pause_on_its_way = None
         self._in_progress_timer.stop()
         self.time_ahead.forget_reports()
 
@@ -626,6 +638,7 @@ class VideoBlock(QWidget):
             (self.is_in_progress_change, overlay.set_is_in_progress),
             (self.is_muted_change, overlay.set_is_muted),
             (self.info_change, overlay.set_info_label),
+            (self.sync_offset_note_change, overlay.set_offset_tag),
             (self.is_active_change, overlay.set_is_active),
             (self.is_audio_present_change, overlay.set_volume_button_visible),
         )
@@ -669,6 +682,9 @@ class VideoBlock(QWidget):
     def cleanup(self):
         self.overlay_hide_timer.stop()
         self._in_progress_timer.stop()
+        # a cell that failed is cleaned up and stays: not held any more,
+        # its start timer stopped
+        self.sync.drop()
         self.time_ahead.forget_reports()
         self.stream.stop_adapting()
         self.recovery.stop()
@@ -702,6 +718,8 @@ class VideoBlock(QWidget):
     def error(self):
         self._is_error = True
         self._is_state_change_in_progress = False
+        self._wanted_pause = None
+        self._pause_on_its_way = None
         self.status.show("error")
         self.cleanup()
         self.recovery.schedule_skip()
@@ -716,6 +734,8 @@ class VideoBlock(QWidget):
 
         self._is_error = True
         self._is_state_change_in_progress = False
+        self._wanted_pause = None
+        self._pause_on_its_way = None
         self.status.show("network-error")
         self.cleanup()
         self.recovery.schedule_skip()
@@ -968,9 +988,17 @@ class VideoBlock(QWidget):
         else:
             is_done = seek(*args)
 
-        # one that went nowhere leaves the others nothing to follow
+        # one that went nowhere leaves the others nothing to follow, and
+        # one held where it was
         if is_done is False:
             return
+
+        # sought by the viewer, it is where the others go; a frame step
+        # leaves it paused, as it pauses the others: not played on the way
+        if command in _FRAME_STEP_COMMANDS:
+            self.sync.drop()
+        else:
+            self.sync.let_go()
 
         # a seek past the end is the end arriving early, and the end action
         # may have taken the player away with it -- stopped, closed, or left
@@ -1668,19 +1696,28 @@ class VideoBlock(QWidget):
             and not self.video_params.is_start_random
         )
 
-        # VLC has already looped it seamlessly, which is the whole point
+        # VLC has already looped it seamlessly, which is the whole point;
+        # but for one synced by the time, held at its end for the others
         if is_plain_loop:
+            self.sync.hold_at_end()
             return
 
         self.loop_end_action()
 
     def playback_status_changed(self, is_paused):
         self._is_state_change_in_progress = False
+        self._pause_on_its_way = None
         self._in_progress_timer.stop()
 
         self._set_playback_state(
             VideoInitialState.PAUSED if is_paused else VideoInitialState.PLAYING
         )
+
+        # asked for meanwhile: a hold's pause as it was set playing, a play
+        # as it was let go before its pause landed
+        wanted, self._wanted_pause = self._wanted_pause, None
+        if wanted is not None:
+            self.set_own_pause(wanted)
 
     def loop_end_action(self):
         # A loop start without an end is still a segment: start → EOF.
@@ -1700,6 +1737,8 @@ class VideoBlock(QWidget):
             return
 
         if end_action == VideoEndAction.LOOP_FILE:
+            if self.sync.hold_at_end():
+                return
             self._loop_to_start()
         elif end_action == VideoEndAction.PAUSE:
             self._pause_at_start()
@@ -1798,6 +1837,9 @@ class VideoBlock(QWidget):
         # nor as far as it got loading: played again, its steps start afresh
         self.status.load_stage = None
 
+        # stopped by the viewer: out of the time it followed
+        self.sync.drop()
+
         if self.video_params is not None:
             self._ctx.lists.stop_waiting(self.video_params.id)
 
@@ -1838,6 +1880,10 @@ class VideoBlock(QWidget):
         self.show_overlay()
 
     def apply_snapshot(self, snapshot: Video):
+        # put where the snapshot has it, played or paused as it says: not
+        # held where it was
+        self.sync.drop()
+
         if snapshot.uri != self.video_params.uri:
             self._apply_snapshot_of_another_file(snapshot)
             return
@@ -1908,6 +1954,8 @@ class VideoBlock(QWidget):
         self.stream.set_reload_timer(snapshot.auto_reload_timer_min)
 
         self._take_snapshot_params(snapshot)
+        # the snapshot's offset on its bar
+        self.sync.show_offset()
 
     def adopt_defaults(self, update: dict):
         """Settings changed for new videos made this one's too, as asked in
@@ -2221,6 +2269,7 @@ class VideoBlock(QWidget):
             return
 
         self._is_state_change_in_progress = True
+        self._pause_on_its_way = False
         self._in_progress_timer.start()
         self._set_playback_state(VideoInitialState.PLAYING)
         self.status.show("processing")
@@ -2258,6 +2307,11 @@ class VideoBlock(QWidget):
 
         # a fresh player has no pass behind it to compare times against
         self._last_time = None
+
+        # loaded again, from where it was: still held there where it was
+        # held, paused, for the others' time to let it go
+        self.sync.reloaded()
+        self.sync.show_offset()
 
         # final verdict belongs to VLC
         self.is_live = self.video_driver.is_live
@@ -2843,8 +2897,47 @@ class VideoBlock(QWidget):
             self.info_change.emit(f"Speed: {rate}")
 
     def set_pause(self, paused):
-        if self._is_state_change_in_progress:
+        # held out of the time it follows, it plays once back in it
+        if self.is_video_initialized and self.sync.is_held:
+            self.sync.note_pause(paused)
             return
+
+        self.set_own_pause(paused)
+
+    @property
+    def is_paused_soon(self) -> bool:
+        """Paused, or about to be: the last asked for, waiting its turn;
+        else the play or pause on its way (a load to play among them); else
+        as it is."""
+
+        if self._wanted_pause is not None:
+            return self._wanted_pause
+
+        if self._pause_on_its_way is not None:
+            return self._pause_on_its_way
+
+        return self.video_params.is_paused
+
+    @property
+    def is_meant_to_play(self) -> bool:
+        """Playing, or held out of the time it follows to play once let go:
+        paused or played again with the others playing."""
+
+        if self.sync.is_held:
+            return not self.sync.is_paused_after
+
+        return not self.video_params.is_paused
+
+    def set_own_pause(self, paused):
+        """Play or pause, held out of the time it follows or not. Asked
+        while one is on its way, sent once it has landed: the last asked
+        for wins."""
+
+        if self._is_state_change_in_progress:
+            self._wanted_pause = paused
+            return
+
+        self._wanted_pause = None
 
         if not self.is_video_initialized:
             if not paused:
@@ -2855,6 +2948,7 @@ class VideoBlock(QWidget):
             return
 
         self._is_state_change_in_progress = True
+        self._pause_on_its_way = paused
         self._in_progress_timer.start()
 
         # reports stop while it's paused, and come again from scratch
@@ -2870,6 +2964,8 @@ class VideoBlock(QWidget):
 
         is_paused = not self.video_params.is_paused
 
+        # the viewer's own, out of the time it follows or not
+        self.sync.drop()
         self.set_pause(is_paused)
 
         self.sync_pause.emit(is_paused)

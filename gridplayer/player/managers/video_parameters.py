@@ -672,6 +672,7 @@ class VideoParametersManager(ManagerBase):
         state.playback = playback_picked(blocks, numbers, names, new_play)
         state.playback.is_speed_synced = ctx.is_rate_sync
         state.playback.is_seek_synced = ctx.seek_sync_mode != SeekSyncMode.DISABLED
+        state.playback.is_seek_by_time = ctx.seek_sync_mode == SeekSyncMode.TIMECODE
         state.playback.is_pause_synced = ctx.is_pause_sync
 
         state.audio = audio_picked(

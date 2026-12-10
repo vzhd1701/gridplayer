@@ -55,6 +55,7 @@ from gridplayer.widgets.video_overlay_elements import (
     OverlayDropIndicator,
     OverlayLabel,
     OverlayListWindowTag,
+    OverlayOffsetTag,
     OverlayProgressBar,
     OverlayShortLabel,
     OverlayShortLabelFloating,
@@ -413,6 +414,16 @@ class OverlayBlock(QWidget):
         )
         self.bookmark_markers.lower()
 
+        # the cell's offset in seeks synced by the time, right above the
+        # time, outside of the layout too and as far under the rest
+        self.offset_tag = OverlayOffsetTag(
+            bar=self.progress_bar,
+            time_label=self.label_progress,
+            strip=self.bookmark_markers,
+            parent=self.control_widget,
+        )
+        self.offset_tag.lower()
+
         self.floating_progress = OverlayShortLabelFloating(parent=self)
 
     def customEvent(self, event):
@@ -524,6 +535,12 @@ class OverlayBlock(QWidget):
         self.bookmark_markers.set_length(length)
         self.label_progress.text = f"{position_txt} / {length_txt}"
         self.progress_bar.position = position_percent
+
+    @pyqtSlot(str)
+    def set_offset_tag(self, offset_txt):
+        """The cell's offset, "" for none to show."""
+
+        self.offset_tag.text = offset_txt
 
     @pyqtSlot(float)
     def set_loop_start(self, position):
@@ -699,8 +716,11 @@ class OverlayBlock(QWidget):
 
     @pyqtSlot(str)
     def set_info_label(self, info_text):
-        self.label_info.text = info_text
-        self._set_wanted((self.label_info, True))
+        # the same again (a held cell's "Ended", at every tick of the others):
+        # only kept up longer, the controls as they are
+        if info_text != self.label_info.text or not self._wanted.get(self.label_info):
+            self.label_info.text = info_text
+            self._set_wanted((self.label_info, True))
         self.label_info_hide_timer.start(1000 * 2)
 
     def _hide_info_label(self):
