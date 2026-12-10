@@ -385,6 +385,42 @@ def test_switch_video_stopped_other_file_starts_playback(mocker):
     block.set_video.assert_called_once_with(block.video_params)
 
 
+def test_switch_video_other_file_forgets_the_delays(mocker):
+    """Set to fit the file that was there: the next one starts at 0."""
+
+    block = mocker.Mock()
+    block.is_local_file = True
+    block.video_params = Video(
+        uri="http://example.com/a.mp4", audio_delay_ms=300, subtitle_delay_ms=-1500
+    )
+    block.is_video_initialized = True
+
+    block.navigation = NavigationControl(block)
+
+    block.navigation.switch_video("http://example.com/b.mp4")
+
+    assert block.video_params.audio_delay_ms == 0
+    assert block.video_params.subtitle_delay_ms == 0
+    block.set_video.assert_called_once_with(block.video_params)
+
+
+def test_switch_video_same_file_keeps_the_delays(mocker):
+    block = mocker.Mock()
+    block.is_local_file = True
+    block.video_params = Video(
+        uri="http://example.com/a.mp4", audio_delay_ms=300, subtitle_delay_ms=-1500
+    )
+    block.is_video_initialized = True
+    block.loop_start = 0
+
+    block.navigation = NavigationControl(block)
+
+    block.navigation.switch_video("http://example.com/a.mp4")
+
+    assert block.video_params.audio_delay_ms == 300
+    assert block.video_params.subtitle_delay_ms == -1500
+
+
 def test_loop_end_is_the_actual_end(mocker):
     """No margin cut off the end, VLC wraps the input around on its own."""
     block = _block(mocker, loop_end=None)

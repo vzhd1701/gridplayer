@@ -281,7 +281,8 @@ class Video(BaseModel):
 
     # how far the sound runs behind the picture, positive for later. An
     # audio file cut from another release of the same film is the reason
-    # this exists, so it belongs to the video rather than to any preference
+    # this exists, so it belongs to the video rather than to any preference:
+    # back to 0 on another file
     audio_delay_ms: Annotated[
         int, Field(ge=MIN_AUDIO_DELAY_MS, le=MAX_AUDIO_DELAY_MS)
     ] = 0
@@ -319,7 +320,8 @@ class Video(BaseModel):
 
     # how far the subtitles run behind the picture, positive for later. A
     # file cut for another release of the same video is why this exists, so
-    # it belongs to the video rather than to any preference
+    # it belongs to the video rather than to any preference: back to 0 on
+    # another file
     subtitle_delay_ms: Annotated[
         int, Field(ge=MIN_SUBTITLE_DELAY_MS, le=MAX_SUBTITLE_DELAY_MS)
     ] = 0

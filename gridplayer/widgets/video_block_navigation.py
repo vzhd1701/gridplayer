@@ -673,7 +673,9 @@ class NavigationControl(VideoBlockPart):
     def switch_to(self, new_video: Path | str):
         """Put another file or link in the cell's place, the one after
         this one or before it, in the folder or on the list; the cell's
-        settings stay as they are."""
+        settings stay as they are, but for what was set to fit the file
+        that was here: its loop, its sync offset, its sound's and its
+        subtitles' delays and the files added to it."""
 
         # the file deleted all there was: none other found
         if (
@@ -698,6 +700,10 @@ class NavigationControl(VideoBlockPart):
         self._block.sync.forget_offset()
         self._block.video_params.current_position = 0
         self._forget_files_of_previous_video()
+        # set to fit that file, and the files added to it, gone with it:
+        # kept, the next one would be out of step with nothing to say so
+        self._block.video_params.audio_delay_ms = 0
+        self._block.video_params.subtitle_delay_ms = 0
         # its bookmarks, if it has any, come with the file: see bookmarks
         self._block.video_params.uri = new_video
         self._block.video_params.playback_state = VideoInitialState.PLAYING
