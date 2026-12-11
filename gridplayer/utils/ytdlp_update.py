@@ -43,7 +43,6 @@ import os
 import platform
 import shutil
 import sys
-import threading
 import time
 import uuid
 import zipfile
@@ -56,6 +55,7 @@ from importlib import metadata
 from pathlib import Path
 
 from gridplayer.params import env
+from gridplayer.utils.held_file import HeldFile
 from gridplayer.utils.package_requirements import (
     applies,
     is_pre_release,
@@ -98,10 +98,10 @@ STATE_FILE = "state.json"
 LOCK_FILE = "lock"
 # in a version's folder, held by each GridPlayer importing from it: another
 # one, updating, leaves the folder be
-IN_USE_LOCK = "in_use.{pid}.lock"
+IN_USE_LOCK = "in_use.{id}.lock"
 IN_USE_LOCKS = "in_use.*.lock"
 # how long a change waits for another GridPlayer's: theirs take a moment
-LOCK_WAIT_MS = 30_000
+LOCK_WAIT_S = 30
 
 # what yt-dlp asks for at least, but runs without: certifi's floor is the
 # day of yt-dlp's release, only its certificates, and GridPlayer's are as
@@ -1003,38 +1003,33 @@ def _take(part: Path, final: Path) -> None:
     _rename_when_let(part, final)
 
 
-def hold_in_use(folder: Path):
+def hold_in_use(folder: Path) -> HeldFile:
     """Said of a version's folder for as long as this GridPlayer runs: it
-    imports from it. The lock file returned is to be kept; ended with the
-    process, it no longer holds."""
-
-    from PyQt6.QtCore import QLockFile
+    imports from it. The marker returned is to be kept; with the process
+    ended, it no longer holds."""
 
     # (a GridPlayer ends without letting go: those of ended ones, cleared
     # here, as nothing else clears a folder in use)
     is_in_use(folder)
 
-    lock = QLockFile(str(folder / IN_USE_LOCK.format(pid=os.getpid())))
-    lock.setStaleLockTime(0)
-    lock.tryLock(0)
+    # named by no process id: the Flatpak's sandbox gives every run the same
+    marker = HeldFile(folder / IN_USE_LOCK.format(id=uuid.uuid4().hex))
+    marker.try_hold()
 
-    return lock
+    return marker
 
 
 def is_in_use(folder: Path) -> bool:
     """A GridPlayer running, this one or another, imports from it. Markers
     of ones that have ended go, every one."""
 
-    from PyQt6.QtCore import QLockFile
-
     is_held = False
 
-    for marker in folder.glob(IN_USE_LOCKS):
-        lock = QLockFile(str(marker))
-        lock.setStaleLockTime(0)
+    for path in folder.glob(IN_USE_LOCKS):
+        marker = HeldFile(path)
 
-        if lock.tryLock(0):
-            lock.unlock()
+        if marker.try_hold():
+            marker.let_go(remove=True)
         else:
             is_held = True
 
@@ -1047,27 +1042,18 @@ def _locked(root: Path) -> Iterator[State]:
     another thread, or another GridPlayer. Raises Busy if another holds it
     too long."""
 
-    # not at the top: the trial run imports this module, and needs no Qt
-    from PyQt6.QtCore import QLockFile
-
     root.mkdir(parents=True, exist_ok=True)
 
-    with _thread_lock:
-        lock = QLockFile(str(root / LOCK_FILE))
-        # taken over only once the GridPlayer holding it has ended
-        lock.setStaleLockTime(0)
+    # (held by one open file at a time: another thread's waits too)
+    lock = HeldFile(root / LOCK_FILE)
 
-        if not lock.tryLock(LOCK_WAIT_MS):
-            raise Busy("Another GridPlayer is changing the yt-dlp downloaded")
+    if not lock.hold(LOCK_WAIT_S):
+        raise Busy("Another GridPlayer is changing the yt-dlp downloaded")
 
-        try:
-            yield State.load(root)
-        finally:
-            lock.unlock()
-
-
-# one thread at a time in this GridPlayer: a lock file is for processes
-_thread_lock = threading.Lock()
+    try:
+        yield State.load(root)
+    finally:
+        lock.let_go()
 
 
 def _rename_when_let(source: Path, target: Path) -> None:

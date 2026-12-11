@@ -164,7 +164,7 @@ def _reset_for_tests() -> None:
             sys.path.remove(str(_inserted))
 
         if _in_use is not None:
-            _in_use.unlock()
+            _in_use.let_go(remove=True)
 
         _is_decided = False
         _inserted = None

@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.models.stream import HashableDict
 from gridplayer.utils import site_subtitles
+from gridplayer.utils.held_file import HeldFile
 from gridplayer.utils.network import HTTPStatusError
 from gridplayer.utils.site_subtitles import (
     SiteSubtitleFetcher,
@@ -173,7 +174,7 @@ class TestFetch:
 
         # taken away as a cleaner could on Linux; Windows keeps a folder
         # whose lock is held
-        site_subtitles._run_lock.unlock()
+        site_subtitles._run_lock.let_go()
         shutil.rmtree(first.parent)
 
         assert fetch_subtitle(SubtitleRequest(PAGE, OWN)).read_bytes() == SRT
@@ -393,8 +394,8 @@ def test_a_folder_of_a_run_still_going_stays_however_old(tmp_path):
     going = root / "going-run"
     going.mkdir(parents=True)
     # another copy of the app, open for over a day with nothing fetched
-    held = site_subtitles._lock_of(going)
-    assert held.tryLock(0)
+    held = HeldFile(going / site_subtitles.RUN_LOCK)
+    assert held.try_hold()
     day_ago = time.time() - site_subtitles.STALE_AFTER_SEC - 60
     os.utime(going, (day_ago, day_ago))
 
@@ -403,15 +404,15 @@ def test_a_folder_of_a_run_still_going_stays_however_old(tmp_path):
 
         assert going.exists()
     finally:
-        held.unlock()
+        held.let_go()
 
 
 def test_a_run_holds_its_folder_from_the_start(tmp_path):
     folder = site_subtitles._folder()
 
-    other = site_subtitles._lock_of(folder)
+    other = HeldFile(folder / site_subtitles.RUN_LOCK)
 
-    assert not other.tryLock(0)
+    assert not other.try_hold()
 
 
 def test_the_cache_neither_counts_nor_clears_them(tmp_path):

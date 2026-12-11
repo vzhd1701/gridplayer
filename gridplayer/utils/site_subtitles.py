@@ -26,10 +26,11 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from PyQt6.QtCore import QLockFile, QObject, QTimer, pyqtSignal
+from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.utils import cache
+from gridplayer.utils.held_file import HeldFile
 from gridplayer.utils.network import HTTPStatusError
 from gridplayer.utils.network_errors import failure_txt
 from gridplayer.utils.time_txt import parse_time_txt
@@ -359,7 +360,7 @@ def _srt_time(sec: float) -> str:
 _run_dir: Path | None = None
 _run_dir_lock = threading.Lock()
 # held while the run goes on, so that another one leaves its folder alone
-_run_lock: QLockFile | None = None
+_run_lock: HeldFile | None = None
 RUN_LOCK = "run.lock"
 
 
@@ -385,8 +386,8 @@ def _folder() -> Path:
             _remove_stale(root)
 
             _run_dir = Path(tempfile.mkdtemp(dir=root))
-            _run_lock = _lock_of(_run_dir)
-            _run_lock.tryLock(0)
+            _run_lock = HeldFile(_run_dir / RUN_LOCK)
+            _run_lock.try_hold()
 
         return _run_dir
 
@@ -400,16 +401,9 @@ def _remove_stale(root: Path) -> None:
             if time.time() - folder.stat().st_mtime <= STALE_AFTER_SEC:
                 continue
 
-            lock = _lock_of(folder)
-            if not lock.tryLock(0):
+            lock = HeldFile(folder / RUN_LOCK)
+            if not lock.try_hold():
                 continue
-            lock.unlock()
+            lock.let_go()
 
             shutil.rmtree(folder, ignore_errors=True)
-
-
-def _lock_of(folder: Path) -> QLockFile:
-    lock = QLockFile(str(folder / RUN_LOCK))
-    # taken over only once the run that took it has ended, never for its age
-    lock.setStaleLockTime(0)
-    return lock

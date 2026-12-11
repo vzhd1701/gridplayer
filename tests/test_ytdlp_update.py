@@ -2,6 +2,7 @@ import hashlib
 import io
 import json
 import os
+import socket
 import sys
 import time
 import zipfile
@@ -11,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from gridplayer.utils import ytdlp_update as u
+from gridplayer.utils.held_file import HeldFile
 from gridplayer.utils.network import HTTPStatusError
 from gridplayer.utils.ytdlp_update import Outcome, State, TrialResult
 from gridplayer.version import __version__
@@ -136,6 +138,11 @@ class Trials:
         assert (folder / "yt_dlp" / "__init__.py").is_file()
 
         return TrialResult(ok=self.ok, details=self.details)
+
+
+# a Qt lock file (QLockFile) left by a run killed, named by the process id of
+# the run going now, as in the Flatpak, where every run has the same
+QT_LOCK_LEFT = f"{os.getpid()}\n{Path(sys.executable).resolve().name}\n{socket.gethostname()}\n\n\n"
 
 
 @pytest.fixture
@@ -618,13 +625,11 @@ class TestInUseElsewhere:
     """Another GridPlayer imports from a version's folder."""
 
     def _held(self, folder):
-        from PyQt6.QtCore import QLockFile
-
         folder.mkdir(parents=True, exist_ok=True)
-        lock = QLockFile(str(folder / "in_use.1.lock"))
-        assert lock.tryLock(0)
+        marker = HeldFile(folder / "in_use.1.lock")
+        assert marker.try_hold()
 
-        return lock
+        return marker
 
     def test_not_cleaned_up(self, root):
         lock = self._held(root / "2026.12.1")
@@ -633,7 +638,7 @@ class TestInUseElsewhere:
 
         assert (root / "2026.12.1").is_dir()
 
-        lock.unlock()
+        lock.let_go()
         u.clean_up(root, State(in_use="2026.12.6"))
 
         assert not (root / "2026.12.1").exists()
@@ -649,7 +654,7 @@ class TestInUseElsewhere:
         try:
             u._take(ours, final)
         finally:
-            lock.unlock()
+            lock.let_go()
 
         assert (final / "running").exists()
         assert not ours.exists()
@@ -673,6 +678,22 @@ class TestInUseElsewhere:
         assert not u.is_in_use(folder)
         assert not list(folder.glob(u.IN_USE_LOCKS))
 
+    def test_one_named_by_a_process_running_is_no_matter(self, root):
+        """In the Flatpak every run has the same process id: one killed left
+        the marker of the run going now, as a Qt lock file named it."""
+
+        folder = root / "2026.12.1"
+        folder.mkdir(parents=True)
+        (folder / f"in_use.{os.getpid()}.lock").write_text(
+            QT_LOCK_LEFT, encoding="utf-8"
+        )
+
+        assert not u.is_in_use(folder)
+
+        u.clean_up(root, State(in_use="2026.12.6"))
+
+        assert not folder.exists()
+
     def test_ones_of_ended_gridplayers_cleared_by_the_next(self, root):
         """The folder in use is never cleaned up: the next start clears what
         ended ones left, keeping its own and the running ones'."""
@@ -695,10 +716,10 @@ class TestInUseElsewhere:
 
         try:
             names = sorted(p.name for p in folder.glob(u.IN_USE_LOCKS))
-            assert names == sorted(["in_use.1.lock", f"in_use.{os.getpid()}.lock"])
+            assert names == sorted(["in_use.1.lock", ours.path.name])
         finally:
-            ours.unlock()
-            running.unlock()
+            ours.let_go()
+            running.let_go()
 
 
 class TestTake:
@@ -774,20 +795,30 @@ class TestTake:
 
 class TestLock:
     def test_waits_for_another_gridplayer(self, pypi, root, monkeypatch):
-        from PyQt6.QtCore import QLockFile
-
         root.mkdir(parents=True, exist_ok=True)
-        theirs = QLockFile(str(root / u.LOCK_FILE))
-        assert theirs.tryLock(0)
-        monkeypatch.setattr(u, "LOCK_WAIT_MS", 50)
+        theirs = HeldFile(root / u.LOCK_FILE)
+        assert theirs.try_hold()
+        monkeypatch.setattr(u, "LOCK_WAIT_S", 0.05)
 
         try:
             with pytest.raises(u.Busy):
                 u.reset_to_bundled(root)
         finally:
-            theirs.unlock()
+            theirs.let_go()
 
         u.reset_to_bundled(root)
+
+    def test_one_left_by_a_run_killed_holds_nothing(self, pypi, root, monkeypatch):
+        """Named by the process id of the run going now, as in the Flatpak,
+        where every run has the same."""
+
+        root.mkdir(parents=True, exist_ok=True)
+        (root / u.LOCK_FILE).write_text(QT_LOCK_LEFT, encoding="utf-8")
+        monkeypatch.setattr(u, "LOCK_WAIT_S", 0.05)
+
+        u.reset_to_bundled(root)
+
+        assert State.load(root).resets == 1
 
 
 class TestState:
