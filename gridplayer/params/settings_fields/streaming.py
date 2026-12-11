@@ -24,6 +24,19 @@ from gridplayer.utils.qt import translate
 # video has given up on its own account
 MAX_TIMEOUT_SEC = 600
 
+
+def _no_ytdlp_update() -> str | None:
+    """Where the package leaves yt-dlp to the distribution, or
+    GP_YTDLP_UPDATE=0."""
+
+    from gridplayer.utils.ytdlp_update import is_update_possible
+
+    if is_update_possible():
+        return None
+
+    return translate("SettingsDialog", "Update it with pip, or with your system.")
+
+
 STREAMING_FIELDS: tuple[SettingField, ...] = (
     CheckboxField(
         settings_key="streaming/hls_via_streamlink",
@@ -46,6 +59,38 @@ STREAMING_FIELDS: tuple[SettingField, ...] = (
             "Folder holding deno, node, qjs or bun. Leave empty to search the usual"
             " places.",
         ),
+    ),
+    CheckboxField(
+        settings_key="streaming/ytdlp_update",
+        label=translate("SettingsDialog", "Update automatically"),
+        tooltip=translate(
+            "SettingsDialog",
+            "Download a newer yt-dlp when one is out. YouTube changes often, and an"
+            " old yt-dlp stops working.",
+        ),
+        unavailable=_no_ytdlp_update,
+        note_unavailable=True,
+    ),
+    ComboField(
+        settings_key="streaming/ytdlp_update_interval",
+        label=translate("SettingsDialog", "How often"),
+        choices=choices.update_intervals,
+        buttons=True,
+        enabled_when=When("streaming/ytdlp_update"),
+        unavailable=_no_ytdlp_update,
+    ),
+    ComboField(
+        settings_key="streaming/ytdlp_channel",
+        #: which of yt-dlp's builds to update to: Stable or Nightly
+        label=translate("SettingsDialog", "Builds"),
+        choices=choices.ytdlp_channels,
+        buttons=True,
+        tooltip=translate(
+            "SettingsDialog",
+            "Nightly builds get YouTube fixes days or weeks sooner, and are tested"
+            " less.",
+        ),
+        unavailable=_no_ytdlp_update,
     ),
     ResolverPatternsField(settings_key="streaming/resolver_patterns"),
     CheckboxField(

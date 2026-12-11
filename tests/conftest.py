@@ -272,6 +272,20 @@ def _no_real_network_settings(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_ytdlp_downloads(tmp_path, monkeypatch):
+    """And away from the yt-dlp the user had GridPlayer download: the
+    Settings dialog and the Checkup ask which one is in use."""
+
+    from gridplayer.utils import ytdlp_update
+
+    root = tmp_path / "yt-dlp"
+
+    monkeypatch.setattr(ytdlp_update, "root_dir", lambda: root)
+
+    return root
+
+
+@pytest.fixture(autouse=True)
 def _no_real_cache(tmp_path, monkeypatch):
     """And away from the cache the user has: the Settings dialog measures
     it as it opens, and its Clear button empties it."""

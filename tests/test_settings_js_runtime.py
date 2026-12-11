@@ -129,15 +129,18 @@ def test_a_snap_goes_around_qt_to_open_it(dialog, monkeypatch, tmp_path):
 
 
 class TestTheYouTubeTestButton:
-    """It belongs with link resolution, not with the cookies.
+    """It belongs with yt-dlp, not with the cookies.
 
     Two of its six steps are about cookies; the other four are about
     whether a link resolves at all. It also reports a missing
     JavaScript runtime, and the field for that is on this page.
     """
 
-    def test_it_is_on_the_link_resolution_page(self, dialog):
-        assert dialog.pages["resolution"].isAncestorOf(dialog.streamingTestButton)
+    def test_it_is_on_the_yt_dlp_page(self, dialog):
+        assert dialog.pages["ytdlp"].isAncestorOf(dialog.streamingTestButton)
+        assert dialog.pages["ytdlp"].isAncestorOf(
+            dialog.widget("streaming/js_runtime_path")
+        )
 
     def test_it_is_not_on_the_cookies_page_any_more(self, dialog):
         assert not hasattr(dialog, "cookiesTestButton")

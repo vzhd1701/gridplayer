@@ -14,7 +14,14 @@ def checks(monkeypatch):
     def passing(*_args):
         return CheckResult(CheckStatus.PASSED, "fine")
 
-    for name in ("_check_qt", "_check_vlc", "_check_mpv", "_vlc_plays", "_mpv_plays"):
+    for name in (
+        "_check_qt",
+        "_check_vlc",
+        "_check_mpv",
+        "_check_ytdlp",
+        "_vlc_plays",
+        "_mpv_plays",
+    ):
         monkeypatch.setattr(self_check, name, passing)
 
     return monkeypatch
@@ -61,3 +68,12 @@ def test_with_no_console_the_report_goes_into_the_data_folder(
     self_check.run_self_check([])
 
     assert "[ ok ] Qt: fine" in (tmp_path / self_check.REPORT_FILE).read_text("utf-8")
+
+
+def test_names_the_yt_dlp_in_use():
+    import yt_dlp.version
+
+    result = self_check._check_ytdlp()
+
+    assert result.status is CheckStatus.PASSED
+    assert result.summary.startswith(f"{yt_dlp.version.__version__} (bundled)")

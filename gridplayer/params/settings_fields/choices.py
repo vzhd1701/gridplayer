@@ -58,6 +58,7 @@ from gridplayer.params.static import (
     VideoEndAction,
     VideoInitialState,
     VideoTransform,
+    YtdlpChannel,
 )
 from gridplayer.params.subtitle_encodings import SUBTITLE_ENCODINGS
 from gridplayer.utils import log_config
@@ -633,6 +634,15 @@ def update_intervals() -> dict:
         UpdateInterval.WEEKLY: translate("SettingsDialog", "Weekly"),
         #: how often to check for updates
         UpdateInterval.MONTHLY: translate("SettingsDialog", "Monthly"),
+    }
+
+
+def ytdlp_channels() -> dict:
+    return {
+        #: yt-dlp's releases, about monthly
+        YtdlpChannel.STABLE: translate("SettingsDialog", "Stable"),
+        #: yt-dlp's builds made each day it changes
+        YtdlpChannel.NIGHTLY: translate("SettingsDialog", "Nightly"),
     }
 
 

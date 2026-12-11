@@ -152,6 +152,8 @@ class _FormRow(QWidget):
         self.hint: QLabel | None = None
         # why it can't be changed, said under it
         self.note: QLabel | None = None
+        # a row of slots the dialog keeps hidden for now (show_slot)
+        self.held_back = False
 
         lay = QVBoxLayout(self)
         lay.setSpacing(STACKED_SPACING)
@@ -338,12 +340,22 @@ class Found:
 
 def _slot_texts(widget: QWidget) -> tuple[list[str], list[str]]:
     """What a slot says, and its tooltips: the texts of its buttons and
-    labels, and its own."""
+    labels, and its own. Not of a part it hides for now (a button it has
+    no use for, a note with nothing to say)."""
+
+    if widget.isHidden():
+        return [], []
 
     parts = [
         widget,
-        *widget.findChildren(QAbstractButton),
-        *widget.findChildren(QLabel),
+        *(
+            part
+            for part in (
+                *widget.findChildren(QAbstractButton),
+                *widget.findChildren(QLabel),
+            )
+            if part.isVisibleTo(widget)
+        ),
     ]
 
     texts, tooltips = [], []
@@ -380,6 +392,7 @@ class SettingsForm(QWidget):
         self._reset_to = reset_to
         self._mode = mode
         self._slots = slots or {}
+        self._slot_rows: dict[str, _FormRow] = {}
 
         self._editors: dict[str, Editor] = {}
         self._rows: dict[str, QWidget] = {}
@@ -524,10 +537,12 @@ class SettingsForm(QWidget):
         # slots for between the next field's label and the field
         held_before = []
         is_labelled = False
+        is_wide = False
         for entry in entries:
             if isinstance(entry, Slot):
                 widget = self._slots[entry.name]()
                 searched.slots.append(widget)
+                self._slot_rows[entry.name] = row
                 if entry.before_field:
                     held_before.append(widget)
                     continue
@@ -535,8 +550,9 @@ class SettingsForm(QWidget):
                     lay.addWidget(QLabel(entry.label), 1)
                     searched.names.append(entry.label)
                     is_labelled = True
-                lay.addWidget(widget, 1 if entry.fills else 0)
+                lay.addWidget(widget, 1 if entry.fills or entry.wide else 0)
                 row.fills = row.fills or entry.fills
+                is_wide = is_wide or entry.wide
                 continue
 
             self._add_reset(lay, held_reset)
@@ -555,7 +571,7 @@ class SettingsForm(QWidget):
 
         self._add_reset(lay, held_reset)
 
-        if is_labelled and not editors:
+        if (is_labelled or is_wide) and not editors:
             # no reset of its own, but its room: ending where the fields do
             self._add_reset(lay, self._make_reset())
         elif not editors and not row.fills:
@@ -999,6 +1015,9 @@ class SettingsForm(QWidget):
         return found
 
     def _can_find(self, searched: _Searched) -> bool:
+        if searched.row.held_back:
+            return False
+
         return not searched.row.keys or not all(
             key in self._hidden for key in searched.row.keys
         )
@@ -1035,7 +1054,7 @@ class SettingsForm(QWidget):
 
             if not row.keys:
                 # a row of slots alone, which the rules leave alone
-                row.setVisible(self._search_shown is None or row in self._search_shown)
+                self._show_slot_row(row)
 
             row_found = by_row.get(row)
             option = None if row_found is None else row_found.option
@@ -1222,6 +1241,21 @@ class SettingsForm(QWidget):
         lay.setStretch(at, 0)
         lay.insertWidget(at + 1, mark, 0, Qt.AlignmentFlag.AlignVCenter)
         lay.insertStretch(at + 2, 1)
+
+    def show_slot(self, name: str, is_shown: bool) -> None:
+        """The row of a slot shown or held back, as the dialog has it: one
+        that is there only some of the time. A search shows it only while
+        it isn't held back."""
+
+        row = self._slot_rows[name]
+        row.held_back = not is_shown
+        self._show_slot_row(row)
+
+    def _show_slot_row(self, row: _FormRow) -> None:
+        row.setVisible(
+            not row.held_back
+            and (self._search_shown is None or row in self._search_shown)
+        )
 
     def text_of(self, key: str, value) -> str | None:
         """A value in words, as its field shows it; None for a field that

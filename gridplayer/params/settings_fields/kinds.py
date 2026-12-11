@@ -203,8 +203,12 @@ class Slot:
         label: str | None = None,
         under_card: bool = False,
         before_field: bool = False,
+        wide: bool = False,
     ):
         self.name = name
+        # the row's width, ending where the fields do, rather than on the
+        # left with the labels
+        self.wide = wide
         # between the label of the field after it in the row and the field
         self.before_field = before_field
         # out of the card it would go in, under it, which goes on after it

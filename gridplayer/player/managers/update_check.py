@@ -9,18 +9,13 @@ waits for the user to be done with any dialog before it is shown.
 
 from datetime import UTC, datetime
 
-from PyQt6.QtCore import QTimer
-
 from gridplayer.dialogs.update_notice import show_update
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.off_thread import OffThread
-from gridplayer.utils.qt import is_modal_open
+from gridplayer.utils.qt import when_no_modal
 from gridplayer.utils.update_check import is_due, newer_release
-
-# how long a notice waits for a dialog in the way to be closed
-BUSY_RETRY_MS = 5000
 
 
 class UpdateCheckManager(ManagerBase):
@@ -64,13 +59,9 @@ class UpdateCheckManager(ManagerBase):
 
         self._log.info(f"Version {release.version} is out")
 
-        self._show(release)
+        when_no_modal(lambda: self._show(release))
 
     def _show(self, release):
-        if is_modal_open():
-            QTimer.singleShot(BUSY_RETRY_MS, lambda: self._show(release))
-            return
-
         show_update(self.parent(), release)
 
         self._note_checked()

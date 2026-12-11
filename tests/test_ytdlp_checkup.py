@@ -167,17 +167,36 @@ class TestVersion:
 
         assert check_result.status is CheckStatus.PASSED
 
-    def test_an_old_build_is_named_as_the_first_thing_to_suspect(self, monkeypatch):
+    @pytest.mark.parametrize(
+        ("is_updated_here", "where"),
+        [(True, "Settings, Streaming"), (False, "with pip")],
+    )
+    def test_an_old_build_is_named_as_the_first_thing_to_suspect(
+        self, monkeypatch, is_updated_here, where
+    ):
+        from gridplayer.utils import ytdlp_update
+
         monkeypatch.setattr(
             ytdlp_checkup,
             "YT_DLP_VERSION",
             _version_days_ago(days=ytdlp_checkup.STALE_VERSION_DAYS + 1),
         )
+        monkeypatch.setenv(ytdlp_update.ENV_UPDATE, "1" if is_updated_here else "0")
 
         check_result = YouTubeCheckup().check_version()
 
         assert check_result.status is CheckStatus.WARNING
-        assert "updating GridPlayer" in check_result.hint
+        assert where in check_result.hint
+
+    def test_a_downloaded_one_says_so(self, monkeypatch):
+        from gridplayer.utils import ytdlp_runtime
+
+        monkeypatch.setattr(ytdlp_checkup, "YT_DLP_VERSION", _version_days_ago(days=3))
+        monkeypatch.setattr(ytdlp_runtime, "is_from_download", lambda: True)
+
+        check_result = YouTubeCheckup().check_version()
+
+        assert "downloaded" in check_result.summary
 
     def test_a_version_that_is_not_a_date_is_still_reported(self, monkeypatch):
         monkeypatch.setattr(ytdlp_checkup, "YT_DLP_VERSION", "from-source")

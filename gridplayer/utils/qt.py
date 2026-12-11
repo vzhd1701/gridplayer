@@ -1,6 +1,6 @@
 from abc import ABCMeta
 
-from PyQt6.QtCore import QCoreApplication, QLocale, QObject, Qt
+from PyQt6.QtCore import QCoreApplication, QLocale, QObject, Qt, QTimer
 from PyQt6.QtGui import QGuiApplication, QScreen
 from PyQt6.QtWidgets import QApplication, QWidget
 
@@ -8,6 +8,9 @@ from PyQt6.QtWidgets import QApplication, QWidget
 MIN_REFRESH_HZ = 30
 # see paint_interval_s: 120 swaps a second at 120 Hz with it, 105 without
 PAINT_SLACK_S = 0.001
+
+# how long something to show waits for a dialog in the way to be closed
+BUSY_RETRY_MS = 5000
 
 QT_LOG_IGNORED = ("requestActivate() called for",)
 
@@ -34,6 +37,17 @@ class QABC(type(QObject), ABCMeta):
 
 def is_modal_open():
     return bool(QApplication.activeModalWidget() or QApplication.activePopupWidget())
+
+
+def when_no_modal(show) -> None:
+    """show() now, or once no dialog or popup is in the way: a notice
+    nobody asked for doesn't come up over one."""
+
+    if is_modal_open():
+        QTimer.singleShot(BUSY_RETRY_MS, lambda: when_no_modal(show))
+        return
+
+    show()
 
 
 def detach_modal_dialog(dialog: QWidget):

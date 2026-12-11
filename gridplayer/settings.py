@@ -72,6 +72,7 @@ from gridplayer.params.static import (
     VideoEndAction,
     VideoInitialState,
     VideoTransform,
+    YtdlpChannel,
 )
 from gridplayer.params.subtitle_encodings import DEFAULT_ENCODING
 from gridplayer.utils.app_dir import get_app_data_dir
@@ -317,6 +318,10 @@ _default_settings = {
     # empty means look in the usual places, which is most of them.
     # See gridplayer.utils.js_runtime for what those are and why
     "streaming/js_runtime_path": "",
+    "streaming/ytdlp_update": False,
+    "streaming/ytdlp_update_interval": UpdateInterval.WEEKLY,
+    "streaming/ytdlp_channel": YtdlpChannel.STABLE,
+    "streaming/ytdlp_update_last_check": 0.0,
     # Off until asked for: every YouTube video played would otherwise be
     # looked up on a server that is neither YouTube nor ours. Only sponsors
     # are skipped out of the box, as in the extension; the plugs and the

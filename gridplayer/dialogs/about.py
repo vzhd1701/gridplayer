@@ -191,7 +191,7 @@ class AboutDialog(QDialog):
                 ),
                 Attribution(
                     "yt-dlp",
-                    YT_DLP_VERSION,
+                    self._ytdlp_version(YT_DLP_VERSION),
                     "Contributors",
                     "Unlicense License",
                     "https://github.com/yt-dlp/yt-dlp",
@@ -284,6 +284,17 @@ class AboutDialog(QDialog):
         layout.addWidget(self.info)
         layout.addWidget(self.attributions_title)
         layout.addWidget(self.attributions_box)
+
+    def _ytdlp_version(self, version: str) -> str:
+        """Its version, and that GridPlayer downloaded it where it did."""
+
+        from gridplayer.utils.ytdlp_runtime import is_from_download
+
+        if not is_from_download():
+            return version
+
+        #: VERSION is yt-dlp's, as "2026.12.20"
+        return self.tr("{VERSION}, downloaded by GridPlayer").format(VERSION=version)
 
     @staticmethod
     def _name_font():

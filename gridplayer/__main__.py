@@ -15,6 +15,7 @@ from gridplayer.utils.excepthook import excepthook
 from gridplayer.utils.glibc_malloc import limit_malloc_arenas
 from gridplayer.utils.log import log_environment
 from gridplayer.utils.single_instance import is_delegated_to_primary
+from gridplayer.utils.ytdlp_runtime import install_hook as install_ytdlp_hook
 
 
 def main():
@@ -26,9 +27,19 @@ def main():
 
     args = init_cli_args()
 
+    # before anything else: it only imports, and its result is a file
+    if args.try_yt_dlp:
+        from gridplayer.utils.ytdlp_trial import run_trial_here
+
+        sys.exit(run_trial_here(*args.try_yt_dlp))
+
     init_app_env()
 
     init_log()
+
+    # which yt-dlp, the one downloaded or the one bundled, is decided as it
+    # is first imported
+    install_ytdlp_hook()
 
     # its files are only to play, not to hand to a GridPlayer already running
     if args.self_check:

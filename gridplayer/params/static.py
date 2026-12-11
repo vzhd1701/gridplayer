@@ -733,6 +733,14 @@ class UpdateInterval(AutoName):
     MONTHLY = auto()
 
 
+class YtdlpChannel(AutoName):
+    """Which of yt-dlp's builds GridPlayer updates it to: its releases, about
+    monthly, or its nightly builds, made on each day that sees changes."""
+
+    STABLE = auto()
+    NIGHTLY = auto()
+
+
 class ColorScheme(AutoName):
     SYSTEM = auto()
     LIGHT = auto()

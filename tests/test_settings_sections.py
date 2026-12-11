@@ -20,7 +20,7 @@ from gridplayer.widgets.settings_page_scroll_area import PageScrollArea
 SECTIONS = (
     ("General", ("Player", "Shortcuts", "Language")),
     ("Defaults", ("Playlist", "New Videos")),
-    ("Streaming", ("Link Resolution", "SponsorBlock", "Cookies", "Network")),
+    ("Streaming", ("Link Resolution", "yt-dlp", "SponsorBlock", "Cookies", "Network")),
     ("Advanced", ("Video Decoder", "Logging")),
 )
 
@@ -33,6 +33,7 @@ PAGES = {
     "Playlist": "page_playlist",
     "New Videos": "page_video",
     "Link Resolution": "page_resolution",
+    "yt-dlp": "page_ytdlp",
     "SponsorBlock": "page_sponsorblock",
     "Cookies": "page_cookies",
     "Network": "page_network",
@@ -134,10 +135,11 @@ class TestEverySectionOpensItsPage:
         scroll = page.findChild(PageScrollArea)
         wanted = page.sizeHint().height() - scroll.sizeHint().height()
         wanted += scroll.widget().sizeHint().height()
-        resolution = dialog.pages["resolution"].minimumSizeHint().height()
+        # the tallest of the pages that don't scroll, a list or a table
+        tallest = max(p.minimumSizeHint().height() for p in dialog.pages.values())
 
         assert scroll is not None
-        assert dialog.section_page.sizeHint().height() == resolution < wanted
+        assert dialog.section_page.sizeHint().height() == tallest < wanted
 
 
 class TestKeepingTheTwoSidesInStep:
@@ -337,3 +339,39 @@ def test_the_size_grip_widens_it_without_making_it_taller(dialog, page_id):
     wider = QSize(dialog.minimumWidth() + 40, 560)
 
     assert QLayout.closestAcceptableSize(dialog, wider) == wider
+
+
+def test_a_wide_slot_ends_where_the_fields_do():
+    """Not on the left with the labels, as a lone button is."""
+
+    from PyQt6.QtWidgets import QWidget
+
+    from gridplayer.models.settings_draft import SettingsMode
+    from gridplayer.params.settings_fields.kinds import Slot
+    from gridplayer.settings import default_value
+    from gridplayer.widgets.settings_form import SettingsForm
+
+    made = {}
+
+    def make(name):
+        def slot():
+            made[name] = QWidget()
+            return made[name]
+
+        return slot
+
+    form = SettingsForm(
+        (Slot("wide", wide=True), Slot("lone")),
+        reset_to=default_value,
+        mode=SettingsMode.DEFAULTS,
+        slots={"wide": make("wide"), "lone": make("lone")},
+    )
+
+    wide_line = made["wide"].parentWidget().line
+    lone_line = made["lone"].parentWidget().line
+
+    assert wide_line.stretch(wide_line.indexOf(made["wide"])) == 1
+    assert lone_line.stretch(lone_line.indexOf(made["lone"])) == 0
+    assert lone_line.stretch(lone_line.count() - 1) == 1
+
+    form.deleteLater()

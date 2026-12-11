@@ -568,13 +568,13 @@ class TestWhatAnEditReads:
             patterns, "rows_data", lambda: reads.append(1) or rows_data()
         )
 
-        dialog.widget("streaming/js_runtime_path").setText("/opt/deno")
+        dialog.widget("streaming/hls_via_streamlink").click()
 
-        assert dialog.forms["resolution"].is_modified("streaming/js_runtime_path")
+        assert dialog.forms["resolution"].is_modified("streaming/hls_via_streamlink")
         assert reads == []
 
     def test_a_page_built_reads_nothing_before_its_values(self, monkeypatch):
-        page = next(p for g in PAGES for p in g.pages if p.id == "resolution")
+        page = next(p for g in PAGES for p in g.pages if p.id == "ytdlp")
         reads = []
         monkeypatch.setattr(
             SettingsForm, "_is_modified", lambda _self, key: reads.append(key)
@@ -584,7 +584,9 @@ class TestWhatAnEditReads:
             page.items,
             reset_to=default_value,
             mode=SettingsMode.DEFAULTS,
-            slots=dict.fromkeys(("youtube_test",), QWidget),
+            slots=dict.fromkeys(
+                ("youtube_test", "ytdlp_in_use", "ytdlp_bundled"), QWidget
+            ),
         )
 
         assert reads == []

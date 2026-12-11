@@ -41,6 +41,7 @@ from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.player.managers.video_driver import VideoDriverManager
 from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.player.managers.window_state import WindowStateManager
+from gridplayer.player.managers.ytdlp_update import YtdlpUpdateManager
 from gridplayer.player.managers.zoom_select import ZoomSelectManager
 from gridplayer.utils.qt import CAPTION_AS_BACKGROUND
 
@@ -96,6 +97,7 @@ class Player(QWidget, ManagersManager):
             "media_session": MediaSessionManager,
             "tray": TrayManager,
             "update_check": UpdateCheckManager,
+            "ytdlp_update": YtdlpUpdateManager,
         }
 
         # the editors of the cells and the tiles: each changed with the grid,
@@ -115,6 +117,9 @@ class Player(QWidget, ManagersManager):
 
         self.connections = {
             "update_check": [
+                ("s.update_check_requested", "check_if_due"),
+            ],
+            "ytdlp_update": [
                 ("s.update_check_requested", "check_if_due"),
             ],
             "window_state": [

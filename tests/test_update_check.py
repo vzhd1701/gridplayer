@@ -8,6 +8,7 @@ from gridplayer.params.static import UpdateInterval
 from gridplayer.player.managers import update_check as manager_module
 from gridplayer.player.managers.update_check import UpdateCheckManager
 from gridplayer.settings import _Settings
+from gridplayer.utils import qt as qt_module
 from gridplayer.utils import update_check
 from gridplayer.utils.update_check import (
     Release,
@@ -310,8 +311,8 @@ class TestManager:
 
     def test_not_noted_until_shown(self, settings, manager, monkeypatch):
         # a dialog open, and the app closed before it is
-        monkeypatch.setattr(manager_module, "is_modal_open", lambda: True)
-        monkeypatch.setattr(manager_module.QTimer, "singleShot", lambda *args: None)
+        monkeypatch.setattr(qt_module, "is_modal_open", lambda: True)
+        monkeypatch.setattr(qt_module.QTimer, "singleShot", lambda *args: None)
         _found(monkeypatch, manager_module, _release("9.0.0"))
 
         manager.check_if_due()

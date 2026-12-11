@@ -331,16 +331,29 @@ PAGES = (
                 "streaming/resolver_priority",
             ),
             Section(
-                "yt-dlp",
-                "streaming/js_runtime_path",
-                Slot("youtube_test"),
-            ),
-            Section(
                 translate("SettingsDialog", "Resolver priority patterns"),
                 "streaming/resolver_patterns",
             ),
             scroll=False,
             icon="page-resolution",
+        ),
+        Page(
+            "ytdlp",
+            "yt-dlp",
+            Slot("ytdlp_in_use", wide=True),
+            Slot("ytdlp_bundled", wide=True),
+            Section(
+                translate("SettingsDialog", "Updates"),
+                "streaming/ytdlp_channel",
+                "streaming/ytdlp_update",
+                Indented("streaming/ytdlp_update_interval"),
+            ),
+            Section(
+                "YouTube",
+                "streaming/js_runtime_path",
+                Slot("youtube_test"),
+            ),
+            icon="page-ytdlp",
         ),
         Page(
             "sponsorblock",

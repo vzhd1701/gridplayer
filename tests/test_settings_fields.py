@@ -47,6 +47,7 @@ INTERNAL_SETTINGS = {
     "player/update_skipped",
     "recent_list_videos",
     "recent_list_playlists",
+    "streaming/ytdlp_update_last_check",
 }
 
 SHARED_PAGES = pytest.mark.parametrize(

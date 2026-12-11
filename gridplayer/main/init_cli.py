@@ -49,6 +49,15 @@ def init_cli_args(argv=None):
         help="check that GridPlayer can play FILEs with VLC and MPV, showing and"
         " sounding nothing, print what was found and exit",
     )
+    # GridPlayer trying a yt-dlp it downloaded, in a run of its own
+    # (utils/ytdlp_trial.py): not for people
+    parser.add_argument(
+        "--try-yt-dlp",
+        nargs=2,
+        metavar=("FOLDER", "RESULT"),
+        default=None,
+        help=argparse.SUPPRESS,
+    )
     parser.add_argument(
         "--version",
         action="version",

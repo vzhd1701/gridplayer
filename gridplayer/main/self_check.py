@@ -32,6 +32,7 @@ def run_self_check(files: list[str]) -> int:
         Check("Qt", _check_qt),
         Check("VLC", _check_vlc),
         Check("MPV", _check_mpv),
+        Check("yt-dlp", _check_ytdlp),
     ]
 
     for file in files:
@@ -88,6 +89,27 @@ def _check_qt() -> CheckResult:
     _app = init_app()
 
     return _passed(f"Qt {QT_VERSION_STR}, {_app.platformName()}")
+
+
+def _check_ytdlp() -> CheckResult:
+    """The yt-dlp the app would use, the one bundled or one downloaded, and
+    its YouTube extractor."""
+
+    from yt_dlp import YoutubeDL
+
+    from gridplayer.utils.percent_re import untangle_percent_re
+    from gridplayer.utils.ytdlp_runtime import is_from_download, loaded_version
+
+    # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
+    untangle_percent_re()
+
+    with YoutubeDL({"quiet": True, "no_warnings": True}) as ydl:
+        ydl.get_info_extractor("Youtube")
+
+    origin = "downloaded" if is_from_download() else "bundled"
+    folder = Path(sys.modules["yt_dlp"].__file__).parent
+
+    return _passed(f"{loaded_version()} ({origin}), {folder}")
 
 
 def _check_vlc() -> CheckResult:
