@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+import re
 
 from PyInstaller.utils.hooks import collect_submodules, collect_data_files, copy_metadata
 
@@ -15,11 +16,33 @@ def strip_list(src_list, items_to_strip):
                 except ValueError:
                     print('----> !MISSING! {}'.format(x[0]))
 
+
+def yt_dlp_metadata():
+    """yt-dlp's metadata and that of each package it asks for: a yt-dlp
+    downloaded later is checked against their versions (utils/ytdlp_update.py)."""
+
+    from importlib.metadata import PackageNotFoundError, requires
+
+    names = {"yt-dlp"}
+    for line in requires("yt-dlp") or []:
+        names.add(re.split(r"[\s;<>=!~\[(]", line, maxsplit=1)[0])
+
+    found = []
+    for name in sorted(names):
+        try:
+            found += copy_metadata(name)
+        except PackageNotFoundError:
+            pass
+
+    return found
+
 APP_NAME = "{APP_NAME}"
 SRC_DIR = os.path.abspath("./{APP_MODULE}")
 BUILD_DIR = os.path.abspath("./build")
 
 hiddenimports = collect_submodules('streamlink.plugins')
+# a yt-dlp downloaded later is compiled by the app itself
+hiddenimports += ['compileall', 'py_compile']
 # the WinRT media controls load the projections they hand out by name
 hiddenimports += collect_submodules('winrt')
 
@@ -58,6 +81,7 @@ add_data += [
     (os.path.join(SRC_DIR, "resources"), os.path.join("gridplayer", "resources")),
 ]
 add_data += collect_data_files('streamlink.plugins', include_py_files=True)
+add_data += yt_dlp_metadata()
 
 block_cipher = None
 
