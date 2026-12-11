@@ -81,6 +81,8 @@ def config_log(
 ):
     config = {
         "version": 1,
+        # a module's logger made as it was imported, before this, logs too
+        "disable_existing_loggers": False,
         "formatters": {
             # Modify log message format here or replace with your custom formatter class
             "my_formatter": {
