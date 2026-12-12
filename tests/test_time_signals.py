@@ -17,9 +17,9 @@ from PyQt6.QtWidgets import QWidget
 
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.utils.qt import MILLISECONDS
-from gridplayer.vlc_player.video_driver_base import VLCVideoDriver
 from gridplayer.widgets.video_block import VideoBlock
-from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
+from gridplayer.widgets.video_driver_base import VideoDriverBase
+from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_vlc_hw_sp import (
     PlayerProcessSingleVLCHWSP,
     VideoDriverVLCHWSP,
@@ -37,11 +37,11 @@ WRAPPED = -1_331_001_432
 
 # every signal that carries a time or a duration, and how many it takes
 CARRIERS = [
-    (VLCVideoDriver, "time_changed", 1),
+    (VideoDriverBase, "time_changed", 1),
     (VideoBlock, "time_change", 2),
     (VideoBlock, "sync_time", 1),
     (VideoBlock, "sync_time_single", 1),
-    (VideoFrameVLC, "time_changed", 1),
+    (VideoFrameBase, "time_changed", 1),
     (PlayerProcessSingleVLCHWSP, "time_changed", 1),
     (VideoDriverVLCHWSP, "cmd_set_time", 1),
     (PlayerProcessSingleVLCSWSP, "time_changed", 1),

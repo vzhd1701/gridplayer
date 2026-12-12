@@ -49,7 +49,7 @@ class StatusControl(VideoBlockPart):
         self._error_tries = 0
 
         # the loading status left over a video just loaded until there is a
-        # picture of it on show, see VideoFrameVLC.is_picture_pending
+        # picture of it on show, see VideoFrameBase.is_picture_pending
         self.is_kept_for_picture = False
 
     def resolve_failed(self, error: ShownError):

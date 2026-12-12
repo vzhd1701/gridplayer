@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from gridplayer.vlc_player.player_base import VlcPlayerBase
-from gridplayer.widgets.video_frame_vlc_base import remove_snapshot_file
+from gridplayer.widgets.video_frame_base import remove_snapshot_file
 
 
 class _MinimalPlayer(VlcPlayerBase):

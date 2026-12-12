@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 import pytest
 from PyQt6.QtWidgets import QApplication
 
-import gridplayer.widgets.video_frame_vlc_base as vlc_base
+import gridplayer.widgets.video_frame_base as vlc_base
 from gridplayer.params.static import (
     HWCropBorderOffset,
     VideoAnchor,
@@ -17,7 +17,7 @@ from gridplayer.utils.win32_vlc_vout import VlcPicture
 from gridplayer.vlc_player.static import MediaInput, VideoTrack
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_status import StatusControl
-from gridplayer.widgets.video_frame_vlc_base import (
+from gridplayer.widgets.video_frame_base import (
     FIRST_PICTURE_PLACE_TIMEOUT_MS,
     FIRST_PICTURE_TIMEOUT_MS,
     FIRST_PLAYBACK_TIMEOUT_MS,

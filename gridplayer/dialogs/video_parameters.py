@@ -126,7 +126,7 @@ class PickedState:
     # each value of the picture, for each video picked
     values: dict[str, list[int]] = field(default_factory=dict)
     # what of the picture a video picked can't have changed: see
-    # VideoFrameVLC.unavailable_picture_fields
+    # VideoFrameBase.unavailable_picture_fields
     unavailable: frozenset = frozenset()
     # the videos picked that have loaded, in the order of the values: their
     # ids, numbers on the map and names; and what of the picture each can't

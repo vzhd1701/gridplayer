@@ -27,7 +27,7 @@ from gridplayer.widgets.video_block_subtitles import (
     SubtitleControl,
     preferred_site_subtitle,
 )
-from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
+from gridplayer.widgets.video_frame_base import VideoFrameBase
 
 OWN = SiteSubtitleKind.OWN
 AUTO = SiteSubtitleKind.AUTO
@@ -152,7 +152,7 @@ class _Info:
 
 class _Block:
     is_local_file = VideoBlock.is_local_file
-    driver_class = VideoFrameVLC
+    driver_class = VideoFrameBase
 
     def __init__(self, is_initialized=True, selection=None):
         self._log = logging.getLogger("test-block")

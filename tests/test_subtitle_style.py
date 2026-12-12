@@ -24,7 +24,7 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, _default_settings
 from gridplayer.vlc_player import subtitle_style as vlc_style
 from gridplayer.vlc_player.instance import InstanceVLC, typed_option_names
-from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
+from gridplayer.widgets.video_frame_base import VideoFrameBase
 
 
 @pytest.fixture(autouse=True)
@@ -149,7 +149,7 @@ def _is_reload_needed_for(setting) -> bool:
     manager = Mock(spec=SettingsManager)
     manager._setting_changes = partial(SettingsManager._setting_changes, manager)
     manager._ctx = SimpleNamespace(
-        video_blocks=[SimpleNamespace(driver_class=VideoFrameVLC)]
+        video_blocks=[SimpleNamespace(driver_class=VideoFrameBase)]
     )
 
     return SettingsManager._is_reload_needed(manager, previous)

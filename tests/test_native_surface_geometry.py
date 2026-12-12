@@ -5,7 +5,7 @@ import pytest
 from PyQt6.QtCore import QMargins, QSize, Qt
 from PyQt6.QtWidgets import QApplication, QWidget
 
-import gridplayer.widgets.video_frame_vlc_base as vlc_base
+import gridplayer.widgets.video_frame_base as vlc_base
 from gridplayer.params.static import (
     HWCropBorderOffset,
     VideoCellViewMode,
@@ -13,7 +13,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.utils import darkmode
 from gridplayer.utils.aspect_calc import ViewPlacement
-from gridplayer.widgets.video_frame_vlc_base import (
+from gridplayer.widgets.video_frame_base import (
     apply_vlc_hw_surface_geometry,
     calc_picture_block_padding,
 )

@@ -42,7 +42,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.aspect_calc import calc_view_geometry, calc_vlc_picture
 from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets import video_block_view as video_block_view_module
-from gridplayer.widgets import video_frame_vlc_base as vlc_base
+from gridplayer.widgets import video_frame_base as vlc_base
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_loop import LoopControl
 from gridplayer.widgets.video_block_view import ViewControl

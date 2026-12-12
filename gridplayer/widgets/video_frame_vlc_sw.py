@@ -11,7 +11,7 @@ from gridplayer.vlc_player.player_base import software_decoding_options
 from gridplayer.vlc_player.player_base_threaded import VlcPlayerThreaded
 from gridplayer.vlc_player.rgb_buffer import FrameReader, holding
 from gridplayer.vlc_player.video_driver_base_threaded import VLCVideoDriverThreaded
-from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLCProcess
+from gridplayer.widgets.video_frame_vlc_process import VideoFrameVLCProcess
 from gridplayer.widgets.video_surface_sw import PaintedVideoFrame
 
 

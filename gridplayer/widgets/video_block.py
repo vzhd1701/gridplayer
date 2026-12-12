@@ -108,8 +108,8 @@ from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_time_ahead import TimeAhead
 from gridplayer.widgets.video_block_view import ViewControl
+from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_picture import VideoFramePicture
-from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
 from gridplayer.widgets.video_overlay import (
     OverlayBlock,
     OverlayBlockChild,
@@ -135,7 +135,7 @@ SEEK_SETTLE_MS = 500
 
 # On VLC, a seek of the viewer's made while the one before is still landing
 # waits for it, the newest taking the place of any waiting, as mpv does of
-# itself: VLC makes every seek asked (VLCVideoDriver.makes_every_seek). A
+# itself: VLC makes every seek asked (VideoDriverBase.makes_every_seek). A
 # drag shows more of where it goes, 17 pictures against 4 for one of 60
 # moves, and on a machine short of CPU 6 seeks of 20 are made. One that never
 # says it landed -- VLC says no time while paused -- is given up on after
@@ -262,7 +262,7 @@ class VideoBlock(QWidget):
     picture_shape_change = pyqtSignal()
 
     # How wide the picture is for its height on screen, the last its video
-    # said (see VideoFrameVLC.picture_shape): kept through a reload, and
+    # said (see VideoFrameBase.picture_shape): kept through a reload, and
     # until the next video says, None before any has.
     picture_shape: float | None = None
 
@@ -381,7 +381,7 @@ class VideoBlock(QWidget):
         # follow once it lands
         self._is_step_sync_due = False
 
-        self.video_driver: VideoFrameVLC | None = None
+        self.video_driver: VideoFrameBase | None = None
 
         # before the resolver, which is wired to them as it is made
         self.status = StatusControl(self)
@@ -463,7 +463,7 @@ class VideoBlock(QWidget):
 
         return not self.is_live and not self.is_still
 
-    def init_video_driver(self) -> VideoFrameVLC:
+    def init_video_driver(self) -> VideoFrameBase:
         vlc_options = get_vlc_options(self.video_params)
         self._log.debug(f"vlc_options: {vlc_options}")
 
@@ -495,7 +495,7 @@ class VideoBlock(QWidget):
 
         return video_driver
 
-    def _ensure_video_driver(self) -> VideoFrameVLC:
+    def _ensure_video_driver(self) -> VideoFrameBase:
         # a picture's frame is not a video's, nor the other way round
         if self.video_driver is not None and (
             self.is_picture != self._is_picture_wanted()

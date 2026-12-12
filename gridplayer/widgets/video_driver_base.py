@@ -8,7 +8,7 @@ from gridplayer.utils.qt import MILLISECONDS, QABC
 from gridplayer.vlc_player.static import Media, MediaInput
 
 
-class VLCVideoDriver(QObject, metaclass=QABC):
+class VideoDriverBase(QObject, metaclass=QABC):
     time_changed = pyqtSignal(MILLISECONDS)
     # a frame step of the player's own landed, the time where said just before:
     # see steps_own_frames

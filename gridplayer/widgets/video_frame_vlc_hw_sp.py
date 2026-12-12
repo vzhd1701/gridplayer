@@ -18,10 +18,10 @@ from gridplayer.utils.qt import MILLISECONDS, QABC, qt_connect
 from gridplayer.vlc_player.instance import InstanceVLC
 from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.vlc_player.static import Media, MediaInput
-from gridplayer.vlc_player.video_driver_base import VLCVideoDriver
-from gridplayer.widgets.video_frame_vlc_base import (
+from gridplayer.widgets.video_driver_base import VideoDriverBase
+from gridplayer.widgets.video_frame_base import (
     NATIVE_VIEW_RESIZE_INTERVAL_MS,
-    VideoFrameVLC,
+    VideoFrameBase,
 )
 
 
@@ -227,7 +227,7 @@ class PlayerProcessSingleVLCHWSP(QThread, VlcPlayerBase, metaclass=QABC):
         self._instance_ready_event.wait()
 
 
-class VideoDriverVLCHWSP(VLCVideoDriver):
+class VideoDriverVLCHWSP(VideoDriverBase):
     cmd_load_video = pyqtSignal(MediaInput)
     cmd_snapshot = pyqtSignal()
     cmd_screenshot = pyqtSignal()
@@ -390,7 +390,7 @@ class VideoDriverVLCHWSP(VLCVideoDriver):
         self.cmd_set_log_level_vlc.emit(log_level)
 
 
-class VideoFrameVLCHWSP(VideoFrameVLC):
+class VideoFrameVLCHWSP(VideoFrameBase):
     resize_view_interval_ms = NATIVE_VIEW_RESIZE_INTERVAL_MS
     is_native_surface = True
     # Not hidden while loading on Windows: the first picture comes out glitchy and

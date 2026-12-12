@@ -20,8 +20,8 @@ from gridplayer.vlc_player.player_base import (
 )
 from gridplayer.vlc_player.rgb_buffer import FrameReader, InProcessRgbBuffer
 from gridplayer.vlc_player.static import Media, MediaInput
-from gridplayer.vlc_player.video_driver_base import VLCVideoDriver
-from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
+from gridplayer.widgets.video_driver_base import VideoDriverBase
+from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_surface_sw import PaintedVideoFrame
 
 
@@ -273,7 +273,7 @@ class PlayerProcessSingleVLCSWSP(QThread, VlcPlayerBase, metaclass=QABC):
         self._instance_ready_event.wait()
 
 
-class VideoDriverVLCSWSP(VLCVideoDriver):
+class VideoDriverVLCSWSP(VideoDriverBase):
     cmd_load_video = pyqtSignal(MediaInput)
     cmd_snapshot = pyqtSignal()
     cmd_screenshot = pyqtSignal()
@@ -502,7 +502,7 @@ class VideoDriverVLCSWSP(VLCVideoDriver):
             self._image_dest.present_rgb32(frame, width, height)
 
 
-class VideoFrameVLCSWSP(PaintedVideoFrame, VideoFrameVLC):
+class VideoFrameVLCSWSP(PaintedVideoFrame, VideoFrameBase):
     def driver_setup(self, vlc_options) -> VideoDriverVLCSWSP:
         return VideoDriverVLCSWSP(
             image_dest=self.video_surface,

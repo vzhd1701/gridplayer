@@ -45,7 +45,7 @@ from gridplayer.widgets import video_block_subtitles as subtitles_module
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
-from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
+from gridplayer.widgets.video_frame_base import VideoFrameBase
 from tests.fake_playback import add_playback, grid_commands
 
 PAGE = "https://www.youtube.com/watch?v=1"
@@ -152,7 +152,7 @@ class _Block:
     # as the block's, by its is_live and is_still
     is_seekable = VideoBlock.is_seekable
 
-    driver_class = VideoFrameVLC
+    driver_class = VideoFrameBase
 
     def __init__(
         self,

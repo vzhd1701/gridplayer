@@ -18,8 +18,8 @@ from gridplayer.models.stream import Stream, StreamOrigin, Streams
 from gridplayer.utils.stream_proxy.server import ProxyRequestHandler
 from gridplayer.utils.video_errors import ProxyFailure
 from gridplayer.widgets.video_block_stream import HIDDEN_PANE_HEIGHT_PX, StreamControl
+from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_mpv import VideoFrameMpv
-from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
 
 _AUDIO = Stream(url="http://a/high", protocol="http", is_audio_only=True, language="de")
 
@@ -97,7 +97,7 @@ def apart(control):
 
 @pytest.fixture
 def together(control):
-    control._block.driver_class = VideoFrameVLC
+    control._block.driver_class = VideoFrameBase
 
     return control
 
@@ -301,7 +301,7 @@ def test_mpv_is_given_a_live_dash_manifest_as_hls_no_taller_than_the_pane():
 def test_vlc_follows_a_live_dash_manifest_itself():
     stream = Stream(url="http://m.mpd", protocol="direct", is_live_dash=True)
 
-    assert VideoFrameVLC.stream_to_play(stream, 480, "") is stream
+    assert VideoFrameBase.stream_to_play(stream, 480, "") is stream
 
 
 def test_mpv_is_given_the_rest_as_they_are():

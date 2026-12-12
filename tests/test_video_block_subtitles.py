@@ -23,8 +23,8 @@ from gridplayer.vlc_player.static import DISABLED_TRACK, SubtitleTrack
 from gridplayer.widgets import video_block_subtitles as subtitles_module
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
+from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_mpv import VideoFrameMpv
-from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -93,7 +93,7 @@ class _Block:
     """A block with its real subtitles part, and no player behind it."""
 
     is_local_file = VideoBlock.is_local_file
-    driver_class = VideoFrameVLC
+    driver_class = VideoFrameBase
 
     def __init__(
         self,

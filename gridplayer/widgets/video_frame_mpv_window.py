@@ -29,17 +29,17 @@ from gridplayer.params.static import ROTATION_TRANSFORMS
 from gridplayer.utils.aspect_calc import Rect, ViewPlacement
 from gridplayer.utils.screenshots import ScreenshotView
 from gridplayer.vlc_player.static import MediaInput
-from gridplayer.widgets.video_frame_mpv import MpvFrame, VideoDriverMpv, shown_flip
-from gridplayer.widgets.video_frame_vlc_base import (
+from gridplayer.widgets.video_frame_base import (
     PICTURE_BLOCK_MAX_PAD,
     VLC_WINDOWS_PICTURE_ROW_BLOCK,
-    VideoFrameVLC,
+    VideoFrameBase,
     calc_vlc_hw_clip_rect,
     calc_vlc_hw_surface_rect,
     fill_black,
     native_px,
     native_rect,
 )
+from gridplayer.widgets.video_frame_mpv import MpvFrame, VideoDriverMpv, shown_flip
 
 
 class VideoDriverMpvWindow(VideoDriverMpv):
@@ -284,7 +284,7 @@ def _paint_under_children(widget: QWidget) -> None:
     widget.update()
 
 
-class VideoFrameMpvWindow(MpvFrame, VideoFrameVLC):
+class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
     # Each step of a resize, unlike VLC's windows: mpv's own follows the surface by
     # itself within a millisecond, and moving the surface costs no call into mpv.
     resize_view_interval_ms = 0

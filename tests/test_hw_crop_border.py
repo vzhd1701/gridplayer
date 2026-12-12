@@ -1,8 +1,8 @@
 from PyQt6.QtCore import QSize
 
-import gridplayer.widgets.video_frame_vlc_base as vlc_base
+import gridplayer.widgets.video_frame_base as vlc_base
 from gridplayer.params.static import HWCropBorderOffset
-from gridplayer.widgets.video_frame_vlc_base import (
+from gridplayer.widgets.video_frame_base import (
     HW_CROP_BORDER_OFFSETS,
     VLC_CROP_BORDER_PX,
     VLC_WINDOWS_CROP_BORDER_PX,

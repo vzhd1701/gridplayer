@@ -1,6 +1,6 @@
 import logging
 import math
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from contextlib import suppress
 from pathlib import Path
 
@@ -63,7 +63,7 @@ from gridplayer.utils.win32_vlc_vout import (
     vlc_picture,
 )
 from gridplayer.vlc_player.static import VLC_OUTPUT_DROPS_DEVICES, Media, MediaInput
-from gridplayer.vlc_player.video_driver_base import VLCVideoDriver
+from gridplayer.widgets.video_driver_base import VideoDriverBase
 from gridplayer.widgets.video_status import VideoStatus
 
 DEFAULT_FPS = 25.0
@@ -73,21 +73,21 @@ DEFAULT_FPS = 25.0
 # VLC is actively presenting into. A resize drag delivers a resizeEvent per
 # video per mouse step, so applying every one of them inline is what makes the
 # window feel like it is resisting the drag. Frames with a native vout coalesce
-# instead (see VideoFrameVLC._adjust_view_on_resize): the video trails the pane
+# instead (see VideoFrameBase._adjust_view_on_resize): the video trails the pane
 # by up to this long mid-drag, the way VLC's own window does, and lands on the
 # final size as soon as the drag stops.
 NATIVE_VIEW_RESIZE_INTERVAL_MS = 100
 
 # How often to look for VLC's first picture of a video just loaded, how long
 # to wait for it at most, and how long for it to go where the view puts it
-# once it is up: see VideoFrameVLC.is_picture_pending. Measured opening a
+# once it is up: see VideoFrameBase.is_picture_pending. Measured opening a
 # 3x3 grid, it was up 70-280ms after the load and in place within ~100ms.
 FIRST_PICTURE_POLL_MS = 10
 FIRST_PICTURE_TIMEOUT_MS = 1500
 FIRST_PICTURE_PLACE_TIMEOUT_MS = 300
 
 # How long to wait at most for a stream loaded with no frame size to start
-# playing: see VideoFrameVLC.is_picture_pending. Measured opening 4 HLS
+# playing: see VideoFrameBase.is_picture_pending. Measured opening 4 HLS
 # streams at once, it was 750-1050ms after the load.
 FIRST_PLAYBACK_TIMEOUT_MS = 3000
 
@@ -246,7 +246,7 @@ def apply_vlc_hw_surface_geometry(
     the frame the picture is on show in.
 
     This is the only thing that positions a native surface: it is kept out of
-    the frame layout (see VideoFrameVLC.is_native_surface), so a zero offset
+    the frame layout (see VideoFrameBase.is_native_surface), so a zero offset
     still has to size it. On Windows it sizes VLC's own windows inside it
     along with it (see fit_vlc_vout_windows).
 
@@ -433,7 +433,7 @@ class PauseSnapshot(QWidget):
         squeezed. So it is stretched over `rect`, where the video's picture
         was on show in the pane, rather than fitted to it: past the pane's
         edges where VLC drew it past them (see
-        VideoFrameVLC._shown_picture_rect). Fitted into the pane, in the
+        VideoFrameBase._shown_picture_rect). Fitted into the pane, in the
         middle, where that is not known.
         """
         if self._snapshot_pixmap is None:
@@ -490,7 +490,7 @@ class PauseSnapshot(QWidget):
         self._is_blank = False
 
 
-class VideoFrameVLC(QWidget, metaclass=QABC):
+class VideoFrameBase(QWidget, metaclass=QABC):
     # some audio files play badly beside a video, see utils/external_audio.py
     is_picky_about_audio_files = True
 
@@ -521,7 +521,7 @@ class VideoFrameVLC(QWidget, metaclass=QABC):
         return stream, None
 
     time_changed = pyqtSignal(MILLISECONDS)
-    # see VLCVideoDriver.frame_stepped
+    # see VideoDriverBase.frame_stepped
     frame_stepped = pyqtSignal()
     playback_status_changed = pyqtSignal(bool)
 
@@ -632,7 +632,7 @@ class VideoFrameVLC(QWidget, metaclass=QABC):
         # the video until it played, which a video loaded paused never did.
         self.pause_snapshot.hide()
 
-        self.video_driver: VLCVideoDriver = self.driver_setup(vlc_options=vlc_options)
+        self.video_driver: VideoDriverBase = self.driver_setup(vlc_options=vlc_options)
 
         self.driver_connect()
 
@@ -743,7 +743,7 @@ class VideoFrameVLC(QWidget, metaclass=QABC):
         return self.media.chapters
 
     @abstractmethod
-    def driver_setup(self, vlc_options) -> VLCVideoDriver: ...
+    def driver_setup(self, vlc_options) -> VideoDriverBase: ...
 
     def update_on_show(self) -> None:
         """The window minimized, put in the tray or back: see VideoFrameMpv."""
@@ -1635,12 +1635,12 @@ class VideoFrameVLC(QWidget, metaclass=QABC):
         self.video_driver.set_playback_rate(rate)
 
     def steps_own_frames(self) -> bool:
-        """See VLCVideoDriver.steps_own_frames."""
+        """See VideoDriverBase.steps_own_frames."""
 
         return self.video_driver.steps_own_frames()
 
     def makes_every_seek(self) -> bool:
-        """See VLCVideoDriver.makes_every_seek."""
+        """See VideoDriverBase.makes_every_seek."""
 
         return self.video_driver.makes_every_seek()
 
@@ -1888,10 +1888,3 @@ class VideoFrameVLC(QWidget, metaclass=QABC):
 
     def set_audio_effects(self, effects):
         self.video_driver.set_audio_effects(effects)
-
-
-class VideoFrameVLCProcess(VideoFrameVLC, ABC):
-    def __init__(self, process_manager, **kwargs):
-        self.process_manager = process_manager
-
-        super().__init__(**kwargs)

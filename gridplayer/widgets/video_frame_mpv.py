@@ -42,8 +42,8 @@ from gridplayer.utils.aspect_calc import (
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import translate
 from gridplayer.vlc_player.static import DISABLED_TRACK, NO_TRACK, Media, MediaInput
-from gridplayer.vlc_player.video_driver_base import VLCVideoDriver
-from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC, native_px
+from gridplayer.widgets.video_driver_base import VideoDriverBase
+from gridplayer.widgets.video_frame_base import VideoFrameBase, native_px
 from gridplayer.widgets.video_surface_gl import GLVideoSurface
 from gridplayer.widgets.video_surface_sw import (
     PaintedVideoFrame,
@@ -234,7 +234,7 @@ class MpvGLVideoSurface(MpvSurfaceView, GLVideoSurface):
             self.own_texture()
 
 
-class VideoDriverMpv(VLCVideoDriver):
+class VideoDriverMpv(VideoDriverBase):
     def __init__(
         self,
         render_service: MpvRenderService,
@@ -867,7 +867,7 @@ class MpvFrame:
         raise NotImplementedError
 
 
-class VideoFrameMpv(MpvFrame, PaintedVideoFrame, VideoFrameVLC):
+class VideoFrameMpv(MpvFrame, PaintedVideoFrame, VideoFrameBase):
     def __init__(
         self,
         render_service: MpvRenderService,

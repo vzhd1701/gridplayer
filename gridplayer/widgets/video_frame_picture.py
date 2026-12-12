@@ -38,8 +38,8 @@ from gridplayer.utils.pictures import (
 )
 from gridplayer.utils.qt import translate
 from gridplayer.vlc_player.static import Media, MediaInput, VideoTrack
-from gridplayer.vlc_player.video_driver_base import VLCVideoDriver
-from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
+from gridplayer.widgets.video_driver_base import VideoDriverBase
+from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_surface_sw import (
     PaintedVideoFrame,
     SoftwareVideoSurface,
@@ -130,7 +130,7 @@ class PictureSurface(SoftwareVideoSurface):
         return self.frame_size()
 
 
-class PictureDriver(VLCVideoDriver):
+class PictureDriver(VideoDriverBase):
     """A still: nothing plays, a play or a pause is said back at once, as a
     player would once it has.
 
@@ -360,7 +360,7 @@ class PictureDriver(VLCVideoDriver):
     def set_audio_effects(self, effects): ...
 
 
-class VideoFramePicture(PaintedVideoFrame, VideoFrameVLC):
+class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
     surface_class = PictureSurface
 
     # not a player's: see VideoBlockStatus.player_error
@@ -398,7 +398,7 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameVLC):
 
         self._came.connect(self._on_came, Qt.ConnectionType.QueuedConnection)
 
-    def driver_setup(self, vlc_options) -> VLCVideoDriver:
+    def driver_setup(self, vlc_options) -> VideoDriverBase:
         return PictureDriver(
             show_frame=lambda image: self.video_surface.present_frame(image),
             parent=self,
