@@ -5,6 +5,10 @@ one under the folder that was playing when they were. Each folder's own files
 come first, then its subfolders' one after the other, all in the order a
 person would put them in: by name, numbers counted rather than spelt, so
 "Episode 2" comes before "Episode 10".
+
+A folder is looked through for every kind of file it has, videos, songs and
+pictures; which of them a cell steps through is its own to pick (of_kinds),
+for cells that pick differently to share what was found.
 """
 
 import os
@@ -18,7 +22,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from gridplayer.models.media_list import is_strm_file_name
-from gridplayer.params.extensions import SUPPORTED_MEDIA_EXT
+from gridplayer.params.extensions import (
+    SUPPORTED_IMAGE_EXT,
+    SUPPORTED_MEDIA_EXT,
+    has_extension,
+    media_kind,
+)
+from gridplayer.params.static import FOLDER_KINDS, FolderKinds, MediaKind
 from gridplayer.utils.list_progress import ReadingEnough
 
 # folders that operating systems, NAS boxes and file managers keep their own
@@ -71,6 +81,9 @@ class ScanRules:
     # limit: a few videos among a whole drive's files are still a whole
     # drive to go through
     max_entries: int = 0
+    # which files a folder read as a list keeps: see list_kinds. Looked
+    # through, a folder always gives every kind.
+    kinds: FolderKinds = FolderKinds.SAME
 
 
 @dataclass(frozen=True)
@@ -83,6 +96,33 @@ class FolderScan:
     keys: tuple[tuple, ...] = ()
     # the limit was reached before every folder was looked through
     is_truncated: bool = False
+    # those of some kinds only, by the kinds, made once asked for
+    _of_kinds: dict = field(default_factory=dict, compare=False, repr=False)
+
+    def of_kinds(self, kinds: frozenset[MediaKind]) -> "FolderScan":
+        """Only the files of these kinds, in the same order."""
+
+        if kinds == frozenset(MediaKind):
+            return self
+
+        scan = self._of_kinds.get(kinds)
+
+        if scan is None:
+            kept = [
+                place
+                for place, file_path in enumerate(self.files)
+                if media_kind(file_path.name) in kinds
+            ]
+
+            scan = FolderScan(
+                root=self.root,
+                files=tuple(self.files[place] for place in kept),
+                keys=tuple(self.keys[place] for place in kept),
+                is_truncated=self.is_truncated,
+            )
+            self._of_kinds[kinds] = scan
+
+        return scan
 
     def _place(self, current: Path) -> tuple[int, bool]:
         """Where the current file is among them, or would be, and whether
@@ -179,14 +219,31 @@ def order_key(path: Path, root: Path) -> tuple:
     return (*folders, (_FILE, natural_key(parts[-1])))
 
 
+_PLAYED_EXT = SUPPORTED_MEDIA_EXT | SUPPORTED_IMAGE_EXT
+
+
 def is_media_file_name(name: str) -> bool:
-    """A video or a sound, or a .strm file, played as the link in it."""
+    """A video, a sound or a picture, or a .strm file, played as the link in
+    it."""
 
-    _, dot, extension = name.rpartition(".")
+    return has_extension(name, _PLAYED_EXT) or is_strm_file_name(name)
 
-    return (
-        bool(dot) and extension.lower() in SUPPORTED_MEDIA_EXT
-    ) or is_strm_file_name(name)
+
+def cell_kinds(kinds: FolderKinds, current: Path) -> frozenset[MediaKind]:
+    """The kinds of file a cell steps through from the one playing."""
+
+    if kinds == FolderKinds.SAME:
+        return frozenset((media_kind(current.name),))
+
+    return FOLDER_KINDS[kinds]
+
+
+def list_kinds(kinds: FolderKinds) -> frozenset[MediaKind]:
+    """The kinds of file a folder read as a list keeps: those picked. The
+    same kind is that of a file playing, and a folder has none: it keeps
+    every kind."""
+
+    return FOLDER_KINDS.get(kinds, FOLDER_KINDS[FolderKinds.EVERYTHING])
 
 
 def scan_folder(

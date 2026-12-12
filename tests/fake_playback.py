@@ -71,6 +71,7 @@ def add_playback(
     params = block.video_params
 
     block.is_live = is_live
+    block.is_still = False
     if not hasattr(block, "is_error"):
         # not failed: playing, paused, stopped or loading
         block.is_error = False

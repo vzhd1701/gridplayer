@@ -6,10 +6,12 @@ Network Stream for the stream; the card's reset puts a new video's back;
 Play/Pause; a percent and a time gone to, a jump by the long seek step, the
 next file of the folder, and a list made of it."""
 
-from gridplayer.params.static import ListEndAction, VideoEndAction
+from gridplayer.params.static import FolderKinds, ListEndAction, VideoEndAction
 
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
+    # the feature's folder has one video, and sound beside it to step to
+    "video_defaults/folder_kinds": FolderKinds.EVERYTHING,
 }
 
 

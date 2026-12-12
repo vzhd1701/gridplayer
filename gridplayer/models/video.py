@@ -39,9 +39,11 @@ from gridplayer.params.static import (
     VOLUME_PERCENT,
     AudioChannelMode,
     AudioTrackMode,
+    FolderKinds,
     ListEndAction,
     ListFailAction,
     NetworkRetryMode,
+    PictureScaling,
     SubtitleOutline,
     SubtitleTrackMode,
     VideoAnchor,
@@ -195,9 +197,13 @@ class Video(BaseModel):
     sync_offset_ms: int = 0
 
     end_action: VideoEndAction = session_field("video_defaults/end_action")
+    # how long a still picture is shown before the end action, in seconds;
+    # 0 for as long as it is left there (see video_block_still.py)
+    picture_time_sec: int = session_field("video_defaults/picture_time")
     # whether the next, previous or a random file is looked for in the
     # folders under the one they started in as well; see utils/next_file.py
     is_dir_recursive: bool = session_field("video_defaults/dir_recursive")
+    folder_kinds: FolderKinds = session_field("video_defaults/folder_kinds")
     # the folder they started in: the one the file playing was in when
     # subfolders were included, None until then
     dir_root: Path | None = None
@@ -239,6 +245,8 @@ class Video(BaseModel):
     # whether a zoom goes about the point under the pointer, rather than
     # about the anchor's place, while the pointer is over the video
     is_zoom_to_cursor: bool = session_field("video_defaults/zoom_to_cursor")
+    # how a picture Qt draws is drawn bigger than it is
+    picture_scaling: PictureScaling = session_field("video_defaults/picture_scaling")
     crop: VideoCrop = session_field("video_defaults/crop")
     # the shape the picture is cut to, as it is shown: "2.35:1", or empty
     # for the crop's margins. One or the other, never both

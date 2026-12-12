@@ -22,10 +22,13 @@ from gridplayer.models.media_list import (
     merged_details,
 )
 from gridplayer.params.static import (
+    FOLDER_KINDS,
     NO_CROP_RATIO,
     OWN_ASPECT_RATIO,
+    FolderKinds,
     ListEndAction,
     ListSourceKind,
+    MediaKind,
     VideoCrop,
     VideoEndAction,
     VideoInitialState,
@@ -34,6 +37,7 @@ from gridplayer.utils.bookmarks import file_key
 from gridplayer.utils.folder_navigator import FolderNavigator, FolderStep
 from gridplayer.utils.list_errors import ReadErrorKind
 from gridplayer.utils.list_navigator import ListNavigator
+from gridplayer.utils.next_file import cell_kinds
 from gridplayer.utils.qt import count_txt, translate
 from gridplayer.utils.url_resolve.static import ResolvedList
 from gridplayer.utils.video_errors import ShownError, file_error
@@ -642,6 +646,38 @@ class NavigationControl(VideoBlockPart):
             params.dir_root = params.uri.parent
         else:
             params.dir_root = None
+
+    def set_folder_kinds(self, kinds: FolderKinds):
+        """Which files of the folder next, previous and random files are.
+        Kept for a video stopped or still loading too, and for a URL."""
+
+        self._block.video_params.folder_kinds = kinds
+
+    def toggle_folder_kind(self, kind: MediaKind):
+        """Files of this kind too, or not any more: the same kind as the
+        file playing if none is left. Of the same kind, ticked as well as
+        the kind playing."""
+
+        params = self._block.video_params
+
+        if params.folder_kinds == FolderKinds.SAME and params.is_local_file:
+            kinds = cell_kinds(FolderKinds.SAME, params.uri) | {kind}
+        else:
+            kinds = FOLDER_KINDS.get(params.folder_kinds, frozenset()) ^ {kind}
+
+        self.set_folder_kinds(
+            next(
+                (picked for picked, its in FOLDER_KINDS.items() if its == kinds),
+                FolderKinds.SAME,
+            )
+        )
+
+    def is_folder_kind(self, kind: MediaKind) -> bool:
+        """Files of this kind picked, of the same kind or not."""
+
+        return kind in FOLDER_KINDS.get(
+            self._block.video_params.folder_kinds, frozenset()
+        )
 
     def _tell_once_loaded(self, notice: str):
         self._notice_once_loaded = notice

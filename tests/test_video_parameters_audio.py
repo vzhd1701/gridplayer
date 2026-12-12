@@ -37,6 +37,7 @@ from gridplayer.player.managers.video_parameters_audio import (
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.vlc_player.static import DISABLED_TRACK, AudioTrack
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
+from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
 from tests.fake_playback import add_playback, grid_commands, no_subtitles
 
@@ -64,6 +65,9 @@ class _Marks:
 
 class _Block:
     """A cell playing a video with two audio tracks, or with none."""
+
+    # as the block's, by its is_live and is_still
+    is_seekable = VideoBlock.is_seekable
 
     def __init__(self, parent: QWidget, rect, has_sound: bool = True):
         self.video_params = Video(uri=URI, is_muted=False)

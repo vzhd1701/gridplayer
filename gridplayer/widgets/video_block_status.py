@@ -15,14 +15,18 @@ from gridplayer.dialogs.error_details import (
     ErrorDetailsDialog,
     code_rows,
 )
+from gridplayer.params.extensions import is_picture_vlc_cant_show
 from gridplayer.utils.gl_window_size import repaint_now
 from gridplayer.utils.list_errors import ReadErrorKind
+from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_errors import (
     ShownError,
     file_error,
+    picture_error,
     player_error,
     proxy_error,
+    unshown_picture_error,
 )
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_overlay import OverlayMode
@@ -62,6 +66,12 @@ class StatusControl(VideoBlockPart):
         if self._block.is_playing_file:
             if not uri.exists():
                 return file_error(ReadErrorKind.MISSING, uri)
+
+            if self._block.is_picture:
+                return picture_error(message)
+
+            if media_lib is MediaLib.VLC and is_picture_vlc_cant_show(uri.name):
+                return unshown_picture_error(message)
 
             return player_error(message, vlc_lines, media_lib=media_lib)
 

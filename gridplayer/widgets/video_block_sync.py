@@ -41,7 +41,7 @@ def is_clock(block) -> bool:
 
     return (
         block.is_video_initialized
-        and not block.is_live
+        and block.is_seekable
         and not block.sync.is_held
         and not block.video_params.is_paused
     )
@@ -103,7 +103,7 @@ class SyncControl(VideoBlockPart):
         is_moved = (
             self._is_by_time()
             and block.is_video_initialized
-            and not block.is_live
+            and block.is_seekable
             and not self.is_held
         )
         shared_ms = self.shared_time(block.arriving_time) if is_moved else None

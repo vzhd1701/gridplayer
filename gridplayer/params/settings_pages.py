@@ -143,6 +143,7 @@ VIDEO_PAGE = (
         translate("SettingsDialog", "Video"),
         "video_defaults/scale",
         "video_defaults/zoom_to_cursor",
+        "video_defaults/picture_scaling",
         "video_defaults/cell_view_mode",
         "video_defaults/aspect_ratio",
         "video_defaults/crop_ratio",
@@ -156,7 +157,9 @@ VIDEO_PAGE = (
     Section(
         translate("SettingsDialog", "Playback"),
         "video_defaults/end_action",
+        "video_defaults/picture_time",
         "video_defaults/dir_recursive",
+        "video_defaults/folder_kinds",
         "video_defaults/list_end_action",
         "video_defaults/list_fail_action",
         Indented("video_defaults/list_fail_wait"),

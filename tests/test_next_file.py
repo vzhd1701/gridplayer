@@ -9,11 +9,14 @@ from pathlib import Path
 
 import pytest
 
+from gridplayer.params.static import FolderKinds, MediaKind
 from gridplayer.utils.list_progress import ReadingEnough
 from gridplayer.utils.next_file import (
     FolderScan,
     ScanRules,
     ShuffleBag,
+    cell_kinds,
+    list_kinds,
     natural_key,
     order_key,
     scan_folder,
@@ -106,7 +109,39 @@ class TestWhatIsFound:
 
         scan = scan_folder(tmp_path, is_recursive=False)
 
-        assert _names(scan) == ["a.mp4", "b.MKV", "c.mp3"]
+        # pictures too: which kinds a cell steps through is its own to pick
+        assert _names(scan) == ["a.mp4", "b.MKV", "c.mp3", "cover.jpg"]
+
+    def test_of_some_kinds_only(self, tmp_path):
+        _touch(tmp_path, "a.mp4", "b.jpg", "c.mp3", "d.ogg", "e.png")
+        scan = scan_folder(tmp_path, is_recursive=False)
+
+        videos = scan.of_kinds(frozenset((MediaKind.VIDEO,)))
+        pictures = scan.of_kinds(frozenset((MediaKind.PICTURE,)))
+
+        # ogg may be either, and counts as a video
+        assert _names(videos) == ["a.mp4", "d.ogg"]
+        assert _names(pictures) == ["b.jpg", "e.png"]
+        assert list(pictures.keys) == sorted(pictures.keys)
+        # made once
+        assert scan.of_kinds(frozenset((MediaKind.VIDEO,))) is videos
+        assert scan.of_kinds(frozenset(MediaKind)) is scan
+
+    def test_a_cell_steps_through_the_kind_playing(self, tmp_path):
+        assert cell_kinds(FolderKinds.SAME, tmp_path / "a.jpg") == {MediaKind.PICTURE}
+        assert cell_kinds(FolderKinds.SAME, tmp_path / "a.flac") == {MediaKind.AUDIO}
+        assert cell_kinds(FolderKinds.VIDEOS_PICTURES, tmp_path / "a.flac") == {
+            MediaKind.VIDEO,
+            MediaKind.PICTURE,
+        }
+
+    def test_a_folder_list_of_the_same_kind_keeps_every_kind(self):
+        # no file playing to be of the kind of
+        assert list_kinds(FolderKinds.SAME) == set(MediaKind)
+
+    def test_a_folder_list_keeps_the_kinds_picked(self):
+        assert list_kinds(FolderKinds.EVERYTHING) == set(MediaKind)
+        assert list_kinds(FolderKinds.VIDEOS) == {MediaKind.VIDEO}
 
     def test_without_subfolders_only_the_folders_own(self, tmp_path):
         _touch(tmp_path, "a.mp4", "sub/b.mp4")

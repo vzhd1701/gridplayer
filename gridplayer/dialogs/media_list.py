@@ -150,7 +150,7 @@ from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import count_txt, detach_modal_dialog, translate
 from gridplayer.utils.screenshots import sanitize_filename
 from gridplayer.utils.show_in_folder import FolderRevealer
-from gridplayer.utils.thumbnails import ThumbnailLoader
+from gridplayer.utils.thumbnails import ThumbnailLoader, local_thumbnail
 from gridplayer.utils.time_txt import get_time_txt
 from gridplayer.utils.url_resolve.static import PLUGIN_URLS
 from gridplayer.utils.video_errors import ShownError, shown_read_error
@@ -610,7 +610,7 @@ class ListItemsModel(QAbstractTableModel):
             return str(item.uri)
 
         if role == THUMBNAIL_ROLE:
-            return None if item.details is None else item.details.thumbnail
+            return _thumbnail_of(item)
 
         if role == DETAILS_ROLE:
             return None if item.details is None else details_txt(item.details) or None
@@ -4230,7 +4230,20 @@ def _location_view_txts(items) -> dict[ListView, str]:
 
 
 def _has_thumbnails(items) -> bool:
-    return any(item.details is not None and item.details.thumbnail for item in items)
+    return any(_thumbnail_of(item) for item in items)
+
+
+def _thumbnail_of(item) -> str | None:
+    """What an item's thumbnail is asked for by: what a site said, or a
+    picture file's own."""
+
+    if item.details is not None and item.details.thumbnail:
+        return item.details.thumbnail
+
+    if isinstance(item.uri, Path):
+        return local_thumbnail(item.uri)
+
+    return None
 
 
 def details_txt(details: ItemDetails, now: float | None = None) -> str:

@@ -396,6 +396,10 @@ class Media:
     # the load; see VlcPlayerBase.cb_title_changed.
     chapters: tuple[Chapter, ...] = ()
 
+    # A still picture: no time to it, nothing to seek in, never live (see
+    # video_block_still.py). Its length is 0.
+    is_still: bool = False
+
     @property
     def is_live(self) -> bool:
         return self.length == -1

@@ -62,6 +62,7 @@ from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.vlc_player.static import VideoTrack
+from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl, ViewState
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from tests.conftest import wheel_over
@@ -123,6 +124,9 @@ class _Block:
     In a 900x900 cell, the picture fitted: a 1920x1080 video is 900x506.25
     of it, 420 frame pixels of room up or down from the middle.
     """
+
+    # as the block's, by its is_live and is_still
+    is_seekable = VideoBlock.is_seekable
 
     def __init__(self, parent: QWidget, rect, size=(1920, 1080), pane=(900, 900)):
         self.video_params = Video(uri=URI, cell_view_mode=VideoCellViewMode.FIT)

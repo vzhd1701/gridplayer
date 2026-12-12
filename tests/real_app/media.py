@@ -44,6 +44,10 @@ What there is (every video a test pattern with a tone, small and short):
     from_one/finished.m3u8    60s of HLS in segments of 1s numbered from 1,
                               as some hosts number a finished video; vod.m3u8
                               the same, said to be one
+    pictures/                 a folder of every kind: "1 clip.mp4" and
+                              "4 clip.mp4" (5s), "2 still.jpg" (640x360),
+                              "3 anim.gif" (10 frames of 100 ms, 320x180) and
+                              "5 tone.m4a" (5s)
 
 The HLS ones are for serving over HTTP; see Driver.serve.
 """
@@ -128,6 +132,10 @@ class Media:
     @property
     def from_one(self) -> Path:
         return self.root / "from_one"
+
+    @property
+    def pictures(self) -> Path:
+        return self.root / "pictures"
 
 
 def frame_shown(color) -> int:
@@ -226,6 +234,7 @@ def _make(media: Media) -> None:
     _make_vfr(media.vfr.parent)
     _make_short(media.short_clip.parent)
     _make_from_one(media.from_one)
+    _make_pictures(media.pictures)
 
 
 def _make_feature(where: Path) -> None:
@@ -441,6 +450,34 @@ def _make_from_one(where: Path) -> None:
         encoding="utf-8",
         newline="\n",
     )
+
+
+def _make_pictures(where: Path) -> None:
+    where.mkdir()
+
+    for name in ("1 clip.mp4", "4 clip.mp4"):
+        _ffmpeg(
+            *_pattern(5),
+            *("-c:v", "libx264", "-preset", "ultrafast"),
+            name,
+            cwd=where,
+        )
+
+    _ffmpeg(
+        *_pattern(1, size="640x360", source="smptebars"),
+        *("-frames:v", "1"),
+        "2 still.jpg",
+        cwd=where,
+    )
+
+    _ffmpeg(
+        *("-f", "lavfi", "-i", "testsrc=size=320x180:rate=10:duration=1"),
+        *("-loop", "0"),
+        "3 anim.gif",
+        cwd=where,
+    )
+
+    _ffmpeg(*_tone(440, 5), *("-c:a", "aac"), "5 tone.m4a", cwd=where)
 
 
 if __name__ == "__main__":

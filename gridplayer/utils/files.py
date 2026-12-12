@@ -7,9 +7,11 @@ from PyQt6.QtCore import QByteArray, QMimeData
 from gridplayer.models.media_list import MediaList
 from gridplayer.models.video import VideoBlockMime
 from gridplayer.params.extensions import (
+    SUPPORTED_IMAGE_EXT,
     SUPPORTED_LIST_EXT,
     SUPPORTED_MEDIA_EXT,
     SUPPORTED_STRM_EXT,
+    has_extension,
 )
 from gridplayer.utils.misc import is_url
 
@@ -17,7 +19,11 @@ VIDEO_MIME = "application/x-gridplayer-video"
 
 # files dropped or pasted that are taken: anything else is left out
 _KNOWN_FILE_EXT = frozenset(
-    SUPPORTED_MEDIA_EXT | SUPPORTED_LIST_EXT | SUPPORTED_STRM_EXT | {"gpls"}
+    SUPPORTED_MEDIA_EXT
+    | SUPPORTED_IMAGE_EXT
+    | SUPPORTED_LIST_EXT
+    | SUPPORTED_STRM_EXT
+    | {"gpls"}
 )
 
 # the list a dragged cell plays from, for another player to play it from too
@@ -136,11 +142,9 @@ def _filter_uris(uris: list[str]) -> list[str]:
 
 
 def _is_known_file_name(name: str) -> bool:
-    """A media file, a list file or a playlist, by its extension."""
+    """A media file, a picture, a list file or a playlist, by its extension."""
 
-    _, dot, extension = name.rpartition(".")
-
-    return bool(dot) and extension.lower() in _KNOWN_FILE_EXT
+    return has_extension(name, _KNOWN_FILE_EXT)
 
 
 def get_playlist_path(uris: list[str | Path]) -> Path | None:

@@ -1714,6 +1714,20 @@ def test_a_live_stream_has_no_length_whatever_mpv_says():
     assert player._media_from_tracks().is_live
 
 
+def test_a_live_feed_mpv_marks_an_image_is_no_still():
+    # a camera's MJPEG feed, with no sound
+    player = _player(is_live=True)
+    player.mpv.duration = None
+    player.mpv.track_list = [
+        {"type": "video", "id": 1, "image": True, "demux-w": 640, "demux-h": 480}
+    ]
+
+    media = player._media_from_tracks()
+
+    assert not media.is_still
+    assert media.is_live
+
+
 def _preloaded(player):
     player._on_event(
         SimpleNamespace(event_id=SimpleNamespace(value=25), data=SimpleNamespace(id=7))

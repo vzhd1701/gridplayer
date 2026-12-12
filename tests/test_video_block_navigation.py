@@ -4,6 +4,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
+
+from gridplayer.params.static import FolderKinds, MediaKind
 from gridplayer.widgets.video_block_navigation import NavigationControl
 
 
@@ -44,3 +47,30 @@ def test_the_list_window_is_opened_on_the_cell():
     NavigationControl(own).show_list_window()
 
     own._ctx.commands.list_window_for.assert_called_once_with(own)
+
+
+def _kinds_cell(uri, kinds):
+    cell = Mock()
+    cell.video_params = SimpleNamespace(uri=uri, is_local_file=True, folder_kinds=kinds)
+    return cell
+
+
+@pytest.mark.parametrize(
+    ("kinds", "ticked", "picked"),
+    [
+        # of the same kind, a kind ticked comes as well as the one playing
+        (FolderKinds.SAME, MediaKind.PICTURE, FolderKinds.VIDEOS_PICTURES),
+        # the kind playing ticked: that kind alone
+        (FolderKinds.SAME, MediaKind.VIDEO, FolderKinds.VIDEOS),
+        (FolderKinds.VIDEOS, MediaKind.AUDIO, FolderKinds.VIDEOS_MUSIC),
+        (FolderKinds.VIDEOS_PICTURES, MediaKind.PICTURE, FolderKinds.VIDEOS),
+        # none left: the same kind
+        (FolderKinds.VIDEOS, MediaKind.VIDEO, FolderKinds.SAME),
+    ],
+)
+def test_a_kind_ticked_in_play_from_folder(kinds, ticked, picked):
+    cell = _kinds_cell(Path("/videos/a.mp4"), kinds)
+
+    NavigationControl(cell).toggle_folder_kind(ticked)
+
+    assert cell.video_params.folder_kinds == picked

@@ -13,6 +13,7 @@ from gridplayer.params.settings_fields.kinds import (
 from gridplayer.params.settings_fields.subtitles import SUBTITLE_STYLE_FIELDS
 from gridplayer.params.static import (
     MAX_LIST_FAIL_WAIT_SEC,
+    MAX_PICTURE_TIME_SEC,
     MAX_RATE,
     MAX_SCALE,
     MIN_RATE,
@@ -172,6 +173,17 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
         ),
     ),
     ComboField(
+        settings_key="video_defaults/picture_scaling",
+        label=translate("Picture Scaling", "Picture scaling"),
+        choices=choices.picture_scalings,
+        buttons=True,
+        tooltip=translate(
+            "Picture Scaling",
+            "How a picture is drawn bigger than it is. Pixelated keeps hard edges,"
+            " for pixel art and screenshots.",
+        ),
+    ),
+    ComboField(
         settings_key="video_defaults/cell_view_mode",
         label=translate("SettingsDialog", "View mode"),
         choices=choices.cell_view_modes,
@@ -253,12 +265,36 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
         label=translate("SettingsDialog", "When finished"),
         choices=choices.end_actions,
     ),
+    SpinField(
+        settings_key="video_defaults/picture_time",
+        label=translate("Show Pictures For", "Show pictures for"),
+        minimum=0,
+        maximum=MAX_PICTURE_TIME_SEC,
+        #: value of "Show pictures for" at 0: a picture stays until you move on
+        special_text=translate("Show Pictures For", "Keep showing"),
+        suffix=translate("SettingsDialog", "(sec)"),
+        tooltip=translate(
+            "Show Pictures For",
+            "How long a picture is shown before the next file, or before it pauses,"
+            " stops or closes if When finished says so.",
+        ),
+    ),
     CheckboxField(
         settings_key="video_defaults/dir_recursive",
         label=translate("Folder Navigation", "Include subfolders"),
         tooltip=translate(
             "Folder Navigation",
             "Next, previous and random files also come from subfolders.",
+        ),
+    ),
+    ComboField(
+        settings_key="video_defaults/folder_kinds",
+        label=translate("Play From Folder", "Play from folder"),
+        choices=choices.folder_kinds,
+        tooltip=translate(
+            "Play From Folder",
+            "Which files next, previous and random files come from. Same kind:"
+            " videos after a video, songs after a song, pictures after a picture.",
         ),
     ),
     ComboField(

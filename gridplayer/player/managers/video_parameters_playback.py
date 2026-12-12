@@ -190,10 +190,10 @@ def reset_play(play: PlayState, new: PlayState, card: str) -> PlayState:
 
 
 def is_seekable(block) -> bool:
-    """Loaded and not live: one not loaded isn't live either, as far as it
-    says."""
+    """Loaded, and neither live nor a still: one not loaded isn't either, as
+    far as it says."""
 
-    return block.is_video_initialized and not block.is_live
+    return block.is_video_initialized and block.is_seekable
 
 
 def seekable(blocks: list) -> list:
@@ -434,7 +434,7 @@ def change_play(block, name: str, value):
 
 def applies(block, name: str, value=None) -> bool:
     """Whether this of the tab is a video's to set: the speed and the loop
-    one not live, When finished (this one of its choices, given) as the
+    one neither live nor a still (loaded or not), When finished (this one of its choices, given) as the
     menu has it, the subfolders a local file's not on a list, a list's
     settings one playing a list, a network error one over the network, an
     auto reload a live one, and where it is one where it has loaded."""
@@ -443,7 +443,7 @@ def applies(block, name: str, value=None) -> bool:
         actions = end_actions_for(block)
         return bool(actions) if value is None else value in actions
     if name in {"rate", "is_start_random", "loop_start", "loop_end"}:
-        return not block.is_live
+        return block.is_seekable
     if name in {"loop_start_now", "loop_end_now", "loop_chapter"}:
         return is_seekable(block)
     if name == "is_dir_recursive":

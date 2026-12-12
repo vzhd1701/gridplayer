@@ -43,6 +43,7 @@ from gridplayer.utils.media_libs import MediaLib
 from gridplayer.vlc_player.static import DISABLED_TRACK, SubtitleTrack
 from gridplayer.widgets import video_block_subtitles as subtitles_module
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
+from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
 from tests.fake_playback import add_playback, grid_commands
@@ -147,6 +148,9 @@ class _Marks:
 class _Block:
     """A cell playing a video with two subtitle tracks, or with none; a
     file beside it, or a site's video."""
+
+    # as the block's, by its is_live and is_still
+    is_seekable = VideoBlock.is_seekable
 
     driver_class = VideoFrameVLC
 

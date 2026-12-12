@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from gridplayer.models.audio_selection import AudioExternal
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
-from gridplayer.params.static import VideoEndAction, VideoInitialState
+from gridplayer.params.static import FolderKinds, VideoEndAction, VideoInitialState
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
@@ -140,6 +140,16 @@ class TestOneFolder:
         block.navigation.previous()
 
         assert _uri(block) == tree / "s1" / "c.mp4"
+
+    def test_none_of_the_kinds_picked_it_stays(self, make_block, tree):
+        block = make_block(tree / "a.mp4", folder_kinds=FolderKinds.PICTURES)
+
+        block.navigation.next()
+
+        # not taken for a file gone
+        assert _uri(block) == tree / "a.mp4"
+        assert not block.is_error
+        assert block.notices == ["No other files to play here"]
 
 
 @pytest.mark.usefixtures("scans_at_once")

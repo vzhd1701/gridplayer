@@ -696,7 +696,7 @@ class TestTheOthersFollowingAStep:
     @pytest.fixture
     def cells(self):
         leader = SimpleNamespace(
-            time=5200, position=0.25, is_live=False, is_video_initialized=True
+            time=5200, position=0.25, is_seekable=True, is_video_initialized=True
         )
         # 2 s into its file, the moment the others have at 0
         leader.sync = SimpleNamespace(shared_time=lambda time_ms: time_ms - 2000)

@@ -22,11 +22,13 @@ from gridplayer.params.static import (
     AudioTrackMode,
     Background,
     DropAction,
+    FolderKinds,
     ListEndAction,
     ListFailAction,
     ListUpdate,
     ListView,
     NetworkRetryMode,
+    PictureScaling,
     SeekSyncMode,
     StripMode,
     StripSide,
@@ -78,7 +80,9 @@ class PlaylistVideoDefaults(BaseModel):
     deinterlace: VideoDeinterlace | None = None
     deinterlace_mode: VideoDeinterlaceMode | None = None
     end_action: VideoEndAction | None = None
+    picture_time: int | None = None
     dir_recursive: bool | None = None
+    folder_kinds: FolderKinds | None = None
     list_end_action: ListEndAction | None = None
     list_fail_action: ListFailAction | None = None
     list_fail_wait: int | None = None
@@ -111,6 +115,7 @@ class PlaylistVideoDefaults(BaseModel):
     rate: float | None = None
     scale: float | None = None
     zoom_to_cursor: bool | None = None
+    picture_scaling: PictureScaling | None = None
     volume: float | None = None
     volume_max: int | None = None
     audio_levelling: Levelling | None = None

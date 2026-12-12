@@ -23,6 +23,7 @@ from gridplayer.params.static import (
     DeleteMode,
     DisplayServer,
     DropAction,
+    FolderKinds,
     GLLineFix,
     GridMode,
     HWCropBorderOffset,
@@ -34,6 +35,7 @@ from gridplayer.params.static import (
     MpvOutput,
     MpvPictureQuality,
     NetworkRetryMode,
+    PictureScaling,
     ProxyMode,
     ScreenshotFormat,
     SeekPrecision,
@@ -186,6 +188,20 @@ def volume_maximums() -> dict:
         100: translate("Maximum Volume", "100%"),
         150: translate("Maximum Volume", "150%"),
         200: translate("Maximum Volume", "200%"),
+    }
+
+
+def picture_times() -> dict:
+    """The menu's Show Pictures For choices, by seconds."""
+
+    return {
+        0: translate("Show Pictures For", "Keep Showing"),
+        3: translate("Show Pictures For", "3 Seconds"),
+        5: translate("Show Pictures For", "5 Seconds"),
+        10: translate("Show Pictures For", "10 Seconds"),
+        15: translate("Show Pictures For", "15 Seconds"),
+        30: translate("Show Pictures For", "30 Seconds"),
+        60: translate("Show Pictures For", "1 Minute"),
     }
 
 
@@ -488,6 +504,28 @@ def end_actions() -> dict:
         VideoEndAction.PAUSE: translate("When Finished", "Pause at start"),
         VideoEndAction.STOP: translate("When Finished", "Stop"),
         VideoEndAction.CLOSE: translate("When Finished", "Close"),
+    }
+
+
+def picture_scalings() -> dict:
+    return {
+        PictureScaling.SMOOTH: translate("Picture Scaling", "Smooth"),
+        PictureScaling.PIXELATED: translate("Picture Scaling", "Pixelated"),
+    }
+
+
+def folder_kinds() -> dict:
+    return {
+        FolderKinds.SAME: translate("Play From Folder", "Same kind"),
+        FolderKinds.VIDEOS: translate("Play From Folder", "Videos"),
+        FolderKinds.MUSIC: translate("Play From Folder", "Music"),
+        FolderKinds.PICTURES: translate("Play From Folder", "Pictures"),
+        FolderKinds.VIDEOS_MUSIC: translate("Play From Folder", "Videos and music"),
+        FolderKinds.VIDEOS_PICTURES: translate(
+            "Play From Folder", "Videos and pictures"
+        ),
+        FolderKinds.MUSIC_PICTURES: translate("Play From Folder", "Music and pictures"),
+        FolderKinds.EVERYTHING: translate("Play From Folder", "Everything"),
     }
 
 

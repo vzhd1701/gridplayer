@@ -62,6 +62,7 @@ from gridplayer.mpv_player.subtitles import (
     subtitle_options,
 )
 from gridplayer.params import env
+from gridplayer.params.extensions import is_picture_name
 from gridplayer.params.static import (
     VOLUME_MAXIMUMS,
     AudioChannelMode,
@@ -872,6 +873,9 @@ class MpvPlayer(QObject):
             "keep_open": "always",
             # the only pause that's not asked for, and it would be kept with the video
             "keep_open_pause": False,
+            # a picture stays: the cell says when to move on, see
+            # video_block_still.py
+            "image_display_duration": "inf",
             "mute": True,
             # mpv refuses a volume past 130% otherwise: as far as a video's
             # maximum may go
@@ -2473,6 +2477,14 @@ class MpvPlayer(QObject):
         if duration and not self.media_input.is_live:
             media.length = int(duration * 1000)
 
+        # no length either, but not live: a camera's MJPEG feed may be marked
+        # an image too
+        if not self.media_input.is_live and _is_still(
+            self.mpv.track_list or [], media, self.media_input.uri, duration
+        ):
+            media.length = 0
+            media.is_still = True
+
         media.audio_devices = self._audio_devices
         media.chapters = _chapters(self.mpv.chapter_list)
 
@@ -2623,6 +2635,26 @@ def _track_sar(track: dict) -> tuple[int, int] | None:
     sar = Fraction(par).limit_denominator(1000)
 
     return sar.numerator, sar.denominator
+
+
+def _is_still(track_list, media: Media, uri: str, duration) -> bool:
+    """A still picture, not a video: its one picture mpv marks an image (not a
+    song's cover, which isn't listed), with no sound. Or a picture file with
+    no length at all, as the AppImage's libmpv opens a HEIC unmarked."""
+
+    if media.audio_tracks or len(media.video_tracks) != 1:
+        return False
+
+    pictures = [
+        track
+        for track in track_list
+        if track.get("type") == "video" and not track.get("albumart")
+    ]
+
+    if pictures and pictures[0].get("image"):
+        return True
+
+    return not duration and is_picture_name(uri)
 
 
 def _video_track(track: dict) -> VideoTrack:

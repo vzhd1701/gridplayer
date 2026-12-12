@@ -5,15 +5,23 @@ of the cell's; the cell itself only puts the file found in its place.
 """
 
 import contextlib
+import dataclasses
 from collections.abc import Callable, Iterable
 from enum import Enum, auto
 from pathlib import Path
 from typing import NamedTuple
 
 from gridplayer.models.video import Video
+from gridplayer.params.static import FolderKinds
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.folder_index import ScanKey, folder_index
-from gridplayer.utils.next_file import FolderScan, ScanRules, ShuffleBag, scan_folder
+from gridplayer.utils.next_file import (
+    FolderScan,
+    ScanRules,
+    ShuffleBag,
+    cell_kinds,
+    scan_folder,
+)
 from gridplayer.utils.qt import translate
 
 
@@ -34,6 +42,7 @@ def scan_rules() -> ScanRules:
     return ScanRules(
         is_skip_hidden=settings.get("playlist/folder_skip_hidden"),
         max_entries=settings.get("playlist/folder_max_entries"),
+        kinds=settings.get("video_defaults/folder_kinds"),
     )
 
 
@@ -142,7 +151,10 @@ class FolderNavigator:
         if video.dir_root is None or not video.uri.is_relative_to(video.dir_root):
             video.dir_root = video.uri.parent
 
-        return ScanKey(root=video.dir_root, is_recursive=True, rules=scan_rules())
+        # every kind, whatever a folder read as a list keeps: see of_kinds
+        rules = dataclasses.replace(scan_rules(), kinds=FolderKinds.SAME)
+
+        return ScanKey(root=video.dir_root, is_recursive=True, rules=rules)
 
     def _scanned(self, key: ScanKey) -> None:
         pending = self._pending
@@ -190,10 +202,15 @@ class FolderNavigator:
                 ).format(COUNT=key.rules.max_entries)
             )
 
-        current = self._video().uri
+        video = self._video()
+        current = video.uri
+        kinds = cell_kinds(video.folder_kinds, current)
+        scan = scan.of_kinds(kinds)
 
         if step in {FolderStep.RANDOM, FolderStep.BACK}:
-            self._shuffle_bag.sync((key.root, key.is_recursive), scan.files, current)
+            self._shuffle_bag.sync(
+                (key.root, key.is_recursive, kinds), scan.files, current
+            )
 
         if step == FolderStep.RANDOM:
             new_video = self._shuffle_bag.next(avoid=self._files_to_avoid())
@@ -209,6 +226,11 @@ class FolderNavigator:
         if new_video is None and not is_retry:
             folder_index().forget(key)
             self.step(step, is_end=is_end, is_retry=True)
+            return
+
+        # none of the kinds picked, beside the one playing: it stays
+        if new_video is None and current.is_file():
+            self._tell(translate("Folder Navigation", "No other files to play here"))
             return
 
         self._switch(new_video)

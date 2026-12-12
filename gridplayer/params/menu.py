@@ -6,6 +6,7 @@ from gridplayer.params.static import (
     CROP_RATIO_PRESETS,
     GRID_CROPS,
     GRID_TEMPLATES,
+    PICTURE_TIMES_SEC,
     SINGLE_MODE_CROPS,
     TILE_CROPS,
     VOLUME_MAXIMUMS,
@@ -32,6 +33,10 @@ SUBMENUS = MappingProxyType(
             "title": translate("Actions", "When Finished"),
             "icon": "playback-finish",
         },
+        "Show Pictures For": {
+            "title": translate("Show Pictures For", "Show Pictures For"),
+            "icon": "picture-time",
+        },
         "At the End of the List": {
             "title": translate("Lists", "At the End of the List"),
             "icon": "list-end",
@@ -44,9 +49,17 @@ SUBMENUS = MappingProxyType(
             "title": translate("Folder Navigation", "Include Subfolders"),
             "icon": "folder-tree",
         },
+        "Play From Folder": {
+            "title": translate("Play From Folder", "Play From Folder"),
+            "icon": "folder-kinds",
+        },
         "Speed": {"title": translate("Actions", "Speed"), "icon": "speed"},
         "Zoom": {"title": translate("Actions", "Zoom"), "icon": "zoom"},
         "Zoom to Cursor": {"title": translate("Zoom", "Zoom to Cursor")},
+        "Picture Scaling": {
+            "title": translate("Picture Scaling", "Picture Scaling"),
+            "icon": "picture-scaling",
+        },
         "View Mode": {"title": translate("Actions", "View Mode"), "icon": "view-mode"},
         "Aspect Ratio": {
             "title": translate("Actions", "Aspect Ratio"),
@@ -283,6 +296,11 @@ SECTIONS = MappingProxyType(
                     "Zoom Reset",
                     "---",
                     "Zoom to Cursor",
+                    (
+                        "Picture Scaling",
+                        "Picture Scaling Smooth",
+                        "Picture Scaling Pixelated",
+                    ),
                 ),
                 (
                     "View Mode",
@@ -399,6 +417,16 @@ SECTIONS = MappingProxyType(
                 "Play Next File",
                 "Play Random File",
                 "Include Subfolders",
+                (
+                    "Play From Folder",
+                    "Play From Folder Same Kind",
+                    "---",
+                    "Play From Folder Videos",
+                    "Play From Folder Music",
+                    "Play From Folder Pictures",
+                    "---",
+                    "Play From Folder Everything",
+                ),
                 "---",
                 "List",
                 (
@@ -488,6 +516,15 @@ SECTIONS = MappingProxyType(
                     "When Finished Pause",
                     "When Finished Stop",
                     "When Finished Close",
+                ),
+                (
+                    "Show Pictures For",
+                    *(
+                        f"Show Pictures For {seconds} s"
+                        for seconds in PICTURE_TIMES_SEC
+                    ),
+                    "---",
+                    "Show Pictures For Other",
                 ),
                 (
                     "Speed",
@@ -615,6 +652,11 @@ SECTIONS = MappingProxyType(
                             "Zoom to Cursor On [ALL]",
                             "Zoom to Cursor Off [ALL]",
                         ),
+                        (
+                            "Picture Scaling",
+                            "Picture Scaling Smooth [ALL]",
+                            "Picture Scaling Pixelated [ALL]",
+                        ),
                     ),
                     (
                         "View Mode",
@@ -704,6 +746,16 @@ SECTIONS = MappingProxyType(
                         "Include Subfolders On [ALL]",
                         "Include Subfolders Off [ALL]",
                     ),
+                    (
+                        "Play From Folder",
+                        "Play From Folder Same Kind [ALL]",
+                        "---",
+                        "Play From Folder Videos [ALL]",
+                        "Play From Folder Music [ALL]",
+                        "Play From Folder Pictures [ALL]",
+                        "---",
+                        "Play From Folder Everything [ALL]",
+                    ),
                     "---",
                     (
                         "At the End of the List",
@@ -789,6 +841,15 @@ SECTIONS = MappingProxyType(
                         "When Finished Pause [ALL]",
                         "When Finished Stop [ALL]",
                         "When Finished Close [ALL]",
+                    ),
+                    (
+                        "Show Pictures For",
+                        *(
+                            f"Show Pictures For {seconds} s [ALL]"
+                            for seconds in PICTURE_TIMES_SEC
+                        ),
+                        "---",
+                        "Show Pictures For Other [ALL]",
                     ),
                     (
                         "Speed",

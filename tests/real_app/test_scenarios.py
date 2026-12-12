@@ -66,6 +66,7 @@ ALSO_ON_MPV = (
     "marks",
     "navigation",
     "picture",
+    "pictures",
     "pixel_shape",
     "playback",
     "seek_sync_scrub",

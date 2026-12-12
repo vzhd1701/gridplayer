@@ -74,6 +74,7 @@ _APP_OWN = frozenset(
         "idle",
         "keep-open",
         "keep-open-pause",
+        "image-display-duration",
         "loop-file",
         "loop-playlist",
         "pause",

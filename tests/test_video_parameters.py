@@ -505,6 +505,9 @@ class _View:
 
 
 class _Block:
+    # as the block's, by its is_live and is_still
+    is_seekable = VideoBlock.is_seekable
+
     def __init__(self, parent: QWidget, rect):
         self.video_params = Video(uri=URI)
         self.video_id = str(self.video_params.id)

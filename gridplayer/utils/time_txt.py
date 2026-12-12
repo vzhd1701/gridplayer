@@ -45,16 +45,34 @@ def timed_title(name: str, start_ms: int, length_ms: int) -> str:
     return "{}\t{}".format(name.replace("&", "&&"), start_txt)
 
 
-def ms_time_txt(time_ms: int, length_ms: int | None = None, strip: bool = False) -> str:
+def ms_time_txt(
+    time_ms: int, length_ms: int | None = None, strip: bool = False, digits: int = 3
+) -> str:
     """A time to the millisecond, laid out as get_time_txt lays out the
-    seconds: 03:27.412, or 3:27.412 stripped."""
+    seconds: 03:27.412, or 3:27.412 stripped; to the tenth with one digit."""
 
     time_ms = max(0, time_ms)
     length_s = None if length_ms is None else length_ms // 1000
 
     whole_txt = get_time_txt(time_ms // 1000, length_s, strip=strip)
+    part = time_ms % 1000 // 10 ** (3 - digits)
 
-    return f"{whole_txt}.{time_ms % 1000:03d}"
+    return f"{whole_txt}.{part:0{digits}d}"
+
+
+# a video shorter than this moves its bar smoothly and shows tenths: see
+# ShortTimeControl
+SHORT_VIDEO_MS = 10_000
+
+
+def is_short_video(length_ms: int) -> bool:
+    return 0 < length_ms < SHORT_VIDEO_MS
+
+
+def tenths_time_txt(time_ms: int, length_ms: int | None = None) -> str:
+    """A time to the tenth of a second, for a short video: 00:03.4."""
+
+    return ms_time_txt(time_ms, length_ms, digits=1)
 
 
 def parse_time_txt(text: str) -> int | None:

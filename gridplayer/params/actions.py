@@ -11,12 +11,15 @@ from gridplayer.params.settings_fields import choices
 from gridplayer.params.static import (
     ASPECT_RATIO_PRESETS,
     CROP_RATIO_PRESETS,
+    PICTURE_TIMES_SEC,
     SINGLE_MODE_CROPS,
     VOLUME_MAXIMUMS,
     AudioChannelMode,
+    FolderKinds,
     GridMode,
     ListEndAction,
     ListFailAction,
+    MediaKind,
     NetworkRetryMode,
     SeekSyncMode,
     StripMode,
@@ -54,6 +57,43 @@ EQUALIZER_ITEMS = tuple(
     for preset in (EQ_OFF, *EQ_PRESETS)
 )
 
+# the Show Pictures For menu's items, by their names in the keymap
+_PICTURE_TIME_ITEMS = tuple(
+    (f"Show Pictures For {seconds} s", seconds) for seconds in PICTURE_TIMES_SEC
+)
+
+# the Play From Folder menu's kinds to tick, by their names in the keymap
+_FOLDER_KIND_ITEMS = (
+    (
+        "Play From Folder Videos",
+        MediaKind.VIDEO,
+        translate("Play From Folder", "Videos"),
+    ),
+    (
+        "Play From Folder Music",
+        MediaKind.AUDIO,
+        translate("Play From Folder", "Music"),
+    ),
+    (
+        "Play From Folder Pictures",
+        MediaKind.PICTURE,
+        translate("Play From Folder", "Pictures"),
+    ),
+)
+
+# and for all: one pick each, with no ticks to mix
+_ALL_FOLDER_KINDS_ITEMS = (
+    ("Same Kind", FolderKinds.SAME, translate("Play From Folder", "Same Kind")),
+    ("Videos", FolderKinds.VIDEOS, translate("Play From Folder", "Videos")),
+    ("Music", FolderKinds.MUSIC, translate("Play From Folder", "Music")),
+    ("Pictures", FolderKinds.PICTURES, translate("Play From Folder", "Pictures")),
+    (
+        "Everything",
+        FolderKinds.EVERYTHING,
+        translate("Play From Folder", "Everything"),
+    ),
+)
+
 # the Strip Mode menu's items: their names in the keymap, and icons
 _STRIP_MODE_ITEMS = (
     ("Single Mode Strip Off", StripMode.OFF, "empty"),
@@ -70,7 +110,7 @@ ACTIONS = MappingProxyType(
             "icon": ("play", "pause"),
             "toggle": ("is_active_param_set_to", "is_paused", False),
             "func": ("active", "play_pause"),
-            "show_if": "is_active_playable",
+            "show_if": "is_active_pausable",
         },
         "Stop": {
             "title": translate("Actions", "Stop"),
@@ -174,6 +214,29 @@ ACTIONS = MappingProxyType(
             "check_if": ("is_active_param_set_to", "is_dir_recursive", True),
             # a list goes its own way, not through the folder
             "show_if": AND("is_active_local_file", NOT("is_active_list_cell")),
+        },
+        # one pick, beside the kinds ticked
+        **{
+            f"Play From Folder {name}": {
+                "title": title,
+                "icon": "empty",
+                "func": ("active", "navigation.set_folder_kinds", kinds),
+                "check_if": ("is_active_param_set_to", "folder_kinds", kinds),
+                "is_choice": True,
+                "show_if": AND("is_active_local_file", NOT("is_active_list_cell")),
+            }
+            for name, kinds, title in _ALL_FOLDER_KINDS_ITEMS
+            if kinds in {FolderKinds.SAME, FolderKinds.EVERYTHING}
+        },
+        **{
+            name: {
+                "title": title,
+                "icon": "empty",
+                "func": ("active", "navigation.toggle_folder_kind", kind),
+                "check_if": ("active", "navigation.is_folder_kind", kind),
+                "show_if": AND("is_active_local_file", NOT("is_active_list_cell")),
+            }
+            for name, kind, title in _FOLDER_KIND_ITEMS
         },
         "0%": {
             "title": "0%",
@@ -608,6 +671,26 @@ ACTIONS = MappingProxyType(
                 ),
             ),
         },
+        **{
+            name: {
+                "title": choices.picture_times()[seconds],
+                "icon": "empty",
+                "show_if": "is_active_still",
+                "func": ("active", "still.set_time", seconds),
+                "check_if": ("is_active_param_set_to", "picture_time_sec", seconds),
+                "is_choice": True,
+            }
+            for name, seconds in _PICTURE_TIME_ITEMS
+        },
+        "Show Pictures For Other": {
+            "title": translate("Show Pictures For", "Other…"),
+            "keymap_title": translate("Show Pictures For", "Set Time"),
+            "icon": "empty",
+            "show_if": "is_active_still",
+            "func": ("active", "still.time_dialog"),
+            "check_if": ("active", "still.is_time_other"),
+            "is_choice": True,
+        },
         "When Finished Pause": {
             "title": translate("When Finished", "Pause At Start"),
             "icon": "pause",
@@ -698,6 +781,17 @@ ACTIONS = MappingProxyType(
             "func": ("active", "view.toggle_zoom_to_cursor"),
             "check_if": ("is_active_param_set_to", "is_zoom_to_cursor", True),
             "show_if": "is_active_has_video",
+        },
+        **{
+            f"Picture Scaling {scaling.name.title()}": {
+                "title": title,
+                "icon": "empty",
+                "func": ("active", "view.set_picture_scaling", scaling),
+                "check_if": ("is_active_param_set_to", "picture_scaling", scaling),
+                "is_choice": True,
+                "show_if": "is_active_picture",
+            }
+            for scaling, title in choices.picture_scalings().items()
         },
         "Set Crop": {
             "title": translate("Crop", "Custom…"),
@@ -1934,6 +2028,17 @@ ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_any_videos_local_file",
         },
+        **{
+            f"Play From Folder {name} [ALL]": {
+                "title": title,
+                "icon": "empty",
+                "func": ("all", "set_folder_kinds", kinds),
+                "check_if": ("is_all_videos_param_set_to", "folder_kinds", kinds),
+                "is_choice": True,
+                "show_if": "is_any_videos_local_file",
+            }
+            for name, kinds, title in _ALL_FOLDER_KINDS_ITEMS
+        },
         "0% [ALL]": {
             "title": "0%",
             "key": "Alt+0",
@@ -2261,6 +2366,28 @@ ACTIONS = MappingProxyType(
             "func": "all_set_list_fail_wait",
             "show_if": "is_any_videos_list_cell",
         },
+        **{
+            f"{name} [ALL]": {
+                "title": choices.picture_times()[seconds],
+                "icon": "empty",
+                "show_if": "is_any_videos_still",
+                "func": ("all", "set_picture_time", seconds),
+                "check_if": (
+                    "is_all_videos_param_set_to",
+                    "picture_time_sec",
+                    seconds,
+                ),
+                "is_choice": True,
+            }
+            for name, seconds in _PICTURE_TIME_ITEMS
+        },
+        "Show Pictures For Other [ALL]": {
+            "title": translate("Show Pictures For", "Other…"),
+            "keymap_title": translate("Show Pictures For", "Set Time"),
+            "icon": "empty",
+            "show_if": "is_any_videos_still",
+            "func": "all_set_picture_time",
+        },
         "When Finished Pause [ALL]": {
             "title": translate("When Finished", "Pause At Start"),
             "icon": "pause",
@@ -2320,6 +2447,17 @@ ACTIONS = MappingProxyType(
             "icon": "zoom-reset",
             "func": ("all", "scale_reset"),
             "show_if": "is_any_videos_have_video",
+        },
+        **{
+            f"Picture Scaling {scaling.name.title()} [ALL]": {
+                "title": title,
+                "icon": "empty",
+                "func": ("all", "set_picture_scaling", scaling),
+                "check_if": ("is_all_videos_param_set_to", "picture_scaling", scaling),
+                "is_choice": True,
+                "show_if": "is_any_videos_picture",
+            }
+            for scaling, title in choices.picture_scalings().items()
         },
         "Zoom to Cursor On [ALL]": {
             "title": translate("Actions", "On"),

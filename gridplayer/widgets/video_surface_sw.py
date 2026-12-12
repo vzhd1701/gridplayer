@@ -166,6 +166,9 @@ class VideoSurfaceView:
 class SoftwareVideoSurface(VideoSurfaceView, QWidget):
     """Paints the latest frame, 4 bytes a pixel. Avoids QGraphicsView.setPixmap."""
 
+    # drawn bigger or smaller smoothly, not pixel by pixel
+    is_smooth = True
+
     def __init__(self, parent=None):
         super().__init__(parent)
 
@@ -234,7 +237,7 @@ class SoftwareVideoSurface(VideoSurfaceView, QWidget):
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, self.is_smooth)
 
         placement = self.placement() if self.has_frame() else None
 

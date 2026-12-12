@@ -58,6 +58,7 @@ from gridplayer.utils.libvlc_options_parser import (
     is_deinterlace_reload_needed,
     is_reopen_needed,
 )
+from gridplayer.utils.pictures import is_qt_picture
 from gridplayer.utils.qt import MILLISECONDS, qt_connect, translate
 from gridplayer.utils.sponsorblock import (
     segment_mark,
@@ -98,13 +99,16 @@ from gridplayer.widgets.video_block_navigation import NavigationControl
 from gridplayer.widgets.video_block_picture import PictureControl
 from gridplayer.widgets.video_block_recovery import RecoveryControl
 from gridplayer.widgets.video_block_screenshot import ScreenshotControl
+from gridplayer.widgets.video_block_short_time import ShortTimeControl
 from gridplayer.widgets.video_block_sponsorblock import SponsorBlockControl
 from gridplayer.widgets.video_block_status import StatusControl
+from gridplayer.widgets.video_block_still import StillControl
 from gridplayer.widgets.video_block_stream import StreamControl
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_time_ahead import TimeAhead
 from gridplayer.widgets.video_block_view import ViewControl
+from gridplayer.widgets.video_frame_picture import VideoFramePicture
 from gridplayer.widgets.video_frame_vlc_base import VideoFrameVLC
 from gridplayer.widgets.video_overlay import (
     OverlayBlock,
@@ -228,6 +232,9 @@ class VideoBlock(QWidget):
     sync_view_single = pyqtSignal(object)
 
     time_change = pyqtSignal(MILLISECONDS, MILLISECONDS)
+    # a short video's time moved on between reports, for the bar only (see
+    # ShortTimeControl)
+    time_shown_change = pyqtSignal(MILLISECONDS, MILLISECONDS)
     # the volume as it plays, and the most it may be set to (1.0 for 100%)
     volume_change = pyqtSignal(float, float)
     label_change = pyqtSignal(str)
@@ -245,6 +252,9 @@ class VideoBlock(QWidget):
     info_change = pyqtSignal(str)
     # the offset beside the time, or "" for none; see SyncControl.show_offset
     sync_offset_note_change = pyqtSignal(str)
+    # what a still picture shows of its time left, "" for nothing; None for
+    # no still on show; and whether it has a time to pause (see StillControl)
+    still_txt_change = pyqtSignal(object, bool)
     is_in_progress_change = pyqtSignal()
     is_active_change = pyqtSignal(bool)
     is_audio_present_change = pyqtSignal(bool)
@@ -391,6 +401,8 @@ class VideoBlock(QWidget):
         self.picture = PictureControl(self)
         self.marks = CellMarks(self)
         self.sync = SyncControl(self)
+        self.still = StillControl(self)
+        self.short_time = ShortTimeControl(self)
 
         self.url_resolver = self.init_url_resolver()
 
@@ -425,11 +437,40 @@ class VideoBlock(QWidget):
 
         return bool(getattr(self.driver_class, "is_native_surface", False))
 
+    def _is_picture_wanted(self) -> bool:
+        """Whether what is to be opened is shown by Qt, not by the player: a
+        picture of a kind Qt reads (see utils/pictures.py)."""
+
+        return self.video_params is not None and is_qt_picture(self.video_params.uri)
+
+    @property
+    def is_picture(self) -> bool:
+        """Showing a picture drawn by Qt, with no player behind it."""
+
+        return isinstance(self.video_driver, VideoFramePicture)
+
+    @property
+    def is_still(self) -> bool:
+        """Showing a still picture, whatever draws it: no time to it,
+        nothing to seek in (see StillControl)."""
+
+        return self.is_video_initialized and self.video_driver.media.is_still
+
+    @property
+    def is_seekable(self) -> bool:
+        """Nothing says there is no seeking in it: not live, not a still.
+        One still loading is neither, as far as it says."""
+
+        return not self.is_live and not self.is_still
+
     def init_video_driver(self) -> VideoFrameVLC:
         vlc_options = get_vlc_options(self.video_params)
         self._log.debug(f"vlc_options: {vlc_options}")
 
-        video_driver = self.video_driver_cls(vlc_options=vlc_options, parent=self)
+        frame_class = (
+            VideoFramePicture if self._is_picture_wanted() else self.video_driver_cls
+        )
+        video_driver = frame_class(vlc_options=vlc_options, parent=self)
 
         qt_connect(
             (video_driver.video_ready, self.load_video_finish),
@@ -455,6 +496,12 @@ class VideoBlock(QWidget):
         return video_driver
 
     def _ensure_video_driver(self) -> VideoFrameVLC:
+        # a picture's frame is not a video's, nor the other way round
+        if self.video_driver is not None and (
+            self.is_picture != self._is_picture_wanted()
+        ):
+            self._destroy_video_driver()
+
         if self.video_driver is not None:
             return self.video_driver
 
@@ -477,7 +524,7 @@ class VideoBlock(QWidget):
         if self.video_driver is None:
             return
 
-        if self.driver_class.is_shown_while_loading:
+        if self.video_driver.is_shown_while_loading:
             return
 
         self.video_driver.hide()
@@ -492,6 +539,9 @@ class VideoBlock(QWidget):
         # what SponsorBlock found is only marked again once something is
         # playing
         self.sponsorblock.forget_shown()
+
+        self.still.stop()
+        self.short_time.stop()
 
         # a seek made on it has nothing left to land on
         self._seek_target = None
@@ -625,6 +675,7 @@ class VideoBlock(QWidget):
             (overlay.next_clicked, self.recovery.skip_now),
             (overlay.details_clicked, self.status.show_error_details),
             (self.time_change, overlay.set_position),
+            (self.time_shown_change, overlay.set_position),
             (self.volume_change, overlay.set_volume_position),
             (self.label_change, overlay.set_label),
             (self.list_place_change, overlay.set_list_place),
@@ -639,6 +690,7 @@ class VideoBlock(QWidget):
             (self.is_muted_change, overlay.set_is_muted),
             (self.info_change, overlay.set_info_label),
             (self.sync_offset_note_change, overlay.set_offset_tag),
+            (self.still_txt_change, overlay.set_still_txt),
             (self.is_active_change, overlay.set_is_active),
             (self.is_audio_present_change, overlay.set_volume_button_visible),
         )
@@ -1336,10 +1388,12 @@ class VideoBlock(QWidget):
     @time.setter
     @only_initialized
     def time(self, time):
-        if not self.is_live:
+        # a still's clock runs on (VLC's), to no time in it to come back to
+        if self.is_seekable:
             self.video_params.current_position = time
 
         self.time_change.emit(time, self.video_driver.length)
+        self.short_time.note(time, self.video_driver.length)
 
     @property
     def position(self):
@@ -1470,6 +1524,16 @@ class VideoBlock(QWidget):
         return self.is_video_initialized or self.is_stopped
 
     @property
+    def is_pausable(self) -> bool:
+        """Playable, with something to play: not a still that stays, unless
+        it is paused, to be played again (paused before it was to stay)."""
+
+        if not self.is_playable:
+            return False
+
+        return not self.is_still or self.still.is_timed or self.video_params.is_paused
+
+    @property
     def is_loading(self) -> bool:
         return (
             not self.is_video_initialized and not self.is_stopped and not self._is_error
@@ -1558,7 +1622,8 @@ class VideoBlock(QWidget):
             self.time = self._held_seek[0]
             return
 
-        if self.is_live:
+        # no end to a still's time, which VLC's clock runs on: see StillControl
+        if not self.is_seekable:
             return
 
         if self.is_stopped:
@@ -1591,7 +1656,7 @@ class VideoBlock(QWidget):
         (see TimeAhead): what a report of the time would set off there, and
         nothing else of one. The time stays the player's, unless it seeks."""
 
-        if self.is_live or self.is_stopped or self.is_seek_on_its_way:
+        if not self.is_seekable or self.is_stopped or self.is_seek_on_its_way:
             return
 
         reported, self.time = self.time, time_ms
@@ -1603,6 +1668,8 @@ class VideoBlock(QWidget):
 
         if not self.is_seek_on_its_way:
             self.time = reported
+            # the bar on from the mark, not back at the report
+            self.short_time.reached(time_ms)
 
     def _is_loop_wrapped(self, new_time) -> bool:
         """Has the video begun another pass since the last time update?"""
@@ -1712,6 +1779,8 @@ class VideoBlock(QWidget):
         self._set_playback_state(
             VideoInitialState.PAUSED if is_paused else VideoInitialState.PLAYING
         )
+
+        self.still.follow_pause()
 
         # asked for meanwhile: a hold's pause as it was set playing, a play
         # as it was let go before its pause landed
@@ -2019,6 +2088,8 @@ class VideoBlock(QWidget):
             "rate": lambda rate: self.set_rate(rate, is_silent=True),
             "stream_quality": self.stream.switch_quality,
             "auto_reload_timer_min": self.stream.set_reload_timer,
+            "picture_time_sec": self.still.set_time,
+            "picture_scaling": self.view.set_picture_scaling,
         }
 
         if {"deinterlace", "deinterlace_mode"} & update.keys():
@@ -2316,6 +2387,8 @@ class VideoBlock(QWidget):
         # final verdict belongs to VLC
         self.is_live = self.video_driver.is_live
 
+        self.still.loaded()
+
         if self._default_title is None:
             self._default_title = self.video_params.uri_name
 
@@ -2551,6 +2624,8 @@ class VideoBlock(QWidget):
         self.navigation.cancel_steps()
 
         self.video_params.end_action = end_action
+
+        self.still.refresh()
 
     @only_initialized
     @only_seekable
@@ -2960,6 +3035,10 @@ class VideoBlock(QWidget):
         playing and pausing is synced (see VideoBlocksManager)."""
 
         if self._is_state_change_in_progress:
+            return
+
+        # a click on a picture that stays
+        if not self.is_pausable:
             return
 
         is_paused = not self.video_params.is_paused

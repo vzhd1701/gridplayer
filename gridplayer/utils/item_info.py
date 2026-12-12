@@ -23,6 +23,7 @@ from multiprocessing import get_context
 from pathlib import Path
 
 from gridplayer.models.media_list import ItemDetails, ListItem
+from gridplayer.params.extensions import is_picture_name
 from gridplayer.utils.libvlc import set_embed_vlc_env
 from gridplayer.utils.list_errors import is_site_refusal, site_name
 from gridplayer.utils.media_libs import MediaLib, lib_problem
@@ -127,7 +128,9 @@ def plan(items, is_missing_only: bool, is_site_link=None) -> Planned:
             continue
 
         if isinstance(item.uri, Path):
-            files.append(item)
+            # a still has no length to learn, and VLC would make one up
+            if not is_picture_name(item.uri.name):
+                files.append(item)
         elif youtube_id(item.uri) is not None:
             youtube.append(item)
         elif is_site_link(item.uri):

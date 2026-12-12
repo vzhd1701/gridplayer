@@ -14,8 +14,10 @@ from gridplayer.mpv_player.audio_effects import unavailable_effects
 from gridplayer.params.static import (
     MAX_LIST_FAIL_WAIT_SEC,
     AudioChannelMode,
+    FolderKinds,
     ListEndAction,
     ListFailAction,
+    PictureScaling,
     SeekSyncMode,
     VideoAnchor,
     VideoCellViewMode,
@@ -31,6 +33,7 @@ from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import MILLISECONDS, qt_connect, translate
 from gridplayer.utils.step_sizes import seek_step_label, seek_step_ms
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_still import picture_time_dialog
 
 # what [ALL] does to the views, which leaves the one synced to out of date
 _VIEW_COMMANDS = frozenset(
@@ -178,6 +181,8 @@ class VideoBlocksManager(ManagerBase):
     all_set_list_end_action = pyqtSignal(ListEndAction)
     all_set_list_fail_action = pyqtSignal(ListFailAction)
     all_set_list_fail_wait = pyqtSignal(int)
+    all_set_picture_time = pyqtSignal(int)
+    all_set_folder_kinds = pyqtSignal(FolderKinds)
 
     all_rate_increase = pyqtSignal()
     all_rate_decrease = pyqtSignal()
@@ -187,6 +192,7 @@ class VideoBlocksManager(ManagerBase):
     all_scale_decrease = pyqtSignal()
     all_scale_reset = pyqtSignal()
     all_set_zoom_to_cursor = pyqtSignal(bool)
+    all_set_picture_scaling = pyqtSignal(PictureScaling)
 
     all_crop = pyqtSignal(int, int, int, int)
     all_crop_off = pyqtSignal()
@@ -274,6 +280,7 @@ class VideoBlocksManager(ManagerBase):
             "all_set_auto_reload_timer": self.cmd_set_auto_reload_timer,
             "all_set_audio_delay": self.cmd_set_audio_delay,
             "all_set_list_fail_wait": self.cmd_set_list_fail_wait,
+            "all_set_picture_time": self.cmd_set_picture_time,
             "all_set_subtitle_delay": self.cmd_set_subtitle_delay,
             "is_videos": lambda: bool(self._ctx.video_blocks),
             "is_any_videos_initialized": self.is_any_videos_initialized,
@@ -284,6 +291,8 @@ class VideoBlocksManager(ManagerBase):
             "is_any_videos_local_file": self.is_any_videos_local_file,
             "is_any_videos_navigable": self.is_any_videos_navigable,
             "is_any_videos_live": self.is_any_videos_live,
+            "is_any_videos_still": self.is_any_videos_still,
+            "is_any_videos_picture": self.is_any_videos_picture,
             "is_any_videos_have_audio": self.is_any_videos_have_audio,
             "is_all_audio_effect_possible": self.is_all_audio_effect_possible,
             "is_any_videos_have_subtitles": self.is_any_videos_have_subtitles,
@@ -409,7 +418,7 @@ class VideoBlocksManager(ManagerBase):
             (
                 vb
                 for vb in (self._ctx.active_block, *self._ctx.video_blocks)
-                if vb is not None and vb.is_video_initialized and not vb.is_live
+                if vb is not None and vb.is_video_initialized and vb.is_seekable
             ),
             None,
         )
@@ -459,6 +468,16 @@ class VideoBlocksManager(ManagerBase):
             return
 
         self.all_set_list_fail_wait.emit(wait_sec)
+
+    def cmd_set_picture_time(self):
+        seconds = picture_time_dialog(
+            self.parent(), PlaylistSettings().get("video_defaults/picture_time")
+        )
+
+        if seconds is None:
+            return
+
+        self.all_set_picture_time.emit(seconds)
 
     def cmd_set_subtitle_delay(self):
         # nothing to see it against while it is being set, so this one is
@@ -586,7 +605,7 @@ class VideoBlocksManager(ManagerBase):
         time: the offsets are of no use there, and not shown.
         """
 
-        if leader.is_live or not leader.is_video_initialized:
+        if not leader.is_seekable or not leader.is_video_initialized:
             return
 
         others = [vb for vb in self._ctx.video_blocks if vb is not leader]
@@ -619,7 +638,7 @@ class VideoBlocksManager(ManagerBase):
         return [
             vb
             for vb in self._ctx.video_blocks
-            if vb.is_video_initialized and not vb.is_live
+            if vb.is_video_initialized and vb.is_seekable
         ]
 
     def is_line_up_possible(self) -> bool:
@@ -773,11 +792,12 @@ class VideoBlocksManager(ManagerBase):
         """A time one playing is at, for those held out of the shared time
         to go back into it by (see SyncControl). Not one whose seek is
         still on its way: it says where it was until it lands; nor a live
-        one, whose time is the stream's."""
+        one, whose time is the stream's, nor a still, whose clock runs on
+        (VLC's)."""
 
         if (
             self._ctx.seek_sync_mode != SeekSyncMode.TIMECODE
-            or clock.is_live
+            or not clock.is_seekable
             or clock.sync.is_held
             or clock.video_params.is_paused
             or clock.is_seek_on_its_way
@@ -858,7 +878,10 @@ class VideoBlocksManager(ManagerBase):
         return any(vb.is_playable and not vb.is_live for vb in self._ctx.video_blocks)
 
     def is_any_videos_seekable(self):
-        return any(not vb.is_live for vb in self._ctx.video_blocks.initialized)
+        return any(vb.is_seekable for vb in self._ctx.video_blocks.initialized)
+
+    def is_any_videos_still(self):
+        return any(vb.is_still for vb in self._ctx.video_blocks.initialized)
 
     def is_any_videos_live(self):
         return any(vb.is_live for vb in self._ctx.video_blocks.initialized)
@@ -876,6 +899,9 @@ class VideoBlocksManager(ManagerBase):
         )
 
         return not is_on_mpv or name not in unavailable_effects(abilities.known())
+
+    def is_any_videos_picture(self):
+        return any(vb.is_picture for vb in self._ctx.video_blocks.initialized)
 
     def is_any_videos_have_video(self):
         return any(vb.video_tracks for vb in self._ctx.video_blocks.initialized)
@@ -1107,6 +1133,8 @@ class VideoBlocksManager(ManagerBase):
             (self.all_set_list_end_action, vb.navigation.set_list_end_action),
             (self.all_set_list_fail_action, vb.recovery.set_fail_action),
             (self.all_set_list_fail_wait, vb.recovery.set_fail_wait),
+            (self.all_set_picture_time, vb.still.set_time),
+            (self.all_set_folder_kinds, vb.navigation.set_folder_kinds),
             (self.all_rate_increase, vb.rate_increase),
             (self.all_rate_decrease, vb.rate_decrease),
             (self.all_rate_reset, vb.rate_reset),
@@ -1114,6 +1142,7 @@ class VideoBlocksManager(ManagerBase):
             (self.all_scale_decrease, vb.view.scale_decrease),
             (self.all_scale_reset, vb.view.scale_reset),
             (self.all_set_zoom_to_cursor, vb.view.set_zoom_to_cursor),
+            (self.all_set_picture_scaling, vb.view.set_picture_scaling),
             (self.all_crop, vb.view.crop),
             (self.all_crop_off, vb.view.crop_off),
             (self.all_set_crop_ratio, vb.view.set_crop_ratio),

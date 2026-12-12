@@ -29,7 +29,7 @@ from gridplayer.utils.compositor_linux import (
 )
 from gridplayer.utils.drop_zone import DropIndicator
 from gridplayer.utils.qt import MILLISECONDS, qt_connect, translate
-from gridplayer.utils.time_txt import get_time_txt
+from gridplayer.utils.time_txt import get_time_txt, is_short_video, tenths_time_txt
 from gridplayer.widgets.video_overlay_buttons import (
     OverlayButton,
     OverlayCellBiggerButton,
@@ -177,6 +177,11 @@ class OverlayBlock(QWidget):
         self._mode = OverlayMode.VIDEO
         self._is_on_chrome = False
         self._last_position = (0, 0)
+        # what a still picture shows in place of the time, "" for nothing;
+        # None for no still (see StillControl)
+        self._still_txt: str | None = None
+        # whether that still has a time to pause: Play/Pause shown for it
+        self._is_still_pausable = False
         self._volume_button_wanted = True
         self._cell_size_wanted = False
         self._cell_size_picker_wanted = False
@@ -518,6 +523,10 @@ class OverlayBlock(QWidget):
         if (length > 0) != (last_length > 0):
             self._sync_bottom_bar()
 
+        if self._still_txt is not None:
+            self.label_progress.text = self._still_txt
+            return
+
         if length <= 0:
             position_txt = get_time_txt(position // 1000)
 
@@ -526,8 +535,14 @@ class OverlayBlock(QWidget):
             return
 
         position_percent = position / length
-        position_txt = get_time_txt(position // 1000, length // 1000)
-        length_txt = get_time_txt(length // 1000)
+
+        # moved on smoothly, by the tenth: see ShortTimeControl
+        if is_short_video(length):
+            position_txt = tenths_time_txt(position, length)
+            length_txt = tenths_time_txt(length)
+        else:
+            position_txt = get_time_txt(position // 1000, length // 1000)
+            length_txt = get_time_txt(length // 1000)
 
         self.floating_progress.length = length
         self.floating_progress.on_position(position)
@@ -535,6 +550,24 @@ class OverlayBlock(QWidget):
         self.bookmark_markers.set_length(length)
         self.label_progress.text = f"{position_txt} / {length_txt}"
         self.progress_bar.position = position_percent
+
+    @pyqtSlot(object, bool)
+    def set_still_txt(self, still_txt, is_pausable):
+        """What a still picture shows of its time left in place of the time:
+        "Next in 4 s", "" for nothing, None for no still on show; and
+        whether it can be paused or played (VideoBlock.is_pausable),
+        Play/Pause left out where not."""
+
+        if (still_txt, is_pausable) == (self._still_txt, self._is_still_pausable):
+            return
+
+        self._still_txt = still_txt
+        self._is_still_pausable = is_pausable
+
+        if still_txt is not None:
+            self.label_progress.text = still_txt
+
+        self._sync_bottom_bar()
 
     @pyqtSlot(str)
     def set_offset_tag(self, offset_txt):
@@ -846,7 +879,10 @@ class OverlayBlock(QWidget):
         is_error = mode is OverlayMode.ERROR
         self._wanted.update(
             (
-                (self.play_pause_button, is_video),
+                (
+                    self.play_pause_button,
+                    is_video and (self._still_txt is None or self._is_still_pausable),
+                ),
                 (self.progress_bar, has_bar),
                 (self.play_button, mode is OverlayMode.STOPPED),
                 (self.stop_button, mode is OverlayMode.LOADING),
@@ -862,13 +898,14 @@ class OverlayBlock(QWidget):
     def _sync_progress_label(self):
         too_narrow_to_fit = 250
         is_wide = self.width() > too_narrow_to_fit
-        self._set_wanted(
-            (
-                self.label_progress,
-                self._mode is OverlayMode.VIDEO
-                and (is_wide or not self.progress_bar.isEnabled()),
+        if self._still_txt is not None:
+            is_wanted = self._mode is OverlayMode.VIDEO and bool(self._still_txt)
+        else:
+            is_wanted = self._mode is OverlayMode.VIDEO and (
+                is_wide or not self.progress_bar.isEnabled()
             )
-        )
+
+        self._set_wanted((self.label_progress, is_wanted))
 
     @pyqtSlot(bool)
     def set_volume_button_visible(self, is_visible):

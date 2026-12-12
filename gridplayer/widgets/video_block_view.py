@@ -10,6 +10,7 @@ from gridplayer.params.static import (
     NO_CROP_RATIO,
     NO_FILL_LIMIT,
     OWN_ASPECT_RATIO,
+    PictureScaling,
     VideoAnchor,
     VideoCellViewMode,
     VideoCrop,
@@ -520,6 +521,15 @@ class ViewControl(VideoBlockPart):
         """
 
         self._block.video_params.is_zoom_to_cursor = is_zoom_to_cursor
+
+    def set_picture_scaling(self, scaling: PictureScaling):
+        """How a picture Qt draws is drawn bigger than it is. Kept for any
+        video, to be used once a picture is on show."""
+
+        self._block.video_params.picture_scaling = scaling
+
+        if self._block.is_picture:
+            self._block.video_driver.set_picture_scaling(scaling)
 
     @only_with_video_tacks
     def set_cell_view_mode(self, mode: VideoCellViewMode):

@@ -154,9 +154,12 @@ class ActiveBlockManager(ManagerBase):
             "active_list_crop_ratio_title": self.active_list_crop_ratio_title,
             "is_active_initialized": self.is_active_initialized,
             "is_active_playable": self.is_active_playable,
+            "is_active_pausable": self.is_active_pausable,
             "is_active_stoppable": self.is_active_stoppable,
             "is_active_seekable": self.is_active_seekable,
             "is_active_live": self.is_active_live,
+            "is_active_still": self.is_active_still,
+            "is_active_picture": self.is_active_picture,
             "is_active_multistream": self.is_active_multistream,
             "is_active_audio_language": self.is_active_audio_language,
             "is_active_audio_track": self.is_active_audio_track,
@@ -228,6 +231,12 @@ class ActiveBlockManager(ManagerBase):
             return False
 
         return self._ctx.active_block.is_playable
+
+    def is_active_pausable(self):
+        if self.is_no_active_block:
+            return False
+
+        return self._ctx.active_block.is_pausable
 
     def is_active_stoppable(self):
         if self.is_no_active_block:
@@ -335,7 +344,13 @@ class ActiveBlockManager(ManagerBase):
         if not self.is_active_initialized():
             return False
 
-        return not self._ctx.active_block.is_live
+        return self._ctx.active_block.is_seekable
+
+    def is_active_still(self):
+        return self.is_active_initialized() and self._ctx.active_block.is_still
+
+    def is_active_picture(self):
+        return self.is_active_initialized() and self._ctx.active_block.is_picture
 
     def is_active_live(self):
         if not self.is_active_initialized():

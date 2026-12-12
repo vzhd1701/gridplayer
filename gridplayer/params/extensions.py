@@ -1,3 +1,5 @@
+from gridplayer.params.static import MediaKind
+
 # https://github.com/videolan/vlc/blob/3.0.16/include/vlc_interface.h#L152
 SUPPORTED_AUDIO_EXT = frozenset(
     (
@@ -133,6 +135,70 @@ SUPPORTED_VIDEO_EXT = frozenset(
 )
 
 SUPPORTED_MEDIA_EXT = frozenset(SUPPORTED_AUDIO_EXT | SUPPORTED_VIDEO_EXT)
+
+# Pictures, shown by Qt where it reads them and by the player where it
+# doesn't (see utils/pictures.py): every kind any package opens, the usual
+# error where neither does. Not in SUPPORTED_MEDIA_EXT: a folder of videos
+# isn't stepped into its pictures.
+SUPPORTED_IMAGE_EXT = frozenset(
+    (
+        "apng",
+        "avif",
+        "bmp",
+        "gif",
+        "heic",
+        "heif",
+        "jfif",
+        "jpeg",
+        "jpg",
+        "jxl",
+        "png",
+        "tif",
+        "tiff",
+        "webp",
+    )
+)
+
+
+def has_extension(name: str, extensions: frozenset[str]) -> bool:
+    """Whether the name ends in one of these, lower case and without the dot."""
+
+    _, dot, extension = name.rpartition(".")
+
+    return bool(dot) and extension.lower() in extensions
+
+
+def is_picture_name(name: str) -> bool:
+    """A picture, by its extension."""
+
+    return has_extension(name, SUPPORTED_IMAGE_EXT)
+
+
+# Pictures VLC 3 can't show: HEIC and JPEG XL fail, and AVIF ends after its
+# one frame, its input started over and over at a core and more (see
+# docs/findings/PICTURES.md). Not tried: MPV shows them.
+VLC_UNSHOWN_PICTURE_EXT = frozenset(("avif", "heic", "heif", "jxl"))
+
+
+def is_picture_vlc_cant_show(name: str) -> bool:
+    return has_extension(name, VLC_UNSHOWN_PICTURE_EXT)
+
+
+def media_kind(name: str) -> MediaKind:
+    """What a file is, by its extension alone: nothing is opened to look. One
+    that may be either, as ogg, mp2 or mkv, counts as a video, and so does a
+    .strm file, whatever its link is to."""
+
+    extension = name.rpartition(".")[2].lower()
+
+    if extension in SUPPORTED_IMAGE_EXT:
+        return MediaKind.PICTURE
+
+    if extension in SUPPORTED_AUDIO_EXT and extension not in SUPPORTED_VIDEO_EXT:
+        return MediaKind.AUDIO
+
+    return MediaKind.VIDEO
+
 
 # lists of files and links that players and channel providers save, read
 # for a cell to play one after the other; see utils/list_files.py

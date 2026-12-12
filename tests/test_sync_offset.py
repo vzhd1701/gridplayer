@@ -22,6 +22,8 @@ class Cell(QObject):
     """What SyncControl asks of its block, with the seeks and pauses it was
     made to make; set_pause as the block's own, held or not."""
 
+    is_seekable = VideoBlock.is_seekable
+
     def __init__(self, offset_ms=0, length_ms=LENGTH_MS, is_paused=False):
         super().__init__()
         self.video_params = SimpleNamespace(
@@ -34,6 +36,7 @@ class Cell(QObject):
         self.video_driver = SimpleNamespace(length=length_ms)
         self.is_video_initialized = True
         self.is_live = False
+        self.is_still = False
         self.is_seek_on_its_way = False
         self.info_change = MagicMock()
         self.sync_offset_note_change = MagicMock()
@@ -270,6 +273,7 @@ class TestViewer:
     def test_a_frame_step_on_a_held_one_leaves_it_paused(self):
         block = self._block()
         block.is_live = False
+        block.is_still = False
 
         VideoBlock.manual_seek(block, "next_frame")
 
@@ -279,6 +283,7 @@ class TestViewer:
     def test_a_jump_that_went_nowhere_leaves_it_held(self):
         block = self._block()
         block.is_live = False
+        block.is_still = False
         block.bookmarker.previous.return_value = False
 
         VideoBlock.manual_seek(block, "bookmarker.previous")
@@ -289,6 +294,7 @@ class TestViewer:
     def test_another_seek_lets_it_go(self):
         block = self._block()
         block.is_live = False
+        block.is_still = False
 
         VideoBlock.manual_seek(block, "seek", 5_000)
 
@@ -513,7 +519,7 @@ class TestPlayedToItsEnd:
 
 class TestClock:
     @pytest.mark.parametrize(
-        "why", ["paused", "held", "seeking", "live", "not by the time"]
+        "why", ["paused", "held", "seeking", "live", "a still", "not by the time"]
     )
     def test_only_one_playing_where_it_says_tells_the_time(self, why):
         clock = Cell(0)
@@ -528,6 +534,9 @@ class TestClock:
             clock.is_seek_on_its_way = True
         elif why == "live":
             clock.is_live = True
+        elif why == "a still":
+            # VLC's clock runs on on a picture
+            clock.is_still = True
         else:
             manager._ctx.seek_sync_mode = SeekSyncMode.PERCENT
 

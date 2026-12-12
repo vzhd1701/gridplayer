@@ -21,6 +21,7 @@ from gridplayer.models.subtitle_selection import track_of_file as subtitle_track
 from gridplayer.models.subtitle_style import SubtitleStyle, put_style, style_of
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params import env
+from gridplayer.params.extensions import is_picture_name, is_picture_vlc_cant_show
 from gridplayer.params.static import (
     ROTATION_TRANSFORMS,
     AudioChannelMode,
@@ -521,9 +522,10 @@ class VlcPlayerBase(ABC):
         self._log.debug("Media paused")
 
         if not self.is_video_initialized:
-            if self.media_input.is_live or self._get_duration() in {0, -1}:
+            # a picture's length is 0: see _get_duration
+            if self.media_input.is_live or self._get_duration() == -1:
                 # live video paused = something went wrong
-                # video with 0 duration = file is bad
+                # video with no duration = file is bad
                 self.error(
                     translate("Video Error", "Video stopped before initialization")
                 )
@@ -790,6 +792,10 @@ class VlcPlayerBase(ABC):
 
         self._release_media()
 
+        # not tried: see VLC_UNSHOWN_PICTURE_EXT
+        if is_picture_vlc_cant_show(self.media_input.uri):
+            return self.error(translate("Video Error", "VLC can't show this picture"))
+
         if is_url(self.media_input.uri):
             self._log.debug("Loading URL")
             parse_flag = vlc.MediaParseFlag.network
@@ -809,6 +815,11 @@ class VlcPlayerBase(ABC):
         if not self.media_input.is_live:
             # let VLC wrap the input around on its own, seamlessly
             self._media_options.append(f":input-repeat={INPUT_REPEAT_PASSES}")
+
+        # A picture Qt left to it (see utils/pictures.py) stays, with no
+        # length: the cell says when to move on, see video_block_still.py.
+        if is_picture_name(self.media_input.uri):
+            self._media_options.append(":image-duration=-1")
 
         if self.media_input.is_audio_only:
             self._media_options.append(":no-video")
@@ -2326,6 +2337,8 @@ class VlcPlayerBase(ABC):
             external_subtitle_ids=self._external_subtitle_ids(),
             default_subtitle_track_id=default_subtitle_track_id,
             audio_devices=audio_devices,
+            # shown for good, a picture's length: see _get_duration
+            is_still=length == 0,
         )
 
     def _fill_missing_track_dimensions(self) -> bool:
@@ -2411,7 +2424,13 @@ class VlcPlayerBase(ABC):
         if self.media_input.is_live:
             return -1
 
-        return self._media_input_vlc.get_duration() or -1
+        duration = self._media_input_vlc.get_duration()
+
+        # shown for good, a picture has none: see :image-duration
+        if duration == 0 and is_picture_name(self.media_input.uri):
+            return 0
+
+        return duration or -1
 
 
 def _decode_device_field(value) -> str:

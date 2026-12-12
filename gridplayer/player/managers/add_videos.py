@@ -30,6 +30,7 @@ from gridplayer.models.video import Video
 from gridplayer.models.video_uri import URL_ALLOWED_SCHEMES
 from gridplayer.params.extensions import (
     SUPPORTED_AUDIO_EXT,
+    SUPPORTED_IMAGE_EXT,
     SUPPORTED_MEDIA_EXT,
     SUPPORTED_STRM_EXT,
     SUPPORTED_VIDEO_EXT,
@@ -1435,9 +1436,14 @@ def _list_icon(group: ListInput) -> str:
 def media_name_filters() -> list[str]:
     ext_types = [
         {
-            #: a kind of file in the open window: videos, audio and playlists
+            #: a kind of file in the open window: videos, audio, pictures and playlists
             "name": translate("Dialog - Add Files", "Media", "File formats"),
-            "extensions": SUPPORTED_MEDIA_EXT | LIST_FILE_EXT | SUPPORTED_STRM_EXT,
+            "extensions": (
+                SUPPORTED_MEDIA_EXT
+                | SUPPORTED_IMAGE_EXT
+                | LIST_FILE_EXT
+                | SUPPORTED_STRM_EXT
+            ),
         },
         {
             "name": translate("Dialog - Add Files", "Video", "File formats"),
@@ -1446,6 +1452,10 @@ def media_name_filters() -> list[str]:
         {
             "name": translate("Dialog - Add Files", "Audio", "File formats"),
             "extensions": SUPPORTED_AUDIO_EXT,
+        },
+        {
+            "name": translate("Dialog - Add Files", "Pictures", "File formats"),
+            "extensions": SUPPORTED_IMAGE_EXT,
         },
         {
             #: a kind of file in the open window: playlist files

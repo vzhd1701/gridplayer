@@ -1,4 +1,5 @@
 from enum import Enum, auto
+from types import MappingProxyType
 from typing import NamedTuple
 
 from gridplayer.params import env
@@ -407,6 +408,50 @@ class VideoDeinterlaceMode(AutoName):
     IVTC = auto()
 
 
+class MediaKind(AutoName):
+    """What a file is, by its extension: see media_kind."""
+
+    VIDEO = auto()
+    AUDIO = auto()
+    PICTURE = auto()
+
+
+class PictureScaling(AutoName):
+    """How a picture Qt draws is drawn bigger than it was read."""
+
+    SMOOTH = auto()
+    # each pixel a block, for pixel art and screenshots
+    PIXELATED = auto()
+
+
+class FolderKinds(AutoName):
+    """Which files of its folder a cell steps through."""
+
+    # those of the kind of the file playing
+    SAME = auto()
+    VIDEOS = auto()
+    MUSIC = auto()
+    PICTURES = auto()
+    VIDEOS_MUSIC = auto()
+    VIDEOS_PICTURES = auto()
+    MUSIC_PICTURES = auto()
+    EVERYTHING = auto()
+
+
+# the kinds each takes, but for SAME
+FOLDER_KINDS = MappingProxyType(
+    {
+        FolderKinds.VIDEOS: frozenset((MediaKind.VIDEO,)),
+        FolderKinds.MUSIC: frozenset((MediaKind.AUDIO,)),
+        FolderKinds.PICTURES: frozenset((MediaKind.PICTURE,)),
+        FolderKinds.VIDEOS_MUSIC: frozenset((MediaKind.VIDEO, MediaKind.AUDIO)),
+        FolderKinds.VIDEOS_PICTURES: frozenset((MediaKind.VIDEO, MediaKind.PICTURE)),
+        FolderKinds.MUSIC_PICTURES: frozenset((MediaKind.AUDIO, MediaKind.PICTURE)),
+        FolderKinds.EVERYTHING: frozenset(MediaKind),
+    }
+)
+
+
 class VideoEndAction(AutoName):
     LOOP_FILE = auto()
     NEXT_FILE = auto()
@@ -436,6 +481,11 @@ class ListFailAction(AutoName):
 
 # how long a failed item's error may be shown before the next one, in seconds
 MAX_LIST_FAIL_WAIT_SEC = 300
+
+# how long a picture is shown for at the most, in seconds; 0 keeps it shown
+MAX_PICTURE_TIME_SEC = 3600
+# the times the menu offers, in seconds
+PICTURE_TIMES_SEC = (0, 3, 5, 10, 15, 30, 60)
 
 # the most times a network video is reloaded after an error, as asked
 MAX_NETWORK_RETRIES = 1000

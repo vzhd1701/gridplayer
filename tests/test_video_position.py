@@ -27,6 +27,7 @@ from gridplayer.params.settings_pages import VIDEO_PAGE
 from gridplayer.params.static import (
     MAX_SCALE,
     HWCropBorderOffset,
+    PictureScaling,
     VideoAnchor,
     VideoCellViewMode,
     VideoCrop,
@@ -367,7 +368,8 @@ class TestTheMenu:
     def test_zooming_to_the_cursor_is_a_toggle_at_the_bottom_of_zoom(self):
         action = ACTIONS["Zoom to Cursor"]
 
-        assert _submenu("video_active", "Zoom")[-2:] == ("---", "Zoom to Cursor")
+        # a picture's scaling after it, see test_a_pictures_scaling_is_picked_in_zoom
+        assert _submenu("video_active", "Zoom")[-3:-1] == ("---", "Zoom to Cursor")
         assert action["func"] == ("active", "view.toggle_zoom_to_cursor")
         assert action["check_if"] == (
             "is_active_param_set_to",
@@ -393,11 +395,30 @@ class TestTheMenu:
         assert "arm_zoom_selection" in ZoomSelectManager(context=None).commands
 
     def test_every_video_can_be_set_to_zoom_to_the_cursor_or_not(self):
-        assert _all_videos_submenu("Zoom")[-2:] == (
+        assert _all_videos_submenu("Zoom")[-3:-1] == (
             "---",
             ("Zoom to Cursor", "Zoom to Cursor On [ALL]", "Zoom to Cursor Off [ALL]"),
         )
         _assert_set_for_all("Zoom to Cursor", "is_zoom_to_cursor")
+
+    def test_a_pictures_scaling_is_picked_in_zoom(self):
+        assert _submenu("video_active", "Zoom")[-1] == (
+            "Picture Scaling",
+            "Picture Scaling Smooth",
+            "Picture Scaling Pixelated",
+        )
+        assert _all_videos_submenu("Zoom")[-1] == (
+            "Picture Scaling",
+            "Picture Scaling Smooth [ALL]",
+            "Picture Scaling Pixelated [ALL]",
+        )
+        action = ACTIONS["Picture Scaling Pixelated"]
+        assert action["func"] == (
+            "active",
+            "view.set_picture_scaling",
+            PictureScaling.PIXELATED,
+        )
+        assert action["show_if"] == "is_active_picture"
 
     def test_every_video_can_be_set_to_loop_at_random_or_not(self):
         loop = next(

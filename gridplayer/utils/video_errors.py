@@ -311,6 +311,35 @@ def _vlc_said_lines(vlc_lines: tuple[str, ...], media_lib: MediaLib) -> list[str
     return ["", heading, *vlc_lines]
 
 
+def picture_error(message: str) -> ShownError:
+    """Qt could not read the picture, a player having nothing to do with it:
+    see utils/pictures.py."""
+
+    return ShownError(
+        title=message,
+        where=where_file_txt(),
+        code="Qt",
+        raw=message,
+        is_retryable=False,
+    )
+
+
+def unshown_picture_error(message: str) -> ShownError:
+    """A picture VLC isn't given, as it can't show it (see
+    VLC_UNSHOWN_PICTURE_EXT): MPV can."""
+
+    return ShownError(
+        title=message,
+        about=translate(
+            "Video Error", "MPV can: pick it in Settings > Advanced > Video Decoder."
+        ),
+        where=where_player_txt(),
+        code=MediaLib.VLC.name,
+        raw=message,
+        is_retryable=False,
+    )
+
+
 def player_error(
     message: str,
     vlc_lines: tuple[str, ...] = (),

@@ -35,6 +35,7 @@ from gridplayer.params.static import (
     VideoEndAction,
     VideoInitialState,
 )
+from gridplayer.player.managers import video_parameters_playback as playback
 from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.utils.step_sizes import seek_step_label
 from gridplayer.widgets.video_block import VideoBlock
@@ -57,6 +58,9 @@ class _Marks:
 class _Block:
     """A cell playing a video: no picture, no sound, its playback parts
     fakes (tests/fake_playback.py)."""
+
+    # as the block's, by its is_live and is_still
+    is_seekable = VideoBlock.is_seekable
 
     def __init__(self, parent: QWidget, rect, **playback):
         self.video_params = Video(uri=URI)
@@ -565,6 +569,7 @@ class TestWhenFinished:
             is_live=True,
             is_navigable=is_navigable,
             navigation=Mock(),
+            still=Mock(),
             video_params=SimpleNamespace(end_action=VideoEndAction.LOOP_FILE),
         )
 
@@ -1218,7 +1223,7 @@ class TestCopy:
 class TestLoopControl:
     def test_a_time_set_before_the_length_is_known(self):
         block = SimpleNamespace(
-            is_live=False,
+            is_seekable=True,
             video_driver=SimpleNamespace(length=0),
             video_params=SimpleNamespace(loop_start=None, loop_end=None),
             loop_start_change=Mock(),
@@ -1522,3 +1527,21 @@ class TestOpenedForOneNotLoaded:
         manager.open_for(blocks[2].video_id)
 
         assert window.tabs.current_index() == 0
+
+
+def test_a_still_has_no_time_speed_or_loop_to_set():
+    still = _Block(QWidget(), (0, 0, 100, 100))
+    still.is_still = True
+    video = _Block(QWidget(), (0, 0, 100, 100))
+
+    assert not playback.is_seekable(still)
+    assert playback.seekable([still, video]) == [video]
+
+
+@pytest.mark.parametrize("name", ["rate", "is_start_random", "loop_start", "loop_end"])
+def test_a_still_has_no_speed_or_loop(name):
+    still = _Block(QWidget(), (0, 0, 100, 100))
+    still.is_still = True
+
+    assert not playback.applies(still, name)
+    assert playback.applies(_Block(QWidget(), (0, 0, 100, 100)), name)

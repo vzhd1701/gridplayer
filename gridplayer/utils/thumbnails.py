@@ -1,6 +1,9 @@
 """Pictures of the videos on a list read from a site, as the List window
 shows them: fetched as they come to be shown, the way the rest of the app
 reaches out, and kept in the cache for the next time.
+
+A picture file on a list is its own thumbnail, read from the file, made
+small as it is read (see utils/pictures.py), and not kept.
 """
 
 import contextlib
@@ -8,6 +11,7 @@ import logging
 from collections import OrderedDict
 from collections.abc import Callable, Collection
 from concurrent.futures import Future, ThreadPoolExecutor
+from pathlib import Path
 
 from PyQt6.QtCore import (
     QBuffer,
@@ -20,8 +24,10 @@ from PyQt6.QtCore import (
 )
 from PyQt6.QtGui import QImage, QImageReader
 
+from gridplayer.params.extensions import is_picture_name
 from gridplayer.utils import cache
 from gridplayer.utils.network_errors import failure_txt
+from gridplayer.utils.pictures import read_picture
 
 _log = logging.getLogger(__name__)
 
@@ -30,6 +36,9 @@ THUMBNAILS_DIR = "thumbnails"
 
 # a picture larger than this is not one to show in a row
 MAX_THUMBNAIL_BYTES = 1024 * 1024
+
+# what a picture file's own thumbnail is asked for by, before its path
+LOCAL_PREFIX = "picture:"
 
 # how many are fetched at once
 THUMBNAILS_AT_ONCE = 4
@@ -169,7 +178,10 @@ class ThumbnailLoader(QObject):
             return
 
         try:
-            image = QImage.fromData(self._fetch(url))
+            if url.startswith(LOCAL_PREFIX):
+                image = _read_local(url, self._size)
+            else:
+                image = QImage.fromData(self._fetch(url))
         except Exception as e:
             _log.debug(f"Thumbnail not fetched: {url}: {failure_txt(e)}")
             image = None
@@ -199,6 +211,24 @@ class ThumbnailLoader(QObject):
                 self._pictures.popitem(last=False)
 
         self.loaded.emit(url)
+
+
+def local_thumbnail(path: Path) -> str | None:
+    """What a file on a list is asked for by, to be its own thumbnail: a
+    picture's; None for a video's, which has none."""
+
+    if not is_picture_name(path.name):
+        return None
+
+    return LOCAL_PREFIX + str(path)
+
+
+def _read_local(url: str, size: QSize) -> QImage:
+    picture = read_picture(
+        url.removeprefix(LOCAL_PREFIX), fit=(size.width(), size.height())
+    )
+
+    return picture.image
 
 
 def fitted(image: QImage, size: QSize) -> QImage:

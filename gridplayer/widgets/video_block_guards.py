@@ -30,7 +30,7 @@ def only_initialized(func):
 def only_seekable(func):
     def wrapper(*args, **kwargs):
         block = _block_of(args[0])
-        if block.is_live:
+        if not block.is_seekable:
             return None
         return func(*args, **kwargs)
 
