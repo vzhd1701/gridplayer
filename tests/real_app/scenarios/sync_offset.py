@@ -12,12 +12,16 @@ The Parameters window shows and sets the offset; Clear Offsets takes them
 away.
 """
 
+from statistics import median
+
 from gridplayer.params.static import SeekSyncMode
 from gridplayer.widgets.video_block_sync import SyncHold
 
 SETTINGS = {"playlist/pause_sync": True}
 
-# how far apart two videos in step may be, by their reported times
+# How far apart two videos in step may be, by their reported times: the
+# middle of a few, as one may land between one cell's report and the other's,
+# a report apart (VLC's up to 500 ms).
 IN_STEP_MS = 400
 
 
@@ -35,7 +39,7 @@ def _in_step(d, lead, follow, what):
     for _ in range(6):
         d.pump(0.25)
         gaps.append(_gap(lead, follow))
-    d.check(what, all(abs(g) < IN_STEP_MS for g in gaps), gaps)
+    d.check(what, abs(median(gaps)) < IN_STEP_MS, gaps)
 
 
 def scenario(d):
