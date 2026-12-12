@@ -1,0 +1,215 @@
+# Pictures: what VLC, libmpv and Qt make of them
+
+Measured 2026-12-12 for `docs/plans/IMAGES.md` (step 0), with test pictures
+made by Pillow and ffmpeg into `build/test-media/pictures`: a chart with a
+white square top left (rotation), JPEGs with EXIF orientation 3, 6 and 8,
+full-range gray steps (0 16 64 128 192 235 255), see-through PNG and GIF
+(the hidden pixels green, to tell blending from ignoring), photos of 12, 24,
+36 and 48 MP and a 24000 px panorama, animated GIF, APNG and WebP.
+
+Two ways: the library alone (a script loading each package's libvlc and
+libmpv, `vout=dummy` / `vo=null`), and the real app with the extension
+filter let through for the run (`tests/real_app`, Fit, captured as drawn).
+Then Qt's own reader, `QImageReader` and `QMovie`, in each package: [Qt](#qt).
+
+## What opens where
+
+✓ shown, ✗ not shown: in the app the usual error.
+
+| | Win VLC 3.0.24 | Win libmpv 0.42 (FFmpeg git) | AppImage VLC 3.0.24 | AppImage libmpv 0.39 (FFmpeg 7.1) | Flatpak VLC 3.0.23 | Flatpak libmpv 0.42 (FFmpeg 7.1) | Ubuntu 24.04, Snap: VLC 3.0.20 | Ubuntu 24.04, Snap: libmpv 0.37 (FFmpeg 6.1) | Mac VLC 3.0.24 | Mac libmpv 0.41 (MPVKit) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| JPEG | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| PNG | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ |
+| GIF | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ |
+| BMP | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ |
+| TIFF | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✗ | ✓ | ✓ | ✗ |
+| WebP | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✗ |
+| HEIC | ✗ ³ | ✓ | ✗ ³ | ✓ ¹ | ✗ | ✓ ⁴ | ✗ | ✗ | ✗ ³ | ✓ |
+| AVIF | ✗ ³ | ✓ | ✗ ³ | ✓ | ✗ | ✓ | ✗ ³ | ✓ | ✗ ³ | ✓ |
+| JPEG XL | ✗ | ✓ | ✗ | ✓ | ✗ | ✗ | ✗ | ✓ | ✗ | ✗ |
+| Animated GIF | ² | ✓ | ² | ✓ | ² | ✓ | ² | ✓ | ² | ✗ |
+| APNG | first picture | ✓ | first picture | ✓ | first picture | ✓ | first picture | ✓ | first picture | ✗ |
+| Animated WebP | ✗ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+
+¹ not marked as a picture (`image` no), and its rotation left out.
+² first picture only, unless opened with `:demux=avformat`: then it animates,
+its own length. A one-picture GIF opened so ends after 100 ms.
+³ decoded, then the file ends at once.
+⁴ its rotation left out.
+
+* The Mac's libmpv reads JPEG, HEIC and AVIF and nothing else of these:
+  MPVKit's FFmpeg has no PNG, GIF, BMP, TIFF or WebP. MPV is the Mac's
+  default (12 and later). It also gives a JPEG a length of 1 s and one
+  frame, where the others give 0.
+* In the app, a picture VLC can't open (HEIC, AVIF, WebP on Windows) is the
+  usual error, "Video stopped before initialization".
+* VLC opens pictures with its `image` demuxer and decodes them to RGB
+  (RV24, RGBA, BGRA; I420 for WebP), sent again `image-fps` times a second
+  (10) for `image-duration` seconds (10; -1 for good). The length is that
+  time, the clock runs, it seeks.
+* libmpv shows a still and keeps it for `image-display-duration`. Its time
+  stays 0. The length is 0 on 0.39 and later, but **-1 on 0.37**, which the
+  app takes for a live stream today: on Ubuntu's libmpv, and the Snap's, no
+  still picture showed in the app. Animated ones have their own length and
+  frame count, and `image` no.
+* A still is told apart by mpv's `image` (yes for stills, no for animated
+  ones), except the AppImage's HEIC (no, length 0, no frames).
+
+## Rotation (EXIF orientation)
+
+Both players report it: VLC as the track's orientation (stored size, so
+360x640 for a turned 640x360), libmpv as `video-params/rotate` (90, 180, 270),
+not as `demux-rotation`, which stays empty for a JPEG.
+
+| Output | Turned photos |
+|---|---|
+| VLC software, VLC hardware (Windows D3D11, Linux GL) | Right |
+| MPV Copy, Shared, Direct (GPU) | Turned right by mpv, but the app sizes the picture by the stored size: a 90° one is squeezed into a tall box. 180° is right. |
+| MPV software | Not turned at all: the app turns by `demux-rotation` only |
+
+So MPV needs the rotation from `video-params/rotate` where `demux-rotation`
+is empty, for the size and for the software renderer's filters.
+
+## Colours
+
+Gray steps came out exact on every output tried: Windows VLC software and
+hardware, MPV Copy, Shared, Direct and software, Ubuntu VLC software and GL.
+The full-range video stretch seen before on Linux GL doesn't happen:
+VLC decodes a picture to RGB, not J420.
+
+## Transparency
+
+| Output | See-through PNG | See-through GIF |
+|---|---|---|
+| VLC software, Windows and Linux; VLC GL | Blended over black | Shown white |
+| VLC hardware, Windows | Over black, half see-through darker (64 for 128) | Black |
+| MPV GPU outputs | Checkerboard | Checkerboard |
+| MPV software | Alpha ignored: the hidden colour shows | Shown white |
+
+mpv's default backdrop is a checkerboard: `background=tiles` on 0.39 and
+later, `alpha=blend-tiles` (with `background` a colour) on 0.37. Black is
+`background=color` with `background-color=#000000` on the newer, `alpha=blend`
+on 0.37: asked of mpv by option, as the libmpv rule says. The software
+renderer needs the alpha taken out before it (premultiplied onto black, not
+tried yet).
+
+## Big photos
+
+| | VLC (any build) | libmpv |
+|---|---|---|
+| Wider or taller than 8192 px | Decoded, never shown | Shown (24000 px panorama, Windows) |
+| 48 MP (8000x6000) | Not decoded: "Video stopped before initialization" | Shown |
+
+One picture in one cell, Windows, the app's whole process tree, settled:
+
+| Picture | VLC software | VLC hardware | MPV Direct | MPV Copy |
+|---|---|---|---|---|
+| 640x360 | 146 MB, 7% of a core | 274 MB, 7% | 189 MB, 5% | 198 MB, 1% |
+| 12 MP | 782 MB, 35% | | | |
+| 24 MP | 1372 MB, 70% | 1313 MB, 63% | 220 MB, 6% | |
+| 36 MP | 1988 MB, 88% | 1851 MB, 92% | 247 MB, 6% | |
+| 48 MP | fails | fails | 257 MB, 7% | 270 MB, 0% |
+
+VLC keeps several copies of the whole decoded picture and sends one again
+ten times a second. `:image-fps=1` with `:image-duration=-1` halves it (12 MP
+444 MB, 22%; 24 MP 752 MB, 41%; four pictures of 12, 24 and two small 1085
+MB, 56%), still far from MPV. `0.2` gains little more.
+
+## Qt
+
+`QImageReader` (stills) and `QMovie` (animated), with Qt's image plugins as
+each package has them: PyQt6's own (gif, jpeg, tiff, webp, svg, ico, tga,
+icns, wbmp) on Windows, in the AppImage and in the Snap; the same plus
+macOS's ImageIO reader (heic, heif, jp2) in the PyQt6 wheel on the Mac; the
+KDE runtime's, with KImageFormats, in the Flatpak (Qt 6.11.3).
+
+| | Windows, AppImage, Snap | Mac | Flatpak |
+|---|---|---|---|
+| JPEG, PNG, BMP | ✓ | ✓ | ✓ |
+| TIFF, WebP, GIF | ✓ ¹ | ✓ ¹ | ✓ |
+| HEIC | ✗ | ✓ ¹ | ✓ |
+| AVIF | ✗ | ✗ | ✓ |
+| JPEG XL | ✗ | ✗ | ✓ |
+| Animated GIF, WebP (`QMovie`) | ✓ ¹ | ✓ ¹ | ✓ |
+| APNG | first picture | first picture | first picture |
+
+¹ with PyQt6's plugins as they come. The Windows and Mac packages leave
+out the GIF, TIFF and WebP readers today (`del_bins` in
+`scripts/pyinstaller/`), and the Mac one macOS's HEIC reader too; the
+AppImage and the Snap keep them.
+
+* EXIF orientation: `setAutoTransform(True)` turns JPEGs (90, 180, 270) and
+  HEIC (Mac, Flatpak) upright; `transformation()` says which way before
+  reading.
+* The frame count is known before anything is decoded (`imageCount()`,
+  `supportsAnimation()`): a one-picture GIF is 1, an animated one 20. The
+  Mac's HEIC reader says 0.
+* Colours: gray steps exact. Transparency: the image keeps its alpha, so
+  what is behind is the drawing's to choose.
+* Big photos (Windows; Flatpak and Mac within 30%):
+
+  | Picture | Read whole | Read scaled to 1920x1080 (`setScaledSize`) |
+  |---|---|---|
+  | 12 MP | 39 ms, 46 MB | |
+  | 24 MP | 75 ms, 92 MB | 1620x1080, 23 ms |
+  | 36 MP | 120 ms, 137 MB | 1920x1080, 21 ms |
+  | 48 MP | 178 ms, 183 MB | 1440x1080, 28 ms |
+  | 24000x3000 | refused: over the 256 MB `allocationLimit()` | 1920x240, 28 ms |
+
+  A JPEG read scaled is decoded scaled (libjpeg's DCT scaling), so it is
+  faster than the whole and about 6–8 MB in memory. PNG, TIFF, BMP and WebP
+  are decoded whole, then scaled: a 12000x8000 one (384 MB) is refused even
+  scaled, under the 256 MB limit, and read in 0.3–0.6 s at 1 GB. Qt may hold
+  1 GB as it reads one (`_DECODE_LIMIT_MB`); a picture is still read no
+  bigger than 256 MB (`_READ_LIMIT_MB`).
+
+## In the app (2026-12-12, after steps 1–5 of plans/IMAGES.md)
+
+Measured on Windows (VLC 3.0.24 software, offscreen, unless said), with
+the Ubuntu and Mac VMs running the same `pictures` scenario.
+
+* A still drawn by Qt costs nothing while on show (0% of a core). The
+  first read now waits for the cell to be laid out: cells opened together
+  are sized after they are made, and were first read at 100x56, then again.
+* Animated GIF and WebP, every frame read at the cell's size and played
+  from memory (not `QMovie`, which decodes on the GUI thread):
+
+  | 16 cells of | Loaded in | Memory | Playing |
+  |---|---|---|---|
+  | GIF 480x270, 100 frames at 25 fps | 1.0 s | +380 MB (24 MB a cell at 320x180) | 3% of a core |
+  | WebP 1280x720, 120 frames at 15 fps | 6.7 s | +476 MB | 4% of a core |
+
+  One such WebP alone loads in 0.7 s. The time is decoding: every frame
+  is decoded whole whatever size it is read at. A cell keeps at most
+  64 MB of frames (`ANIMATION_BUDGET_BYTES`); a longer one is read smaller,
+  down to a quarter of the cell's size.
+* VLC with `:image-duration=-1` says a length of 0 for a picture, but its
+  clock runs on (7 s after 7 s): a still's time is no measure, and the
+  cell goes by its own timer. The app took VLC's 0 for "not known yet",
+  waited 3 s and called the picture live; for a picture file the 0 is
+  final now.
+* VLC opens an AVIF through avformat (`av01`): one frame, then the media
+  ends, and the media list's repeat starts it over and over, at 131–158%
+  of a core. Kept on show by turning the repeat off once loaded, it was
+  1%; but on Hardware VLC the end comes while the cell waits for its
+  output window, and a stopped input takes that window, and the picture,
+  with it. Opening such pictures in VLC's Software output on Hardware
+  cells worked too. Both were dropped (2026-12-12, the user's call: MPV
+  is the default, and VLC can't show HEIC or JPEG XL anyway): VLC isn't
+  given AVIF, HEIC, HEIF or JPEG XL at all (`VLC_UNSHOWN_PICTURE_EXT`),
+  the cell says "VLC can't show this picture" and that MPV can.
+* APNG on VLC: its first picture, as a still, 4–7% of a core.
+* libmpv marks a picture's track `image`: a still, its length 0, kept on
+  show by `image-display-duration=inf`. The AppImage's libmpv opens HEIC
+  unmarked, so a picture file with no length counts as a still too.
+* The Windows package rebuilt with the spec change has `qgif`, `qtiff`
+  and `qwebp` (it had only `qico`, `qjpeg`, `qsvg`).
+
+## Not checked
+
+* Anything drawn on a Mac: the Mac VM draws no video. Only the libraries
+  were tried there.
+* Big photos on Linux and the Mac.
+* The software renderer's alpha fix, and VLC's white GIF backdrop's cause.
+* Animations on Linux and the Mac beyond the scenario's small GIF, and on
+  a slow machine.
