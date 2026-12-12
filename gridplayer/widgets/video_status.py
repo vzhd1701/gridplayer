@@ -12,7 +12,7 @@ import math
 import time
 from enum import Enum, auto
 
-from PyQt6.QtCore import QPointF, QRect, QRectF, Qt, QTimer
+from PyQt6.QtCore import QPointF, QRect, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (
     QColor,
     QFont,
@@ -20,6 +20,7 @@ from PyQt6.QtGui import (
     QPainter,
     QPainterPath,
     QPen,
+    QPixmap,
 )
 from PyQt6.QtWidgets import QGraphicsOpacityEffect, QSizePolicy, QWidget
 
@@ -83,6 +84,11 @@ TITLE_POINTS = 2
 DETAIL_POINTS = 1
 
 FRAME_MS = 33
+
+# Another video put in the cell's place, what it showed is kept up this
+# long at most before it says it loads: a picture is read in 20-200ms, and
+# the status flashed up for that long between each, flipping through them.
+HELD_PICTURE_MS = 400
 
 # the jumping bars of a video opening: up in 100ms, down in 900ms, each at
 # its own point of that, the outer ones together, as they always have
@@ -171,6 +177,9 @@ class VideoStatus(QWidget):
     # in the colour picked for behind the videos, see widgets/canvas.py
     is_on_canvas = True
 
+    # what was shown held long enough: it says it loads now
+    hold_timed_out = pyqtSignal()
+
     def __init__(self, icon="processing", is_framed=False, **kwargs):
         super().__init__(**kwargs)
 
@@ -225,6 +234,15 @@ class VideoStatus(QWidget):
         self._ticker = QTimer(self)
         self._ticker.setInterval(FRAME_MS)
         self._ticker.timeout.connect(self._tick)
+
+        # what the cell showed before, up in place of the loading status
+        # for a moment: see hold_picture
+        self._is_holding = False
+        self._held_picture: QPixmap | None = None
+        self._hold_timer = QTimer(self)
+        self._hold_timer.setSingleShot(True)
+        self._hold_timer.setInterval(HELD_PICTURE_MS)
+        self._hold_timer.timeout.connect(self._hold_ran_out)
 
         self.icon = icon
 
@@ -369,6 +387,8 @@ class VideoStatus(QWidget):
         self._countdown_told_at = time.monotonic()
 
     def show_error(self, error: ShownError, note: str = ""):
+        self.drop_held_picture()
+
         self._mode = StatusMode.ERROR
         self._icon_name = error.icon
         self._text = error.title
@@ -377,6 +397,38 @@ class VideoStatus(QWidget):
 
         self._sync_ticker()
         self.update()
+
+    @property
+    def is_holding(self) -> bool:
+        return self._is_holding
+
+    def hold_picture(self, picture: QPixmap | None):
+        """Another video on its way in place of the one shown: the picture
+        it showed (None, nothing) stays up while it loads, rather than the
+        loading status, until it is hidden for the new one or HELD_PICTURE_MS
+        have gone by. Flipping through pictures, each is up in its place."""
+
+        self._is_holding = True
+        self._held_picture = picture
+        self._hold_timer.start()
+
+        self._sync_ticker()
+        self.update()
+
+    def drop_held_picture(self):
+        if not self._is_holding:
+            return
+
+        self._hold_timer.stop()
+        self._is_holding = False
+        self._held_picture = None
+
+        self._sync_ticker()
+        self.update()
+
+    def _hold_ran_out(self):
+        self.drop_held_picture()
+        self.hold_timed_out.emit()
 
     def set_is_active(self, is_active: bool):
         if self._is_active != is_active:
@@ -396,13 +448,20 @@ class VideoStatus(QWidget):
     def hideEvent(self, event):
         self._ticker.stop()
 
+        # the new video up in its place
+        self.drop_held_picture()
+
     def _tick(self):
         # what moves is inside the frame: the frame left be, and the overlay
         # over the cell painted again only where it is over what moves
         self.update(self.content_rect().toAlignedRect())
 
     def _sync_ticker(self):
-        is_moving = self._mode is StatusMode.LOADING and self.isVisible()
+        is_moving = (
+            self._mode is StatusMode.LOADING
+            and self.isVisible()
+            and not self._is_holding
+        )
 
         if is_moving and not self._ticker.isActive():
             self._ticker.start()
@@ -412,6 +471,10 @@ class VideoStatus(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        if self._is_holding and self._mode is StatusMode.LOADING:
+            self._paint_held(painter)
+            return
 
         if self._is_framed:
             paint_solid_outline(self, painter, is_active=self._is_active)
@@ -425,6 +488,14 @@ class VideoStatus(QWidget):
             self._paint_rows(painter, self._error_rows())
         else:
             self._paint_rows(painter, self._loading_rows())
+
+    def _paint_held(self, painter):
+        # as it was, frame and all: a picture without the frame, nothing
+        # with it, the cell empty
+        if self._held_picture is not None:
+            painter.drawPixmap(self.rect(), self._held_picture)
+        elif self._is_framed:
+            paint_solid_outline(self, painter, is_active=self._is_active)
 
     def content_rect(self) -> QRectF:
         """Inside the frame, and between the overlay's bars where there is

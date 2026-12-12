@@ -1,6 +1,6 @@
 import pytest
 from PyQt6.QtCore import QRectF
-from PyQt6.QtGui import QImage, QPainter
+from PyQt6.QtGui import QColor, QImage, QPainter, QPixmap
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.utils.video_errors import ShownError
@@ -322,5 +322,70 @@ def test_it_moves_only_while_loading_and_shown():
 
     status.hide()
     assert not status._ticker.isActive()
+
+    status.close()
+
+
+# what the cell showed, held up as another video loads
+
+
+def _painted_image(status):
+    # render() into an image paints nothing through its opacity effect
+    return status.grab().toImage()
+
+
+def test_a_held_picture_is_shown_in_place_of_loading():
+    status = VideoStatus(is_framed=True)
+    status.resize(120, 80)
+    status.show()
+    QApplication.processEvents()
+
+    picture = QPixmap(120, 80)
+    picture.fill(QColor("red"))
+    status.hold_picture(picture)
+
+    assert status.is_holding
+    # nothing moves under it
+    assert not status._ticker.isActive()
+    assert _painted_image(status).pixelColor(60, 40).red() > 200
+
+    status.close()
+
+
+def test_a_held_picture_goes_after_a_while():
+    status = VideoStatus(is_framed=True)
+    status.resize(120, 80)
+    status.show()
+    QApplication.processEvents()
+
+    status.hold_picture(QPixmap(120, 80))
+    assert status._hold_timer.interval() == status_module.HELD_PICTURE_MS
+
+    timed_out = []
+    status.hold_timed_out.connect(lambda: timed_out.append(True))
+    status._hold_timer.timeout.emit()
+
+    assert not status.is_holding
+    assert timed_out
+    # saying it loads, as it does
+    assert status._ticker.isActive()
+
+    status.close()
+
+
+def test_a_held_picture_goes_with_the_status_or_for_an_error():
+    status = VideoStatus(is_framed=True)
+    status.resize(120, 80)
+    status.show()
+    QApplication.processEvents()
+
+    status.hold_picture(None)
+    status.hide()
+    assert not status.is_holding
+
+    status.show()
+    status.hold_picture(None)
+    status.show_error(ShownError(title="Access denied"))
+    assert not status.is_holding
 
     status.close()

@@ -232,6 +232,9 @@ class StatusControl(VideoBlockPart):
         if self._block.is_stopped:
             return OverlayMode.STOPPED
 
+        if self._block.video_status.is_holding:
+            return OverlayMode.HELD
+
         # the status over the cell, whatever player is still behind it, as
         # a reload says so before the old one is gone
         is_status_shown = not self._block.video_status.isHidden()
@@ -252,7 +255,9 @@ class StatusControl(VideoBlockPart):
             )
 
         self._block.overlay.set_mode(mode)
-        self._block.overlay.set_is_on_chrome(mode is not OverlayMode.VIDEO)
+        self._block.overlay.set_is_on_chrome(
+            mode not in {OverlayMode.VIDEO, OverlayMode.HELD}
+        )
 
     def set_text(self, info_text):
         self._block.video_status.status_text = translate("Video Status", info_text)

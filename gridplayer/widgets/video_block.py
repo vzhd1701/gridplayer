@@ -712,6 +712,8 @@ class VideoBlock(QWidget):
         self.video_status = VideoStatus(parent=self, is_framed=True)
         self.video_status.setMouseTracking(True)
         self.video_status.setWindowFlags(Qt.WindowType.WindowTransparentForInput)
+        # the overlay as over a video while it held what was shown
+        self.video_status.hold_timed_out.connect(self.status.sync_overlay_mode)
 
         self.layout_main.addWidget(self.video_status)
         self.layout_main.addWidget(self.overlay)
@@ -2174,6 +2176,9 @@ class VideoBlock(QWidget):
 
         # Shut down current video
         if not is_first_video or is_reopen:
+            if not is_first_video:
+                self._hold_shown_picture()
+
             self.reset()
 
         if self.video_params.is_stopped and not self.is_video_initialized:
@@ -2181,6 +2186,25 @@ class VideoBlock(QWidget):
             return
 
         self._start_load()
+
+    def _hold_shown_picture(self):
+        """Another video in the cell's place: what it shows stays up for a
+        moment as the new one loads, see VideoStatus.hold_picture.
+
+        Not over a status already up: loading, the picture held is still the
+        one before, or failed. A player drawing into a window of its own has
+        no picture to take; the cell is left empty for that moment."""
+
+        if not self.isVisible() or not self.video_status.isHidden():
+            return
+
+        driver = self.video_driver
+        picture = None
+
+        if driver is not None and not driver.is_native_surface and driver.isVisible():
+            picture = driver.grab()
+
+        self.video_status.hold_picture(picture)
 
     def _present_waiting(self):
         """The cell there at once, saying so while the list it is to play

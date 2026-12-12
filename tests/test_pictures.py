@@ -33,6 +33,7 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_still import still_txt
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_picture import VideoFramePicture
+from gridplayer.widgets.video_overlay import OverlayMode
 
 
 def _wait_until(condition, timeout_s=5.0):
@@ -942,3 +943,71 @@ def test_vlc_paused_as_a_picture_loads_is_no_bad_file(name, is_error):
     player.cb_paused(None)
 
     assert bool(errors) is is_error
+
+
+# flipping from one to the next
+
+
+def _shown_color(cell):
+    """What the cell's status paints, in its middle."""
+
+    image = cell.video_status.grab().toImage()
+    return image.pixelColor(image.width() // 2, image.height() // 2)
+
+
+def test_flipping_keeps_the_picture_up_until_the_next(cell, tmp_path):
+    red = _picture(tmp_path / "a.png", 64, 64, Qt.GlobalColor.red)
+    blue = _picture(tmp_path / "b.png", 64, 64, Qt.GlobalColor.blue)
+
+    cell.set_video(Video(uri=red))
+    _wait_until(lambda: cell.is_video_initialized)
+    _wait_until(lambda: cell.video_status.isHidden())
+
+    cell.set_video(Video(uri=blue))
+
+    # the red one still up while the blue one is read, not the status
+    assert cell.video_status.is_holding
+    assert _shown_color(cell).red() > 200
+    # the overlay over it as over a picture, with no Stop to offer
+    assert cell.overlay.mode is OverlayMode.HELD
+    assert not cell.overlay._is_on_chrome
+    assert not cell.overlay._wanted[cell.overlay.stop_button]
+
+    _wait_until(lambda: cell.is_video_initialized and cell.video_status.isHidden())
+    assert not cell.video_status.is_holding
+    assert cell.overlay.mode is OverlayMode.VIDEO
+
+
+def test_a_hold_run_out_says_it_loads(mocker, cell, tmp_path):
+    cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
+    _wait_until(lambda: cell.is_video_initialized and cell.video_status.isHidden())
+
+    # a video that takes its time loading
+    mocker.patch.object(VideoFrameDummy, "load_video")
+    video = tmp_path / "b.mp4"
+    video.touch()
+    cell.set_video(Video(uri=video))
+    assert cell.overlay.mode is OverlayMode.HELD
+
+    cell.video_status._hold_timer.timeout.emit()
+
+    assert cell.overlay.mode is OverlayMode.LOADING
+    assert cell.overlay._is_on_chrome
+
+
+def test_the_first_load_says_it_loads_at_once(cell, tmp_path):
+    cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
+
+    assert not cell.video_status.is_holding
+
+
+def test_flipping_from_a_status_holds_nothing(cell, tmp_path):
+    broken = tmp_path / "a.jpg"
+    broken.write_bytes(b"not a picture")
+
+    cell.set_video(Video(uri=broken))
+    _wait_until(lambda: cell._is_error)
+
+    cell.set_video(Video(uri=_picture(tmp_path / "b.png", 64, 64)))
+
+    assert not cell.video_status.is_holding

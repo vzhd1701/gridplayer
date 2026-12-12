@@ -91,6 +91,9 @@ class OverlayMode(Enum):
     STOPPED = auto()
     # still loading: a way to stop it
     LOADING = auto()
+    # another on its way, what was shown kept up a moment (see
+    # VideoStatus.hold_picture): over it as over a video, nothing offered
+    HELD = auto()
     # failed: try again, more about why, and on to the next of its list
     ERROR = auto()
 

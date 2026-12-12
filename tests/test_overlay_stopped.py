@@ -484,10 +484,26 @@ def test_overlay_mode_follows_the_cell(
     block.is_video_initialized = is_initialized
     block.is_loading = not is_initialized and not is_stopped and not is_error
     block.video_status.isHidden.return_value = not is_status
+    block.video_status.is_holding = False
     status = StatusControl(block)
     status.is_kept_for_picture = is_kept
 
     assert status._overlay_mode() is mode
+
+
+def test_overlay_over_what_is_held_offers_nothing(mocker):
+    block = mocker.Mock()
+    block.is_error = False
+    block.is_stopped = False
+    block.is_loading = True
+    block.video_status.isHidden.return_value = False
+    block.video_status.is_holding = True
+
+    assert StatusControl(block)._overlay_mode() is OverlayMode.HELD
+
+    # failed, it says so
+    block.is_error = True
+    assert StatusControl(block)._overlay_mode() is OverlayMode.ERROR
 
 
 def test_the_overlay_turns_along_with_the_status(mocker):
@@ -542,7 +558,9 @@ def test_overlay_on_chrome_but_over_a_video(mocker):
         status.sync_overlay_mode()
 
         block.overlay.set_mode.assert_called_with(mode)
-        block.overlay.set_is_on_chrome.assert_called_with(mode is not OverlayMode.VIDEO)
+        block.overlay.set_is_on_chrome.assert_called_with(
+            mode not in {OverlayMode.VIDEO, OverlayMode.HELD}
+        )
 
 
 @pytest.mark.parametrize(
