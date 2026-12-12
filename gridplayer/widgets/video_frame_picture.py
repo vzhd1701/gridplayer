@@ -633,7 +633,8 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
 
         if self._frame_count:
             self.screenshot_taken.emit(
-                self.video_driver.frame_shown(), self.screenshot_view()
+                self._as_shown(self.video_driver.frame_shown()),
+                self.screenshot_view(),
             )
             return
 
@@ -642,7 +643,18 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
     def _screenshot_read(self, picture: ReadPicture | None) -> None:
         image = picture.image if picture is not None else None
 
-        self.screenshot_taken.emit(image, self.screenshot_view())
+        self.screenshot_taken.emit(self._as_shown(image), self.screenshot_view())
+
+    def _as_shown(self, image: QImage | None) -> QImage | None:
+        """Turned or flipped as the cell shows it, as a player hands its
+        frames over: the screenshot's view is for the frame as it comes."""
+
+        turn = _TURNS.get(self._transform)
+
+        if image is None or turn is None:
+            return image
+
+        return image.transformed(turn)
 
     def cleanup_start(self) -> None:
         self._load_timer.stop()

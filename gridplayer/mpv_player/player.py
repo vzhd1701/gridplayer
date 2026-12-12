@@ -75,6 +75,7 @@ from gridplayer.utils.app_dir import get_app_cache_dir
 from gridplayer.utils.glibc_malloc import give_back_freed_memory
 from gridplayer.utils.log_config import DISABLED
 from gridplayer.utils.media_libs import find_libvlc
+from gridplayer.utils.misc import is_url
 from gridplayer.utils.qt import MILLISECONDS, translate
 from gridplayer.utils.video_memory import room as video_memory_room
 from gridplayer.vlc_player.static import (
@@ -2639,8 +2640,10 @@ def _track_sar(track: dict) -> tuple[int, int] | None:
 
 def _is_still(track_list, media: Media, uri: str, duration) -> bool:
     """A still picture, not a video: its one picture mpv marks an image (not a
-    song's cover, which isn't listed), with no sound. Or a picture file with
-    no length at all, as the AppImage's libmpv opens a HEIC unmarked."""
+    song's cover, which isn't listed), with no sound; a link only if named a
+    picture, a camera's MJPEG feed not marked live being marked an image too.
+    Or a picture file with no length at all, as the AppImage's libmpv opens a
+    HEIC unmarked."""
 
     if media.audio_tracks or len(media.video_tracks) != 1:
         return False
@@ -2652,7 +2655,7 @@ def _is_still(track_list, media: Media, uri: str, duration) -> bool:
     ]
 
     if pictures and pictures[0].get("image"):
-        return True
+        return not is_url(uri) or is_picture_name(uri)
 
     return not duration and is_picture_name(uri)
 

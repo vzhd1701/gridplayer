@@ -1728,6 +1728,29 @@ def test_a_live_feed_mpv_marks_an_image_is_no_still():
     assert media.is_live
 
 
+def test_a_feed_mpv_marks_an_image_is_no_still_unless_named_one():
+    # a camera's MJPEG feed not marked live
+    feed = _player(uri="http://camera.local/video")
+    feed.mpv.duration = None
+    feed.mpv.track_list = [{"type": "video", "id": 1, "image": True}]
+
+    assert not feed._media_from_tracks().is_still
+
+    picture = _player(uri="http://example.com/a.jpg")
+    picture.mpv.duration = None
+    picture.mpv.track_list = [{"type": "video", "id": 1, "image": True}]
+
+    assert picture._media_from_tracks().is_still
+
+
+def test_a_file_mpv_marks_an_image_is_a_still():
+    player = _player(uri="C:/pictures/a.avif")
+    player.mpv.duration = None
+    player.mpv.track_list = [{"type": "video", "id": 1, "image": True}]
+
+    assert player._media_from_tracks().is_still
+
+
 def _preloaded(player):
     player._on_event(
         SimpleNamespace(event_id=SimpleNamespace(value=25), data=SimpleNamespace(id=7))

@@ -289,6 +289,27 @@ def test_a_picture_screenshot_is_all_of_it(cell, tmp_path):
     assert view.frame_size == (1600, 900)
 
 
+def test_a_turned_picture_screenshot_is_turned(cell, tmp_path):
+    Settings().set("screenshots/dir", str(tmp_path / "shots"))
+    path = _picture(tmp_path / "a.jpg", 1600, 900)
+    cell.set_video(Video(uri=path, transform=VideoTransform.ROTATE_90))
+    _wait_until(lambda: cell.is_video_initialized)
+
+    taken = []
+    frame = cell.video_driver
+    frame.screenshot_taken.connect(lambda image, view: taken.append((image, view)))
+
+    frame.take_screenshot()
+    _wait_until(lambda: taken)
+
+    image, view = taken[0]
+    assert (image.width(), image.height()) == (900, 1600)
+    assert view.frame_size == (900, 1600)
+    # the mark top left of the stored picture is top right turned clockwise
+    assert image.pixelColor(880, 20).lightness() > 200
+    assert image.pixelColor(20, 20).lightness() < 200
+
+
 def test_a_frame_let_go_of_drops_its_reads(cell, tmp_path):
     path = _picture(tmp_path / "a.jpg", 64, 64)
     cell.set_video(Video(uri=path))
@@ -501,7 +522,7 @@ def test_mpv_takes_a_picture_it_marks_for_a_still():
 
     tracks = [{"type": "video", "id": 1, "image": True}]
 
-    assert _is_still(tracks, _media(), "https://example.com/a", 0)
+    assert _is_still(tracks, _media(), "C:/pictures/a.avif", 0)
 
 
 def test_mpv_takes_a_picture_file_with_no_length_for_a_still():

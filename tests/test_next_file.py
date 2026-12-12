@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from gridplayer.params.extensions import media_kind
 from gridplayer.params.static import FolderKinds, MediaKind
 from gridplayer.utils.list_progress import ReadingEnough
 from gridplayer.utils.next_file import (
@@ -119,13 +120,25 @@ class TestWhatIsFound:
         videos = scan.of_kinds(frozenset((MediaKind.VIDEO,)))
         pictures = scan.of_kinds(frozenset((MediaKind.PICTURE,)))
 
-        # ogg may be either, and counts as a video
-        assert _names(videos) == ["a.mp4", "d.ogg"]
+        # ogg may be either, but counts as sound
+        assert _names(videos) == ["a.mp4"]
+        assert _names(scan.of_kinds(frozenset((MediaKind.AUDIO,)))) == [
+            "c.mp3",
+            "d.ogg",
+        ]
         assert _names(pictures) == ["b.jpg", "e.png"]
         assert list(pictures.keys) == sorted(pictures.keys)
         # made once
         assert scan.of_kinds(frozenset((MediaKind.VIDEO,))) is videos
         assert scan.of_kinds(frozenset(MediaKind)) is scan
+
+    def test_a_music_folder_steps_through_its_ogg_and_mp2_songs(self, tmp_path):
+        assert cell_kinds(FolderKinds.SAME, tmp_path / "a.mp3") == {MediaKind.AUDIO}
+        assert media_kind("b.ogg") is MediaKind.AUDIO
+        assert media_kind("c.MP2") is MediaKind.AUDIO
+        # what is a video only in Ogg or MPEG-2 says so
+        assert media_kind("d.ogv") is MediaKind.VIDEO
+        assert media_kind("e.mp2v") is MediaKind.VIDEO
 
     def test_a_cell_steps_through_the_kind_playing(self, tmp_path):
         assert cell_kinds(FolderKinds.SAME, tmp_path / "a.jpg") == {MediaKind.PICTURE}

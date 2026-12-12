@@ -184,17 +184,24 @@ def is_picture_vlc_cant_show(name: str) -> bool:
     return has_extension(name, VLC_UNSHOWN_PICTURE_EXT)
 
 
+# in both lists, but nearly always sound: a video in Ogg is an .ogv now,
+# an MPEG-2 one an .mp2v
+SOUND_FIRST_EXT = frozenset(("mp2", "ogg"))
+
+
 def media_kind(name: str) -> MediaKind:
     """What a file is, by its extension alone: nothing is opened to look. One
-    that may be either, as ogg, mp2 or mkv, counts as a video, and so does a
-    .strm file, whatever its link is to."""
+    that may be either counts as a video, as mkv, but ogg and mp2 as sound
+    (SOUND_FIRST_EXT); a .strm file is a video, whatever its link is to."""
 
     extension = name.rpartition(".")[2].lower()
 
     if extension in SUPPORTED_IMAGE_EXT:
         return MediaKind.PICTURE
 
-    if extension in SUPPORTED_AUDIO_EXT and extension not in SUPPORTED_VIDEO_EXT:
+    if extension in SUPPORTED_AUDIO_EXT and (
+        extension not in SUPPORTED_VIDEO_EXT or extension in SOUND_FIRST_EXT
+    ):
         return MediaKind.AUDIO
 
     return MediaKind.VIDEO
