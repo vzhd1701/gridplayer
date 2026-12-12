@@ -65,13 +65,9 @@ del_bins = [
     "QtNetwork",
     "PyQt6/Qt6/lib/QtNetwork.framework",
     "PyQt6/Qt6/plugins/generic/libqtuiotouchplugin",
-    "PyQt6/Qt6/plugins/imageformats/libqgif",
-    "PyQt6/Qt6/plugins/imageformats/libqmacheif",
     "PyQt6/Qt6/plugins/imageformats/libqmacjp2",
     "PyQt6/Qt6/plugins/imageformats/libqtga",
-    "PyQt6/Qt6/plugins/imageformats/libqtiff",
     "PyQt6/Qt6/plugins/imageformats/libqwbmp",
-    "PyQt6/Qt6/plugins/imageformats/libqwebp",
     "PyQt6/Qt6/plugins/platforms/libqminimal",
     "PyQt6/Qt6/plugins/platforms/libqoffscreen",
 ]

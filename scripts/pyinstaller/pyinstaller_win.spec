@@ -61,12 +61,9 @@ del_bins = [
     # brought in only by the TUIO touch plugin, touches sent over the network
     r"PyQt6\Qt6\bin\Qt6Network",
     r"PyQt6\Qt6\plugins\generic\qtuiotouchplugin",
-    r"PyQt6\Qt6\plugins\imageformats\qgif",
     r"PyQt6\Qt6\plugins\imageformats\qicns",
     r"PyQt6\Qt6\plugins\imageformats\qtga",
-    r"PyQt6\Qt6\plugins\imageformats\qtiff",
     r"PyQt6\Qt6\plugins\imageformats\qwbmp",
-    r"PyQt6\Qt6\plugins\imageformats\qwebp",
     r"PyQt6\Qt6\plugins\platforms\qdirect2d",
     r"PyQt6\Qt6\plugins\platforms\qminimal",
     r"PyQt6\Qt6\plugins\platforms\qoffscreen",
