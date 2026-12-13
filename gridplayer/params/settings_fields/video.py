@@ -293,8 +293,10 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
         choices=choices.folder_kinds,
         tooltip=translate(
             "Play From Folder",
-            "Which files next, previous and random files come from. Same kind:"
-            " videos after a video, songs after a song, pictures after a picture.",
+            "Which files next, previous and random files come from, and which"
+            " files an added folder brings. Same kind: videos after a video,"
+            " songs after a song, pictures after a picture. An added folder"
+            " brings every kind.",
         ),
     ),
     ComboField(
