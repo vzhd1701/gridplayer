@@ -5,6 +5,7 @@ import signal
 from contextlib import suppress
 from multiprocessing.process import active_children
 from typing import NoReturn
+from urllib.parse import urlsplit
 
 from gridplayer.params import env
 
@@ -60,3 +61,10 @@ def end_process(exit_code: int) -> NoReturn:
 
 def is_url(s) -> bool:
     return bool(re.match("^[a-z]+://", s))
+
+
+def name_of(uri: str) -> str:
+    """What a file's or a link's extension is read from: a link's path,
+    "photo.jpg?w=800" being a .jpg."""
+
+    return urlsplit(uri).path if is_url(uri) else uri

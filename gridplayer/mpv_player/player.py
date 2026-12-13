@@ -75,7 +75,7 @@ from gridplayer.utils.app_dir import get_app_cache_dir
 from gridplayer.utils.glibc_malloc import give_back_freed_memory
 from gridplayer.utils.log_config import DISABLED
 from gridplayer.utils.media_libs import find_libvlc
-from gridplayer.utils.misc import is_url
+from gridplayer.utils.misc import is_url, name_of
 from gridplayer.utils.qt import MILLISECONDS, translate
 from gridplayer.utils.video_memory import room as video_memory_room
 from gridplayer.vlc_player.static import (
@@ -2654,8 +2654,7 @@ def _is_still(track_list, media: Media, uri: str, duration) -> bool:
         if track.get("type") == "video" and not track.get("albumart")
     ]
 
-    # a link by its path: "photo.jpg?w=800" is a picture too
-    name = QUrl(uri).path() if is_url(uri) else uri
+    name = name_of(uri)
 
     if pictures and pictures[0].get("image"):
         return not is_url(uri) or is_picture_name(name)

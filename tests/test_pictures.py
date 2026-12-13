@@ -390,6 +390,18 @@ def test_a_picture_qt_cant_read_is_an_error(cell, tmp_path):
     assert cell.status.last_error.code == "Qt"
 
 
+def test_a_read_that_fails_otherwise_is_an_error_too(mocker, cell, tmp_path):
+    mocker.patch(
+        "gridplayer.widgets.video_frame_picture.read_changed",
+        side_effect=MemoryError("too big"),
+    )
+
+    cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
+    _wait_until(lambda: cell._is_error)
+
+    assert not cell.is_video_initialized
+
+
 def test_a_picture_zoomed_in_is_read_again_sharper(cell, tmp_path):
     path = _picture(tmp_path / "a.jpg", 2560, 1440)
 
@@ -516,6 +528,21 @@ def test_a_still_that_stays_has_no_play_pause(cell, tmp_path):
     cell.still.set_time(5)
     assert cell.is_pausable
     assert cell.overlay._wanted[cell.overlay.play_pause_button]
+
+
+def test_a_cell_that_failed_still_takes_play_pause(mocker, cell, tmp_path):
+    path = tmp_path / "a.jpg"
+    path.write_bytes(b"not a picture")
+    cell.set_video(Video(uri=path))
+    _wait_until(lambda: cell._is_error)
+    set_pause = mocker.patch.object(cell, "set_pause")
+    followed = []
+    cell.sync_pause.connect(followed.append)
+
+    cell.play_pause()
+
+    set_pause.assert_called_once()
+    assert len(followed) == 1
 
 
 def test_a_paused_still_set_to_stay_can_be_played_again(cell, tmp_path):
@@ -969,6 +996,49 @@ def test_vlc_isnt_given_a_picture_it_cant_show(mocker, tmp_path):
 
     assert errors == ["VLC can't show this picture"]
     player.instance.media_new_path.assert_not_called()
+
+
+def _vlc_loading(mocker, uri):
+    player = _Vlc(vlc_instance=None)
+    mocker.patch.object(Settings(), "sync_get", return_value=10)
+    player.instance = MagicMock()
+    errors = []
+    player.notify_error = lambda error, vlc_lines: errors.append(error)
+
+    player.load_video(
+        MediaInput(
+            uri=uri,
+            is_live=False,
+            is_audio_only=False,
+            size=(0, 0),
+            video=Video(uri=uri),
+        )
+    )
+
+    return player, errors
+
+
+def test_vlc_takes_a_picture_link_with_a_query_for_a_still(mocker):
+    player, errors = _vlc_loading(mocker, "https://cdn.example.com/photo.jpg?w=800#top")
+
+    assert not errors
+    assert ":image-duration=-1" in player._media_options
+
+    player._media_input_vlc.get_duration.return_value = 0
+    assert player._get_duration() == 0
+
+
+def test_vlc_isnt_given_a_picture_link_it_cant_show(mocker):
+    player, errors = _vlc_loading(mocker, "https://cdn.example.com/photo.avif?w=800")
+
+    assert errors == ["VLC can't show this picture"]
+    player.instance.media_new.assert_not_called()
+
+
+def test_vlc_takes_a_link_ending_in_jpg_after_its_query_for_no_picture(mocker):
+    player, _ = _vlc_loading(mocker, "https://example.com/watch?v=a.jpg")
+
+    assert ":image-duration=-1" not in player._media_options
 
 
 def test_the_error_says_mpv_can_and_is_not_tried_again():

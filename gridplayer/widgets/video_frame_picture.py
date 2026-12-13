@@ -22,7 +22,7 @@ import functools
 import math
 from bisect import bisect_right
 from collections.abc import Callable
-from concurrent.futures import Future
+from concurrent.futures import CancelledError, Future
 
 from PyQt6.QtCore import QElapsedTimer, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QImage, QTransform
@@ -552,8 +552,16 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
 
         try:
             read = future.result()
+        except CancelledError:
+            return
         except PictureError as e:
             self._log.error(f"Cannot read {self._media_input.uri}: {e}")
+            then(None)
+            return
+        except Exception:
+            # anything else the read raised (out of memory, a file gone):
+            # not read, rather than a cell loading for ever
+            self._log.exception(f"Cannot read {self._media_input.uri}")
             then(None)
             return
 

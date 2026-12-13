@@ -3053,8 +3053,9 @@ class VideoBlock(QWidget):
         if self._is_state_change_in_progress:
             return
 
-        # a click on a picture that stays
-        if not self.is_pausable:
+        # a click on a picture that stays; a cell loading or failed still
+        # takes it (a failed one tries again), the others following
+        if self.is_still and not self.is_pausable:
             return
 
         is_paused = not self.video_params.is_paused

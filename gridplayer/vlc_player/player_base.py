@@ -40,7 +40,7 @@ from gridplayer.utils.aspect_calc import (
     calc_whole_geometry,
 )
 from gridplayer.utils.libvlc_options_parser import DeinterlaceModeMap
-from gridplayer.utils.misc import is_url
+from gridplayer.utils.misc import is_url, name_of
 from gridplayer.vlc_player import core_vars
 from gridplayer.vlc_player.audio_effects import VlcAudioEffects
 from gridplayer.vlc_player.instance import typed_option_names
@@ -793,7 +793,7 @@ class VlcPlayerBase(ABC):
         self._release_media()
 
         # not tried: see VLC_UNSHOWN_PICTURE_EXT
-        if is_picture_vlc_cant_show(self.media_input.uri):
+        if is_picture_vlc_cant_show(name_of(self.media_input.uri)):
             return self.error(translate("Video Error", "VLC can't show this picture"))
 
         if is_url(self.media_input.uri):
@@ -818,7 +818,7 @@ class VlcPlayerBase(ABC):
 
         # A picture Qt left to it (see utils/pictures.py) stays, with no
         # length: the cell says when to move on, see video_block_still.py.
-        if is_picture_name(self.media_input.uri):
+        if is_picture_name(name_of(self.media_input.uri)):
             self._media_options.append(":image-duration=-1")
 
         if self.media_input.is_audio_only:
@@ -2427,7 +2427,7 @@ class VlcPlayerBase(ABC):
         duration = self._media_input_vlc.get_duration()
 
         # shown for good, a picture has none: see :image-duration
-        if duration == 0 and is_picture_name(self.media_input.uri):
+        if duration == 0 and is_picture_name(name_of(self.media_input.uri)):
             return 0
 
         return duration or -1
