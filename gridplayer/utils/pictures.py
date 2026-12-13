@@ -11,20 +11,27 @@ An animated GIF or WebP is read whole, every frame of it at the size it is
 shown at, and played from memory (see PictureDriver): a seek or a step back
 is then only another frame to show. Each cell's frames are kept to
 ANIMATION_BUDGET_BYTES, a long one read that much smaller.
+
+A cell's picture values (brightness, effects) are done on a still as it
+is read, here on the reader's thread (see utils/picture_effects.py), what
+was read kept to do them again from; on an animation's frames as each is
+shown (PictureDriver).
 """
 
 import functools
 import math
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from itertools import accumulate
 from pathlib import Path
 
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QImage, QImageIOHandler, QImageReader, QPainter
 
+from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.extensions import is_picture_name
+from gridplayer.utils.picture_effects import changed
 
 # one picture read while another one is: a folder stepped through, a grid
 # of them opened at once, each read on its own would hold the CPU only longer
@@ -58,12 +65,25 @@ class PictureError(Exception):
 
 @dataclass(frozen=True)
 class ReadPicture:
-    # the picture as it is shown: upright, over black, 4 bytes a pixel
+    # the picture as it is shown: upright, over black, 4 bytes a pixel,
+    # changed by the picture values
     image: QImage
     # all of it, upright, in its own pixels
     size: tuple[int, int]
     # as Qt names it: "jpeg", "png"
     format: str
+    # the picture values it is changed by, and the picture as read
+    picture: VideoPicture = field(default_factory=VideoPicture)
+    plain: QImage | None = None
+
+    def changed_by(self, picture: VideoPicture) -> "ReadPicture":
+        """Changed by these picture values instead."""
+
+        plain = self.image if self.plain is None else self.plain
+
+        return replace(
+            self, image=changed(plain, picture), picture=picture, plain=plain
+        )
 
 
 @dataclass(frozen=True)
@@ -265,14 +285,26 @@ def over_black(image: QImage) -> QImage:
     return shown
 
 
-def read_picture_later(
+def read_changed(
     path: str,
     fit: tuple[int, int] | None,
-    done: Callable[[Future], None],
-    is_animated: bool = False,
-) -> Future:
-    """read_picture on a thread of its own; `done` is called there with the
-    future once it has."""
+    is_animated: bool,
+    picture: VideoPicture,
+) -> ReadPicture | ReadAnimation:
+    """read_picture, a still changed by the picture values; an animation's
+    frames are changed as each is shown (PictureDriver)."""
+
+    read = read_picture(path, fit, is_animated)
+
+    if isinstance(read, ReadAnimation):
+        return read
+
+    return read.changed_by(picture)
+
+
+def run_later(work: Callable[[], object], done: Callable[[Future], None]) -> Future:
+    """A read, or a change of one, on the readers' threads; `done` is called
+    there with the future once it has."""
 
     global _executor
 
@@ -281,7 +313,7 @@ def read_picture_later(
             max_workers=_READERS_AT_ONCE, thread_name_prefix="picture"
         )
 
-    future = _executor.submit(read_picture, path, fit, is_animated)
+    future = _executor.submit(work)
     future.add_done_callback(done)
 
     return future

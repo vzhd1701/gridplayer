@@ -9,7 +9,7 @@ from PyQt6.QtGui import QColor, QImage, QImageIOHandler, QImageWriter
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.video import Video
-from gridplayer.models.video_picture import ADJUST_FIELDS, EFFECT_FIELDS
+from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.extensions import is_picture_vlc_cant_show
 from gridplayer.params.static import PictureScaling, VideoEndAction, VideoTransform
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
@@ -241,11 +241,143 @@ def test_a_picture_then_a_video_takes_the_player_back(cell, tmp_path):
     assert not cell.is_picture
 
 
-def test_a_picture_has_no_picture_effects(cell, tmp_path):
+def test_a_picture_takes_every_picture_effect(cell, tmp_path):
     cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
     _wait_until(lambda: cell.is_video_initialized)
 
-    assert cell.picture.unavailable() == frozenset(ADJUST_FIELDS + EFFECT_FIELDS)
+    assert cell.picture.unavailable() == frozenset()
+
+
+def _middle(image: QImage) -> tuple[int, int, int]:
+    colour = image.pixelColor(image.width() // 2, image.height() // 2)
+    return colour.red(), colour.green(), colour.blue()
+
+
+def _shown_middle(cell) -> tuple[int, int, int]:
+    return _middle(cell.video_driver.video_surface.frame_image())
+
+
+def _is_grey(rgb) -> bool:
+    return max(rgb) - min(rgb) <= 2
+
+
+def test_a_picture_opens_with_its_effects(cell, tmp_path):
+    path = _picture(tmp_path / "a.png", 64, 64)
+    cell.set_video(Video(uri=path, picture=VideoPicture(invert=True)))
+    _wait_until(lambda: cell.is_video_initialized)
+
+    # red inverted
+    assert _shown_middle(cell) == (0, 255, 255)
+
+
+def test_a_picture_changed_and_put_back(cell, tmp_path):
+    cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
+    _wait_until(lambda: cell.is_video_initialized)
+
+    cell.set_picture(VideoPicture(grayscale=True))
+    _wait_until(lambda: _is_grey(_shown_middle(cell)))
+    # red's light
+    assert abs(_shown_middle(cell)[0] - round(0.2126 * 255)) <= 2
+
+    # from the picture as read, not from the grey
+    cell.set_picture(VideoPicture())
+    _wait_until(lambda: _shown_middle(cell) == (255, 0, 0))
+
+
+def test_a_read_made_before_a_change_is_changed_again(cell, tmp_path):
+    cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
+    _wait_until(lambda: cell.is_video_initialized)
+    frame = cell.video_driver
+
+    # a sharper read on its way as the values change
+    frame._read("sharper", (64, 64), then=frame._read_again)
+    cell.set_picture(VideoPicture(invert=True))
+
+    _wait_until(lambda: not frame._pending)
+    _wait_until(lambda: _shown_middle(cell) == (0, 255, 255))
+
+
+def test_a_sharper_read_shown_drops_a_change_of_the_one_before(cell, tmp_path):
+    cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
+    _wait_until(lambda: cell.is_video_initialized)
+    frame = cell.video_driver
+
+    cell.set_picture(VideoPicture(invert=True))
+    assert "effects" in frame._pending
+    sharper = ReadPicture(
+        image=QImage(96, 96, QImage.Format.Format_RGB32),
+        size=(64, 64),
+        format="png",
+        picture=VideoPicture(invert=True),
+    )
+
+    frame._read_again(sharper)
+
+    assert "effects" not in frame._last_reads
+    for _ in range(20):
+        QApplication.processEvents()
+        time.sleep(0.005)
+    assert frame.video_surface.read_size() == (96, 96)
+
+
+def test_an_animation_read_sharper_keeps_its_values(cell, tmp_path):
+    path = _gif(tmp_path / "a.gif", count=2, size=(960, 540))
+    cell.set_video(Video(uri=path))
+    _wait_until(lambda: cell.is_video_initialized)
+    frame = cell.video_driver
+    driver = frame.video_driver
+    assert frame.video_surface.read_size() == (640, 360)
+
+    frame._read("sharper", (960, 540), then=frame._read_again, is_animated=True)
+    cell.set_picture(VideoPicture(invert=True))
+
+    _wait_until(lambda: frame.video_surface.read_size() == (960, 540))
+    assert _middle(driver.frame_shown()) == (0, 255, 255)
+
+
+def test_an_animation_changed_shows_it_at_once_unread(mocker, cell, tmp_path):
+    _animated(cell, tmp_path)
+    driver = cell.video_driver.video_driver
+    assert _middle(driver.frame_shown()) == (255, 0, 0)
+    read = mocker.patch("gridplayer.widgets.video_frame_picture.run_later")
+
+    cell.set_picture(VideoPicture(invert=True))
+
+    assert _middle(driver.frame_shown()) == (0, 255, 255)
+    assert _middle(cell.video_driver.video_surface.frame_image()) == (0, 255, 255)
+    read.assert_not_called()
+    # only the frame on show changed so far
+    assert len(driver._changed) == 1
+
+    cell.set_picture(VideoPicture())
+    assert _middle(driver.frame_shown()) == (255, 0, 0)
+
+
+def test_an_animation_opens_with_its_effects_its_grain_moving(cell, tmp_path):
+    _animated(cell, tmp_path, picture=VideoPicture(grain=True, grain_amount=100))
+    driver = cell.video_driver.video_driver
+
+    # frames 0 and 4 are both red, their grain not the same
+    assert driver._frame(0) != driver._frame(4)
+    assert driver._frame(0) != driver._frames[0]
+
+
+def test_a_picture_screenshot_has_its_effects(cell, tmp_path):
+    Settings().set("screenshots/dir", str(tmp_path / "shots"))
+    path = _picture(tmp_path / "a.jpg", 1600, 900)
+    cell.set_video(Video(uri=path, picture=VideoPicture(invert=True)))
+    _wait_until(lambda: cell.is_video_initialized)
+
+    taken = []
+    frame = cell.video_driver
+    frame.screenshot_taken.connect(lambda image, view: taken.append(image))
+
+    frame.take_screenshot()
+    _wait_until(lambda: taken)
+
+    red, green, blue = _middle(taken[0])
+    assert red < 10
+    assert min(green, blue) > 245
 
 
 def test_a_picture_qt_cant_read_is_an_error(cell, tmp_path):

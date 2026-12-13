@@ -205,6 +205,53 @@ the Ubuntu and Mac VMs running the same `pictures` scenario.
 * The Windows package rebuilt with the spec change has `qgif`, `qtiff`
   and `qwebp` (it had only `qico`, `qjpeg`, `qsvg`).
 
+## Picture effects (2026-12-13, step 6)
+
+A picture shown by Qt has no player to change it: `utils/picture_effects.py`
+does mpv's shader's sums (`mpv_player/picture.py`) with Qt on the CPU.
+Not with GL: Qt has none on X11 (`QT_XCB_GL_INTEGRATION=none`) nor on the
+offscreen platform.
+
+* Against those sums, a pixel at a time, every effect and adjustment, and
+  mixes of them, are within 2.5 levels of 255 (`tests/test_picture_effects.py`).
+  Posterize after another effect can be a step off: a level off on the way
+  tips it into the next.
+* Time per picture on the Windows development machine, one thread:
+
+  | size      | brightness | hue + saturation | sepia | grain | sharpen | six of them |
+  |-----------|-----------:|-----------------:|------:|------:|--------:|------------:|
+  | 960x540   | 9 ms       | 3 ms             | 4 ms  | 3 ms  | 15 ms   | 33 ms       |
+  | 1920x1080 | 30 ms      | 16 ms            | 23 ms | 12 ms | 68 ms   | 132 ms      |
+  | 3840x2160 | 153 ms     | 74 ms            | 89 ms | 56 ms | 273 ms  | 544 ms      |
+
+  Done on the readers' threads, in bands of a megapixel. A picture is read
+  at its cell's size, so it is the first two rows mostly; a screenshot is
+  of all of it.
+* What Qt does and doesn't, found on the way (PyQt6 6.12):
+  * `QColorSpace` takes no primary whose X, Y or Z is below 0, and none at
+    all for a matrix with no inverse: a hue turned is done by two made-up
+    spaces whose primaries are all of a kind it takes (see `_mixed`), and
+    grayscale as a saturation of 0.3%.
+  * `QColorSpace(white, red, green, blue, table)` is never valid from
+    PyQt; `withTransferFunction(table)` is.
+  * QPainter's Plus with an opacity cuts off at white before it takes the
+    share: 255 at a third over a third gives 36237 of 65535, not 43690.
+* An animation's frames are changed one at a time as each is shown, and
+  kept: a change is seen at once (1–6 ms a frame at a cell's size), where
+  reading it again and changing every frame took 0.3–0.5 s for 60 frames
+  at 640x360, a slider's steps queuing up behind each other. With values
+  on, its frames are kept twice, as read and changed: up to 128 MB a cell.
+* Whether it keeps up, played in a 1920x1080 window: frames shown of those
+  due, the first time round, and with brightness dragged (a step each
+  16 ms) over the rest. A long GIF is read small to fit the budget, so its
+  frames change fast; only a short one shown big lags, with sharpen.
+
+  | GIF, frames as read | sharpen | five of them | dragged, five of them |
+  |---|---|---|---|
+  | 100 at 50 fps, 546x307 | 100% (3.5 ms a frame) | 100% (6.5 ms) | no frame late |
+  | 4 cells of 100 at 25 fps, 546x307 | 100% | 100% | 8 of 206 late, by 30 ms at most |
+  | 15 at 25 fps, 1410x793 | 87% (30 ms) | 60% (45 ms), then 82% | 73%, 3 late |
+
 ## Not checked
 
 * Anything drawn on a Mac: the Mac VM draws no video. Only the libraries

@@ -1,7 +1,8 @@
 """Pictures among videos in a folder: which files Next goes to, a still's
 time on show (Loop going on from it all the same), Play/Pause only where
-there is a time to pause, a picture drawn pixelated, an animated GIF played
-as a video, a short video's bar by the tenth, and the folder dropped."""
+there is a time to pause, a picture drawn pixelated and inverted, an animated
+GIF played as a video, a short video's bar by the tenth, and the folder
+dropped."""
 
 import re
 
@@ -78,6 +79,24 @@ def scenario(d):
     d.shot("still-pixelated")
     d.act(b, "Zoom Reset")
     d.act(b, "Picture Scaling Smooth")
+
+    # its picture changed as a video's is: by Qt, not a player
+    def middle():
+        image = b.video_driver.video_surface.frame_image()
+        colour = image.pixelColor(image.width() // 2, image.height() // 2)
+        return colour.red(), colour.green(), colour.blue()
+
+    plain = middle()
+    d.act(b, "Invert")
+    d.wait_until(
+        lambda: all(
+            abs(a + c - 255) <= 2 for a, c in zip(plain, middle(), strict=True)
+        ),
+        "inverted",
+    )
+    d.shot("still-inverted")
+    d.act(b, "Reset Picture")
+    d.wait_until(lambda: middle() == plain, "as it was")
 
     # given a time, looped: on to the next file all the same
     b.still.set_time(1)

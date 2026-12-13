@@ -12,8 +12,13 @@ that, or the cell grown, it is read again sharper.
 An animated GIF or WebP is read whole, every frame, and played from memory
 by PictureDriver: it has a length, plays, pauses, seeks, steps a frame and
 goes faster or slower as a video does.
+
+Brightness, the effects and the rest (utils/picture_effects.py) are done
+on a still as it is read, and done again from what was read when they
+change; on an animation's frames as each is shown, kept once done.
 """
 
+import functools
 import math
 from bisect import bisect_right
 from collections.abc import Callable
@@ -22,19 +27,21 @@ from concurrent.futures import Future
 from PyQt6.QtCore import QElapsedTimer, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QImage, QTransform
 
-from gridplayer.models.video_picture import ADJUST_FIELDS, EFFECT_FIELDS
+from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.static import (
     ROTATION_TRANSFORMS,
     PictureScaling,
     SeekAim,
     VideoTransform,
 )
+from gridplayer.utils.picture_effects import changed
 from gridplayer.utils.pictures import (
     PictureError,
     ReadAnimation,
     ReadPicture,
     animation_size,
-    read_picture_later,
+    read_changed,
+    run_later,
 )
 from gridplayer.utils.qt import translate
 from gridplayer.vlc_player.static import Media, MediaInput, VideoTrack
@@ -145,7 +152,11 @@ class PictureDriver(VideoDriverBase):
 
         self._show_frame = show_frame
 
+        # as read
         self._frames: tuple[QImage, ...] = ()
+        # brightness and the rest, and the frames changed by them so far
+        self._picture = VideoPicture()
+        self._changed: dict[int, QImage] = {}
         # where each frame starts, in ms
         self._starts: tuple[int, ...] = ()
         self._length = 0
@@ -167,6 +178,7 @@ class PictureDriver(VideoDriverBase):
         """Its frames, from at_ms on: where it was before a reload."""
 
         self._frames = animation.frames
+        self._changed = {}
         self._starts = animation.starts[:-1]
         self._length = animation.length
         self._shown = None
@@ -199,6 +211,7 @@ class PictureDriver(VideoDriverBase):
             return
 
         self._frames = frames
+        self._changed = {}
         self._shown = None
         self._show(self._played_ms())
 
@@ -206,11 +219,12 @@ class PictureDriver(VideoDriverBase):
         if self._shown is None:
             return None
 
-        return self._frames[self._shown]
+        return self._frame(self._shown)
 
     def stop_animation(self) -> None:
         self._timer.stop()
         self._frames = ()
+        self._changed = {}
 
     def load_video(self, media_input: MediaInput): ...
 
@@ -288,7 +302,22 @@ class PictureDriver(VideoDriverBase):
 
         if place != self._shown:
             self._shown = place
-            self._show_frame(self._frames[place])
+            self._show_frame(self._frame(place))
+
+    def _frame(self, place: int) -> QImage:
+        """The frame as the picture values change it: one at a time, as it
+        is shown, so that a change is seen at once; its grain its own."""
+
+        frame = self._frames[place]
+
+        if not self._picture.is_changed:
+            return frame
+
+        done = self._changed.get(place)
+        if done is None:
+            done = self._changed[place] = changed(frame, self._picture, seed=place)
+
+        return done
 
     def _next_frame_later(self) -> None:
         played = self._played_ms()
@@ -347,7 +376,15 @@ class PictureDriver(VideoDriverBase):
 
     def set_deinterlace(self, deinterlace, mode): ...
 
-    def set_picture(self, picture): ...
+    def set_picture(self, picture: VideoPicture) -> None:
+        if picture == self._picture:
+            return
+
+        self._picture = picture
+        self._changed = {}
+
+        if self._shown is not None:
+            self._show_frame(self._frame(self._shown))
 
     def set_transform(self, transform): ...
 
@@ -374,6 +411,10 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
 
         self._media_input: MediaInput | None = None
         self._is_paused_on_load = False
+        # brightness and the rest, as they are now
+        self._picture = VideoPicture()
+        # the still on show, as read: changed again from it
+        self._still: ReadPicture | None = None
         # an animation's frames, 0 for a still
         self._frame_count = 0
         # the picture loaded: a read for one before it, or for a frame let
@@ -410,6 +451,9 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
         self._generation += 1
         self._is_paused_on_load = media_input.video.is_paused
         self._frame_count = 0
+        self._still = None
+        self._picture = media_input.video.picture
+        self.video_driver.set_picture(self._picture)
         self._media_input = media_input
         self.set_picture_scaling(media_input.video.picture_scaling)
         self.video_surface.set_transform(media_input.video.transform)
@@ -455,6 +499,20 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
         then: Callable[[ReadPicture | ReadAnimation | None], None],
         is_animated: bool = False,
     ) -> None:
+        work = functools.partial(
+            read_changed, self._media_input.uri, fit, is_animated, self._picture
+        )
+        self._start(kind, then, work)
+
+    def _start(
+        self,
+        kind: str | None,
+        then: Callable[[ReadPicture | ReadAnimation | None], None],
+        work: Callable[[], ReadPicture | ReadAnimation],
+    ) -> None:
+        """A read, or a change of one, on the readers' threads: `then` is
+        given what it makes here."""
+
         self._read_count += 1
         read = (self._generation, kind, self._read_count)
 
@@ -468,7 +526,7 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
                 # the frame let go of meanwhile
                 pass
 
-        future = read_picture_later(self._media_input.uri, fit, done, is_animated)
+        future = run_later(work, done)
 
         if kind is not None:
             self._let_go(kind)
@@ -493,22 +551,59 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
             self._pending.pop(kind, None)
 
         try:
-            picture = future.result()
+            read = future.result()
         except PictureError as e:
             self._log.error(f"Cannot read {self._media_input.uri}: {e}")
             then(None)
             return
 
-        then(picture)
+        then(read)
+
+    def set_picture(self, picture: VideoPicture) -> None:
+        if picture == self._picture:
+            return
+
+        self._picture = picture
+        self.video_driver.set_picture(picture)
+
+        if self._still is not None:
+            self._change_shown()
+
+    def _change_shown(self) -> None:
+        """The still changed by the picture values as they are now, from
+        what was read."""
+
+        work = functools.partial(self._still.changed_by, self._picture)
+        self._start("effects", self._read_again, work)
+
+    def _show_still(self, still: ReadPicture) -> None:
+        """A still read or changed. One changed by other picture values
+        than they are now is done again, shown meanwhile only if nothing
+        is; and a change of the one before it, on its way, is for nothing."""
+
+        self._still = still
+        self._let_go("effects")
+        self._last_reads.pop("effects", None)
+
+        is_current = still.picture == self._picture
+
+        if is_current or not self.video_surface.has_frame():
+            self.video_surface.present_picture(still)
+
+        if not is_current:
+            self._change_shown()
 
     def _loaded(self, picture: ReadPicture | ReadAnimation | None) -> None:
         if picture is None:
             self.error_emit(translate("Video Error", "Can't open this picture"), ())
             return
 
-        self.video_surface.present_picture(picture)
-
         is_animated = isinstance(picture, ReadAnimation)
+
+        if is_animated:
+            self.video_surface.present_picture(picture)
+        else:
+            self._show_still(picture)
 
         # Playing before the cell is told it is loaded: a pause or a seek it
         # makes as it is (held by a sync offset, decoding stopped) is kept.
@@ -625,7 +720,7 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
         if isinstance(picture, ReadAnimation):
             self.video_driver.replace_frames(picture.frames)
         elif picture is not None and not self._frame_count:
-            self.video_surface.present_picture(picture)
+            self._show_still(picture)
 
     def take_screenshot(self) -> None:
         """All of the picture, not as read for the cell; of an animation,
@@ -665,8 +760,3 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
             self._let_go(kind)
 
         super().cleanup_start()
-
-    def unavailable_picture_fields(self) -> frozenset[str]:
-        """Picture effects are a player's: none on a picture."""
-
-        return frozenset(ADJUST_FIELDS + EFFECT_FIELDS)
