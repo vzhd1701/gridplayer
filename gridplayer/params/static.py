@@ -120,6 +120,21 @@ class OverlayShow(AutoName):
     NEVER = auto()
 
 
+# a part of a cell's overlay over a video, which may be left out; in the
+# order they are listed
+class OverlayPart(AutoName):
+    TITLE = auto()
+    LIST_PLACE = auto()
+    SIZE = auto()
+    PARAMETERS = auto()
+    CLOSE = auto()
+    PLAY_PAUSE = auto()
+    PREVIOUS_NEXT = auto()
+    TIME = auto()
+    SEEK_BAR = auto()
+    VOLUME = auto()
+
+
 # a mark on a cell with its controls hidden, for what is unusual about its
 # video; in the order they are shown, from the left
 class OverlayMark(AutoName):

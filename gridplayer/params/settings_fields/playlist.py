@@ -1,4 +1,5 @@
 from gridplayer.models.overlay_marks import OverlayMarks
+from gridplayer.models.overlay_parts import OverlayParts
 from gridplayer.models.tile_snaps import TileSnaps
 from gridplayer.params import env
 from gridplayer.params.settings_fields import choices
@@ -319,6 +320,17 @@ PLAYLIST_FIELDS: tuple[SettingField, ...] = (
         choices=choices.overlay_marks,
         value_type=OverlayMarks,
         enabled_when=When("playlist/overlay_marks"),
+    ),
+    FlagsField(
+        settings_key="playlist/overlay_parts",
+        label=translate("Show Overlay", "Show on overlay"),
+        choices=choices.overlay_parts,
+        value_type=OverlayParts,
+        tooltip=translate(
+            "Show Overlay",
+            "The parts shown over a playing video. A stopped or failed video"
+            " shows its own buttons.",
+        ),
     ),
     SpinField(
         settings_key="playlist/overlay_opacity",

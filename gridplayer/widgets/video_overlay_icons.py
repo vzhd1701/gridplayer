@@ -45,6 +45,43 @@ def draw_play(rect, painter, color_fg, color_bg):
     painter.fillPath(path, QBrush(color_fg))
 
 
+def _draw_skip(rect, painter, color_fg, is_forward: bool):
+    """Play's triangle, smaller, against a bar: on to the next, or back to
+    the one before, pointing the other way."""
+
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+
+    box = _icon_box(rect)
+    top, bottom, left, right = box.top(), box.bottom(), box.left(), box.right()
+    middle = box.center().y()
+    bar = 3
+
+    path = QPainterPath()
+    if is_forward:
+        path.moveTo(left, top)
+        path.lineTo(right - bar, middle)
+        path.lineTo(left, bottom)
+        bar_left = right - bar
+    else:
+        path.moveTo(right, top)
+        path.lineTo(left + bar, middle)
+        path.lineTo(right, bottom)
+        bar_left = left
+    path.closeSubpath()
+
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.fillPath(path, QBrush(color_fg))
+    _fill(painter, color_fg, QRectF(bar_left, top, bar, box.height()))
+
+
+def draw_next(rect, painter, color_fg, color_bg):
+    _draw_skip(rect, painter, color_fg, is_forward=True)
+
+
+def draw_previous(rect, painter, color_fg, color_bg):
+    _draw_skip(rect, painter, color_fg, is_forward=False)
+
+
 def draw_pause(rect, painter, color_fg, color_bg):
     painter.fillRect(rect.x() + 5, rect.y() + 4, 5, rect.height() - 8, color_fg)
     painter.fillRect(rect.width() - 5 - 5, rect.y() + 4, 5, rect.height() - 8, color_fg)

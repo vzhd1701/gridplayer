@@ -22,8 +22,10 @@ from gridplayer.widgets.video_overlay_icons import (
     draw_grow,
     draw_list,
     draw_lock,
+    draw_next,
     draw_pause,
     draw_play,
+    draw_previous,
     draw_shrink,
     draw_sliders,
     draw_spin_circle,
@@ -254,6 +256,20 @@ class OverlayFitVideoButton(OverlayButton):
 class OverlayLockTileButton(OverlayButton):
     def icon(self, rect, painter, color_fg, color_bg):
         return draw_lock(rect, painter, color_fg, color_bg)
+
+    def icon_off(self, rect, painter, color_fg, color_bg): ...
+
+
+class OverlayPreviousButton(OverlayButton):
+    def icon(self, rect, painter, color_fg, color_bg):
+        return draw_previous(rect, painter, color_fg, color_bg)
+
+    def icon_off(self, rect, painter, color_fg, color_bg): ...
+
+
+class OverlayNextButton(OverlayButton):
+    def icon(self, rect, painter, color_fg, color_bg):
+        return draw_next(rect, painter, color_fg, color_bg)
 
     def icon_off(self, rect, painter, color_fg, color_bg): ...
 

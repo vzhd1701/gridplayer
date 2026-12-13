@@ -53,6 +53,7 @@ PLAYLIST_ATTRS: MappingProxyType[str, str] = MappingProxyType(
         "playlist/overlay_marks": "overlay_marks",
         "playlist/overlay_marks_shown": "overlay_marks_shown",
         "playlist/overlay_opacity": "overlay_opacity",
+        "playlist/overlay_parts": "overlay_parts",
         "playlist/shuffle_on_load": "shuffle_on_load",
         "playlist/drop_action_internal": "drop_action_internal",
         "playlist/drop_action_external": "drop_action_external",

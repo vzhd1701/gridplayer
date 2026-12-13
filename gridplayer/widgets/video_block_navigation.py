@@ -162,6 +162,20 @@ class NavigationControl(VideoBlockPart):
         else:
             self._navigator.step(FolderStep.NEXT, is_end=is_end)
 
+    @property
+    def has_others(self) -> bool:
+        """Whether Previous and Next have anything to go to: another item
+        of its list; for a file, its folder, not looked into ahead of time
+        (on a network share that may take a while)."""
+
+        if self._block.video_params is None:
+            return False
+
+        if self._block.media_list is not None:
+            return self._block.recovery.can_skip
+
+        return self._block.is_local_file
+
     @only_navigable
     def shuffle(self, is_end=False):
         self._navigator.step(FolderStep.RANDOM, is_end=is_end)
@@ -476,6 +490,7 @@ class NavigationControl(VideoBlockPart):
         """Say over the video which item of its list the cell plays."""
 
         self._block.list_place_change.emit(self.list_place_txt)
+        self._block.overlay.set_can_step(self.has_others)
 
     @property
     def list_place_txt(self) -> str:

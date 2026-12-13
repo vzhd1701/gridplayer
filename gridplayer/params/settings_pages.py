@@ -82,6 +82,7 @@ PLAYLIST_PAGE = (
     ),
     Section(
         translate("SettingsDialog", "Overlay look"),
+        "playlist/overlay_parts",
         "playlist/overlay_opacity",
         "playlist/show_overlay_border",
         "playlist/overlay_line",

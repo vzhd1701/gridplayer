@@ -25,7 +25,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.params import env
-from gridplayer.params.static import OVERLAY_ACTIVITY_EVENT, OverlayMark
+from gridplayer.params.static import OVERLAY_ACTIVITY_EVENT, OverlayMark, OverlayPart
 from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.drop_zone import DropIndicator
 from gridplayer.utils.qt import MILLISECONDS, qt_connect, translate
@@ -40,8 +40,10 @@ from gridplayer.widgets.video_overlay_buttons import (
     OverlayFitVideoButton,
     OverlayListPlaceButton,
     OverlayLockTileButton,
+    OverlayNextButton,
     OverlayParametersButton,
     OverlayPlayPauseButton,
+    OverlayPreviousButton,
     OverlayTextButton,
     OverlayVolumeButton,
 )
@@ -179,6 +181,10 @@ class OverlayBlock(QWidget):
     # the Video Parameters window asked for, for its video
     parameters_clicked = pyqtSignal()
 
+    # the item of its list or file of its folder before this one, or after
+    previous_file_clicked = pyqtSignal()
+    next_file_clicked = pyqtSignal()
+
     # whether it has anything to show with its controls out of sight may
     # have changed, see has_trace
     trace_changed = pyqtSignal()
@@ -210,6 +216,11 @@ class OverlayBlock(QWidget):
         self._tile_buttons_wanted = False
         self._fill_buttons_wanted = True
         self._is_cell_size_in_title = True
+        # the parts of it shown over a video, as the playlist picks them: a
+        # cell with no picture offers all it has; and whether there is
+        # anything for Previous and Next to go to
+        self._parts = frozenset(OverlayPart)
+        self._can_step = False
 
         # whether each of the controls is wanted, by what the cell shows;
         # those there is no room for in a small cell are left out, see
@@ -246,6 +257,7 @@ class OverlayBlock(QWidget):
         self._fade.finished.connect(self._fade_finished)
 
         self.ui_setup()
+        self._map_parts()
 
         self.ui_customize_dynamic()
 
@@ -300,6 +312,8 @@ class OverlayBlock(QWidget):
             (self.fit_video_button.clicked, self.fit_video_clicked),
             (self.lock_tile_button.clicked, self.lock_tile_clicked),
             (self.parameters_button.clicked, self.parameters_clicked),
+            (self.previous_file_button.clicked, self.previous_file_clicked),
+            (self.next_file_button.clicked, self.next_file_clicked),
             (self.play_pause_button.clicked, self.play_pause),
             (self.progress_bar.position_changed, self.emit_position),
             (self.volume_button.clicked, self.mute_unmute),
@@ -427,6 +441,8 @@ class OverlayBlock(QWidget):
         self.right_bar.addWidget(self.volume_bar, 1)
 
         self.play_pause_button = OverlayPlayPauseButton(parent=self)
+        self.previous_file_button = OverlayPreviousButton(parent=self)
+        self.next_file_button = OverlayNextButton(parent=self)
         self.label_progress = OverlayShortLabel(parent=self)
         self.progress_bar = OverlayProgressBar(parent=self)
         self.progress_bar_placeholder = QWidget(parent=self)
@@ -453,6 +469,8 @@ class OverlayBlock(QWidget):
         )
 
         self.bottom_bar.addWidget(self.play_pause_button)
+        self.bottom_bar.addWidget(self.previous_file_button)
+        self.bottom_bar.addWidget(self.next_file_button)
         self.bottom_bar.addWidget(self.play_button)
         self.bottom_bar.addWidget(self.stop_button)
         self.bottom_bar.addWidget(self.retry_button)
@@ -842,6 +860,52 @@ class OverlayBlock(QWidget):
         self._sync_bottom_bar()
         self._sync_trace()
 
+    def set_can_step(self, can_step: bool):
+        """Whether Previous and Next have anything to go to."""
+
+        if can_step == self._can_step:
+            return
+
+        self._can_step = can_step
+        # shown over a video only; read again as it shows one
+        if self._mode is OverlayMode.VIDEO:
+            self._sync_bottom_bar()
+
+    def _map_parts(self):
+        # which part of it each widget the playlist may leave out is
+        widgets = {
+            OverlayPart.TITLE: (self.label_text,),
+            OverlayPart.LIST_PLACE: (self.list_place_button,),
+            OverlayPart.SIZE: self._cell_size_buttons(),
+            OverlayPart.PARAMETERS: (self.parameters_button,),
+            OverlayPart.CLOSE: (self.exit_button,),
+            OverlayPart.PLAY_PAUSE: (self.play_pause_button,),
+            OverlayPart.PREVIOUS_NEXT: (
+                self.previous_file_button,
+                self.next_file_button,
+            ),
+            OverlayPart.TIME: (self.label_progress,),
+            OverlayPart.SEEK_BAR: (self.progress_bar,),
+            OverlayPart.VOLUME: (self.volume_button, self.volume_bar),
+        }
+        self._part_of = {
+            widget: part
+            for part, part_widgets in widgets.items()
+            for widget in part_widgets
+        }
+
+    def _is_part_left_out(self, widget: QWidget) -> bool:
+        """Over a video, a part the playlist leaves out; what it has to say
+        for a moment under where the title is still said."""
+
+        part = self._part_of.get(widget)
+
+        return (
+            part is not None
+            and part not in self._parts
+            and self._mode in {OverlayMode.VIDEO, OverlayMode.HELD}
+        )
+
     def set_error_actions(
         self, has_details: bool, can_go_next: bool, is_going_back: bool = False
     ):
@@ -953,6 +1017,11 @@ class OverlayBlock(QWidget):
         self._is_marks_wanted = rules.is_marks
         self._mark_kinds = rules.mark_kinds
         self._sync_trace()
+
+        if rules.parts != self._parts:
+            self._parts = rules.parts
+            # the time may take the bar's place
+            self._sync_progress_label()
 
     def set_is_trace(self, is_trace: bool):
         """Shown with only what stays of it, its controls out of sight
@@ -1079,12 +1148,15 @@ class OverlayBlock(QWidget):
         self.progress_bar.setEnabled(length > 0)
 
         is_error = mode is OverlayMode.ERROR
+        has_steps = is_video and self._can_step
         self._wanted.update(
             (
                 (
                     self.play_pause_button,
                     is_video and (self._still_txt is None or self._is_still_pausable),
                 ),
+                (self.previous_file_button, has_steps),
+                (self.next_file_button, has_steps),
                 (self.progress_bar, has_bar),
                 (self.play_button, mode is OverlayMode.STOPPED),
                 (self.stop_button, mode is OverlayMode.LOADING),
@@ -1103,9 +1175,12 @@ class OverlayBlock(QWidget):
         if self._still_txt is not None:
             is_wanted = self._mode is OverlayMode.VIDEO and bool(self._still_txt)
         else:
-            is_wanted = self._mode is OverlayMode.VIDEO and (
-                is_wide or not self.progress_bar.isEnabled()
+            # in its place, where the bar is not there
+            has_no_bar = (
+                not self.progress_bar.isEnabled()
+                or OverlayPart.SEEK_BAR not in self._parts
             )
+            is_wanted = self._mode is OverlayMode.VIDEO and (is_wide or has_no_bar)
 
         self._set_wanted((self.label_progress, is_wanted))
 
@@ -1127,7 +1202,11 @@ class OverlayBlock(QWidget):
         self._fit_controls()
 
     def _is_shown(self, widget: QWidget, left_out: set[object]) -> bool:
-        return self._wanted.get(widget, True) and widget not in left_out
+        return (
+            self._wanted.get(widget, True)
+            and widget not in left_out
+            and not self._is_part_left_out(widget)
+        )
 
     def _fit_controls(self):
         """The controls the cell has room for, at its size: in a small
@@ -1177,6 +1256,7 @@ class OverlayBlock(QWidget):
             (self.label_progress,),
             self._cell_size_buttons(),
             (self.parameters_button,),
+            (self.previous_file_button, self.next_file_button),
             (self.list_place_button,),
             (self.volume_button, self.volume_bar),
             (self.details_button,),
@@ -1233,6 +1313,8 @@ class OverlayBlock(QWidget):
     def _bottom_row(self) -> tuple[QWidget, ...]:
         return (
             self.play_pause_button,
+            self.previous_file_button,
+            self.next_file_button,
             self.play_button,
             self.stop_button,
             self.retry_button,

@@ -6,7 +6,7 @@ from the playlist's settings, see VideoBlocksManager.apply_overlay_settings.
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from gridplayer.params.static import OverlayMark, OverlayShow
+from gridplayer.params.static import OverlayMark, OverlayPart, OverlayShow
 
 # the settings it is made from, any of which changed makes it again
 OVERLAY_SETTINGS = (
@@ -20,6 +20,7 @@ OVERLAY_SETTINGS = (
     "playlist/overlay_marks",
     "playlist/overlay_marks_shown",
     "playlist/overlay_opacity",
+    "playlist/overlay_parts",
     "playlist/show_overlay_border",
 )
 
@@ -42,6 +43,8 @@ class OverlayRules:
     mark_kinds: frozenset[OverlayMark] = frozenset(OverlayMark)
     # how much of the picture the boxes' fill hides, in percent
     opacity: int = 70
+    # the parts shown over a video
+    parts: frozenset[OverlayPart] = frozenset(OverlayPart)
     # the active cell's border
     is_border: bool = True
 
@@ -61,6 +64,7 @@ class OverlayRules:
             is_marks=get("playlist/overlay_marks"),
             mark_kinds=get("playlist/overlay_marks_shown").root,
             opacity=get("playlist/overlay_opacity"),
+            parts=get("playlist/overlay_parts").root,
             is_border=get("playlist/show_overlay_border"),
         )
 

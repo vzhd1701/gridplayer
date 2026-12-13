@@ -228,7 +228,7 @@ class TestTheDialog:
     def test_the_pages_say_how_much_was_found_on_them(self, dialog):
         dialog.search("pause")
 
-        assert _found_on(dialog, "playlist") == 4
+        assert _found_on(dialog, "playlist") == 5
         assert _found_on(dialog, "video") == 3
         assert _found_on(dialog, "player") == 0
 
@@ -452,4 +452,4 @@ class TestTheDialog:
 
         QTest.qWait(SEARCH_DELAY_MS + 100)
 
-        assert _found_on(dialog, "playlist") == 4
+        assert _found_on(dialog, "playlist") == 5

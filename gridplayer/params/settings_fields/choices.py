@@ -36,6 +36,7 @@ from gridplayer.params.static import (
     MpvPictureQuality,
     NetworkRetryMode,
     OverlayMark,
+    OverlayPart,
     OverlayShow,
     PictureScaling,
     ProxyMode,
@@ -122,6 +123,21 @@ def overlay_shows() -> dict:
         OverlayShow.POINTER: translate("Show Overlay", "When the pointer stops"),
         OverlayShow.ALWAYS: translate("Show Overlay", "Always"),
         OverlayShow.NEVER: translate("Show Overlay", "Never"),
+    }
+
+
+def overlay_parts() -> dict:
+    return {
+        OverlayPart.TITLE: translate("Show Overlay", "Title"),
+        OverlayPart.LIST_PLACE: translate("Show Overlay", "Place in list"),
+        OverlayPart.SIZE: translate("Show Overlay", "Size buttons"),
+        OverlayPart.PARAMETERS: translate("Show Overlay", "Parameters"),
+        OverlayPart.CLOSE: translate("Show Overlay", "Close"),
+        OverlayPart.PLAY_PAUSE: translate("Show Overlay", "Play/Pause"),
+        OverlayPart.PREVIOUS_NEXT: translate("Show Overlay", "Previous/Next"),
+        OverlayPart.TIME: translate("Show Overlay", "Time"),
+        OverlayPart.SEEK_BAR: translate("Show Overlay", "Seek bar"),
+        OverlayPart.VOLUME: translate("Show Overlay", "Volume"),
     }
 
 

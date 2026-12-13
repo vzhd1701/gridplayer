@@ -12,6 +12,7 @@ from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.models.grid_state import GridState
 from gridplayer.models.media_list import ListItem, MediaList
 from gridplayer.models.overlay_marks import OverlayMarks
+from gridplayer.models.overlay_parts import OverlayParts
 from gridplayer.models.overlay_rules import overlay_from_legacy
 from gridplayer.models.subtitle_selection import SubtitleExternal
 from gridplayer.models.tile_snaps import TileSnaps
@@ -206,6 +207,7 @@ class Playlist(BaseModel):
     overlay_marks: bool | None = None
     overlay_marks_shown: OverlayMarks | None = None
     overlay_opacity: int | None = None
+    overlay_parts: OverlayParts | None = None
     unsaved_changes: UnsavedChangesMode | None = None
     save_window: bool | None = None
     save_position: bool | None = None

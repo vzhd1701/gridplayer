@@ -12,6 +12,7 @@ from gridplayer.models.browser_cookie_source import BrowserCookieSource
 from gridplayer.models.grid_templates import OwnGridTemplates
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.models.overlay_marks import OverlayMarks
+from gridplayer.models.overlay_parts import OverlayParts
 from gridplayer.models.overlay_rules import overlay_from_legacy
 from gridplayer.models.recent_list import (
     RecentList,
@@ -275,6 +276,8 @@ _default_settings = {
     ),
     # how much of the picture the boxes' fill hides, in percent
     "playlist/overlay_opacity": 70,
+    # the parts it shows over a video: all of them
+    "playlist/overlay_parts": OverlayParts(),
     "video_defaults/cell_view_mode": VideoCellViewMode.FILL,
     "video_defaults/aspect_ratio": "",
     "video_defaults/transform": VideoTransform.NONE,

@@ -677,6 +677,8 @@ class VideoBlock(QWidget):
             ),
             (overlay.lock_tile_clicked, partial(self.cell_size.tile, "lock_tile")),
             (overlay.parameters_clicked, self.open_parameters),
+            (overlay.previous_file_clicked, self.navigation.previous),
+            (overlay.next_file_clicked, self.navigation.next),
             (overlay.stop_clicked, self.stop_playback),
             (overlay.retry_clicked, self.reload),
             (overlay.next_clicked, self.recovery.skip_now),
