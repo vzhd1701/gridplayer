@@ -22,7 +22,7 @@ from gridplayer.widgets.video_overlay import (
     OverlayMode,
 )
 from gridplayer.widgets.video_overlay_elements import (
-    OverlayBorder,
+    DISC_OPACITY,
     OverlayDropIndicator,
 )
 
@@ -701,7 +701,7 @@ def test_set_drop_indicator_does_not_repaint_playing_cell(mocker):
     block.overlay.show.assert_called()
 
 
-def test_drop_indicator_default_circle_matches_opaque_fill():
+def test_drop_indicator_default_circle_is_black():
     badge = OverlayDropIndicator()
 
     assert badge.circle_color.getRgb()[:3] == (0, 0, 0)
@@ -719,8 +719,7 @@ def _badge_pixels(badge, size=120) -> QImage:
 
 
 def test_drop_indicator_over_a_video_lets_it_through_evenly():
-    badge = OverlayDropIndicator()
-    badge.set_overlay_opacity(0.5)
+    badge = OverlayDropIndicator(opacity=DISC_OPACITY)
 
     image = _badge_pixels(badge)
     middle = image.height() // 2
@@ -736,16 +735,15 @@ def test_drop_indicator_over_a_video_lets_it_through_evenly():
     assert max(color.alpha() for color in covered) <= 128
     assert {color.lightness() > 128 for color in inside} == {True, False}
 
-    # the opaque overlay, and an empty cell's own, are solid
-    badge.set_overlay_opacity(1.0)
+    # an empty cell's own is solid
+    solid = OverlayDropIndicator()
 
-    assert badge.opacity == 1.0
-    assert _badge_pixels(badge).pixelColor(middle, middle).alpha() == 255
+    assert solid.opacity == 1.0
+    assert _badge_pixels(solid).pixelColor(middle, middle).alpha() == 255
 
 
 def test_drop_indicator_on_chrome_is_the_cells_own_disc():
-    badge = OverlayDropIndicator()
-    badge.set_overlay_opacity(0.5)
+    badge = OverlayDropIndicator(opacity=DISC_OPACITY)
     badge.set_chrome_colors(QColor("#a0a0a0"), QColor("#eeeeee"))
 
     badge.set_on_chrome(True)
@@ -783,71 +781,6 @@ def test_drop_indicator_hides_what_the_cell_says(mocker, indicator, is_shown):
     block.overlay.drop_indicator.set_chrome_colors.assert_called_once()
 
 
-def test_drop_indicator_glyph_change_does_not_reset_mask():
-    parent = QWidget()
-    parent.is_opaque = True
-    parent.resize(200, 200)
-    parent.show()
-    badge = OverlayDropIndicator(parent=parent)
-    badge.resize(200, 200)
-    badge.set_indicator(DropIndicator.DOT)
-    mask = QRegion(badge.mask())
-
-    badge.set_indicator(DropIndicator.ARROW_LEFT)
-
-    assert not badge.isHidden()
-    assert badge.mask() == mask
-
-
-def test_opaque_active_ring_shows_on_a_picture_of_its_own_colour():
-    """Cut out of a window, it has no shadow to give: white on a white
-    picture, it was not there at all. Its inside edge is drawn in the grey
-    of the shadow instead."""
-
-    parent = QWidget()
-    parent.is_opaque = True
-    ring = OverlayBorder(parent=parent)
-    ring.color = "#ffffff"
-    ring.resize(100, 80)
-
-    image = QImage(100, 80, QImage.Format.Format_ARGB32)
-    image.fill(Qt.GlobalColor.transparent)
-    ring.render(image, QPoint(0, 0), QRegion(), QWidget.RenderFlag.DrawChildren)
-
-    width = ring.border_width
-    row = [image.pixelColor(x, 40) for x in range(width + 1)]
-
-    assert {color.name() for color in row[: width - 1]} == {"#ffffff"}
-    assert row[width - 1].name() == ring.color_contrast_mid.name() == "#9b9b9b"
-    assert row[width].alpha() == 0
-
-
-def test_opaque_mask_not_reapplied_when_unchanged(mocker):
-    parent = QWidget()
-    overlay = OverlayBlockFloating(parent)
-    overlay.is_opaque = True
-    overlay.refresh_opaque_mask()
-    set_mask = mocker.spy(overlay, "setMask")
-
-    overlay.refresh_opaque_mask()
-
-    set_mask.assert_not_called()
-
-
-def test_clear_drop_indicator_hides_opaque_overlay_before_mask_change(mocker):
-    block = mocker.Mock()
-    block._ctx.is_drag_ui = True
-    block.overlay.is_opaque = True
-    order = []
-    block.overlay.hide.side_effect = lambda: order.append("hide")
-    block.overlay.set_drop_indicator.side_effect = lambda *_a, **_k: order.append("set")
-
-    VideoBlock.set_drop_indicator(block, DropIndicator.NONE)
-
-    assert order == ["hide", "set"]
-    block.overlay.show.assert_not_called()
-
-
 def test_sync_cell_background_only_fills_when_stopped(mocker):
     block = mocker.Mock()
     block.is_stopped = True
@@ -860,19 +793,6 @@ def test_sync_cell_background_only_fills_when_stopped(mocker):
     VideoBlock._sync_cell_background(block)
     block.setAttribute.assert_called_with(Qt.WidgetAttribute.WA_StyledBackground, False)
     block.setAutoFillBackground.assert_called_with(False)
-
-
-def test_set_drag_ui_hides_opaque_overlay_before_chrome_change(mocker):
-    block = mocker.Mock()
-    block._drop_indicator = DropIndicator.NONE
-    block.overlay.is_opaque = True
-    order = []
-    block.overlay.hide.side_effect = lambda: order.append("hide")
-    block._sync_overlay_chrome.side_effect = lambda: order.append("chrome")
-
-    VideoBlock.set_drag_ui(block, True)
-
-    assert order == ["hide", "chrome"]
 
 
 def test_overlays_are_hidden_while_a_tile_is_dragged_and_shown_again(mocker):

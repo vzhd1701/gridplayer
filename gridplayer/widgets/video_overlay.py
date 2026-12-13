@@ -23,10 +23,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.params import env
 from gridplayer.params.static import OVERLAY_ACTIVITY_EVENT
-from gridplayer.utils.compositor_linux import (
-    is_compositor_running,
-    should_make_overlay_opaque,
-)
+from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.drop_zone import DropIndicator
 from gridplayer.utils.qt import MILLISECONDS, qt_connect, translate
 from gridplayer.utils.time_txt import get_time_txt, is_short_video, tenths_time_txt
@@ -47,6 +44,7 @@ from gridplayer.widgets.video_overlay_buttons import (
 )
 from gridplayer.widgets.video_overlay_elements import (
     BOX_SHADOW_MARGIN,
+    DISC_OPACITY,
     OverlayBar,
     OverlayBookmarkMarkers,
     OverlayBorder,
@@ -114,9 +112,8 @@ PROPAGATED_EVENTS_FILTERED = (
     QEvent.Type.Drop,
 )
 
-# what a widget on the opaque overlay does that changes the shape the window
-# is cut to
-SHAPE_EVENTS = frozenset(
+# what a box does that takes its shadow somewhere else, see _track_shadow
+SHADOW_EVENTS = frozenset(
     {QEvent.Type.Show, QEvent.Type.Hide, QEvent.Type.Move, QEvent.Type.Resize}
 )
 
@@ -204,8 +201,6 @@ class OverlayBlock(QWidget):
         self._is_going_back = False
 
         self.ui_setup()
-
-        self._set_opacity(0.5)
 
         self.ui_customize_dynamic()
 
@@ -296,7 +291,7 @@ class OverlayBlock(QWidget):
             CONTROL_MARGIN, CONTROL_MARGIN, CONTROL_MARGIN, CONTROL_MARGIN
         )
 
-        self.drop_indicator = OverlayDropIndicator(parent=self)
+        self.drop_indicator = OverlayDropIndicator(opacity=DISC_OPACITY, parent=self)
         self.drop_indicator.hide()
 
         self.zoom_selection = OverlayZoomSelection(parent=self)
@@ -453,9 +448,6 @@ class OverlayBlock(QWidget):
         where the box cannot paint. The boxes paint over this after.
         """
 
-        if getattr(self, "is_opaque", False):
-            return
-
         painter = None
         reach = BOX_SHADOW_MARGIN
 
@@ -491,7 +483,7 @@ class OverlayBlock(QWidget):
         if not isinstance(widget, OverlayWidget) or not widget.casts_shadow:
             return
 
-        if event.type() not in SHAPE_EVENTS:
+        if event.type() not in SHADOW_EVENTS:
             return
 
         rects = [widget.geometry()]
@@ -740,10 +732,6 @@ class OverlayBlock(QWidget):
         ) and self.label_cell_tag.isVisibleTo(self)
         self.cell_marks.set_badges_shown(not is_tag_shown)
         self.cell_marks.setVisible(self.cell_marks.has_marks())
-
-        # the opaque overlay cut to it again; not made opaque yet as it starts
-        if getattr(self, "is_opaque", False):
-            self.refresh_opaque_mask()
 
     @pyqtSlot(str)
     def set_color(self, color):
@@ -1164,16 +1152,6 @@ class OverlayBlock(QWidget):
 
         return isinstance(widget, (OverlayButton, OverlayBar))
 
-    def _set_opacity(self, opacity):
-        # Opacity lives on each OverlayWidget, not on this parent. A single
-        # QGraphicsOpacityEffect here cached the whole tree and left seams
-        # when the seek timer moved. Each widget paints itself see-through,
-        # by its own colours.
-        self.setGraphicsEffect(None)
-        self._overlay_opacity = opacity
-        for widget in self.findChildren(OverlayWidget):
-            widget.set_overlay_opacity(opacity)
-
 
 class OverlayBlockChild(OverlayBlock):
     """The overlay over a hardware video, as a child window of the cell.
@@ -1248,39 +1226,7 @@ class OverlayBlockFloating(OverlayBlock):
 
         self.init_flags()
 
-        self.is_opaque = False
-
-        if env.IS_LINUX and should_make_overlay_opaque():
-            self.make_opaque()
-
         self.parent().window().installEventFilter(self)
-
-    @pyqtSlot(str)
-    def set_color(self, color):
-        super().set_color(color)
-        self._sync_opaque_window_color()
-
-    @pyqtSlot(bool)
-    def set_is_active(self, is_active):
-        super().set_is_active(is_active)
-        self.refresh_opaque_mask()
-
-    def set_is_chrome_visible(self, visible: bool):
-        super().set_is_chrome_visible(visible)
-        self.refresh_opaque_mask()
-
-    def set_mode(self, mode: OverlayMode):
-        # told again on every move of the mouse: cut again for a change only
-        is_changed = mode is not self.mode
-
-        super().set_mode(mode)
-
-        if is_changed:
-            self.refresh_opaque_mask()
-
-    def set_drop_indicator(self, indicator: DropIndicator):
-        super().set_drop_indicator(indicator)
-        self.refresh_opaque_mask()
 
     @property
     def is_shown(self) -> bool:
@@ -1330,14 +1276,7 @@ class OverlayBlockFloating(OverlayBlock):
             return
 
         self._covered = covered
-        self._refresh_mask()
-
-    def _refresh_mask(self) -> None:
-        # opaque, cut to its widgets; else cut where it is covered
-        if self.is_opaque:
-            self.refresh_opaque_mask()
-        else:
-            self._apply_covered_mask()
+        self._apply_covered_mask()
 
     def _apply_covered_mask(self) -> None:
         if self._covered.isEmpty():
@@ -1381,37 +1320,6 @@ class OverlayBlockFloating(OverlayBlock):
         if env.IS_LINUX:
             self.setWindowOpacity(0.999)
 
-    def make_opaque(self):
-        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, False)
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, False)
-
-        self.setGraphicsEffect(None)
-
-        self._set_opacity(1.0)
-        self.floating_progress.is_opaque = True
-        self.is_opaque = True
-        self._sync_opaque_window_color()
-
-        # Whatever is outside the shape is not painted at all, so a widget
-        # has to be inside it before it paints: the shape is cut again the
-        # moment one is shown, hidden, moved or resized, never later.
-        for widget in self.findChildren(OverlayWidget):
-            widget.installEventFilter(self)
-
-        # the hover label moves with the mouse, and says once it is in place
-        # rather than at every step of getting there
-        self.floating_progress.shape_changed.connect(self.refresh_opaque_mask)
-
-        # the bookmarks' markers come and go without the strip moving
-        self.bookmark_markers.is_opaque = True
-        self.bookmark_markers.update_shape()
-        self.bookmark_markers.shape_changed.connect(self.refresh_opaque_mask)
-
-        # the outline of a selection to zoom to moves about the cell without
-        # the widget it is drawn on moving, and the hint goes with its size
-        self.zoom_selection.shape_changed.connect(self.refresh_opaque_mask)
-        self.zoom_hint.shape_changed.connect(self.refresh_opaque_mask)
-
     def setGeometry(self, rect):
         new_pos = self.parent().mapToGlobal(QPoint())
         rect.moveTopLeft(new_pos)
@@ -1425,72 +1333,10 @@ class OverlayBlockFloating(OverlayBlock):
 
         event.accept()
 
-    def paintEvent(self, event):
-        if not self.is_opaque:
-            super().paintEvent(event)
-            return
-
-        # setMask during paint clips to the old shape, so any newly shown
-        # child (the border ring) would not be drawn this frame.
-        self._apply_opaque_mask(self._opaque_mask())
-
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if self.is_opaque or not self._covered.isEmpty():
-            self._refresh_mask()
-
-    def refresh_opaque_mask(self):
-        if not self.is_opaque:
-            return
-
-        self._apply_opaque_mask(self._opaque_mask())
-
-    def _apply_opaque_mask(self, new_mask: QRegion) -> None:
-        # X11 Shape setMask briefly unmasks the window. Opaque fill is the
-        # video color (default white), so a redundant reshape flashes the cell.
-        old_mask = self.mask()
-
-        if new_mask == old_mask:
-            return
-
-        self.setMask(new_mask)
-
-        # Qt repaints nothing a window's shape grows into, and shows what it
-        # last painted there: a label that changed while outside the shape
-        # comes up as it was, or blank. Put off by Qt until the paint is done
-        # when this is called from one.
-        revealed = new_mask.subtracted(old_mask)
-
-        if not revealed.isEmpty():
-            self.update(revealed)
-
-    def _opaque_mask(self) -> QRegion:
-        mask = QRegion()
-
-        # As shown once the overlay is, whether it is now or not: a shape
-        # worked out while it is hidden is the one it comes back with, and
-        # only what is inside that is painted when it does.
-        for child in self.findChildren(OverlayWidget):
-            if not child.isVisibleTo(self):
-                continue
-            mask += child.opaque_shape().translated(child.pos())
-        mask -= self._covered
-
-        if not mask.isEmpty():
-            return mask
-
-        # Empty mask is treated as unmasked on X11, so the opaque window
-        # would cover the whole video. Keep a 1px hole while mapped.
-        return QRegion(QRect(0, 0, 1, 1))
-
-    def _sync_opaque_window_color(self):
-        if not self.is_opaque:
-            return
-
-        pal = self.palette()
-        pal.setColor(QPalette.ColorRole.Window, self.border_widget.color)
-        self.setPalette(pal)
-        self.setAutoFillBackground(True)
+        if not self._covered.isEmpty():
+            self._apply_covered_mask()
 
     def move_to_parent(self):
         new_pos = self.parent().mapToGlobal(QPoint())
@@ -1500,17 +1346,6 @@ class OverlayBlockFloating(OverlayBlock):
 
     def eventFilter(self, event_object, event) -> bool:
         """Track parent window move events and follow it"""
-
-        self._track_shadow(event_object, event)
-
-        if isinstance(event_object, OverlayWidget) and event.type() in SHAPE_EVENTS:
-            # the hover label says for itself once it has been put somewhere
-            if event_object is not self.floating_progress or (
-                event.type() == QEvent.Type.Hide
-            ):
-                self.refresh_opaque_mask()
-
-            return False
 
         if event_object == self.parent().window():
             if event.type() == QEvent.Type.Move:
@@ -1594,10 +1429,7 @@ class OverlayFakeInvisible(OverlayBlockFloating):
             return
 
         if self.windowOpacity() == 0:
-            if self.is_opaque:
-                self.clearMask()
-            else:
-                self._apply_covered_mask()
+            self._apply_covered_mask()
             self.setWindowOpacity(1)
 
         super().paintEvent(event)

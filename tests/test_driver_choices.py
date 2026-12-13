@@ -15,7 +15,7 @@ from gridplayer.params import env
 from gridplayer.params.settings_fields import advanced, choices
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
 from gridplayer.settings import _Settings
-from gridplayer.utils import media_libs, video_driver
+from gridplayer.utils import compositor_linux, media_libs, video_driver
 from gridplayer.utils.cookies import CookieStore
 from gridplayer.utils.media_libs import LibProblem, MediaLib
 from gridplayer.widgets.combo_box import ReasonComboBox
@@ -45,8 +45,20 @@ def libs(monkeypatch):
 
     monkeypatch.setattr(env, "IS_MACOS", False)
     monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "windows")
+    # whatever the machine running the tests has
+    monkeypatch.setattr(compositor_linux, "_cached", True)
 
     return problems
+
+
+@pytest.fixture
+def x11_without_compositor(libs, monkeypatch):
+    monkeypatch.setattr(env, "IS_LINUX", True)
+    monkeypatch.setattr(env, "IS_WINDOWS", False)
+    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "xcb")
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    monkeypatch.setattr(compositor_linux, "_cached", False)
 
 
 @pytest.fixture
@@ -543,7 +555,6 @@ def test_vlc_only_experiments_go_on_mpv(libs, make_dialog, settings):
 # what's there for VLC's own window for the picture, over which the overlay floats
 VLC_HW_ONLY = (
     "internal/hw_crop_border_offset",
-    "internal/opaque_hw_overlay",
     "internal/fake_overlay_invisibility",
 )
 
@@ -568,10 +579,7 @@ def test_hardware_vlc_workarounds_go_on_software_vlc(
 
 
 # what Direct's window has over it on Linux too: the overlay floats there as well
-FLOATING_OVERLAY = (
-    "internal/opaque_hw_overlay",
-    "internal/fake_overlay_invisibility",
-)
+FLOATING_OVERLAY = ("internal/fake_overlay_invisibility",)
 
 
 @pytest.mark.parametrize("key", FLOATING_OVERLAY)
@@ -954,3 +962,75 @@ def test_window_system_shows_x11_greyed_for_a_video_in_an_x11_window(
 
     output.setCurrentIndex(output.findData(MpvOutput.READBACK))
     assert buttons.currentData() == DisplayServer.WAYLAND
+
+
+# -- X11 with no compositor: the controls' window over a video's own would
+# hide it
+
+
+@pytest.mark.usefixtures("x11_without_compositor")
+def test_no_compositor_greys_vlc_hardware(libs):
+    assert choices.unavailable_video_drivers() == {
+        VideoDriver.VLC_HW: "Needs a compositor",
+    }
+
+
+@pytest.mark.usefixtures("x11_without_compositor")
+@pytest.mark.parametrize(
+    ("picked", "played"),
+    [
+        (VideoDriver.VLC_HW, VideoDriver.VLC_SW),
+        (VideoDriver.VLC_HW_SP, VideoDriver.VLC_SW_SP),
+        (VideoDriver.MPV_HW, VideoDriver.MPV_HW),
+    ],
+)
+def test_no_compositor_plays_vlc_hardware_with_software(libs, picked, played):
+    assert video_driver.session_video_driver(picked) == played
+
+
+@pytest.mark.usefixtures("x11_without_compositor")
+def test_no_compositor_plays_mpv_direct_as_copy(libs):
+    assert not video_driver.is_mpv_window_output(MpvOutput.WINDOW)
+    assert MpvOutput.WINDOW not in choices.mpv_outputs()
+
+
+@pytest.mark.usefixtures("x11_without_compositor")
+def test_no_compositor_isnt_fixed_by_a_restart(libs):
+    assert not video_driver.is_hw_video_possible()
+
+
+@pytest.mark.usefixtures("x11_without_compositor")
+def test_no_compositor_says_so(libs, make_dialog, settings):
+    settings.set(DRIVER, VideoDriver.VLC_HW)
+
+    assert _note(make_dialog()) == (
+        "VLC Hardware can't run. Playing with VLC Software for now.\n"
+        f"VLC Hardware and MPV Direct: need a compositor. {HOW_TO_FIX}"
+    )
+
+
+@pytest.mark.usefixtures("x11_without_compositor")
+def test_no_compositor_keeps_direct_picked_for_later(libs, make_dialog, settings):
+    settings.set(DRIVER, VideoDriver.MPV_HW)
+    settings.set("player/mpv_output", MpvOutput.WINDOW)
+
+    dialog = make_dialog()
+
+    assert dialog.widget("player/mpv_output").currentData() == MpvOutput.READBACK
+    assert _note(dialog) == (
+        "Some modes aren't available\n"
+        f"VLC Hardware and MPV Direct: need a compositor. {HOW_TO_FIX}"
+    )
+
+    dialog.accept()
+
+    assert settings.get("player/mpv_output") == MpvOutput.WINDOW
+
+
+def test_a_compositor_on_x11_leaves_them_be(libs, monkeypatch):
+    monkeypatch.setattr(env, "IS_LINUX", True)
+    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "xcb")
+    monkeypatch.setenv("DISPLAY", ":0")
+
+    assert video_driver.session_video_driver(VideoDriver.VLC_HW) == VideoDriver.VLC_HW
+    assert VideoDriver.VLC_HW not in choices.unavailable_video_drivers()

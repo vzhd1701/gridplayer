@@ -1440,11 +1440,6 @@ class VideoBlock(QWidget):
 
     def set_drop_indicator(self, indicator: DropIndicator):
         self._drop_indicator = indicator
-        opaque_drag = self._ctx.is_drag_ui and getattr(self.overlay, "is_opaque", False)
-        # Unmap before clearing Shape; setMask on a mapped opaque window
-        # flashes Window fill (default white) over the whole cell.
-        if indicator == DropIndicator.NONE and opaque_drag:
-            self.overlay.hide()
         self._sync_drop_chrome(indicator)
         self.overlay.set_drop_indicator(indicator)
         if self.is_stopped:
@@ -1464,9 +1459,6 @@ class VideoBlock(QWidget):
         self.video_status.set_is_content_shown(indicator == DropIndicator.NONE)
 
     def set_drag_ui(self, is_drag_ui: bool):
-        if is_drag_ui and getattr(self.overlay, "is_opaque", False):
-            if self._drop_indicator == DropIndicator.NONE:
-                self.overlay.hide()
         self._sync_overlay_chrome()
         if self.is_stopped:
             self.update()

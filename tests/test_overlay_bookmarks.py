@@ -4,14 +4,13 @@ from itertools import pairwise
 
 import pytest
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, Qt
-from PyQt6.QtGui import QColor, QContextMenuEvent, QMouseEvent, QRegion
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtGui import QColor, QContextMenuEvent, QMouseEvent
+from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.widgets import video_overlay_elements
 from gridplayer.widgets.video_overlay import (
     OverlayBlock,
-    OverlayBlockFloating,
     OverlayMode,
 )
 from gridplayer.widgets.video_overlay_elements import (
@@ -715,192 +714,6 @@ class TestTheHoverLabel:
         assert lines == 2
         assert label.bookmark_rows == ()
         assert label.segment_line is None
-
-
-class TestOnTheOpaqueOverlay:
-    @pytest.fixture
-    def opaque(self):
-        holder = QWidget()
-        holder.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
-        holder.resize(640, 360)
-
-        overlay = OverlayBlockFloating(holder)
-        overlay.make_opaque()
-        overlay.resize(640, 360)
-        overlay.set_color("#ffffff")
-        overlay.set_position(1000, LENGTH)
-
-        holder.show()
-        overlay.show()
-        QApplication.processEvents()
-
-        yield overlay
-
-        overlay.close()
-        holder.close()
-
-    def _in_overlay(self, overlay, x, y):
-        return _strip(overlay).mapTo(overlay, QPoint(x, y))
-
-    def test_the_window_takes_in_the_markers(self, opaque):
-        opaque.set_seek_marks((GOAL,))
-        x = _marker_x(opaque)
-
-        assert opaque.mask().contains(self._in_overlay(opaque, x, TIP_ROW - 2))
-
-    def test_and_no_box_round_them(self, opaque):
-        """Painted in the overlay's colour, it would show round each one."""
-
-        opaque.set_seek_marks((GOAL,))
-        x = _marker_x(opaque)
-
-        corner = self._in_overlay(opaque, x - BOOKMARK_HOVER_PX, 0)
-
-        assert not opaque.mask().contains(corner)
-
-    def test_the_strip_is_cut_to_what_it_paints(self, opaque):
-        opaque.set_seek_marks((GOAL, _bookmark(50000, "Later")))
-        strip = _strip(opaque)
-
-        image = _grab(opaque)
-
-        painted = QRegion()
-        for y in range(image.height()):
-            for x in range(image.width()):
-                if image.pixelColor(x, y).alpha() >= 128:
-                    painted += QRegion(x, y, 1, 1)
-
-        assert strip.opaque_shape() == painted
-
-    def test_the_one_under_the_mouse_is_taken_in_as_the_labels_pointer(self, opaque):
-        opaque.set_seek_marks((GOAL,))
-        x = _marker_x(opaque)
-        # the pointer is the marker grown: wider than it and as tall as the
-        # strip
-        grown_edge = self._in_overlay(opaque, x - BOOKMARK_TAIL.half_width + 1, 1)
-
-        assert not opaque.mask().contains(grown_edge)
-
-        _move_over(opaque, x)
-        assert opaque.mask().contains(grown_edge)
-        assert not _strip(opaque).opaque_shape().contains(QPoint(x, TIP_ROW - 2))
-
-        _send(_strip(opaque), QEvent(QEvent.Type.Leave))
-        assert not opaque.mask().contains(grown_edge)
-        assert _strip(opaque).opaque_shape().contains(QPoint(x, TIP_ROW - 2))
-
-    def test_its_only_marker_taken_the_strip_leaves_the_video(self, opaque):
-        """Painting nothing then, it would stand as a box of the overlay's
-        colour between the label and the bar."""
-
-        opaque.set_seek_marks((GOAL,))
-        x = _marker_x(opaque)
-
-        _move_over(opaque, x)
-
-        beside = self._in_overlay(opaque, x + BOOKMARK_HOVER_PX + 10, 5)
-        strip_start = self._in_overlay(opaque, 0, 5)
-
-        assert not opaque.mask().contains(beside)
-        assert not opaque.mask().contains(strip_start)
-
-    @pytest.mark.parametrize("marks", [(GOAL,), (GOAL, _bookmark(50000, "Later"))])
-    def test_the_one_under_the_mouse_still_takes_the_mouse(self, opaque, marks):
-        """Left to the label to draw, it is the strip's still: otherwise the
-        mouse over it leaves the strip, which gives it back, and so on, and a
-        click on it goes to the video."""
-
-        opaque.set_seek_marks(marks)
-        x = _marker_x(opaque)
-
-        _move_over(opaque, x)
-
-        for dx in (-BOOKMARK_TAIL.half_width + 1, 0, BOOKMARK_TAIL.half_width - 1):
-            at = self._in_overlay(opaque, x + dx, TIP_ROW - 4)
-
-            assert opaque.mask().contains(at)
-            assert opaque.childAt(at) is _strip(opaque)
-
-    def test_the_label_is_cut_to_its_box_and_the_marker(self, opaque):
-        """Beside the marker's point is the video, not the label's colour."""
-
-        opaque.set_seek_marks((GOAL,))
-
-        _move_over(opaque, _marker_x(opaque))
-        label = opaque.floating_progress
-        shape = label.mask()
-        middle = label._pointer_x
-        tip_row = label.height() - 1
-
-        assert shape.contains(QPoint(middle, tip_row))
-        assert shape.contains(QPoint(middle - BOOKMARK_TAIL.half_width, tip_row - 8))
-        assert not shape.contains(QPoint(middle - BOOKMARK_TAIL.half_width, tip_row))
-        assert not shape.contains(
-            QPoint(middle - BOOKMARK_TAIL.half_width - 2, tip_row - 8)
-        )
-
-    def test_and_leaves_the_video_between_them(self, opaque):
-        opaque.set_seek_marks((GOAL, _bookmark(50000, "Later")))
-        x = _marker_x(opaque)
-
-        between = self._in_overlay(opaque, x + BOOKMARK_HOVER_PX + 10, 5)
-
-        assert not opaque.mask().contains(between)
-
-    def test_one_added_is_taken_in_at_once(self, opaque):
-        opaque.set_seek_marks((GOAL,))
-        opaque.set_seek_marks((GOAL, _bookmark(50000, "Later")))
-        later_x = _marker_x(opaque, 1)
-
-        assert opaque.mask().contains(self._in_overlay(opaque, later_x, 5))
-
-    def test_one_removed_leaves_it(self, opaque):
-        opaque.set_seek_marks((GOAL, _bookmark(50000, "Later")))
-        later_x = _marker_x(opaque, 1)
-
-        opaque.set_seek_marks((GOAL,))
-
-        assert not opaque.mask().contains(self._in_overlay(opaque, later_x, 5))
-
-    def test_the_markers_are_painted_through_the_cut(self, opaque):
-        opaque.set_seek_marks((GOAL,))
-        x = _marker_x(opaque)
-
-        image = _grab(opaque)
-
-        assert _is_colour(image, x, TIP_ROW - 2, BOOKMARK_COLOR)
-
-    def test_the_markers_cover_all_of_the_cut(self, opaque):
-        """Where they paint only partly, the overlay's colour shows round
-        them, never the video."""
-
-        opaque.set_seek_marks((GOAL, _bookmark(50000, "Later")))
-        strip = _strip(opaque)
-
-        assert _seen_through_in_cut(strip) == []
-
-    def test_and_so_does_the_one_the_label_takes(self, opaque):
-        opaque.set_seek_marks((GOAL,))
-
-        _move_over(opaque, _marker_x(opaque))
-
-        assert _seen_through_in_cut(opaque.floating_progress) == []
-
-
-def _seen_through_in_cut(widget):
-    """The pixels inside a widget's cut that it paints only partly or not at
-    all, by itself."""
-
-    image = widget.grab().toImage()
-
-    cut = widget.opaque_shape()
-
-    return [
-        (x, y)
-        for y in range(image.height())
-        for x in range(image.width())
-        if cut.contains(QPoint(x, y)) and image.pixelColor(x, y).alpha() < 255
-    ]
 
 
 class TestTheHoverLabelOverASharedMarker:

@@ -312,7 +312,6 @@ _default_settings = {
     "logging/log_limit": False,
     "logging/log_limit_size": 10,
     "logging/log_limit_backups": 1,
-    "internal/opaque_hw_overlay": False,
     "internal/fake_overlay_invisibility": False,
     "internal/force_native_drag_events": False,
     "internal/hw_crop_border_offset": HWCropBorderOffset.AUTO,
@@ -427,6 +426,10 @@ class _Settings:
                 self.settings.setValue(new_key, self.settings.value(old_key))
             if self.settings.contains(old_key):
                 self.settings.remove(old_key)
+
+        # gone with nothing in their place: the opaque overlay, for X11 with
+        # no compositor
+        self.settings.remove("internal/opaque_hw_overlay")
 
         self._migrate_track_changes_flag()
         self._migrate_paused_to_initial_state()

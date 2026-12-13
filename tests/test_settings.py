@@ -309,6 +309,14 @@ def test_the_subtitle_style_of_0_6_0_becomes_new_videos(tmp_path):
     assert not any(key.startswith("subtitles/") for key in settings.settings.allKeys())
 
 
+def test_the_opaque_overlay_switch_is_let_go_of(tmp_path):
+    settings = _make_settings(tmp_path, {"internal/opaque_hw_overlay": True})
+
+    settings._migrate_legacy_keys()
+
+    assert not settings.settings.contains("internal/opaque_hw_overlay")
+
+
 class TestMigrateResolverPatterns:
     """Regexes saved when they were matched from the start of a link keep
     to it now they are matched anywhere."""

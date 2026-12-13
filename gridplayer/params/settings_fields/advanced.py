@@ -13,6 +13,7 @@ from gridplayer.params.settings_fields.kinds import (
     When,
 )
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
+from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.media_libs import (
     MPV_DRIVERS,
     VLC_DRIVERS,
@@ -36,6 +37,12 @@ DECODER_HELP_URL = f"{__app_url__}#when-a-mode-isnt-available"
 
 
 def no_hw_video_reason() -> str:
+    if not is_compositor_running():
+        return translate(
+            "SettingsDialog",
+            "VLC Hardware needs a compositor, and none is running.",
+        )
+
     if not env.has_x_server():
         return translate(
             "SettingsDialog",
@@ -106,7 +113,12 @@ def driver_notice(stored: VideoDriver, shown: VideoDriver) -> DriverNotice | Non
 
         lines.append(f"{said}. {_how_to_fix()}")
 
-    if not is_hw_video_available():
+    if not is_compositor_running():
+        said = translate(
+            "SettingsDialog", "VLC Hardware and MPV Direct: need a compositor."
+        )
+        lines.append(f"{said} {_how_to_fix()}")
+    elif not is_hw_video_available():
         if not env.has_x_server():
             said = translate("SettingsDialog", "VLC Hardware: needs X11.")
             lines.append(f"{said} {_how_to_fix()}")
@@ -267,13 +279,6 @@ ADVANCED_FIELDS: tuple[SettingField, ...] = (
             "Adds your own mpv options from mpv.conf in the settings folder."
             " Works for videos opened after.",
         ),
-    ),
-    CheckboxField(
-        settings_key="internal/opaque_hw_overlay",
-        label=translate("SettingsDialog", "Opaque overlay (fix black screen)"),
-        shown_if=_is_linux,
-        unavailable=no_hw_video,
-        shown_when=_UNDER_FLOATING_OVERLAY,
     ),
     CheckboxField(
         settings_key="internal/fake_overlay_invisibility",

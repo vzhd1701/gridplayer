@@ -8,10 +8,10 @@ from functools import partial
 
 import pytest
 from PyQt6.QtCore import QPoint, QRect, Qt
-from PyQt6.QtGui import QFontMetrics, QRegion
+from PyQt6.QtGui import QFontMetrics
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from gridplayer.widgets.video_overlay import OverlayBlock, OverlayBlockFloating
+from gridplayer.widgets.video_overlay import OverlayBlock
 
 SELECTION = QRect(100, 80, 200, 120)
 
@@ -45,23 +45,6 @@ def overlay():
     holder.close()
 
 
-@pytest.fixture
-def opaque_overlay():
-    holder = QWidget()
-    overlay = OverlayBlockFloating(holder)
-    overlay.make_opaque()
-    overlay = _shown(overlay, holder)
-
-    yield overlay
-
-    overlay.close()
-    holder.close()
-
-
-def _covers(mask: QRegion, rect: QRect) -> bool:
-    return QRegion(rect).subtracted(mask).isEmpty()
-
-
 class TestTheOutline:
     def test_it_is_shown_where_the_selection_is(self, overlay):
         overlay.set_zoom_selection(SELECTION)
@@ -78,51 +61,10 @@ class TestTheOutline:
 
         assert not overlay.zoom_selection.isVisible()
 
-    def test_it_is_not_faded_with_the_rest(self, overlay):
-        """Faded by an effect, all of the cell would be drawn offscreen
-        again at every step of a selection."""
-
-        overlay._set_opacity(0.5)
-
-        assert overlay.zoom_selection.graphicsEffect() is None
-
     def test_it_is_in_the_video_s_colour(self, overlay):
         overlay.set_color("#ff8800")
 
         assert overlay.zoom_selection.color.name() == "#ff8800"
-
-
-class TestOnTheOpaqueOverlay:
-    """Nothing shows through it, so the window is cut to the lines alone."""
-
-    def test_the_window_is_cut_to_the_lines(self, opaque_overlay):
-        opaque_overlay.set_is_chrome_visible(False)
-        opaque_overlay.set_zoom_selection(SELECTION)
-
-        mask = opaque_overlay.mask()
-
-        assert _covers(mask, QRect(100, 80, 200, 3))
-        assert _covers(mask, QRect(100, 197, 200, 3))
-        assert _covers(mask, QRect(100, 80, 3, 120))
-        assert _covers(mask, QRect(297, 80, 3, 120))
-        assert not mask.intersects(SELECTION.adjusted(3, 3, -3, -3))
-
-    def test_it_follows_the_selection(self, opaque_overlay):
-        opaque_overlay.set_is_chrome_visible(False)
-        opaque_overlay.set_zoom_selection(SELECTION)
-        opaque_overlay.set_zoom_selection(QRect(50, 50, 100, 100))
-
-        mask = opaque_overlay.mask()
-
-        assert _covers(mask, QRect(50, 50, 100, 3))
-        assert not mask.intersects(QRect(100, 197, 200, 3))
-
-    def test_done_the_lines_are_out_of_it(self, opaque_overlay):
-        opaque_overlay.set_is_chrome_visible(False)
-        opaque_overlay.set_zoom_selection(SELECTION)
-        opaque_overlay.set_zoom_selection(None)
-
-        assert not opaque_overlay.mask().intersects(SELECTION)
 
 
 class TestItsOwnControls:
@@ -323,13 +265,3 @@ class TestTheHint:
         overlay.set_zoom_hint(False)
 
         assert not overlay.zoom_hint.isVisible()
-
-    def test_the_opaque_overlay_is_cut_to_it(self, opaque_overlay):
-        opaque_overlay.set_is_chrome_visible(False)
-        opaque_overlay.set_zoom_hint(True)
-
-        _, box = opaque_overlay.zoom_hint._layout()
-        mask = opaque_overlay.mask()
-
-        assert _covers(mask, box)
-        assert not mask.intersects(QRect(0, 0, 640, box.top()))

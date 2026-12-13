@@ -3,7 +3,6 @@ import ctypes.util
 import logging
 
 from gridplayer.params import env
-from gridplayer.settings import Settings
 
 _X11_SONAMES = ("libX11.so.6", "libX11.so")
 
@@ -19,21 +18,34 @@ def is_compositor_running() -> bool:
     global _cached
 
     if _cached is None:
+        # asked before Qt has picked its platform (is_mpv_gl_output, for
+        # init_app_env): no answer to keep yet
+        if not _is_qt_up():
+            return True
+
         _cached = _detect_compositor()
 
     return _cached
 
 
-def should_make_overlay_opaque() -> bool:
-    return Settings().get("internal/opaque_hw_overlay") or not is_compositor_running()
+def _is_qt_up() -> bool:
+    from PyQt6.QtGui import QGuiApplication
+
+    return QGuiApplication.instance() is not None
 
 
 def _detect_compositor() -> bool:
     if not env.IS_LINUX:
         return True
 
+    # A Wayland desktop composes every window, Xwayland's too, whether or not
+    # its X11 window manager says so; offscreen composes its windows itself:
+    # only an X11 desktop can be without
+    if env.has_wayland():
+        return True
+
     try:
-        if _qt_platform_name() == "wayland":
+        if _qt_platform_name() != "xcb":
             return True
     except Exception:
         logging.getLogger(__name__).debug(

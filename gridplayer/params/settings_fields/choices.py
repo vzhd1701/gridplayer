@@ -243,14 +243,18 @@ def mpv_outputs() -> dict:
         MpvOutput.GL: translate("SettingsDialog", "Shared"),
     }
 
+    # imported here, it asks the session, which is not there on import
+    from gridplayer.utils.compositor_linux import is_compositor_running
+
     # mpv drawing into its own windows: not on macOS so far, and on Linux only
-    # with X11 (see is_mpv_window_output and advanced._DIRECT_OFF_WHEN), and
-    # only if this libmpv can (the Flatpak's had no X11)
+    # with X11 and a compositor (see is_mpv_window_output), and only if this
+    # libmpv can (the Flatpak's had no X11)
     known = _mpv_abilities()
     can_draw_into_windows = known is None or known.draws_into_windows()
 
     if can_draw_into_windows and (
-        env.IS_WINDOWS or (env.IS_LINUX and env.has_x_server())
+        env.IS_WINDOWS
+        or (env.IS_LINUX and env.has_x_server() and is_compositor_running())
     ):
         outputs[MpvOutput.WINDOW] = translate("SettingsDialog", "Direct")
 
@@ -738,6 +742,7 @@ def unavailable_video_drivers() -> dict:
     libraries, without loading them, so only when a form is being built."""
 
     # imported here, it asks the session, which is not there on import
+    from gridplayer.utils.compositor_linux import is_compositor_running
     from gridplayer.utils.media_libs import lib_of_driver, lib_problem_text
     from gridplayer.utils.video_driver import is_hw_video_possible
 
@@ -751,7 +756,11 @@ def unavailable_video_drivers() -> dict:
 
     # Installing a library wouldn't help with this, so it goes over it. With
     # an X server, a restart on X11 does: see the notice
-    if not is_hw_video_possible():
+    if not is_compositor_running():
+        #: why VLC Hardware is greyed out on Linux: X11 with nothing to
+        #: compose windows, so the controls would hide the video
+        reasons[VideoDriver.VLC_HW] = translate("SettingsDialog", "Needs a compositor")
+    elif not is_hw_video_possible():
         #: why VLC Hardware is greyed out on Linux
         reasons[VideoDriver.VLC_HW] = translate("SettingsDialog", "Needs X11")
 

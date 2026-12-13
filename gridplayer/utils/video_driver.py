@@ -2,6 +2,7 @@ from PyQt6.QtGui import QGuiApplication
 
 from gridplayer.params import env
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
+from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.media_libs import (
     VLC_HW_DRIVERS,
     MediaLib,
@@ -52,8 +53,10 @@ def is_single_process_only(decoder: VideoDriver) -> bool:
 
 
 def is_hw_video_available() -> bool:
-    # the platform Qt ended up on, however it was picked
-    return _qt_platform_name() != "wayland"
+    # the platform Qt ended up on, however it was picked; on X11, a compositor
+    # to see the controls through, in a window over the video's (see
+    # is_compositor_running): without one they hide the video
+    return _qt_platform_name() != "wayland" and is_compositor_running()
 
 
 def is_hw_video_possible() -> bool:
@@ -63,6 +66,10 @@ def is_hw_video_possible() -> bool:
 
     if is_hw_video_available():
         return True
+
+    # on X11 already, a restart wouldn't bring a compositor
+    if not is_compositor_running():
+        return False
 
     return env.has_x_server() and env.IS_QT_PLATFORM_PICKED
 
@@ -146,7 +153,8 @@ def is_mpv_window_output(output: MpvOutput) -> bool:
     and on Linux with an X11 window to give mpv. On Wayland a surface is only its
     own client's to draw into, and offscreen there are no windows: Copy there
     instead. Nor where libmpv was built without what it draws into windows
-    with (see abilities.draws_into_windows), once it's been asked."""
+    with (see abilities.draws_into_windows), once it's been asked. Nor on X11
+    with no compositor: the controls' window over mpv's would hide it."""
 
     if output != MpvOutput.WINDOW:
         return False
@@ -162,7 +170,7 @@ def is_mpv_window_output(output: MpvOutput) -> bool:
     if env.IS_WINDOWS:
         return _qt_platform_name() == "windows"
 
-    return env.IS_LINUX and _qt_platform_name() == "xcb"
+    return env.IS_LINUX and _qt_platform_name() == "xcb" and is_compositor_running()
 
 
 def load_session_driver(driver: VideoDriver) -> VideoDriver | None:

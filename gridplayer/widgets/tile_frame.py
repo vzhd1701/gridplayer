@@ -21,6 +21,7 @@ from gridplayer.widgets.grid_line_mark import (
 )
 from gridplayer.widgets.video_overlay_elements import (
     DISC_LEAST,
+    DISC_OPACITY,
     DISC_SHARE,
     disc_line,
     paint_faded,
@@ -58,9 +59,6 @@ SHADOW = ((4, 40), (2, 70))
 # room around a line for its shadow, in its window
 MARGIN = 4
 
-# the mark on a locked tile, as a drop's is on a cell (see OverlayDiscBadge):
-# let through as much as an overlay over a video is
-LOCK_DISC_OPACITY = 0.5
 DISC_COLOR = QColor(0, 0, 0)
 GLYPH_COLOR = QColor(255, 255, 255)
 
@@ -399,7 +397,8 @@ class _LockBadge(FloatingMark):
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         if self._is_translucent:
-            paint_faded(painter, self.rect(), LOCK_DISC_OPACITY, self._paint_disc)
+            # let through as a drop's disc over a video is
+            paint_faded(painter, self.rect(), DISC_OPACITY, self._paint_disc)
         else:
             self._paint_disc(painter)
 

@@ -7,19 +7,13 @@ from gridplayer.utils import compositor_linux as compositor
 
 
 @pytest.fixture(autouse=True)
-def _reset_compositor_cache():
+def _reset_compositor_cache(monkeypatch):
     compositor.reset_compositor_cache()
+    # an X11 desktop, Qt up, whatever the machine running the tests has
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    monkeypatch.setattr(compositor, "_is_qt_up", lambda: True)
     yield
     compositor.reset_compositor_cache()
-
-
-class _FakeSettings:
-    def __init__(self, opaque_hw_overlay):
-        self._opaque_hw_overlay = opaque_hw_overlay
-
-    def get(self, key):
-        assert key == "internal/opaque_hw_overlay"
-        return self._opaque_hw_overlay
 
 
 def _fake_x11(*, owner, display=123, screen=0, atom=42):
@@ -111,24 +105,6 @@ def test_result_is_cached(monkeypatch):
     load.assert_called_once()
 
 
-def test_opaque_when_setting_enabled(monkeypatch):
-    monkeypatch.setattr(compositor, "Settings", lambda: _FakeSettings(True))
-    monkeypatch.setattr(compositor, "is_compositor_running", lambda: True)
-    assert compositor.should_make_overlay_opaque() is True
-
-
-def test_opaque_when_no_compositor(monkeypatch):
-    monkeypatch.setattr(compositor, "Settings", lambda: _FakeSettings(False))
-    monkeypatch.setattr(compositor, "is_compositor_running", lambda: False)
-    assert compositor.should_make_overlay_opaque() is True
-
-
-def test_transparent_when_compositor_and_setting_off(monkeypatch):
-    monkeypatch.setattr(compositor, "Settings", lambda: _FakeSettings(False))
-    monkeypatch.setattr(compositor, "is_compositor_running", lambda: True)
-    assert compositor.should_make_overlay_opaque() is False
-
-
 def test_load_libx11_tries_soname_fallback(monkeypatch):
     monkeypatch.setattr(compositor.ctypes.util, "find_library", lambda _name: None)
     cdll = MagicMock(side_effect=[OSError("no"), SimpleNamespace()])
@@ -144,3 +120,36 @@ def test_load_libx11_returns_none_when_missing(monkeypatch):
     monkeypatch.setattr(compositor.ctypes, "CDLL", MagicMock(side_effect=OSError("no")))
 
     assert compositor._load_libx11() is None
+
+
+@pytest.mark.parametrize("platform", ["wayland", "offscreen"])
+def test_only_x11_is_asked(monkeypatch, platform):
+    monkeypatch.setattr(compositor.env, "IS_LINUX", True)
+    monkeypatch.setattr(compositor, "_qt_platform_name", lambda: platform)
+    load = MagicMock()
+    monkeypatch.setattr(compositor, "_load_libx11", load)
+
+    assert compositor.is_compositor_running() is True
+    load.assert_not_called()
+
+
+def test_a_wayland_desktop_is_composed_even_on_xwayland(monkeypatch):
+    monkeypatch.setattr(compositor.env, "IS_LINUX", True)
+    monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
+    monkeypatch.setattr(compositor, "_qt_platform_name", lambda: "xcb")
+    monkeypatch.setattr(compositor, "_load_libx11", lambda: _fake_x11(owner=0))
+
+    assert compositor.is_compositor_running() is True
+
+
+def test_not_kept_when_asked_before_qt_is_up(monkeypatch):
+    monkeypatch.setattr(compositor.env, "IS_LINUX", True)
+    monkeypatch.setattr(compositor, "_qt_platform_name", lambda: "xcb")
+    monkeypatch.setattr(compositor, "_load_libx11", lambda: _fake_x11(owner=0))
+    monkeypatch.setattr(compositor, "_is_qt_up", lambda: False)
+
+    assert compositor.is_compositor_running() is True
+
+    monkeypatch.setattr(compositor, "_is_qt_up", lambda: True)
+
+    assert compositor.is_compositor_running() is False

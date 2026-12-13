@@ -435,7 +435,6 @@ def test_dialog_saves_another_driver(settings, make_dialog):
 def test_dialog_leaves_hardware_options_alone(make_dialog):
     dialog = make_dialog()
 
-    assert not dialog.widget("internal/opaque_hw_overlay").isEnabled()
     assert not dialog.widget("internal/fake_overlay_invisibility").isEnabled()
     assert not dialog.widget("internal/hw_crop_border_offset").isEnabled()
     # shown as Software VLC, which they're not for: a search still finds them

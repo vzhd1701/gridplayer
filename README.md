@@ -294,6 +294,12 @@ on Wayland where the desktop draws the window frames (KDE, sway and most others,
 VLC Hardware and MPV's Direct video output always run on X11, and the setting shows it. A change
 works after a restart.
 
+**VLC Hardware and MPV Direct need a compositor:** both put the video in a window of its own, with
+the controls in a see-through window over it. On X11 that takes a compositor, which most desktops
+run. Without one, GridPlayer plays with VLC Software instead of VLC Hardware, and with MPV's Copy
+output instead of Direct. Start a compositor, such as [picom](https://github.com/yshui/picom), to
+use them.
+
 ## Streaming cookies
 
 Some links won't resolve without a login, especially YouTube with it's *"Sign in to confirm you're not a
@@ -461,12 +467,9 @@ sudo snap connect gridplayer:mount-observe
 The simplest fix is a mode that GridPlayer draws itself: MPV with the Copy or Shared video output, or Software (VLC
 or MPV). See [Video Decoder settings](#video-decoder-settings).
 
-To keep VLC Hardware or MPV Direct:
-
-- If no compositor is running, GridPlayer switches the overlay to opaque automatically. If the overlay is still a black
-  screen, switch on "Opaque overlay (fix black screen)" checkbox in settings.
-- Depending on the window manager, the overlay might be a bit glitchy with these modes. Enabling compositor might
-  help.
+VLC Hardware and MPV Direct need a compositor on X11. Without one, GridPlayer plays with another mode instead (see
+[When a mode isn't available](#when-a-mode-isnt-available)). Depending on the window manager, the controls might be
+a bit glitchy with these modes.
 
 ### macOS: some deinterlace modes and subtitle files are greyed out
 

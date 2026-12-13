@@ -3,7 +3,6 @@ from typing import NamedTuple
 
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import (
-    QBitmap,
     QBrush,
     QColor,
     QCursor,
@@ -41,9 +40,9 @@ BOX_SHADOW_ALPHA = 0.45
 # how far round a box its shadow reaches, for what is painted again with it
 BOX_SHADOW_MARGIN = BOX_SHADOW_RINGS + BOX_SHADOW_DROP + 1
 
-# the opaque overlay's active ring, cut out of a window with nothing see-
-# through about it: this much of its inside drawn as its shadow would be
-OPAQUE_RING_EDGE = 1
+# the edge round a cell's ring and its corners, in a grey of its colour, that
+# keeps them seen on a picture of the ring's own colour
+RING_EDGE = 1
 
 # The bars' colours: pure red and blue glare over a video and in a window
 # alike, so quieter ones, readable over a light picture and a dark one; green
@@ -280,23 +279,6 @@ def draw_bookmark_marker(painter, shape: QPolygonF, colors, rim: QColor):
     painter.restore()
 
 
-def underlay_bookmark_markers(painter, cut: QRegion, rim: QColor):
-    """What markers are cut to on the opaque overlay, in their rim's colour,
-    for them to be painted over.
-
-    A marker's edges are drawn smooth: a pixel an edge only partly covers is
-    painted partly, for the rest to show through. On the opaque overlay what
-    shows there is the overlay's own colour, not the video, and a light one
-    stands round the marker's point as a pale fringe. Over the rim's colour
-    the edge comes out as the rim drawn out to the end of the cut instead.
-    """
-
-    painter.save()
-    painter.setClipRegion(cut)
-    painter.fillRect(cut.boundingRect(), rim)
-    painter.restore()
-
-
 def bookmark_markers(marks, length: int, bar_width: int) -> list[tuple[int, list]]:
     """Where along the bar each marker stands, and the bookmarks it stands for.
 
@@ -420,6 +402,8 @@ def _theme_color(role: QPalette.ColorRole) -> QColor:
 # a drag's disc on a cell: this share of its shorter side, no smaller than
 # this, in pixels
 DISC_SHARE = 0.6
+# a disc over a video lets it through, disc and glyph alike, evenly
+DISC_OPACITY = 0.5
 DISC_LEAST = 24.0
 
 
@@ -532,9 +516,8 @@ class OverlayWidget(QWidget):
 
         self._color = QColor(Qt.GlobalColor.white)
 
-        # on the opaque overlay, which shows nothing through it: no see-through
-        # fill, no rounded corners and no shadows, the window being cut to the
-        # widgets' rectangles
+        # drawn solid where nothing is to show through it, as in the
+        # Bookmarks dialog: no see-through fill, no rounded corners
         self._is_solid = False
 
         # over a cell with no picture, a stopped, loading or failed one,
@@ -558,10 +541,10 @@ class OverlayWidget(QWidget):
 
         return self.font_height + self.padding
 
-    def set_overlay_opacity(self, opacity):
-        """Solid on the opaque overlay, at 1; see-through everywhere else."""
+    def set_solid(self, is_solid: bool):
+        """Solid, rather than see-through over a video: see _is_solid."""
 
-        self._is_solid = opacity >= 1
+        self._is_solid = is_solid
         self.update()
 
     def set_on_chrome(self, is_on_chrome: bool):
@@ -595,7 +578,7 @@ class OverlayWidget(QWidget):
         return cached[2], cached[3]
 
     def box_path(self, inset: float = 0.0) -> QPainterPath:
-        """Its box's outline: rounded but on the opaque overlay. Inset, for a
+        """Its box's outline: rounded but where it is solid. Inset, for a
         rim drawn along the inside of it."""
 
         rect = self.box_rect().adjusted(inset, inset, -inset, -inset)
@@ -661,17 +644,6 @@ class OverlayWidget(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.fillPath(self.box_path(), self.fill_color if fill is None else fill)
         painter.restore()
-
-    def opaque_shape(self) -> QRegion:
-        """What of it the opaque overlay cuts its window to, in its own
-        coordinates: where it is cut to, or all of it."""
-
-        mask = self.mask()
-
-        if mask.isEmpty():
-            return QRegion(self.rect())
-
-        return mask
 
     @property
     def color(self):
@@ -802,7 +774,7 @@ class OverlayListWindowTag(OverlayShortLabel):
 
         fill = QColor(self.text_color)
 
-        if not self._is_solid and not self._is_on_chrome:
+        if not self._is_on_chrome:
             fill.setAlphaF(BOX_FILL_ALPHA)
 
         # the others' fill, for its rim and its text
@@ -821,9 +793,6 @@ class OverlayListWindowTag(OverlayShortLabel):
 
 
 class OverlayShortLabelFloating(OverlayShortLabel):
-    # cut to a new shape on the opaque overlay, which cuts its window to it
-    shape_changed = pyqtSignal()
-
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
@@ -847,8 +816,6 @@ class OverlayShortLabelFloating(OverlayShortLabel):
         # the segments under the mouse, named on a line of their own below
         # that: their names and the colour of the first; None for none
         self.segment_line: tuple[str, QColor] | None = None
-
-        self.is_opaque = False
 
         # where the pointer sits along the label, None for the middle
         self._pointer_x = None
@@ -957,7 +924,6 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
         self.move(left, pos.y() - self.height())
         self.show()
-        self._update_shape()
         self.update()
 
     def _bookmark_rows(self, bookmarks, most: int) -> tuple[_UnderLine, ...]:
@@ -1039,39 +1005,6 @@ class OverlayShortLabelFloating(OverlayShortLabel):
             return None
 
         return QFontMetrics(font).elidedText(name, Qt.TextElideMode.ElideRight, room)
-
-    def _update_shape(self):
-        """Cut the label to its box and its pointer, on the opaque overlay.
-
-        Once it is in place and before it paints, never while it paints: the
-        overlay cuts its window to what is on it, and whatever is outside
-        that is not painted at all. A shape changed while painting comes too
-        late for the paint it is changed in.
-        """
-
-        if not self.is_opaque:
-            return
-
-        shape = QRegion(self._text_box()) + self._pointer_region()
-
-        if shape != self.mask():
-            self.setMask(shape)
-
-        self.shape_changed.emit()
-
-    def _pointer_region(self) -> QRegion:
-        if not self._is_on_marker:
-            return QRegion(self._pointer().toPolygon())
-
-        # the marker as painted, its rim and all
-        painted = QImage(self.size(), QImage.Format.Format_ARGB32_Premultiplied)
-        painted.fill(Qt.GlobalColor.transparent)
-
-        painter = QPainter(painted)
-        self.draw_pointer(painter)
-        painter.end()
-
-        return QRegion(QBitmap.fromImage(painted.createAlphaMask()))
 
     def _hover_text(self, time_ms: int) -> str:
         """The time under the mouse, to the millisecond, and the chapter it is
@@ -1162,15 +1095,12 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
         text_box = self._text_box()
 
-        if self._is_solid:
-            painter.fillRect(text_box, self.color)
-        else:
-            # the box and its pointer in one, or the fill would be laid on
-            # twice where they meet
-            painter.save()
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-            painter.fillPath(self.box_path(), self.fill_color)
-            painter.restore()
+        # the box and its pointer in one, or the fill would be laid on twice
+        # where they meet
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.fillPath(self.box_path(), self.fill_color)
+        painter.restore()
 
         painter.setPen(self.text_color)
 
@@ -1181,12 +1111,6 @@ class OverlayShortLabelFloating(OverlayShortLabel):
         else:
             painter.drawText(text_box, Qt.AlignmentFlag.AlignCenter, self.text)
 
-        if self.is_opaque and self._is_on_marker:
-            # the marker below the box, as the label is cut to it
-            underlay_bookmark_markers(
-                painter, self.mask() - QRegion(text_box), self.color_contrast
-            )
-
         self.draw_pointer(painter)
 
     def box_path(self, inset: float = 0.0) -> QPainterPath:
@@ -1195,7 +1119,7 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
         path = _rounded_rect_path(
             QRectF(self._text_box()).adjusted(inset, inset, -inset, -inset),
-            0 if self._is_solid else max(BOX_RADIUS - inset, 0),
+            max(BOX_RADIUS - inset, 0),
         )
 
         if self._is_on_marker:
@@ -1370,18 +1294,8 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
             painter.setPen(rim)
             painter.drawPolyline(QPolygonF([*list(pointer)[1:], pointer[0]]))
-            return
 
-        # filled along with the box, see paintEvent
-        if not self._is_solid:
-            return
-
-        path = QPainterPath()
-        path.addPolygon(pointer)
-        path.closeSubpath()
-
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.fillPath(path, self.color)
+        # else filled along with the box, see paintEvent
 
     def update_visuals(self):
         padding = 10
@@ -1902,9 +1816,8 @@ class OverlayBookmarkMarkers(OverlayWidget):
 
     It follows the bar about, and is up while the bar is and there are
     bookmarks to mark. Only the markers are its own: the mouse anywhere else
-    on it is left to the video behind, and the opaque overlay cuts its window
-    to the markers alone. The one under the mouse is left to the hover label,
-    which takes it for its pointer.
+    on it is left to the video behind. The one under the mouse is left to the
+    hover label, which takes it for its pointer.
     """
 
     # the mouse over a marker: the bar's top edge below its middle, in the
@@ -1918,9 +1831,6 @@ class OverlayBookmarkMarkers(OverlayWidget):
 
     # a marker's menu asked for: where, and the times of its bookmarks
     marker_menu_requested = pyqtSignal(QPoint, tuple)
-
-    # cut to a new shape on the opaque overlay, which cuts its window to it
-    shape_changed = pyqtSignal()
 
     # up or gone, the bar staying where it is
     shown_changed = pyqtSignal()
@@ -1942,9 +1852,6 @@ class OverlayBookmarkMarkers(OverlayWidget):
 
         # a click taken on a marker, whose release is taken with it
         self._is_pressed = False
-
-        self.is_opaque = False
-        self._shape = QRegion()
 
         self.setMouseTracking(True)
         self.setFixedHeight(BOOKMARK_STRIP_HEIGHT)
@@ -1994,7 +1901,6 @@ class OverlayBookmarkMarkers(OverlayWidget):
 
         self._markers = markers
 
-        self.update_shape()
         self.update()
 
         # the mouse still over the strip: over whichever is under it now,
@@ -2004,37 +1910,6 @@ class OverlayBookmarkMarkers(OverlayWidget):
 
             if self.rect().contains(mouse):
                 self._set_hovered(marker_under(self._markers, mouse.x()))
-
-    def update_shape(self):
-        """What of the strip the opaque overlay cuts its window to: its
-        markers as they are painted, all but the one the hover label has
-        taken.
-
-        Its window is painted in the overlay's colour wherever it is not cut
-        away, so a marker cut out any bigger stands on a box of it.
-        """
-
-        if not self.is_opaque:
-            return
-
-        painted = QImage(self.size(), QImage.Format.Format_ARGB32_Premultiplied)
-        painted.fill(Qt.GlobalColor.transparent)
-
-        painter = QPainter(painted)
-        self._paint_markers(painter)
-        painter.end()
-
-        self._shape = QRegion(QBitmap.fromImage(painted.createAlphaMask()))
-
-        self.shape_changed.emit()
-
-    def opaque_shape(self) -> QRegion:
-        # Not a mask of its own: Qt gives a widget the mouse only inside its
-        # mask, and the marker the label draws would be left out of it, which
-        # sends the mouse over it to the video. An empty one, with its only
-        # marker taken, would be no mask at all to Qt, and leave all of the
-        # strip standing in the overlay's colour.
-        return QRegion(self._shape)
 
     def is_marker_at(self, x: int) -> bool:
         """Whether a press this far across would be on a marker."""
@@ -2068,11 +1943,7 @@ class OverlayBookmarkMarkers(OverlayWidget):
         self._hovered = index
         self.update()
 
-        # The label takes it before the strip lets it go, and gives it back
-        # after, or the opaque overlay's window would be cut to neither for a
-        # moment, and show the video where it is.
         if index is None:
-            self.update_shape()
             self.marker_left.emit()
             return
 
@@ -2081,8 +1952,6 @@ class OverlayBookmarkMarkers(OverlayWidget):
         self.marker_over.emit(
             self.mapToParent(QPoint(x, self.height())), tuple(bookmarks), self.width()
         )
-
-        self.update_shape()
 
     # A click on a marker is taken, the whole of it, or the video behind
     # would take it for its own; one beside the markers is left to the video.
@@ -2126,12 +1995,7 @@ class OverlayBookmarkMarkers(OverlayWidget):
         event.accept()
 
     def paintEvent(self, event):
-        painter = QPainter(self)
-
-        if self.is_opaque:
-            underlay_bookmark_markers(painter, self._shape, self.color_contrast)
-
-        self._paint_markers(painter)
+        self._paint_markers(QPainter(self))
 
     def _paint_markers(self, painter):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
@@ -2340,34 +2204,17 @@ class OverlayBorder(OverlayWidget):
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         painter.setPen(Qt.PenStyle.NoPen)
-
-        if getattr(self.parent(), "is_opaque", False):
-            # Same idea as OverlayShortLabelFloating: clip the paint, then
-            # setMask so the opaque parent only maps this ring (not the
-            # full stacked-layout rect, which would cover the video).
-            # A window's shape has no shadow to give, so the ring's inner
-            # edge is drawn in the grey of the shadow's darkest line in place
-            # of one: the ring alone is lost on a picture of its own colour.
-            painter.setBrush(QBrush(self.color_contrast_mid))
-            painter.setClipPath(self._ring_path())
-            painter.drawRect(self.rect())
-            painter.setBrush(QBrush(self.color))
-            painter.setClipPath(self._ring_path(self.border_width - OPAQUE_RING_EDGE))
-            painter.drawRect(self.rect())
-            self._apply_ring_mask()
-            return
-
         painter.setBrush(QBrush(self.fill_color))
         painter.drawRect(self.rect())
 
     def _apply_ring_mask(self):
         self.setMask(self._ring_region())
 
-    def _ring_path(self, width: int | None = None) -> QPainterPath:
+    def _ring_path(self) -> QPainterPath:
         path = QPainterPath()
         path.setFillRule(Qt.FillRule.OddEvenFill)
         path.addRect(QRectF(self.rect()))
-        inset = float(self.border_width if width is None else width)
+        inset = float(self.border_width)
         path.addRect(
             QRectF(
                 inset,
@@ -2395,8 +2242,7 @@ class OverlayZoomSelection(OverlayWidget):
 
     A line in the video's colour with one of its contrast inside it, which
     shows over any picture, and the part itself lightly veiled in the
-    colour. On the opaque overlay, which shows nothing through it, the
-    lines alone: the window is cut to them.
+    colour.
     """
 
     # the line in the video's colour, and the one in its contrast inside it
@@ -2405,9 +2251,6 @@ class OverlayZoomSelection(OverlayWidget):
 
     # how much of the video's colour veils the part selected
     veil_alpha = 40
-
-    # the lines moved, for the opaque overlay to be cut to them
-    shape_changed = pyqtSignal()
 
     # lined in the contrast colour already, which shows over any picture
     casts_shadow = False
@@ -2434,20 +2277,10 @@ class OverlayZoomSelection(OverlayWidget):
 
         if self._selection.isEmpty():
             self.hide()
-
-            if not self.mask().isEmpty():
-                self.clearMask()
-
-            self.shape_changed.emit()
             return
-
-        if self._is_parent_opaque():
-            self.setMask(self._lines_region())
 
         self.update(old_selection.united(self._selection))
         self.show()
-
-        self.shape_changed.emit()
 
     def paintEvent(self, event) -> None:
         if self._selection.isEmpty():
@@ -2456,22 +2289,15 @@ class OverlayZoomSelection(OverlayWidget):
         painter = QPainter(self)
         inner = _inset(self._selection, self.line_width)
 
-        if not self._is_parent_opaque():
-            veil = QColor(self.color)
-            veil.setAlpha(self.veil_alpha)
-            painter.fillRect(inner, veil)
+        veil = QColor(self.color)
+        veil.setAlpha(self.veil_alpha)
+        painter.fillRect(inner, veil)
 
         painter.setClipRegion(_band(self._selection, self.line_width))
         painter.fillRect(self._selection, self.color)
 
         painter.setClipRegion(_band(inner, self.contrast_width))
         painter.fillRect(inner, self.color_contrast)
-
-    def _lines_region(self) -> QRegion:
-        return _band(self._selection, self.line_width + self.contrast_width)
-
-    def _is_parent_opaque(self) -> bool:
-        return bool(getattr(self.parent(), "is_opaque", False))
 
 
 class OverlayZoomHint(OverlayWidget):
@@ -2485,9 +2311,6 @@ class OverlayZoomHint(OverlayWidget):
 
     line_gap = 4
 
-    # where it is, for the opaque overlay to be cut to it
-    shape_changed = pyqtSignal()
-
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
@@ -2500,11 +2323,11 @@ class OverlayZoomHint(OverlayWidget):
 
     def set_shown(self, is_shown: bool) -> None:
         self._is_wanted = is_shown
-        self._update_shape()
+        self._sync_shown()
 
     def resizeEvent(self, event) -> None:
         if self._is_wanted:
-            self._update_shape()
+            self._sync_shown()
 
     def box_rect(self) -> QRectF:
         _, box = self._layout()
@@ -2561,22 +2384,11 @@ class OverlayZoomHint(OverlayWidget):
             (translate("Zoom", "Drag to zoom in"),),
         )
 
-    def _update_shape(self) -> None:
+    def _sync_shown(self) -> None:
         _, box = self._layout()
 
-        if not self._is_wanted or box is None:
-            self.hide()
-            self.shape_changed.emit()
-            return
-
-        # on the opaque overlay, nothing past the box: cut to it before
-        # it shows, see OverlayBlockFloating.make_opaque
-        if getattr(self.parent(), "is_opaque", False):
-            self.setMask(QRegion(box))
-
-        self.show()
+        self.setVisible(self._is_wanted and box is not None)
         self.update()
-        self.shape_changed.emit()
 
 
 def _inset(rect: QRect, width: int) -> QRect:
@@ -2599,7 +2411,7 @@ class OverlayDiscBadge(OverlayWidget):
 
     casts_shadow = False
 
-    def __init__(self, **kwargs):
+    def __init__(self, opacity: float = 1.0, **kwargs):
         super().__init__(**kwargs)
 
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -2611,16 +2423,11 @@ class OverlayDiscBadge(OverlayWidget):
         # empty and the stopped cells draw theirs
         self._chrome_colors: tuple[QColor, QColor] | None = None
 
-        # over a video, disc and glyph alike let the picture through, evenly;
-        # solid on the opaque overlay, and over a cell with no picture
-        self._opacity = 1.0
-
-        self.hide()
-
-    def set_overlay_opacity(self, opacity):
+        # how much of the video behind it it covers (DISC_OPACITY over one);
+        # solid over a cell with no picture
         self._opacity = opacity
 
-        super().set_overlay_opacity(opacity)
+        self.hide()
 
     @property
     def opacity(self) -> float:
@@ -2648,27 +2455,12 @@ class OverlayDiscBadge(OverlayWidget):
     def glyph_color(self) -> QColor:
         return QColor((self._shown_chrome_colors or self._colors)[1])
 
-    def resizeEvent(self, event) -> None:
-        self._update_mask()
-
     def paintEvent(self, event) -> None:
         if not self._is_badge_visible():
             return
 
         painter = QPainter(self)
         painter.setPen(Qt.PenStyle.NoPen)
-
-        if self._is_parent_opaque():
-            # Fill the exact X11 mask pixels. drawEllipse() does not match
-            # QRegion.Ellipse 1:1, so leftover mask dots showed Window white.
-            disc_rect = self._glyph_mask_rect()
-            mask = QRegion(disc_rect, QRegion.RegionType.Ellipse)
-            self._set_mask_if_changed(mask)
-            painter.setClipRegion(mask)
-            painter.fillRect(disc_rect, self.circle_color)
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            self._draw_glyph(painter, QRectF(disc_rect))
-            return
 
         if self.opacity >= 1:
             self._paint_disc(painter)
@@ -2692,9 +2484,6 @@ class OverlayDiscBadge(OverlayWidget):
     def _draw_glyph(self, painter: QPainter, circle: QRectF):
         raise NotImplementedError
 
-    def _is_parent_opaque(self) -> bool:
-        return bool(getattr(self.parent(), "is_opaque", False))
-
     def _glyph_rect(self) -> QRectF:
         side = max(min(self.width(), self.height()) * DISC_SHARE, DISC_LEAST)
         return QRectF(
@@ -2704,41 +2493,12 @@ class OverlayDiscBadge(OverlayWidget):
             side,
         )
 
-    def _glyph_mask_rect(self) -> QRect:
-        return self._glyph_rect().toAlignedRect()
-
-    def _update_mask(self):
-        if not self._is_parent_opaque() or not self._is_badge_visible():
-            if not self.mask().isEmpty():
-                self.clearMask()
-            return
-
-        self._set_mask_if_changed(
-            QRegion(self._glyph_mask_rect(), QRegion.RegionType.Ellipse)
-        )
-
-    def _set_mask_if_changed(self, mask: QRegion) -> None:
-        # X11 Shape setMask briefly unmasks the widget; the opaque parent
-        # fills Window (default white) over the whole cell.
-        if mask != self.mask():
-            self.setMask(mask)
-
-    def _show_badge(self):
-        self._update_mask()
-        self.show()
-        self.update()
-
-    def _hide_badge(self):
-        self.hide()
-        if not self.mask().isEmpty():
-            self.clearMask()
-
 
 class OverlayDropIndicator(OverlayDiscBadge):
     """Full-block drag target glyph: arrows, swap, source asterisk, or dot."""
 
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
+    def __init__(self, opacity: float = 1.0, **kwargs):
+        super().__init__(opacity=opacity, **kwargs)
 
         self._indicator = DropIndicator.NONE
 
@@ -2747,24 +2507,9 @@ class OverlayDropIndicator(OverlayDiscBadge):
         return self._indicator
 
     def set_indicator(self, indicator: DropIndicator):
-        if self._indicator == indicator:
-            if indicator == DropIndicator.NONE:
-                self._hide_badge()
-            return
-
-        was_visible = self._indicator != DropIndicator.NONE
         self._indicator = indicator
-
-        if indicator == DropIndicator.NONE:
-            self._hide_badge()
-            return
-
-        if was_visible:
-            # Same disc mask, new glyph. Re-applying X11 Shape flashes the cell.
-            self.update()
-            return
-
-        self._show_badge()
+        self.setVisible(indicator != DropIndicator.NONE)
+        self.update()
 
     def _is_badge_visible(self) -> bool:
         return self._indicator != DropIndicator.NONE
@@ -2991,7 +2736,6 @@ class OverlayCellMarks(OverlayWidget):
     The number and the mark are in one box in the top left corner only with
     the controls out of sight: with them, the same box is the tag under the
     title (OverlayCellTag), which shows the mark with the window closed too.
-    Only what is drawn is in its shape, for the opaque overlay to be cut to.
     """
 
     casts_shadow = False
@@ -3023,26 +2767,15 @@ class OverlayCellMarks(OverlayWidget):
         self.is_picked = is_picked
         self.is_pointed = is_pointed
         self.is_changed = is_changed
-        self._marks_changed()
+        self.update()
 
     def set_badges_shown(self, is_shown: bool):
         if is_shown != self.is_badges_shown:
             self.is_badges_shown = is_shown
-            self._marks_changed()
+            self.update()
 
     def has_marks(self) -> bool:
-        return not self._shape().isEmpty()
-
-    def _marks_changed(self):
-        shape = self._shape()
-        self.setMask(QRegion(0, 0, 1, 1) if shape.isEmpty() else shape)
-        self.update()
-
-    def resizeEvent(self, event):
-        self._marks_changed()
-
-    def opaque_shape(self) -> QRegion:
-        return self._shape()
+        return self.is_picked or self.is_pointed or self._badge_rect() is not None
 
     def _ring_rect(self) -> QRect:
         inset = self.ring_inset
@@ -3064,24 +2797,9 @@ class OverlayCellMarks(OverlayWidget):
 
         return QRect(self.badge_margin, self.badge_margin, width, height)
 
-    def _shape(self) -> QRegion:
-        shape = QRegion()
-
-        if self.is_picked:
-            width = self.ring_width + OPAQUE_RING_EDGE
-            shape += _band(_inset(self._ring_rect(), -1), width + 1)
-        elif self.is_pointed:
-            shape += self._corners_shape()
-
-        badge = self._badge_rect()
-        if badge is not None:
-            shape += QRegion(badge)
-
-        return shape
-
     def paintEvent(self, event):
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, not self._is_solid)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         if self.is_picked:
             self._paint_ring(painter)
@@ -3093,9 +2811,8 @@ class OverlayCellMarks(OverlayWidget):
             self._paint_badge(painter, badge)
 
     def _paint_badge(self, painter: QPainter, badge: QRect):
-        radius = 0 if self._is_solid else BOX_RADIUS
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.fillPath(_rounded_rect_path(QRectF(badge), radius), self.fill_color)
+        painter.fillPath(_rounded_rect_path(QRectF(badge), BOX_RADIUS), self.fill_color)
         _paint_tag(
             painter, QRectF(badge), self._label(), self.is_changed, self.text_color
         )
@@ -3118,7 +2835,7 @@ class OverlayCellMarks(OverlayWidget):
         picture."""
 
         edge = QPen(self.color_contrast_mid)
-        edge.setWidthF(width + 2 * OPAQUE_RING_EDGE)
+        edge.setWidthF(width + 2 * RING_EDGE)
         line = QPen(self.color)
         line.setWidthF(width)
 
@@ -3132,18 +2849,6 @@ class OverlayCellMarks(OverlayWidget):
         ring = self._ring_rect()
         arm = min(ring.width(), ring.height()) // 5
         return min(max(arm, self.corner_arm_least), self.corner_arm_most)
-
-    def _corners_shape(self) -> QRegion:
-        outer = _inset(self._ring_rect(), -1)
-        thickness = self.corner_width + OPAQUE_RING_EDGE + 1
-        reach = self._corner_arm() + OPAQUE_RING_EDGE + 1
-
-        squares = QRegion()
-        for x in (outer.left(), outer.right() + 1 - reach):
-            for y in (outer.top(), outer.bottom() + 1 - reach):
-                squares += QRegion(x, y, reach, reach)
-
-        return _band(outer, thickness) & squares
 
     def _paint_corners(self, painter: QPainter):
         """The ring's corners alone, as a viewfinder's."""

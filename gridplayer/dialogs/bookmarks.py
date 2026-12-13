@@ -671,10 +671,10 @@ class PlayerRow(QWidget):
         self.bar = OverlayProgressBar(parent=self)
         self.markers = _Markers(bar=self.bar, parent=self)
 
-        # solid, as on the opaque overlay: the dialog is not to show through
-        # them, nor are their corners to be rounded off it
+        # solid: the dialog is not to show through them, nor are their
+        # corners to be rounded off it
         for widget in (self.play_pause, self.time_label, self.bar):
-            widget.set_overlay_opacity(1)
+            widget.set_solid(True)
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, BOOKMARK_STRIP_HEIGHT, 0, 0)

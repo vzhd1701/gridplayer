@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QSettings, QSize, Qt
-from PyQt6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent
+from PyQt6.QtGui import QImage, QKeyEvent, QMouseEvent, QWheelEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractButton, QApplication, QPushButton, QWidget
 
@@ -1284,13 +1284,13 @@ class TestOnTheOverlay:
 
         assert overlay.cell_marks.isVisible()
         assert overlay.cell_marks.is_badges_shown
-        shape = overlay.cell_marks.opaque_shape()
-        box = shape.boundingRect()
-        assert shape.rectCount() == 1
+        box = overlay.cell_marks._badge_rect()
         assert box.topLeft() == QPoint(14, 14)
         # wide enough for the number and the mark side by side
         assert box.width() > box.height()
-        assert not shape.contains(QPoint(overlay.width() - 15, 15))
+        drawn = _drawn(overlay.cell_marks)
+        assert drawn(16, 16)
+        assert not drawn(overlay.width() - 15, 15)
 
     def test_the_mark_alone_isnt_shown_without_the_controls(self, overlay):
         overlay.set_cell_marks(None, False, False, True)
@@ -1307,29 +1307,37 @@ class TestOnTheOverlay:
     def test_a_cell_pointed_at_has_its_corners_alone(self, overlay):
         overlay.set_cell_marks(None, False, True, False)
 
-        shape = overlay.cell_marks.opaque_shape()
+        drawn = _drawn(overlay.cell_marks)
         width, height = overlay.width(), overlay.height()
 
         for x, y in ((8, 8), (width - 9, 8), (8, height - 9), (width - 9, height - 9)):
-            assert shape.contains(QPoint(x, y)), (x, y)
+            assert drawn(x, y), (x, y)
         # not along the middle of the sides
-        assert not shape.contains(QPoint(width // 2, 8))
-        assert not shape.contains(QPoint(8, height // 2))
+        assert not drawn(width // 2, 8)
+        assert not drawn(8, height // 2)
 
     def test_picked_and_pointed_at_the_whole_ring(self, overlay):
         overlay.set_cell_marks(None, True, True, False)
 
-        shape = overlay.cell_marks.opaque_shape()
-
-        assert shape.contains(QPoint(overlay.width() // 2, 8))
+        assert _drawn(overlay.cell_marks)(overlay.width() // 2, 8)
 
     def test_a_ring_is_only_a_ring(self, overlay):
         overlay.set_cell_marks(None, True, False, False)
 
-        shape = overlay.cell_marks.opaque_shape()
+        drawn = _drawn(overlay.cell_marks)
 
-        assert shape.contains(QPoint(8, 125))
-        assert not shape.contains(QPoint(200, 125))
+        assert drawn(8, 125)
+        assert not drawn(200, 125)
+
+
+def _drawn(widget):
+    """Whether the widget paints at a point, on nothing."""
+
+    image = QImage(widget.size(), QImage.Format.Format_ARGB32)
+    image.fill(Qt.GlobalColor.transparent)
+    widget.render(image)
+
+    return lambda x, y: image.pixelColor(x, y).alpha() > 0
 
 
 class TestTheGearOnTheCell:
