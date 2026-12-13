@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QSettings, Qt
+from PyQt6.QtCore import QPoint, QSettings, Qt
 from PyQt6.QtGui import QFontMetrics
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QWidget
@@ -19,18 +19,19 @@ from gridplayer.models.media_list import (
     ListItem,
     MediaList,
 )
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.stream import Stream, Streams
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
     OWN_ASPECT_RATIO,
     ListEndAction,
     ListFailAction,
+    OverlayShow,
     VideoEndAction,
     VideoInitialState,
 )
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.files import cell_mime_data, extract_mime_list
@@ -93,11 +94,11 @@ def no_resolving(mocker):
 
 def _context(lists, blocks):
     context = MagicMock()
-    context.is_overlay_hide_on_timeout = False
+    context.overlay = OverlayRules(
+        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+    )
     context.is_drag_ui = False
-    context.is_disable_overlay = False
-    context.is_show_overlay_border = False
-    context.overlay_timeout = 1
+    context.is_overlay_suppressed = False
     context.synced_view = None
     context.lists = lists
     context.bookmarks = BookmarksRegistry()
@@ -594,7 +595,7 @@ class TestOnceTheCellIsClosed:
 class TestWithTheListWindowOpen:
     def test_the_overlay_stays_up(self, make_cell, file_list):
         block = make_cell(file_list)
-        block._ctx.is_overlay_hide_on_timeout = True
+        block._ctx.overlay = OverlayRules(show=OverlayShow.POINTER)
         block.overlay.show()
 
         block.navigation.set_list_window_shown(True)
@@ -608,7 +609,9 @@ class TestWithTheListWindowOpen:
         block.overlay.show()
         block.navigation.set_list_window_shown(True)
 
-        block._ctx.is_disable_overlay = True
+        block._ctx.overlay = OverlayRules(
+            show=OverlayShow.NEVER, is_line=False, is_marks=False
+        )
         block.hide_overlay()
 
         assert block.overlay.isHidden()
@@ -617,30 +620,32 @@ class TestWithTheListWindowOpen:
         block = make_cell(file_list)
         block.overlay.show()
         block.navigation.set_list_window_shown(True)
-        block._ctx.is_disable_overlay = True
+        block._ctx.overlay = OverlayRules(
+            show=OverlayShow.NEVER, is_line=False, is_marks=False
+        )
         block.hide_overlay()
 
         block.navigation.set_list_window_shown(False)
 
         assert block.overlay.isHidden()
 
-    def test_back_once_the_overlay_is_turned_on(self, mocker):
-        manager = mocker.Mock()
-        manager._ctx.is_overlay_hide_on_timeout = True
-        marked = mocker.Mock()
-        marked.navigation.is_list_window_shown = True
-        other = mocker.Mock()
-        other.navigation.is_list_window_shown = False
-        manager._ctx.video_blocks = [marked, other]
+    def test_back_once_the_overlay_is_turned_on(self, mocker, make_cell, file_list):
+        block = make_cell(file_list)
+        # in sight, as a cell in the grid is
+        mocker.patch.object(block, "isVisible", return_value=True)
+        block.navigation.set_list_window_shown(True)
+        block._ctx.overlay = OverlayRules(show=OverlayShow.NEVER)
+        block.hide_overlay()
 
-        VideoBlocksManager.set_disable_overlay(manager, False)
+        block._ctx.overlay = OverlayRules(show=OverlayShow.POINTER)
+        block.apply_overlay_rules()
 
-        marked.show_overlay.assert_called_once_with()
-        other.show_overlay.assert_not_called()
+        assert not block.overlay.isHidden()
+        assert block.overlay.control_widget.isVisibleTo(block.overlay)
 
     def test_and_goes_as_ever_once_it_is_closed(self, make_cell, file_list):
         block = make_cell(file_list)
-        block._ctx.is_overlay_hide_on_timeout = True
+        block._ctx.overlay = OverlayRules(show=OverlayShow.POINTER)
 
         block.navigation.set_list_window_shown(True)
         block.navigation.set_list_window_shown(False)
@@ -1760,3 +1765,54 @@ class TestOnAStrmFile:
 
         assert cell.status.last_error.title == "Can't play the link"
         assert cell.media_list is None
+
+
+class TestNothingOfAVideoBeforeOne:
+    def test_no_marks_or_line_on_a_cell_still_loading(self, cell):
+        overlay = cell.overlay
+        overlay.set_position(1000, 20000)
+
+        overlay.set_is_trace(True)
+
+        assert overlay.status_marks.marks == ()
+        assert not overlay.trace_line.isVisibleTo(overlay)
+
+
+class TestPointedAtInFront:
+    """Free Tiles, one tile over another: only the one in front is under
+    the pointer where they overlap."""
+
+    @pytest.fixture
+    def tiles(self, mocker, lists):
+        parent = QWidget()
+        made = []
+        for rect in ((0, 0, 200, 200), (100, 100, 200, 200)):
+            block = VideoBlock(
+                video_driver=_Frame, context=_context(lists, made), parent=parent
+            )
+            block.setGeometry(*rect)
+            mocker.patch.object(block, "isVisible", return_value=True)
+            made.append(block)
+
+        yield made
+
+        for block in made:
+            block.cleanup()
+            block.url_resolver.cleanup()
+
+    def _pointer_at(self, mocker, tiles, x, y):
+        where = tiles[0].parentWidget().mapToGlobal(QPoint(x, y))
+        mocker.patch("gridplayer.widgets.video_block.QCursor.pos", return_value=where)
+
+    def test_the_one_in_front_where_they_overlap(self, mocker, tiles):
+        back, front = tiles
+        self._pointer_at(mocker, tiles, 150, 150)
+
+        assert front.is_pointed_at()
+        assert not back.is_pointed_at()
+
+    def test_the_one_behind_where_it_is_uncovered(self, mocker, tiles):
+        back, _front = tiles
+        self._pointer_at(mocker, tiles, 50, 50)
+
+        assert back.is_pointed_at()

@@ -152,7 +152,7 @@ def scenario(d):
         editor.geometry() == page.rect,
         (editor.geometry(), page.rect),
     )
-    d.check("overlays hidden", d.ctx.is_disable_overlay)
+    d.check("overlays hidden", d.ctx.is_overlay_suppressed)
     d.check("ticked in the menu", actions["Edit Grid"].check_if())
     d.shot("1_editor", widget=editor)
 
@@ -352,7 +352,7 @@ def scenario(d):
     _key(d, Qt.Key.Key_Escape)
     d.pump(0.3)
     d.check("the editor gone", _editor(d) is None)
-    d.check("overlays back", not d.ctx.is_disable_overlay)
+    d.check("overlays back", not d.ctx.is_overlay_suppressed)
     d.check("unticked", not actions["Edit Grid"].check_if())
 
     # the bar's switch: Grid, then Tiles again, the bar kept where it was
@@ -368,7 +368,7 @@ def scenario(d):
     d.check("a Fixed Grid", d.ctx.commands.is_grid_fixed())
     d.check("its cells edited", grid_edit._editor is not None)
     d.check("the tiles' editor gone", _editor(d) is None)
-    d.check("overlays still hidden", d.ctx.is_disable_overlay)
+    d.check("overlays still hidden", d.ctx.is_overlay_suppressed)
     d.check("still ticked", actions["Edit Grid"].check_if())
     d.check(
         "the bar where it was",
@@ -390,7 +390,7 @@ def scenario(d):
     d.pump(0.5)
     d.check("redone: a Fixed Grid", d.ctx.commands.is_grid_fixed())
     d.check("its cells edited", grid_edit._editor is not None and _editor(d) is None)
-    d.check("overlays hidden all along", d.ctx.is_disable_overlay)
+    d.check("overlays hidden all along", d.ctx.is_overlay_suppressed)
     grid_edit._editor._kind.setCurrentIndex(
         grid_edit._editor._kind.findData(GridMode.FREE)
     )
@@ -415,7 +415,7 @@ def scenario(d):
     d.act(d.cells[0], "Edit Grid")
     d.pump(0.3)
     d.check("Edit Grid again: done", _editor(d) is None)
-    d.check("overlays back again", not d.ctx.is_disable_overlay)
+    d.check("overlays back again", not d.ctx.is_overlay_suppressed)
 
     # from the Auto modes: Fit Shapes made Free Tiles, rows a Fixed Grid
     d.ctx.commands.set_grid_mode(GridMode.AUTO_SHAPES)
@@ -441,4 +441,4 @@ def scenario(d):
         d.ctx.grid_state.mode,
     )
     d.check("no editor", grid_edit._editor is None and _editor(d) is None)
-    d.check("overlays back at last", not d.ctx.is_disable_overlay)
+    d.check("overlays back at last", not d.ctx.is_overlay_suppressed)

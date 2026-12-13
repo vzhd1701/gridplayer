@@ -7,9 +7,10 @@ from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtGui import QColor, QImage, QRegion
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.params import env
 from gridplayer.params.actions import ACTIONS
-from gridplayer.params.static import VideoEndAction
+from gridplayer.params.static import OverlayShow, VideoEndAction
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.utils.drop_zone import DropIndicator
@@ -435,8 +436,10 @@ def test_show_overlay_while_loading(mocker):
     block = mocker.Mock()
     block._ctx.is_drag_ui = False
     block._is_layout_drag = False
-    block._ctx.is_disable_overlay = False
-    block._ctx.is_overlay_hide_on_timeout = False
+    block._ctx.is_overlay_suppressed = False
+    block._ctx.overlay = OverlayRules(
+        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+    )
     block.is_loading = True
     block._is_error = False
     block.isVisible.return_value = True
@@ -451,8 +454,10 @@ def test_show_overlay_on_error(mocker):
     block = mocker.Mock()
     block._ctx.is_drag_ui = False
     block._is_layout_drag = False
-    block._ctx.is_disable_overlay = False
-    block._ctx.is_overlay_hide_on_timeout = False
+    block._ctx.is_overlay_suppressed = False
+    block._ctx.overlay = OverlayRules(
+        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+    )
     block.is_loading = False
     block._is_error = True
     block.isVisible.return_value = True
@@ -564,17 +569,16 @@ def test_overlay_on_chrome_but_over_a_video(mocker):
 
 
 @pytest.mark.parametrize(
-    ("is_drag_ui", "is_disable_overlay"), [(False, True), (True, False)]
+    ("is_drag_ui", "show"), [(False, OverlayShow.NEVER), (True, OverlayShow.ALWAYS)]
 )
-def test_overlay_mode_kept_while_it_stays_hidden(
-    mocker, is_drag_ui, is_disable_overlay
-):
+def test_overlay_mode_kept_while_it_stays_hidden(mocker, is_drag_ui, show):
     """A playlist opened with the overlay off: its drop disc let the
     picture through once the video played, not solid as while it loaded."""
 
     block = mocker.Mock()
     block._ctx.is_drag_ui = is_drag_ui
-    block._ctx.is_disable_overlay = is_disable_overlay
+    block._ctx.is_overlay_suppressed = False
+    block._ctx.overlay = OverlayRules(show=show)
     block.isVisible.return_value = True
 
     VideoBlock.show_overlay(block)
@@ -587,7 +591,7 @@ def test_show_overlay_skipped_when_cell_hidden(mocker):
     block = mocker.Mock()
     block._ctx.is_drag_ui = False
     block._is_layout_drag = False
-    block._ctx.is_disable_overlay = False
+    block._ctx.is_overlay_suppressed = False
     block.is_loading = False
     block._is_error = False
     block.status.is_kept_for_picture = False
@@ -600,7 +604,9 @@ def test_show_overlay_skipped_when_cell_hidden(mocker):
 
 def test_hide_event_unmaps_overlay_even_when_timeout_disabled(mocker):
     block = mocker.Mock()
-    block._ctx.is_overlay_hide_on_timeout = False
+    block._ctx.overlay = OverlayRules(
+        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+    )
 
     VideoBlock.hideEvent(block, mocker.Mock())
 
@@ -632,7 +638,7 @@ def test_mouse_move_shows_overlay_on_stopped_cell(mocker):
 
     VideoBlock.mouseMoveEvent(block, event)
 
-    block.show_overlay.assert_called_once()
+    block.hover.pointer_moved.assert_called_once()
     event.ignore.assert_called_once()
 
 
@@ -798,7 +804,8 @@ def test_sync_cell_background_only_fills_when_stopped(mocker):
 def test_overlays_are_hidden_while_a_tile_is_dragged_and_shown_again(mocker):
     block = mocker.Mock()
     block.overlay.is_shown = True
-    block._is_overlay_marks_only = False
+    block._is_overlay_trace = False
+    type(block).is_overlay_up = VideoBlock.is_overlay_up
 
     VideoBlock.set_layout_drag(block, True)
 
@@ -920,7 +927,7 @@ def test_an_overlay_not_to_be_shown_once_a_tile_is_let_go_of_is_hidden(mocker):
     block.overlay.is_shown = True
     # the overlay turned off meanwhile, say
     block.show_overlay.return_value = False
-    block._is_overlay_marks_only = False
+    block._is_overlay_trace = False
     order = []
     # hidden, with no marks to keep it up for
     block.put_overlay_away.side_effect = lambda: order.append("hide")
@@ -936,6 +943,8 @@ def test_an_overlay_not_to_be_shown_once_a_tile_is_let_go_of_is_hidden(mocker):
 def test_an_overlay_hidden_before_a_tile_is_dragged_stays_hidden(mocker):
     block = mocker.Mock()
     block.overlay.is_shown = False
+    block._is_overlay_trace = False
+    type(block).is_overlay_up = VideoBlock.is_overlay_up
 
     VideoBlock.set_layout_drag(block, True)
     VideoBlock.set_layout_drag(block, False)

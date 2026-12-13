@@ -112,6 +112,29 @@ class TileSnap(AutoName):
     EQUAL_GAPS = auto()
 
 
+# when a cell's overlay shows: once the pointer stops on it, always, or
+# never (what stays with its controls gone still does, see OverlayRules)
+class OverlayShow(AutoName):
+    POINTER = auto()
+    ALWAYS = auto()
+    NEVER = auto()
+
+
+# a mark on a cell with its controls hidden, for what is unusual about its
+# video; in the order they are shown, from the left
+class OverlayMark(AutoName):
+    PAUSED = auto()
+    SOUND_ON = auto()
+    LOUD = auto()
+    LIVE = auto()
+    SPEED = auto()
+    ZOOMED = auto()
+    SYNC_OFFSET = auto()
+    LOOP = auto()
+    EFFECTS = auto()
+    LIST_PLACE = auto()
+
+
 # Single Mode's strip: none; the others in it, the one picked trading places
 # with the big one; or every video in its own place, the big one's held
 class StripMode(AutoName):

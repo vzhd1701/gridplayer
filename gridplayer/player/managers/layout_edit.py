@@ -10,7 +10,6 @@ from gridplayer.params.static import (
     TileSnap,
 )
 from gridplayer.player.managers.base import ManagerBase
-from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.keymap import key_sequence_from_event, normalize_key_sequence
 from gridplayer.widgets.layout_editor import LayoutEditor, keys_text
 
@@ -80,7 +79,7 @@ class LayoutEditManager(ManagerBase):
         from the other kind of editor, if switched from it (see
         LayoutEditor.continue_from)."""
 
-        self._ctx.commands.set_disable_overlay(True)
+        self._ctx.commands.set_overlays_suppressed(True)
 
         actions = self._ctx.actions
         for button, name in EDITOR_ACTIONS.items():
@@ -125,10 +124,7 @@ class LayoutEditManager(ManagerBase):
         self.parent().activateWindow()
 
     def _restore_overlay(self):
-        # as the user has it, should it have been changed meanwhile
-        self._ctx.commands.set_disable_overlay(
-            PlaylistSettings().get("playlist/disable_overlay")
-        )
+        self._ctx.commands.set_overlays_suppressed(False)
 
     def _switch(self, mode: GridMode):
         """The layout made that mode, from the switch on the bar: a Fixed

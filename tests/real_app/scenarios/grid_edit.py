@@ -115,7 +115,7 @@ def scenario(d):
         editor.geometry() == d.ctx.commands.grid_area(),
         (editor.geometry(), d.ctx.commands.grid_area()),
     )
-    d.check("overlays hidden", d.ctx.is_disable_overlay)
+    d.check("overlays hidden", d.ctx.is_overlay_suppressed)
     d.check("ticked in the menu", d.ctx.actions["Edit Grid"].check_if())
     d.shot("1_editor", widget=editor)
 
@@ -325,7 +325,7 @@ def scenario(d):
     QTest.keyClick(editor, Qt.Key.Key_Escape)
     d.pump(0.3)
     d.check("editor gone", _editor(d) is None)
-    d.check("overlays back", not d.ctx.is_disable_overlay)
+    d.check("overlays back", not d.ctx.is_overlay_suppressed)
     d.check("not ticked", not d.ctx.actions["Edit Grid"].check_if())
     state = d.ctx.grid_state
     d.check("still a Fixed Grid", state.mode == GridMode.FIXED, state)

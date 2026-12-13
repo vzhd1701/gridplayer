@@ -8,12 +8,14 @@ from PyQt6.QtCore import (
     QSize,
     Qt,
     QTimer,
+    QVariantAnimation,
     pyqtSignal,
     pyqtSlot,
 )
 from PyQt6.QtGui import QGuiApplication, QPainter, QPalette, QRegion
 from PyQt6.QtWidgets import (
     QApplication,
+    QGraphicsOpacityEffect,
     QHBoxLayout,
     QLayout,
     QStackedLayout,
@@ -21,8 +23,9 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.params import env
-from gridplayer.params.static import OVERLAY_ACTIVITY_EVENT
+from gridplayer.params.static import OVERLAY_ACTIVITY_EVENT, OverlayMark
 from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.drop_zone import DropIndicator
 from gridplayer.utils.qt import MILLISECONDS, qt_connect, translate
@@ -57,12 +60,27 @@ from gridplayer.widgets.video_overlay_elements import (
     OverlayProgressBar,
     OverlayShortLabel,
     OverlayShortLabelFloating,
+    OverlayStatusMarks,
+    OverlayTraceLine,
     OverlayVolumeBar,
     OverlayWidget,
     OverlayZoomHint,
     OverlayZoomSelection,
+    StatusMark,
+    draw_effects_mark,
+    draw_offset_mark,
 )
-from gridplayer.widgets.video_overlay_icons import draw_play, draw_stop
+from gridplayer.widgets.video_overlay_icons import (
+    draw_pause,
+    draw_play,
+    draw_stop,
+    draw_volume_on,
+)
+
+# how long the controls take to come, and to go; a fade cut short goes
+# back from where it got to, in as much of the time as is left
+FADE_IN_MS = 150
+FADE_OUT_MS = 250
 
 # how far in from the cell's edges the controls are: over a video, and as
 # far in over a cell with no picture, clear of its frame, which runs close
@@ -161,6 +179,10 @@ class OverlayBlock(QWidget):
     # the Video Parameters window asked for, for its video
     parameters_clicked = pyqtSignal()
 
+    # whether it has anything to show with its controls out of sight may
+    # have changed, see has_trace
+    trace_changed = pyqtSignal()
+
     # the actions of a cell still loading, or failed
     stop_clicked = pyqtSignal()
     retry_clicked = pyqtSignal()
@@ -199,6 +221,29 @@ class OverlayBlock(QWidget):
         self._has_error_details = False
         self._can_go_next = False
         self._is_going_back = False
+
+        # shown with only what stays of it, its controls out of sight: the
+        # line and the marks, as wanted, and the active cell's border
+        self._is_trace = False
+        self._is_line_wanted = True
+        self._is_marks_wanted = True
+        self._mark_kinds = frozenset(OverlayMark)
+        self._has_trace = False
+        # what the marks are made from, past what the controls show
+        self._rate = 1.0
+        self._is_live = False
+        # as it plays, 1.0 for 100%
+        self._volume = 1.0
+        self._zoom = 1.0
+        self._has_effects = False
+
+        # the controls let through this much as they come and go, see
+        # fade_in; and what is done once they are gone
+        self._controls_opacity = 1.0
+        self._fade_done = None
+        self._fade = QVariantAnimation(self)
+        self._fade.valueChanged.connect(self._set_controls_opacity)
+        self._fade.finished.connect(self._fade_finished)
 
         self.ui_setup()
 
@@ -286,6 +331,12 @@ class OverlayBlock(QWidget):
         self.cell_marks = OverlayCellMarks(parent=self)
         self.cell_marks.hide()
 
+        # what stays with the controls out of sight
+        self.trace_line = OverlayTraceLine(parent=self)
+        self.trace_line.hide()
+        self.status_marks = OverlayStatusMarks(parent=self)
+        self.status_marks.hide()
+
         layout_control = QVBoxLayout(self.control_widget)
         layout_control.setContentsMargins(
             CONTROL_MARGIN, CONTROL_MARGIN, CONTROL_MARGIN, CONTROL_MARGIN
@@ -300,6 +351,8 @@ class OverlayBlock(QWidget):
         layout_main.addWidget(self.control_widget)
         layout_main.addWidget(self.border_widget)
         layout_main.addWidget(self.cell_marks)
+        layout_main.addWidget(self.trace_line)
+        layout_main.addWidget(self.status_marks)
         layout_main.addWidget(self.drop_indicator)
         layout_main.addWidget(self.zoom_selection)
         layout_main.addWidget(self.zoom_hint)
@@ -465,6 +518,8 @@ class OverlayBlock(QWidget):
 
             if painter is None:
                 painter = QPainter(self)
+                # the controls', faded with them
+                painter.setOpacity(self._controls_opacity)
 
             pixmap, at = shadow
             painter.drawPixmap(origin + at, pixmap)
@@ -517,6 +572,7 @@ class OverlayBlock(QWidget):
         # time several times a second, laid out again only as that changes
         if (length > 0) != (last_length > 0):
             self._sync_bottom_bar()
+            self._sync_trace()
 
         if self._still_txt is not None:
             self.label_progress.text = self._still_txt
@@ -545,6 +601,7 @@ class OverlayBlock(QWidget):
         self.bookmark_markers.set_length(length)
         self.label_progress.text = f"{position_txt} / {length_txt}"
         self.progress_bar.position = position_percent
+        self.trace_line.set_fraction(position_percent)
 
     @pyqtSlot(object, bool)
     def set_still_txt(self, still_txt, is_pausable):
@@ -563,20 +620,24 @@ class OverlayBlock(QWidget):
             self.label_progress.text = still_txt
 
         self._sync_bottom_bar()
+        self._sync_trace()
 
     @pyqtSlot(str)
     def set_offset_tag(self, offset_txt):
         """The cell's offset, "" for none to show."""
 
         self.offset_tag.text = offset_txt
+        self._sync_trace()
 
     @pyqtSlot(float)
     def set_loop_start(self, position):
         self.progress_bar.loop_start = position
+        self._sync_trace()
 
     @pyqtSlot(float)
     def set_loop_end(self, position):
         self.progress_bar.loop_end = position
+        self._sync_trace()
 
     @pyqtSlot(tuple)
     def set_seek_marks(self, marks):
@@ -596,6 +657,7 @@ class OverlayBlock(QWidget):
             self.list_place_button.text = place_txt
 
         self._set_wanted((self.list_place_button, bool(place_txt)))
+        self._sync_trace()
 
     def set_cell_size_controls(
         self,
@@ -757,6 +819,15 @@ class OverlayBlock(QWidget):
     @pyqtSlot(bool)
     def set_is_paused(self, is_paused):
         self.play_pause_button.is_off = not is_paused
+        self._sync_trace()
+
+    def set_rate(self, rate: float):
+        self._rate = rate
+        self._sync_trace()
+
+    def set_is_live(self, is_live: bool):
+        self._is_live = is_live
+        self._sync_trace()
 
     @property
     def mode(self) -> OverlayMode:
@@ -769,6 +840,7 @@ class OverlayBlock(QWidget):
 
         self._mode = mode
         self._sync_bottom_bar()
+        self._sync_trace()
 
     def set_error_actions(
         self, has_details: bool, can_go_next: bool, is_going_back: bool = False
@@ -807,17 +879,31 @@ class OverlayBlock(QWidget):
         for widget in self.findChildren(OverlayWidget):
             widget.set_on_chrome(is_on_chrome)
 
-        self._sync_border()
+        self._sync_trace()
         self.update()
 
     @pyqtSlot(bool)
     def set_is_muted(self, is_muted):
         self.volume_button.is_off = is_muted
         self._sync_volume_chrome()
+        self._sync_trace()
 
     @pyqtSlot(float, float)
     def set_volume_position(self, volume, maximum):
         self.volume_bar.set_volume(volume, maximum)
+        self._volume = volume
+        self._sync_trace()
+
+    def set_mark_state(self, zoom: float, has_effects: bool):
+        """What the marks tell of the video that nothing else here shows:
+        how far it is zoomed, and whether its picture or sound is changed."""
+
+        if (zoom, has_effects) == (self._zoom, self._has_effects):
+            return
+
+        self._zoom = zoom
+        self._has_effects = has_effects
+        self._sync_trace()
 
     @pyqtSlot()
     def exit(self):
@@ -842,7 +928,7 @@ class OverlayBlock(QWidget):
     @pyqtSlot(bool)
     def set_is_active(self, is_active):
         self._is_active = is_active
-        self._sync_border()
+        self._sync_trace()
         self.update()
 
     def set_is_chrome_visible(self, visible: bool):
@@ -852,11 +938,136 @@ class OverlayBlock(QWidget):
         self._sync_bottom_bar()
         self.update()
 
-    def _sync_border(self):
-        # over a cell with no picture its frame says it is the active one
-        self.border_widget.setVisible(
-            self._is_active and self._is_chrome_visible and not self._is_on_chrome
+    def apply_rules(self, rules: OverlayRules):
+        """The playlist's overlay settings: whether the line and the marks
+        stay with the controls gone, which marks, and how much of the picture
+        the boxes' fill hides (Opacity). What is written and drawn on the
+        boxes stays solid."""
+
+        alpha = rules.opacity / 100
+        for widget in self.findChildren(OverlayWidget):
+            if widget.has_box_fill:
+                widget.set_fill_alpha(alpha)
+
+        self._is_line_wanted = rules.is_line
+        self._is_marks_wanted = rules.is_marks
+        self._mark_kinds = rules.mark_kinds
+        self._sync_trace()
+
+    def set_is_trace(self, is_trace: bool):
+        """Shown with only what stays of it, its controls out of sight
+        (see VideoBlock.put_overlay_away)."""
+
+        if is_trace != self._is_trace:
+            self._is_trace = is_trace
+            self._sync_trace()
+
+    def has_trace(self) -> bool:
+        """Whether it has anything to show with its controls out of
+        sight, but the marks the cell has of its own (CellMarks)."""
+
+        return self._has_trace
+
+    def _is_line_shown_alone(self) -> bool:
+        _, length = self._last_position
+
+        return bool(
+            self._is_line_wanted
+            and self._mode is OverlayMode.VIDEO
+            and length > 0
+            and self._still_txt is None
         )
+
+    def _is_border_wanted(self) -> bool:
+        # over a cell with no picture its frame says it is the active one
+        return self._is_active and not self._is_on_chrome
+
+    def _status_marks(self) -> tuple[StatusMark, ...]:
+        """What is unusual about the video: what it shows, in order."""
+
+        if self._mode is not OverlayMode.VIDEO:
+            return ()
+
+        kinds = self._mark_kinds
+        marks = []
+
+        is_pausable = self._still_txt is None or self._is_still_pausable
+        if (
+            OverlayMark.PAUSED in kinds
+            and is_pausable
+            and not self.play_pause_button.is_off
+        ):
+            marks.append(StatusMark(draw=draw_pause))
+
+        # louder than 100% said where it is heard, in place of sound on alone
+        is_heard = self._volume_button_wanted and not self.volume_button.is_off
+        is_loud = is_heard and round(self._volume, 2) > 1
+        if is_loud and OverlayMark.LOUD in kinds:
+            percent = f"{round(self._volume * 100)}%"
+            marks.append(StatusMark(draw=draw_volume_on, text=percent))
+        elif is_heard and OverlayMark.SOUND_ON in kinds:
+            marks.append(StatusMark(draw=draw_volume_on))
+
+        if self._is_live and OverlayMark.LIVE in kinds:
+            #: tag on a cell: the video is a live stream
+            marks.append(StatusMark(text=translate("Overlay", "Live")))
+
+        if self._rate != 1 and not self._is_live and OverlayMark.SPEED in kinds:
+            marks.append(StatusMark(text=f"{self._rate:g}x"))
+
+        zoom = round(self._zoom, 2)
+        if zoom != 1 and OverlayMark.ZOOMED in kinds:
+            #: tag on a cell: its picture zoomed, FACTOR as "2x"
+            text = translate("Overlay", "Zoom {FACTOR}").format(FACTOR=f"{zoom:g}x")
+            marks.append(StatusMark(text=text))
+
+        offset = self.offset_tag.text
+        if offset and OverlayMark.SYNC_OFFSET in kinds:
+            marks.append(StatusMark(draw=draw_offset_mark, text=offset))
+
+        bar = self.progress_bar
+        is_looped = bar.loop_start > 0 or bar.loop_end < 100
+        if is_looped and OverlayMark.LOOP in kinds:
+            #: tag on a cell: it plays a part of the video over and over
+            marks.append(StatusMark(text=translate("Overlay", "Loop")))
+
+        if self._has_effects and OverlayMark.EFFECTS in kinds:
+            marks.append(StatusMark(draw=draw_effects_mark))
+
+        if self._wanted.get(self.list_place_button) and (
+            OverlayMark.LIST_PLACE in kinds
+        ):
+            marks.append(StatusMark(text=self.list_place_button.text))
+
+        return tuple(marks)
+
+    def _sync_trace(self):
+        """What stays of it as it is now; and the cell told, where
+        whether there is any of it changed."""
+
+        marks = self._status_marks() if self._is_marks_wanted else ()
+        is_line = self._is_line_shown_alone()
+
+        self.status_marks.set_marks(marks)
+        self.status_marks.setVisible(self._is_trace and bool(marks))
+        self.trace_line.setVisible(self._is_trace and is_line)
+        self._sync_border()
+
+        has_trace = is_line or bool(marks) or self._is_border_wanted()
+        if has_trace != self._has_trace:
+            self._has_trace = has_trace
+            self.trace_changed.emit()
+
+    def _sync_border(self):
+        is_shown = self._is_border_wanted() and (
+            self._is_chrome_visible or self._is_trace
+        )
+        self.border_widget.setVisible(is_shown)
+
+        # what stays, inside it
+        inset = self.border_widget.border_width if is_shown else 0
+        self.trace_line.set_inset(inset)
+        self.status_marks.set_inset(inset)
 
     def _sync_bottom_bar(self):
         mode = self._mode
@@ -902,6 +1113,7 @@ class OverlayBlock(QWidget):
     def set_volume_button_visible(self, is_visible):
         self._volume_button_wanted = is_visible
         self._sync_volume_chrome()
+        self._sync_trace()
 
     def _sync_volume_chrome(self):
         is_wanted = self._mode is OverlayMode.VIDEO and self._volume_button_wanted
@@ -1093,6 +1305,77 @@ class OverlayBlock(QWidget):
             needed.width() + margins.left() + margins.right(),
             needed.height() + margins.top() + margins.bottom(),
         )
+
+    @property
+    def is_fading_out(self) -> bool:
+        return self._fade_done is not None
+
+    def fade_in(self, is_from_nothing: bool):
+        """The controls faded in: from nothing, just shown; or from where
+        a fade out got to."""
+
+        self._fade_done = None
+
+        start = 0.0 if is_from_nothing else self._controls_opacity
+        self._run_fade(start, 1.0, FADE_IN_MS * (1 - start))
+
+    def fade_out(self, then):
+        """The controls faded out, and then done once they are gone:
+        hidden, or kept up with what stays (see VideoBlock.hide_overlay)."""
+
+        self._fade_done = then
+
+        start = self._controls_opacity
+        self._run_fade(start, 0.0, FADE_OUT_MS * start)
+
+    def stop_fade(self):
+        """The controls as they are to be shown, at once; nothing left to
+        do for a fade out."""
+
+        self._fade_done = None
+        self._fade.stop()
+        self._set_controls_opacity(1.0)
+
+    def _run_fade(self, start: float, end: float, duration_ms: float):
+        self._fade.stop()
+
+        if duration_ms < 1:
+            self._set_controls_opacity(end)
+            self._fade_finished()
+            return
+
+        self._fade.setStartValue(float(start))
+        self._fade.setEndValue(float(end))
+        self._fade.setDuration(round(duration_ms))
+        self._fade.start()
+
+    def _fade_finished(self):
+        then, self._fade_done = self._fade_done, None
+
+        if then is not None:
+            then()
+
+    def _set_controls_opacity(self, opacity: float):
+        """Painted through an effect only while they fade: it draws them
+        into a picture of their own first, every time."""
+
+        if opacity == self._controls_opacity:
+            return
+
+        self._controls_opacity = opacity
+
+        if opacity >= 1:
+            if self.control_widget.graphicsEffect() is not None:
+                self.control_widget.setGraphicsEffect(None)
+        else:
+            effect = self.control_widget.graphicsEffect()
+            if effect is None:
+                effect = QGraphicsOpacityEffect(self.control_widget)
+                self.control_widget.setGraphicsEffect(effect)
+            effect.setOpacity(opacity)
+
+        # the shadows round the boxes, which it paints itself
+        self.update()
 
     def lay_out_now(self):
         """Its controls where they go now, rather than once the event loop

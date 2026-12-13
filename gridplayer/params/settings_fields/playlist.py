@@ -1,3 +1,4 @@
+from gridplayer.models.overlay_marks import OverlayMarks
 from gridplayer.models.tile_snaps import TileSnaps
 from gridplayer.params import env
 from gridplayer.params.settings_fields import choices
@@ -19,6 +20,7 @@ from gridplayer.params.static import (
     TILED_MODES,
     Background,
     GridMode,
+    OverlayShow,
     StripMode,
 )
 from gridplayer.utils.qt import translate
@@ -249,13 +251,90 @@ PLAYLIST_FIELDS: tuple[SettingField, ...] = (
         settings_key="playlist/disable_mouse_wheel_events",
         label=translate("Playlist Settings", "Disable mouse wheel events"),
     ),
+    ComboField(
+        settings_key="playlist/overlay_show",
+        label=translate("Show Overlay", "Show overlay"),
+        choices=choices.overlay_shows,
+        tooltip=translate(
+            "Show Overlay",
+            "The controls over each video. A cell you leave hides its own.",
+        ),
+    ),
     CheckboxField(
-        settings_key="playlist/disable_overlay",
-        label=translate("Playlist Settings", "Disable overlay"),
+        settings_key="playlist/overlay_delayed",
+        label=translate("Show Overlay", "Show after a delay"),
+        tooltip=translate(
+            "Show Overlay",
+            "The controls show once the pointer has stayed on a video a moment,"
+            " so moving across the grid shows none.",
+        ),
+        enabled_when=When("playlist/overlay_show", (OverlayShow.POINTER,)),
+    ),
+    FloatSpinField(
+        settings_key="playlist/overlay_delay",
+        label=translate("Show Overlay", "Delay"),
+        minimum=0.05,
+        maximum=5,
+        decimals=2,
+        step=0.1,
+        suffix=translate("SettingsDialog", "(sec)"),
+        enabled_when=When("playlist/overlay_delayed"),
+    ),
+    CheckboxField(
+        settings_key="playlist/overlay_fade",
+        label=translate("Show Overlay", "Fade"),
+        tooltip=translate(
+            "Show Overlay", "The controls fade in and out rather than blink."
+        ),
+    ),
+    CheckboxField(
+        settings_key="playlist/overlay_on_load",
+        label=translate("Show Overlay", "Show when a video loads"),
+        tooltip=translate(
+            "Show Overlay",
+            "Also when a playlist opens, and when a list or folder moves on.",
+        ),
+        enabled_when=When("playlist/overlay_show", (OverlayShow.POINTER,)),
+    ),
+    CheckboxField(
+        settings_key="playlist/overlay_line",
+        label=translate("Show Overlay", "Progress line"),
+        tooltip=translate(
+            "Show Overlay",
+            "A thin line along the bottom of each video while its controls are hidden.",
+        ),
+    ),
+    CheckboxField(
+        settings_key="playlist/overlay_marks",
+        label=translate("Show Overlay", "Marks"),
+        tooltip=translate(
+            "Show Overlay",
+            "Small tags in the corner while the controls are hidden,"
+            " for what is unusual about the video.",
+        ),
+    ),
+    FlagsField(
+        settings_key="playlist/overlay_marks_shown",
+        label=translate("Show Overlay", "Marks to show"),
+        choices=choices.overlay_marks,
+        value_type=OverlayMarks,
+        enabled_when=When("playlist/overlay_marks"),
+    ),
+    SpinField(
+        settings_key="playlist/overlay_opacity",
+        label=translate("Show Overlay", "Opacity"),
+        minimum=10,
+        maximum=100,
+        step=10,
+        suffix="%",
+        tooltip=translate(
+            "Show Overlay",
+            "How much of the picture the boxes hide. Text and icons stay solid.",
+        ),
     ),
     CheckboxField(
         settings_key="playlist/show_overlay_border",
-        label=translate("Playlist Settings", "Show overlay border for active video"),
+        label=translate("Playlist Settings", "Border on active video"),
     ),
     CheckboxField(
         settings_key="playlist/show_grid_lines",
@@ -264,17 +343,14 @@ PLAYLIST_FIELDS: tuple[SettingField, ...] = (
             "SettingsDialog", "Show the line between two videos under the pointer."
         ),
     ),
-    CheckboxField(
-        settings_key="playlist/overlay_hide_on_timeout",
-        label=translate("Playlist Settings", "Hide overlay after timeout"),
-    ),
     SpinField(
         settings_key="playlist/overlay_timeout",
-        label=translate("SettingsDialog", "Overlay timeout"),
+        label=translate("Show Overlay", "Hide after"),
         minimum=1,
         maximum=60,
         suffix=translate("SettingsDialog", "(sec)"),
-        enabled_when=When("playlist/overlay_hide_on_timeout"),
+        tooltip=translate("Show Overlay", "With the pointer still on the video."),
+        enabled_when=When("playlist/overlay_show", (OverlayShow.POINTER,)),
     ),
     CheckboxField(
         settings_key="playlist/overlay_on_keys",
@@ -283,7 +359,7 @@ PLAYLIST_FIELDS: tuple[SettingField, ...] = (
             "SettingsDialog",
             "A key that acts on a video shows its overlay, as moving the mouse does.",
         ),
-        enabled_when=When("playlist/overlay_hide_on_timeout"),
+        enabled_when=When("playlist/overlay_show", (OverlayShow.POINTER,)),
     ),
     CheckboxField(
         settings_key="playlist/shuffle_on_load",

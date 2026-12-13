@@ -4,8 +4,10 @@ import pytest
 from PyQt6.QtWidgets import QApplication
 
 import gridplayer.widgets.video_frame_base as vlc_base
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.params.static import (
     HWCropBorderOffset,
+    OverlayShow,
     VideoAnchor,
     VideoCellViewMode,
     VideoCrop,
@@ -425,14 +427,17 @@ def _block_showing_overlays(mocker, is_picture_pending):
     block.video_driver.is_picture_pending = is_picture_pending
     block._ctx.is_drag_ui = False
     block._is_layout_drag = False
-    block._ctx.is_disable_overlay = False
-    block._ctx.is_overlay_hide_on_timeout = False
+    block._ctx.is_overlay_suppressed = False
+    block._ctx.overlay = OverlayRules(
+        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+    )
     block.is_loading = False
     block._is_error = False
     block.isVisible.return_value = True
     # nothing held from before: see VideoStatus.hold_picture
     block.video_status.is_holding = False
     block.show_overlay = lambda: VideoBlock.show_overlay(block)
+    block.offer_overlay = lambda: VideoBlock.offer_overlay(block)
     return block
 
 

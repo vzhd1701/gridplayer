@@ -15,8 +15,9 @@ from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QSettings, Qt
 from PyQt6.QtGui import QEnterEvent, QMouseEvent
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
-from gridplayer.params.static import VideoInitialState
+from gridplayer.params.static import OverlayShow, VideoInitialState
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.settings import Settings
 from gridplayer.widgets import video_block as video_block_module
@@ -67,11 +68,11 @@ def _isolated_settings(tmp_path):
 
 def _context():
     context = MagicMock()
-    context.is_overlay_hide_on_timeout = False
+    context.overlay = OverlayRules(
+        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+    )
     context.is_drag_ui = False
-    context.is_disable_overlay = False
-    context.is_show_overlay_border = False
-    context.overlay_timeout = 1
+    context.is_overlay_suppressed = False
     context.synced_view = None
     context.lists = MediaListsRegistry()
 

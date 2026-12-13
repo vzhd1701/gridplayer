@@ -3,6 +3,7 @@ from PyQt6.QtCore import pyqtSignal
 
 from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.settings import SettingsDialog
+from gridplayer.models.overlay_rules import OVERLAY_SETTINGS
 from gridplayer.params import env
 from gridplayer.params.settings_bindings import GRID_STATE_ATTR
 from gridplayer.params.sponsorblock import SPONSORBLOCK_SETTINGS
@@ -34,20 +35,17 @@ class SettingsManager(ManagerBase):
     keymap_changed = pyqtSignal(object)  # KeymapOverrides
     set_disable_mouse_click_events = pyqtSignal(bool)
     set_disable_mouse_wheel_events = pyqtSignal(bool)
-    set_disable_overlay = pyqtSignal(bool)
     set_pause_background_videos = pyqtSignal(bool)
     set_single_mode_strip = pyqtSignal(object)  # StripMode
     set_single_mode_strip_side = pyqtSignal(object)  # StripSide
     set_single_mode_crop = pyqtSignal(int)
     set_pause_minimized = pyqtSignal(bool)
-    set_show_overlay_border = pyqtSignal(bool)
-    set_overlay_hide_on_timeout = pyqtSignal(bool)
-    set_overlay_timeout = pyqtSignal(int)
     set_subtitle_encoding = pyqtSignal(str)
     set_bookmarks_shared = pyqtSignal(bool)
     sponsorblock_changed = pyqtSignal()
     tray_settings_changed = pyqtSignal()
     background_changed = pyqtSignal()
+    overlay_changed = pyqtSignal()
 
     @property
     def commands(self):
@@ -119,15 +117,11 @@ class SettingsManager(ManagerBase):
             "player/keymap": self.keymap_changed,
             "playlist/disable_mouse_click_events": self.set_disable_mouse_click_events,
             "playlist/disable_mouse_wheel_events": self.set_disable_mouse_wheel_events,
-            "playlist/disable_overlay": self.set_disable_overlay,
             "playlist/pause_background_videos": self.set_pause_background_videos,
             "playlist/single_mode_strip": self.set_single_mode_strip,
             "playlist/single_mode_strip_side": self.set_single_mode_strip_side,
             "playlist/single_mode_crop": self.set_single_mode_crop,
             "playlist/pause_minimized": self.set_pause_minimized,
-            "playlist/show_overlay_border": self.set_show_overlay_border,
-            "playlist/overlay_hide_on_timeout": self.set_overlay_hide_on_timeout,
-            "playlist/overlay_timeout": self.set_overlay_timeout,
             "video_defaults/subtitle_encoding": self.set_subtitle_encoding,
             "playlist/bookmarks_shared": self.set_bookmarks_shared,
         }
@@ -153,6 +147,9 @@ class SettingsManager(ManagerBase):
         # what the playlist doesn't pick itself; read where it is put
         if self._setting_changes(previous_settings, BACKGROUND_SETTINGS):
             self.background_changed.emit()
+
+        if self._setting_changes(previous_settings, OVERLAY_SETTINGS):
+            self.overlay_changed.emit()
 
         if self._is_setting_changed(previous_settings, "player/color_scheme"):
             apply_theme()

@@ -21,6 +21,7 @@ from gridplayer.params.static import (
     ListFailAction,
     MediaKind,
     NetworkRetryMode,
+    OverlayShow,
     SeekSyncMode,
     StripMode,
     TileSnap,
@@ -92,6 +93,13 @@ _ALL_FOLDER_KINDS_ITEMS = (
         FolderKinds.EVERYTHING,
         translate("Play From Folder", "Everything"),
     ),
+)
+
+# the Overlay menu's items: their names in the keymap
+_OVERLAY_SHOW_ITEMS = (
+    ("Overlay When Pointer Stops", OverlayShow.POINTER),
+    ("Overlay Always", OverlayShow.ALWAYS),
+    ("Overlay Never", OverlayShow.NEVER),
 )
 
 # the Strip Mode menu's items: their names in the keymap, and icons
@@ -3820,11 +3828,29 @@ ACTIONS = MappingProxyType(
             "func": "toggle_disable_mouse_wheel_events",
             "check_if": "is_disable_mouse_wheel_events",
         },
+        **{
+            name: {
+                "title": choices.overlay_shows()[show],
+                "icon": "empty",
+                "func": ("set_overlay_show", show),
+                "check_if": ("is_overlay_show_set_to", show),
+                "is_choice": True,
+            }
+            for name, show in _OVERLAY_SHOW_ITEMS
+        },
+        # Show overlay's Never and Always as they were before it, kept for
+        # the keys they may have; not in the menu
         "Disable Overlay": {
             "title": translate("Playlist Settings", "Disable Overlay"),
             "icon": "empty",
             "func": "toggle_disable_overlay",
             "check_if": "is_disable_overlay",
+        },
+        "Hide Overlay After Timeout": {
+            "title": translate("Playlist Settings", "Hide overlay after timeout"),
+            "icon": "empty",
+            "func": "toggle_overlay_hide_on_timeout",
+            "check_if": "is_overlay_hide_on_timeout",
         },
         "Pause Background Videos": {
             "title": translate(
@@ -3841,9 +3867,7 @@ ACTIONS = MappingProxyType(
             "check_if": "is_pause_minimized",
         },
         "Show Overlay Border": {
-            "title": translate(
-                "Playlist Settings", "Show overlay border for active video"
-            ),
+            "title": translate("Playlist Settings", "Border on active video"),
             "icon": "empty",
             "func": "toggle_show_overlay_border",
             "check_if": "is_show_overlay_border",
@@ -3853,12 +3877,6 @@ ACTIONS = MappingProxyType(
             "icon": "empty",
             "func": "toggle_show_grid_lines",
             "check_if": "is_show_grid_lines",
-        },
-        "Hide Overlay After Timeout": {
-            "title": translate("Playlist Settings", "Hide overlay after timeout"),
-            "icon": "empty",
-            "func": "toggle_overlay_hide_on_timeout",
-            "check_if": "is_overlay_hide_on_timeout",
         },
         # Program
         "Fullscreen": {

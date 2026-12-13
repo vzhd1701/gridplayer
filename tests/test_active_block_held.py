@@ -87,3 +87,32 @@ def test_a_press_takes_the_video_under_the_pointer(buttons):
     buttons.now = Qt.MouseButton.LeftButton
     _mouse(manager, QEvent.Type.MouseButtonPress)
     assert manager._ctx.active_block is second
+
+
+class _Recording(_Manager):
+    def __init__(self):
+        super().__init__()
+        self.sent = []
+
+    def cmd_active(self, command, *_args, **_kwargs):
+        self.sent.append(command)
+
+
+def test_the_pointer_coming_onto_a_video_waits_as_its_overlay_says(buttons):
+    """Show after a delay: not shown the moment the pointer is on it."""
+
+    manager = _Recording()
+    manager.under = object()
+
+    _mouse(manager, QEvent.Type.MouseMove)
+
+    assert manager.sent == ["hover.pointer_moved"]
+
+
+def test_a_click_shows_it_at_once(buttons):
+    manager = _Recording()
+    manager.under = object()
+
+    _mouse(manager, QEvent.Type.MouseButtonPress)
+
+    assert manager.sent == ["show_overlay"]

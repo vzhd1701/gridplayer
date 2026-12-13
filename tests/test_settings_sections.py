@@ -13,6 +13,7 @@ from gridplayer.params.theme import (
     apply_theme,
     current_colors,
 )
+from gridplayer.widgets.settings_current_page_stack import _scrolls
 from gridplayer.widgets.settings_form import _FormRow
 from gridplayer.widgets.settings_page_scroll_area import PageScrollArea
 
@@ -136,7 +137,11 @@ class TestEverySectionOpensItsPage:
         wanted = page.sizeHint().height() - scroll.sizeHint().height()
         wanted += scroll.widget().sizeHint().height()
         # the tallest of the pages that don't scroll, a list or a table
-        tallest = max(p.minimumSizeHint().height() for p in dialog.pages.values())
+        tallest = max(
+            p.minimumSizeHint().height()
+            for p in dialog.pages.values()
+            if not _scrolls(p)
+        )
 
         assert scroll is not None
         assert dialog.section_page.sizeHint().height() == tallest < wanted

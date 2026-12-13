@@ -15,10 +15,12 @@ from PyQt6.QtCore import QObject, QSettings, pyqtSignal
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.chapter import Chapter
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.models.stream import Stream, Streams
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
+    OverlayShow,
     SeekAim,
     SeekSyncMode,
     VideoEndAction,
@@ -72,11 +74,11 @@ def _isolated_settings(tmp_path):
 
 def _context():
     context = MagicMock()
-    context.is_overlay_hide_on_timeout = False
+    context.overlay = OverlayRules(
+        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+    )
     context.is_drag_ui = False
-    context.is_disable_overlay = False
-    context.is_show_overlay_border = False
-    context.overlay_timeout = 1
+    context.is_overlay_suppressed = False
     context.synced_view = None
     context.lists = MediaListsRegistry()
 

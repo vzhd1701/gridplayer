@@ -97,6 +97,12 @@ class AudioEffects(BaseModel):
     def is_eq_on(self) -> bool:
         return self.eq_preset != EQ_OFF
 
+    @property
+    def is_on(self) -> bool:
+        """Any of them changing the sound."""
+
+        return self.levelling != Levelling.OFF or self.is_night_mode or self.is_eq_on
+
     def with_preset(self, preset: str) -> "AudioEffects":
         """A preset's values; Off and Custom keep the bands there are."""
 

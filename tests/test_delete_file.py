@@ -12,8 +12,14 @@ from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.media_list import ListItem, MediaList
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
-from gridplayer.params.static import DeleteMode, VideoEndAction, VideoInitialState
+from gridplayer.params.static import (
+    DeleteMode,
+    OverlayShow,
+    VideoEndAction,
+    VideoInitialState,
+)
 from gridplayer.player.managers import delete_file
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.delete_file import DeleteFileManager
@@ -52,11 +58,9 @@ def _isolated_settings(tmp_path):
 @pytest.fixture
 def context():
     ctx = MagicMock()
-    ctx.is_overlay_hide_on_timeout = False
+    ctx.overlay = OverlayRules(show=OverlayShow.ALWAYS, timeout_s=1, is_border=False)
     ctx.is_drag_ui = False
-    ctx.is_disable_overlay = False
-    ctx.is_show_overlay_border = False
-    ctx.overlay_timeout = 1
+    ctx.is_overlay_suppressed = False
     ctx.synced_view = None
     ctx.lists = MediaListsRegistry()
     ctx.bookmarks = BookmarksRegistry()

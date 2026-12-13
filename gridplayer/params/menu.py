@@ -81,6 +81,10 @@ SUBMENUS = MappingProxyType(
             "title": translate("Allow Cropping", "Allow Cropping"),
             "icon": "crop",
         },
+        "Overlay": {
+            "title": translate("Playlist Settings", "Overlay"),
+            "icon": "empty",
+        },
         "Strip Mode": {
             "title": translate("Playlist Settings", "Strip Mode"),
             "icon": "single-mode-strip",
@@ -1014,10 +1018,14 @@ SECTIONS = MappingProxyType(
                 "Pause When Minimized",
                 "Disable Mouse Click Events",
                 "Disable Mouse Wheel Events",
-                "Disable Overlay",
+                (
+                    "Overlay",
+                    "Overlay When Pointer Stops",
+                    "Overlay Always",
+                    "Overlay Never",
+                ),
                 "Show Overlay Border",
                 "Show Grid Lines",
-                "Hide Overlay After Timeout",
             ),
         ],
         "program": [

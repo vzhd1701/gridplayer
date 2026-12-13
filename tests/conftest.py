@@ -58,6 +58,7 @@ def _block_parts():
     from gridplayer.widgets.video_block_bookmarker import Bookmarker
     from gridplayer.widgets.video_block_cell_size import CellSizeControl
     from gridplayer.widgets.video_block_chapters import ChapterControl
+    from gridplayer.widgets.video_block_hover import OverlayHover
     from gridplayer.widgets.video_block_loop import LoopControl
     from gridplayer.widgets.video_block_marks import CellMarks
     from gridplayer.widgets.video_block_navigation import NavigationControl
@@ -79,6 +80,7 @@ def _block_parts():
         "bookmarker": Bookmarker,
         "cell_size": CellSizeControl,
         "chapters": ChapterControl,
+        "hover": OverlayHover,
         "loop": LoopControl,
         "marks": CellMarks,
         "navigation": NavigationControl,

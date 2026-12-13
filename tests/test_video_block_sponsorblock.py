@@ -11,11 +11,13 @@ import pytest
 from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.seek_mark import SeekMarkKind
 from gridplayer.models.sponsor_segment import SponsorSegment
 from gridplayer.models.stream import Streams
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
+    OverlayShow,
     SponsorBlockMode,
     VideoEndAction,
     VideoInitialState,
@@ -62,11 +64,11 @@ def _isolated_settings(tmp_path):
 
 def _context():
     context = MagicMock()
-    context.is_overlay_hide_on_timeout = False
+    context.overlay = OverlayRules(
+        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+    )
     context.is_drag_ui = False
-    context.is_disable_overlay = False
-    context.is_show_overlay_border = False
-    context.overlay_timeout = 1
+    context.is_overlay_suppressed = False
     context.synced_view = None
     context.lists = MediaListsRegistry()
 
@@ -104,8 +106,10 @@ def make_block(tmp_path, mocker):
         block.notices = []
         block.info_change.connect(block.notices.append)
 
-        block.marks = ()
-        block.seek_marks_change.connect(lambda marks: setattr(block, "marks", marks))
+        block.seen_marks = ()
+        block.seek_marks_change.connect(
+            lambda marks: setattr(block, "seen_marks", marks)
+        )
 
         made.append((block, parent))
 
@@ -148,7 +152,7 @@ def _seeks(block):
 def _segment_marks(block):
     return [
         mark
-        for mark in block.marks
+        for mark in block.seen_marks
         if mark.kind in {SeekMarkKind.SEGMENT, SeekMarkKind.HIGHLIGHT}
     ]
 
@@ -391,7 +395,7 @@ class TestWhatIsMarked:
         block.chapters._set(())
         _found(block, SPONSOR)
 
-        assert block.marks == tuple(_segment_marks(block))
+        assert block.seen_marks == tuple(_segment_marks(block))
 
     def test_none_where_the_site_is_out_about_the_length(self, block):
         """SponsorBlock's times are for the video the site has."""

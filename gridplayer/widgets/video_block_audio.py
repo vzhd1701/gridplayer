@@ -766,6 +766,7 @@ class AudioControl(VideoBlockPart):
         self._block.video_params.audio_effects = effects
 
         self.send_effects()
+        self._block.sync_mark_state()
 
     def set_levelling(self, levelling: Levelling) -> None:
         self._set_effect("levelling", levelling)

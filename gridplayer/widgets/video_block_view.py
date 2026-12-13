@@ -132,6 +132,7 @@ class ViewControl(VideoBlockPart):
         self._block.video_params.scale = scale
 
         self._block.video_driver.set_scale(scale)
+        self._block.sync_mark_state()
 
         if not is_silent:
             self._block.info_change.emit(f"Zoom: {scale}")
@@ -160,6 +161,7 @@ class ViewControl(VideoBlockPart):
         self._block.video_params.shift = shift
 
         self._block.video_driver.set_zoom(scale, shift)
+        self._block.sync_mark_state()
 
         if not is_silent:
             self._block.info_change.emit(f"Zoom: {scale}")
@@ -422,12 +424,8 @@ class ViewControl(VideoBlockPart):
 
         block._sync_overlay_chrome()
 
-        if block._ctx.is_disable_overlay:
-            block.overlay_hide_timer.stop()
-            block.overlay.hide()
-            return
-
-        block.show_overlay()
+        if not block.show_overlay():
+            block.settle_overlay()
 
     @only_with_video_tacks
     @only_initialized
@@ -491,6 +489,8 @@ class ViewControl(VideoBlockPart):
         video_params.scale = view.scale
         video_params.anchor = view.anchor
         video_params.shift = view.shift
+
+        self._block.sync_mark_state()
 
     def follow_synced(self):
         """Show the view this one was to follow once playing, or else the

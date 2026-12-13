@@ -18,10 +18,11 @@ from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.models.grid_state import GridState
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.playlist import Snapshot
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.models.video import Video
-from gridplayer.params.static import VideoEndAction, VideoInitialState
+from gridplayer.params.static import OverlayShow, VideoEndAction, VideoInitialState
 from gridplayer.player.managers.actions import QDynamicAction
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
@@ -80,11 +81,11 @@ def _isolated_settings(tmp_path):
 
 def _context():
     context = MagicMock()
-    context.is_overlay_hide_on_timeout = False
+    context.overlay = OverlayRules(
+        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+    )
     context.is_drag_ui = False
-    context.is_disable_overlay = False
-    context.is_show_overlay_border = False
-    context.overlay_timeout = 1
+    context.is_overlay_suppressed = False
     context.synced_view = None
     context.lists = MediaListsRegistry()
     context.bookmarks = BookmarksRegistry()

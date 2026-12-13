@@ -11,9 +11,15 @@ from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.audio_selection import AudioExternal
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
-from gridplayer.params.static import FolderKinds, VideoEndAction, VideoInitialState
+from gridplayer.params.static import (
+    FolderKinds,
+    OverlayShow,
+    VideoEndAction,
+    VideoInitialState,
+)
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
@@ -57,11 +63,11 @@ def scans_at_once(mocker):
 
 def _context(blocks=()):
     context = MagicMock()
-    context.is_overlay_hide_on_timeout = False
+    context.overlay = OverlayRules(
+        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+    )
     context.is_drag_ui = False
-    context.is_disable_overlay = False
-    context.is_show_overlay_border = False
-    context.overlay_timeout = 1
+    context.is_overlay_suppressed = False
     context.synced_view = None
     context.lists = MediaListsRegistry()
     context.bookmarks = BookmarksRegistry()

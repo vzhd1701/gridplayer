@@ -8,6 +8,7 @@ from gridplayer.dialogs.audio_delay import SetAudioDelayDialog
 from gridplayer.dialogs.input_dialog import QCustomSpinboxInput, QCustomSpinboxTimeInput
 from gridplayer.dialogs.subtitle_delay import SetSubtitleDelayDialog
 from gridplayer.models.audio_effects import Levelling
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.audio_effects import unavailable_effects
@@ -17,6 +18,7 @@ from gridplayer.params.static import (
     FolderKinds,
     ListEndAction,
     ListFailAction,
+    OverlayShow,
     PictureScaling,
     SeekSyncMode,
     VideoAnchor,
@@ -146,8 +148,6 @@ class VideoBlocksManager(ManagerBase):
 
     reload_all_closed = pyqtSignal()
 
-    hide_overlay = pyqtSignal()
-    show_overlay = pyqtSignal()
     set_drag_ui = pyqtSignal(bool)
     set_layout_drag = pyqtSignal(bool)
     set_pause = pyqtSignal(bool)
@@ -246,14 +246,9 @@ class VideoBlocksManager(ManagerBase):
         self._ctx.is_disable_mouse_wheel_events = Settings().get(
             "playlist/disable_mouse_wheel_events"
         )
-        self._ctx.is_disable_overlay = Settings().get("playlist/disable_overlay")
-        self._ctx.is_show_overlay_border = Settings().get(
-            "playlist/show_overlay_border"
-        )
-        self._ctx.is_overlay_hide_on_timeout = Settings().get(
-            "playlist/overlay_hide_on_timeout"
-        )
-        self._ctx.overlay_timeout = Settings().get("playlist/overlay_timeout")
+        self._ctx.overlay = OverlayRules.from_settings(Settings().get)
+        # none shown, nor anything left of one, while the layout is edited
+        self._ctx.is_overlay_suppressed = False
         self._ctx.is_drag_ui = False
         # a tile, or a line between cells, dragged
         self._is_layout_drag = False
@@ -327,16 +322,20 @@ class VideoBlocksManager(ManagerBase):
             ),
             "set_disable_mouse_wheel_events": self.set_disable_mouse_wheel_events,
             "toggle_disable_mouse_wheel_events": self.toggle_disable_mouse_wheel_events,
-            "is_disable_overlay": lambda: self._ctx.is_disable_overlay,
-            "set_disable_overlay": self.set_disable_overlay,
-            "toggle_disable_overlay": self.toggle_disable_overlay,
-            "is_show_overlay_border": lambda: self._ctx.is_show_overlay_border,
-            "set_show_overlay_border": self.set_show_overlay_border,
+            "is_overlay_show_set_to": lambda show: self._ctx.overlay.show == show,
+            "set_overlay_show": self.choose_overlay_show,
+            # the keymap's, from before Show overlay took their place
+            "is_disable_overlay": lambda: self._ctx.overlay.is_never,
+            "toggle_disable_overlay": partial(
+                self._toggle_overlay_show, OverlayShow.NEVER
+            ),
+            "is_overlay_hide_on_timeout": lambda: not self._ctx.overlay.is_always,
+            "toggle_overlay_hide_on_timeout": partial(
+                self._toggle_overlay_show, OverlayShow.ALWAYS
+            ),
+            "is_show_overlay_border": lambda: self._ctx.overlay.is_border,
             "toggle_show_overlay_border": self.toggle_show_overlay_border,
-            "is_overlay_hide_on_timeout": lambda: self._ctx.is_overlay_hide_on_timeout,
-            "set_overlay_hide_on_timeout": self.set_overlay_hide_on_timeout,
-            "toggle_overlay_hide_on_timeout": self.toggle_overlay_hide_on_timeout,
-            "set_overlay_timeout": self.set_overlay_timeout,
+            "set_overlays_suppressed": self.set_overlays_suppressed,
             "add_video_blocks": self.add_videos,
             "remove_video_blocks": self.remove_videos,
             "video_count_batch": self.batch,
@@ -513,54 +512,40 @@ class VideoBlocksManager(ManagerBase):
             self._ctx.is_disable_mouse_wheel_events,
         )
 
-    def set_disable_overlay(self, is_disabled):
-        self._ctx.is_disable_overlay = is_disabled
-        if is_disabled:
-            self.hide_overlay.emit()
+    def apply_overlay_settings(self):
+        """The overlays as the playlist's settings have them now."""
+
+        rules = OverlayRules.from_settings(PlaylistSettings().get)
+        if rules == self._ctx.overlay:
             return
 
-        if not self._ctx.is_overlay_hide_on_timeout:
-            self.show_overlay.emit()
-            return
-
-        # up as long as the List window is open on it, the others once the
-        # mouse is over them
+        self._ctx.overlay = rules
         for vb in self._ctx.video_blocks:
-            if vb.navigation.is_list_window_shown:
-                vb.show_overlay()
+            vb.apply_overlay_rules()
 
-    def toggle_disable_overlay(self):
-        value = not self._ctx.is_disable_overlay
-        PlaylistSettings().set("playlist/disable_overlay", value)
-        self.set_disable_overlay(value)
+    def choose_overlay_show(self, show: OverlayShow):
+        PlaylistSettings().set("playlist/overlay_show", show)
+        self.apply_overlay_settings()
 
-    def set_show_overlay_border(self, is_show):
-        self._ctx.is_show_overlay_border = is_show
-        for vb in self._ctx.video_blocks:
-            vb.refresh_overlay_border()
+    def _toggle_overlay_show(self, show: OverlayShow):
+        """Show overlay set to it, or back to the pointer from it."""
+
+        is_set = self._ctx.overlay.show is show
+        self.choose_overlay_show(OverlayShow.POINTER if is_set else show)
 
     def toggle_show_overlay_border(self):
-        value = not self._ctx.is_show_overlay_border
-        PlaylistSettings().set("playlist/show_overlay_border", value)
-        self.set_show_overlay_border(value)
+        PlaylistSettings().set(
+            "playlist/show_overlay_border", not self._ctx.overlay.is_border
+        )
+        self.apply_overlay_settings()
 
-    def set_overlay_hide_on_timeout(self, is_hide):
-        self._ctx.is_overlay_hide_on_timeout = is_hide
-        if is_hide:
-            self.hide_overlay.emit()
-            return
-        self.show_overlay.emit()
+    def set_overlays_suppressed(self, is_suppressed: bool):
+        """No overlay, nor anything left of one, while the layout is
+        edited; back as they are to be after."""
 
-    def toggle_overlay_hide_on_timeout(self):
-        value = not self._ctx.is_overlay_hide_on_timeout
-        PlaylistSettings().set("playlist/overlay_hide_on_timeout", value)
-        self.set_overlay_hide_on_timeout(value)
-
-    def set_overlay_timeout(self, timeout):
-        self._ctx.overlay_timeout = timeout
-        if not self._ctx.is_overlay_hide_on_timeout:
-            return
-        self.show_overlay.emit()
+        self._ctx.is_overlay_suppressed = is_suppressed
+        for vb in self._ctx.video_blocks:
+            vb.settle_overlay()
 
     def cmd_set_drag_ui(self, is_drag_ui: bool):
         if self._ctx.is_drag_ui == is_drag_ui:
@@ -1175,8 +1160,6 @@ class VideoBlocksManager(ManagerBase):
             (self.all_previous_video, vb.navigation.previous),
             (self.all_next_video, vb.navigation.next),
             (self.all_shuffle_video, vb.navigation.shuffle),
-            (self.hide_overlay, vb.hide_overlay),
-            (self.show_overlay, vb.show_overlay),
             (self.set_drag_ui, vb.set_drag_ui),
             (self.set_layout_drag, vb.set_layout_drag),
             (self.close_all_signal, vb.close_silently),

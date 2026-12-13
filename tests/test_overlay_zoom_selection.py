@@ -11,6 +11,8 @@ from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtGui import QFontMetrics
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.models.overlay_rules import OverlayRules
+from gridplayer.params.static import OverlayShow
 from gridplayer.widgets.video_overlay import OverlayBlock
 
 SELECTION = QRect(100, 80, 200, 120)
@@ -112,10 +114,13 @@ def _block(mocker, **ctx):
     block = mocker.Mock()
     block.view = ViewControl(block)
     block._ctx.is_drag_ui = False
-    block._ctx.is_disable_overlay = ctx.get("is_disable_overlay", False)
-    block._ctx.is_overlay_hide_on_timeout = True
-    block._is_overlay_marks_only = False
+    block._ctx.is_overlay_suppressed = False
+    block._ctx.overlay = OverlayRules(show=ctx.get("show", OverlayShow.POINTER))
+    block._is_overlay_trace = False
+    block._is_layout_drag = False
+    block.navigation.is_list_window_shown = False
     block._sync_overlay_chrome = partial(VideoBlock._sync_overlay_chrome, block)
+    block._is_overlay_held_up = partial(VideoBlock._is_overlay_held_up, block)
 
     return block
 
@@ -161,13 +166,14 @@ class TestTheCellWhileSelecting:
 
     def test_done_an_overlay_that_is_off_goes_again(self, mocker):
 
-        block = _block(mocker, is_disable_overlay=True)
+        block = _block(mocker, show=OverlayShow.NEVER)
+        block.show_overlay.return_value = False
 
         block.view.show_zoom_selection(SELECTION)
         block.view.show_zoom_selection(None)
 
-        block.overlay.hide.assert_called_once_with()
-        block.show_overlay.assert_not_called()
+        # put away, with what stays of it
+        block.settle_overlay.assert_called_once_with()
 
     def test_with_none_going_on_nothing_changes(self, mocker):
 

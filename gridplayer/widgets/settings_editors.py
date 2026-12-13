@@ -494,6 +494,7 @@ class _SpinEditor(Editor):
         widget = self._spin_box()
         widget.setMinimumWidth(SPIN_MIN_WIDTH)
         widget.setRange(self.spec.minimum, self.spec.maximum)
+        widget.setSingleStep(self.spec.step)
         if self.spec.special_text is not None:
             widget.setSpecialValueText(self.spec.special_text)
         return widget
@@ -534,7 +535,6 @@ class _FloatSpinEditor(_SpinEditor):
     def _make_widget(self):
         widget = super()._make_widget()
         widget.setDecimals(self.spec.decimals)
-        widget.setSingleStep(self.spec.step)
         return widget
 
 

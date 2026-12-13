@@ -7,7 +7,7 @@ from gridplayer.models.grid_state import GridState
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
 from gridplayer.params.settings_fields.playlist import PLAYLIST_FIELDS
-from gridplayer.params.static import GridMode, ListView, VideoCellViewMode
+from gridplayer.params.static import GridMode, ListView, OverlayShow, VideoCellViewMode
 from gridplayer.playlist_settings import (
     PlaylistSettings,
     grid_overrides_from_state,
@@ -70,7 +70,7 @@ def test_playlist_kwargs_builds_video_defaults_from_overrides(mocker):
     )
     PlaylistSettings().replace(
         {
-            "playlist/disable_overlay": True,
+            "playlist/overlay_show": OverlayShow.NEVER,
             "playlist/grid_mode": GridMode.FIXED,
             "video_defaults/cell_view_mode": VideoCellViewMode.FIT,
             "video_defaults/muted": False,
@@ -79,7 +79,7 @@ def test_playlist_kwargs_builds_video_defaults_from_overrides(mocker):
 
     playlist = Playlist(videos=[], **PlaylistSettings().playlist_kwargs())
 
-    assert playlist.disable_overlay is True
+    assert playlist.overlay_show is OverlayShow.NEVER
     assert playlist.video_defaults.cell_view_mode is VideoCellViewMode.FIT
     assert playlist.video_defaults.muted is False
 

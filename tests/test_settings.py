@@ -2,6 +2,7 @@ import pytest
 from PyQt6.QtCore import QSettings
 
 from gridplayer.params.static import (
+    OverlayShow,
     SubtitleOutline,
     UnsavedChangesMode,
     VideoCellViewMode,
@@ -315,6 +316,58 @@ def test_the_opaque_overlay_switch_is_let_go_of(tmp_path):
     settings._migrate_legacy_keys()
 
     assert not settings.settings.contains("internal/opaque_hw_overlay")
+
+
+class TestMigrateOverlayShow:
+    """Disable overlay and Hide overlay after timeout: Show overlay's Never
+    and Always now."""
+
+    @staticmethod
+    def _migrated(tmp_path, values):
+        settings = _make_settings(tmp_path, values)
+        settings._migrate_legacy_keys()
+        return settings
+
+    def test_disabled_is_never_with_nothing_left_on_the_cells(self, tmp_path):
+        settings = self._migrated(tmp_path, {"playlist/disable_overlay": True})
+
+        assert settings.get("playlist/overlay_show") is OverlayShow.NEVER
+        assert settings.get("playlist/show_overlay_border") is False
+        # off by default anyway
+        assert not settings.settings.contains("playlist/overlay_line")
+        assert not settings.settings.contains("playlist/disable_overlay")
+
+    def test_one_set_already_is_kept(self, tmp_path):
+        settings = self._migrated(
+            tmp_path,
+            {"playlist/disable_overlay": True, "playlist/show_overlay_border": True},
+        )
+
+        assert settings.get("playlist/show_overlay_border") is True
+
+    def test_not_hidden_after_a_while_is_always(self, tmp_path):
+        settings = self._migrated(tmp_path, {"playlist/overlay_hide_on_timeout": False})
+
+        assert settings.get("playlist/overlay_show") is OverlayShow.ALWAYS
+        assert not settings.settings.contains("playlist/overlay_line")
+        assert not settings.settings.contains("playlist/overlay_hide_on_timeout")
+
+    def test_as_they_were_by_default_nothing_is_written(self, tmp_path):
+        settings = self._migrated(
+            tmp_path,
+            {
+                "playlist/disable_overlay": False,
+                "playlist/overlay_hide_on_timeout": True,
+            },
+        )
+
+        assert not settings.settings.contains("playlist/overlay_show")
+        assert not settings.settings.contains("playlist/disable_overlay")
+
+    def test_the_older_names_too(self, tmp_path):
+        settings = self._migrated(tmp_path, {"misc/overlay_hide": False})
+
+        assert settings.get("playlist/overlay_show") is OverlayShow.ALWAYS
 
 
 class TestMigrateResolverPatterns:

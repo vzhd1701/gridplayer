@@ -1135,15 +1135,19 @@ def _overlay_block(is_kept=True, is_shown=False, marks_only=False):
     block.marks.is_kept = is_kept
     block.isVisible.return_value = True
     block._ctx.is_drag_ui = False
-    block._ctx.is_disable_overlay = False
+    block._ctx.is_overlay_suppressed = False
     block._is_layout_drag = False
     block.overlay.is_shown = is_shown
-    block._is_overlay_marks_only = marks_only
+    block._is_overlay_trace = marks_only
+    # worked out as the block does, from the two above
+    type(block).is_overlay_up = VideoBlock.is_overlay_up
     block.view.is_zoom_ui.return_value = False
+    # nothing else to stay of it: no line, marks of its own or border
+    block.overlay.has_trace.return_value = False
     for name in (
         "put_overlay_away",
         "keep_overlay_marks",
-        "_set_overlay_marks_only",
+        "_set_overlay_trace",
         "_sync_overlay_chrome",
     ):
         setattr(block, name, partial(getattr(VideoBlock, name), block))

@@ -278,6 +278,8 @@ class StatusControl(VideoBlockPart):
         self._block.video_status.show_loading(
             stage, text, detail, percent, steps=self._steps_at(stage)
         )
+        # not what was played before, as a list moving on keeps its player
+        self.sync_overlay_mode()
 
     def _steps_at(self, stage: LoadStage) -> tuple[tuple[str, StepState], ...]:
         steps = self.load_steps

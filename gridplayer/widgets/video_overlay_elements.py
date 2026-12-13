@@ -1,4 +1,5 @@
 import math
+from collections.abc import Callable
 from typing import NamedTuple
 
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, Qt, pyqtSignal
@@ -510,6 +511,9 @@ class OverlayWidget(QWidget):
 
     # whether the overlay casts a soft shadow round its box, see OverlayBlock
     casts_shadow = True
+    # whether its fill lets the picture through as the playlist's Opacity
+    # says, see OverlayBlock.apply_rules
+    has_box_fill = True
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -519,6 +523,10 @@ class OverlayWidget(QWidget):
         # drawn solid where nothing is to show through it, as in the
         # Bookmarks dialog: no see-through fill, no rounded corners
         self._is_solid = False
+
+        # how much of the picture its box's fill hides: the playlist's
+        # Opacity, see OverlayBlock.apply_rules
+        self._fill_alpha = BOX_FILL_ALPHA
 
         # over a cell with no picture, a stopped, loading or failed one,
         # drawn as the app's own boxes are, see OverlayBlock.set_is_on_chrome
@@ -546,6 +554,15 @@ class OverlayWidget(QWidget):
 
         self._is_solid = is_solid
         self.update()
+
+    @property
+    def fill_alpha(self) -> float:
+        return self._fill_alpha
+
+    def set_fill_alpha(self, alpha: float):
+        if alpha != self._fill_alpha:
+            self._fill_alpha = alpha
+            self.update()
 
     def set_on_chrome(self, is_on_chrome: bool):
         if self._is_on_chrome == is_on_chrome:
@@ -599,7 +616,7 @@ class OverlayWidget(QWidget):
         color = QColor(self.color)
 
         if not self._is_solid:
-            color.setAlphaF(BOX_FILL_ALPHA)
+            color.setAlphaF(self._fill_alpha)
 
         return color
 
@@ -623,7 +640,7 @@ class OverlayWidget(QWidget):
             return self.color_contrast_mid
 
         color = QColor(self.color_contrast)
-        color.setAlphaF(BOX_FILL_ALPHA)
+        color.setAlphaF(self._fill_alpha)
 
         return color
 
@@ -775,7 +792,7 @@ class OverlayListWindowTag(OverlayShortLabel):
         fill = QColor(self.text_color)
 
         if not self._is_on_chrome:
-            fill.setAlphaF(BOX_FILL_ALPHA)
+            fill.setAlphaF(self._fill_alpha)
 
         # the others' fill, for its rim and its text
         rim = QColor(self.fill_color)
@@ -1418,14 +1435,7 @@ class OverlayOffsetTag(OverlayWidget):
         self.update()
 
     def _small_font(self) -> QFont:
-        font = QFont(self.parentWidget().font())
-
-        if font.pointSizeF() > 0:
-            font.setPointSizeF(font.pointSizeF() * self.FONT_SCALE)
-        else:
-            font.setPixelSize(max(1, round(font.pixelSize() * self.FONT_SCALE)))
-
-        return font
+        return small_font(self.parentWidget().font(), self.FONT_SCALE)
 
     def _follow_bar(self):
         bar = self._bar
@@ -2183,6 +2193,8 @@ class OverlayVolumeBar(OverlayBar):
 
 class OverlayBorder(OverlayWidget):
     border_width = 5
+    # not a box: as easy to see whatever the boxes let through
+    has_box_fill = False
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -2918,3 +2930,216 @@ class OverlayCellTag(OverlayShortLabel):
             self.is_changed,
             self.text_color,
         )
+
+
+# what stays of the overlay with its controls out of sight: a line along the
+# bottom edge for where the video is, this thick, over a track dark enough
+# to see it by on a bright picture
+TRACE_LINE_PX = 3
+TRACE_TRACK_ALPHA = 0.45
+
+
+class OverlayTraceLine(OverlayBar):
+    """Where the video is, along the bottom edge of its cell while its
+    controls are out of sight; in the seek bar's colour."""
+
+    casts_shadow = False
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self._fraction = 0.0
+        # how far up from the bottom edge: inside the active cell's border
+        self._inset = 0
+
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    @property
+    def fraction(self) -> float:
+        return self._fraction
+
+    def set_inset(self, inset: int):
+        if inset != self._inset:
+            self._inset = inset
+            self.update()
+
+    def set_fraction(self, fraction: float):
+        # told the time several times a second: painted again only once it
+        # reaches another pixel, a whole window of its own over a hardware
+        # video being sent again each time
+        was_px = self._filled_px()
+        self._fraction = min(max(fraction, 0.0), 1.0)
+
+        if self._filled_px() != was_px:
+            self.update(self._line_rect())
+
+    def _filled_px(self) -> int:
+        return round((self.width() - 2 * self._inset) * self._fraction)
+
+    def _line_rect(self) -> QRect:
+        inset = self._inset
+        return QRect(
+            inset,
+            self.height() - inset - TRACE_LINE_PX,
+            self.width() - 2 * inset,
+            TRACE_LINE_PX,
+        )
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        line = self._line_rect()
+
+        track = QColor(0, 0, 0)
+        track.setAlphaF(TRACE_TRACK_ALPHA)
+        painter.fillRect(line, track)
+
+        played = QRect(line)
+        played.setWidth(self._filled_px())
+        painter.fillRect(played, self.color_progress)
+
+
+def small_font(font: QFont, scale: float) -> QFont:
+    """The font made smaller, sized in points or in pixels."""
+
+    font = QFont(font)
+
+    if font.pointSizeF() > 0:
+        font.setPointSizeF(font.pointSizeF() * scale)
+    else:
+        font.setPixelSize(max(1, round(font.pixelSize() * scale)))
+
+    return font
+
+
+class StatusMark(NamedTuple):
+    """A tag on a cell: a sign drawn, as the overlay's buttons draw theirs,
+    a short text, or the two, the sign first."""
+
+    draw: Callable | None = None
+    text: str = ""
+
+
+def draw_offset_mark(rect, painter, color_fg, color_bg):
+    """The sync offset's sign, as a mark draws its signs."""
+
+    draw_offset(QRectF(rect).adjusted(4, 4, -4, -4), painter, color_fg)
+
+
+def draw_effects_mark(rect, painter, color_fg, color_bg):
+    """The sign of a picture changed, for any effect on the picture or the
+    sound."""
+
+    draw_picture_changed(painter, QRectF(rect).center(), rect.height() * 0.28, color_fg)
+
+
+# the tags in the corner: this much in from the cell's edges, this far apart
+STATUS_MARK_MARGIN = 6
+STATUS_MARK_GAP = 3
+# a cell narrower than this shows its first tag alone, and how many more
+STATUS_MARKS_SMALL_CELL = 220
+
+
+class OverlayStatusMarks(OverlayWidget):
+    """What is unusual about a video, in small tags in its cell's top right
+    corner while its controls are out of sight: those of OverlayMark the
+    playlist picks. Where they don't all fit, the first, and how many more
+    ("+2")."""
+
+    casts_shadow = False
+    font_height = 11
+    padding = 6
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self._marks: tuple[StatusMark, ...] = ()
+        # how far in from the edges past their margin: inside the active
+        # cell's border
+        self._inset = 0
+
+        self.setFont(small_font(self.font(), OverlayOffsetTag.FONT_SCALE))
+
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    @property
+    def marks(self) -> tuple[StatusMark, ...]:
+        return self._marks
+
+    def set_marks(self, marks: tuple[StatusMark, ...]):
+        if marks != self._marks:
+            self._marks = marks
+            self.update()
+
+    def set_inset(self, inset: int):
+        if inset != self._inset:
+            self._inset = inset
+            self.update()
+
+    @property
+    def _margin(self) -> int:
+        return STATUS_MARK_MARGIN + self._inset
+
+    def _tag_width(self, mark: StatusMark) -> int:
+        width = self.box_height() if mark.draw is not None else self.padding
+        if mark.text:
+            width += self.fontMetrics().horizontalAdvance(mark.text) + self.padding
+        return width
+
+    def shown_marks(self) -> tuple[StatusMark, ...]:
+        """Those there is room for: all, or the first and how many more."""
+
+        marks = self._marks
+        if len(marks) < 2:
+            return marks
+
+        room = self.width() - 2 * self._margin
+        needed = sum(self._tag_width(mark) for mark in marks)
+        needed += STATUS_MARK_GAP * (len(marks) - 1)
+
+        if self.width() >= STATUS_MARKS_SMALL_CELL and needed <= room:
+            return marks
+
+        #: on a cell's tag: how many more there are than are shown
+        more = translate("Overlay", "+{COUNT}").format(COUNT=len(marks) - 1)
+        return marks[0], StatusMark(text=more)
+
+    def paintEvent(self, event):
+        shown = self.shown_marks()
+        if not shown:
+            return
+
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        height = self.box_height()
+        right = self.width() - self._margin
+
+        for mark in reversed(shown):
+            width = self._tag_width(mark)
+            tag = QRect(right - width, self._margin, width, height)
+            right = tag.left() - STATUS_MARK_GAP
+
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.fillPath(
+                _rounded_rect_path(QRectF(tag), BOX_RADIUS), self.fill_color
+            )
+
+            text_rect = tag.adjusted(self.padding, 0, -self.padding, 0)
+            if mark.draw is not None:
+                # the signs are drawn for the buttons' size, and made smaller
+                sign = OverlayWidget.font_height + OverlayWidget.padding
+                painter.save()
+                painter.translate(QPointF(tag.topLeft()))
+                painter.scale(height / sign, height / sign)
+                mark.draw(
+                    QRect(0, 0, sign, sign),
+                    painter,
+                    self.text_color,
+                    self.fill_color,
+                )
+                painter.restore()
+                text_rect.setLeft(tag.left() + height)
+
+            if mark.text:
+                painter.setPen(self.text_color)
+                painter.drawText(text_rect, Qt.AlignmentFlag.AlignCenter, mark.text)

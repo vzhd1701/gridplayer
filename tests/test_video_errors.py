@@ -18,11 +18,13 @@ from yt_dlp.utils import DownloadError
 
 from gridplayer.dialogs.error_details import ErrorDetailsDialog, details_txt
 from gridplayer.models.media_list import ListItem, MediaList
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.stream import HashableDict, Stream, StreamSessionOpts
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
     ListFailAction,
     NetworkRetryMode,
+    OverlayShow,
     URLResolver,
     VideoEndAction,
     VideoInitialState,
@@ -667,11 +669,11 @@ def make_cell(mocker):
 
     def _make(uri, media_list=None, lists=None, **video_kwargs):
         context = MagicMock()
-        context.is_overlay_hide_on_timeout = False
+        context.overlay = OverlayRules(
+            show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+        )
         context.is_drag_ui = False
-        context.is_disable_overlay = False
-        context.is_show_overlay_border = False
-        context.overlay_timeout = 1
+        context.is_overlay_suppressed = False
         context.synced_view = None
         context.lists = lists or MediaListsRegistry()
         context.bookmarks = BookmarksRegistry()

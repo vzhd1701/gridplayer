@@ -115,6 +115,10 @@ class _Block:
     def set_picture(self, picture):
         self.video_params.picture = picture
 
+    def sync_mark_state(self):
+        # no overlay to mark
+        pass
+
     def isVisible(self):
         return True
 

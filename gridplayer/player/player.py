@@ -201,7 +201,6 @@ class Player(QWidget, ManagersManager):
                     "set_disable_mouse_wheel_events",
                     "video_blocks.set_disable_mouse_wheel_events",
                 ),
-                ("set_disable_overlay", "video_blocks.set_disable_overlay"),
                 (
                     "set_pause_background_videos",
                     "single_mode.set_pause_background_videos",
@@ -210,15 +209,7 @@ class Player(QWidget, ManagersManager):
                 ("set_single_mode_strip_side", "single_mode.relayout"),
                 ("set_single_mode_crop", "single_mode.apply_crop"),
                 ("set_pause_minimized", "window_state.set_pause_minimized"),
-                (
-                    "set_show_overlay_border",
-                    "video_blocks.set_show_overlay_border",
-                ),
-                (
-                    "set_overlay_hide_on_timeout",
-                    "video_blocks.set_overlay_hide_on_timeout",
-                ),
-                ("set_overlay_timeout", "video_blocks.set_overlay_timeout"),
+                ("overlay_changed", "video_blocks.apply_overlay_settings"),
                 (
                     "set_subtitle_encoding",
                     "video_blocks.apply_subtitle_encoding",
@@ -254,10 +245,6 @@ class Player(QWidget, ManagersManager):
                     "video_blocks.set_disable_mouse_wheel_events",
                 ),
                 (
-                    "disable_overlay_loaded",
-                    "video_blocks.set_disable_overlay",
-                ),
-                (
                     "pause_background_videos_loaded",
                     "single_mode.set_pause_background_videos",
                 ),
@@ -265,19 +252,8 @@ class Player(QWidget, ManagersManager):
                     "pause_minimized_loaded",
                     "window_state.set_pause_minimized",
                 ),
-                (
-                    "show_overlay_border_loaded",
-                    "video_blocks.set_show_overlay_border",
-                ),
                 ("single_mode_crop_loaded", "single_mode.apply_crop"),
-                (
-                    "overlay_hide_on_timeout_loaded",
-                    "video_blocks.set_overlay_hide_on_timeout",
-                ),
-                (
-                    "overlay_timeout_loaded",
-                    "video_blocks.set_overlay_timeout",
-                ),
+                ("overlay_loaded", "video_blocks.apply_overlay_settings"),
                 (
                     "subtitle_encoding_loaded",
                     "video_blocks.apply_subtitle_encoding",

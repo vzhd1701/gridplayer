@@ -35,6 +35,8 @@ from gridplayer.params.static import (
     MpvOutput,
     MpvPictureQuality,
     NetworkRetryMode,
+    OverlayMark,
+    OverlayShow,
     PictureScaling,
     ProxyMode,
     ScreenshotFormat,
@@ -110,6 +112,31 @@ def tile_resize() -> dict:
     return {
         TileResize.FIT: translate("On Window Resize", "Scale to Fit"),
         TileResize.KEEP: translate("On Window Resize", "Keep Tile Sizes"),
+    }
+
+
+def overlay_shows() -> dict:
+    """Shown in the menu too, under Overlay."""
+
+    return {
+        OverlayShow.POINTER: translate("Show Overlay", "When the pointer stops"),
+        OverlayShow.ALWAYS: translate("Show Overlay", "Always"),
+        OverlayShow.NEVER: translate("Show Overlay", "Never"),
+    }
+
+
+def overlay_marks() -> dict:
+    return {
+        OverlayMark.PAUSED: translate("Show Overlay", "Paused"),
+        OverlayMark.SOUND_ON: translate("Show Overlay", "Sound on"),
+        OverlayMark.LOUD: translate("Show Overlay", "Volume above 100%"),
+        OverlayMark.LIVE: translate("Show Overlay", "Live"),
+        OverlayMark.SPEED: translate("Show Overlay", "Speed"),
+        OverlayMark.ZOOMED: translate("Show Overlay", "Zoomed"),
+        OverlayMark.SYNC_OFFSET: translate("Show Overlay", "Sync offset"),
+        OverlayMark.LOOP: translate("Show Overlay", "Loop"),
+        OverlayMark.EFFECTS: translate("Show Overlay", "Effects"),
+        OverlayMark.LIST_PLACE: translate("Show Overlay", "Place in list"),
     }
 
 

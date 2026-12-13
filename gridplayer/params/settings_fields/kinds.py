@@ -120,6 +120,8 @@ class _NumberField(SettingField):
 class SpinField(_NumberField):
     minimum: int = 0
     maximum: int
+    # what the arrows add; any value can still be typed
+    step: int = 1
 
 
 @dataclass(frozen=True, kw_only=True)

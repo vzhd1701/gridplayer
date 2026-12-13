@@ -106,7 +106,7 @@ LOADING_COMMANDS = frozenset(
 # the mouse fires these continuously, so they are dropped all through a
 # load as a matter of course and saying so only buries the drops that mean
 # something
-QUIETLY_DROPPED_COMMANDS = frozenset({"show_overlay"})
+QUIETLY_DROPPED_COMMANDS = frozenset({"show_overlay", "hover.pointer_moved"})
 
 # how often to look whether the buttons held have been let go of: a release
 # that does something stops at the video, never seen here
@@ -1234,15 +1234,16 @@ class ActiveBlockManager(ManagerBase):
         if is_modal_open():
             return
 
-        self._update_active_under_mouse()
+        self._update_active_under_mouse(is_pressed=True)
 
-    def _update_active_under_mouse(self):
+    def _update_active_under_mouse(self, is_pressed: bool = False):
         under_mouse = self.get_video_block_under_mouse()
         self._update_active_block(under_mouse)
         # the one video in sight is active with the pointer off it, but its
-        # overlay comes up only with the pointer on it
+        # overlay comes up only with the pointer on it: once it has rested
+        # there (Show after a delay), or at once for a click
         if under_mouse is not None:
-            self.cmd_active("show_overlay")
+            self.cmd_active("show_overlay" if is_pressed else "hover.pointer_moved")
 
     def _check_let_go(self):
         if QApplication.mouseButtons() != Qt.MouseButton.NoButton:

@@ -73,16 +73,14 @@ class PlaylistManager(ManagerBase):
     shuffle_on_load_loaded = pyqtSignal(bool)
     disable_mouse_click_events_loaded = pyqtSignal(bool)
     disable_mouse_wheel_events_loaded = pyqtSignal(bool)
-    disable_overlay_loaded = pyqtSignal(bool)
     pause_background_videos_loaded = pyqtSignal(bool)
     pause_minimized_loaded = pyqtSignal(bool)
-    show_overlay_border_loaded = pyqtSignal(bool)
     single_mode_crop_loaded = pyqtSignal(int)
-    overlay_hide_on_timeout_loaded = pyqtSignal(bool)
-    overlay_timeout_loaded = pyqtSignal(int)
     subtitle_encoding_loaded = pyqtSignal(str)
     # the colour behind the videos, read where it is put
     background_loaded = pyqtSignal()
+    # how the overlays behave, read by the videos
+    overlay_loaded = pyqtSignal()
     videos_loaded = pyqtSignal(list)
 
     alert = pyqtSignal()
@@ -635,10 +633,6 @@ class PlaylistManager(ManagerBase):
                     session.get("playlist/disable_mouse_wheel_events"),
                 ),
                 (
-                    self.disable_overlay_loaded,
-                    session.get("playlist/disable_overlay"),
-                ),
-                (
                     self.pause_background_videos_loaded,
                     session.get("playlist/pause_background_videos"),
                 ),
@@ -647,20 +641,8 @@ class PlaylistManager(ManagerBase):
                     session.get("playlist/pause_minimized"),
                 ),
                 (
-                    self.show_overlay_border_loaded,
-                    session.get("playlist/show_overlay_border"),
-                ),
-                (
                     self.single_mode_crop_loaded,
                     session.get("playlist/single_mode_crop"),
-                ),
-                (
-                    self.overlay_hide_on_timeout_loaded,
-                    session.get("playlist/overlay_hide_on_timeout"),
-                ),
-                (
-                    self.overlay_timeout_loaded,
-                    session.get("playlist/overlay_timeout"),
                 ),
                 (
                     self.subtitle_encoding_loaded,
@@ -668,6 +650,7 @@ class PlaylistManager(ManagerBase):
                 ),
             )
             self.background_loaded.emit()
+            self.overlay_loaded.emit()
 
     def _set_saved_playlist(self, path: Path | None) -> None:
         self._saved_playlist_path = path

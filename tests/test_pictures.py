@@ -8,10 +8,16 @@ from PyQt6.QtCore import QSettings, Qt
 from PyQt6.QtGui import QColor, QImage, QImageIOHandler, QImageWriter
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.extensions import is_picture_vlc_cant_show
-from gridplayer.params.static import PictureScaling, VideoEndAction, VideoTransform
+from gridplayer.params.static import (
+    OverlayShow,
+    PictureScaling,
+    VideoEndAction,
+    VideoTransform,
+)
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.settings import Settings
@@ -185,11 +191,11 @@ def cell(mocker, tmp_path):
     )
 
     context = MagicMock()
-    context.is_overlay_hide_on_timeout = False
+    context.overlay = OverlayRules(
+        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+    )
     context.is_drag_ui = False
-    context.is_disable_overlay = False
-    context.is_show_overlay_border = False
-    context.overlay_timeout = 1
+    context.is_overlay_suppressed = False
     context.synced_view = None
     context.lists = MediaListsRegistry()
     context.bookmarks = BookmarksRegistry()

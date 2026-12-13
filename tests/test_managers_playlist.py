@@ -12,6 +12,7 @@ from gridplayer.models.audio_selection import AudioExternal
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.models.grid_state import GridCell, GridState
+from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.playlist import (
     FORMAT_ID,
     FORMAT_VERSION,
@@ -23,6 +24,7 @@ from gridplayer.models.video import Video
 from gridplayer.params.static import (
     AudioChannelMode,
     GridMode,
+    OverlayShow,
     SeekSyncMode,
     UnsavedChangesMode,
     VideoCellViewMode,
@@ -134,7 +136,7 @@ def _playlist(videos, shuffle_on_load):
         seek_sync_mode=SeekSyncMode.DISABLED,
         disable_mouse_click_events=False,
         disable_mouse_wheel_events=False,
-        disable_overlay=False,
+        overlay_on_load=False,
         grid_state=GridState(
             mode=GridMode.AUTO_ROWS,
             is_fit=True,
@@ -184,12 +186,9 @@ def _collect_session_signals(manager):
         "shuffle_on_load": [],
         "disable_mouse_click_events": [],
         "disable_mouse_wheel_events": [],
-        "disable_overlay": [],
         "pause_background_videos": [],
         "pause_minimized": [],
-        "show_overlay_border": [],
-        "overlay_hide_on_timeout": [],
-        "overlay_timeout": [],
+        "overlay": [],
         "background": [],
         "grid_state": [],
     }
@@ -204,19 +203,24 @@ def _collect_session_signals(manager):
     manager.disable_mouse_wheel_events_loaded.connect(
         collected["disable_mouse_wheel_events"].append
     )
-    manager.disable_overlay_loaded.connect(collected["disable_overlay"].append)
     manager.pause_background_videos_loaded.connect(
         collected["pause_background_videos"].append
     )
     manager.pause_minimized_loaded.connect(collected["pause_minimized"].append)
-    manager.show_overlay_border_loaded.connect(collected["show_overlay_border"].append)
-    manager.overlay_hide_on_timeout_loaded.connect(
-        collected["overlay_hide_on_timeout"].append
+    manager.overlay_loaded.connect(
+        lambda: collected["overlay"].append(
+            OverlayRules.from_settings(PlaylistSettings().get)
+        )
     )
-    manager.overlay_timeout_loaded.connect(collected["overlay_timeout"].append)
     manager.background_loaded.connect(lambda: collected["background"].append(True))
     manager.grid_state_loaded.connect(collected["grid_state"].append)
     return collected
+
+
+def _overlays(collected):
+    return [
+        (rules.show, rules.is_border, rules.timeout_s) for rules in collected["overlay"]
+    ]
 
 
 def _patch_playlist_settings(mocker, overrides):
@@ -239,11 +243,10 @@ _CUSTOM_PLAYLIST_DEFAULTS = {
     "playlist/shuffle_on_load": True,
     "playlist/disable_mouse_click_events": True,
     "playlist/disable_mouse_wheel_events": True,
-    "playlist/disable_overlay": True,
+    "playlist/overlay_show": OverlayShow.NEVER,
     "playlist/pause_background_videos": False,
     "playlist/pause_minimized": False,
     "playlist/show_overlay_border": True,
-    "playlist/overlay_hide_on_timeout": False,
     "playlist/overlay_timeout": 7,
     "playlist/grid_mode": GridMode.AUTO_COLS,
     "playlist/grid_fit": False,
@@ -273,12 +276,9 @@ def test_close_playlist_resets_session_to_settings_defaults(mocker):
     assert collected["shuffle_on_load"] == [True]
     assert collected["disable_mouse_click_events"] == [True]
     assert collected["disable_mouse_wheel_events"] == [True]
-    assert collected["disable_overlay"] == [True]
     assert collected["pause_background_videos"] == [False]
     assert collected["pause_minimized"] == [False]
-    assert collected["show_overlay_border"] == [True]
-    assert collected["overlay_hide_on_timeout"] == [False]
-    assert collected["overlay_timeout"] == [7]
+    assert _overlays(collected) == [(OverlayShow.NEVER, True, 7)]
     # read where it is put
     assert collected["background"] == [True]
     assert collected["grid_state"] == [
@@ -323,12 +323,9 @@ def test_close_playlist_does_not_reset_when_save_cancelled(mocker):
         "shuffle_on_load": [],
         "disable_mouse_click_events": [],
         "disable_mouse_wheel_events": [],
-        "disable_overlay": [],
         "pause_background_videos": [],
         "pause_minimized": [],
-        "show_overlay_border": [],
-        "overlay_hide_on_timeout": [],
-        "overlay_timeout": [],
+        "overlay": [],
         "background": [],
         "grid_state": [],
     }
@@ -350,11 +347,10 @@ def test_load_playlist_applies_file_settings_after_reset(mocker):
         shuffle_on_load=False,
         disable_mouse_click_events=False,
         disable_mouse_wheel_events=False,
-        disable_overlay=False,
+        overlay_show=OverlayShow.POINTER,
         pause_background_videos=True,
         pause_minimized=True,
         show_overlay_border=False,
-        overlay_hide_on_timeout=True,
         overlay_timeout=3,
         grid_state=GridState(mode=GridMode.AUTO_ROWS, is_fit=True, size=0),
     )
@@ -371,12 +367,12 @@ def test_load_playlist_applies_file_settings_after_reset(mocker):
     assert collected["shuffle_on_load"] == [True, False]
     assert collected["disable_mouse_click_events"] == [True, False]
     assert collected["disable_mouse_wheel_events"] == [True, False]
-    assert collected["disable_overlay"] == [True, False]
     assert collected["pause_background_videos"] == [False, True]
     assert collected["pause_minimized"] == [False, True]
-    assert collected["show_overlay_border"] == [True, False]
-    assert collected["overlay_hide_on_timeout"] == [False, True]
-    assert collected["overlay_timeout"] == [7, 3]
+    assert _overlays(collected) == [
+        (OverlayShow.NEVER, True, 7),
+        (OverlayShow.POINTER, False, 3),
+    ]
     assert collected["grid_state"] == [
         GridState(mode=GridMode.AUTO_COLS, is_fit=False, size=3),
         GridState(mode=GridMode.AUTO_ROWS, is_fit=True, size=0),
@@ -498,9 +494,9 @@ def test_playlist_parse_accepts_header_only():
 
 
 def test_playlist_omits_inherited_session_fields():
-    text = Playlist(videos=[], disable_overlay=True).dumps()
+    text = Playlist(videos=[], overlay_on_load=True).dumps()
     parsed = Playlist.parse(text)
-    assert parsed.disable_overlay is True
+    assert parsed.overlay_on_load is True
     assert parsed.seek_sync_mode is None
     assert parsed.video_defaults.muted is None
 
@@ -1107,7 +1103,7 @@ def test_init_baselines_fresh_session():
 def test_check_playlist_save_alerts_modified_empty_playlist(mocker):
     manager, _parent = _make_manager(_ctx_with_grid(GridState()))
     manager.init()
-    PlaylistSettings().set("playlist/disable_overlay", True)
+    PlaylistSettings().set("playlist/overlay_on_load", True)
     question = mocker.patch(
         "gridplayer.player.managers.playlist.QCustomMessageBox.cancellable_question",
         return_value=QMessageBox.StandardButton.Discard,
@@ -1336,7 +1332,7 @@ def test_playlist_json_dump_uses_envelope_keys():
     video = _video("a")
     text = Playlist(
         videos=[video],
-        disable_overlay=True,
+        overlay_on_load=True,
         snapshots={
             0: Snapshot(grid_state=GridState(), videos=[video.model_copy()]),
         },
@@ -1347,14 +1343,14 @@ def test_playlist_json_dump_uses_envelope_keys():
     assert doc["format"] == FORMAT_ID
     assert doc["version"] == FORMAT_VERSION
     assert set(doc) == {"format", "version", "settings", "videos", "snapshots"}
-    assert "disable_overlay" not in doc
-    assert doc["settings"]["disable_overlay"] is True
+    assert "overlay_on_load" not in doc
+    assert doc["settings"]["overlay_on_load"] is True
     assert doc["videos"][0]["uri"] == "http://example.com/a.mp4"
     assert "snapshots" not in doc["settings"]
     assert b'"format": "gridplayer-playlist"' in text.encode("utf-8")[:64]
 
     parsed = Playlist.parse(text)
-    assert parsed.disable_overlay is True
+    assert parsed.overlay_on_load is True
     assert parsed.videos[0].uri == video.uri
     assert parsed.snapshots[0].videos[0].uri == video.uri
 
@@ -1362,13 +1358,13 @@ def test_playlist_json_dump_uses_envelope_keys():
 def test_playlist_json_round_trip():
     playlist = Playlist(
         videos=[_video("a")],
-        disable_overlay=True,
+        overlay_on_load=True,
         seek_sync_mode=SeekSyncMode.PERCENT,
         save_state=True,
     )
     parsed = Playlist.parse(playlist.dumps())
 
-    assert parsed.disable_overlay is True
+    assert parsed.overlay_on_load is True
     assert parsed.seek_sync_mode is SeekSyncMode.PERCENT
     assert parsed.videos[0].uri == "http://example.com/a.mp4"
 
@@ -1378,13 +1374,13 @@ def test_playlist_parse_json_missing_version_is_v1():
         json.dumps(
             {
                 "format": FORMAT_ID,
-                "settings": {"disable_overlay": True},
+                "settings": {"overlay_on_load": True},
                 "videos": [{"uri": "http://example.com/a.mp4"}],
             }
         )
     )
 
-    assert parsed.disable_overlay is True
+    assert parsed.overlay_on_load is True
     assert parsed.videos[0].uri == "http://example.com/a.mp4"
 
 
@@ -1406,21 +1402,21 @@ def test_playlist_parse_rejects_invalid_json():
 
 
 def test_playlist_parse_header_plus_json_uses_legacy_path():
-    json_body = Playlist(videos=[], disable_overlay=True).dumps()
+    json_body = Playlist(videos=[], overlay_on_load=True).dumps()
     parsed = Playlist.parse("#GRIDPLAYER\n" + json_body)
 
     assert parsed.videos == []
-    assert parsed.disable_overlay is None
+    assert parsed.overlay_on_load is None
 
 
 def test_playlist_read_strips_utf8_bom(tmp_path):
     path = tmp_path / "bom.gpls"
-    body = Playlist(videos=[], disable_overlay=True).dumps()
+    body = Playlist(videos=[], overlay_on_load=True).dumps()
     path.write_bytes(b"\xef\xbb\xbf" + body.encode("utf-8"))
 
     parsed = Playlist.read(path)
 
-    assert parsed.disable_overlay is True
+    assert parsed.overlay_on_load is True
     assert parsed.videos == []
 
 
@@ -1429,7 +1425,7 @@ def test_playlist_parse_compact_json():
         {
             "format": FORMAT_ID,
             "version": FORMAT_VERSION,
-            "settings": {"disable_overlay": True},
+            "settings": {"overlay_on_load": True},
             "videos": [{"uri": "http://example.com/a.mp4"}],
         },
         separators=(",", ":"),
@@ -1437,7 +1433,7 @@ def test_playlist_parse_compact_json():
 
     parsed = Playlist.parse(body)
 
-    assert parsed.disable_overlay is True
+    assert parsed.overlay_on_load is True
     assert parsed.videos[0].uri == "http://example.com/a.mp4"
     assert b'"format":"gridplayer-playlist"' in body.encode("utf-8")[:64]
 
@@ -1836,3 +1832,37 @@ class TestLastPlaylist:
 
         assert loaded == [last_playlist]
         assert manager._saved_playlist_path == last_playlist
+
+
+class TestOverlaySettingsFromBefore:
+    """A playlist saved with Disable overlay or Hide overlay after timeout:
+    Show overlay's Never and Always now."""
+
+    def test_disabled_is_never_with_nothing_left_on_the_cells(self):
+        playlist = Playlist.model_validate({"disable_overlay": True})
+
+        assert playlist.overlay_show is OverlayShow.NEVER
+        assert playlist.show_overlay_border is False
+        # off by default anyway
+        assert playlist.overlay_line is None
+
+    def test_not_hidden_after_a_while_is_always(self):
+        playlist = Playlist.model_validate({"overlay_hide_on_timeout": False})
+
+        assert playlist.overlay_show is OverlayShow.ALWAYS
+        assert playlist.overlay_line is None
+
+    def test_as_they_were_by_default_it_is_the_global_setting(self):
+        playlist = Playlist.model_validate(
+            {"disable_overlay": False, "overlay_hide_on_timeout": True}
+        )
+
+        assert playlist.overlay_show is None
+
+    def test_show_overlay_saved_with_them_wins(self):
+        playlist = Playlist.model_validate(
+            {"disable_overlay": True, "overlay_show": "always"}
+        )
+
+        assert playlist.overlay_show is OverlayShow.ALWAYS
+        assert playlist.overlay_line is None

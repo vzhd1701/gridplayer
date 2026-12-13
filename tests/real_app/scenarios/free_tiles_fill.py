@@ -3,7 +3,7 @@ the video menu and from the tile's own overlay buttons."""
 
 from gridplayer.utils.layout.free_tiles import Rect
 
-SETTINGS = {"playlist/overlay_hide_on_timeout": False}
+SETTINGS = {"playlist/overlay_show": "always"}
 
 
 def _px(d, cell) -> tuple:

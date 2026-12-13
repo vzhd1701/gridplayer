@@ -11,6 +11,8 @@ from gridplayer.models.audio_effects import EQ_OFF, Levelling
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
 from gridplayer.models.grid_templates import OwnGridTemplates
 from gridplayer.models.keymap_overrides import KeymapOverrides
+from gridplayer.models.overlay_marks import OverlayMarks
+from gridplayer.models.overlay_rules import overlay_from_legacy
 from gridplayer.models.recent_list import (
     RecentList,
     RecentListPlaylists,
@@ -48,6 +50,8 @@ from gridplayer.params.static import (
     MpvOutput,
     MpvPictureQuality,
     NetworkRetryMode,
+    OverlayMark,
+    OverlayShow,
     PictureScaling,
     ProxyMode,
     ScreenshotFormat,
@@ -233,7 +237,6 @@ _default_settings = {
     "playlist/list_update": ListUpdate.ON_LOAD,
     "playlist/disable_mouse_click_events": False,
     "playlist/disable_mouse_wheel_events": False,
-    "playlist/disable_overlay": False,
     "playlist/pause_background_videos": True,
     # in Single Mode, the other videos in a strip beside the one shown big
     "playlist/single_mode_strip": StripMode.OFF,
@@ -246,9 +249,32 @@ _default_settings = {
     # the line between two cells shown when the pointer is on it, not only
     # once pressed to move it
     "playlist/show_grid_lines": True,
-    "playlist/overlay_hide_on_timeout": True,
+    "playlist/overlay_show": OverlayShow.POINTER,
+    "playlist/overlay_delayed": True,
+    # how long the pointer stays on a cell before its overlay shows, in s
+    "playlist/overlay_delay": 0.3,
     "playlist/overlay_timeout": 3,
+    "playlist/overlay_fade": True,
+    "playlist/overlay_on_load": False,
     "playlist/overlay_on_keys": True,
+    # what stays with the controls gone: a line for where it is, and marks
+    # for what is unusual about it
+    "playlist/overlay_line": False,
+    "playlist/overlay_marks": False,
+    # which marks: those that change what is seen or heard, unnoticed
+    "playlist/overlay_marks_shown": OverlayMarks(
+        frozenset(
+            {
+                OverlayMark.PAUSED,
+                OverlayMark.SOUND_ON,
+                OverlayMark.LOUD,
+                OverlayMark.ZOOMED,
+                OverlayMark.SYNC_OFFSET,
+            }
+        )
+    ),
+    # how much of the picture the boxes' fill hides, in percent
+    "playlist/overlay_opacity": 70,
     "video_defaults/cell_view_mode": VideoCellViewMode.FILL,
     "video_defaults/aspect_ratio": "",
     "video_defaults/transform": VideoTransform.NONE,
@@ -431,6 +457,7 @@ class _Settings:
         # no compositor
         self.settings.remove("internal/opaque_hw_overlay")
 
+        self._migrate_overlay_show()
         self._migrate_track_changes_flag()
         self._migrate_paused_to_initial_state()
         self._migrate_repeat_to_end_action()
@@ -466,6 +493,27 @@ class _Settings:
                 self.set(new_key, anchored)
 
         self.settings.remove(old_key)
+
+    def _migrate_overlay_show(self):
+        """Disable overlay and Hide overlay after timeout, now Show
+        overlay's Never and Always. One that had it disabled keeps the
+        cells as clean: no border either, unless set."""
+
+        old_keys = ("playlist/disable_overlay", "playlist/overlay_hide_on_timeout")
+        is_disabled, is_hidden_on_timeout = (
+            self.settings.value(key, type=bool) if self.settings.contains(key) else None
+            for key in old_keys
+        )
+
+        if not self.settings.contains("playlist/overlay_show"):
+            settings = overlay_from_legacy(is_disabled, is_hidden_on_timeout)
+            for name, value in settings.items():
+                key = f"playlist/{name}"
+                if not self.settings.contains(key):
+                    self.settings.setValue(key, getattr(value, "value", value))
+
+        for key in old_keys:
+            self.settings.remove(key)
 
     def _migrate_track_changes_flag(self):
         """Legacy bool "warn about unsaved changes" flag → close mode enum."""
