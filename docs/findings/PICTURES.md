@@ -216,6 +216,11 @@ offscreen platform.
   mixes of them, are within 2.5 levels of 255 (`tests/test_picture_effects.py`).
   Posterize after another effect can be a step off: a level off on the way
   tips it into the next.
+* The same on the Flatpak's Qt 6.11.3 (the tests run inside it), the Ubuntu
+  VM and the Mac VM (Qt 6.12). The effects scenario passes in the Flatpak
+  (VLC, MPV), on the Ubuntu VM (VLC, MPV Hardware and Software) and on the
+  Mac VM (VLC, MPV). The Flatpak's pictures are Windows' to 7 levels in the
+  middle, as its JPEG reader reads them.
 * Time per picture on the Windows development machine, one thread:
 
   | size      | brightness | hue + saturation | sepia | grain | sharpen | six of them |
