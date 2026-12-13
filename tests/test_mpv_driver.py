@@ -1743,6 +1743,14 @@ def test_a_feed_mpv_marks_an_image_is_no_still_unless_named_one():
     assert picture._media_from_tracks().is_still
 
 
+def test_a_link_to_a_picture_with_a_query_is_a_still():
+    player = _player(uri="https://cdn.example.com/photo.jpg?w=800#top")
+    player.mpv.duration = None
+    player.mpv.track_list = [{"type": "video", "id": 1, "image": True}]
+
+    assert player._media_from_tracks().is_still
+
+
 def test_a_file_mpv_marks_an_image_is_a_still():
     player = _player(uri="C:/pictures/a.avif")
     player.mpv.duration = None

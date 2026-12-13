@@ -2654,10 +2654,13 @@ def _is_still(track_list, media: Media, uri: str, duration) -> bool:
         if track.get("type") == "video" and not track.get("albumart")
     ]
 
-    if pictures and pictures[0].get("image"):
-        return not is_url(uri) or is_picture_name(uri)
+    # a link by its path: "photo.jpg?w=800" is a picture too
+    name = QUrl(uri).path() if is_url(uri) else uri
 
-    return not duration and is_picture_name(uri)
+    if pictures and pictures[0].get("image"):
+        return not is_url(uri) or is_picture_name(name)
+
+    return not duration and is_picture_name(name)
 
 
 def _video_track(track: dict) -> VideoTrack:
