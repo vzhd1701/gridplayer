@@ -12,6 +12,7 @@ A video's own, never a default for new ones: a picture is changed to make up
 for a source, and a default would change every video opened after, unseen.
 """
 
+import math
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -105,6 +106,38 @@ class VideoPicture(BaseModel):
         is theirs too."""
 
         return self.is_adjusted or bool(self.saturation_shown)
+
+    # the adjustments' sums, as the drivers' filters and shaders take them
+
+    @property
+    def contrast_factor(self) -> float:
+        """How far the light goes from the middle grey: times 0 to 2."""
+
+        return 1 + self.contrast / 100
+
+    @property
+    def brightness_shift(self) -> float:
+        """The light added, of all of it: -1 to 1."""
+
+        return self.brightness / 100
+
+    @property
+    def gamma_power(self) -> float:
+        """What the light, from 0 to 1, is raised to: below 1 lighter."""
+
+        return 1 / 8 ** (self.gamma / 100)
+
+    @property
+    def hue_turn(self) -> float:
+        """How far the colour is turned, in radians: half a turn either way."""
+
+        return math.radians(self.hue * 1.8)
+
+    @property
+    def saturation_factor(self) -> float:
+        """The colour times 0 to 2, grayscale's none among them."""
+
+        return 1 + self.saturation_shown / 100
 
     @property
     def sharpen_strength(self) -> float:

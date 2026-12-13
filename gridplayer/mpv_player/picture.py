@@ -50,12 +50,12 @@ _MID = "(maxval+minval)/2"
 _RANGE = "(maxval-minval)"
 
 # BT.709's share of the light in red, green and blue
-_LUMA = (0.2126, 0.7152, 0.0722)
+LUMA = (0.2126, 0.7152, 0.0722)
 
 # VLC's sepia as measured: the light as it was, the colour this share of its
 # range from the middle to blue and to red, at the most
-_SEPIA_BLUE = 0.18
-_SEPIA_RED = 0.07
+SEPIA_BLUE = 0.18
+SEPIA_RED = 0.07
 
 # the filters the software renderer needs for what it does with lavfi, past
 # adjust's (eq, or lutyuv)
@@ -73,7 +73,7 @@ _NEEDED_FILTERS = {
 # of a flat grey 4 of 255 from where it was, on average. The shader's noise
 # is this much of all the light from end to end, lavfi noise's strength this.
 # Weaker by the square root of the amount, as VLC's variance makes it.
-_GRAIN_SHADER_MAX = 0.055
+GRAIN_SHADER_MAX = 0.055
 _GRAIN_NOISE_MAX = 7
 
 
@@ -87,7 +87,7 @@ def _has_shader_effects(picture: VideoPicture) -> bool:
     )
 
 
-def _grain_share(picture: VideoPicture) -> float:
+def grain_share(picture: VideoPicture) -> float:
     return math.sqrt(picture.grain_amount / AMOUNT_MAX)
 
 
@@ -110,9 +110,9 @@ def properties(picture: VideoPicture) -> dict[str, int]:
 
 def _eq(picture: VideoPicture) -> str:
     return (
-        f"eq=brightness={plain_number(picture.brightness / 100)}"
-        f":contrast={plain_number(1 + picture.contrast / 100)}"
-        f":saturation={plain_number(1 + picture.saturation_shown / 100)}"
+        f"eq=brightness={plain_number(picture.brightness_shift)}"
+        f":contrast={plain_number(picture.contrast_factor)}"
+        f":saturation={plain_number(picture.saturation_factor)}"
         f":gamma={plain_number(8 ** (picture.gamma / 100))}"
     )
 
@@ -122,10 +122,10 @@ def _lutyuv(picture: VideoPicture) -> str:
     brightness added; then the gamma, from the video's black (minval) to its
     white (maxval). The colour from the middle by saturation."""
 
-    contrast = plain_number(1 + picture.contrast / 100)
-    brightness = plain_number(picture.brightness / 100)
-    gamma = plain_number(1 / 8 ** (picture.gamma / 100))
-    saturation = plain_number(1 + picture.saturation_shown / 100)
+    contrast = plain_number(picture.contrast_factor)
+    brightness = plain_number(picture.brightness_shift)
+    gamma = plain_number(picture.gamma_power)
+    saturation = plain_number(picture.saturation_factor)
 
     # all of the values, 255 for 8 bits: a video's light runs 219 of them
     whole = "if(minval,(maxval-minval)*255/219,maxval)"
@@ -139,14 +139,14 @@ def _lutyuv(picture: VideoPicture) -> str:
     return f"lutyuv=y='{light}':u='{colour}':v='{colour}'"
 
 
-def _sepia_share(picture: VideoPicture) -> float:
+def sepia_share(picture: VideoPicture) -> float:
     return picture.sepia_amount / AMOUNT_MAX
 
 
 def _sepia_lutyuv(picture: VideoPicture) -> str:
-    t = _sepia_share(picture)
-    blue = f"{_MID}-{plain_number(t * _SEPIA_BLUE)}*{_RANGE}"
-    red = f"{_MID}+{plain_number(t * _SEPIA_RED)}*{_RANGE}"
+    t = sepia_share(picture)
+    blue = f"{_MID}-{plain_number(t * SEPIA_BLUE)}*{_RANGE}"
+    red = f"{_MID}+{plain_number(t * SEPIA_RED)}*{_RANGE}"
 
     return f"lutyuv=u='{blue}':v='{red}'"
 
@@ -178,7 +178,7 @@ def lavfi_filter(
         "posterize": lambda: _posterize_lutrgb(picture),
         "invert": lambda: "negate",
         "grain": lambda: (
-            f"noise=c0s={max(1, round(_GRAIN_NOISE_MAX * _grain_share(picture)))}:c0f=t"
+            f"noise=c0s={max(1, round(_GRAIN_NOISE_MAX * grain_share(picture)))}:c0f=t"
         ),
     }
 
@@ -303,15 +303,13 @@ def _float(value: float) -> str:
 
 
 def _shader_adjust(picture: VideoPicture) -> str:
-    turn = math.radians(picture.hue * 1.8)
-    saturation = 1 + picture.saturation_shown / 100
-    cos = _float(math.cos(turn) * saturation)
-    sin = _float(math.sin(turn) * saturation)
+    cos = _float(math.cos(picture.hue_turn) * picture.saturation_factor)
+    sin = _float(math.sin(picture.hue_turn) * picture.saturation_factor)
 
     return _SHADER_ADJUST % (
-        _float(1 + picture.contrast / 100),
-        _float(picture.brightness / 100),
-        _float(1 / 8 ** (picture.gamma / 100)),
+        _float(picture.contrast_factor),
+        _float(picture.brightness_shift),
+        _float(picture.gamma_power),
         cos,
         sin,
         cos,
@@ -329,8 +327,8 @@ def shader(picture: VideoPicture) -> str | None:
         parts.append(_SHADER_SHARPEN % _float(picture.sharpen_strength))
 
     if picture.sepia:
-        t = _sepia_share(picture)
-        parts.append(_SHADER_SEPIA % (_float(-t * _SEPIA_BLUE), _float(t * _SEPIA_RED)))
+        t = sepia_share(picture)
+        parts.append(_SHADER_SEPIA % (_float(-t * SEPIA_BLUE), _float(t * SEPIA_RED)))
 
     if picture.posterize:
         levels = _float(picture.posterize_levels)
@@ -341,7 +339,7 @@ def shader(picture: VideoPicture) -> str | None:
         parts.append(_SHADER_INVERT)
 
     if picture.grain:
-        parts.append(_SHADER_GRAIN % _float(_GRAIN_SHADER_MAX * _grain_share(picture)))
+        parts.append(_SHADER_GRAIN % _float(GRAIN_SHADER_MAX * grain_share(picture)))
 
     if not parts:
         return None
@@ -349,6 +347,6 @@ def shader(picture: VideoPicture) -> str | None:
     if picture.is_adjust_shown:
         parts.append(_shader_adjust(picture))
 
-    head = _SHADER_HEAD % tuple(_float(v) for v in _LUMA)
+    head = _SHADER_HEAD % tuple(_float(v) for v in LUMA)
 
     return "".join((head, *parts, _SHADER_TAIL))
