@@ -234,6 +234,39 @@ class TestTurnedDown:
         assert _seeks(block) == [3000, 12000]
 
 
+class TestFromBeforeOnAFile:
+    """A file's time from before its seek, reported after it: a player's
+    reports queue up behind the seek on a slow machine."""
+
+    def _sought_back(self, block):
+        block.stream.is_adaptive = False
+        _reported(block, 10000)
+        block.seek(1000)
+
+    def test_it_says_nothing_of_where_the_seek_went(self, block):
+        self._sought_back(block)
+
+        _reported(block, 10044)
+
+        assert block.is_seek_on_its_way
+
+    def test_the_seek_lands_after_it(self, block):
+        self._sought_back(block)
+
+        _reported(block, 10044)
+        _reported(block, 1040)
+
+        assert not block.is_seek_on_its_way
+        assert block.time == 1040
+
+    def test_one_played_on_further_ends_the_seek(self, block):
+        self._sought_back(block)
+
+        _reported(block, 10000 + SEEK_HOLD_MAX_MS + 500)
+
+        assert not block.is_seek_on_its_way
+
+
 class TestHeldBack:
     def test_one_made_while_the_last_is_landing_waits(self, block):
         block.seek(3000)

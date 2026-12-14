@@ -372,6 +372,34 @@ class TestAskedWhileOnItsWay:
 
         assert block.video_driver.set_pause.call_args_list == [call(True)]
 
+    def test_said_otherwise_after_it_was_sent_it_is_sent_again_once(self):
+        # a pause sent as a load's play was still landing: the play said
+        # after it, and again by a player that keeps to it
+        block = self._block()
+
+        block.set_own_pause(True)
+        VideoBlock.playback_status_changed(block, False)
+        VideoBlock.playback_status_changed(block, False)
+
+        assert block.video_driver.set_pause.call_args_list == [call(True), call(True)]
+        assert not block.video_params.is_paused
+
+    def test_said_otherwise_after_another_was_sent_it_is_sent_again(self):
+        block = self._block()
+
+        block.set_own_pause(True)
+        VideoBlock.playback_status_changed(block, False)
+        VideoBlock.playback_status_changed(block, True)
+        block.set_own_pause(False)
+        VideoBlock.playback_status_changed(block, True)
+
+        assert block.video_driver.set_pause.call_args_list == [
+            call(True),
+            call(True),
+            call(False),
+            call(False),
+        ]
+
     def test_paused_soon_is_the_last_asked(self):
         block = self._block()
 

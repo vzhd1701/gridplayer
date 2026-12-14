@@ -310,6 +310,8 @@ class VideoBlock(QWidget):
         # the play or pause sent and not yet reported, a load to play
         # among them (None for none)
         self._pause_on_its_way: bool | None = None
+        # that one sent again, the player having said otherwise first
+        self._is_pause_asked_again = False
 
         # last time update seen, to tell a finished pass from a running one
         self._last_time = None
@@ -371,10 +373,12 @@ class VideoBlock(QWidget):
         self._is_stepping = False
 
         # where the last seek was aimed, until the video is seen to get there;
-        # the first time reported short of it; and how many more times it may
-        # be made again. See _follow_seek
+        # the first time reported short of it; whether a time of its own has
+        # been reported; and how many more times it may be made again. See
+        # _follow_seek
         self._seek_target: int | None = None
         self._seek_landed_at: int | None = None
+        self._is_seek_heard = False
         self._seek_retries = 0
 
         # the seek before the last, when the last was made before it landed
@@ -1866,6 +1870,9 @@ class VideoBlock(QWidget):
 
         landing = seek_landing(new_time, target, self._seek_landed_at, rate)
 
+        if landing is not SeekLanding.ASTRAY:
+            self._is_seek_heard = True
+
         if landing is SeekLanding.LANDING:
             if new_time != target and self._seek_landed_at is None:
                 self._seek_landed_at = new_time
@@ -1874,8 +1881,33 @@ class VideoBlock(QWidget):
         if landing is SeekLanding.ASTRAY and self._seek_retries > 0:
             return self._seek_again(new_time)
 
+        # A file's time from before the seek, reported after it: the
+        # player's reports queue up behind it on a slow machine. Taken as
+        # where it went, it would send those following it there by the time;
+        # nor is it a pass going round, from where the seek goes. Not once
+        # one of the seek's own has come: those after it are later still.
+        if (
+            landing is SeekLanding.ASTRAY
+            and not self._is_seek_heard
+            and self._is_played_on_from_before(new_time)
+        ):
+            self._last_time = target
+            return True
+
         self._seek_target = None
         return False
+
+    def _is_played_on_from_before(self, new_time) -> bool:
+        """Whether a time reported after the last seek is on from where the
+        video was as it was made, for as long as a seek is waited on at
+        most: where it was played on to, the seek not made yet."""
+
+        if self._seek_from_ms is None:
+            return False
+
+        played_ms = SEEK_HOLD_MAX_MS * max(self.video_params.rate, 1)
+
+        return 0 <= new_time - self._seek_from_ms <= played_ms
 
     def _seek_again(self, new_time) -> bool:
         """Make the last seek again, the stream having turned it down."""
@@ -1920,6 +1952,8 @@ class VideoBlock(QWidget):
         self.loop_end_action()
 
     def playback_status_changed(self, is_paused):
+        on_way = self._pause_on_its_way
+
         self._is_state_change_in_progress = False
         self._pause_on_its_way = None
         self._in_progress_timer.stop()
@@ -1940,6 +1974,16 @@ class VideoBlock(QWidget):
         wanted, self._wanted_pause = self._wanted_pause, None
         if wanted is not None:
             self.set_own_pause(wanted)
+            return
+
+        # Said otherwise than what was sent: lost, as a pause sent while a
+        # load's play is still landing is (a held video loaded again), and
+        # this the state before it. Sent again, once: a player that keeps
+        # to its own stays as it says.
+        is_lost = on_way is not None and is_paused != on_way
+        if is_lost and not self._is_pause_asked_again:
+            self.set_own_pause(on_way)
+            self._is_pause_asked_again = True
 
     def loop_end_action(self):
         # A loop start without an end is still a segment: start → EOF.
@@ -2516,6 +2560,7 @@ class VideoBlock(QWidget):
 
         self._is_state_change_in_progress = True
         self._pause_on_its_way = False
+        self._is_pause_asked_again = False
         self._in_progress_timer.start()
         self._set_playback_state(VideoInitialState.PLAYING)
         self.status.show("processing")
@@ -2923,16 +2968,13 @@ class VideoBlock(QWidget):
         if self._seek_made_ms is None:
             return True
 
-        # played on, from where it was or from where it went, for as long as
-        # a seek is waited on at most
-        played_ms = SEEK_HOLD_MAX_MS * max(self.video_params.rate, 1)
-
         # still where it was: a drag's seek can go no further than that
-        if (
-            self._seek_from_ms is not None
-            and 0 <= new_time - self._seek_from_ms <= played_ms
-        ):
+        if self._is_played_on_from_before(new_time):
             return False
+
+        # played on from where it went, for as long as a seek is waited on
+        # at most
+        played_ms = SEEK_HOLD_MAX_MS * max(self.video_params.rate, 1)
 
         short_ms = SEEK_LANDING_MS if self.stream.is_adaptive else SEEK_MADE_SHORT_MS
 
@@ -2969,6 +3011,7 @@ class VideoBlock(QWidget):
 
         self._seek_target = seek_ms
         self._seek_landed_at = None
+        self._is_seek_heard = False
 
         # one that close to the end can run into it before it is seen to
         # arrive, which is no sign of it having been turned down
@@ -3210,6 +3253,7 @@ class VideoBlock(QWidget):
 
         self._is_state_change_in_progress = True
         self._pause_on_its_way = paused
+        self._is_pause_asked_again = False
         self._in_progress_timer.start()
 
         # reports stop while it's paused, and come again from scratch
