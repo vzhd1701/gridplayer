@@ -56,6 +56,7 @@ def _block_parts():
 
     from gridplayer.widgets.video_block_audio import AudioControl
     from gridplayer.widgets.video_block_bookmarker import Bookmarker
+    from gridplayer.widgets.video_block_buffering import BufferingControl
     from gridplayer.widgets.video_block_cell_size import CellSizeControl
     from gridplayer.widgets.video_block_chapters import ChapterControl
     from gridplayer.widgets.video_block_hover import OverlayHover
@@ -78,6 +79,7 @@ def _block_parts():
     return {
         "audio": AudioControl,
         "bookmarker": Bookmarker,
+        "buffering": BufferingControl,
         "cell_size": CellSizeControl,
         "chapters": ChapterControl,
         "hover": OverlayHover,

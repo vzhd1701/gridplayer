@@ -79,6 +79,7 @@ from gridplayer.widgets.video_overlay_icons import (
     draw_stop,
     draw_volume_on,
 )
+from gridplayer.widgets.video_overlay_spinner import OverlaySpinner
 
 # how long the controls take to come, and to go; a fade cut short goes
 # back from where it got to, in as much of the time as is left
@@ -290,6 +291,9 @@ class OverlayBlock(QWidget):
         self._is_marks_wanted = True
         self._mark_kinds = frozenset(OverlayMark)
         self._has_trace = False
+        # its video waiting, see BufferingControl: the spinner, whatever is
+        # shown of the rest
+        self._is_waiting = False
         # what the marks are made from, past what the controls show
         self._rate = 1.0
         self._is_live = False
@@ -401,6 +405,8 @@ class OverlayBlock(QWidget):
         self.trace_line.hide()
         self.status_marks = OverlayStatusMarks(parent=self)
         self.status_marks.hide()
+        self.spinner = OverlaySpinner(parent=self)
+        self.spinner.hide()
 
         # the bar of a Mini cell: on its bottom edge alone, placed as it's
         # resized, see resizeEvent
@@ -423,6 +429,7 @@ class OverlayBlock(QWidget):
         layout_main.addWidget(self.cell_marks)
         layout_main.addWidget(self.trace_line)
         layout_main.addWidget(self.status_marks)
+        layout_main.addWidget(self.spinner)
         layout_main.addWidget(self.drop_indicator)
         layout_main.addWidget(self.zoom_selection)
         layout_main.addWidget(self.zoom_hint)
@@ -1107,6 +1114,7 @@ class OverlayBlock(QWidget):
         self._is_chrome_visible = visible
         self._fit_controls()
         self._sync_border()
+        self._sync_spinner()
         self._sync_bottom_bar()
         self.update()
 
@@ -1137,6 +1145,14 @@ class OverlayBlock(QWidget):
 
         if is_trace != self._is_trace:
             self._is_trace = is_trace
+            self._sync_trace()
+
+    def set_is_waiting(self, is_waiting: bool):
+        """Its video waiting for more of it, or for a seek to land: the
+        spinner, with the controls or without."""
+
+        if is_waiting != self._is_waiting:
+            self._is_waiting = is_waiting
             self._sync_trace()
 
     def has_trace(self) -> bool:
@@ -1229,8 +1245,14 @@ class OverlayBlock(QWidget):
         self.status_marks.setVisible(self._is_trace and bool(marks))
         self.trace_line.setVisible(self._is_trace and is_line)
         self._sync_border()
+        self._sync_spinner()
 
-        has_trace = is_line or bool(marks) or self._is_border_wanted()
+        has_trace = (
+            is_line
+            or bool(marks)
+            or self._is_border_wanted()
+            or self._is_spinner_wanted()
+        )
         if has_trace != self._has_trace:
             self._has_trace = has_trace
             self.trace_changed.emit()
@@ -1247,6 +1269,15 @@ class OverlayBlock(QWidget):
         self.seek_line.setVisible(is_shown)
         if is_shown:
             self.seek_line.raise_()
+
+    def _is_spinner_wanted(self) -> bool:
+        return self._is_waiting and self._mode is OverlayMode.VIDEO
+
+    def _sync_spinner(self):
+        is_shown = self._is_spinner_wanted() and (
+            self._is_chrome_visible or self._is_trace
+        )
+        self.spinner.setVisible(is_shown)
 
     def _sync_border(self):
         is_shown = self._is_border_wanted() and (

@@ -86,6 +86,7 @@ from gridplayer.widgets.cell_chrome import (
 from gridplayer.widgets.stacked_layout_floating import QStackedLayoutFloating
 from gridplayer.widgets.video_block_audio import AudioControl
 from gridplayer.widgets.video_block_bookmarker import Bookmarker
+from gridplayer.widgets.video_block_buffering import BufferingControl
 from gridplayer.widgets.video_block_cell_size import CellSizeControl
 from gridplayer.widgets.video_block_chapters import ChapterControl
 from gridplayer.widgets.video_block_guards import (
@@ -406,6 +407,7 @@ class VideoBlock(QWidget):
         self.still = StillControl(self)
         self.short_time = ShortTimeControl(self)
         self.hover = OverlayHover(self)
+        self.buffering = BufferingControl(self)
 
         self.url_resolver = self.init_url_resolver()
 
@@ -545,6 +547,7 @@ class VideoBlock(QWidget):
 
         self.still.stop()
         self.short_time.stop()
+        self.buffering.stop()
 
         # a seek made on it has nothing left to land on
         self._seek_target = None
@@ -1719,6 +1722,7 @@ class VideoBlock(QWidget):
         self.time_ahead.note_report()
 
         self.recovery.note_time(new_time)
+        self.buffering.note_time(new_time)
 
         is_wrapped = self._is_loop_wrapped(new_time)
 
@@ -1901,6 +1905,11 @@ class VideoBlock(QWidget):
         )
 
         self.still.follow_pause()
+
+        if is_paused:
+            self.buffering.stop()
+        else:
+            self.buffering.watch()
 
         # asked for meanwhile: a hold's pause as it was set playing, a play
         # as it was let go before its pause landed
@@ -2516,6 +2525,7 @@ class VideoBlock(QWidget):
         # the video is playing, so whatever went wrong before is behind us
         self.recovery.note_played()
         self.recovery.watch_stalls()
+        self.buffering.start()
         self.status.last_error = None
 
         # a fresh player has no pass behind it to compare times against
@@ -3116,6 +3126,9 @@ class VideoBlock(QWidget):
         self.time_ahead.cancel()
 
         self.video_driver.set_playback_rate(rate)
+
+        # how long it may stand still goes by its rate: waited for afresh
+        self.buffering.watch()
 
         if not is_silent:
             self.info_change.emit(f"Speed: {rate}")
