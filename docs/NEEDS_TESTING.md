@@ -73,5 +73,8 @@ From `docs/archive/MPV_PLAN.md` 11.4 (2026-11-15).
     Hardware VLC's (macOS adjusts through CoreImage, `ci_filters`; the app puts a filter on the CPU in front,
     as on Windows and Linux), and MPV Copy and Shared with an effect on, its shader on a real GPU. On screen and
     in the app's screenshots alike.
+  - The overlay over Hardware VLC (2026-12, `docs/findings/OVERLAY.md`), seen only on the macOS VM: its fade, and
+    16 overlays put away at once without a stall. On that VM, VLC Hardware (always one process on macOS)
+    sometimes hangs on Next while letting go of the old video; whether a real Mac does too.
 - **Look at:** Auto in "Decode on the CPU" reads no video memory on macOS, so it never moves a video to the CPU
   there. Metal can say how much a GPU has, if that turns out to be needed.

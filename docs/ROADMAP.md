@@ -206,3 +206,21 @@ and phones write them only to the second.
 Keeping synced videos in step as they play was put aside too: two played synced for 10 minutes stayed within 10 ms of
 each other, on VLC and on MPV (synthetic 11-minute clips). Measure again before building it, should someone see them
 drift.
+
+### More for the cell overlay
+
+From the overlay work (2026-12-13, `docs/findings/OVERLAY.md`). Left for when someone asks:
+
+- Keep Up on one cell: its overlay never hides, saved with the playlist.
+- Show All Overlays, an action with no default key: every overlay up until chosen again or Esc.
+- More marks: audio and subtitle delay, stream quality, a locked tile.
+- One control bar at the window's edge for the cell under the pointer, so cells carry nothing (for walls of 16 and
+  more, but it changes how people work).
+- Full controls popping out beside a tiny cell: a new popup window, with the macOS, mixed-DPI and Wayland placement
+  traps.
+- Clicking parts of the overlay on the cell to hide them.
+- Edge bands: the top of the cell shows the title, the bottom the controls. Hard for new users to find.
+
+Turned down: gestures on the picture (they clash with pan, zoom to selection and drag to swap), a press-and-hold
+radial menu (it clashes with click to pause), and a colour taken from the picture (no cheap frame pixels with
+hardware video, and it would flicker).
