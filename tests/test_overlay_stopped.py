@@ -874,6 +874,19 @@ def test_a_floating_overlay_hidden_meanwhile_is_hidden_once_it_is_over(
     assert not overlay.isVisible()
 
 
+def test_a_floating_overlay_goes_without_the_systems_window_animation(mocker, floating):
+    # macOS: AppKit's fade as it hides held the GUI some 30 ms a window
+    overlay, _opacity = floating
+    no_animation = mocker.patch(
+        "gridplayer.widgets.video_overlay.without_window_animation"
+    )
+    overlay.hide()
+
+    overlay.show()
+
+    no_animation.assert_called_once_with(overlay)
+
+
 def test_with_no_compositor_a_floating_overlay_dragged_over_is_hidden(mocker, floating):
     overlay, opacity = floating
     mocker.patch(

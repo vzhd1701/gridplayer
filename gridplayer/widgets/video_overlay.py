@@ -28,6 +28,7 @@ from gridplayer.params import env
 from gridplayer.params.static import OVERLAY_ACTIVITY_EVENT, OverlayMark, OverlayPart
 from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.drop_zone import DropIndicator
+from gridplayer.utils.macos_window import without_window_animation
 from gridplayer.utils.qt import MILLISECONDS, qt_connect, translate
 from gridplayer.utils.time_txt import get_time_txt, is_short_video, tenths_time_txt
 from gridplayer.widgets.video_overlay_buttons import (
@@ -1861,6 +1862,12 @@ class OverlayBlockFloating(OverlayBlock):
     def show(self):
         self._is_hidden_meanwhile = False
         super().show()
+
+    def showEvent(self, event):
+        # macOS: hidden at once, not with AppKit's fade, which holds the
+        # GUI thread some 30 ms a window: half a second as 16 cells' go
+        without_window_animation(self)
+        super().showEvent(event)
 
     def set_covered(self, covered: QRegion) -> None:
         if covered == self._covered:
