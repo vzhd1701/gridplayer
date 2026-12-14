@@ -2,8 +2,8 @@
 overlay's title bar make it a step bigger and smaller, and the third picks
 its size from a small grid, as a table's is picked. In an Auto grid the
 buttons are not there. The video's menu has the sizes in Cell Size.
-A step there is no room for is greyed. In a narrow cell the buttons go
-under the name and the close button.
+A step there is no room for is greyed. A cell too small for its
+overlay's full layout has no size buttons.
 """
 
 from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
@@ -14,8 +14,10 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.params.menu import SECTIONS
 from gridplayer.params.static import GridMode
 from gridplayer.widgets.grid_span_picker import CELL, GAP, PADDING, GridSpanPicker
+from gridplayer.widgets.video_overlay import OverlayLayout
 
-WIDTH, HEIGHT = 900, 560
+# three by three cells, each big enough for its overlay's full layout
+WIDTH, HEIGHT = 1800, 1020
 
 
 def _overlay(cell):
@@ -158,20 +160,20 @@ def scenario(d):
     d.pump(0.5)
     d.check("C two high", _span(d, c) == (2, 1), _span(d, c))
 
-    # narrow cells: under the name and the close button
-    d.player.resize(700, 520)
+    # small cells: no room for the size buttons
+    d.player.resize(900, 560)
     overlay = _overlay(a)
     # as the pointer coming over it shows it: one hidden by then (on a slow
     # Mac) is laid out again only once shown
     a.show_overlay()
     d.wait_until(
         lambda: (
-            overlay.info_bar.indexOf(overlay.cell_bigger_button) >= 0
-            and overlay.cell_bigger_button.isVisibleTo(overlay)
+            overlay.layout_shown is not OverlayLayout.FULL
+            and not overlay.cell_bigger_button.isVisibleTo(overlay)
         ),
-        "under the name",
+        "no size buttons",
     )
-    d.shot("4_narrow")
+    d.shot("4_small")
 
     d.player.resize(WIDTH, HEIGHT)
     # as the pointer coming over it shows it

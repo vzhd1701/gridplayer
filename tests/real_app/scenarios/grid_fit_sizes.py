@@ -9,7 +9,8 @@ import math
 
 from gridplayer.params.static import GridMode
 
-WIDTH, HEIGHT = 960, 540
+# big enough for a's overlay's full layout, with its size buttons
+WIDTH, HEIGHT = 1800, 1000
 
 
 def _boxes(d):

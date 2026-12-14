@@ -25,7 +25,8 @@ def _buttons(cell) -> dict:
 
 
 def scenario(d):
-    d.player.resize(1100, 640)
+    # c big enough for its overlay's size buttons (see OverlayLayout.FULL)
+    d.player.resize(1600, 1000)
     d.pump(0.3)
     d.open(*d.media.clips[:3])
     d.wait_until(lambda: len(d.cells) == 3, "three cells")
@@ -42,7 +43,7 @@ def scenario(d):
         {
             a.video_id: Rect(0, 0, width / 2, height / 2),
             b.video_id: Rect(width / 2, 0, width, height / 2),
-            c.video_id: Rect(width * 0.6, height * 0.6, width * 0.9, height * 0.9),
+            c.video_id: Rect(width * 0.5, height * 0.55, width * 0.9, height * 0.9),
         },
         width,
         height,
@@ -87,8 +88,8 @@ def scenario(d):
         "undone",
         back
         == (
-            round(width * 0.6),
-            round(height * 0.6),
+            round(width * 0.5),
+            round(height * 0.55),
             round(width * 0.9),
             round(height * 0.9),
         ),

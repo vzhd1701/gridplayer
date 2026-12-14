@@ -327,7 +327,8 @@ def test_a_sharper_read_shown_drops_a_change_of_the_one_before(cell, tmp_path):
 
 
 def test_an_animation_read_sharper_keeps_its_values(cell, tmp_path):
-    path = _gif(tmp_path / "a.gif", count=2, size=(960, 540))
+    # its first frame kept a minute: a slow machine would see the second
+    path = _gif(tmp_path / "a.gif", count=2, size=(960, 540), delay_cs=6000)
     cell.set_video(Video(uri=path))
     _wait_until(lambda: cell.is_video_initialized)
     frame = cell.video_driver

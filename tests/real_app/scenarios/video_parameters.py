@@ -99,8 +99,10 @@ def scenario(d):
 
     d.check("with the controls, its tag marks it", a.overlay.label_cell_tag.is_changed)
 
+    # the pointer off the videos: none active, so no border kept up either
     d.ctx.active_block = None
     for x in d.cells:
+        x.is_active = False
         x.hide_overlay()
     d.pump(0.3)
     d.check(
