@@ -11,7 +11,9 @@ set -e
 mkdir -p build/vlc
 curl -fsSL -o "build/$VLC_ARCHIVE" "$VLC_URL"
 echo "$VLC_SHA256 *build/$VLC_ARCHIVE" | sha256sum -c -
-unzip -q -o "build/$VLC_ARCHIVE" -d build/vlc
+# Windows' own tar, which reads zip: the arm64 image's Git Bash has no
+# unzip (2026-12-12)
+"$(cygpath -S)/tar.exe" -xf "build/$VLC_ARCHIVE" -C build/vlc
 
 libvlc="$PWD/build/vlc/vlc-$VLC_VERSION/libvlc.dll"
 test -f "$libvlc"

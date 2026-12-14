@@ -255,11 +255,28 @@ jobs:
           7z e -y -obuild/libmpv "build/$LIBMPV_ARCHIVE" libmpv-2.dll > /dev/null
           echo "GP_LIBMPV_PATH=$(cygpath -w "$PWD/build/libmpv/libmpv-2.dll")" >> "$GITHUB_ENV"
 
+      # Not Homebrew's ffmpeg and mpv: it has no Intel bottles of most of
+      # what they need, and building them ran past the hour (2026-12-12).
+      # ffmpeg a static build, libmpv the one the package bundles
+      - name: Keep MPVKit's downloads
+        if: runner.os == 'macOS'
+        uses: actions/cache@v6
+        with:
+          path: build/mpvkit/zips
+          key: mpvkit-${{ hashFiles('scripts/pyinstaller/libmpv_mac.txt') }}
+
       - name: Install requirements
         if: runner.os == 'macOS'
         run: |
-          brew install ffmpeg mpv
           brew install --cask vlc
+          . scripts/macos/ffmpeg_pins.sh
+          mkdir -p build/ffmpeg
+          curl -fsSL -o build/ffmpeg.zip "$FFMPEG_URL"
+          echo "$FFMPEG_SHA256 *build/ffmpeg.zip" | shasum -a 256 -c -
+          unzip -q -o build/ffmpeg.zip -d build/ffmpeg
+          echo "$PWD/build/ffmpeg" >> "$GITHUB_PATH"
+          scripts/macos/make_libmpv.sh "$(uname -m)" "$PWD/build"
+          echo "GP_LIBMPV_PATH=$PWD/build/libmpv-$(uname -m)/libmpv.2.dylib" >> "$GITHUB_ENV"
 
       # on trial, three failures are enough to say it's not there yet
       - name: Run the real app
