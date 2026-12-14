@@ -1616,7 +1616,7 @@ class VideoBlock(QWidget):
     def offer_overlay(self) -> bool:
         """Something happened to it by itself: loaded, moved on along its
         list, paused or stopped with the others. Its overlay shown for it
-        only under the pointer, or where Show when a video loads says so,
+        only under the pointer, or where Show on load and play/pause says so,
         rather than every cell's at once; kept in step either way.
         Returns whether it was shown."""
 

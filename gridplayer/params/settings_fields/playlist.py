@@ -290,10 +290,11 @@ PLAYLIST_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="playlist/overlay_on_load",
-        label=translate("Show Overlay", "Show when a video loads"),
+        label=translate("Show Overlay", "Show on load and play/pause"),
         tooltip=translate(
             "Show Overlay",
-            "Also when a playlist opens, and when a list or folder moves on.",
+            "Even with the pointer elsewhere. Also when a video stops, when a"
+            " playlist opens, and when a list or folder moves on.",
         ),
         enabled_when=When("playlist/overlay_show", (OverlayShow.POINTER,)),
     ),
@@ -375,7 +376,7 @@ PLAYLIST_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="playlist/overlay_on_keys",
-        label=translate("SettingsDialog", "Show overlay on key press"),
+        label=translate("Show Overlay", "Show on key press"),
         tooltip=translate(
             "SettingsDialog",
             "A key that acts on a video shows its overlay, as moving the mouse does.",
