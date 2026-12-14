@@ -536,11 +536,20 @@ class OverlayBlock(QWidget):
 
             if painter is None:
                 painter = QPainter(self)
-                # the controls', faded with them
-                painter.setOpacity(self._controls_opacity)
 
+            painter.setOpacity(self.shadow_opacity(widget))
             pixmap, at = shadow
             painter.drawPixmap(origin + at, pixmap)
+
+    def shadow_opacity(self, widget: QWidget) -> float:
+        """The controls' shadows faded with them; the rest, the active
+        cell's border among them, as solid as what casts them, which stays
+        up as the controls come and go."""
+
+        if self.control_widget.isAncestorOf(widget):
+            return self._controls_opacity
+
+        return 1.0
 
     def _shadow_casters(self) -> list[OverlayWidget]:
         return [

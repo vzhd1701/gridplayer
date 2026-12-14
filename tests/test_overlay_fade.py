@@ -30,6 +30,18 @@ class TestTheControlsFade:
         # drawn as ever once they are in: no effect left to draw through
         assert overlay.control_widget.graphicsEffect() is None
 
+    def test_their_shadows_fade_with_them(self, overlay):
+        overlay.fade_in(is_from_nothing=True)
+
+        assert overlay.shadow_opacity(overlay.play_pause_button) == 0
+
+    def test_the_borders_shadow_stays_as_they_fade(self, overlay):
+        # up with the controls hidden, and as they come and go: its shadow
+        # faded in with them would go out and come back, a flash
+        overlay.fade_in(is_from_nothing=True)
+
+        assert overlay.shadow_opacity(overlay.border_widget) == 1.0
+
     def test_out_and_then_what_is_to_be_done(self, overlay):
         done = []
 
