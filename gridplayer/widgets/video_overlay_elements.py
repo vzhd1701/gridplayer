@@ -692,6 +692,8 @@ class OverlayLabel(OverlayWidget):
         super().__init__(**kwargs)
 
         self._label = ""
+        # said in its place for a moment, see set_notice
+        self._notice = ""
 
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
@@ -705,7 +707,7 @@ class OverlayLabel(OverlayWidget):
         painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, label)
 
     def printable_label(self, width, font):
-        label = self.label
+        label = self._notice or self.label
 
         max_width = width - self.padding * 2
         metrics = QFontMetrics(font)
@@ -725,6 +727,18 @@ class OverlayLabel(OverlayWidget):
     def label(self, label_txt):
         self._label = label_txt
         self.update()
+
+    @property
+    def notice(self) -> str:
+        return self._notice
+
+    def set_notice(self, notice: str):
+        """A notice said in its place, where the cell has no room for one
+        of its own: nothing, for its label again."""
+
+        if notice != self._notice:
+            self._notice = notice
+            self.update()
 
 
 class OverlayShortLabel(OverlayWidget):
@@ -2973,6 +2987,10 @@ class OverlayTraceLine(OverlayBar):
         if self._filled_px() != was_px:
             self.update(self._line_rect())
 
+    @property
+    def line_px(self) -> int:
+        return TRACE_LINE_PX
+
     def _filled_px(self) -> int:
         return round((self.width() - 2 * self._inset) * self._fraction)
 
@@ -2980,9 +2998,9 @@ class OverlayTraceLine(OverlayBar):
         inset = self._inset
         return QRect(
             inset,
-            self.height() - inset - TRACE_LINE_PX,
+            self.height() - inset - self.line_px,
             self.width() - 2 * inset,
-            TRACE_LINE_PX,
+            self.line_px,
         )
 
     def paintEvent(self, event):
@@ -2996,6 +3014,77 @@ class OverlayTraceLine(OverlayBar):
         played = QRect(line)
         played.setWidth(self._filled_px())
         painter.fillRect(played, self.color_progress)
+
+
+# the line of a Mini cell, and under the pointer: thick enough to aim at, and
+# thicker for a sign that it can be clicked
+SEEK_LINE_PX = 5
+SEEK_LINE_HOVER_PX = 8
+
+
+class OverlaySeekLine(OverlayTraceLine):
+    """The bar of a cell too small for one: the line along its bottom
+    edge, seeking where it is clicked or dragged along. Laid over that edge
+    alone, for the controls above to be clicked."""
+
+    position_changed = pyqtSignal(float)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+        # a band as thin as it's placed, not a bar's box
+        self.setMinimumSize(0, 0)
+
+        self._is_hovered = False
+
+    @property
+    def line_px(self) -> int:
+        return SEEK_LINE_HOVER_PX if self._is_hovered else SEEK_LINE_PX
+
+    def enterEvent(self, event):
+        super().enterEvent(event)
+        self._is_hovered = True
+        self.update()
+
+    def leaveEvent(self, event):
+        super().leaveEvent(event)
+        self._is_hovered = False
+        self.update()
+
+    def _seek_to(self, x: float):
+        inset = self._inset
+        width = max(self.width() - 2 * inset, 1)
+        fraction = min(max((x - inset) / width, 0.0), 1.0)
+
+        self.position_changed.emit(fraction)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._seek_to(event.position().x())
+
+        # on to the cell, as the bar's: made the active one; its moves and
+        # release still come here
+        event.ignore()
+
+    def mouseMoveEvent(self, event):
+        if event.buttons() & Qt.MouseButton.LeftButton:
+            self._seek_to(event.position().x())
+            event.accept()
+
+            # kept up while it's dragged along
+            QGuiApplication.sendEvent(self.parent(), QEvent(OVERLAY_ACTIVITY_EVENT))
+        else:
+            event.ignore()
+
+    def mouseReleaseEvent(self, event):
+        # not a click on the cell, which would pause it
+        event.accept()
+
+    def mouseDoubleClickEvent(self, event):
+        event.accept()
 
 
 def small_font(font: QFont, scale: float) -> QFont:

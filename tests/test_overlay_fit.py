@@ -93,38 +93,39 @@ def _gone_as_it_shrinks(overlay, sizes) -> dict[str, int]:
     return gone
 
 
-def test_they_go_a_few_at_a_time_as_it_gets_narrower(overlay):
+def test_they_go_a_layout_at_a_time_as_it_gets_narrower(overlay):
     gone = _gone_as_it_shrinks(overlay, [(w, 360) for w in range(640, 20, -2)])
 
-    order = [
-        "label_progress",
-        "list_place_button",
-        "volume_button",
-        "progress_bar",
-        "label_text",
-        "exit_button",
-    ]
-    steps = [gone[name] for name in order]
+    # Strip: the title and close, play and the bar
+    strip = gone["list_place_button"]
+    assert gone["volume_button"] == gone["volume_bar"] == strip
+    # or before, where a wide time doesn't fit Compact's narrowest
+    assert gone["label_progress"] <= strip
 
-    assert steps == sorted(steps)
-    assert len(set(steps)) > 4
-    assert gone["volume_bar"] == gone["volume_button"]
+    # Mini: play and close
+    mini = gone["progress_bar"]
+    assert gone["label_text"] == mini
+    assert mini > strip
+
+    # and as a last resort, past that, the two
+    assert gone["exit_button"] > mini
     assert gone["play_pause_button"] == gone["exit_button"]
 
 
-def test_they_go_a_few_at_a_time_as_it_gets_shorter(overlay):
+def test_they_go_a_layout_at_a_time_as_it_gets_shorter(overlay):
     overlay.set_info_label("Speed 1.5x")
     gone = _gone_as_it_shrinks(overlay, [(640, h) for h in range(360, 20, -2)])
 
     assert (
         gone["volume_bar"]
-        < gone["label_info"]
+        <= gone["label_info"]
         < gone["label_text"]
         < gone["exit_button"]
     )
-    assert gone["list_place_button"] == gone["label_text"]
-    # the rest is in the one row kept to the last
-    assert len(set(gone.values())) == 4
+    # Strip's line
+    assert gone["list_place_button"] == gone["volume_button"]
+    # Mini's
+    assert gone["label_text"] == gone["progress_bar"]
 
 
 def test_close_and_play_are_kept_to_the_last(overlay):

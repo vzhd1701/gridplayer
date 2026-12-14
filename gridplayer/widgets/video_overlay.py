@@ -60,6 +60,7 @@ from gridplayer.widgets.video_overlay_elements import (
     OverlayListWindowTag,
     OverlayOffsetTag,
     OverlayProgressBar,
+    OverlaySeekLine,
     OverlayShortLabel,
     OverlayShortLabelFloating,
     OverlayStatusMarks,
@@ -98,6 +99,53 @@ CELL_SIZE_MIN_WIDTH = 280
 TITLE_MIN_WIDTH = 40
 PROGRESS_BAR_MIN_WIDTH = 40
 VOLUME_BAR_MIN_HEIGHT = 40
+
+# the band along the bottom edge of a Mini cell that seeks
+SEEK_LINE_BAND_PX = 10
+
+
+class OverlayLayout(Enum):
+    """What the overlay shows over a video, by its cell's size: in a smaller
+    cell, fewer of its controls, all at once, rather than one by one as
+    room runs out (see layout_for)."""
+
+    # play, previous and next, close, and a line along the bottom edge to
+    # seek with
+    MINI = 0
+    # the title, parameters and close; play, previous and next, and the bar
+    STRIP = 1
+    # all but the size buttons
+    COMPACT = 2
+    FULL = 3
+
+
+# the least size of each, in logical pixels: below Strip's, Mini
+LAYOUT_MIN_SIZES = {
+    OverlayLayout.FULL: (560, 300),
+    OverlayLayout.COMPACT: (300, 160),
+    OverlayLayout.STRIP: (160, 90),
+}
+
+# a cell changes layout only this far past a size line: dragging a grid line
+# across one doesn't make it flicker
+LAYOUT_SLACK_PX = 16
+
+
+def layout_for(width: int, height: int, current: OverlayLayout | None) -> OverlayLayout:
+    """The layout for a cell of this size, coming from the one it has."""
+
+    for layout, (least_width, least_height) in LAYOUT_MIN_SIZES.items():
+        if current is None:
+            slack = 0
+        elif layout.value > current.value:
+            slack = LAYOUT_SLACK_PX
+        else:
+            slack = -LAYOUT_SLACK_PX
+
+        if width >= least_width + slack and height >= least_height + slack:
+            return layout
+
+    return OverlayLayout.MINI
 
 
 class OverlayMode(Enum):
@@ -220,6 +268,8 @@ class OverlayBlock(QWidget):
         # cell with no picture offers all it has; and whether there is
         # anything for Previous and Next to go to
         self._parts = frozenset(OverlayPart)
+        # what its cell's size makes room for, see layout_for
+        self._layout: OverlayLayout | None = None
         self._can_step = False
 
         # whether each of the controls is wanted, by what the cell shows;
@@ -316,6 +366,7 @@ class OverlayBlock(QWidget):
             (self.next_file_button.clicked, self.next_file_clicked),
             (self.play_pause_button.clicked, self.play_pause),
             (self.progress_bar.position_changed, self.emit_position),
+            (self.seek_line.position_changed, self.emit_position),
             (self.volume_button.clicked, self.mute_unmute),
             (self.volume_bar.position_changed, self.emit_volume_position),
             (self.play_button.clicked, self.play_pause),
@@ -350,6 +401,11 @@ class OverlayBlock(QWidget):
         self.trace_line.hide()
         self.status_marks = OverlayStatusMarks(parent=self)
         self.status_marks.hide()
+
+        # the bar of a Mini cell: on its bottom edge alone, placed as it's
+        # resized, see resizeEvent
+        self.seek_line = OverlaySeekLine(parent=self)
+        self.seek_line.hide()
 
         layout_control = QVBoxLayout(self.control_widget)
         layout_control.setContentsMargins(
@@ -505,9 +561,20 @@ class OverlayBlock(QWidget):
             QGuiApplication.sendEvent(self.parent(), QEvent(OVERLAY_ACTIVITY_EVENT))
 
     def resizeEvent(self, event):
+        self._layout = layout_for(self.width(), self.height(), self._layout)
+        self.seek_line.setGeometry(
+            0, self.height() - SEEK_LINE_BAND_PX, self.width(), SEEK_LINE_BAND_PX
+        )
+
         self._sync_progress_label()
         self._sync_cell_size_buttons()
         self._fit_controls()
+
+    @property
+    def layout_shown(self) -> OverlayLayout:
+        """Its layout for its cell's size."""
+
+        return self._layout or OverlayLayout.FULL
 
     def paintEvent(self, event):
         self._paint_shadows(event.rect())
@@ -629,6 +696,7 @@ class OverlayBlock(QWidget):
         self.label_progress.text = f"{position_txt} / {length_txt}"
         self.progress_bar.position = position_percent
         self.trace_line.set_fraction(position_percent)
+        self.seek_line.set_fraction(position_percent)
 
     @pyqtSlot(object, bool)
     def set_still_txt(self, still_txt, is_pausable):
@@ -903,17 +971,48 @@ class OverlayBlock(QWidget):
             for widget in part_widgets
         }
 
+    def _is_over_video(self) -> bool:
+        return self._mode in {OverlayMode.VIDEO, OverlayMode.HELD}
+
     def _is_part_left_out(self, widget: QWidget) -> bool:
         """Over a video, a part the playlist leaves out; what it has to say
         for a moment under where the title is still said."""
 
         part = self._part_of.get(widget)
 
-        return (
-            part is not None
-            and part not in self._parts
-            and self._mode in {OverlayMode.VIDEO, OverlayMode.HELD}
-        )
+        return part is not None and part not in self._parts and self._is_over_video()
+
+    def _layout_left_out(self) -> frozenset[QWidget]:
+        """Over a video, what its layout has no room for."""
+
+        layout = self.layout_shown
+
+        if layout is OverlayLayout.FULL or not self._is_over_video():
+            return frozenset()
+
+        if layout is OverlayLayout.MINI:
+            # play, previous and next, close, the line for the bar
+            kept = {
+                self.play_pause_button,
+                self.previous_file_button,
+                self.next_file_button,
+                self.exit_button,
+            }
+            return frozenset(self._fitted_controls()) - kept
+
+        left_out = set(self._cell_size_buttons())
+
+        if layout is OverlayLayout.STRIP:
+            left_out |= {
+                self.list_place_button,
+                self.volume_button,
+                self.volume_bar,
+            }
+
+        return frozenset(left_out)
+
+    def _has_bar_part(self) -> bool:
+        return self.progress_bar.isEnabled() and OverlayPart.SEEK_BAR in self._parts
 
     def set_error_actions(
         self, has_details: bool, can_go_next: bool, is_going_back: bool = False
@@ -1136,6 +1235,19 @@ class OverlayBlock(QWidget):
             self._has_trace = has_trace
             self.trace_changed.emit()
 
+    def _sync_seek_line(self):
+        """In Mini, the line in place of the bar the cell would show."""
+
+        is_shown = (
+            self.layout_shown is OverlayLayout.MINI
+            and not self.control_widget.isHidden()
+            and self._wanted.get(self.progress_bar, True)
+            and self._has_bar_part()
+        )
+        self.seek_line.setVisible(is_shown)
+        if is_shown:
+            self.seek_line.raise_()
+
     def _sync_border(self):
         is_shown = self._is_border_wanted() and (
             self._is_chrome_visible or self._is_trace
@@ -1145,6 +1257,7 @@ class OverlayBlock(QWidget):
         # what stays, inside it
         inset = self.border_widget.border_width if is_shown else 0
         self.trace_line.set_inset(inset)
+        self.seek_line.set_inset(inset)
         self.status_marks.set_inset(inset)
 
     def _sync_bottom_bar(self):
@@ -1180,15 +1293,16 @@ class OverlayBlock(QWidget):
 
     def _sync_progress_label(self):
         too_narrow_to_fit = 250
-        is_wide = self.width() > too_narrow_to_fit
+        # a Strip has room for the time only in place of the bar
+        is_wide = self.width() > too_narrow_to_fit and self.layout_shown in {
+            OverlayLayout.COMPACT,
+            OverlayLayout.FULL,
+        }
         if self._still_txt is not None:
             is_wanted = self._mode is OverlayMode.VIDEO and bool(self._still_txt)
         else:
             # in its place, where the bar is not there
-            has_no_bar = (
-                not self.progress_bar.isEnabled()
-                or OverlayPart.SEEK_BAR not in self._parts
-            )
+            has_no_bar = not self._has_bar_part()
             is_wanted = self._mode is OverlayMode.VIDEO and (is_wide or has_no_bar)
 
         self._set_wanted((self.label_progress, is_wanted))
@@ -1225,8 +1339,9 @@ class OverlayBlock(QWidget):
         only its frame is shown."""
 
         room = self.size()
-        # the controls left out, and the title row itself, for one row
-        left_out: set[object] = set()
+        # the controls left out, by the layout and then for room, and the
+        # title row itself, for one row
+        left_out: set[object] = set(self._layout_left_out())
         narrower = iter(self._left_out_of_narrower())
         shorter = iter(self._left_out_of_shorter())
 
@@ -1250,13 +1365,23 @@ class OverlayBlock(QWidget):
 
         for widget in self._fitted_controls():
             widget.setVisible(self._is_shown(widget, left_out))
+        self._sync_notice()
         self.progress_bar_placeholder.setVisible(self.progress_bar.isHidden())
         self.control_widget.setVisible(self._is_chrome_visible and is_fitting)
+        self._sync_seek_line()
 
         if self.progress_bar.isHidden() or self.control_widget.isHidden():
             self.floating_progress.hide()
 
         self._sync_cell_marks()
+
+    def _sync_notice(self):
+        """A notice with no room for its own row said in the title box."""
+
+        is_lost = self._wanted.get(self.label_info, False) and (
+            self.label_info.isHidden()
+        )
+        self.label_text.set_notice(self.label_info.text if is_lost else "")
 
     def _left_out_of_narrower(self) -> list[tuple[object, ...]]:
         """What goes as the cell gets narrower, the first first."""
