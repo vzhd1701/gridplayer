@@ -208,6 +208,9 @@ class OverlayBlock(QWidget):
     play_pause_clicked = pyqtSignal()
     mute_unmute_clicked = pyqtSignal()
 
+    # one of its controls pressed, whatever it does
+    controls_pressed = pyqtSignal()
+
     # a bookmark's marker clicked, by the bookmark's time
     bookmark_clicked = pyqtSignal(tuple)
 
@@ -663,7 +666,39 @@ class OverlayBlock(QWidget):
     def eventFilter(self, event_object, event) -> bool:
         self._track_shadow(event_object, event)
 
+        if event.type() == QEvent.Type.MouseButtonPress and self._is_control(
+            event_object
+        ):
+            self.controls_pressed.emit()
+
         return super().eventFilter(event_object, event)
+
+    def _is_control(self, widget: QWidget) -> bool:
+        """One of its boxes, to be pointed at and clicked: the bars' and
+        their buttons, and Mini's line; not what it shows over the picture
+        by itself (the border, the marks, the spinner)."""
+
+        if widget is self.seek_line:
+            return True
+
+        return isinstance(widget, OverlayWidget) and self.control_widget.isAncestorOf(
+            widget
+        )
+
+    def is_on_controls(self, pos: QPoint) -> bool:
+        """Whether the point, on the screen, is on one of its controls in
+        sight."""
+
+        if not self.isVisible() or self.control_widget.isHidden():
+            return False
+
+        controls = [*self.control_widget.findChildren(OverlayWidget), self.seek_line]
+
+        return any(
+            widget.isVisible() and widget.rect().contains(widget.mapFromGlobal(pos))
+            for widget in controls
+            if self._is_control(widget)
+        )
 
     @pyqtSlot(MILLISECONDS, MILLISECONDS)
     def set_position(self, position, length):

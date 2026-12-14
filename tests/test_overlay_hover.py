@@ -4,7 +4,7 @@ video_block_hover.py); and what a cell does by itself, which brings none."""
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QPoint, Qt, QTimer
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.overlay_rules import OverlayRules
@@ -20,6 +20,12 @@ class _Cell(QWidget):
         super().__init__()
 
         self._ctx = SimpleNamespace(overlay=rules)
+        self.overlay = SimpleNamespace(
+            is_on_controls=lambda pos: self.is_on_controls, window=lambda: self
+        )
+        self.is_on_controls = True
+        self.overlay_hide_timer = QTimer(self)
+        self.overlay_hide_timer.setInterval(3000)
         self.is_overlay_up = False
         self.is_pointer_on = True
         self.shown = 0
@@ -234,3 +240,165 @@ class TestWhatACellDoesByItself:
         VideoBlock.offer_overlay(block)
 
         block.show_overlay.assert_called_once_with()
+
+
+@pytest.fixture
+def pointer(mocker):
+    """Where the pointer is, moved by setting it."""
+
+    # the window there: None for another program's, as Qt has it
+    at = SimpleNamespace(pos=QPoint(10, 10), window=None)
+    mocker.patch(
+        "gridplayer.widgets.video_block_hover.QCursor.pos",
+        side_effect=lambda: at.pos,
+    )
+    mocker.patch(
+        "gridplayer.widgets.video_block_hover.QApplication.topLevelAt",
+        side_effect=lambda pos: at.window,
+    )
+    return at
+
+
+def _hover_under(pointer) -> tuple[_Cell, OverlayHover]:
+    """The pointer on the cell's own window."""
+
+    cell, hover = _hover()
+    pointer.window = cell
+    return cell, hover
+
+
+class TestKeptOnTheControls:
+    """Resting on its controls, the overlay stays past Hide after, until
+    they are clicked."""
+
+    def test_resting_on_them(self, no_buttons, pointer):
+        _cell, hover = _hover_under(pointer)
+        hover.pointer_moved()
+
+        assert hover.is_resting_on_controls
+
+    def test_not_with_a_window_over_them(self, no_buttons, pointer):
+        _cell, hover = _hover_under(pointer)
+        hover.pointer_moved()
+
+        pointer.window = QWidget()
+
+        assert not hover.is_resting_on_controls
+
+    def test_nor_with_another_programs_window_over_them(self, no_buttons, pointer):
+        _cell, hover = _hover_under(pointer)
+        hover.pointer_moved()
+
+        pointer.window = None
+
+        assert not hover.is_resting_on_controls
+
+    def test_not_on_the_picture(self, no_buttons, pointer):
+        cell, hover = _hover_under(pointer)
+        cell.is_on_controls = False
+        hover.pointer_moved()
+
+        assert not hover.is_resting_on_controls
+
+    def test_done_with_once_clicked(self, no_buttons, pointer):
+        _cell, hover = _hover_under(pointer)
+        hover.pointer_moved()
+
+        hover.pressed()
+
+        assert not hover.is_resting_on_controls
+
+    def test_resting_again_once_moved(self, no_buttons, pointer):
+        _cell, hover = _hover_under(pointer)
+        hover.pointer_moved()
+        hover.pressed()
+
+        pointer.pos = QPoint(12, 10)
+        hover.pointer_moved()
+
+        assert hover.is_resting_on_controls
+
+    def test_not_moved_as_what_is_under_it_changes(self, no_buttons, pointer):
+        _cell, hover = _hover_under(pointer)
+        hover.pointer_moved()
+        hover.pressed()
+
+        # told it moved, the pointer where it was
+        hover.pointer_moved()
+
+        assert not hover.is_resting_on_controls
+
+    def test_nor_by_dragging_the_bar(self, no_buttons, pointer):
+        _cell, hover = _hover_under(pointer)
+        hover.pointer_moved()
+        hover.pressed()
+
+        no_buttons.return_value = Qt.MouseButton.LeftButton
+        pointer.pos = QPoint(40, 10)
+        hover.pointer_moved()
+
+        assert not hover.is_resting_on_controls
+
+    def test_a_click_starts_its_time_afresh(self, no_buttons, pointer, mocker):
+        cell, hover = _hover_under(pointer)
+        cell.overlay_hide_timer = mocker.Mock()
+        cell.overlay_hide_timer.isActive.return_value = True
+
+        hover.pressed()
+
+        cell.overlay_hide_timer.start.assert_called_once_with()
+
+    def test_a_click_starts_no_time_where_there_is_none(self, no_buttons, pointer):
+        cell, hover = _hover_under(pointer)
+
+        hover.pressed()
+
+        assert not cell.overlay_hide_timer.isActive()
+
+
+def _timed_out_block(mocker, *, is_up=True, is_resting=True, **rules):
+    block = mocker.Mock()
+    block._ctx.overlay = OverlayRules(**rules)
+    block.is_overlay_up = is_up
+    block.hover.is_resting_on_controls = is_resting
+    block.is_overlay_kept_by_pointer = lambda: VideoBlock.is_overlay_kept_by_pointer(
+        block
+    )
+    return block
+
+
+class TestHideAfterWithThePointerOnTheControls:
+    def test_kept_and_looked_at_again(self, mocker):
+        block = _timed_out_block(mocker)
+
+        VideoBlock._overlay_timed_out(block)
+
+        block.hide_overlay.assert_not_called()
+        block.overlay_hide_timer.start.assert_called_once_with()
+
+    def test_hidden_with_the_pointer_elsewhere(self, mocker):
+        block = _timed_out_block(mocker, is_resting=False)
+
+        VideoBlock._overlay_timed_out(block)
+
+        block.hide_overlay.assert_called_once_with()
+
+    def test_hidden_where_the_playlist_says_so(self, mocker):
+        block = _timed_out_block(mocker, is_kept_pointed=False)
+
+        VideoBlock._overlay_timed_out(block)
+
+        block.hide_overlay.assert_called_once_with()
+
+    @pytest.mark.parametrize(
+        ("rules", "is_up"),
+        [
+            ({}, False),
+            ({"show": OverlayShow.ALWAYS}, True),
+            ({"show": OverlayShow.NEVER}, True),
+        ],
+    )
+    def test_kept_only_when_up_for_the_pointer(self, mocker, rules, is_up):
+        block = _timed_out_block(mocker, is_up=is_up, **rules)
+
+        assert not VideoBlock.is_overlay_kept_by_pointer(block)

@@ -255,6 +255,9 @@ _default_settings = {
     # how long the pointer stays on a cell before its overlay shows, in s
     "playlist/overlay_delay": 0.3,
     "playlist/overlay_timeout": 3,
+    # not hidden after it while the pointer rests on the controls, until a
+    # click
+    "playlist/overlay_keep_pointed": True,
     "playlist/overlay_fade": True,
     "playlist/overlay_on_load": False,
     "playlist/overlay_on_keys": True,

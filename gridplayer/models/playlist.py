@@ -200,6 +200,7 @@ class Playlist(BaseModel):
     overlay_delayed: bool | None = None
     overlay_delay: float | None = None
     overlay_timeout: int | None = None
+    overlay_keep_pointed: bool | None = None
     overlay_fade: bool | None = None
     overlay_on_load: bool | None = None
     overlay_on_keys: bool | None = None

@@ -355,3 +355,69 @@ class TestHeldForTheNext:
         overlay.set_can_step(False)
 
         assert "next_file_button" not in _shown(overlay)
+
+
+def _on_screen(widget, at=None) -> QPoint:
+    return widget.mapToGlobal(at if at is not None else widget.rect().center())
+
+
+class TestOnTheControls:
+    """Where the pointer rests to keep it up: its boxes, not the picture."""
+
+    def test_on_a_button(self, overlay):
+        overlay.lay_out_now()
+
+        assert overlay.is_on_controls(_on_screen(overlay.next_file_button))
+        assert overlay.is_on_controls(_on_screen(overlay.progress_bar))
+        assert overlay.is_on_controls(_on_screen(overlay.label_text))
+
+    def test_not_on_the_picture(self, overlay):
+        overlay.lay_out_now()
+
+        assert not overlay.is_on_controls(_on_screen(overlay))
+
+    def test_not_on_the_bars_empty_place(self, overlay):
+        overlay.set_mode(OverlayMode.LOADING)
+        overlay.lay_out_now()
+
+        assert not overlay.is_on_controls(_on_screen(overlay.progress_bar_placeholder))
+
+    def test_not_with_them_hidden(self, overlay):
+        overlay.lay_out_now()
+        at = _on_screen(overlay.next_file_button)
+
+        overlay.set_is_chrome_visible(False)
+
+        assert not overlay.is_on_controls(at)
+
+    def test_on_minis_line(self, overlay):
+        overlay.resize(140, 80)
+
+        assert overlay.is_on_controls(_on_screen(overlay.seek_line))
+
+    def test_pressed(self, overlay):
+        pressed = Mock()
+        overlay.controls_pressed.connect(pressed)
+        overlay.lay_out_now()
+
+        QTest.mousePress(overlay.play_pause_button, Qt.MouseButton.LeftButton)
+
+        pressed.assert_called_once_with()
+
+    def test_not_pressed_by_the_border(self, overlay):
+        pressed = Mock()
+        overlay.controls_pressed.connect(pressed)
+
+        QApplication.sendEvent(
+            overlay.border_widget,
+            QMouseEvent(
+                QEvent.Type.MouseButtonPress,
+                QPointF(1, 1),
+                QPointF(1, 1),
+                Qt.MouseButton.LeftButton,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+            ),
+        )
+
+        pressed.assert_not_called()

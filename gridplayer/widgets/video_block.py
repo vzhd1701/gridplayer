@@ -346,7 +346,7 @@ class VideoBlock(QWidget):
         self._is_overlay_held_back = False
         self.overlay_hide_timer = QTimer(self)
         self.overlay_hide_timer.setSingleShot(True)
-        self.overlay_hide_timer.timeout.connect(self.hide_overlay)
+        self.overlay_hide_timer.timeout.connect(self._overlay_timed_out)
 
         self._in_progress_timer = QTimer(self)
         self._in_progress_timer.setSingleShot(True)
@@ -662,6 +662,7 @@ class VideoBlock(QWidget):
             (overlay.set_vid_pos, partial(self.manual_seek, "seek_percent")),
             (overlay.set_volume, self.audio.set_volume),
             (overlay.exit_clicked, self.close),
+            (overlay.controls_pressed, self.hover.pressed),
             (overlay.play_pause_clicked, self.play_pause),
             (overlay.mute_unmute_clicked, self.audio.mute_unmute),
             (overlay.bookmark_clicked, self.bookmarker.jump_to_marker),
@@ -916,6 +917,8 @@ class VideoBlock(QWidget):
     def mousePressEvent(self, event) -> None:
         if Settings().get("internal/fake_overlay_invisibility"):
             self.window().raise_()
+
+        self.hover.pressed()
 
         super().mousePressEvent(event)
 
@@ -1641,6 +1644,27 @@ class VideoBlock(QWidget):
             return
 
         self.put_overlay_away()
+
+    def _overlay_timed_out(self):
+        # the pointer resting on its controls: looked at again as long later
+        if self.is_overlay_kept_by_pointer():
+            self.overlay_hide_timer.start()
+            return
+
+        self.hide_overlay()
+
+    def is_overlay_kept_by_pointer(self) -> bool:
+        """Its overlay kept up past its time by the pointer resting on its
+        controls (Keep while pointing at controls)."""
+
+        rules = self._ctx.overlay
+
+        return (
+            rules.is_kept_pointed
+            and rules.is_on_pointer
+            and self.is_overlay_up
+            and self.hover.is_resting_on_controls
+        )
 
     def _is_overlay_held_up(self) -> bool:
         """Something on its overlay that is not to go: a drag (hiding the

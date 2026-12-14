@@ -13,10 +13,13 @@ from gridplayer.player.managers.mouse_hide import MouseHideManager
 @pytest.fixture
 def manager():
     player = QWidget()
+    block = SimpleNamespace(is_kept=False)
+    block.is_overlay_kept_by_pointer = lambda: block.is_kept
     manager = MouseHideManager(
-        context=SimpleNamespace(video_blocks=[object()]), parent=player
+        context=SimpleNamespace(video_blocks=[block]), parent=player
     )
     manager.player = player
+    manager.block = block
 
     yield manager
 
@@ -30,6 +33,17 @@ def test_hidden_resting_over_the_videos(manager, mocker):
     manager.hide_cursor()
 
     assert QApplication.overrideCursor().shape() == Qt.CursorShape.BlankCursor
+
+
+def test_left_on_show_resting_on_controls_kept_up_for_it(manager, mocker):
+    mocker.patch.object(QApplication, "topLevelAt", return_value=manager.player)
+    manager.block.is_kept = True
+
+    manager.hide_cursor()
+
+    assert QApplication.overrideCursor() is None
+    # looked at again later, should they go meanwhile
+    assert manager.mouse_timer.isActive()
 
 
 def test_left_on_show_resting_over_the_list_window(manager, mocker):

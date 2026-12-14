@@ -365,6 +365,15 @@ PLAYLIST_FIELDS: tuple[SettingField, ...] = (
         enabled_when=When("playlist/overlay_show", (OverlayShow.POINTER,)),
     ),
     CheckboxField(
+        settings_key="playlist/overlay_keep_pointed",
+        label=translate("Show Overlay", "Keep while pointing at controls"),
+        tooltip=translate(
+            "Show Overlay",
+            "The controls stay while you point at them, until you click.",
+        ),
+        enabled_when=When("playlist/overlay_show", (OverlayShow.POINTER,)),
+    ),
+    CheckboxField(
         settings_key="playlist/overlay_on_keys",
         label=translate("SettingsDialog", "Show overlay on key press"),
         tooltip=translate(

@@ -76,6 +76,7 @@ PLAYLIST_PAGE = (
         Indented("playlist/overlay_delayed"),
         Indented("playlist/overlay_delay"),
         Indented("playlist/overlay_timeout"),
+        Indented("playlist/overlay_keep_pointed"),
         "playlist/overlay_fade",
         "playlist/overlay_on_load",
         "playlist/overlay_on_keys",

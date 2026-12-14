@@ -46,6 +46,7 @@ PLAYLIST_ATTRS: MappingProxyType[str, str] = MappingProxyType(
         "playlist/overlay_delayed": "overlay_delayed",
         "playlist/overlay_delay": "overlay_delay",
         "playlist/overlay_timeout": "overlay_timeout",
+        "playlist/overlay_keep_pointed": "overlay_keep_pointed",
         "playlist/overlay_fade": "overlay_fade",
         "playlist/overlay_on_load": "overlay_on_load",
         "playlist/overlay_on_keys": "overlay_on_keys",

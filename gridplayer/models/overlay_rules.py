@@ -14,6 +14,7 @@ OVERLAY_SETTINGS = (
     "playlist/overlay_delayed",
     "playlist/overlay_delay",
     "playlist/overlay_timeout",
+    "playlist/overlay_keep_pointed",
     "playlist/overlay_fade",
     "playlist/overlay_on_load",
     "playlist/overlay_line",
@@ -32,6 +33,9 @@ class OverlayRules:
     delay_ms: int = 300
     # how long it stays up with the pointer still on it
     timeout_s: int = 3
+    # not hidden after it while the pointer rests on the controls, until a
+    # click
+    is_kept_pointed: bool = True
     is_fade: bool = True
     # shown as a video loads, and as a list moves on, as it was before
     is_on_load: bool = False
@@ -58,6 +62,7 @@ class OverlayRules:
                 else 0
             ),
             timeout_s=get("playlist/overlay_timeout"),
+            is_kept_pointed=get("playlist/overlay_keep_pointed"),
             is_fade=get("playlist/overlay_fade"),
             is_on_load=get("playlist/overlay_on_load"),
             is_line=get("playlist/overlay_line"),

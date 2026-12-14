@@ -9,9 +9,14 @@ hardware video the overlay is a window of its own, and the pointer going
 onto it leaves the cell as far as Qt says, while going from it to another
 cell leaves the cell nothing at all (see OverlayBlockChild,
 OverlayBlockFloating).
+
+With the pointer resting on its controls, it stays past Hide after (Keep
+while pointing at controls), until they are clicked: then it goes after
+its time as ever, until the pointer moves again.
 """
 
 from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.widgets.video_block_guards import VideoBlockPart
@@ -28,6 +33,11 @@ class OverlayHover(VideoBlockPart):
 
         # how long it has been away, at the last look
         self._away_ms = 0
+
+        # where it was at its last move, and whether the controls were
+        # clicked since it moved: what it rested on them for is done
+        self._last_pos = None
+        self._is_rest_used = False
 
         self._rest_timer = QTimer(block)
         self._rest_timer.setSingleShot(True)
@@ -49,6 +59,8 @@ class OverlayHover(VideoBlockPart):
         block = self._block
         rules = block._ctx.overlay
 
+        self._note_move()
+
         if not rules.is_on_pointer:
             block.show_overlay()
             return
@@ -63,6 +75,46 @@ class OverlayHover(VideoBlockPart):
 
         if not self._rest_timer.isActive():
             self._rest_timer.start(rules.delay_ms)
+
+    def _note_move(self):
+        # moved for real, not dragging: resting again. Qt says it moved
+        # also as what is under it changes, the pointer still
+        pos = QCursor.pos()
+        is_dragging = QApplication.mouseButtons() != Qt.MouseButton.NoButton
+
+        if pos != self._last_pos and not is_dragging:
+            self._is_rest_used = False
+
+        self._last_pos = pos
+
+    def pressed(self):
+        """A click on its controls, or on the cell (the title and the time
+        let it through): done with them. The overlay goes after its time
+        from now, the pointer on them or not."""
+
+        self._is_rest_used = True
+
+        timer = self._block.overlay_hide_timer
+        if timer.isActive():
+            timer.start()
+
+    @property
+    def is_resting_on_controls(self) -> bool:
+        """The pointer on the overlay's controls, not clicked since it
+        came to rest: the overlay kept up for it, if it is to be. Not with
+        a window over them there, another program's or one of the app's."""
+
+        if self._is_rest_used:
+            return False
+
+        pos = QCursor.pos()
+        block = self._block
+        window = QApplication.topLevelAt(pos)
+
+        if window not in (block.window(), block.overlay.window()):
+            return False
+
+        return block.overlay.is_on_controls(pos)
 
     def stop(self):
         self._rest_timer.stop()

@@ -48,6 +48,12 @@ class MouseHideManager(ManagerBase):
         if self.is_elsewhere_at(QCursor.pos()):
             return
 
+        # resting on a video's controls, kept up for it: seen with them, and
+        # looked at again as long later, should they go meanwhile
+        if any(block.is_overlay_kept_by_pointer() for block in self._ctx.video_blocks):
+            self.mouse_timer.start()
+            return
+
         if QApplication.overrideCursor() is None:
             QApplication.setOverrideCursor(Qt.CursorShape.BlankCursor)
 
