@@ -159,7 +159,9 @@ class OverlayMode(Enum):
     # still loading: a way to stop it
     LOADING = auto()
     # another on its way, what was shown kept up a moment (see
-    # VideoStatus.hold_picture): over it as over a video, nothing offered
+    # VideoStatus.hold_picture): its buttons kept where they were, to go
+    # on to the next one again, Play/Pause dim till it is there; no time,
+    # bar or volume until the next one has them
     HELD = auto()
     # failed: try again, more about why, and on to the next of its list
     ERROR = auto()
@@ -941,8 +943,22 @@ class OverlayBlock(QWidget):
             return
 
         self._mode = mode
+
+        if mode is OverlayMode.HELD:
+            self._start_over()
+
         self._sync_bottom_bar()
         self._sync_trace()
+
+    def _start_over(self):
+        """Another video on its way: the time and the length of the one
+        before are not its own."""
+
+        self.progress_bar.position = 0
+        self.progress_bar.length = 0
+        self.trace_line.set_fraction(0)
+        self.seek_line.set_fraction(0)
+        self.set_position(0, 0)
 
     def set_can_step(self, can_step: bool):
         """Whether Previous and Next have anything to go to."""
@@ -952,7 +968,7 @@ class OverlayBlock(QWidget):
 
         self._can_step = can_step
         # shown over a video only; read again as it shows one
-        if self._mode is OverlayMode.VIDEO:
+        if self._is_over_video():
             self._sync_bottom_bar()
 
     def _map_parts(self):
@@ -1294,6 +1310,9 @@ class OverlayBlock(QWidget):
     def _sync_bottom_bar(self):
         mode = self._mode
         is_video = mode is OverlayMode.VIDEO
+        # held for the next one, its buttons where they were over the one
+        # before, to go on again; the bar's place kept empty
+        is_over_video = self._is_over_video()
 
         _, length = self._last_position
         has_bar = is_video and length > 0
@@ -1301,12 +1320,17 @@ class OverlayBlock(QWidget):
         self.progress_bar.setEnabled(length > 0)
 
         is_error = mode is OverlayMode.ERROR
-        has_steps = is_video and self._can_step
+        has_steps = is_over_video and self._can_step
+
+        # nothing to play or pause yet: in its place, before Previous and
+        # Next, dim
+        self.play_pause_button.is_available = mode is not OverlayMode.HELD
         self._wanted.update(
             (
                 (
                     self.play_pause_button,
-                    is_video and (self._still_txt is None or self._is_still_pausable),
+                    is_over_video
+                    and (self._still_txt is None or self._is_still_pausable),
                 ),
                 (self.previous_file_button, has_steps),
                 (self.next_file_button, has_steps),
@@ -1345,6 +1369,8 @@ class OverlayBlock(QWidget):
         self._sync_trace()
 
     def _sync_volume_chrome(self):
+        # gone while the next is on its way, as the bar: at the end of the
+        # row, nothing beside it moving
         is_wanted = self._mode is OverlayMode.VIDEO and self._volume_button_wanted
         self._set_wanted(
             (self.volume_button, is_wanted),

@@ -496,7 +496,7 @@ def test_overlay_mode_follows_the_cell(
     assert status._overlay_mode() is mode
 
 
-def test_overlay_over_what_is_held_offers_nothing(mocker):
+def test_overlay_over_what_is_held_is_held(mocker):
     block = mocker.Mock()
     block.is_error = False
     block.is_stopped = False

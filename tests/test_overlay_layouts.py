@@ -278,3 +278,80 @@ class TestNotices:
 
         assert not overlay.label_info.isHidden()
         assert overlay.label_text.notice == ""
+
+
+# what goes while the next is on its way: the time, the bar and the volume
+BAR = {"label_progress", "progress_bar", "volume_button", "volume_bar"}
+
+
+def _places(overlay) -> dict[str, tuple]:
+    overlay.lay_out_now()
+
+    return {
+        name: getattr(overlay, name).geometry().getRect()
+        for name in _shown(overlay) - BAR
+    }
+
+
+class TestHeldForTheNext:
+    """Gone on to the next video, its buttons stay where they were while it
+    loads, for Next again under the pointer; no time or bar until the next
+    one has them."""
+
+    @pytest.mark.parametrize("size", [(640, 360), (240, 135), (140, 80)])
+    def test_its_buttons_stay_put(self, overlay, size):
+        overlay.resize(*size)
+        places = _places(overlay)
+
+        overlay.set_mode(OverlayMode.HELD)
+
+        assert _places(overlay) == places
+        assert not _shown(overlay) & BAR
+        assert overlay.seek_line.isHidden()
+        assert overlay.stop_button.isHidden()
+
+    def test_nothing_left_of_the_one_before(self, overlay):
+        overlay.set_position(50_000, 100_000)
+
+        overlay.set_mode(OverlayMode.HELD)
+
+        assert overlay.progress_bar.position == 0
+        assert overlay.progress_bar.length == 0
+        assert overlay.seek_line.fraction == 0
+        assert "/" not in overlay.label_progress.text
+
+    def test_back_once_the_next_plays(self, overlay):
+        overlay.set_mode(OverlayMode.HELD)
+
+        overlay.set_position(0, 20_000)
+
+        assert not _shown(overlay) & BAR
+
+        overlay.set_mode(OverlayMode.VIDEO)
+
+        assert _shown(overlay) >= BAR
+        assert overlay.progress_bar.length == 20_000
+
+    def test_loading_long_it_offers_stop(self, overlay):
+        overlay.set_mode(OverlayMode.HELD)
+        overlay.set_mode(OverlayMode.LOADING)
+
+        assert "next_file_button" not in _shown(overlay)
+        assert not overlay.stop_button.isHidden()
+
+    def test_nothing_to_play_yet(self, overlay):
+        overlay.set_mode(OverlayMode.HELD)
+
+        assert not overlay.play_pause_button.is_available
+        assert overlay.next_file_button.is_available
+
+        overlay.set_mode(OverlayMode.VIDEO)
+
+        assert overlay.play_pause_button.is_available
+
+    def test_steps_told_meanwhile(self, overlay):
+        overlay.set_mode(OverlayMode.HELD)
+
+        overlay.set_can_step(False)
+
+        assert "next_file_button" not in _shown(overlay)
