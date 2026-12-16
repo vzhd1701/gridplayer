@@ -12,6 +12,7 @@ The Parameters window shows and sets the offset; Clear Offsets takes them
 away.
 """
 
+import time
 from statistics import median
 
 from gridplayer.params.static import SeekSyncMode
@@ -19,9 +20,9 @@ from gridplayer.widgets.video_block_sync import SyncHold
 
 SETTINGS = {"playlist/pause_sync": True}
 
-# How far apart two videos in step may be, by their reported times: the
-# middle of a few, as one may land between one cell's report and the other's,
-# a report apart (VLC's up to 500 ms).
+# How far apart two videos in step may be, by their reported times, each
+# taken on from when it was reported (VLC's can be 500 ms apart, MPV's 200):
+# the middle of a few.
 IN_STEP_MS = 400
 
 
@@ -32,13 +33,30 @@ def _gap(lead, follow) -> int:
 
 
 def _in_step(d, lead, follow, what):
-    """A second or so of both playing, their times reported, in step."""
+    """A second or so of both playing, their times reported, in step: each
+    where it is now, its last time on by as long as it was said. Not one
+    whose time has not moved yet: a seek still landing, say."""
 
-    d.pump(1.5)
+    said = {}
+
+    def now_ms(cell):
+        if cell not in said:
+            said[cell] = (cell.time, None)
+        elif said[cell][0] != cell.time:
+            said[cell] = (cell.time, time.monotonic())
+
+        time_ms, said_at = said[cell]
+        if said_at is None:
+            return time_ms
+        return time_ms + (time.monotonic() - said_at) * 1000
+
+    # 1.5 s to settle, then 6 times 250 ms apart
     gaps = []
-    for _ in range(6):
-        d.pump(0.25)
-        gaps.append(_gap(lead, follow))
+    for i in range(300):
+        d.pump(0.01)
+        gap = round(now_ms(follow) + 3000 - now_ms(lead))
+        if i >= 150 and i % 25 == 24:
+            gaps.append(gap)
     d.check(what, abs(median(gaps)) < IN_STEP_MS, gaps)
 
 

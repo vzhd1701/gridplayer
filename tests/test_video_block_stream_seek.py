@@ -259,6 +259,14 @@ class TestFromBeforeOnAFile:
         assert not block.is_seek_on_its_way
         assert block.time == 1040
 
+    def test_one_a_frame_short_of_it_neither(self, block):
+        self._sought_back(block)
+
+        # a paused frame's own time, short of where it was sent
+        _reported(block, 9990)
+
+        assert block.is_seek_on_its_way
+
     def test_one_played_on_further_ends_the_seek(self, block):
         self._sought_back(block)
 

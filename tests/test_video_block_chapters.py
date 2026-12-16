@@ -701,7 +701,10 @@ class TestTheOthersFollowingAStep:
             time=5200, position=0.25, is_seekable=True, is_video_initialized=True
         )
         # 2 s into its file, the moment the others have at 0
-        leader.sync = SimpleNamespace(shared_time=lambda time_ms: time_ms - 2000)
+        leader.sync = SimpleNamespace(
+            shared_time=lambda time_ms: time_ms - 2000,
+            stop_catching_up=lambda: None,
+        )
         others = [MagicMock(), MagicMock()]
         manager = SimpleNamespace(
             _ctx=SimpleNamespace(video_blocks=[others[0], leader, others[1]])

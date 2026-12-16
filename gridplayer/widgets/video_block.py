@@ -146,6 +146,11 @@ SEEK_SETTLE_MS = 500
 SEEK_HOLD_MAX_MS = 1000
 SEEK_HOLD_PAUSED_MS = 300
 
+# A time from before a seek, reported after it, can be a little short of
+# where the video was taken to be: VLC says a paused frame's own time, 19740
+# for one sent to 19750.
+SEEK_FROM_SHORT_MS = 50
+
 # The seek waited for counts as made once the time is about where it went: VLC
 # says the old place's until it gets to it. Exact, it lands a frame or so
 # short on a file, seconds short on a stream (SEEK_LANDING_MS).
@@ -1889,7 +1894,7 @@ class VideoBlock(QWidget):
         if (
             landing is SeekLanding.ASTRAY
             and not self._is_seek_heard
-            and self._is_played_on_from_before(new_time)
+            and self._is_played_on_from_before(new_time, SEEK_FROM_SHORT_MS)
         ):
             self._last_time = target
             return True
@@ -1897,17 +1902,18 @@ class VideoBlock(QWidget):
         self._seek_target = None
         return False
 
-    def _is_played_on_from_before(self, new_time) -> bool:
+    def _is_played_on_from_before(self, new_time, short_ms=0) -> bool:
         """Whether a time reported after the last seek is on from where the
-        video was as it was made, for as long as a seek is waited on at
-        most: where it was played on to, the seek not made yet."""
+        video was as it was made (or up to short_ms short of it), for as long
+        as a seek is waited on at most: where it was played on to, the seek
+        not made yet."""
 
         if self._seek_from_ms is None:
             return False
 
         played_ms = SEEK_HOLD_MAX_MS * max(self.video_params.rate, 1)
 
-        return 0 <= new_time - self._seek_from_ms <= played_ms
+        return -short_ms <= new_time - self._seek_from_ms <= played_ms
 
     def _seek_again(self, new_time) -> bool:
         """Make the last seek again, the stream having turned it down."""

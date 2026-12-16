@@ -602,6 +602,9 @@ class VideoBlocksManager(ManagerBase):
 
         shared_ms = leader.sync.shared_time(timecode)
 
+        # where it went is where the others are to be, caught up to it
+        leader.sync.stop_catching_up()
+
         for vb in others:
             vb.sync.go_to(shared_ms)
 
@@ -775,10 +778,14 @@ class VideoBlocksManager(ManagerBase):
 
     def follow_clock(self, clock: VideoBlock, time_ms: int, _length: int):
         """A time one playing is at, for those held out of the shared time
-        to go back into it by (see SyncControl). Not one whose seek is
-        still on its way: it says where it was until it lands; nor a live
-        one, whose time is the stream's, nor a still, whose clock runs on
-        (VLC's)."""
+        to go back into it by, and those just put into it to be caught up
+        by (see SyncControl). Not one whose seek is still on its way: it
+        says where it was until it lands; nor a live one, whose time is the
+        stream's, nor a still, whose clock runs on (VLC's). Nor, to catch
+        up by, one catching up itself, left out of step or looping a part of
+        its own."""
+
+        clock.sync.note_own_time(time_ms)
 
         if (
             self._ctx.seek_sync_mode != SeekSyncMode.TIMECODE
@@ -789,9 +796,16 @@ class VideoBlocksManager(ManagerBase):
         ):
             return
 
+        is_caught_up_to = clock.sync.is_clock_to_catch_up_to and not clock.is_live
+
         for vb in self._ctx.video_blocks:
-            if vb is not clock and vb.sync.is_held:
+            if vb is clock:
+                continue
+
+            if vb.sync.is_held:
                 vb.sync.follow_clock(clock, time_ms)
+            elif is_caught_up_to:
+                vb.sync.note_clock(clock, time_ms)
 
     def sync_frame_step_pause(self, is_paused: bool):
         """All paused for a step to another frame, where the others follow:

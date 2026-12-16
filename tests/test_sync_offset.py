@@ -13,7 +13,14 @@ from gridplayer.params.static import SeekSyncMode, VideoInitialState
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.utils.time_txt import offset_txt
 from gridplayer.widgets.video_block import VideoBlock
-from gridplayer.widgets.video_block_sync import END_HOLD_MS, SyncControl, SyncHold
+from gridplayer.widgets.video_block_sync import (
+    CATCH_UP_GUESS_MAX_MS,
+    CATCH_UP_TRIES,
+    CATCH_UP_WITHIN_MS,
+    END_HOLD_MS,
+    SyncControl,
+    SyncHold,
+)
 
 LENGTH_MS = 60_000
 
@@ -57,7 +64,7 @@ class Cell(QObject):
     def arriving_time(self):
         return self.time
 
-    def seek(self, time_ms):
+    def seek(self, time_ms, is_viewers=True):
         self.seeks.append(time_ms)
         self.time = time_ms
 
@@ -580,6 +587,260 @@ class TestClock:
         VideoBlocksManager.follow_clock(_manager(clock, follower), clock, 5_000, 0)
 
         assert follower.seeks[-1] == 2_000
+
+
+class TestCatchUp:
+    """Put into the shared time while another plays, one that starts late
+    is measured by the times of the one playing, and caught up."""
+
+    @pytest.fixture
+    def now(self):
+        now = [100.0]
+        with patch("gridplayer.widgets.video_block_sync.monotonic", lambda: now[0]):
+            yield now
+
+    def _cells(self):
+        lead = Cell(0)
+        lead.time = 10_000
+        follow = Cell(-3_000)
+        manager = _manager(lead, follow)
+        # the lead at 0:10, the follower sent to its 0:07
+        VideoBlocksManager.seek_others_timecode(manager, lead, 10_000)
+        return manager, lead, follow
+
+    def _played(self, now, manager, lead, follow, late_ms, reports=3, follow_from=None):
+        """Both playing, the follower that far behind, each reporting its
+        time every 250 ms, the lead first; from where they are (the follower
+        from where it was last sent)."""
+
+        lead_from = lead.time
+        if follow_from is None:
+            follow_from = follow.seeks[-1]
+        for i in range(1, reports + 1):
+            now[0] += 0.25
+            played = i * 250
+            lead.time = lead_from + played
+            VideoBlocksManager.follow_clock(manager, lead, lead.time, 0)
+            VideoBlocksManager.follow_clock(
+                manager, follow, follow_from + played - late_ms, 0
+            )
+            self._seek_made(follow)
+
+    @staticmethod
+    def _seek_made(cell):
+        """Its catch-up's seek, made once the report is done with."""
+
+        timer = cell.sync._catch_up_timer
+        if timer.isActive():
+            timer.stop()
+            cell.sync._seek_to_catch_up()
+
+    def test_one_late_is_sent_ahead_by_as_much(self, now):
+        manager, lead, follow = self._cells()
+
+        self._played(now, manager, lead, follow, late_ms=800)
+
+        # where the time is (0:10.75, its 0:07.75), and as far again as it
+        # was late, as long as a seek is guessed to take at most
+        assert follow.seeks == [7_000, 7_750 + CATCH_UP_GUESS_MAX_MS]
+
+    def test_not_so_far_if_it_was_not_so_late(self, now):
+        manager, lead, follow = self._cells()
+
+        self._played(now, manager, lead, follow, late_ms=300)
+
+        assert follow.seeks == [7_000, 7_750 + 300]
+
+    def test_its_seek_is_made_once_the_report_is_done_with(self, now):
+        manager, lead, follow = self._cells()
+
+        for i in range(1, 4):
+            now[0] += 0.25
+            VideoBlocksManager.follow_clock(manager, lead, 10_000 + i * 250, 0)
+            VideoBlocksManager.follow_clock(manager, follow, 7_000 + i * 250 - 800, 0)
+
+        # the driver reports the time from inside the seek
+        assert follow.seeks == [7_000]
+        assert follow.sync._catch_up_timer.isActive()
+
+    def test_not_to_a_time_said_before_it_was_sent(self, now):
+        lead = Cell(0)
+        follow = Cell(-3_000)
+        manager = _manager(lead, follow)
+        VideoBlocksManager.follow_clock(manager, lead, 10_000, 0)
+
+        # the lead sent to 1:00, saying nothing until it lands
+        lead.is_seek_on_its_way = True
+        VideoBlocksManager.seek_others_timecode(manager, lead, 50_000)
+        for i in range(1, 4):
+            now[0] += 0.1
+            VideoBlocksManager.follow_clock(manager, lead, 10_000 + i * 100, 0)
+            VideoBlocksManager.follow_clock(manager, follow, 47_000 + i * 100, 0)
+            self._seek_made(follow)
+
+        assert follow.seeks == [47_000]
+
+    def test_not_to_one_looping_a_part_of_its_own(self, now):
+        manager, lead, follow = self._cells()
+        lead.video_params.loop_start = 0
+
+        self._played(now, manager, lead, follow, late_ms=800)
+
+        assert follow.seeks == [7_000]
+
+    def test_at_another_rate_by_the_clock_on_the_wall(self, now):
+        manager, lead, follow = self._cells()
+        lead.video_params.rate = follow.video_params.rate = 2.0
+
+        for i in range(1, 4):
+            now[0] += 0.25
+            played = i * 500
+            VideoBlocksManager.follow_clock(manager, lead, 10_000 + played, 0)
+            VideoBlocksManager.follow_clock(manager, follow, 7_000 + played - 800, 0)
+            self._seek_made(follow)
+
+        # 800 ms of the video late is 400 of the wall: as far ahead, at 2x
+        assert follow.seeks == [7_000, 8_500 + 400 * 2]
+
+    def test_not_until_its_time_moves(self, now):
+        manager, lead, follow = self._cells()
+
+        # still where it waited, about to start, the lead on its way
+        for i in range(1, 5):
+            now[0] += 0.25
+            VideoBlocksManager.follow_clock(manager, lead, 10_000 + i * 250, 0)
+            VideoBlocksManager.follow_clock(manager, follow, 7_000, 0)
+
+        assert follow.seeks == [7_000]
+
+    def test_one_in_step_is_left_as_it_is(self, now):
+        manager, lead, follow = self._cells()
+
+        self._played(now, manager, lead, follow, late_ms=100)
+
+        assert follow.seeks == [7_000]
+
+    def test_one_in_step_then_stalled_is_caught_up(self, now):
+        manager, lead, follow = self._cells()
+        self._played(now, manager, lead, follow, late_ms=0)
+
+        # stalled half a second after its first pictures
+        self._played(now, manager, lead, follow, late_ms=500, follow_from=7_750)
+
+        assert follow.seeks[-1] == 8_500 + 500
+
+    def test_watched_so_long(self, now):
+        manager, lead, follow = self._cells()
+        self._played(now, manager, lead, follow, late_ms=0)
+
+        now[0] += CATCH_UP_WITHIN_MS / 1000
+        self._played(now, manager, lead, follow, late_ms=800)
+
+        assert follow.seeks == [7_000]
+
+    def test_still_out_it_is_tried_again_further_ahead(self, now):
+        manager, lead, follow = self._cells()
+        self._played(now, manager, lead, follow, late_ms=800)
+
+        # sent 500 ms ahead, to its 0:08.25, it landed 300 ms short still:
+        # its seek takes 800
+        self._played(now, manager, lead, follow, late_ms=800)
+
+        # where the time is (0:11.50, its 0:08.50), and 800 ahead
+        assert follow.seeks == [7_000, 8_250, 8_500 + 800]
+
+    def test_the_next_time_as_far_as_its_seek_took(self, now):
+        manager, lead, follow = self._cells()
+        self._played(now, manager, lead, follow, late_ms=800)
+        self._played(now, manager, lead, follow, late_ms=800)
+
+        # sent again, late again
+        lead.time = 20_000
+        VideoBlocksManager.seek_others_timecode(manager, lead, 20_000)
+        self._played(now, manager, lead, follow, late_ms=2_000)
+
+        assert follow.seeks[-1] == 17_750 + 800
+
+    def test_only_so_many_times(self, now):
+        manager, lead, follow = self._cells()
+
+        # each try lands as far short as the first
+        for i in range(CATCH_UP_TRIES + 1):
+            self._played(now, manager, lead, follow, late_ms=800 * (i + 1))
+
+        assert len(follow.seeks) == 1 + CATCH_UP_TRIES
+
+    def test_left_out_of_step_it_is_no_clock(self, now):
+        manager, lead, follow = self._cells()
+
+        for i in range(CATCH_UP_TRIES + 1):
+            self._played(now, manager, lead, follow, late_ms=800 * (i + 1))
+        now[0] += CATCH_UP_WITHIN_MS / 1000
+
+        assert not follow.sync.is_clock_to_catch_up_to
+        assert lead.sync.is_clock_to_catch_up_to
+
+    def test_what_a_seek_takes_is_learned_over_two(self, now):
+        manager, lead, follow = self._cells()
+        self._played(now, manager, lead, follow, late_ms=800)
+        # 500 ahead, 300 short: 800; then 800 ahead, 200 short: 1000
+        self._played(now, manager, lead, follow, late_ms=800)
+        self._played(now, manager, lead, follow, late_ms=1_000)
+
+        assert follow.sync._seek_takes_ms == (800 + 1_000) / 2
+
+    def test_not_paused(self, now):
+        manager, lead, follow = self._cells()
+        follow.video_params.is_paused = True
+
+        self._played(now, manager, lead, follow, late_ms=800)
+
+        assert follow.seeks == [7_000]
+
+    def test_not_long_after(self, now):
+        manager, lead, follow = self._cells()
+        now[0] += CATCH_UP_WITHIN_MS / 1000
+
+        self._played(now, manager, lead, follow, late_ms=800)
+
+        assert follow.seeks == [7_000]
+
+    def test_not_at_another_rate(self, now):
+        manager, lead, follow = self._cells()
+        follow.video_params.rate = 2.0
+
+        self._played(now, manager, lead, follow, late_ms=800)
+
+        assert follow.seeks == [7_000]
+
+    def test_not_to_one_catching_up_itself(self, now):
+        lead = Cell(0)
+        first = Cell(-3_000)
+        second = Cell(-1_000)
+        manager = _manager(lead, first, second)
+        VideoBlocksManager.seek_others_timecode(manager, lead, 10_000)
+
+        for i in range(1, 6):
+            now[0] += 0.25
+            VideoBlocksManager.follow_clock(manager, second, 9_000 + i * 250, 0)
+            VideoBlocksManager.follow_clock(manager, first, 6_000 + i * 250, 0)
+
+        assert first.seeks == [7_000]
+
+    def test_one_leading_a_seek_is_not_caught_up(self, now):
+        manager, lead, follow = self._cells()
+
+        VideoBlocksManager.seek_others_timecode(manager, follow, 7_000)
+
+        assert not follow.sync.is_catching_up
+        assert lead.sync.is_catching_up
+
+    def test_held_it_is_not(self, now):
+        _, _, follow = self._cells()
+
+        follow.sync.go_to(-5_000)
+
+        assert not follow.sync.is_catching_up
 
 
 class TestPlayLinesUp:
