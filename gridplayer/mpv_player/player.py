@@ -758,6 +758,12 @@ class MpvPlayer(QObject):
         self._time_reads = QTimer(self)
         self._time_reads.setInterval(TIME_REPORT_MS)
         self._time_reads.timeout.connect(self._read_time)
+        # What a restart asks: where it landed, and whether its frames are
+        # interlaced. See _AskedOneAtATime
+        self._landing_asks = _AskedOneAtATime(
+            lambda on_read: self._ask_time(on_read=on_read)
+        )
+        self._frame_asks = _AskedOneAtATime(self._ask_frame_interlaced)
         # a seek to a key frame forwards, as (from, exactly), once mpv has it: see
         # seek_key_frame. Counted, so only the last one made is.
         self._forward_seek: tuple[float, float] | None = None
@@ -1125,10 +1131,21 @@ class MpvPlayer(QObject):
         with self._telling:
             self.mpv.command_async("stop")
 
-    def command(self, *args, **kwargs) -> None:
+    def command(self, *args, **kwargs) -> bool:
+        """Whether it was sent: not closing, nor with mpv's queue full, which a
+        flood of its own events can fill."""
+
         with self._telling:
-            if not self._is_closing:
+            if self._is_closing:
+                return False
+
+            try:
                 self.mpv.command_async(*args, **kwargs)
+            except MemoryError:
+                self._log.warning(f"mpv took no more commands: {args[0]} not sent")
+                return False
+
+            return True
 
     def set_option(self, name: str, value) -> None:
         # mpv.conf's own, but for the decoder, which deinterlacing needs its way
@@ -1767,13 +1784,18 @@ class MpvPlayer(QObject):
         ):
             return
 
-        self.command(
+        self._frame_asks.ask()
+
+    def _ask_frame_interlaced(self, on_read) -> bool:
+        return self.command(
             "expand-text",
             "${=video-frame-info/interlaced}",
-            callback=self._on_frame_read,
+            callback=partial(self._on_frame_read, on_read),
         )
 
-    def _on_frame_read(self, _error, frame_says) -> None:
+    def _on_frame_read(self, on_read, _error, frame_says) -> None:
+        on_read()
+
         if frame_says == "yes":
             self._is_interlaced = True
 
@@ -1900,7 +1922,7 @@ class MpvPlayer(QObject):
                 if self._step_seek is not None and self._step_taken == self._step_seek:
                     self._on_step_landed()
                 elif not self.is_paused:
-                    self._ask_time()
+                    self._landing_asks.ask()
                 self._check_forward_seek()
                 # the frame a deinterlacer coming off leaves, paused or not
                 self._check_frames_interlaced()
@@ -2220,15 +2242,22 @@ class MpvPlayer(QObject):
         if self._is_media_read and not self.is_paused:
             self._ask_time(is_seek_landed=False)
 
-    def _ask_time(self, is_seek_landed: bool = True, is_step: bool = False) -> None:
+    def _ask_time(
+        self, is_seek_landed: bool = True, is_step: bool = False, on_read=None
+    ) -> bool:
         # the time, or nothing while there's none
-        self.command(
+        return self.command(
             "expand-text",
             "${=time-pos:}",
-            callback=partial(self._on_time_read, is_seek_landed, is_step),
+            callback=partial(self._on_time_read, is_seek_landed, is_step, on_read),
         )
 
-    def _on_time_read(self, is_seek_landed: bool, is_step: bool, error, text) -> None:
+    def _on_time_read(
+        self, is_seek_landed: bool, is_step: bool, on_read, error, text
+    ) -> None:
+        if on_read is not None:
+            on_read()
+
         try:
             seconds = float(text) if error is None and text else None
         except ValueError:
@@ -2571,6 +2600,44 @@ def devices_of_first_output(listed, outputs=None) -> tuple[AudioDevice, ...]:
     return next(
         (tuple(by_output[output]) for output in outputs if output in by_output), ()
     )
+
+
+class _AskedOneAtATime:
+    """What each restart asks mpv: one ask out at a time, and one more once
+    it's answered if restarts came meanwhile. A stream gone bad has mpv seek
+    and restart thousands of times a second, and an ask for each filled its
+    queue, till it took no more commands.
+
+    send(on_read) sends the ask, its answer calling on_read first; it says
+    whether it was sent. Asked from mpv's event thread and the GUI's: sent
+    outside the lock, as sending takes the player's own."""
+
+    def __init__(self, send) -> None:
+        self._send = send
+        self._lock = threading.Lock()
+        self._is_out = False
+        self._is_wanted_again = False
+
+    def ask(self) -> None:
+        with self._lock:
+            if self._is_out:
+                self._is_wanted_again = True
+                return
+
+            self._is_out = True
+            self._is_wanted_again = False
+
+        if not self._send(self._on_read):
+            with self._lock:
+                self._is_out = False
+
+    def _on_read(self) -> None:
+        with self._lock:
+            self._is_out = False
+            is_wanted_again = self._is_wanted_again
+
+        if is_wanted_again:
+            self.ask()
 
 
 def _mpv_log_level(log_level: int) -> str:

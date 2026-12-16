@@ -6242,3 +6242,74 @@ def test_bands_a_chain_not_made_yet_refuses_set_anew():
 
     (af,) = _af_set(player)
     assert "entry(60,2.0)" in af
+
+
+class TestAskedOneAtATime:
+    """A stream gone bad restarts thousands of times a second: one ask out
+    for all of them, and one more after."""
+
+    def _asks(self, sent=True):
+        from gridplayer.mpv_player.player import _AskedOneAtATime
+
+        out = []
+
+        def send(on_read):
+            out.append(on_read)
+            return sent
+
+        return _AskedOneAtATime(send), out
+
+    def test_one_out_at_a_time(self):
+        asks, out = self._asks()
+
+        for _ in range(1000):
+            asks.ask()
+
+        assert len(out) == 1
+
+    def test_once_more_after_if_asked_meanwhile(self):
+        asks, out = self._asks()
+
+        asks.ask()
+        asks.ask()
+        asks.ask()
+        out[0]()
+
+        assert len(out) == 2
+
+        out[1]()
+        assert len(out) == 2
+
+    def test_not_again_if_not_asked_meanwhile(self):
+        asks, out = self._asks()
+
+        asks.ask()
+        out[0]()
+        asks.ask()
+
+        assert len(out) == 2
+
+    def test_one_not_sent_is_not_waited_for(self):
+        asks, out = self._asks(sent=False)
+
+        asks.ask()
+        asks.ask()
+
+        assert len(out) == 2
+
+
+def test_a_full_queue_drops_the_command(caplog):
+    from gridplayer.mpv_player.player import MpvPlayer
+
+    player = SimpleNamespace(
+        _telling=threading.RLock(),
+        _is_closing=False,
+        _log=logging.getLogger("MpvPlayer"),
+        mpv=MagicMock(),
+    )
+    player.mpv.command_async.side_effect = MemoryError("mpv event queue full")
+
+    with caplog.at_level(logging.WARNING):
+        assert MpvPlayer.command(player, "expand-text", "x") is False
+
+    assert "expand-text not sent" in caplog.text
