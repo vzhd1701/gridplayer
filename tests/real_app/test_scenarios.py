@@ -20,7 +20,7 @@ import pytest
 
 from gridplayer.utils.media_libs import find_libmpv
 from tests.real_app import media
-from tests.real_app.run import HANG_FILE
+from tests.real_app.run import HANG_FILE, STALL_FILE
 
 SCENARIOS_DIR = Path(__file__).parent / "scenarios"
 SCENARIOS = sorted(
@@ -116,6 +116,8 @@ ALSO_ON_SOFTWARE_MPV = (
 RUN_TIMEOUT_SEC = 300
 # a run gone this long says where each thread was stuck, before it's killed
 HANG_SEC = RUN_TIMEOUT_SEC - 20
+# an app standing still this long says where each thread was, each time
+STALL_SEC = 5
 
 pytestmark = [
     pytest.mark.real_app,
@@ -199,7 +201,11 @@ def _run_scenario(scenario, out, env=None):
         run = subprocess.run(
             [sys.executable, "-m", "tests.real_app.run", scenario, "--out", str(out)],
             cwd=media.REPO,
-            env={**(env or os.environ), "REAL_APP_HANG_S": str(HANG_SEC)},
+            env={
+                **(env or os.environ),
+                "REAL_APP_HANG_S": str(HANG_SEC),
+                "REAL_APP_STALL_S": str(STALL_SEC),
+            },
             capture_output=True,
             text=True,
             timeout=RUN_TIMEOUT_SEC,
@@ -210,7 +216,9 @@ def _run_scenario(scenario, out, env=None):
         # is done (seen on a Windows arm64 runner, 2026-11-20). Its last
         # word says where: run.py's "run: closing" or "run: exiting"
         if not report_file.exists():
-            raise
+            pytest.fail(
+                f"hung, the run didn't end in {RUN_TIMEOUT_SEC} s{_stalls(out)}"
+            )
         pytest.fail(
             f"the scenario was done, but the run didn't end in {RUN_TIMEOUT_SEC} s;"
             f" the last it said:\n{_text(hung.stdout)[-1500:]}"
@@ -232,6 +240,22 @@ def _run_scenario(scenario, out, env=None):
 
     assert report["ok"], "\n".join(
         [f"see {out}", *report["failures"], *report["errors"]]
+    ) + _stalls(out)
+
+
+def _stalls(out) -> str:
+    """Where each thread was as the app stood still, the last it said."""
+
+    stall_file = out / STALL_FILE
+
+    if not stall_file.exists() or not stall_file.stat().st_size:
+        return ""
+
+    text = stall_file.read_text(encoding="utf-8", errors="replace")
+    return (
+        f"\nthe app stood still for {STALL_SEC} s or more;"
+        f" the last it said of where each thread was:\n"
+        f"{text[text.rfind('Timeout (') :][-6000:]}"
     )
 
 

@@ -25,7 +25,11 @@ app saved. Exits 0 when every check passed and nothing raised, 1 when not,
 2 when the run could not start.
 
 With REAL_APP_HANG_S set, a run still going after that many seconds is taken
-for hung: every thread's stack goes into hung.txt and the process ends.
+for hung: every thread's stack goes into hung.txt and the process ends. With
+REAL_APP_STALL_S set, an app that stands still that long, nothing handled on
+its GUI thread, says where every thread was in stalls.txt, each time and
+again every so long while it stands still. That takes the hang watch's
+timer: an app stuck for good keeps saying so there, and isn't ended.
 """
 
 import argparse
@@ -36,15 +40,23 @@ import json
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from gridplayer.utils.misc import end_process
 from tests.real_app import media
 
 HANG_FILE = "hung.txt"
+STALL_FILE = "stalls.txt"
 
 # open for the run, for faulthandler to write to
 _hang_file = None
+_stall_file = None
+# when the run is taken for hung, by time.monotonic(); the stall watch's
+# seconds, and the GUI's timer that keeps putting its dump off
+_hang_at: float | None = None
+_stall_s: float | None = None
+_stall_timer = None
 
 
 def _load(scenario: str):
@@ -62,7 +74,7 @@ def _watch_for_a_hang(out: Path) -> None:
     of faulthandler's own, which needs nothing of a Python thread stuck in
     VLC or mpv."""
 
-    global _hang_file
+    global _hang_file, _hang_at
 
     hang_s = os.environ.get("REAL_APP_HANG_S")
 
@@ -70,23 +82,64 @@ def _watch_for_a_hang(out: Path) -> None:
         return
 
     _hang_file = (out / HANG_FILE).open("w", encoding="utf-8")
+    _hang_at = time.monotonic() + float(hang_s)
     faulthandler.dump_traceback_later(float(hang_s), exit=True, file=_hang_file)
 
 
-def _stop_watching(out: Path) -> None:
-    """A run that ended leaves no hung.txt."""
+def _watch_for_stalls(out: Path) -> None:
+    """Where every thread was, each time the GUI thread stood still for so
+    long: a timer of it puts faulthandler's dump off every second, which only
+    goes as nothing is handled there, the GIL held elsewhere say, and again
+    every so long while that lasts. faulthandler has the one timer, which
+    the hang watch gets back for the last stretch, should the GUI get there."""
 
-    if _hang_file is None:
+    global _stall_file, _stall_s, _stall_timer
+
+    stall_s = os.environ.get("REAL_APP_STALL_S")
+
+    if not stall_s:
         return
 
+    from PyQt6.QtCore import QTimer
+
+    _stall_s = float(stall_s)
+    _stall_file = (out / STALL_FILE).open("w", encoding="utf-8")
+    _stall_timer = QTimer()
+    _stall_timer.timeout.connect(_put_stall_dump_off)
+    _stall_timer.start(1000)
+    _put_stall_dump_off()
+
+
+def _put_stall_dump_off() -> None:
+    hang_left = None if _hang_at is None else _hang_at - time.monotonic()
+
+    if hang_left is not None and hang_left <= _stall_s:
+        faulthandler.dump_traceback_later(
+            max(hang_left, 0.01), exit=True, file=_hang_file
+        )
+        _stall_timer.stop()
+        return
+
+    faulthandler.dump_traceback_later(_stall_s, repeat=True, file=_stall_file)
+
+
+def _stop_watching(out: Path) -> None:
+    """A run that ended leaves no hung.txt, nor stalls.txt if it had none."""
+
     faulthandler.cancel_dump_traceback_later()
-    # closed first: Windows deletes no open file
-    _hang_file.close()
 
-    hang_file = out / HANG_FILE
+    if _stall_timer is not None:
+        _stall_timer.stop()
 
-    if not hang_file.stat().st_size:
-        hang_file.unlink()
+    for file, name in ((_hang_file, HANG_FILE), (_stall_file, STALL_FILE)):
+        if file is None:
+            continue
+
+        # closed first: Windows deletes no open file
+        file.close()
+
+        if not (out / name).stat().st_size:
+            (out / name).unlink()
 
 
 def main() -> int:
@@ -118,6 +171,8 @@ def main() -> int:
     # An exception in a Qt slot goes here; with Python's own hook PyQt
     # aborts the process instead
     sys.excepthook = driver.error
+
+    _watch_for_stalls(out)
 
     try:
         module.scenario(driver)
