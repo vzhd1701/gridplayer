@@ -49,6 +49,7 @@ from gridplayer.params.theme import current_colors
 from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.darkmode import is_dark_mode
 from gridplayer.utils.macos_window import without_window_animation
+from gridplayer.utils.stale_events import filter_first, own_object
 
 # how wide a tip gets before it wraps, in characters of its font
 TIP_MAX_CHARS = 72
@@ -507,6 +508,9 @@ class TooltipManager(QObject):
     def eventFilter(self, event_object, event):
         event_type = event.type()
 
+        # the app's first filter, see install_tooltips
+        event = own_object(event, event_type)
+
         if event_type == QEvent.Type.ToolTip:
             if isinstance(event_object, QWidget):
                 return self._on_tooltip_event(event_object, event)
@@ -731,9 +735,11 @@ class TooltipManager(QObject):
 
 
 def install_tooltips(app) -> TooltipManager:
-    """Put our tooltips in place of Qt's for the whole app."""
+    """Put our tooltips in place of Qt's for the whole app. Asked of every
+    event as it is, the manager is also the first filter, which gives each
+    its own object (stale_events.py)."""
 
     manager = TooltipManager(app)
-    app.installEventFilter(manager)
+    filter_first(app, manager)
 
     return manager

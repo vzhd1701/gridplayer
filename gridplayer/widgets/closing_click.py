@@ -1,6 +1,8 @@
 from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.utils.stale_events import filter_app_events
+
 # how soon after a popup closes, not by a pick, a click is taken for the one
 # that closed it
 CLOSING_CLICK_MS = 300
@@ -16,9 +18,8 @@ class EatenClick(QObject):
     closed by a click."""
 
     def __init__(self):
-        app = QApplication.instance()
-        super().__init__(app)
-        app.installEventFilter(self)
+        super().__init__(QApplication.instance())
+        filter_app_events(self)
         self._is_done = False
         self._is_pressed = False
         QTimer.singleShot(CLOSING_CLICK_MS, self._expire)

@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 from gridplayer.dialogs.video_parameters_controls import CARD_PADDING, card_headings
 from gridplayer.params.theme import secondary_text_color
 from gridplayer.utils.qt import bold, translate
+from gridplayer.utils.stale_events import filter_app_events
 from gridplayer.widgets.section_links import LINK_SPACING, Pill
 from gridplayer.widgets.settings_controls import (
     CARD_RADIUS,
@@ -322,7 +323,7 @@ class GroupsCard(QWidget):
         self.show()
         self.setFocus(Qt.FocusReason.PopupFocusReason)
         self.anchor.setChecked(True)
-        QApplication.instance().installEventFilter(self)
+        filter_app_events(self)
 
     def close_card(self):
         if self.isHidden():

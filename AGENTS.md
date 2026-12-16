@@ -209,6 +209,11 @@ use nothing newer than 6.11.
   `QPointF`.
 * `QTimer.singleShot(0, obj.signal.emit)` crashes the process if `obj` is
   deleted before it runs: pass the signal itself, `obj.signal`.
+* PyQt can give an event filter or `event()` an event as the object of an old
+  one that was at its address, should that be still held (#349). The app's
+  first filter, the tooltips', gives each event its own object
+  (`utils/stale_events.py`): a filter for the whole app put in once it runs
+  goes in with `filter_app_events`, to stay behind it.
 * An app-wide event filter keeps no Python reference to a window Qt made
   itself (a combo box's list): it can go without Python knowing. Keep its
   address (`sip.unwrapinstance`) and look it up in `topLevelWidgets()`.
