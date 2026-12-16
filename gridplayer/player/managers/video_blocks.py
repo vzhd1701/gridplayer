@@ -757,8 +757,10 @@ class VideoBlocksManager(ManagerBase):
         go to its moment first: each was left where it was when opened.
         """
 
+        # where it is going: a seek made while paused says nothing of
+        # landing until it plays (VLC's)
         if not is_paused and self._is_lined_up_on_play():
-            self.seek_others_timecode(leader, leader.time)
+            self.seek_others_timecode(leader, leader.arriving_time)
 
         if not self._ctx.is_pause_sync:
             return

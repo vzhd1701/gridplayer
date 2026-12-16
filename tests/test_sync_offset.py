@@ -50,6 +50,8 @@ class Cell(QObject):
         self._ctx = SimpleNamespace(seek_sync_mode=SeekSyncMode.TIMECODE)
         self.seeks = []
         self.time = 0
+        # where a seek on its way is going, the time saying where it was
+        self.going_to = None
         # a play or pause sent and not yet reported: what it will be
         self.pause_on_its_way = None
         self.sync = SyncControl(self)
@@ -62,7 +64,7 @@ class Cell(QObject):
 
     @property
     def arriving_time(self):
-        return self.time
+        return self.time if self.going_to is None else self.going_to
 
     def seek(self, time_ms, is_viewers=True):
         self.seeks.append(time_ms)
@@ -827,6 +829,17 @@ class TestCatchUp:
 
         assert first.seeks == [7_000]
 
+    def test_out_of_its_file_it_is_held_there(self, now):
+        manager, lead, follow = self._cells()
+
+        # sent to 0:10 by the lead, which went to 0:01
+        lead.time = 1_000
+        self._played(now, manager, lead, follow, late_ms=0)
+
+        # its 0:00 is the lead's 0:03
+        assert follow.sync.hold == SyncHold.WAITING
+        assert follow.seeks[-1] == 0
+
     def test_one_leading_a_seek_is_not_caught_up(self, now):
         manager, lead, follow = self._cells()
 
@@ -841,6 +854,73 @@ class TestCatchUp:
         follow.sync.go_to(-5_000)
 
         assert not follow.sync.is_catching_up
+
+
+class TestHoldWatched:
+    """Held, it is seen to stay paused where it was held."""
+
+    def _held(self):
+        follow = Cell(0)
+        follow.sync.go_to(LENGTH_MS)
+        assert follow.sync.hold == SyncHold.ENDED
+        return follow
+
+    def _checked(self, cell):
+        timer = cell.sync._hold_timer
+        assert timer.isActive()
+        timer.stop()
+        cell.sync._check_hold()
+
+    def test_a_seek_there_lost_is_made_again(self):
+        follow = self._held()
+        held_at = follow.seeks[-1]
+
+        # gone round by mpv's own loop as it was made
+        follow.time = 1
+        self._checked(follow)
+
+        assert follow.seeks == [held_at, held_at]
+
+    def test_twice_at_most(self):
+        follow = self._held()
+
+        for _ in range(4):
+            follow.time = 1
+            self._checked(follow)
+
+        assert len(follow.seeks) == 1 + 2
+
+    def test_a_pause_lost_is_sent_again(self):
+        follow = self._held()
+
+        follow.video_params.is_paused = False
+        self._checked(follow)
+
+        assert follow.video_params.is_paused
+
+    def test_where_it_was_held_it_is_left(self):
+        follow = self._held()
+
+        self._checked(follow)
+
+        assert len(follow.seeks) == 1
+
+    def test_not_once_let_go(self):
+        follow = self._held()
+
+        follow.sync.let_go()
+
+        assert not follow.sync._hold_timer.isActive()
+
+    def test_a_seek_on_its_way_is_waited_for(self):
+        follow = self._held()
+
+        follow.time = 1
+        follow.is_seek_on_its_way = True
+        self._checked(follow)
+
+        assert len(follow.seeks) == 1
+        assert follow.sync._hold_timer.isActive()
 
 
 class TestPlayLinesUp:
@@ -859,6 +939,15 @@ class TestPlayLinesUp:
 
         assert follower.seeks == [7_000]
         assert not follower.video_params.is_paused
+
+    def test_to_where_it_is_going(self):
+        leader, follower = self._cells(-3_000)
+        # sent to 0:20 while paused: no time said yet
+        leader.going_to = 20_000
+
+        VideoBlocksManager.sync_pause(_manager(leader, follower), leader, False)
+
+        assert follower.seeks == [17_000]
 
     def test_not_without_offsets(self):
         leader, follower = self._cells(0)

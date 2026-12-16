@@ -62,6 +62,15 @@ CATCH_UP_AHEAD_MAX_MS = 1500
 # this: VLC's can be 500 ms apart
 CLOCK_REACH_MS = 600
 
+# Held, it is seen to stay paused where it was held, this often for so many
+# times: the seek there can be lost (mpv's own loop going round as it is
+# made), and the pause too (a play still landing). Off by more than this, it
+# is sent there again, twice at most.
+HOLD_CHECK_MS = 400
+HOLD_CHECKS = 8
+HOLD_OFF_MS = 500
+HOLD_SEEKS = 2
+
 
 def is_clock(block) -> bool:
     """Whether it tells the shared time: playing in it, where it says."""
@@ -119,6 +128,15 @@ class SyncControl(VideoBlockPart):
         self._catch_up_timer.setSingleShot(True)
         self._catch_up_timer.setInterval(0)
         self._catch_up_timer.timeout.connect(self._seek_to_catch_up)
+
+        # where it was held, seen to stay there: see HOLD_CHECK_MS
+        self._hold_ms = 0
+        self._hold_checks = 0
+        self._hold_seeks = 0
+        self._hold_timer = QTimer(block)
+        self._hold_timer.setSingleShot(True)
+        self._hold_timer.setInterval(HOLD_CHECK_MS)
+        self._hold_timer.timeout.connect(self._check_hold)
 
     @property
     def offset(self) -> int:
@@ -449,11 +467,6 @@ class SyncControl(VideoBlockPart):
             ahead_ms = round(max(CATCH_UP_MS, guess_ms))
 
         target_ms = round(shared_now_ms + self.offset + ahead_ms * rate)
-        length = block.video_driver.length
-        if target_ms < 0 or (length > 0 and target_ms > length - END_HOLD_MS):
-            self._give_up_catching_up()
-            return
-
         self._catch_up_ahead_ms = ahead_ms
         self._catch_up_to_ms = target_ms
         self._catch_up_timer.start()
@@ -471,6 +484,12 @@ class SyncControl(VideoBlockPart):
             or block.is_paused_soon
         ):
             self._catch_up_ahead_ms = None
+            return
+
+        # out of its file: held at its start or its end, as for any seek
+        length = block.video_driver.length
+        if target_ms < 0 or (length > 0 and target_ms > length - END_HOLD_MS):
+            self.go_to(target_ms - self.offset)
             return
 
         self._try_again_soon()
@@ -503,6 +522,37 @@ class SyncControl(VideoBlockPart):
         self._start_timer.stop()
 
         block.seek(time_ms)
+        self._watch_hold(time_ms)
+
+    def _watch_hold(self, time_ms: int):
+        self._hold_ms = time_ms
+        self._hold_checks = HOLD_CHECKS
+        self._hold_seeks = HOLD_SEEKS
+        self._hold_timer.start()
+
+    def _check_hold(self):
+        """Still where it was held, paused: else paused and sent there again.
+        Not while it loads, or a seek is on its way: seen again later."""
+
+        block = self._block
+
+        if not self.is_held or self._hold_checks <= 0:
+            return
+
+        self._hold_checks -= 1
+
+        if not block.is_video_initialized or block.is_seek_on_its_way:
+            self._hold_timer.start()
+            return
+
+        if not block.is_paused_soon:
+            block.set_own_pause(True)
+
+        if abs(block.time - self._hold_ms) > HOLD_OFF_MS and self._hold_seeks > 0:
+            self._hold_seeks -= 1
+            block.seek(self._hold_ms, is_viewers=False)
+
+        self._hold_timer.start()
 
     def let_go(self):
         """Back in the shared time: playing again if it was, or if the
@@ -522,6 +572,7 @@ class SyncControl(VideoBlockPart):
 
         self.hold = None
         self._start_timer.stop()
+        self._hold_timer.stop()
         self._clock = None
         self.stop_catching_up()
 
@@ -544,6 +595,7 @@ class SyncControl(VideoBlockPart):
         self._start_timer.stop()
         self._clock = None
         self._block.set_own_pause(True)
+        self._watch_hold(self._hold_ms)
 
     def forget_offset(self):
         """Another file in its cell: its moments are its own."""

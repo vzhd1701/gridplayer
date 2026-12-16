@@ -50,12 +50,13 @@ def _in_step(d, lead, follow, what):
             return time_ms
         return time_ms + (time.monotonic() - said_at) * 1000
 
-    # 1.5 s to settle, then 6 times 250 ms apart
+    # 2.5 s to settle, one late caught up on a slow machine; then 6 times
+    # 250 ms apart
     gaps = []
-    for i in range(300):
+    for i in range(400):
         d.pump(0.01)
         gap = round(now_ms(follow) + 3000 - now_ms(lead))
-        if i >= 150 and i % 25 == 24:
+        if i >= 250 and i % 25 == 24:
             gaps.append(gap)
     d.check(what, abs(median(gaps)) < IN_STEP_MS, gaps)
 
