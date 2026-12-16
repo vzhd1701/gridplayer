@@ -34,9 +34,10 @@ KNOWN_BUGS = {
     "an audio file plays beside it",
 }
 
-# VLC's scenarios left out on the Mac CI runner. sync_offset: there the
-# test makes one video ~1 s behind, while the app's own measure has it in
-# step (2026-12-16); never seen on a Mac of our own
+# scenarios left out on the Mac CI runner, whatever the driver. sync_offset:
+# there the test makes one video 0.4-1 s behind, on VLC and MPV both, while
+# the app's own measure has it in step (2026-12-16); never seen on a Mac of
+# our own
 NOT_ON_MAC_CI = {"sync_offset"}
 
 # the scenarios of a driver that isn't there on every machine
@@ -148,8 +149,7 @@ def test_scenario(scenario, tmp_path):
     if scenario in NEEDS_LIBMPV and "mpv_hw" not in MPV_DRIVERS_RUN:
         pytest.skip("Hardware MPV not run here")
 
-    if scenario in NOT_ON_MAC_CI and sys.platform == "darwin" and os.environ.get("CI"):
-        pytest.skip("not on the Mac CI runner")
+    _skip_on_mac_ci(scenario)
 
     _run_scenario(scenario, tmp_path / scenario)
 
@@ -162,6 +162,8 @@ def test_scenario_on_mpv(scenario, driver, tmp_path):
 
     if driver not in MPV_DRIVERS_RUN:
         pytest.skip(f"{driver} not run here")
+
+    _skip_on_mac_ci(scenario)
 
     _run_scenario(
         scenario,
@@ -183,6 +185,11 @@ def test_mpv_scenario_on_software(scenario, tmp_path):
         tmp_path / scenario,
         env={**os.environ, "REAL_APP_VIDEO_DRIVER": "mpv_sw"},
     )
+
+
+def _skip_on_mac_ci(scenario):
+    if scenario in NOT_ON_MAC_CI and sys.platform == "darwin" and os.environ.get("CI"):
+        pytest.skip("not on the Mac CI runner")
 
 
 def _run_scenario(scenario, out, env=None):
