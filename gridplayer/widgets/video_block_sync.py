@@ -17,6 +17,7 @@ seconds on a slow machine. Nothing would take it back in step then: it is
 measured against the time of one playing, and caught up (note_own_time).
 """
 
+import logging
 import math
 from enum import Enum, auto
 from statistics import median
@@ -93,6 +94,8 @@ class SyncHold(Enum):
 class SyncControl(VideoBlockPart):
     def __init__(self, block):
         super().__init__(block)
+
+        self._log = logging.getLogger(self.__class__.__name__)
 
         self.hold: SyncHold | None = None
         # whether it plays once let go: as it was when held, as the play and
@@ -437,6 +440,10 @@ class SyncControl(VideoBlockPart):
 
         gap_ms = median(self._gaps)
         self._gaps = []
+        self._log.debug(
+            f"{block.id}: {round(gap_ms)} ms out at {time_ms},"
+            f" {self._catch_up_tries} tries left"
+        )
 
         # the gap by the clock on the wall, as a seek takes: ahead_ms is
         gap_wall_ms = gap_ms / rate
@@ -456,6 +463,7 @@ class SyncControl(VideoBlockPart):
             return
 
         if not self._catch_up_tries:
+            self._log.debug(f"{block.id}: left out of step")
             self._give_up_catching_up()
             return
 
@@ -489,9 +497,13 @@ class SyncControl(VideoBlockPart):
         # out of its file: held at its start or its end, as for any seek
         length = block.video_driver.length
         if target_ms < 0 or (length > 0 and target_ms > length - END_HOLD_MS):
+            self._log.debug(f"{block.id}: caught up out of its file, {target_ms}")
             self.go_to(target_ms - self.offset)
             return
 
+        self._log.debug(
+            f"{block.id}: caught up to {target_ms}, {self._catch_up_ahead_ms} ms ahead"
+        )
         self._try_again_soon()
         block.seek(target_ms, is_viewers=False)
 
@@ -532,7 +544,10 @@ class SyncControl(VideoBlockPart):
 
     def _check_hold(self):
         """Still where it was held, paused: else paused and sent there again.
-        Not while it loads, or a seek is on its way: seen again later."""
+        Not while it loads: seen again later. Its seek there may be on its
+        way still, never to land: lost by mpv as it goes round on its own,
+        its time is where it went round to, and paused, nothing more is said.
+        Made again, where it went slowly, it only lands as it would have."""
 
         block = self._block
 
@@ -541,14 +556,18 @@ class SyncControl(VideoBlockPart):
 
         self._hold_checks -= 1
 
-        if not block.is_video_initialized or block.is_seek_on_its_way:
+        if not block.is_video_initialized:
             self._hold_timer.start()
             return
 
         if not block.is_paused_soon:
+            self._log.debug(f"{block.id}: held, playing: paused again")
             block.set_own_pause(True)
 
         if abs(block.time - self._hold_ms) > HOLD_OFF_MS and self._hold_seeks > 0:
+            self._log.debug(
+                f"{block.id}: held at {self._hold_ms}, at {block.time}: sent again"
+            )
             self._hold_seeks -= 1
             block.seek(self._hold_ms, is_viewers=False)
 

@@ -48,6 +48,7 @@ class Cell(QObject):
         self.info_change = MagicMock()
         self.sync_offset_note_change = MagicMock()
         self._ctx = SimpleNamespace(seek_sync_mode=SeekSyncMode.TIMECODE)
+        self.id = "cell"
         self.seeks = []
         self.time = 0
         # where a seek on its way is going, the time saying where it was
@@ -912,11 +913,22 @@ class TestHoldWatched:
 
         assert not follow.sync._hold_timer.isActive()
 
-    def test_a_seek_on_its_way_is_waited_for(self):
+    def test_a_seek_there_never_landing_is_made_again(self):
+        follow = self._held()
+        held_at = follow.seeks[-1]
+
+        # gone round, its seek there lost: paused, nothing more said
+        follow.time = 1
+        follow.is_seek_on_its_way = True
+        self._checked(follow)
+
+        assert follow.seeks == [held_at, held_at]
+
+    def test_not_while_it_loads(self):
         follow = self._held()
 
         follow.time = 1
-        follow.is_seek_on_its_way = True
+        follow.is_video_initialized = False
         self._checked(follow)
 
         assert len(follow.seeks) == 1
