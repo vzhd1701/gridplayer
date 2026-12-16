@@ -200,10 +200,11 @@ class Driver:
             if w.isVisible() and w is not self.player and w.isWindow()
         ]
 
-    def through_modal(self, open_it, name: str, inspect=None) -> None:
+    def through_modal(self, open_it, name: str, inspect=None, timeout=10) -> None:
         """Open a window that holds everything until it is closed, such as an
         error's Details: look at it (a screenshot, then inspect(window)) and
-        close it from inside, since open_it only returns once it is."""
+        close it from inside, since open_it only returns once it is. One
+        that comes after a while, work done first, is waited for so long."""
 
         from PyQt6.QtCore import QTimer
 
@@ -230,7 +231,7 @@ class Driver:
         QTimer.singleShot(500, look)
         open_it()
         # one that does not hold everything has returned already
-        self.wait_until(lambda: seen, f"{name} is open", timeout=10)
+        self.wait_until(lambda: seen, f"{name} is open", timeout=timeout)
         self._step(f"window {name}", windows=seen)
 
     # -- looking

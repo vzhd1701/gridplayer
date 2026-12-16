@@ -141,7 +141,11 @@ def scenario(d):
         told.append(window.text())
         d.check("says ready", VERSION in window.text(), window.text())
 
-    d.through_modal(d.player.check_for_updates, "ytdlp-ready", inspect=inspect)
+    # downloaded, unpacked and compiled first: well over 10 s on a slow
+    # machine (CI's Intel Mac)
+    d.through_modal(
+        d.player.check_for_updates, "ytdlp-ready", inspect=inspect, timeout=60
+    )
 
     d.check("told it's ready", told)
     d.check("unpacked", (root / VERSION / "yt_dlp" / "__init__.py").is_file())
