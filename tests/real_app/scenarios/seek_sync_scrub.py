@@ -23,6 +23,12 @@ ROUNDS = int(os.environ.get("SCRUB_ROUNDS", "3"))
 
 PLAY_ON_S = 5
 
+# Where a drag goes, as shares of the bar. Played on from the last seek, for
+# up to PLAY_ON_S of tries and a second watched, longer on a slow machine,
+# the clips (20 s) stay short of their end: a second watched across the loop
+# back to the start can't be told from one lost (a Mac runner, 2026-12-17)
+LOWEST, HIGHEST = 0.1, 0.6
+
 
 def scenario(d):
     a_clip, b_clip = d.media.clips[0], d.media.clips[1]
@@ -43,9 +49,12 @@ def scenario(d):
 
 
 def _positions(count, phase):
-    """Back and forth across most of the bar, as a hand drags it."""
+    """Back and forth across the bar, as a hand drags it."""
 
-    return [0.5 + 0.4 * math.sin(phase + 3 * math.pi * i / count) for i in range(count)]
+    middle, reach = (LOWEST + HIGHEST) / 2, (HIGHEST - LOWEST) / 2
+    return [
+        middle + reach * math.sin(phase + 3 * math.pi * i / count) for i in range(count)
+    ]
 
 
 def _quick(d, block, phase):
@@ -97,6 +106,12 @@ def _both_play_on(d, dragged, other, aim, what):
         went_on = all(_went_on(block, before[block][0]) for block in cells)
         if went_on or not landed or time.monotonic() >= deadline:
             break
+
+        # why it is tried again, should it fail in the end
+        d._step(
+            f"{what}: a second played, tried again",
+            times={block.title: (before[block][0], block.time) for block in cells},
+        )
 
     for block in cells:
         name = block.title
