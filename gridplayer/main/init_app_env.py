@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.mpv_player.gl_context import macos_gl_format
 from gridplayer.params import env
 from gridplayer.params.static import GLLineFix
+from gridplayer.utils.pycryptodome_ctypes import load_pycryptodome_by_ctypes
 from gridplayer.version import (
     __app_id__,
     __app_name__,
@@ -135,6 +136,10 @@ def set_app_user_model_id(app_id: str) -> None:
 def init_app_env():
     # first: where the settings are kept goes by these
     init_app_env_id()
+
+    if env.IS_WINDOWS:
+        # before any thread
+        load_pycryptodome_by_ctypes()
 
     env.MPV_GL_OUTPUT = is_mpv_gl_output_wanted()
 
