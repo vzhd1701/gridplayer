@@ -45,8 +45,9 @@ class _Block(QWidget):
         self.zooms = []
         self.hints = []
         self.synced = []
-        # the block's view part, done by the fake itself
-        self.view = self
+        # the block's view part, done by the fake itself but for the hint,
+        # the view's alone as VideoBlock has it
+        self.view = _View(self)
 
     def mapFromGlobal(self, pos):
         return QPoint(pos)
@@ -65,8 +66,16 @@ class _Block(QWidget):
     def zoom_to_selection(self, selection):
         self.zooms.append(selection)
 
+
+class _View:
+    def __init__(self, block):
+        self._block = block
+
+    def __getattr__(self, name):
+        return getattr(self._block, name)
+
     def show_zoom_hint(self, is_shown):
-        self.hints.append(is_shown)
+        self._block.hints.append(is_shown)
 
 
 _KEYMAP = {}
