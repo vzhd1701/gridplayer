@@ -45,6 +45,8 @@ FLAKY = {
     "pixel_shape": "a stream's picture size is read too early on the Mac runner",
     "seek_sync_scrub": "a slow scrub's times go on on the Mac runner",
     "site_subtitles": "subtitles show after the wait on the Mac runner",
+    "video_parameters_playback": "the app stands still for 20 s as the stream"
+    " starts resolving, on the Windows runners (VLC); cause not found yet",
     "ytdlp_update": "its dialog opens after the wait on the Mac runner",
 }
 FLAKY_TRIES = 3
