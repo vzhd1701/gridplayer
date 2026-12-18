@@ -16,6 +16,10 @@ import re
 import sys
 import time
 
+from scripts.translations.screenshots.cell_texts import cell_notes
+from scripts.translations.screenshots.checkups import checkup_results
+from scripts.translations.screenshots.prompts import prompts
+
 SETTINGS = {
     "player/language": "en_US",
     # not the run's own folder, which would show in Settings
@@ -42,6 +46,21 @@ GALLERY_HOST = "example.com"
 GALLERY_HTTP = (400, 401, 403, 404, 405, 408, 410, 416, 429, 451, 500, 502, 503, 504)
 # how long ago loading started, for the time it has taken to show
 GALLERY_ELAPSED_S = (12, 75)
+# how far reading a list has got, as list_progress.reading_txt takes it:
+# bytes of a download of no known size and of one, files, items
+GALLERY_LIST_READS = (
+    ("bytes", 2_400_000),
+    ("bytes", 2_400_000, 9_600_000),
+    ("files", 120),
+    ("items", 40, 25),
+)
+# a .strm file with nothing in it to play
+GALLERY_STRM = "film.strm"
+# the tries of a failure in its details
+GALLERY_TRIES = 3
+# what the player said of a failure, in its own words (English, as players
+# say it)
+GALLERY_PLAYER_LINES = ("[vd] Could not open codec.",)
 # bookmarks added to the feature cell's own at 5 s, and the loop set across
 # them: one before it, one in it, the one at 5 s after it
 BOOKMARK_TIMES_MS = (500, 2000)
@@ -217,6 +236,11 @@ def scenario(d):
             seen_choices,
         )
 
+    # what the player asks and warns of, and dialogs no menu here opens
+    prompts(d, window, capture, block, feature)
+    cell_notes(d, capture, block)
+    checkup_results(d, window)
+
     def pages(prefix, extra=None):
         def look(dialog):
             for page_id in list(dialog.pages):
@@ -270,7 +294,7 @@ def scenario(d):
     _grid_templates(d, block, window)
     _edit_grid_kinds(d, block, capture_layers, tips)
     # last of all: every cell is closed for it
-    _status_gallery(d, base, capture)
+    _status_gallery(d, base, capture, window)
 
     (d.out / "tags.json").write_text(
         json.dumps(shots, ensure_ascii=False, indent=1), encoding="utf-8"
@@ -1984,7 +2008,7 @@ def _all_text(d, window, name, capture):
         d.pump(0.2)
 
 
-def _status_gallery(d, base, capture):
+def _status_gallery(d, base, capture, window):
     """What a cell can say as it loads and when it fails, set on a few
     failed cells by the app's own makers of it, a few states to a screen:
     every kind of error, for a video and for a list, the HTTP statuses,
@@ -2010,6 +2034,9 @@ def _status_gallery(d, base, capture):
         d.note("the gallery cells did not fail")
         return
     cells = list(d.cells)
+    # what the first one failed with, before the states below change it
+    # (one of them clears it)
+    failure = cells[0].status.last_error
     states = _status_states(cells[0])
 
     for n, start in enumerate(range(0, len(states), GALLERY_CELLS), 1):
@@ -2017,6 +2044,50 @@ def _status_gallery(d, base, capture):
             state(cell)
         d.pump(0.3)
         capture(f"cells-{n}", d.player)
+
+    _error_details(cells[0], failure, window)
+    _error_actions(d, cells[0], capture)
+
+
+def _error_details(cell, failure, window):
+    """The Details window of failure, the cell's own, as a list was read,
+    tried a few times; and as the player said more of it, MPV's and VLC's
+    words."""
+    from gridplayer.utils.media_libs import MediaLib
+    from gridplayer.utils.video_errors import player_error
+    from gridplayer.widgets.video_status import LoadStage
+
+    status = cell.status
+    saved = status.last_error, status._error_stage, status._error_tries
+    try:
+        status.last_error = failure
+        status._error_stage = LoadStage.LIST
+        status._error_tries = GALLERY_TRIES
+        window("error-details-list", status.show_error_details)
+
+        status._error_stage = LoadStage.VIDEO
+        status._error_tries = 0
+        for lib in (MediaLib.MPV, MediaLib.VLC):
+            # the failure the cell had, as the player said it
+            status.last_error = player_error(
+                failure.title, GALLERY_PLAYER_LINES, media_lib=lib
+            )
+            window(f"error-details-{lib.name.lower()}", status.show_error_details)
+    finally:
+        status.last_error, status._error_stage, status._error_tries = saved
+
+
+def _error_actions(d, cell, capture):
+    """A failed cell's overlay up, offering Details and the next or the
+    previous video of its list."""
+    overlay = cell.overlay
+    for is_going_back, name in ((False, "next"), (True, "previous")):
+        # after it is shown, which sets them as the cell has them: no list
+        cell.show_overlay()
+        overlay.set_error_actions(True, True, is_going_back)
+        d.pump(0.3)
+        capture(f"error-overlay-{name}", cell)
+    overlay.set_error_actions(False, False)
 
 
 def _status_states(block) -> list:
@@ -2026,10 +2097,13 @@ def _status_states(block) -> list:
 
     from gridplayer.params.static import ListSourceKind
     from gridplayer.utils.list_errors import ReadError, ReadErrorKind
+    from gridplayer.utils.list_progress import reading_txt
+    from gridplayer.utils.strm import NoLinkError, UnplayableLinkError
     from gridplayer.utils.video_errors import (
         empty_link_list_error,
         shown_read_error,
         stream_offline_error,
+        strm_error,
         unresolved_error,
     )
     from gridplayer.widgets.video_status import LoadStage
@@ -2061,6 +2135,8 @@ def _status_states(block) -> list:
         stream_offline_error(url),
         unresolved_error(url),
         empty_link_list_error(url),
+        strm_error(NoLinkError(), GALLERY_STRM),
+        strm_error(UnplayableLinkError(), GALLERY_STRM),
     ]
 
     said = _recovery_texts(block)
@@ -2103,6 +2179,11 @@ def _status_states(block) -> list:
     def player_says(text):
         return lambda b: b.status.show_stage(LoadStage.VIDEO, text)
 
+    # how far reading a list has got
+    def list_read(*args):
+        text, percent = reading_txt(*args)
+        return lambda b: b.status.show_stage(LoadStage.LIST, text, percent=percent)
+
     states += [
         cant_play,
         noted(said["next"]),
@@ -2115,6 +2196,8 @@ def _status_states(block) -> list:
         player_says("Parsing media"),
         player_says("Preparing video output"),
         *(taking(seconds) for seconds in GALLERY_ELAPSED_S),
+        lambda b: b._present_waiting(),
+        *(list_read(*args) for args in GALLERY_LIST_READS),
     ]
     return states
 
@@ -2169,7 +2252,11 @@ def _painted_texts(widget, module=None, grabbed=None) -> list[tuple[str, object]
 
     class Recording(QPainter):
         def drawText(self, *args):
-            if len(args) >= 3 and isinstance(args[2], str):
+            if (
+                len(args) >= 3
+                and isinstance(args[0], (QRect, QRectF))
+                and isinstance(args[2], str)
+            ):
                 rect = args[0]
                 if isinstance(rect, QRectF):
                     rect = rect.toAlignedRect()
@@ -2237,6 +2324,7 @@ def texts_in(root) -> list[dict]:
         QRect,
         Qt,
     )
+    from PyQt6.QtGui import QTextCursor
     from PyQt6.QtWidgets import (
         QAbstractButton,
         QAbstractItemView,
@@ -2247,14 +2335,17 @@ def texts_in(root) -> list[dict]:
         QLabel,
         QLineEdit,
         QMenu,
+        QPlainTextEdit,
         QTabBar,
         QTextEdit,
         QWidget,
     )
 
     from gridplayer.dialogs import video_parameters_head
+    from gridplayer.widgets import video_overlay_elements
     from gridplayer.dialogs.video_parameters import VideoParametersWindow
     from gridplayer.widgets.settings_controls import SegmentedChoice
+    from gridplayer.widgets.video_overlay_elements import OverlayWidget
     from gridplayer.widgets.video_status import VideoStatus
 
     found = []
@@ -2296,7 +2387,14 @@ def texts_in(root) -> list[dict]:
             named.append((w.accessibleName(), whole, w))
         if isinstance(w, QLabel):
             # all of one cut short with "…" (OneLineLabel)
-            add(getattr(w, "_full_text", "") or w.text(), whole, w)
+            text = getattr(w, "_full_text", "") or w.text()
+            add(text, whole, w)
+            # and each of its lines, which may be strings of their own (a
+            # checkup's hint, its settings one to a line)
+            lines = _BREAK.split(text)
+            if len(lines) > 1:
+                for line in lines:
+                    add(line, whole, w)
         elif isinstance(w, QAbstractButton):
             add(w.text(), whole, w, shortcut=True)
         elif isinstance(w, QGroupBox):
@@ -2314,6 +2412,14 @@ def texts_in(root) -> list[dict]:
             add(getattr(w, "_unit", ""), whole, w)
         elif isinstance(w, VideoStatus):
             for text, rect in _painted_texts(w):
+                add(text, rect, w)
+        elif isinstance(w, OverlayWidget):
+            # a cell's overlay paints its words: a note, the time, a button,
+            # each with the painter of its own module
+            module = sys.modules.get(type(w).__module__)
+            if module is None or not hasattr(module, "QPainter"):
+                module = video_overlay_elements
+            for text, rect in _painted_texts(w, module):
                 add(text, rect, w)
         elif isinstance(w, video_parameters_head.StateLine):
             # "Paused · Muted": each part painted on its own
@@ -2354,6 +2460,15 @@ def texts_in(root) -> list[dict]:
                 for text, rect in _block_lines(block):
                     rect.translate(top_left - QPoint(dx, dy))
                     add(text, rect, w.viewport())
+                block = block.next()
+        elif isinstance(w, QPlainTextEdit):
+            # each line where it is (an error's raw text: the player's
+            # words under a heading of ours)
+            block = w.document().begin()
+            while block.isValid():
+                at = w.cursorRect(QTextCursor(block))
+                rect = QRect(0, at.y(), w.viewport().width(), at.height())
+                add(block.text(), rect, w.viewport())
                 block = block.next()
         elif isinstance(w, QTabBar):
             for i in range(w.count()):
@@ -2416,6 +2531,8 @@ def _visible(rect, widget, root):
 
 
 _TAG = re.compile(r"<[^>]+>")
+# a style sheet in rich text, words of no one's
+_STYLE = re.compile(r"<style[^>]*>.*?</style>", re.IGNORECASE | re.DOTALL)
 # where a text breaks into lines, plain or rich
 _BREAK = re.compile(r"\n|<br\s*/?>", re.IGNORECASE)
 
@@ -2425,7 +2542,7 @@ def _plain(text, shortcut=False) -> str:
     if not isinstance(text, str):
         return ""
     if "<" in text:
-        text = html.unescape(_TAG.sub(" ", text))
+        text = html.unescape(_TAG.sub(" ", _STYLE.sub(" ", text)))
     if shortcut:
         text = text.replace("&&", "\0").replace("&", "").replace("\0", "&")
     # a menu item's key, after a tab
