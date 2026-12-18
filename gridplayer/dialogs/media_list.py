@@ -1647,6 +1647,8 @@ class MediaListDialog(QDialog):
 
         self._group_combo = ElidedComboBox()
         self._group_combo.setMinimumWidth(170)
+        # shown once the list has groups: an empty list's is never filled
+        self._group_combo.hide()
         # how many items each group had, the last time it was filled
         self._group_counts = None
 

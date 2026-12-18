@@ -445,6 +445,9 @@ class TestFinding:
     def test_no_groups_no_box(self, make_dialog, season):
         assert make_dialog(season)._group_combo.isHidden()
 
+    def test_empty_list_no_box(self, make_dialog, registry):
+        assert make_dialog(registry.add(MediaList()))._group_combo.isHidden()
+
 
 class TestFindingOnALongList:
     def test_waits_for_typing_to_stop(self, make_dialog, registry):
