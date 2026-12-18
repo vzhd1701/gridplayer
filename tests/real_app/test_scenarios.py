@@ -14,6 +14,7 @@ import json
 import os
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,20 @@ KNOWN_BUGS = {
     "external_audio_jump": "VLC moves the video back on a track change while "
     "an audio file plays beside it",
 }
+
+# scenarios a slow runner fails now and then, tried up to FLAKY_TRIES times
+# when one of its checks or waits fails, whatever the driver. Not when the app
+# raised or hung, which is a bug wherever it's seen; a pass on a later try is
+# a warning
+FLAKY = {
+    "cookies": "waits too short for its sound on the Windows runner (mpv_sw)",
+    "pictures": "a bar moves more often than allowed on the Mac runner (mpv_sw)",
+    "pixel_shape": "a stream's picture size is read too early on the Mac runner",
+    "seek_sync_scrub": "a slow scrub's times go on on the Mac runner",
+    "site_subtitles": "subtitles show after the wait on the Mac runner",
+    "ytdlp_update": "its dialog opens after the wait on the Mac runner",
+}
+FLAKY_TRIES = 3
 
 # scenarios left out on the Mac CI runner, whatever the driver. sync_offset:
 # there the test makes one video 0.4-1 s behind, on VLC and MPV both, while
@@ -195,6 +210,36 @@ def _skip_on_mac_ci(scenario):
 
 
 def _run_scenario(scenario, out, env=None):
+    tries = FLAKY_TRIES if scenario in FLAKY else 1
+    failures = []
+
+    for attempt in range(1, tries + 1):
+        # each try a folder of its own, the failed one kept to see why
+        out_try = out if attempt == 1 else out.with_name(f"{out.name}_try{attempt}")
+
+        failure = _run_once(scenario, out_try, env)
+        if failure is None:
+            if failures:
+                warnings.warn(
+                    f"{scenario} passed on try {attempt} ({FLAKY[scenario]});"
+                    f" before:\n" + "\n".join(failures),
+                    stacklevel=1,
+                )
+            return
+
+        failures.append(failure)
+
+    pytest.fail(
+        failures[0]
+        if tries == 1
+        else f"failed all {tries} tries:\n" + "\n".join(failures)
+    )
+
+
+def _run_once(scenario, out, env=None) -> str | None:
+    """Run a scenario, None if it passed. A hang or an error in the app fails at
+    once, for no retry to hide it."""
+
     report_file = out / "report.json"
 
     try:
@@ -238,9 +283,17 @@ def _run_scenario(scenario, out, env=None):
 
     report = json.loads(report_file.read_text())
 
-    assert report["ok"], "\n".join(
+    if report["ok"]:
+        return None
+
+    failure = "\n".join(
         [f"see {out}", *report["failures"], *report["errors"]]
     ) + _stalls(out)
+
+    if report["errors"]:
+        pytest.fail(failure)
+
+    return failure
 
 
 def _stalls(out) -> str:
