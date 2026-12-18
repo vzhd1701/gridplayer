@@ -15,10 +15,14 @@ import os
 import re
 import sys
 import time
+from types import SimpleNamespace
 
 from scripts.translations.screenshots.cell_texts import cell_notes
 from scripts.translations.screenshots.checkups import checkup_results
+from scripts.translations.screenshots.cookies import browser_cookies
+from scripts.translations.screenshots.list_window import list_states
 from scripts.translations.screenshots.prompts import prompts
+from scripts.translations.screenshots.settings_states import settings_states
 
 SETTINGS = {
     "player/language": "en_US",
@@ -58,6 +62,12 @@ GALLERY_LIST_READS = (
 GALLERY_STRM = "film.strm"
 # the tries of a failure in its details
 GALLERY_TRIES = 3
+# as many tries as allowed, said beside them
+GALLERY_TRY_LIMIT = 5
+# the list the failed video is on: its name, items, and the video's place
+GALLERY_LIST_NAME = "Music"
+GALLERY_LIST_ITEMS = 20
+GALLERY_LIST_PLACE = 3
 # what the player said of a failure, in its own words (English, as players
 # say it)
 GALLERY_PLAYER_LINES = ("[vd] Could not open codec.",)
@@ -240,6 +250,18 @@ def scenario(d):
     prompts(d, window, capture, block, feature)
     cell_notes(d, capture, block)
     checkup_results(d, window)
+    list_states(
+        d,
+        window,
+        capture,
+        tips,
+        menus_in,
+        lambda under, view, index, name: _item_tip(
+            d, under, view, index, name, capture_layers
+        ),
+        block,
+        base,
+    )
 
     def pages(prefix, extra=None):
         def look(dialog):
@@ -276,6 +298,21 @@ def scenario(d):
     window("settings", lambda: d.act(block, "Settings"), pages("settings", checkups))
     window(
         "playlist", lambda: d.act(block, "Edit Playlist Settings"), pages("playlist")
+    )
+
+    # after the dialogs' own screens, which take every tip shown there
+    # first: the cookies taken from a browser, the dialogs in states of
+    # their own
+    browser_cookies(d, window, capture, tips, block)
+    settings_states(
+        d,
+        window,
+        capture,
+        tips,
+        lambda under, view, index, name: _item_tip(
+            d, under, view, index, name, capture_layers
+        ),
+        block,
     )
     window(
         "about",
@@ -1863,8 +1900,8 @@ def _help_boxes(window, dialog):
         window(f"settings-help-video-output-{system}", on(is_windows, is_macos))
 
     for w in dialog.findChildren(QWidget):
-        if hasattr(w, "show_wildcard_help"):
-            window("settings-help-wildcard", w.show_wildcard_help)
+        if hasattr(w, "show_pattern_examples"):
+            window("settings-help-patterns", w.show_pattern_examples)
             break
 
 
@@ -2063,7 +2100,27 @@ def _error_details(cell, failure, window):
         status.last_error = failure
         status._error_stage = LoadStage.LIST
         status._error_tries = GALLERY_TRIES
-        window("error-details-list", status.show_error_details)
+        # tried so many times of as many as allowed: the gallery turned
+        # retrying off, which leaves the count alone
+        kind = type(cell.recovery)
+        retry_limit = kind.retry_limit
+        kind.retry_limit = property(lambda self: GALLERY_TRY_LIMIT)
+        # and the list the video is on, and where
+        block_kind = type(cell)
+        media_list = block_kind.media_list
+        on_list = SimpleNamespace(
+            name=GALLERY_LIST_NAME, items=range(GALLERY_LIST_ITEMS)
+        )
+        block_kind.media_list = property(lambda self: on_list)
+        cell.navigation.place = lambda: SimpleNamespace(
+            is_found=True, index=GALLERY_LIST_PLACE - 1
+        )
+        try:
+            window("error-details-list", status.show_error_details)
+        finally:
+            kind.retry_limit = retry_limit
+            block_kind.media_list = media_list
+            del cell.navigation.place
 
         status._error_stage = LoadStage.VIDEO
         status._error_tries = 0
@@ -2395,8 +2452,20 @@ def texts_in(root) -> list[dict]:
             if len(lines) > 1:
                 for line in lines:
                     add(line, whole, w)
+            # a link set after a text ("VLC not found. How to fix"): the
+            # link's words, and the text without it, its last stop too
+            for line in lines:
+                if "<a" not in line:
+                    continue
+                for link in _LINK.findall(line):
+                    add(link, whole, w)
+                rest = _plain(_LINK.sub(" ", line)).strip()
+                add(rest, whole, w)
+                add(rest.removesuffix("."), whole, w)
         elif isinstance(w, QAbstractButton):
-            add(w.text(), whole, w, shortcut=True)
+            # without the arrow after it of one that opens a menu (the List
+            # window's "Updated just now ▾")
+            add(w.text().removesuffix(" ▾"), whole, w, shortcut=True)
         elif isinstance(w, QGroupBox):
             add(w.title(), QRect(0, 0, w.width(), 24), w)
         elif isinstance(w, QLineEdit):
@@ -2483,6 +2552,12 @@ def texts_in(root) -> list[dict]:
                 for text, rect in _painted_texts(w, module, viewport):
                     add(text, rect, viewport)
 
+            # what a row says under its title, drawn by the style: a
+            # site's views and dates of a video (the List window's)
+            details_role = getattr(
+                sys.modules.get(type(w.model()).__module__), "DETAILS_ROLE", None
+            )
+
             def rows(parent, depth=0, w=w, viewport=viewport):
                 model = w.model()
                 # list and table models keep these to themselves
@@ -2498,6 +2573,12 @@ def texts_in(root) -> list[dict]:
                         text = index.data(Qt.ItemDataRole.DisplayRole)
                         if isinstance(text, str):
                             add(text, w.visualRect(index), viewport)
+                        details = (
+                            None if details_role is None else index.data(details_role)
+                        )
+                        if isinstance(details, str):
+                            for part in details.split(" · "):
+                                add(part, w.visualRect(index), viewport)
                     first = model.index(r, 0, parent)
                     if not flat and depth < 3 and model.hasChildren(first):
                         rows(first, depth + 1)
@@ -2533,8 +2614,11 @@ def _visible(rect, widget, root):
 _TAG = re.compile(r"<[^>]+>")
 # a style sheet in rich text, words of no one's
 _STYLE = re.compile(r"<style[^>]*>.*?</style>", re.IGNORECASE | re.DOTALL)
-# where a text breaks into lines, plain or rich
-_BREAK = re.compile(r"\n|<br\s*/?>", re.IGNORECASE)
+# where a text breaks into lines, plain or rich, or ends a paragraph (one
+# added to another, as a help box adds what only macOS needs)
+_BREAK = re.compile(r"\n|<br\s*/?>|</p>", re.IGNORECASE)
+# a link in rich text, its words
+_LINK = re.compile(r"<a\b[^>]*>(.*?)</a>", re.IGNORECASE | re.DOTALL)
 
 
 def _plain(text, shortcut=False) -> str:

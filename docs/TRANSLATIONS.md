@@ -246,8 +246,11 @@ those that changed, so they follow the app's screens:
      window, the network and YouTube checkups, a cell's error and its
      details, the crash window and About;
    * what the player asks and warns of (`prompts.py`), what a cell says
-     for a moment over its picture (`cell_texts.py`), and the checkups
-     run to their end on made-up answers (`checkups.py`).
+     for a moment over its picture (`cell_texts.py`), the checkups
+     run to their end on made-up answers (`checkups.py`), the List window
+     on made-up lists (`list_window.py`), cookies taken from made-up
+     browser profiles (`cookies.py`), and the Settings dialog in states of
+     its own (`settings_states.py`).
 
    For each screen it saves a picture and every text on it with its
    rectangle: labels, buttons, menu items, list rows, tabs. Videos are
@@ -273,7 +276,7 @@ those that changed, so they follow the app's screens:
 
 Pictures not named `gp-` are left alone, unless `--delete-others`.
 
-How long it takes: shooting about 690 screens, about 7.5 minutes. Sending one
+How long it takes: shooting about 835 screens, about 9 minutes. Sending one
 picture with its tags, about 2 s, so 4–5 minutes the first time (2 MB in
 all); re-tagging one, about 1 s. On a later run usually only the error
 screens, whose text carries a time, and the screens that really changed
@@ -303,6 +306,7 @@ one.
   fix it.
 * The same English with two meanings in one context ("Open", "Fit") is one
   string unless the code gives a disambiguation.
-* The screenshots show about 85% of the strings. Most of the rest only
-  show in some states (a stream, a list read from a site, a browser's
-  cookies, a player failing its own way) or as tooltips.
+* The screenshots show about 93% of the strings. Most of the rest only
+  show on another system (macOS's menu bar, Wayland, GNOME), in the
+  system's file dialogs, set into other text, or as a player fails its own
+  way.
