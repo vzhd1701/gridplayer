@@ -60,6 +60,14 @@
       <translation>Překlad</translation>
     </message>
     <message>
+      <source>{VERSION}, downloaded by GridPlayer</source>
+      <extracomment>VERSION is yt-dlp's, as &quot;2026.12.20&quot;</extracomment>
+      <translation type="unfinished">{VERSION}, staženo přes GridPlayer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85277</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Licensed under</source>
       <translation>Licencováno pod</translation>
     </message>
@@ -496,6 +504,124 @@
       <extra-gp-crowdin>15399</extra-gp-crowdin>
     </message>
     <message>
+      <source>Offset</source>
+      <translation type="unfinished">Posun</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85275</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Set Sync Offset</source>
+      <translation type="unfinished">Nastavit Posun Synchronizace</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85279</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>+1 Frame</source>
+      <extracomment>in the Sync Offset menu: the video a frame on, the others staying</extracomment>
+      <translation type="unfinished">+1 snímek</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85281</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset +1 Frame</source>
+      <translation type="unfinished">Posun Synchronizace +1 Snímek</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85289</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>-1 Frame</source>
+      <extracomment>in the Sync Offset menu: the video a frame back, the others staying</extracomment>
+      <translation type="unfinished">-1 snímek</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85283</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset -1 Frame</source>
+      <translation type="unfinished">Posun Synchronizace -1 Snímek</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85285</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>+0.1 s</source>
+      <extracomment>in the Sync Offset menu; &quot;s&quot; is short for seconds</extracomment>
+      <translation type="unfinished">+0,1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85287</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset +0.1 s</source>
+      <translation type="unfinished">Posun Synchronizace +0,1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85291</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>-0.1 s</source>
+      <extracomment>in the Sync Offset menu; &quot;s&quot; is short for seconds</extracomment>
+      <translation type="unfinished">-0,1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85295</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset -0.1 s</source>
+      <translation type="unfinished">Posun Synchronizace -0,1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85293</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>+1 s</source>
+      <extracomment>in the Sync Offset menu; &quot;s&quot; is short for seconds</extracomment>
+      <translation type="unfinished">+1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85297</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset +1 s</source>
+      <translation type="unfinished">Posun Synchronizace +1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85299</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>-1 s</source>
+      <extracomment>in the Sync Offset menu; &quot;s&quot; is short for seconds</extracomment>
+      <translation type="unfinished">-1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85301</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset -1 s</source>
+      <translation type="unfinished">Posun Synchronizace -1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85303</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation type="unfinished">Resetovat</translation>
+      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
+      <extra-gp-crowdin>15411</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset Sync Offset</source>
+      <translation type="unfinished">Resetovat Posun Synchronizace</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85305</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Stream Quality</source>
       <translation>Kvalita vysílání</translation>
     </message>
@@ -542,13 +668,6 @@
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>15405</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Reset</source>
-      <translation type="unfinished">Resetovat</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>15411</extra-gp-crowdin>
     </message>
     <message>
       <source>Subtitle Track</source>
@@ -1280,6 +1399,13 @@
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>15575</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset</source>
+      <translation type="unfinished">Posun Synchronizace</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85307</extra-gp-crowdin>
     </message>
     <message>
       <source>Percent</source>
@@ -2863,7 +2989,7 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
     <message>
       <source>Media</source>
       <comment>File formats</comment>
-      <extracomment>a kind of file in the open window: videos, audio and playlists</extracomment>
+      <extracomment>a kind of file in the open window: videos, audio, pictures and playlists</extracomment>
       <translation>Média</translation>
     </message>
     <message>
@@ -2875,6 +3001,14 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <source>Audio</source>
       <comment>File formats</comment>
       <translation>Zvuk</translation>
+    </message>
+    <message>
+      <source>Pictures</source>
+      <comment>File formats</comment>
+      <translation type="unfinished">Obrázky</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85309</extra-gp-crowdin>
     </message>
     <message>
       <source>Playlists</source>
@@ -5762,6 +5896,24 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
     </message>
   </context>
   <context>
+    <name>Dialog - Set sync offset</name>
+    <message>
+      <source>Set sync offset</source>
+      <comment>Header</comment>
+      <translation type="unfinished">Nastavte posun synchronizace</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85313</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>+ = things happen later in this video</source>
+      <translation type="unfinished">+ = v tomto videu se vše děje později</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85311</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
     <name>Dialog - Settings apply restart</name>
     <message>
       <source>Some of the new settings work after you restart GridPlayer. Videos already open stay as they are until then.</source>
@@ -6569,6 +6721,13 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>16791</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>No other files to play here</source>
+      <translation type="unfinished">Žádné další soubory k přehrání</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85315</extra-gp-crowdin>
     </message>
   </context>
   <context>
@@ -8271,6 +8430,163 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>17237</extra-gp-crowdin>
     </message>
+    <message>
+      <source>Live</source>
+      <extracomment>tag on a cell: the video is a live stream</extracomment>
+      <translation type="unfinished">Živě</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85317</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Zoom {FACTOR}</source>
+      <extracomment>tag on a cell: its picture zoomed, FACTOR as &quot;2x&quot;</extracomment>
+      <translation type="unfinished">Zvětšení {FACTOR}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85319</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Loop</source>
+      <extracomment>tag on a cell: it plays a part of the video over and over</extracomment>
+      <translation type="unfinished">Smyčka</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85321</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>+{COUNT}</source>
+      <extracomment>on a cell's tag: how many more there are than are shown</extracomment>
+      <translation type="unfinished">+{COUNT}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85323</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
+    <name>Picture Scaling</name>
+    <message>
+      <source>Picture Scaling</source>
+      <translation type="unfinished">Škálování Obrázků</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85325</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Smooth</source>
+      <translation type="unfinished">Hladké</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85327</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pixelated</source>
+      <translation type="unfinished">Pixelované</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85329</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Picture scaling</source>
+      <translation type="unfinished">Škálování obrázků</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85331</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>How a picture is drawn bigger than it is. Pixelated keeps hard edges, for pixel art and screenshots.</source>
+      <translation type="unfinished">Jak se obrázek vykreslí při zvětšení. Pixelované zachová ostré hrany, pro pixel art a snímky obrazovky.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85333</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
+    <name>Play From Folder</name>
+    <message>
+      <source>Videos</source>
+      <translation type="unfinished">Videa</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85335</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Music</source>
+      <translation type="unfinished">Hudba</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85337</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pictures</source>
+      <translation type="unfinished">Obrázky</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85339</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Same Kind</source>
+      <translation type="unfinished">Stejný Druh</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85341</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Everything</source>
+      <translation type="unfinished">Vše</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85343</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play From Folder</source>
+      <translation type="unfinished">Přehrávat ze Složky</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85345</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Same kind</source>
+      <translation type="unfinished">Stejný druh</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85347</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Videos and music</source>
+      <translation type="unfinished">Videa a hudba</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85349</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Videos and pictures</source>
+      <translation type="unfinished">Videa a obrázky</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85351</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Music and pictures</source>
+      <translation type="unfinished">Hudba a obrázky</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85353</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play from folder</source>
+      <translation type="unfinished">Přehrávat ze složky</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85355</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Which files next, previous and random files come from, and which files an added folder brings. Same kind: videos after a video, songs after a song, pictures after a picture. An added folder brings every kind.</source>
+      <translation type="unfinished">Z jakých souborů se berou další, předchozí a náhodné soubory a které soubory přinese přidaná složka. Stejný druh: videa po videu, skladby po skladbě, obrázky po obrázku. Přidaná složka přinese všechny druhy.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85357</extra-gp-crowdin>
+    </message>
   </context>
   <context>
     <name>Playlist Settings</name>
@@ -8310,6 +8626,13 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-crowdin>17247</extra-gp-crowdin>
     </message>
     <message>
+      <source>Hide overlay after timeout</source>
+      <translation type="unfinished">Skrýt rozhraní po vypršení limitu</translation>
+      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
+      <extra-gp-crowdin>17255</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Pause background videos on single mode</source>
       <translation type="unfinished">Pozastavit videa na pozadí v samostatném režimu</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
@@ -8324,11 +8647,11 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-crowdin>17249</extra-gp-crowdin>
     </message>
     <message>
-      <source>Show overlay border for active video</source>
-      <translation type="unfinished">Zobrazit okraj rozhraní u aktivního videa</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>17251</extra-gp-crowdin>
+      <source>Border on active video</source>
+      <translation type="unfinished">Rámeček kolem aktivního videa</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85359</extra-gp-crowdin>
     </message>
     <message>
       <source>Show grid lines on hover</source>
@@ -8338,11 +8661,11 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-crowdin>17253</extra-gp-crowdin>
     </message>
     <message>
-      <source>Hide overlay after timeout</source>
-      <translation type="unfinished">Skrýt rozhraní po vypršení limitu</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>17255</extra-gp-crowdin>
+      <source>Overlay</source>
+      <translation type="unfinished">Rozhraní</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85361</extra-gp-crowdin>
     </message>
     <message>
       <source>Strip Mode</source>
@@ -8504,13 +8827,6 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>17299</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Disable overlay</source>
-      <translation type="unfinished">Vypnout rozhraní</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>17303</extra-gp-crowdin>
     </message>
     <message>
       <source>Shuffle on load</source>
@@ -8999,6 +9315,35 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-crowdin>17427</extra-gp-crowdin>
     </message>
     <message>
+      <source>Checking...</source>
+      <extracomment>on the Check Now button while it asks</extracomment>
+      <translation type="unfinished">Kontrola...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85363</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Check Now</source>
+      <translation type="unfinished">Zkontrolovat nyní</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85365</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Couldn't reset yt-dlp</source>
+      <translation type="unfinished">Nelze resetovat yt-dlp</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85371</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Restart GridPlayer to use the bundled yt-dlp.</source>
+      <translation type="unfinished">Restartujte GridPlayer, aby se použil přibalený yt-dlp.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85369</extra-gp-crowdin>
+    </message>
+    <message>
       <source>&lt;table cellspacing='0' cellpadding='4'&gt;&lt;tr&gt;&lt;td&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;Frames go&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;CPU&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;VRAM&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;Resizing&lt;/b&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Copy&lt;/b&gt;&lt;/td&gt;&lt;td&gt;OpenGL &amp;rarr; RAM &amp;rarr; GridPlayer&lt;/td&gt;&lt;td&gt;more&lt;/td&gt;&lt;td&gt;high&lt;/td&gt;&lt;td&gt;smooth&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Shared&lt;/b&gt;&lt;/td&gt;&lt;td&gt;OpenGL &amp;rarr; GridPlayer&lt;/td&gt;&lt;td&gt;depends on GPU&lt;/td&gt;&lt;td&gt;high&lt;/td&gt;&lt;td&gt;smooth&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Direct&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Direct3D 11 &amp;rarr; own window&lt;/td&gt;&lt;td&gt;least&lt;/td&gt;&lt;td&gt;least&lt;/td&gt;&lt;td&gt;edges flicker&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;p&gt;OpenGL costs more to decode on the GPU: &amp;asymp;150 MB more VRAM per video on NVIDIA, a CPU copy per frame on AMD and Intel.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Use Direct.&lt;/b&gt; For smooth resizing: Copy, or Shared where it's lighter (not on NVIDIA).&lt;/p&gt;</source>
       <translation type="unfinished">&lt;table cellspacing='0' cellpadding='4'&gt;&lt;tr&gt;&lt;td&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;Cesta snímků&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;CPU&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;VRAM&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;Změna velikosti&lt;/b&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Kopírovaný&lt;/b&gt;&lt;/td&gt;&lt;td&gt;OpenGL &amp;rarr; RAM &amp;rarr; GridPlayer&lt;/td&gt;&lt;td&gt;vyšší&lt;/td&gt;&lt;td&gt;vysoká&lt;/td&gt;&lt;td&gt;plynulá&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Sdílený&lt;/b&gt;&lt;/td&gt;&lt;td&gt;OpenGL &amp;rarr; GridPlayer&lt;/td&gt;&lt;td&gt;podle GPU&lt;/td&gt;&lt;td&gt;vysoká&lt;/td&gt;&lt;td&gt;plynulá&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Přímý&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Direct3D 11 &amp;rarr; vlastní okno&lt;/td&gt;&lt;td&gt;nejnižší&lt;/td&gt;&lt;td&gt;nejnižší&lt;/td&gt;&lt;td&gt;okraje blikají&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;p&gt;Dekódování přes OpenGL na GPU je náročnější. Na kartách NVIDIA zabere každé video o &amp;asymp;150 MB více VRAM, na kartách AMD a Intel se každý snímek kopíruje přes CPU.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Zvolte Přímý.&lt;/b&gt; Pro plynulou změnu velikosti zvolte Kopírovaný nebo Sdílený, pokud méně zatěžuje systém (to u NVIDIA neplatí).&lt;/p&gt;</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
@@ -9212,6 +9557,13 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-crowdin>17485</extra-gp-crowdin>
     </message>
     <message>
+      <source>Overlay look</source>
+      <translation type="unfinished">Vzhled rozhraní</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85367</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Grid</source>
       <translation>Mřížka</translation>
     </message>
@@ -9301,6 +9653,13 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>17503</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Updates</source>
+      <translation type="unfinished">Aktualizace</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85375</extra-gp-crowdin>
     </message>
     <message>
       <source>Timeouts</source>
@@ -9476,6 +9835,13 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <translation>Úrovně logování</translation>
     </message>
     <message>
+      <source>VLC Hardware needs a compositor, and none is running.</source>
+      <translation type="unfinished">VLC Hardware vyžaduje kompozitor, ale žádný neběží.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85373</extra-gp-crowdin>
+    </message>
+    <message>
       <source>VLC Hardware needs an X server (Xwayland), which this session doesn't have.</source>
       <translation type="unfinished">VLC Hardware potřebuje server X (Xwayland), který v této relaci není k dispozici.</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
@@ -9517,6 +9883,13 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>17557</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>VLC Hardware and MPV Direct: need a compositor.</source>
+      <translation type="unfinished">VLC Hardware a výstup MPV „Přímý“: vyžadují kompozitor.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85377</extra-gp-crowdin>
     </message>
     <message>
       <source>VLC Hardware: needs X11.</source>
@@ -9661,10 +10034,6 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>17597</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Opaque overlay (fix black screen)</source>
-      <translation>Neprůhledné rozhraní (oprava černé obrazovky)</translation>
     </message>
     <message>
       <source>Fake overlay invisibility (fix overlay on top of other windows)</source>
@@ -10037,6 +10406,46 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-crowdin>17679</extra-gp-crowdin>
     </message>
     <message>
+      <source>Daily</source>
+      <extracomment>how often to check for updates</extracomment>
+      <translation type="unfinished">Denně</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85379</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Weekly</source>
+      <extracomment>how often to check for updates</extracomment>
+      <translation type="unfinished">Týdně</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85383</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Monthly</source>
+      <extracomment>how often to check for updates</extracomment>
+      <translation type="unfinished">Měsíčně</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85387</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Stable</source>
+      <extracomment>yt-dlp's releases, about monthly</extracomment>
+      <translation type="unfinished">Stabilní</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85381</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Nightly</source>
+      <extracomment>yt-dlp's builds made each day it changes</extracomment>
+      <translation type="unfinished">Noční</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85385</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Skip</source>
       <translation type="unfinished">Přeskočit</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
@@ -10065,6 +10474,14 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
     <message>
       <source>Dummy</source>
       <translation>Dummy</translation>
+    </message>
+    <message>
+      <source>Needs a compositor</source>
+      <extracomment>why VLC Hardware is greyed out on Linux: X11 with nothing to compose windows, so the controls would hide the video</extracomment>
+      <translation type="unfinished">Vyžaduje kompozitor</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85389</extra-gp-crowdin>
     </message>
     <message>
       <source>Needs X11</source>
@@ -10332,6 +10749,34 @@ Jedna na video: každé video má vlastní buňku, i když je ve složce nebo pl
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>17745</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Check for updates</source>
+      <translation type="unfinished">Kontrolovat aktualizace</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85391</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Ask GitHub on startup whether a new version is out.</source>
+      <translation type="unfinished">Při spuštění ověřit přes GitHub, zda vyšla nová verze.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85393</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>How often</source>
+      <translation type="unfinished">Jak často</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85395</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Include development builds</source>
+      <translation type="unfinished">Zahrnout vývojové verze</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85397</extra-gp-crowdin>
     </message>
     <message>
       <source>Video initialization timeout</source>
@@ -10639,20 +11084,6 @@ Vypnuto: každá buňka má vlastní záložky, které se při jejím zavření 
       <extra-gp-crowdin>17823</extra-gp-crowdin>
     </message>
     <message>
-      <source>Overlay timeout</source>
-      <translation type="unfinished">Časový limit rozhraní</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>17825</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Show overlay on key press</source>
-      <translation type="unfinished">Zobrazit rozhraní při stisku klávesy</translation>
-      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
-      <extra-gp-crowdin>70779</extra-gp-crowdin>
-    </message>
-    <message>
       <source>A key that acts on a video shows its overlay, as moving the mouse does.</source>
       <translation type="unfinished">Klávesa, která působí na video, zobrazí jeho rozhraní stejně jako pohyb myši.</translation>
       <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
@@ -10804,6 +11235,13 @@ Vypnuto: každá buňka má vlastní záložky, které se při jejím zavření 
       <extra-gp-crowdin>17857</extra-gp-crowdin>
     </message>
     <message>
+      <source>Update it with pip, or with your system.</source>
+      <translation type="unfinished">Aktualizujte jej přes pip nebo přes systém.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85399</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Use Streamlink for HLS streams when possible</source>
       <translation>Použít Streamlink pro HLS streamy, pokud je to možné</translation>
     </message>
@@ -10824,6 +11262,35 @@ Vypnuto: každá buňka má vlastní záložky, které se při jejím zavření 
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>17863</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Update automatically</source>
+      <translation type="unfinished">Aktualizovat automaticky</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85401</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Download a newer yt-dlp when one is out. YouTube changes often, and an old yt-dlp stops working.</source>
+      <translation type="unfinished">Stáhnout novější yt-dlp, když vyjde. YouTube se často mění a starý yt-dlp přestane fungovat.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85403</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Builds</source>
+      <extracomment>which of yt-dlp's builds to update to: Stable or Nightly</extracomment>
+      <translation type="unfinished">Sestavení</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85409</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Nightly builds get YouTube fixes days or weeks sooner, and are tested less.</source>
+      <translation type="unfinished">Noční sestavení dostávají opravy pro YouTube o dny či týdny dříve, ale jsou méně otestovaná.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85405</extra-gp-crowdin>
     </message>
     <message>
       <source>Use cookies</source>
@@ -11680,6 +12147,78 @@ Při hardwarovém dekódování může GPU použít jiný podporovaný režim.</
       <extra-gp-crowdin>18047</extra-gp-crowdin>
     </message>
     <message>
+      <source>Updated</source>
+      <extracomment>a tag beside the yt-dlp version: one newer than GridPlayer's own</extracomment>
+      <translation type="unfinished">Aktualizovaný</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85407</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Bundled</source>
+      <extracomment>a tag beside the yt-dlp version: the one GridPlayer came with</extracomment>
+      <translation type="unfinished">Přibalený</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85411</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Restart GridPlayer to use {VERSION}.</source>
+      <extracomment>VERSION is yt-dlp's, as &quot;2026.12.20&quot;</extracomment>
+      <translation type="unfinished">Restartujte GridPlayer pro použití {VERSION}.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85413</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Updating...</source>
+      <extracomment>on the Update Now button while it downloads</extracomment>
+      <translation type="unfinished">Aktualizace...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85415</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Update Now</source>
+      <translation type="unfinished">Aktualizovat nyní</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85417</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset to Bundled</source>
+      <translation type="unfinished">Vrátit přibalený</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85419</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Delete the downloaded yt-dlp and use the one GridPlayer came with</source>
+      <translation type="unfinished">Smazat stažený yt-dlp a použít ten, se kterým přišel GridPlayer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85421</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Open the downloads folder</source>
+      <translation type="unfinished">Otevřít složku stažených souborů</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85423</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Bundled: {VERSION}</source>
+      <extracomment>VERSION is yt-dlp's, as &quot;2026.12.20&quot;: the one GridPlayer came with</extracomment>
+      <translation type="unfinished">Přibalený: {VERSION}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85425</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Opaque overlay (fix black screen)</source>
+      <translation type="vanished">Neprůhledné rozhraní (oprava černé obrazovky)</translation>
+    </message>
+    <message>
       <source>Wildcard syntax</source>
       <translation type="vanished">Syntaxe Wildcard</translation>
     </message>
@@ -12202,6 +12741,458 @@ Při hardwarovém dekódování může GPU použít jiný podporovaný režim.</
     </message>
   </context>
   <context>
+    <name>Show Overlay</name>
+    <message>
+      <source>When the pointer stops</source>
+      <translation type="unfinished">Když se kurzor zastaví</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85427</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Always</source>
+      <translation type="unfinished">Vždy</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85429</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Never</source>
+      <translation type="unfinished">Nikdy</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85431</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Title</source>
+      <translation type="unfinished">Název</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85433</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Place in list</source>
+      <translation type="unfinished">Pozice v seznamu</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85435</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Size buttons</source>
+      <translation type="unfinished">Tlačítka velikosti</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85437</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Parameters</source>
+      <translation type="unfinished">Parametry</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85439</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation type="unfinished">Zavřít</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85441</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play/Pause</source>
+      <translation type="unfinished">Přehrát/Pozastavit</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85443</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Previous/Next</source>
+      <translation type="unfinished">Předchozí/Další</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85445</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Time</source>
+      <translation type="unfinished">Čas</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85447</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Seek bar</source>
+      <translation type="unfinished">Časová osa</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85449</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Volume</source>
+      <translation type="unfinished">Hlasitost</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85451</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Paused</source>
+      <translation type="unfinished">Pozastaveno</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85453</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sound on</source>
+      <translation type="unfinished">Zvuk zapnut</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85455</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Volume above 100%</source>
+      <translation type="unfinished">Hlasitost nad 100 %</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85457</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Live</source>
+      <translation type="unfinished">Živě</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85459</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Speed</source>
+      <translation type="unfinished">Rychlost</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85461</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Zoomed</source>
+      <translation type="unfinished">Přiblíženo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85463</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync offset</source>
+      <translation type="unfinished">Posun synchronizace</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85465</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Loop</source>
+      <translation type="unfinished">Opakování</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85467</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Effects</source>
+      <translation type="unfinished">Efekty</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85469</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show overlay</source>
+      <translation type="unfinished">Zobrazit rozhraní</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85471</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The controls over each video. A cell you leave hides its own.</source>
+      <translation type="unfinished">Ovládací prvky nad každým videem. Buňka, kterou opustíte, skryje své vlastní.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85473</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show after a delay</source>
+      <translation type="unfinished">Zobrazit se zpožděním</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85475</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The controls show once the pointer has stayed on a video a moment, so moving across the grid shows none.</source>
+      <translation type="unfinished">Ovládací prvky se zobrazí, až ukazatel chvíli zůstane na videu, takže při přejíždění přes mřížku se nezobrazí žádné.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85477</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Delay</source>
+      <translation type="unfinished">Zpoždění</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85479</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Fade</source>
+      <translation type="unfinished">Prolínání</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85483</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The controls fade in and out rather than blink.</source>
+      <translation type="unfinished">Ovládací prvky se plynule objeví a zmizí, místo aby blikly.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85481</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show on load and play/pause</source>
+      <translation type="unfinished">Zobrazit při načtení a přehrání/pozastavení</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85485</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Even with the pointer elsewhere. Also when a video stops, when a playlist opens, and when a list or folder moves on.</source>
+      <translation type="unfinished">I když je ukazatel jinde. Také když se video zastaví, když se otevře playlist a když seznam nebo složka přejde na další.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85487</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Progress line</source>
+      <translation type="unfinished">Čára průběhu</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85489</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>A thin line along the bottom of each video while its controls are hidden.</source>
+      <translation type="unfinished">Tenká čára podél spodního okraje každého videa, když jsou jeho ovládací prvky skryté.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85491</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Marks</source>
+      <translation type="unfinished">Značky</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85493</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Small tags in the corner while the controls are hidden, for what is unusual about the video.</source>
+      <translation type="unfinished">Malé štítky v rohu, když jsou ovládací prvky skryté, ukazující, co je na videu neobvyklé.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85495</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Marks to show</source>
+      <translation type="unfinished">Zobrazené značky</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85497</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show on overlay</source>
+      <translation type="unfinished">Zobrazit v rozhraní</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85499</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The parts shown over a playing video. A stopped or failed video shows its own buttons.</source>
+      <translation type="unfinished">Části zobrazené nad přehrávaným videem. Zastavené nebo chybné video zobrazí vlastní tlačítka.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85501</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Opacity</source>
+      <translation type="unfinished">Neprůhlednost</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85503</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>How much of the picture the boxes hide. Text and icons stay solid.</source>
+      <translation type="unfinished">Kolik obrazu pole zakryjí. Text a ikony zůstanou plně viditelné.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85505</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Hide after</source>
+      <translation type="unfinished">Skrýt po</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85507</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>With the pointer still on the video.</source>
+      <translation type="unfinished">Když ukazatel stále zůstává na videu.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85509</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Keep while pointing at controls</source>
+      <translation type="unfinished">Nechat při najetí na ovládání</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85511</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The controls stay while you point at them, until you click.</source>
+      <translation type="unfinished">Ovládací prvky zůstanou, dokud na ně ukazujete, až do kliknutí.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85513</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show on key press</source>
+      <translation type="unfinished">Zobrazit při stisku klávesy</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85517</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
+    <name>Show Pictures For</name>
+    <message>
+      <source>Other…</source>
+      <translation type="unfinished">Jiná…</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85515</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Set Time</source>
+      <translation type="unfinished">Nastavit Dobu</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85519</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show Pictures For</source>
+      <translation type="unfinished">Doba Zobrazení Obrázků</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85521</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Keep Showing</source>
+      <translation type="unfinished">Zobrazovat Stále</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85523</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>3 Seconds</source>
+      <translation type="unfinished">3 Sekundy</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85525</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>5 Seconds</source>
+      <translation type="unfinished">5 Sekund</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85527</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>10 Seconds</source>
+      <translation type="unfinished">10 Sekund</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85529</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>15 Seconds</source>
+      <translation type="unfinished">15 Sekund</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85531</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>30 Seconds</source>
+      <translation type="unfinished">30 Sekund</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85533</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>1 Minute</source>
+      <translation type="unfinished">1 Minuta</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85535</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show pictures for</source>
+      <translation type="unfinished">Doba zobrazení obrázků</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85537</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Keep showing</source>
+      <extracomment>value of &quot;Show pictures for&quot; at 0: a picture stays until you move on</extracomment>
+      <translation type="unfinished">Zobrazovat stále</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85541</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>How long a picture is shown before the next file, or before it pauses, stops or closes if When finished says so.</source>
+      <translation type="unfinished">Jak dlouho se obrázek zobrazuje před dalším souborem, nebo než se pozastaví, zastaví či zavře, pokud to určuje nastavení Po skončení.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85539</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pause in {seconds} s</source>
+      <extracomment>on a picture's bar, the time left: SECONDS is a number, as 4</extracomment>
+      <translation type="unfinished">Pozastavení za {seconds} s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85543</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Stop in {seconds} s</source>
+      <extracomment>on a picture's bar, the time left: SECONDS is a number, as 4</extracomment>
+      <translation type="unfinished">Zastavení za {seconds} s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85545</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Close in {seconds} s</source>
+      <extracomment>on a picture's bar, the time left: SECONDS is a number, as 4</extracomment>
+      <translation type="unfinished">Zavření za {seconds} s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85547</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Next in {seconds} s</source>
+      <extracomment>on a picture's bar, the time left: SECONDS is a number, as 4</extracomment>
+      <translation type="unfinished">Další za {seconds} s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85549</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show pictures for (sec)</source>
+      <translation type="unfinished">Doba zobrazení obrázků (sekundy)</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85551</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
     <name>Snap Lines</name>
     <message>
       <source>Snap Lines</source>
@@ -12589,6 +13580,21 @@ Při hardwarovém dekódování může GPU použít jiný podporovaný režim.</
   <context>
     <name>Sync</name>
     <message>
+      <source>Line Up Here</source>
+      <extracomment>in the Sync menu: what every video shows now is the same moment</extracomment>
+      <translation type="unfinished">Srovnat Zde</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85553</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Clear Sync Offsets</source>
+      <translation type="unfinished">Vymazat Posuny Synchronizace</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85555</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Zoom and Position</source>
       <translation type="unfinished">Zvětšení a pozice</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
@@ -12816,6 +13822,132 @@ Při hardwarovém dekódování může GPU použít jiný podporovaný režim.</
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>18221</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
+    <name>Updates</name>
+    <message>
+      <source>Development build {VERSION} is out</source>
+      <extracomment>VERSION is as &quot;0.7.0.dev.1a2b3c4&quot;</extracomment>
+      <translation type="unfinished">Je k dispozici vývojové sestavení {VERSION}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85557</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>GridPlayer {VERSION} is out</source>
+      <translation type="unfinished">Je k dispozici GridPlayer {VERSION}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85559</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>You have {VERSION}.</source>
+      <translation type="unfinished">Máte verzi {VERSION}.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85561</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Download</source>
+      <translation type="unfinished">Stáhnout</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85563</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Skip This Version</source>
+      <translation type="unfinished">Přeskočit tuto verzi</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85565</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Later</source>
+      <translation type="unfinished">Později</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85567</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>You have the latest version</source>
+      <translation type="unfinished">Máte nejnovější verzi</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85569</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>GridPlayer {VERSION}</source>
+      <translation type="unfinished">GridPlayer {VERSION}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85571</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Couldn't check for updates</source>
+      <translation type="unfinished">Nepodařilo se zkontrolovat aktualizace</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85573</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>yt-dlp {VERSION} is ready</source>
+      <extracomment>VERSION is yt-dlp's, as &quot;2026.12.20&quot;</extracomment>
+      <translation type="unfinished">yt-dlp {VERSION} je připraven</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85575</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Restart GridPlayer to use it.</source>
+      <translation type="unfinished">Pro použití restartujte GridPlayer.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85577</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Couldn't update yt-dlp</source>
+      <translation type="unfinished">Nepodařilo se aktualizovat yt-dlp</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85579</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>You have the latest yt-dlp</source>
+      <translation type="unfinished">Máte nejnovější yt-dlp</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85581</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>yt-dlp {VERSION}</source>
+      <extracomment>VERSION is yt-dlp's, as &quot;2026.12.20&quot;</extracomment>
+      <translation type="unfinished">yt-dlp {VERSION}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85583</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The newest yt-dlp needs a newer GridPlayer</source>
+      <translation type="unfinished">Nejnovější yt-dlp vyžaduje novější GridPlayer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85585</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The newest yt-dlp needs a newer Python or newer packages</source>
+      <translation type="unfinished">Nejnovější yt-dlp vyžaduje novější Python nebo novější balíčky</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85587</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>yt-dlp {VERSION} didn't work with this GridPlayer</source>
+      <extracomment>VERSION is yt-dlp's, as &quot;2026.12.20&quot;</extracomment>
+      <translation type="unfinished">yt-dlp {VERSION} s touto verzí GridPlayer nefungoval</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85589</extra-gp-crowdin>
     </message>
   </context>
   <context>
@@ -13104,6 +14236,13 @@ Při hardwarovém dekódování může GPU použít jiný podporovaný režim.</
       <extra-gp-crowdin>18291</extra-gp-crowdin>
     </message>
     <message>
+      <source>MPV can: pick it in Settings &gt; Advanced &gt; Video Decoder.</source>
+      <translation type="unfinished">MPV to zvládne: vyberte ho v Nastavení &gt; Pokročilé &gt; Dekodér videa.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85591</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Video stopped before initialization</source>
       <translation>Video zastaveno před inicializací</translation>
     </message>
@@ -13135,6 +14274,13 @@ Při hardwarovém dekódování může GPU použít jiný podporovaný režim.</
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>18295</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>VLC can't show this picture</source>
+      <translation type="unfinished">VLC tento obrázek nedokáže zobrazit</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85593</extra-gp-crowdin>
     </message>
     <message>
       <source>Failed to load media</source>
@@ -13188,6 +14334,13 @@ Při hardwarovém dekódování může GPU použít jiný podporovaný režim.</
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>18311</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Can't open this picture</source>
+      <translation type="unfinished">Tento obrázek nelze otevřít</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85595</extra-gp-crowdin>
     </message>
     <message>
       <source>Failed to resolve URL</source>
@@ -14047,6 +15200,35 @@ Při hardwarovém dekódování může GPU použít jiný podporovaný režim.</
       <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
       <extra-gp-crowdin>71157</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync offset</source>
+      <extracomment>a row's label: how much later things happen in a video than in the others, in seeks synced by the time</extracomment>
+      <translation type="unfinished">Posun synchronizace</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85597</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Above 0, this video plays later</source>
+      <translation type="unfinished">Při hodnotě nad 0 se toto video přehraje později</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85599</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync offset -1 frame</source>
+      <translation type="unfinished">Posun synchronizace -1 snímek</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85601</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync offset +1 frame</source>
+      <translation type="unfinished">Posun synchronizace +1 snímek</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85603</extra-gp-crowdin>
     </message>
     <message>
       <source>Step</source>
@@ -15230,6 +16412,29 @@ Při hardwarovém dekódování může GPU použít jiný podporovaný režim.</
       <extra-gp-crowdin>18333</extra-gp-crowdin>
     </message>
     <message>
+      <source>Sync offset: {OFFSET}</source>
+      <extracomment>OFFSET is as &quot;+0:03&quot; or &quot;-0:00.100&quot;</extracomment>
+      <translation type="unfinished">Posun synchronizace: {OFFSET}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85605</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Starts in {TIME}</source>
+      <extracomment>TIME is as &quot;0:02&quot;</extracomment>
+      <translation type="unfinished">Začne za {TIME}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85607</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Ended</source>
+      <translation type="unfinished">Skončilo</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85609</extra-gp-crowdin>
+    </message>
+    <message>
       <source>List</source>
       <translation type="unfinished">Seznam</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
@@ -15686,19 +16891,20 @@ Při hardwarovém dekódování může GPU použít jiný podporovaný režim.</
       <extra-gp-crowdin>18447</extra-gp-crowdin>
     </message>
     <message>
+      <source>{VERSION}, downloaded by GridPlayer, released {DAYS} days ago</source>
+      <extracomment>the yt-dlp version, as &quot;2025.10.22&quot;</extracomment>
+      <translation type="unfinished">{VERSION}, staženo přes GridPlayer, vydáno před {DAYS} dny</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85611</extra-gp-crowdin>
+    </message>
+    <message>
       <source>{VERSION}, released {DAYS} days ago</source>
       <extracomment>the yt-dlp version, as &quot;2025.10.22&quot;</extracomment>
       <translation type="unfinished">{VERSION}, vydáno před {DAYS} d</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>18451</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>YouTube changes what it serves every few weeks, and an old yt-dlp is the most common reason a link stops resolving. It ships with GridPlayer, so updating it means updating GridPlayer.</source>
-      <translation type="unfinished">YouTube každých pár týdnů mění způsob, jakým poskytuje videa. Když z odkazu přestane jít získat adresa streamu, nejčastěji za to může zastaralý yt-dlp. Je součástí aplikace GridPlayer, takže ho aktualizujete spolu s aplikací GridPlayer.</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>18449</extra-gp-crowdin>
     </message>
     <message>
       <source>{RUNTIMES} is too old for yt-dlp</source>
@@ -15893,6 +17099,21 @@ Při hardwarovém dekódování může GPU použít jiný podporovaný režim.</
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>18503</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>YouTube changes what it serves every few weeks, and an old yt-dlp is the most common reason a link stops resolving. Update it in Settings, Streaming, yt-dlp.</source>
+      <extracomment>Settings and Streaming are names of the settings window and its group; yt-dlp is the page's</extracomment>
+      <translation type="unfinished">YouTube každých pár týdnů mění to, co poskytuje, a starý yt-dlp je nejčastější příčinou, proč odkaz přestane fungovat. Aktualizujte jej v Nastavení, Vysílání, yt-dlp.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85615</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>YouTube changes what it serves every few weeks, and an old yt-dlp is the most common reason a link stops resolving. Update it with pip, or with your system.</source>
+      <translation type="unfinished">YouTube každých pár týdnů mění to, co poskytuje, a starý yt-dlp je nejčastější příčinou, proč odkaz přestane fungovat. Aktualizujte jej pomocí pip nebo přes svůj systém.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-17</extra-gp-reviewed>
+      <extra-gp-crowdin>85613</extra-gp-crowdin>
     </message>
     <message>
       <source>Nothing named deno, node, qjs or bun is in {FOLDER}, which this page is pointing at.</source>

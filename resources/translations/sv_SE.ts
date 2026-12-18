@@ -60,6 +60,14 @@
       <translation>Översättningar</translation>
     </message>
     <message>
+      <source>{VERSION}, downloaded by GridPlayer</source>
+      <extracomment>VERSION is yt-dlp's, as &quot;2026.12.20&quot;</extracomment>
+      <translation type="unfinished">{VERSION}, nedladdad av GridPlayer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89723</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Licensed under</source>
       <translation>Licensierad under</translation>
     </message>
@@ -496,6 +504,124 @@
       <extra-gp-crowdin>57135</extra-gp-crowdin>
     </message>
     <message>
+      <source>Offset</source>
+      <translation type="unfinished">Förskjutning</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89727</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Set Sync Offset</source>
+      <translation type="unfinished">Ange synkförskjutning</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89721</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>+1 Frame</source>
+      <extracomment>in the Sync Offset menu: the video a frame on, the others staying</extracomment>
+      <translation type="unfinished">+1 bild</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89725</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset +1 Frame</source>
+      <translation type="unfinished">Synkförskjutning +1 bild</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89731</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>-1 Frame</source>
+      <extracomment>in the Sync Offset menu: the video a frame back, the others staying</extracomment>
+      <translation type="unfinished">-1 bild</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89729</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset -1 Frame</source>
+      <translation type="unfinished">Synkförskjutning -1 bild</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89735</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>+0.1 s</source>
+      <extracomment>in the Sync Offset menu; &quot;s&quot; is short for seconds</extracomment>
+      <translation type="unfinished">+0,1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89733</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset +0.1 s</source>
+      <translation type="unfinished">Synkförskjutning +0,1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89737</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>-0.1 s</source>
+      <extracomment>in the Sync Offset menu; &quot;s&quot; is short for seconds</extracomment>
+      <translation type="unfinished">-0,1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89739</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset -0.1 s</source>
+      <translation type="unfinished">Synkförskjutning -0,1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89741</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>+1 s</source>
+      <extracomment>in the Sync Offset menu; &quot;s&quot; is short for seconds</extracomment>
+      <translation type="unfinished">+1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89743</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset +1 s</source>
+      <translation type="unfinished">Synkförskjutning +1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89745</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>-1 s</source>
+      <extracomment>in the Sync Offset menu; &quot;s&quot; is short for seconds</extracomment>
+      <translation type="unfinished">-1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89747</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync Offset -1 s</source>
+      <translation type="unfinished">Synkförskjutning -1 s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89749</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation type="unfinished">Återställ</translation>
+      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
+      <extra-gp-crowdin>57147</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset Sync Offset</source>
+      <translation type="unfinished">Återställ synkförskjutning</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89751</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Stream Quality</source>
       <translation>Strömkvalitet</translation>
     </message>
@@ -542,13 +668,6 @@
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>57145</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Reset</source>
-      <translation type="unfinished">Återställ</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>57147</extra-gp-crowdin>
     </message>
     <message>
       <source>Subtitle Track</source>
@@ -1277,6 +1396,13 @@
     <message>
       <source>Sync Others</source>
       <translation>Synkronisera andra</translation>
+    </message>
+    <message>
+      <source>Sync Offset</source>
+      <translation type="unfinished">Synkförskjutning</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89753</extra-gp-crowdin>
     </message>
     <message>
       <source>Percent</source>
@@ -2872,7 +2998,7 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
     <message>
       <source>Media</source>
       <comment>File formats</comment>
-      <extracomment>a kind of file in the open window: videos, audio and playlists</extracomment>
+      <extracomment>a kind of file in the open window: videos, audio, pictures and playlists</extracomment>
       <translation>Media</translation>
     </message>
     <message>
@@ -2884,6 +3010,14 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <source>Audio</source>
       <comment>File formats</comment>
       <translation>Ljud</translation>
+    </message>
+    <message>
+      <source>Pictures</source>
+      <comment>File formats</comment>
+      <translation type="unfinished">Bilder</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89755</extra-gp-crowdin>
     </message>
     <message>
       <source>Playlists</source>
@@ -5771,6 +5905,24 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
     </message>
   </context>
   <context>
+    <name>Dialog - Set sync offset</name>
+    <message>
+      <source>Set sync offset</source>
+      <comment>Header</comment>
+      <translation type="unfinished">Ange synkförskjutning</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89757</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>+ = things happen later in this video</source>
+      <translation type="unfinished">+ = saker händer senare i den här videon</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89759</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
     <name>Dialog - Settings apply restart</name>
     <message>
       <source>Some of the new settings work after you restart GridPlayer. Videos already open stay as they are until then.</source>
@@ -6578,6 +6730,13 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>58525</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>No other files to play here</source>
+      <translation type="unfinished">Inga andra filer att spela här</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89761</extra-gp-crowdin>
     </message>
   </context>
   <context>
@@ -8280,6 +8439,163 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>58969</extra-gp-crowdin>
     </message>
+    <message>
+      <source>Live</source>
+      <extracomment>tag on a cell: the video is a live stream</extracomment>
+      <translation type="unfinished">Live</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89763</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Zoom {FACTOR}</source>
+      <extracomment>tag on a cell: its picture zoomed, FACTOR as &quot;2x&quot;</extracomment>
+      <translation type="unfinished">Zoom {FACTOR}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89765</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Loop</source>
+      <extracomment>tag on a cell: it plays a part of the video over and over</extracomment>
+      <translation type="unfinished">Slinga</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89767</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>+{COUNT}</source>
+      <extracomment>on a cell's tag: how many more there are than are shown</extracomment>
+      <translation type="unfinished">+{COUNT}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89769</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
+    <name>Picture Scaling</name>
+    <message>
+      <source>Picture Scaling</source>
+      <translation type="unfinished">Bildskalning</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89771</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Smooth</source>
+      <translation type="unfinished">Mjuk</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89773</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pixelated</source>
+      <translation type="unfinished">Pixlig</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89775</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Picture scaling</source>
+      <translation type="unfinished">Bildskalning</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89777</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>How a picture is drawn bigger than it is. Pixelated keeps hard edges, for pixel art and screenshots.</source>
+      <translation type="unfinished">Hur en bild ritas större än den är. Pixlig behåller skarpa kanter, för pixelkonst och skärmbilder.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89779</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
+    <name>Play From Folder</name>
+    <message>
+      <source>Videos</source>
+      <translation type="unfinished">Videor</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89783</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Music</source>
+      <translation type="unfinished">Musik</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89781</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pictures</source>
+      <translation type="unfinished">Bilder</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89785</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Same Kind</source>
+      <translation type="unfinished">Samma typ</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89787</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Everything</source>
+      <translation type="unfinished">Allt</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89789</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play From Folder</source>
+      <translation type="unfinished">Spela från mapp</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89791</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Same kind</source>
+      <translation type="unfinished">Samma typ</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89793</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Videos and music</source>
+      <translation type="unfinished">Videor och musik</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89795</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Videos and pictures</source>
+      <translation type="unfinished">Videor och bilder</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89797</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Music and pictures</source>
+      <translation type="unfinished">Musik och bilder</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89799</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play from folder</source>
+      <translation type="unfinished">Spela från mapp</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89801</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Which files next, previous and random files come from, and which files an added folder brings. Same kind: videos after a video, songs after a song, pictures after a picture. An added folder brings every kind.</source>
+      <translation type="unfinished">Varifrån nästa, föregående och slumpmässiga filer hämtas, och vilka filer en tillagd mapp tar med. Samma typ: videor efter en video, låtar efter en låt, bilder efter en bild. En tillagd mapp tar med alla typer.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89803</extra-gp-crowdin>
+    </message>
   </context>
   <context>
     <name>Playlist Settings</name>
@@ -8319,6 +8635,13 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-crowdin>58979</extra-gp-crowdin>
     </message>
     <message>
+      <source>Hide overlay after timeout</source>
+      <translation type="unfinished">Dölj överlägget efter timeout</translation>
+      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
+      <extra-gp-crowdin>58989</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Pause background videos on single mode</source>
       <translation type="unfinished">Pausa videor i bakgrunden i singelläge</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
@@ -8333,11 +8656,11 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-crowdin>58983</extra-gp-crowdin>
     </message>
     <message>
-      <source>Show overlay border for active video</source>
-      <translation type="unfinished">Visa överläggets ram för aktiv video</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>58985</extra-gp-crowdin>
+      <source>Border on active video</source>
+      <translation type="unfinished">Ram runt aktiv video</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89805</extra-gp-crowdin>
     </message>
     <message>
       <source>Show grid lines on hover</source>
@@ -8347,11 +8670,11 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-crowdin>58987</extra-gp-crowdin>
     </message>
     <message>
-      <source>Hide overlay after timeout</source>
-      <translation type="unfinished">Dölj överlägget efter timeout</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>58989</extra-gp-crowdin>
+      <source>Overlay</source>
+      <translation type="unfinished">Överlagring</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89807</extra-gp-crowdin>
     </message>
     <message>
       <source>Strip Mode</source>
@@ -8513,13 +8836,6 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>59035</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Disable overlay</source>
-      <translation type="unfinished">Inaktivera överlägg</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>59037</extra-gp-crowdin>
     </message>
     <message>
       <source>Shuffle on load</source>
@@ -9008,6 +9324,35 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-crowdin>59161</extra-gp-crowdin>
     </message>
     <message>
+      <source>Checking...</source>
+      <extracomment>on the Check Now button while it asks</extracomment>
+      <translation type="unfinished">Söker...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89809</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Check Now</source>
+      <translation type="unfinished">Sök nu</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89811</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Couldn't reset yt-dlp</source>
+      <translation type="unfinished">Kunde inte återställa yt-dlp</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89813</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Restart GridPlayer to use the bundled yt-dlp.</source>
+      <translation type="unfinished">Starta om GridPlayer för att använda den medföljande yt-dlp.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89815</extra-gp-crowdin>
+    </message>
+    <message>
       <source>&lt;table cellspacing='0' cellpadding='4'&gt;&lt;tr&gt;&lt;td&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;Frames go&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;CPU&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;VRAM&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;Resizing&lt;/b&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Copy&lt;/b&gt;&lt;/td&gt;&lt;td&gt;OpenGL &amp;rarr; RAM &amp;rarr; GridPlayer&lt;/td&gt;&lt;td&gt;more&lt;/td&gt;&lt;td&gt;high&lt;/td&gt;&lt;td&gt;smooth&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Shared&lt;/b&gt;&lt;/td&gt;&lt;td&gt;OpenGL &amp;rarr; GridPlayer&lt;/td&gt;&lt;td&gt;depends on GPU&lt;/td&gt;&lt;td&gt;high&lt;/td&gt;&lt;td&gt;smooth&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Direct&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Direct3D 11 &amp;rarr; own window&lt;/td&gt;&lt;td&gt;least&lt;/td&gt;&lt;td&gt;least&lt;/td&gt;&lt;td&gt;edges flicker&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;p&gt;OpenGL costs more to decode on the GPU: &amp;asymp;150 MB more VRAM per video on NVIDIA, a CPU copy per frame on AMD and Intel.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Use Direct.&lt;/b&gt; For smooth resizing: Copy, or Shared where it's lighter (not on NVIDIA).&lt;/p&gt;</source>
       <translation type="unfinished">&lt;table cellspacing='0' cellpadding='4'&gt;&lt;tr&gt;&lt;td&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;Bildens väg&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;CPU&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;VRAM&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;Storleksändring&lt;/b&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Kopia&lt;/b&gt;&lt;/td&gt;&lt;td&gt;OpenGL &amp;rarr; RAM &amp;rarr; GridPlayer&lt;/td&gt;&lt;td&gt;mer&lt;/td&gt;&lt;td&gt;mycket&lt;/td&gt;&lt;td&gt;jämn&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Delad&lt;/b&gt;&lt;/td&gt;&lt;td&gt;OpenGL &amp;rarr; GridPlayer&lt;/td&gt;&lt;td&gt;beror på GPU&lt;/td&gt;&lt;td&gt;mycket&lt;/td&gt;&lt;td&gt;jämn&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Direkt&lt;/b&gt;&lt;/td&gt;&lt;td&gt;Direct3D 11 &amp;rarr; eget fönster&lt;/td&gt;&lt;td&gt;minst&lt;/td&gt;&lt;td&gt;minst&lt;/td&gt;&lt;td&gt;kanterna flimrar&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;p&gt;Avkodning på GPU:n via OpenGL kräver mer resurser: &amp;asymp;150 MB extra VRAM per video med NVIDIA, och en kopiering via CPU:n för varje bild med AMD och Intel.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Använd Direkt.&lt;/b&gt; För jämn storleksändring, välj Kopia eller Delad om det läget kräver mindre resurser (gäller inte NVIDIA).&lt;/p&gt;</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
@@ -9221,6 +9566,13 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-crowdin>59219</extra-gp-crowdin>
     </message>
     <message>
+      <source>Overlay look</source>
+      <translation type="unfinished">Överlagringens utseende</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89817</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Grid</source>
       <translation>Rutnät</translation>
     </message>
@@ -9310,6 +9662,13 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>59237</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Updates</source>
+      <translation type="unfinished">Uppdateringar</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89819</extra-gp-crowdin>
     </message>
     <message>
       <source>Timeouts</source>
@@ -9485,6 +9844,13 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <translation>Loggningsnivå</translation>
     </message>
     <message>
+      <source>VLC Hardware needs a compositor, and none is running.</source>
+      <translation type="unfinished">VLC Hårdvara behöver en kompositor, men ingen körs.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89821</extra-gp-crowdin>
+    </message>
+    <message>
       <source>VLC Hardware needs an X server (Xwayland), which this session doesn't have.</source>
       <translation type="unfinished">VLC Hårdvara kräver en X-server (Xwayland), som saknas i den här sessionen.</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
@@ -9526,6 +9892,13 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>59291</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>VLC Hardware and MPV Direct: need a compositor.</source>
+      <translation type="unfinished">VLC Hårdvara och MPV Direkt: behöver en kompositor.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89823</extra-gp-crowdin>
     </message>
     <message>
       <source>VLC Hardware: needs X11.</source>
@@ -9670,10 +10043,6 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>59331</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Opaque overlay (fix black screen)</source>
-      <translation>Ogenomskinligt överlägg (fixar svart bild)</translation>
     </message>
     <message>
       <source>Fake overlay invisibility (fix overlay on top of other windows)</source>
@@ -10046,6 +10415,46 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-crowdin>59413</extra-gp-crowdin>
     </message>
     <message>
+      <source>Daily</source>
+      <extracomment>how often to check for updates</extracomment>
+      <translation type="unfinished">Dagligen</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89825</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Weekly</source>
+      <extracomment>how often to check for updates</extracomment>
+      <translation type="unfinished">Varje vecka</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89827</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Monthly</source>
+      <extracomment>how often to check for updates</extracomment>
+      <translation type="unfinished">Varje månad</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89829</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Stable</source>
+      <extracomment>yt-dlp's releases, about monthly</extracomment>
+      <translation type="unfinished">Stabil</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89833</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Nightly</source>
+      <extracomment>yt-dlp's builds made each day it changes</extracomment>
+      <translation type="unfinished">Nattlig</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89831</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Skip</source>
       <translation type="unfinished">Hoppa över</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
@@ -10074,6 +10483,14 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
     <message>
       <source>Dummy</source>
       <translation>Dummy</translation>
+    </message>
+    <message>
+      <source>Needs a compositor</source>
+      <extracomment>why VLC Hardware is greyed out on Linux: X11 with nothing to compose windows, so the controls would hide the video</extracomment>
+      <translation type="unfinished">Kräver en kompositor</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89837</extra-gp-crowdin>
     </message>
     <message>
       <source>Needs X11</source>
@@ -10341,6 +10758,34 @@ Med En per video får varje video en egen ruta, även i mappar och spellistor.</
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>59479</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Check for updates</source>
+      <translation type="unfinished">Sök efter uppdateringar</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89835</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Ask GitHub on startup whether a new version is out.</source>
+      <translation type="unfinished">Fråga GitHub vid start om en ny version har kommit.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89839</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>How often</source>
+      <translation type="unfinished">Hur ofta</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89841</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Include development builds</source>
+      <translation type="unfinished">Inkludera utvecklingsversioner</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89843</extra-gp-crowdin>
     </message>
     <message>
       <source>Video initialization timeout</source>
@@ -10648,20 +11093,6 @@ Med inställningen av har varje ruta egna bokmärken som tas bort när rutan st�
       <extra-gp-crowdin>59557</extra-gp-crowdin>
     </message>
     <message>
-      <source>Overlay timeout</source>
-      <translation type="unfinished">Timeout för överlägget</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-24</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>59559</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>Show overlay on key press</source>
-      <translation type="unfinished">Visa överlägg vid tangenttryck</translation>
-      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
-      <extra-gp-crowdin>81725</extra-gp-crowdin>
-    </message>
-    <message>
       <source>A key that acts on a video shows its overlay, as moving the mouse does.</source>
       <translation type="unfinished">En tangent som påverkar en video visar dess överlägg, precis som när musen rörs.</translation>
       <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
@@ -10813,6 +11244,13 @@ Med inställningen av har varje ruta egna bokmärken som tas bort när rutan st�
       <extra-gp-crowdin>59591</extra-gp-crowdin>
     </message>
     <message>
+      <source>Update it with pip, or with your system.</source>
+      <translation type="unfinished">Uppdatera den med pip eller via ditt system.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89845</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Use Streamlink for HLS streams when possible</source>
       <translation>Använd Streamlink för HLS-strömmar när det är möjligt</translation>
     </message>
@@ -10833,6 +11271,35 @@ Med inställningen av har varje ruta egna bokmärken som tas bort när rutan st�
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>59595</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Update automatically</source>
+      <translation type="unfinished">Uppdatera automatiskt</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89847</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Download a newer yt-dlp when one is out. YouTube changes often, and an old yt-dlp stops working.</source>
+      <translation type="unfinished">Ladda ner en nyare yt-dlp när en sådan finns. YouTube ändras ofta, och en gammal yt-dlp slutar fungera.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89849</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Builds</source>
+      <extracomment>which of yt-dlp's builds to update to: Stable or Nightly</extracomment>
+      <translation type="unfinished">Versioner</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89851</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Nightly builds get YouTube fixes days or weeks sooner, and are tested less.</source>
+      <translation type="unfinished">Nattversioner får YouTube-fixar dagar eller veckor tidigare, men testas mindre.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89853</extra-gp-crowdin>
     </message>
     <message>
       <source>Use cookies</source>
@@ -11689,6 +12156,78 @@ Vid hårdvaruavkodning kan grafikprocessorn använda ett annat läge som den st�
       <extra-gp-crowdin>59779</extra-gp-crowdin>
     </message>
     <message>
+      <source>Updated</source>
+      <extracomment>a tag beside the yt-dlp version: one newer than GridPlayer's own</extracomment>
+      <translation type="unfinished">Uppdaterad</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89855</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Bundled</source>
+      <extracomment>a tag beside the yt-dlp version: the one GridPlayer came with</extracomment>
+      <translation type="unfinished">Medföljande</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89857</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Restart GridPlayer to use {VERSION}.</source>
+      <extracomment>VERSION is yt-dlp's, as &quot;2026.12.20&quot;</extracomment>
+      <translation type="unfinished">Starta om GridPlayer för att använda {VERSION}.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89859</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Updating...</source>
+      <extracomment>on the Update Now button while it downloads</extracomment>
+      <translation type="unfinished">Uppdaterar...</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89861</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Update Now</source>
+      <translation type="unfinished">Uppdatera nu</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89863</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Reset to Bundled</source>
+      <translation type="unfinished">Återställ till medföljande</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89865</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Delete the downloaded yt-dlp and use the one GridPlayer came with</source>
+      <translation type="unfinished">Ta bort den nedladdade yt-dlp och använd den som följde med GridPlayer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89869</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Open the downloads folder</source>
+      <translation type="unfinished">Öppna mappen för nedladdningar</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89867</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Bundled: {VERSION}</source>
+      <extracomment>VERSION is yt-dlp's, as &quot;2026.12.20&quot;: the one GridPlayer came with</extracomment>
+      <translation type="unfinished">Medföljande: {VERSION}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89871</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Opaque overlay (fix black screen)</source>
+      <translation type="vanished">Ogenomskinligt överlägg (fixar svart bild)</translation>
+    </message>
+    <message>
       <source>Wildcard syntax</source>
       <translation type="vanished">Syntax för jokertecken</translation>
     </message>
@@ -12231,6 +12770,458 @@ Vid hårdvaruavkodning kan grafikprocessorn använda ett annat läge som den st�
     </message>
   </context>
   <context>
+    <name>Show Overlay</name>
+    <message>
+      <source>When the pointer stops</source>
+      <translation type="unfinished">När pekaren stannar</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89873</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Always</source>
+      <translation type="unfinished">Alltid</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89875</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Never</source>
+      <translation type="unfinished">Aldrig</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89877</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Title</source>
+      <translation type="unfinished">Titel</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89879</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Place in list</source>
+      <translation type="unfinished">Plats i listan</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89881</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Size buttons</source>
+      <translation type="unfinished">Storleksknappar</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89883</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Parameters</source>
+      <translation type="unfinished">Parametrar</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89885</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation type="unfinished">Stäng</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89887</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Play/Pause</source>
+      <translation type="unfinished">Spela/Pausa</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89889</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Previous/Next</source>
+      <translation type="unfinished">Föregående/Nästa</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89891</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Time</source>
+      <translation type="unfinished">Tid</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89893</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Seek bar</source>
+      <translation type="unfinished">Tidslinje</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89895</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Volume</source>
+      <translation type="unfinished">Volym</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89897</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Paused</source>
+      <translation type="unfinished">Pausad</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89899</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sound on</source>
+      <translation type="unfinished">Ljud på</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89901</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Volume above 100%</source>
+      <translation type="unfinished">Volym över 100%</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89903</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Live</source>
+      <translation type="unfinished">Live</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89905</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Speed</source>
+      <translation type="unfinished">Hastighet</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89907</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Zoomed</source>
+      <translation type="unfinished">Zoomad</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89909</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync offset</source>
+      <translation type="unfinished">Synkförskjutning</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89911</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Loop</source>
+      <translation type="unfinished">Slinga</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89913</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Effects</source>
+      <translation type="unfinished">Effekter</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89915</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show overlay</source>
+      <translation type="unfinished">Visa överlagring</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89917</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The controls over each video. A cell you leave hides its own.</source>
+      <translation type="unfinished">Kontrollerna över varje video. En ruta du lämnar döljer sina egna.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89919</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show after a delay</source>
+      <translation type="unfinished">Visa efter en fördröjning</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89921</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The controls show once the pointer has stayed on a video a moment, so moving across the grid shows none.</source>
+      <translation type="unfinished">Kontrollerna visas först när pekaren har vilat på en video en stund, så de visas inte när du bara för pekaren över rutnätet.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89923</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Delay</source>
+      <translation type="unfinished">Fördröjning</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89925</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Fade</source>
+      <translation type="unfinished">Tona</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89927</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The controls fade in and out rather than blink.</source>
+      <translation type="unfinished">Kontrollerna tonas in och ut i stället för att blinka.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89929</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show on load and play/pause</source>
+      <translation type="unfinished">Visa vid laddning, uppspelning och paus</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89931</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Even with the pointer elsewhere. Also when a video stops, when a playlist opens, and when a list or folder moves on.</source>
+      <translation type="unfinished">Även när pekaren är någon annanstans. Dessutom när en video stoppas, när en spellista öppnas och när en lista eller mapp går vidare.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89933</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Progress line</source>
+      <translation type="unfinished">Förloppslinje</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89935</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>A thin line along the bottom of each video while its controls are hidden.</source>
+      <translation type="unfinished">En tunn linje längs nederkanten av varje video medan dess kontroller är dolda.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89939</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Marks</source>
+      <translation type="unfinished">Märken</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89937</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Small tags in the corner while the controls are hidden, for what is unusual about the video.</source>
+      <translation type="unfinished">Små märken i hörnet medan kontrollerna är dolda, för det som är ovanligt med videon.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89941</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Marks to show</source>
+      <translation type="unfinished">Märken att visa</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89943</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show on overlay</source>
+      <translation type="unfinished">Visa i överlagringen</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89945</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The parts shown over a playing video. A stopped or failed video shows its own buttons.</source>
+      <translation type="unfinished">Delarna som visas över en video som spelas. En stoppad video eller en video som inte kunde spelas upp visar sina egna knappar.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89947</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Opacity</source>
+      <translation type="unfinished">Opacitet</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89949</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>How much of the picture the boxes hide. Text and icons stay solid.</source>
+      <translation type="unfinished">Hur mycket av bilden rutorna döljer. Text och ikoner förblir helt synliga.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89951</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Hide after</source>
+      <translation type="unfinished">Dölj efter</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89953</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>With the pointer still on the video.</source>
+      <translation type="unfinished">Med pekaren kvar på videon.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89955</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Keep while pointing at controls</source>
+      <translation type="unfinished">Behåll när pekaren är på kontrollerna</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89957</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The controls stay while you point at them, until you click.</source>
+      <translation type="unfinished">Kontrollerna stannar kvar medan du pekar på dem, tills du klickar.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89959</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show on key press</source>
+      <translation type="unfinished">Visa vid tangenttryckning</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89961</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
+    <name>Show Pictures For</name>
+    <message>
+      <source>Other…</source>
+      <translation type="unfinished">Annat…</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89963</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Set Time</source>
+      <translation type="unfinished">Ange tid</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89965</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show Pictures For</source>
+      <translation type="unfinished">Visa bilder i</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89967</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Keep Showing</source>
+      <translation type="unfinished">Visa tills vidare</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89969</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>3 Seconds</source>
+      <translation type="unfinished">3 sekunder</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89971</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>5 Seconds</source>
+      <translation type="unfinished">5 sekunder</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89973</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>10 Seconds</source>
+      <translation type="unfinished">10 sekunder</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89975</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>15 Seconds</source>
+      <translation type="unfinished">15 sekunder</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89977</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>30 Seconds</source>
+      <translation type="unfinished">30 sekunder</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89979</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>1 Minute</source>
+      <translation type="unfinished">1 minut</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89981</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show pictures for</source>
+      <translation type="unfinished">Visa bilder i</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89983</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Keep showing</source>
+      <extracomment>value of &quot;Show pictures for&quot; at 0: a picture stays until you move on</extracomment>
+      <translation type="unfinished">Visa tills vidare</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89985</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>How long a picture is shown before the next file, or before it pauses, stops or closes if When finished says so.</source>
+      <translation type="unfinished">Hur länge en bild visas före nästa fil, eller innan den pausas, stoppas eller stängs om När videon är slut anger det.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89987</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Pause in {seconds} s</source>
+      <extracomment>on a picture's bar, the time left: SECONDS is a number, as 4</extracomment>
+      <translation type="unfinished">Paus om {seconds} s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89989</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Stop in {seconds} s</source>
+      <extracomment>on a picture's bar, the time left: SECONDS is a number, as 4</extracomment>
+      <translation type="unfinished">Stopp om {seconds} s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89991</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Close in {seconds} s</source>
+      <extracomment>on a picture's bar, the time left: SECONDS is a number, as 4</extracomment>
+      <translation type="unfinished">Stängning om {seconds} s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89993</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Next in {seconds} s</source>
+      <extracomment>on a picture's bar, the time left: SECONDS is a number, as 4</extracomment>
+      <translation type="unfinished">Nästa om {seconds} s</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89995</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Show pictures for (sec)</source>
+      <translation type="unfinished">Visa bilder i (sek)</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89997</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
     <name>Snap Lines</name>
     <message>
       <source>Snap Lines</source>
@@ -12618,6 +13609,21 @@ Vid hårdvaruavkodning kan grafikprocessorn använda ett annat läge som den st�
   <context>
     <name>Sync</name>
     <message>
+      <source>Line Up Here</source>
+      <extracomment>in the Sync menu: what every video shows now is the same moment</extracomment>
+      <translation type="unfinished">Rikta in här</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>89999</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Clear Sync Offsets</source>
+      <translation type="unfinished">Rensa synkförskjutningar</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90001</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Zoom and Position</source>
       <translation type="unfinished">Zoom och position</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
@@ -12845,6 +13851,132 @@ Vid hårdvaruavkodning kan grafikprocessorn använda ett annat läge som den st�
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-23</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>59953</extra-gp-crowdin>
+    </message>
+  </context>
+  <context>
+    <name>Updates</name>
+    <message>
+      <source>Development build {VERSION} is out</source>
+      <extracomment>VERSION is as &quot;0.7.0.dev.1a2b3c4&quot;</extracomment>
+      <translation type="unfinished">Utvecklingsversion {VERSION} har släppts</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90003</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>GridPlayer {VERSION} is out</source>
+      <translation type="unfinished">GridPlayer {VERSION} har släppts</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90005</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>You have {VERSION}.</source>
+      <translation type="unfinished">Du har {VERSION}.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90007</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Download</source>
+      <translation type="unfinished">Ladda ner</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90009</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Skip This Version</source>
+      <translation type="unfinished">Hoppa över den här versionen</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90011</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Later</source>
+      <translation type="unfinished">Senare</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90013</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>You have the latest version</source>
+      <translation type="unfinished">Du har den senaste versionen</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90015</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>GridPlayer {VERSION}</source>
+      <translation type="unfinished">GridPlayer {VERSION}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90017</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Couldn't check for updates</source>
+      <translation type="unfinished">Det gick inte att söka efter uppdateringar</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90019</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>yt-dlp {VERSION} is ready</source>
+      <extracomment>VERSION is yt-dlp's, as &quot;2026.12.20&quot;</extracomment>
+      <translation type="unfinished">yt-dlp {VERSION} är klar</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90021</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Restart GridPlayer to use it.</source>
+      <translation type="unfinished">Starta om GridPlayer för att använda den.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90023</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Couldn't update yt-dlp</source>
+      <translation type="unfinished">Det gick inte att uppdatera yt-dlp</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90025</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>You have the latest yt-dlp</source>
+      <translation type="unfinished">Du har den senaste versionen av yt-dlp</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90027</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>yt-dlp {VERSION}</source>
+      <extracomment>VERSION is yt-dlp's, as &quot;2026.12.20&quot;</extracomment>
+      <translation type="unfinished">yt-dlp {VERSION}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90029</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The newest yt-dlp needs a newer GridPlayer</source>
+      <translation type="unfinished">Senaste yt-dlp kräver en nyare GridPlayer</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90031</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>The newest yt-dlp needs a newer Python or newer packages</source>
+      <translation type="unfinished">Senaste yt-dlp kräver en nyare Python eller nyare paket</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90033</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>yt-dlp {VERSION} didn't work with this GridPlayer</source>
+      <extracomment>VERSION is yt-dlp's, as &quot;2026.12.20&quot;</extracomment>
+      <translation type="unfinished">yt-dlp {VERSION} fungerade inte med den här GridPlayer-versionen</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90035</extra-gp-crowdin>
     </message>
   </context>
   <context>
@@ -13133,6 +14265,13 @@ Vid hårdvaruavkodning kan grafikprocessorn använda ett annat läge som den st�
       <extra-gp-crowdin>60023</extra-gp-crowdin>
     </message>
     <message>
+      <source>MPV can: pick it in Settings &gt; Advanced &gt; Video Decoder.</source>
+      <translation type="unfinished">MPV kan visa den: välj MPV i Inställningar &gt; Avancerat &gt; Videoavkodare.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90037</extra-gp-crowdin>
+    </message>
+    <message>
       <source>Video stopped before initialization</source>
       <translation>Videon stoppades före initiering</translation>
     </message>
@@ -13155,6 +14294,13 @@ Vid hårdvaruavkodning kan grafikprocessorn använda ett annat läge som den st�
     <message>
       <source>Media parse failed</source>
       <translation>Mediaanalys misslyckades</translation>
+    </message>
+    <message>
+      <source>VLC can't show this picture</source>
+      <translation type="unfinished">VLC kan inte visa den här bilden</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90039</extra-gp-crowdin>
     </message>
     <message>
       <source>Failed to load media</source>
@@ -13199,6 +14345,13 @@ Vid hårdvaruavkodning kan grafikprocessorn använda ett annat läge som den st�
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>60031</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Can't open this picture</source>
+      <translation type="unfinished">Kan inte öppna den här bilden</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90041</extra-gp-crowdin>
     </message>
     <message>
       <source>Failed to resolve URL</source>
@@ -14058,6 +15211,35 @@ Vid hårdvaruavkodning kan grafikprocessorn använda ett annat läge som den st�
       <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-08</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-08</extra-gp-reviewed>
       <extra-gp-crowdin>82103</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync offset</source>
+      <extracomment>a row's label: how much later things happen in a video than in the others, in seeks synced by the time</extracomment>
+      <translation type="unfinished">Synkförskjutning</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90043</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Above 0, this video plays later</source>
+      <translation type="unfinished">Över 0 spelas den här videon senare</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90045</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync offset -1 frame</source>
+      <translation type="unfinished">Synkförskjutning -1 bild</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90047</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Sync offset +1 frame</source>
+      <translation type="unfinished">Synkförskjutning +1 bild</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90049</extra-gp-crowdin>
     </message>
     <message>
       <source>Step</source>
@@ -15235,6 +16417,29 @@ Vid hårdvaruavkodning kan grafikprocessorn använda ett annat läge som den st�
       <extra-gp-crowdin>60049</extra-gp-crowdin>
     </message>
     <message>
+      <source>Sync offset: {OFFSET}</source>
+      <extracomment>OFFSET is as &quot;+0:03&quot; or &quot;-0:00.100&quot;</extracomment>
+      <translation type="unfinished">Synkförskjutning: {OFFSET}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90053</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Starts in {TIME}</source>
+      <extracomment>TIME is as &quot;0:02&quot;</extracomment>
+      <translation type="unfinished">Start om {TIME}</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90051</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>Ended</source>
+      <translation type="unfinished">Slut</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90055</extra-gp-crowdin>
+    </message>
+    <message>
       <source>List</source>
       <translation type="unfinished">Lista</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
@@ -15691,19 +16896,20 @@ Vid hårdvaruavkodning kan grafikprocessorn använda ett annat läge som den st�
       <extra-gp-crowdin>60163</extra-gp-crowdin>
     </message>
     <message>
+      <source>{VERSION}, downloaded by GridPlayer, released {DAYS} days ago</source>
+      <extracomment>the yt-dlp version, as &quot;2025.10.22&quot;</extracomment>
+      <translation type="unfinished">{VERSION}, nedladdad av GridPlayer, släppt för {DAYS} dagar sedan</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90057</extra-gp-crowdin>
+    </message>
+    <message>
       <source>{VERSION}, released {DAYS} days ago</source>
       <extracomment>the yt-dlp version, as &quot;2025.10.22&quot;</extracomment>
       <translation type="unfinished">{VERSION}, släppt för {DAYS} dagar sedan</translation>
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>60165</extra-gp-crowdin>
-    </message>
-    <message>
-      <source>YouTube changes what it serves every few weeks, and an old yt-dlp is the most common reason a link stops resolving. It ships with GridPlayer, so updating it means updating GridPlayer.</source>
-      <translation type="unfinished">YouTube ändrar hur strömmarna levereras med några veckors mellanrum. En gammal version av yt-dlp är den vanligaste orsaken till att en länk slutar fungera. yt-dlp ingår i GridPlayer och uppdateras när du uppdaterar GridPlayer.</translation>
-      <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
-      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
-      <extra-gp-crowdin>60167</extra-gp-crowdin>
     </message>
     <message>
       <source>{RUNTIMES} is too old for yt-dlp</source>
@@ -15898,6 +17104,21 @@ Vid hårdvaruavkodning kan grafikprocessorn använda ett annat läge som den st�
       <extra-gp-ai>codex/gpt-6.2-sol/high 2026-11-25</extra-gp-ai>
       <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-11-25</extra-gp-reviewed>
       <extra-gp-crowdin>60219</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>YouTube changes what it serves every few weeks, and an old yt-dlp is the most common reason a link stops resolving. Update it in Settings, Streaming, yt-dlp.</source>
+      <extracomment>Settings and Streaming are names of the settings window and its group; yt-dlp is the page's</extracomment>
+      <translation type="unfinished">YouTube ändrar vad som levereras med några veckors mellanrum, och en gammal yt-dlp är den vanligaste orsaken till att en länk slutar fungera. Uppdatera den i Inställningar, Strömmar, yt-dlp.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90059</extra-gp-crowdin>
+    </message>
+    <message>
+      <source>YouTube changes what it serves every few weeks, and an old yt-dlp is the most common reason a link stops resolving. Update it with pip, or with your system.</source>
+      <translation type="unfinished">YouTube ändrar vad som levereras med några veckors mellanrum, och en gammal yt-dlp är den vanligaste orsaken till att en länk slutar fungera. Uppdatera den med pip eller via ditt system.</translation>
+      <extra-gp-ai>claude/claude-opus-5-5/high 2026-12-17</extra-gp-ai>
+      <extra-gp-reviewed>claude/claude-opus-5-5/high 2026-12-18</extra-gp-reviewed>
+      <extra-gp-crowdin>90061</extra-gp-crowdin>
     </message>
     <message>
       <source>Nothing named deno, node, qjs or bun is in {FOLDER}, which this page is pointing at.</source>
