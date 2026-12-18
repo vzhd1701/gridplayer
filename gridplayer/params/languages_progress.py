@@ -3,7 +3,7 @@ on Crowdin, and the share the AI translated."""
 
 LANGUAGES_PROGRESS = {
     "ar_SA": {"checked": 7, "ai": 93},
-    "cs_CZ": {"checked": 9, "ai": 91},
+    "cs_CZ": {"checked": 8, "ai": 92},
     "de_DE": {"checked": 9, "ai": 91},
     "en_US": {"checked": 100, "ai": 0},
     "es_ES": {"checked": 7, "ai": 93},
@@ -16,9 +16,9 @@ LANGUAGES_PROGRESS = {
     "no_NO": {"checked": 9, "ai": 91},
     "pl_PL": {"checked": 7, "ai": 93},
     "pt_BR": {"checked": 9, "ai": 91},
-    "ru_RU": {"checked": 17, "ai": 83},
+    "ru_RU": {"checked": 15, "ai": 85},
     "sv_SE": {"checked": 9, "ai": 91},
-    "vi_VN": {"checked": 9, "ai": 91},
+    "vi_VN": {"checked": 8, "ai": 92},
     "zh_CN": {"checked": 9, "ai": 91},
     "zh_TW": {"checked": 9, "ai": 91},
 }
