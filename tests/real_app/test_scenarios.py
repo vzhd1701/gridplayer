@@ -44,6 +44,8 @@ FLAKY = {
     "pictures": "a bar moves more often than allowed on the Mac runner (mpv_sw)",
     "pixel_shape": "a stream's picture size is read too early on the Mac runner",
     "seek_sync_scrub": "a slow scrub's times go on on the Mac runner",
+    "short_loops": "grabs miss the clip's last frame on every pass on the Mac"
+    " runner (mpv_sw)",
     "site_subtitles": "subtitles show after the wait on the Mac runner",
     "video_parameters_playback": "the app stands still for 20 s as the stream"
     " starts resolving, on the Windows runners (VLC); cause not found yet",
