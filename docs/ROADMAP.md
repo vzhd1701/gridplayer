@@ -5,22 +5,9 @@ yet tried on some hardware is in `NEEDS_TESTING.md`.
 
 ## Playback stats for a cell
 
-From the MPV plan, 10.31 (2026-11-11).
-
-A panel the app draws over a cell, showing:
-
-- dropped frames
-- what decodes the video: the GPU or the CPU, and which decoder
-- frames a second
-- how much is cached
-
-mpv's own stats script shows these, but it stays off. It needs mpv's key bindings, which the app turns off. It draws its
-panel into the picture, and it costs a thread for each video.
-
-How it would work:
-
-- Read mpv's properties only while the panel is shown, so it costs nothing until then.
-- Show VLC's figures where VLC has them.
+From the MPV plan, 10.31 (2026-11-11). A panel over a cell with dropped frames, what decodes the video, frames a
+second and how much is cached. Since 2026-12-03 part of `docs/plans/VIDEO_INFO.md`, with the stream info overlay
+(#185) and the Parameters window's Info tab.
 
 Already decided: mpv's scripts don't become a setting. None of them can be reached in the app. Users' own scripts stay off,
 as they would seek and change tracks behind the app's back, once for each video.
@@ -52,8 +39,8 @@ How it would work:
 - Make the contexts with reset notification (`WGL_ARB_create_context_robustness`, the EGL one on Linux).
 - Ask `glGetGraphicsResetStatus` once a render round, or once a second.
 - On a reset: a new context, every video's render context made again, and the frames drawn again.
-- Copy output has only our contexts. Shared shares Qt's, which would need the same, and Qt 5's QOpenGLWidget doesn't
-  come back after a reset: likely only with Qt 6.
+- Copy output has only our contexts. Shared shares Qt's, which would need the same. Qt 5's QOpenGLWidget didn't come
+  back after a reset; whether Qt 6's does is not tried yet.
 
 What it would cost:
 
@@ -76,27 +63,17 @@ unsaved. Left for later because it has to work in every package: the Windows exe
 AppImage, the Flatpak and Snap sandboxes, and from source. And the new copy must wait for the old one to close, or the
 single-instance check hands it back to the old one.
 
-## Qt 6
+## Our own window frame on GNOME
 
-Moved to PyQt6 6.12 on the `qt6` branch (2026-11-19), stage by stage in `docs/archive/QT6_PLAN.md`. What it brought for
-Wayland:
+From the move to Qt 6 (`docs/archive/QT6_PLAN.md`, 2026-11-19). GNOME draws no frames for apps on Wayland. Qt draws
+its own then: on Qt 6 its adwaita decoration, in GNOME's colours and light or dark as GNOME is, not as the app's theme
+is, with a line of ours under its header. That's why Auto in Window system stays on X11 there
+(`utils/wayland_frames.py`).
 
-- Sharp windows at fractional scales (125%, 150%): Qt 6 draws at 1.5 where Qt 5 drew at 2 and the compositor scaled it
-  down (seen on sway).
-- Fewer rough edges: focus and activation, popups, the clipboard.
-- Still no placing of windows: Wayland doesn't let an app put its own window anywhere, so the window's place isn't
-  restored on any Qt.
-
-### Our own window frame on GNOME
-
-GNOME draws no frames for apps on Wayland. Qt draws its own then: on Qt 6 its adwaita decoration, in GNOME's colours
-and light or dark as GNOME is, not as the app's theme is, with a line of ours under its header. That's why Auto in
-Window system stays on X11 there (`utils/wayland_frames.py`).
-
-With Qt 6 the app could draw a frame of its own: a thin border, its own title bar (title, minimize, maximize, close,
-double-click to maximize, moved and resized by the desktop), and a shadow. Newer Qt 6 can tell the desktop where the
-window really ends inside the shadow, so maximizing and tiling leave no gaps; Qt 5 couldn't. Left for after the move.
-Every dialog needs the same frame. Then Auto could take Wayland on GNOME too.
+The app could draw a frame of its own: a thin border, its own title bar (title, minimize, maximize, close,
+double-click to maximize, moved and resized by the desktop), and a shadow. Qt 6 can tell the desktop where the window
+really ends inside the shadow, so maximizing and tiling leave no gaps. Every dialog needs the same frame. Then Auto
+could take Wayland on GNOME too.
 
 It would also end a glitch of Qt 6.12's frame: with MPV Shared, the header jumps up and down a few pixels as the window
 is resized (Qt's bug, not in 6.11; `docs/findings/KNOWN_ISSUES.md`). Qt's development branch draws the frame apart from the window
@@ -104,20 +81,6 @@ from 2026-11-09, which should end it too: try each Qt release.
 
 Another way is the QAdwaitaDecorations plugin, GNOME's look for Qt's frame, but a packaged app has its own Qt and the
 plugin must be built for exactly that one: a compiled part to keep up for every Qt release and CPU.
-
-## A time offset for each video
-
-Talked about 2026-12-03, while planning the Parameters window's Playback tab.
-
-How far one video runs ahead of or behind the others, for clips of one event that start at different moments, such
-as several cameras. Seek Sync then keeps them that far apart: a seek in one takes the others to the same moment of
-the event, not the same time in their files.
-
-- Set in the Playback tab of the Parameters window, a number with a slider for each picked video (as the zoom has),
-  and nudged by keys from the cell's menu.
-- Kept with the video and saved in the playlist.
-- Seek Sync's percent mode needs a rule for it too, and so does a video that would have to go before its start or
-  past its end.
 
 ## Looking for files beside a video in the background
 
@@ -133,11 +96,11 @@ on a network share or a disk that has to spin up, all of it with the window froz
 
 ## Architecture refactor
 
-After the move to Qt 6 (said 2026-11-18), so the big diff of each isn't fought twice. What and in what order is in
-`docs/reviews/ARCHITECTURE_REVIEW.md`, a read of the whole app done 2026-11-16. In short: the managers, connections, commands,
-actions, menu, block parts, drivers, resolvers and settings are each a closed list written out by hand in one file, so
-a feature means editing five to thirteen files, and a plugin could edit none of them. Each list becomes a registry
-that things add themselves to.
+Kept until the move to Qt 6 was done (said 2026-11-18), so the big diff of each wasn't fought twice. What and in
+what order is in `docs/reviews/ARCHITECTURE_REVIEW.md`, a read of the whole app done 2026-11-16. In short: the
+managers, connections, commands, actions, menu, block parts, drivers, resolvers and settings are each a closed list
+written out by hand in one file, so a feature means editing five to thirteen files, and a plugin could edit none of
+them. Each list becomes a registry that things add themselves to.
 
 - If only five are done: `Player`'s hand wiring (1), the flat commands and context (2), the frozen actions and menu
   (3), the settings singletons (7) and the block parts (5); the cheap ones on the way, `[ALL]` as a loop (4),
@@ -164,8 +127,7 @@ Not measured: whether VLC's own `:adaptive-maxbuffer` would read further ahead t
 
 Planned 2026-10-07, not started. The plan is in `docs/plans/GAMEPAD.md`:
 
-- SDL2 through `pysdl2` (Qt's gamepad module isn't in PyQt5 and is gone from Qt 6), behind an interface so SDL3 can
-  replace it.
+- SDL2 through `pysdl2` (Qt 6 has no gamepad module), behind an interface so SDL3 can replace it.
 - A pad button is a fourth kind of key in the keymap (`Pad LB+A`), beside keyboard, mouse and the mouse drag keys, so
   saving, conflicts and the shortcuts editor work as they do.
 - Phases: a spike in every package first, then the bindings, then moving through menus and dialogs, then the sticks.
