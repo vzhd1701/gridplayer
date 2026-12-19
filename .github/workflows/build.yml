@@ -105,7 +105,7 @@ jobs:
 
       - name: Install requirements
         run: |
-          brew install gnu-sed graphicsmagick imagemagick
+          brew install gnu-sed
           npm install --global create-dmg
 
       - name: Stamp dev version
