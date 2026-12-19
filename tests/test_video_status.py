@@ -472,7 +472,8 @@ def test_a_link_or_list_first_holds_no_longer_than_before(stage):
 
     assert status.is_holding
     remaining = status._hold_timer.remainingTime()
-    assert 0 < remaining <= status_module.HELD_BEFORE_VIDEO_MS
+    # a coarse timer may be put up to 5% later, and says so
+    assert 0 < remaining <= status_module.HELD_BEFORE_VIDEO_MS * 1.05
 
     # the video itself to open after it: not held longer again
     status.show_loading(LoadStage.VIDEO, "Opening…")
