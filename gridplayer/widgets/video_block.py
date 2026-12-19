@@ -736,7 +736,8 @@ class VideoBlock(QWidget):
         self.video_status.setMouseTracking(True)
         self.video_status.setWindowFlags(Qt.WindowType.WindowTransparentForInput)
         # the overlay as over a video while it held what was shown
-        self.video_status.hold_timed_out.connect(self.status.sync_overlay_mode)
+        self.video_status.hold_ended.connect(self.status.sync_overlay_mode)
+        self.video_status.hold_is_slow.connect(self.overlay.set_held_is_slow)
 
         self.layout_main.addWidget(self.video_status)
         self.layout_main.addWidget(self.overlay)
@@ -2394,7 +2395,7 @@ class VideoBlock(QWidget):
 
         Not over a status already up: loading, the picture held is still the
         one before, or failed. A player drawing into a window of its own has
-        no picture to take; the cell is left empty for that moment."""
+        no picture to take: black is held, as around its picture."""
 
         if not self.isVisible() or not self.video_status.isHidden():
             return

@@ -362,7 +362,7 @@ def test_a_held_picture_goes_after_a_while():
     assert status._hold_timer.interval() == status_module.HELD_PICTURE_MS
 
     timed_out = []
-    status.hold_timed_out.connect(lambda: timed_out.append(True))
+    status.hold_ended.connect(lambda: timed_out.append(True))
     status._hold_timer.timeout.emit()
 
     assert not status.is_holding
@@ -387,5 +387,125 @@ def test_a_held_picture_goes_with_the_status_or_for_an_error():
     status.hold_picture(None)
     status.show_error(ShownError(title="Access denied"))
     assert not status.is_holding
+
+    status.close()
+
+
+def test_no_picture_to_hold_holds_black():
+    # a player drawing into a window of its own: black, as around its
+    # picture, not the grey of an empty cell (#352)
+    status = VideoStatus(is_framed=True)
+    status.resize(120, 80)
+    status.show()
+    QApplication.processEvents()
+
+    status.hold_picture(None)
+
+    image = _painted_image(status)
+    for x, y in ((60, 40), (1, 1), (118, 78)):
+        assert image.pixelColor(x, y).value() < 10
+
+    status.close()
+
+
+def test_a_slow_hold_says_so_once_and_not_after_it():
+    status = VideoStatus(is_framed=True)
+    status.resize(120, 80)
+    status.show()
+    QApplication.processEvents()
+
+    slow = []
+    status.hold_is_slow.connect(lambda: slow.append(True))
+
+    status.hold_picture(None)
+    assert status._slow_timer.interval() == status_module.HELD_SPINNER_MS
+    assert status._slow_timer.isActive()
+    assert status_module.HELD_SPINNER_MS < status_module.HELD_PICTURE_MS
+
+    status._slow_timer.timeout.emit()
+    assert slow == [True]
+
+    # the next video there first
+    status.hold_picture(None)
+    status.hide()
+    assert not status._slow_timer.isActive()
+
+    status.close()
+
+
+def test_the_overlay_is_told_however_a_hold_ends():
+    # hidden with the cell (another put in Single mode), or failed: the
+    # overlay is no longer over what is held
+    status = VideoStatus(is_framed=True)
+    status.resize(120, 80)
+    status.show()
+    QApplication.processEvents()
+
+    ended = []
+    status.hold_ended.connect(lambda: ended.append(True))
+
+    status.hold_picture(None)
+    status.hide()
+    assert ended == [True]
+
+    status.show()
+    status.hold_picture(None)
+    status.show_error(ShownError(title="Access denied"))
+    assert ended == [True, True]
+
+    # nothing held, nothing to tell
+    status.hide()
+    assert ended == [True, True]
+
+    status.close()
+
+
+@pytest.mark.parametrize("stage", [LoadStage.LINK, LoadStage.LIST])
+def test_a_link_or_list_first_holds_no_longer_than_before(stage):
+    status = VideoStatus(is_framed=True)
+    status.resize(120, 80)
+    status.show()
+    QApplication.processEvents()
+
+    status.hold_picture(None)
+    status.show_loading(stage, "Finding the video…")
+
+    assert status.is_holding
+    remaining = status._hold_timer.remainingTime()
+    assert 0 < remaining <= status_module.HELD_BEFORE_VIDEO_MS
+
+    # the video itself to open after it: not held longer again
+    status.show_loading(LoadStage.VIDEO, "Opening…")
+    assert status._hold_timer.remainingTime() <= remaining
+
+    status.close()
+
+
+def test_a_link_found_late_in_a_hold_ends_it():
+    status = VideoStatus(is_framed=True)
+    status.resize(120, 80)
+    status.show()
+    QApplication.processEvents()
+
+    status.hold_picture(None)
+    status._held_at -= status_module.HELD_BEFORE_VIDEO_MS / 1000
+
+    status.show_loading(LoadStage.LINK, "Finding the video…")
+
+    assert not status.is_holding
+
+    status.close()
+
+
+def test_opening_a_file_keeps_the_long_hold():
+    status = VideoStatus(is_framed=True)
+    status.resize(120, 80)
+    status.show()
+    QApplication.processEvents()
+
+    status.hold_picture(None)
+    status.show_loading(LoadStage.VIDEO, "Opening…")
+
+    assert status._hold_timer.remainingTime() > status_module.HELD_BEFORE_VIDEO_MS
 
     status.close()

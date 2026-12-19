@@ -271,3 +271,54 @@ class TestSpinner:
 
         assert rect.width() == side
         assert rect.center() == overlay.spinner.rect().center()
+
+
+class TestSpinnerOverWhatIsHeld:
+    """Gone on to the next video, the one before held up while it loads:
+    the spinner once it is slow to come (VideoStatus.hold_is_slow)."""
+
+    def test_not_at_once(self, overlay):
+        overlay.set_mode(OverlayMode.HELD)
+
+        assert overlay.spinner.isHidden()
+
+    def test_once_slow(self, overlay):
+        overlay.set_mode(OverlayMode.HELD)
+        overlay.set_held_is_slow()
+
+        assert overlay.spinner.isVisible()
+
+    def test_with_the_controls_out_of_sight(self, overlay):
+        overlay.set_is_chrome_visible(False)
+        overlay.set_is_trace(True)
+        overlay.apply_rules(OverlayRules(is_line=False, is_marks=False))
+        overlay.set_mode(OverlayMode.HELD)
+        assert not overlay.has_trace()
+
+        overlay.set_held_is_slow()
+
+        assert overlay.spinner.isVisible()
+        assert overlay.has_trace()
+
+    @pytest.mark.parametrize("mode", [OverlayMode.VIDEO, OverlayMode.LOADING])
+    def test_gone_once_it_is_not_held(self, overlay, mode):
+        overlay.set_mode(OverlayMode.HELD)
+        overlay.set_held_is_slow()
+
+        overlay.set_mode(mode)
+
+        assert overlay.spinner.isHidden()
+
+    def test_not_left_for_the_next_hold(self, overlay):
+        overlay.set_mode(OverlayMode.HELD)
+        overlay.set_held_is_slow()
+        overlay.set_mode(OverlayMode.VIDEO)
+
+        overlay.set_mode(OverlayMode.HELD)
+
+        assert overlay.spinner.isHidden()
+
+    def test_late_word_of_a_hold_gone(self, overlay):
+        overlay.set_held_is_slow()
+
+        assert overlay.spinner.isHidden()

@@ -86,9 +86,19 @@ DETAIL_POINTS = 1
 FRAME_MS = 33
 
 # Another video put in the cell's place, what it showed is kept up this
-# long at most before it says it loads: a picture is read in 20-200ms, and
-# the status flashed up for that long between each, flipping through them.
-HELD_PICTURE_MS = 400
+# long at most before it says it loads, rather than the status flashing up
+# between each file. Measured going on along a list of local files: 60-450
+# ms mostly, VLC's hardware output 400 on Windows, HEVC through MPV up to
+# 1.1 s. A stream may take far longer, and says how far it got from then.
+HELD_PICTURE_MS = 3000
+
+# finding the video behind a link or reading a list first, it says so this
+# soon, Stop with it: those take seconds as often as not
+HELD_BEFORE_VIDEO_MS = 400
+
+# held this long, the spinner over it, as over a stream waiting for more
+# (BufferingControl): only a slow file shows it
+HELD_SPINNER_MS = 1000
 
 # the jumping bars of a video opening: up in 100ms, down in 900ms, each at
 # its own point of that, the outer ones together, as they always have
@@ -177,8 +187,12 @@ class VideoStatus(QWidget):
     # in the colour picked for behind the videos, see widgets/canvas.py
     is_on_canvas = True
 
-    # what was shown held long enough: it says it loads now
-    hold_timed_out = pyqtSignal()
+    # what was shown no longer held, whatever ended it (the next video up,
+    # time, a link to find, a failure, hidden): the overlay told
+    hold_ended = pyqtSignal()
+
+    # held a while: the next video is slow to come
+    hold_is_slow = pyqtSignal()
 
     def __init__(self, icon="processing", is_framed=False, **kwargs):
         super().__init__(**kwargs)
@@ -239,10 +253,15 @@ class VideoStatus(QWidget):
         # for a moment: see hold_picture
         self._is_holding = False
         self._held_picture: QPixmap | None = None
+        self._held_at = 0.0
         self._hold_timer = QTimer(self)
         self._hold_timer.setSingleShot(True)
         self._hold_timer.setInterval(HELD_PICTURE_MS)
         self._hold_timer.timeout.connect(self._hold_ran_out)
+        self._slow_timer = QTimer(self)
+        self._slow_timer.setSingleShot(True)
+        self._slow_timer.setInterval(HELD_SPINNER_MS)
+        self._slow_timer.timeout.connect(self.hold_is_slow)
 
         self.icon = icon
 
@@ -358,6 +377,9 @@ class VideoStatus(QWidget):
         if self._mode is not StatusMode.LOADING or stage is not self._stage:
             self._started_at = time.monotonic()
 
+        if self._is_holding and stage is not LoadStage.VIDEO:
+            self._shorten_hold()
+
         self._mode = StatusMode.LOADING
         self._icon_name = "processing"
         self._stage = stage
@@ -404,13 +426,18 @@ class VideoStatus(QWidget):
 
     def hold_picture(self, picture: QPixmap | None):
         """Another video on its way in place of the one shown: the picture
-        it showed (None, nothing) stays up while it loads, rather than the
-        loading status, until it is hidden for the new one or HELD_PICTURE_MS
-        have gone by. Flipping through pictures, each is up in its place."""
+        it showed stays up while it loads, rather than the loading status,
+        until it is hidden for the new one or HELD_PICTURE_MS have gone by
+        (HELD_BEFORE_VIDEO_MS, a link to find or a list to read first);
+        None, a player with no picture to take, black, as its window was
+        around its picture. Flipping through pictures, each is up in its
+        place."""
 
         self._is_holding = True
         self._held_picture = picture
-        self._hold_timer.start()
+        self._held_at = time.monotonic()
+        self._hold_timer.start(HELD_PICTURE_MS)
+        self._slow_timer.start()
 
         self._sync_ticker()
         self.update()
@@ -420,15 +447,29 @@ class VideoStatus(QWidget):
             return
 
         self._hold_timer.stop()
+        self._slow_timer.stop()
         self._is_holding = False
         self._held_picture = None
 
         self._sync_ticker()
         self.update()
 
+        self.hold_ended.emit()
+
+    def _shorten_hold(self):
+        """Before the video, a link to find or a list to read: held no
+        longer than HELD_BEFORE_VIDEO_MS from the start."""
+
+        held_ms = (time.monotonic() - self._held_at) * 1000
+        left_ms = HELD_BEFORE_VIDEO_MS - held_ms
+
+        if left_ms <= 0:
+            self.drop_held_picture()
+        elif left_ms < self._hold_timer.remainingTime():
+            self._hold_timer.start(round(left_ms))
+
     def _hold_ran_out(self):
         self.drop_held_picture()
-        self.hold_timed_out.emit()
 
     def set_is_active(self, is_active: bool):
         if self._is_active != is_active:
@@ -490,12 +531,11 @@ class VideoStatus(QWidget):
             self._paint_rows(painter, self._loading_rows())
 
     def _paint_held(self, painter):
-        # as it was, frame and all: a picture without the frame, nothing
-        # with it, the cell empty
+        # as it was, without the frame of an empty cell
         if self._held_picture is not None:
             painter.drawPixmap(self.rect(), self._held_picture)
-        elif self._is_framed:
-            paint_solid_outline(self, painter, is_active=self._is_active)
+        else:
+            painter.fillRect(self.rect(), Qt.GlobalColor.black)
 
     def content_rect(self) -> QRectF:
         """Inside the frame, and between the overlay's bars where there is

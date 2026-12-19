@@ -162,7 +162,8 @@ class OverlayMode(Enum):
     # another on its way, what was shown kept up a moment (see
     # VideoStatus.hold_picture): its buttons kept where they were, to go
     # on to the next one again, Play/Pause dim till it is there; no time,
-    # bar or volume until the next one has them
+    # bar or volume until the next one has them; the spinner once it is
+    # slow to come
     HELD = auto()
     # failed: try again, more about why, and on to the next of its list
     ERROR = auto()
@@ -300,6 +301,8 @@ class OverlayBlock(QWidget):
         # its video waiting, see BufferingControl: the spinner, whatever is
         # shown of the rest
         self._is_waiting = False
+        # held a while for the next one (see VideoStatus.hold_is_slow)
+        self._is_held_slow = False
         # what the marks are made from, past what the controls show
         self._rate = 1.0
         self._is_live = False
@@ -979,6 +982,7 @@ class OverlayBlock(QWidget):
             return
 
         self._mode = mode
+        self._is_held_slow = False
 
         if mode is OverlayMode.HELD:
             self._start_over()
@@ -1207,6 +1211,14 @@ class OverlayBlock(QWidget):
             self._is_waiting = is_waiting
             self._sync_trace()
 
+    def set_held_is_slow(self):
+        """Held for the next video a while: the spinner, as for a video
+        waiting, until the next one is there."""
+
+        if self._mode is OverlayMode.HELD and not self._is_held_slow:
+            self._is_held_slow = True
+            self._sync_trace()
+
     def has_trace(self) -> bool:
         """Whether it has anything to show with its controls out of
         sight, but the marks the cell has of its own (CellMarks)."""
@@ -1323,6 +1335,9 @@ class OverlayBlock(QWidget):
             self.seek_line.raise_()
 
     def _is_spinner_wanted(self) -> bool:
+        if self._mode is OverlayMode.HELD:
+            return self._is_held_slow
+
         return self._is_waiting and self._mode is OverlayMode.VIDEO
 
     def _sync_spinner(self):
