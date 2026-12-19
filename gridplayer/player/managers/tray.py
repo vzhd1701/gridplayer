@@ -16,6 +16,9 @@ _log = logging.getLogger(__name__)
 
 NOTE_DURATION_MS = 5000
 
+# the note's name to the notification portal
+TRAY_NOTE_ID = "tray-note"
+
 # wide enough for the words, bold or not, to have room either side
 MENU_MIN_WIDTH = 160
 
@@ -87,7 +90,11 @@ class TrayManager(ManagerBase):
         if Settings().get("player/tray_note_shown"):
             return
 
-        if self._icon is None or not QSystemTrayIcon.supportsMessages():
+        if self._icon is None:
+            return
+
+        # Flathub lets no Flatpak talk to the notifications, as Qt does
+        if not env.IS_FLATPAK and not QSystemTrayIcon.supportsMessages():
             return
 
         if env.IS_MACOS:
@@ -99,12 +106,18 @@ class TrayManager(ManagerBase):
                 "Tray", "GridPlayer is still running. Right-click its icon to quit."
             )
 
-        self._icon.showMessage(
-            __app_name__,
-            text,
-            QSystemTrayIcon.MessageIcon.Information,
-            NOTE_DURATION_MS,
-        )
+        if env.IS_FLATPAK:
+            if not _show_note_by_portal(
+                __app_name__, text, self._ctx.commands.activate_window
+            ):
+                return
+        else:
+            self._icon.showMessage(
+                __app_name__,
+                text,
+                QSystemTrayIcon.MessageIcon.Information,
+                NOTE_DURATION_MS,
+            )
 
         Settings().set("player/tray_note_shown", True)
 
@@ -203,6 +216,13 @@ class TrayManager(ManagerBase):
             return
 
         self._ctx.commands.quit()
+
+
+def _show_note_by_portal(title: str, text: str, on_clicked) -> bool:
+    # Linux's alone
+    from gridplayer.utils import notification_portal_linux
+
+    return notification_portal_linux.show_note(TRAY_NOTE_ID, title, text, on_clicked)
 
 
 def _has_menu_icons() -> bool:

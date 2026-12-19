@@ -623,6 +623,36 @@ class TestTrayIcon:
         assert len(said) == 1
         assert settings.get("player/tray_note_shown") is True
 
+    @pytest.mark.parametrize("is_put_up", [True, False])
+    def test_note_through_the_portal_in_the_flatpak(
+        self, settings, tray, monkeypatch, is_put_up
+    ):
+        settings.set("player/tray_icon", True)
+        tray.apply_settings()
+
+        monkeypatch.setattr(tray_module.env, "IS_FLATPAK", True)
+        # Qt's own way not there or not, the portal says it
+        monkeypatch.setattr(
+            QSystemTrayIcon, "supportsMessages", staticmethod(lambda: False)
+        )
+        tray._icon.showMessage = lambda *args: pytest.fail("Qt's way")
+        said = []
+
+        def by_portal(title, text, on_clicked):
+            said.append(text)
+            on_clicked()
+            return is_put_up
+
+        monkeypatch.setattr(tray_module, "_show_note_by_portal", by_portal)
+
+        tray.show_note()
+        tray.show_note()
+
+        # no session bus: tried again on the next close
+        assert len(said) == (1 if is_put_up else 2)
+        assert tray.calls == ["activate"] * len(said)
+        assert bool(settings.get("player/tray_note_shown")) is is_put_up
+
     @pytest.mark.parametrize("is_windows", [False, True])
     def test_menu_icons_where_qt_draws_it(
         self, settings, tray, monkeypatch, is_windows

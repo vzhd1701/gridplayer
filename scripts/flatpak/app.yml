@@ -24,8 +24,8 @@ finish-args:
 - "--talk-name=org.freedesktop.ScreenSaver"
 # Media keys in the background: a Flatpak may own
 # org.mpris.MediaPlayer2.{APP_ID}.* without asking
-# Tray icon. Not its note that the player is still running: Flathub refuses
-# org.freedesktop.Notifications, a Flatpak is to use the notification portal
+# Tray icon. Its note that the player is still running goes through the
+# notification portal: Flathub refuses org.freedesktop.Notifications
 - "--talk-name=org.kde.StatusNotifierWatcher"
 # Disable annoying warnings
 # Qt: Session managment error: Could not open network socket
