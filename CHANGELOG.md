@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-19
+
 ### Changed
 
 - Redesign the overlay: it shows when the pointer stops and fades in and out, its layout follows the cell's size, pick what it shows, with Previous and Next buttons ([fac7f1d](https://github.com/vzhd1701/gridplayer/commit/fac7f1defed97d05f75fa95286e7cf18edbf79a6)), ([cee2cce](https://github.com/vzhd1701/gridplayer/commit/cee2ccea202c741cbc95c550e62eafb2abb667da)), ([6f6ec4c](https://github.com/vzhd1701/gridplayer/commit/6f6ec4c8c9e833548431ea3225e8d9d2a8dd9de1))
@@ -531,7 +533,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 - Initial release
 
-[Unreleased]: https://github.com/vzhd1701/gridplayer/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/vzhd1701/gridplayer/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/vzhd1701/gridplayer/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/vzhd1701/gridplayer/compare/v0.5.5...v0.6.0
 [0.5.5]: https://github.com/vzhd1701/gridplayer/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/vzhd1701/gridplayer/compare/v0.5.3...v0.5.4
