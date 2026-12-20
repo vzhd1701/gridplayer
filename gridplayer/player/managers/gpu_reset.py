@@ -1,0 +1,162 @@
+from PyQt6.QtCore import QTimer, pyqtSignal
+
+from gridplayer.params import env
+from gridplayer.params.static import MpvOutput, VideoDriver
+from gridplayer.player.managers.base import ManagerBase
+from gridplayer.settings import Settings
+from gridplayer.utils.media_libs import VLC_HW_DRIVERS
+
+# what turns the watch on or off
+GPU_RESET_SETTINGS = (
+    "player/reload_after_gpu_reset",
+    "player/video_driver",
+    "player/mpv_output",
+)
+
+# How long after a reset the videos are opened again: the driver takes a moment
+# to come back, and a player opened before it has would be lost with it.
+RELOAD_DELAY_MS = 5000
+# Then whether they came back. A cell failing that wasn't before is reloaded
+# once more.
+CHECK_AFTER_MS = 15000
+# How long the watch is tried again for, should the driver still not be back
+# when the videos are opened again: a reset after that would go unseen.
+RETRY_MS = 5000
+RETRIES = 12
+
+
+class GpuResetManager(ManagerBase):
+    """Opens the videos again after a GPU's driver resets, which leaves those
+    drawn by VLC Hardware or MPV's Direct output blank for good. Only while
+    "Reload videos after a graphics driver crash" is on, on Windows, with one
+    of those picked: else nothing runs."""
+
+    reload_needed = pyqtSignal()
+    # from the watch's thread
+    _reset_seen = pyqtSignal(str)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+        self._watch = None
+
+        self._reload_timer = QTimer(self)
+        self._reload_timer.setSingleShot(True)
+        self._reload_timer.setInterval(RELOAD_DELAY_MS)
+        self._reload_timer.timeout.connect(self._reload)
+
+        self._check_timer = QTimer(self)
+        self._check_timer.setSingleShot(True)
+        self._check_timer.setInterval(CHECK_AFTER_MS)
+        self._check_timer.timeout.connect(self._check)
+
+        self._retry_timer = QTimer(self)
+        self._retry_timer.setInterval(RETRY_MS)
+        self._retry_timer.timeout.connect(self._retry)
+        self._retries_left = 0
+
+        # cells failing before the reset, which a reload isn't for
+        self._failing_before = 0
+        self._is_retried = False
+
+        self._reset_seen.connect(self._on_reset)
+
+        self.apply_settings()
+
+    def apply_settings(self):
+        if self._is_wanted():
+            self._start()
+        else:
+            self._stop()
+
+    def cleanup(self):
+        self._reload_timer.stop()
+        self._check_timer.stop()
+        self._retry_timer.stop()
+        self._stop()
+
+    def _is_wanted(self) -> bool:
+        if not env.IS_WINDOWS or not Settings().get("player/reload_after_gpu_reset"):
+            return False
+
+        driver = Settings().get("player/video_driver")
+
+        if driver in VLC_HW_DRIVERS:
+            return True
+
+        is_direct = Settings().get("player/mpv_output") == MpvOutput.WINDOW
+        return driver == VideoDriver.MPV_HW and is_direct
+
+    def _start(self) -> bool:
+        if self._watch is not None:
+            return True
+
+        # imported here: Windows only
+        from gridplayer.utils.win32_gpu_reset import GpuResetWatch
+
+        try:
+            self._watch = GpuResetWatch(self._reset_seen.emit)
+        except OSError as e:
+            self._log.warning(f"GPU resets not watched: {e}")
+            return False
+
+        self._log.debug(f"Watching for GPU resets: {', '.join(self._watch.gpus)}")
+        return True
+
+    def _stop(self):
+        self._retry_timer.stop()
+
+        if self._watch is None:
+            return
+
+        self._watch.close()
+        self._watch = None
+
+    def _on_reset(self, gpu):
+        self._log.warning(f"The graphics driver of {gpu} was reset")
+
+        # its devices are lost: new ones are made once it's back
+        self._stop()
+
+        self._check_timer.stop()
+        self._is_retried = False
+        self._failing_before = self._failing_count()
+
+        self._reload_timer.start()
+
+    def _reload(self):
+        # watched again from here: a reset while they open is seen too
+        self._watch_again()
+
+        if not any(vb.has_native_surface() for vb in self._ctx.video_blocks):
+            return
+
+        self._log.info("Reloading the videos after a GPU reset")
+        self.reload_needed.emit()
+
+        self._check_timer.start()
+
+    def _watch_again(self):
+        if not self._is_wanted() or self._start():
+            return
+
+        self._retries_left = RETRIES
+        self._retry_timer.start()
+
+    def _retry(self):
+        self._retries_left -= 1
+
+        if not self._is_wanted() or self._start() or self._retries_left <= 0:
+            self._retry_timer.stop()
+
+    def _check(self):
+        if self._is_retried or self._failing_count() <= self._failing_before:
+            return
+
+        self._is_retried = True
+
+        self._log.info("Videos failed after a GPU reset, reloading once more")
+        self.reload_needed.emit()
+
+    def _failing_count(self) -> int:
+        return sum(1 for vb in self._ctx.video_blocks if vb.is_error)

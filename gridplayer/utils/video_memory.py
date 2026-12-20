@@ -18,10 +18,10 @@ import ctypes
 import logging
 import threading
 import time
-import uuid
 from dataclasses import dataclass
 
 from gridplayer.params import env
+from gridplayer.utils.win32_com import GUID, com_call
 
 _MIB = 1024 * 1024
 
@@ -177,19 +177,6 @@ def _platform_reader():
     return None
 
 
-class _GUID(ctypes.Structure):
-    _fields_ = [
-        ("Data1", ctypes.c_uint32),
-        ("Data2", ctypes.c_uint16),
-        ("Data3", ctypes.c_uint16),
-        ("Data4", ctypes.c_ubyte * 8),
-    ]
-
-    @classmethod
-    def of(cls, text: str) -> "_GUID":
-        return cls.from_buffer_copy(uuid.UUID(text).bytes_le)
-
-
 class _DxgiVideoMemoryInfo(ctypes.Structure):
     _fields_ = [
         ("Budget", ctypes.c_uint64),
@@ -211,17 +198,8 @@ _ENUM_ADAPTERS1 = 12
 _QUERY_VIDEO_MEMORY_INFO = 14
 
 
-def _com_call(obj: ctypes.c_void_p, index: int, argtypes: tuple = (), *args) -> int:
-    """A method of a COM object, by its place, as an HRESULT."""
-
-    table = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
-    method = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, *argtypes)(table[index])
-
-    return method(obj, *args)
-
-
 _OUT = ctypes.POINTER(ctypes.c_void_p)
-_IN_GUID = ctypes.POINTER(_GUID)
+_INGUID = ctypes.POINTER(GUID)
 
 
 class _DxgiReader:
@@ -248,7 +226,7 @@ def _dxgi_adapters() -> list[ctypes.c_void_p]:
 
     factory = ctypes.c_void_p()
     hresult = ctypes.WinDLL("dxgi").CreateDXGIFactory1(
-        ctypes.byref(_GUID.of(_IID_DXGI_FACTORY1)), ctypes.byref(factory)
+        ctypes.byref(GUID.of(_IID_DXGI_FACTORY1)), ctypes.byref(factory)
     )
     if hresult < 0:
         raise OSError(f"CreateDXGIFactory1 failed: {hresult & 0xFFFFFFFF:#x}")
@@ -258,7 +236,7 @@ def _dxgi_adapters() -> list[ctypes.c_void_p]:
     try:
         while True:
             adapter = ctypes.c_void_p()
-            hresult = _com_call(
+            hresult = com_call(
                 factory,
                 _ENUM_ADAPTERS1,
                 (ctypes.c_uint, _OUT),
@@ -271,28 +249,28 @@ def _dxgi_adapters() -> list[ctypes.c_void_p]:
                 raise OSError(f"EnumAdapters1 failed: {hresult & 0xFFFFFFFF:#x}")
 
             adapter3 = ctypes.c_void_p()
-            hresult = _com_call(
+            hresult = com_call(
                 adapter,
                 _QUERY_INTERFACE,
-                (_IN_GUID, _OUT),
-                ctypes.byref(_GUID.of(_IID_DXGI_ADAPTER3)),
+                (_INGUID, _OUT),
+                ctypes.byref(GUID.of(_IID_DXGI_ADAPTER3)),
                 ctypes.byref(adapter3),
             )
-            _com_call(adapter, _RELEASE)
+            com_call(adapter, _RELEASE)
 
             if hresult < 0:
                 raise OSError("no IDXGIAdapter3, before Windows 10")
 
             adapters.append(adapter3)
     finally:
-        _com_call(factory, _RELEASE)
+        com_call(factory, _RELEASE)
 
     return adapters
 
 
 def _dxgi_memory(adapter: ctypes.c_void_p) -> VideoMemory:
     info = _DxgiVideoMemoryInfo()
-    hresult = _com_call(
+    hresult = com_call(
         adapter,
         _QUERY_VIDEO_MEMORY_INFO,
         (ctypes.c_uint, ctypes.c_int, ctypes.POINTER(_DxgiVideoMemoryInfo)),

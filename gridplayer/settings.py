@@ -95,6 +95,7 @@ _default_settings = {
     "player/mpv_cpu_decoding": MpvCpuDecoding.AUTO,
     "player/mpv_picture_quality": MpvPictureQuality.AUTO,
     "player/mpv_conf": False,
+    "player/reload_after_gpu_reset": False,
     "player/mpv_direct_rendering": True,
     "player/mpv_seek_precision": SeekPrecision.EXACT,
     "player/mpv_output": MpvOutput.READBACK,

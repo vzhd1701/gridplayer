@@ -1,6 +1,7 @@
 import ctypes
 import logging
 import threading
+import uuid
 
 from gridplayer.params import env
 
@@ -56,3 +57,25 @@ def _stay_in_mta() -> None:
     ctypes.WinDLL("ole32").CoInitializeEx(None, COINIT_MULTITHREADED)
 
     threading.Event().wait()
+
+
+class GUID(ctypes.Structure):
+    _fields_ = [
+        ("Data1", ctypes.c_uint32),
+        ("Data2", ctypes.c_uint16),
+        ("Data3", ctypes.c_uint16),
+        ("Data4", ctypes.c_ubyte * 8),
+    ]
+
+    @classmethod
+    def of(cls, text: str) -> "GUID":
+        return cls.from_buffer_copy(uuid.UUID(text).bytes_le)
+
+
+def com_call(obj: ctypes.c_void_p, index: int, argtypes: tuple = (), *args) -> int:
+    """A method of a COM object, by its place, as an HRESULT."""
+
+    table = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
+    method = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, *argtypes)(table[index])
+
+    return method(obj, *args)

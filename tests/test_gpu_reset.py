@@ -1,0 +1,196 @@
+"""Reloading the videos after a GPU's driver resets: only while asked for, only
+with Direct or VLC Hardware, and once more if they failed to come back."""
+
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+from gridplayer.params.static import MpvOutput, VideoDriver
+from gridplayer.player.managers import gpu_reset
+from tests.conftest import FakeSettings
+
+
+class _Watch:
+    made = []
+    # how many tries to come fail, as with the driver not back yet
+    failing = 0
+
+    def __init__(self, on_reset):
+        if _Watch.failing:
+            _Watch.failing -= 1
+            raise OSError("no GPU to watch")
+
+        self.on_reset = on_reset
+        self.gpus = ["Test GPU"]
+        self.is_closed = False
+        _Watch.made.append(self)
+
+    def close(self):
+        self.is_closed = True
+
+
+@pytest.fixture
+def values(monkeypatch):
+    values = {
+        "player/reload_after_gpu_reset": True,
+        "player/video_driver": VideoDriver.MPV_HW,
+        "player/mpv_output": MpvOutput.WINDOW,
+    }
+    monkeypatch.setattr(gpu_reset, "Settings", lambda: FakeSettings(values))
+    monkeypatch.setattr(gpu_reset.env, "IS_WINDOWS", True)
+
+    _Watch.made = []
+    _Watch.failing = 0
+    module = SimpleNamespace(GpuResetWatch=_Watch)
+    monkeypatch.setitem(sys.modules, "gridplayer.utils.win32_gpu_reset", module)
+
+    return values
+
+
+def _cell(*, native=True, error=False):
+    return SimpleNamespace(has_native_surface=lambda: native, is_error=error)
+
+
+@pytest.fixture
+def ctx():
+    return SimpleNamespace(video_blocks=[_cell()])
+
+
+@pytest.fixture
+def manager(values, ctx):
+    manager = gpu_reset.GpuResetManager(context=ctx)
+    manager.reloads = []
+    manager.reload_needed.connect(lambda: manager.reloads.append(1))
+    # at once, rather than seconds later
+    manager._reload_timer.setInterval(0)
+    manager._check_timer.setInterval(0)
+    manager._retry_timer.setInterval(0)
+    yield manager
+    manager.cleanup()
+
+
+def _reset(manager, qapp_wait):
+    _Watch.made[-1].on_reset("Test GPU")
+    qapp_wait()
+
+
+@pytest.fixture
+def qapp_wait():
+    from PyQt6.QtCore import QCoreApplication, QEventLoop, QTimer
+
+    def wait(ms=50):
+        loop = QEventLoop()
+        QTimer.singleShot(ms, loop.quit)
+        loop.exec()
+        QCoreApplication.processEvents()
+
+    return wait
+
+
+@pytest.mark.parametrize(
+    ("driver", "output", "is_watched"),
+    [
+        (VideoDriver.MPV_HW, MpvOutput.WINDOW, True),
+        (VideoDriver.MPV_HW, MpvOutput.READBACK, False),
+        (VideoDriver.MPV_HW, MpvOutput.GL, False),
+        (VideoDriver.MPV_SW, MpvOutput.WINDOW, False),
+        (VideoDriver.VLC_HW, MpvOutput.READBACK, True),
+        (VideoDriver.VLC_HW_SP, MpvOutput.READBACK, True),
+        (VideoDriver.VLC_SW, MpvOutput.WINDOW, False),
+    ],
+)
+def test_watched_only_with_direct_or_vlc_hardware(
+    values, ctx, driver, output, is_watched
+):
+    values["player/video_driver"] = driver
+    values["player/mpv_output"] = output
+
+    manager = gpu_reset.GpuResetManager(context=ctx)
+
+    assert bool(_Watch.made) == is_watched
+    manager.cleanup()
+
+
+def test_nothing_runs_when_off(values, ctx):
+    values["player/reload_after_gpu_reset"] = False
+
+    gpu_reset.GpuResetManager(context=ctx).cleanup()
+
+    assert not _Watch.made
+
+
+def test_nothing_runs_off_windows(values, ctx, monkeypatch):
+    monkeypatch.setattr(gpu_reset.env, "IS_WINDOWS", False)
+
+    gpu_reset.GpuResetManager(context=ctx).cleanup()
+
+    assert not _Watch.made
+
+
+def test_turned_off_stops_the_watch(manager, values):
+    values["player/reload_after_gpu_reset"] = False
+    manager.apply_settings()
+
+    assert _Watch.made[0].is_closed
+
+
+def test_a_reset_reloads_and_watches_again(manager, qapp_wait):
+    _reset(manager, qapp_wait)
+
+    assert manager.reloads == [1]
+    # the lost devices let go, new ones made
+    assert _Watch.made[0].is_closed
+    assert len(_Watch.made) == 2
+    assert not _Watch.made[1].is_closed
+
+
+def test_no_reload_without_such_cells(manager, ctx, qapp_wait):
+    ctx.video_blocks[:] = [_cell(native=False)]
+
+    _reset(manager, qapp_wait)
+
+    assert manager.reloads == []
+
+
+def test_reloaded_once_more_when_cells_failed(manager, ctx, qapp_wait):
+    manager._check_timer.setInterval(10_000)
+    _reset(manager, qapp_wait)
+
+    ctx.video_blocks[:] = [_cell(error=True)]
+    manager._check()
+    manager._check()
+
+    assert manager.reloads == [1, 1]
+
+
+def test_cells_failing_before_are_not_reloaded_for(manager, ctx, qapp_wait):
+    ctx.video_blocks[:] = [_cell(error=True)]
+    manager._check_timer.setInterval(10_000)
+    _reset(manager, qapp_wait)
+
+    manager._check()
+
+    assert manager.reloads == [1]
+
+
+def test_watched_again_once_the_driver_is_back(manager, qapp_wait):
+    _Watch.failing = 3
+
+    _reset(manager, qapp_wait)
+
+    assert manager.reloads == [1]
+    assert len(_Watch.made) == 2
+    assert not _Watch.made[1].is_closed
+
+
+def test_retries_give_up_in_the_end(manager, qapp_wait):
+    _Watch.failing = gpu_reset.RETRIES + 5
+
+    _reset(manager, qapp_wait)
+    qapp_wait(200)
+
+    assert len(_Watch.made) == 1
+    assert not manager._retry_timer.isActive()
+    # the first try, then each retry
+    assert _Watch.failing == 5 - 1

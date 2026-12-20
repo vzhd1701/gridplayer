@@ -14,6 +14,7 @@ from gridplayer.player.managers.dialogs import DialogsManager
 from gridplayer.player.managers.drag_n_drop import DragNDropManager
 from gridplayer.player.managers.duplicate import DuplicateManager
 from gridplayer.player.managers.free_tiles import FreeTilesManager
+from gridplayer.player.managers.gpu_reset import GpuResetManager
 from gridplayer.player.managers.grid import GridManager
 from gridplayer.player.managers.grid_edit import GridEditManager
 from gridplayer.player.managers.grid_lines import GridLinesManager
@@ -307,6 +308,14 @@ class Player(QWidget, ManagersManager):
                 ("window_state.closing", "cleanup"),
             ],
         }
+
+        if env.IS_WINDOWS:
+            self.managers["gpu_reset"] = GpuResetManager
+            self.connections["gpu_reset"] = [
+                ("settings.gpu_reset_settings_changed", "apply_settings"),
+                ("reload_needed", "video_blocks.reload_videos"),
+                ("window_state.closing", "cleanup"),
+            ]
 
         if env.IS_MACOS:
             self.managers["macos_fileopen"] = MacOSFileOpenManager

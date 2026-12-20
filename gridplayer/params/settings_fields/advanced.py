@@ -281,6 +281,20 @@ ADVANCED_FIELDS: tuple[SettingField, ...] = (
         ),
     ),
     CheckboxField(
+        settings_key="player/reload_after_gpu_reset",
+        label=translate(
+            "SettingsDialog", "Reload videos after a graphics driver crash"
+        ),
+        shown_if=_is_windows,
+        # the outputs that stay blank after one; the others can't be helped so
+        shown_when=_UNDER_FLOATING_OVERLAY,
+        tooltip=translate(
+            "SettingsDialog",
+            "When the graphics driver crashes and comes back, videos can stay"
+            " blank or black. This opens them again a few seconds later.",
+        ),
+    ),
+    CheckboxField(
         settings_key="internal/fake_overlay_invisibility",
         label=translate(
             "SettingsDialog",

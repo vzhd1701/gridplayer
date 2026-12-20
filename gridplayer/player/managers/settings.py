@@ -10,6 +10,7 @@ from gridplayer.params.sponsorblock import SPONSORBLOCK_SETTINGS
 from gridplayer.params.theme import apply_theme
 from gridplayer.player.managers.background import BACKGROUND_SETTINGS
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.gpu_reset import GPU_RESET_SETTINGS
 from gridplayer.playlist_settings import PlaylistSettings, grid_values_from_state
 from gridplayer.settings import Settings
 from gridplayer.utils import cache
@@ -46,6 +47,7 @@ class SettingsManager(ManagerBase):
     tray_settings_changed = pyqtSignal()
     background_changed = pyqtSignal()
     overlay_changed = pyqtSignal()
+    gpu_reset_settings_changed = pyqtSignal()
 
     @property
     def commands(self):
@@ -150,6 +152,9 @@ class SettingsManager(ManagerBase):
 
         if self._setting_changes(previous_settings, OVERLAY_SETTINGS):
             self.overlay_changed.emit()
+
+        if self._setting_changes(previous_settings, GPU_RESET_SETTINGS):
+            self.gpu_reset_settings_changed.emit()
 
         if self._is_setting_changed(previous_settings, "player/color_scheme"):
             apply_theme()
