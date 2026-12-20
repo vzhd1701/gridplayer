@@ -150,7 +150,7 @@ Each with why. "Your call" in the log marks the ones the user made.
 - **Automatic frame skipping:** a switch stops a video a third of a second, and it would flip up and down.
 - **Per-frame time as a setting:** CPU everywhere for two features; `TimeAhead` does it for them.
 - **mpv's stats script for playback stats:** needs mpv's key bindings and a thread a video. In `docs/ROADMAP.md` as a panel
-  of our own, with surviving a GPU reset.
+  of our own.
 - **Streamlink's DASH reader for live DASH:** made for its own downloader.
 
 ## Known and left

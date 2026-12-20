@@ -821,7 +821,7 @@ CPU took 0.5-5.5 s, against 0.2-1.1 s on the key frame, which is about what VLC 
     the thread behind, kept alive (a QThread destroyed while it runs ends the app); the next video gets a new one. Its
     videos' mpvs stay, as one can't go before its render context, but are told to stop playing.
   - Left for later, with how often it could happen and what it would cost: the watchdog itself, and surviving a GPU
-    reset or a driver update. See "Surviving a GPU reset" in the roadmap
+    reset or a driver update. See `docs/findings/GPU_RESET.md`
 - [x] 10.9 Cells not on show, as in Single Mode, still render and read back every frame. Render
   them small or not at all. Done: a hidden cell's frames are taken with `skip_rendering`, so it
   plays on at its pace (taking none, mpv waits 200 ms on each), and the last one taken is drawn as
