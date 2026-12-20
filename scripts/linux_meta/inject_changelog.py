@@ -30,7 +30,12 @@ _SECTION_TITLES = {
 }
 
 _MD_LINK = re.compile(r"\[([^\]]+)\]\([^)]+\)")
-_COMMIT_REF = re.compile(r"\s*\(([0-9a-f]{7,40})\)")
+_COMMIT_REF = re.compile(r"\s*\([0-9a-f]{7,40}(?:,\s*[0-9a-f]{7,40})*\)")
+# Issue and pull request numbers mean nothing outside GitHub:
+# "([#268](...), [#147](...))" and the older ", closes [#294](...) [#311](...)"
+_ISSUE_LINK = r"\[#\d+\]\([^)]+\)"
+_ISSUE_REFS = re.compile(rf"\s*\(\s*{_ISSUE_LINK}(?:\s*,\s*{_ISSUE_LINK})*\s*\)")
+_CLOSES_REFS = re.compile(rf",?\s*\bcloses(?:\s*,?\s*{_ISSUE_LINK})+")
 _RELEASE_TAG = re.compile(r"(^[ \t]*)<release\b([^>]*)/>", re.MULTILINE)
 
 
@@ -57,6 +62,8 @@ def select_release(
 
 
 def strip_markdown(text: str) -> str:
+    text = _ISSUE_REFS.sub("", text)
+    text = _CLOSES_REFS.sub("", text)
     text = _MD_LINK.sub(r"\1", text)
     text = _COMMIT_REF.sub("", text)
     text = re.sub(r"`([^`]+)`", r"\1", text)

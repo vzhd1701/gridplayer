@@ -24,7 +24,7 @@ def inject():
     return _load_script()
 
 
-def test_strip_markdown_drops_links_and_commit_hashes(inject):
+def test_strip_markdown_drops_links_commit_hashes_and_closed_issues(inject):
     text = (
         "Restore URI parsing for playlists "
         "([b02b31b](https://github.com/vzhd1701/gridplayer/commit/b02b31b)), "
@@ -32,9 +32,19 @@ def test_strip_markdown_drops_links_and_commit_hashes(inject):
         "[#311](https://github.com/vzhd1701/gridplayer/issues/311)"
     )
 
-    assert inject.strip_markdown(text) == (
-        "Restore URI parsing for playlists, closes #294 #311"
+    assert inject.strip_markdown(text) == "Restore URI parsing for playlists"
+
+
+def test_strip_markdown_drops_issue_numbers(inject):
+    text = (
+        "Show pictures in cells "
+        "([#268](https://github.com/vzhd1701/gridplayer/issues/268), "
+        "[#147](https://github.com/vzhd1701/gridplayer/issues/147)) "
+        "([f85bb33](https://example.com/f85bb33)), "
+        "([8f83d2b](https://example.com/8f83d2b))"
     )
+
+    assert inject.strip_markdown(text) == "Show pictures in cells"
 
 
 def test_strip_markdown_cleans_multiple_commit_links(inject):
@@ -45,6 +55,16 @@ def test_strip_markdown_cleans_multiple_commit_links(inject):
     )
 
     assert inject.strip_markdown(text) == "Czech translations"
+
+
+def test_strip_markdown_cleans_commit_hashes_sharing_brackets(inject):
+    text = (
+        "Improved video init timeouts "
+        "([7492565](https://example.com/7492565), "
+        "[c174be5](https://example.com/c174be5))"
+    )
+
+    assert inject.strip_markdown(text) == "Improved video init timeouts"
 
 
 def test_latest_version_skips_unreleased(inject):
