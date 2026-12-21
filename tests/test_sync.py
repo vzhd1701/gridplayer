@@ -175,7 +175,7 @@ class TestTheMenu:
         assert hasattr(VideoBlock, ACTIONS[name]["func"][2])
 
     def test_for_all_they_are_left_as_they_were(self):
-        assert ACTIONS["Zoom In [ALL]"]["func"] == ("all", "scale_increase")
+        assert ACTIONS["Zoom In [ALL]"]["func"] == ("all", "view.scale_increase")
         assert ACTIONS["Faster [ALL]"]["func"] == ("all", "rate_increase")
 
 
@@ -513,7 +513,7 @@ class TestSyncingTheView:
         zoomed = SyncedView(SHARED, True)
         leader.view.synced.return_value = zoomed
 
-        manager.cmd_all("scale_increase")
+        manager.cmd_all("view.scale_increase")
 
         assert manager._ctx.synced_view == zoomed
 

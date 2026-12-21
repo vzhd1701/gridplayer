@@ -15,7 +15,6 @@ import pytest
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QWidget
 
-from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.utils.qt import MILLISECONDS
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_driver_base import VideoDriverBase
@@ -46,8 +45,6 @@ CARRIERS = [
     (VideoDriverVLCHWSP, "cmd_set_time", 1),
     (PlayerProcessSingleVLCSWSP, "time_changed", 1),
     (VideoDriverVLCSWSP, "cmd_set_time", 1),
-    (VideoBlocksManager, "all_seek", 1),
-    (VideoBlocksManager, "all_seek_shift_ms", 1),
 ]
 
 

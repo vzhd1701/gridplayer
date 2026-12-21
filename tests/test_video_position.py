@@ -9,6 +9,7 @@ let past them as far as leaves half the picture on show.
 """
 
 import json
+from operator import attrgetter
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
@@ -47,7 +48,7 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_loop import LoopControl
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.conftest import mock_block_parts
+from tests.conftest import is_block_command, mock_block_parts
 from tests.settings_layout import layout_keys, layout_sections
 
 SECTION_OF = layout_sections(VIDEO_PAGE)
@@ -243,20 +244,16 @@ def _all_videos_submenu(name):
     return next(item for item in video if isinstance(item, tuple) and item[0] == name)
 
 
-def _assert_set_for_all(name, param, owner=ViewControl, method=None):
-    """On and Off, each setting it so for every video, and ticked where
-    every video already has it so; method is what the manager's all_command
-    signal is wired to, where it is named otherwise."""
+def _assert_set_for_all(name, param, block_command):
+    """On and Off, each setting it so for every video by block_command, and
+    ticked where every video already has it so."""
 
     assert name in SUBMENUS
 
     for word, value in (("On", True), ("Off", False)):
         action = ACTIONS[f"{name} {word} [ALL]"]
-        target, command, arg = action["func"]
-
-        assert (target, arg) == ("all", value)
-        assert hasattr(owner, method or command)
-        assert hasattr(VideoBlocksManager, f"all_{command}")
+        assert action["func"] == ("all", block_command, value)
+        assert is_block_command(block_command)
         assert action["check_if"] == ("is_all_videos_param_set_to", param, value)
 
 
@@ -316,7 +313,7 @@ class TestTheMenu:
         all_videos = ACTIONS[f"{name} [ALL]"]
 
         assert all_videos["key"] == f"Shift+{key}"
-        assert all_videos["func"] == ("all", "shift_by", *steps)
+        assert all_videos["func"] == ("all", "view.shift_by", *steps)
         assert f"{name} [ALL]" in _all_videos_submenu("Position")
 
     def test_past_the_edges_is_a_toggle_after_the_moves(self):
@@ -339,7 +336,9 @@ class TestTheMenu:
             "Move Past Edges On [ALL]",
             "Move Past Edges Off [ALL]",
         )
-        _assert_set_for_all("Move Past Edges", "is_shift_past_edges")
+        _assert_set_for_all(
+            "Move Past Edges", "is_shift_past_edges", "view.set_shift_past_edges"
+        )
 
     def test_the_window_is_next_to_the_reset(self):
         position = _submenu("video_active", "Position")
@@ -363,7 +362,7 @@ class TestTheMenu:
 
         anchors = [ACTIONS[name]["func"] for name in position[1:10]]
 
-        assert anchors == [("all", "set_anchor", a) for a in VideoAnchor]
+        assert anchors == [("all", "view.set_anchor", a) for a in VideoAnchor]
 
     def test_zooming_to_the_cursor_is_a_toggle_at_the_bottom_of_zoom(self):
         action = ACTIONS["Zoom to Cursor"]
@@ -399,7 +398,9 @@ class TestTheMenu:
             "---",
             ("Zoom to Cursor", "Zoom to Cursor On [ALL]", "Zoom to Cursor Off [ALL]"),
         )
-        _assert_set_for_all("Zoom to Cursor", "is_zoom_to_cursor")
+        _assert_set_for_all(
+            "Zoom to Cursor", "is_zoom_to_cursor", "view.set_zoom_to_cursor"
+        )
 
     def test_a_pictures_scaling_is_picked_in_zoom(self):
         assert _submenu("video_active", "Zoom")[-1] == (
@@ -432,9 +433,7 @@ class TestTheMenu:
             "Random Loop On [ALL]",
             "Random Loop Off [ALL]",
         )
-        _assert_set_for_all(
-            "Random Loop", "is_start_random", owner=LoopControl, method="set_random"
-        )
+        _assert_set_for_all("Random Loop", "is_start_random", "loop.set_random")
 
     def test_the_old_flips_for_all_are_gone(self):
         """Each video flipped its own way: mixed, they stayed mixed."""
@@ -781,17 +780,19 @@ class TestForEveryVideo:
     """A choice made for all of them is the same for every one."""
 
     @pytest.mark.parametrize(
-        "command", ["set_zoom_to_cursor", "set_shift_past_edges", "set_loop_random"]
+        "command",
+        ["view.set_zoom_to_cursor", "view.set_shift_past_edges", "loop.set_random"],
     )
     @pytest.mark.parametrize("value", [True, False])
     def test_each_one_is_told_what_to_have(self, command, value):
         manager = _manager()
-        told = Mock()
-        getattr(manager, f"all_{command}").connect(told)
+        blocks = [Mock(), Mock()]
+        manager._ctx.video_blocks = blocks
 
         manager.cmd_all(command, value)
 
-        told.assert_called_once_with(value)
+        for block in blocks:
+            attrgetter(command)(block).assert_called_once_with(value)
 
     def test_the_choice_they_all_have_is_ticked(self):
         manager = _manager(

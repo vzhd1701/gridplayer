@@ -11,9 +11,9 @@ from gridplayer.models.video import Video
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.menu import SECTIONS, SUBMENUS
 from gridplayer.params.settings_fields import choices
-from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
+from tests.conftest import is_block_command
 
 URI = "http://example.com/a.mp4"
 
@@ -88,11 +88,11 @@ class TestTheMenu:
 
         # Default is the video's own, over its list's, as in one video's menu
         assert [ACTIONS[name]["func"] for name in items] == [
-            ("all", "set_aspect_ratio_own"),
-            *(("all", "set_aspect_ratio", ratio) for ratio in PRESETS),
+            ("all", "view.set_aspect_ratio_own"),
+            *(("all", "view.set_aspect_ratio", ratio) for ratio in PRESETS),
         ]
-        assert hasattr(VideoBlocksManager, "all_set_aspect_ratio")
-        assert hasattr(VideoBlocksManager, "all_set_aspect_ratio_own")
+        assert is_block_command("view.set_aspect_ratio")
+        assert is_block_command("view.set_aspect_ratio_own")
 
     def test_new_videos_offer_the_same(self):
         assert list(choices.aspect_ratios()) == ["", *PRESETS]

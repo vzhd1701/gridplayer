@@ -7,24 +7,14 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from gridplayer.dialogs.audio_delay import SetAudioDelayDialog
 from gridplayer.dialogs.input_dialog import QCustomSpinboxInput, QCustomSpinboxTimeInput
 from gridplayer.dialogs.subtitle_delay import SetSubtitleDelayDialog
-from gridplayer.models.audio_effects import Levelling
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.audio_effects import unavailable_effects
 from gridplayer.params.static import (
     MAX_LIST_FAIL_WAIT_SEC,
-    AudioChannelMode,
-    FolderKinds,
-    ListEndAction,
-    ListFailAction,
     OverlayShow,
-    PictureScaling,
     SeekSyncMode,
-    VideoAnchor,
-    VideoCellViewMode,
-    VideoEndAction,
-    VideoTransform,
 )
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
@@ -32,7 +22,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.aspect_calc import SyncedView
 from gridplayer.utils.gl_window_size import repaint_now
 from gridplayer.utils.media_libs import MediaLib
-from gridplayer.utils.qt import MILLISECONDS, qt_connect, translate
+from gridplayer.utils.qt import qt_connect, translate
 from gridplayer.utils.step_sizes import seek_step_label, seek_step_ms
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_still import picture_time_dialog
@@ -40,12 +30,12 @@ from gridplayer.widgets.video_block_still import picture_time_dialog
 # what [ALL] does to the views, which leaves the one synced to out of date
 _VIEW_COMMANDS = frozenset(
     {
-        "scale_increase",
-        "scale_decrease",
-        "scale_reset",
-        "set_anchor",
-        "shift_by",
-        "shift_reset",
+        "view.scale_increase",
+        "view.scale_decrease",
+        "view.scale_reset",
+        "view.set_anchor",
+        "view.shift_by",
+        "view.shift_reset",
     }
 )
 
@@ -66,6 +56,9 @@ class VideoBlocks:
 
     def __len__(self):
         return len(self._by_instance)
+
+    def __contains__(self, block):
+        return self._by_instance.get(block.id) is block
 
     def append(self, block):
         self._by_instance[block.id] = block
@@ -151,83 +144,8 @@ class VideoBlocksManager(ManagerBase):
     set_drag_ui = pyqtSignal(bool)
     set_layout_drag = pyqtSignal(bool)
     set_pause = pyqtSignal(bool)
-    all_stop_playback = pyqtSignal()
 
     close_all_signal = pyqtSignal()
-
-    all_previous_video = pyqtSignal()
-    all_next_video = pyqtSignal()
-    all_shuffle_video = pyqtSignal()
-
-    all_seek_shift_percent = pyqtSignal(int)
-    all_seek_shift_ms = pyqtSignal(MILLISECONDS)
-    all_seek_random = pyqtSignal()
-    all_seek_percent = pyqtSignal(float)
-    all_seek = pyqtSignal(MILLISECONDS)
-    all_next_frame = pyqtSignal()
-    all_previous_frame = pyqtSignal()
-    all_next_chapter = pyqtSignal()
-    all_previous_chapter = pyqtSignal()
-    all_next_bookmark = pyqtSignal()
-    all_previous_bookmark = pyqtSignal()
-
-    all_set_loop_random = pyqtSignal(bool)
-    all_set_loop_start = pyqtSignal()
-    all_set_loop_end = pyqtSignal()
-    all_loop_chapter = pyqtSignal()
-    all_reset_loop = pyqtSignal()
-    all_set_end_action = pyqtSignal(VideoEndAction)
-    all_set_dir_recursive = pyqtSignal(bool)
-    all_set_list_end_action = pyqtSignal(ListEndAction)
-    all_set_list_fail_action = pyqtSignal(ListFailAction)
-    all_set_list_fail_wait = pyqtSignal(int)
-    all_set_picture_time = pyqtSignal(int)
-    all_set_folder_kinds = pyqtSignal(FolderKinds)
-
-    all_rate_increase = pyqtSignal()
-    all_rate_decrease = pyqtSignal()
-    all_rate_reset = pyqtSignal()
-
-    all_scale_increase = pyqtSignal()
-    all_scale_decrease = pyqtSignal()
-    all_scale_reset = pyqtSignal()
-    all_set_zoom_to_cursor = pyqtSignal(bool)
-    all_set_picture_scaling = pyqtSignal(PictureScaling)
-
-    all_crop = pyqtSignal(int, int, int, int)
-    all_crop_off = pyqtSignal()
-    all_set_crop_ratio = pyqtSignal(str)
-
-    all_set_anchor = pyqtSignal(VideoAnchor)
-    all_shift_by = pyqtSignal(int, int)
-    all_shift_reset = pyqtSignal()
-    all_set_shift_past_edges = pyqtSignal(bool)
-
-    all_set_cell_view_mode = pyqtSignal(VideoCellViewMode)
-    all_set_aspect_ratio = pyqtSignal(str)
-    all_set_aspect_ratio_own = pyqtSignal()
-    all_set_transform = pyqtSignal(VideoTransform)
-    all_take_screenshot = pyqtSignal(bool)
-    all_set_auto_reload_timer = pyqtSignal(int)
-    all_set_audio_channel_mode = pyqtSignal(AudioChannelMode)
-
-    all_set_audio_delay = pyqtSignal(int)
-    all_audio_delay_increase = pyqtSignal()
-    all_audio_delay_decrease = pyqtSignal()
-    all_audio_delay_reset = pyqtSignal()
-
-    all_set_subtitle_delay = pyqtSignal(int)
-    all_subtitle_delay_increase = pyqtSignal()
-    all_subtitle_delay_decrease = pyqtSignal()
-    all_subtitle_delay_reset = pyqtSignal()
-
-    all_volume_increase = pyqtSignal()
-    all_volume_decrease = pyqtSignal()
-    all_set_volume_max = pyqtSignal(int)
-    all_set_levelling = pyqtSignal(Levelling)
-    all_set_night_mode = pyqtSignal(bool)
-    all_set_eq_preset = pyqtSignal(str)
-    all_set_muted = pyqtSignal(bool)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -345,10 +263,20 @@ class VideoBlocksManager(ManagerBase):
         if command in _ALL_SEEKS and self._seek_by_leader(command, *args):
             return
 
-        getattr(self, f"all_{command}").emit(*args)
+        self._to_each(command, *args)
 
         if command in _VIEW_COMMANDS:
             self._refresh_synced_view()
+
+    def _to_each(self, command, *args):
+        """The command to every video, in the order they were added. A dotted
+        name, "chapters.next", reaches a part of each block, as it does of the
+        active one's. One closed on the way is left out."""
+
+        blocks = self._ctx.video_blocks
+        for vb in list(blocks):
+            if vb in blocks:
+                attrgetter(command)(vb)(*args)
 
     def cmd_all_play_pause(self):
         is_at_least_one_unpaused = bool(self._ctx.video_blocks.unpaused)
@@ -391,7 +319,7 @@ class VideoBlocksManager(ManagerBase):
         if self._seek_by_leader("seek", time_ms):
             return
 
-        self.all_seek.emit(time_ms)
+        self._to_each("seek", time_ms)
 
     def cmd_seek_step(self, slot, direction):
         """Every video by one of the playlist's seek steps; see
@@ -402,7 +330,7 @@ class VideoBlocksManager(ManagerBase):
         if self._seek_by_leader("seek_shift_ms", shift_ms):
             return
 
-        self.all_seek_shift_ms.emit(shift_ms)
+        self._to_each("seek_shift_ms", shift_ms)
 
     def _seek_by_leader(self, command, *args) -> bool:
         """A seek of them all, where seeks are synced by the time: the
@@ -439,7 +367,7 @@ class VideoBlocksManager(ManagerBase):
             _max=1000,
         )
 
-        self.all_set_auto_reload_timer.emit(time_minutes)
+        self._to_each("stream.set_reload_timer", time_minutes)
 
     def cmd_set_audio_delay(self):
         # nothing to hear it against while it is being set, so this one is
@@ -449,7 +377,7 @@ class VideoBlocksManager(ManagerBase):
         if delay_ms is None:
             return
 
-        self.all_set_audio_delay.emit(delay_ms)
+        self._to_each("audio.set_delay", delay_ms)
 
     def cmd_set_list_fail_wait(self):
         wait_sec = QCustomSpinboxInput.get_int(
@@ -466,7 +394,7 @@ class VideoBlocksManager(ManagerBase):
         if wait_sec is None:
             return
 
-        self.all_set_list_fail_wait.emit(wait_sec)
+        self._to_each("recovery.set_fail_wait", wait_sec)
 
     def cmd_set_picture_time(self):
         seconds = picture_time_dialog(
@@ -476,7 +404,7 @@ class VideoBlocksManager(ManagerBase):
         if seconds is None:
             return
 
-        self.all_set_picture_time.emit(seconds)
+        self._to_each("still.set_time", seconds)
 
     def cmd_set_subtitle_delay(self):
         # nothing to see it against while it is being set, so this one is
@@ -486,7 +414,7 @@ class VideoBlocksManager(ManagerBase):
         if delay_ms is None:
             return
 
-        self.all_set_subtitle_delay.emit(delay_ms)
+        self._to_each("subtitles.set_delay", delay_ms)
 
     def set_disable_mouse_click_events(self, is_disabled):
         self._ctx.is_disable_mouse_click_events = is_disabled
@@ -1102,7 +1030,7 @@ class VideoBlocksManager(ManagerBase):
             (vb.picture_shape_change, self.picture_shape_changed),
             (vb.sync_percent, partial(self.seek_sync_percent, vb)),
             (vb.sync_time, partial(self.seek_sync_timecode, vb)),
-            (vb.sync_percent_single, self.all_seek_percent),
+            (vb.sync_percent_single, partial(self._to_each, "seek_percent")),
             (vb.sync_time_single, partial(self.seek_others_timecode, vb)),
             (vb.sync_paused, self.sync_frame_step_pause),
             (vb.sync_stepped, partial(self.sync_frame_step, vb)),
@@ -1112,70 +1040,6 @@ class VideoBlocksManager(ManagerBase):
             (vb.sync_rate, partial(self.sync_rate, vb)),
             (vb.time_change, partial(self.follow_clock, vb)),
             (self.set_pause, vb.set_pause),
-            (self.all_stop_playback, vb.stop_playback),
-            (self.all_seek_shift_percent, vb.seek_shift_percent),
-            (self.all_seek_shift_ms, vb.seek_shift_ms),
-            (self.all_seek_random, vb.seek_random),
-            (self.all_seek_percent, vb.seek_percent),
-            (self.all_seek, vb.seek),
-            (self.all_next_frame, vb.next_frame),
-            (self.all_previous_frame, vb.previous_frame),
-            (self.all_next_chapter, vb.chapters.next),
-            (self.all_previous_chapter, vb.chapters.previous),
-            (self.all_next_bookmark, vb.bookmarker.next),
-            (self.all_previous_bookmark, vb.bookmarker.previous),
-            (self.all_set_loop_random, vb.loop.set_random),
-            (self.all_set_loop_start, vb.loop.set_start),
-            (self.all_set_loop_end, vb.loop.set_end),
-            (self.all_loop_chapter, vb.chapters.loop),
-            (self.all_reset_loop, vb.loop.reset),
-            (self.all_set_end_action, vb.set_end_action),
-            (self.all_set_dir_recursive, vb.navigation.set_dir_recursive),
-            (self.all_set_list_end_action, vb.navigation.set_list_end_action),
-            (self.all_set_list_fail_action, vb.recovery.set_fail_action),
-            (self.all_set_list_fail_wait, vb.recovery.set_fail_wait),
-            (self.all_set_picture_time, vb.still.set_time),
-            (self.all_set_folder_kinds, vb.navigation.set_folder_kinds),
-            (self.all_rate_increase, vb.rate_increase),
-            (self.all_rate_decrease, vb.rate_decrease),
-            (self.all_rate_reset, vb.rate_reset),
-            (self.all_scale_increase, vb.view.scale_increase),
-            (self.all_scale_decrease, vb.view.scale_decrease),
-            (self.all_scale_reset, vb.view.scale_reset),
-            (self.all_set_zoom_to_cursor, vb.view.set_zoom_to_cursor),
-            (self.all_set_picture_scaling, vb.view.set_picture_scaling),
-            (self.all_crop, vb.view.crop),
-            (self.all_crop_off, vb.view.crop_off),
-            (self.all_set_crop_ratio, vb.view.set_crop_ratio),
-            (self.all_set_anchor, vb.view.set_anchor),
-            (self.all_shift_by, vb.view.shift_by),
-            (self.all_shift_reset, vb.view.shift_reset),
-            (self.all_set_shift_past_edges, vb.view.set_shift_past_edges),
-            (self.all_set_cell_view_mode, vb.view.set_cell_view_mode),
-            (self.all_set_aspect_ratio, vb.view.set_aspect_ratio),
-            (self.all_set_aspect_ratio_own, vb.view.set_aspect_ratio_own),
-            (self.all_set_transform, vb.set_transform),
-            (self.all_take_screenshot, vb.screenshot.take),
-            (self.all_set_auto_reload_timer, vb.stream.set_reload_timer),
-            (self.all_set_audio_channel_mode, vb.audio.set_channel_mode),
-            (self.all_set_audio_delay, vb.audio.set_delay),
-            (self.all_audio_delay_increase, vb.audio.delay_increase),
-            (self.all_audio_delay_decrease, vb.audio.delay_decrease),
-            (self.all_audio_delay_reset, vb.audio.delay_reset),
-            (self.all_set_subtitle_delay, vb.subtitles.set_delay),
-            (self.all_subtitle_delay_increase, vb.subtitles.delay_increase),
-            (self.all_subtitle_delay_decrease, vb.subtitles.delay_decrease),
-            (self.all_subtitle_delay_reset, vb.subtitles.delay_reset),
-            (self.all_volume_increase, vb.audio.volume_increase),
-            (self.all_volume_decrease, vb.audio.volume_decrease),
-            (self.all_set_volume_max, vb.audio.set_volume_max),
-            (self.all_set_levelling, vb.audio.set_levelling),
-            (self.all_set_night_mode, vb.audio.set_night_mode),
-            (self.all_set_eq_preset, vb.audio.set_eq_preset),
-            (self.all_set_muted, vb.audio.set_muted),
-            (self.all_previous_video, vb.navigation.previous),
-            (self.all_next_video, vb.navigation.next),
-            (self.all_shuffle_video, vb.navigation.shuffle),
             (self.set_drag_ui, vb.set_drag_ui),
             (self.set_layout_drag, vb.set_layout_drag),
             (self.close_all_signal, vb.close_silently),

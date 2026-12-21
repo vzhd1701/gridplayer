@@ -1208,8 +1208,7 @@ class TestAllSeeks:
         manager = _manager(*cells)
         manager._ctx.active_block = active
         manager.parent = lambda: None
-        for name in ("all_seek", "all_seek_shift_ms", "all_seek_percent"):
-            setattr(manager, name, MagicMock())
+        manager._to_each = MagicMock()
         manager._seek_by_leader = partial(VideoBlocksManager._seek_by_leader, manager)
         for cell in cells:
             cell.manual_seek = MagicMock()
@@ -1231,7 +1230,7 @@ class TestAllSeeks:
 
         b.manual_seek.assert_called_once_with("seek", 10_000)
         a.manual_seek.assert_not_called()
-        manager.all_seek.emit.assert_not_called()
+        manager._to_each.assert_not_called()
 
     def test_a_step(self):
         a, b = Cell(0), Cell(0)
@@ -1240,7 +1239,7 @@ class TestAllSeeks:
         VideoBlocksManager.cmd_seek_step(manager, "short", 1)
 
         assert a.manual_seek.call_args.args[0] == "seek_shift_ms"
-        manager.all_seek_shift_ms.emit.assert_not_called()
+        manager._to_each.assert_not_called()
 
     def test_a_percent(self):
         a, b = Cell(0), Cell(0)
@@ -1249,7 +1248,7 @@ class TestAllSeeks:
         VideoBlocksManager.cmd_all(manager, "seek_percent", 0.5)
 
         a.manual_seek.assert_called_once_with("seek_percent", 0.5)
-        manager.all_seek_percent.emit.assert_not_called()
+        manager._to_each.assert_not_called()
 
     def test_not_led_by_a_live_one(self):
         live, b = Cell(0), Cell(0)
@@ -1268,8 +1267,10 @@ class TestAllSeeks:
         self._enter(manager, 10_000)
         VideoBlocksManager.cmd_all(manager, "seek_percent", 0.5)
 
-        manager.all_seek.emit.assert_called_once_with(10_000)
-        manager.all_seek_percent.emit.assert_called_once_with(0.5)
+        assert manager._to_each.call_args_list == [
+            call("seek", 10_000),
+            call("seek_percent", 0.5),
+        ]
         a.manual_seek.assert_not_called()
 
 

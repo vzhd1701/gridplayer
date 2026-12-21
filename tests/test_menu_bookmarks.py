@@ -110,9 +110,7 @@ class TestWhatTheyCall:
             ("Previous Bookmark [ALL]", "bookmarker.previous"),
             ("Next Bookmark [ALL]", "bookmarker.next"),
         ):
-            command = ACTIONS[name]["func"][1]
-
-            assert hasattr(VideoBlocksManager, f"all_{command}"), name
+            assert ACTIONS[name]["func"] == ("all", method), name
             assert is_block_command(method), name
 
     def test_what_decides_when_they_show_is_there(self):

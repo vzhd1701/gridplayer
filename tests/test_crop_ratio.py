@@ -17,12 +17,12 @@ from gridplayer.params.settings_fields.kinds import When
 from gridplayer.params.settings_fields.registry import FIELDS
 from gridplayer.params.static import VideoCrop, VideoTransform, ViewParams
 from gridplayer.player.managers.active_block import ActiveBlockManager
-from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.vlc_player import player_base
 from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
+from tests.conftest import is_block_command
 from tests.test_cb_vout import _make_player
 
 URI = "http://example.com/a.mp4"
@@ -118,16 +118,15 @@ class TestTheMenu:
             "---",
         ]
         assert [ACTIONS[f"Crop {r} [ALL]"]["func"] for r in PRESETS] == [
-            ("all", "set_crop_ratio", ratio) for ratio in PRESETS
+            ("all", "view.set_crop_ratio", ratio) for ratio in PRESETS
         ]
-        assert hasattr(VideoBlocksManager, "all_set_crop_ratio")
+        assert is_block_command("view.set_crop_ratio")
 
     def test_off_for_all_videos_as_for_one(self):
         """Not to the list's shape either, as Off in one video's menu."""
 
-        assert ACTIONS["Crop Reset [ALL]"]["func"] == ("all", "crop_off")
+        assert ACTIONS["Crop Reset [ALL]"]["func"] == ("all", "view.crop_off")
         assert ACTIONS["Crop Reset"]["func"] == ("active", "view.crop_off")
-        assert hasattr(VideoBlocksManager, "all_crop_off")
 
     def test_each_nudge_for_all_is_there_once(self):
         items = [i for i in _all_videos_crop_submenu() if i != "---"]

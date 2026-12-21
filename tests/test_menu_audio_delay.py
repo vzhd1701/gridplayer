@@ -115,12 +115,12 @@ class TestWhereTheRowsLead:
 
         if isinstance(func, tuple):
             assert func[0] == "all"
-            # cmd_all emits all_<command> at every block's audio, at the
-            # method of that name less its "audio_"
-            assert hasattr(VideoBlocksManager, f"all_{func[1]}")
-            assert is_block_command(f"audio.{func[1].removeprefix('audio_')}")
+            # cmd_all calls it on every block's audio
+            assert func[1].startswith("audio.")
+            assert is_block_command(func[1])
         else:
-            assert hasattr(VideoBlocksManager, func)
+            # a dialog first, then every video: the manager's own command
+            assert func == "all_set_audio_delay"
             assert hasattr(VideoBlocksManager, "cmd_set_audio_delay")
 
 

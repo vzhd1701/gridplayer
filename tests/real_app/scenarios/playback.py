@@ -46,10 +46,10 @@ def scenario(d):
     saved = d.out / "screenshots"
     d.wait_until(lambda: any(saved.glob("a_*")), "the screenshot is saved")
 
-    d.run(a, "all", "scale_increase")
+    d.run(a, "all", "view.scale_increase")
     d.check("all zoomed", all(c.video_params.scale > 1 for c in d.cells))
-    d.run(a, "all", "scale_reset")
-    d.run(a, "all", "set_muted", True)
+    d.run(a, "all", "view.scale_reset")
+    d.run(a, "all", "audio.set_muted", True)
     d.check("all muted", all(c.video_params.is_muted for c in d.cells))
 
     d.note("end")

@@ -243,7 +243,7 @@ class TestSeekSteps:
         manager._seek_by_leader.return_value = False
         VideoBlocksManager.cmd_seek_step(manager, "long", 1)
 
-        manager.all_seek_shift_ms.emit.assert_called_once_with(45500)
+        manager._to_each.assert_called_once_with("seek_shift_ms", 45500)
 
 
 class TestTheSeekActions:

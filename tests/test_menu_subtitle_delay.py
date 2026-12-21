@@ -152,12 +152,12 @@ class TestWhereTheRowsLead:
 
         if isinstance(func, tuple):
             assert func[0] == "all"
-            # cmd_all emits all_<command> at every block's subtitles, at the
-            # method of that name less its "subtitle_"
-            assert hasattr(VideoBlocksManager, f"all_{func[1]}")
-            assert is_block_command(f"subtitles.{func[1].removeprefix('subtitle_')}")
+            # cmd_all calls it on every block's subtitles
+            assert func[1].startswith("subtitles.")
+            assert is_block_command(func[1])
         else:
-            assert hasattr(VideoBlocksManager, func)
+            # a dialog first, then every video: the manager's own command
+            assert func == "all_set_subtitle_delay"
             assert hasattr(VideoBlocksManager, "cmd_set_subtitle_delay")
 
 

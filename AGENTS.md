@@ -129,10 +129,9 @@ block as an attribute: `status`, `bookmarker`, `view`, `chapters`,
 * The `only_initialized` / `only_seekable` / ... guards in
   `video_block_guards.py` work on part methods as well; they ask the block.
 * Commands name part methods with a dot: `("active", "navigation.next")`,
-  `LOADING_COMMANDS` entries, `manual_seek("bookmarker.seek", i)`. An
-  `("all", "x")` command emits `VideoBlocksManager.all_x`, which
-  `VideoBlocksManager` connects to `vb.<part>.<method>` for each new block.
-  `tests/test_dotted_commands.py` checks that every named command resolves.
+  `("all", "navigation.next")`, `LOADING_COMMANDS` entries,
+  `manual_seek("bookmarker.seek", i)`. `tests/test_dotted_commands.py`
+  checks that every named command resolves.
 * Parts are made in `VideoBlock.__init__` before `init_url_resolver()`,
   which connects to them. A new part goes there too, and into
   `_block_parts()` in `tests/conftest.py`.

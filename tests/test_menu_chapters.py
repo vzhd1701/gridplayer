@@ -8,7 +8,6 @@ from gridplayer.params.actions import ACTIONS
 from gridplayer.params.menu import SECTIONS
 from gridplayer.player.managers.actions import QDynamicAction
 from gridplayer.player.managers.menu import MenuManager, _add_inline_actions
-from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.widgets.custom_menu import CustomMenu
 from gridplayer.widgets.keymap_tree_view import DATA_ACTION_ID, fill_keymap_model
 from tests.conftest import is_block_command
@@ -96,9 +95,7 @@ class TestWhatTheyCall:
             ("Next Chapter [ALL]", "chapters.next"),
             ("Loop Chapter [ALL]", "chapters.loop"),
         ):
-            command = ACTIONS[name]["func"][1]
-
-            assert hasattr(VideoBlocksManager, f"all_{command}"), name
+            assert ACTIONS[name]["func"] == ("all", method), name
             assert is_block_command(method), name
 
     def test_jumps_on_the_active_video_are_seeks_the_others_follow(self):

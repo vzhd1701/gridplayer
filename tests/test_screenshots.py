@@ -27,7 +27,6 @@ from gridplayer.params.static import (
     VideoTransform,
     ViewParams,
 )
-from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.settings import _Settings
 from gridplayer.utils import screenshots
 from gridplayer.utils.app_dir import ENV_USER_DATA_DIR
@@ -49,6 +48,7 @@ from gridplayer.utils.screenshots import (
     unknown_specifiers,
 )
 from gridplayer.widgets.video_block_screenshot import ScreenshotControl
+from tests.conftest import is_block_command
 
 NOW = datetime(2026, 9, 24, 13, 5, 9, tzinfo=UTC)
 
@@ -567,11 +567,11 @@ class TestTheActionForAll:
     def test_it_asks_every_video_quietly(self):
         action = ACTIONS["Take Screenshot [ALL]"]
 
-        assert action["func"] == ("all", "take_screenshot", True)
+        assert action["func"] == ("all", "screenshot.take", True)
         assert action["show_if"] == "is_any_videos_have_video"
 
     def test_it_reaches_every_video(self):
-        assert VideoBlocksManager.all_take_screenshot is not None
+        assert is_block_command("screenshot.take")
 
     def test_the_keys_are_one_apart(self):
         assert ACTIONS["Take Screenshot"]["key"] == "Alt+S"

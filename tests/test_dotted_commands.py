@@ -42,8 +42,8 @@ def _literal_str(node):
 
 def _named_commands():
     """Each command a menu, a key or a dialog names for a video block, as
-    ("active", name), ("all", name) or block.manual_seek(name), with where
-    it was named.
+    ("active", name), ("all", name), block.manual_seek(name) or
+    VideoBlocksManager._to_each(name), with where it was named.
 
     A misspelt one is no error until it is chosen, and then it is only a
     menu item doing nothing.
@@ -80,37 +80,26 @@ def _named_commands():
                 if target is not None:
                     active[target].append(f"{path}:{node.lineno}")
 
+            elif (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "_to_each"
+                and node.args
+            ):
+                target = _literal_str(node.args[0])
+                if target is not None:
+                    everyone[target].append(f"{path}:{node.lineno}")
+
     return dict(sorted(active.items())), dict(sorted(everyone.items()))
 
 
-def _all_signal_wiring():
-    """(signal, block command) as VideoBlocksManager connects each new block
-    to the commands it sends to all of them: (self.all_x, vb.part.method)."""
-
-    source = PACKAGE / "player" / "managers" / "video_blocks.py"
-    tree = ast.parse(source.read_text("utf-8"))
-
-    wiring = []
-    for node in ast.walk(tree):
-        if not (isinstance(node, ast.Tuple) and len(node.elts) == 2):
-            continue
-
-        signal, slot = map(ast.unparse, node.elts)
-        if signal.startswith("self.all_") and slot.startswith("vb."):
-            wiring.append((signal.removeprefix("self."), slot.removeprefix("vb.")))
-
-    return wiring
-
-
 ACTIVE_COMMANDS, ALL_COMMANDS = _named_commands()
-ALL_SIGNAL_WIRING = _all_signal_wiring()
 
 
 def test_the_named_commands_are_found_at_all():
     # a walk that finds nothing passes every test below
     assert len(ACTIVE_COMMANDS) > 50
     assert len(ALL_COMMANDS) > 30
-    assert len(ALL_SIGNAL_WIRING) > 30
 
 
 @pytest.mark.parametrize("command", ACTIVE_COMMANDS)
@@ -125,17 +114,8 @@ def test_a_command_let_through_while_loading_is_there(command):
 
 
 @pytest.mark.parametrize("command", ALL_COMMANDS)
-def test_a_command_named_for_all_blocks_has_a_signal(command):
-    assert hasattr(VideoBlocksManager, f"all_{command}"), (
-        f"named at {ALL_COMMANDS[command]}"
-    )
-
-
-@pytest.mark.parametrize(
-    ("signal", "command"), ALL_SIGNAL_WIRING, ids=[s for s, _ in ALL_SIGNAL_WIRING]
-)
-def test_a_signal_to_all_blocks_reaches_a_block_command(signal, command):
-    assert is_block_command(command)
+def test_a_command_named_for_all_blocks_is_there(command):
+    assert is_block_command(command), f"named at {ALL_COMMANDS[command]}"
 
 
 def _active_manager(block):
@@ -230,3 +210,39 @@ def test_manual_rate_reaches_a_part_and_syncs_the_others(mocker):
 
     block.rate.increase.assert_called_once_with()
     block.sync_rate.emit.assert_called_once_with(1.5)
+
+
+def _all_manager(*blocks):
+    return SimpleNamespace(_ctx=SimpleNamespace(video_blocks=list(blocks)))
+
+
+def test_cmd_all_reaches_a_part_of_every_block(mocker):
+    first, second = _playing_block(mocker), _playing_block(mocker)
+
+    VideoBlocksManager._to_each(_all_manager(first, second), "chapters.next")
+
+    first.chapters.next.assert_called_once_with()
+    second.chapters.next.assert_called_once_with()
+
+
+def test_cmd_all_goes_in_the_order_the_videos_were_added(mocker):
+    calls = []
+    blocks = [_playing_block(mocker) for _ in range(3)]
+    for index, block in enumerate(blocks):
+        block.audio.set_delay.side_effect = lambda ms, i=index: calls.append((i, ms))
+
+    VideoBlocksManager._to_each(_all_manager(*blocks), "audio.set_delay", 150)
+
+    assert calls == [(0, 150), (1, 150), (2, 150)]
+
+
+def test_cmd_all_leaves_out_one_closed_on_the_way(mocker):
+    first, second = _playing_block(mocker), _playing_block(mocker)
+    manager = _all_manager(first, second)
+    # the first going on to the next file closes the second
+    first.navigation.next.side_effect = lambda: manager._ctx.video_blocks.remove(second)
+
+    VideoBlocksManager._to_each(manager, "navigation.next")
+
+    first.navigation.next.assert_called_once_with()
+    second.navigation.next.assert_not_called()
