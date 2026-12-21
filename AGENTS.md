@@ -18,7 +18,8 @@ GridPlayer is a cross-platform PyQt6 desktop app for playing multiple videos sid
   `params/languages_contrib.py`, and do not send anything to Crowdin. Changing
   the pipeline itself (`scripts/translations/`) also needs the user's ask.
   A translations update is committed on its own.
-* **Vendored VLC code:** `gridplayer/vlc_player/vlc.py` is vendored. Do not modify it.
+* **Vendored code:** `gridplayer/vlc_player/vlc.py` (python-vlc) and
+  `gridplayer/mpv_player/mpv.py` (python-mpv) are vendored. Do not modify them.
 
 ## Setup & common commands
 
