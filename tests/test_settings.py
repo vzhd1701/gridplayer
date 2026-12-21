@@ -1,6 +1,9 @@
+import threading
+
 import pytest
 from PyQt6.QtCore import QSettings
 
+from gridplayer.models.recent_list import RecentListVideos
 from gridplayer.params.static import (
     OverlayShow,
     SubtitleOutline,
@@ -23,6 +26,31 @@ def _make_settings(tmp_path, values):
     settings = _Settings.__new__(_Settings)
     settings.settings = QSettings(str(ini_path), QSettings.Format.IniFormat)
     return settings
+
+
+def test_a_setting_read_on_another_thread_while_a_list_is_saved(tmp_path):
+    """Saving a list goes into a group of its own: a read on another thread
+    meanwhile looked for its key in there, and was given the default."""
+
+    settings = _make_settings(tmp_path, {"player/language": "de_DE"})
+    videos = RecentListVideos([f"https://example.com/{i}" for i in range(20)])
+
+    read = []
+    is_saving = threading.Event()
+
+    def reader():
+        while not is_saving.is_set():
+            pass
+        read.extend(settings.get("player/language") for _ in range(2000))
+
+    thread = threading.Thread(target=reader)
+    thread.start()
+    is_saving.set()
+    while thread.is_alive():
+        settings.set("recent_list_videos", videos)
+    thread.join()
+
+    assert set(read) == {"de_DE"}
 
 
 def test_migrate_track_changes_true_to_ask(tmp_path):

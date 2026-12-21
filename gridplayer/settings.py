@@ -1,5 +1,6 @@
 import json
 import logging
+import threading
 from contextlib import suppress
 from enum import Enum
 from pathlib import Path
@@ -422,6 +423,11 @@ if env.IS_MACOS:
 
 
 class _Settings:
+    # One QSettings for every thread, which isn't made for that: a list is
+    # saved and read in a group of its own, and a key read on another thread
+    # meanwhile was looked for in there. One thread at a time, then
+    _lock = threading.RLock()
+
     def __init__(self):
         settings_path = get_app_data_dir() / "settings.ini"
 
@@ -647,6 +653,10 @@ class _Settings:
         self.set("player/keymap", KeymapOverrides(overrides))
 
     def get(self, setting):
+        with self._lock:
+            return self._get(setting)
+
+    def _get(self, setting):
         setting_type = type(_default_settings[setting])
 
         if issubclass(setting_type, Enum):
@@ -666,6 +676,10 @@ class _Settings:
         )
 
     def set(self, setting_name, setting_value):
+        with self._lock:
+            self._set(setting_name, setting_value)
+
+    def _set(self, setting_name, setting_value):
         setting_type = type(_default_settings[setting_name])
 
         if setting_type is not type(setting_value):
@@ -686,13 +700,15 @@ class _Settings:
         """Back to the default by forgetting it, so that a default changed
         in a later version reaches it too."""
 
-        self.settings.remove(setting_name)
+        with self._lock:
+            self.settings.remove(setting_name)
 
     def get_all(self):
         return {k: self.get(k) for k in _default_settings}
 
     def sync(self):
-        self.settings.sync()
+        with self._lock:
+            self.settings.sync()
 
     def sync_get(self, setting):
         self.sync()
