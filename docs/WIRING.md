@@ -8,7 +8,7 @@ An entry marked with a system is there only on it.
 
 ## Managers
 
-In the order they are made and started.
+In the order they are made and started, after those each names.
 
 ```text
  1. video_driver       VideoDriverManager
@@ -24,8 +24,8 @@ In the order they are made and started.
 11. playlist           PlaylistManager
 12. snapshots          SnapshotsManager
 13. closed_videos      ClosedVideosManager
-14. bookmarks          BookmarksManager
-15. lists              ListsManager
+14. bookmarks          BookmarksManager         after playlist
+15. lists              ListsManager             after playlist
 16. screensaver        ScreensaverManager
 17. active_block       ActiveBlockManager
 18. locations          LocationsManager
@@ -49,9 +49,9 @@ In the order they are made and started.
 36. tray               TrayManager
 37. update_check       UpdateCheckManager
 38. ytdlp_update       YtdlpUpdateManager
-39. macos_fileopen     MacOSFileOpenManager     [macOS]
-40. gpu_reset          GpuResetManager          [Windows]
-41. instance_listener  InstanceListenerManager  [Windows, Linux]
+39. macos_fileopen     MacOSFileOpenManager                     [macOS]
+40. gpu_reset          GpuResetManager                          [Windows]
+41. instance_listener  InstanceListenerManager                  [Windows, Linux]
 ```
 
 ## Signals
@@ -98,9 +98,9 @@ grid.layout_changed
     4. active_block.update_active_under_mouse
 
 grid.tiles_settled
-    1. grid_edit.refresh
-    2. tile_edit.refresh
-    3. free_tiles.show_landing
+    1. free_tiles.show_landing
+    2. grid_edit.refresh
+    3. tile_edit.refresh
 
 grid.undo_changed
     1. grid_edit.update_undo
@@ -184,12 +184,12 @@ playlist.playlist_closed
     5. lists.clear
 
 playlist.playlist_file_loaded
-    1. media_session.refresh
-    2. recent_list.add_recent_playlist
+    1. recent_list.add_recent_playlist
+    2. media_session.refresh
 
 playlist.playlist_saved
-    1. media_session.refresh
-    2. recent_list.add_recent_playlist
+    1. recent_list.add_recent_playlist
+    2. media_session.refresh
 
 playlist.rate_sync_loaded
     1. video_blocks.set_rate_sync
@@ -304,9 +304,9 @@ settings.tray_settings_changed
 single_mode.mode_changed
     1. grid_edit.refresh
     2. tile_edit.refresh
-    3. media_session.refresh
+    3. playlist.update_window_title
     4. grid.on_single_mode_changed
-    5. playlist.update_window_title
+    5. media_session.refresh
 
 snapshots.grid_state_loaded
     1. grid_edit.stop
@@ -334,12 +334,12 @@ video_blocks.video_count_changed
      2. grid.reload_video_grid
      3. grid_edit.refresh
      4. tile_edit.refresh
-     5. mouse_hide.show_cursor
-     6. media_session.refresh
+     5. playlist.update_window_title
+     6. snapshots.clear_snapshots
      7. active_block.update_active_under_mouse
-     8. single_mode.set_video_count
-     9. playlist.update_window_title
-    10. snapshots.clear_snapshots
+     8. mouse_hide.show_cursor
+     9. single_mode.set_video_count
+    10. media_session.refresh
 
 video_blocks.videos_removed
     1. active_block.forget_closed
@@ -351,8 +351,8 @@ window_state.away_changed
 window_state.closing
     1. grid_edit.stop
     2. tile_edit.stop
-    3. media_session.cleanup
-    4. lists.cleanup
+    3. lists.cleanup
+    4. media_session.cleanup
     5. tray.cleanup
     6. gpu_reset.cleanup          [Windows]
     7. instance_listener.cleanup  [Windows, Linux]

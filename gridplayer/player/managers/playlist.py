@@ -55,6 +55,8 @@ _ARGUMENTS_WAIT_MS = 250
 
 
 class PlaylistManager(ManagerBase):
+    name = "playlist"
+
     playlist_closed = pyqtSignal()
     playlist_file_loaded = pyqtSignal(Path)
     playlist_saved = pyqtSignal(Path)

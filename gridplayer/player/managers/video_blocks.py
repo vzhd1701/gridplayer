@@ -132,6 +132,8 @@ def _start_cleanup(video_blocks) -> None:
 
 
 class VideoBlocksManager(ManagerBase):
+    name = "video_blocks"
+
     video_count_changed = pyqtSignal(int)
     # the videos taken out of the grid, at once, in a batch too
     videos_removed = pyqtSignal(list)

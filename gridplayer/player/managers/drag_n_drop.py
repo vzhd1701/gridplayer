@@ -37,6 +37,8 @@ _DRAG_LEAVE_GRACE_MS = 250 if env.IS_LINUX else 0
 
 
 class DragNDropManager(ManagerBase):
+    name = "drag_n_drop"
+
     playlist_dropped = pyqtSignal(Path)
     set_drag_ui = pyqtSignal(bool)
 

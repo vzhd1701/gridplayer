@@ -15,6 +15,8 @@ class BackgroundManager(ManagerBase):
     on the player as it starts, as a playlist opens or closes, and as the
     settings change (see widgets/canvas.py)."""
 
+    name = "background"
+
     connections = (
         ("playlist.background_loaded", "apply"),
         ("settings.background_changed", "apply"),

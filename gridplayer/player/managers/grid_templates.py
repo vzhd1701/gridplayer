@@ -15,6 +15,8 @@ SETTING = "player/grid_templates"
 
 
 class GridTemplatesManager(ManagerBase):
+    name = "grid_templates"
+
     @property
     def commands(self):
         return {

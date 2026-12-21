@@ -14,6 +14,8 @@ class TileEditManager(LayoutEditManager):
     takes back.
     """
 
+    name = "tile_edit"
+
     is_tiles = True
 
     @property

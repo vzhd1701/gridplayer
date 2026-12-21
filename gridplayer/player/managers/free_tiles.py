@@ -83,6 +83,8 @@ class FreeTilesManager(LayoutDragManager):
     what it is (see TileFrame).
     """
 
+    name = "free_tiles"
+
     connections = (("grid.tiles_settled", "show_landing"),)
 
     event_filters = (

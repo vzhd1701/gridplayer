@@ -27,6 +27,8 @@ from gridplayer.utils.trash import move_to_trash
 
 
 class DeleteFileManager(ManagerBase):
+    name = "delete_file"
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 

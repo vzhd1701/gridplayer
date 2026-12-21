@@ -34,6 +34,8 @@ class _QuitWatcher(QObject):
 
 
 class WindowStateManager(ManagerBase):
+    name = "window_state"
+
     pause_on_minimize = pyqtSignal()
     closing = pyqtSignal()
     # minimized or in the tray, with nothing on screen to watch

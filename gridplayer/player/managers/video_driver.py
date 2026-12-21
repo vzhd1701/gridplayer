@@ -16,6 +16,8 @@ from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 
 
 class VideoDriverManager(ManagerBase):
+    name = "video_driver"
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

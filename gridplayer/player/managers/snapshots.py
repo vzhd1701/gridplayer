@@ -7,6 +7,8 @@ from gridplayer.utils.qt import translate
 
 
 class SnapshotsManager(ManagerBase):
+    name = "snapshots"
+
     warning = pyqtSignal(str)
     grid_state_loaded = pyqtSignal(GridState)
 

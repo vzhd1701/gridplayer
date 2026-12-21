@@ -7,6 +7,9 @@ from gridplayer.utils.single_instance import Listener
 
 
 class InstanceListenerManager(ManagerBase):
+    name = "instance_listener"
+    platforms = frozenset({"windows", "linux"})
+
     files_opened = pyqtSignal(list)
     activate_requested = pyqtSignal()
 

@@ -28,6 +28,8 @@ class GridLinesManager(LayoutDragManager):
     or the application is no longer the active one.
     """
 
+    name = "grid_lines"
+
     # Snap Lines turned on or off
     snapping_changed = pyqtSignal()
 

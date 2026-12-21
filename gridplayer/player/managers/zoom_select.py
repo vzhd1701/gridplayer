@@ -25,6 +25,8 @@ class ZoomSelectManager(ManagerBase):
     of one picked for.
     """
 
+    name = "zoom_select"
+
     event_filters = (
         # takes its press before a drag would move the video, or the picture
         EventFilter(FilterScope.APP, 50),

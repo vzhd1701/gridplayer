@@ -11,6 +11,8 @@ from gridplayer.utils.qt import translate
 
 
 class RecentListManager(ManagerBase):
+    name = "recent_list"
+
     playlist_opened = pyqtSignal(Path)
 
     error = pyqtSignal(str)

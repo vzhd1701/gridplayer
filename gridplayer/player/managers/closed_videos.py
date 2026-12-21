@@ -38,6 +38,8 @@ class ClosedVideosManager(ManagerBase):
     close would load a video again, and redone, close one.
     """
 
+    name = "closed_videos"
+
     changed = pyqtSignal()
     warning = pyqtSignal(str)
 

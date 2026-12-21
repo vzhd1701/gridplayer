@@ -22,6 +22,8 @@ class PanManager(ManagerBase):
     A click with no drag is still a click, for the keymap to have.
     """
 
+    name = "pan"
+
     event_filters = (
         # wherever the middle button goes once pressed on a video
         EventFilter(FilterScope.APP, 70),

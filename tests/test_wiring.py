@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.player import wiring
 from gridplayer.player.manager import ManagersManager
 from gridplayer.player.managers.base import ManagerBase
-from gridplayer.player.player import Player, declared
+from gridplayer.player.player import MANAGERS, Player, declared, made_order
 from gridplayer.player.wiring import PLATFORMS, Declarations, Tagged
 
 MAP_FILE = Path(__file__).resolve().parent.parent / "docs" / "WIRING.md"
@@ -212,14 +212,52 @@ def test_a_slot_connected_in_code_is_found():
     ]
 
 
-def test_a_manager_left_out_of_the_connection_order_is_refused(monkeypatch):
-    from gridplayer.player import player
+def _named(name, after=(), platforms=PLATFORMS):
+    return type(
+        name,
+        (ManagerBase,),
+        {"name": name, "after": after, "platforms": frozenset(platforms)},
+    )
 
-    order = tuple(n for n in player._CONNECTION_ORDER if n != "bookmarks")
-    monkeypatch.setattr(player, "_CONNECTION_ORDER", order)
 
-    with pytest.raises(ValueError, match="bookmarks"):
-        declared("linux")
+def test_a_manager_is_made_after_those_it_names():
+    a, b, c = _named("a", after=("c",)), _named("b"), _named("c")
+
+    assert made_order([a, b, c], [a, b, c]) == [b, c, a]
+
+
+def test_the_order_given_holds_where_nothing_says_otherwise():
+    managers = [_named(n) for n in "dcba"]
+
+    assert made_order(managers, managers) == managers
+
+
+def test_after_one_missing_on_this_system_is_passed_over():
+    windows_only = _named("w", platforms=("windows",))
+    a = _named("a", after=("w",))
+
+    assert made_order([a], [a, windows_only]) == [a]
+
+
+@pytest.mark.parametrize(
+    ("managers", "error"),
+    [
+        ([_named("a", after=("nope",))], "no manager"),
+        ([_named("a", after=("b",)), _named("b", after=("a",))], "each other"),
+        ([_named("a"), _named("a")], "twice"),
+        ([_named("")], "not at all"),
+    ],
+)
+def test_a_wrong_order_is_refused(managers, error):
+    with pytest.raises(ValueError, match=error):
+        made_order(managers, managers)
+
+
+def test_every_manager_of_the_player_has_a_name_of_its_own():
+    names = [m.name for m in MANAGERS]
+
+    assert all(names)
+    assert len(set(names)) == len(names)
 
 
 def test_filters_go_by_place_a_tie_to_the_manager_made_first():

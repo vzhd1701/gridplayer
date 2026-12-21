@@ -300,8 +300,11 @@ class BookmarksRegistry(QObject):
 
 
 class BookmarksManager(ManagerBase):
-    # connected after the playlist's own (player._CONNECTION_ORDER): the cells close before their
-    # bookmarks are cleared away
+    name = "bookmarks"
+    # its connections after the playlist's own: the cells close before
+    # their bookmarks are cleared away
+    after = ("playlist",)
+
     connections = (
         ("playlist.bookmarks_loaded", "set_bookmarks"),
         ("playlist.bookmarks_shared_loaded", "set_bookmarks_shared"),

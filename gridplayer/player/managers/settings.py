@@ -23,6 +23,8 @@ TRAY_SETTINGS = ("player/tray_icon", "player/hide_taskbar")
 
 
 class SettingsManager(ManagerBase):
+    name = "settings"
+
     reload = pyqtSignal()
     set_screensaver = pyqtSignal(int)
     set_media_keys_background = pyqtSignal(bool)

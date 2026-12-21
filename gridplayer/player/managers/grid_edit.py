@@ -18,6 +18,8 @@ class GridEditManager(LayoutEditManager):
     change to undo, however far.
     """
 
+    name = "grid_edit"
+
     @property
     def commands(self):
         return {

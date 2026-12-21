@@ -8,6 +8,8 @@ from gridplayer.utils.qt import is_modal_open
 
 
 class MouseHideManager(ManagerBase):
+    name = "mouse_hide"
+
     mouse_hidden = pyqtSignal()
     mouse_shown = pyqtSignal()
 

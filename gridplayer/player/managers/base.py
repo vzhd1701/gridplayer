@@ -8,6 +8,7 @@ from PyQt6.QtCore import QObject, Qt
 from PyQt6.QtGui import QWindow
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.player.wiring import PLATFORMS
 from gridplayer.widgets.video_overlay import OverlayBlock
 
 # how many arguments each handler of an event_map takes, by its function:
@@ -41,6 +42,12 @@ class EventFilter:
 
 
 class ManagerBase(QObject):
+    # what connections and the other managers call it by
+    name: ClassVar[str] = ""
+    # those it is made, started and connected after (see player.made_order)
+    after: ClassVar[tuple[str, ...]] = ()
+    # the systems it is made on
+    platforms: ClassVar[frozenset[str]] = frozenset(PLATFORMS)
     # ("signal", "slot") pairs, each "name" of this manager or
     # "manager.name" of another, "s.name" the player's: made by
     # ManagersManager, shown in docs/WIRING.md

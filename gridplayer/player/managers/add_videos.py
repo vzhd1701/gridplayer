@@ -390,6 +390,8 @@ def _is_read_slowly(uri: str) -> bool:
 
 
 class AddVideosManager(ManagerBase):
+    name = "add_videos"
+
     videos_added = pyqtSignal(list)
 
     error = pyqtSignal(str)

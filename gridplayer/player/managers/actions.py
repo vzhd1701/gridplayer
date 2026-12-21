@@ -178,6 +178,8 @@ class QDynamicAction(QAction):
 
 
 class ActionsManager(ManagerBase):
+    name = "actions"
+
     event_filters = (
         # first: takes only a mouse chord that matches, after asking
         # drag_n_drop's fake drag (handle_fake_drag_click)

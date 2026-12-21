@@ -28,6 +28,8 @@ class MediaSessionManager(ManagerBase):
     that key to, as the key pressed in the window does.
     """
 
+    name = "media_session"
+
     connections = (
         ("video_blocks.playings_videos_count_changed", "refresh"),
         ("video_blocks.video_count_changed", "refresh"),

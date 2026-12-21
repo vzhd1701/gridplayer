@@ -39,6 +39,8 @@ class SingleModeManager(ManagerBase):
     more of it than the playlist allows, and is shown whole otherwise (see
     apply_crop)."""
 
+    name = "single_mode"
+
     mode_changed = pyqtSignal()
 
     connections = (

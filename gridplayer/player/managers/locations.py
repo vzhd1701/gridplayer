@@ -19,6 +19,8 @@ from gridplayer.utils.url_at_time import url_at_time
 
 
 class LocationsManager(ManagerBase):
+    name = "locations"
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

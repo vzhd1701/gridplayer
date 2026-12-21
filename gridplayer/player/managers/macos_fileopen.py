@@ -9,6 +9,9 @@ from gridplayer.version import __app_name__
 
 
 class MacOSFileOpenManager(ManagerBase):
+    name = "macos_fileopen"
+    platforms = frozenset({"macos"})
+
     file_opened = pyqtSignal(list)
 
     connections = (("file_opened", "playlist.process_arguments"),)

@@ -114,6 +114,8 @@ LET_GO_CHECK_MS = 20
 
 
 class ActiveBlockManager(ManagerBase):
+    name = "active_block"
+
     active_block_change = pyqtSignal(VideoBlock)
 
     connections = (

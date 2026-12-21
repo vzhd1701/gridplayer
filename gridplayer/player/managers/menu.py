@@ -9,6 +9,8 @@ from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 
 
 class MenuManager(ManagerBase):
+    name = "menu"
+
     event_filters = (EventFilter(FilterScope.PLAYER, 20),)
 
     def __init__(self, **kwargs):

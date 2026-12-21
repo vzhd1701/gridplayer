@@ -5,6 +5,8 @@ from gridplayer.player.managers.base import ManagerBase
 
 
 class StreamProxyManager(ManagerBase):
+    name = "stream_proxy"
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

@@ -163,6 +163,8 @@ def _as_boxes(rects: Mapping[str, Rect], width: float, height: float) -> dict[st
 
 
 class GridManager(ManagerBase):
+    name = "grid"
+
     warning = pyqtSignal(str)
     layout_changed = pyqtSignal()
     # in Mosaic, the others arranged around a tile held still (see

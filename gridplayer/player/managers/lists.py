@@ -408,14 +408,17 @@ LINKED_RETRY_AFTER_S = 15 * 60
 
 
 class ListsManager(ManagerBase):
+    name = "lists"
+    # its connections after the playlist's own as well: the cells close
+    # before the lists they play from are cleared away
+    after = ("playlist",)
+
     error = pyqtSignal(str)
 
     # how far reading a linked list has got, from the thread reading it:
     # the list's id, and what list_progress.Throttled was told
     _linked_progress = pyqtSignal(object, str, object, object)
 
-    # connected after the playlist's own (player._CONNECTION_ORDER) as well: the cells close before the
-    # lists they play from are cleared away
     connections = (
         ("playlist.lists_loaded", "set_lists"),
         ("playlist.playlist_closed", "clear"),

@@ -193,7 +193,7 @@ def merged(lists: dict[str, Sequence[_T]]) -> list[Tagged[_T]]:
 
 @dataclass(frozen=True)
 class Map:
-    managers: list[Tagged[tuple[str, str]]]
+    managers: list[Tagged[tuple[str, str, str]]]
     signals: dict[Endpoint, list[Tagged[Endpoint]]]
     signal_platforms: dict[Endpoint, Tagged[Endpoint]]
     global_event_filters: list[Tagged[str]]
@@ -206,7 +206,13 @@ def build(declared: Callable[[str], Declarations]) -> Map:
     each = {platform: declared(platform) for platform in PLATFORMS}
 
     managers = merged(
-        {p: [(n, c.__name__) for n, c in d.managers.items()] for p, d in each.items()}
+        {
+            p: [
+                (n, c.__name__, ", ".join(getattr(c, "after", ())))
+                for n, c in d.managers.items()
+            ]
+            for p, d in each.items()
+        }
     )
 
     each_signals = {p: signals(d) for p, d in each.items()}
@@ -280,14 +286,31 @@ def _block(lines: list[str]) -> list[str]:
     return ["```text", *lines, "```", ""]
 
 
+def _manager_line(
+    manager: tuple[str, str, str], name_width: int, class_width: int
+) -> str:
+    name, class_name, after = manager
+    line = f"{name.ljust(name_width)}  {class_name}"
+    if after:
+        line = f"{line.ljust(name_width + 2 + class_width)}  after {after}"
+    return line
+
+
 def render(wiring_map: Map) -> str:
-    out = [_HEAD, "## Managers", "", "In the order they are made and started.", ""]
+    out = [
+        _HEAD,
+        "## Managers",
+        "",
+        "In the order they are made and started, after those each names.",
+        "",
+    ]
 
     name_width = max(len(t.value[0]) for t in wiring_map.managers)
+    class_width = max(len(t.value[1]) for t in wiring_map.managers)
     out += _block(
         _numbered(
             [
-                (f"{t.value[0].ljust(name_width)}  {t.value[1]}", t)
+                (_manager_line(t.value, name_width, class_width), t)
                 for t in wiring_map.managers
             ]
         )

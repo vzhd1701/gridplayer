@@ -19,6 +19,8 @@ from gridplayer.utils.update_check import is_due, newer_release
 
 
 class UpdateCheckManager(ManagerBase):
+    name = "update_check"
+
     connections = (("s.update_check_requested", "check_if_due"),)
 
     def __init__(self, **kwargs):

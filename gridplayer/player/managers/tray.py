@@ -30,6 +30,8 @@ class TrayManager(ManagerBase):
     quits. On macOS, and in GNOME's tray, a click opens the menu instead.
     """
 
+    name = "tray"
+
     # the icon put up or taken down, or its settings changed
     changed = pyqtSignal()
 

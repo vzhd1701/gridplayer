@@ -314,6 +314,8 @@ TRACK_FILES_NAMES = frozenset({"languages", "detect", "add_file", "remove_files"
 
 
 class VideoParametersManager(ManagerBase):
+    name = "video_parameters"
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

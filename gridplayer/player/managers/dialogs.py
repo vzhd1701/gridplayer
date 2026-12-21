@@ -8,6 +8,8 @@ from gridplayer.utils.qt import translate
 
 
 class DialogsManager(ManagerBase):
+    name = "dialogs"
+
     @property
     def commands(self):
         return {

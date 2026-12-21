@@ -10,6 +10,8 @@ class ScreensaverManager(ManagerBase):
     to hear: the screen may go off then, the system is still kept awake.
     """
 
+    name = "screensaver"
+
     connections = (("video_blocks.playings_videos_count_changed", "screensaver_check"),)
 
     def __init__(self, **kwargs):

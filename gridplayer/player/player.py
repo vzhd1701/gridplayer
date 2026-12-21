@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QWidget
 
@@ -47,39 +49,86 @@ from gridplayer.player.managers.zoom_select import ZoomSelectManager
 from gridplayer.player.wiring import Declarations, current_platform
 from gridplayer.utils.qt import CAPTION_AS_BACKGROUND
 
-# The order the managers' connections are made in, and so the order a
-# signal's slots are called in: kept as it was in this file, until the
-# managers are put in the order they need each other.
-_CONNECTION_ORDER = (
-    "update_check",
-    "ytdlp_update",
-    "window_state",
-    "grid",
-    "grid_edit",
-    "tile_edit",
-    "free_tiles",
-    "background",
-    "screensaver",
-    "mouse_hide",
-    "media_session",
-    "active_block",
-    "drag_n_drop",
-    "single_mode",
-    "video_blocks",
-    "settings",
-    "playlist",
-    "closed_videos",
-    "duplicate",
-    "snapshots",
-    "bookmarks",
-    "lists",
-    "add_videos",
-    "recent_list",
-    "tray",
-    "gpu_reset",
-    "macos_fileopen",
-    "instance_listener",
+# What a player is made of. The order a manager's `after` doesn't settle:
+# managers are made, started and connected in it, which is the order a
+# signal's slots are called in (see docs/WIRING.md).
+MANAGERS: tuple[type[ManagerBase], ...] = (
+    VideoDriverManager,
+    WindowStateManager,
+    VideoBlocksManager,
+    GridManager,
+    GridTemplatesManager,
+    GridLinesManager,
+    FreeTilesManager,
+    GridEditManager,
+    BackgroundManager,
+    TileEditManager,
+    PlaylistManager,
+    SnapshotsManager,
+    ClosedVideosManager,
+    BookmarksManager,
+    ListsManager,
+    ScreensaverManager,
+    ActiveBlockManager,
+    LocationsManager,
+    DeleteFileManager,
+    DuplicateManager,
+    VideoParametersManager,
+    MouseHideManager,
+    DragNDropManager,
+    PanManager,
+    ZoomSelectManager,
+    SingleModeManager,
+    LogManager,
+    StreamProxyManager,
+    AddVideosManager,
+    RecentListManager,
+    DialogsManager,
+    SettingsManager,
+    ActionsManager,
+    MenuManager,
+    MediaSessionManager,
+    TrayManager,
+    UpdateCheckManager,
+    YtdlpUpdateManager,
+    GpuResetManager,
+    MacOSFileOpenManager,
+    InstanceListenerManager,
 )
+
+
+def made_order(
+    managers: Sequence[type[ManagerBase]], known: Sequence[type[ManagerBase]]
+) -> list[type[ManagerBase]]:
+    """`managers` in the order they are made: each after those its `after`
+    names, the order given where that leaves it open. A name in `after` of
+    one only some platforms have is passed over where it is missing; one of
+    no manager in `known` is an error, as are two waiting on each other."""
+
+    names = [m.name for m in known]
+    if "" in names or len(set(names)) != len(names):
+        raise ValueError(f"managers named twice or not at all: {sorted(names)}")
+    for manager in managers:
+        unknown = [n for n in manager.after if n not in names]
+        if unknown:
+            raise ValueError(f"{manager.name} is made after no manager {unknown}")
+
+    present = {m.name for m in managers}
+    made: list[type[ManagerBase]] = []
+    waiting = list(managers)
+    while waiting:
+        done = {m.name for m in made}
+        ready = next(
+            (m for m in waiting if all(n in done or n not in present for n in m.after)),
+            None,
+        )
+        if ready is None:
+            raise ValueError(
+                f"managers waiting on each other: {[m.name for m in waiting]}"
+            )
+        waiting.remove(ready)
+        made.append(ready)
+    return made
 
 
 def _filters(managers: dict[str, type[ManagerBase]], scope: FilterScope) -> list[str]:
@@ -98,76 +147,16 @@ def declared(platform: str) -> Declarations:
     """The managers a player is made of on `platform`, what they connect
     and which filter events: see docs/WIRING.md for all of it."""
 
-    managers: dict[str, type[ManagerBase]] = {
-        "video_driver": VideoDriverManager,
-        "window_state": WindowStateManager,
-        "video_blocks": VideoBlocksManager,
-        "grid": GridManager,
-        "grid_templates": GridTemplatesManager,
-        "grid_lines": GridLinesManager,
-        "free_tiles": FreeTilesManager,
-        "grid_edit": GridEditManager,
-        "background": BackgroundManager,
-        "tile_edit": TileEditManager,
-        "playlist": PlaylistManager,
-        "snapshots": SnapshotsManager,
-        "closed_videos": ClosedVideosManager,
-        "bookmarks": BookmarksManager,
-        "lists": ListsManager,
-        "screensaver": ScreensaverManager,
-        "active_block": ActiveBlockManager,
-        "locations": LocationsManager,
-        "delete_file": DeleteFileManager,
-        "duplicate": DuplicateManager,
-        "video_parameters": VideoParametersManager,
-        "mouse_hide": MouseHideManager,
-        "drag_n_drop": DragNDropManager,
-        "pan": PanManager,
-        "zoom_select": ZoomSelectManager,
-        "single_mode": SingleModeManager,
-        "log": LogManager,
-        "stream_proxy": StreamProxyManager,
-        "add_videos": AddVideosManager,
-        "recent_list": RecentListManager,
-        "dialogs": DialogsManager,
-        "settings": SettingsManager,
-        "actions": ActionsManager,
-        "menu": MenuManager,
-        "media_session": MediaSessionManager,
-        "tray": TrayManager,
-        "update_check": UpdateCheckManager,
-        "ytdlp_update": YtdlpUpdateManager,
-    }
-
-    if platform == "windows":
-        managers["gpu_reset"] = GpuResetManager
-
-    if platform == "macos":
-        managers["macos_fileopen"] = MacOSFileOpenManager
-    else:
-        managers["instance_listener"] = InstanceListenerManager
-
-    connections = {
-        name: list(managers[name].connections)
-        for name in _CONNECTION_ORDER
-        if name in managers and managers[name].connections
-    }
-    unordered = [
-        name
-        for name, manager in managers.items()
-        if manager.connections and name not in _CONNECTION_ORDER
-    ]
-    if unordered:
-        raise ValueError(f"connections of {unordered} not in _CONNECTION_ORDER")
-
-    event_filters = _filters(managers, FilterScope.PLAYER)
-    global_event_filters = _filters(managers, FilterScope.APP)
+    on_platform = [m for m in MANAGERS if platform in m.platforms]
+    managers = {m.name: m for m in made_order(on_platform, MANAGERS)}
 
     return Declarations(
         managers=managers,
-        connections=connections,
-        event_filters=event_filters,
-        global_event_filters=global_event_filters,
+        connections={
+            n: list(m.connections) for n, m in managers.items() if m.connections
+        },
+        event_filters=_filters(managers, FilterScope.PLAYER),
+        global_event_filters=_filters(managers, FilterScope.APP),
     )
 
 

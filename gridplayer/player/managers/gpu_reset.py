@@ -32,6 +32,9 @@ class GpuResetManager(ManagerBase):
     "Reload videos after a graphics driver crash" is on, on Windows, with one
     of those picked: else nothing runs."""
 
+    name = "gpu_reset"
+    platforms = frozenset({"windows"})
+
     reload_needed = pyqtSignal()
     # from the watch's thread
     _reset_seen = pyqtSignal(str)
