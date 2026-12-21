@@ -67,6 +67,9 @@ class GpuResetManager(ManagerBase):
         if self._is_wanted():
             self._start()
         else:
+            # nor a reload already on its way, or the check after one
+            self._reload_timer.stop()
+            self._check_timer.stop()
             self._stop()
 
     def cleanup(self):

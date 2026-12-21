@@ -135,6 +135,29 @@ def test_turned_off_stops_the_watch(manager, values):
     assert _Watch.made[0].is_closed
 
 
+def test_turned_off_while_a_reload_waits_reloads_nothing(manager, values, qapp_wait):
+    manager._reload_timer.setInterval(100)
+    _Watch.made[-1].on_reset("Test GPU")
+
+    values["player/reload_after_gpu_reset"] = False
+    manager.apply_settings()
+    qapp_wait(250)
+
+    assert manager.reloads == []
+
+
+def test_turned_off_before_the_check_reloads_no_more(manager, values, ctx, qapp_wait):
+    manager._check_timer.setInterval(100)
+    _reset(manager, qapp_wait)
+    ctx.video_blocks[:] = [_cell(error=True)]
+
+    values["player/reload_after_gpu_reset"] = False
+    manager.apply_settings()
+    qapp_wait(250)
+
+    assert manager.reloads == [1]
+
+
 def test_a_reset_reloads_and_watches_again(manager, qapp_wait):
     _reset(manager, qapp_wait)
 
