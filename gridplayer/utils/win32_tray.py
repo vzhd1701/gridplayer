@@ -20,6 +20,7 @@ import sys
 import uuid
 import weakref
 from pathlib import Path
+from typing import Any
 
 from PyQt6.QtCore import QObject, QPoint, QRect, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QCursor, QGuiApplication, QIcon
@@ -323,7 +324,9 @@ def _hicon(icon: QIcon) -> int | None:
             Qt.TransformationMode.SmoothTransformation,
         )
 
-    hicon = pixmap.toImage().toHICON()
+    # toHICON is only in the stubs of PyQt6's Windows wheel
+    image: Any = pixmap.toImage()
+    hicon = image.toHICON()
     return int(hicon) if hicon else None
 
 

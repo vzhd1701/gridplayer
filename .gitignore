@@ -11,3 +11,6 @@ __pycache__/
 # Distribution / packaging
 build/
 dist/
+
+# ty's baseline, kept on this machine only (uv run ty check --update-baseline)
+ty-baseline.json

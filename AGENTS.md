@@ -29,7 +29,13 @@ uv run gridplayer
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
+uv run ty check
 ```
+
+ty checks against `ty-baseline.json`, what was wrong already: only a
+diagnostic not in it fails. It is kept out of git; without one, ty shows
+every diagnostic. Don't regenerate it to let a new one in; after fixing some,
+regenerate it with `uv run ty check --update-baseline`.
 
 ## Driving the real app
 
