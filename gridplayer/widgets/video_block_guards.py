@@ -12,6 +12,12 @@ class VideoBlockPart:
     def __init__(self, block):
         self._block = block
 
+    def seek_marks(self) -> tuple:
+        """What the part marks on the seek bar, SeekMarks; nothing unless it
+        says otherwise. Told again with the block's update_seek_marks."""
+
+        return ()
+
 
 def _block_of(obj):
     return obj._block if isinstance(obj, VideoBlockPart) else obj

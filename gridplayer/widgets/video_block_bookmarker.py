@@ -67,6 +67,14 @@ class Bookmarker(VideoBlockPart):
     def name(self, index: int) -> str:
         return self._block.bookmarks[index].name or default_bookmark_name(index)
 
+    def seek_marks(self) -> tuple[SeekMark, ...]:
+        block = self._block
+
+        if not block.is_video_initialized or block.is_live:
+            return ()
+
+        return self.marks(block.video_driver.length)
+
     def marks(self, length_ms: int) -> tuple[SeekMark, ...]:
         """The bookmarks as the bar marks them, those short of the end of a
         video this long."""

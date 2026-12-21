@@ -23,7 +23,7 @@ from gridplayer.models.media_list import (
     ListItem,
     MediaList,
 )
-from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
+from gridplayer.models.seek_mark import SeekMark
 from gridplayer.models.stream import (
     Streams,
 )
@@ -60,9 +60,6 @@ from gridplayer.utils.libvlc_options_parser import (
 )
 from gridplayer.utils.pictures import is_qt_picture
 from gridplayer.utils.qt import MILLISECONDS, qt_connect, topmost, translate
-from gridplayer.utils.sponsorblock import (
-    segment_mark,
-)
 from gridplayer.utils.step_sizes import seek_step_ms
 from gridplayer.utils.strm import is_strm_file
 from gridplayer.utils.url_resolve.static import ResolvedVideo
@@ -90,6 +87,7 @@ from gridplayer.widgets.video_block_buffering import BufferingControl
 from gridplayer.widgets.video_block_cell_size import CellSizeControl
 from gridplayer.widgets.video_block_chapters import ChapterControl
 from gridplayer.widgets.video_block_guards import (
+    VideoBlockPart,
     only_initialized,
     only_seekable,
     only_with_video_tacks,
@@ -417,6 +415,11 @@ class VideoBlock(QWidget):
         self.short_time = ShortTimeControl(self)
         self.hover = OverlayHover(self)
         self.buffering = BufferingControl(self)
+
+        # in the order made, the order their seek bar marks are given in
+        self._parts = tuple(
+            value for value in vars(self).values() if isinstance(value, VideoBlockPart)
+        )
 
         self.url_resolver = self.init_url_resolver()
 
@@ -2809,27 +2812,9 @@ class VideoBlock(QWidget):
         return self._seek_marks
 
     def update_seek_marks(self):
-        """Tell the seek bar what to mark: chapters, SponsorBlock's, and the
-        viewer's bookmarks."""
+        """Tell the seek bar what to mark: what each part marks."""
 
-        chapters = (
-            SeekMark(
-                time_ms=chapter.start_ms,
-                label=self.chapters.name(index),
-                kind=SeekMarkKind.CHAPTER,
-            )
-            for index, chapter in enumerate(self.chapters.all)
-        )
-
-        segments = (
-            segment_mark(segment) for segment in self.sponsorblock.shown_segments
-        )
-
-        bookmarks = ()
-        if self.is_video_initialized and not self.is_live:
-            bookmarks = self.bookmarker.marks(self.video_driver.length)
-
-        marks = (*chapters, *segments, *bookmarks)
+        marks = tuple(mark for part in self._parts for mark in part.seek_marks())
 
         if marks == self._seek_marks:
             return

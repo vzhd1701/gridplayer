@@ -7,6 +7,7 @@ bar in a look of their own, and some are skipped.
 
 import contextlib
 
+from gridplayer.models.seek_mark import SeekMark
 from gridplayer.models.sponsor_segment import SponsorSegment
 from gridplayer.params.sponsorblock import category_name
 from gridplayer.params.static import SponsorBlockMode
@@ -18,6 +19,7 @@ from gridplayer.utils.sponsorblock import (
     SkipSpan,
     category_modes,
     is_sponsorblock_enabled,
+    segment_mark,
     skip_span_at,
     skip_spans,
     sponsorblock_fetcher,
@@ -50,6 +52,9 @@ class SponsorBlockControl(VideoBlockPart):
         """The segments the seek bar marks."""
 
         return self._shown_segments
+
+    def seek_marks(self) -> tuple[SeekMark, ...]:
+        return tuple(segment_mark(segment) for segment in self._shown_segments)
 
     def listen(self):
         """Hear what the lookup finds: again on every load, after a failed

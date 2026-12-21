@@ -8,6 +8,7 @@ same as it does for the seek bar.
 """
 
 from gridplayer.models.chapter import Chapter
+from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.params.static import SeekAim
 from gridplayer.utils.chapters import (
     chapter_index_at,
@@ -90,6 +91,16 @@ class ChapterControl(VideoBlockPart):
         self._chapters = chapters
 
         self._block.update_seek_marks()
+
+    def seek_marks(self) -> tuple[SeekMark, ...]:
+        return tuple(
+            SeekMark(
+                time_ms=chapter.start_ms,
+                label=self.name(index),
+                kind=SeekMarkKind.CHAPTER,
+            )
+            for index, chapter in enumerate(self.all)
+        )
 
     def name(self, index: int) -> str:
         name = self._chapters[index].name

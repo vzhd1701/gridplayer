@@ -132,6 +132,9 @@ block as an attribute: `status`, `bookmarker`, `view`, `chapters`,
   `("all", "navigation.next")`, `LOADING_COMMANDS` entries,
   `manual_seek("bookmarker.seek", i)`. `tests/test_dotted_commands.py`
   checks that every named command resolves.
+* What the seek bar marks is what each part's `seek_marks()` gives: a part
+  that marks it overrides that and calls `self._block.update_seek_marks()`
+  when its marks change.
 * Parts are made in `VideoBlock.__init__` before `init_url_resolver()`,
   which connects to them. A new part goes there too, and into
   `_block_parts()` in `tests/conftest.py`.
