@@ -30,22 +30,11 @@ from gridplayer.models.media_list import (
     shared_item_shape,
 )
 from gridplayer.models.video_uri import URL_ALLOWED_SCHEMES, parse_uri
-from gridplayer.params.extensions import (
-    SUPPORTED_LIST_EXT,
-    SUPPORTED_M3U_EXT,
-    SUPPORTED_PLS_EXT,
-    SUPPORTED_XSPF_EXT,
-)
+from gridplayer.utils import list_formats
 from gridplayer.utils.aspect_calc import parse_aspect_ratio
 from gridplayer.utils.list_progress import ReadingEnough
 
 _log = logging.getLogger(__name__)
-
-M3U_EXT = SUPPORTED_M3U_EXT
-PLS_EXT = SUPPORTED_PLS_EXT
-XSPF_EXT = SUPPORTED_XSPF_EXT
-
-LIST_FILE_EXT = SUPPORTED_LIST_EXT
 
 # the largest list read where none is asked for: a channel list of a whole
 # provider runs to tens of megabytes, some 50 for 200,000 channels and their
@@ -99,7 +88,7 @@ class ReadList:
 def is_list_file_name(name: str) -> bool:
     _, dot, extension = name.rpartition(".")
 
-    return bool(dot) and extension.lower() in LIST_FILE_EXT
+    return bool(dot) and extension.lower() in list_formats.extensions()
 
 
 def is_list_path(path: Path) -> bool:
@@ -137,7 +126,7 @@ def read_list_file(path: Path, progress=None, max_bytes=None) -> ReadList:
 
     extension = path.suffix.lower().lstrip(".")
 
-    text = decode_list_text(data, is_utf8=extension in {"m3u8", "xspf"})
+    text = decode_list_text(data, is_utf8=extension in list_formats.utf8_extensions())
 
     # the text is all that is read from now on: the bytes it was are as
     # large again, for a list of hundreds of megabytes
@@ -158,45 +147,16 @@ def parse_list(
     """The list in a list file's text, by its extension, or by what it
     looks like where the extension says nothing."""
 
-    kind = _kind_of(text, extension)
+    list_format = list_formats.format_of(text, extension)
 
-    if kind == "pls":
-        return parse_pls(text, base_dir)
-
-    if kind == "xspf":
-        return parse_xspf(text, base_dir)
-
-    return parse_m3u(text, base_dir, progress)
-
-
-def _kind_of(text: str, extension: str) -> str:
-    if extension in PLS_EXT:
-        return "pls"
-
-    if extension in XSPF_EXT:
-        return "xspf"
-
-    if extension in M3U_EXT:
-        return "m3u"
-
-    head = text.lstrip()[:512].lower()
-
-    if head.startswith("[playlist]"):
-        return "pls"
-
-    if head.startswith(("<?xml", "<playlist")):
-        return "xspf"
-
-    return "m3u"
+    return list_format.parse(text, base_dir, progress)
 
 
 def looks_like_list(text: str) -> bool:
     """Whether a page fetched from a link is a list of any kind, rather
     than whatever else a site answers with."""
 
-    head = text.lstrip()[:512].lower()
-
-    return head.startswith(("#extm3u", "[playlist]", "<?xml", "<playlist"))
+    return list_formats.sniffed(text) is not None
 
 
 def decode_list_text(data: bytes, is_utf8: bool) -> str:

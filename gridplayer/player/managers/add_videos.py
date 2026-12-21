@@ -45,11 +45,11 @@ from gridplayer.params.static import (
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
+from gridplayer.utils import list_formats
 from gridplayer.utils.drop_zone import DropZone, adds_to_list
 from gridplayer.utils.files import extract_mime_uris
 from gridplayer.utils.folder_navigator import scan_rules
 from gridplayer.utils.list_files import (
-    LIST_FILE_EXT,
     MAX_LIST_FILE_BYTES,
     ListTooLargeError,
     decode_list_text,
@@ -1441,7 +1441,7 @@ def media_name_filters() -> list[str]:
             "extensions": (
                 SUPPORTED_MEDIA_EXT
                 | SUPPORTED_IMAGE_EXT
-                | LIST_FILE_EXT
+                | list_formats.extensions()
                 | SUPPORTED_STRM_EXT
             ),
         },
@@ -1460,7 +1460,7 @@ def media_name_filters() -> list[str]:
         {
             #: a kind of file in the open window: playlist files
             "name": translate("Dialog - Add Files", "Playlists", "File formats"),
-            "extensions": LIST_FILE_EXT,
+            "extensions": list_formats.extensions(),
         },
         {
             "name": translate("Dialog - Add Files", "All", "File formats"),
