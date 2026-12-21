@@ -429,7 +429,10 @@ def _stub(name, is_hidden=False):
 
 
 def _manager(*blocks, **ctx):
-    context = SimpleNamespace(**ctx)
+    # what SingleModeManager always gives the context
+    context = SimpleNamespace(
+        **{"is_single_mode": False, "is_pause_background_videos": False, **ctx}
+    )
     manager = VideoBlocksManager(context=context, parent=None)
 
     for block in blocks:
@@ -759,6 +762,9 @@ def grid(tmp_path):
     context.bookmarks = BookmarksRegistry()
     context.lists = MediaListsRegistry()
     context.commands = MagicMock()
+    # what SingleModeManager always gives the context
+    context.is_single_mode = False
+    context.is_pause_background_videos = False
     manager = VideoBlocksManager(context=context, parent=parent)
     blocks = []
 

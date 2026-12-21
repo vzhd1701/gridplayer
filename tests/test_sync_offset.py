@@ -92,6 +92,9 @@ def _manager(*cells):
     )
     manager.has_offsets = partial(VideoBlocksManager.has_offsets, manager)
     manager._ctx.is_pause_sync = True
+    # what SingleModeManager always gives the context
+    manager._ctx.is_single_mode = False
+    manager._ctx.is_pause_background_videos = False
     return manager
 
 

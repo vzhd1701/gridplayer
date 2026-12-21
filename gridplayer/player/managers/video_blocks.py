@@ -695,8 +695,8 @@ class VideoBlocksManager(ManagerBase):
         if not self._ctx.is_pause_sync:
             return
 
-        is_kept_paused = getattr(self._ctx, "is_single_mode", False) and getattr(
-            self._ctx, "is_pause_background_videos", False
+        is_kept_paused = (
+            self._ctx.is_single_mode and self._ctx.is_pause_background_videos
         )
 
         for vb in self._ctx.video_blocks:
