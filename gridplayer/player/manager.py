@@ -85,7 +85,7 @@ class ManagersManager(QObject):
         self._init_connections()
         self._init_event_filters()
 
-        self._init_managers()
+        self._start_managers()
 
     def filter_event(self, event, source=None):
         event_object = source if source is not None else self
@@ -110,13 +110,16 @@ class ManagersManager(QObject):
             self._managers_inst[manager_name] = manager
             self._register_commands(manager_name, manager)
 
-    def _init_managers(self):
-        for m in self._managers_inst.values():
-            m_init = getattr(m, "init", None)
-            if m_init is None:
-                continue
+    def _start_managers(self):
+        for manager in self._managers_inst.values():
+            manager.start()
 
-            m_init()
+    def stop_managers(self):
+        """Each manager's stop, in the reverse order made: as the player
+        closes (see WindowStateManager.closeEvent)."""
+
+        for manager in reversed(self._managers_inst.values()):
+            manager.stop()
 
     def _init_event_filters(self):
         # Qt asks the filter put in last first: put in the other way round,

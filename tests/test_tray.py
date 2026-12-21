@@ -99,7 +99,7 @@ class Player:
 
         self.manager = WindowStateManager(context=self.ctx, parent=self.window)
         self.window.installEventFilter(self.manager)
-        self.manager.init()
+        self.manager.start()
 
         self.paused = 0
         self.manager.pause_on_minimize.connect(self._pause)
@@ -544,7 +544,7 @@ class TestTrayIcon:
 
         yield manager
 
-        manager.cleanup()
+        manager.stop()
 
     def test_none_out_of_the_box(self, tray):
         tray.apply_settings()

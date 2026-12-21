@@ -62,6 +62,13 @@ class ManagerBase(QObject):
 
         self._ctx = context
 
+    def start(self) -> None:
+        """Once every manager is made and connected, in the order made."""
+
+    def stop(self) -> None:
+        """As the player closes, the window gone: in the reverse order made,
+        before the process ends with os._exit (see force_terminate)."""
+
     def eventFilter(self, event_object, event) -> bool:
         try:
             event_function = self.event_map.get(event.type())

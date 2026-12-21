@@ -301,7 +301,8 @@ def render(wiring_map: Map) -> str:
         _HEAD,
         "## Managers",
         "",
-        "In the order they are made and started, after those each names.",
+        "In the order they are made and started, after those each names;",
+        "stopped the other way round as the player closes.",
         "",
     ]
 

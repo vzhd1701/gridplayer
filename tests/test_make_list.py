@@ -268,7 +268,7 @@ class TestLookedUpAsAdded:
     def test_lookups_stopped_as_the_player_closes(self, manager, mocker):
         shutdown = mocker.patch.object(manager._lookups, "shutdown")
 
-        manager.cleanup()
+        manager.stop()
 
         shutdown.assert_called_once()
 

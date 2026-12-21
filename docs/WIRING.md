@@ -8,7 +8,8 @@ An entry marked with a system is there only on it.
 
 ## Managers
 
-In the order they are made and started, after those each names.
+In the order they are made and started, after those each names;
+stopped the other way round as the player closes.
 
 ```text
  1. video_driver       VideoDriverManager
@@ -349,13 +350,7 @@ window_state.away_changed
     2. video_blocks.update_on_show
 
 window_state.closing
-    1. grid_edit.stop
-    2. tile_edit.stop
-    3. lists.cleanup
-    4. media_session.cleanup
-    5. tray.cleanup
-    6. gpu_reset.cleanup          [Windows]
-    7. instance_listener.cleanup  [Windows, Linux]
+    1. player.stop_managers
 
 window_state.pause_on_minimize
     1. video_blocks.cmd_all_pause

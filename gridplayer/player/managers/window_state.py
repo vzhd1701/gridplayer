@@ -45,6 +45,8 @@ class WindowStateManager(ManagerBase):
         ("pause_on_minimize", "video_blocks.cmd_all_pause"),
         ("away_changed", "screensaver.set_away"),
         ("away_changed", "video_blocks.update_on_show"),
+        # every manager's stop, the playlist closed and the window gone
+        ("closing", "s.stop_managers"),
     )
 
     event_filters = (EventFilter(FilterScope.PLAYER, 60),)
@@ -71,7 +73,7 @@ class WindowStateManager(ManagerBase):
 
         self._quit_watcher = None
 
-    def init(self):
+    def start(self):
         self.parent().setMinimumSize(QSize(*PLAYER_MIN_SIZE))
         self.parent().resize(QSize(*PLAYER_INITIAL_SIZE))
 

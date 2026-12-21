@@ -88,3 +88,52 @@ def test_a_global_filter_is_not_asked_about_anything_else():
         assert manager.eventFilter(QObject(), QEvent(kind)) is False
 
     assert listener.seen == []
+
+
+class _Lifecycle(ManagerBase):
+    said: list
+
+    def start(self):
+        self.said.append(("start", self.objectName()))
+
+    def stop(self):
+        self.said.append(("stop", self.objectName()))
+
+
+def test_managers_start_in_the_order_made_and_stop_the_other_way_round(monkeypatch):
+    said = []
+    monkeypatch.setattr(_Lifecycle, "said", said, raising=False)
+
+    class Manager(ManagersManager):
+        def __init__(self):
+            super().__init__()
+            self.managers = {"a": _Lifecycle, "b": _Lifecycle, "c": _Lifecycle}
+
+        def _init_managers_instances(self):
+            super()._init_managers_instances()
+            for name, manager in self._managers_inst.items():
+                manager.setObjectName(name)
+
+    manager = Manager()
+    manager.init()
+    manager.stop_managers()
+
+    assert said == [
+        ("start", "a"),
+        ("start", "b"),
+        ("start", "c"),
+        ("stop", "c"),
+        ("stop", "b"),
+        ("stop", "a"),
+    ]
+
+
+def test_a_manager_need_not_start_or_stop():
+    class Manager(ManagersManager):
+        def __init__(self):
+            super().__init__()
+            self.managers = {"plain": ManagerBase}
+
+    manager = Manager()
+    manager.init()
+    manager.stop_managers()

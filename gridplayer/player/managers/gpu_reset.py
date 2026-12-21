@@ -42,7 +42,6 @@ class GpuResetManager(ManagerBase):
     connections = (
         ("settings.gpu_reset_settings_changed", "apply_settings"),
         ("reload_needed", "video_blocks.reload_videos"),
-        ("window_state.closing", "cleanup"),
     )
 
     def __init__(self, **kwargs):
@@ -82,7 +81,7 @@ class GpuResetManager(ManagerBase):
             self._check_timer.stop()
             self._stop()
 
-    def cleanup(self):
+    def stop(self):
         self._reload_timer.stop()
         self._check_timer.stop()
         self._retry_timer.stop()

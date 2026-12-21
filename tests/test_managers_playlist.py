@@ -1094,7 +1094,7 @@ def test_reset_grid_override_marks_playlist_changed():
 def test_init_baselines_fresh_session():
     manager, _parent = _make_manager(_ctx_with_grid(GridState()))
 
-    manager.init()
+    manager.start()
 
     assert manager._saved_playlist_path is None
     assert manager._is_playlist_changed() is False
@@ -1102,7 +1102,7 @@ def test_init_baselines_fresh_session():
 
 def test_check_playlist_save_alerts_modified_empty_playlist(mocker):
     manager, _parent = _make_manager(_ctx_with_grid(GridState()))
-    manager.init()
+    manager.start()
     PlaylistSettings().set("playlist/overlay_on_load", True)
     question = mocker.patch(
         "gridplayer.player.managers.playlist.QCustomMessageBox.cancellable_question",

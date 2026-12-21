@@ -157,7 +157,7 @@ class PlaylistManager(ManagerBase):
         self._arguments_timer.setInterval(_ARGUMENTS_WAIT_MS)
         self._arguments_timer.timeout.connect(self._process_waiting_arguments)
 
-    def init(self):
+    def start(self):
         self._set_saved_playlist(None)
         self._title_timer.start()
 

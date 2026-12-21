@@ -50,7 +50,10 @@ changing a connection or a filter, and read its diff: a slot moved within a
 signal is a change of behaviour.
 A manager declares on its class (`player/managers/base.py`) its `name`,
 `connections` and `event_filters`, the `platforms` it is for and the
-managers it comes `after`; a new one goes into `player.MANAGERS`, whose
+managers it comes `after`. Its `start()` runs once every manager is made
+and connected, its `stop()` in the reverse order as the player closes,
+before the process ends: let go there, don't connect to
+`window_state.closing`; a new one goes into `player.MANAGERS`, whose
 order holds where no `after` says otherwise. Managers are made, started
 and connected in that order, so it is also the order of a signal's slots:
 where one must come before another, say so with `after`, not by its

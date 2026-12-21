@@ -423,7 +423,6 @@ class ListsManager(ManagerBase):
         ("playlist.lists_loaded", "set_lists"),
         ("playlist.playlist_closed", "clear"),
         ("error", "dialogs.error"),
-        ("window_state.closing", "cleanup"),
     )
 
     def __init__(self, **kwargs):
@@ -512,7 +511,7 @@ class ListsManager(ManagerBase):
 
         self._registry.clear()
 
-    def cleanup(self):
+    def stop(self):
         self._linked_timer.stop()
         self._stop_linked_reading()
 

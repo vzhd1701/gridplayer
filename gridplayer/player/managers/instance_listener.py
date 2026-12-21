@@ -17,7 +17,6 @@ class InstanceListenerManager(ManagerBase):
         # the window back from the tray before the files come in
         ("activate_requested", "window_state.activate_window"),
         ("files_opened", "playlist.process_arguments"),
-        ("window_state.closing", "cleanup"),
     )
 
     def __init__(self, **kwargs):
@@ -30,11 +29,11 @@ class InstanceListenerManager(ManagerBase):
             (self._instance_listener.open_files, self.files_opened),
         )
 
-    def init(self):
+    def start(self):
         if not Settings().get("player/one_instance"):
             return
 
         QTimer.singleShot(0, self._instance_listener.start)
 
-    def cleanup(self):
+    def stop(self):
         self._instance_listener.cleanup()

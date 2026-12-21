@@ -69,7 +69,7 @@ def manager(values, ctx):
     manager._check_timer.setInterval(0)
     manager._retry_timer.setInterval(0)
     yield manager
-    manager.cleanup()
+    manager.stop()
 
 
 def _reset(manager, qapp_wait):
@@ -113,7 +113,7 @@ def test_watched_only_with_direct_or_vlc_hardware(
     manager = gpu_reset.GpuResetManager(context=ctx)
 
     assert bool(_Watch.made) == is_watched
-    manager.cleanup()
+    manager.stop()
 
 
 def test_watched_with_vlc_hardware_standing_in(values, ctx, monkeypatch):
@@ -124,7 +124,7 @@ def test_watched_with_vlc_hardware_standing_in(values, ctx, monkeypatch):
         gpu_reset, "session_video_driver", lambda driver: VideoDriver.VLC_HW
     )
 
-    gpu_reset.GpuResetManager(context=ctx).cleanup()
+    gpu_reset.GpuResetManager(context=ctx).stop()
 
     assert _Watch.made
 
@@ -146,7 +146,7 @@ def test_watched_while_videos_stay_direct_until_a_restart(manager, values, ctx):
 def test_nothing_runs_when_off(values, ctx):
     values["player/reload_after_gpu_reset"] = False
 
-    gpu_reset.GpuResetManager(context=ctx).cleanup()
+    gpu_reset.GpuResetManager(context=ctx).stop()
 
     assert not _Watch.made
 
@@ -154,7 +154,7 @@ def test_nothing_runs_when_off(values, ctx):
 def test_nothing_runs_off_windows(values, ctx, monkeypatch):
     monkeypatch.setattr(gpu_reset.env, "IS_WINDOWS", False)
 
-    gpu_reset.GpuResetManager(context=ctx).cleanup()
+    gpu_reset.GpuResetManager(context=ctx).stop()
 
     assert not _Watch.made
 
@@ -187,7 +187,7 @@ def test_a_reset_arriving_once_stopped_reloads_nothing(
         values["player/reload_after_gpu_reset"] = False
         manager.apply_settings()
     else:
-        manager.cleanup()
+        manager.stop()
 
     manager._on_reset("Test GPU")
     qapp_wait(100)

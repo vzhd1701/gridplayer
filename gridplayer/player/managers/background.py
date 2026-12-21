@@ -22,7 +22,7 @@ class BackgroundManager(ManagerBase):
         ("settings.background_changed", "apply"),
     )
 
-    def init(self):
+    def start(self):
         self.apply()
 
     def apply(self, *_):

@@ -36,7 +36,6 @@ class MediaSessionManager(ManagerBase):
         ("single_mode.mode_changed", "refresh"),
         ("playlist.playlist_file_loaded", "refresh"),
         ("playlist.playlist_saved", "refresh"),
-        ("window_state.closing", "cleanup"),
     )
 
     def __init__(self, **kwargs):
@@ -49,7 +48,7 @@ class MediaSessionManager(ManagerBase):
         self._refresh_timer.setInterval(REFRESH_MS)
         self._refresh_timer.timeout.connect(self.refresh)
 
-    def init(self):
+    def start(self):
         self.set_enabled(Settings().get("player/media_keys_background"))
 
     def set_enabled(self, is_enabled):
@@ -57,7 +56,7 @@ class MediaSessionManager(ManagerBase):
             return
 
         if not is_enabled:
-            self.cleanup()
+            self.stop()
             return
 
         self._session = make_media_session(self)
@@ -73,7 +72,7 @@ class MediaSessionManager(ManagerBase):
         self._refresh_timer.start()
         self.refresh()
 
-    def cleanup(self):
+    def stop(self):
         self._refresh_timer.stop()
 
         if self._session is not None:

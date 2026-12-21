@@ -61,7 +61,6 @@ class LayoutEditManager(ManagerBase):
         ("single_mode.mode_changed", "refresh"),
         ("playlist.grid_state_loaded", "stop"),
         ("snapshots.grid_state_loaded", "stop"),
-        ("window_state.closing", "stop"),
     )
 
     event_filters = (

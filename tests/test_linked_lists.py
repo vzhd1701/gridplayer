@@ -495,7 +495,7 @@ def manager(monkeypatch):
     yield manager
 
     manager.close_list_window()
-    manager.cleanup()
+    manager.stop()
     QApplication.processEvents()
     parent.deleteLater()
 

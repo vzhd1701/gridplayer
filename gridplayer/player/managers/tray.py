@@ -39,7 +39,6 @@ class TrayManager(ManagerBase):
         ("settings.tray_settings_changed", "apply_settings"),
         # whether the taskbar button can go depends on the icon
         ("changed", "window_state.apply_taskbar"),
-        ("window_state.closing", "cleanup"),
     )
 
     def __init__(self, **kwargs):
@@ -56,7 +55,7 @@ class TrayManager(ManagerBase):
     def commands(self):
         return {"show_tray_note": self.show_note}
 
-    def init(self):
+    def start(self):
         self.apply_settings()
 
     def apply_settings(self, *_):
@@ -65,7 +64,7 @@ class TrayManager(ManagerBase):
         if is_wanted and self._icon is None:
             self._create()
         elif not is_wanted and self._icon is not None:
-            self.cleanup()
+            self.stop()
 
         self.changed.emit()
 
@@ -78,7 +77,7 @@ class TrayManager(ManagerBase):
             and QSystemTrayIcon.isSystemTrayAvailable()
         )
 
-    def cleanup(self):
+    def stop(self):
         """Take the icon down. Windows leaves one behind otherwise, until
         the pointer goes over it: the player ends with os._exit."""
 

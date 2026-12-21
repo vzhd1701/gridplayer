@@ -271,7 +271,7 @@ class GridManager(ManagerBase):
         self._held_place = HeldPlace(parent=self.parent())
         self._held_place.hide()
 
-    def init(self):
+    def start(self):
         self.layout_changed.emit()
 
     # --- commands / public queries ---
