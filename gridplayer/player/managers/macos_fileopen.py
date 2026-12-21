@@ -2,7 +2,7 @@ import subprocess
 
 from PyQt6.QtCore import QEvent, pyqtSignal
 
-from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.single_instance import is_the_only_instance
 from gridplayer.version import __app_name__
@@ -12,6 +12,8 @@ class MacOSFileOpenManager(ManagerBase):
     file_opened = pyqtSignal(list)
 
     connections = (("file_opened", "playlist.process_arguments"),)
+
+    event_filters = (EventFilter(FilterScope.APP, 10),)
 
     @property
     def event_map(self):

@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.models.tile_snaps import TileSnaps
 from gridplayer.params.gestures import GESTURE_ZOOM_SELECT
 from gridplayer.params.static import GridMode, TileOverlap, TileSnap
+from gridplayer.player.managers.base import EventFilter, FilterScope
 from gridplayer.player.managers.layout_drag import LayoutDragManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.drag_n_drop import query_drop_modifiers
@@ -83,6 +84,12 @@ class FreeTilesManager(LayoutDragManager):
     """
 
     connections = (("grid.tiles_settled", "show_landing"),)
+
+    event_filters = (
+        # takes a press on a tile's edge, or a drag of the tile, in Free Tiles,
+        # before those after it
+        EventFilter(FilterScope.APP, 40),
+    )
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

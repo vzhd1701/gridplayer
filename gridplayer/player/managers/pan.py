@@ -3,7 +3,7 @@ from PyQt6.QtGui import QCursor, QWindow
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.gestures import GESTURE_PAN
-from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.utils.keymap import is_gesture_press
 from gridplayer.utils.qt import is_modal_open
 from gridplayer.widgets.video_overlay_buttons import OverlayButton
@@ -21,6 +21,11 @@ class PanManager(ManagerBase):
 
     A click with no drag is still a click, for the keymap to have.
     """
+
+    event_filters = (
+        # wherever the middle button goes once pressed on a video
+        EventFilter(FilterScope.APP, 70),
+    )
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

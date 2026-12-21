@@ -2,7 +2,7 @@ from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import is_modal_open
 
@@ -25,6 +25,8 @@ class MouseHideManager(ManagerBase):
     }
 
     connections = (("video_blocks.video_count_changed", "show_cursor"),)
+
+    event_filters = (EventFilter(FilterScope.APP, 20),)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

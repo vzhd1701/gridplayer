@@ -5,7 +5,7 @@ from PyQt6.QtGui import QCursor, QWindow
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.gestures import GESTURE_ZOOM_SELECT
-from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.utils.keymap import is_gesture_press
 from gridplayer.utils.qt import is_modal_open
 
@@ -24,6 +24,11 @@ class ZoomSelectManager(ManagerBase):
     was picked for it. Esc and the right button let go of a selection, and
     of one picked for.
     """
+
+    event_filters = (
+        # takes its press before a drag would move the video, or the picture
+        EventFilter(FilterScope.APP, 50),
+    )
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

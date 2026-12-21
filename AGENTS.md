@@ -48,6 +48,8 @@ and which filter events, in the order asked: made from what they declare by
 `just wiring`, and a test fails while it is out of date. Regenerate it after
 changing a connection or a filter, and read its diff: a slot moved within a
 signal is a change of behaviour.
+A manager declares its `connections` and `event_filters` on its class
+(`player/managers/base.py`); `player.declared()` collects them.
 A manager never connects to another manager's signal in its own code: it
 declares the connection, or the map would miss it. The real-app scenario
 `wiring` fails on a public signal holding a slot not declared

@@ -6,7 +6,7 @@ from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.add_videos import AddVideosManager
 from gridplayer.player.managers.background import BackgroundManager
-from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.base import FilterScope, ManagerBase
 from gridplayer.player.managers.bookmarks import BookmarksManager
 from gridplayer.player.managers.closed_videos import ClosedVideosManager
 from gridplayer.player.managers.delete_file import DeleteFileManager
@@ -82,6 +82,18 @@ _CONNECTION_ORDER = (
 )
 
 
+def _filters(managers: dict[str, type[ManagerBase]], scope: FilterScope) -> list[str]:
+    """The managers filtering `scope`'s events, by their place in it."""
+
+    placed = [
+        (event_filter.place, made, name)
+        for made, (name, manager) in enumerate(managers.items())
+        for event_filter in manager.event_filters
+        if event_filter.scope is scope
+    ]
+    return [name for _, _, name in sorted(placed)]
+
+
 def declared(platform: str) -> Declarations:
     """The managers a player is made of on `platform`, what they connect
     and which filter events: see docs/WIRING.md for all of it."""
@@ -127,41 +139,13 @@ def declared(platform: str) -> Declarations:
         "ytdlp_update": YtdlpUpdateManager,
     }
 
-    global_event_filters = []
-
     if platform == "windows":
         managers["gpu_reset"] = GpuResetManager
 
     if platform == "macos":
         managers["macos_fileopen"] = MacOSFileOpenManager
-        global_event_filters.append("macos_fileopen")
     else:
         managers["instance_listener"] = InstanceListenerManager
-
-    global_event_filters.append("mouse_hide")
-    # takes a press on a line between cells before anything else would
-    global_event_filters.append("grid_lines")
-    # and a press on a tile's edge, or a drag of the tile, in Free Tiles
-    global_event_filters.append("free_tiles")
-    # takes its press before a drag would move the video, or the picture
-    global_event_filters.append("zoom_select")
-    # Linux in-window drag is a fake drag (KWin cursor + GNOME modifiers).
-    global_event_filters.append("drag_n_drop")
-    # wherever the middle button goes once pressed on a video
-    global_event_filters.append("pan")
-
-    event_filters = [
-        "window_state",
-        # the editors of the cells and tiles follow the player as it moves
-        "grid_edit",
-        "tile_edit",
-        "drag_n_drop",
-        "active_block",
-        "menu",
-        # Put in last, so asked first of an event sent to the Player (its
-        # empty chrome, not the videos): takes only a mouse chord that matches.
-        "actions",
-    ]
 
     connections = {
         name: list(managers[name].connections)
@@ -175,6 +159,9 @@ def declared(platform: str) -> Declarations:
     ]
     if unordered:
         raise ValueError(f"connections of {unordered} not in _CONNECTION_ORDER")
+
+    event_filters = _filters(managers, FilterScope.PLAYER)
+    global_event_filters = _filters(managers, FilterScope.APP)
 
     return Declarations(
         managers=managers,

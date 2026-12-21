@@ -1,6 +1,7 @@
 from PyQt6.QtCore import QEvent, QPoint, QRect, Qt, pyqtSignal
 from PyQt6.QtGui import QCursor
 
+from gridplayer.player.managers.base import EventFilter, FilterScope
 from gridplayer.player.managers.layout_drag import LayoutDragManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.layout.lines import LINE_REACH, Line, LineDrag, MovableLines
@@ -29,6 +30,11 @@ class GridLinesManager(LayoutDragManager):
 
     # Snap Lines turned on or off
     snapping_changed = pyqtSignal()
+
+    event_filters = (
+        # takes a press on a line between cells before anything else would
+        EventFilter(FilterScope.APP, 30),
+    )
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

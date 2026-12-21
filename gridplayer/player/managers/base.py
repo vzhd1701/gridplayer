@@ -1,5 +1,7 @@
 import inspect
 import logging
+from dataclasses import dataclass
+from enum import Enum
 from typing import ClassVar
 
 from PyQt6.QtCore import QObject, Qt
@@ -21,11 +23,30 @@ def _param_count(handler) -> int:
     return count
 
 
+class FilterScope(Enum):
+    # every event of the application, asked in place order
+    APP = "app"
+    # the player window's: Qt asks the one put in last first; a drag or a
+    # drop an overlay passes on (filter_event) is asked in place order
+    PLAYER = "player"
+
+
+@dataclass(frozen=True)
+class EventFilter:
+    """Where a manager filters events: its place among the scope's filters,
+    lowest first, a tie going to the manager made first."""
+
+    scope: FilterScope
+    place: int
+
+
 class ManagerBase(QObject):
     # ("signal", "slot") pairs, each "name" of this manager or
     # "manager.name" of another, "s.name" the player's: made by
     # ManagersManager, shown in docs/WIRING.md
     connections: ClassVar[tuple[tuple[str, str], ...]] = ()
+    # see EventFilter; shown in docs/WIRING.md
+    event_filters: ClassVar[tuple[EventFilter, ...]] = ()
 
     def __init__(self, context, **kwargs):
         super().__init__(**kwargs)

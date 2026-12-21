@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params import env
 from gridplayer.params.static import PLAYER_INITIAL_SIZE, PLAYER_MIN_SIZE, WindowState
-from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.misc import force_terminate
@@ -44,6 +44,8 @@ class WindowStateManager(ManagerBase):
         ("away_changed", "screensaver.set_away"),
         ("away_changed", "video_blocks.update_on_show"),
     )
+
+    event_filters = (EventFilter(FilterScope.PLAYER, 10),)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

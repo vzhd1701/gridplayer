@@ -9,7 +9,7 @@ from gridplayer.params.static import (
     TileResize,
     TileSnap,
 )
-from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.utils.keymap import key_sequence_from_event, normalize_key_sequence
 from gridplayer.widgets.layout_editor import LayoutEditor, keys_text
 
@@ -62,6 +62,12 @@ class LayoutEditManager(ManagerBase):
         ("playlist.grid_state_loaded", "stop"),
         ("snapshots.grid_state_loaded", "stop"),
         ("window_state.closing", "stop"),
+    )
+
+    event_filters = (
+        # the editors of the cells and tiles follow the player as it moves:
+        # the cells' before the tiles', made first
+        EventFilter(FilterScope.PLAYER, 20),
     )
 
     def __init__(self, **kwargs):

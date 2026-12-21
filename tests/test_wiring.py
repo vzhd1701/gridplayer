@@ -220,3 +220,23 @@ def test_a_manager_left_out_of_the_connection_order_is_refused(monkeypatch):
 
     with pytest.raises(ValueError, match="bookmarks"):
         declared("linux")
+
+
+def test_filters_go_by_place_a_tie_to_the_manager_made_first():
+    from gridplayer.player.managers.base import EventFilter, FilterScope
+    from gridplayer.player.player import _filters
+
+    def manager(*filters):
+        return type("M", (ManagerBase,), {"event_filters": filters})
+
+    app, window = FilterScope.APP, FilterScope.PLAYER
+    managers = {
+        "late": manager(EventFilter(app, 30)),
+        "both": manager(EventFilter(app, 10), EventFilter(window, 20)),
+        "tie_made_first": manager(EventFilter(window, 5)),
+        "tie_made_next": manager(EventFilter(window, 5)),
+        "none": manager(),
+    }
+
+    assert _filters(managers, app) == ["both", "late"]
+    assert _filters(managers, window) == ["tie_made_first", "tie_made_next", "both"]

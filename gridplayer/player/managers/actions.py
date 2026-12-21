@@ -3,7 +3,7 @@ from PyQt6.QtGui import QAction, QIcon, QKeySequence
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.actions import ACTIONS
-from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.keymap import (
@@ -178,6 +178,12 @@ class QDynamicAction(QAction):
 
 
 class ActionsManager(ManagerBase):
+    event_filters = (
+        # put in last, so asked first of an event sent to the Player (its empty
+        # chrome, not the videos): takes only a mouse chord that matches
+        EventFilter(FilterScope.PLAYER, 70),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

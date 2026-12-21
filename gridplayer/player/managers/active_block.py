@@ -38,7 +38,7 @@ from gridplayer.params.static import (
     OWN_ASPECT_RATIO,
     is_crop_unpicked,
 )
-from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.player.managers.single_mode import video_shown_alone
 from gridplayer.utils.bookmarks import default_bookmark_name
 from gridplayer.utils.media_libs import MediaLib
@@ -121,6 +121,8 @@ class ActiveBlockManager(ManagerBase):
         ("video_blocks.video_count_changed", "update_active_under_mouse"),
         ("grid.layout_changed", "update_active_under_mouse"),
     )
+
+    event_filters = (EventFilter(FilterScope.PLAYER, 50),)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

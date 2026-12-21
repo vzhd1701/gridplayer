@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.media_list import as_path
 from gridplayer.params import env
-from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.drag_n_drop import drop_is_replace, query_drop_modifiers
@@ -45,6 +45,13 @@ class DragNDropManager(ManagerBase):
         ("set_drag_ui", "video_blocks.cmd_set_drag_ui"),
         ("set_drag_ui", "window_state.activate_window"),
         ("set_drag_ui", "active_block.update_active_under_mouse"),
+    )
+
+    event_filters = (
+        # the whole app's: Linux in-window drag is a fake drag (KWin cursor +
+        # GNOME modifiers)
+        EventFilter(FilterScope.APP, 60),
+        EventFilter(FilterScope.PLAYER, 40),
     )
 
     def __init__(self, **kwargs):

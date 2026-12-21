@@ -4,11 +4,13 @@ from PyQt6.QtWidgets import QMenu
 
 from gridplayer.params.menu import SECTIONS, SUBMENUS
 from gridplayer.player.managers.actions import QDynamicAction
-from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 
 
 class MenuManager(ManagerBase):
+    event_filters = (EventFilter(FilterScope.PLAYER, 60),)
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
