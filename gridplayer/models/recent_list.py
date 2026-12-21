@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Generic, TypeVar
 
@@ -16,7 +16,7 @@ class RecentList(Generic[T]):
     def __bool__(self) -> bool:
         return bool(self._list)
 
-    def __iter__(self) -> Iterable[T]:
+    def __iter__(self) -> Iterator[T]:
         return iter(self._list)
 
     def __len__(self):

@@ -1,4 +1,5 @@
 import ctypes
+import ctypes.util
 import logging
 import platform
 import shlex

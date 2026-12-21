@@ -46,7 +46,7 @@ import sys
 import time
 import uuid
 import zipfile
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from enum import Enum
 from functools import cache
@@ -1037,7 +1037,7 @@ def is_in_use(folder: Path) -> bool:
 
 
 @contextmanager
-def _locked(root: Path) -> Iterator[State]:
+def _locked(root: Path) -> Generator[State]:
     """The state as it is now, while nothing else changes it or the folders:
     another thread, or another GridPlayer. Raises Busy if another holds it
     too long."""

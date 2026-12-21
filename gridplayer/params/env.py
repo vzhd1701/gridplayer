@@ -55,7 +55,7 @@ MPV_GL_OUTPUT = False
 
 # The Qt platform plugin to run on, None to leave it to Qt. Given by
 # --platform, or else picked by init_app_env from the settings, on Linux
-QT_PLATFORM = None
+QT_PLATFORM: str | None = None
 # picked from the settings, not given: changing them can call for another
 IS_QT_PLATFORM_PICKED = False
 
