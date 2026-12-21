@@ -7,6 +7,9 @@ somebody else could write a plugin for it.
 
 Nothing was changed. The figures are counts by `grep` and by a small AST script, so they are close, not exact.
 
+Re-checked 2026-12-21, after the move to Qt 6 and a month of features: the code had grown to about 153,500
+lines. The figures below are those of 2026-12-21; what changed is in [Since the review](#since-the-review).
+
 ## The short answer
 
 The app is not a mess. It has a clear shape: a `Player` window made of managers, a command table the menu and the
@@ -27,12 +30,12 @@ Benefit is for maintainability and for plugins together. Cost is a rough guess.
 
 | # | Finding | Benefit | Cost | Plugins need it |
 | --- | --- | --- | --- | --- |
-| 1 | `Player` wires 32 managers and 116 connections by hand | Very high | Medium | Yes, first |
+| 1 | `Player` wires 38 managers and 123 connections by hand | Very high | Medium | Yes, first |
 | 2 | Commands and context: one flat, untyped namespace | Very high | Medium | Yes, first |
 | 3 | `ACTIONS` and the menu are frozen literals | Very high | Medium | Yes |
 | 7 | Settings: two global singletons, no change notice | Very high | High | Yes |
 | 5 | `VideoBlock`'s parts are a fixed list reaching into its privates | High | Medium | Yes |
-| 6 | Every driver inherits from the VLC frame | High | High | For driver plugins |
+| 6 | Every driver inherits from one frame made for VLC | High | High | For driver plugins |
 | 4 | `[ALL]`: a signal and a connection for each command | High | Low | Yes (quick win) |
 | 10 | URL resolvers and list formats are hard-coded maps | High | Low | Yes (quick win) |
 | 8 | One setting travels by three hand-written signal families | High | Medium | Follows 7 |
@@ -44,13 +47,57 @@ Benefit is for maintainability and for plugins together. Cost is a rough guess.
 | 19 | Texts are translated as modules are imported | Medium | Medium | Yes |
 | 15 | Event filters: order by position in a list | Medium | Low | Helps |
 | 18 | Overlay and seek-bar marks: fixed wiring | Medium | Low | Yes |
-| 14 | 160 platform checks in 57 files | Medium | Medium | No |
+| 14 | About 200 platform checks in 68 files | Medium | Medium | No |
 | 17 | Five ways to do work off the GUI thread | Low | Medium | Helps |
 | 20 | A few very large UI files | Low | Medium | No |
 
 If only five things are done, do **1, 2, 3, 7 and 5**, with **4, 10 and 16** on the way because they are cheap. That
 set is what turns "a plugin would have to patch the source" into "a plugin registers a manager, some commands, some
 actions, some settings and a block part".
+
+## Since the review
+
+Re-checked 2026-12-21, counted the same way on the code of 2026-11-16 and of now, so the two columns compare even
+where a figure above was counted another way at the time.
+
+| Figure | 2026-11-16 | 2026-12-21 |
+| --- | --- | --- |
+| Own lines of Python | 117,900 | 153,500 |
+| Managers in `Player` | 32 | 38 |
+| Connections in `player.py`, every platform's included | 123 | 130 |
+| Commands | 352 | 397 |
+| `[ALL]` signals on `VideoBlocksManager` | 57 | 64 |
+| Block parts | 14 | 21 |
+| `video_block.py` lines | 2,442 | 3,324 |
+| Settings defaults | 169 | 218 |
+| `Playlist` fields | 50 | 67 |
+| `dialogs` and `widgets` importing each other | 45 | 72 |
+| Function-level imports between packages | 50 | 83 |
+| Modal calls in block parts and managers | 13 | 30 |
+| Platform checks | 162 | 198 |
+
+What changed:
+
+- **Done:** the event filters' arity is counted once (15). The driver and frame bases lost their VLC names (6), but
+  were not split, and a third frame (pictures) now stands on them.
+- **Halfway:** settings that go together travel as a group, one signal per family (8). The cell now picks the
+  subtitle track for a file the viewer opens, not the player process (3119179), as the site subtitles' special case
+  asked.
+- **Worse, as expected of a month of features with no rules:** every closed list grew. The layer cycles grew fastest
+  (`dialogs` and `widgets` from 45 imports to 72) and the modal calls more than doubled: the keymap editor, the lists
+  and bookmarks managers, and more block parts that ask before they act.
+
+Fixes in the month that the findings predicted:
+
+- State of one load carried to the next: audio and subtitle delays followed a cell to its next file (5b5472a); a
+  failed load let go of SponsorBlock's lookup for good (2015eb2). Findings 5 and 16, and the special case's object
+  for each load.
+- No teardown: a closed cell went on answering its list (30cd911). Finding 16.
+- Four fixes to sync offsets (7b5578c, 91ab9a3, 317e108, 57cc385) where `[ALL]` and the synced view meet. Finding 4's
+  loop has to carry that logic.
+
+What it means for the order: nothing moves, but step 1 matters more than it did, since the cycles grew by more than
+half in a month with nothing to stop them; and step 6's `Interaction` service has twice the calls to take over.
 
 ---
 
@@ -62,8 +109,8 @@ actions, some settings and a block part".
 
 `Player.__init__` holds the whole app in three literals:
 
-- `self.managers`: 32 managers by name, one more by platform.
-- `self.connections`: 116 `("signal", "manager.slot")` pairs as strings.
+- `self.managers`: 38 managers by name, one or two more by platform.
+- `self.connections`: 123 `("signal", "manager.slot")` pairs as strings, a few more by platform.
 - `self.event_filters` and `self.global_event_filters`: two ordered lists of manager names.
 
 What is wrong with it:
@@ -105,13 +152,13 @@ same registry.
 **Where:** `gridplayer/player/manager.py` (`Commands`, `Context`), every `commands` property in
 `gridplayer/player/managers/`.
 
-- More than 350 commands live in one dict, keyed by bare strings. `GridManager` gives 107, `VideoBlocksManager` 60,
-  `ActiveBlockManager` 56.
+- Nearly 400 commands live in one dict, keyed by bare strings. `GridManager` gives 116, `VideoBlocksManager` 67,
+  `ActiveBlockManager` 60.
 - The one table mixes four different things: actions for the user (`add_videos`), yes/no questions for the menu
   (`is_grid_free`), menu builders (`menu_generator_chapters`), and calls between managers that no menu ever uses
-  (`remember_closed`, `set_add_anchor`, `video_count_batch`). There are 151 `self._ctx.commands.x(...)` call sites;
-  140 are managers calling each other. So the command table is also the app's internal service locator.
-- `Context` holds 30 loose variables set by whichever manager owns them (`is_disable_overlay`, `synced_view`,
+  (`remember_closed`, `set_add_anchor`, `video_count_batch`). There are 155 `self._ctx.commands.x(...)` call sites;
+  145 are managers calling each other. So the command table is also the app's internal service locator.
+- `Context` holds 28 loose variables set by whichever manager owns them (`is_disable_overlay`, `synced_view`,
   `video_blocks`, `lists`, `bookmarks`, `actions_manager`...). Reading one calls it if it is callable
   (`Context.__getattr__`), so `ctx.video_driver` is a hidden function call.
 - Nothing is typed. No editor can jump from `self._ctx.commands.get_cell_at` to its code, rename it, or say what it
@@ -141,15 +188,15 @@ namespaced way to add commands. Without this, the plugin API would be 350 undocu
 
 ### 3. `ACTIONS` and the menu are frozen literals
 
-**Where:** `gridplayer/params/actions.py` (3,432 lines), `gridplayer/params/menu.py` (893 lines),
+**Where:** `gridplayer/params/actions.py` (3,989 lines), `gridplayer/params/menu.py` (1,061 lines),
 `gridplayer/player/managers/actions.py`, `gridplayer/utils/keymap.py`.
 
-- `ACTIONS` is one `MappingProxyType` literal with more than 425 entries. `SECTIONS` and `SUBMENUS` are the same.
+- `ACTIONS` is one `MappingProxyType` literal with more than 460 entries. `SECTIONS` and `SUBMENUS` are the same.
   They are read-only on purpose, and nothing can add to them.
 - An action's key is its old English title (`"Play / Pause"`, `"Single Mode ON / OFF"`, `"Crop When Big 20%"`). That
   string is also what the keymap stores in the user's ini. Renaming a menu item means a migration
   (`_migrate_aspect_to_cell_view_mode` moves shortcuts from `"Aspect Fit"` to `"View Mode Fill"`).
-- 114 entries are `("all", ...)` and 147 are `("active", ...)`: most `[ALL]` actions are a second, hand-written copy
+- 122 entries are `("all", ...)` and 186 are `("active", ...)`: most `[ALL]` actions are a second, hand-written copy
   of a single-video one with a different prefix.
 - A feature's actions sit in this file, far from the feature. Grid modes alone are named 42 times in it.
 
@@ -176,8 +223,8 @@ free.
 `cmd_all(command, *args)` does `getattr(self, f"all_{command}").emit(*args)`. So every command that can be sent to
 all videos needs:
 
-1. a `pyqtSignal` on `VideoBlocksManager` (57 of them),
-2. a line in `_add_video_block` connecting it to the block or the right part (57 lines),
+1. a `pyqtSignal` on `VideoBlocksManager` (64 of them),
+2. a line in `_add_video_block` connecting it to the block or the right part (64 lines),
 3. the entry in `actions.py`.
 
 AGENTS.md has a paragraph only to explain this route. The signal carries no information the command name does not
@@ -192,30 +239,32 @@ def cmd_all(self, command, *args):
         attrgetter(command)(vb)(*args)
 ```
 
-with the same dotted names `active` takes. The 57 signals and 57 connections go, the two name styles
+with the same dotted names `active` takes. The 64 signals and 64 connections go, the two name styles
 (`all_next_chapter` and `chapters.next`) become one, and `tests/test_dotted_commands.py` checks both the same way.
-Check two things first: commands whose "all" form differs from the single one (`seek` vs sync), and that nothing
-relies on a closed block having been disconnected.
+Check three things first: commands whose "all" form differs from the single one (`seek` vs sync), that nothing
+relies on a closed block having been disconnected, and what `cmd_all` does around the emit since sync offsets
+came (`_ALL_SEEKS` seek by the leader, `_VIEW_COMMANDS` refresh the synced view): the loop keeps both.
 
 **For plugins:** a plugin's block part would work with `[ALL]` without touching the manager. Low cost, and it removes
 a rule people have to remember.
 
 ### 5. `VideoBlock`'s parts are a fixed list reaching into its privates
 
-**Where:** `gridplayer/widgets/video_block.py` (2,442 lines, 150 methods), the 14 `video_block_<part>.py` files,
+**Where:** `gridplayer/widgets/video_block.py` (3,324 lines, 188 methods), the 21 `video_block_<part>.py` files,
 `gridplayer/player/managers/active_block.py`.
 
 Splitting the block into parts was the right move and it is half done:
 
 - The parts are named in four places: `VideoBlock.__init__`, `_block_parts()` in `tests/conftest.py`, the connections
-  in `VideoBlocksManager._add_video_block`, and AGENTS.md.
-- `VideoBlockPart` is only `self._block = block`. Parts use the block as an open bag: `self._block._x` 58 times,
-  21 of them `self._block._ctx`, and private methods such as `_start_load`, `_load_and_play`, `_ensure_video_driver`,
+  in `VideoBlocksManager._add_video_block`, and AGENTS.md. By 2026-12-21 AGENTS.md's list was three parts behind
+  (`cell_size`, `hover`, `sync`).
+- `VideoBlockPart` is only `self._block = block`. Parts use the block as an open bag: `self._block._x` 63 times,
+  24 of them `self._block._ctx`, and private methods such as `_start_load`, `_load_and_play`, `_ensure_video_driver`,
   `_step_at_end`. Parts also call each other through the block (35 places).
 - There are no hooks. The block calls its parts by name at the right moments (`self.chapters.clear()`,
   `self.sponsorblock.forget_shown()`, `self.time_ahead.forget_reports()` inside `_destroy_video_driver`). A new part
   means editing those methods.
-- Rules about a part's commands are kept elsewhere: `LOADING_COMMANDS` in `active_block.py` lists 37
+- Rules about a part's commands are kept elsewhere: `LOADING_COMMANDS` in `active_block.py` lists 38
   `"part.method"` strings that may run while a video loads.
 - Whether something is on the menu for a block is asked through 40-odd `is_active_*` methods on
   `ActiveBlockManager`, each a thin wrapper over a part.
@@ -234,22 +283,22 @@ Splitting the block into parts was the right move and it is half done:
 **For plugins:** "do something for each video" (stats panel, auto-skip rules, a scrobbler, per-video filters) is a
 block part. With hooks and a registry it is one class. This is the second door after managers.
 
-### 6. Every driver inherits from the VLC frame
+### 6. Every driver inherits from one frame made for VLC
 
-**Where:** `gridplayer/widgets/video_frame_vlc_base.py`, `video_frame_mpv.py`, `video_frame_dummy.py`,
-`gridplayer/vlc_player/static.py`, `gridplayer/vlc_player/video_driver_base.py`,
+**Where:** `gridplayer/widgets/video_frame_base.py`, `video_frame_mpv.py`, `video_frame_dummy.py`,
+`video_frame_picture.py`, `gridplayer/vlc_player/static.py`, `gridplayer/widgets/video_driver_base.py`,
 `gridplayer/player/managers/video_driver.py`.
 
-MPV was added by standing on the VLC classes:
+MPV was added by standing on the VLC classes. They lost their VLC names on 2026-12-12 (`VideoFrameVLC` is
+`VideoFrameBase`, `VLCVideoDriver` is `VideoDriverBase`), but were not split:
 
-- `VideoFrameMpv(MpvFrame, PaintedVideoFrame, VideoFrameVLC)` and `VideoFrameDummy(VideoFrameVLC)`. The base has 117
-  methods; the driver-neutral ones (view maths, placement, signals) sit beside VLC-only ones (`_vlc_picture_rect`,
-  first-picture polling, the pause snapshot).
-- `VideoDriverMpv(VLCVideoDriver)`.
+- `VideoFrameMpv(MpvFrame, PaintedVideoFrame, VideoFrameBase)`, `VideoFrameDummy(VideoFrameBase)`, and since the
+  pictures a third, `VideoFramePicture(PaintedVideoFrame, VideoFrameBase)`. The base has 124 methods; the
+  driver-neutral ones (view maths, placement, signals) sit beside VLC-only ones (`_vlc_picture_rect`, first-picture
+  polling, the pause snapshot).
 - The types every driver shares are in the VLC package: `Media`, `MediaInput`, `VideoTrack`, `AudioTrack`,
   `DISABLED_TRACK`, `SeekLanding`, `seek_landing`. `mpv_player/player.py` imports from `vlc_player.static`.
 - `VideoBlock.init_video_driver` calls `get_vlc_options(...)` and passes `vlc_options=` to whatever driver it has.
-  Its field is typed `VideoFrameVLC | None`.
 - What a driver can do is said by class attributes found with `getattr` (`is_native_surface`,
   `must_reload_for_subtitle_style`, `is_late_with_subtitles`, `has_adaptive_demuxer`...) and, in places, by
   `hasattr(driver, "set_log_level_vlc")`.
@@ -266,15 +315,16 @@ MPV was added by standing on the VLC classes:
 - A `gridplayer/drivers/` package: `base.py` with the neutral `VideoFrame` (signals, view placement, the abstract
   playback calls) and a `DriverCapabilities` dataclass; `vlc/` and `mpv/` beside it, each with its frame, its driver
   and its process-side player in separate modules.
-- Move `Media`, `MediaInput`, the tracks and the seek helpers to `gridplayer/models/media.py`.
+- Move `Media`, `MediaInput`, the tracks and the seek helpers to `gridplayer/models/media.py`. 19 modules outside
+  `vlc_player/` import them from `vlc_player.static`.
 - A driver registry: `DriverSpec(id, library, make_frame, options_from(video), settings_hooks)`. The driver manager
   picks from it. Per-driver settings changes go to `driver.apply_setting(key, value)` in place of one method and one
   connection each.
 - `VideoBlock` asks `driver.options_for(video)` for whatever that driver calls its options.
 
 This is the largest job on the list and the riskiest, because the two libraries are full of measured quirks. Do it by
-moving code without changing it: first the shared types, then the neutral base lifted out from under `VideoFrameVLC`,
-then the files.
+moving code without changing it: first the shared types, then the neutral base lifted out from under
+`VideoFrameBase`, then the files.
 
 **For plugins:** needed only for a third backend (GStreamer, a browser view, a capture card). But note one limit for
 any plugin that wants to touch the player: with the multi-process VLC drivers the player object is in another
@@ -284,16 +334,16 @@ process. A plugin API has to stop at the frame's interface, never hand out the l
 
 **Where:** `gridplayer/settings.py`, `gridplayer/playlist_settings.py`, `gridplayer/player/managers/settings.py`.
 
-- `Settings()` is called at 176 places in 63 files; `PlaylistSettings()` at 88 places in 20. Models, utils, widgets,
+- `Settings()` is called at 188 places in 59 files; `PlaylistSettings()` at 98 places in 25. Models, utils, widgets,
   resolvers and both player libraries all read the user's ini directly.
-- `_default_settings` is one closed dict of 168 keys. The type of the default is the schema. There is nowhere for a
+- `_default_settings` is one closed dict of 218 keys. The type of the default is the schema. There is nowhere for a
   key that the core does not know.
 - A setting has no way to say "I changed". After the dialog closes, `SettingsManager._apply_settings` compares a
-  snapshot of everything from before with what is there now, and emits one of 26 hand-written signals from a
+  snapshot of everything from before with what is there now, and emits one of 25 hand-written signals from a
   key-to-signal table. `_is_reload_needed` and `_is_restart_needed` are two more hand-kept sets of keys. A setting
   missing from these tables simply does nothing until restart, with no error.
-- Tests cannot give code a settings object, so they patch: `FakeSettings` in `conftest.py`, and over a thousand
-  `patch` calls in `tests/`.
+- Tests cannot give code a settings object, so they patch: `FakeSettings` in `conftest.py`, and some 1,500 `patch`
+  calls in `tests/` (1,100 at the review).
 - The declarative side is good: `params/settings_fields/` and `settings_pages.py` describe fields and pages well.
   The runtime side does not use them.
 
@@ -315,7 +365,8 @@ process. A plugin API has to stop at the frame's interface, never hand out the l
 
 **Where:** `gridplayer/player/managers/playlist.py`, `settings.py`, `video_blocks.py`, `player/player.py`.
 
-Follow `playlist/disable_overlay` through the code. It is named in 13 files:
+Follow `playlist/disable_overlay` through the code as it was at the review (it has since become one of the overlay
+settings, see below). It was named in 13 files:
 
 1. the default in `settings.py`,
 2. the field in `params/settings_fields/playlist.py`,
@@ -332,9 +383,15 @@ Follow `playlist/disable_overlay` through the code. It is named in 13 files:
 12. the action in `params/actions.py`,
 13. the readers in `video_block.py`.
 
-There are 23 `*_loaded` signals on `PlaylistManager` and 26 `set_*` on `SettingsManager` doing this, each paired by
+There are 21 `*_loaded` signals on `PlaylistManager` and 25 signals on `SettingsManager` doing this, each paired by
 hand in `player.py`. The same value is then held three times: in `Settings`, in `PlaylistSettings` and on the
 context.
+
+A middle way has grown since the review: settings that go together are named as a group
+(`OVERLAY_SETTINGS`, `TRAY_SETTINGS`, `BACKGROUND_SETTINGS`, `GPU_RESET_SETTINGS`), with one signal from each
+family for the whole group, and the receiver reads them all again (`apply_overlay_settings`). Eight overlay
+settings travel by `overlay_loaded` and `overlay_changed`; `disable_overlay` and its triple are gone. It still
+takes a signal in each family and two connections, but it is the shape a notifying store would generalize.
 
 **Suggested refactor:** once finding 7 gives a store that notifies, a playlist opening is just the session layer
 changing many keys, and each emits the same `changed` as an edit in the dialog would. Then:
@@ -363,7 +420,7 @@ places, all declarative but the last.
 - Format changes are handled by `mode="before"` validators inside the models (`_migrate_legacy_fields`,
   `_migrate_legacy_mouse_flags`...), and again in `Settings` (`_migrate_*`). The playlist has a `version`, but the
   migrations are not keyed by it; each one sniffs for old keys.
-- `Playlist` lists every playlist-level setting as its own field (about 50), a third copy of the list in
+- `Playlist` lists every playlist-level setting as its own field (67 now, 50 at the review), a third copy of the list in
   `settings.py` and `settings_bindings.py`.
 
 **Suggested refactor:**
@@ -404,7 +461,7 @@ format Y"). It can ship before any of the larger work and would prove the regist
 
 ### 11. `GridManager` is one class for six grid modes
 
-**Where:** `gridplayer/player/managers/grid.py` (2,703 lines, 193 methods, 107 commands), `utils/layout/`.
+**Where:** `gridplayer/player/managers/grid.py` (3,061 lines, 211 methods, 116 commands), `utils/layout/`.
 
 The layout engines themselves are well separated and pure (`GridLayout`, `FlowLayout`, `FreeTiles`, `arrange.py`,
 `lines.py`, `strip.py`), which is the hard part done. The manager above them is not:
@@ -422,8 +479,7 @@ interface: `place(videos)`, `drop(...)`, `state()`, `restore(state)`, `commands(
 is common: the `CellLayout`, the current controller, undo as its own small class, empty cells. Each controller
 brings its own commands and actions (findings 2 and 3 make that possible).
 
-Leave this until the registries exist. It is a large move in the part of the app that is changing fastest, and the
-uncommitted Mosaic work is in exactly these files.
+Leave this until the registries exist. It is a large move in the part of the app that is changing fastest.
 
 **For plugins:** a layout mode as a plugin would need it. Few plugins will want that.
 
@@ -431,25 +487,27 @@ uncommitted Mosaic work is in exactly these files.
 
 **Where:** the whole tree. Top-level imports between packages, counted:
 
-| From | To | Imports |
-| --- | --- | --- |
-| `utils` | `params` | 55 |
-| `params` | `utils` | 20 |
-| `dialogs` | `widgets` | 29 |
-| `widgets` | `dialogs` | 16 |
-| `settings` | `models` | 5 |
-| `models` | `settings`, `playlist_settings` | 3 |
-| `widgets` | `vlc_player` | 31 |
-| `utils` | `settings` | 12 |
-| `params` | `main` | 1 (`theme.py` imports `init_icons`) |
-| `utils` | `dialogs` | 1 (`excepthook.py`) |
+| From | To | Imports 2026-11-16 | 2026-12-21 |
+| --- | --- | --- | --- |
+| `utils` | `params` | 55 | 67 |
+| `params` | `utils` | 20 | 21 |
+| `dialogs` | `widgets` | 29 | 51 |
+| `widgets` | `dialogs` | 16 | 21 |
+| `settings` | `models` | 5 | 10 |
+| `models` | `settings`, `playlist_settings` | 3 | 3 |
+| `widgets` | `vlc_player` | 31 | 28 |
+| `utils` | `settings` | 12 | 12 |
+| `params` | `main` | 1 (`theme.py` imports `init_icons`) | 1 |
+| `utils` | `dialogs` | 1 (`excepthook.py`) | 1 |
+| `utils` | `widgets` | 0 | 1 (`win32_window.py` imports `widgets.canvas`) |
 
 - `utils` has 111 modules of at least four kinds: pure helpers (`time_txt`, `aspect_calc`), domain logic (`bookmarks`,
   `next_file`, `list_refresh`, `media_import`), platform services (`win32_tray`, `wayland`, `darkmode_linux`,
   `media_session_macos`) and infrastructure (`cache`, `network`, `cookies`, `stream_proxy`, `url_resolve`).
 - `params` holds both plain constants and enums (`static.py`, `env.py`) and UI assembly that needs the translator
   loaded (`actions.py`, `menu.py`, `settings_fields/`).
-- The cycles are kept from failing by function-level imports (about 40 of them) and by import order.
+- The cycles are kept from failing by function-level imports (83 between packages, 50 at the review) and by import
+  order.
 
 **Suggested refactor:** name the layers and check them.
 
@@ -463,15 +521,16 @@ app/        player, managers, actions, menu, start-up
 ```
 
 Moving 300 files at once is not worth the churn. The cheap version: write the rules down, add
-[import-linter](https://github.com/seddonym/import-linter) to CI with today's violations listed as known, and let
-the list only shrink. New code lands in the right layer; old code moves when it is touched.
+[import-linter](https://github.com/seddonym/import-linter), run locally as ty is (decided 2026-12-21), with
+today's violations listed as known, and let the list only shrink. New code lands in the right layer; old code moves when it is touched.
 
 **For plugins:** a plugin API is a promise about which modules are safe to import. Without layers there is no
 smaller set to promise.
 
 ### 13. Dialogs are opened from inside logic
 
-**Where:** block parts and managers. About 17 modal calls in `widgets/` and 16 in `player/managers/`.
+**Where:** block parts and managers. About 17 modal calls in `widgets/` and 16 in `player/managers/` at the
+review; a narrower count (`exec()` and the `get_*` helpers) went from 13 to 30 by 2026-12-21, in 19 files.
 
 `AudioControl`, `SubtitleControl`, `RecoveryControl`, `StreamControl` and `Bookmarker` import dialog classes and call
 `.exec_()` or `QCustomSpinboxInput.get_int(...)` in the middle of a command. `VideoBlocksManager` does the same for
@@ -488,7 +547,7 @@ reuses the same ask.
 
 ### 14. Platform checks are scattered
 
-**Where:** 160 `env.IS_WINDOWS` / `IS_LINUX` / `IS_MACOS` / `IS_KDE` / `IS_FLATPAK` checks in 57 files.
+**Where:** about 200 `env.IS_WINDOWS` / `IS_LINUX` / `IS_MACOS` / `IS_KDE` / `IS_FLATPAK` checks in 68 files.
 
 Some features already do this well: `media_session_{linux,macos,windows}.py`, `darkmode_{linux,windows}.py`,
 `keepawake_macos.py`. Others branch inline in the middle of shared code: `video_frame_vlc_hw.py` (9),
@@ -508,11 +567,10 @@ Not needed for plugins. It pays in testing: a Linux-only branch can be unit-test
   each with a comment on why it must come before the next ("takes its press before a drag would move the video").
   Seven more filter the player window.
 - Which gesture wins is therefore spread over list order, each manager's own checks, and `is_elsewhere`.
-- `ManagerBase.eventFilter` calls `inspect.signature` on the handler for every event it handles, to see how many
-  arguments it wants.
+- `ManagerBase.eventFilter` used to call `inspect.signature` on the handler for every event; it is counted once per
+  handler now (`_param_counts` in `managers/base.py`).
 
-**Suggested refactor:** give each filter a declared priority and scope (finding 1's `event_filter` attribute), and
-resolve the handler's arity once when `event_map` is built. Longer term the mouse gestures (pan, zoom-select, tile
+**Suggested refactor:** give each filter a declared priority and scope (finding 1's `event_filter` attribute). Longer term the mouse gestures (pan, zoom-select, tile
 drag, line drag, drag and drop) would be clearer as one gesture arbiter that asks each candidate "do you claim this
 press?" in priority order.
 
@@ -523,8 +581,9 @@ press?" in priority order.
 **Where:** `gridplayer/player/manager.py`, `gridplayer/utils/misc.py`, `player.py`.
 
 - A manager's life is `__init__`, then `init()` if it has one (found by `getattr`). There is no `stop`.
-- Cleanup is opt-in by wiring: five managers have `("window_state.closing", "cleanup")` written in `player.py`.
-  One that forgets is never told.
+- Cleanup is opt-in by wiring: five managers have `("window_state.closing", "cleanup")` written in `player.py`,
+  and the two editors `stop`. One that forgets is never told. A closed cell went on answering its list's changes
+  until 30cd911 cut it off by hand: the same gap, one level down.
 - The process ends with `os._exit`, so anything not flushed by hand is lost. `PlaylistManager.remember_last_playlist`
   calls `Settings().sync()` for that reason.
 - An exception raised in a Qt slot aborts the process (AGENTS.md notes it kills a whole test run). A driver crash is
@@ -547,7 +606,8 @@ moment at which a plugin is told to save or let go.
 **Where:** about 20 modules.
 
 `QThread` with a worker object (`url_resolve`, `list_info`, `add_videos`), bare `threading.Thread` (`thumbnails`,
-`file_checks`, `sponsorblock`, `folder_index`), `OffThread` (`utils/off_thread.py`), `CommandLoopThreaded` for the
+`file_checks`, `sponsorblock`, `folder_index`), `OffThread` (`utils/off_thread.py`, used in 3 files at the review
+and 8 now), `CommandLoopThreaded` for the
 players, and a module-level `_abandoned` set that keeps unfinished resolver threads alive. Each has its own answer
 to "the asker went away" and "stop".
 
@@ -562,7 +622,7 @@ way to offer.
 
 **Where:** `VideoBlock.init_overlay`, `VideoBlock.update_seek_marks`, `widgets/video_overlay*.py`.
 
-- `init_overlay` connects 33 signal pairs between the block and its overlay, one per button and per label. The
+- `init_overlay` connects 40 signal pairs between the block and its overlay, one per button and per label. The
   overlay's buttons are a fixed set.
 - `update_seek_marks` builds the bar's marks by asking three parts by name: chapters, SponsorBlock, bookmarks.
 - There are four overlay classes for the ways a window can sit over a native video surface, chosen in the block.
@@ -579,16 +639,16 @@ they compute anything.
 
 ### 19. Texts are translated as modules are imported
 
-**Where:** `gridplayer/params/actions.py` (431 `translate` calls at import), `menu.py`, `settings_pages.py`,
+**Where:** `gridplayer/params/actions.py` (492 `translate` calls at import), `menu.py`, `settings_pages.py`,
 `settings_fields/*.py`, `gestures.py`, `sponsorblock.py`.
 
 The literal tables call `translate(...)` while the module loads. So these modules must be imported after
 `init_translator()`, which `tests/test_translation_timing.py` guards and AGENTS.md warns about. It also means the
 language cannot change without a restart, and that import order is part of correctness.
 
-**Suggested refactor:** keep the literal context and text at the definition, as `pylupdate5` requires, but translate
+**Suggested refactor:** keep the literal context and text at the definition, as `pylupdate6` requires, but translate
 when the text is shown. `QT_TRANSLATE_NOOP("Actions", "Play")` marks a string for extraction without translating it
-(check that `pylupdate5` picks it up in this layout before committing to it); the action and field records keep the
+(check that `pylupdate6` picks it up in this layout before committing to it); the action and field records keep the
 pair and a `title` property translates on read. `QDynamicAction.adapt` already reads the title each time a menu is
 built, so the menu side needs no other change.
 
@@ -597,8 +657,9 @@ whenever that is. It needs its own translation context too; the registry can req
 
 ### 20. A few very large UI files
 
-**Where:** `dialogs/media_list.py` (4,319 lines: model, delegate, view and dialog together),
-`widgets/video_overlay_elements.py` (2,709), `widgets/keymap_tree_view.py` (2,005), `dialogs/bookmarks.py` (1,828).
+**Where:** `dialogs/media_list.py` (4,466 lines: model, delegate, view and dialog together),
+`widgets/video_overlay_elements.py` (3,234), `widgets/video_overlay.py` (2,048), `widgets/keymap_tree_view.py`
+(2,027), `dialogs/bookmarks.py` (1,865). `video_block.py` (3,324) and `grid.py` (3,061) are findings 5 and 11.
 
 These are big more than they are tangled. `media_list.py` would split along its own class lines
 (`ListItemsModel`, `_RowDelegate`, `ItemList`, `MediaListDialog`) into a small package with no change of behaviour.
