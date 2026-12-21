@@ -82,6 +82,8 @@ class FreeTilesManager(LayoutDragManager):
     what it is (see TileFrame).
     """
 
+    connections = (("grid.tiles_settled", "show_landing"),)
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

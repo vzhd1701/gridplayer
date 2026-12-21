@@ -33,6 +33,13 @@ class TrayManager(ManagerBase):
     # the icon put up or taken down, or its settings changed
     changed = pyqtSignal()
 
+    connections = (
+        ("settings.tray_settings_changed", "apply_settings"),
+        # whether the taskbar button can go depends on the icon
+        ("changed", "window_state.apply_taskbar"),
+        ("window_state.closing", "cleanup"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

@@ -24,6 +24,8 @@ class MouseHideManager(ManagerBase):
         QEvent.Type.MouseButtonRelease,
     }
 
+    connections = (("video_blocks.video_count_changed", "show_cursor"),)
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

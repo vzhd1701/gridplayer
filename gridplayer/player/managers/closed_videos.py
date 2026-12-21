@@ -41,6 +41,11 @@ class ClosedVideosManager(ManagerBase):
     changed = pyqtSignal()
     warning = pyqtSignal(str)
 
+    connections = (
+        ("playlist.playlist_closed", "forget"),
+        ("warning", "dialogs.warning"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

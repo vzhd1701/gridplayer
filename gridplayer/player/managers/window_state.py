@@ -39,6 +39,12 @@ class WindowStateManager(ManagerBase):
     # minimized or in the tray, with nothing on screen to watch
     away_changed = pyqtSignal(bool)
 
+    connections = (
+        ("pause_on_minimize", "video_blocks.cmd_all_pause"),
+        ("away_changed", "screensaver.set_away"),
+        ("away_changed", "video_blocks.update_on_show"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

@@ -1,5 +1,6 @@
 import inspect
 import logging
+from typing import ClassVar
 
 from PyQt6.QtCore import QObject, Qt
 from PyQt6.QtGui import QWindow
@@ -21,6 +22,11 @@ def _param_count(handler) -> int:
 
 
 class ManagerBase(QObject):
+    # ("signal", "slot") pairs, each "name" of this manager or
+    # "manager.name" of another, "s.name" the player's: made by
+    # ManagersManager, shown in docs/WIRING.md
+    connections: ClassVar[tuple[tuple[str, str], ...]] = ()
+
     def __init__(self, context, **kwargs):
         super().__init__(**kwargs)
 

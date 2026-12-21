@@ -28,6 +28,8 @@ from gridplayer.utils.update_check import is_due
 
 
 class YtdlpUpdateManager(ManagerBase):
+    connections = (("s.update_check_requested", "check_if_due"),)
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

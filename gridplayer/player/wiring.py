@@ -8,7 +8,7 @@ that is out of date.
 """
 
 import sys
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Generic, TypeVar
 
@@ -32,7 +32,7 @@ class Declarations:
     """What a player is made of: its managers by name, in the order made,
     the connections each declares, and its two lists of event filters."""
 
-    managers: dict[str, type] = field(default_factory=dict)
+    managers: Mapping[str, type] = field(default_factory=dict)
     connections: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     event_filters: list[str] = field(default_factory=list)
     global_event_filters: list[str] = field(default_factory=list)

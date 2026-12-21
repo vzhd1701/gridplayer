@@ -10,6 +10,12 @@ class SnapshotsManager(ManagerBase):
     warning = pyqtSignal(str)
     grid_state_loaded = pyqtSignal(GridState)
 
+    connections = (
+        ("grid_state_loaded", "grid.set_grid_state"),
+        ("video_blocks.video_count_changed", "clear_snapshots"),
+        ("warning", "dialogs.warning"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

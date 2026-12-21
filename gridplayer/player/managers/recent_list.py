@@ -15,6 +15,11 @@ class RecentListManager(ManagerBase):
 
     error = pyqtSignal(str)
 
+    connections = (
+        ("playlist_opened", "playlist.load_playlist_file"),
+        ("error", "dialogs.error"),
+    )
+
     @property
     def commands(self):
         return {

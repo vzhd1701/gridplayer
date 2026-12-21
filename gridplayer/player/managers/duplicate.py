@@ -18,6 +18,8 @@ from gridplayer.utils.qt import translate
 class DuplicateManager(ManagerBase):
     warning = pyqtSignal(str)
 
+    connections = (("warning", "dialogs.warning"),)
+
     @property
     def commands(self):
         return {

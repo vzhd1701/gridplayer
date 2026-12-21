@@ -49,6 +49,51 @@ class SettingsManager(ManagerBase):
     overlay_changed = pyqtSignal()
     gpu_reset_settings_changed = pyqtSignal()
 
+    connections = (
+        ("reload", "video_blocks.reload_videos"),
+        ("set_screensaver", "screensaver.refresh"),
+        ("set_media_keys_background", "media_session.set_enabled"),
+        ("set_video_title_in_window", "playlist.set_video_title_in_window"),
+        ("set_log_level", "log.set_log_level"),
+        ("set_log_level", "video_driver.set_log_level"),
+        ("set_log_level_vlc", "video_driver.set_log_level_vlc"),
+        ("set_log_level_mpv", "video_driver.set_log_level_mpv"),
+        ("set_mpv_skip_frames", "video_driver.set_mpv_skip_frames"),
+        (
+            "set_mpv_picture_quality",
+            "video_driver.set_mpv_picture_quality",
+        ),
+        ("set_recent_list_enabled", "recent_list.set_recent_list_state"),
+        ("keymap_changed", "actions.apply_bindings"),
+        # after the keymap's own, which its buttons go by
+        ("keymap_changed", "media_session.refresh"),
+        (
+            "set_disable_mouse_click_events",
+            "video_blocks.set_disable_mouse_click_events",
+        ),
+        (
+            "set_disable_mouse_wheel_events",
+            "video_blocks.set_disable_mouse_wheel_events",
+        ),
+        (
+            "set_pause_background_videos",
+            "single_mode.set_pause_background_videos",
+        ),
+        ("set_single_mode_strip", "single_mode.set_strip"),
+        ("set_single_mode_strip_side", "single_mode.relayout"),
+        ("set_single_mode_crop", "single_mode.apply_crop"),
+        ("set_pause_minimized", "window_state.set_pause_minimized"),
+        ("overlay_changed", "video_blocks.apply_overlay_settings"),
+        (
+            "set_subtitle_encoding",
+            "video_blocks.apply_subtitle_encoding",
+        ),
+        (
+            "sponsorblock_changed",
+            "video_blocks.apply_sponsorblock_settings",
+        ),
+    )
+
     @property
     def commands(self):
         return {"settings": self.cmd_settings}

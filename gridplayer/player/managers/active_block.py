@@ -116,6 +116,12 @@ LET_GO_CHECK_MS = 20
 class ActiveBlockManager(ManagerBase):
     active_block_change = pyqtSignal(VideoBlock)
 
+    connections = (
+        ("video_blocks.videos_removed", "forget_closed"),
+        ("video_blocks.video_count_changed", "update_active_under_mouse"),
+        ("grid.layout_changed", "update_active_under_mouse"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

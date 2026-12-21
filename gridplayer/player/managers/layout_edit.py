@@ -49,6 +49,21 @@ class LayoutEditManager(ManagerBase):
     # which it edits, of the two: Free Tiles, or a Fixed Grid
     is_tiles = False
 
+    # the editors of the cells and the tiles: each changed with the grid,
+    # and gone with it
+    connections = (
+        ("grid.layout_changed", "refresh"),
+        ("grid.tiles_settled", "refresh"),
+        ("grid.undo_changed", "update_undo"),
+        ("grid_lines.snapping_changed", "update_settings"),
+        ("closed_videos.changed", "update_undo"),
+        ("video_blocks.video_count_changed", "refresh"),
+        ("single_mode.mode_changed", "refresh"),
+        ("playlist.grid_state_loaded", "stop"),
+        ("snapshots.grid_state_loaded", "stop"),
+        ("window_state.closing", "stop"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

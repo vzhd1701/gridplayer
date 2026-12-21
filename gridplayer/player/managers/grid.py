@@ -171,6 +171,14 @@ class GridManager(ManagerBase):
     # what there is to undo or redo
     undo_changed = pyqtSignal()
 
+    connections = (
+        ("warning", "dialogs.warning"),
+        ("video_blocks.video_count_changed", "forget_grid_changes"),
+        ("video_blocks.video_count_changed", "reload_video_grid"),
+        ("layout_changed", "reload_video_grid"),
+        ("video_blocks.picture_shape_changed", "fit_to_shapes"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

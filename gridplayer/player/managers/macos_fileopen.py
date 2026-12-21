@@ -11,6 +11,8 @@ from gridplayer.version import __app_name__
 class MacOSFileOpenManager(ManagerBase):
     file_opened = pyqtSignal(list)
 
+    connections = (("file_opened", "playlist.process_arguments"),)
+
     @property
     def event_map(self):
         return {QEvent.Type.FileOpen: self.handle_macos_fileopen}

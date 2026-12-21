@@ -10,6 +10,13 @@ class InstanceListenerManager(ManagerBase):
     files_opened = pyqtSignal(list)
     activate_requested = pyqtSignal()
 
+    connections = (
+        # the window back from the tray before the files come in
+        ("activate_requested", "window_state.activate_window"),
+        ("files_opened", "playlist.process_arguments"),
+        ("window_state.closing", "cleanup"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

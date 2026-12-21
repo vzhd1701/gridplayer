@@ -397,6 +397,13 @@ class AddVideosManager(ManagerBase):
     # was added at all
     failed = pyqtSignal(object, bool)
 
+    connections = (
+        ("videos_added", "grid.add_videos_to_layout"),
+        ("videos_added", "window_state.activate_window"),
+        ("error", "dialogs.error"),
+        ("failed", "dialogs.failed"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

@@ -147,6 +147,8 @@ class VideoBlocksManager(ManagerBase):
 
     close_all_signal = pyqtSignal()
 
+    connections = (("reload_all_closed", "video_driver.cleanup"),)
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

@@ -41,6 +41,11 @@ class SingleModeManager(ManagerBase):
 
     mode_changed = pyqtSignal()
 
+    connections = (
+        ("mode_changed", "grid.on_single_mode_changed"),
+        ("video_blocks.video_count_changed", "set_video_count"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

@@ -36,6 +36,12 @@ class GpuResetManager(ManagerBase):
     # from the watch's thread
     _reset_seen = pyqtSignal(str)
 
+    connections = (
+        ("settings.gpu_reset_settings_changed", "apply_settings"),
+        ("reload_needed", "video_blocks.reload_videos"),
+        ("window_state.closing", "cleanup"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

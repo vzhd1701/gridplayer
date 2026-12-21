@@ -40,6 +40,13 @@ class DragNDropManager(ManagerBase):
     playlist_dropped = pyqtSignal(Path)
     set_drag_ui = pyqtSignal(bool)
 
+    connections = (
+        ("playlist_dropped", "playlist.load_playlist_file"),
+        ("set_drag_ui", "video_blocks.cmd_set_drag_ui"),
+        ("set_drag_ui", "window_state.activate_window"),
+        ("set_drag_ui", "active_block.update_active_under_mouse"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

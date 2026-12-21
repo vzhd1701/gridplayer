@@ -86,6 +86,50 @@ class PlaylistManager(ManagerBase):
     alert = pyqtSignal()
     error = pyqtSignal(str)
 
+    connections = (
+        ("s.arguments_received", "process_arguments"),
+        ("s.restore_requested", "restore_last_playlist"),
+        ("playlist_file_loaded", "recent_list.add_recent_playlist"),
+        ("playlist_saved", "recent_list.add_recent_playlist"),
+        ("playlist_closed", "video_blocks.close_all"),
+        ("playlist_closed", "window_state.restore_initial_size"),
+        ("video_blocks.video_count_changed", "update_window_title"),
+        ("single_mode.mode_changed", "update_window_title"),
+        ("window_state_loaded", "window_state.restore_window_state"),
+        ("grid_state_loaded", "grid.set_grid_state"),
+        ("snapshots_loaded", "snapshots.set_snapshots"),
+        ("seek_sync_mode_loaded", "video_blocks.set_seek_sync_mode"),
+        ("view_sync_loaded", "video_blocks.set_view_sync"),
+        ("pause_sync_loaded", "video_blocks.set_pause_sync"),
+        ("rate_sync_loaded", "video_blocks.set_rate_sync"),
+        ("shuffle_on_load_loaded", "playlist.set_shuffle_on_load"),
+        (
+            "disable_mouse_click_events_loaded",
+            "video_blocks.set_disable_mouse_click_events",
+        ),
+        (
+            "disable_mouse_wheel_events_loaded",
+            "video_blocks.set_disable_mouse_wheel_events",
+        ),
+        (
+            "pause_background_videos_loaded",
+            "single_mode.set_pause_background_videos",
+        ),
+        (
+            "pause_minimized_loaded",
+            "window_state.set_pause_minimized",
+        ),
+        ("single_mode_crop_loaded", "single_mode.apply_crop"),
+        ("overlay_loaded", "video_blocks.apply_overlay_settings"),
+        (
+            "subtitle_encoding_loaded",
+            "video_blocks.apply_subtitle_encoding",
+        ),
+        ("videos_loaded", "video_blocks.add_videos"),
+        ("alert", "window_state.activate_window"),
+        ("error", "dialogs.error"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

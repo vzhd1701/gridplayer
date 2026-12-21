@@ -414,6 +414,15 @@ class ListsManager(ManagerBase):
     # the list's id, and what list_progress.Throttled was told
     _linked_progress = pyqtSignal(object, str, object, object)
 
+    # connected after the playlist's own (player._CONNECTION_ORDER) as well: the cells close before the
+    # lists they play from are cleared away
+    connections = (
+        ("playlist.lists_loaded", "set_lists"),
+        ("playlist.playlist_closed", "clear"),
+        ("error", "dialogs.error"),
+        ("window_state.closing", "cleanup"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

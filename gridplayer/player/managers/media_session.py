@@ -28,6 +28,15 @@ class MediaSessionManager(ManagerBase):
     that key to, as the key pressed in the window does.
     """
 
+    connections = (
+        ("video_blocks.playings_videos_count_changed", "refresh"),
+        ("video_blocks.video_count_changed", "refresh"),
+        ("single_mode.mode_changed", "refresh"),
+        ("playlist.playlist_file_loaded", "refresh"),
+        ("playlist.playlist_saved", "refresh"),
+        ("window_state.closing", "cleanup"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

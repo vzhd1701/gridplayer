@@ -210,3 +210,13 @@ def test_a_slot_connected_in_code_is_found():
         "a.said: 2 slots, 1 declared",
         "b.said: 1 slots, 0 declared",
     ]
+
+
+def test_a_manager_left_out_of_the_connection_order_is_refused(monkeypatch):
+    from gridplayer.player import player
+
+    order = tuple(n for n in player._CONNECTION_ORDER if n != "bookmarks")
+    monkeypatch.setattr(player, "_CONNECTION_ORDER", order)
+
+    with pytest.raises(ValueError, match="bookmarks"):
+        declared("linux")
