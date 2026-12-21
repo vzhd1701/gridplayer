@@ -54,7 +54,6 @@ from gridplayer.params.static import (
     TileSnap,
     UnsavedChangesMode,
     UpdateInterval,
-    URLResolver,
     VideoAnchor,
     VideoCellViewMode,
     VideoDeinterlace,
@@ -68,6 +67,7 @@ from gridplayer.params.static import (
 from gridplayer.params.subtitle_encodings import SUBTITLE_ENCODINGS
 from gridplayer.utils import log_config
 from gridplayer.utils.qt import translate
+from gridplayer.utils.url_resolve import resolvers
 
 
 def grid_modes() -> dict:
@@ -739,11 +739,7 @@ def screenshot_formats() -> dict:
 
 
 def url_resolvers() -> dict:
-    return {
-        URLResolver.STREAMLINK: "Streamlink",
-        URLResolver.YT_DLP: "yt-dlp",
-        URLResolver.DIRECT: translate("SettingsDialog", "Direct"),
-    }
+    return resolvers.titles()
 
 
 def proxy_modes() -> dict:

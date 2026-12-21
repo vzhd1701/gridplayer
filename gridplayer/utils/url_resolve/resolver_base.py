@@ -86,6 +86,13 @@ class ResolverBase(ABC):
     @abstractmethod
     def is_able_to_handle(url) -> bool: ...
 
+    @staticmethod
+    def is_only_one_for(url: str) -> bool:
+        """Whether the link is this one's alone: no other is tried for it,
+        whatever the settings put first."""
+
+        return False
+
     def resolve(self) -> ResolvedVideo:
         return ResolvedVideo(
             title=self.title,

@@ -14,7 +14,6 @@ from gridplayer.utils.url_resolve.resolver_yt_dlp import (
     _video_of,
 )
 from gridplayer.utils.url_resolve.static import PlaylistURLError
-from gridplayer.utils.url_resolve.url_resolve import _is_match_youtube
 
 VIDEO = {"_type": "video", "id": "v1", "title": "one", "formats": [{"url": "x"}]}
 
@@ -162,10 +161,10 @@ class TestYouTubeLinksGoStraightToYtDlp:
         ],
     )
     def test_videos_playlists_and_channels(self, url):
-        assert _is_match_youtube(url)
+        assert YoutubeDLResolver.is_only_one_for(url)
 
     def test_another_site_is_left_to_the_resolver_order(self):
-        assert not _is_match_youtube("https://vimeo.com/76979871")
+        assert not YoutubeDLResolver.is_only_one_for("https://vimeo.com/76979871")
 
 
 class _ListIE(InfoExtractor):

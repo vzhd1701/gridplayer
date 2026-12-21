@@ -200,6 +200,28 @@ class YoutubeDLResolver(ResolverBase):
         )
 
     @staticmethod
+    def is_only_one_for(url: str) -> bool:
+        """YouTube's links, the playlist and channel ones too: Streamlink
+        knows nothing of lists, and a video opened from a playlist is one of
+        its links."""
+
+        from yt_dlp.extractor import youtube as yt_extractor
+
+        # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
+        untangle_percent_re()
+
+        yt_extractors = (
+            yt_extractor.YoutubeIE,
+            yt_extractor.YoutubeYtBeIE,
+            yt_extractor.YoutubeLivestreamEmbedIE,
+            yt_extractor.YoutubeClipIE,
+            yt_extractor.YoutubeTabIE,
+            yt_extractor.YoutubePlaylistIE,
+        )
+
+        return any(ie.suitable(url) for ie in yt_extractors)
+
+    @staticmethod
     def is_able_to_handle(url: str) -> bool:
         logger = logging.getLogger("YoutubeDLResolver")
         # The first answer compiles every site's pattern, 0.23 s alone; links

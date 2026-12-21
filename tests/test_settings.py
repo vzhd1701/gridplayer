@@ -398,6 +398,22 @@ class TestMigrateOverlayShow:
         assert settings.get("playlist/overlay_show") is OverlayShow.ALWAYS
 
 
+def test_resolvers_saved_before_read_as_their_ids(tmp_path):
+    """The ids were an enum's values once; the same strings now."""
+
+    settings = _make_settings(
+        tmp_path,
+        {
+            "streaming/resolver_priority": "yt_dlp",
+            "streaming/resolver_patterns": '[{"pattern": "x.com",'
+            ' "pattern_type": "wildcard_host", "resolver": "direct"}]',
+        },
+    )
+
+    assert settings.get("streaming/resolver_priority") == "yt_dlp"
+    assert settings.get("streaming/resolver_patterns")[0].resolver == "direct"
+
+
 class TestMigrateResolverPatterns:
     """Regexes saved when they were matched from the start of a link keep
     to it now they are matched anywhere."""

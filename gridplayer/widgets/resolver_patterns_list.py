@@ -11,8 +11,8 @@ from gridplayer.models.resolver_patterns import (
     ResolverPatterns,
     ResolverPatternType,
 )
-from gridplayer.params.static import URLResolver
 from gridplayer.utils.qt import translate
+from gridplayer.utils.url_resolve import resolvers
 from gridplayer.widgets.combo_box import combo_index
 from gridplayer.widgets.settings_controls import RoundedBox, icon_button
 
@@ -553,14 +553,8 @@ class ResolverPatternsList(QtWidgets.QWidget):
         return combo
 
     def _create_resolver_combo(self):
-        resolvers = {
-            URLResolver.STREAMLINK: "Streamlink",
-            URLResolver.YT_DLP: "yt-dlp",
-            URLResolver.DIRECT: translate("SettingsDialog", "Direct"),
-        }
-
         combo = QtWidgets.QComboBox(self)
-        for resolver_id, resolver_name in resolvers.items():
+        for resolver_id, resolver_name in resolvers.titles().items():
             combo.addItem(resolver_name, resolver_id)
 
         return combo

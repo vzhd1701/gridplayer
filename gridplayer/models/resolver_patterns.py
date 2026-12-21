@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel, RootModel
 
-from gridplayer.params.static import AutoName, URLResolver
+from gridplayer.params.static import AutoName
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +84,8 @@ class ResolverPattern(BaseModel):
 
     pattern: str
     pattern_type: ResolverPatternType
-    resolver: URLResolver
+    # a resolver's id, as utils/url_resolve/resolvers.py has them
+    resolver: str
 
     def is_match(self, url: str):
         if self.pattern.strip() == "":
@@ -151,7 +152,7 @@ class ResolverPatterns(RootModel):
     def __getitem__(self, item):
         return self.root[item]
 
-    def get_resolver(self, url: str) -> URLResolver | None:
+    def get_resolver(self, url: str) -> str | None:
         for pattern in self.root:
             if pattern.is_match(url):
                 return pattern.resolver

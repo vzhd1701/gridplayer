@@ -119,7 +119,7 @@ class TestRegex:
             ]
         )
 
-        assert patterns.get_resolver(YOUTUBE_WWW) is URLResolver.YT_DLP
+        assert patterns.get_resolver(YOUTUBE_WWW) == URLResolver.YT_DLP
 
     def test_a_broken_one_says_why(self):
         pattern = ResolverPattern(

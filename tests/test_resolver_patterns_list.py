@@ -126,7 +126,7 @@ class TestWhatIsLoadedComesBack:
 
         assert row.pattern == "*.example.com"
         assert row.pattern_type is ResolverPatternType.WILDCARD_HOST
-        assert row.resolver is URLResolver.YT_DLP
+        assert row.resolver == URLResolver.YT_DLP
 
     def test_several_of_them_keep_their_order(self, patterns):
         patterns.setDataRows(

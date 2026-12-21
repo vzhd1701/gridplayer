@@ -733,10 +733,13 @@ class UnsavedChangesMode(AutoName):
     AUTO_SAVE_ASK = auto()
 
 
-class URLResolver(AutoName):
-    STREAMLINK = auto()
-    YT_DLP = auto()
-    DIRECT = auto()
+class URLResolver:
+    """The ids of the app's own URL resolvers, as the settings store them;
+    utils/url_resolve/resolvers.py has them all."""
+
+    STREAMLINK = "streamlink"
+    YT_DLP = "yt_dlp"
+    DIRECT = "direct"
 
 
 class ProxyMode(AutoName):

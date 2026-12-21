@@ -63,8 +63,9 @@ def test_yt_dlp_arriving_after_streamlink_still_leaves_requests_working(module):
 def test_telling_youtube_links_apart_leaves_requests_working():
     _run(
         "import streamlink.session\n"
-        "from gridplayer.utils.url_resolve.url_resolve import _is_match_youtube\n"
-        "_is_match_youtube('https://www.youtube.com/watch?v=aqz-KE-bpKQ')\n"
+        "from gridplayer.utils.url_resolve.resolver_yt_dlp import YoutubeDLResolver\n"
+        "YoutubeDLResolver.is_only_one_for("
+        "'https://www.youtube.com/watch?v=aqz-KE-bpKQ')\n"
     )
 
 

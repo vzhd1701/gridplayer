@@ -2,7 +2,6 @@ import logging
 import threading
 from collections.abc import Iterator
 from pathlib import Path
-from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QObject, QThread, pyqtSignal
@@ -10,7 +9,6 @@ from PyQt6.QtCore import QObject, QThread, pyqtSignal
 from gridplayer.models.media_list import is_strm_file_name
 from gridplayer.models.resolver_patterns import ResolverPatterns
 from gridplayer.models.video import is_http_url
-from gridplayer.params.static import URLResolver
 from gridplayer.settings import Settings
 from gridplayer.utils.list_errors import host_of
 from gridplayer.utils.list_progress import ReadingStopped, Throttled, reading_txt
@@ -18,6 +16,7 @@ from gridplayer.utils.misc import is_url
 from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.off_thread import interface_first
 from gridplayer.utils.strm import UnplayableLinkError, read_strm
+from gridplayer.utils.url_resolve import resolvers
 from gridplayer.utils.url_resolve.static import (
     BadURLException,
     NoResolverPlugin,
@@ -40,28 +39,6 @@ if TYPE_CHECKING:
     from gridplayer.utils.url_resolve.resolver_base import ResolverBase
 
 _log = logging.getLogger(__name__)
-
-RESOLVER_NAMES = MappingProxyType(
-    {
-        URLResolver.STREAMLINK: "Streamlink",
-        URLResolver.YT_DLP: "yt-dlp",
-    }
-)
-
-
-# streamlink and yt-dlp take a good third of a second to import, so they
-# are left until a URL needs resolving, on the worker thread, instead of
-# holding up every startup whether it opens a URL or not
-def _resolver_map() -> dict[URLResolver, type["ResolverBase"]]:
-    from gridplayer.utils.url_resolve.resolver_base import DirectResolver
-    from gridplayer.utils.url_resolve.resolver_streamlink import StreamlinkResolver
-    from gridplayer.utils.url_resolve.resolver_yt_dlp import YoutubeDLResolver
-
-    return {
-        URLResolver.STREAMLINK: StreamlinkResolver,
-        URLResolver.YT_DLP: YoutubeDLResolver,
-        URLResolver.DIRECT: DirectResolver,
-    }
 
 
 def resolve_url(
@@ -96,7 +73,7 @@ def resolve_url(
 
     for resolver_id, resolver in _pick_resolvers(url):
         if on_resolver is not None:
-            on_resolver(RESOLVER_NAMES.get(resolver_id, ""))
+            on_resolver(_name_of(resolver_id))
 
         _log.debug(f"Trying to resolve URL with {resolver.__name__}")
         try:
@@ -367,60 +344,45 @@ def _abandon(thread: QThread, worker: QObject) -> None:
         release()
 
 
-def _pick_resolvers(url) -> Iterator[tuple[URLResolver, type["ResolverBase"]]]:
+def _pick_resolvers(url) -> Iterator[tuple[str, type["ResolverBase"]]]:
     """The resolvers that take the link, in the order to try them. Each is
     asked only once those before it could not read it: yt-dlp, asked first
     by many links at once, compiles all its sites' patterns for each of them
-    together, seconds of work for links Streamlink plays."""
+    together, seconds of work for links Streamlink plays.
 
-    if _is_match_youtube(url):
-        yield URLResolver.YT_DLP, _resolver_map()[URLResolver.YT_DLP]
-        return
+    One that has the link for its own alone is the only one tried."""
 
-    for resolver_id, resolver in _get_resolvers(url).items():
+    in_order = _get_resolvers(url)
+
+    for resolver_id, resolver in in_order.items():
+        if resolver.is_only_one_for(url):
+            yield resolver_id, resolver
+            return
+
+    for resolver_id, resolver in in_order.items():
         if resolver.is_able_to_handle(url):
             yield resolver_id, resolver
 
 
-def _get_resolvers(
-    url: str,
-) -> dict[URLResolver, type["ResolverBase"]]:
-    resolver_map = _resolver_map()
+def _get_resolvers(url: str) -> dict[str, type["ResolverBase"]]:
+    """Every resolver, the one the settings say to try first for the link at
+    the head. A setting naming one not registered is passed over."""
 
-    priority_resolver: URLResolver = Settings().get("streaming/resolver_priority")
     patterns: ResolverPatterns = Settings().get("streaming/resolver_patterns")
 
-    url_resolver = patterns.get_resolver(url) or priority_resolver
+    first = patterns.get_resolver(url)
+    if resolvers.get(first) is None:
+        first = Settings().get("streaming/resolver_priority")
 
-    resolvers = {
-        resolver_id: resolver
-        for resolver_id, resolver in resolver_map.items()
-        if resolver_id != url_resolver
-    }
+    in_order = sorted(resolvers.registered(), key=lambda r: r.id != first)
 
-    return {
-        url_resolver: resolver_map[url_resolver],
-        **resolvers,
-    }
+    return {resolver.id: resolver.load() for resolver in in_order}
 
 
-def _is_match_youtube(url: str) -> bool:
-    from yt_dlp.extractor import youtube as yt_extractor
+def _name_of(resolver_id: str) -> str:
+    resolver = resolvers.get(resolver_id)
 
-    from gridplayer.utils.percent_re import untangle_percent_re
+    if resolver is None or not resolver.is_named:
+        return ""
 
-    # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
-    untangle_percent_re()
-
-    # the playlist and channel ones too: Streamlink knows nothing of lists,
-    # and a video opened from a playlist is one of its links
-    yt_extractors = (
-        yt_extractor.YoutubeIE,
-        yt_extractor.YoutubeYtBeIE,
-        yt_extractor.YoutubeLivestreamEmbedIE,
-        yt_extractor.YoutubeClipIE,
-        yt_extractor.YoutubeTabIE,
-        yt_extractor.YoutubePlaylistIE,
-    )
-
-    return any(ie.suitable(url) for ie in yt_extractors)
+    return resolver.title()
