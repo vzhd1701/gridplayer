@@ -376,30 +376,15 @@ one keeps it from the rest.
 7. pan
 ```
 
-The player window's, put in on it in its list's order. Qt asks the one
-put in last first: an event sent to the player window is asked of them
-in this order.
+The player window's, in the order asked: what is sent to the window,
+and a drag or a drop a video's overlay passes on (`filter_event`).
 
 ```text
 1. actions
 2. menu
 3. active_block
 4. drag_n_drop
-5. tile_edit
-6. grid_edit
+5. grid_edit
+6. tile_edit
 7. window_state
-```
-
-A drag or a drop over a video comes by its overlay, which passes it on
-(`filter_event`): asked of the same filters the other way round, in the
-list's order.
-
-```text
-1. window_state
-2. grid_edit
-3. tile_edit
-4. drag_n_drop
-5. active_block
-6. menu
-7. actions
 ```

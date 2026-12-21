@@ -119,7 +119,9 @@ class ManagersManager(QObject):
             m_init()
 
     def _init_event_filters(self):
-        for ef in self.event_filters:
+        # Qt asks the filter put in last first: put in the other way round,
+        # they are asked in the list's order, as filter_event asks them
+        for ef in reversed(self.event_filters):
             self.installEventFilter(self._managers_inst[ef])
 
         # Every event of the application comes by the global filters: a

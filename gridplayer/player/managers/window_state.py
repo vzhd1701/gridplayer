@@ -45,7 +45,7 @@ class WindowStateManager(ManagerBase):
         ("away_changed", "video_blocks.update_on_show"),
     )
 
-    event_filters = (EventFilter(FilterScope.PLAYER, 10),)
+    event_filters = (EventFilter(FilterScope.PLAYER, 60),)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

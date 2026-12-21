@@ -26,8 +26,8 @@ def _param_count(handler) -> int:
 class FilterScope(Enum):
     # every event of the application, asked in place order
     APP = "app"
-    # the player window's: Qt asks the one put in last first; a drag or a
-    # drop an overlay passes on (filter_event) is asked in place order
+    # the player window's, asked in place order: what is sent to the window,
+    # and a drag or a drop a video's overlay passes on (filter_event)
     PLAYER = "player"
 
 

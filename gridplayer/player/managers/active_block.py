@@ -122,7 +122,11 @@ class ActiveBlockManager(ManagerBase):
         ("grid.layout_changed", "update_active_under_mouse"),
     )
 
-    event_filters = (EventFilter(FilterScope.PLAYER, 50),)
+    event_filters = (
+        # before drag_n_drop, which takes a drag's enter and drop: this one
+        # takes nothing, the cell under the drag lit as it comes in
+        EventFilter(FilterScope.PLAYER, 30),
+    )
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

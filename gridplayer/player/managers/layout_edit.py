@@ -65,9 +65,8 @@ class LayoutEditManager(ManagerBase):
     )
 
     event_filters = (
-        # the editors of the cells and tiles follow the player as it moves:
-        # the cells' before the tiles', made first
-        EventFilter(FilterScope.PLAYER, 20),
+        # the editors of the cells and tiles follow the player as it moves
+        EventFilter(FilterScope.PLAYER, 50),
     )
 
     def __init__(self, **kwargs):

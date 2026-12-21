@@ -167,13 +167,13 @@ def _filtering(names):
     return manager, asked
 
 
-def test_the_player_windows_filters_are_asked_in_the_order_the_map_shows():
+def test_what_is_sent_to_the_player_window_is_asked_in_the_lists_order():
     names = ["a", "b", "c"]
     manager, asked = _filtering(names)
 
     QApplication.sendEvent(manager, QEvent(QEvent.Type.User))
 
-    assert asked == wiring.asked_by_qt(names)
+    assert asked == names
 
 
 def test_what_an_overlay_passes_on_is_asked_in_the_lists_order():

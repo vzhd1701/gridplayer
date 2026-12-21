@@ -179,9 +179,9 @@ class QDynamicAction(QAction):
 
 class ActionsManager(ManagerBase):
     event_filters = (
-        # put in last, so asked first of an event sent to the Player (its empty
-        # chrome, not the videos): takes only a mouse chord that matches
-        EventFilter(FilterScope.PLAYER, 70),
+        # first: takes only a mouse chord that matches, after asking
+        # drag_n_drop's fake drag (handle_fake_drag_click)
+        EventFilter(FilterScope.PLAYER, 10),
     )
 
     def __init__(self, **kwargs):

@@ -124,13 +124,6 @@ def problems(declarations: Declarations, player: type) -> list[str]:
     return found
 
 
-def asked_by_qt(installed: Sequence[_T]) -> list[_T]:
-    """An object's event filters in the order Qt asks them: the one put in
-    last first."""
-
-    return list(reversed(installed))
-
-
 def undeclared_slots(
     owners: dict[str, QObject], declarations: Declarations
 ) -> list[str]:
@@ -334,18 +327,8 @@ def render(wiring_map: Map) -> str:
     ]
     out += _block(_numbered([(t.value, t) for t in wiring_map.global_event_filters]))
     out += [
-        "The player window's, put in on it in its list's order. Qt asks the one",
-        "put in last first: an event sent to the player window is asked of them",
-        "in this order.",
-        "",
-    ]
-    out += _block(
-        _numbered([(t.value, t) for t in asked_by_qt(wiring_map.event_filters)])
-    )
-    out += [
-        "A drag or a drop over a video comes by its overlay, which passes it on",
-        "(`filter_event`): asked of the same filters the other way round, in the",
-        "list's order.",
+        "The player window's, in the order asked: what is sent to the window,",
+        "and a drag or a drop a video's overlay passes on (`filter_event`).",
         "",
     ]
     out += _block(_numbered([(t.value, t) for t in wiring_map.event_filters]))
