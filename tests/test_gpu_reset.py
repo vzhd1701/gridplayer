@@ -39,6 +39,8 @@ def values(monkeypatch):
     }
     monkeypatch.setattr(gpu_reset, "Settings", lambda: FakeSettings(values))
     monkeypatch.setattr(gpu_reset.env, "IS_WINDOWS", True)
+    # the driver picked is the one that plays, unless a test says otherwise
+    monkeypatch.setattr(gpu_reset, "session_video_driver", lambda driver: driver)
 
     _Watch.made = []
     _Watch.failing = 0
@@ -105,11 +107,40 @@ def test_watched_only_with_direct_or_vlc_hardware(
 ):
     values["player/video_driver"] = driver
     values["player/mpv_output"] = output
+    # none open yet
+    ctx.video_blocks[:] = []
 
     manager = gpu_reset.GpuResetManager(context=ctx)
 
     assert bool(_Watch.made) == is_watched
     manager.cleanup()
+
+
+def test_watched_with_vlc_hardware_standing_in(values, ctx, monkeypatch):
+    values["player/mpv_output"] = MpvOutput.GL
+    ctx.video_blocks[:] = []
+    # MPV picked, but libmpv won't load
+    monkeypatch.setattr(
+        gpu_reset, "session_video_driver", lambda driver: VideoDriver.VLC_HW
+    )
+
+    gpu_reset.GpuResetManager(context=ctx).cleanup()
+
+    assert _Watch.made
+
+
+def test_watched_while_videos_stay_direct_until_a_restart(manager, values, ctx):
+    # Shared picked, and the reload of the open videos put off until a restart
+    values["player/mpv_output"] = MpvOutput.GL
+    manager.apply_settings()
+
+    assert not _Watch.made[0].is_closed
+
+    # once none are open, nothing is left to watch for
+    ctx.video_blocks[:] = [_cell(native=False)]
+    manager.apply_settings()
+
+    assert _Watch.made[0].is_closed
 
 
 def test_nothing_runs_when_off(values, ctx):

@@ -5,6 +5,7 @@ from gridplayer.params.static import MpvOutput, VideoDriver
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.media_libs import VLC_HW_DRIVERS
+from gridplayer.utils.video_driver import session_video_driver
 
 # what turns the watch on or off
 GPU_RESET_SETTINGS = (
@@ -82,7 +83,14 @@ class GpuResetManager(ManagerBase):
         if not env.IS_WINDOWS or not Settings().get("player/reload_after_gpu_reset"):
             return False
 
-        driver = Settings().get("player/video_driver")
+        # videos open in windows of their own still: a change of output
+        # that only a restart brings in leaves them as they are until then
+        if any(vb.has_native_surface() for vb in self._ctx.video_blocks):
+            return True
+
+        # what plays, VLC standing in for an MPV that won't load or the
+        # other way round
+        driver = session_video_driver(Settings().get("player/video_driver"))
 
         if driver in VLC_HW_DRIVERS:
             return True
