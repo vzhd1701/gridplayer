@@ -1,0 +1,95 @@
+# The app's layers, top to bottom: a module may import from its own layer and
+# those under it. "|" parts a layer into siblings that may not import each
+# other, ":" into ones that may. Run with `uv run lint-imports`.
+#
+# ignored_imports lists what went against them when they were written down
+# (2026-12-21, docs/reviews/ARCHITECTURE_REVIEW.md finding 12): known, to be
+# taken off as the code moves, never added to.
+
+[tool.importlinter]
+root_package = "gridplayer"
+# imported for type hints only, no cycle when the app runs
+exclude_type_checking_imports = true
+
+[[tool.importlinter.contracts]]
+id = "layers"
+name = "Layers, from the app down to plain constants"
+type = "layers"
+layers = [
+    "gridplayer.__main__",
+    "gridplayer.main",
+    "gridplayer.player",
+    "gridplayer.dialogs",
+    "gridplayer.widgets",
+    # what builds the menus, the settings form and the theme
+    "gridplayer.params.actions : gridplayer.params.menu : gridplayer.params.gestures : gridplayer.params.settings_pages : gridplayer.params.settings_fields : gridplayer.params.sponsorblock : gridplayer.params.theme",
+    "gridplayer.vlc_player | gridplayer.mpv_player",
+    "gridplayer.multiprocess",
+    "gridplayer.utils",
+    "gridplayer.playlist_settings",
+    "gridplayer.settings",
+    "gridplayer.models",
+    # plain constants
+    "gridplayer.params.static : gridplayer.params.env : gridplayer.params.extensions : gridplayer.params.languages : gridplayer.params.languages_contrib : gridplayer.params.languages_progress : gridplayer.params.subtitle_encodings : gridplayer.params.settings_bindings : gridplayer.params.subtitle_style",
+    "gridplayer.exceptions | gridplayer.version",
+]
+ignored_imports = [
+    # block parts and frames open dialogs themselves (review finding 13)
+    "gridplayer.widgets.cell_map -> gridplayer.dialogs.video_parameters_head",
+    "gridplayer.widgets.cookie_store_list -> gridplayer.dialogs.browser_cookies",
+    "gridplayer.widgets.keymap_tree_view -> gridplayer.dialogs.messagebox",
+    "gridplayer.widgets.resolver_patterns_list -> gridplayer.dialogs.messagebox",
+    "gridplayer.widgets.settings_editors -> gridplayer.dialogs.crop",
+    "gridplayer.widgets.video_block -> gridplayer.dialogs.input_dialog",
+    "gridplayer.widgets.video_block -> gridplayer.dialogs.rename_dialog",
+    "gridplayer.widgets.video_block_audio -> gridplayer.dialogs.audio_delay",
+    "gridplayer.widgets.video_block_audio -> gridplayer.dialogs.input_dialog",
+    "gridplayer.widgets.video_block_bookmarker -> gridplayer.dialogs.bookmark_rename_dialog",
+    "gridplayer.widgets.video_block_bookmarker -> gridplayer.dialogs.bookmarks",
+    "gridplayer.widgets.video_block_recovery -> gridplayer.dialogs.input_dialog",
+    "gridplayer.widgets.video_block_status -> gridplayer.dialogs.error_details",
+    "gridplayer.widgets.video_block_still -> gridplayer.dialogs.input_dialog",
+    "gridplayer.widgets.video_block_stream -> gridplayer.dialogs.input_dialog",
+    "gridplayer.widgets.video_block_subtitles -> gridplayer.dialogs.input_dialog",
+    "gridplayer.widgets.video_block_subtitles -> gridplayer.dialogs.messagebox",
+    "gridplayer.widgets.video_block_subtitles -> gridplayer.dialogs.site_translation",
+    "gridplayer.widgets.video_block_subtitles -> gridplayer.dialogs.subtitle_delay",
+    "gridplayer.widgets.video_block_subtitles -> gridplayer.dialogs.subtitle_encoding",
+    "gridplayer.widgets.video_block_sync -> gridplayer.dialogs.sync_offset",
+    "gridplayer.widgets.ytdlp_in_use -> gridplayer.dialogs.paged_dialog",
+    # models read the settings and call helpers above them (finding 9)
+    "gridplayer.models.audio_effects -> gridplayer.utils.qt",
+    "gridplayer.models.file_bookmarks -> gridplayer.utils.bookmarks",
+    "gridplayer.models.grid_state -> gridplayer.settings",
+    "gridplayer.models.playlist -> gridplayer.settings",
+    "gridplayer.models.playlist -> gridplayer.utils.list_refresh",
+    "gridplayer.models.stream -> gridplayer.utils.track_language",
+    "gridplayer.models.video -> gridplayer.playlist_settings",
+    "gridplayer.models.video -> gridplayer.utils.aspect_calc",
+    # the drivers' shared types and bases sit with VLC and in widgets (finding 6)
+    "gridplayer.mpv_player.player -> gridplayer.vlc_player.static",
+    "gridplayer.vlc_player.video_driver_base_threaded -> gridplayer.widgets.video_driver_base",
+    # utils holds helpers, features and platform code together (finding 12)
+    "gridplayer.utils.excepthook -> gridplayer.dialogs.exception",
+    "gridplayer.utils.item_info -> gridplayer.mpv_player.libmpv",
+    "gridplayer.utils.item_info -> gridplayer.vlc_player.libvlc",
+    "gridplayer.utils.keymap -> gridplayer.params.actions",
+    "gridplayer.utils.keymap -> gridplayer.params.gestures",
+    "gridplayer.utils.libvlc -> gridplayer.vlc_player.vlc",
+    "gridplayer.utils.media_libs -> gridplayer.mpv_player.libmpv",
+    "gridplayer.utils.picture_effects -> gridplayer.mpv_player.picture",
+    "gridplayer.utils.sponsorblock -> gridplayer.params.sponsorblock",
+    "gridplayer.utils.video_driver -> gridplayer.mpv_player.abilities",
+    "gridplayer.utils.wayland -> gridplayer.params.theme",
+    "gridplayer.utils.win32_window -> gridplayer.params.theme",
+    "gridplayer.utils.win32_window -> gridplayer.widgets.canvas",
+    # the settings' defaults come from above them (finding 7)
+    "gridplayer.settings -> gridplayer.params.gestures",
+    "gridplayer.settings -> gridplayer.utils.app_dir",
+    "gridplayer.settings -> gridplayer.utils.log_config",
+    # params builds the UI as well as holding constants (finding 12)
+    "gridplayer.params.theme -> gridplayer.main.init_icons",
+    "gridplayer.params.theme -> gridplayer.widgets.canvas",
+    # a player process sets itself up as the app does
+    "gridplayer.multiprocess.instance_process -> gridplayer.main.init_app_env",
+]

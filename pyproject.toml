@@ -59,6 +59,7 @@ gridplayer = "gridplayer.__main__:main"
 
 [dependency-groups]
 dev = [
+    "import-linter==2.18",
     "keepachangelog==2.0.0",
     "pre-commit",
     "pytest",
