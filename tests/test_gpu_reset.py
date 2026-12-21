@@ -146,6 +146,25 @@ def test_turned_off_while_a_reload_waits_reloads_nothing(manager, values, qapp_w
     assert manager.reloads == []
 
 
+@pytest.mark.parametrize("stop", ["turned_off", "closed"])
+def test_a_reset_arriving_once_stopped_reloads_nothing(
+    manager, values, qapp_wait, stop
+):
+    # seen on the watch's thread, then the watch stopped before the reset
+    # reaches the manager on its own
+    if stop == "turned_off":
+        values["player/reload_after_gpu_reset"] = False
+        manager.apply_settings()
+    else:
+        manager.cleanup()
+
+    manager._on_reset("Test GPU")
+    qapp_wait(100)
+
+    assert manager.reloads == []
+    assert not manager._reload_timer.isActive()
+
+
 def test_turned_off_before_the_check_reloads_no_more(manager, values, ctx, qapp_wait):
     manager._check_timer.setInterval(100)
     _reset(manager, qapp_wait)

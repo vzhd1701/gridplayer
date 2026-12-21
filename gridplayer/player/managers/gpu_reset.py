@@ -116,6 +116,11 @@ class GpuResetManager(ManagerBase):
         self._watch = None
 
     def _on_reset(self, gpu):
+        # told by a watch since closed: turned off, or the player closing,
+        # after the reset was seen but before it got here from its thread
+        if self._watch is None:
+            return
+
         self._log.warning(f"The graphics driver of {gpu} was reset")
 
         # its devices are lost: new ones are made once it's back
