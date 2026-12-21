@@ -76,6 +76,10 @@ generate-resources:
 test-real-app:
     uv run pytest -m real_app
 
+# docs/WIRING.md, the map of what the managers connect and filter
+wiring:
+    uv run python scripts/wiring.py
+
 # the clips the screenshots show, into build/screenshot-media
 screenshots-clips:
     ./scripts/screenshots/get_clips.sh

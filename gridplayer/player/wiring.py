@@ -1,0 +1,353 @@
+"""What the managers connect and filter, as one map.
+
+player.py once showed it at a glance: what is connected to what, and in what
+order. Spread over the managers, it is put together here from what they
+declare, without making one, for every platform at once. `just wiring`
+(scripts/wiring.py) writes it to docs/WIRING.md, and a test fails while
+that is out of date.
+"""
+
+import sys
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass, field
+from typing import Generic, TypeVar
+
+from PyQt6.QtCore import QObject, pyqtSignal
+
+PLATFORMS = ("windows", "linux", "macos")
+_PLATFORM_NAMES = {"windows": "Windows", "linux": "Linux", "macos": "macOS"}
+
+# the player itself, which a connection names as "s."
+PLAYER = "player"
+_PLAYER_PREFIX = "s"
+
+Endpoint = tuple[str, str]
+
+_T = TypeVar("_T")
+_T_co = TypeVar("_T_co", covariant=True)
+
+
+@dataclass(frozen=True)
+class Declarations:
+    """What a player is made of: its managers by name, in the order made,
+    the connections each declares, and its two lists of event filters."""
+
+    managers: dict[str, type] = field(default_factory=dict)
+    connections: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
+    event_filters: list[str] = field(default_factory=list)
+    global_event_filters: list[str] = field(default_factory=list)
+
+
+def current_platform() -> str:
+    if sys.platform == "win32":
+        return "windows"
+    if sys.platform == "darwin":
+        return "macos"
+    return "linux"
+
+
+def endpoint(manager: str, name: str) -> Endpoint:
+    """The manager and the attribute a name in `manager`'s connections
+    stands for: "warning" is its own, "dialogs.warning" another's."""
+
+    if "." in name:
+        manager, name = name.split(".")
+
+    if manager == _PLAYER_PREFIX:
+        manager = PLAYER
+
+    return manager, name
+
+
+def in_order(
+    connections: dict[str, list[tuple[str, str]]],
+) -> Iterator[tuple[Endpoint, Endpoint]]:
+    """Each connection's signal and slot, in the order they are connected:
+    the order Qt calls a signal's slots in."""
+
+    for manager, pairs in connections.items():
+        for signal, slot in pairs:
+            yield endpoint(manager, signal), endpoint(manager, slot)
+
+
+def signals(declarations: Declarations) -> dict[Endpoint, list[Endpoint]]:
+    """Each signal and the slots it calls, in the order called."""
+
+    slots: dict[Endpoint, list[Endpoint]] = {}
+    for signal, slot in in_order(declarations.connections):
+        slots.setdefault(signal, []).append(slot)
+    return slots
+
+
+def problems(declarations: Declarations, player: type) -> list[str]:
+    """What names nothing, or is there twice: found here rather than when
+    the player is made."""
+
+    managers = declarations.managers
+
+    found = [
+        f"connections of {manager}, which is no manager"
+        for manager in declarations.connections
+        if manager not in managers
+    ]
+
+    for kind, names in (
+        ("event filter", declarations.event_filters),
+        ("app event filter", declarations.global_event_filters),
+    ):
+        found += [
+            f"{kind} {n}, which is no manager" for n in names if n not in managers
+        ]
+        found += [f"{kind} {n} twice" for n in sorted(set(names)) if names.count(n) > 1]
+
+    def owner_of(manager: str) -> type | None:
+        return player if manager == PLAYER else managers.get(manager)
+
+    seen = set()
+    for signal, slot in in_order(declarations.connections):
+        if (signal, slot) in seen:
+            found.append(f"{_name(signal)} -> {_name(slot)} twice")
+        seen.add((signal, slot))
+
+        for end, is_signal in ((signal, True), (slot, False)):
+            owner = owner_of(end[0])
+            if owner is None:
+                found.append(f"{_name(end)}: no manager {end[0]}")
+                continue
+
+            attr = getattr(owner, end[1], None)
+            if is_signal and not isinstance(attr, pyqtSignal):
+                found.append(f"{_name(end)} is no signal of {owner.__name__}")
+            elif not is_signal and not (callable(attr) or isinstance(attr, pyqtSignal)):
+                found.append(f"{_name(end)} is no slot of {owner.__name__}")
+
+    return found
+
+
+def asked_by_qt(installed: Sequence[_T]) -> list[_T]:
+    """An object's event filters in the order Qt asks them: the one put in
+    last first."""
+
+    return list(reversed(installed))
+
+
+def undeclared_slots(
+    owners: dict[str, QObject], declarations: Declarations
+) -> list[str]:
+    """Each public signal of a running player's managers (and of the player,
+    as `PLAYER`) holding other slots than it declares: one connected in
+    code, which the map doesn't show. A signal whose name starts with "_"
+    is its manager's own business (a hop to the GUI thread, say).
+
+    Asked of the player as it stands: a connection made later, as a window
+    opens, is seen only once made."""
+
+    declared_slots = signals(declarations)
+    found = []
+
+    for name, owner in owners.items():
+        for attr in sorted(dir(type(owner))):
+            if attr.startswith("_") or hasattr(QObject, attr):
+                continue
+            if not isinstance(getattr(type(owner), attr, None), pyqtSignal):
+                continue
+
+            held = owner.receivers(getattr(owner, attr))
+            wanted = len(declared_slots.get((name, attr), []))
+            if held != wanted:
+                found.append(f"{name}.{attr}: {held} slots, {wanted} declared")
+
+    return found
+
+
+# put together from every platform
+
+
+@dataclass(frozen=True)
+class Tagged(Generic[_T_co]):
+    value: _T_co
+    platforms: frozenset[str]
+
+    def tag(self) -> str:
+        if self.platforms == frozenset(PLATFORMS):
+            return ""
+        return ", ".join(_PLATFORM_NAMES[p] for p in PLATFORMS if p in self.platforms)
+
+
+def merged(lists: dict[str, Sequence[_T]]) -> list[Tagged[_T]]:
+    """One list from each platform's: an item some lack goes after the one
+    it follows. Two platforms giving their common items in different orders
+    is an error: no one list would say either."""
+
+    order: list[_T] = []
+    for platform, items in lists.items():
+        last = -1
+        for item in items:
+            if item in order:
+                index = order.index(item)
+                if index < last:
+                    raise ValueError(f"{item} comes in another order on {platform}")
+                last = index
+            else:
+                last += 1
+                order.insert(last, item)
+
+    return [
+        Tagged(item, frozenset(p for p, items in lists.items() if item in items))
+        for item in order
+    ]
+
+
+@dataclass(frozen=True)
+class Map:
+    managers: list[Tagged[tuple[str, str]]]
+    signals: dict[Endpoint, list[Tagged[Endpoint]]]
+    signal_platforms: dict[Endpoint, Tagged[Endpoint]]
+    global_event_filters: list[Tagged[str]]
+    event_filters: list[Tagged[str]]
+
+
+def build(declared: Callable[[str], Declarations]) -> Map:
+    """The map of every platform's declarations."""
+
+    each = {platform: declared(platform) for platform in PLATFORMS}
+
+    managers = merged(
+        {p: [(n, c.__name__) for n, c in d.managers.items()] for p, d in each.items()}
+    )
+
+    each_signals = {p: signals(d) for p, d in each.items()}
+    signal_names = sorted({s for slots in each_signals.values() for s in slots})
+
+    return Map(
+        managers=managers,
+        signals={
+            signal: merged(
+                {
+                    p: slots[signal]
+                    for p, slots in each_signals.items()
+                    if signal in slots
+                }
+            )
+            for signal in signal_names
+        },
+        signal_platforms={
+            signal: Tagged(
+                signal,
+                frozenset(p for p, slots in each_signals.items() if signal in slots),
+            )
+            for signal in signal_names
+        },
+        global_event_filters=merged(
+            {p: d.global_event_filters for p, d in each.items()}
+        ),
+        event_filters=merged({p: d.event_filters for p, d in each.items()}),
+    )
+
+
+# written out
+
+_HEAD = """\
+# Wiring
+
+What the managers connect and filter, put together from what they declare.
+Made by `just wiring`: don't edit it by hand. A test fails while it is out of
+date.
+
+An entry marked with a system is there only on it.
+"""
+
+
+def _name(end: Endpoint) -> str:
+    return f"{end[0]}.{end[1]}"
+
+
+def _line(text: str, tagged: Tagged[object], width: int) -> str:
+    tag = tagged.tag()
+    if not tag:
+        return text
+    return f"{text.ljust(width)}  [{tag}]"
+
+
+def _numbered(
+    entries: Sequence[tuple[str, Tagged[object]]], indent: str = ""
+) -> list[str]:
+    digits = len(str(len(entries)))
+    texts = [
+        f"{indent}{str(n).rjust(digits)}. {text}"
+        for n, (text, _) in enumerate(entries, start=1)
+    ]
+    width = max((len(t) for t in texts), default=0)
+    return [
+        _line(t, tagged, width) for t, (_, tagged) in zip(texts, entries, strict=True)
+    ]
+
+
+def _block(lines: list[str]) -> list[str]:
+    return ["```text", *lines, "```", ""]
+
+
+def render(wiring_map: Map) -> str:
+    out = [_HEAD, "## Managers", "", "In the order they are made and started.", ""]
+
+    name_width = max(len(t.value[0]) for t in wiring_map.managers)
+    out += _block(
+        _numbered(
+            [
+                (f"{t.value[0].ljust(name_width)}  {t.value[1]}", t)
+                for t in wiring_map.managers
+            ]
+        )
+    )
+
+    out += [
+        "## Signals",
+        "",
+        "Each signal and the slots it calls, in the order called: the order they",
+        "are connected in. A signal of `player` is the player window's own.",
+        "",
+    ]
+    lines: list[str] = []
+    for signal, slots in wiring_map.signals.items():
+        if lines:
+            lines.append("")
+        heading = wiring_map.signal_platforms[signal]
+        lines.append(_line(_name(signal), heading, 0))
+        # a slot is marked only where it is not on every system its signal is
+        lines += _numbered(
+            [
+                (_name(t.value), Tagged(t.value, frozenset(PLATFORMS)))
+                if t.platforms == heading.platforms
+                else (_name(t.value), t)
+                for t in slots
+            ],
+            indent="    ",
+        )
+    out += _block(lines)
+
+    out += [
+        "## Event filters",
+        "",
+        "Every event of the application, in the order asked: the first to take",
+        "one keeps it from the rest.",
+        "",
+    ]
+    out += _block(_numbered([(t.value, t) for t in wiring_map.global_event_filters]))
+    out += [
+        "The player window's, put in on it in its list's order. Qt asks the one",
+        "put in last first: an event sent to the player window is asked of them",
+        "in this order.",
+        "",
+    ]
+    out += _block(
+        _numbered([(t.value, t) for t in asked_by_qt(wiring_map.event_filters)])
+    )
+    out += [
+        "A drag or a drop over a video comes by its overlay, which passes it on",
+        "(`filter_event`): asked of the same filters the other way round, in the",
+        "list's order.",
+        "",
+    ]
+    out += _block(_numbered([(t.value, t) for t in wiring_map.event_filters]))
+
+    return "\n".join(out).rstrip("\n") + "\n"

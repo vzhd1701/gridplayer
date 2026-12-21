@@ -43,6 +43,17 @@ only from its own layer and those under it. Its `ignored_imports` are the
 imports that went against them when they were written down: take one off
 once it is gone, never add one; move the code instead.
 
+`docs/WIRING.md` maps what the managers connect, in the order Qt calls it,
+and which filter events, in the order asked: made from what they declare by
+`just wiring`, and a test fails while it is out of date. Regenerate it after
+changing a connection or a filter, and read its diff: a slot moved within a
+signal is a change of behaviour.
+A manager never connects to another manager's signal in its own code: it
+declares the connection, or the map would miss it. The real-app scenario
+`wiring` fails on a public signal holding a slot not declared
+(`wiring.undeclared_slots`, also handy on a running app); a signal named
+with a leading `_` is its manager's own.
+
 ## Driving the real app
 
 `tests/real_app` runs the real player offscreen, with VLC, driven through its

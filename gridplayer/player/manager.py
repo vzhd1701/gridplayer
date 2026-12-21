@@ -1,5 +1,6 @@
 from PyQt6.QtCore import QObject
 
+from gridplayer.player import wiring
 from gridplayer.utils.command_helpers import AND, NOT, OR
 
 
@@ -132,22 +133,16 @@ class ManagersManager(QObject):
         )
 
     def _init_connections(self):
-        for c_manager, c_list in self.connections.items():
-            for c_sig, c_slot in c_list:
-                c_sig = self._get_manager_function(c_manager, c_sig)
-                c_slot = self._get_manager_function(c_manager, c_slot)
+        # in the order docs/WIRING.md shows: the order Qt calls them in
+        for signal, slot in wiring.in_order(self.connections):
+            self._get_manager_function(signal).connect(self._get_manager_function(slot))
 
-                c_sig.connect(c_slot)
+    def _get_manager_function(self, end: wiring.Endpoint):
+        manager, function = end
 
-    def _get_manager_function(self, manager, signature):
-        if "." in signature:
-            manager, function = signature.split(".")
-        else:
-            function = signature
+        owner = self if manager == wiring.PLAYER else self._managers_inst[manager]
 
-        manager = self if manager == "s" else self._managers_inst[manager]
-
-        return getattr(manager, function)
+        return getattr(owner, function)
 
     def _register_commands(self, manager_name, manager):
         try:

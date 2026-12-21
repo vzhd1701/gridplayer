@@ -1,0 +1,212 @@
+from pathlib import Path
+
+import pytest
+from PyQt6.QtCore import QEvent, pyqtSignal
+from PyQt6.QtWidgets import QApplication
+
+from gridplayer.player import wiring
+from gridplayer.player.manager import ManagersManager
+from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.player import Player, declared
+from gridplayer.player.wiring import PLATFORMS, Declarations, Tagged
+
+MAP_FILE = Path(__file__).resolve().parent.parent / "docs" / "WIRING.md"
+
+
+def test_the_map_is_up_to_date():
+    written = MAP_FILE.read_bytes().decode("utf-8").replace("\r\n", "\n")
+
+    assert written == wiring.render(wiring.build(declared)), (
+        "docs/WIRING.md is out of date: run `just wiring`"
+    )
+
+
+@pytest.mark.parametrize("platform", PLATFORMS)
+def test_every_name_names_something(platform):
+    assert wiring.problems(declared(platform), Player) == []
+
+
+class _Speaker(ManagerBase):
+    said = pyqtSignal()
+
+    def heard(self): ...
+
+
+def test_a_misspelt_name_is_found():
+    declarations = Declarations(
+        managers={"a": _Speaker, "b": _Speaker},
+        connections={
+            "a": [("sad", "b.heard"), ("said", "b.herd"), ("said", "c.heard")],
+            "d": [],
+        },
+        event_filters=["a", "a"],
+        global_event_filters=["e"],
+    )
+
+    assert wiring.problems(declarations, Player) == [
+        "connections of d, which is no manager",
+        "event filter a twice",
+        "app event filter e, which is no manager",
+        "a.sad is no signal of _Speaker",
+        "b.herd is no slot of _Speaker",
+        "c.heard: no manager c",
+    ]
+
+
+def test_a_connection_made_twice_is_found():
+    declarations = Declarations(
+        managers={"a": _Speaker, "b": _Speaker},
+        connections={"a": [("said", "b.heard")], "b": [("a.said", "heard")]},
+    )
+
+    assert wiring.problems(declarations, Player) == ["a.said -> b.heard twice"]
+
+
+def test_the_player_is_named_as_s():
+    declarations = Declarations(
+        managers={"a": _Speaker},
+        connections={"a": [("s.restore_requested", "heard")]},
+    )
+
+    assert wiring.signals(declarations) == {
+        ("player", "restore_requested"): [("a", "heard")]
+    }
+    assert wiring.problems(declarations, Player) == []
+
+
+def test_platforms_merge_in_order_and_are_marked():
+    merged = wiring.merged(
+        {
+            "windows": ["a", "b", "w", "c"],
+            "linux": ["a", "b", "c", "l"],
+            "macos": ["a", "m", "b", "c"],
+        }
+    )
+
+    assert [t.value for t in merged] == ["a", "m", "b", "w", "c", "l"]
+    assert {t.value: t.tag() for t in merged} == {
+        "a": "",
+        "m": "macOS",
+        "b": "",
+        "w": "Windows",
+        "c": "",
+        "l": "Linux",
+    }
+
+
+def test_platforms_in_another_order_cannot_merge():
+    with pytest.raises(ValueError, match="another order"):
+        wiring.merged({"windows": ["a", "b"], "linux": ["b", "a"]})
+
+
+def test_a_tag_names_the_systems_in_one_order():
+    assert Tagged("x", frozenset({"macos", "windows"})).tag() == "Windows, macOS"
+
+
+class _Recorder(ManagerBase):
+    said = pyqtSignal()
+
+    calls: list
+
+    def first(self):
+        self.calls.append((self.objectName(), "first"))
+
+    def second(self):
+        self.calls.append((self.objectName(), "second"))
+
+
+def test_slots_are_called_in_the_order_the_map_shows():
+    connections = {
+        "b": [("a.said", "second"), ("a.said", "first")],
+        "a": [("said", "b.first"), ("said", "second")],
+    }
+
+    class Manager(ManagersManager):
+        def __init__(self):
+            super().__init__()
+            self.managers = {"a": _Recorder, "b": _Recorder}
+            self.connections = connections
+
+            self.init()
+
+    manager = Manager()
+    calls = []
+    for name, instance in manager._managers_inst.items():
+        instance.setObjectName(name)
+        instance.calls = calls
+
+    manager._managers_inst["a"].said.emit()
+
+    mapped = wiring.signals(Declarations(connections=connections))
+    assert calls == mapped[("a", "said")]
+
+
+class _Filter(ManagerBase):
+    asked: list
+
+    def eventFilter(self, event_object, event):
+        if event.type() == QEvent.Type.User:
+            self.asked.append(self.objectName())
+        return False
+
+
+def _filtering(names):
+    class Manager(ManagersManager):
+        def __init__(self):
+            super().__init__()
+            self.managers = dict.fromkeys(names, _Filter)
+            self.event_filters = list(names)
+
+            self.init()
+
+    manager = Manager()
+    asked = []
+    for name, instance in manager._managers_inst.items():
+        instance.setObjectName(name)
+        instance.asked = asked
+    return manager, asked
+
+
+def test_the_player_windows_filters_are_asked_in_the_order_the_map_shows():
+    names = ["a", "b", "c"]
+    manager, asked = _filtering(names)
+
+    QApplication.sendEvent(manager, QEvent(QEvent.Type.User))
+
+    assert asked == wiring.asked_by_qt(names)
+
+
+def test_what_an_overlay_passes_on_is_asked_in_the_lists_order():
+    names = ["a", "b", "c"]
+    manager, asked = _filtering(names)
+
+    manager.filter_event(QEvent(QEvent.Type.User))
+
+    assert asked == names
+
+
+def test_a_slot_connected_in_code_is_found():
+    declarations = Declarations(
+        managers={"a": _Speaker, "b": _Speaker},
+        connections={"a": [("said", "b.heard")]},
+    )
+
+    class Manager(ManagersManager):
+        def __init__(self):
+            super().__init__()
+            self.managers = declarations.managers
+            self.connections = declarations.connections
+
+            self.init()
+
+    manager = Manager()
+    owners = manager._managers_inst
+    assert wiring.undeclared_slots(owners, declarations) == []
+
+    owners["a"].said.connect(owners["b"].heard)
+    owners["b"].said.connect(owners["a"].heard)
+
+    assert wiring.undeclared_slots(owners, declarations) == [
+        "a.said: 2 slots, 1 declared",
+        "b.said: 1 slots, 0 declared",
+    ]
