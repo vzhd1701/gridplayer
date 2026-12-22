@@ -54,6 +54,11 @@ class ManagerBase(QObject):
     # "manager.name" of another, "s.name" the player's: made by
     # ManagersManager, shown in docs/wiring/MANAGERS.md
     connections: ClassVar[tuple[tuple[str, str], ...]] = ()
+    # (setting, "slot") pairs, or (settings, "slot"): the slot, of this manager,
+    # called with nothing once the value in effect of any of them has
+    # changed, whatever changed it (see PlaylistSettings); shown in
+    # docs/wiring/MANAGERS.md
+    on_settings: ClassVar[tuple[tuple[str | tuple[str, ...], str], ...]] = ()
     # see EventFilter; shown in docs/wiring/MANAGERS.md
     event_filters: ClassVar[tuple[EventFilter, ...]] = ()
 

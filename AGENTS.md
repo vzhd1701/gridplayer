@@ -44,10 +44,10 @@ imports that went against them when they were written down: take one off
 once it is gone, never add one; move the code instead.
 
 `docs/wiring/MANAGERS.md` maps what the managers connect, in the order Qt calls it,
-and which filter events, in the order asked: made from what they declare by
-`just wiring`, and a test fails while it is out of date. Regenerate it after
-changing a connection or a filter, and read its diff: a slot moved within a
-signal is a change of behaviour. `docs/wiring/COMMANDS.md`, made by the same
+which settings each hears of, and which filter events, in the order asked: made
+from what they declare by `just wiring`, and a test fails while it is out of
+date. Regenerate it after changing a connection, `on_settings` or a filter, and
+read its diff: a slot moved within a signal is a change of behaviour. `docs/wiring/COMMANDS.md`, made by the same
 recipe, lists each manager's commands and what names each (actions by
 role, menus made in code, calls through `ctx.commands`) and what other
 managers call of it: regenerate it after adding, removing or renaming a
@@ -67,6 +67,12 @@ or looked up by `getattr`, the map can't see it, and the test fails on it. The
 others are not all made yet in a manager's `__init__`: call them from
 `start()` on. In tests, `app=app_of(closed_videos={"remember": ...})`
 (`tests/conftest.py`) stands in for them.
+A manager that acts on a setting's change lists it in `on_settings` with the
+slot to call, which gets nothing and reads what it needs from
+`PlaylistSettings()`. It is told when the value in effect changes, whatever
+changed it (a menu, the Settings or Playlist window, a playlist opening): set the
+value, don't call the slot too. `Settings().set` alone tells nobody: only what
+the Settings window changes that way is told, once it closes.
 What a manager keeps and others read is a property of it, or a method if it is
 worked out: `self._app.active_block.block`, `self._app.grid.grid_state()`. Put
 nothing new in the context (`self._ctx`) but what video blocks read.

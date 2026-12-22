@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QApplication, QDialog, QWidget
 from gridplayer.models.grid_state import GridState
 from gridplayer.params.static import Background, GridMode
 from gridplayer.player.managers import settings as settings_manager
+from gridplayer.player.managers.background import BACKGROUND_SETTINGS
 from gridplayer.player.managers.settings import SettingsManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, _default_settings
@@ -148,7 +149,8 @@ def test_apply_settings_leaves_sponsorblock_be_when_unchanged(mocker):
 def test_apply_settings_puts_the_background_on(mocker, key, value):
     manager = _manager(mocker.Mock())
     changed = mocker.Mock()
-    manager.background_changed.connect(changed)
+    mocker.patch.object(Settings(), "get", side_effect=_default_settings.__getitem__)
+    PlaylistSettings().listen([(frozenset(BACKGROUND_SETTINGS), changed)])
     current = dict(_default_settings)
     current[key] = value
     mocker.patch.object(Settings(), "get", side_effect=current.__getitem__)
@@ -161,8 +163,8 @@ def test_apply_settings_puts_the_background_on(mocker, key, value):
 def test_apply_settings_leaves_the_background_be_when_unchanged(mocker):
     manager = _manager(mocker.Mock())
     changed = mocker.Mock()
-    manager.background_changed.connect(changed)
     mocker.patch.object(Settings(), "get", side_effect=_default_settings.__getitem__)
+    PlaylistSettings().listen([(frozenset(BACKGROUND_SETTINGS), changed)])
 
     manager._apply_settings(dict(_default_settings))
 

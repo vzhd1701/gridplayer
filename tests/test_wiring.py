@@ -9,6 +9,7 @@ from gridplayer.player.manager import ManagersManager
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.player import MANAGERS, Player, declared, made_order
 from gridplayer.player.wiring import PLATFORMS, Declarations, Tagged
+from gridplayer.playlist_settings import PlaylistSettings
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 MAP_FILE = DOCS / "wiring" / "MANAGERS.md"
@@ -140,6 +141,71 @@ def test_slots_are_called_in_the_order_the_map_shows():
 
     mapped = wiring.signals(Declarations(connections=connections))
     assert calls == mapped[("a", "said")]
+
+
+class _Listener(ManagerBase):
+    calls: list
+
+    def shown(self):
+        self.calls.append((self.objectName(), "shown"))
+
+    def timed(self):
+        self.calls.append((self.objectName(), "timed"))
+
+    def asks_for_more(self, value): ...
+
+
+_SHOW, _TIMEOUT = "playlist/overlay_show", "playlist/overlay_timeout"
+
+
+def _listening(*on_settings):
+    return type("L", (_Listener,), {"on_settings": on_settings})
+
+
+def test_a_change_is_told_in_the_order_the_map_shows():
+    managers = {
+        "a": _listening((_TIMEOUT, "timed"), ((_SHOW, _TIMEOUT), "shown")),
+        "b": _listening((_TIMEOUT, "timed"), (_SHOW, "shown")),
+    }
+
+    class Manager(ManagersManager):
+        def __init__(self):
+            super().__init__()
+            self.managers = managers
+
+            self.init()
+
+    manager = Manager()
+    calls = []
+    for name, instance in manager._managers_inst.items():
+        instance.setObjectName(name)
+        instance.calls = calls
+
+    PlaylistSettings().set(_TIMEOUT, 12)
+
+    mapped = wiring.settings_heard(managers)
+    assert calls == [slot for settings, slot in mapped if _TIMEOUT in settings]
+    assert calls == [("a", "timed"), ("a", "shown"), ("b", "timed")]
+
+
+def test_a_wrong_name_in_on_settings_is_found():
+    declarations = Declarations(
+        managers={
+            "a": _listening(
+                ("playlist/overlay_shown", "shown"),
+                (_SHOW, "timid"),
+                (_SHOW, "asks_for_more"),
+                (_TIMEOUT, "shown"),
+            )
+        }
+    )
+
+    assert wiring.problems(declarations, Player) == [
+        "a.shown hears of no setting playlist/overlay_shown",
+        "a.timid is no method of L",
+        "a.asks_for_more is called with nothing, but asks for more",
+        "a.shown in on_settings twice",
+    ]
 
 
 class _Filter(ManagerBase):

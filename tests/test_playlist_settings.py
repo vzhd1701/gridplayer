@@ -99,6 +99,135 @@ def test_set_is_noop_while_capture_suppressed():
     assert session.get("video_defaults/cell_view_mode") is VideoCellViewMode.STRETCH
 
 
+def _heard(*keys):
+    """What is told of changes to these, each time by its values then."""
+
+    told = []
+    PlaylistSettings().listen(
+        [
+            (
+                frozenset(keys),
+                lambda: told.append(tuple(PlaylistSettings().get(k) for k in keys)),
+            )
+        ]
+    )
+    return told
+
+
+def _defaults_changed(mocker, **changed):
+    """Other defaults saved, by the Settings window or another player."""
+
+    values = {**_default_settings, **{f"playlist/{k}": v for k, v in changed.items()}}
+    mocker.patch.object(Settings(), "get", side_effect=values.__getitem__)
+
+
+class TestTellingOfChanges:
+    def test_a_value_set_is_told_once_in_effect(self):
+        told = _heard("playlist/overlay_show")
+
+        PlaylistSettings().set("playlist/overlay_show", OverlayShow.NEVER)
+        PlaylistSettings().set("playlist/overlay_show", OverlayShow.NEVER)
+
+        assert told == [(OverlayShow.NEVER,)]
+
+    def test_the_default_made_the_playlists_own_is_no_change(self):
+        told = _heard("playlist/overlay_show")
+
+        PlaylistSettings().set("playlist/overlay_show", OverlayShow.POINTER)
+
+        assert PlaylistSettings().is_overridden("playlist/overlay_show")
+        assert told == []
+
+    def test_several_changed_together_are_told_once_all_in(self):
+        told = _heard("playlist/overlay_show", "playlist/overlay_timeout")
+        own = {
+            "playlist/overlay_show": OverlayShow.NEVER,
+            "playlist/overlay_timeout": 12,
+        }
+
+        PlaylistSettings().replace(own)
+        PlaylistSettings().clear()
+
+        assert told == [(OverlayShow.NEVER, 12), (OverlayShow.POINTER, 3)]
+
+    def test_a_reset_is_told(self):
+        PlaylistSettings().set("playlist/overlay_timeout", 12)
+        told = _heard("playlist/overlay_timeout")
+
+        PlaylistSettings().reset("playlist/overlay_timeout")
+
+        assert told == [(3,)]
+
+    def test_only_those_who_asked_are_told_in_their_order(self):
+        told = []
+        PlaylistSettings().listen(
+            [
+                (frozenset({"playlist/overlay_show"}), lambda: told.append("show")),
+                (
+                    frozenset({"playlist/overlay_timeout"}),
+                    lambda: told.append("timeout"),
+                ),
+                (
+                    frozenset({"playlist/overlay_timeout", "playlist/overlay_show"}),
+                    lambda: told.append("both"),
+                ),
+            ]
+        )
+
+        PlaylistSettings().set("playlist/overlay_timeout", 12)
+
+        assert told == ["timeout", "both"]
+
+    def test_a_default_changed_in_the_settings_window_is_told(self, mocker):
+        told = _heard("playlist/overlay_timeout")
+        _defaults_changed(mocker, overlay_timeout=12)
+
+        PlaylistSettings().tell_changes()
+
+        assert told == [(12,)]
+
+    def test_a_default_under_the_playlists_own_value_is_not(self, mocker):
+        PlaylistSettings().set("playlist/overlay_timeout", 5)
+        told = _heard("playlist/overlay_timeout")
+        _defaults_changed(mocker, overlay_timeout=12)
+
+        PlaylistSettings().tell_changes()
+
+        assert told == []
+
+    def test_a_default_another_window_changed_is_told_once_noticed(self, mocker):
+        """Two players share the settings file: one of the other's shows up
+        in this one with nobody telling."""
+
+        key = "playlist/show_overlay_border"
+        told = _heard(key)
+        _defaults_changed(mocker, show_overlay_border=False)
+
+        # the item still ticked here, chosen to turn it off
+        PlaylistSettings().set(key, False)
+        PlaylistSettings().set(key, True)
+
+        assert told == [(False,), (True,)]
+
+    def test_and_so_it_is_as_a_playlist_opens(self, mocker):
+        told = _heard("playlist/overlay_timeout")
+        _defaults_changed(mocker, overlay_timeout=12)
+
+        PlaylistSettings().replace({"playlist/overlay_show": OverlayShow.NEVER})
+
+        assert told == [(12,)]
+
+    def test_from_now_on_is_told_once(self, mocker):
+        values = dict(_default_settings)
+        mocker.patch.object(Settings(), "get", side_effect=values.__getitem__)
+        mocker.patch.object(Settings(), "set", side_effect=values.__setitem__)
+        told = _heard("playlist/warn_many_cells")
+
+        PlaylistSettings().set_from_now_on("playlist/warn_many_cells", False)
+
+        assert told == [(False,)]
+
+
 def test_playlist_settings_saves_view_mode_even_without_edit_signal():
     from gridplayer.dialogs.playlist_settings import PlaylistSettingsDialog
 

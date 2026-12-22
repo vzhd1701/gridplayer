@@ -7,12 +7,15 @@ declare, without making one, for every platform at once. `just wiring`
 that is out of date.
 """
 
+import inspect
 import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Generic, TypeVar
 
 from PyQt6.QtCore import QObject, pyqtSignal
+
+from gridplayer.settings import default_value
 
 PLATFORMS = ("windows", "linux", "macos")
 _PLATFORM_NAMES = {"windows": "Windows", "linux": "Linux", "macos": "macOS"}
@@ -22,6 +25,8 @@ PLAYER = "player"
 _PLAYER_PREFIX = "s"
 
 Endpoint = tuple[str, str]
+# the settings, and the slot called when any of them changes
+Heard = tuple[tuple[str, ...], Endpoint]
 
 _T = TypeVar("_T")
 _T_co = TypeVar("_T_co", covariant=True)
@@ -79,6 +84,52 @@ def signals(declarations: Declarations) -> dict[Endpoint, list[Endpoint]]:
     return slots
 
 
+def settings_heard(managers: Mapping[str, type]) -> list[Heard]:
+    """What the managers want to hear of, in the order they are told."""
+
+    return [
+        ((settings,) if isinstance(settings, str) else settings, (name, slot))
+        for name, manager in managers.items()
+        for settings, slot in getattr(manager, "on_settings", ())
+    ]
+
+
+def _settings_problems(managers: Mapping[str, type]) -> list[str]:
+    found = []
+    slots: set[Endpoint] = set()
+
+    for settings, slot in settings_heard(managers):
+        # told once of all it hears of, not once by each entry
+        if slot in slots:
+            found.append(f"{_name(slot)} in on_settings twice")
+        slots.add(slot)
+
+        manager = managers[slot[0]]
+        method = getattr(manager, slot[1], None)
+        if not callable(method) or isinstance(method, pyqtSignal):
+            found.append(f"{_name(slot)} is no method of {manager.__name__}")
+        elif not _takes_nothing(method):
+            found.append(f"{_name(slot)} is called with nothing, but asks for more")
+
+        for setting in settings:
+            try:
+                default_value(setting)
+            except KeyError:
+                found.append(f"{_name(slot)} hears of no setting {setting}")
+
+    return found
+
+
+def _takes_nothing(method: Callable) -> bool:
+    """Called on its manager with no arguments."""
+
+    try:
+        inspect.signature(method).bind(None)
+    except TypeError:
+        return False
+    return True
+
+
 def problems(declarations: Declarations, player: type) -> list[str]:
     """What names nothing, or is there twice: found here rather than when
     the player is made."""
@@ -121,7 +172,7 @@ def problems(declarations: Declarations, player: type) -> list[str]:
             elif not is_signal and not (callable(attr) or isinstance(attr, pyqtSignal)):
                 found.append(f"{_name(end)} is no slot of {owner.__name__}")
 
-    return found
+    return found + _settings_problems(managers)
 
 
 def undeclared_slots(
@@ -196,6 +247,7 @@ class Map:
     managers: list[Tagged[tuple[str, str, str]]]
     signals: dict[Endpoint, list[Tagged[Endpoint]]]
     signal_platforms: dict[Endpoint, Tagged[Endpoint]]
+    settings: list[Tagged[Heard]]
     global_event_filters: list[Tagged[str]]
     event_filters: list[Tagged[str]]
 
@@ -237,6 +289,7 @@ def build(declared: Callable[[str], Declarations]) -> Map:
             )
             for signal in signal_names
         },
+        settings=merged({p: settings_heard(d.managers) for p, d in each.items()}),
         global_event_filters=merged(
             {p: d.global_event_filters for p, d in each.items()}
         ),
@@ -249,9 +302,9 @@ def build(declared: Callable[[str], Declarations]) -> Map:
 _HEAD = """\
 # Managers
 
-What the managers connect and filter, put together from what they declare.
-Made by `just wiring`: don't edit it by hand. A test fails while it is out of
-date.
+What the managers connect, hear of and filter, put together from what they
+declare. Made by `just wiring`: don't edit it by hand. A test fails while it is
+out of date.
 
 An entry marked with a system is there only on it.
 """
@@ -340,6 +393,19 @@ def render(wiring_map: Map) -> str:
             ],
             indent="    ",
         )
+    out += _block(lines)
+
+    out += [
+        "## Settings",
+        "",
+        "Each slot called when the value in effect of a setting under it has",
+        "changed, in the order called.",
+        "",
+    ]
+    lines = []
+    told = _numbered([(_name(t.value[1]), t) for t in wiring_map.settings])
+    for line, heard in zip(told, wiring_map.settings, strict=True):
+        lines += [line, *(f"    {setting}" for setting in heard.value[0])]
     out += _block(lines)
 
     out += [

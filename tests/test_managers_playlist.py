@@ -12,7 +12,7 @@ from gridplayer.models.audio_selection import AudioExternal
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.models.grid_state import GridCell, GridState
-from gridplayer.models.overlay_rules import OverlayRules
+from gridplayer.models.overlay_rules import OVERLAY_SETTINGS, OverlayRules
 from gridplayer.models.playlist import (
     FORMAT_ID,
     FORMAT_VERSION,
@@ -32,6 +32,7 @@ from gridplayer.params.static import (
     VideoInitialState,
     VideoTransform,
 )
+from gridplayer.player.managers.background import BACKGROUND_SETTINGS
 from gridplayer.player.managers.playlist import PlaylistManager
 from gridplayer.playlist_settings import PlaylistSettings, grid_overrides_from_state
 from gridplayer.settings import Settings, _default_settings
@@ -221,12 +222,22 @@ def _collect_session_signals(manager):
         collected["pause_background_videos"].append
     )
     manager.pause_minimized_loaded.connect(collected["pause_minimized"].append)
-    manager.overlay_loaded.connect(
-        lambda: collected["overlay"].append(
-            OverlayRules.from_settings(PlaylistSettings().get)
-        )
+    PlaylistSettings().listen(
+        [
+            (
+                frozenset(OVERLAY_SETTINGS),
+                lambda: collected["overlay"].append(
+                    OverlayRules.from_settings(PlaylistSettings().get)
+                ),
+            ),
+            (
+                frozenset(BACKGROUND_SETTINGS),
+                lambda: collected["background"].append(
+                    PlaylistSettings().get("playlist/background_color")
+                ),
+            ),
+        ]
     )
-    manager.background_loaded.connect(lambda: collected["background"].append(True))
     manager.grid_state_loaded.connect(collected["grid_state"].append)
     return collected
 
@@ -275,6 +286,8 @@ def test_close_playlist_resets_session_to_settings_defaults(mocker):
     manager, _parent = _make_manager(_ctx_with_grid(GridState()))
     mocker.patch.object(manager, "check_playlist_save", return_value=True)
     _patch_playlist_settings(mocker, _CUSTOM_PLAYLIST_DEFAULTS)
+    PlaylistSettings().set("playlist/overlay_timeout", 12)
+    PlaylistSettings().set("playlist/background_color", "#1e3a5f")
 
     collected = _collect_session_signals(manager)
     closed = []
@@ -293,8 +306,8 @@ def test_close_playlist_resets_session_to_settings_defaults(mocker):
     assert collected["pause_background_videos"] == [False]
     assert collected["pause_minimized"] == [False]
     assert _overlays(collected) == [(OverlayShow.NEVER, True, 7)]
-    # read where it is put
-    assert collected["background"] == [True]
+    default_color = _default_settings["playlist/background_color"]
+    assert collected["background"] == [default_color]
     assert collected["grid_state"] == [
         GridState(mode=GridMode.AUTO_COLS, is_fit=False, size=3)
     ]
@@ -383,10 +396,9 @@ def test_load_playlist_applies_file_settings_after_reset(mocker):
     assert collected["disable_mouse_wheel_events"] == [True, False]
     assert collected["pause_background_videos"] == [False, True]
     assert collected["pause_minimized"] == [False, True]
-    assert _overlays(collected) == [
-        (OverlayShow.NEVER, True, 7),
-        (OverlayShow.POINTER, False, 3),
-    ]
+    # only what changes is told: closed, it had none of its own
+    assert _overlays(collected) == [(OverlayShow.POINTER, False, 3)]
+    assert collected["background"] == []
     assert collected["grid_state"] == [
         GridState(mode=GridMode.AUTO_COLS, is_fit=False, size=3),
         GridState(mode=GridMode.AUTO_ROWS, is_fit=True, size=0),

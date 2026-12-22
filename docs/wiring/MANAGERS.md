@@ -1,8 +1,8 @@
 # Managers
 
-What the managers connect and filter, put together from what they declare.
-Made by `just wiring`: don't edit it by hand. A test fails while it is out of
-date.
+What the managers connect, hear of and filter, put together from what they
+declare. Made by `just wiring`: don't edit it by hand. A test fails while it is
+out of date.
 
 An entry marked with a system is there only on it.
 
@@ -139,9 +139,6 @@ player.update_check_requested
 playlist.alert
     1. window_state.activate_window
 
-playlist.background_loaded
-    1. background.apply
-
 playlist.bookmarks_loaded
     1. bookmarks.set_bookmarks
 
@@ -164,9 +161,6 @@ playlist.grid_state_loaded
 
 playlist.lists_loaded
     1. lists.set_lists
-
-playlist.overlay_loaded
-    1. video_blocks.apply_overlay_settings
 
 playlist.pause_background_videos_loaded
     1. single_mode.set_pause_background_videos
@@ -225,18 +219,12 @@ recent_list.error
 recent_list.playlist_opened
     1. playlist.load_playlist_file
 
-settings.background_changed
-    1. background.apply
-
 settings.gpu_reset_settings_changed  [Windows]
     1. gpu_reset.apply_settings
 
 settings.keymap_changed
     1. actions.apply_bindings
     2. media_session.refresh
-
-settings.overlay_changed
-    1. video_blocks.apply_overlay_settings
 
 settings.reload
     1. video_blocks.reload_videos
@@ -365,6 +353,32 @@ window_state.closing
 
 window_state.pause_on_minimize
     1. video_blocks.cmd_all_pause
+```
+
+## Settings
+
+Each slot called when the value in effect of a setting under it has
+changed, in the order called.
+
+```text
+1. video_blocks.apply_overlay_settings
+    playlist/overlay_show
+    playlist/overlay_delayed
+    playlist/overlay_delay
+    playlist/overlay_timeout
+    playlist/overlay_keep_pointed
+    playlist/overlay_fade
+    playlist/overlay_on_load
+    playlist/overlay_line
+    playlist/overlay_marks
+    playlist/overlay_marks_shown
+    playlist/overlay_opacity
+    playlist/overlay_parts
+    playlist/show_overlay_border
+2. background.apply
+    playlist/background
+    playlist/background_color
+    playlist/background_title_bar_theme
 ```
 
 ## Event filters

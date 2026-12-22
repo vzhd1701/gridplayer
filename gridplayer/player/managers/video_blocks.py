@@ -8,7 +8,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from gridplayer.dialogs.audio_delay import SetAudioDelayDialog
 from gridplayer.dialogs.input_dialog import QCustomSpinboxInput, QCustomSpinboxTimeInput
 from gridplayer.dialogs.subtitle_delay import SetSubtitleDelayDialog
-from gridplayer.models.overlay_rules import OverlayRules
+from gridplayer.models.overlay_rules import OVERLAY_SETTINGS, OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.audio_effects import unavailable_effects
@@ -154,6 +154,8 @@ class VideoBlocksManager(ManagerBase):
     close_all_signal = pyqtSignal()
 
     connections = (("reload_all_closed", "video_driver.cleanup"),)
+
+    on_settings = ((OVERLAY_SETTINGS, "apply_overlay_settings"),)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -448,7 +450,6 @@ class VideoBlocksManager(ManagerBase):
 
     def choose_overlay_show(self, show: OverlayShow):
         PlaylistSettings().set("playlist/overlay_show", show)
-        self.apply_overlay_settings()
 
     def _toggle_overlay_show(self, show: OverlayShow):
         """Show overlay set to it, or back to the pointer from it."""
@@ -460,7 +461,6 @@ class VideoBlocksManager(ManagerBase):
         PlaylistSettings().set(
             "playlist/show_overlay_border", not self._ctx.overlay.is_border
         )
-        self.apply_overlay_settings()
 
     def set_overlays_suppressed(self, is_suppressed: bool):
         """No overlay, nor anything left of one, while the layout is

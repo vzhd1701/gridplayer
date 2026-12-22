@@ -2,6 +2,7 @@ from PyQt6.QtCore import QObject
 
 from gridplayer.player import wiring
 from gridplayer.player.app import App
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.command_helpers import AND, NOT, OR
 
 
@@ -92,6 +93,7 @@ class ManagersManager(QObject):
     def init(self):
         self._init_managers_instances()
         self._init_connections()
+        self._listen_to_settings()
         self._init_event_filters()
 
         self._start_managers()
@@ -151,6 +153,15 @@ class ManagersManager(QObject):
         # in the order docs/wiring/MANAGERS.md shows: the order Qt calls them in
         for signal, slot in wiring.in_order(self.connections):
             self._get_manager_function(signal).connect(self._get_manager_function(slot))
+
+    def _listen_to_settings(self):
+        # in the order docs/wiring/MANAGERS.md shows
+        PlaylistSettings().listen(
+            [
+                (frozenset(settings), self._get_manager_function(slot))
+                for settings, slot in wiring.settings_heard(self.managers)
+            ]
+        )
 
     def _get_manager_function(self, end: wiring.Endpoint):
         manager, function = end

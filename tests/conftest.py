@@ -310,8 +310,11 @@ def _qapp_session():
 
 @pytest.fixture(autouse=True)
 def _clear_playlist_settings():
+    # nor told to the managers of the test before, gone by now
+    PlaylistSettings().listen([])
     PlaylistSettings().clear()
     yield
+    PlaylistSettings().listen([])
     PlaylistSettings().clear()
 
 

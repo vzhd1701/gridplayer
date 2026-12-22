@@ -1,3 +1,4 @@
+from collections.abc import Callable, Iterable, Sequence
 from contextlib import contextmanager
 
 from pydantic import Field
@@ -14,11 +15,21 @@ _INSTANCE = None
 
 SAVE_ALL_KEY = "playlist/save_all_settings"
 
+# the settings, and what is called once any of them has changed
+Listener = tuple[frozenset[str], Callable[[], object]]
+
 
 class _PlaylistSettings:
+    """The settings as they are in effect: the open playlist's own values,
+    and Settings() for the rest. Who listens is told when a value in effect
+    has changed, not when it was only set again."""
+
     def __init__(self):
         self._overrides: dict = {}
         self._suppress = False
+        self._listeners: tuple[Listener, ...] = ()
+        # each setting listened to, as it was when last told
+        self._told: dict[str, object] = {}
 
     def get(self, key: str):
         if key in self._overrides:
@@ -32,6 +43,7 @@ class _PlaylistSettings:
         if self._suppress:
             return
         self._overrides[key] = value
+        self.tell_changes([key])
 
     def set_from_now_on(self, key: str, value) -> None:
         """For this playlist and those after it, as "Don't ask again" says:
@@ -40,16 +52,45 @@ class _PlaylistSettings:
         Settings().set(key, value)
 
         if self.is_overridden(key):
-            self.set(key, value)
+            self._overrides[key] = value
+
+        self.tell_changes([key])
 
     def reset(self, key: str) -> None:
         self._overrides.pop(key, None)
+        self.tell_changes([key])
 
     def replace(self, overrides: dict) -> None:
         self._overrides = dict(overrides)
+        self.tell_changes()
 
     def clear(self) -> None:
-        self._overrides = {}
+        self.replace({})
+
+    def listen(self, listeners: Sequence[Listener]) -> None:
+        """Who is told of changes from now on, in this order, in place of
+        those before: what the managers declare in `on_settings`."""
+
+        self._listeners = tuple(listeners)
+        self._told = {
+            key: self.get(key) for keys, _slot in self._listeners for key in keys
+        }
+
+    def tell_changes(self, keys: Iterable[str] | None = None) -> None:
+        """Tell of what is no longer as it was last told, of `keys` only if
+        given: each listener once, however many of its settings changed.
+
+        Not of what a write changed: with two players open, the settings one
+        saves turn up in the other's Settings(), which tells nobody."""
+
+        listened = self._told.keys() if keys is None else self._told.keys() & set(keys)
+        now = {key: self.get(key) for key in listened}
+        changed = {key for key, value in now.items() if value != self._told[key]}
+        self._told.update(now)
+
+        for heard, slot in self._listeners:
+            if not changed.isdisjoint(heard):
+                slot()
 
     def as_dict(self) -> dict:
         return dict(self._overrides)

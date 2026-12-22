@@ -3,12 +3,10 @@ from PyQt6.QtCore import pyqtSignal
 
 from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.settings import SettingsDialog
-from gridplayer.models.overlay_rules import OVERLAY_SETTINGS
 from gridplayer.params import env
 from gridplayer.params.settings_bindings import GRID_STATE_ATTR
 from gridplayer.params.sponsorblock import SPONSORBLOCK_SETTINGS
 from gridplayer.params.theme import apply_theme
-from gridplayer.player.managers.background import BACKGROUND_SETTINGS
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.managers.gpu_reset import GPU_RESET_SETTINGS
 from gridplayer.playlist_settings import PlaylistSettings, grid_values_from_state
@@ -47,8 +45,6 @@ class SettingsManager(ManagerBase):
     set_bookmarks_shared = pyqtSignal(bool)
     sponsorblock_changed = pyqtSignal()
     tray_settings_changed = pyqtSignal()
-    background_changed = pyqtSignal()
-    overlay_changed = pyqtSignal()
     gpu_reset_settings_changed = pyqtSignal()
 
     connections = (
@@ -85,7 +81,6 @@ class SettingsManager(ManagerBase):
         ("set_single_mode_strip_side", "single_mode.relayout"),
         ("set_single_mode_crop", "single_mode.apply_crop"),
         ("set_pause_minimized", "window_state.set_pause_minimized"),
-        ("overlay_changed", "video_blocks.apply_overlay_settings"),
         (
             "set_subtitle_encoding",
             "video_blocks.apply_subtitle_encoding",
@@ -195,12 +190,8 @@ class SettingsManager(ManagerBase):
         if self._setting_changes(previous_settings, TRAY_SETTINGS):
             self.tray_settings_changed.emit()
 
-        # what the playlist doesn't pick itself; read where it is put
-        if self._setting_changes(previous_settings, BACKGROUND_SETTINGS):
-            self.background_changed.emit()
-
-        if self._setting_changes(previous_settings, OVERLAY_SETTINGS):
-            self.overlay_changed.emit()
+        # the managers that asked for some in `on_settings`
+        PlaylistSettings().tell_changes()
 
         if self._setting_changes(previous_settings, GPU_RESET_SETTINGS):
             self.gpu_reset_settings_changed.emit()

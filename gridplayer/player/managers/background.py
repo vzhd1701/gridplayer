@@ -17,15 +17,12 @@ class BackgroundManager(ManagerBase):
 
     name = "background"
 
-    connections = (
-        ("playlist.background_loaded", "apply"),
-        ("settings.background_changed", "apply"),
-    )
+    on_settings = ((BACKGROUND_SETTINGS, "apply"),)
 
     def start(self):
         self.apply()
 
-    def apply(self, *_):
+    def apply(self):
         settings = PlaylistSettings()
         color = background_color(
             settings.get("playlist/background"),

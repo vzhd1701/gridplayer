@@ -79,10 +79,6 @@ class PlaylistManager(ManagerBase):
     pause_minimized_loaded = pyqtSignal(bool)
     single_mode_crop_loaded = pyqtSignal(int)
     subtitle_encoding_loaded = pyqtSignal(str)
-    # the colour behind the videos, read where it is put
-    background_loaded = pyqtSignal()
-    # how the overlays behave, read by the videos
-    overlay_loaded = pyqtSignal()
     videos_loaded = pyqtSignal(list)
 
     alert = pyqtSignal()
@@ -123,7 +119,6 @@ class PlaylistManager(ManagerBase):
             "window_state.set_pause_minimized",
         ),
         ("single_mode_crop_loaded", "single_mode.apply_crop"),
-        ("overlay_loaded", "video_blocks.apply_overlay_settings"),
         (
             "subtitle_encoding_loaded",
             "video_blocks.apply_subtitle_encoding",
@@ -701,8 +696,6 @@ class PlaylistManager(ManagerBase):
                     session.get("video_defaults/subtitle_encoding"),
                 ),
             )
-            self.background_loaded.emit()
-            self.overlay_loaded.emit()
 
     def _set_saved_playlist(self, path: Path | None) -> None:
         self._saved_playlist_path = path
