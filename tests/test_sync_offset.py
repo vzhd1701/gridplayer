@@ -345,6 +345,7 @@ class TestAskedWhileOnItsWay:
     def _block(self):
         block = MagicMock()
         block.is_video_initialized = True
+        block.is_loading = False
         block._is_state_change_in_progress = False
         block._wanted_pause = None
         block.video_params.is_paused = False

@@ -3227,6 +3227,10 @@ class VideoBlock(QWidget):
             self._wanted_pause = paused
             return
 
+        if self.video_driver is not None and self.is_loading:
+            self._pause_once_loaded(paused)
+            return
+
         self._wanted_pause = None
 
         if not self.is_video_initialized:
@@ -3245,6 +3249,23 @@ class VideoBlock(QWidget):
         # reports stop while it's paused, and come again from scratch
         self.time_ahead.forget_reports()
         self.video_driver.set_pause(paused)
+
+    def _pause_once_loaded(self, paused):
+        """A video loading, opened paused, to play once it is up: said to
+        the player then, a load begun over it would lose it. Paused again
+        meanwhile, it stays as opened; one opened playing plays."""
+
+        if self.video_params is None or paused == self.video_params.is_paused:
+            return
+
+        if paused and self._wanted_pause is None:
+            return
+
+        self._wanted_pause = paused
+        # so too should this load fail, and be tried again
+        self._set_playback_state(
+            VideoInitialState.PAUSED if paused else VideoInitialState.PLAYING
+        )
 
     def play_pause(self):
         """Play or pause as the viewer asked, the others following where

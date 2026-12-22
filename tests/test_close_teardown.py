@@ -450,3 +450,58 @@ def test_videos_closed_are_said_to_be_gone_at_once(blocks_manager):
         manager.close_all()
 
         assert removed == [blocks]
+
+
+class TestPausedWhileLoading:
+    """A cell of a reload, as Single Mode is left or the window is back
+    before it is up: a load begun over the one under way could leave it
+    paused for good."""
+
+    @pytest.fixture
+    def loading(self, cell, mocker):
+        block, _ = cell
+        block.video_params = Video(uri="/video.mp4")
+        block.video_params.playback_state = VideoInitialState.PAUSED
+        block.video_driver = mocker.Mock(is_video_initialized=False)
+        block._start_load = mocker.Mock()
+        yield block
+        block.video_driver = None
+
+    def _loaded(self, block, is_paused=True):
+        block.video_driver.is_video_initialized = True
+        block.playback_status_changed(is_paused)
+
+    def test_it_plays_once_loaded_with_no_second_load(self, loading):
+        loading.set_pause(False)
+
+        loading._start_load.assert_not_called()
+        assert loading.is_meant_to_play
+
+        self._loaded(loading)
+
+        loading.video_driver.set_pause.assert_called_once_with(False)
+
+    def test_paused_again_before_it_is_up_it_stays_paused(self, loading):
+        loading.set_pause(False)
+        loading.set_pause(True)
+
+        self._loaded(loading)
+
+        loading.video_driver.set_pause.assert_not_called()
+        assert loading.video_params.is_paused
+
+    def test_one_loading_to_play_is_left_to(self, loading):
+        loading.video_params.playback_state = VideoInitialState.PLAYING
+
+        loading.set_pause(False)
+        self._loaded(loading, is_paused=False)
+
+        loading._start_load.assert_not_called()
+        loading.video_driver.set_pause.assert_not_called()
+
+    def test_a_stopped_one_is_loaded_to_play(self, loading):
+        loading.video_params.playback_state = VideoInitialState.STOPPED
+
+        loading.set_pause(False)
+
+        loading._start_load.assert_called_once()

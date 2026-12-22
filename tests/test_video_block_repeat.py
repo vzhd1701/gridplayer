@@ -318,6 +318,7 @@ def test_set_pause_uninitialized_stopped_loads(mocker):
     block = mocker.Mock()
     block._is_state_change_in_progress = False
     block.is_video_initialized = False
+    block.is_loading = False
     block.video_params = mocker.Mock()
     block.set_own_pause = partial(VideoBlock.set_own_pause, block)
 
@@ -332,6 +333,7 @@ def test_set_pause_uninitialized_pause_is_noop(mocker):
     block = mocker.Mock()
     block._is_state_change_in_progress = False
     block.is_video_initialized = False
+    block.is_loading = False
     block.video_params = mocker.Mock()
     block.set_own_pause = partial(VideoBlock.set_own_pause, block)
 
