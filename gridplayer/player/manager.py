@@ -11,6 +11,7 @@ class Commands:
     def __setattr__(self, command_name, command_func):
         if command_name == "_commands":
             super().__setattr__(command_name, command_func)
+            return
         self._commands[command_name] = command_func
 
     def __getattr__(self, command_name):
@@ -52,6 +53,7 @@ class Context:
     def __setattr__(self, var_name, var_value):
         if var_name == "_context":
             super().__setattr__(var_name, var_value)
+            return
         self._context[var_name] = var_value
 
     def __getattr__(self, var_name):
