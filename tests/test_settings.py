@@ -1,3 +1,4 @@
+import os
 import threading
 
 import pytest
@@ -51,6 +52,58 @@ def test_a_setting_read_on_another_thread_while_a_list_is_saved(tmp_path):
     thread.join()
 
     assert set(read) == {"de_DE"}
+
+
+@pytest.mark.skipif(not hasattr(os, "fork"), reason="no fork here")
+def test_a_process_forked_while_another_thread_reads_a_setting(tmp_path):
+    """The lock held by that thread was held for good in the new process."""
+
+    settings = _make_settings(tmp_path, {"player/language": "de_DE"})
+    is_done = threading.Event()
+
+    def reader():
+        while not is_done.is_set():
+            settings.get("player/language")
+
+    thread = threading.Thread(target=reader)
+    thread.start()
+    try:
+        for _ in range(50):
+            pid = os.fork()
+            if pid == 0:
+                is_free = _Settings._lock.acquire(timeout=5)
+                os._exit(0 if is_free else 1)
+            _, status = os.waitpid(pid, 0)
+            assert status == 0
+    finally:
+        is_done.set()
+        thread.join()
+
+
+def test_no_thread_holds_the_lock_as_a_process_is_forked(monkeypatch):
+    monkeypatch.setattr(_Settings, "_lock", threading.RLock())
+
+    def is_free():
+        got = []
+
+        def take():
+            got.append(_Settings._lock.acquire(blocking=False))
+            if got[0]:
+                _Settings._lock.release()
+
+        thread = threading.Thread(target=take)
+        thread.start()
+        thread.join()
+        return got[0]
+
+    _Settings.hold_for_fork()
+    assert not is_free()
+    _Settings.forked()
+    assert is_free()
+
+    _Settings.hold_for_fork()
+    _Settings.forked_in_child()
+    assert is_free()
 
 
 def test_migrate_track_changes_true_to_ask(tmp_path):

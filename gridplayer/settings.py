@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import threading
 from contextlib import suppress
 from enum import Enum
@@ -428,6 +429,22 @@ class _Settings:
     # meanwhile was looked for in there. One thread at a time, then
     _lock = threading.RLock()
 
+    @classmethod
+    def hold_for_fork(cls):
+        """Linux: a process forked while another thread held the lock would
+        wait for it for good, that thread not being there to let it go. Taken
+        by the one that forks, no other has it then."""
+
+        cls._lock.acquire()
+
+    @classmethod
+    def forked(cls):
+        cls._lock.release()
+
+    @classmethod
+    def forked_in_child(cls):
+        cls._lock = threading.RLock()
+
     def __init__(self):
         settings_path = get_app_data_dir() / "settings.ini"
 
@@ -783,6 +800,14 @@ class _Settings:
             return str(setting_value)
 
         return str(setting_value)
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(
+        before=_Settings.hold_for_fork,
+        after_in_parent=_Settings.forked,
+        after_in_child=_Settings.forked_in_child,
+    )
 
 
 def Settings():
