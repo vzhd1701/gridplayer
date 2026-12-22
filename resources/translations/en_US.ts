@@ -1172,7 +1172,7 @@
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="player/managers/tray.py" line="129" />
+        <location filename="player/managers/tray.py" line="142" />
         <location filename="params/actions.py" line="3972" />
         <source>Quit</source>
         <translation type="unfinished" />
@@ -1450,14 +1450,14 @@
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="player/managers/tray.py" line="176" />
-        <location filename="player/managers/tray.py" line="117" />
+        <location filename="player/managers/tray.py" line="189" />
+        <location filename="player/managers/tray.py" line="130" />
         <source>Show</source>
         <extracomment>tray menu item: shows the player's window</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="player/managers/tray.py" line="179" />
+        <location filename="player/managers/tray.py" line="192" />
         <source>Hide</source>
         <extracomment>tray menu item: hides the player's window</extracomment>
         <translation type="unfinished" />
@@ -2565,7 +2565,7 @@ One per video: every video gets its own cell, even inside folders and playlists.
     </message>
     <message>
         <location filename="player/managers/add_videos.py" line="477" />
-        <location filename="dialogs/media_list.py" line="3096" />
+        <location filename="dialogs/media_list.py" line="3098" />
         <source>Add URL(s)</source>
         <comment>Header</comment>
         <translation type="unfinished" />
@@ -2876,7 +2876,7 @@ One per video: every video gets its own cell, even inside folders and playlists.
 </context><context>
     <name>Dialog - Enter timecode</name>
     <message>
-        <location filename="widgets/video_block.py" line="1122" />
+        <location filename="widgets/video_block.py" line="1126" />
         <location filename="player/managers/video_blocks.py" line="385" />
         <source>Enter timecode</source>
         <comment>Header</comment>
@@ -3024,754 +3024,754 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4099" />
-        <location filename="dialogs/media_list.py" line="1710" />
+        <location filename="dialogs/media_list.py" line="4101" />
+        <location filename="dialogs/media_list.py" line="1712" />
         <source>Add Files…</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4104" />
-        <location filename="dialogs/media_list.py" line="1713" />
+        <location filename="dialogs/media_list.py" line="4106" />
+        <location filename="dialogs/media_list.py" line="1715" />
         <source>Add Folder…</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4109" />
-        <location filename="dialogs/media_list.py" line="1716" />
+        <location filename="dialogs/media_list.py" line="4111" />
+        <location filename="dialogs/media_list.py" line="1718" />
         <source>Add Links…</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="1719" />
+        <location filename="dialogs/media_list.py" line="1721" />
         <source>View</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="1724" />
+        <location filename="dialogs/media_list.py" line="1726" />
         <source>Sort</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="1730" />
+        <location filename="dialogs/media_list.py" line="1732" />
         <source>Export…</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="1731" />
+        <location filename="dialogs/media_list.py" line="1733" />
         <source>Save the list as an M3U file</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="1782" />
+        <location filename="dialogs/media_list.py" line="1784" />
         <source>Updates from its source. Only your changes are saved in the playlist. Unlink it to add items or reorder them by hand.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3762" />
-        <location filename="dialogs/media_list.py" line="1875" />
+        <location filename="dialogs/media_list.py" line="3764" />
+        <location filename="dialogs/media_list.py" line="1877" />
         <source>Try Again</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="1882" />
+        <location filename="dialogs/media_list.py" line="1884" />
         <source>Details</source>
         <extracomment>button on the box saying the list could not be read: shows the full error</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="1892" />
+        <location filename="dialogs/media_list.py" line="1894" />
         <source>Hide</source>
         <extracomment>tooltip of the cross button that hides the box saying the list could not be read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3643" />
-        <location filename="dialogs/media_list.py" line="1929" />
+        <location filename="dialogs/media_list.py" line="3645" />
+        <location filename="dialogs/media_list.py" line="1931" />
         <source>Linked</source>
         <translation type="unfinished" />
     </message>
     <message>
         <location filename="dialogs/unlink_list.py" line="69" />
-        <location filename="dialogs/media_list.py" line="4079" />
-        <location filename="dialogs/media_list.py" line="1936" />
-        <location filename="dialogs/media_list.py" line="1935" />
+        <location filename="dialogs/media_list.py" line="4081" />
+        <location filename="dialogs/media_list.py" line="1938" />
+        <location filename="dialogs/media_list.py" line="1937" />
         <source>Unlink</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2351" />
+        <location filename="dialogs/media_list.py" line="2353" />
         <source>All groups ({COUNT})</source>
         <extracomment>first choice of the group filter; COUNT is how many items the list has</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2361" />
+        <location filename="dialogs/media_list.py" line="2363" />
         <source>No group ({COUNT})</source>
         <extracomment>choice of the group filter for items in no group; COUNT is how many</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2408" />
+        <location filename="dialogs/media_list.py" line="2410" />
         <source>Adding to the list</source>
         <extracomment>heading of the List window for a list with no source, made by hand</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4072" />
-        <location filename="dialogs/media_list.py" line="2443" />
+        <location filename="dialogs/media_list.py" line="4074" />
+        <location filename="dialogs/media_list.py" line="2445" />
         <source>Update</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2450" />
+        <location filename="dialogs/media_list.py" line="2452" />
         <source>Updated just now</source>
         <extracomment>on the Refresh button: when the list was last read from its source</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2452" />
+        <location filename="dialogs/media_list.py" line="2454" />
         <source>just now</source>
         <extracomment>the same, short, where the Refresh button has no room for more</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2456" />
+        <location filename="dialogs/media_list.py" line="2458" />
         <source>Updated {WHEN}</source>
         <extracomment>on the Refresh button; WHEN is as "3 days ago"</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2461" />
+        <location filename="dialogs/media_list.py" line="2463" />
         <source>Last updated: {DATE}</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2477" />
+        <location filename="dialogs/media_list.py" line="2479" />
         <source>Updates only on Refresh</source>
         <extracomment>tooltip of the Refresh button: the list is read again only when it is pressed</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2483" />
+        <location filename="dialogs/media_list.py" line="2485" />
         <source>Next update: when the playlist opens</source>
         <extracomment>tooltip of the Refresh button</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2486" />
+        <location filename="dialogs/media_list.py" line="2488" />
         <source>Next update: {WHEN}</source>
         <extracomment>tooltip of the Refresh button; WHEN is as "in 5 minutes", or "soon"</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2515" />
+        <location filename="dialogs/media_list.py" line="2517" />
         <source>Playlist default ({UPDATE})</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2550" />
+        <location filename="dialogs/media_list.py" line="2552" />
         <source>Custom…</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3794" />
-        <location filename="dialogs/media_list.py" line="2603" />
-        <location filename="dialogs/media_list.py" line="2602" />
+        <location filename="dialogs/media_list.py" line="3796" />
+        <location filename="dialogs/media_list.py" line="2605" />
+        <location filename="dialogs/media_list.py" line="2604" />
         <source>Stop</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4059" />
-        <location filename="dialogs/media_list.py" line="2608" />
+        <location filename="dialogs/media_list.py" line="4061" />
+        <location filename="dialogs/media_list.py" line="2610" />
         <source>Refresh</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2610" />
+        <location filename="dialogs/media_list.py" line="2612" />
         <source>Update from the source. Your changes are kept.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2640" />
+        <location filename="dialogs/media_list.py" line="2642" />
         <source>Playing in cells {NUMBERS}.</source>
         <extracomment>the cells this list is open in; NUMBERS is as "1, 3, 4"</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2646" />
+        <location filename="dialogs/media_list.py" line="2648" />
         <source>Cell {NUMBER} also plays this list.</source>
         <extracomment>another cell has this list open too</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2652" />
+        <location filename="dialogs/media_list.py" line="2654" />
         <source>Cells {NUMBERS} also play this list.</source>
         <extracomment>other cells have this list open too; NUMBERS is as "1, 3, 4"</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2664" />
+        <location filename="dialogs/media_list.py" line="2666" />
         <source>List — {NAME}</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4413" />
-        <location filename="dialogs/media_list.py" line="2667" />
+        <location filename="dialogs/media_list.py" line="4415" />
+        <location filename="dialogs/media_list.py" line="2669" />
         <source>List</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2674" />
+        <location filename="dialogs/media_list.py" line="2676" />
         <source>Shown: {SHOWN} of {COUNT}</source>
         <extracomment>items left by the filter, of all the items on the list</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2678" />
+        <location filename="dialogs/media_list.py" line="2680" />
         <source>Items: {COUNT}</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2864" />
+        <location filename="dialogs/media_list.py" line="2866" />
         <source>Removed: {COUNT}</source>
         <extracomment>status line at the bottom of the List window: how many items were taken off the list</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2947" />
+        <location filename="dialogs/media_list.py" line="2949" />
         <source>By Name</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2948" />
+        <location filename="dialogs/media_list.py" line="2950" />
         <source>By Length</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2956" />
+        <location filename="dialogs/media_list.py" line="2958" />
         <source>By Views</source>
         <extracomment>sort order of the list, most watched first</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2963" />
+        <location filename="dialogs/media_list.py" line="2965" />
         <source>By Date Published</source>
         <extracomment>sort order of the list, by when each video was put up</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="2968" />
+        <location filename="dialogs/media_list.py" line="2970" />
         <source>By Group</source>
         <extracomment>sort order of the list, by the group each item is in</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3019" />
-        <location filename="dialogs/media_list.py" line="2986" />
+        <location filename="dialogs/media_list.py" line="3021" />
+        <location filename="dialogs/media_list.py" line="2988" />
         <source>Source Order</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3045" />
-        <location filename="dialogs/media_list.py" line="2992" />
+        <location filename="dialogs/media_list.py" line="3047" />
+        <location filename="dialogs/media_list.py" line="2994" />
         <source>Reverse</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3036" />
-        <location filename="dialogs/media_list.py" line="2997" />
+        <location filename="dialogs/media_list.py" line="3038" />
+        <location filename="dialogs/media_list.py" line="2999" />
         <source>Shuffle</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3071" />
+        <location filename="dialogs/media_list.py" line="3073" />
         <source>Add Files</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3084" />
+        <location filename="dialogs/media_list.py" line="3086" />
         <source>Add Folder</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3115" />
+        <location filename="dialogs/media_list.py" line="3117" />
         <source>Nothing to paste</source>
         <extracomment>status line at the bottom of the List window: the clipboard has no files or links in it</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3626" />
-        <location filename="dialogs/media_list.py" line="3156" />
+        <location filename="dialogs/media_list.py" line="3628" />
+        <location filename="dialogs/media_list.py" line="3158" />
         <source>Could not be read: {WHAT}</source>
         <extracomment>status line at the bottom of the List window; WHAT is the files or links that failed, or the error</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3164" />
+        <location filename="dialogs/media_list.py" line="3166" />
         <source>Added: {COUNT}</source>
         <extracomment>status line at the bottom of the List window: how many items were put on the list</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3171" />
+        <location filename="dialogs/media_list.py" line="3173" />
         <source>Nothing to add</source>
         <extracomment>status line at the bottom of the List window: nothing given could be put on the list</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4085" />
-        <location filename="dialogs/media_list.py" line="3198" />
+        <location filename="dialogs/media_list.py" line="4087" />
+        <location filename="dialogs/media_list.py" line="3200" />
         <source>Link to Source</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3199" />
+        <location filename="dialogs/media_list.py" line="3201" />
         <source>Link the list to its source?</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3203" />
+        <location filename="dialogs/media_list.py" line="3205" />
         <source>Items you added ({COUNT}) will be removed. A linked list only has what its source has.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3211" />
+        <location filename="dialogs/media_list.py" line="3213" />
         <source>Link</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3236" />
+        <location filename="dialogs/media_list.py" line="3238" />
         <source>Unlinked</source>
         <extracomment>status line at the bottom of the List window: the list no longer follows its source, and stays as it is</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3263" />
+        <location filename="dialogs/media_list.py" line="3265" />
         <source>Reload and Discard Changes</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3264" />
+        <location filename="dialogs/media_list.py" line="3266" />
         <source>Reload the list and discard your changes?</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3271" />
+        <location filename="dialogs/media_list.py" line="3273" />
         <source>Items you added, removed or renamed and your order are reset to match the source.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3279" />
+        <location filename="dialogs/media_list.py" line="3281" />
         <source>Reload</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3373" />
+        <location filename="dialogs/media_list.py" line="3375" />
         <source>New: {ADDED} · Gone: {GONE}</source>
         <extracomment>status line at the bottom of the List window, after the list is read again from its source: items new to it, and items no longer in it</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3380" />
+        <location filename="dialogs/media_list.py" line="3382" />
         <source>Nothing new</source>
         <extracomment>status line at the bottom of the List window: the list was read again and nothing had changed</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3388" />
+        <location filename="dialogs/media_list.py" line="3390" />
         <source>Reloaded: {COUNT}</source>
         <extracomment>status line at the bottom of the List window: the list was put back to what its source has; COUNT is how many items</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3407" />
+        <location filename="dialogs/media_list.py" line="3409" />
         <source>Reading…</source>
         <extracomment>while the list is read from its source</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3808" />
-        <location filename="dialogs/media_list.py" line="3459" />
+        <location filename="dialogs/media_list.py" line="3810" />
+        <location filename="dialogs/media_list.py" line="3461" />
         <source>Stopped</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3565" />
+        <location filename="dialogs/media_list.py" line="3567" />
         <source>Comparing with the list…</source>
         <extracomment>while what was read is compared with the items already on the list</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3650" />
+        <location filename="dialogs/media_list.py" line="3652" />
         <source>In the source's order</source>
         <extracomment>status line at the bottom of the List window: the items were put back in the order their source has them</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3688" />
+        <location filename="dialogs/media_list.py" line="3690" />
         <source>Nothing to look up</source>
         <extracomment>status line at the bottom of the List window, after Get Info: every item already has its titles and details</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3694" />
+        <location filename="dialogs/media_list.py" line="3696" />
         <source>Looked up: {FOUND} · Not found: {MISSING}</source>
         <extracomment>status line at the bottom of the List window, after Get Info: items whose details were found, and items that were not</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3700" />
+        <location filename="dialogs/media_list.py" line="3702" />
         <source>Looked up: {COUNT}</source>
         <extracomment>status line at the bottom of the List window, after Get Info: items whose details were found</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3710" />
+        <location filename="dialogs/media_list.py" line="3712" />
         <source>No views or dates: {COUNT}</source>
         <extracomment>added to the line above: items found without a view count or a date put up</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3751" />
+        <location filename="dialogs/media_list.py" line="3753" />
         <source>{SITE} is blocking requests. Stopped at {DONE} of {COUNT}.</source>
         <extracomment>Get Info was stopped by the site; SITE is as "YouTube"</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3764" />
+        <location filename="dialogs/media_list.py" line="3766" />
         <source>Try again. Sites usually allow it after a while.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3773" />
+        <location filename="dialogs/media_list.py" line="3775" />
         <source>Getting views and dates: {DONE} of {COUNT}</source>
         <extracomment>progress of Get Info</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3778" />
+        <location filename="dialogs/media_list.py" line="3780" />
         <source>Getting info: {DONE} of {COUNT}</source>
         <extracomment>progress of Get Info</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3781" />
+        <location filename="dialogs/media_list.py" line="3783" />
         <source>Getting info…</source>
         <extracomment>progress of Get Info, before it knows how many</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3795" />
+        <location filename="dialogs/media_list.py" line="3797" />
         <source>Stop and keep what was found</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3861" />
+        <location filename="dialogs/media_list.py" line="3863" />
         <source>Opened as a new list: {COUNT}</source>
         <extracomment>status line at the bottom of the List window: the items picked were opened in a new cell, as a list of their own</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3883" />
+        <location filename="dialogs/media_list.py" line="3885" />
         <source>Copied: {COUNT}</source>
         <extracomment>status line at the bottom of the List window: how many paths and links were copied</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3898" />
+        <location filename="dialogs/media_list.py" line="3900" />
         <source>Source copied</source>
         <extracomment>status line at the bottom of the List window: the path or link the list comes from was copied</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
         <location filename="dialogs/playlist_lists.py" line="461" />
-        <location filename="dialogs/media_list.py" line="3921" />
+        <location filename="dialogs/media_list.py" line="3923" />
         <source>Could not be exported: {WHAT}</source>
         <extracomment>status line; WHAT is the system's error</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
         <location filename="dialogs/playlist_lists.py" line="468" />
-        <location filename="dialogs/media_list.py" line="3928" />
+        <location filename="dialogs/media_list.py" line="3930" />
         <source>Exported: {FILE}</source>
         <extracomment>status line; FILE is the file written</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3947" />
+        <location filename="dialogs/media_list.py" line="3949" />
         <source>Play in This Cell</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3955" />
+        <location filename="dialogs/media_list.py" line="3957" />
         <source>Open in a New Cell</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3961" />
+        <location filename="dialogs/media_list.py" line="3963" />
         <source>Open in a New Cell as a New List</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3971" />
+        <location filename="dialogs/media_list.py" line="3973" />
         <source>Rename</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3978" />
+        <location filename="dialogs/media_list.py" line="3980" />
         <source>Get Info</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="3989" />
+        <location filename="dialogs/media_list.py" line="3991" />
         <source>Copy Title</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4041" />
-        <location filename="dialogs/media_list.py" line="3996" />
+        <location filename="dialogs/media_list.py" line="4043" />
+        <location filename="dialogs/media_list.py" line="3998" />
         <source>Show in Folder</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4005" />
+        <location filename="dialogs/media_list.py" line="4007" />
         <source>Move to Top</source>
         <extracomment>menu item: moves the items picked to the top of the list</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4011" />
+        <location filename="dialogs/media_list.py" line="4013" />
         <source>Move to Bottom</source>
         <extracomment>menu item: moves the items picked to the end of the list</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4019" />
+        <location filename="dialogs/media_list.py" line="4021" />
         <source>Remove</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4048" />
+        <location filename="dialogs/media_list.py" line="4050" />
         <source>Include Subfolders</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4064" />
+        <location filename="dialogs/media_list.py" line="4066" />
         <source>Reload and Discard Changes…</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4115" />
+        <location filename="dialogs/media_list.py" line="4117" />
         <source>Paste</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4124" />
+        <location filename="dialogs/media_list.py" line="4126" />
         <source>Copy All</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4132" />
+        <location filename="dialogs/media_list.py" line="4134" />
         <source>Get Missing Info</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4145" />
+        <location filename="dialogs/media_list.py" line="4147" />
         <source>Nothing on the list</source>
         <extracomment>shown in place of the items, on an empty list</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4148" />
+        <location filename="dialogs/media_list.py" line="4150" />
         <source>Press Refresh to load it.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4150" />
+        <location filename="dialogs/media_list.py" line="4152" />
         <source>Add files, a folder or links, or drop them here.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4156" />
+        <location filename="dialogs/media_list.py" line="4158" />
         <source>Unlink the list to add to it</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4404" />
-        <location filename="dialogs/media_list.py" line="4177" />
+        <location filename="dialogs/media_list.py" line="4406" />
+        <location filename="dialogs/media_list.py" line="4179" />
         <source>Copy Link</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4401" />
-        <location filename="dialogs/media_list.py" line="4180" />
+        <location filename="dialogs/media_list.py" line="4403" />
+        <location filename="dialogs/media_list.py" line="4182" />
         <source>Copy Path</source>
         <extracomment>menu item: copies the file's path</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4191" />
+        <location filename="dialogs/media_list.py" line="4193" />
         <source>Thumbnails</source>
         <extracomment>a way to show the list: pictures of the videos</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4222" />
-        <location filename="dialogs/media_list.py" line="4214" />
-        <location filename="dialogs/media_list.py" line="4205" />
+        <location filename="dialogs/media_list.py" line="4224" />
+        <location filename="dialogs/media_list.py" line="4216" />
+        <location filename="dialogs/media_list.py" line="4207" />
         <source>Titles</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4206" />
+        <location filename="dialogs/media_list.py" line="4208" />
         <source>Titles and Paths</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4209" />
+        <location filename="dialogs/media_list.py" line="4211" />
         <source>Paths</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4215" />
+        <location filename="dialogs/media_list.py" line="4217" />
         <source>Titles and Links</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4218" />
+        <location filename="dialogs/media_list.py" line="4220" />
         <source>Links</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4224" />
+        <location filename="dialogs/media_list.py" line="4226" />
         <source>Titles, Paths and Links</source>
         <extracomment>a way to show the list: each item's title, and its path or link</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4228" />
+        <location filename="dialogs/media_list.py" line="4230" />
         <source>Paths and Links</source>
         <extracomment>a way to show the list: each item's path or link</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4271" />
+        <location filename="dialogs/media_list.py" line="4273" />
         <source>No views</source>
         <extracomment>how many times a video was watched, as a site shows it</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4275" />
+        <location filename="dialogs/media_list.py" line="4277" />
         <source>1 view</source>
         <extracomment>how many times a video was watched, as a site shows it</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4278" />
+        <location filename="dialogs/media_list.py" line="4280" />
         <source>{COUNT} views</source>
         <extracomment>how many times a video was watched, as a site shows it</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4289" />
+        <location filename="dialogs/media_list.py" line="4291" />
         <source>{COUNT}B</source>
         <comment>billions</comment>
         <extracomment>a number of views, short: COUNT is as "1.2"</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4291" />
+        <location filename="dialogs/media_list.py" line="4293" />
         <source>{COUNT}M</source>
         <comment>millions</comment>
         <extracomment>a number of views, short: COUNT is as "1.2"</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4293" />
+        <location filename="dialogs/media_list.py" line="4295" />
         <source>{COUNT}K</source>
         <comment>thousands</comment>
         <extracomment>a number of views, short: COUNT is as "1.2"</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4330" />
+        <location filename="dialogs/media_list.py" line="4332" />
         <source>1 year ago</source>
         <extracomment>how long ago, as a site says it: when a video was put up, or when the list was last read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4333" />
+        <location filename="dialogs/media_list.py" line="4335" />
         <source>{COUNT} years ago</source>
         <extracomment>how long ago, as a site says it: when a video was put up, or when the list was last read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4340" />
+        <location filename="dialogs/media_list.py" line="4342" />
         <source>1 month ago</source>
         <extracomment>how long ago, as a site says it: when a video was put up, or when the list was last read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4343" />
+        <location filename="dialogs/media_list.py" line="4345" />
         <source>{COUNT} months ago</source>
         <extracomment>how long ago, as a site says it: when a video was put up, or when the list was last read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4350" />
+        <location filename="dialogs/media_list.py" line="4352" />
         <source>1 week ago</source>
         <extracomment>how long ago, as a site says it: when a video was put up, or when the list was last read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4353" />
+        <location filename="dialogs/media_list.py" line="4355" />
         <source>{COUNT} weeks ago</source>
         <extracomment>how long ago, as a site says it: when a video was put up, or when the list was last read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4359" />
+        <location filename="dialogs/media_list.py" line="4361" />
         <source>1 day ago</source>
         <extracomment>how long ago, as a site says it: when a video was put up, or when the list was last read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4362" />
+        <location filename="dialogs/media_list.py" line="4364" />
         <source>{COUNT} days ago</source>
         <extracomment>how long ago, as a site says it: when a video was put up, or when the list was last read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4368" />
+        <location filename="dialogs/media_list.py" line="4370" />
         <source>1 hour ago</source>
         <extracomment>how long ago, as a site says it: when a video was put up, or when the list was last read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4371" />
+        <location filename="dialogs/media_list.py" line="4373" />
         <source>{COUNT} hours ago</source>
         <extracomment>how long ago, as a site says it: when a video was put up, or when the list was last read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4376" />
+        <location filename="dialogs/media_list.py" line="4378" />
         <source>1 minute ago</source>
         <extracomment>how long ago, as a site says it: when a video was put up, or when the list was last read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4380" />
+        <location filename="dialogs/media_list.py" line="4382" />
         <source>{COUNT} minutes ago</source>
         <extracomment>how long ago, as a site says it: when a video was put up, or when the list was last read</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4406" />
+        <location filename="dialogs/media_list.py" line="4408" />
         <source>Copy Paths and Links</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4418" />
+        <location filename="dialogs/media_list.py" line="4420" />
         <source>Export List</source>
         <extracomment>title of the window for saving the list as a file</extracomment>
         <translation type="unfinished" />
@@ -4499,7 +4499,7 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_block.py" line="3294" />
+        <location filename="widgets/video_block.py" line="3301" />
         <source>Rename video</source>
         <comment>Header</comment>
         <translation type="unfinished" />
@@ -5145,24 +5145,24 @@ One per video: every video gets its own cell, even inside folders and playlists.
     <message>
         <location filename="widgets/video_block_status.py" line="162" />
         <location filename="widgets/video_block_status.py" line="152" />
-        <location filename="dialogs/media_list.py" line="4450" />
+        <location filename="dialogs/media_list.py" line="4452" />
         <source>List</source>
         <translation type="unfinished" />
     </message>
     <message>
         <location filename="widgets/video_block_status.py" line="169" />
-        <location filename="dialogs/media_list.py" line="4456" />
+        <location filename="dialogs/media_list.py" line="4458" />
         <source>Link</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="dialogs/media_list.py" line="4458" />
+        <location filename="dialogs/media_list.py" line="4460" />
         <source>Folder</source>
         <translation type="unfinished" />
     </message>
     <message>
         <location filename="widgets/video_block_status.py" line="167" />
-        <location filename="dialogs/media_list.py" line="4460" />
+        <location filename="dialogs/media_list.py" line="4462" />
         <source>File</source>
         <translation type="unfinished" />
     </message>
@@ -5315,12 +5315,12 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="284" />
+        <location filename="params/settings_fields/video.py" line="300" />
         <source>Include subfolders</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="285" />
+        <location filename="params/settings_fields/video.py" line="301" />
         <source>Next, previous and random files also come from subfolders.</source>
         <translation type="unfinished" />
     </message>
@@ -6071,12 +6071,12 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="304" />
+        <location filename="params/settings_fields/video.py" line="320" />
         <source>When list ends</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="306" />
+        <location filename="params/settings_fields/video.py" line="322" />
         <source>What a cell playing a list does after the last item.</source>
         <translation type="unfinished" />
     </message>
@@ -6113,29 +6113,29 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_block.py" line="2417" />
-        <location filename="widgets/video_block.py" line="2414" />
+        <location filename="widgets/video_block.py" line="2423" />
+        <location filename="widgets/video_block.py" line="2420" />
         <source>Reading the list…</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_block.py" line="2424" />
+        <location filename="widgets/video_block.py" line="2430" />
         <source>File not found</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_block_navigation.py" line="335" />
+        <location filename="widgets/video_block_navigation.py" line="336" />
         <source>Nothing on the list to play</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_block_navigation.py" line="387" />
+        <location filename="widgets/video_block_navigation.py" line="388" />
         <source>Added to the list: {COUNT}</source>
         <extracomment>shown on the cell: how many videos were put on the list it plays</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_overlay.py" line="488" />
+        <location filename="widgets/video_overlay.py" line="491" />
         <source>Current list</source>
         <extracomment>tag on a cell: the List window open now is this cell's list</extracomment>
         <translation type="unfinished" />
@@ -6572,53 +6572,53 @@ One per video: every video gets its own cell, even inside folders and playlists.
 </context><context>
     <name>Overlay</name>
     <message>
-        <location filename="widgets/video_overlay.py" line="521" />
+        <location filename="widgets/video_overlay.py" line="524" />
         <source>Play</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_overlay.py" line="524" />
+        <location filename="widgets/video_overlay.py" line="527" />
         <source>Stop</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_overlay.py" line="527" />
+        <location filename="widgets/video_overlay.py" line="530" />
         <source>Try Again</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_overlay.py" line="531" />
+        <location filename="widgets/video_overlay.py" line="534" />
         <source>Details</source>
         <extracomment>button on a cell that failed: shows what went wrong</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_overlay.py" line="1096" />
-        <location filename="widgets/video_overlay.py" line="536" />
+        <location filename="widgets/video_overlay.py" line="1100" />
+        <location filename="widgets/video_overlay.py" line="539" />
         <source>Next</source>
         <extracomment>button on a cell that failed: plays the next video of its list</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_overlay.py" line="1093" />
+        <location filename="widgets/video_overlay.py" line="1097" />
         <source>Previous</source>
         <extracomment>button on a cell that failed: plays the previous video of its list</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_overlay.py" line="1258" />
+        <location filename="widgets/video_overlay.py" line="1270" />
         <source>Live</source>
         <extracomment>tag on a cell: the video is a live stream</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_overlay.py" line="1266" />
+        <location filename="widgets/video_overlay.py" line="1278" />
         <source>Zoom {FACTOR}</source>
         <extracomment>tag on a cell: its picture zoomed, FACTOR as "2x"</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_overlay.py" line="1277" />
+        <location filename="widgets/video_overlay.py" line="1289" />
         <source>Loop</source>
         <extracomment>tag on a cell: it plays a part of the video over and over</extracomment>
         <translation type="unfinished" />
@@ -6647,12 +6647,12 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="177" />
+        <location filename="params/settings_fields/video.py" line="178" />
         <source>Picture scaling</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="180" />
+        <location filename="params/settings_fields/video.py" line="181" />
         <source>How a picture is drawn bigger than it is. Pixelated keeps hard edges, for pixel art and screenshots.</source>
         <translation type="unfinished" />
     </message>
@@ -6716,13 +6716,32 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="292" />
+        <location filename="params/settings_fields/video.py" line="308" />
         <source>Play from folder</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="294" />
+        <location filename="params/settings_fields/video.py" line="310" />
         <source>Which files next, previous and random files come from, and which files an added folder brings. Same kind: videos after a video, songs after a song, pictures after a picture. An added folder brings every kind.</source>
+        <translation type="unfinished" />
+    </message>
+</context><context>
+    <name>Play Time</name>
+    <message>
+        <location filename="params/settings_fields/video.py" line="285" />
+        <source>Play each video for</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="params/settings_fields/video.py" line="289" />
+        <source>Whole video</source>
+        <extracomment>value of "Play each video for" at 0: a video plays to its end</extracomment>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="params/settings_fields/video.py" line="291" />
+        <source>How long a video plays before the next one of its list or folder takes its place.
+It goes on from where it was left when its turn comes again.</source>
         <translation type="unfinished" />
     </message>
 </context><context>
@@ -7024,7 +7043,7 @@ One per video: every video gets its own cell, even inside folders and playlists.
     <name>SettingsDialog</name>
     <message>
         <location filename="widgets/cookie_store_list.py" line="109" />
-        <location filename="params/settings_pages.py" line="389" />
+        <location filename="params/settings_pages.py" line="390" />
         <location filename="dialogs/browser_cookies.py" line="195" />
         <source>Cookies</source>
         <translation type="unfinished" />
@@ -7068,7 +7087,7 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="227" />
+        <location filename="params/settings_pages.py" line="228" />
         <location filename="dialogs/playlist_settings.py" line="54" />
         <source>Playlist</source>
         <translation type="unfinished" />
@@ -7121,7 +7140,7 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="233" />
+        <location filename="params/settings_pages.py" line="234" />
         <location filename="dialogs/playlist_settings.py" line="286" />
         <source>New Videos</source>
         <translation type="unfinished" />
@@ -7254,7 +7273,7 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="304" />
+        <location filename="params/settings_pages.py" line="305" />
         <location filename="dialogs/settings.py" line="864" />
         <location filename="dialogs/settings.py" line="490" />
         <source>Screenshots</source>
@@ -7477,214 +7496,214 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="183" />
+        <location filename="params/settings_pages.py" line="184" />
         <source>Streaming Videos</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="118" />
-        <location filename="params/settings_pages.py" line="191" />
+        <location filename="params/settings_fields/video.py" line="119" />
+        <location filename="params/settings_pages.py" line="192" />
         <source>Subtitles</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="198" />
+        <location filename="params/settings_pages.py" line="199" />
         <source>Subtitle Look</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="200" />
+        <location filename="params/settings_pages.py" line="201" />
         <source>Applies to text subtitles. ASS and SSA subtitles keep their own style, except the position.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="213" />
+        <location filename="params/settings_pages.py" line="214" />
         <source>Subtitle Effects</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="245" />
-        <location filename="params/settings_pages.py" line="240" />
+        <location filename="params/settings_pages.py" line="246" />
+        <location filename="params/settings_pages.py" line="241" />
         <source>General</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="243" />
+        <location filename="params/settings_pages.py" line="244" />
         <source>Player</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="256" />
+        <location filename="params/settings_pages.py" line="257" />
         <source>File Operations</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="262" />
+        <location filename="params/settings_pages.py" line="263" />
         <source>Tray</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="265" />
+        <location filename="params/settings_pages.py" line="266" />
         <source>Menu bar</source>
         <extracomment>section title; macOS only, where the tray icon sits in the menu bar at the top of the screen</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="276" />
+        <location filename="params/settings_pages.py" line="277" />
         <source>History</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="361" />
-        <location filename="params/settings_pages.py" line="282" />
+        <location filename="params/settings_pages.py" line="362" />
+        <location filename="params/settings_pages.py" line="283" />
         <source>Updates</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="288" />
+        <location filename="params/settings_pages.py" line="289" />
         <source>Timeouts</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="294" />
+        <location filename="params/settings_pages.py" line="295" />
         <source>Memory</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="298" />
+        <location filename="params/settings_pages.py" line="299" />
         <source>Cache</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="301" />
+        <location filename="params/settings_pages.py" line="302" />
         <source>Used</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="314" />
+        <location filename="params/settings_pages.py" line="315" />
         <source>Shortcuts</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="321" />
+        <location filename="params/settings_pages.py" line="322" />
         <source>Language</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="324" />
+        <location filename="params/settings_pages.py" line="325" />
         <source>&lt;p&gt;If you have a handful of free time and a desire to support this project, please &lt;a href="https://crowdin.com/project/gridplayer"&gt;help with the translation&lt;/a&gt;. No coding skills or special software is required!&lt;/p&gt;&lt;p&gt;&lt;a href="https://github.com/vzhd1701/gridplayer#translations"&gt;Full list of translators&lt;/a&gt;&lt;/p&gt;</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="334" />
+        <location filename="params/settings_pages.py" line="335" />
         <source>Defaults</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="339" />
+        <location filename="params/settings_pages.py" line="340" />
         <source>Streaming</source>
         <translation type="unfinished" />
     </message>
     <message>
         <location filename="widgets/resolver_patterns_list.py" line="421" />
-        <location filename="params/settings_pages.py" line="342" />
+        <location filename="params/settings_pages.py" line="343" />
         <source>Link Resolution</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="344" />
+        <location filename="params/settings_pages.py" line="345" />
         <source>Resolvers</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="349" />
+        <location filename="params/settings_pages.py" line="350" />
         <source>Resolver priority patterns</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="378" />
+        <location filename="params/settings_pages.py" line="379" />
         <source>Categories</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="381" />
+        <location filename="params/settings_pages.py" line="382" />
         <source>&lt;p&gt;Every YouTube video you play is checked on SponsorBlock, where viewers mark sponsors, self-promotion and similar segments. Only a short prefix of a hash of the video's ID is sent.&lt;/p&gt;&lt;p&gt;Segments from &lt;a href="{URL}"&gt;SponsorBlock&lt;/a&gt;, under CC BY-NC-SA 4.0.&lt;/p&gt;</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="393" />
+        <location filename="params/settings_pages.py" line="394" />
         <source>From browser</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="397" />
+        <location filename="params/settings_pages.py" line="398" />
         <source>Stored cookies</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="400" />
+        <location filename="params/settings_pages.py" line="401" />
         <source>Cookies are login credentials. Anyone with access to this computer can read them.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="412" />
+        <location filename="params/settings_pages.py" line="413" />
         <source>Network</source>
         <translation type="unfinished" />
     </message>
     <message>
         <location filename="params/settings_fields/streaming.py" line="115" />
-        <location filename="params/settings_pages.py" line="414" />
+        <location filename="params/settings_pages.py" line="415" />
         <source>Proxy</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="419" />
+        <location filename="params/settings_pages.py" line="420" />
         <source>Connection</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="427" />
+        <location filename="params/settings_pages.py" line="428" />
         <source>Security</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="432" />
+        <location filename="params/settings_pages.py" line="433" />
         <source>These settings apply to http and https links. Other links, such as rtsp and rtmp, are opened by the player itself, and only the user agent and the buffering timeout apply to them.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="441" />
+        <location filename="params/settings_pages.py" line="442" />
         <source>Advanced</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="446" />
-        <location filename="params/settings_pages.py" line="444" />
+        <location filename="params/settings_pages.py" line="447" />
+        <location filename="params/settings_pages.py" line="445" />
         <source>Video Decoder</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="459" />
+        <location filename="params/settings_pages.py" line="460" />
         <source>VLC Options [&lt;a href="https://wiki.videolan.org/VLC_command-line_help/"&gt;reference&lt;/a&gt;]</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="466" />
+        <location filename="params/settings_pages.py" line="467" />
         <source>Experimental</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="481" />
+        <location filename="params/settings_pages.py" line="482" />
         <source>Logging</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="483" />
+        <location filename="params/settings_pages.py" line="484" />
         <source>Log file</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_pages.py" line="488" />
+        <location filename="params/settings_pages.py" line="489" />
         <source>Logging levels</source>
         <translation type="unfinished" />
     </message>
@@ -8189,7 +8208,7 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="388" />
+        <location filename="params/settings_fields/video.py" line="404" />
         <location filename="params/settings_fields/choices.py" line="823" />
         <location filename="params/settings_fields/choices.py" line="761" />
         <source>Disabled</source>
@@ -8444,9 +8463,10 @@ One per video: every video gets its own cell, even inside folders and playlists.
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="362" />
-        <location filename="params/settings_fields/video.py" line="329" />
-        <location filename="params/settings_fields/video.py" line="275" />
+        <location filename="params/settings_fields/video.py" line="378" />
+        <location filename="params/settings_fields/video.py" line="345" />
+        <location filename="params/settings_fields/video.py" line="290" />
+        <location filename="params/settings_fields/video.py" line="276" />
         <location filename="params/settings_fields/streaming.py" line="150" />
         <location filename="params/settings_fields/streaming.py" line="138" />
         <location filename="params/settings_fields/playlist.py" line="364" />
@@ -8615,7 +8635,7 @@ Off: each cell has its own, removed when the cell closes.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="160" />
+        <location filename="params/settings_fields/video.py" line="161" />
         <location filename="params/settings_fields/playlist.py" line="179" />
         <source>Zoom</source>
         <translation type="unfinished" />
@@ -8999,260 +9019,260 @@ Custom: use the proxy address you enter.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="33" />
+        <location filename="params/settings_fields/video.py" line="34" />
         <source>Overlay color</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="37" />
+        <location filename="params/settings_fields/video.py" line="38" />
         <source>Audio track</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="39" />
+        <location filename="params/settings_fields/video.py" line="40" />
         <source>Which audio track to start with: the file's default, one in your preferred languages, or none (no audio decoded, which isn't the same as muted).</source>
-        <translation type="unfinished" />
-    </message>
-    <message>
-        <location filename="params/settings_fields/video.py" line="128" />
-        <location filename="params/settings_fields/video.py" line="48" />
-        <source>Languages</source>
         <translation type="unfinished" />
     </message>
     <message>
         <location filename="params/settings_fields/video.py" line="129" />
         <location filename="params/settings_fields/video.py" line="49" />
+        <source>Languages</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="params/settings_fields/video.py" line="130" />
+        <location filename="params/settings_fields/video.py" line="50" />
         <source>en, ja, fr</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="53" />
+        <location filename="params/settings_fields/video.py" line="54" />
         <source>Language codes or names, best first. Videos that offer none of them keep their own default track.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="61" />
+        <location filename="params/settings_fields/video.py" line="62" />
         <source>Detect external audio files</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="62" />
+        <location filename="params/settings_fields/video.py" line="63" />
         <source>Offer audio files next to the video with the same name. They're opened only when you pick one.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="70" />
+        <location filename="params/settings_fields/video.py" line="71" />
         <source>Audio mode</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="75" />
+        <location filename="params/settings_fields/video.py" line="76" />
         <source>Volume</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="83" />
+        <location filename="params/settings_fields/video.py" line="84" />
         <source>Maximum volume</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="86" />
+        <location filename="params/settings_fields/video.py" line="87" />
         <source>Past 100%, quiet videos get louder and loud ones distort</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="92" />
+        <location filename="params/settings_fields/video.py" line="93" />
         <source>Even out volume</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="96" />
+        <location filename="params/settings_fields/video.py" line="97" />
         <source>Every video about as loud as the others</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="100" />
+        <location filename="params/settings_fields/video.py" line="101" />
         <source>Night mode</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="102" />
+        <location filename="params/settings_fields/video.py" line="103" />
         <source>Sudden loud sounds quieter, speech easier to hear</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="108" />
+        <location filename="params/settings_fields/video.py" line="109" />
         <source>Equalizer</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="114" />
+        <location filename="params/settings_fields/video.py" line="115" />
         <source>Muted</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="120" />
+        <location filename="params/settings_fields/video.py" line="121" />
         <source>Which subtitles to start with: none, ones in your preferred languages, or the file's default.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="133" />
+        <location filename="params/settings_fields/video.py" line="134" />
         <source>Language codes or names, best first. Videos that offer none of them are shown without subtitles.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="141" />
+        <location filename="params/settings_fields/video.py" line="142" />
         <source>Text encoding</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="143" />
+        <location filename="params/settings_fields/video.py" line="144" />
         <source>Encoding for subtitle files that aren't UTF-8. UTF-8 is detected automatically. Doesn't affect ASS and SSA subtitles.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="151" />
+        <location filename="params/settings_fields/video.py" line="152" />
         <source>Detect external subtitle files</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="152" />
+        <location filename="params/settings_fields/video.py" line="153" />
         <source>Offer subtitle files next to the video with the same name. They're opened only when you pick one.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="169" />
+        <location filename="params/settings_fields/video.py" line="170" />
         <source>Zoom toward the mouse pointer instead of the alignment point. Resetting the zoom also recenters the picture.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="188" />
+        <location filename="params/settings_fields/video.py" line="189" />
         <source>View mode</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="191" />
+        <location filename="params/settings_fields/video.py" line="192" />
         <source>Fill: covers the cell, cutting off the edges.
 Fit: the whole picture, with bars.
 Stretch: covers the cell, changing the picture's shape.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="200" />
+        <location filename="params/settings_fields/video.py" line="201" />
         <source>Aspect ratio</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="202" />
+        <location filename="params/settings_fields/video.py" line="203" />
         <source>Used for every new video, overrides the list's ratio.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="209" />
+        <location filename="params/settings_fields/video.py" line="210" />
         <source>Crop</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="211" />
+        <location filename="params/settings_fields/video.py" line="212" />
         <source>Cut the picture to a shape, or by the margins below.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="218" />
+        <location filename="params/settings_fields/video.py" line="219" />
         <source>Margins</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="223" />
+        <location filename="params/settings_fields/video.py" line="224" />
         <source>Alignment</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="228" />
+        <location filename="params/settings_fields/video.py" line="229" />
         <source>Allow moving past the edges</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="232" />
+        <location filename="params/settings_fields/video.py" line="233" />
         <source>Transform</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="237" />
+        <location filename="params/settings_fields/video.py" line="238" />
         <source>Deinterlace</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="240" />
+        <location filename="params/settings_fields/video.py" line="241" />
         <source>Automatic: only videos marked as interlaced.
 On: always. Use it if you see combing on moving edges.
 Off: never.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="249" />
+        <location filename="params/settings_fields/video.py" line="250" />
         <source>Mode</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="255" />
+        <location filename="params/settings_fields/video.py" line="256" />
         <source>Auto: VLC chooses (currently X).
 Yadif (2x), Bob and Phosphor double the frame rate, which costs more with many videos.
 With hardware decoding, the GPU may use another mode it supports.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="265" />
+        <location filename="params/settings_fields/video.py" line="266" />
         <source>When finished</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="336" />
+        <location filename="params/settings_fields/video.py" line="352" />
         <source>Start at random position</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="340" />
+        <location filename="params/settings_fields/video.py" line="356" />
         <source>Initial state</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="346" />
+        <location filename="params/settings_fields/video.py" line="362" />
         <source>Playback speed</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="354" />
+        <location filename="params/settings_fields/video.py" line="370" />
         <source>Stream quality</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="359" />
+        <location filename="params/settings_fields/video.py" line="375" />
         <source>Adapt after</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="364" />
+        <location filename="params/settings_fields/video.py" line="380" />
         <source>How long a video must keep its new size before Auto quality adjusts</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="371" />
+        <location filename="params/settings_fields/video.py" line="387" />
         <source>On network error</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="376" />
+        <location filename="params/settings_fields/video.py" line="392" />
         <source>Attempts</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="385" />
+        <location filename="params/settings_fields/video.py" line="401" />
         <source>Auto reload time</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="389" />
+        <location filename="params/settings_fields/video.py" line="405" />
         <source>(min)</source>
         <translation type="unfinished" />
     </message>
@@ -10088,19 +10108,19 @@ With hardware decoding, the GPU may use another mode it supports.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="270" />
+        <location filename="params/settings_fields/video.py" line="271" />
         <source>Show pictures for</source>
         <translation type="unfinished" />
     </message>
     <message>
         <location filename="widgets/video_block_still.py" line="60" />
-        <location filename="params/settings_fields/video.py" line="274" />
+        <location filename="params/settings_fields/video.py" line="275" />
         <source>Keep showing</source>
         <extracomment>value of "Show pictures for" at 0: a picture stays until you move on</extracomment>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="276" />
+        <location filename="params/settings_fields/video.py" line="277" />
         <source>How long a picture is shown before the next file, or before it pauses, stops or closes if When finished says so.</source>
         <translation type="unfinished" />
     </message>
@@ -10610,12 +10630,12 @@ With hardware decoding, the GPU may use another mode it supports.</source>
 </context><context>
     <name>Tray</name>
     <message>
-        <location filename="player/managers/tray.py" line="94" />
+        <location filename="player/managers/tray.py" line="101" />
         <source>GridPlayer is still running. Click its icon to quit.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="player/managers/tray.py" line="98" />
+        <location filename="player/managers/tray.py" line="105" />
         <source>GridPlayer is still running. Right-click its icon to quit.</source>
         <translation type="unfinished" />
     </message>
@@ -12589,32 +12609,32 @@ With hardware decoding, the GPU may use another mode it supports.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_status.py" line="159" />
+        <location filename="widgets/video_status.py" line="169" />
         <source>List</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_status.py" line="160" />
+        <location filename="widgets/video_status.py" line="170" />
         <source>Link</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_status.py" line="161" />
+        <location filename="widgets/video_status.py" line="171" />
         <source>Video</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_status.py" line="169" />
+        <location filename="widgets/video_status.py" line="179" />
         <source>{SECONDS} s</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_status.py" line="171" />
+        <location filename="widgets/video_status.py" line="181" />
         <source>{MINUTES} min {SECONDS} s</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="widgets/video_status.py" line="381" />
+        <location filename="widgets/video_status.py" line="403" />
         <source>Reconnecting…</source>
         <translation type="unfinished" />
     </message>
@@ -12686,7 +12706,7 @@ With hardware decoding, the GPU may use another mode it supports.</source>
     </message>
     <message>
         <location filename="widgets/video_block_audio.py" line="108" />
-        <location filename="widgets/video_block.py" line="1359" />
+        <location filename="widgets/video_block.py" line="1363" />
         <source>Cannot disable both video &amp; audio tracks</source>
         <translation type="unfinished" />
     </message>
@@ -12833,17 +12853,17 @@ With hardware decoding, the GPU may use another mode it supports.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="313" />
+        <location filename="params/settings_fields/video.py" line="329" />
         <source>When video fails</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="316" />
+        <location filename="params/settings_fields/video.py" line="332" />
         <source>For cells playing a list. Play next doesn't reload a video that's gone or refused.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="324" />
+        <location filename="params/settings_fields/video.py" line="340" />
         <source>Next after</source>
         <translation type="unfinished" />
     </message>
@@ -12851,7 +12871,7 @@ With hardware decoding, the GPU may use another mode it supports.</source>
         <location filename="widgets/video_block_recovery.py" line="507" />
         <location filename="widgets/video_block_recovery.py" line="71" />
         <location filename="player/managers/video_blocks.py" line="459" />
-        <location filename="params/settings_fields/video.py" line="328" />
+        <location filename="params/settings_fields/video.py" line="344" />
         <source>At once</source>
         <extracomment>value of "Next after" at 0: the next video plays without waiting</extracomment>
         <translation type="unfinished" />
@@ -12876,7 +12896,7 @@ With hardware decoding, the GPU may use another mode it supports.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="params/settings_fields/video.py" line="168" />
+        <location filename="params/settings_fields/video.py" line="169" />
         <source>Zoom to cursor</source>
         <translation type="unfinished" />
     </message>
