@@ -200,6 +200,11 @@ class Video(BaseModel):
     # how long a still picture is shown before the end action, in seconds;
     # 0 for as long as it is left there (see video_block_still.py)
     picture_time_sec: int = session_field("video_defaults/picture_time")
+    # how long each video is played before the next one takes its place, in
+    # seconds; 0 to its end (see video_block_rotation.py)
+    play_time_sec: int = session_field("video_defaults/play_time")
+    # where the files played for that time were left, by file_key
+    file_positions: dict[str, int] = Field(default_factory=dict)
     # whether the next, previous or a random file is looked for in the
     # folders under the one they started in as well; see utils/next_file.py
     is_dir_recursive: bool = session_field("video_defaults/dir_recursive")

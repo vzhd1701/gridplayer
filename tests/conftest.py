@@ -65,6 +65,7 @@ def _block_parts():
     from gridplayer.widgets.video_block_navigation import NavigationControl
     from gridplayer.widgets.video_block_picture import PictureControl
     from gridplayer.widgets.video_block_recovery import RecoveryControl
+    from gridplayer.widgets.video_block_rotation import RotationControl
     from gridplayer.widgets.video_block_screenshot import ScreenshotControl
     from gridplayer.widgets.video_block_short_time import ShortTimeControl
     from gridplayer.widgets.video_block_sponsorblock import SponsorBlockControl
@@ -93,6 +94,7 @@ def _block_parts():
         "status": StatusControl,
         "short_time": ShortTimeControl,
         "still": StillControl,
+        "rotation": RotationControl,
         "stream": StreamControl,
         "subtitles": SubtitleControl,
         "sync": SyncControl,

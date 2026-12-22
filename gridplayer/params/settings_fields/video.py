@@ -14,6 +14,7 @@ from gridplayer.params.settings_fields.subtitles import SUBTITLE_STYLE_FIELDS
 from gridplayer.params.static import (
     MAX_LIST_FAIL_WAIT_SEC,
     MAX_PICTURE_TIME_SEC,
+    MAX_PLAY_TIME_SEC,
     MAX_RATE,
     MAX_SCALE,
     MIN_RATE,
@@ -277,6 +278,21 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
             "Show Pictures For",
             "How long a picture is shown before the next file, or before it pauses,"
             " stops or closes if When finished says so.",
+        ),
+    ),
+    SpinField(
+        settings_key="video_defaults/play_time",
+        label=translate("Play Time", "Play each video for"),
+        minimum=0,
+        maximum=MAX_PLAY_TIME_SEC,
+        #: value of "Play each video for" at 0: a video plays to its end
+        special_text=translate("Play Time", "Whole video"),
+        suffix=translate("SettingsDialog", "(sec)"),
+        tooltip=translate(
+            "Play Time",
+            "How long a video plays before the next one of its list or folder"
+            " takes its place.\n"
+            "It goes on from where it was left when its turn comes again.",
         ),
     ),
     CheckboxField(

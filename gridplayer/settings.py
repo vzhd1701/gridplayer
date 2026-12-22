@@ -288,6 +288,7 @@ _default_settings = {
     "video_defaults/deinterlace_mode": VideoDeinterlaceMode.AUTO,
     "video_defaults/end_action": VideoEndAction.LOOP_FILE,
     "video_defaults/picture_time": 5,
+    "video_defaults/play_time": 0,
     "video_defaults/dir_recursive": False,
     "video_defaults/folder_kinds": FolderKinds.SAME,
     "video_defaults/list_end_action": ListEndAction.START_OVER,
