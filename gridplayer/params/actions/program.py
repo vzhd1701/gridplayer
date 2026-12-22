@@ -2,37 +2,37 @@
 
 from types import MappingProxyType
 
-from gridplayer.utils.qt import translate
+from gridplayer.utils import later
 
 PROGRAM_ACTIONS = MappingProxyType(
     {
         "Fullscreen": {
-            "title": translate("Actions", "Fullscreen"),
+            "title": later.translate("Actions", "Fullscreen"),
             "key": "F",
             "icon": "fullscreen",
             "func": "fullscreen",
             "check_if": "is_fullscreen",
         },
         "Minimize": {
-            "title": translate("Actions", "Minimize"),
+            "title": later.translate("Actions", "Minimize"),
             "key": "Esc",
             "icon": "minimize",
             "func": "minimize",
         },
         "Settings": {
-            "title": translate("Actions", "Settings"),
+            "title": later.translate("Actions", "Settings"),
             "key": "F6",
             "icon": "settings",
             "func": "settings",
         },
         "About": {
-            "title": translate("Actions", "About"),
+            "title": later.translate("Actions", "About"),
             "key": "F1",
             "icon": "about",
             "func": "about",
         },
         "Quit": {
-            "title": translate("Actions", "Quit"),
+            "title": later.translate("Actions", "Quit"),
             "key": "Q",
             "icon": "quit",
             "func": "quit",

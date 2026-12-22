@@ -291,6 +291,11 @@ the entry happens to exist, but never reaches translators.
   format or concatenate.
 * Do not call `translate()` at import time in modules loaded before
   `init_translator()` (see `tests/test_translation_timing.py`).
+* A title in `params/actions/` or `params/menu.py` is
+  `later.translate("Context", "Text")` (`utils/later.py`), translated as it
+  is shown: read one with `later.shown()`. `later.choice(names, key)` is for
+  a setting's choice, `later.fill("{}: %v", text)` for a text set into
+  another.
 * A choice or toggle shown both in the menu (`params/actions/`,
   `player/managers/active_block.py`) and in the settings form
   (`params/settings_fields/`) uses one context named after the setting

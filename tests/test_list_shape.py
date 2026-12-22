@@ -22,6 +22,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.add_videos import _with_list_shape
+from gridplayer.utils import later
 from gridplayer.utils.list_files import m3u_text, parse_m3u
 from gridplayer.utils.list_refresh import _updated
 from gridplayer.vlc_player.static import MediaInput, VideoTrack
@@ -385,7 +386,7 @@ class TestTheMenu:
         assert ACTIONS["Crop List"]["func"] == ("active", "view.crop_reset")
 
     def test_off_keeps_its_shortcut_name(self):
-        assert ACTIONS["Crop Reset"]["keymap_title"] == "Crop Reset"
+        assert later.shown(ACTIONS["Crop Reset"]["keymap_title"]) == "Crop Reset"
         assert ACTIONS["Crop Reset"]["func"] == ("active", "view.crop_off")
 
 

@@ -6,6 +6,7 @@ from gridplayer.params.actions import ACTIONS
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
+from gridplayer.utils import later
 from gridplayer.utils.keymap import (
     KeymapOverrides,
     MouseButtonSequence,
@@ -91,12 +92,12 @@ class QDynamicAction(QAction):
     @property
     def title(self):
         if self.toggle and isinstance(self._title, tuple):
-            return self._title[self.toggle()]
+            return later.shown(self._title[self.toggle()])
 
         if isinstance(self._title, tuple):
             raise TypeError("Title is tuple with no toggle function")
 
-        return self._title
+        return later.shown(self._title)
 
     @property
     def icon_id(self):

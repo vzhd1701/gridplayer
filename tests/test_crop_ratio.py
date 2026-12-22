@@ -17,6 +17,7 @@ from gridplayer.params.settings_fields.kinds import When
 from gridplayer.params.settings_fields.registry import FIELDS
 from gridplayer.params.static import VideoCrop, VideoTransform, ViewParams
 from gridplayer.player.managers.active_block import ActiveBlockManager
+from gridplayer.utils import later
 from gridplayer.vlc_player import player_base
 from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_block import VideoBlock
@@ -102,10 +103,10 @@ class TestTheMenu:
 
         assert off["func"] == ("active", "view.crop_off")
         assert off["check_if"] == "is_active_crop_off"
-        assert off["keymap_title"] == "Crop Reset"
+        assert later.shown(off["keymap_title"]) == "Crop Reset"
         assert custom["func"] == "open_video_view"
         assert custom["check_if"] == "is_active_crop_custom"
-        assert custom["keymap_title"] == "Set Crop"
+        assert later.shown(custom["keymap_title"]) == "Set Crop"
         assert off["is_choice"]
         assert custom["is_choice"]
 

@@ -3,13 +3,13 @@
 from types import MappingProxyType
 
 from gridplayer.params.static import ASPECT_RATIO_PRESETS, CROP_RATIO_PRESETS
-from gridplayer.utils.qt import translate
+from gridplayer.utils import later
 
 CROP_ACTIONS = MappingProxyType(
     {
         "Set Crop": {
-            "title": translate("Crop", "Custom…"),
-            "keymap_title": translate("Actions", "Set Crop"),
+            "title": later.translate("Crop", "Custom…"),
+            "keymap_title": later.translate("Actions", "Set Crop"),
             "icon": "empty",
             "func": "open_video_view",
             "check_if": "is_active_crop_custom",
@@ -17,112 +17,112 @@ CROP_ACTIONS = MappingProxyType(
             "show_if": "is_active_has_video",
         },
         "Crop Left +": {
-            "title": translate("Actions", "Crop Left +"),
+            "title": later.translate("Actions", "Crop Left +"),
             "key": "U",
             "icon": "empty",
             "func": ("active", "view.crop", 1, 0, 0, 0),
             "show_if": "is_active_has_video",
         },
         "Crop Left + [ALL]": {
-            "title": translate("Actions", "Crop Left +"),
+            "title": later.translate("Actions", "Crop Left +"),
             "key": "Shift+U",
             "icon": "empty",
             "func": ("all", "view.crop", 1, 0, 0, 0),
             "show_if": "is_any_videos_have_video",
         },
         "Crop Left -": {
-            "title": translate("Actions", "Crop Left -"),
+            "title": later.translate("Actions", "Crop Left -"),
             "key": "I",
             "icon": "empty",
             "func": ("active", "view.crop", -1, 0, 0, 0),
             "show_if": "is_active_has_video",
         },
         "Crop Left - [ALL]": {
-            "title": translate("Actions", "Crop Left -"),
+            "title": later.translate("Actions", "Crop Left -"),
             "key": "Shift+I",
             "icon": "empty",
             "func": ("all", "view.crop", -1, 0, 0, 0),
             "show_if": "is_any_videos_have_video",
         },
         "Crop Top +": {
-            "title": translate("Actions", "Crop Top +"),
+            "title": later.translate("Actions", "Crop Top +"),
             "key": "O",
             "icon": "empty",
             "func": ("active", "view.crop", 0, 1, 0, 0),
             "show_if": "is_active_has_video",
         },
         "Crop Top + [ALL]": {
-            "title": translate("Actions", "Crop Top +"),
+            "title": later.translate("Actions", "Crop Top +"),
             "key": "Shift+O",
             "icon": "empty",
             "func": ("all", "view.crop", 0, 1, 0, 0),
             "show_if": "is_any_videos_have_video",
         },
         "Crop Top -": {
-            "title": translate("Actions", "Crop Top -"),
+            "title": later.translate("Actions", "Crop Top -"),
             "key": "P",
             "icon": "empty",
             "func": ("active", "view.crop", 0, -1, 0, 0),
             "show_if": "is_active_has_video",
         },
         "Crop Top - [ALL]": {
-            "title": translate("Actions", "Crop Top -"),
+            "title": later.translate("Actions", "Crop Top -"),
             "key": "Shift+P",
             "icon": "empty",
             "func": ("all", "view.crop", 0, -1, 0, 0),
             "show_if": "is_any_videos_have_video",
         },
         "Crop Right +": {
-            "title": translate("Actions", "Crop Right +"),
+            "title": later.translate("Actions", "Crop Right +"),
             "key": "Alt+U",
             "icon": "empty",
             "func": ("active", "view.crop", 0, 0, 1, 0),
             "show_if": "is_active_has_video",
         },
         "Crop Right + [ALL]": {
-            "title": translate("Actions", "Crop Right +"),
+            "title": later.translate("Actions", "Crop Right +"),
             "key": "Shift+Alt+U",
             "icon": "empty",
             "func": ("all", "view.crop", 0, 0, 1, 0),
             "show_if": "is_any_videos_have_video",
         },
         "Crop Right -": {
-            "title": translate("Actions", "Crop Right -"),
+            "title": later.translate("Actions", "Crop Right -"),
             "key": "Alt+I",
             "icon": "empty",
             "func": ("active", "view.crop", 0, 0, -1, 0),
             "show_if": "is_active_has_video",
         },
         "Crop Right - [ALL]": {
-            "title": translate("Actions", "Crop Right -"),
+            "title": later.translate("Actions", "Crop Right -"),
             "key": "Shift+Alt+I",
             "icon": "empty",
             "func": ("all", "view.crop", 0, 0, -1, 0),
             "show_if": "is_any_videos_have_video",
         },
         "Crop Bottom +": {
-            "title": translate("Actions", "Crop Bottom +"),
+            "title": later.translate("Actions", "Crop Bottom +"),
             "key": "Alt+O",
             "icon": "empty",
             "func": ("active", "view.crop", 0, 0, 0, 1),
             "show_if": "is_active_has_video",
         },
         "Crop Bottom + [ALL]": {
-            "title": translate("Actions", "Crop Bottom +"),
+            "title": later.translate("Actions", "Crop Bottom +"),
             "key": "Shift+Alt+O",
             "icon": "empty",
             "func": ("all", "view.crop", 0, 0, 0, 1),
             "show_if": "is_any_videos_have_video",
         },
         "Crop Bottom -": {
-            "title": translate("Actions", "Crop Bottom -"),
+            "title": later.translate("Actions", "Crop Bottom -"),
             "key": "Alt+P",
             "icon": "empty",
             "func": ("active", "view.crop", 0, 0, 0, -1),
             "show_if": "is_active_has_video",
         },
         "Crop Bottom - [ALL]": {
-            "title": translate("Actions", "Crop Bottom -"),
+            "title": later.translate("Actions", "Crop Bottom -"),
             "key": "Shift+Alt+P",
             "icon": "empty",
             "func": ("all", "view.crop", 0, 0, 0, -1),
@@ -132,7 +132,7 @@ CROP_ACTIONS = MappingProxyType(
             # "16:9 (list)": the shape the video's list says, cut to where
             # nothing is picked
             "title": "%v",
-            "keymap_title": translate("Crop", "The list's"),
+            "keymap_title": later.translate("Crop", "The list's"),
             "value_getter": "active_list_crop_ratio_title",
             "icon": "empty",
             "func": ("active", "view.crop_reset"),
@@ -141,8 +141,8 @@ CROP_ACTIONS = MappingProxyType(
             "show_if": "is_active_list_crop_ratio",
         },
         "Crop Reset": {
-            "title": translate("Crop", "Off"),
-            "keymap_title": translate("Actions", "Crop Reset"),
+            "title": later.translate("Crop", "Off"),
+            "keymap_title": later.translate("Actions", "Crop Reset"),
             "key": "Y",
             "icon": "empty",
             "func": ("active", "view.crop_off"),
@@ -151,8 +151,8 @@ CROP_ACTIONS = MappingProxyType(
             "show_if": "is_active_has_video",
         },
         "Crop Reset [ALL]": {
-            "title": translate("Crop", "Off"),
-            "keymap_title": translate("Actions", "Crop Reset"),
+            "title": later.translate("Crop", "Off"),
+            "keymap_title": later.translate("Actions", "Crop Reset"),
             "key": "Shift+Y",
             "icon": "empty",
             "func": ("all", "view.crop_off"),
@@ -182,7 +182,7 @@ CROP_ACTIONS = MappingProxyType(
             # "4:3 (list)": the shape the video's list says, shown where
             # nothing is picked
             "title": "%v",
-            "keymap_title": translate("Aspect Ratio", "The list's"),
+            "keymap_title": later.translate("Aspect Ratio", "The list's"),
             "value_getter": "active_list_aspect_ratio_title",
             "icon": "empty",
             "func": ("active", "view.set_aspect_ratio", ""),
@@ -191,7 +191,7 @@ CROP_ACTIONS = MappingProxyType(
             "show_if": "is_active_list_aspect_ratio",
         },
         "Aspect Ratio Default": {
-            "title": translate("Aspect Ratio", "Default"),
+            "title": later.translate("Aspect Ratio", "Default"),
             "icon": "empty",
             "func": ("active", "view.set_aspect_ratio_own"),
             "check_if": "is_active_aspect_ratio_default",
@@ -199,7 +199,7 @@ CROP_ACTIONS = MappingProxyType(
             "show_if": "is_active_has_video",
         },
         "Aspect Ratio Default [ALL]": {
-            "title": translate("Aspect Ratio", "Default"),
+            "title": later.translate("Aspect Ratio", "Default"),
             "icon": "empty",
             "func": ("all", "view.set_aspect_ratio_own"),
             "show_if": "is_any_videos_have_video",

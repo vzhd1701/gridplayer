@@ -3,25 +3,25 @@
 from types import MappingProxyType
 
 from gridplayer.params.static import ListEndAction, ListFailAction
+from gridplayer.utils import later
 from gridplayer.utils.command_helpers import AND
-from gridplayer.utils.qt import translate
 
 LISTS_ACTIONS = MappingProxyType(
     {
         "List": {
-            "title": translate("Actions", "List…"),
+            "title": later.translate("Actions", "List…"),
             "icon": "list",
             "func": "manage_list",
             "show_if": "is_active_video_set",
         },
         "Leave the List": {
-            "title": translate("Actions", "Leave the List"),
+            "title": later.translate("Actions", "Leave the List"),
             "icon": "empty",
             "func": ("active", "navigation.leave_list"),
             "show_if": "is_active_list_cell",
         },
         "List End Start Over": {
-            "title": translate("Lists", "Start Over"),
+            "title": later.translate("Lists", "Start Over"),
             "icon": "loop-dir",
             "func": (
                 "active",
@@ -37,13 +37,13 @@ LISTS_ACTIONS = MappingProxyType(
             "show_if": "is_active_list_cell",
         },
         "List End Start Over [ALL]": {
-            "title": translate("Lists", "Start Over"),
+            "title": later.translate("Lists", "Start Over"),
             "icon": "loop-dir",
             "func": ("all", "navigation.set_list_end_action", ListEndAction.START_OVER),
             "show_if": "is_any_videos_list_cell",
         },
         "List End Pause": {
-            "title": translate("Lists", "Pause At Start"),
+            "title": later.translate("Lists", "Pause At Start"),
             "icon": "pause",
             "func": ("active", "navigation.set_list_end_action", ListEndAction.PAUSE),
             "check_if": (
@@ -55,13 +55,13 @@ LISTS_ACTIONS = MappingProxyType(
             "show_if": "is_active_list_cell",
         },
         "List End Pause [ALL]": {
-            "title": translate("Lists", "Pause At Start"),
+            "title": later.translate("Lists", "Pause At Start"),
             "icon": "pause",
             "func": ("all", "navigation.set_list_end_action", ListEndAction.PAUSE),
             "show_if": "is_any_videos_list_cell",
         },
         "List End Stop": {
-            "title": translate("Lists", "Stop"),
+            "title": later.translate("Lists", "Stop"),
             "icon": "stop",
             "func": ("active", "navigation.set_list_end_action", ListEndAction.STOP),
             "check_if": (
@@ -73,13 +73,13 @@ LISTS_ACTIONS = MappingProxyType(
             "show_if": "is_active_list_cell",
         },
         "List End Stop [ALL]": {
-            "title": translate("Lists", "Stop"),
+            "title": later.translate("Lists", "Stop"),
             "icon": "stop",
             "func": ("all", "navigation.set_list_end_action", ListEndAction.STOP),
             "show_if": "is_any_videos_list_cell",
         },
         "List End Close": {
-            "title": translate("Lists", "Close"),
+            "title": later.translate("Lists", "Close"),
             "icon": "close",
             "func": ("active", "navigation.set_list_end_action", ListEndAction.CLOSE),
             "check_if": (
@@ -91,13 +91,13 @@ LISTS_ACTIONS = MappingProxyType(
             "show_if": "is_active_list_cell",
         },
         "List End Close [ALL]": {
-            "title": translate("Lists", "Close"),
+            "title": later.translate("Lists", "Close"),
             "icon": "close",
             "func": ("all", "navigation.set_list_end_action", ListEndAction.CLOSE),
             "show_if": "is_any_videos_list_cell",
         },
         "When Video Fails Show Error": {
-            "title": translate("When Video Fails", "Show Error"),
+            "title": later.translate("When Video Fails", "Show Error"),
             "icon": "error",
             "func": ("active", "recovery.set_fail_action", ListFailAction.SHOW_ERROR),
             "check_if": (
@@ -109,13 +109,13 @@ LISTS_ACTIONS = MappingProxyType(
             "show_if": "is_active_list_cell",
         },
         "When Video Fails Show Error [ALL]": {
-            "title": translate("When Video Fails", "Show Error"),
+            "title": later.translate("When Video Fails", "Show Error"),
             "icon": "error",
             "func": ("all", "recovery.set_fail_action", ListFailAction.SHOW_ERROR),
             "show_if": "is_any_videos_list_cell",
         },
         "When Video Fails Play Next": {
-            "title": translate("When Video Fails", "Play Next"),
+            "title": later.translate("When Video Fails", "Play Next"),
             "icon": "next-video-file",
             "func": ("active", "recovery.set_fail_action", ListFailAction.PLAY_NEXT),
             "check_if": (
@@ -127,14 +127,16 @@ LISTS_ACTIONS = MappingProxyType(
             "show_if": "is_active_list_cell",
         },
         "When Video Fails Play Next [ALL]": {
-            "title": translate("When Video Fails", "Play Next"),
+            "title": later.translate("When Video Fails", "Play Next"),
             "icon": "next-video-file",
             "func": ("all", "recovery.set_fail_action", ListFailAction.PLAY_NEXT),
             "show_if": "is_any_videos_list_cell",
         },
         "When Video Fails Next After: %v": {
-            "title": "{}: %v".format(translate("When Video Fails", "Next After")),
-            "keymap_title": translate("When Video Fails", "Set Next After"),
+            "title": later.fill(
+                "{}: %v", later.translate("When Video Fails", "Next After")
+            ),
+            "keymap_title": later.translate("When Video Fails", "Set Next After"),
             "icon": "empty",
             "func": ("active", "recovery.fail_wait_dialog"),
             "value_getter": ("active", "recovery.get_fail_wait"),
@@ -148,13 +150,13 @@ LISTS_ACTIONS = MappingProxyType(
             ),
         },
         "When Video Fails Next After [ALL]": {
-            "title": translate("When Video Fails", "Set Next After"),
+            "title": later.translate("When Video Fails", "Set Next After"),
             "icon": "empty",
             "func": "all_set_list_fail_wait",
             "show_if": "is_any_videos_list_cell",
         },
         "Lists in Playlist": {
-            "title": translate("Actions", "Lists in Playlist…"),
+            "title": later.translate("Actions", "Lists in Playlist…"),
             "icon": "list",
             "func": "lists_in_playlist",
         },

@@ -28,7 +28,7 @@ from gridplayer.params.static import (
     ViewParams,
 )
 from gridplayer.settings import _Settings
-from gridplayer.utils import screenshots
+from gridplayer.utils import later, screenshots
 from gridplayer.utils.app_dir import ENV_USER_DATA_DIR
 from gridplayer.utils.cookies import CookieStore
 from gridplayer.utils.screenshots import (
@@ -548,7 +548,7 @@ class TestTheAction:
     def test_it_is_not_one_of_the_grid_snapshots(self):
         """Those are saved layouts, a different thing with a similar name."""
 
-        assert "Snapshot" not in ACTIONS["Take Screenshot"]["title"]
+        assert "Snapshot" not in later.shown(ACTIONS["Take Screenshot"]["title"])
 
 
 class TestTheActionForAll:

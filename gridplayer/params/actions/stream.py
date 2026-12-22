@@ -3,39 +3,39 @@
 from types import MappingProxyType
 
 from gridplayer.params.static import NetworkRetryMode
+from gridplayer.utils import later
 from gridplayer.utils.command_helpers import AND, NOT
-from gridplayer.utils.qt import translate
 
 STREAM_ACTIONS = MappingProxyType(
     {
         "Stream Quality": {
-            "title": translate("Actions", "Stream Quality"),
+            "title": later.translate("Actions", "Stream Quality"),
             "icon": "stream-quality",
             "show_if": "is_active_multistream",
             "menu_generator": "menu_generator_stream_quality",
         },
         "Video Track": {
-            "title": translate("Actions", "Video Track"),
+            "title": later.translate("Actions", "Video Track"),
             "icon": "track",
             "show_if": "is_active_initialized",
             "menu_generator": "menu_generator_video_track",
         },
         "Auto Reload: %v": {
-            "title": "{}: %v".format(translate("Actions", "Auto Reload")),
-            "keymap_title": translate("Actions", "Set Auto Reload"),
+            "title": later.fill("{}: %v", later.translate("Actions", "Auto Reload")),
+            "keymap_title": later.translate("Actions", "Set Auto Reload"),
             "icon": "reload",
             "func": ("active", "stream.reload_timer_dialog"),
             "value_getter": ("active", "stream.get_reload_timer"),
             "show_if": "is_active_live",
         },
         "Auto Reload [ALL]": {
-            "title": translate("Actions", "Auto Reload"),
+            "title": later.translate("Actions", "Auto Reload"),
             "icon": "reload",
             "func": "all_set_auto_reload_timer",
             "show_if": "is_any_videos_live",
         },
         "On Network Error Show Error": {
-            "title": translate("On Network Error", "Show Error"),
+            "title": later.translate("On Network Error", "Show Error"),
             "icon": "error",
             "func": ("active", "recovery.set_retry_mode", NetworkRetryMode.OFF),
             "check_if": (
@@ -47,7 +47,7 @@ STREAM_ACTIONS = MappingProxyType(
             "show_if": NOT("is_active_playing_file"),
         },
         "On Network Error Retry Times": {
-            "title": translate("On Network Error", "Reload a Few Times"),
+            "title": later.translate("On Network Error", "Reload a Few Times"),
             "icon": "reload",
             "func": ("active", "recovery.set_retry_mode", NetworkRetryMode.TIMES),
             "check_if": (
@@ -59,7 +59,7 @@ STREAM_ACTIONS = MappingProxyType(
             "show_if": NOT("is_active_playing_file"),
         },
         "On Network Error Retry Forever": {
-            "title": translate("On Network Error", "Keep Reloading"),
+            "title": later.translate("On Network Error", "Keep Reloading"),
             "icon": "reload",
             "func": ("active", "recovery.set_retry_mode", NetworkRetryMode.INFINITE),
             "check_if": (
@@ -71,8 +71,8 @@ STREAM_ACTIONS = MappingProxyType(
             "show_if": NOT("is_active_playing_file"),
         },
         "On Network Error Attempts: %v": {
-            "title": "{}: %v".format(translate("Actions", "Attempts")),
-            "keymap_title": translate("Actions", "Set Attempts"),
+            "title": later.fill("{}: %v", later.translate("Actions", "Attempts")),
+            "keymap_title": later.translate("Actions", "Set Attempts"),
             "icon": "empty",
             "func": ("active", "recovery.retry_times_dialog"),
             "value_getter": ("active", "recovery.get_retry_times"),

@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import QMenu
 from gridplayer.params.menu import SECTIONS, SUBMENUS
 from gridplayer.player.managers.actions import QDynamicAction
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
+from gridplayer.utils import later
 from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 
 
@@ -120,7 +121,7 @@ class MenuManager(ManagerBase):
         sub_items = submenu[1:]
 
         sub_menu = CustomMenu(parent=menu)
-        sub_menu.setTitle(sub["title"])
+        sub_menu.setTitle(later.shown(sub["title"]))
         icon = QIcon.fromTheme(sub["icon"]) if sub.get("icon") else QIcon()
         menu.addMenu(sub_menu)
 

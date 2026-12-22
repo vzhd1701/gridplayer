@@ -48,7 +48,9 @@ def _import_time_translations(path: Path) -> list[int]:
             if not deferred and isinstance(child, ast.Call):
                 func = child.func
                 name = getattr(func, "id", getattr(func, "attr", None))
-                if name in TRANSLATE_NAMES:
+                # later.translate() keeps the text for when it is shown
+                is_later = getattr(getattr(func, "value", None), "id", None) == "later"
+                if name in TRANSLATE_NAMES and not is_later:
                     lines.append(child.lineno)
             visit(child, deferred)
 
@@ -66,12 +68,21 @@ def test_nothing_loaded_before_the_translator_translates_on_import():
     assert offenders == {}
 
 
-def test_the_actions_table_is_not_among_them():
-    """The one module that did it, named so a failure says what broke."""
+def test_the_actions_and_menu_tables_translate_nothing_on_import():
+    """By running it: a call through another function, a setting's choices
+    say, doesn't show in the modules' own code."""
 
-    loaded = {p.as_posix() for p in _modules_loaded_before_translator()}
+    probe = (
+        "from gridplayer.utils import qt\n"
+        "qt.translate = lambda *args: print(*args)\n"
+        "import gridplayer.params.actions\n"
+        "import gridplayer.params.menu\n"
+    )
+    out = subprocess.run(
+        [sys.executable, "-B", "-c", probe], capture_output=True, text=True, check=True
+    ).stdout
 
-    assert not any("gridplayer/params/actions/" in p for p in loaded)
+    assert out == ""
 
 
 def test_playlist_persistence_does_not_import_settings_presentation():

@@ -1,4 +1,5 @@
 from types import MappingProxyType
+from typing import Any
 
 from gridplayer.params.actions.audio import EQUALIZER_ITEMS, LEVELLING_ITEMS
 from gridplayer.params.static import (
@@ -16,115 +17,133 @@ from gridplayer.params.static import (
     TilePull,
     TileResize,
 )
+from gridplayer.utils import later
 from gridplayer.utils.command_helpers import NOT
-from gridplayer.utils.qt import translate
 
-SUBMENUS = MappingProxyType(
+SUBMENUS: MappingProxyType[str, dict[str, Any]] = MappingProxyType(
     {
-        "Jump (to)": {"title": translate("Actions", "Jump (to)"), "icon": "jump-to"},
-        "Chapters": {"title": translate("Actions", "Chapters"), "icon": "chapters"},
-        "Bookmarks": {"title": translate("Actions", "Bookmarks"), "icon": "bookmarks"},
-        "Loop": {"title": translate("Actions", "Loop"), "icon": "loop"},
+        "Jump (to)": {
+            "title": later.translate("Actions", "Jump (to)"),
+            "icon": "jump-to",
+        },
+        "Chapters": {
+            "title": later.translate("Actions", "Chapters"),
+            "icon": "chapters",
+        },
+        "Bookmarks": {
+            "title": later.translate("Actions", "Bookmarks"),
+            "icon": "bookmarks",
+        },
+        "Loop": {"title": later.translate("Actions", "Loop"), "icon": "loop"},
         "Random Loop": {
-            "title": translate("Actions", "Random Loop"),
+            "title": later.translate("Actions", "Random Loop"),
             "icon": "loop-random",
         },
         "When Finished": {
-            "title": translate("Actions", "When Finished"),
+            "title": later.translate("Actions", "When Finished"),
             "icon": "playback-finish",
         },
         "Show Pictures For": {
-            "title": translate("Show Pictures For", "Show Pictures For"),
+            "title": later.translate("Show Pictures For", "Show Pictures For"),
             "icon": "picture-time",
         },
         "At the End of the List": {
-            "title": translate("Lists", "At the End of the List"),
+            "title": later.translate("Lists", "At the End of the List"),
             "icon": "list-end",
         },
         "When Video Fails": {
-            "title": translate("When Video Fails", "When Video Fails"),
+            "title": later.translate("When Video Fails", "When Video Fails"),
             "icon": "error",
         },
         "Include Subfolders": {
-            "title": translate("Folder Navigation", "Include Subfolders"),
+            "title": later.translate("Folder Navigation", "Include Subfolders"),
             "icon": "folder-tree",
         },
         "Play From Folder": {
-            "title": translate("Play From Folder", "Play From Folder"),
+            "title": later.translate("Play From Folder", "Play From Folder"),
             "icon": "folder-kinds",
         },
-        "Speed": {"title": translate("Actions", "Speed"), "icon": "speed"},
-        "Zoom": {"title": translate("Actions", "Zoom"), "icon": "zoom"},
-        "Zoom to Cursor": {"title": translate("Zoom", "Zoom to Cursor")},
+        "Speed": {"title": later.translate("Actions", "Speed"), "icon": "speed"},
+        "Zoom": {"title": later.translate("Actions", "Zoom"), "icon": "zoom"},
+        "Zoom to Cursor": {"title": later.translate("Zoom", "Zoom to Cursor")},
         "Picture Scaling": {
-            "title": translate("Picture Scaling", "Picture Scaling"),
+            "title": later.translate("Picture Scaling", "Picture Scaling"),
             "icon": "picture-scaling",
         },
-        "View Mode": {"title": translate("Actions", "View Mode"), "icon": "view-mode"},
+        "View Mode": {
+            "title": later.translate("Actions", "View Mode"),
+            "icon": "view-mode",
+        },
         "Aspect Ratio": {
-            "title": translate("Actions", "Aspect Ratio"),
+            "title": later.translate("Actions", "Aspect Ratio"),
             "icon": "aspect-ratio",
         },
-        "Crop": {"title": translate("Actions", "Crop"), "icon": "crop"},
-        "Position": {"title": translate("Actions", "Position"), "icon": "anchor"},
-        "Move Past Edges": {"title": translate("Actions", "Move Past Edges")},
-        "Transform": {"title": translate("Actions", "Transform"), "icon": "rotate"},
-        #: submenu: the video's brightness, contrast and the rest
-        "Picture": {"title": translate("Actions", "Picture"), "icon": "params-picture"},
+        "Crop": {"title": later.translate("Actions", "Crop"), "icon": "crop"},
+        "Position": {"title": later.translate("Actions", "Position"), "icon": "anchor"},
+        "Move Past Edges": {"title": later.translate("Actions", "Move Past Edges")},
+        "Transform": {
+            "title": later.translate("Actions", "Transform"),
+            "icon": "rotate",
+        },
+        "Picture": {
+            #: submenu: the video's brightness, contrast and the rest
+            "title": later.translate("Actions", "Picture"),
+            "icon": "params-picture",
+        },
         "Deinterlace": {
-            "title": translate("Actions", "Deinterlace"),
+            "title": later.translate("Actions", "Deinterlace"),
             "icon": "deinterlace",
         },
-        "[ALL]": {"title": translate("Actions", "[ALL]"), "icon": "all"},
-        "Grid": {"title": translate("Actions", "Grid"), "icon": "grid"},
+        "[ALL]": {"title": later.translate("Actions", "[ALL]"), "icon": "all"},
+        "Grid": {"title": later.translate("Actions", "Grid"), "icon": "grid"},
         "Allow Cropping": {
-            "title": translate("Allow Cropping", "Allow Cropping"),
+            "title": later.translate("Allow Cropping", "Allow Cropping"),
             "icon": "crop",
         },
         "Overlay": {
-            "title": translate("Playlist Settings", "Overlay"),
+            "title": later.translate("Playlist Settings", "Overlay"),
             "icon": "empty",
         },
         "Strip Mode": {
-            "title": translate("Playlist Settings", "Strip Mode"),
+            "title": later.translate("Playlist Settings", "Strip Mode"),
             "icon": "single-mode-strip",
         },
         "Allow Cropping When Big": {
-            "title": translate("Playlist Settings", "Crop Limit"),
+            "title": later.translate("Playlist Settings", "Crop Limit"),
             "icon": "crop",
         },
         # Free Tiles' Arrange Tiles and how it arranges them; in Mosaic, how
         # it does, put in the menu itself
         "Arrange": {
-            "title": translate("Actions", "Arrange"),
+            "title": later.translate("Actions", "Arrange"),
             "icon": "grid-arrange-tiles",
             "inline_if": ("is_grid_mode_set_to", GridMode.MOSAIC),
         },
         "Tile Crop Limit": {
-            "title": translate("Tile Crop", "Crop Limit"),
+            "title": later.translate("Tile Crop", "Crop Limit"),
             "icon": "crop",
         },
         "Pull to Edge": {
-            "title": translate("Pull to Edge", "Pull to Edge"),
+            "title": later.translate("Pull to Edge", "Pull to Edge"),
             "icon": "grid-pull-to-edge",
         },
         "Tile Overlap": {
-            "title": translate("Tile Overlap", "Tile Overlap"),
+            "title": later.translate("Tile Overlap", "Tile Overlap"),
             "icon": "grid-tile-overlap",
         },
         "On Window Resize": {
-            "title": translate("On Window Resize", "On Window Resize"),
+            "title": later.translate("On Window Resize", "On Window Resize"),
             "icon": "grid-window-resize",
         },
         # Snap Tiles and what they snap to; in the other grids, Snap Lines
         # alone, put in the menu itself
         "Snap": {
-            "title": translate("Actions", "Snap"),
+            "title": later.translate("Actions", "Snap"),
             "icon": "snap",
             "inline_if": NOT("is_grid_free"),
         },
         "Recently Closed": {
-            "title": translate("Actions", "Recently Closed"),
+            "title": later.translate("Actions", "Recently Closed"),
             "icon": "reopen-closed",
             # grayed out with nothing closed
             "enable_if": "is_any_video_closed",
@@ -132,75 +151,87 @@ SUBMENUS = MappingProxyType(
         # a Fixed Grid of any size, or of a template; ticked as the grid
         # mode it is, with the others
         "Fixed Grid": {
-            "title": translate("Grid Mode", "Fixed Grid"),
+            "title": later.translate("Grid Mode", "Fixed Grid"),
             "icon": "grid",
             "check_if": ("is_grid_mode_set_to", GridMode.FIXED),
             "is_choice": True,
         },
         "Cell Size": {
-            "title": translate("Actions", "Cell Size"),
+            "title": later.translate("Actions", "Cell Size"),
             "icon": "grid-cell-size",
         },
-        "Sync": {"title": translate("Actions", "Sync"), "icon": "sync"},
-        "Seek Sync": {"title": translate("Actions", "Seek"), "icon": "seek-sync"},
+        "Sync": {"title": later.translate("Actions", "Sync"), "icon": "sync"},
+        "Seek Sync": {"title": later.translate("Actions", "Seek"), "icon": "seek-sync"},
         "Sync Others": {
-            "title": translate("Actions", "Sync Others"),
+            "title": later.translate("Actions", "Sync Others"),
             "icon": "sync-others",
         },
         "Offset": {
-            "title": translate("Actions", "Sync Offset"),
+            "title": later.translate("Actions", "Sync Offset"),
             "icon": "sync-offset",
             # grayed out unless seeks are synced by the time: of no use then
             "enable_if": ("is_seek_sync_mode_set_to", SeekSyncMode.TIMECODE),
         },
         "Percent": {
-            "title": translate("Actions", "Percent"),
+            "title": later.translate("Actions", "Percent"),
             "icon": "seek-sync-percent",
         },
         "Playlist Settings": {
-            "title": translate("Actions", "Playlist Settings"),
+            "title": later.translate("Actions", "Playlist Settings"),
             "icon": "playlist-settings",
         },
-        "Snapshots": {"title": translate("Actions", "Snapshots"), "icon": "snapshots"},
-        "Save Snapshot": {"title": translate("Actions", "Save Snapshot")},
-        "Delete Snapshot": {"title": translate("Actions", "Delete Snapshot")},
-        "Tracks": {"title": translate("Actions", "Tracks"), "icon": "track"},
+        "Snapshots": {
+            "title": later.translate("Actions", "Snapshots"),
+            "icon": "snapshots",
+        },
+        "Save Snapshot": {"title": later.translate("Actions", "Save Snapshot")},
+        "Delete Snapshot": {"title": later.translate("Actions", "Delete Snapshot")},
+        "Tracks": {"title": later.translate("Actions", "Tracks"), "icon": "track"},
         "Audio Mode": {
-            "title": translate("Actions", "Audio Mode"),
+            "title": later.translate("Actions", "Audio Mode"),
             "icon": "stereo-mode",
         },
         "Audio Delay": {
-            "title": translate("Actions", "Audio Delay"),
+            "title": later.translate("Actions", "Audio Delay"),
             "icon": "delay",
         },
         "Maximum Volume": {
-            "title": translate("Actions", "Maximum Volume"),
+            "title": later.translate("Actions", "Maximum Volume"),
             "icon": "volume-max",
         },
         "Even Out Volume": {
-            "title": translate("Actions", "Even Out Volume"),
+            "title": later.translate("Actions", "Even Out Volume"),
             "icon": "even-out-volume",
         },
         "Night Mode": {
-            "title": translate("Actions", "Night Mode"),
+            "title": later.translate("Actions", "Night Mode"),
             "icon": "night-mode",
         },
-        "Equalizer": {"title": translate("Actions", "Equalizer"), "icon": "equalizer"},
-        "Subtitles": {"title": translate("Actions", "Subtitles"), "icon": "subtitles"},
+        "Equalizer": {
+            "title": later.translate("Actions", "Equalizer"),
+            "icon": "equalizer",
+        },
+        "Subtitles": {
+            "title": later.translate("Actions", "Subtitles"),
+            "icon": "subtitles",
+        },
         "Subtitle Delay": {
-            "title": translate("Actions", "Subtitle Delay"),
+            "title": later.translate("Actions", "Subtitle Delay"),
             "icon": "delay",
         },
-        "Add": {"title": translate("Actions", "Add"), "icon": "add"},
+        "Add": {"title": later.translate("Actions", "Add"), "icon": "add"},
         "On Network Error": {
-            "title": translate("Actions", "On Network Error"),
+            "title": later.translate("Actions", "On Network Error"),
             "icon": "network-error",
         },
-        "Playback": {"title": translate("Actions", "Playback"), "icon": "playback"},
-        "Audio": {"title": translate("Actions", "Audio"), "icon": "audio"},
-        "Video": {"title": translate("Actions", "Video"), "icon": "video"},
-        "File": {"title": translate("Actions", "File"), "icon": "file"},
-        "URL": {"title": translate("Actions", "URL"), "icon": "add-url"},
+        "Playback": {
+            "title": later.translate("Actions", "Playback"),
+            "icon": "playback",
+        },
+        "Audio": {"title": later.translate("Actions", "Audio"), "icon": "audio"},
+        "Video": {"title": later.translate("Actions", "Video"), "icon": "video"},
+        "File": {"title": later.translate("Actions", "File"), "icon": "file"},
+        "URL": {"title": later.translate("Actions", "URL"), "icon": "add-url"},
     }
 )
 

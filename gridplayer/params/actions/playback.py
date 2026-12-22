@@ -4,8 +4,8 @@ from types import MappingProxyType
 
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.static import PICTURE_TIMES_SEC, VideoEndAction
+from gridplayer.utils import later
 from gridplayer.utils.command_helpers import AND, NOT
-from gridplayer.utils.qt import translate
 
 # the Show Pictures For menu's items, by their names in the keymap
 _PICTURE_TIME_ITEMS = tuple(
@@ -15,7 +15,10 @@ _PICTURE_TIME_ITEMS = tuple(
 PLAYBACK_ACTIONS = MappingProxyType(
     {
         "Play / Pause": {
-            "title": (translate("Actions", "Play"), translate("Actions", "Pause")),
+            "title": (
+                later.translate("Actions", "Play"),
+                later.translate("Actions", "Pause"),
+            ),
             "keys": ["Ctrl+Space", "Click"],
             "icon": ("play", "pause"),
             "toggle": ("is_active_param_set_to", "is_paused", False),
@@ -23,7 +26,7 @@ PLAYBACK_ACTIONS = MappingProxyType(
             "show_if": "is_active_pausable",
         },
         "Play / Pause [ALL]": {
-            "title": translate("Actions", "Play / Pause"),
+            "title": later.translate("Actions", "Play / Pause"),
             # most keyboards' play / pause key comes as Media Play
             "keys": ["Space", "Media Play", "Toggle Media Play/Pause"],
             "icon": "play-pause",
@@ -31,33 +34,33 @@ PLAYBACK_ACTIONS = MappingProxyType(
             "show_if": "is_any_videos_playable",
         },
         "Play [ALL]": {
-            "title": translate("Actions", "Play"),
+            "title": later.translate("Actions", "Play"),
             "icon": "play",
             "func": "all_play",
             "show_if": "is_any_videos_playable",
         },
         "Pause [ALL]": {
-            "title": translate("Actions", "Pause"),
+            "title": later.translate("Actions", "Pause"),
             "key": "Media Pause",
             "icon": "pause",
             "func": "all_pause",
             "show_if": "is_any_videos_initialized",
         },
         "Stop": {
-            "title": translate("Actions", "Stop"),
+            "title": later.translate("Actions", "Stop"),
             "icon": "stop",
             "func": ("active", "stop_playback"),
             "show_if": "is_active_stoppable",
         },
         "Stop [ALL]": {
-            "title": translate("Actions", "Stop"),
+            "title": later.translate("Actions", "Stop"),
             "key": "Media Stop",
             "icon": "stop",
             "func": ("all", "stop_playback"),
             "show_if": "is_any_videos_stoppable",
         },
         "When Finished Loop File": {
-            "title": translate("When Finished", "Loop This File"),
+            "title": later.translate("When Finished", "Loop This File"),
             "icon": "loop-single",
             "func": ("active", "set_end_action", VideoEndAction.LOOP_FILE),
             "check_if": (
@@ -69,13 +72,13 @@ PLAYBACK_ACTIONS = MappingProxyType(
             "show_if": AND("is_active_playable", NOT("is_active_live")),
         },
         "When Finished Loop File [ALL]": {
-            "title": translate("When Finished", "Loop This File"),
+            "title": later.translate("When Finished", "Loop This File"),
             "icon": "loop-single",
             "func": ("all", "set_end_action", VideoEndAction.LOOP_FILE),
             "show_if": "is_any_videos_playable_not_live",
         },
         "When Finished Next": {
-            "title": translate("When Finished", "Play Next File"),
+            "title": later.translate("When Finished", "Play Next File"),
             "icon": "next-video-file",
             "func": ("active", "set_end_action", VideoEndAction.NEXT_FILE),
             "check_if": (
@@ -87,13 +90,13 @@ PLAYBACK_ACTIONS = MappingProxyType(
             "show_if": "is_active_navigable",
         },
         "When Finished Next [ALL]": {
-            "title": translate("When Finished", "Play Next File"),
+            "title": later.translate("When Finished", "Play Next File"),
             "icon": "next-video-file",
             "func": ("all", "set_end_action", VideoEndAction.NEXT_FILE),
             "show_if": "is_any_videos_navigable",
         },
         "When Finished Previous": {
-            "title": translate("When Finished", "Play Previous File"),
+            "title": later.translate("When Finished", "Play Previous File"),
             "icon": "previous-video-file",
             "func": ("active", "set_end_action", VideoEndAction.PREVIOUS_FILE),
             "check_if": (
@@ -105,13 +108,13 @@ PLAYBACK_ACTIONS = MappingProxyType(
             "show_if": "is_active_navigable",
         },
         "When Finished Previous [ALL]": {
-            "title": translate("When Finished", "Play Previous File"),
+            "title": later.translate("When Finished", "Play Previous File"),
             "icon": "previous-video-file",
             "func": ("all", "set_end_action", VideoEndAction.PREVIOUS_FILE),
             "show_if": "is_any_videos_navigable",
         },
         "When Finished Shuffle": {
-            "title": translate("When Finished", "Play Random File"),
+            "title": later.translate("When Finished", "Play Random File"),
             "icon": "loop-dir-shuffle",
             "func": ("active", "set_end_action", VideoEndAction.SHUFFLE_FILE),
             "check_if": (
@@ -123,14 +126,14 @@ PLAYBACK_ACTIONS = MappingProxyType(
             "show_if": "is_active_navigable",
         },
         "When Finished Shuffle [ALL]": {
-            "title": translate("When Finished", "Play Random File"),
+            "title": later.translate("When Finished", "Play Random File"),
             "icon": "loop-dir-shuffle",
             "func": ("all", "set_end_action", VideoEndAction.SHUFFLE_FILE),
             "show_if": "is_any_videos_navigable",
         },
         **{
             name: {
-                "title": choices.picture_times()[seconds],
+                "title": later.choice(choices.picture_times, seconds),
                 "icon": "empty",
                 "show_if": "is_active_still",
                 "func": ("active", "still.set_time", seconds),
@@ -141,7 +144,7 @@ PLAYBACK_ACTIONS = MappingProxyType(
         },
         **{
             f"{name} [ALL]": {
-                "title": choices.picture_times()[seconds],
+                "title": later.choice(choices.picture_times, seconds),
                 "icon": "empty",
                 "show_if": "is_any_videos_still",
                 "func": ("all", "still.set_time", seconds),
@@ -155,8 +158,8 @@ PLAYBACK_ACTIONS = MappingProxyType(
             for name, seconds in _PICTURE_TIME_ITEMS
         },
         "Show Pictures For Other": {
-            "title": translate("Show Pictures For", "Other…"),
-            "keymap_title": translate("Show Pictures For", "Set Time"),
+            "title": later.translate("Show Pictures For", "Other…"),
+            "keymap_title": later.translate("Show Pictures For", "Set Time"),
             "icon": "empty",
             "show_if": "is_active_still",
             "func": ("active", "still.time_dialog"),
@@ -164,14 +167,14 @@ PLAYBACK_ACTIONS = MappingProxyType(
             "is_choice": True,
         },
         "Show Pictures For Other [ALL]": {
-            "title": translate("Show Pictures For", "Other…"),
-            "keymap_title": translate("Show Pictures For", "Set Time"),
+            "title": later.translate("Show Pictures For", "Other…"),
+            "keymap_title": later.translate("Show Pictures For", "Set Time"),
             "icon": "empty",
             "show_if": "is_any_videos_still",
             "func": "all_set_picture_time",
         },
         "When Finished Pause": {
-            "title": translate("When Finished", "Pause At Start"),
+            "title": later.translate("When Finished", "Pause At Start"),
             "icon": "pause",
             "func": ("active", "set_end_action", VideoEndAction.PAUSE),
             "check_if": (
@@ -183,13 +186,13 @@ PLAYBACK_ACTIONS = MappingProxyType(
             "show_if": AND("is_active_playable", NOT("is_active_live")),
         },
         "When Finished Pause [ALL]": {
-            "title": translate("When Finished", "Pause At Start"),
+            "title": later.translate("When Finished", "Pause At Start"),
             "icon": "pause",
             "func": ("all", "set_end_action", VideoEndAction.PAUSE),
             "show_if": "is_any_videos_playable_not_live",
         },
         "When Finished Stop": {
-            "title": translate("When Finished", "Stop"),
+            "title": later.translate("When Finished", "Stop"),
             "icon": "stop",
             "func": ("active", "set_end_action", VideoEndAction.STOP),
             "check_if": (
@@ -201,13 +204,13 @@ PLAYBACK_ACTIONS = MappingProxyType(
             "show_if": AND("is_active_playable", NOT("is_active_live")),
         },
         "When Finished Stop [ALL]": {
-            "title": translate("When Finished", "Stop"),
+            "title": later.translate("When Finished", "Stop"),
             "icon": "stop",
             "func": ("all", "set_end_action", VideoEndAction.STOP),
             "show_if": "is_any_videos_playable_not_live",
         },
         "When Finished Close": {
-            "title": translate("When Finished", "Close"),
+            "title": later.translate("When Finished", "Close"),
             "icon": "close",
             "func": ("active", "set_end_action", VideoEndAction.CLOSE),
             "check_if": (
@@ -219,55 +222,55 @@ PLAYBACK_ACTIONS = MappingProxyType(
             "show_if": AND("is_active_playable", NOT("is_active_live")),
         },
         "When Finished Close [ALL]": {
-            "title": translate("When Finished", "Close"),
+            "title": later.translate("When Finished", "Close"),
             "icon": "close",
             "func": ("all", "set_end_action", VideoEndAction.CLOSE),
             "show_if": "is_any_videos_playable_not_live",
         },
         "Faster": {
-            "title": translate("Actions", "Faster"),
+            "title": later.translate("Actions", "Faster"),
             "key": "C",
             "icon": "speed-faster",
             "func": ("active", "manual_rate", "rate_increase"),
             "show_if": "is_active_seekable",
         },
         "Faster [ALL]": {
-            "title": translate("Actions", "Faster"),
+            "title": later.translate("Actions", "Faster"),
             "key": "Shift+C",
             "icon": "speed-faster",
             "func": ("all", "rate_increase"),
             "show_if": "is_any_videos_seekable",
         },
         "Slower": {
-            "title": translate("Actions", "Slower"),
+            "title": later.translate("Actions", "Slower"),
             "key": "X",
             "icon": "speed-slower",
             "func": ("active", "manual_rate", "rate_decrease"),
             "show_if": "is_active_seekable",
         },
         "Slower [ALL]": {
-            "title": translate("Actions", "Slower"),
+            "title": later.translate("Actions", "Slower"),
             "key": "Shift+X",
             "icon": "speed-slower",
             "func": ("all", "rate_decrease"),
             "show_if": "is_any_videos_seekable",
         },
         "Normal": {
-            "title": translate("Actions", "Normal"),
+            "title": later.translate("Actions", "Normal"),
             "key": "Z",
             "icon": "speed-reset",
             "func": ("active", "manual_rate", "rate_reset"),
             "show_if": "is_active_seekable",
         },
         "Normal [ALL]": {
-            "title": translate("Actions", "Normal"),
+            "title": later.translate("Actions", "Normal"),
             "key": "Shift+Z",
             "icon": "speed-reset",
             "func": ("all", "rate_reset"),
             "show_if": "is_any_videos_seekable",
         },
         "Pause Background Videos": {
-            "title": translate(
+            "title": later.translate(
                 "Playlist Settings", "Pause background videos on single mode"
             ),
             "icon": "empty",
@@ -275,7 +278,9 @@ PLAYBACK_ACTIONS = MappingProxyType(
             "check_if": "is_pause_background_videos",
         },
         "Pause When Minimized": {
-            "title": translate("Playlist Settings", "Pause videos when minimized"),
+            "title": later.translate(
+                "Playlist Settings", "Pause videos when minimized"
+            ),
             "icon": "empty",
             "func": "toggle_pause_minimized",
             "check_if": "is_pause_minimized",

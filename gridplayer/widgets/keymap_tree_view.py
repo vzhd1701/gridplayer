@@ -48,6 +48,7 @@ from gridplayer.params.gestures import (
     gesture_title,
 )
 from gridplayer.params.menu import SECTIONS, SUBMENUS
+from gridplayer.utils import later
 from gridplayer.utils.keymap import (
     HOLD_KEYS,
     DragProblem,
@@ -140,14 +141,14 @@ DRAG_PLACEHOLDER = translate(
 def _action_title(action: dict) -> str:
     # a title the menu fills in as it opens has a fixed one to go by here
     if "keymap_title" in action:
-        return str(action["keymap_title"])
+        return later.shown(action["keymap_title"])
 
     title = action["title"]
     if action.get("toggle") and isinstance(title, tuple):
-        return "{} / {}".format(*title)
+        return "{} / {}".format(*map(later.shown, title))
     if isinstance(title, tuple):
-        return str(title[0])
-    return str(title)
+        return later.shown(title[0])
+    return later.shown(title)
 
 
 def _action_icon(action: dict) -> str | None:
@@ -1295,7 +1296,7 @@ def _add_subtree(
 ):
     sub = SUBMENUS[subtree[0]]
     sub_items = subtree[1:]
-    sub_title = sub["title"]
+    sub_title = later.shown(sub["title"])
     sub_path = [*path, sub_title]
 
     sub_root = QStandardItem()

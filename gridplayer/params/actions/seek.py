@@ -2,8 +2,8 @@
 
 from types import MappingProxyType
 
+from gridplayer.utils import later
 from gridplayer.utils.command_helpers import AND
-from gridplayer.utils.qt import translate
 
 SEEK_ACTIONS = MappingProxyType(
     {
@@ -148,56 +148,56 @@ SEEK_ACTIONS = MappingProxyType(
             "show_if": "is_any_videos_seekable",
         },
         "Timecode": {
-            "title": translate("Actions", "Timecode"),
+            "title": later.translate("Actions", "Timecode"),
             "key": "T",
             "icon": "seek-sync-time",
             "func": ("active", "seek_timecode"),
             "show_if": "is_active_seekable",
         },
         "Timecode [ALL]": {
-            "title": translate("Actions", "Timecode"),
+            "title": later.translate("Actions", "Timecode"),
             "key": "Shift+T",
             "icon": "seek-sync-time",
             "func": "all_seek_timecode",
             "show_if": "is_any_videos_seekable",
         },
         "Random": {
-            "title": translate("Actions", "Random"),
+            "title": later.translate("Actions", "Random"),
             "key": "R",
             "icon": "loop-random",
             "func": ("active", "manual_seek", "seek_random"),
             "show_if": "is_active_seekable",
         },
         "Random [ALL]": {
-            "title": translate("Actions", "Random"),
+            "title": later.translate("Actions", "Random"),
             "key": "Shift+R",
             "icon": "loop-random",
             "func": ("all", "seek_random"),
             "show_if": "is_any_videos_seekable",
         },
         "Next frame": {
-            "title": translate("Actions", "Next frame"),
+            "title": later.translate("Actions", "Next frame"),
             "key": "S",
             "icon": "next-frame",
             "func": ("active", "manual_seek", "next_frame"),
             "show_if": AND("is_active_has_video", "is_active_seekable"),
         },
         "Next frame [ALL]": {
-            "title": translate("Actions", "Next frame"),
+            "title": later.translate("Actions", "Next frame"),
             "key": "Shift+S",
             "icon": "next-frame",
             "func": ("all", "next_frame"),
             "show_if": AND("is_any_videos_have_video", "is_any_videos_seekable"),
         },
         "Previous frame": {
-            "title": translate("Actions", "Previous frame"),
+            "title": later.translate("Actions", "Previous frame"),
             "key": "D",
             "icon": "previous-frame",
             "func": ("active", "manual_seek", "previous_frame"),
             "show_if": AND("is_active_has_video", "is_active_seekable"),
         },
         "Previous frame [ALL]": {
-            "title": translate("Actions", "Previous frame"),
+            "title": later.translate("Actions", "Previous frame"),
             "key": "Shift+D",
             "icon": "previous-frame",
             "func": ("all", "previous_frame"),
@@ -289,7 +289,7 @@ SEEK_ACTIONS = MappingProxyType(
         },
         "+5s": {
             "title": "+%v",
-            "keymap_title": translate("Actions", "Seek Forward (Short)"),
+            "keymap_title": later.translate("Actions", "Seek Forward (Short)"),
             "value_getter": ("seek_step_label", "short"),
             "key": "Ctrl+Right",
             "icon": "seek-plus-1",
@@ -298,7 +298,7 @@ SEEK_ACTIONS = MappingProxyType(
         },
         "+5s [ALL]": {
             "title": "+%v",
-            "keymap_title": translate("Actions", "Seek Forward (Short)"),
+            "keymap_title": later.translate("Actions", "Seek Forward (Short)"),
             "value_getter": ("seek_step_label", "short"),
             "key": "Ctrl+Shift+Right",
             "icon": "seek-plus-1",
@@ -307,7 +307,7 @@ SEEK_ACTIONS = MappingProxyType(
         },
         "+15s": {
             "title": "+%v",
-            "keymap_title": translate("Actions", "Seek Forward (Medium)"),
+            "keymap_title": later.translate("Actions", "Seek Forward (Medium)"),
             "value_getter": ("seek_step_label", "medium"),
             "key": "Ctrl+]",
             "icon": "seek-plus-5",
@@ -316,7 +316,7 @@ SEEK_ACTIONS = MappingProxyType(
         },
         "+15s [ALL]": {
             "title": "+%v",
-            "keymap_title": translate("Actions", "Seek Forward (Medium)"),
+            "keymap_title": later.translate("Actions", "Seek Forward (Medium)"),
             "value_getter": ("seek_step_label", "medium"),
             "key": "Ctrl+Shift+]",
             "icon": "seek-plus-5",
@@ -325,7 +325,7 @@ SEEK_ACTIONS = MappingProxyType(
         },
         "+30s": {
             "title": "+%v",
-            "keymap_title": translate("Actions", "Seek Forward (Long)"),
+            "keymap_title": later.translate("Actions", "Seek Forward (Long)"),
             "value_getter": ("seek_step_label", "long"),
             "key": "Ctrl+'",
             "icon": "seek-plus-10",
@@ -334,7 +334,7 @@ SEEK_ACTIONS = MappingProxyType(
         },
         "+30s [ALL]": {
             "title": "+%v",
-            "keymap_title": translate("Actions", "Seek Forward (Long)"),
+            "keymap_title": later.translate("Actions", "Seek Forward (Long)"),
             "value_getter": ("seek_step_label", "long"),
             "key": "Ctrl+Shift+'",
             "icon": "seek-plus-10",
@@ -343,7 +343,7 @@ SEEK_ACTIONS = MappingProxyType(
         },
         "-5s": {
             "title": "-%v",
-            "keymap_title": translate("Actions", "Seek Back (Short)"),
+            "keymap_title": later.translate("Actions", "Seek Back (Short)"),
             "value_getter": ("seek_step_label", "short"),
             "key": "Ctrl+Left",
             "icon": "seek-minus-1",
@@ -352,7 +352,7 @@ SEEK_ACTIONS = MappingProxyType(
         },
         "-5s [ALL]": {
             "title": "-%v",
-            "keymap_title": translate("Actions", "Seek Back (Short)"),
+            "keymap_title": later.translate("Actions", "Seek Back (Short)"),
             "value_getter": ("seek_step_label", "short"),
             "key": "Ctrl+Shift+Left",
             "icon": "seek-minus-1",
@@ -361,7 +361,7 @@ SEEK_ACTIONS = MappingProxyType(
         },
         "-15s": {
             "title": "-%v",
-            "keymap_title": translate("Actions", "Seek Back (Medium)"),
+            "keymap_title": later.translate("Actions", "Seek Back (Medium)"),
             "value_getter": ("seek_step_label", "medium"),
             "key": "Ctrl+[",
             "icon": "seek-minus-5",
@@ -370,7 +370,7 @@ SEEK_ACTIONS = MappingProxyType(
         },
         "-15s [ALL]": {
             "title": "-%v",
-            "keymap_title": translate("Actions", "Seek Back (Medium)"),
+            "keymap_title": later.translate("Actions", "Seek Back (Medium)"),
             "value_getter": ("seek_step_label", "medium"),
             "key": "Ctrl+Shift+[",
             "icon": "seek-minus-5",
@@ -379,7 +379,7 @@ SEEK_ACTIONS = MappingProxyType(
         },
         "-30s": {
             "title": "-%v",
-            "keymap_title": translate("Actions", "Seek Back (Long)"),
+            "keymap_title": later.translate("Actions", "Seek Back (Long)"),
             "value_getter": ("seek_step_label", "long"),
             "key": "Ctrl+;",
             "icon": "seek-minus-10",
@@ -388,7 +388,7 @@ SEEK_ACTIONS = MappingProxyType(
         },
         "-30s [ALL]": {
             "title": "-%v",
-            "keymap_title": translate("Actions", "Seek Back (Long)"),
+            "keymap_title": later.translate("Actions", "Seek Back (Long)"),
             "value_getter": ("seek_step_label", "long"),
             "key": "Ctrl+Shift+;",
             "icon": "seek-minus-10",
@@ -396,25 +396,25 @@ SEEK_ACTIONS = MappingProxyType(
             "show_if": "is_any_videos_seekable",
         },
         "Previous Chapter": {
-            "title": translate("Actions", "Previous Chapter"),
+            "title": later.translate("Actions", "Previous Chapter"),
             "icon": "chapter-previous",
             "func": ("active", "manual_seek", "chapters.previous"),
             "show_if": "is_active_has_chapters",
         },
         "Previous Chapter [ALL]": {
-            "title": translate("Actions", "Previous Chapter"),
+            "title": later.translate("Actions", "Previous Chapter"),
             "icon": "chapter-previous",
             "func": ("all", "chapters.previous"),
             "show_if": "is_any_videos_have_chapters",
         },
         "Next Chapter": {
-            "title": translate("Actions", "Next Chapter"),
+            "title": later.translate("Actions", "Next Chapter"),
             "icon": "chapter-next",
             "func": ("active", "manual_seek", "chapters.next"),
             "show_if": "is_active_has_chapters",
         },
         "Next Chapter [ALL]": {
-            "title": translate("Actions", "Next Chapter"),
+            "title": later.translate("Actions", "Next Chapter"),
             "icon": "chapter-next",
             "func": ("all", "chapters.next"),
             "show_if": "is_any_videos_have_chapters",
@@ -422,7 +422,7 @@ SEEK_ACTIONS = MappingProxyType(
         "Chapter List": {
             # the chapters go straight into the menu it sits in, so this
             # title is never shown
-            "title": translate("Actions", "Chapters"),
+            "title": later.translate("Actions", "Chapters"),
             "icon": "chapters",
             "show_if": "is_active_has_chapters",
             "menu_generator": "menu_generator_chapters",

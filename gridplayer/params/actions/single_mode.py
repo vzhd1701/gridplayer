@@ -3,9 +3,9 @@
 from types import MappingProxyType
 
 from gridplayer.params.settings_fields import choices
-from gridplayer.params.static import SINGLE_MODE_CROPS, StripMode
+from gridplayer.params.static import SINGLE_MODE_CROPS, StripMode, StripSide
+from gridplayer.utils import later
 from gridplayer.utils.command_helpers import AND, NOT
-from gridplayer.utils.qt import translate
 
 # Single Mode's strip, picked while in it, as Next and Previous Video are
 _IN_SINGLE_MODE = AND("is_single_mode", "is_more_than_one_video")
@@ -26,8 +26,8 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
     {
         "Single Mode ON / OFF": {
             "title": (
-                translate("Actions", "Enter Single Mode"),
-                translate("Actions", "Leave Single Mode"),
+                later.translate("Actions", "Enter Single Mode"),
+                later.translate("Actions", "Leave Single Mode"),
             ),
             "keys": ["Double Click"],
             "icon": ("single-mode-on", "single-mode-off"),
@@ -36,7 +36,7 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
             "func": "toggle_single_video",
         },
         "Show Big": {
-            "title": translate("Actions", "Show Big"),
+            "title": later.translate("Actions", "Show Big"),
             "keys": ["Double Click"],
             # on a video in the strip, its keys go to it rather than to any
             # other with them, Single Mode ON / OFF's double click here
@@ -47,7 +47,7 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
         },
         **{
             name: {
-                "title": choices.strip_modes()[mode],
+                "title": later.choice(choices.strip_modes, mode),
                 "icon": icon,
                 "func": ("set_single_mode_strip", mode),
                 "check_if": ("is_single_mode_strip_set_to", mode),
@@ -58,7 +58,7 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
         },
         **{
             f"Strip Side {side.name.title()}": {
-                "title": title,
+                "title": later.choice(choices.strip_sides, side),
                 "icon": "empty",
                 "func": ("set_single_mode_strip_side", side),
                 "check_if": ("is_single_mode_strip_side_set_to", side),
@@ -66,11 +66,11 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
                 "show_if": _IN_SINGLE_MODE,
                 "enable_if": NOT(("is_single_mode_strip_set_to", StripMode.OFF)),
             }
-            for side, title in choices.strip_sides().items()
+            for side in StripSide
         },
         **{
             name: {
-                "title": choices.single_mode_crops()[crop],
+                "title": later.choice(choices.single_mode_crops, crop),
                 "icon": "empty",
                 "func": ("set_single_mode_crop", crop),
                 "check_if": ("is_single_mode_crop_set_to", crop),
@@ -80,14 +80,14 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
             for name, crop in _SINGLE_MODE_CROP_ITEMS
         },
         "Previous Video": {
-            "title": translate("Actions", "Previous Video"),
+            "title": later.translate("Actions", "Previous Video"),
             "keys": ["B", "Media Previous"],
             "icon": "previous-video",
             "func": "previous_single_video",
             "show_if": _IN_SINGLE_MODE,
         },
         "Next Video": {
-            "title": translate("Actions", "Next Video"),
+            "title": later.translate("Actions", "Next Video"),
             "keys": ["N", "Media Next"],
             "icon": "next-video",
             "func": "next_single_video",

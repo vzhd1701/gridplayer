@@ -12,6 +12,7 @@ from gridplayer.params.settings_fields.playlist import PLAYLIST_FIELDS
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.bookmarks import BookmarksManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
+from gridplayer.utils import later
 from gridplayer.widgets.keymap_tree_view import DATA_ACTION_ID, fill_keymap_model
 from tests.conftest import is_block_command
 
@@ -175,4 +176,4 @@ class TestThePlaylists:
             if spec.settings_key == "playlist/bookmarks_shared"
         )
 
-        assert field.label == ACTIONS["Share Bookmarks"]["title"]
+        assert field.label == later.shown(ACTIONS["Share Bookmarks"]["title"])
