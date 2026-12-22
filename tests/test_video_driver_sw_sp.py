@@ -52,33 +52,33 @@ def test_manager_returns_hw_sp_without_process_manager(mocker):
 
 
 def test_set_log_level_vlc_forwards_to_sw_sp_frames(mocker):
-    mocker.patch.object(Settings(), "get", return_value=VideoDriver.VLC_SW_SP)
+    mocker.patch.object(Settings(), "get", return_value=10)
     frame = SimpleNamespace(set_log_level_vlc=MagicMock())
     ctx = SimpleNamespace(video_blocks=[SimpleNamespace(video_driver=frame)])
     manager = VideoDriverManager(context=ctx)
 
-    manager.set_log_level_vlc(10)
+    manager.apply_log_level_vlc()
 
     frame.set_log_level_vlc.assert_called_once_with(10)
 
 
 def test_set_log_level_vlc_forwards_to_hw_sp_frames(mocker):
-    mocker.patch.object(Settings(), "get", return_value=VideoDriver.VLC_HW_SP)
+    mocker.patch.object(Settings(), "get", return_value=20)
     frame = SimpleNamespace(set_log_level_vlc=MagicMock())
     ctx = SimpleNamespace(video_blocks=[SimpleNamespace(video_driver=frame)])
     manager = VideoDriverManager(context=ctx)
 
-    manager.set_log_level_vlc(20)
+    manager.apply_log_level_vlc()
 
     frame.set_log_level_vlc.assert_called_once_with(20)
 
 
 def test_set_log_level_vlc_skips_missing_sw_sp_driver(mocker):
-    mocker.patch.object(Settings(), "get", return_value=VideoDriver.VLC_SW_SP)
+    mocker.patch.object(Settings(), "get", return_value=10)
     ctx = SimpleNamespace(video_blocks=[SimpleNamespace(video_driver=None)])
     manager = VideoDriverManager(context=ctx)
 
-    manager.set_log_level_vlc(10)
+    manager.apply_log_level_vlc()
 
 
 class _StubSWSPFrame(VideoFrameVLCSWSP):

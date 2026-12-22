@@ -5,61 +5,26 @@ from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.params import env
 from gridplayer.params.settings_bindings import GRID_STATE_ATTR
-from gridplayer.params.sponsorblock import SPONSORBLOCK_SETTINGS
 from gridplayer.params.theme import apply_theme
 from gridplayer.player.managers.base import ManagerBase
-from gridplayer.player.managers.gpu_reset import GPU_RESET_SETTINGS
 from gridplayer.playlist_settings import PlaylistSettings, grid_values_from_state
 from gridplayer.settings import Settings
 from gridplayer.utils import cache
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_driver import is_mpv_gl_output, qt_platform_for
 
-# what puts the tray icon up and takes the taskbar button away; the rest are
-# read as they are needed
-TRAY_SETTINGS = ("player/tray_icon", "player/hide_taskbar")
-
 
 class SettingsManager(ManagerBase):
     name = "settings"
 
     reload = pyqtSignal()
-    set_screensaver = pyqtSignal(int)
-    set_media_keys_background = pyqtSignal(bool)
-    set_video_title_in_window = pyqtSignal(bool)
-    set_log_level = pyqtSignal(int)
-    set_log_level_vlc = pyqtSignal(int)
-    set_log_level_mpv = pyqtSignal(int)
-    set_mpv_skip_frames = pyqtSignal(bool)
-    set_mpv_picture_quality = pyqtSignal(object)  # MpvPictureQuality
-    set_recent_list_enabled = pyqtSignal(bool)
-    keymap_changed = pyqtSignal(object)  # KeymapOverrides
-    sponsorblock_changed = pyqtSignal()
-    tray_settings_changed = pyqtSignal()
-    gpu_reset_settings_changed = pyqtSignal()
 
-    connections = (
-        ("reload", "video_blocks.reload_videos"),
-        ("set_screensaver", "screensaver.refresh"),
-        ("set_media_keys_background", "media_session.set_enabled"),
-        ("set_video_title_in_window", "playlist.set_video_title_in_window"),
-        ("set_log_level", "log.set_log_level"),
-        ("set_log_level", "video_driver.set_log_level"),
-        ("set_log_level_vlc", "video_driver.set_log_level_vlc"),
-        ("set_log_level_mpv", "video_driver.set_log_level_mpv"),
-        ("set_mpv_skip_frames", "video_driver.set_mpv_skip_frames"),
-        (
-            "set_mpv_picture_quality",
-            "video_driver.set_mpv_picture_quality",
-        ),
-        ("set_recent_list_enabled", "recent_list.set_recent_list_state"),
-        ("keymap_changed", "actions.apply_bindings"),
-        # after the keymap's own, which its buttons go by
-        ("keymap_changed", "media_session.refresh"),
-        (
-            "sponsorblock_changed",
-            "video_blocks.apply_sponsorblock_settings",
-        ),
+    connections = (("reload", "video_blocks.reload_videos"),)
+
+    # what no other manager looks after
+    on_settings = (
+        ("player/color_scheme", "apply_color_scheme"),
+        (cache.CACHE_SETTINGS, "apply_cache_settings"),
     )
 
     @property
@@ -121,31 +86,6 @@ class SettingsManager(ManagerBase):
             self.reload.emit()
 
     def _apply_settings(self, previous_settings):
-        checks = {
-            "logging/log_level": self.set_log_level,
-            "logging/log_level_vlc": self.set_log_level_vlc,
-            "logging/log_level_mpv": self.set_log_level_mpv,
-            "player/mpv_skip_frames": self.set_mpv_skip_frames,
-            "player/mpv_picture_quality": self.set_mpv_picture_quality,
-            "player/inhibit_screensaver": self.set_screensaver,
-            "player/media_keys_background": self.set_media_keys_background,
-            "player/video_title_in_window": self.set_video_title_in_window,
-            "player/recent_list_enabled": self.set_recent_list_enabled,
-            "player/keymap": self.keymap_changed,
-        }
-
-        changes = self._setting_changes(previous_settings, tuple(checks))
-
-        for c in changes:
-            checks[c].emit(Settings().get(c))
-
-        # one signal for the lot: the videos read what they need themselves
-        if self._setting_changes(previous_settings, SPONSORBLOCK_SETTINGS):
-            self.sponsorblock_changed.emit()
-
-        if self._setting_changes(previous_settings, TRAY_SETTINGS):
-            self.tray_settings_changed.emit()
-
         # the managers that asked for some in `on_settings`. How bookmarks are
         # kept only if changed here, where the viewer can be asked: another
         # player's change waits for the next playlist
@@ -156,20 +96,17 @@ class SettingsManager(ManagerBase):
         else:
             PlaylistSettings().tell_changes(but=[sharing])
 
-        if self._setting_changes(previous_settings, GPU_RESET_SETTINGS):
-            self.gpu_reset_settings_changed.emit()
-
-        if self._is_setting_changed(previous_settings, "player/color_scheme"):
-            apply_theme()
-
-        if self._setting_changes(previous_settings, cache.CACHE_SETTINGS):
-            cache.apply_settings()
-
         if self._setting_changes(previous_settings, GRID_STATE_ATTR):
             live = self._app.grid.grid_state()
             applied = PlaylistSettings().applied_grid_state(live)
             if grid_values_from_state(applied) != grid_values_from_state(live):
                 self._app.grid.apply_grid_config(applied)
+
+    def apply_color_scheme(self) -> None:
+        apply_theme()
+
+    def apply_cache_settings(self) -> None:
+        cache.apply_settings()
 
     def _ask_about_sharing_bookmarks(self) -> None:
         """Whether the open playlist's bookmarks follow a new default: a

@@ -23,6 +23,8 @@ class RecentListManager(ManagerBase):
         ("error", "dialogs.error"),
     )
 
+    on_settings = (("player/recent_list_enabled", "clear_once_off"),)
+
     @property
     def does(self):
         return {
@@ -50,8 +52,8 @@ class RecentListManager(ManagerBase):
     def is_recent_list_enabled(self):
         return Settings().get("player/recent_list_enabled")
 
-    def set_recent_list_state(self, is_enabled: bool) -> None:
-        if not is_enabled:
+    def clear_once_off(self) -> None:
+        if not self.is_recent_list_enabled():
             self.cmd_clear_recent_videos()
             self.cmd_clear_recent_playlists()
 

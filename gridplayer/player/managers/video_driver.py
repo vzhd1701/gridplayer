@@ -18,6 +18,14 @@ from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 class VideoDriverManager(ManagerBase):
     name = "video_driver"
 
+    on_settings = (
+        ("logging/log_level", "apply_log_level"),
+        ("logging/log_level_vlc", "apply_log_level_vlc"),
+        ("logging/log_level_mpv", "apply_log_level_mpv"),
+        ("player/mpv_skip_frames", "apply_mpv_skip_frames"),
+        ("player/mpv_picture_quality", "apply_mpv_picture_quality"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
@@ -159,7 +167,9 @@ class VideoDriverManager(ManagerBase):
         if self._mpv_render_service:
             self._mpv_render_service.cleanup()
 
-    def set_log_level_vlc(self, log_level):
+    def apply_log_level_vlc(self):
+        log_level = Settings().get("logging/log_level_vlc")
+
         for process_manager in self._process_managers.values():
             process_manager.set_log_level_vlc(log_level)
 
@@ -170,19 +180,27 @@ class VideoDriverManager(ManagerBase):
             if driver is not None and hasattr(driver, "set_log_level_vlc"):
                 driver.set_log_level_vlc(log_level)
 
-    def set_log_level_mpv(self, log_level):
+    def apply_log_level_mpv(self):
         if self._mpv_render_service:
-            self._mpv_render_service.set_log_level(log_level)
+            self._mpv_render_service.set_log_level(
+                Settings().get("logging/log_level_mpv")
+            )
 
-    def set_mpv_skip_frames(self, is_skipping):
+    def apply_mpv_skip_frames(self):
         if self._mpv_render_service:
-            self._mpv_render_service.set_skip_frames(is_skipping)
+            self._mpv_render_service.set_skip_frames(
+                Settings().get("player/mpv_skip_frames")
+            )
 
-    def set_mpv_picture_quality(self, quality):
+    def apply_mpv_picture_quality(self):
         if self._mpv_render_service:
-            self._mpv_render_service.set_picture_quality(quality)
+            self._mpv_render_service.set_picture_quality(
+                Settings().get("player/mpv_picture_quality")
+            )
 
-    def set_log_level(self, log_level):
+    def apply_log_level(self):
+        log_level = Settings().get("logging/log_level")
+
         for process_manager in self._process_managers.values():
             process_manager.set_log_level(log_level)
 

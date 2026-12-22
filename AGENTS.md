@@ -69,13 +69,13 @@ others are not all made yet in a manager's `__init__`: call them from
 (`tests/conftest.py`) stands in for them.
 A manager that acts on a setting's change lists it in `on_settings` with the
 slot to call, which gets nothing and reads what it needs from
-`PlaylistSettings()`. It is told when the value in effect changes, whatever
+`PlaylistSettings()`, or from `Settings()` where no playlist can have its own. It is told when the value in effect changes, whatever
 changed it (a menu, the Settings or Playlist window, a playlist opening): set the
 value, don't call the slot too. `Settings().set` alone tells nobody: only what
 the Settings window changes that way is told, once it closes.
 Till then `PlaylistSettings()` gives one that is listened to as last told.
-Keep no copy of a setting, in the context or on a manager: read it each time,
-from `PlaylistSettings()`. In tests, `tell_of_settings(manager)`
+Keep no copy of a setting, in the context or on a manager: read it each time.
+In tests, `tell_of_settings(manager)`
 (`tests/conftest.py`) has one made on its own told of what it lists.
 What a manager keeps and others read is a property of it, or a method if it is
 worked out: `self._app.active_block.block`, `self._app.grid.grid_state()`. Put

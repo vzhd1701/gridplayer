@@ -17,7 +17,7 @@ from gridplayer.params.static import CacheMode
 from gridplayer.player.managers import settings as settings_manager
 from gridplayer.settings import _default_settings, _Settings
 from gridplayer.utils import cache
-from tests.conftest import app_of
+from tests.conftest import app_of, tell_of_settings
 
 
 @pytest.fixture
@@ -197,13 +197,14 @@ class TestAppliedOnOk:
     )
     def test_the_cache_made_to_fit(self, key, value, mocker):
         current = dict(_default_settings)
-        current[key] = value
         mocker.patch.object(
             settings_manager.Settings(), "get", side_effect=current.__getitem__
         )
         apply = mocker.patch.object(cache, "apply_settings")
         manager = _manager()
+        tell_of_settings(manager)
 
+        current[key] = value
         manager._apply_settings(dict(_default_settings))
 
         apply.assert_called_once_with()
@@ -216,6 +217,7 @@ class TestAppliedOnOk:
         )
         apply = mocker.patch.object(cache, "apply_settings")
         manager = _manager()
+        tell_of_settings(manager)
 
         manager._apply_settings(dict(_default_settings))
 

@@ -10,6 +10,7 @@ from PyQt6 import sip
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.player.managers.playlist import PlaylistManager, window_title
+from gridplayer.settings import Settings, _default_settings
 from tests.conftest import app_of, video_shown_alone
 
 
@@ -25,6 +26,16 @@ def _ctx(blocks):
 
 def _alone(blocks, big=None):
     return video_shown_alone(_ctx(blocks), big and (lambda: big))
+
+
+@pytest.fixture(autouse=True)
+def settings(mocker):
+    """The settings at their defaults, but for what a test puts in."""
+
+    values = dict(_default_settings)
+    mocker.patch.object(Settings(), "get", side_effect=values.__getitem__)
+
+    return values
 
 
 @pytest.fixture
@@ -53,7 +64,6 @@ def _manager(window, blocks, big=None, playlist=None, is_changed=False):
         }
     )
     manager._window_title = ""
-    manager._is_video_title = True
     manager._saved_playlist_path = playlist
     manager._is_playlist_changed = lambda: is_changed
     manager.parent = lambda: window
@@ -162,25 +172,29 @@ class TestTheWindow:
 class TestTurnedOff:
     """Player > Show the video's name in the window title."""
 
-    def test_the_title_is_left_as_it_was(self, window):
+    def test_the_title_is_left_as_it_was(self, window, settings):
         manager = _manager(window, [FakeBlock("Sunset")])
 
-        manager.set_video_title_in_window(False)
+        settings["player/video_title_in_window"] = False
+        manager.update_window_title()
 
         assert _shown(window) == "GridPlayer"
 
-    def test_a_playlist_keeps_its_name(self, window):
+    def test_a_playlist_keeps_its_name(self, window, settings):
         manager = _manager(window, [FakeBlock("Sunset")], playlist=Path("/a/list.gpls"))
 
-        manager.set_video_title_in_window(False)
+        settings["player/video_title_in_window"] = False
+        manager.update_window_title()
 
         assert _shown(window) == "list.gpls"
 
-    def test_and_back_on(self, window):
+    def test_and_back_on(self, window, settings):
         manager = _manager(window, [FakeBlock("Sunset")])
-        manager.set_video_title_in_window(False)
+        settings["player/video_title_in_window"] = False
+        manager.update_window_title()
 
-        manager.set_video_title_in_window(True)
+        settings["player/video_title_in_window"] = True
+        manager.update_window_title()
 
         assert _shown(window) == "Sunset - GridPlayer"
 

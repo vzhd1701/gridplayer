@@ -14,6 +14,8 @@ class ScreensaverManager(ManagerBase):
 
     connections = (("video_blocks.playings_videos_count_changed", "screensaver_check"),)
 
+    on_settings = (("player/inhibit_screensaver", "refresh"),)
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
@@ -32,7 +34,7 @@ class ScreensaverManager(ManagerBase):
 
         self.refresh()
 
-    def refresh(self, *_):
+    def refresh(self):
         self.keepawake.set_mode(self._mode())
 
     def _mode(self):

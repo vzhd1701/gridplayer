@@ -1,10 +1,12 @@
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.settings import Settings
 from gridplayer.utils import log_config
 
 
 class LogManager(ManagerBase):
     name = "log"
 
-    @staticmethod
-    def set_log_level(log_level):
-        log_config.set_root_level(log_level)
+    on_settings = (("logging/log_level", "apply_log_level"),)
+
+    def apply_log_level(self):
+        log_config.set_root_level(Settings().get("logging/log_level"))

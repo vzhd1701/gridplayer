@@ -36,10 +36,13 @@ class TrayManager(ManagerBase):
     changed = pyqtSignal()
 
     connections = (
-        ("settings.tray_settings_changed", "apply_settings"),
         # whether the taskbar button can go depends on the icon
         ("changed", "window_state.apply_taskbar"),
     )
+
+    # what puts the icon up and takes the taskbar button away; the rest are
+    # read as they are needed
+    on_settings = ((("player/tray_icon", "player/hide_taskbar"), "apply_settings"),)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -52,7 +55,7 @@ class TrayManager(ManagerBase):
     def start(self):
         self.apply_settings()
 
-    def apply_settings(self, *_):
+    def apply_settings(self):
         is_wanted = Settings().get("player/tray_icon")
 
         if is_wanted and self._icon is None:

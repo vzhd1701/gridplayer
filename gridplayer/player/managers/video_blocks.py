@@ -12,6 +12,7 @@ from gridplayer.models.overlay_rules import OVERLAY_SETTINGS, OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.audio_effects import unavailable_effects
+from gridplayer.params.sponsorblock import SPONSORBLOCK_SETTINGS
 from gridplayer.params.static import (
     MAX_LIST_FAIL_WAIT_SEC,
     OverlayShow,
@@ -161,6 +162,7 @@ class VideoBlocksManager(ManagerBase):
         ("playlist/view_sync", "forget_synced_view"),
         ("video_defaults/subtitle_encoding", "apply_subtitle_encoding"),
         (OVERLAY_SETTINGS, "apply_overlay_settings"),
+        (SPONSORBLOCK_SETTINGS, "apply_sponsorblock_settings"),
     )
 
     def __init__(self, **kwargs):

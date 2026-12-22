@@ -496,7 +496,7 @@ class TestKeepAwake:
     def test_the_setting_is_no_count_of_videos(self, screensaver):
         """The setting changed says nothing of what plays."""
 
-        screensaver.refresh(1)
+        screensaver.refresh()
 
         assert screensaver.keepawake.mode is KeepAwakeMode.NONE
 

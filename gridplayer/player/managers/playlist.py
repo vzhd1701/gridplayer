@@ -90,6 +90,8 @@ class PlaylistManager(ManagerBase):
         ("error", "dialogs.error"),
     )
 
+    on_settings = (("player/video_title_in_window", "update_window_title"),)
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
@@ -99,7 +101,6 @@ class PlaylistManager(ManagerBase):
         # the title set, "" leaving it to the playlist's file or the app;
         # kept, as windowTitle() gives the file's name when it is ""
         self._window_title = ""
-        self._is_video_title = Settings().get("player/video_title_in_window")
 
         # a video's title comes when it loads, a stream's may change: no
         # signal says so for every one of them
@@ -323,10 +324,6 @@ class PlaylistManager(ManagerBase):
     def cmd_save_playlist_as(self) -> bool:
         return self._save_playlist_via_dialog(self._make_playlist())
 
-    def set_video_title_in_window(self, is_on: bool) -> None:
-        self._is_video_title = is_on
-        self.update_window_title()
-
     def update_window_title(self) -> None:
         """The playlist's file name, * after it while it has changes; a
         video shown alone in front, as "Title - list.gpls" or "Title -
@@ -334,9 +331,8 @@ class PlaylistManager(ManagerBase):
 
         window = self.parent()
 
-        alone = (
-            self._app.single_mode.video_shown_alone() if self._is_video_title else None
-        )
+        is_video_title = Settings().get("player/video_title_in_window")
+        alone = self._app.single_mode.video_shown_alone() if is_video_title else None
         title = window_title(
             None if alone is None else video_name(alone), self._saved_playlist_path
         )

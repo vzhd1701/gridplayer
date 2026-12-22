@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QWidget
 from gridplayer.player.managers import media_session as media_session_module
 from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.player.managers.media_session import MediaSessionManager
+from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.keymap import default_keymap
 from gridplayer.utils.media_session import (
     KEY_NEXT,
@@ -83,6 +84,16 @@ class FakeActions:
         return True
 
 
+@pytest.fixture(autouse=True)
+def settings(mocker):
+    """The settings at their defaults, but for what a test puts in."""
+
+    values = dict(_default_settings)
+    mocker.patch.object(Settings(), "get", side_effect=values.__getitem__)
+
+    return values
+
+
 @pytest.fixture
 def session(monkeypatch):
     sessions = []
@@ -126,7 +137,7 @@ def _manager(
     manager = MediaSessionManager(context=ctx, app=app, parent=parent)
     manager._keep_parent = parent
     manager.calls = calls
-    manager.set_enabled(True)
+    manager.apply_enabled()
     return manager
 
 
@@ -313,10 +324,11 @@ def test_raise_brings_the_window_up(session):
     assert manager.calls == ["activate"]
 
 
-def test_turned_off_closes_the_session(session):
+def test_turned_off_closes_the_session(session, settings):
     manager = _manager(blocks=[FakeBlock("one")])
 
-    manager.set_enabled(False)
+    settings["player/media_keys_background"] = False
+    manager.apply_enabled()
     manager.refresh()
 
     assert session[0].is_closed

@@ -29,6 +29,8 @@ class MediaSessionManager(ManagerBase):
     """
 
     name = "media_session"
+    # told of the keymap once the actions have it, for its buttons go by them
+    after = ("actions",)
 
     connections = (
         ("video_blocks.playings_videos_count_changed", "refresh"),
@@ -37,6 +39,11 @@ class MediaSessionManager(ManagerBase):
         ("single_mode.mode_changed", "refresh"),
         ("playlist.playlist_file_loaded", "refresh"),
         ("playlist.playlist_saved", "refresh"),
+    )
+
+    on_settings = (
+        ("player/media_keys_background", "apply_enabled"),
+        ("player/keymap", "refresh"),
     )
 
     def __init__(self, **kwargs):
@@ -50,9 +57,11 @@ class MediaSessionManager(ManagerBase):
         self._refresh_timer.timeout.connect(self.refresh)
 
     def start(self):
-        self.set_enabled(Settings().get("player/media_keys_background"))
+        self.apply_enabled()
 
-    def set_enabled(self, is_enabled):
+    def apply_enabled(self):
+        is_enabled = Settings().get("player/media_keys_background")
+
         if is_enabled == (self._session is not None):
             return
 

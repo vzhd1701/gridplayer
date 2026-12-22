@@ -188,6 +188,8 @@ class QDynamicAction(QAction):
 class ActionsManager(ManagerBase):
     name = "actions"
 
+    on_settings = (("player/keymap", "apply_bindings"),)
+
     event_filters = (
         # first: takes only a mouse chord that matches, after asking
         # drag_n_drop's fake drag (handle_fake_drag_click)
@@ -234,8 +236,8 @@ class ActionsManager(ManagerBase):
     def apply_bindings(self, overrides: KeymapOverrides | None = None):
         """Apply effective keymap to QActions and rebuild mouse reverse index.
 
-        ``overrides`` is the sparse ``player/keymap`` setting (as emitted from
-        SettingsManager), or a dict of overrides. When omitted, reads Settings.
+        ``overrides`` is as the sparse ``player/keymap`` setting, which is
+        read when omitted.
         """
         if overrides is None:
             overrides = Settings().get("player/keymap")

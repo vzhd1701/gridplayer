@@ -46,7 +46,7 @@ stopped the other way round as the player closes.
 32. settings           SettingsManager
 33. actions            ActionsManager
 34. menu               MenuManager
-35. media_session      MediaSessionManager
+35. media_session      MediaSessionManager      after actions
 36. tray               TrayManager
 37. update_check       UpdateCheckManager
 38. ytdlp_update       YtdlpUpdateManager
@@ -183,49 +183,8 @@ recent_list.error
 recent_list.playlist_opened
     1. playlist.load_playlist_file
 
-settings.gpu_reset_settings_changed  [Windows]
-    1. gpu_reset.apply_settings
-
-settings.keymap_changed
-    1. actions.apply_bindings
-    2. media_session.refresh
-
 settings.reload
     1. video_blocks.reload_videos
-
-settings.set_log_level
-    1. log.set_log_level
-    2. video_driver.set_log_level
-
-settings.set_log_level_mpv
-    1. video_driver.set_log_level_mpv
-
-settings.set_log_level_vlc
-    1. video_driver.set_log_level_vlc
-
-settings.set_media_keys_background
-    1. media_session.set_enabled
-
-settings.set_mpv_picture_quality
-    1. video_driver.set_mpv_picture_quality
-
-settings.set_mpv_skip_frames
-    1. video_driver.set_mpv_skip_frames
-
-settings.set_recent_list_enabled
-    1. recent_list.set_recent_list_state
-
-settings.set_screensaver
-    1. screensaver.refresh
-
-settings.set_video_title_in_window
-    1. playlist.set_video_title_in_window
-
-settings.sponsorblock_changed
-    1. video_blocks.apply_sponsorblock_settings
-
-settings.tray_settings_changed
-    1. tray.apply_settings
 
 single_mode.mode_changed
     1. grid_edit.refresh
@@ -298,13 +257,23 @@ Each slot called when the value in effect of a setting under it has
 changed, in the order called.
 
 ```text
- 1. video_blocks.apply_seek_sync_mode
+ 1. video_driver.apply_log_level
+    logging/log_level
+ 2. video_driver.apply_log_level_vlc
+    logging/log_level_vlc
+ 3. video_driver.apply_log_level_mpv
+    logging/log_level_mpv
+ 4. video_driver.apply_mpv_skip_frames
+    player/mpv_skip_frames
+ 5. video_driver.apply_mpv_picture_quality
+    player/mpv_picture_quality
+ 6. video_blocks.apply_seek_sync_mode
     playlist/seek_sync_mode
- 2. video_blocks.forget_synced_view
+ 7. video_blocks.forget_synced_view
     playlist/view_sync
- 3. video_blocks.apply_subtitle_encoding
+ 8. video_blocks.apply_subtitle_encoding
     video_defaults/subtitle_encoding
- 4. video_blocks.apply_overlay_settings
+ 9. video_blocks.apply_overlay_settings
     playlist/overlay_show
     playlist/overlay_delayed
     playlist/overlay_delay
@@ -318,20 +287,58 @@ changed, in the order called.
     playlist/overlay_opacity
     playlist/overlay_parts
     playlist/show_overlay_border
- 5. background.apply
+10. video_blocks.apply_sponsorblock_settings
+    sponsorblock/enabled
+    sponsorblock/sponsor
+    sponsorblock/selfpromo
+    sponsorblock/interaction
+    sponsorblock/intro
+    sponsorblock/outro
+    sponsorblock/preview
+    sponsorblock/hook
+    sponsorblock/filler
+    sponsorblock/music_offtopic
+    sponsorblock/poi_highlight
+11. background.apply
     playlist/background
     playlist/background_color
     playlist/background_title_bar_theme
- 6. bookmarks.apply_bookmarks_shared
+12. playlist.update_window_title
+    player/video_title_in_window
+13. bookmarks.apply_bookmarks_shared
     playlist/bookmarks_shared
- 7. single_mode.apply_pause_background_videos
+14. screensaver.refresh
+    player/inhibit_screensaver
+15. single_mode.apply_pause_background_videos
     playlist/pause_background_videos
- 8. single_mode.apply_strip
+16. single_mode.apply_strip
     playlist/single_mode_strip
- 9. single_mode.relayout
+17. single_mode.relayout
     playlist/single_mode_strip_side
-10. single_mode.apply_crop
+18. single_mode.apply_crop
     playlist/single_mode_crop
+19. log.apply_log_level
+    logging/log_level
+20. recent_list.clear_once_off
+    player/recent_list_enabled
+21. settings.apply_color_scheme
+    player/color_scheme
+22. settings.apply_cache_settings
+    cache/mode
+    cache/max_mb
+23. actions.apply_bindings
+    player/keymap
+24. media_session.apply_enabled
+    player/media_keys_background
+25. media_session.refresh
+    player/keymap
+26. tray.apply_settings
+    player/tray_icon
+    player/hide_taskbar
+27. gpu_reset.apply_settings                   [Windows]
+    player/reload_after_gpu_reset
+    player/video_driver
+    player/mpv_output
 ```
 
 ## Event filters
