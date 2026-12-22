@@ -5,6 +5,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
+from PyQt6.QtCore import Qt
 
 from gridplayer.params.static import MpvOutput, VideoDriver
 from gridplayer.player.managers import gpu_reset
@@ -56,7 +57,7 @@ def _cell(*, native=True, error=False):
 
 @pytest.fixture
 def ctx():
-    return SimpleNamespace(video_blocks=[_cell()])
+    return SimpleNamespace(video_blocks=[_cell()], is_drag_ui=False)
 
 
 @pytest.fixture
@@ -267,3 +268,56 @@ def test_retries_give_up_in_the_end(manager, qapp_wait):
     assert not manager._retry_timer.isActive()
     # the first try, then each retry
     assert _Watch.failing == 5 - 1
+
+
+def test_a_reload_waits_for_a_dialog_to_close(manager, qapp_wait, monkeypatch):
+    # its video closed under it, it would go on with one gone
+    is_open = [True]
+    monkeypatch.setattr(gpu_reset, "is_modal_open", lambda: is_open[0])
+
+    _reset(manager, qapp_wait)
+    assert manager.reloads == []
+
+    is_open[0] = False
+    qapp_wait()
+    assert manager.reloads == [1]
+
+
+def test_the_second_reload_waits_for_a_dialog_too(manager, ctx, qapp_wait, monkeypatch):
+    manager._check_timer.setInterval(10_000)
+    _reset(manager, qapp_wait)
+    ctx.video_blocks[:] = [_cell(error=True)]
+    manager._check_timer.stop()
+
+    is_open = [True]
+    monkeypatch.setattr(gpu_reset, "is_modal_open", lambda: is_open[0])
+    manager._check()
+    assert manager.reloads == [1]
+    assert manager._check_timer.isActive()
+
+    is_open[0] = False
+    manager._check()
+    assert manager.reloads == [1, 1]
+
+
+def test_a_reload_waits_for_a_drag_to_end(manager, ctx, qapp_wait):
+    # the cell dragged is let go of by its drag, which would find it gone
+    ctx.is_drag_ui = True
+    _reset(manager, qapp_wait)
+    assert manager.reloads == []
+
+    ctx.is_drag_ui = False
+    qapp_wait()
+    assert manager.reloads == [1]
+
+
+def test_a_reload_waits_for_a_button_held(manager, qapp_wait, monkeypatch):
+    # a tile or a line dragged, or a picture
+    held = [Qt.MouseButton.LeftButton]
+    monkeypatch.setattr(gpu_reset.QApplication, "mouseButtons", lambda: held[0])
+    _reset(manager, qapp_wait)
+    assert manager.reloads == []
+
+    held[0] = Qt.MouseButton.NoButton
+    qapp_wait()
+    assert manager.reloads == [1]

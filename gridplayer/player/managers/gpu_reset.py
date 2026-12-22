@@ -1,10 +1,12 @@
-from PyQt6.QtCore import QTimer, pyqtSignal
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal
+from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params import env
 from gridplayer.params.static import MpvOutput, VideoDriver
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.media_libs import VLC_HW_DRIVERS
+from gridplayer.utils.qt import is_modal_open
 from gridplayer.utils.video_driver import session_video_driver
 
 # what turns the watch on or off
@@ -149,6 +151,10 @@ class GpuResetManager(ManagerBase):
         self._reload_timer.start()
 
     def _reload(self):
+        if self._is_in_use():
+            self._reload_timer.start()
+            return
+
         # watched again from here: a reset while they open is seen too
         self._watch_again()
 
@@ -177,10 +183,25 @@ class GpuResetManager(ManagerBase):
         if self._is_retried or self._failing_count() <= self._failing_before:
             return
 
+        if self._is_in_use():
+            self._check_timer.start()
+            return
+
         self._is_retried = True
 
         self._log.info("Videos failed after a GPU reset, reloading once more")
         self.reload_needed.emit()
+
+    def _is_in_use(self) -> bool:
+        """A dialog or a menu open, or something dragged: for a video that
+        a reload would close under it. Tried again later, till there is
+        none."""
+
+        return (
+            is_modal_open()
+            or self._ctx.is_drag_ui
+            or QApplication.mouseButtons() != Qt.MouseButton.NoButton
+        )
 
     def _failing_count(self) -> int:
         return sum(1 for vb in self._ctx.video_blocks if vb.is_error)
