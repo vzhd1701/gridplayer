@@ -1,3 +1,5 @@
+from collections import Counter
+
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QApplication
 
@@ -65,6 +67,9 @@ class GpuResetManager(ManagerBase):
         self._retry_timer.setInterval(RETRY_MS)
         self._retry_timer.timeout.connect(self._retry)
         self._retries_left = 0
+        # the GPUs watched before a reset, by name, two of a kind being two:
+        # one of them may take longer to come back than the others
+        self._gpus_before: Counter[str] = Counter()
 
         # cells failing before the reset, which a reload isn't for
         self._failing_before = 0
@@ -82,6 +87,7 @@ class GpuResetManager(ManagerBase):
             self._reload_timer.stop()
             self._check_timer.stop()
             self._stop()
+            self._gpus_before.clear()
 
     def stop(self):
         self._reload_timer.stop()
@@ -109,20 +115,38 @@ class GpuResetManager(ManagerBase):
         return driver == VideoDriver.MPV_HW and is_direct
 
     def _start(self) -> bool:
-        if self._watch is not None:
+        """Whether every GPU is watched that was before a reset. Tried again
+        with some missing, those watched stay so until there are more."""
+
+        if self._watch is not None and not self._missing_gpus():
             return True
 
         # imported here: Windows only
         from gridplayer.utils.win32_gpu_reset import GpuResetWatch
 
         try:
-            self._watch = GpuResetWatch(self._reset_seen.emit)
+            watch = GpuResetWatch(self._reset_seen.emit)
         except OSError as e:
             self._log.warning(f"GPU resets not watched: {e}")
             return False
 
-        self._log.debug(f"Watching for GPU resets: {', '.join(self._watch.gpus)}")
-        return True
+        if self._watch is not None:
+            if len(watch.gpus) <= len(self._watch.gpus):
+                watch.close()
+                return False
+            self._watch.close()
+
+        self._watch = watch
+        self._log.debug(f"Watching for GPU resets: {', '.join(watch.gpus)}")
+
+        missing = self._missing_gpus()
+        if missing:
+            self._log.warning(f"Not back yet to watch: {', '.join(missing.elements())}")
+        return not missing
+
+    def _missing_gpus(self) -> Counter[str]:
+        watched = self._watch.gpus if self._watch is not None else ()
+        return self._gpus_before - Counter(watched)
 
     def _stop(self):
         self._retry_timer.stop()
@@ -140,6 +164,9 @@ class GpuResetManager(ManagerBase):
             return
 
         self._log.warning(f"The graphics driver of {gpu} was reset")
+
+        # with those still missing since a reset before this one
+        self._gpus_before |= Counter(self._watch.gpus)
 
         # its devices are lost: new ones are made once it's back
         self._stop()
@@ -176,8 +203,12 @@ class GpuResetManager(ManagerBase):
     def _retry(self):
         self._retries_left -= 1
 
-        if not self._is_wanted() or self._start() or self._retries_left <= 0:
+        if not self._is_wanted() or self._start():
             self._retry_timer.stop()
+        elif self._retries_left <= 0:
+            self._retry_timer.stop()
+            # gone for good, unplugged say: not waited for after a next reset
+            self._gpus_before.clear()
 
     def _check(self):
         if self._is_retried or self._failing_count() <= self._failing_before:

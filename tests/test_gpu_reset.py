@@ -16,6 +16,9 @@ class _Watch:
     made = []
     # how many tries to come fail, as with the driver not back yet
     failing = 0
+    # and the GPUs each try finds, the last for all after it
+    gpus_found = (["Test GPU"],)
+    tries = 0
 
     def __init__(self, on_reset):
         if _Watch.failing:
@@ -23,7 +26,8 @@ class _Watch:
             raise OSError("no GPU to watch")
 
         self.on_reset = on_reset
-        self.gpus = ["Test GPU"]
+        self.gpus = _Watch.gpus_found[min(_Watch.tries, len(_Watch.gpus_found) - 1)]
+        _Watch.tries += 1
         self.is_closed = False
         _Watch.made.append(self)
 
@@ -45,6 +49,8 @@ def values(monkeypatch):
 
     _Watch.made = []
     _Watch.failing = 0
+    _Watch.gpus_found = (["Test GPU"],)
+    _Watch.tries = 0
     module = SimpleNamespace(GpuResetWatch=_Watch)
     monkeypatch.setitem(sys.modules, "gridplayer.utils.win32_gpu_reset", module)
 
@@ -268,6 +274,77 @@ def test_retries_give_up_in_the_end(manager, qapp_wait):
     assert not manager._retry_timer.isActive()
     # the first try, then each retry
     assert _Watch.failing == 5 - 1
+
+
+def _two_gpus(values, ctx, *found_after):
+    _Watch.gpus_found = (["AMD", "NVIDIA"], *found_after)
+    manager = gpu_reset.GpuResetManager(context=ctx)
+    manager._reload_timer.setInterval(0)
+    manager._retry_timer.setInterval(0)
+    return manager
+
+
+def _open_watches():
+    return [watch.gpus for watch in _Watch.made if not watch.is_closed]
+
+
+def test_a_gpu_late_to_come_back_is_watched_again(values, ctx, qapp_wait):
+    manager = _two_gpus(values, ctx, ["AMD"], ["AMD"], ["AMD", "NVIDIA"])
+
+    _reset(manager, qapp_wait)
+
+    assert _open_watches() == [["AMD", "NVIDIA"]]
+    assert not manager._retry_timer.isActive()
+    manager.stop()
+
+
+def test_the_other_gpu_stays_watched_meanwhile(values, ctx, qapp_wait):
+    manager = _two_gpus(values, ctx, ["AMD"])
+    manager._retry_timer.setInterval(10_000)
+
+    _reset(manager, qapp_wait)
+    assert _open_watches() == [["AMD"]]
+
+    # tried again, and still not back: the same watch goes on
+    kept = next(watch for watch in _Watch.made if not watch.is_closed)
+    manager._retry()
+    assert [watch for watch in _Watch.made if not watch.is_closed] == [kept]
+
+    # and with a reset of its own, the one missing is still waited for
+    kept.on_reset("AMD")
+    qapp_wait()
+    assert manager._missing_gpus() == {"NVIDIA": 1}
+    assert manager._retry_timer.isActive()
+    manager.stop()
+
+
+def test_one_of_two_gpus_of_a_kind_is_missed(values, ctx, qapp_wait):
+    _Watch.gpus_found = (["NVIDIA", "NVIDIA"], ["NVIDIA"], ["NVIDIA", "NVIDIA"])
+    manager = gpu_reset.GpuResetManager(context=ctx)
+    manager._reload_timer.setInterval(0)
+    manager._retry_timer.setInterval(0)
+
+    _reset(manager, qapp_wait)
+
+    assert _open_watches() == [["NVIDIA", "NVIDIA"]]
+    manager.stop()
+
+
+def test_a_gpu_gone_for_good_is_given_up(values, ctx, qapp_wait):
+    manager = _two_gpus(values, ctx, ["AMD"])
+
+    _reset(manager, qapp_wait)
+    qapp_wait(200)
+
+    assert not manager._retry_timer.isActive()
+    assert _open_watches() == [["AMD"]]
+
+    # nor waited for after the next reset
+    _Watch.made[[w.is_closed for w in _Watch.made].index(False)].on_reset("AMD")
+    qapp_wait()
+    assert _open_watches() == [["AMD"]]
+    assert not manager._retry_timer.isActive()
+    manager.stop()
 
 
 def test_a_reload_waits_for_a_dialog_to_close(manager, qapp_wait, monkeypatch):
