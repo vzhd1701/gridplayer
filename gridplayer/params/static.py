@@ -525,6 +525,10 @@ MAX_PICTURE_TIME_SEC = 3600
 # the times the menu offers, in seconds
 PICTURE_TIMES_SEC = (0, 3, 5, 10, 15, 30, 60)
 
+# how long each video is played before the next one, in seconds, at the most;
+# 0 plays it to its end
+MAX_PLAY_TIME_SEC = 86400
+
 # the most times a network video is reloaded after an error, as asked
 MAX_NETWORK_RETRIES = 1000
 

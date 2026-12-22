@@ -8602,6 +8602,27 @@ Mỗi video một ô: mỗi video có ô riêng, kể cả video trong thư mụ
     </message>
   </context>
   <context>
+    <name>Play Time</name>
+    <message>
+      <source>Play each video for</source>
+      <translation type="unfinished">Phát mỗi video trong</translation>
+      <extra-gp-ai>claude/claude-opus-5-6 2026-12-22</extra-gp-ai>
+    </message>
+    <message>
+      <source>Whole video</source>
+      <extracomment>value of &quot;Play each video for&quot; at 0: a video plays to its end</extracomment>
+      <translation type="unfinished">Cả video</translation>
+      <extra-gp-ai>claude/claude-opus-5-6 2026-12-22</extra-gp-ai>
+    </message>
+    <message>
+      <source>How long a video plays before the next one of its list or folder takes its place.
+It goes on from where it was left when its turn comes again.</source>
+      <translation type="unfinished">Thời gian phát một video trước khi video tiếp theo trong danh sách hoặc thư mục thay chỗ.
+Khi quay lại lượt, video phát tiếp từ chỗ đã dừng.</translation>
+      <extra-gp-ai>claude/claude-opus-5-6 2026-12-22</extra-gp-ai>
+    </message>
+  </context>
+  <context>
     <name>Playlist Settings</name>
     <message>
       <source>Shuffle On Load</source>

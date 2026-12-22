@@ -229,6 +229,7 @@ class NavigationControl(VideoBlockPart):
 
         self._deleted_key = None
         self._folder_navigator.cancel()
+        self._block.rotation.forget_step()
         self._block.recovery.stop_skip()
 
     def link_was_a_list(self, resolved: ResolvedList):
@@ -737,6 +738,8 @@ class NavigationControl(VideoBlockPart):
             return
 
         if new_video == self._block.video_params.uri:
+            if self._block.rotation.take_stay():
+                return
             if self._block.is_video_initialized:
                 self._block._seek_loop_start()
                 return
@@ -749,7 +752,9 @@ class NavigationControl(VideoBlockPart):
 
         self._block.loop.reset()
         self._block.sync.forget_offset()
-        self._block.video_params.current_position = 0
+        self._block.video_params.current_position = self._block.rotation.swap_position(
+            new_video
+        )
         self._forget_files_of_previous_video()
         # set to fit that file, and the files added to it, gone with it:
         # kept, the next one would be out of step with nothing to say so

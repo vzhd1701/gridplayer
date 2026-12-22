@@ -85,6 +85,7 @@ class PlaylistVideoDefaults(BaseModel):
     deinterlace_mode: VideoDeinterlaceMode | None = None
     end_action: VideoEndAction | None = None
     picture_time: int | None = None
+    play_time: int | None = None
     dir_recursive: bool | None = None
     folder_kinds: FolderKinds | None = None
     list_end_action: ListEndAction | None = None
@@ -557,6 +558,9 @@ class Playlist(BaseModel):
 
         if not self._effective_flag("save_position", "playlist/save_position"):
             data.pop("current_position", None)
+            data.pop("file_positions", None)
+        if not video.file_positions:
+            data.pop("file_positions", None)
         if not self._effective_flag("save_state", "playlist/save_state"):
             data.pop("playback_state", None)
 

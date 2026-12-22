@@ -170,6 +170,7 @@ VIDEO_PAGE = (
         translate("SettingsDialog", "Playback"),
         "video_defaults/end_action",
         "video_defaults/picture_time",
+        "video_defaults/play_time",
         "video_defaults/dir_recursive",
         "video_defaults/folder_kinds",
         "video_defaults/list_end_action",

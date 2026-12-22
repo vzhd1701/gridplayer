@@ -345,6 +345,7 @@ def test_switch_video_stopped_same_file_loads(mocker):
     uri = Path("/tmp/a.mp4")
     block = mocker.Mock()
     block.is_local_file = True
+    block.rotation.take_stay.return_value = False
     block.video_params = mocker.Mock(uri=uri)
     block.is_video_initialized = False
 
@@ -361,6 +362,7 @@ def test_switch_video_initialized_same_file_seeks(mocker):
     uri = Path("/tmp/a.mp4")
     block = mocker.Mock()
     block.is_local_file = True
+    block.rotation.take_stay.return_value = False
     block.video_params = mocker.Mock(uri=uri)
     block.is_video_initialized = True
     block.loop_start = 0
@@ -410,6 +412,7 @@ def test_switch_video_other_file_forgets_the_delays(mocker):
 def test_switch_video_same_file_keeps_the_delays(mocker):
     block = mocker.Mock()
     block.is_local_file = True
+    block.rotation.take_stay.return_value = False
     block.video_params = Video(
         uri="http://example.com/a.mp4", audio_delay_ms=300, subtitle_delay_ms=-1500
     )

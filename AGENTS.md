@@ -107,7 +107,7 @@ playback, seeking, rate and its Qt events. Everything else lives in a part, a
 block as an attribute: `status`, `bookmarker`, `view`, `chapters`,
 `sponsorblock`, `subtitles`, `audio`, `loop`, `screenshot`, `recovery`,
 `stream`, `navigation`, `time_ahead`, `picture`, `marks`, `still`,
-`short_time` and `buffering`.
+`rotation`, `short_time` and `buffering`.
 
 * A part reaches its block through `self._block`. When moving a method into
   a part, every `self.x` that is the block's must become `self._block.x`. A

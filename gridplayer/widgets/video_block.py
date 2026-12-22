@@ -100,6 +100,7 @@ from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_navigation import NavigationControl
 from gridplayer.widgets.video_block_picture import PictureControl
 from gridplayer.widgets.video_block_recovery import RecoveryControl
+from gridplayer.widgets.video_block_rotation import RotationControl
 from gridplayer.widgets.video_block_screenshot import ScreenshotControl
 from gridplayer.widgets.video_block_short_time import ShortTimeControl
 from gridplayer.widgets.video_block_sponsorblock import SponsorBlockControl
@@ -414,6 +415,7 @@ class VideoBlock(QWidget):
         self.marks = CellMarks(self)
         self.sync = SyncControl(self)
         self.still = StillControl(self)
+        self.rotation = RotationControl(self)
         self.short_time = ShortTimeControl(self)
         self.hover = OverlayHover(self)
         self.buffering = BufferingControl(self)
@@ -555,6 +557,7 @@ class VideoBlock(QWidget):
         self.sponsorblock.forget_shown()
 
         self.still.stop()
+        self.rotation.stop()
         self.short_time.stop()
         self.buffering.stop()
 
@@ -1970,6 +1973,7 @@ class VideoBlock(QWidget):
         )
 
         self.still.follow_pause()
+        self.rotation.follow_pause()
 
         if is_paused:
             self.buffering.stop()
@@ -2293,6 +2297,7 @@ class VideoBlock(QWidget):
             "stream_quality": self.stream.switch_quality,
             "auto_reload_timer_min": self.stream.set_reload_timer,
             "picture_time_sec": self.still.set_time,
+            "play_time_sec": self.rotation.set_time,
             "picture_scaling": self.view.set_picture_scaling,
         }
 
@@ -2618,6 +2623,7 @@ class VideoBlock(QWidget):
         self.overlay.set_is_live(self.is_live)
 
         self.still.loaded()
+        self.rotation.loaded()
 
         if self._default_title is None:
             self._default_title = self.video_params.uri_name
