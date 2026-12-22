@@ -24,7 +24,7 @@ from gridplayer.models.recent_list import (
 from gridplayer.models.resolver_patterns import ResolverPatterns
 from gridplayer.models.tile_snaps import TileSnaps
 from gridplayer.params import env
-from gridplayer.params.action_ids import action_id_of
+from gridplayer.params.action_ids import action_id_of, old_name_of
 from gridplayer.params.gestures import (
     GESTURE_DROP_SWITCH,
     GESTURE_PAN,
@@ -618,8 +618,9 @@ class _Settings:
     def _migrate_action_names(self):
         """Shortcuts saved by the actions' old names, up to 0.7, to their ids.
 
-        One saved by both keeps the id's. What is no old name stays as it
-        is: a gesture's, or that of a version yet to come.
+        One saved by both keeps the id's, and one saved by two old names the
+        later one's. What is no old name stays as it is: a gesture's, or that
+        of a version yet to come.
         """
 
         saved = self.get("player/keymap").root
@@ -629,9 +630,11 @@ class _Settings:
             return
 
         overrides = {name: keys for name, keys in saved.items() if not ids[name]}
-        for name, action_id in ids.items():
-            if action_id:
-                overrides.setdefault(action_id, saved[name])
+        renamed = [(name, action_id) for name, action_id in ids.items() if action_id]
+        # by its last name first
+        renamed.sort(key=lambda pair: old_name_of(pair[1]) != pair[0])
+        for name, action_id in renamed:
+            overrides.setdefault(action_id, saved[name])
 
         self.set("player/keymap", KeymapOverrides(overrides))
 

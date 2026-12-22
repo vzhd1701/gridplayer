@@ -1,3 +1,4 @@
+import json
 import os
 import threading
 
@@ -382,6 +383,25 @@ def test_a_shortcut_saved_by_the_id_too_keeps_the_ids(tmp_path):
     settings._migrate_action_names()
 
     assert settings.get("player/keymap").root == {"playback.stop": ["F3"]}
+
+
+@pytest.mark.parametrize("for_all", ["", " [ALL]"])
+@pytest.mark.parametrize("is_older_first", [True, False])
+def test_of_two_old_names_the_later_one_s_shortcut_is_kept(
+    tmp_path, for_all, is_older_first
+):
+    """The View Mode was called Aspect before 0.6: a keymap can hold both,
+    in either order."""
+
+    saved = [(f"Aspect Fit{for_all}", ["F1"]), (f"View Mode Fill{for_all}", ["F2"])]
+    if not is_older_first:
+        saved.reverse()
+    settings = _make_settings(tmp_path, {"player/keymap": json.dumps(dict(saved))})
+
+    settings._migrate_action_names()
+
+    action_id = "view.mode.fill.all" if for_all else "view.mode.fill"
+    assert settings.get("player/keymap").root == {action_id: ["F2"]}
 
 
 def test_no_keymap_is_written_where_none_was_saved(tmp_path):
