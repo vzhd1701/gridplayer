@@ -658,7 +658,11 @@ class PlaylistManager(ManagerBase):
 
     def _playlist_videos_and_grid_state(self):
         grid_state = self._app.grid.grid_state()
-        if self.is_shuffle_on_load():
+
+        # In no order to speak of where it is shuffled each time it opens: the
+        # videos trading places is no change to it. Not where only Settings
+        # say so: it opens in the order saved, which would be lost.
+        if PlaylistSettings().kept().get("playlist/shuffle_on_load"):
             videos = sorted(self._ctx.video_blocks.videos, key=lambda v: str(v.uri))
             cells = grid_state.cells
             if cells:

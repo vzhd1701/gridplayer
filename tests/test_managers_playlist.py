@@ -35,7 +35,11 @@ from gridplayer.params.static import (
 )
 from gridplayer.player.managers.background import BACKGROUND_SETTINGS
 from gridplayer.player.managers.playlist import PlaylistManager
-from gridplayer.playlist_settings import PlaylistSettings, grid_overrides_from_state
+from gridplayer.playlist_settings import (
+    SAVE_ALL_KEY,
+    PlaylistSettings,
+    grid_overrides_from_state,
+)
 from gridplayer.settings import Settings, _default_settings
 from tests.conftest import app_of, video_shown_alone
 
@@ -424,6 +428,40 @@ def test_load_playlist_shuffles_layout_when_flag_on(mocker):
 
     assert loaded == [videos]
     manager._app.grid.cmd_shuffle_layout.assert_called_once_with()
+
+
+def test_a_playlist_with_no_word_on_it_opens_in_its_order(mocker):
+    """Whatever Settings say: shuffled, its next save would lose the order."""
+    manager, _parent = _make_manager(_ctx_with_grid(GridState()))
+    mocker.patch.object(manager, "check_playlist_save", return_value=True)
+    _patch_playlist_settings(mocker, {"playlist/shuffle_on_load": True})
+
+    assert manager.load_playlist(_playlist([_video("a")], shuffle_on_load=None))
+
+    manager._app.grid.cmd_shuffle_layout.assert_not_called()
+
+
+@pytest.mark.parametrize("whose", ["settings", "playlist", "playlist keeps all"])
+def test_the_order_is_left_out_only_of_a_playlist_shuffled_by_its_own(mocker, whose):
+    """Shuffle on Load turned on in Settings changes no open playlist, nor
+    has its next save lose the order."""
+    ctx = _ctx_with_grid(GridState())
+    b, a = _video("b"), _video("a")
+    blocks = [SimpleNamespace(video_params=b), SimpleNamespace(video_params=a)]
+    ctx.video_blocks = SimpleNamespace(
+        videos=[b, a], blocks_for_ids=lambda _ids: blocks
+    )
+    manager, _parent = _make_manager(ctx)
+    defaults = {"playlist/shuffle_on_load": whose != "playlist"}
+    if whose == "playlist":
+        PlaylistSettings().replace({"playlist/shuffle_on_load": True})
+    elif whose == "playlist keeps all":
+        defaults[SAVE_ALL_KEY] = True
+    _patch_playlist_settings(mocker, defaults)
+
+    videos, _grid_state = manager._playlist_videos_and_grid_state()
+
+    assert videos == ([b, a] if whose == "settings" else [a, b])
 
 
 def test_process_arguments_adds_files_to_layout(mocker):
