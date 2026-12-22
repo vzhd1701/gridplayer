@@ -1,0 +1,97 @@
+"""Single Mode: a video shown big, and the strip of the others."""
+
+from types import MappingProxyType
+
+from gridplayer.params.settings_fields import choices
+from gridplayer.params.static import SINGLE_MODE_CROPS, StripMode
+from gridplayer.utils.command_helpers import AND, NOT
+from gridplayer.utils.qt import translate
+
+# Single Mode's strip, picked while in it, as Next and Previous Video are
+_IN_SINGLE_MODE = AND("is_single_mode", "is_more_than_one_video")
+
+# the Crop Limit menu's items, by their names in the keymap
+_SINGLE_MODE_CROP_ITEMS = tuple(
+    (f"Crop When Big {crop}%", crop) for crop in SINGLE_MODE_CROPS
+)
+
+# the Strip Mode menu's items: their names in the keymap, and icons
+_STRIP_MODE_ITEMS = (
+    ("Single Mode Strip Off", StripMode.OFF, "empty"),
+    ("Single Mode Strip", StripMode.SWAP, "single-mode-strip"),
+    ("Single Mode Fixed Strip", StripMode.FIXED, "single-mode-fixed-strip"),
+)
+
+SINGLE_MODE_ACTIONS = MappingProxyType(
+    {
+        "Single Mode ON / OFF": {
+            "title": (
+                translate("Actions", "Enter Single Mode"),
+                translate("Actions", "Leave Single Mode"),
+            ),
+            "keys": ["Double Click"],
+            "icon": ("single-mode-on", "single-mode-off"),
+            "toggle": "is_single_mode",
+            "show_if": "is_single_mode_available",
+            "func": "toggle_single_video",
+        },
+        "Show Big": {
+            "title": translate("Actions", "Show Big"),
+            "keys": ["Double Click"],
+            # on a video in the strip, its keys go to it rather than to any
+            # other with them, Single Mode ON / OFF's double click here
+            "shares_keys": True,
+            "icon": "single-mode-on",
+            "func": "show_big",
+            "show_if": "is_active_in_strip",
+        },
+        **{
+            name: {
+                "title": choices.strip_modes()[mode],
+                "icon": icon,
+                "func": ("set_single_mode_strip", mode),
+                "check_if": ("is_single_mode_strip_set_to", mode),
+                "is_choice": True,
+                "show_if": _IN_SINGLE_MODE,
+            }
+            for name, mode, icon in _STRIP_MODE_ITEMS
+        },
+        **{
+            f"Strip Side {side.name.title()}": {
+                "title": title,
+                "icon": "empty",
+                "func": ("set_single_mode_strip_side", side),
+                "check_if": ("is_single_mode_strip_side_set_to", side),
+                "is_choice": True,
+                "show_if": _IN_SINGLE_MODE,
+                "enable_if": NOT(("is_single_mode_strip_set_to", StripMode.OFF)),
+            }
+            for side, title in choices.strip_sides().items()
+        },
+        **{
+            name: {
+                "title": choices.single_mode_crops()[crop],
+                "icon": "empty",
+                "func": ("set_single_mode_crop", crop),
+                "check_if": ("is_single_mode_crop_set_to", crop),
+                "is_choice": True,
+                "show_if": "is_single_mode",
+            }
+            for name, crop in _SINGLE_MODE_CROP_ITEMS
+        },
+        "Previous Video": {
+            "title": translate("Actions", "Previous Video"),
+            "keys": ["B", "Media Previous"],
+            "icon": "previous-video",
+            "func": "previous_single_video",
+            "show_if": _IN_SINGLE_MODE,
+        },
+        "Next Video": {
+            "title": translate("Actions", "Next Video"),
+            "keys": ["N", "Media Next"],
+            "icon": "next-video",
+            "func": "next_single_video",
+            "show_if": _IN_SINGLE_MODE,
+        },
+    }
+)

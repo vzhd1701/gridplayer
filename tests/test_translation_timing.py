@@ -71,7 +71,7 @@ def test_the_actions_table_is_not_among_them():
 
     loaded = {p.as_posix() for p in _modules_loaded_before_translator()}
 
-    assert not any(p.endswith("gridplayer/params/actions.py") for p in loaded)
+    assert not any("gridplayer/params/actions/" in p for p in loaded)
 
 
 def test_playlist_persistence_does_not_import_settings_presentation():

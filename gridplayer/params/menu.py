@@ -1,6 +1,6 @@
 from types import MappingProxyType
 
-from gridplayer.params.actions import EQUALIZER_ITEMS, LEVELLING_ITEMS
+from gridplayer.params.actions.audio import EQUALIZER_ITEMS, LEVELLING_ITEMS
 from gridplayer.params.static import (
     ASPECT_RATIO_PRESETS,
     CROP_RATIO_PRESETS,

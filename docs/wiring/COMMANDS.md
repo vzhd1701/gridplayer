@@ -3,7 +3,7 @@
 What each manager gives `ctx.commands`, and what names it. Made by `just
 wiring`: don't edit it by hand. A test fails while it is out of date.
 
-A command is named by actions (`params/actions.py`) and submenus
+A command is named by actions (`params/actions/`) and submenus
 (`params/menu.py`), counted by the role it has in them; by the menus a
 module makes as they are shown; and by the code that calls it, through
 `ctx.commands`. One that nothing names is marked `-`: a slot, or

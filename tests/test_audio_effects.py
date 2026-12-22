@@ -21,7 +21,8 @@ from gridplayer.mpv_player import abilities as mpv_abilities
 from gridplayer.mpv_player import audio_effects as mpv_effects
 from gridplayer.mpv_player.abilities import Abilities
 from gridplayer.mpv_player.player import audio_chain
-from gridplayer.params.actions import ACTIONS, EQUALIZER_ITEMS, LEVELLING_ITEMS
+from gridplayer.params.actions import ACTIONS
+from gridplayer.params.actions.audio import EQUALIZER_ITEMS, LEVELLING_ITEMS
 from gridplayer.params.static import AudioChannelMode
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
