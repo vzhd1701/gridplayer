@@ -1363,6 +1363,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             self.take_pause(is_paused if wanted is None else wanted)
 
         self.still.follow_pause()
+        self.rotation.follow_pause()
 
         if is_paused:
             self.buffering.stop()
@@ -1595,6 +1596,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             "stream_quality": self.stream.switch_quality,
             "auto_reload_timer_min": self.stream.set_reload_timer,
             "picture_time_sec": self.still.set_time,
+            "play_time_sec": self.rotation.set_time,
             "picture_scaling": self.view.set_picture_scaling,
         }
 
