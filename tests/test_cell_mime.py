@@ -165,3 +165,8 @@ class TestFilesDropped:
             "http://tv/notes.txt",
             "https://youtu.be/x",
         ]
+
+
+def test_no_clipboard_at_all_has_nothing_to_paste():
+    # asked as the menu opens, which would not open for it
+    assert extract_mime_uris(None) == []

@@ -107,7 +107,12 @@ def extract_mime_list(dnd_data: QMimeData) -> MediaList | None:
         return None
 
 
-def extract_mime_uris(dnd_data: QMimeData) -> list[str]:
+def extract_mime_uris(dnd_data: QMimeData | None) -> list[str]:
+    """None is a clipboard Qt has nothing at all for."""
+
+    if dnd_data is None:
+        return []
+
     uris = []
 
     if dnd_data.hasUrls():
