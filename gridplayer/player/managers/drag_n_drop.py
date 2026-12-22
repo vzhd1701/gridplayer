@@ -399,7 +399,7 @@ class DragNDropManager(ManagerBase):
     # --- apply drop ---
 
     def _drop_on_layout(self, videos, src_block, dst, zone, is_replace):
-        self._ctx.commands.layout_drop(videos, src_block, dst, zone, is_replace)
+        self._app.grid.cmd_layout_drop(videos, src_block, dst, zone, is_replace)
         if videos:
             self._app.recent_list.add_recent_videos(videos)
         self._app.window_state.activate_window()
@@ -542,7 +542,7 @@ class DragNDropManager(ManagerBase):
         self._set_hover(block, zone, is_internal, is_replace, is_add_to_list)
 
     def _hover_at(self, global_pos):
-        block = self._ctx.commands.get_cell_at(global_pos)
+        block = self._app.grid.get_cell_at(global_pos)
         if block is None:
             return None, None
 
@@ -552,7 +552,7 @@ class DragNDropManager(ManagerBase):
             local.y(),
             block.width(),
             block.height(),
-            self._ctx.commands.grid_drop_mode(),
+            self._app.grid.grid_drop_mode(),
         )
         return block, zone
 
@@ -580,7 +580,7 @@ class DragNDropManager(ManagerBase):
                 indicator_for(
                     zone,
                     is_internal,
-                    self._ctx.commands.grid_drop_mode(),
+                    self._app.grid.grid_drop_mode(),
                     is_replace=is_replace,
                     is_add_to_list=is_add_to_list,
                 )

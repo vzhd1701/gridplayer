@@ -12,7 +12,7 @@ WIDTH, HEIGHT = 600, 450
 def _rects(d):
     """Each video's cell, as shares of the grid's area, by its file."""
 
-    area = d.ctx.commands.grid_area()
+    area = d.managers.grid.grid_area()
     return {
         cell.video_params.uri.name: (
             round(cell.x() / area.width(), 2),

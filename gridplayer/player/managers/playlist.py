@@ -266,7 +266,7 @@ class PlaylistManager(ManagerBase):
                 self._with_bookmarks_sharing_confirmed(dialog.result_overrides())
             )
             self._apply_effective_session()
-            self._ctx.commands.apply_grid_config(
+            self._app.grid.apply_grid_config(
                 dialog.result_grid_state(self._ctx.grid_state)
             )
             if dialog.is_for_all_videos:
@@ -497,7 +497,7 @@ class PlaylistManager(ManagerBase):
         )
 
         if playlist.shuffle_on_load and playlist.videos:
-            self._ctx.commands.shuffle_layout()
+            self._app.grid.cmd_shuffle_layout()
 
         self.alert.emit()
 
@@ -773,7 +773,7 @@ class PlaylistManager(ManagerBase):
         videos = [
             b.video_params
             for b in self._ctx.video_blocks.blocks_for_ids(
-                self._ctx.commands.layout_order()
+                self._app.grid.layout_order()
             )
         ]
         return videos, grid_state

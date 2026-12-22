@@ -470,7 +470,7 @@ class BookmarksManager(ManagerBase):
     def _cell_blocks(self) -> list:
         """The cells open, first to last in the grid."""
 
-        return self._ctx.video_blocks.blocks_for_ids(self._ctx.commands.layout_order())
+        return self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
 
     def _cells(self) -> list[tuple]:
         return [
@@ -489,7 +489,7 @@ class BookmarksManager(ManagerBase):
     def _open_files(self, videos) -> list:
         """The videos opened in new cells: a full grid turns some away."""
 
-        self._ctx.commands.add_videos_to_layout(videos)
+        self._app.grid.add_videos_to_layout(videos)
 
         return [
             video

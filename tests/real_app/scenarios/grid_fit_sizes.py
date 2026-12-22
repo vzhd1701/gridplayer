@@ -43,7 +43,7 @@ def scenario(d):
     d.wait_until(lambda: all(c.is_playable for c in d.cells), "all playing")
     ids = [cell.video_id for cell in d.cells]
 
-    d.ctx.commands.set_grid_mode(GridMode.AUTO_SHAPES)
+    d.managers.grid.cmd_set_grid_mode(GridMode.AUTO_SHAPES)
     d.pump(0.8)
     d.shot("1_fit_shapes")
 
@@ -60,7 +60,7 @@ def scenario(d):
     d.pump(0.8)
     after = _area(_boxes(d)[a.video_id])
     d.check("a bigger", after > before, (before, after))
-    d.check("in its place", d.ctx.commands.layout_order() == ids)
+    d.check("in its place", d.managers.grid.layout_order() == ids)
     d.shot("2b_bigger")
     d.act(a, "grid.undo")
     d.pump(0.8)
@@ -81,7 +81,7 @@ def scenario(d):
     d.act(b, "grid.reorder_to_fit")
     d.pump(0.8)
     d.check("no smaller", _log_areas(d) >= before - 0.01, (before, _log_areas(d)))
-    d.check("their order kept", d.ctx.commands.layout_order() == ids)
+    d.check("their order kept", d.managers.grid.layout_order() == ids)
     d.shot("3_reordered")
 
     d.check(

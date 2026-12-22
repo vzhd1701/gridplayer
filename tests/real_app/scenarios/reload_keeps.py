@@ -40,13 +40,13 @@ def scenario(d):
     before = d.ctx.grid_state.copy()
     d.act(d.cells[0], "grid.mode.free_tiles")
     d.pump(0.3)
-    d.check("something to undo", commands.is_grid_undoable())
+    d.check("something to undo", d.managers.grid.can_undo())
 
     _reload(d)
     d.check("the same videos", _ids(d) == ids, _ids(d))
     d.check("in sight", _shown(d) == ids, _shown(d))
     d.check("the snapshot kept", d.ask("snapshots.has", 1))
-    d.check("undo kept", commands.is_grid_undoable())
+    d.check("undo kept", d.managers.grid.can_undo())
 
     d.act(d.cells[0], "grid.undo")
     d.pump(0.3)

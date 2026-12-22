@@ -61,12 +61,12 @@ class _Cell(QObject):
 @pytest.fixture
 def manager():
     parent = QWidget()
-    ctx = SimpleNamespace(
-        commands=MagicMock(), active_block=None, video_blocks=MagicMock()
-    )
+    ctx = SimpleNamespace(active_block=None, video_blocks=MagicMock())
     ctx.video_blocks.blocks_for_ids.return_value = []
 
-    app = app_of(playlist={"cmd_playlist_settings": MagicMock()})
+    app = app_of(
+        grid={"layout_order": list}, playlist={"cmd_playlist_settings": MagicMock()}
+    )
     manager = ListsManager(context=ctx, app=app, parent=parent)
 
     yield manager

@@ -132,9 +132,9 @@ class GridLinesManager(LayoutDragManager):
                 return None
             line, lines, _area = found
 
-        self._ctx.commands.begin_grid_change()
-        self._ctx.commands.set_grid_weights(lines.evened(line))
-        self._ctx.commands.end_grid_change()
+        self._app.grid.begin_grid_change()
+        self._app.grid.set_grid_weights(lines.evened(line))
+        self._app.grid.end_grid_change()
 
         self._swallowed_buttons.add(event.button())
         return True
@@ -162,11 +162,11 @@ class GridLinesManager(LayoutDragManager):
         if is_modal_open() or self._ctx.is_drag_ui or self._is_pointer_taken():
             return None
 
-        lines = self._ctx.commands.movable_lines()
+        lines = self._app.grid.movable_lines()
         if lines is None:
             return None
 
-        area = self._ctx.commands.grid_area()
+        area = self._app.grid.grid_area()
         pos = QCursor.pos()
         if not area.contains(pos):
             return None
@@ -234,7 +234,7 @@ class GridLinesManager(LayoutDragManager):
         )
 
         weights = drag.moved(position, is_snapping)
-        self._ctx.commands.set_grid_weights(weights)
+        self._app.grid.set_grid_weights(weights)
 
         position = drag.position(weights)
         is_snapped = drag.target is not None
@@ -258,7 +258,7 @@ class GridLinesManager(LayoutDragManager):
 
     def _cancel(self):
         if self._drag is not None and not self._is_drag_gone():
-            self._ctx.commands.set_grid_weights(self._drag.before)
+            self._app.grid.set_grid_weights(self._drag.before)
 
         self._finish()
 

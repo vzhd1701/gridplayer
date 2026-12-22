@@ -67,9 +67,6 @@ def _settings_get(mocker):
 def _with_no_videos(ctx):
     """No video shown alone, for the window's title, unless said."""
 
-    if not hasattr(ctx, "commands"):
-        ctx.commands = SimpleNamespace()
-
     if not hasattr(ctx, "is_single_mode"):
         ctx.is_single_mode = False
     if not hasattr(ctx, "video_blocks"):
@@ -84,6 +81,11 @@ def _app(ctx):
 
     return app_of(
         add_videos={"add_media": Mock()},
+        grid={
+            "apply_grid_config": Mock(return_value=True),
+            "cmd_shuffle_layout": Mock(),
+            "layout_order": list,
+        },
         bookmarks={
             "bookmarks_to_save": list,
             "is_shared": lambda: True,
@@ -391,8 +393,7 @@ def test_load_playlist_applies_file_settings_after_reset(mocker):
 
 
 def test_load_playlist_emits_videos_in_file_order(mocker):
-    commands = mocker.Mock()
-    manager, _parent = _make_manager(_ctx_with_grid(GridState(), commands=commands))
+    manager, _parent = _make_manager(_ctx_with_grid(GridState()))
     mocker.patch.object(manager, "check_playlist_save", return_value=True)
     _patch_playlist_settings(mocker, _CUSTOM_PLAYLIST_DEFAULTS)
 
@@ -404,12 +405,11 @@ def test_load_playlist_emits_videos_in_file_order(mocker):
     assert manager.load_playlist(playlist) is True
 
     assert loaded == [videos]
-    commands.shuffle_layout.assert_not_called()
+    manager._app.grid.cmd_shuffle_layout.assert_not_called()
 
 
 def test_load_playlist_shuffles_layout_when_flag_on(mocker):
-    commands = mocker.Mock()
-    manager, _parent = _make_manager(_ctx_with_grid(GridState(), commands=commands))
+    manager, _parent = _make_manager(_ctx_with_grid(GridState()))
     mocker.patch.object(manager, "check_playlist_save", return_value=True)
     _patch_playlist_settings(mocker, _CUSTOM_PLAYLIST_DEFAULTS)
 
@@ -421,12 +421,11 @@ def test_load_playlist_shuffles_layout_when_flag_on(mocker):
     assert manager.load_playlist(playlist) is True
 
     assert loaded == [videos]
-    commands.shuffle_layout.assert_called_once_with()
+    manager._app.grid.cmd_shuffle_layout.assert_called_once_with()
 
 
 def test_process_arguments_adds_files_to_layout(mocker):
-    commands = mocker.Mock()
-    manager, _parent = _make_manager(SimpleNamespace(commands=commands))
+    manager, _parent = _make_manager()
     mocker.patch(
         "gridplayer.player.managers.playlist.get_playlist_path",
         return_value=None,
@@ -436,7 +435,7 @@ def test_process_arguments_adds_files_to_layout(mocker):
 
     # read and put into cells the way anything added is; see AddVideosManager
     manager._app.add_videos.add_media.assert_called_once_with(["a.mp4"])
-    commands.shuffle_layout.assert_not_called()
+    manager._app.grid.cmd_shuffle_layout.assert_not_called()
 
 
 class TestArgumentsWhileADialogIsOpen:
@@ -445,8 +444,7 @@ class TestArgumentsWhileADialogIsOpen:
 
     @pytest.fixture
     def manager(self, mocker):
-        commands = mocker.Mock()
-        manager, parent = _make_manager(SimpleNamespace(commands=commands))
+        manager, parent = _make_manager()
         manager.kept_parent = parent
         mocker.patch(
             "gridplayer.player.managers.playlist.get_playlist_path",
@@ -749,9 +747,7 @@ def test_load_playlist_file_rejects_blank_file(tmp_path, mocker):
 
 
 def test_playlist_settings_applies_grid_via_config_not_restore(mocker):
-    apply = mocker.Mock(return_value=True)
     ctx = SimpleNamespace(
-        commands=SimpleNamespace(apply_grid_config=apply),
         grid_state=GridState(
             mode=GridMode.FIXED,
             rows=3,
@@ -776,7 +772,7 @@ def test_playlist_settings_applies_grid_via_config_not_restore(mocker):
 
     manager.cmd_playlist_settings()
 
-    apply.assert_called_once_with(new_state)
+    manager._app.grid.apply_grid_config.assert_called_once_with(new_state)
     assert restored == []
     dialog.deleteLater.assert_called_once_with()
 
@@ -1038,16 +1034,13 @@ class _NoBlocks(list):
         return []
 
 
-def _ctx_with_grid(live_grid, commands=None):
+def _ctx_with_grid(live_grid):
     return SimpleNamespace(
         grid_state=live_grid,
         window_state=None,
         snapshots={},
         is_shuffle_on_load=False,
         video_blocks=_NoBlocks(),
-        commands=commands
-        if commands is not None
-        else SimpleNamespace(layout_order=list),
     )
 
 
@@ -1646,8 +1639,7 @@ class TestBookmarks:
         assert manager._make_playlist().bookmarks_shared is None
 
     def test_they_are_in_place_before_the_videos_open(self, mocker):
-        commands = mocker.Mock()
-        manager, _parent = _make_manager(_ctx_with_grid(GridState(), commands=commands))
+        manager, _parent = _make_manager(_ctx_with_grid(GridState()))
         mocker.patch.object(manager, "check_playlist_save", return_value=True)
         _patch_playlist_settings(mocker, _CUSTOM_PLAYLIST_DEFAULTS)
 

@@ -802,7 +802,7 @@ class AddVideosManager(ManagerBase):
         if drop is None:
             self.videos_added.emit(videos)
         else:
-            self._ctx.commands.layout_drop(
+            self._app.grid.cmd_layout_drop(
                 videos, None, drop.dst, drop.zone, drop.is_replace
             )
             self._app.window_state.activate_window()
@@ -1012,7 +1012,7 @@ class AddVideosManager(ManagerBase):
         """What the viewer is asked of the groups: how to put them into
         cells, a way that adds many warned of under it."""
 
-        free = self._ctx.commands.grid_free_capacity()
+        free = self._app.grid.free_capacity()
         options = [
             _warned(option, groups, free)
             for option in add_options(groups, choices, target, free)
@@ -1027,7 +1027,7 @@ class AddVideosManager(ManagerBase):
         again, ticked as they are added, is for this playlist and those
         after it."""
 
-        free = self._ctx.commands.grid_free_capacity()
+        free = self._app.grid.free_capacity()
         cells = count if free is None else min(count, free)
 
         if not _is_warned_of(cells):

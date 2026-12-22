@@ -1067,7 +1067,7 @@ class ListsManager(ManagerBase):
             self.error.emit(translate("Error", "No supported files or URLs!"))
             return
 
-        self._ctx.commands.add_videos_to_layout([video])
+        self._app.grid.add_videos_to_layout([video])
 
     def _reading(self) -> ListReading:
         rules = scan_rules()
@@ -1103,7 +1103,7 @@ class ListsManager(ManagerBase):
     def _cell_blocks(self) -> list:
         """The cells open, first to last in the grid."""
 
-        return self._ctx.video_blocks.blocks_for_ids(self._ctx.commands.layout_order())
+        return self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
 
     def _lists_in_use(self) -> set[UUID]:
         return {

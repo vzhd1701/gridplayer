@@ -67,9 +67,9 @@ or looked up by `getattr`, the map can't see it, and the test fails on it. The
 others are not all made yet in a manager's `__init__`: call them from
 `start()` on. In tests, `app=app_of(closed_videos={"remember": ...})`
 (`tests/conftest.py`) stands in for them.
-What hasn't moved to that yet is in a manager's `commands`, called by its bare
-name (`ctx.commands.lock_tile(...)`): don't add to it, except for what a video
-block's part calls, as those have no `_app`.
+A video block and its parts have no `_app`: what they call of a manager is in
+its `commands`, by a bare name (`ctx.commands.lock_tile(...)`), and nothing
+else is.
 An action goes into its domain's module in `params/actions/`, its `[ALL]`
 one right after it. Its id is `domain.action` (`audio.delay.later`), with
 `.all` at the end for `[ALL]` and for nothing else. Users' keymaps are saved

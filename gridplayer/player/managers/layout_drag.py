@@ -210,8 +210,7 @@ class LayoutDragManager(ManagerBase):
         return QApplication.overrideCursor() is not None and not self._is_cursor_set
 
     def _begin_drag(self):
-        commands = self._ctx.commands
-        commands.begin_grid_change()
+        self._app.grid.begin_grid_change()
         # the press the drag's, not a video's
         self._app.drag_n_drop.forget_press()
         # nothing to draw anew under the pointer, nor to hover on the way
@@ -222,8 +221,7 @@ class LayoutDragManager(ManagerBase):
         self._check_timer.start()
 
     def _end_drag(self):
-        commands = self._ctx.commands
-        commands.end_grid_change()
+        self._app.grid.end_grid_change()
         self._grab_mouse(False)
         self._app.video_blocks.cmd_set_layout_drag(False)
         # the overlay of the video under the pointer

@@ -49,16 +49,13 @@ class GridEditManager(LayoutEditManager):
         Shapes made Free Tiles, its videos' sizes only there as they are.
         Done, if either is up."""
 
-        commands = self._ctx.commands
         if self.is_editing():
             self.stop()
         elif self._app.tile_edit.is_editing():
             self._app.tile_edit.cmd_edit_free_tiles()
         elif self._ctx.is_single_mode:
             return
-        elif commands.is_grid_free() or commands.is_grid_mode_set_to(
-            GridMode.AUTO_SHAPES
-        ):
+        elif self._app.grid.is_free() or self._app.grid.is_mode(GridMode.AUTO_SHAPES):
             self._app.tile_edit.cmd_edit_free_tiles()
         else:
             self.cmd_edit_grid_cells()
@@ -68,40 +65,41 @@ class GridEditManager(LayoutEditManager):
             self.stop()
             return
 
-        if self._ctx.is_single_mode or not self._ctx.commands.make_grid_fixed():
+        if self._ctx.is_single_mode or not self._app.grid.make_grid_fixed():
             return
 
-        self._ctx.commands.set_grid_editing(True)
+        self._app.grid.set_grid_editing(True)
 
-        commands = self._ctx.commands
         editor = GridEditor(
-            can_place=commands.can_place_grid_cell,
-            can_resize=commands.can_resize_fixed_grid,
-            lines=commands.grid_lines,
+            can_place=self._app.grid.can_place_grid_cell,
+            can_resize=self._app.grid.can_resize_fixed_grid,
+            lines=self._app.grid.grid_lines,
             is_snapping=self._app.grid_lines.is_snapping,
-            can_fit_lines=commands.is_grid_lines_fittable,
-            can_reset_lines=commands.is_grid_lines_moved,
-            can_undo=commands.is_grid_undoable,
-            can_redo=commands.is_grid_redoable,
+            can_fit_lines=self._app.grid.is_grid_lines_fittable,
+            can_reset_lines=self._app.grid.is_grid_lines_moved,
+            can_undo=self._app.grid.can_undo,
+            can_redo=self._app.grid.can_redo,
             can_reopen=self._app.closed_videos.has_any,
             parent=self.parent(),
         )
-        editor.place_requested.connect(commands.place_grid_cell)
-        editor.size_requested.connect(commands.resize_fixed_grid)
+        editor.place_requested.connect(self._app.grid.cmd_place_grid_cell)
+        editor.size_requested.connect(self._app.grid.cmd_resize_fixed_grid)
         editor.close_requested.connect(self._close_video)
-        editor.line_started.connect(commands.begin_grid_change)
-        editor.weights_changed.connect(commands.set_grid_weights)
+        editor.line_started.connect(self._app.grid.begin_grid_change)
+        editor.weights_changed.connect(self._app.grid.set_grid_weights)
         # one change to undo, however far it was moved
-        editor.line_finished.connect(self._refreshing(commands.end_grid_change))
+        editor.line_finished.connect(self._refreshing(self._app.grid.end_grid_change))
         editor.snapping_toggled.connect(self._app.grid_lines.toggle_snapping)
-        editor.fit_lines_requested.connect(self._refreshing(commands.fit_grid_lines))
+        editor.fit_lines_requested.connect(
+            self._refreshing(self._app.grid.cmd_fit_grid_lines)
+        )
         editor.reset_lines_requested.connect(
-            self._refreshing(commands.reset_grid_lines)
+            self._refreshing(self._app.grid.cmd_reset_grid_lines)
         )
         self._open(editor, switched_from)
 
     def _closing(self, editor):
-        self._ctx.commands.set_grid_editing(False)
+        self._app.grid.set_grid_editing(False)
 
     def refresh(self):
         """The editor where the grid is, with its cells as they are now: the
@@ -111,7 +109,7 @@ class GridEditManager(LayoutEditManager):
         if self._editor is None:
             return
 
-        if self._ctx.is_single_mode or not self._ctx.commands.is_grid_fixed():
+        if self._ctx.is_single_mode or not self._app.grid.is_fixed():
             self._leave()
             return
 
@@ -132,7 +130,7 @@ class GridEditManager(LayoutEditManager):
                 )
             )
 
-        self._editor.setGeometry(self._ctx.commands.grid_area())
+        self._editor.setGeometry(self._app.grid.grid_area())
         self._editor.set_grid(
             state.rows, state.cols, state.col_weights, state.row_weights, cells
         )
@@ -141,17 +139,16 @@ class GridEditManager(LayoutEditManager):
         """A video's cell's size picked, from the button for it on the
         video, under it on the screen. Returns the picker shown."""
 
-        commands = self._ctx.commands
-        span = commands.grid_cell_span(video_id)
-        if span is None or not commands.is_grid_cell_shapable():
+        span = self._app.grid.grid_cell_span(video_id)
+        if span is None or not self._app.grid.is_grid_cell_shapable():
             return None
 
         picker = GridSpanPicker(
-            *commands.grid_cell_room(),
+            *self._app.grid.grid_cell_room(),
             span,
-            partial(commands.can_set_grid_cell_span, video_id),
+            partial(self._app.grid.can_set_grid_cell_span, video_id),
             parent=self.parent(),
         )
-        picker.picked.connect(partial(commands.set_grid_cell_span, video_id))
+        picker.picked.connect(partial(self._app.grid.cmd_set_grid_cell_span, video_id))
         picker.popup_under(under)
         return picker

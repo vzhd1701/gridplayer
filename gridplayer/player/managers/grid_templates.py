@@ -50,7 +50,7 @@ class GridTemplatesManager(ManagerBase):
         ]
 
     def _shaped_as_any(self) -> bool:
-        is_shaped_as = self._ctx.commands.is_grid_shaped_as
+        is_shaped_as = self._app.grid.is_grid_shaped_as
         return any(map(is_shaped_as, GRID_TEMPLATES.values())) or any(
             is_shaped_as(own.template) for _, own in self._own()
         )
@@ -58,16 +58,16 @@ class GridTemplatesManager(ManagerBase):
     def is_grid_fixed_custom(self) -> bool:
         """A Fixed Grid that is none of the templates."""
 
-        return self._ctx.commands.is_grid_fixed() and not self._shaped_as_any()
+        return self._app.grid.is_fixed() and not self._shaped_as_any()
 
     def is_own(self, index: int) -> bool:
         own = _at(index)
-        return own is not None and self._ctx.commands.is_grid_shaped_as(own.template)
+        return own is not None and self._app.grid.is_grid_shaped_as(own.template)
 
     def cmd_set_own(self, index: int):
         own = _at(index)
         if own is not None and own.template.fits():
-            self._ctx.commands.apply_grid_template(own.template)
+            self._app.grid.cmd_apply_grid_template(own.template)
 
     def can_save(self) -> bool:
         """A Fixed Grid there is no template of yet."""
@@ -75,7 +75,7 @@ class GridTemplatesManager(ManagerBase):
         return self.is_grid_fixed_custom()
 
     def cmd_save(self):
-        template = self._ctx.commands.grid_template_now()
+        template = self._app.grid.grid_template_now()
         if template is None:
             return
 

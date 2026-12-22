@@ -108,9 +108,7 @@ class LocationsManager(ManagerBase):
         Which is what Add from Clipboard takes, to put them all back.
         """
 
-        blocks = self._ctx.video_blocks.blocks_for_ids(
-            self._ctx.commands.layout_order()
-        )
+        blocks = self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
 
         locations = [
             str(block.video_params.uri)

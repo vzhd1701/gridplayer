@@ -18,7 +18,7 @@ from gridplayer.params.static import GridMode
 def _names(d):
     return [
         b.video_params.uri.name
-        for b in d.ctx.video_blocks.blocks_for_ids(d.ctx.commands.layout_order())
+        for b in d.ctx.video_blocks.blocks_for_ids(d.managers.grid.layout_order())
     ]
 
 
@@ -65,9 +65,9 @@ def scenario(d):
 
     # Fit Shapes, reordered: a copy doesn't turn Reorder to Fit off, as a
     # drop on a place does
-    d.ctx.commands.set_grid_mode(GridMode.AUTO_SHAPES)
-    if not d.ctx.commands.is_grid_reorder():
-        d.ctx.commands.switch_is_grid_reorder()
+    d.managers.grid.cmd_set_grid_mode(GridMode.AUTO_SHAPES)
+    if not d.managers.grid.is_reordered():
+        d.managers.grid.cmd_switch_is_grid_reorder()
     d.pump(0.3)
 
     # the middle one: halfway, paused, zoomed in, with its sound
@@ -84,7 +84,7 @@ def scenario(d):
     d.act(middle, "video.duplicate")
     d.wait_until(lambda: len(d.cells) == 4, "copied")
     copy = next(b for b in _copies(d, "b.mp4") if b is not middle)
-    d.check("Reorder to Fit still on", d.ctx.commands.is_grid_reorder())
+    d.check("Reorder to Fit still on", d.managers.grid.is_reordered())
     d.wait_until(lambda: copy.is_video_initialized, "the copy loaded")
     # as the player has it, once it has had time to say
     d.pump(1.0)
@@ -100,7 +100,7 @@ def scenario(d):
     d.shot("1_fit_shapes")
 
     # a Fixed Grid 2x2, full: no room, said so
-    d.ctx.commands.apply_grid_config(
+    d.managers.grid.apply_grid_config(
         GridState(mode=GridMode.FIXED, rows=2, cols=2, preallocate=True)
     )
     d.pump(0.5)
@@ -112,7 +112,7 @@ def scenario(d):
     d.check("still four", len(d.cells) == 4, len(d.cells))
 
     # 2x3, with room: right after the one copied
-    d.ctx.commands.apply_grid_config(
+    d.managers.grid.apply_grid_config(
         GridState(mode=GridMode.FIXED, rows=2, cols=3, preallocate=True)
     )
     d.pump(0.5)
@@ -141,7 +141,7 @@ def scenario(d):
 
     # Free Tiles, the six filling the window: asked to arrange them, and
     # with that turned down, no copy
-    d.ctx.commands.set_grid_mode(GridMode.FREE)
+    d.managers.grid.cmd_set_grid_mode(GridMode.FREE)
     d.pump(0.5)
     d.through_modal(
         lambda: d.act(_by_name(d, "c.mp4"), "video.duplicate"),
@@ -169,7 +169,7 @@ def scenario(d):
         not _asked(d, lambda: d.act(_by_name(d, "a.mp4"), "video.duplicate")),
     )
     d.wait_until(lambda: len(d.cells) == 7, "copied in arranged Free Tiles")
-    d.ctx.commands.set_grid_mode(GridMode.MOSAIC)
+    d.managers.grid.cmd_set_grid_mode(GridMode.MOSAIC)
     d.pump(0.5)
     d.check(
         "not asked, Mosaic",

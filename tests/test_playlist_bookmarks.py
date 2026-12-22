@@ -80,11 +80,11 @@ def blocks():
 def manager(blocks):
     context = SimpleNamespace(
         video_blocks=blocks,
-        commands=SimpleNamespace(layout_order=list, add_videos_to_layout=None),
     )
 
     parent = QWidget()
-    made = BookmarksManager(context=context, parent=parent)
+    app = app_of(grid={"layout_order": list})
+    made = BookmarksManager(context=context, app=app, parent=parent)
     made.registry = context.bookmarks
     # held on to: a parent collected out from under it takes the manager
     made.kept_parent = parent

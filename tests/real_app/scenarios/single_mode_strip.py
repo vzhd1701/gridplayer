@@ -38,7 +38,7 @@ def _boxes(d):
 
 
 def _at(d, x, y=HEIGHT // 2) -> QPoint:
-    return d.ctx.commands.grid_area().topLeft() + QPoint(x, y)
+    return d.managers.grid.grid_area().topLeft() + QPoint(x, y)
 
 
 def _mouse(d, kind, pos):

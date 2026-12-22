@@ -43,6 +43,7 @@ from gridplayer.utils.list_refresh import (
     without_removed,
 )
 from gridplayer.utils.network import HTTPStatusError
+from tests.conftest import app_of
 
 SOURCE = ListSource(kind=ListSourceKind.URL, location="http://tv/get.php")
 
@@ -484,13 +485,12 @@ class _Source:
 @pytest.fixture
 def manager(monkeypatch):
     parent = QWidget()
-    ctx = SimpleNamespace(
-        commands=MagicMock(), active_block=None, video_blocks=MagicMock()
-    )
+    ctx = SimpleNamespace(active_block=None, video_blocks=MagicMock())
     ctx.video_blocks.blocks_for_ids.return_value = []
     ctx.video_blocks.__iter__ = lambda _self: iter(())
 
-    manager = ListsManager(context=ctx, parent=parent)
+    app = app_of(grid={"layout_order": list})
+    manager = ListsManager(context=ctx, app=app, parent=parent)
 
     yield manager
 

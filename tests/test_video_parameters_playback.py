@@ -41,7 +41,7 @@ from gridplayer.utils.step_sizes import seek_step_label
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_loop import LoopControl
 from tests.conftest import app_of
-from tests.fake_playback import add_playback, grid_commands, no_subtitles
+from tests.fake_playback import add_playback, grid_of, no_subtitles
 
 URI = "http://example.com/a.mp4"
 
@@ -127,9 +127,12 @@ def _manager(*kinds: dict):
         is_view_sync=False,
         active_block=blocks[0],
         video_blocks=blocks,
-        commands=grid_commands(blocks),
     )
-    app = app_of(lists={"make_list_for": Mock()}, menu={"fill_menu": Mock()})
+    app = app_of(
+        grid=grid_of(blocks),
+        lists={"make_list_for": Mock()},
+        menu={"fill_menu": Mock()},
+    )
     manager = VideoParametersManager(context=ctx, app=app, parent=player)
     manager.open_for_active("jump")
     return manager, blocks

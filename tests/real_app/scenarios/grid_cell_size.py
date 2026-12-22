@@ -25,7 +25,7 @@ def _overlay(cell):
 
 
 def _span(d, cell):
-    return d.ctx.commands.grid_cell_span(cell.video_id)
+    return d.managers.grid.grid_cell_span(cell.video_id)
 
 
 def _picker():
@@ -69,11 +69,11 @@ def scenario(d):
     d.check("no Cell Size in Auto", titles == [], titles)
 
     # as Edit Grid makes it, the size it is; Fixed Grid asks for one
-    d.ctx.commands.make_grid_fixed()
+    d.managers.grid.make_grid_fixed()
     d.wait_until(
         lambda: d.ctx.grid_state.mode == GridMode.FIXED, "a Fixed Grid", timeout=5
     )
-    d.ctx.commands.resize_fixed_grid(3, 3)
+    d.managers.grid.cmd_resize_fixed_grid(3, 3)
     d.pump(0.5)
 
     d.check("the buttons there", overlay.cell_bigger_button.isVisibleTo(overlay))

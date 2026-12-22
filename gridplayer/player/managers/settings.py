@@ -215,7 +215,7 @@ class SettingsManager(ManagerBase):
             live = self._ctx.grid_state
             applied = PlaylistSettings().applied_grid_state(live)
             if grid_values_from_state(applied) != grid_values_from_state(live):
-                self._ctx.commands.apply_grid_config(applied)
+                self._app.grid.apply_grid_config(applied)
 
     def _is_sharing_confirmed(self, was_shared) -> bool:
         """Whether the open playlist's bookmarks follow the new default: a

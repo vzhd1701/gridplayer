@@ -3,9 +3,9 @@
 A command is a name in one table (`ctx.commands`). The actions and the menus
 name one with its manager, `grid.undo`, and it is of one kind, by where the
 manager gives it (`does`, `asks` or `menus`): an action's `func`, a check of
-its (`check_if`, `show_if`...), or a menu made as it is shown. Code calls one
-by its bare name (`commands`), or, where it has moved to that, the manager's
-own method: `self._app.closed_videos.remember(...)` (see player/app.py).
+its (`check_if`, `show_if`...), or a menu made as it is shown. A video block
+or a part of it calls one by its bare name (`commands`). Another manager calls
+the method itself: `self._app.closed_videos.remember(...)` (see player/app.py).
 Put together here without making a manager, for every platform at once.
 `just wiring` (scripts/wiring.py) writes it to docs/wiring/COMMANDS.md, beside the
 wiring map, and a test fails while that is out of date.
@@ -237,9 +237,13 @@ _NOT_READ = (
 
 def module_name(path: str) -> str:
     """How the map names a module: a manager's by its file, the others by
-    their path in the package (`widgets/video_block`)."""
+    their path in the package (`widgets/video_block`), and one at its top
+    with the package's name, `gridplayer/settings`: there is a manager in a
+    `settings` too."""
 
     name = path.removesuffix(".py")
+    if "/" not in name:
+        return f"gridplayer/{name}"
     return name.removeprefix("player/managers/")
 
 
@@ -388,8 +392,8 @@ A command with its manager's name is for actions (`params/actions/`) and
 submenus (`params/menu.py`), counted by the role it has in them, and for the
 menus a module makes as they are shown. Before it is its kind: `does` for
 what is chosen, `asks` for a tick, a value or whether an item is there,
-`menus` for what fills a menu. One without is for the code that calls it,
-through `ctx.commands`. After `calls` is what other managers call of the
+`menus` for what fills a menu. One without is for the video blocks and their
+parts, through `ctx.commands`. After `calls` is what other managers call of the
 manager itself, through `self._app`. One that nothing names is marked `-`.
 A manager marked with a system is there only on it.
 """

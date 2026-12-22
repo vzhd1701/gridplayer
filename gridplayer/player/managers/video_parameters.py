@@ -558,7 +558,7 @@ class VideoParametersManager(ManagerBase):
     def _cells(self) -> list:
         """The cells, first to last in the grid."""
 
-        return self._ctx.video_blocks.blocks_for_ids(self._ctx.commands.layout_order())
+        return self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
 
     def _refresh(self):
         window = self._window
@@ -610,14 +610,13 @@ class VideoParametersManager(ManagerBase):
         """Whether tiles can be stacked; and whether one of the videos
         picked has its tile under another, or over another."""
 
-        commands = self._ctx.commands
-        if not commands.is_tiles_stacked():
+        if not self._app.grid.is_tiles_stacked():
             return False, False, False
 
         return (
             True,
-            commands.are_tiles_stackable("front", self._picked),
-            commands.are_tiles_stackable("back", self._picked),
+            self._app.grid.are_tiles_stackable("front", self._picked),
+            self._app.grid.are_tiles_stackable("back", self._picked),
         )
 
     def _picked_blocks(self, cells: list | None = None) -> list:
@@ -743,7 +742,7 @@ class VideoParametersManager(ManagerBase):
         """The tiles of the videos picked put in front of the others, or
         behind them, as one change (see GridManager.stack_free_tiles)."""
 
-        self._ctx.commands.stack_free_tiles(self._picked, is_front)
+        self._app.grid.stack_free_tiles(self._picked, is_front)
         self._refresh()
 
     def _pick_all(self):

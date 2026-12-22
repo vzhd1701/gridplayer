@@ -7,8 +7,8 @@ from gridplayer.utils.command_helpers import AND, NOT, OR
 
 class Commands:
     """The managers' commands. The actions and the menus name one with its
-    manager, `resolve("grid.undo")`; code calls one by its bare name,
-    `commands.layout_order()`."""
+    manager, `resolve("grid.undo")`; a video block or a part of it calls one by
+    its bare name, `commands.lock_tile()`."""
 
     def __init__(self):
         self._commands = {}

@@ -146,7 +146,7 @@ def scenario(d):
     d.pump(0.3)
     editor = _editor(d)
     d.check("the editor shown", editor is not None and editor.isVisible())
-    page = d.ctx.commands.free_page()
+    page = d.managers.grid.free_page()
     d.check(
         "over the tiles",
         editor.geometry() == page.rect,
@@ -218,8 +218,8 @@ def scenario(d):
     choice.setCurrentIndex(choice.findData(TileOverlap.ON))
     d.check(
         "set to On",
-        d.ctx.commands.tile_overlap() == TileOverlap.ON,
-        d.ctx.commands.tile_overlap(),
+        d.managers.grid.tile_overlap() == TileOverlap.ON,
+        d.managers.grid.tile_overlap(),
     )
 
     # a second click on its button closes it, and opens no other
@@ -247,14 +247,14 @@ def scenario(d):
     d.shot("3b_window_resize", widget=editor)
     d.shot("3c_window_resize_popup", widget=editor._popup)
     choice.setCurrentIndex(choice.findData(TileResize.KEEP))
-    d.check("set to Keep Tile Sizes", d.ctx.commands.tile_resize() == TileResize.KEEP)
+    d.check("set to Keep Tile Sizes", d.managers.grid.tile_resize() == TileResize.KEEP)
     QTest.keyClick(
         editor._popup,
         Qt.Key.Key_R,
         Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier,
     )
     d.pump(0.3)
-    d.check("its key set it back", d.ctx.commands.tile_resize() == TileResize.FIT)
+    d.check("its key set it back", d.managers.grid.tile_resize() == TileResize.FIT)
     d.check(
         "the popup with it",
         choice.currentData() == TileResize.FIT,
@@ -268,7 +268,7 @@ def scenario(d):
     editor._action_buttons["undo"].click()
     editor._action_buttons["undo"].click()
     d.pump(0.3)
-    d.check("Keep Tile Sizes undone", d.ctx.commands.tile_resize() == TileResize.FIT)
+    d.check("Keep Tile Sizes undone", d.managers.grid.tile_resize() == TileResize.FIT)
     rects = _rects(d)
     d.check(
         "the tiles where they were",
@@ -365,7 +365,7 @@ def scenario(d):
     bar_at = editor._bar.geometry()
     editor._kind.setCurrentIndex(editor._kind.findData(GridMode.FIXED))
     d.pump(0.5)
-    d.check("a Fixed Grid", d.ctx.commands.is_grid_fixed())
+    d.check("a Fixed Grid", d.managers.grid.is_fixed())
     d.check("its cells edited", grid_edit._editor is not None)
     d.check("the tiles' editor gone", _editor(d) is None)
     d.check("overlays still hidden", d.ctx.is_overlay_suppressed)
@@ -381,21 +381,21 @@ def scenario(d):
     # the switch undone: the tiles' editor again; redone: the cells'
     grid_edit._editor._action_buttons["undo"].click()
     d.pump(0.5)
-    d.check("undone: Free Tiles", d.ctx.commands.is_grid_free())
+    d.check("undone: Free Tiles", d.managers.grid.is_free())
     d.check("its tiles edited", _editor(d) is not None and grid_edit._editor is None)
     d.check(
         "the switch says Free Tiles", _editor(d)._kind.currentData() == GridMode.FREE
     )
     _editor(d)._action_buttons["redo"].click()
     d.pump(0.5)
-    d.check("redone: a Fixed Grid", d.ctx.commands.is_grid_fixed())
+    d.check("redone: a Fixed Grid", d.managers.grid.is_fixed())
     d.check("its cells edited", grid_edit._editor is not None and _editor(d) is None)
     d.check("overlays hidden all along", d.ctx.is_overlay_suppressed)
     grid_edit._editor._kind.setCurrentIndex(
         grid_edit._editor._kind.findData(GridMode.FREE)
     )
     d.pump(0.5)
-    d.check("Free Tiles again", d.ctx.commands.is_grid_free())
+    d.check("Free Tiles again", d.managers.grid.is_free())
     d.check("the tiles edited", _editor(d) is not None)
     d.check("the cells' editor gone", grid_edit._editor is None)
 
@@ -404,13 +404,13 @@ def scenario(d):
     editor = _editor(d)
     editor._kind.setCurrentIndex(editor._kind.findData(GridMode.MOSAIC))
     d.pump(0.5)
-    d.check("Mosaic", d.ctx.commands.is_grid_mode_set_to(GridMode.MOSAIC))
+    d.check("Mosaic", d.managers.grid.is_mode(GridMode.MOSAIC))
     d.check("the same editor", _editor(d) is editor)
     d.check("no Arrange Tiles in Mosaic", not editor._arrange.isVisibleTo(editor))
     d.shot("7_mosaic_bar", widget=editor._bar)
     editor._kind.setCurrentIndex(editor._kind.findData(GridMode.FREE))
     d.pump(0.5)
-    d.check("Free Tiles from Mosaic", d.ctx.commands.is_grid_mode_set_to(GridMode.FREE))
+    d.check("Free Tiles from Mosaic", d.managers.grid.is_mode(GridMode.FREE))
     d.check("Arrange Tiles back", editor._arrange.isVisibleTo(editor))
     d.act(d.cells[0], "grid.edit")
     d.pump(0.3)
@@ -418,18 +418,18 @@ def scenario(d):
     d.check("overlays back again", not d.ctx.is_overlay_suppressed)
 
     # from the Auto modes: Fit Shapes made Free Tiles, rows a Fixed Grid
-    d.ctx.commands.set_grid_mode(GridMode.AUTO_SHAPES)
+    d.managers.grid.cmd_set_grid_mode(GridMode.AUTO_SHAPES)
     d.pump(0.3)
     d.act(d.cells[0], "grid.edit")
     d.pump(0.3)
-    d.check("Fit Shapes: Free Tiles", d.ctx.commands.is_grid_free())
+    d.check("Fit Shapes: Free Tiles", d.managers.grid.is_free())
     d.check("its tiles edited", _editor(d) is not None)
     _key(d, Qt.Key.Key_Escape)
-    d.ctx.commands.set_grid_mode(GridMode.AUTO_ROWS)
+    d.managers.grid.cmd_set_grid_mode(GridMode.AUTO_ROWS)
     d.pump(0.3)
     d.act(d.cells[0], "grid.edit")
     d.pump(0.3)
-    d.check("rows: a Fixed Grid", d.ctx.commands.is_grid_fixed())
+    d.check("rows: a Fixed Grid", d.managers.grid.is_fixed())
     d.check("its cells edited", grid_edit._editor is not None)
 
     # undone back to rows: nothing to edit, the editor gone
@@ -437,7 +437,7 @@ def scenario(d):
     d.pump(0.5)
     d.check(
         "rows again",
-        d.ctx.commands.is_grid_mode_set_to(GridMode.AUTO_ROWS),
+        d.managers.grid.is_mode(GridMode.AUTO_ROWS),
         d.ctx.grid_state.mode,
     )
     d.check("no editor", grid_edit._editor is None and _editor(d) is None)

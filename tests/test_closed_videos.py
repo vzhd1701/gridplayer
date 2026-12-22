@@ -8,6 +8,7 @@ from gridplayer.models.media_list import MediaList
 from gridplayer.models.video import Video
 from gridplayer.player.managers.closed_videos import KEPT_CLOSES, ClosedVideosManager
 from gridplayer.utils.layout.grid_layout import GridLayout
+from tests.conftest import app_of
 
 
 class _Lists:
@@ -37,17 +38,21 @@ def ctx():
         room=None,
         warnings=[],
     )
-    ctx.commands = SimpleNamespace(
-        grid_place_of=lambda video_id: f"place of {video_id}",
-        grid_free_capacity=lambda: ctx.room,
-        put_back_videos=lambda videos, places: reopened.append((videos, places)),
-    )
     return ctx
 
 
 @pytest.fixture
 def manager(ctx):
-    manager = ClosedVideosManager(context=ctx)
+    app = app_of(
+        grid={
+            "place_of": lambda video_id: f"place of {video_id}",
+            "free_capacity": lambda: ctx.room,
+            "put_back_videos": lambda videos, places: ctx.reopened.append(
+                (videos, places)
+            ),
+        }
+    )
+    manager = ClosedVideosManager(context=ctx, app=app)
     manager.warning.connect(ctx.warnings.append)
     return manager
 

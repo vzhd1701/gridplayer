@@ -152,10 +152,9 @@ class LayoutEditManager(ManagerBase):
         one of those to the other, the same editor; else the other kind,
         the bar where it was."""
 
-        commands = self._ctx.commands
         is_tiles = mode != GridMode.FIXED
         if is_tiles and self.is_tiles:
-            commands.set_grid_mode(mode)
+            self._app.grid.cmd_set_grid_mode(mode)
             self.refresh()
             return
 
@@ -175,12 +174,11 @@ class LayoutEditManager(ManagerBase):
         """The layout no longer the kind edited, undone or redone, say: the
         other kind's editor, if it is that, else done."""
 
-        commands = self._ctx.commands
         if self._ctx.is_single_mode:
             self.stop()
-        elif commands.is_grid_free() and not self.is_tiles:
+        elif self._app.grid.is_free() and not self.is_tiles:
             self._switch(GridMode.FREE)
-        elif commands.is_grid_fixed() and self.is_tiles:
+        elif self._app.grid.is_fixed() and self.is_tiles:
             self._switch(GridMode.FIXED)
         else:
             # an Auto grid again, or the kind edited with nothing of it to

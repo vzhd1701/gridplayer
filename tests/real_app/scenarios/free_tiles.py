@@ -29,7 +29,7 @@ WIDTH, HEIGHT = 700, 400
 
 
 def _page(d):
-    return d.ctx.commands.free_page()
+    return d.managers.grid.free_page()
 
 
 def _at(d, x, y) -> QPoint:
@@ -63,7 +63,7 @@ def _by_name(d, name):
 
 def _set(d, name, rect):
     page = _page(d)
-    d.ctx.commands.set_free_tiles(
+    d.managers.grid.set_free_tiles(
         {_by_name(d, name).video_id: Rect(*rect)},
         page.rect.width(),
         page.rect.height(),
@@ -156,7 +156,7 @@ def scenario(d):
     cells = {c.video_params.uri.name: c.geometry() for c in d.cells}
     d.act(d.cells[0], "grid.mode.free_tiles")
     d.pump(0.3)
-    d.check("Free Tiles", d.ctx.commands.is_grid_free())
+    d.check("Free Tiles", d.managers.grid.is_free())
     now = {c.video_params.uri.name: c.geometry() for c in d.cells}
     d.check("each tile where its cell was", now == cells, (now, cells))
 
@@ -334,7 +334,7 @@ def scenario(d):
     d.player.resize(WIDTH + 300, HEIGHT)
     d.pump(0.5)
     page = _page(d)
-    d.check("the page is all of the area", page.rect == d.ctx.commands.grid_area())
+    d.check("the page is all of the area", page.rect == d.managers.grid.grid_area())
     rects = _rects(d)
     top = min(r.top for r in rects.values())
     bottom = max(r.bottom for r in rects.values())
@@ -386,7 +386,7 @@ def scenario(d):
     moved = _rects(d)[name]
     width = _page(d).rect.width()
     d.check("moved into the room beside", moved.right > width - 2, (moved, width))
-    area = d.ctx.commands.grid_area()
+    area = d.managers.grid.grid_area()
     d.check(
         "the layout now the window's shape",
         abs(free.page_shape - area.width() / area.height()) < 0.01,
@@ -400,9 +400,9 @@ def scenario(d):
     order = _page(d).tiles.order()
     d.run(d.cells[0], "grid.set_mode", GridMode.AUTO_ROWS)
     d.pump(0.3)
-    d.check("not Free Tiles", not d.ctx.commands.is_grid_free())
+    d.check("not Free Tiles", not d.managers.grid.is_free())
     d.check(
         "the videos in reading order",
-        d.ctx.commands.layout_order() == order,
-        (d.ctx.commands.layout_order(), order),
+        d.managers.grid.layout_order() == order,
+        (d.managers.grid.layout_order(), order),
     )

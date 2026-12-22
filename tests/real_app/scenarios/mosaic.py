@@ -32,7 +32,7 @@ def _in_place(d) -> bool:
     """Whether each video is where its tile is, on the screen: none on its
     way there still, nor about to be arranged around a tile held still."""
 
-    page = d.ctx.commands.free_page()
+    page = d.managers.grid.free_page()
     grid = d.player._managers_inst["grid"]
     # held still, the others are arranged in a moment, then slide
     if grid._rest_timer.isActive() or grid._grid.is_gliding():
@@ -49,11 +49,11 @@ def _in_place(d) -> bool:
 
 
 def _is_locked(d, name) -> bool:
-    return d.ctx.commands.is_tile_locked(_by_name(d, name).video_id)
+    return d.managers.grid.is_tile_locked(_by_name(d, name).video_id)
 
 
 def _landing(d):
-    return d.ctx.commands.free_tile_landing()
+    return d.managers.grid.free_tile_landing()
 
 
 def _held_and_let_go(d, name, start, end, label):
@@ -225,7 +225,7 @@ def scenario(d):
     d.player.resize(WIDTH - 150, HEIGHT)
     d.pump(0.05)
     rects = _rects(d)
-    width = d.ctx.commands.free_page().rect.width()
+    width = d.managers.grid.free_page().rect.width()
     d.check(
         "resized: arranged at once",
         grid._arranged_at == grid._area_size() and not _overlapping(rects),
@@ -253,7 +253,7 @@ def scenario(d):
     d.wait_until(lambda: not grid._arrange_timer.isActive(), "resize done")
     d.wait_until(lambda: _in_place(d), "resized with a lock, all in their places")
     rects = _rects(d)
-    page = d.ctx.commands.free_page().rect
+    page = d.managers.grid.free_page().rect
     d.check("resized with a lock: none over another", not _overlapping(rects), rects)
     d.check(
         "resized with a lock: all in the window",

@@ -68,11 +68,12 @@ def managers():
         is_single_mode=False,
         commands=commands,
     )
-    grid = GridManager(context=ctx, app=app_closing_quietly(), parent=parent)
+    app = app_closing_quietly()
+    grid = app.grid = GridManager(context=ctx, app=app, parent=parent)
     grid._flow.ids = ids
-    templates = GridTemplatesManager(context=ctx, parent=parent)
+    templates = GridTemplatesManager(context=ctx, app=app, parent=parent)
     for manager in (grid, templates):
-        for name, command in {**manager.commands, **named_commands(manager)}.items():
+        for name, command in named_commands(manager).items():
             setattr(commands, name, command)
 
     return SimpleNamespace(grid=grid, templates=templates, parent=parent)

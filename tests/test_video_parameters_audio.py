@@ -39,7 +39,8 @@ from gridplayer.vlc_player.static import DISABLED_TRACK, AudioTrack
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
-from tests.fake_playback import add_playback, grid_commands, no_subtitles
+from tests.conftest import app_of
+from tests.fake_playback import add_playback, grid_of, no_subtitles
 
 URI = "http://example.com/a.mp4"
 
@@ -159,9 +160,9 @@ def setup():
         is_view_sync=False,
         active_block=blocks[0],
         video_blocks=blocks,
-        commands=grid_commands(blocks),
     )
-    manager = VideoParametersManager(context=ctx, parent=player)
+    app = app_of(grid=grid_of(blocks))
+    manager = VideoParametersManager(context=ctx, app=app, parent=player)
     manager.open_for_active("sound")
 
     yield manager, blocks

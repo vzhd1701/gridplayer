@@ -59,8 +59,8 @@ from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_picture import PICTURE_STEP, PictureControl
 from gridplayer.widgets.video_block_view import new_video_view
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
-from tests.conftest import wheel_over
-from tests.fake_playback import add_playback, grid_commands, no_subtitles
+from tests.conftest import app_of, wheel_over
+from tests.fake_playback import add_playback, grid_of, no_subtitles
 
 URI = "http://example.com/a.mp4"
 
@@ -579,9 +579,9 @@ def setup(monkeypatch):
         is_view_sync=False,
         active_block=blocks[1],
         video_blocks=blocks,
-        commands=grid_commands(blocks),
     )
-    manager = VideoParametersManager(context=ctx, parent=player)
+    app = app_of(grid=grid_of(blocks))
+    manager = VideoParametersManager(context=ctx, app=app, parent=player)
     manager.open_for_active("picture")
 
     yield manager, blocks, ctx
@@ -2707,7 +2707,7 @@ class TestTheMapSize:
 class TestStacking:
     @pytest.fixture
     def stacked(self, setup):
-        manager, blocks, ctx = setup
+        manager, blocks, _ctx = setup
         # front to back as the player has them: 3 over 2 over 1
         order = [b.video_id for b in blocks]
         under = {order[0]: True, order[1]: True, order[2]: False}
@@ -2716,12 +2716,13 @@ class TestStacking:
         def stack(video_ids, is_front):
             stacked.append((list(video_ids), is_front))
 
-        ctx.commands.is_tiles_stacked = lambda: True
-        ctx.commands.are_tiles_stackable = lambda where, video_ids: any(
+        grid = manager._app.grid
+        grid.is_tiles_stacked = lambda: True
+        grid.are_tiles_stackable = lambda where, video_ids: any(
             under[video_id] if where == "front" else not under[video_id]
             for video_id in video_ids
         )
-        ctx.commands.stack_free_tiles = stack
+        grid.stack_free_tiles = stack
         manager._refresh()
         return manager, blocks, stacked
 

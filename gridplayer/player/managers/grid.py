@@ -2,17 +2,18 @@ import contextlib
 import dataclasses
 import math
 import random
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import NamedTuple
 
 from PyQt6 import sip
-from PyQt6.QtCore import QRect, QTimer, pyqtSignal
+from PyQt6.QtCore import QPoint, QRect, QTimer, pyqtSignal
 from PyQt6.QtGui import QRegion
-from PyQt6.QtWidgets import QMessageBox
+from PyQt6.QtWidgets import QMessageBox, QWidget
 
 from gridplayer.dialogs.input_dialog import QCustomSpinboxInput, QFixedGridSizeDialog
 from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.models.grid_state import GridCell, GridState, GridTile, LockedHome
+from gridplayer.models.video import Video
 from gridplayer.params.settings_bindings import GRID_STATE_ATTR
 from gridplayer.params.static import (
     GRID_TEMPLATES,
@@ -66,6 +67,7 @@ from gridplayer.utils.layout.strip import (
 from gridplayer.utils.qt import count_txt, topmost, translate
 from gridplayer.widgets.empty_cell import EmptyCell
 from gridplayer.widgets.held_place import HeldPlace
+from gridplayer.widgets.video_block import VideoBlock
 
 # how many changes of the grid can be undone
 UNDO_LIMIT = 50
@@ -318,14 +320,14 @@ class GridManager(ManagerBase):
     @property
     def asks(self):
         return {
-            "is_mode": lambda m: self._mode == m,
+            "is_mode": self.is_mode,
             "get_size": self.cmd_get_grid_size,
             "is_fit": lambda: self._flow.is_fit,
             "is_match_shapes": lambda: self._flow.is_match_shapes,
             "is_size_auto": lambda: self._flow.size == 0,
             "is_link": lambda: self._flow.is_linked,
             "is_crop": lambda crop: self._flow.crop == crop,
-            "is_reorder": lambda: self._flow.is_reordered,
+            "is_reorder": self.is_reordered,
             "is_any_cell_sized": self.is_grid_sized,
             "is_cell_sized": self.is_grid_cell_sized,
             "is_preallocate": lambda: self._grid_layout.preallocate,
@@ -336,9 +338,9 @@ class GridManager(ManagerBase):
             "can_size_cell": self.is_grid_cell_sizable,
             "can_shape_cell": self.is_grid_cell_shapable,
             "is_template": self.is_grid_template,
-            "can_undo": lambda: bool(self._undo),
-            "can_redo": lambda: bool(self._redo),
-            "is_free": lambda: self._is_free,
+            "can_undo": self.can_undo,
+            "can_redo": self.can_redo,
+            "is_free": self.is_free,
             "is_tile_crop": lambda crop: self._tile_crop == crop,
             "is_tile_resize": lambda resize: self._free.resize == resize,
             "is_tile_overlap": lambda overlap: self.tile_overlap() == overlap,
@@ -359,85 +361,56 @@ class GridManager(ManagerBase):
     @property
     def commands(self):
         return {
-            "set_grid_mode": self.cmd_set_grid_mode,
-            "strip_held_video_at": self.strip_held_video_at,
-            "is_grid_mode_set_to": lambda m: self._mode == m,
-            "grid_drop_mode": self.grid_drop_mode,
-            "switch_is_grid_reorder": self.cmd_switch_is_grid_reorder,
-            "is_grid_reorder": lambda: self._flow.is_reordered,
-            "add_videos_to_layout": self.add_videos_to_layout,
-            "grid_free_capacity": lambda: self._layout.free_capacity(),
-            "grid_place_of": self.place_of,
-            "put_back_videos": self.put_back_videos,
-            "layout_drop": self.cmd_layout_drop,
-            "add_video_after": self.add_video_after,
-            "layout_order": lambda: self._layout.order(),
-            "shuffle_layout": self.cmd_shuffle_layout,
-            "get_cell_at": self.get_cell_at,
-            "set_add_anchor": self.set_add_anchor,
-            "grid_cell_count": lambda: self.grid_dimensions.max_size,
-            "apply_grid_config": self.apply_grid_config,
-            "grid_lines": self.grid_lines,
-            "movable_lines": self.movable_lines,
-            "grid_area": self.grid_area,
-            "set_grid_weights": self.set_grid_weights,
-            "fit_grid_lines": self.cmd_fit_grid_lines,
-            "reset_grid_lines": self.cmd_reset_grid_lines,
-            "is_grid_lines_fittable": self.is_grid_lines_fittable,
-            "is_grid_lines_moved": self.is_grid_lines_moved,
             "step_grid_cell": self.cmd_step_grid_cell,
             "is_grid_cell_steppable": self.is_grid_cell_steppable,
-            "is_grid_cell_shapable": self.is_grid_cell_shapable,
-            "grid_cell_span": self.grid_cell_span,
-            "grid_cell_room": self.grid_cell_room,
-            "set_grid_cell_span": self.cmd_set_grid_cell_span,
-            "can_set_grid_cell_span": self.can_set_grid_cell_span,
-            "apply_grid_template": self.cmd_apply_grid_template,
-            "is_grid_shaped_as": self.is_grid_shaped_as,
-            "grid_template_now": self.grid_template_now,
-            "is_grid_undoable": lambda: bool(self._undo),
-            "is_grid_redoable": lambda: bool(self._redo),
-            "begin_grid_change": self.begin_grid_change,
-            "cancel_grid_change": self.cancel_grid_change,
-            "end_grid_change": self.end_grid_change,
-            "is_grid_fixed": lambda: self._is_fixed,
-            "make_grid_fixed": self.make_grid_fixed,
-            "set_grid_editing": self.set_grid_editing,
-            "place_grid_cell": self.cmd_place_grid_cell,
-            "can_place_grid_cell": self.can_place_grid_cell,
-            "resize_fixed_grid": self.cmd_resize_fixed_grid,
-            "can_resize_fixed_grid": self.can_resize_fixed_grid,
-            "is_grid_free": lambda: self._is_free,
-            "free_page": self.free_page,
-            "set_free_tiles": self.set_free_tiles,
-            "arrange_tiles": self.cmd_arrange_tiles,
-            "tile_crop": lambda: self._tile_crop,
-            "set_tile_crop": self.cmd_set_tile_crop,
-            "fit_tiles_to_window": self.cmd_fit_tiles_to_window,
-            "tile_resize": lambda: self._free.resize,
-            "set_tile_resize": self.cmd_set_tile_resize,
-            "tile_overlap": self.tile_overlap,
-            "set_tile_overlap": self.set_tile_overlap,
-            "tile_pull": self.tile_pull,
-            "set_tile_pull": self.set_tile_pull,
-            "is_tile_animate": self.is_tile_animate,
-            "toggle_tile_animate": self.toggle_tile_animate,
-            "is_tile_auto_lock": self.is_tile_auto_lock,
-            "toggle_tile_auto_lock": self.toggle_tile_auto_lock,
-            "free_tile_landing": self.free_tile_landing,
-            "is_tiles_stacked": self.is_tiles_stacked,
-            "are_tiles_stackable": self.are_tiles_stackable,
-            "stack_free_tile": self.stack_free_tile,
-            "stack_free_tiles": self.stack_free_tiles,
             "is_tile_locked": self.is_tile_locked,
             "lock_tile": self.cmd_lock_tile,
-            "lock_free_tile": self.lock_free_tile,
             "fill_tile_space": self.cmd_fill_tile_space,
             "is_tile_space_fillable": self.is_tile_space_fillable,
             "fit_tile_to_video": self.cmd_fit_tile_to_video,
             "is_tile_fittable": self.is_tile_fittable,
-            "bring_free_tile_to_front": self.bring_free_tile_to_front,
         }
+
+    def is_mode(self, mode: GridMode) -> bool:
+        return self._mode == mode
+
+    def is_fixed(self) -> bool:
+        return self._is_fixed
+
+    def is_free(self) -> bool:
+        """Tiles of their own: Free Tiles, or Mosaic."""
+
+        return self._is_free
+
+    def is_reordered(self) -> bool:
+        """Whether Reorder to Fit is on."""
+
+        return self._flow.is_reordered
+
+    def free_capacity(self) -> int | None:
+        """How many more videos there is room for, None for any number."""
+
+        return self._layout.free_capacity()
+
+    def layout_order(self) -> list[str]:
+        """The videos' ids, in the order they are laid out."""
+
+        return self._layout.order()
+
+    def cell_count(self) -> int:
+        return self.grid_dimensions.max_size
+
+    def can_undo(self) -> bool:
+        return bool(self._undo)
+
+    def can_redo(self) -> bool:
+        return bool(self._redo)
+
+    def tile_crop(self) -> int:
+        return self._tile_crop
+
+    def tile_resize(self) -> TileResize:
+        return self._free.resize
 
     @property
     def _is_fixed(self):
@@ -882,7 +855,7 @@ class GridManager(ManagerBase):
         lines = self.grid_lines()
         return lines is not None and not lines.is_even()
 
-    def cmd_fit_grid_lines(self):
+    def cmd_fit_grid_lines(self) -> None:
         """Move the lines between the cells to where the videos show best,
         the fewest bars left (see fit_weights)."""
 
@@ -916,7 +889,7 @@ class GridManager(ManagerBase):
 
         return self._fitted[1]
 
-    def cmd_reset_grid_lines(self):
+    def cmd_reset_grid_lines(self) -> None:
         with self._undoable():
             self.set_grid_weights(EVEN)
 
@@ -974,7 +947,7 @@ class GridManager(ManagerBase):
     def grid_position_of(self, widget):
         return self._empty_positions.get(widget)
 
-    def get_cell_at(self, global_pos):
+    def get_cell_at(self, global_pos: QPoint) -> QWidget | None:
         # the one in front, where Free Tiles has one over another
         return topmost(
             widget
@@ -987,10 +960,10 @@ class GridManager(ManagerBase):
             and widget.rect().contains(widget.mapFromGlobal(global_pos))
         )
 
-    def set_add_anchor(self, widget):
+    def set_add_anchor(self, widget: QWidget | None) -> None:
         self._add_anchor = widget
 
-    def add_videos_to_layout(self, videos):
+    def add_videos_to_layout(self, videos: Iterable[Video]) -> list[VideoBlock]:
         videos = list(videos)
         if self._ctx.is_shuffle_on_load:
             random.shuffle(videos)
@@ -1122,7 +1095,7 @@ class GridManager(ManagerBase):
 
     # --- Auto vs Fixed ---
 
-    def cmd_set_grid_mode(self, mode):
+    def cmd_set_grid_mode(self, mode: GridMode) -> None:
         if self._mode == mode:
             return
 
@@ -1198,7 +1171,7 @@ class GridManager(ManagerBase):
         if self._flow.crop != crop:
             self._set_flow_option("playlist/grid_crop", crop)
 
-    def cmd_switch_is_grid_reorder(self):
+    def cmd_switch_is_grid_reorder(self) -> None:
         self._set_flow_option("playlist/grid_reorder", not self._flow.is_reordered)
 
     def _set_flow_option(self, key: str, value) -> None:
@@ -1286,7 +1259,7 @@ class GridManager(ManagerBase):
             )
             self.layout_changed.emit()
 
-    def cmd_shuffle_layout(self):
+    def cmd_shuffle_layout(self) -> None:
         with self._undoable():
             self._layout.shuffle()
             if self._is_mosaic:
@@ -1448,12 +1421,16 @@ class GridManager(ManagerBase):
             self._grid_layout.compact_edges()
         self.layout_changed.emit()
 
-    def can_place_grid_cell(self, video_id, row, col, rowspan, colspan) -> bool:
+    def can_place_grid_cell(
+        self, video_id: str, row: int, col: int, rowspan: int, colspan: int
+    ) -> bool:
         return self._is_fixed and self._grid_layout.can_place(
             video_id, row, col, rowspan, colspan
         )
 
-    def cmd_place_grid_cell(self, video_id, row, col, rowspan, colspan) -> bool:
+    def cmd_place_grid_cell(
+        self, video_id: str, row: int, col: int, rowspan: int, colspan: int
+    ) -> bool:
         """A video's cell moved or resized (see GridLayout.place)."""
 
         if not self._is_fixed:
@@ -1701,7 +1678,7 @@ class GridManager(ManagerBase):
 
         return [(video_id, box) for video_id, box in cells if video_id in live]
 
-    def cmd_arrange_tiles(self):
+    def cmd_arrange_tiles(self) -> None:
         """The tiles not locked laid out anew around those that are, on a
         page the shape of the area (see arrange_around): the videos in the
         order they are read in, row by row for rows and column by column
@@ -1716,7 +1693,7 @@ class GridManager(ManagerBase):
             self._arrange()
             self.layout_changed.emit()
 
-    def cmd_fit_tiles_to_window(self):
+    def cmd_fit_tiles_to_window(self) -> None:
         """The tiles made as big as the window lets them, all together, as
         they are placed among themselves: no room left around them. Those
         locked too, as a window made bigger makes them."""
@@ -2376,7 +2353,7 @@ class GridManager(ManagerBase):
             return self._free.is_under(video_id)
         return self._free.is_over(video_id)
 
-    def are_tiles_stackable(self, where: str, video_ids) -> bool:
+    def are_tiles_stackable(self, where: str, video_ids: Iterable[str]) -> bool:
         """Whether one of these videos' tiles is under a tile not of theirs,
         to be put in front ("front"), or over one, to be put behind
         ("back"): one over the other alone, they stay as they are."""
@@ -2424,7 +2401,7 @@ class GridManager(ManagerBase):
             tiles.stack(video_id, is_front)
         self._grid.invalidate()
 
-    def stack_free_tiles(self, video_ids, is_front: bool) -> None:
+    def stack_free_tiles(self, video_ids: Iterable[str], is_front: bool) -> None:
         """Tiles put in front of the others, or behind them, as one change,
         kept in their own order: raised from the back one on, or lowered
         from the front one on. Only where one of them is under a tile not
@@ -2662,7 +2639,14 @@ class GridManager(ManagerBase):
 
     # --- drop / move ---
 
-    def cmd_layout_drop(self, videos, src_block, dst, zone, is_replace):
+    def cmd_layout_drop(
+        self,
+        videos: Iterable[Video],
+        src_block: VideoBlock | None,
+        dst: QWidget | None,
+        zone: DropZone | None,
+        is_replace: bool,
+    ) -> None:
         dst_id = getattr(dst, "video_id", None) if dst is not None else None
         row, col = None, None
         # Empty cells have no id; only then ask the view for coordinates.
@@ -2682,7 +2666,7 @@ class GridManager(ManagerBase):
             self._stop_reordering()
         self._drop_new(videos, dst, row, col, zone, is_replace, dst_id)
 
-    def add_video_after(self, video, block) -> None:
+    def add_video_after(self, video: Video, block: VideoBlock) -> None:
         """A new video in the cell after a video's own, as a drop on its
         right edge puts one, but Reorder to Fit left as it is: no place was
         picked for it, so it may go where the order puts it."""
@@ -2789,7 +2773,9 @@ class GridManager(ManagerBase):
             return self._flow.ids.index(video_id)
         return None
 
-    def put_back_videos(self, videos, places) -> None:
+    def put_back_videos(
+        self, videos: list[Video], places: Iterable[GridCell | TilePlace | int | None]
+    ) -> None:
         """Videos opened again, each where it was if it can be, else where a
         new one goes."""
 
@@ -2885,7 +2871,7 @@ class GridManager(ManagerBase):
         self._sync_visibility([widget for widget, _box in self._grid.placed()])
         self._sync_cell_sizable()
 
-    def strip_held_video_at(self, global_pos):
+    def strip_held_video_at(self, global_pos: QPoint) -> VideoBlock | None:
         """The video shown big, where its place held in the Fixed Strip is
         at this point on the screen."""
 

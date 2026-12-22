@@ -75,8 +75,9 @@ class ManagerBase(QObject):
 
     @property
     def commands(self) -> Mapping[str, Callable]:
-        """What other code calls, by its bare name: `ctx.commands.name()`.
-        On its way out: a manager calls another's methods, through `_app`."""
+        """What the video blocks and their parts call, by its bare name:
+        `ctx.commands.name()`. Another manager calls the method, through
+        `_app`."""
 
         return {}
 

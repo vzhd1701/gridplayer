@@ -114,10 +114,7 @@ class SingleModeManager(ManagerBase):
         self._app.active_block.update_active_under_mouse()
 
     def is_single_mode_available(self):
-        return (
-            len(self._ctx.video_blocks) >= 1
-            and self._ctx.commands.grid_cell_count() > 1
-        )
+        return len(self._ctx.video_blocks) >= 1 and self._app.grid.cell_count() > 1
 
     def video_shown_alone(self) -> VideoBlock | None:
         """The one video in sight on its own, None with several: the only one
@@ -355,7 +352,7 @@ class SingleModeManager(ManagerBase):
         self.apply_crop()
 
     def _ordered_blocks(self):
-        return self._ctx.video_blocks.blocks_for_ids(self._ctx.commands.layout_order())
+        return self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
 
     def _find_next_single_video(self, current_sv, is_before):
         blocks = self._ordered_blocks()

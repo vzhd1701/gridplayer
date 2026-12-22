@@ -20,7 +20,7 @@ RECENTLY_CLOSED = "closed_videos.menu"
 def _names(d):
     return [
         b.video_params.uri.name
-        for b in d.ctx.video_blocks.blocks_for_ids(d.ctx.commands.layout_order())
+        for b in d.ctx.video_blocks.blocks_for_ids(d.managers.grid.layout_order())
     ]
 
 
@@ -138,7 +138,7 @@ def scenario(d):
     d.act(d.cells[0], "grid.edit")
     d.pump(0.5)
     first = _by_name(d, "a.mp4")
-    d.run(first, "set_grid_cell_span", first.video_id, 1, 2)
+    d.managers.grid.cmd_set_grid_cell_span(first.video_id, 1, 2)
     d.pump(0.3)
     cells = {c.video_id: c for c in d.ctx.grid_state.cells}
     big = cells[first.video_id]

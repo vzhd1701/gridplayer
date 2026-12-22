@@ -51,9 +51,7 @@ class SnapshotsManager(ManagerBase):
             )
             return
 
-        blocks = self._ctx.video_blocks.blocks_for_ids(
-            self._ctx.commands.layout_order()
-        )
+        blocks = self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
         self._snapshots[_id] = Snapshot(
             grid_state=self._ctx.grid_state.copy(),
             videos=[v.video_params.copy() for v in blocks],

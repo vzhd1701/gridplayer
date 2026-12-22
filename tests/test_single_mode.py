@@ -44,12 +44,14 @@ def _manager(mocker, blocks, active, pause_background=True):
         is_pause_background_videos=pause_background,
         active_block=active,
         video_blocks=_Cells(blocks),
-        commands=SimpleNamespace(
-            grid_cell_count=lambda: len(blocks),
-            layout_order=lambda: [vb.video_id for vb in blocks],
-        ),
     )
-    app = app_of(active_block={"update_active_under_mouse": lambda: None})
+    app = app_of(
+        active_block={"update_active_under_mouse": lambda: None},
+        grid={
+            "cell_count": lambda: len(blocks),
+            "layout_order": lambda: [vb.video_id for vb in blocks],
+        },
+    )
     manager = SingleModeManager(context=ctx, app=app)
     manager._ctx.is_pause_background_videos = pause_background
     return manager
@@ -225,13 +227,9 @@ def _grid_and_single_mode(single, grid_state, *, is_pause_background):
         active_block={"update_active_under_mouse": lambda: None},
         video_blocks={"remove_videos": lambda _video_ids: None},
     )
-    grid = GridManager(context=ctx, app=app, parent=window)
+    grid = app.grid = GridManager(context=ctx, app=app, parent=window)
     single_mode = app.single_mode = SingleModeManager(context=ctx, app=app)
     ctx.is_pause_background_videos = is_pause_background
-    ctx.commands = SimpleNamespace(
-        grid_cell_count=lambda: grid.grid_dimensions.max_size,
-        layout_order=lambda: grid._layout.order(),
-    )
     grid.layout_changed.connect(grid.reload_video_grid)
     single_mode.mode_changed.connect(grid.on_single_mode_changed)
 

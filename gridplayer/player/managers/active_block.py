@@ -1287,7 +1287,7 @@ class ActiveBlockManager(ManagerBase):
         self._update_active_block(None)
 
     def _ordered_blocks(self):
-        return self._ctx.video_blocks.blocks_for_ids(self._ctx.commands.layout_order())
+        return self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
 
     def next_active(self):
         blocks = self._ordered_blocks()
@@ -1370,7 +1370,7 @@ class ActiveBlockManager(ManagerBase):
         found = topmost(visible_blocks_under_pos)
         if found is None and self._ctx.is_single_mode:
             # the big video's place held in the Fixed Strip stands for it
-            return self._ctx.commands.strip_held_video_at(global_pos)
+            return self._app.grid.strip_held_video_at(global_pos)
         return found
 
 

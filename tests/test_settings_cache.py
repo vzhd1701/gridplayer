@@ -17,6 +17,7 @@ from gridplayer.params.static import CacheMode
 from gridplayer.player.managers import settings as settings_manager
 from gridplayer.settings import _default_settings, _Settings
 from gridplayer.utils import cache
+from tests.conftest import app_of
 
 
 @pytest.fixture
@@ -179,10 +180,10 @@ class TestClear:
 def _manager():
     parent = QWidget()
     ctx = SimpleNamespace(
-        commands=SimpleNamespace(apply_grid_config=lambda config: None),
         grid_state=GridState(),
     )
-    manager = settings_manager.SettingsManager(context=ctx, parent=parent)
+    app = app_of(grid={"apply_grid_config": lambda config: None})
+    manager = settings_manager.SettingsManager(context=ctx, app=app, parent=parent)
     manager._keep_parent = parent
 
     return manager

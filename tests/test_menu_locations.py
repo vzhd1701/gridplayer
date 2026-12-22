@@ -16,6 +16,7 @@ from gridplayer.utils import show_in_folder
 from gridplayer.utils.show_in_folder import FolderRevealer, existing_place
 from gridplayer.utils.url_at_time import url_at_time
 from gridplayer.widgets.keymap_tree_view import DATA_ACTION_ID, fill_keymap_model
+from tests.conftest import app_of
 
 FILE_ACTIONS = ("video.copy_file_name", "video.copy_file_path", "video.show_in_folder")
 URL_ACTIONS = (
@@ -67,10 +68,10 @@ def _manager(active=None, blocks=(), order=None):
         video_blocks=SimpleNamespace(
             blocks_for_ids=lambda video_ids: [by_id[i] for i in video_ids]
         ),
-        commands=SimpleNamespace(layout_order=lambda: order or ids),
     )
 
-    manager = LocationsManager(context=ctx)
+    app = app_of(grid={"layout_order": lambda: order or ids})
+    manager = LocationsManager(context=ctx, app=app)
     manager._revealer = Mock()
 
     return manager

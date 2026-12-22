@@ -194,11 +194,11 @@ def no_subtitles():
     )
 
 
-def grid_commands(blocks) -> SimpleNamespace:
-    """What the Video Parameters window asks of the grid: the cells in
-    their order, and not Free Tiles."""
+def grid_of(blocks) -> dict:
+    """What the Video Parameters window asks of the grid, for `app_of`: the
+    cells in their order, and not Free Tiles."""
 
-    return SimpleNamespace(
-        layout_order=lambda: [block.video_id for block in blocks],
-        is_tiles_stacked=lambda: False,
-    )
+    return {
+        "layout_order": lambda: [block.video_id for block in blocks],
+        "is_tiles_stacked": lambda: False,
+    }

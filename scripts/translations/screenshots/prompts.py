@@ -52,7 +52,7 @@ def prompts(d, window, capture, block, feature):
 def _set(obj, name, value):
     """obj.name is value inside, as it was after: one that came from the
     class (a method) taken off the instance again, any other put back (a
-    module's, a class's, the app's commands, kept in a table of theirs)."""
+    module's, a class's)."""
     is_from_class = (
         not isinstance(obj, type)
         and name not in getattr(obj, "__dict__", {})
@@ -305,7 +305,6 @@ def _grid(d, window, block, managers):
     from gridplayer.utils.layout.flow_layout import FlowMode
 
     grid = managers["grid"]
-    commands = d.ctx.commands
 
     def leave_fixed():
         layout = grid._grid_layout
@@ -328,7 +327,7 @@ def _grid(d, window, block, managers):
         window("grid-full", lambda: grid._clip_videos([None] * 4))
 
     d.ctx.active_block = block
-    with _set(commands, "grid_free_capacity", lambda: 0):
+    with _set(grid, "free_capacity", lambda: 0):
         window("grid-no-room-copy", managers["duplicate"].cmd_duplicate_active)
 
         closed = managers["closed_videos"]

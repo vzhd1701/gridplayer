@@ -7,8 +7,8 @@ A command with its manager's name is for actions (`params/actions/`) and
 submenus (`params/menu.py`), counted by the role it has in them, and for the
 menus a module makes as they are shown. Before it is its kind: `does` for
 what is chosen, `asks` for a tick, a value or whether an item is there,
-`menus` for what fills a menu. One without is for the code that calls it,
-through `ctx.commands`. After `calls` is what other managers call of the
+`menus` for what fills a menu. One without is for the video blocks and their
+parts, through `ctx.commands`. After `calls` is what other managers call of the
 manager itself, through `self._app`. One that nothing names is marked `-`.
 A manager marked with a system is there only on it.
 
@@ -173,84 +173,84 @@ asks   grid.is_tile_locked           actions: check_if 1
 asks   grid.is_tile_overlap          actions: check_if 3
 asks   grid.is_tile_pull             actions: check_if 3
 asks   grid.is_tile_resize           actions: check_if 2
-add_video_after                      code: duplicate
-add_videos_to_layout                 code: bookmarks, lists
-apply_grid_config                    code: playlist
-apply_grid_template                  code: grid_templates
-are_tiles_stackable                  code: video_parameters
-arrange_tiles                        code: tile_edit
-begin_grid_change                    code: free_tiles, grid_edit, grid_lines, layout_drag, tile_edit
-bring_free_tile_to_front             code: free_tiles, tile_edit
-can_place_grid_cell                  code: grid_edit
-can_resize_fixed_grid                code: grid_edit
-can_set_grid_cell_span               code: grid_edit
-cancel_grid_change                   code: free_tiles, tile_edit
-end_grid_change                      code: free_tiles, grid_edit, grid_lines, layout_drag, tile_edit
 fill_tile_space                      code: widgets/video_block_cell_size
-fit_grid_lines                       code: grid_edit
 fit_tile_to_video                    code: widgets/video_block_cell_size
-fit_tiles_to_window                  code: tile_edit
-free_page                            code: free_tiles, tile_edit
-free_tile_landing                    code: free_tiles, tile_edit
-get_cell_at                          code: drag_n_drop, menu
-grid_area                            code: grid_edit, grid_lines
-grid_cell_count                      code: single_mode
-grid_cell_room                       code: grid_edit
-grid_cell_span                       code: grid_edit
-grid_drop_mode                       code: drag_n_drop
-grid_free_capacity                   code: add_videos, closed_videos, duplicate
-grid_lines                           code: grid_edit
-grid_place_of                        code: closed_videos
-grid_template_now                    code: grid_templates
-is_grid_cell_shapable                code: grid_edit
 is_grid_cell_steppable               code: widgets/video_block_cell_size
-is_grid_fixed                        code: grid_edit, grid_templates, layout_edit
-is_grid_free                         code: free_tiles, grid_edit, layout_edit, tile_edit
-is_grid_lines_fittable               code: grid_edit
-is_grid_lines_moved                  code: grid_edit
-is_grid_mode_set_to                  code: free_tiles, grid_edit, tile_edit
-is_grid_redoable                     code: grid_edit, tile_edit
-is_grid_reorder                      code: tile_edit
-is_grid_shaped_as                    code: grid_templates
-is_grid_undoable                     code: grid_edit, tile_edit
-is_tile_animate                      code: tile_edit
-is_tile_auto_lock                    code: tile_edit
 is_tile_fittable                     code: widgets/video_block_cell_size
 is_tile_locked                       code: widgets/video_block_cell_size
 is_tile_space_fillable               code: widgets/video_block_cell_size
-is_tiles_stacked                     code: video_parameters
-layout_drop                          code: add_videos, drag_n_drop, tile_edit
-layout_order                         code: active_block, bookmarks, lists, locations, playlist, single_mode, snapshots, video_parameters
-lock_free_tile                       code: tile_edit
 lock_tile                            code: widgets/video_block_cell_size
-make_grid_fixed                      code: grid_edit
-movable_lines                        code: grid_lines
-place_grid_cell                      code: grid_edit
-put_back_videos                      code: closed_videos
-reset_grid_lines                     code: grid_edit
-resize_fixed_grid                    code: grid_edit
-set_add_anchor                       code: menu
-set_free_tiles                       code: free_tiles, tile_edit
-set_grid_cell_span                   code: grid_edit
-set_grid_editing                     code: grid_edit
-set_grid_mode                        code: layout_edit, tile_edit
-set_grid_weights                     code: grid_edit, grid_lines
-set_tile_crop                        code: tile_edit
-set_tile_overlap                     code: tile_edit
-set_tile_pull                        code: tile_edit
-set_tile_resize                      code: tile_edit
-shuffle_layout                       code: playlist
-stack_free_tile                      code: tile_edit
-stack_free_tiles                     code: video_parameters
 step_grid_cell                       code: widgets/video_block_cell_size
-strip_held_video_at                  code: active_block
-switch_is_grid_reorder               code: tile_edit
-tile_crop                            code: tile_edit
-tile_overlap                         code: free_tiles, tile_edit
-tile_pull                            code: tile_edit
-tile_resize                          code: tile_edit
-toggle_tile_animate                  code: tile_edit
-toggle_tile_auto_lock                code: tile_edit
+calls  add_video_after               duplicate
+calls  add_videos_to_layout          bookmarks, lists
+calls  apply_grid_config             playlist, settings
+calls  are_tiles_stackable           video_parameters
+calls  begin_grid_change             free_tiles, grid_edit, grid_lines, layout_drag, tile_edit
+calls  bring_free_tile_to_front      free_tiles, tile_edit
+calls  can_place_grid_cell           grid_edit
+calls  can_redo                      grid_edit, tile_edit
+calls  can_resize_fixed_grid         grid_edit
+calls  can_set_grid_cell_span        grid_edit
+calls  can_undo                      grid_edit, tile_edit
+calls  cancel_grid_change            free_tiles, tile_edit
+calls  cell_count                    single_mode
+calls  cmd_apply_grid_template       grid_templates
+calls  cmd_arrange_tiles             tile_edit
+calls  cmd_fit_grid_lines            grid_edit
+calls  cmd_fit_tiles_to_window       tile_edit
+calls  cmd_layout_drop               add_videos, drag_n_drop, tile_edit
+calls  cmd_place_grid_cell           grid_edit
+calls  cmd_reset_grid_lines          grid_edit
+calls  cmd_resize_fixed_grid         grid_edit
+calls  cmd_set_grid_cell_span        grid_edit
+calls  cmd_set_grid_mode             layout_edit, tile_edit
+calls  cmd_set_tile_crop             tile_edit
+calls  cmd_set_tile_resize           tile_edit
+calls  cmd_shuffle_layout            playlist
+calls  cmd_switch_is_grid_reorder    tile_edit
+calls  end_grid_change               free_tiles, grid_edit, grid_lines, layout_drag, tile_edit
+calls  free_capacity                 add_videos, closed_videos, duplicate
+calls  free_page                     free_tiles, tile_edit
+calls  free_tile_landing             free_tiles, tile_edit
+calls  get_cell_at                   drag_n_drop, menu
+calls  grid_area                     grid_edit, grid_lines
+calls  grid_cell_room                grid_edit
+calls  grid_cell_span                grid_edit
+calls  grid_drop_mode                drag_n_drop
+calls  grid_lines                    grid_edit
+calls  grid_template_now             grid_templates
+calls  is_fixed                      grid_edit, grid_templates, layout_edit
+calls  is_free                       free_tiles, grid_edit, layout_edit, tile_edit
+calls  is_grid_cell_shapable         grid_edit
+calls  is_grid_lines_fittable        grid_edit
+calls  is_grid_lines_moved           grid_edit
+calls  is_grid_shaped_as             grid_templates
+calls  is_mode                       free_tiles, grid_edit, tile_edit
+calls  is_reordered                  tile_edit
+calls  is_tile_animate               tile_edit
+calls  is_tile_auto_lock             tile_edit
+calls  is_tiles_stacked              video_parameters
+calls  layout_order                  active_block, bookmarks, lists, locations, playlist, single_mode, snapshots, video_parameters
+calls  lock_free_tile                tile_edit
+calls  make_grid_fixed               grid_edit
+calls  movable_lines                 grid_lines
+calls  place_of                      closed_videos
+calls  put_back_videos               closed_videos
+calls  set_add_anchor                menu
+calls  set_free_tiles                free_tiles, tile_edit
+calls  set_grid_editing              grid_edit
+calls  set_grid_weights              grid_edit, grid_lines
+calls  set_tile_overlap              tile_edit
+calls  set_tile_pull                 tile_edit
+calls  stack_free_tile               tile_edit
+calls  stack_free_tiles              video_parameters
+calls  strip_held_video_at           active_block
+calls  tile_crop                     tile_edit
+calls  tile_overlap                  free_tiles, tile_edit
+calls  tile_pull                     tile_edit
+calls  tile_resize                   tile_edit
+calls  toggle_tile_animate           tile_edit
+calls  toggle_tile_auto_lock         tile_edit
 ```
 
 ## grid_templates
@@ -370,7 +370,7 @@ does   bookmarks.toggle_shared         actions: func 1
 asks   bookmarks.is_shared             actions: check_if 1
 calls  bookmarks_page                  playlist
 calls  bookmarks_to_save               playlist
-calls  confirm_bookmarks_shared        playlist
+calls  confirm_bookmarks_shared        playlist, settings
 calls  forget_bookmarks_of_cells_gone  playlist
 calls  is_shared                       playlist
 ```

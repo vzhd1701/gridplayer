@@ -7,7 +7,7 @@ SETTINGS = {"playlist/overlay_show": "always"}
 
 
 def _px(d, cell) -> tuple:
-    page = d.ctx.commands.free_page()
+    page = d.managers.grid.free_page()
     r = page.tiles.rects(page.rect.width(), page.rect.height())[cell.video_id]
     return tuple(round(v) for v in r)
 
@@ -37,9 +37,9 @@ def scenario(d):
     d.act(a, "grid.mode.free_tiles")
     d.pump(0.5)
 
-    page = d.ctx.commands.free_page()
+    page = d.managers.grid.free_page()
     width, height = page.rect.width(), page.rect.height()
-    d.ctx.commands.set_free_tiles(
+    d.managers.grid.set_free_tiles(
         {
             a.video_id: Rect(0, 0, width / 2, height / 2),
             b.video_id: Rect(width / 2, 0, width, height / 2),
@@ -116,7 +116,7 @@ def scenario(d):
     c.overlay.lock_tile_button.clicked.emit()
     d.pump(0.5)
     d.note(f"locked buttons {_buttons(c)}")
-    d.check("locked", d.ctx.commands.is_tile_locked(c.video_id))
+    d.check("locked", d.managers.grid.is_tile_locked(c.video_id))
     d.check(
         "locked: lock down, fill and fit off",
         _buttons(c)["lock_tile_button"][2]

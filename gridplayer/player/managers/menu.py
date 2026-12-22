@@ -32,11 +32,11 @@ class MenuManager(ManagerBase):
     def contextMenuEvent(self, event):
         event.accept()
 
-        cell = self._ctx.commands.get_cell_at(event.globalPos())
+        cell = self._app.grid.get_cell_at(event.globalPos())
         if getattr(cell, "is_empty_cell", False):
-            self._ctx.commands.set_add_anchor(cell)
+            self._app.grid.set_add_anchor(cell)
         else:
-            self._ctx.commands.set_add_anchor(None)
+            self._app.grid.set_add_anchor(None)
 
         menu = self.make_menu()
 
@@ -46,7 +46,7 @@ class MenuManager(ManagerBase):
         finally:
             self._ctx.context_menu_pos = None
 
-        self._ctx.commands.set_add_anchor(None)
+        self._app.grid.set_add_anchor(None)
 
         # Parent is the player window; without this, each open leaks a QMenu
         # and keeps shared QActions associated with dead menus.

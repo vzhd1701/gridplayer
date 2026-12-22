@@ -19,6 +19,7 @@ from gridplayer.player.managers import lists as lists_module
 from gridplayer.player.managers.lists import ListsManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
+from tests.conftest import app_of
 
 
 @pytest.fixture(autouse=True)
@@ -100,11 +101,10 @@ class _Cell:
 @pytest.fixture
 def manager(mocker):
     parent = QWidget()
-    ctx = SimpleNamespace(
-        commands=MagicMock(), active_block=None, video_blocks=MagicMock()
-    )
+    ctx = SimpleNamespace(active_block=None, video_blocks=MagicMock())
 
-    manager = ListsManager(context=ctx, parent=parent)
+    app = app_of(grid={"add_videos_to_layout": MagicMock(), "layout_order": list})
+    manager = ListsManager(context=ctx, app=app, parent=parent)
     manager.windows = []
     mocker.patch.object(
         manager,
@@ -231,7 +231,7 @@ class TestOpeningAnItemInANewCell:
 
         manager.open_list_in_new_cell(media_list.id, 1)
 
-        ((video,),), _ = manager._ctx.commands.add_videos_to_layout.call_args
+        ((video,),), _ = manager._app.grid.add_videos_to_layout.call_args
         assert (video.uri, video.list_id, video.list_index) == (
             "http://b",
             media_list.id,

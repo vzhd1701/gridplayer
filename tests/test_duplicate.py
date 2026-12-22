@@ -19,6 +19,7 @@ from gridplayer.player.managers.duplicate import DuplicateManager
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
+from tests.conftest import app_of
 
 
 @pytest.fixture(autouse=True)
@@ -55,7 +56,7 @@ class _Grid:
         self.added: list[tuple[Video, object]] = []
         self._cells = cells
 
-    def grid_free_capacity(self):
+    def free_capacity(self):
         return self.room
 
     def add_video_after(self, video, block):
@@ -77,13 +78,18 @@ def setup(media):
     grid = _Grid(cells)
     ctx = SimpleNamespace(
         active_block=None,
-        commands=grid,
         video_blocks=cells,
         bookmarks=BookmarksRegistry(),
         lists=MediaListsRegistry(),
     )
     parent = QWidget()
-    manager = DuplicateManager(context=ctx, parent=parent)
+    app = app_of(
+        grid={
+            "free_capacity": grid.free_capacity,
+            "add_video_after": grid.add_video_after,
+        }
+    )
+    manager = DuplicateManager(context=ctx, app=app, parent=parent)
     warnings = []
     manager.warning.connect(warnings.append)
 

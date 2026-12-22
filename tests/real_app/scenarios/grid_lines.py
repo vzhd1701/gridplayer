@@ -41,7 +41,7 @@ def _row_widths(d, top):
 
 
 def _at(d, x, y=HEIGHT // 2) -> QPoint:
-    return d.ctx.commands.grid_area().topLeft() + QPoint(x, y)
+    return d.managers.grid.grid_area().topLeft() + QPoint(x, y)
 
 
 def _mouse(
@@ -232,7 +232,7 @@ def scenario(d):
 
     # Fixed Grid: the cells, and the empty one, go with the line at once,
     # and the pointer finds it where it went
-    d.ctx.commands.apply_grid_config(
+    d.managers.grid.apply_grid_config(
         GridState(mode=GridMode.FIXED, rows=1, cols=3, preallocate=True)
     )
     d.pump(0.5)
@@ -252,10 +252,10 @@ def scenario(d):
     _mouse(d, "move", _at(d, 300))
 
     # Fit Shapes lays the videos out by their shapes: no lines to move
-    d.ctx.commands.set_grid_mode(GridMode.AUTO_SHAPES)
+    d.managers.grid.cmd_set_grid_mode(GridMode.AUTO_SHAPES)
     d.pump(0.5)
     _mouse(d, "move", _at(d, 300))
-    line = d.ctx.commands.grid_lines()
+    line = d.managers.grid.grid_lines()
     d.check("no lines in Fit Shapes", line is None)
     actions = d.ctx.actions
     for name in (
@@ -272,10 +272,10 @@ def scenario(d):
         shutil.copy(d.media.shapes / "square.mp4", d.out / name)
     d.open(*(d.out / name for name in ("c.mp4", "d.mp4", "e.mp4")))
     d.wait_until(lambda: len(d.cells) == 5, "five cells")
-    d.ctx.commands.apply_grid_config(
+    d.managers.grid.apply_grid_config(
         GridState(mode=GridMode.AUTO_ROWS, is_fit=True, is_match_shapes=False, size=3)
     )
-    d.ctx.commands.reset_grid_lines()
+    d.managers.grid.cmd_reset_grid_lines()
     d.pump(0.5)
     d.check(
         "fill gaps: three over two",
@@ -390,7 +390,7 @@ def scenario(d):
     link = d.ctx.actions["grid.link_rows"]
     link.adapt()
     d.check("named for rows", link.text() == "Link Rows", link.text())
-    d.ctx.commands.set_grid_mode(GridMode.AUTO_COLS)
+    d.managers.grid.cmd_set_grid_mode(GridMode.AUTO_COLS)
     d.pump(0.3)
     link.adapt()
     d.check("named for columns", link.text() == "Link Columns", link.text())

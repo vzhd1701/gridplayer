@@ -48,7 +48,7 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_loop import LoopControl
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.conftest import is_block_command, mock_block_parts
+from tests.conftest import app_of, is_block_command, mock_block_parts
 from tests.settings_layout import layout_keys, layout_sections
 
 SECTION_OF = layout_sections(VIDEO_PAGE)
@@ -907,8 +907,9 @@ class TestWhereTheZoomGoesAbout:
 
 
 def test_the_menu_says_where_it_was_opened_while_it_is_open():
-    context = SimpleNamespace(video_blocks=[], active_block=None, commands=Mock())
-    manager = MenuManager(context=context, parent=None)
+    context = SimpleNamespace(video_blocks=[], active_block=None)
+    app = app_of(grid={"get_cell_at": lambda _pos: None, "set_add_anchor": Mock()})
+    manager = MenuManager(context=context, app=app, parent=None)
     seen = []
 
     menu = Mock()

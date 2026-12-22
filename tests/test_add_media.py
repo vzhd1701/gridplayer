@@ -123,18 +123,19 @@ def grid():
 @pytest.fixture
 def manager(grid):
     parent = QWidget()
-    commands = MagicMock()
-    commands.grid_free_capacity.return_value = None
-    commands.layout_drop.side_effect = lambda videos, *_args: grid.take(videos)
-
     ctx = SimpleNamespace(
-        commands=commands,
         lists=MediaListsRegistry(),
         video_blocks=SimpleNamespace(by_video_id=lambda _id: grid.placed.get(str(_id))),
     )
     grid.lists = ctx.lists
 
     app = app_of(
+        grid={
+            "free_capacity": MagicMock(return_value=None),
+            "cmd_layout_drop": MagicMock(
+                side_effect=lambda videos, *_args: grid.take(videos)
+            ),
+        },
         recent_list={"add_recent_uris": MagicMock()},
         window_state={"activate_window": MagicMock()},
     )
@@ -760,7 +761,7 @@ class TestWhatTheViewerIsOffered:
         ]
 
     def test_more_cells_than_fit_says_how_many_do(self, manager, tmp_path, asked):
-        manager._ctx.commands.grid_free_capacity.return_value = 2
+        manager._app.grid.free_capacity.return_value = 2
         _touch(tmp_path / "Shows", "1.mkv", "2.mkv", "3.mkv")
 
         _add(manager, [tmp_path / "Shows"])
@@ -802,7 +803,7 @@ class TestWhatTheViewerIsOffered:
 
         asked.assert_not_called()
         videos, _src, at, in_zone, replaced = (
-            manager._ctx.commands.layout_drop.call_args.args
+            manager._app.grid.cmd_layout_drop.call_args.args
         )
         assert [video.uri for video in videos] == [b]
         assert (at, in_zone, replaced) == (cell, zone, is_replace)
@@ -827,7 +828,7 @@ class TestDropped:
         _add(manager, [a], drop=(dst, zone, True))
 
         videos, src, at, in_zone, is_replace = (
-            manager._ctx.commands.layout_drop.call_args.args
+            manager._app.grid.cmd_layout_drop.call_args.args
         )
         assert [video.uri for video in videos] == [a]
         assert (src, at, in_zone, is_replace) == (None, dst, zone, True)
@@ -865,7 +866,7 @@ class TestDropped:
 
         asked.assert_not_called()
         videos, _src, at, _zone, is_replace = (
-            manager._ctx.commands.layout_drop.call_args.args
+            manager._app.grid.cmd_layout_drop.call_args.args
         )
         assert [video.uri for video in videos] == [b]
         assert (at, is_replace) == (cell, True)
@@ -969,7 +970,7 @@ class TestAddedToACell:
             c,
         ]
         assert manager.added == []
-        manager._ctx.commands.layout_drop.assert_not_called()
+        manager._app.grid.cmd_layout_drop.assert_not_called()
 
     def test_one_with_no_list_gets_one_its_video_first(self, manager, tmp_path, mocker):
         a, b = _touch(tmp_path, "a.mp4", "b.mp4")
@@ -1129,7 +1130,7 @@ class TestManyCells:
         warned.assert_not_called()
 
     def test_counted_as_far_as_there_is_room(self, manager, tmp_path, warned):
-        manager._ctx.commands.grid_free_capacity.return_value = 2
+        manager._app.grid.free_capacity.return_value = 2
         files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
@@ -1267,7 +1268,7 @@ class TestManyCellsAsked:
         assert len(videos) == 4
 
     def test_none_where_there_is_room_for_no_more(self, manager, tmp_path, asked):
-        manager._ctx.commands.grid_free_capacity.return_value = 3
+        manager._app.grid.free_capacity.return_value = 3
         files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
@@ -1650,7 +1651,7 @@ class TestDroppedInTheMiddleOfAList:
 
         asked.assert_not_called()
         assert self._items(manager, cell)[1:] == [b, c]
-        manager._ctx.commands.layout_drop.assert_not_called()
+        manager._app.grid.cmd_layout_drop.assert_not_called()
         cell.navigation.tell_added_to_list.assert_called_once_with(2)
 
     def test_a_folder_too_with_no_cell_put_in_to_wait_for_it(
@@ -1662,7 +1663,7 @@ class TestDroppedInTheMiddleOfAList:
         _add(manager, [tmp_path / "Shows"], drop=(cell, DropZone.CENTER, False))
 
         assert self._items(manager, cell)[1:] == list(files)
-        manager._ctx.commands.layout_drop.assert_not_called()
+        manager._app.grid.cmd_layout_drop.assert_not_called()
         cell.navigation.tell_added_to_list.assert_called_once_with(2)
 
     @pytest.mark.parametrize("zone", [DropZone.BEFORE, DropZone.BELOW])
@@ -1672,7 +1673,7 @@ class TestDroppedInTheMiddleOfAList:
         _add(manager, [b], drop=(cell, zone, False))
 
         videos, _src, at, in_zone, is_replace = (
-            manager._ctx.commands.layout_drop.call_args.args
+            manager._app.grid.cmd_layout_drop.call_args.args
         )
         assert [video.uri for video in videos] == [b]
         assert (at, in_zone, is_replace) == (cell, zone, False)
@@ -1700,7 +1701,7 @@ class TestDroppedInTheMiddleOfAList:
 
         asked.assert_not_called()
         videos, _src, at, _zone, is_replace = (
-            manager._ctx.commands.layout_drop.call_args.args
+            manager._app.grid.cmd_layout_drop.call_args.args
         )
         assert [video.uri for video in videos] == [b]
         assert (at, is_replace) == (cell, True)

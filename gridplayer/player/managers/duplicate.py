@@ -48,7 +48,7 @@ class DuplicateManager(ManagerBase):
         if not self.is_active_duplicable():
             return
 
-        if self._ctx.commands.grid_free_capacity() == 0:
+        if self._app.grid.free_capacity() == 0:
             self.warning.emit(
                 translate("Warning", "No room for a copy. Make the grid bigger.")
             )
@@ -59,7 +59,7 @@ class DuplicateManager(ManagerBase):
             deep=True, update={"id": uuid4(), "is_muted": True}
         )
 
-        self._ctx.commands.add_video_after(video, block)
+        self._app.grid.add_video_after(video, block)
 
         # Free Tiles with no room, and arranging them turned down
         if self._ctx.video_blocks.by_video_id(video.id) is None:

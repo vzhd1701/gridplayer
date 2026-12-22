@@ -112,8 +112,8 @@ def scenario(d):
     d.check("of its size", (state.rows, state.cols) == (2, 2), state)
     d.check(
         "over the grid",
-        editor.geometry() == d.ctx.commands.grid_area(),
-        (editor.geometry(), d.ctx.commands.grid_area()),
+        editor.geometry() == d.managers.grid.grid_area(),
+        (editor.geometry(), d.managers.grid.grid_area()),
     )
     d.check("overlays hidden", d.ctx.is_overlay_suppressed)
     d.check("ticked in the menu", d.ctx.actions["grid.edit"].check_if())
@@ -256,7 +256,7 @@ def scenario(d):
     fit = _editor(d)._fit_lines
     d.check(
         "Fit Lines as the menu has it",
-        fit.isEnabled() == d.ctx.commands.is_grid_lines_fittable(),
+        fit.isEnabled() == d.managers.grid.is_grid_lines_fittable(),
     )
     if fit.isEnabled():
         fit.click()

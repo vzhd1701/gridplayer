@@ -110,16 +110,15 @@ class _Ctx:
     def __init__(self):
         self.is_drag_ui = False
         self.is_single_mode = False
-        self.commands = SimpleNamespace(
-            get_video_block_at=lambda *_a, **_k: None,
-            get_cell_at=lambda *_a, **_k: None,
-            grid_drop_mode=lambda: None,
-        )
 
 
 def _make_manager():
     parent = QWidget()
     app = app_of(
+        grid={
+            "get_cell_at": lambda *_a, **_k: None,
+            "grid_drop_mode": lambda: None,
+        },
         window_state={"activate_window": lambda: None},
         active_block={"get_video_block_under_mouse": lambda: object()},
         pan={"is_pan_press": lambda _event: False},
@@ -462,7 +461,7 @@ def test_fake_drag_released_moves_the_cell_it_started_on():
         SimpleNamespace(set_drop_indicator=lambda _indicator: None) for _ in range(2)
     )
     dropped = []
-    manager._ctx.commands.layout_drop = lambda *args: dropped.append(args)
+    manager._app.grid.cmd_layout_drop = lambda *args: dropped.append(args)
     manager._is_fake_drag_active = True
     manager._source_block = source
     manager._drop_block = target
@@ -513,11 +512,10 @@ class TestADropFromAnotherInstance:
             if is_taken:
                 placed[str(videos[0].id)] = object()
 
-        ctx.commands.layout_drop = layout_drop
-
         # the parent kept alive while it drops
         manager, _parent = _make_manager()
         manager._ctx = ctx
+        manager._app.grid.cmd_layout_drop = layout_drop
 
         # as it comes over: in text, from another process, its list apart
         mime_data = QMimeData()

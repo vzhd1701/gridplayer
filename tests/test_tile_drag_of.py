@@ -10,6 +10,7 @@ from gridplayer.params.static import GridMode, TileOverlap, TileSnap
 from gridplayer.player.managers.free_tiles import FreeTilesManager
 from gridplayer.utils.layout.boxes import Box
 from gridplayer.utils.layout.free_tiles import MOVE, FreeTiles, Rect
+from tests.conftest import app_of
 
 WIDTH, HEIGHT = 1000, 500
 
@@ -25,11 +26,11 @@ def _drag_of(is_mosaic, overlap=TileOverlap.OFF, held="A"):
         {"C"},
     )
     manager = SimpleNamespace(
-        _ctx=SimpleNamespace(
-            commands=SimpleNamespace(
-                tile_overlap=lambda: overlap,
-                is_grid_mode_set_to=lambda mode: is_mosaic and mode == GridMode.MOSAIC,
-            )
+        _app=app_of(
+            grid={
+                "tile_overlap": lambda: overlap,
+                "is_mode": lambda mode: is_mosaic and mode == GridMode.MOSAIC,
+            }
         ),
         tile_snaps=lambda: frozenset({TileSnap.TILE_EDGES}),
         _shape_of=lambda _video_id: 16 / 9,
@@ -92,13 +93,8 @@ def test_an_edge_is_found_only_on_the_page(monkeypatch, at, is_found):
     tiles = FreeTiles({"A": Box(0.5, 0.5, 1.0, 1.0)}, WIDTH / HEIGHT)
     page = SimpleNamespace(rect=QRect(100, 100, WIDTH, HEIGHT), tiles=tiles)
     manager = SimpleNamespace(
-        _ctx=SimpleNamespace(
-            is_drag_ui=False,
-            commands=SimpleNamespace(
-                free_page=lambda: page,
-                is_grid_mode_set_to=lambda _mode: False,
-            ),
-        ),
+        _ctx=SimpleNamespace(is_drag_ui=False),
+        _app=app_of(grid={"free_page": lambda: page, "is_mode": lambda _mode: False}),
         _is_pointer_taken=lambda: False,
         is_elsewhere_at=lambda _pos: False,
         _is_control_at=lambda _video_id, _pos: False,

@@ -183,9 +183,9 @@ class FreeTilesManager(LayoutDragManager):
             drag = self._drag_of(pointed)
             self._page = pointed.page
 
-        self._ctx.commands.begin_grid_change()
+        self._app.grid.begin_grid_change()
         self._set_tiles(drag, drag.stretched())
-        self._ctx.commands.end_grid_change()
+        self._app.grid.end_grid_change()
 
         self._swallowed_buttons.add(event.button())
         return True
@@ -229,7 +229,7 @@ class FreeTilesManager(LayoutDragManager):
         """Whether the tiles can still be moved by hand: neither Single Mode
         nor another mode come while one was held."""
 
-        return self._ctx.commands.is_grid_free() and not self._ctx.is_single_mode
+        return self._app.grid.is_free() and not self._ctx.is_single_mode
 
     def _tile_under_pointer(self) -> _Pointed | None:
         """What of a tile the pointer is on, if the tiles can be moved now."""
@@ -237,7 +237,7 @@ class FreeTilesManager(LayoutDragManager):
         if is_modal_open() or self._ctx.is_drag_ui or self._is_pointer_taken():
             return None
 
-        free = self._ctx.commands.free_page()
+        free = self._app.grid.free_page()
         if free is None:
             return None
 
@@ -249,7 +249,7 @@ class FreeTilesManager(LayoutDragManager):
             return None
 
         local = pos - page.topLeft()
-        is_mosaic = self._ctx.commands.is_grid_mode_set_to(GridMode.MOSAIC)
+        is_mosaic = self._app.grid.is_mode(GridMode.MOSAIC)
         found = free.tiles.handle_at(
             local.x(), local.y(), page.width(), page.height(), is_mosaic
         )
@@ -289,8 +289,8 @@ class FreeTilesManager(LayoutDragManager):
         over the others, which make room for it as it goes: what it snaps
         to of them, only the locked tiles, which stay."""
 
-        overlap = self._ctx.commands.tile_overlap()
-        is_mosaic = self._ctx.commands.is_grid_mode_set_to(GridMode.MOSAIC)
+        overlap = self._app.grid.tile_overlap()
+        is_mosaic = self._app.grid.is_mode(GridMode.MOSAIC)
         if is_mosaic:
             tiles = tiles.copy()
             tiles.tiles = {
@@ -370,12 +370,15 @@ class FreeTilesManager(LayoutDragManager):
         self._locks.show([_on_screen(rect, page) for rect in drag.locked])
 
     def _move_to(self, global_pos: QPoint, modifiers):
+        drag = self._drag
+        if drag is None:
+            return
+
         if not self._is_free_now():
             # Single Mode, or another mode, come while it was held
             self._finish()
             return
 
-        drag = self._drag
         local = global_pos - self._page.topLeft()
         is_snapping = (
             not modifiers & Qt.KeyboardModifier.AltModifier
@@ -391,7 +394,7 @@ class FreeTilesManager(LayoutDragManager):
         )
         if drag.is_over:
             # over the others it goes, not under them
-            self._ctx.commands.bring_free_tile_to_front(drag.video_id)
+            self._app.grid.bring_free_tile_to_front(drag.video_id)
         self._held_at = rect
         self.show_landing()
 
@@ -412,7 +415,7 @@ class FreeTilesManager(LayoutDragManager):
         if drag is None or self._held_at is None:
             return
 
-        landing = self._ctx.commands.free_tile_landing()
+        landing = self._app.grid.free_tile_landing()
         self._frame.show(
             _on_screen(self._held_at, self._page),
             drag.handle,
@@ -424,7 +427,7 @@ class FreeTilesManager(LayoutDragManager):
         """The tile dragged at rect, and those it pushed aside; in Mosaic,
         to be pulled to the window's edge, if is_pulled (see Pull to Edge)."""
 
-        self._ctx.commands.set_free_tiles(
+        self._app.grid.set_free_tiles(
             {**drag.pushed, drag.video_id: rect},
             self._page.width(),
             self._page.height(),
@@ -450,7 +453,7 @@ class FreeTilesManager(LayoutDragManager):
     def _cancel(self):
         if self._drag is not None and self._is_free_now():
             # the tiles as they were, the page's shape too: nothing to undo
-            self._ctx.commands.cancel_grid_change()
+            self._app.grid.cancel_grid_change()
 
         self._finish()
 

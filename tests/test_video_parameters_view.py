@@ -65,8 +65,8 @@ from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl, ViewState
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.conftest import wheel_over
-from tests.fake_playback import add_playback, grid_commands, no_subtitles
+from tests.conftest import app_of, wheel_over
+from tests.fake_playback import add_playback, grid_of, no_subtitles
 
 URI = "http://example.com/a.mp4"
 NO_CROP = VideoCrop(0, 0, 0, 0)
@@ -241,9 +241,9 @@ def setup():
         is_view_sync=False,
         active_block=blocks[0],
         video_blocks=blocks,
-        commands=grid_commands(blocks),
     )
-    manager = VideoParametersManager(context=ctx, parent=player)
+    app = app_of(grid=grid_of(blocks))
+    manager = VideoParametersManager(context=ctx, app=app, parent=player)
     manager.open_view_for_active()
 
     yield manager, blocks, ctx
@@ -312,9 +312,9 @@ class TestOpened:
             is_view_sync=False,
             active_block=None,
             video_blocks=_Blocks([]),
-            commands=grid_commands([]),
         )
-        manager = VideoParametersManager(context=ctx, parent=player)
+        app = app_of(grid=grid_of([]))
+        manager = VideoParametersManager(context=ctx, app=app, parent=player)
 
         manager.open_for_all()
 

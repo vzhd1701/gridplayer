@@ -102,7 +102,7 @@ class ClosedVideosManager(ManagerBase):
 
         closed = self._closes[-1 - index]
 
-        room = self._ctx.commands.grid_free_capacity()
+        room = self._app.grid.free_capacity()
         if room is not None and room < len(closed):
             self.warning.emit(
                 translate("Warning", "No room to reopen. Make the grid bigger.")
@@ -110,7 +110,7 @@ class ClosedVideosManager(ManagerBase):
             return
 
         del self._closes[-1 - index]
-        self._ctx.commands.put_back_videos(
+        self._app.grid.put_back_videos(
             [self._reopened(c) for c in closed], [c.place for c in closed]
         )
         self.changed.emit()
@@ -137,7 +137,7 @@ class ClosedVideosManager(ManagerBase):
         return ClosedVideo(
             video=video.model_copy(deep=True),
             media_list=self._ctx.lists.get(video.list_id),
-            place=self._ctx.commands.grid_place_of(block.video_id),
+            place=self._app.grid.place_of(block.video_id),
         )
 
     def _reopened(self, closed: ClosedVideo) -> Video:

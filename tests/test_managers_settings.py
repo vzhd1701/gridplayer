@@ -10,6 +10,7 @@ from gridplayer.player.managers import settings as settings_manager
 from gridplayer.player.managers.settings import SettingsManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, _default_settings
+from tests.conftest import app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -31,10 +32,11 @@ def _default_grid():
 def _manager(apply, grid_state=None):
     parent = QWidget()
     ctx = SimpleNamespace(
-        commands=SimpleNamespace(apply_grid_config=apply),
         grid_state=grid_state if grid_state is not None else _default_grid(),
     )
-    manager = SettingsManager(context=ctx, parent=parent)
+    manager = SettingsManager(
+        context=ctx, app=app_of(grid={"apply_grid_config": apply}), parent=parent
+    )
     manager._keep_parent = parent
     return manager
 

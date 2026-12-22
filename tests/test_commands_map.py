@@ -35,6 +35,17 @@ def test_every_command_named_is_given(platform, sources):
     assert found == []
 
 
+def test_only_video_blocks_call_by_a_bare_name(sources):
+    """A manager calls another's method, through `_app`: ty can check it."""
+
+    uses = commands_map.Uses()
+    for module, source in sources.items():
+        commands_map.uses_in_source(uses, module, source)
+
+    callers = {module for modules in uses.code.values() for module in modules}
+    assert {c for c in callers if not c.startswith("widgets/video_block")} == set()
+
+
 class _Giver(ManagerBase):
     name = "giver"
 
@@ -254,3 +265,10 @@ def test_the_map_marks_what_nothing_names_and_a_manager_of_one_system():
 def test_modules_are_named_short():
     assert commands_map.module_name("player/managers/grid.py") == "grid"
     assert commands_map.module_name("widgets/video_block.py") == "widgets/video_block"
+
+
+def test_no_module_is_read_in_place_of_another(sources):
+    """The settings manager and the app's settings are both a settings.py."""
+
+    assert "class SettingsManager" in sources["settings"]
+    assert "class SettingsManager" not in sources["gridplayer/settings"]

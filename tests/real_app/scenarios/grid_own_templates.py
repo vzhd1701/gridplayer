@@ -74,7 +74,6 @@ def scenario(d):
     d.wait_until(lambda: len(d.cells) == 4, "four cells")
     d.wait_until(lambda: all(c.is_playable for c in d.cells), "all playing")
     first = d.cells[0]
-    commands = d.ctx.commands
     actions = d.ctx.actions
 
     titles, checked = _shot_menu(d, "Grid", "1_grid_menu_auto")
@@ -92,7 +91,7 @@ def scenario(d):
 
     d.act(first, "grid.cell.bigger")
     d.pump(0.3)
-    d.check("the first cell big", commands.grid_template_now() == STAGE)
+    d.check("the first cell big", d.managers.grid.grid_template_now() == STAGE)
     d.check("still none of the templates", actions["grid.mode.fixed"].check_if())
     d.check("can be saved", actions["grid.template.save"].is_enabled)
 
@@ -139,7 +138,7 @@ def scenario(d):
 
     d.choose(first, "grid_templates.own_menu", "Stage")
     d.pump(0.3)
-    d.check("made again", commands.grid_template_now() == STAGE)
+    d.check("made again", d.managers.grid.grid_template_now() == STAGE)
     d.check(
         "the first video in the big cell",
         first.geometry().size() == d.cells[1].geometry().size() * 2,
