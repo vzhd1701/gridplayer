@@ -4,6 +4,7 @@ from gridplayer.params import env
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.settings_fields.kinds import (
     AnyOf,
+    Applies,
     CheckboxField,
     ComboField,
     SettingField,
@@ -173,6 +174,7 @@ def _is_windows() -> bool:
 ADVANCED_FIELDS: tuple[SettingField, ...] = (
     VideoDriverField(
         settings_key="player/video_driver",
+        applies=Applies.RELOAD,
         label=translate("SettingsDialog", "Decoder"),
         choices=choices.video_drivers,
         unavailable_choices=choices.unavailable_video_drivers,
@@ -188,6 +190,7 @@ ADVANCED_FIELDS: tuple[SettingField, ...] = (
     ),
     SpinField(
         settings_key="player/video_driver_players",
+        applies=Applies.RELOAD,
         label=translate("SettingsDialog", "Videos per process"),
         minimum=1,
         maximum=MAX_VLC_PROCESSES,
@@ -195,6 +198,7 @@ ADVANCED_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="player/mpv_output",
+        applies=Applies.RELOAD,
         label=translate("SettingsDialog", "Video output"),
         choices=choices.mpv_outputs,
         buttons=True,
@@ -219,6 +223,7 @@ ADVANCED_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="player/mpv_cpu_decoding",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Decode on the CPU"),
         choices=choices.mpv_cpu_decodings,
         enabled_when=When("player/video_driver", (VideoDriver.MPV_HW,)),
@@ -244,6 +249,7 @@ ADVANCED_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="player/mpv_direct_rendering",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Hand frames straight to the GPU"),
         # Software MPV has no GPU to hand them to
         enabled_when=When("player/video_driver", (VideoDriver.MPV_HW,)),
@@ -267,11 +273,13 @@ ADVANCED_FIELDS: tuple[SettingField, ...] = (
     ),
     TextField(
         settings_key="misc/vlc_options",
+        applies=Applies.RELOAD,
         # its section, title and all, goes with it
         shown_when=When("player/video_driver", VLC_DRIVERS),
     ),
     CheckboxField(
         settings_key="player/mpv_conf",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Use mpv.conf"),
         shown_when=When("player/video_driver", MPV_DRIVERS),
         tooltip=translate(
@@ -296,6 +304,7 @@ ADVANCED_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="internal/fake_overlay_invisibility",
+        applies=Applies.RELOAD,
         label=translate(
             "SettingsDialog",
             "Fake overlay invisibility (fix overlay on top of other windows)",
@@ -325,6 +334,7 @@ ADVANCED_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="internal/gl_line_fix",
+        applies=Applies.RESTART,
         label=translate("SettingsDialog", "Black line fix"),
         choices=choices.gl_line_fixes,
         shown_if=_is_windows,
@@ -339,6 +349,7 @@ ADVANCED_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="player/display_server",
+        applies=Applies.RESTART,
         label=translate("SettingsDialog", "Window system"),
         choices=choices.display_servers,
         buttons=True,
@@ -356,10 +367,12 @@ ADVANCED_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="logging/log_limit",
+        applies=Applies.RESTART,
         label=translate("SettingsDialog", "Limit log file size"),
     ),
     SpinField(
         settings_key="logging/log_limit_size",
+        applies=Applies.RESTART,
         label=translate("SettingsDialog", "Log file size"),
         minimum=1,
         maximum=1024 * 1024,
@@ -368,6 +381,7 @@ ADVANCED_FIELDS: tuple[SettingField, ...] = (
     ),
     SpinField(
         settings_key="logging/log_limit_backups",
+        applies=Applies.RESTART,
         label=translate("SettingsDialog", "Log files to keep"),
         minimum=1,
         maximum=1000,

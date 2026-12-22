@@ -1,5 +1,6 @@
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.settings_fields.kinds import (
+    Applies,
     CheckboxField,
     ColorField,
     ComboField,
@@ -30,10 +31,12 @@ from gridplayer.utils.qt import translate
 VIDEO_FIELDS: tuple[SettingField, ...] = (
     ColorField(
         settings_key="video_defaults/color",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Overlay color"),
     ),
     ComboField(
         settings_key="video_defaults/audio_track_mode",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Audio track"),
         choices=choices.audio_track_modes,
         tooltip=translate(
@@ -45,6 +48,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     TextField(
         settings_key="video_defaults/audio_languages",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Languages"),
         placeholder=translate("SettingsDialog", "en, ja, fr"),
         enabled_when=When(
@@ -58,6 +62,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="video_defaults/external_audio_autodiscover",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Detect external audio files"),
         tooltip=translate(
             "SettingsDialog",
@@ -67,11 +72,13 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/audio_mode",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Audio mode"),
         choices=choices.audio_modes,
     ),
     SpinField(
         settings_key="video_defaults/volume",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Volume"),
         minimum=0,
         maximum=max(VOLUME_MAXIMUMS),
@@ -80,6 +87,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/volume_max",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Maximum volume"),
         choices=choices.volume_maximums,
         buttons=True,
@@ -89,6 +97,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/audio_levelling",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Even out volume"),
         choices=choices.levellings,
         buttons=True,
@@ -97,6 +106,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="video_defaults/night_mode",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Night mode"),
         unavailable=choices.unavailable_audio_effect("is_night_mode"),
         tooltip=translate(
@@ -105,16 +115,19 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/equalizer",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Equalizer"),
         choices=choices.equalizer_presets,
         unavailable=choices.unavailable_audio_effect("eq_preset"),
     ),
     CheckboxField(
         settings_key="video_defaults/muted",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Muted"),
     ),
     ComboField(
         settings_key="video_defaults/subtitle_track_mode",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Subtitles"),
         choices=choices.subtitle_track_modes,
         tooltip=translate(
@@ -125,6 +138,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     TextField(
         settings_key="video_defaults/subtitle_languages",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Languages"),
         placeholder=translate("SettingsDialog", "en, ja, fr"),
         enabled_when=When(
@@ -148,6 +162,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="video_defaults/external_subtitle_autodiscover",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Detect external subtitle files"),
         tooltip=translate(
             "SettingsDialog",
@@ -157,6 +172,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     FloatSpinField(
         settings_key="video_defaults/scale",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Zoom"),
         minimum=MIN_SCALE,
         maximum=MAX_SCALE,
@@ -165,6 +181,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="video_defaults/zoom_to_cursor",
+        applies=Applies.NEW_VIDEOS,
         label=translate("Zoom", "Zoom to cursor"),
         tooltip=translate(
             "SettingsDialog",
@@ -174,6 +191,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/picture_scaling",
+        applies=Applies.NEW_VIDEOS,
         label=translate("Picture Scaling", "Picture scaling"),
         choices=choices.picture_scalings,
         buttons=True,
@@ -185,6 +203,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/cell_view_mode",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "View mode"),
         choices=choices.cell_view_modes,
         buttons=True,
@@ -197,6 +216,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/aspect_ratio",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Aspect ratio"),
         choices=choices.aspect_ratios,
         tooltip=translate(
@@ -206,6 +226,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/crop_ratio",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Crop"),
         choices=choices.crop_ratios,
         tooltip=translate(
@@ -215,25 +236,30 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     CropField(
         settings_key="video_defaults/crop",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Margins"),
         enabled_when=When("video_defaults/crop_ratio", ("",)),
     ),
     ComboField(
         settings_key="video_defaults/anchor",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Alignment"),
         choices=choices.anchors,
     ),
     CheckboxField(
         settings_key="video_defaults/shift_past_edges",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Allow moving past the edges"),
     ),
     ComboField(
         settings_key="video_defaults/transform",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Transform"),
         choices=choices.transforms,
     ),
     ComboField(
         settings_key="video_defaults/deinterlace",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Deinterlace"),
         choices=choices.deinterlace_states,
         buttons=True,
@@ -246,6 +272,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/deinterlace_mode",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Mode"),
         choices=choices.deinterlace_modes,
         unavailable_choices=choices.unavailable_deinterlace_modes,
@@ -262,11 +289,13 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/end_action",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "When finished"),
         choices=choices.end_actions,
     ),
     SpinField(
         settings_key="video_defaults/picture_time",
+        applies=Applies.NEW_VIDEOS,
         label=translate("Show Pictures For", "Show pictures for"),
         minimum=0,
         maximum=MAX_PICTURE_TIME_SEC,
@@ -281,6 +310,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="video_defaults/dir_recursive",
+        applies=Applies.NEW_VIDEOS,
         label=translate("Folder Navigation", "Include subfolders"),
         tooltip=translate(
             "Folder Navigation",
@@ -289,6 +319,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/folder_kinds",
+        applies=Applies.NEW_VIDEOS,
         label=translate("Play From Folder", "Play from folder"),
         choices=choices.folder_kinds,
         tooltip=translate(
@@ -301,6 +332,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/list_end_action",
+        applies=Applies.NEW_VIDEOS,
         label=translate("Lists", "When list ends"),
         choices=choices.list_end_actions,
         tooltip=translate(
@@ -310,6 +342,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/list_fail_action",
+        applies=Applies.NEW_VIDEOS,
         label=translate("When Video Fails", "When video fails"),
         choices=choices.list_fail_actions,
         buttons=True,
@@ -321,6 +354,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     SpinField(
         settings_key="video_defaults/list_fail_wait",
+        applies=Applies.NEW_VIDEOS,
         label=translate("When Video Fails", "Next after"),
         minimum=0,
         maximum=MAX_LIST_FAIL_WAIT_SEC,
@@ -333,16 +367,19 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="video_defaults/random_loop",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Start at random position"),
     ),
     ComboField(
         settings_key="video_defaults/initial_state",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Initial state"),
         choices=choices.initial_states,
         buttons=True,
     ),
     FloatSpinField(
         settings_key="video_defaults/rate",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Playback speed"),
         minimum=MIN_RATE,
         maximum=MAX_RATE,
@@ -351,11 +388,13 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/stream_quality",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Stream quality"),
         choices=choices.stream_qualities,
     ),
     SpinField(
         settings_key="video_defaults/quality_adapt_delay",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Adapt after"),
         minimum=1,
         maximum=3600,
@@ -368,11 +407,13 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="video_defaults/network_retry_mode",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "On network error"),
         choices=choices.network_retry_modes,
     ),
     SpinField(
         settings_key="video_defaults/network_retry_times",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Attempts"),
         minimum=1,
         maximum=1000,
@@ -382,6 +423,7 @@ VIDEO_FIELDS: tuple[SettingField, ...] = (
     ),
     SpinField(
         settings_key="video_defaults/auto_reload_timer",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Auto reload time"),
         minimum=0,
         maximum=1000,

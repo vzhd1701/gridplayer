@@ -15,6 +15,7 @@ from gridplayer.params.settings_bindings import (
 )
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.settings_fields.kinds import (
+    Applies,
     CheckboxField,
     FloatSpinField,
     Slot,
@@ -31,6 +32,8 @@ from gridplayer.params.settings_pages import (
     VIDEO_PAGE,
 )
 from gridplayer.params.static import GRID_CROPS, SINGLE_MODE_CROPS, TILE_CROPS
+from gridplayer.player.player import MANAGERS
+from gridplayer.player.wiring import settings_heard
 from gridplayer.settings import _default_settings, default_value
 from gridplayer.widgets.settings_form import SettingsForm
 from tests.settings_layout import layout_keys
@@ -84,6 +87,34 @@ def test_every_setting_is_shown_once():
 
 def test_fields_cover_every_editable_default():
     assert set(FIELDS) == set(_default_settings) - INTERNAL_SETTINGS
+
+
+def test_one_that_waits_has_no_manager_apply_it_at_once():
+    """A manager told of a change (`on_settings`) puts it in place there and
+    then, so a setting said to wait has none, but for the watch for a graphics
+    driver crash: it goes by what the videos opened again are drawn with."""
+
+    managers = {manager.name: manager for manager in MANAGERS}
+    waiting = {
+        (key, slot)
+        for settings, slot in settings_heard(managers)
+        for key in settings
+        if FIELDS[key].applies is not Applies.AT_ONCE
+    }
+
+    watch = ("gpu_reset", "apply_settings")
+    assert waiting == {("player/video_driver", watch), ("player/mpv_output", watch)}
+
+
+def test_a_videos_defaults_are_for_new_videos():
+    # but a subtitle encoding, which those open take as well
+    at_once = {
+        spec.settings_key
+        for spec in VIDEO_FIELDS
+        if spec.applies is not Applies.NEW_VIDEOS
+    }
+
+    assert at_once == {"video_defaults/subtitle_encoding"}
 
 
 def test_every_page_has_an_id_of_its_own():

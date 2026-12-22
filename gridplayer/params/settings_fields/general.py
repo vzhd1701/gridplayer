@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import QSystemTrayIcon
 from gridplayer.params import env
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.settings_fields.kinds import (
+    Applies,
     CheckboxField,
     ComboField,
     KeymapField,
@@ -60,20 +61,24 @@ GENERAL_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="player/one_instance",
+        applies=Applies.NEXT_START,
         label=translate("SettingsDialog", "Allow only one instance"),
     ),
     CheckboxField(
         settings_key="player/stay_on_top",
+        applies=Applies.RESTART,
         label=translate("SettingsDialog", "Stay on top"),
         # the window managers there keep it on top whatever is asked
         shown_if=lambda: not env.IS_LINUX,
     ),
     CheckboxField(
         settings_key="player/start_maximized",
+        applies=Applies.NEXT_START,
         label=translate("SettingsDialog", "Start with maximized window"),
     ),
     CheckboxField(
         settings_key="player/start_fullscreen",
+        applies=Applies.NEXT_START,
         label=translate("SettingsDialog", "Start in fullscreen mode"),
     ),
     CheckboxField(
@@ -173,10 +178,12 @@ GENERAL_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="player/reopen_last_playlist",
+        applies=Applies.NEXT_START,
         label=translate("SettingsDialog", "Reopen last playlist on startup"),
     ),
     CheckboxField(
         settings_key="player/update_check",
+        applies=Applies.NEXT_START,
         label=translate("SettingsDialog", "Check for updates"),
         tooltip=translate(
             "SettingsDialog",
@@ -185,6 +192,7 @@ GENERAL_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="player/update_check_interval",
+        applies=Applies.NEXT_START,
         label=translate("SettingsDialog", "How often"),
         choices=choices.update_intervals,
         buttons=True,
@@ -192,11 +200,13 @@ GENERAL_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="player/update_check_dev",
+        applies=Applies.NEXT_START,
         label=translate("SettingsDialog", "Include development builds"),
         enabled_when=When("player/update_check"),
     ),
     SpinField(
         settings_key="player/video_init_timeout",
+        applies=Applies.NEW_VIDEOS,
         label=translate("SettingsDialog", "Video initialization timeout"),
         minimum=1,
         maximum=1000,
@@ -280,6 +290,6 @@ GENERAL_FIELDS: tuple[SettingField, ...] = (
         maximum=100,
         enabled_when=When("screenshots/format", (ScreenshotFormat.JPG,)),
     ),
-    LanguageField(settings_key="player/language"),
+    LanguageField(settings_key="player/language", applies=Applies.RESTART),
     KeymapField(settings_key="player/keymap"),
 )

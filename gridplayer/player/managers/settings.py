@@ -5,6 +5,8 @@ from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.params import env
 from gridplayer.params.settings_bindings import GRID_STATE_ATTR
+from gridplayer.params.settings_fields.kinds import Applies
+from gridplayer.params.settings_fields.registry import settings_applied
 from gridplayer.params.theme import apply_theme
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings, grid_values_from_state
@@ -121,29 +123,17 @@ class SettingsManager(ManagerBase):
             PlaylistSettings().set(key, not is_shared)
 
     def _is_reload_needed(self, previous_settings):
-        checks = {
-            "player/video_driver",
-            "player/video_driver_players",
-            # Copy and Direct: what's open is made again for the new one
-            "player/mpv_output",
-            "internal/fake_overlay_invisibility",
-            "misc/vlc_options",
-        }
-
-        return self._setting_changes(previous_settings, checks)
+        return self._setting_changes(
+            previous_settings, settings_applied(Applies.RELOAD)
+        )
 
     def _is_restart_needed(self, previous_settings):
-        checks = {
-            "player/language",
-            "logging/log_limit",
-            "logging/log_limit_size",
-            "logging/log_limit_backups",
-            "player/stay_on_top",
-        }
+        # _is_qt_platform_due says when the window system's is
+        checks = settings_applied(Applies.RESTART) - {"player/display_server"}
 
         # with no GL output this session, there's nothing for it to fix yet
-        if env.MPV_GL_OUTPUT:
-            checks.add("internal/gl_line_fix")
+        if not env.MPV_GL_OUTPUT:
+            checks -= {"internal/gl_line_fix"}
 
         return (
             self._is_gl_output_due(previous_settings)

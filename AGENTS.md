@@ -229,7 +229,10 @@ are built in code from two places, on the same index-and-pages shell
   them back.
 
 A new setting needs a default in `settings.py`, a field, and a place on a
-page; `tests/test_settings_fields.py` checks the three agree.
+page; `tests/test_settings_fields.py` checks the three agree. One that doesn't
+take effect at once says when on its field (`applies`): `RELOAD` has the videos
+opened again and `RESTART` tells the user to restart, as the Settings window
+closes.
 `widgets/settings_form.py` builds a page; `widgets/settings_editors.py` has
 an editor for each kind of field.
 

@@ -2,7 +2,7 @@ from types import MappingProxyType
 
 from gridplayer.params.settings_fields.advanced import ADVANCED_FIELDS
 from gridplayer.params.settings_fields.general import GENERAL_FIELDS
-from gridplayer.params.settings_fields.kinds import SettingField
+from gridplayer.params.settings_fields.kinds import Applies, SettingField
 from gridplayer.params.settings_fields.playlist import PLAYLIST_FIELDS
 from gridplayer.params.settings_fields.streaming import (
     SPONSORBLOCK_FIELDS,
@@ -23,3 +23,9 @@ ALL_FIELDS: tuple[SettingField, ...] = (
 FIELDS: MappingProxyType[str, SettingField] = MappingProxyType(
     {spec.settings_key: spec for spec in ALL_FIELDS}
 )
+
+
+def settings_applied(when: Applies) -> frozenset[str]:
+    """The settings a change of which takes effect then."""
+
+    return frozenset(key for key, spec in FIELDS.items() if spec.applies is when)

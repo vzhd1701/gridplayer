@@ -1,6 +1,22 @@
 from collections.abc import Callable
 from dataclasses import dataclass
+from enum import Enum, auto
 from pathlib import Path
+
+
+class Applies(Enum):
+    """When a change of a setting made in the Settings window takes effect."""
+
+    # read as it is needed, or its manager is told (`on_settings`)
+    AT_ONCE = auto()
+    # in the videos opened from then on; those open keep what they have
+    NEW_VIDEOS = auto()
+    # once the videos are opened again, which the window's closing does
+    RELOAD = auto()
+    # after a restart, which the viewer is told of
+    RESTART = auto()
+    # as the app starts, with nothing said: it is about how it starts
+    NEXT_START = auto()
 
 
 @dataclass(frozen=True)
@@ -29,6 +45,7 @@ class SettingField:
     """What every field has; the subclasses say how it is edited."""
 
     settings_key: str
+    applies: Applies = Applies.AT_ONCE
     label: str = ""
     enabled_when: When | AnyOf | None = None
     # hidden, it is off as well

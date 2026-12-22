@@ -2,6 +2,7 @@ from functools import partial
 
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.settings_fields.kinds import (
+    Applies,
     CheckboxField,
     ComboField,
     ResolverPatternsField,
@@ -62,6 +63,7 @@ STREAMING_FIELDS: tuple[SettingField, ...] = (
     ),
     CheckboxField(
         settings_key="streaming/ytdlp_update",
+        applies=Applies.NEXT_START,
         label=translate("SettingsDialog", "Update automatically"),
         tooltip=translate(
             "SettingsDialog",
@@ -73,6 +75,7 @@ STREAMING_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="streaming/ytdlp_update_interval",
+        applies=Applies.NEXT_START,
         label=translate("SettingsDialog", "How often"),
         choices=choices.update_intervals,
         buttons=True,
@@ -81,6 +84,7 @@ STREAMING_FIELDS: tuple[SettingField, ...] = (
     ),
     ComboField(
         settings_key="streaming/ytdlp_channel",
+        applies=Applies.NEXT_START,
         #: which of yt-dlp's builds to update to: Stable or Nightly
         label=translate("SettingsDialog", "Builds"),
         choices=choices.ytdlp_channels,

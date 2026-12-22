@@ -5,6 +5,7 @@ from PyQt6 import sip
 from PyQt6.QtWidgets import QApplication, QDialog, QWidget
 
 from gridplayer.models.grid_state import GridState
+from gridplayer.params.settings_fields.registry import FIELDS
 from gridplayer.params.static import Background, GridMode, SponsorBlockMode
 from gridplayer.player.managers import settings as settings_manager
 from gridplayer.player.managers.background import BACKGROUND_SETTINGS
@@ -200,20 +201,48 @@ def test_the_dialog_is_gone_before_the_settings_are_applied(mocker):
     assert manager._keep_parent.findChildren(QDialog) == []
 
 
-def test_a_change_of_mpv_output_opens_the_videos_again():
-    from gridplayer.params.static import MpvOutput
+RELOADING = {
+    "player/video_driver",
+    "player/video_driver_players",
+    "player/mpv_output",
+    "internal/fake_overlay_invisibility",
+    "misc/vlc_options",
+}
+RESTARTING = {
+    "player/language",
+    "logging/log_limit",
+    "logging/log_limit_size",
+    "logging/log_limit_backups",
+    "player/stay_on_top",
+}
 
-    Settings().set("player/mpv_output", MpvOutput.READBACK)
-    previous = Settings().get_all()
-    Settings().set("player/mpv_output", MpvOutput.WINDOW)
 
-    manager = _manager(lambda *_: None)
-    manager._ctx.video_blocks = []
+@pytest.mark.parametrize(
+    ("is_gl", "restarting"),
+    [(False, RESTARTING), (True, RESTARTING | {"internal/gl_line_fix"})],
+)
+def test_what_opens_the_videos_again_and_what_asks_for_a_restart(
+    mocker, is_gl, restarting
+):
+    """Each setting changed by itself, on a session that picked no window
+    system, and draws MPV's video by GL or not."""
 
-    try:
-        assert manager._is_reload_needed(previous)
-    finally:
-        Settings().set("player/mpv_output", _default_settings["player/mpv_output"])
+    manager = _manager(mocker.Mock())
+    mocker.patch.object(settings_manager.env, "IS_QT_PLATFORM_PICKED", False)
+    mocker.patch.object(settings_manager.env, "MPV_GL_OUTPUT", is_gl)
+    mocker.patch.object(settings_manager, "_is_gl_output", return_value=is_gl)
+    reloading, asking = set(), set()
+
+    for key in FIELDS:
+        current = {**_default_settings, key: object()}
+        mocker.patch.object(Settings(), "get", side_effect=current.__getitem__)
+        if manager._is_reload_needed(_default_settings):
+            reloading.add(key)
+        if manager._is_restart_needed(_default_settings):
+            asking.add(key)
+
+    assert reloading == RELOADING
+    assert asking == restarting
 
 
 def _after_dialog(mocker, *, restart, reload, videos, output_due=None):
