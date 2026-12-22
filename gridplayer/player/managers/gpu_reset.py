@@ -223,12 +223,13 @@ class GpuResetManager(ManagerBase):
         self.reload_needed.emit()
 
     def _is_in_use(self) -> bool:
-        """A dialog or a menu open, or something dragged: for a video that
-        a reload would close under it. Tried again later, till there is
-        none."""
+        """A dialog or a menu open, the List window with changes in it, or
+        something dragged: for a video that a reload would close under it.
+        Tried again later, till there is none."""
 
         return (
             is_modal_open()
+            or self._app.lists.is_list_window_edited()
             or self._ctx.is_drag_ui
             or QApplication.mouseButtons() != Qt.MouseButton.NoButton
         )

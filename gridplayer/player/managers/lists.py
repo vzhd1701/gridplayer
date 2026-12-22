@@ -920,6 +920,12 @@ class ListsManager(ManagerBase):
 
         return True
 
+    def is_list_window_edited(self) -> bool:
+        """The List window is open on a cell, with changes made in it that it
+        would ask about."""
+
+        return self._window is not None and self._window.is_edited
+
     def _let_go_of_window(self) -> bool:
         """The List window open on a cell closed for another to open: the
         changes made in it kept or undone as the viewer says, where there

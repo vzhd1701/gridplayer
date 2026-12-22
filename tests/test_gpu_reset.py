@@ -9,7 +9,7 @@ from PyQt6.QtCore import Qt
 
 from gridplayer.params.static import MpvOutput, VideoDriver
 from gridplayer.player.managers import gpu_reset
-from tests.conftest import FakeSettings
+from tests.conftest import FakeSettings, app_of
 
 
 class _Watch:
@@ -67,8 +67,21 @@ def ctx():
 
 
 @pytest.fixture
-def manager(values, ctx):
-    manager = gpu_reset.GpuResetManager(context=ctx)
+def list_window():
+    return SimpleNamespace(is_edited=False)
+
+
+def _manager(ctx, list_window=None):
+    def is_edited():
+        return list_window is not None and list_window.is_edited
+
+    app = app_of(lists={"is_list_window_edited": is_edited})
+    return gpu_reset.GpuResetManager(context=ctx, app=app)
+
+
+@pytest.fixture
+def manager(values, ctx, list_window):
+    manager = _manager(ctx, list_window)
     manager.reloads = []
     manager.reload_needed.connect(lambda: manager.reloads.append(1))
     # at once, rather than seconds later
@@ -117,7 +130,7 @@ def test_watched_only_with_direct_or_vlc_hardware(
     # none open yet
     ctx.video_blocks[:] = []
 
-    manager = gpu_reset.GpuResetManager(context=ctx)
+    manager = _manager(ctx)
 
     assert bool(_Watch.made) == is_watched
     manager.stop()
@@ -131,7 +144,7 @@ def test_watched_with_vlc_hardware_standing_in(values, ctx, monkeypatch):
         gpu_reset, "session_video_driver", lambda driver: VideoDriver.VLC_HW
     )
 
-    gpu_reset.GpuResetManager(context=ctx).stop()
+    _manager(ctx).stop()
 
     assert _Watch.made
 
@@ -153,7 +166,7 @@ def test_watched_while_videos_stay_direct_until_a_restart(manager, values, ctx):
 def test_nothing_runs_when_off(values, ctx):
     values["player/reload_after_gpu_reset"] = False
 
-    gpu_reset.GpuResetManager(context=ctx).stop()
+    _manager(ctx).stop()
 
     assert not _Watch.made
 
@@ -161,7 +174,7 @@ def test_nothing_runs_when_off(values, ctx):
 def test_nothing_runs_off_windows(values, ctx, monkeypatch):
     monkeypatch.setattr(gpu_reset.env, "IS_WINDOWS", False)
 
-    gpu_reset.GpuResetManager(context=ctx).stop()
+    _manager(ctx).stop()
 
     assert not _Watch.made
 
@@ -278,7 +291,7 @@ def test_retries_give_up_in_the_end(manager, qapp_wait):
 
 def _two_gpus(values, ctx, *found_after):
     _Watch.gpus_found = (["AMD", "NVIDIA"], *found_after)
-    manager = gpu_reset.GpuResetManager(context=ctx)
+    manager = _manager(ctx)
     manager._reload_timer.setInterval(0)
     manager._retry_timer.setInterval(0)
     return manager
@@ -320,7 +333,7 @@ def test_the_other_gpu_stays_watched_meanwhile(values, ctx, qapp_wait):
 
 def test_one_of_two_gpus_of_a_kind_is_missed(values, ctx, qapp_wait):
     _Watch.gpus_found = (["NVIDIA", "NVIDIA"], ["NVIDIA"], ["NVIDIA", "NVIDIA"])
-    manager = gpu_reset.GpuResetManager(context=ctx)
+    manager = _manager(ctx)
     manager._reload_timer.setInterval(0)
     manager._retry_timer.setInterval(0)
 
@@ -375,6 +388,17 @@ def test_the_second_reload_waits_for_a_dialog_too(manager, ctx, qapp_wait, monke
     is_open[0] = False
     manager._check()
     assert manager.reloads == [1, 1]
+
+
+def test_a_reload_waits_for_a_list_being_edited(manager, ctx, qapp_wait, list_window):
+    # its window closes with the cell, the changes half made kept
+    list_window.is_edited = True
+    _reset(manager, qapp_wait)
+    assert manager.reloads == []
+
+    list_window.is_edited = False
+    qapp_wait()
+    assert manager.reloads == [1]
 
 
 def test_a_reload_waits_for_a_drag_to_end(manager, ctx, qapp_wait):

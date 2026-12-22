@@ -405,6 +405,7 @@ asks   lists.any_has_list     actions: show_if 7
 asks   lists.can_manage       actions: show_if 1
 list_window_for               code: widgets/video_block_navigation
 calls  forget_left_lists      playlist
+calls  is_list_window_edited  gpu_reset
 calls  let_go_of_list_window  playlist
 calls  lists_page             playlist
 calls  lists_to_save          playlist

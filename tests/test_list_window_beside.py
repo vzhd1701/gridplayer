@@ -232,6 +232,21 @@ def test_the_playlist_window_waits_for_the_answer(manager, answer):
     assert manager._window is first
 
 
+def test_edited_only_with_changes_in_the_window_open(manager):
+    assert not manager.is_list_window_edited()
+
+    _cell(manager, _a_list(manager))
+    manager.cmd_manage_list()
+    assert not manager.is_list_window_edited()
+    manager.close_list_window()
+
+    _edited(manager, _a_list(manager, "Films"))
+    assert manager.is_list_window_edited()
+
+    manager.close_list_window()
+    assert not manager.is_list_window_edited()
+
+
 def test_the_lists_of_the_playlist_are_a_page_of_the_playlist_window(manager):
     manager.cmd_lists_in_playlist()
 
