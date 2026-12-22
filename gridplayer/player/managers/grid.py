@@ -1005,7 +1005,7 @@ class GridManager(ManagerBase):
         if not videos or not self._is_room_for(len(videos)):
             return []
 
-        return self._ctx.commands.add_video_blocks(videos)
+        return self._app.video_blocks.add_videos(videos)
 
     def _is_room_for(self, count: int) -> bool:
         """In Free Tiles, whether there is room for so many videos more, or
@@ -1529,7 +1529,7 @@ class GridManager(ManagerBase):
             self._keep_fixed(template.rows, template.cols)
 
             if extra_ids:
-                self._ctx.commands.remove_video_blocks(extra_ids)
+                self._app.video_blocks.remove_videos(extra_ids)
             else:
                 self.layout_changed.emit()
 
@@ -1591,7 +1591,7 @@ class GridManager(ManagerBase):
         self._grid_layout.preallocate = preallocate
         self._grid_layout.pack_flow(keep_ids)
         if extra_ids:
-            self._ctx.commands.remove_video_blocks(extra_ids)
+            self._app.video_blocks.remove_videos(extra_ids)
             return True
 
         self.layout_changed.emit()
@@ -1608,7 +1608,7 @@ class GridManager(ManagerBase):
             self._app.closed_videos.remember(
                 self._ctx.video_blocks.blocks_for_ids(leftover)
             )
-            self._ctx.commands.remove_video_blocks(leftover)
+            self._app.video_blocks.remove_videos(leftover)
             return True
 
         self.layout_changed.emit()
@@ -2658,7 +2658,7 @@ class GridManager(ManagerBase):
         if self._is_fixed:
             self._grid_layout.compact_edges()
         if leftover:
-            self._ctx.commands.remove_video_blocks(leftover)
+            self._app.video_blocks.remove_videos(leftover)
 
     # --- drop / move ---
 
@@ -2728,7 +2728,7 @@ class GridManager(ManagerBase):
         if is_replace and dst is not None and dst is not src_block:
             # in Mosaic, arranged as it goes (see _add_tiles)
             self._app.closed_videos.remember([dst])
-            self._ctx.commands.remove_video_blocks([dst.video_id])
+            self._app.video_blocks.remove_videos([dst.video_id])
             return
 
         if self._is_mosaic and dst is not src_block:
@@ -2793,8 +2793,8 @@ class GridManager(ManagerBase):
         """Videos opened again, each where it was if it can be, else where a
         new one goes."""
 
-        with self._ctx.commands.video_count_batch():
-            added = self._ctx.commands.add_video_blocks(videos)
+        with self._app.video_blocks.batch():
+            added = self._app.video_blocks.add_videos(videos)
             # those earlier in the order first, each put among the others
             # as it was
             pairs = sorted(
@@ -2842,8 +2842,8 @@ class GridManager(ManagerBase):
         self._flow.add([video_id])
 
     def _place_dropped_ids(self, videos, row, col, zone, dst_id):
-        with self._ctx.commands.video_count_batch():
-            added = self._ctx.commands.add_video_blocks(videos)
+        with self._app.video_blocks.batch():
+            added = self._app.video_blocks.add_videos(videos)
             ids = [vb.video_id for vb in added]
             if not ids:
                 return
@@ -2861,7 +2861,7 @@ class GridManager(ManagerBase):
                     translate("Warning", "Cannot add videos in that direction.")
                 )
             if leftover:
-                self._ctx.commands.remove_video_blocks(leftover)
+                self._app.video_blocks.remove_videos(leftover)
 
     # --- render / layout ---
 
@@ -2969,7 +2969,7 @@ class GridManager(ManagerBase):
     def _strip_videos(self) -> StripVideos | None:
         if not self._ctx.is_single_mode:
             return None
-        return self._ctx.commands.strip_videos()
+        return self._app.single_mode.strip_videos()
 
     def _strip_shape(self) -> float:
         # of all the videos, the one shown big too: the strip stays as it is

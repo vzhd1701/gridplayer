@@ -78,14 +78,7 @@ class DragNDropManager(ManagerBase):
         self._drag_leave_timer.setSingleShot(True)
         self._drag_leave_timer.timeout.connect(self._end_drag_ui_after_leave)
 
-    @property
-    def commands(self):
-        return {
-            "handle_fake_drag_click": self.handle_fake_drag_click,
-            "forget_drag_press": self.forget_press,
-        }
-
-    def forget_press(self):
+    def forget_press(self) -> None:
         """The press taken for something else dragged, a tile or a line
         between cells: no drag of a video from it, the button still held
         once that is over."""
@@ -129,21 +122,21 @@ class DragNDropManager(ManagerBase):
             self._drag_start_position = None
             return
 
-        vb_under_mouse = self._ctx.commands.get_video_block_under_mouse()
+        vb_under_mouse = self._app.active_block.get_video_block_under_mouse()
         if vb_under_mouse is None:
             self._drag_start_position = None
             return
 
         # Overlay Tool windows eat X11 focus. Activate the player so Shift
         # is delivered if the click started while another app was focused.
-        self._ctx.commands.activate_window()
+        self._app.window_state.activate_window()
 
         if event.button() != Qt.MouseButton.LeftButton:
             return
 
         # dragging the picture about instead, see PanManager (a selection
         # to zoom to has taken its press before this, see ZoomSelectManager)
-        if self._ctx.commands.is_pan_press(event):
+        if self._app.pan.is_pan_press(event):
             self._drag_start_position = None
             return
 
@@ -201,7 +194,7 @@ class DragNDropManager(ManagerBase):
 
         # in Free Tiles, a press on a tile is the tile's until the pointer
         # goes far enough to move it (see FreeTilesManager)
-        if self._ctx.commands.is_tile_pressed():
+        if self._app.free_tiles.is_tile_pressed():
             return False
 
         if not event.buttons() & Qt.MouseButton.LeftButton:
@@ -408,8 +401,8 @@ class DragNDropManager(ManagerBase):
     def _drop_on_layout(self, videos, src_block, dst, zone, is_replace):
         self._ctx.commands.layout_drop(videos, src_block, dst, zone, is_replace)
         if videos:
-            self._ctx.commands.add_recent_videos(videos)
-        self._ctx.commands.activate_window()
+            self._app.recent_list.add_recent_videos(videos)
+        self._app.window_state.activate_window()
 
     def _drop_files(self, drop_files, is_replace, dst=None, zone=None):
         playlist = get_playlist_path(drop_files)
@@ -420,7 +413,7 @@ class DragNDropManager(ManagerBase):
 
         # read first where it is a folder or a list, and put into cells the
         # way the playlist says, or the viewer picks
-        self._ctx.commands.add_media(drop_files, drop=(dst, zone, is_replace))
+        self._app.add_videos.add_media(drop_files, drop=(dst, zone, is_replace))
 
     def _drop_video_block(self, dropped_video, dropped_list, dst, zone, is_replace):
         src_video = self._ctx.video_blocks.by_id(dropped_video.id)
@@ -462,7 +455,7 @@ class DragNDropManager(ManagerBase):
         # Overlay Tool windows are the XDND target in HW mode. KWin treats
         # that as a focus change; GNOME keeps focus at the drag origin.
         if env.IS_KDE:
-            self._ctx.commands.activate_window()
+            self._app.window_state.activate_window()
 
     def _is_replace(self, is_internal: bool, event=None) -> bool:
         action_key = (

@@ -51,12 +51,6 @@ class TrayManager(ManagerBase):
 
         self._ctx.is_tray_shown = self.is_shown
 
-    @property
-    def commands(self):
-        return {
-            "show_tray_note": self.show_note,
-        }
-
     def start(self):
         self.apply_settings()
 
@@ -93,7 +87,7 @@ class TrayManager(ManagerBase):
         self._menu.deleteLater()
         self._menu = None
 
-    def show_note(self):
+    def show_note(self) -> None:
         """Say once that the player is still running, as it goes to the tray
         on close for the first time."""
 
@@ -118,7 +112,7 @@ class TrayManager(ManagerBase):
 
         if env.IS_FLATPAK:
             if not _show_note_by_portal(
-                __app_name__, text, self._ctx.commands.activate_window
+                __app_name__, text, self._app.window_state.activate_window
             ):
                 return
         else:
@@ -187,11 +181,11 @@ class TrayManager(ManagerBase):
         icon.setToolTip(__app_name__)
         icon.setContextMenu(self._menu)
         icon.activated.connect(self._on_activated)
-        icon.messageClicked.connect(self._ctx.commands.activate_window)
+        icon.messageClicked.connect(self._app.window_state.activate_window)
         return icon
 
     def _update_menu(self):
-        is_away = self._ctx.commands.is_window_away()
+        is_away = self._app.window_state.is_window_away()
         is_modal = QApplication.activeModalWidget() is not None
 
         if is_away:
@@ -219,13 +213,13 @@ class TrayManager(ManagerBase):
             self._toggle_window()
 
     def _toggle_window(self):
-        self._ctx.commands.toggle_window()
+        self._app.window_state.toggle_window()
 
     def _quit(self):
         if QApplication.activeModalWidget() is not None:
             return
 
-        self._ctx.commands.quit()
+        self._app.window_state.cmd_quit()
 
 
 def _show_note_by_portal(title: str, text: str, on_clicked) -> bool:

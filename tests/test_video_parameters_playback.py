@@ -40,6 +40,7 @@ from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.utils.step_sizes import seek_step_label
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_loop import LoopControl
+from tests.conftest import app_of
 from tests.fake_playback import add_playback, grid_commands, no_subtitles
 
 URI = "http://example.com/a.mp4"
@@ -128,7 +129,8 @@ def _manager(*kinds: dict):
         video_blocks=blocks,
         commands=grid_commands(blocks),
     )
-    manager = VideoParametersManager(context=ctx, parent=player)
+    app = app_of(lists={"make_list_for": Mock()}, menu={"fill_menu": Mock()})
+    manager = VideoParametersManager(context=ctx, app=app, parent=player)
     manager.open_for_active("jump")
     return manager, blocks
 
@@ -218,14 +220,13 @@ class TestTheTab:
     def test_make_list_for_one_video_alone(self, files):
         manager, blocks = files
         page = _page(manager)
-        manager._ctx.commands.make_list_for = Mock()
 
         assert _shown(page.list_label, page.make_list_button) == [True, True]
         assert page.make_list_button.isEnabled()
         page.make_list_button.click()
 
         # asked over the Parameters window
-        manager._ctx.commands.make_list_for.assert_called_once_with(
+        manager._app.lists.make_list_for.assert_called_once_with(
             blocks[0], parent=manager._window
         )
 
@@ -285,9 +286,8 @@ class TestTheTab:
         assert not page.file_on.isEnabled()
         assert not page.recursive_check.isEnabled()
         assert page.make_list_button.isEnabled()
-        manager._ctx.commands.make_list_for = Mock()
         page.make_list_button.click()
-        manager._ctx.commands.make_list_for.assert_called_once_with(
+        manager._app.lists.make_list_for.assert_called_once_with(
             blocks[2], parent=manager._window
         )
 
@@ -806,7 +806,7 @@ class TestFilesAndJumps:
     def test_seek_s_settings_in_its_dropdown(self, files):
         manager, _ = files
         filled = []
-        manager._ctx.commands.fill_menu = lambda menu, items: filled.append(items)
+        manager._app.menu.fill_menu = lambda menu, items: filled.append(items)
 
         _page(manager).seek_sync.menu().aboutToShow.emit()
 

@@ -1,3 +1,5 @@
+from collections.abc import Iterable
+
 from PyQt6.QtCore import QEvent
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QMenu
@@ -52,13 +54,7 @@ class MenuManager(ManagerBase):
 
         return True
 
-    @property
-    def commands(self):
-        return {
-            "fill_menu": self.fill_menu,
-        }
-
-    def fill_menu(self, menu, items):
+    def fill_menu(self, menu: QMenu, items: Iterable) -> None:
         """Some of the menu's items, as it has them, put in a menu shown
         elsewhere: the Parameters window's Sync switches."""
 

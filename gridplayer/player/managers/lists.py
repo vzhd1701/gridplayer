@@ -14,7 +14,7 @@ from uuid import UUID
 
 from pydantic import ValidationError
 from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from gridplayer.dialogs.make_list import MakeFrom, MakeListDialog
 from gridplayer.dialogs.media_list import ListReading, MediaListDialog
@@ -48,6 +48,7 @@ from gridplayer.utils.network_errors import failure_txt
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import translate
 from gridplayer.utils.thumbnails import fetch_thumbnail
+from gridplayer.widgets.video_block import VideoBlock
 
 
 class MediaListsRegistry(QObject):
@@ -492,12 +493,7 @@ class ListsManager(ManagerBase):
     @property
     def commands(self):
         return {
-            "lists_to_save": self.lists_to_save,
-            "forget_left_lists": self.forget_left_lists,
-            "make_list_for": self.make_list_for,
             "list_window_for": self.list_window_for,
-            "let_go_of_list_window": self.let_go_of_list_window,
-            "lists_page": self.lists_page,
         }
 
     def set_lists(self, lists):
@@ -725,7 +721,7 @@ class ListsManager(ManagerBase):
     def lists_to_save(self) -> list[MediaList]:
         return self._registry.kept(self._lists_in_use())
 
-    def forget_left_lists(self):
+    def forget_left_lists(self) -> None:
         self._registry.forget_left(self._lists_in_use())
 
     def is_active_list_cell(self) -> bool:
@@ -763,7 +759,7 @@ class ListsManager(ManagerBase):
 
         self.make_list_for(block)
 
-    def make_list_for(self, block, parent=None):
+    def make_list_for(self, block: VideoBlock, parent: QWidget | None = None):
         """A cell that plays one video made to play a list, of it alone or
         of its folder, as asked; over the window given, or the player."""
 
@@ -1024,7 +1020,7 @@ class ListsManager(ManagerBase):
         dialog.deleteLater()
 
     def cmd_lists_in_playlist(self):
-        self._ctx.commands.playlist_settings("lists")
+        self._app.playlist.cmd_playlist_settings("lists")
 
     def let_go_of_list_window(self) -> bool:
         """The List window open on a cell closed, for the Playlist window to
@@ -1040,7 +1036,7 @@ class ListsManager(ManagerBase):
 
         return True
 
-    def lists_page(self, window) -> PlaylistListsPage:
+    def lists_page(self, window: QWidget) -> PlaylistListsPage:
         """The Lists page of the Playlist window."""
 
         return PlaylistListsPage(

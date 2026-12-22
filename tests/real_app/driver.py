@@ -44,6 +44,8 @@ class Driver:
         self.app = app
         self.player = player
         self.ctx = player._context
+        # the managers, as they call each other
+        self.managers = player.app
         self.media = media
         self.out = out
         self.steps: list[dict] = []

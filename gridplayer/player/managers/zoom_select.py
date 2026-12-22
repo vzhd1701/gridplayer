@@ -293,7 +293,7 @@ class ZoomSelectManager(ManagerBase):
     def _selectable_block(self, pressed):
         """The video pressed on where it has a picture on show to zoom."""
 
-        block = self._ctx.commands.get_video_block_under_mouse()
+        block = self._app.active_block.get_video_block_under_mouse()
 
         if block is None or not _is_part_of(pressed, block):
             return None
@@ -374,7 +374,7 @@ class ZoomSelectManager(ManagerBase):
 
     def _hint_under_pointer(self):
         # off the videos, the one it was last over goes on saying it
-        self._hint(self._ctx.commands.get_video_block_under_mouse())
+        self._hint(self._app.active_block.get_video_block_under_mouse())
 
     def _unhint(self):
         hinted, self._hinted = self._hinted, None

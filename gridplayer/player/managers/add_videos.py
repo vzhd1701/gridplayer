@@ -4,6 +4,7 @@ import itertools
 import logging
 import threading
 from collections import deque
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
@@ -465,7 +466,6 @@ class AddVideosManager(ManagerBase):
     @property
     def commands(self):
         return {
-            "add_media": self.add_media,
             "read_for_cell": self.read_for_cell,
         }
 
@@ -515,7 +515,7 @@ class AddVideosManager(ManagerBase):
     def is_clipboard_full(self):
         return bool(extract_mime_uris(QApplication.clipboard().mimeData()))
 
-    def add_media(self, uris, drop=None):
+    def add_media(self, uris: Iterable, drop: tuple | None = None) -> None:
         """Put files, folders, list files and links into cells.
 
         A folder, a list file or a link to a list is read first, which may
@@ -791,7 +791,7 @@ class AddVideosManager(ManagerBase):
             self._cell_reader.read(to_read, rules, list_read_limit())
 
         if groups:
-            self._ctx.commands.add_recent_uris(recent_uris(groups))
+            self._app.recent_list.add_recent_uris(recent_uris(groups))
 
         if failed:
             self.failed.emit(tuple(failed), False)
@@ -805,7 +805,7 @@ class AddVideosManager(ManagerBase):
             self._ctx.commands.layout_drop(
                 videos, None, drop.dst, drop.zone, drop.is_replace
             )
-            self._ctx.commands.activate_window()
+            self._app.window_state.activate_window()
 
         # a full grid turns some away, and their lists with them
         for video in videos:
@@ -862,7 +862,7 @@ class AddVideosManager(ManagerBase):
             is_played = True
 
         if is_played:
-            self._ctx.commands.add_recent_uris(recent_uris(groups))
+            self._app.recent_list.add_recent_uris(recent_uris(groups))
 
         if expanded.failed:
             self.failed.emit(expanded.failed, False)
@@ -950,7 +950,7 @@ class AddVideosManager(ManagerBase):
 
         # a file not found is none to open again
         if is_opened:
-            self._ctx.commands.add_recent_uris(
+            self._app.recent_list.add_recent_uris(
                 recent_uris(group for group in groups if _is_openable(group))
             )
 

@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import call
+from unittest.mock import Mock, call
 from uuid import uuid4
 
 import pytest
@@ -35,6 +35,7 @@ from gridplayer.params.static import (
 from gridplayer.player.managers.playlist import PlaylistManager
 from gridplayer.playlist_settings import PlaylistSettings, grid_overrides_from_state
 from gridplayer.settings import Settings, _default_settings
+from tests.conftest import app_of, video_shown_alone
 
 
 class _Playlist:
@@ -63,9 +64,8 @@ def _settings_get(mocker):
     mocker.patch.object(Settings(), "get", side_effect=_default_settings.__getitem__)
 
 
-def _without_bookmarks(ctx):
-    """The bookmarks' commands, answered as a player without any would;
-    and no video shown alone, for the window's title, unless said."""
+def _with_no_videos(ctx):
+    """No video shown alone, for the window's title, unless said."""
 
     if not hasattr(ctx, "commands"):
         ctx.commands = SimpleNamespace()
@@ -75,17 +75,30 @@ def _without_bookmarks(ctx):
     if not hasattr(ctx, "video_blocks"):
         ctx.video_blocks = []
 
-    ctx.commands.bookmarks_to_save = list
-    ctx.commands.is_bookmarks_shared = lambda: True
-    ctx.commands.confirm_bookmarks_shared = lambda _is_shared: True
-    ctx.commands.forget_bookmarks_of_cells_gone = lambda: None
-    ctx.commands.lists_to_save = list
-    ctx.commands.forget_left_lists = lambda: None
-    ctx.commands.let_go_of_list_window = lambda: True
-    ctx.commands.bookmarks_page = lambda _window: None
-    ctx.commands.lists_page = lambda _window: None
-
     return ctx
+
+
+def _app(ctx):
+    """The other managers, answering as a player's without any bookmarks or
+    lists would."""
+
+    return app_of(
+        add_videos={"add_media": Mock()},
+        bookmarks={
+            "bookmarks_to_save": list,
+            "is_shared": lambda: True,
+            "confirm_bookmarks_shared": lambda _is_shared: True,
+            "forget_bookmarks_of_cells_gone": lambda: None,
+            "bookmarks_page": lambda _window: None,
+        },
+        lists={
+            "lists_to_save": list,
+            "forget_left_lists": lambda: None,
+            "let_go_of_list_window": lambda: True,
+            "lists_page": lambda _window: None,
+        },
+        single_mode={"video_shown_alone": lambda: video_shown_alone(ctx)},
+    )
 
 
 # the managers' parents, deleted after each test with what they hold: their
@@ -106,10 +119,8 @@ def _delete_parents():
 def _make_manager(ctx=None):
     parent = QWidget()
     _parents.append(parent)
-    manager = PlaylistManager(
-        context=_without_bookmarks(SimpleNamespace() if ctx is None else ctx),
-        parent=parent,
-    )
+    ctx = _with_no_videos(SimpleNamespace() if ctx is None else ctx)
+    manager = PlaylistManager(context=ctx, app=_app(ctx), parent=parent)
     return manager, parent
 
 
@@ -424,7 +435,7 @@ def test_process_arguments_adds_files_to_layout(mocker):
     manager.process_arguments(["a.mp4"])
 
     # read and put into cells the way anything added is; see AddVideosManager
-    commands.add_media.assert_called_once_with(["a.mp4"])
+    manager._app.add_videos.add_media.assert_called_once_with(["a.mp4"])
     commands.shuffle_layout.assert_not_called()
 
 
@@ -456,7 +467,7 @@ class TestArgumentsWhileADialogIsOpen:
         manager.process_arguments(["a.mp4"])
         manager._process_waiting_arguments()
 
-        manager._ctx.commands.add_media.assert_not_called()
+        manager._app.add_videos.add_media.assert_not_called()
 
     def test_the_window_comes_up_on_the_dialog(self, manager, modal):
         alerts = []
@@ -473,7 +484,7 @@ class TestArgumentsWhileADialogIsOpen:
         modal.is_open = False
         manager._process_waiting_arguments()
 
-        assert manager._ctx.commands.add_media.call_args_list == [
+        assert manager._app.add_videos.add_media.call_args_list == [
             call(["a.mp4"]),
             call(["b.mp4"]),
         ]
@@ -1608,8 +1619,8 @@ class TestBookmarks:
 
     def _manager(self, entries, is_shared=True):
         manager, parent = _make_manager(_ctx_with_grid(GridState()))
-        manager._ctx.commands.bookmarks_to_save = lambda: list(entries)
-        manager._ctx.commands.is_bookmarks_shared = lambda: is_shared
+        manager._app.bookmarks.bookmarks_to_save = lambda: list(entries)
+        manager._app.bookmarks.is_shared = lambda: is_shared
         return manager, parent
 
     def test_they_are_saved_with_the_playlist(self):
@@ -1658,8 +1669,8 @@ class TestBookmarks:
         manager, _parent = _make_manager()
         mocker.patch.object(manager, "_set_saved_playlist")
         forgotten = []
-        manager._ctx.commands.forget_bookmarks_of_cells_gone = lambda: forgotten.append(
-            True
+        manager._app.bookmarks.forget_bookmarks_of_cells_gone = lambda: (
+            forgotten.append(True)
         )
 
         manager._write_playlist(_Playlist(), Path("x.gpls"))
@@ -1670,8 +1681,8 @@ class TestBookmarks:
         manager, _parent = _make_manager()
         manager.error.connect(lambda _message: None)
         forgotten = []
-        manager._ctx.commands.forget_bookmarks_of_cells_gone = lambda: forgotten.append(
-            True
+        manager._app.bookmarks.forget_bookmarks_of_cells_gone = lambda: (
+            forgotten.append(True)
         )
 
         manager._write_playlist(_Playlist(error=OSError("full")), Path("x.gpls"))
@@ -1680,7 +1691,7 @@ class TestBookmarks:
 
     def test_sharing_thought_better_of_stays_as_it_was(self):
         manager, _parent = _make_manager()
-        manager._ctx.commands.confirm_bookmarks_shared = lambda _is_shared: False
+        manager._app.bookmarks.confirm_bookmarks_shared = lambda _is_shared: False
 
         overrides = manager._with_bookmarks_sharing_confirmed(
             {"playlist/bookmarks_shared": False, "playlist/overlay_timeout": 5}

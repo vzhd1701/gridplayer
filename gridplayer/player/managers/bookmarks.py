@@ -10,7 +10,7 @@ from pathlib import Path
 from uuid import UUID
 
 from PyQt6.QtCore import QObject, pyqtSignal
-from PyQt6.QtWidgets import QMessageBox
+from PyQt6.QtWidgets import QMessageBox, QWidget
 
 from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.playlist_bookmarks import PlaylistBookmarksPage
@@ -330,17 +330,7 @@ class BookmarksManager(ManagerBase):
     @property
     def asks(self):
         return {
-            "is_shared": lambda: self._registry.is_shared,
-        }
-
-    @property
-    def commands(self):
-        return {
-            "bookmarks_page": self.bookmarks_page,
-            "is_bookmarks_shared": lambda: self._registry.is_shared,
-            "confirm_bookmarks_shared": self.confirm_bookmarks_shared,
-            "bookmarks_to_save": self.bookmarks_to_save,
-            "forget_bookmarks_of_cells_gone": self.forget_bookmarks_of_cells_gone,
+            "is_shared": self.is_shared,
         }
 
     def set_bookmarks(self, entries, cells):
@@ -355,7 +345,7 @@ class BookmarksManager(ManagerBase):
     def bookmarks_to_save(self) -> list[FileBookmarks]:
         return self._registry.kept_entries(self._cells_open())
 
-    def forget_bookmarks_of_cells_gone(self):
+    def forget_bookmarks_of_cells_gone(self) -> None:
         self._registry.forget_cells_gone(self._cells_open())
 
     def cmd_toggle_bookmarks_shared(self):
@@ -367,7 +357,10 @@ class BookmarksManager(ManagerBase):
         PlaylistSettings().set("playlist/bookmarks_shared", is_shared)
         self.set_bookmarks_shared(is_shared)
 
-    def confirm_bookmarks_shared(self, is_shared) -> bool:
+    def is_shared(self) -> bool:
+        return self._registry.is_shared
+
+    def confirm_bookmarks_shared(self, is_shared: bool) -> bool:
         """Whether the viewer goes on with sharing the bookmarks, or with
         giving each cell its own, where that changes anything for them."""
 
@@ -380,9 +373,9 @@ class BookmarksManager(ManagerBase):
         return self._confirm_split()
 
     def cmd_bookmarks_in_playlist(self):
-        self._ctx.commands.playlist_settings("bookmarks")
+        self._app.playlist.cmd_playlist_settings("bookmarks")
 
-    def bookmarks_page(self, window) -> PlaylistBookmarksPage:
+    def bookmarks_page(self, window: QWidget) -> PlaylistBookmarksPage:
         """The Bookmarks page of the Playlist window."""
 
         return PlaylistBookmarksPage(

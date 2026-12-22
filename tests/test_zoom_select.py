@@ -12,6 +12,7 @@ import gridplayer.utils.keymap as keymap_module
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params.gestures import GESTURE_PAN, GESTURE_ZOOM_SELECT
 from gridplayer.player.managers.zoom_select import ZoomSelectManager
+from tests.conftest import app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -125,13 +126,13 @@ def block(player):
 def manager(player, block):
     under_mouse = {"block": block}
     context = SimpleNamespace(
-        commands=SimpleNamespace(
-            get_video_block_under_mouse=lambda: under_mouse["block"],
-        ),
         under_mouse=under_mouse,
         active_block=block,
     )
-    return ZoomSelectManager(context=context, parent=player)
+    app = app_of(
+        active_block={"get_video_block_under_mouse": lambda: under_mouse["block"]}
+    )
+    return ZoomSelectManager(context=context, app=app, parent=player)
 
 
 def _window_move(manager, x, y, buttons=Qt.MouseButton.NoButton):
@@ -789,10 +790,8 @@ def real_player():
 
     block.mapFromGlobal = lambda pos: QWidget.mapFromGlobal(block, pos)
 
-    context = SimpleNamespace(
-        commands=SimpleNamespace(get_video_block_under_mouse=lambda: block)
-    )
-    manager = ZoomSelectManager(context=context, parent=player)
+    app = app_of(active_block={"get_video_block_under_mouse": lambda: block})
+    manager = ZoomSelectManager(context=SimpleNamespace(), app=app, parent=player)
     filters = _ThenTheDrag(manager)
     QApplication.instance().installEventFilter(filters)
 

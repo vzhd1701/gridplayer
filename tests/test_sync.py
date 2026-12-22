@@ -44,7 +44,7 @@ from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.conftest import named_commands
+from tests.conftest import app_of, named_commands
 from tests.settings_layout import layout_keys, layout_sections
 
 SECTION_OF = layout_sections(PLAYLIST_PAGE)
@@ -647,10 +647,10 @@ def test_a_snapshot_s_views_are_not_overruled_by_the_synced_one():
     block.apply_snapshot.side_effect = lambda _video: order.append("applied")
     context = SimpleNamespace(
         video_blocks=MagicMock(is_all_initialized=True, __len__=lambda _self: 1),
-        commands=SimpleNamespace(forget_synced_view=lambda: order.append("forgot")),
     )
     context.video_blocks.by_video_id.return_value = block
-    manager = SnapshotsManager(context=context, parent=None)
+    app = app_of(video_blocks={"forget_synced_view": lambda: order.append("forgot")})
+    manager = SnapshotsManager(context=context, app=app, parent=None)
     manager.set_snapshots(
         {1: SimpleNamespace(videos=[Video(uri=URI)], grid_state=GridState())}
     )

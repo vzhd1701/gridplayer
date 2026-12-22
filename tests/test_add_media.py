@@ -30,6 +30,7 @@ from gridplayer.utils.drop_zone import DropZone
 from gridplayer.utils.list_progress import ReadingEnough
 from gridplayer.utils.media_import import Expanded, ListInput, expand_inputs
 from gridplayer.utils.next_file import MAX_MISSING_FILES
+from tests.conftest import app_of
 
 
 @pytest.fixture(autouse=True)
@@ -133,7 +134,11 @@ def manager(grid):
     )
     grid.lists = ctx.lists
 
-    manager = AddVideosManager(context=ctx, parent=parent)
+    app = app_of(
+        recent_list={"add_recent_uris": MagicMock()},
+        window_state={"activate_window": MagicMock()},
+    )
+    manager = AddVideosManager(context=ctx, app=app, parent=parent)
     manager.kept_parent = parent
 
     manager.added = []
@@ -193,7 +198,7 @@ class TestFiles:
 
         _add(manager, [a])
 
-        manager._ctx.commands.add_recent_uris.assert_called_once_with([a])
+        manager._app.recent_list.add_recent_uris.assert_called_once_with([a])
 
     def test_one_that_is_gone_tells_so(self, manager, tmp_path):
         """Named, with why, not taken for something that isn't a video
@@ -255,14 +260,14 @@ class TestFiles:
     def test_and_is_not_remembered_as_recent(self, manager, tmp_path):
         _add(manager, [tmp_path / "gone.mp4"])
 
-        manager._ctx.commands.add_recent_uris.assert_not_called()
+        manager._app.recent_list.add_recent_uris.assert_not_called()
 
     def test_nor_beside_one_that_is_there(self, manager, tmp_path):
         (a,) = _touch(tmp_path, "a.mp4")
 
         _add(manager, [a, tmp_path / "gone.mp4"])
 
-        manager._ctx.commands.add_recent_uris.assert_called_once_with([a])
+        manager._app.recent_list.add_recent_uris.assert_called_once_with([a])
 
 
 class TestAFolder:
@@ -297,7 +302,7 @@ class TestAFolder:
 
         _add(manager, [tmp_path / "Shows"])
 
-        manager._ctx.commands.add_recent_uris.assert_called_once_with(
+        manager._app.recent_list.add_recent_uris.assert_called_once_with(
             [tmp_path / "Shows"]
         )
 

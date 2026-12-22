@@ -10,7 +10,7 @@ from PyQt6.QtTest import QTest
 
 
 def _big(d):
-    return d.ctx.commands.single_mode_video()
+    return d.managers.single_mode.single_mode_video()
 
 
 def _middle(cell) -> QPoint:

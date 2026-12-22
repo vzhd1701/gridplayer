@@ -28,6 +28,7 @@ from gridplayer.utils.single_instance import Listener
 from gridplayer.utils.taskbar import TaskbarHidingBlocker
 from gridplayer.vlc_player.static import DISABLED_TRACK
 from gridplayer.widgets.video_block import VideoBlock
+from tests.conftest import app_of
 
 URI = "http://example.com/a.mp4"
 
@@ -88,16 +89,18 @@ class Player:
             is_tray_shown=True,
             video_blocks=FakeBlocks(),
             is_video_decoding_stopped=False,
-            commands=SimpleNamespace(
-                check_playlist_save=lambda: self.save_answer,
-                remember_last_playlist=lambda: None,
-                force_close_playlist=lambda: None,
-                show_tray_note=self._note,
-                set_video_decoding_stopped=self._set_decoding,
-            ),
+        )
+        app = app_of(
+            playlist={
+                "check_playlist_save": lambda: self.save_answer,
+                "remember_last_playlist": lambda: None,
+                "cmd_force_close_playlist": lambda: None,
+            },
+            tray={"show_note": self._note},
+            video_blocks={"set_video_decoding_stopped": self._set_decoding},
         )
 
-        self.manager = WindowStateManager(context=self.ctx, parent=self.window)
+        self.manager = WindowStateManager(context=self.ctx, app=app, parent=self.window)
         self.window.installEventFilter(self.manager)
         self.manager.start()
 
@@ -106,10 +109,6 @@ class Player:
 
         self.away = []
         self.manager.away_changed.connect(self.away.append)
-
-    @property
-    def commands(self):
-        return self.manager.commands
 
     @property
     def is_in_tray(self):
@@ -212,7 +211,7 @@ class TestQuit:
         settings.set("player/close_to_tray", True)
         player.window.show()
 
-        player.commands["quit"]()
+        player.manager.cmd_quit()
 
         assert player.terminated == 1
         assert not player.is_in_tray
@@ -223,7 +222,7 @@ class TestQuit:
         player.window.show()
         player.window.close()
 
-        player.commands["quit"]()
+        player.manager.cmd_quit()
 
         assert player.terminated == 1
 
@@ -235,7 +234,7 @@ class TestQuit:
         player.window.show()
         player.save_answer = False
 
-        player.commands["quit"]()
+        player.manager.cmd_quit()
 
         assert player.terminated == 0
         assert player.window.isVisible()
@@ -294,7 +293,7 @@ class TestMinimize:
         player.window.showMinimized()
         _settle()
 
-        player.commands["activate_window"]()
+        player.manager.activate_window()
 
         assert player.window.isVisible()
         assert player.window.isMaximized()
@@ -312,12 +311,12 @@ class TestBack:
         return player
 
     def test_the_icon_clicked(self, in_tray):
-        in_tray.commands["toggle_window"]()
+        in_tray.manager.toggle_window()
 
         assert in_tray.window.isVisible()
         assert not in_tray.is_in_tray
 
-        in_tray.commands["toggle_window"]()
+        in_tray.manager.toggle_window()
 
         assert in_tray.is_in_tray
 
@@ -327,7 +326,7 @@ class TestBack:
         player.window.showFullScreen()
         player.window.close()
 
-        player.commands["activate_window"]()
+        player.manager.activate_window()
 
         assert player.window.isFullScreen()
 
@@ -343,7 +342,7 @@ class TestBack:
 
         assert not other.isVisible()
 
-        player.commands["activate_window"]()
+        player.manager.activate_window()
 
         assert other.isVisible()
 
@@ -359,7 +358,7 @@ class TestBack:
 
         assert not in_tray.window.isVisible()
 
-        in_tray.commands["activate_window"]()
+        in_tray.manager.activate_window()
 
         assert in_tray.window.isMaximized()
 
@@ -375,7 +374,7 @@ class TestAway:
 
     def test_said_both_ways(self, tray_player):
         tray_player.window.close()
-        tray_player.commands["activate_window"]()
+        tray_player.manager.activate_window()
 
         assert tray_player.away == [True, False]
 
@@ -388,7 +387,7 @@ class TestAway:
 
         assert tray_player.paused == 1
 
-        tray_player.commands["activate_window"]()
+        tray_player.manager.activate_window()
 
         assert playing.unpaused_by == [False]
         assert paused.unpaused_by == []
@@ -407,13 +406,13 @@ class TestAway:
 
         assert tray_player.decoding == [True]
 
-        tray_player.commands["activate_window"]()
+        tray_player.manager.activate_window()
 
         assert tray_player.decoding == [True, False]
 
     def test_pictures_left_on(self, tray_player):
         tray_player.window.close()
-        tray_player.commands["activate_window"]()
+        tray_player.manager.activate_window()
 
         assert tray_player.decoding == []
 
@@ -529,17 +528,17 @@ class TestTrayIcon:
     def tray(self, settings):
         calls = []
 
-        ctx = SimpleNamespace(
-            commands=SimpleNamespace(
-                is_window_away=lambda: ctx.is_away,
-                toggle_window=lambda: calls.append("toggle"),
-                quit=lambda: calls.append("quit"),
-                activate_window=lambda: calls.append("activate"),
-            ),
-            is_away=False,
+        ctx = SimpleNamespace(is_away=False)
+        app = app_of(
+            window_state={
+                "is_window_away": lambda: ctx.is_away,
+                "toggle_window": lambda: calls.append("toggle"),
+                "cmd_quit": lambda: calls.append("quit"),
+                "activate_window": lambda: calls.append("activate"),
+            }
         )
 
-        manager = TrayManager(context=ctx, parent=None)
+        manager = TrayManager(context=ctx, app=app, parent=None)
         manager.calls = calls
 
         yield manager

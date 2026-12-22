@@ -22,7 +22,7 @@ TILE_TOPS = [50, 150, 250]
 
 
 def _big(d):
-    return d.ctx.commands.single_mode_video()
+    return d.managers.single_mode.single_mode_video()
 
 
 def _held(d):

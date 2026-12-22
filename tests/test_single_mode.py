@@ -12,6 +12,7 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.layout.boxes import Weights
 from gridplayer.utils.layout.strip import strip_weights
+from tests.conftest import app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -48,7 +49,8 @@ def _manager(mocker, blocks, active, pause_background=True):
             layout_order=lambda: [vb.video_id for vb in blocks],
         ),
     )
-    manager = SingleModeManager(context=ctx)
+    app = app_of(active_block={"update_active_under_mouse": lambda: None})
+    manager = SingleModeManager(context=ctx, app=app)
     manager._ctx.is_pause_background_videos = pause_background
     return manager
 
@@ -100,7 +102,7 @@ def test_single_mode_does_not_pause_when_setting_off(mocker):
 def test_single_mode_goes_on_in_the_cells_of_a_reload(mocker):
     old = [_block(mocker, block_id=i, is_paused=False) for i in "abc"]
     manager = _manager(mocker, old, old[1])
-    manager._ctx.commands.update_active_under_mouse = mocker.Mock()
+    manager._app.active_block.update_active_under_mouse = mocker.Mock()
     manager.single_mode_on()
 
     # paused in the background, and opened again so
@@ -219,15 +221,15 @@ def _grid_and_single_mode(single, grid_state, *, is_pause_background):
         active_block=cells[single],
         video_blocks=_Cells(cells),
     )
-    grid = GridManager(context=ctx, parent=window)
-    single_mode = SingleModeManager(context=ctx)
+    app = app_of(
+        active_block={"update_active_under_mouse": lambda: None},
+        video_blocks={"remove_videos": lambda _video_ids: None},
+    )
+    grid = GridManager(context=ctx, app=app, parent=window)
+    single_mode = app.single_mode = SingleModeManager(context=ctx, app=app)
     ctx.is_pause_background_videos = is_pause_background
     ctx.commands = SimpleNamespace(
         grid_cell_count=lambda: grid.grid_dimensions.max_size,
-        remove_video_blocks=lambda *_a: None,
-        single_mode_video=single_mode.single_mode_video,
-        update_active_under_mouse=lambda: None,
-        strip_videos=single_mode.strip_videos,
         layout_order=lambda: grid._layout.order(),
     )
     grid.layout_changed.connect(grid.reload_video_grid)

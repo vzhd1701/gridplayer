@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.params.static import OverlayShow, VideoInitialState
-from gridplayer.player.manager import Commands, Context
+from gridplayer.player.manager import Context
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
@@ -20,6 +20,7 @@ from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_vlc_sw import VideoFrameVLCSW
 from gridplayer.widgets.video_overlay import OverlayMode
 from gridplayer.widgets.video_status import LoadStage, StepState
+from tests.conftest import app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -402,13 +403,11 @@ def test_a_load_begun_again_says_so_while_the_old_player_is_waited_on(
     assert seen == [(False, "Opening…")]
 
 
-def _window_state_manager(commands):
+def _window_state_manager(playlist):
     window = QWidget()
-    ctx = Context()
-    ctx.commands = Commands()
-    ctx.commands.update(commands)
+    app = app_of(playlist=playlist)
 
-    return WindowStateManager(context=ctx, parent=window), window, ctx
+    return WindowStateManager(context=Context(), app=app, parent=window), window, app
 
 
 def test_close_event_hides_window_before_tearing_players_down(mocker):
@@ -419,7 +418,7 @@ def test_close_event_hides_window_before_tearing_players_down(mocker):
         {
             "check_playlist_save": lambda: (events.append("ask"), True)[1],
             "remember_last_playlist": lambda: events.append("remember"),
-            "force_close_playlist": lambda: events.append("close"),
+            "cmd_force_close_playlist": lambda: events.append("close"),
         }
     )
     mocker.patch.object(window, "hide", side_effect=lambda: events.append("hide"))
@@ -432,11 +431,11 @@ def test_close_event_hides_window_before_tearing_players_down(mocker):
 def test_close_event_keeps_window_when_save_is_cancelled(mocker):
     terminate = mocker.patch("gridplayer.player.managers.window_state.force_terminate")
 
-    manager, _, ctx = _window_state_manager(
+    manager, _, app = _window_state_manager(
         {
             "check_playlist_save": lambda: False,
             "remember_last_playlist": MagicMock(),
-            "force_close_playlist": MagicMock(),
+            "cmd_force_close_playlist": MagicMock(),
         }
     )
     event = MagicMock()
@@ -444,8 +443,8 @@ def test_close_event_keeps_window_when_save_is_cancelled(mocker):
     assert manager.closeEvent(event) is True
 
     event.ignore.assert_called_once()
-    ctx.commands.remember_last_playlist.assert_not_called()
-    ctx.commands.force_close_playlist.assert_not_called()
+    app.playlist.remember_last_playlist.assert_not_called()
+    app.playlist.cmd_force_close_playlist.assert_not_called()
     terminate.assert_not_called()
 
 

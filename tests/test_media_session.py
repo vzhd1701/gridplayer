@@ -19,6 +19,7 @@ from gridplayer.utils.media_session import (
     MediaState,
     PlaybackStatus,
 )
+from tests.conftest import app_of, video_shown_alone
 
 DEFAULT_BINDINGS = {
     KEY_PLAY_PAUSE: "playback.play_pause.all",
@@ -104,16 +105,22 @@ def _manager(
         video_blocks=FakeBlocks(blocks),
         actions_manager=actions if actions is not None else FakeActions(),
         is_single_mode=is_single_mode,
-        commands=SimpleNamespace(
-            saved_playlist_path=lambda: playlist_path,
-            forget_minimize_pause=lambda: calls.append("forget"),
-            is_window_away=lambda: is_away,
-            activate_window=lambda: calls.append("activate"),
-            # in Single Mode, the one shown big: here the one in sight
-            single_mode_video=lambda: next((b for b in blocks if b.isVisible()), None),
-        ),
     )
-    manager = MediaSessionManager(context=ctx, parent=parent)
+
+    # in Single Mode, the one shown big: here the one in sight
+    def big():
+        return next((b for b in blocks if b.isVisible()), None)
+
+    app = app_of(
+        playlist={"saved_playlist_path": lambda: playlist_path},
+        window_state={
+            "forget_minimize_pause": lambda: calls.append("forget"),
+            "is_window_away": lambda: is_away,
+            "activate_window": lambda: calls.append("activate"),
+        },
+        single_mode={"video_shown_alone": lambda: video_shown_alone(ctx, big)},
+    )
+    manager = MediaSessionManager(context=ctx, app=app, parent=parent)
     manager._keep_parent = parent
     manager.calls = calls
     manager.set_enabled(True)

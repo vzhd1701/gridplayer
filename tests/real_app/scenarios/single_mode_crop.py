@@ -31,12 +31,14 @@ def scenario(d):
     _picture(d, phone, "grid")
 
     d.act(phone, "single_mode.toggle")
-    d.check("shown big", d.ctx.commands.single_mode_video() is phone)
+    d.check("shown big", d.managers.single_mode.single_mode_video() is phone)
     d.wait_until(lambda: _is_whole(phone), "big, it is shown whole")
     _picture(d, phone, "big_whole")
 
     d.act(phone, "single_mode.next_video")
-    d.check("the 16:9 one shown big", d.ctx.commands.single_mode_video() is wide)
+    d.check(
+        "the 16:9 one shown big", d.managers.single_mode.single_mode_video() is wide
+    )
     d.wait_until(lambda: _is_filled(wide), "a 16:9 one big fills the window")
 
     d.act(wide, "single_mode.previous_video")

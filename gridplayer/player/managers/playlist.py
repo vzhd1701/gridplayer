@@ -17,7 +17,7 @@ from gridplayer.models.video import (
 from gridplayer.params.settings_bindings import VIDEO_PARAM_ATTRS
 from gridplayer.params.static import SeekSyncMode, UnsavedChangesMode, WindowState
 from gridplayer.player.managers.base import ManagerBase
-from gridplayer.player.managers.single_mode import video_name, video_shown_alone
+from gridplayer.player.managers.single_mode import video_name
 from gridplayer.playlist_settings import (
     PlaylistSettings,
     grid_overrides_from_state,
@@ -181,15 +181,8 @@ class PlaylistManager(ManagerBase):
             "is_shuffle_on_load": lambda: self._ctx.is_shuffle_on_load,
         }
 
-    @property
-    def commands(self):
-        return {
-            "force_close_playlist": self.cmd_force_close_playlist,
-            "check_playlist_save": self.check_playlist_save,
-            "saved_playlist_path": lambda: self._saved_playlist_path,
-            "playlist_settings": self.cmd_playlist_settings,
-            "remember_last_playlist": self.remember_last_playlist,
-        }
+    def saved_playlist_path(self) -> Path | None:
+        return self._saved_playlist_path
 
     def remember_last_playlist(self) -> None:
         """Keep the playlist file that is open as the player closes.
@@ -252,7 +245,7 @@ class PlaylistManager(ManagerBase):
 
         # over the player and what is open beside it: the List window open
         # on a cell would be out of reach under it
-        if not self._ctx.commands.let_go_of_list_window():
+        if not self._app.lists.let_go_of_list_window():
             return
 
         dialog = PlaylistSettingsDialog(
@@ -260,8 +253,8 @@ class PlaylistManager(ManagerBase):
             grid_state=self._ctx.grid_state,
             parent=self.parent(),
             parts={
-                "bookmarks": self._ctx.commands.bookmarks_page,
-                "lists": self._ctx.commands.lists_page,
+                "bookmarks": self._app.bookmarks.bookmarks_page,
+                "lists": self._app.lists.lists_page,
             },
             page=page,
             has_videos=len(self._ctx.video_blocks) > 0,
@@ -318,7 +311,7 @@ class PlaylistManager(ManagerBase):
         key = "playlist/bookmarks_shared"
         is_shared = overrides.get(key, Settings().get(key))
 
-        if self._ctx.commands.confirm_bookmarks_shared(is_shared):
+        if self._app.bookmarks.confirm_bookmarks_shared(is_shared):
             return overrides
 
         return {**overrides, key: not is_shared}
@@ -386,7 +379,9 @@ class PlaylistManager(ManagerBase):
 
         window = self.parent()
 
-        alone = video_shown_alone(self._ctx) if self._is_video_title else None
+        alone = (
+            self._app.single_mode.video_shown_alone() if self._is_video_title else None
+        )
         title = window_title(
             None if alone is None else video_name(alone), self._saved_playlist_path
         )
@@ -427,7 +422,7 @@ class PlaylistManager(ManagerBase):
             self.load_playlist_file(playlist)
             return
 
-        self._ctx.commands.add_media(argv)
+        self._app.add_videos.add_media(argv)
         self.alert.emit()
 
     def _process_waiting_arguments(self):
@@ -648,8 +643,8 @@ class PlaylistManager(ManagerBase):
             PlaylistSettings().keep_all(self._ctx.grid_state)
 
         # those of the cells closed meanwhile were left out of it
-        self._ctx.commands.forget_bookmarks_of_cells_gone()
-        self._ctx.commands.forget_left_lists()
+        self._app.bookmarks.forget_bookmarks_of_cells_gone()
+        self._app.lists.forget_left_lists()
 
         self._set_saved_playlist(file_path)
 
@@ -739,7 +734,7 @@ class PlaylistManager(ManagerBase):
 
     def _make_playlist(self):
         videos, grid_state = self._playlist_videos_and_grid_state()
-        bookmarks = self._ctx.commands.bookmarks_to_save()
+        bookmarks = self._app.bookmarks.bookmarks_to_save()
         settings = PlaylistSettings().playlist_kwargs()
 
         # With bookmarks, a playlist says how they are kept, whatever the
@@ -747,7 +742,7 @@ class PlaylistManager(ManagerBase):
         # lists would be merged, or a file's shared list given to only the
         # first cell to open it.
         if bookmarks:
-            settings["bookmarks_shared"] = self._ctx.commands.is_bookmarks_shared()
+            settings["bookmarks_shared"] = self._app.bookmarks.is_shared()
 
         return Playlist(
             grid_state=grid_state_for_dump(grid_state),
@@ -755,7 +750,7 @@ class PlaylistManager(ManagerBase):
             videos=videos,
             snapshots=self._ctx.snapshots,
             bookmarks=bookmarks,
-            lists=self._ctx.commands.lists_to_save(),
+            lists=self._app.lists.lists_to_save(),
             **settings,
         )
 

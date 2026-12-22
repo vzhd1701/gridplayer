@@ -221,7 +221,7 @@ class SettingsManager(ManagerBase):
         """Whether the open playlist's bookmarks follow the new default: a
         viewer who thinks better of it keeps them there as they were."""
 
-        if self._ctx.commands.confirm_bookmarks_shared(not was_shared):
+        if self._app.bookmarks.confirm_bookmarks_shared(not was_shared):
             return True
 
         PlaylistSettings().set("playlist/bookmarks_shared", was_shared)

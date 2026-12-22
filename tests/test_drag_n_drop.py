@@ -12,6 +12,7 @@ from gridplayer.player.managers.drag_n_drop import DragNDropManager
 from gridplayer.utils.drag_n_drop import drop_is_replace
 from gridplayer.utils.drop_zone import DropIndicator, DropZone
 from gridplayer.utils.files import LIST_MIME, VIDEO_MIME
+from tests.conftest import app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -112,18 +113,20 @@ class _Ctx:
         self.commands = SimpleNamespace(
             get_video_block_at=lambda *_a, **_k: None,
             get_cell_at=lambda *_a, **_k: None,
-            update_active_under_mouse=lambda: None,
-            activate_window=lambda: None,
-            get_video_block_under_mouse=lambda: object(),
-            is_pan_press=lambda _event: False,
             grid_drop_mode=lambda: None,
-            is_tile_pressed=lambda: False,
         )
 
 
 def _make_manager():
     parent = QWidget()
-    manager = DragNDropManager(context=_Ctx(), parent=parent)
+    app = app_of(
+        window_state={"activate_window": lambda: None},
+        active_block={"get_video_block_under_mouse": lambda: object()},
+        pan={"is_pan_press": lambda _event: False},
+        free_tiles={"is_tile_pressed": lambda: False},
+        recent_list={"add_recent_videos": lambda _videos: None},
+    )
+    manager = DragNDropManager(context=_Ctx(), app=app, parent=parent)
     return manager, parent
 
 
@@ -182,7 +185,7 @@ def test_a_drag_starts_once_the_pointer_has_gone_far_enough_on_the_screen(mocker
 def test_a_press_on_a_free_tile_is_no_drag_of_the_video(mocker):
     manager, _parent = _make_manager()
     manager._ctx.active_block = object()
-    manager._ctx.commands.is_tile_pressed = lambda: True
+    manager._app.free_tiles.is_tile_pressed = lambda: True
     mocker.patch(
         "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
     )
@@ -195,7 +198,7 @@ def test_a_press_that_drags_the_picture_moves_no_video(mocker):
     """A drag the picture is moved about with: see PanManager."""
 
     manager, _parent = _make_manager()
-    manager._ctx.commands.is_pan_press = lambda _event: True
+    manager._app.pan.is_pan_press = lambda _event: True
     mocker.patch(
         "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
     )
@@ -460,7 +463,6 @@ def test_fake_drag_released_moves_the_cell_it_started_on():
     )
     dropped = []
     manager._ctx.commands.layout_drop = lambda *args: dropped.append(args)
-    manager._ctx.commands.add_recent_videos = lambda _videos: None
     manager._is_fake_drag_active = True
     manager._source_block = source
     manager._drop_block = target
@@ -512,7 +514,6 @@ class TestADropFromAnotherInstance:
                 placed[str(videos[0].id)] = object()
 
         ctx.commands.layout_drop = layout_drop
-        ctx.commands.add_recent_videos = lambda _videos: None
 
         # the parent kept alive while it drops
         manager, _parent = _make_manager()
@@ -626,7 +627,7 @@ class TestAWindowOverThePlayer:
         )
         manager, self.player = _make_manager()
         self.activated = []
-        manager._ctx.commands.activate_window = lambda: self.activated.append(True)
+        manager._app.window_state.activate_window = lambda: self.activated.append(True)
         self.window = QDialog(self.player)
         return manager
 

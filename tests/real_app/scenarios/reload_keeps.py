@@ -66,7 +66,9 @@ def scenario(d):
     d.check("still Single Mode", d.ctx.is_single_mode)
     # those out of sight too: a stream picks its size by it
     d.check("as big as they were", [c.height() for c in d.cells] == sizes, sizes)
-    d.check("the same one big", commands.single_mode_video().video_id == big)
+    d.check(
+        "the same one big", d.managers.single_mode.single_mode_video().video_id == big
+    )
     d.check("only it in sight", _shown(d) == [big], _shown(d))
     d.check("the others still paused", _paused(d) == others, _paused(d))
     d.shot("single")
@@ -80,7 +82,9 @@ def scenario(d):
     d.pump(0.5)
     _reload(d)
     d.check("Single Mode with the strip", d.ctx.is_single_mode)
-    d.check("the big one again", commands.single_mode_video().video_id == big)
+    d.check(
+        "the big one again", d.managers.single_mode.single_mode_video().video_id == big
+    )
     d.check("the strip in sight", _shown(d) == ids, _shown(d))
     d.shot("strip")
 

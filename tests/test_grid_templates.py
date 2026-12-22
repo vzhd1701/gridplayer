@@ -60,7 +60,7 @@ class _Blocks:
 @pytest.fixture
 def managers():
     parent = QWidget()
-    commands = SimpleNamespace(remove_video_blocks=lambda *_a, **_k: None)
+    commands = SimpleNamespace()
     ids = list("ABCDEFGHI")
     ctx = SimpleNamespace(
         video_blocks=_Blocks(ids),

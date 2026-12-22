@@ -71,13 +71,6 @@ class GridLinesManager(LayoutDragManager):
         }
 
     @property
-    def commands(self):
-        return {
-            "is_grid_line_snap": self.is_snapping,
-            "toggle_grid_line_snap": self.toggle_snapping,
-        }
-
-    @property
     def event_map(self):
         return {
             **super().event_map,
@@ -98,7 +91,7 @@ class GridLinesManager(LayoutDragManager):
     def is_snapping(self) -> bool:
         return PlaylistSettings().get("playlist/grid_line_snap")
 
-    def toggle_snapping(self):
+    def toggle_snapping(self) -> None:
         PlaylistSettings().set("playlist/grid_line_snap", not self.is_snapping())
         self.snapping_changed.emit()
 

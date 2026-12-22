@@ -99,7 +99,7 @@ class LayoutEditManager(ManagerBase):
         from the other kind of editor, if switched from it (see
         LayoutEditor.continue_from)."""
 
-        self._ctx.commands.set_overlays_suppressed(True)
+        self._app.video_blocks.set_overlays_suppressed(True)
 
         actions = self._ctx.actions
         for button, name in EDITOR_ACTIONS.items():
@@ -144,7 +144,7 @@ class LayoutEditManager(ManagerBase):
         self.parent().activateWindow()
 
     def _restore_overlay(self):
-        self._ctx.commands.set_overlays_suppressed(False)
+        self._app.video_blocks.set_overlays_suppressed(False)
 
     def _switch(self, mode: GridMode):
         """The layout made that mode, from the switch on the bar: a Fixed
@@ -162,11 +162,11 @@ class LayoutEditManager(ManagerBase):
         editor = self._editor
         self.stop(is_switching=True)
         if is_tiles:
-            commands.edit_free_tiles(editor, mode)
+            self._app.tile_edit.cmd_edit_free_tiles(editor, mode)
         else:
-            commands.edit_grid_cells(editor)
+            self._app.grid_edit.cmd_edit_grid_cells(editor)
 
-        if not commands.is_editing_grid():
+        if not self._app.grid_edit.is_editing_grid():
             # it could not be made that kind: nothing to edit, the overlays
             # back
             self._restore_overlay()

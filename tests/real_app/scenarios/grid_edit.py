@@ -287,7 +287,7 @@ def scenario(d):
     d.check("the magnet pressed in", editor._snap.isChecked())
     editor._snap.click()
     d.pump(0.2)
-    d.check("snapping off", not d.ctx.commands.is_grid_line_snap())
+    d.check("snapping off", not d.managers.grid_lines.is_snapping())
     d.check("the magnet let out", not editor._snap.isChecked())
     _drag(d, at, at + QPoint(3, 0), release=False)
     d.check("no snap said", not editor._tag.isVisible())
@@ -297,7 +297,7 @@ def scenario(d):
     d.pump(0.3)
     d.ctx.actions["grid.lines.snap"].trigger()
     d.pump(0.2)
-    d.check("snapping on", d.ctx.commands.is_grid_line_snap())
+    d.check("snapping on", d.managers.grid_lines.is_snapping())
     d.check("the magnet pressed in again", _editor(d)._snap.isChecked())
 
     # the square closed with the button in its name

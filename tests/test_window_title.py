@@ -10,7 +10,7 @@ from PyQt6 import sip
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.player.managers.playlist import PlaylistManager, window_title
-from gridplayer.player.managers.single_mode import video_shown_alone
+from tests.conftest import app_of, video_shown_alone
 
 
 class FakeBlock:
@@ -20,11 +20,11 @@ class FakeBlock:
 
 
 def _ctx(blocks, big=None):
-    return SimpleNamespace(
-        video_blocks=list(blocks),
-        is_single_mode=big is not None,
-        commands=SimpleNamespace(single_mode_video=lambda: big),
-    )
+    return SimpleNamespace(video_blocks=list(blocks), is_single_mode=big is not None)
+
+
+def _alone(blocks, big=None):
+    return video_shown_alone(_ctx(blocks, big), lambda: big)
 
 
 @pytest.fixture
@@ -46,7 +46,10 @@ def _shown(window):
 
 def _manager(window, blocks, big=None, playlist=None, is_changed=False):
     manager = PlaylistManager.__new__(PlaylistManager)
-    manager._ctx = _ctx(blocks, big)
+    ctx = manager._ctx = _ctx(blocks, big)
+    manager._app = app_of(
+        single_mode={"video_shown_alone": lambda: video_shown_alone(ctx, lambda: big)}
+    )
     manager._window_title = ""
     manager._is_video_title = True
     manager._saved_playlist_path = playlist
@@ -71,18 +74,18 @@ class TestTheVideoShownAlone:
     def test_the_only_one(self):
         one = FakeBlock("one")
 
-        assert video_shown_alone(_ctx([one])) is one
+        assert _alone([one]) is one
 
     def test_none_of_several(self):
-        assert video_shown_alone(_ctx([FakeBlock("a"), FakeBlock("b")])) is None
+        assert _alone([FakeBlock("a"), FakeBlock("b")]) is None
 
     def test_none_of_none(self):
-        assert video_shown_alone(_ctx([])) is None
+        assert _alone([]) is None
 
     def test_the_big_one_in_single_mode(self):
         a, b = FakeBlock("a"), FakeBlock("b")
 
-        assert video_shown_alone(_ctx([a, b], big=b)) is b
+        assert _alone([a, b], big=b) is b
 
 
 class TestTheWindow:
@@ -185,7 +188,7 @@ def test_a_big_video_closed_is_not_named():
 
     gone = FakeBlock("gone")
 
-    assert video_shown_alone(_ctx([FakeBlock("a"), FakeBlock("b")], big=gone)) is None
+    assert _alone([FakeBlock("a"), FakeBlock("b")], big=gone) is None
 
 
 def test_a_playlists_own_placeholder_is_shown_as_it_is(window):

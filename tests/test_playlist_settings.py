@@ -14,6 +14,7 @@ from gridplayer.playlist_settings import (
     overrides_from_playlist,
 )
 from gridplayer.settings import Settings, _default_settings
+from tests.conftest import app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -193,16 +194,14 @@ def test_recent_list_add_goes_the_way_anything_added_does(mocker):
     from gridplayer.player.managers.recent_list import RecentListManager
 
     parent = QWidget()
-    commands = mocker.Mock()
-    manager = RecentListManager(
-        context=SimpleNamespace(commands=commands), parent=parent
-    )
+    app = app_of(add_videos={"add_media": mocker.Mock()})
+    manager = RecentListManager(context=SimpleNamespace(), app=app, parent=parent)
     manager._keep_parent = parent
 
     manager.cmd_add_video("http://example.com/a.mp4")
 
     # a folder or a list read again, for what is in it now
-    commands.add_media.assert_called_once_with(["http://example.com/a.mp4"])
+    app.add_videos.add_media.assert_called_once_with(["http://example.com/a.mp4"])
 
 
 def test_settings_form_disables_hidden_grid_fields():

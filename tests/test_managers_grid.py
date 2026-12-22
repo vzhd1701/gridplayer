@@ -43,12 +43,10 @@ class _Blocks:
 
 def _make_grid_manager(video_ids):
     parent = QWidget()
-    commands = SimpleNamespace(remove_video_blocks=lambda *_a, **_k: None)
     ctx = SimpleNamespace(
         video_blocks=_Blocks(video_ids),
         is_shuffle_on_load=False,
         is_single_mode=False,
-        commands=commands,
     )
     manager = GridManager(context=ctx, app=app_closing_quietly(), parent=parent)
     manager._keep_parent = parent
@@ -65,7 +63,7 @@ def test_apply_grid_config_shrink_fixed_closes_overflow(mocker):
     manager = _make_grid_manager(["A", "B"])
     _fixed_two_in_three(manager)
     mocker.patch.object(manager, "_confirm_overflow", return_value=True)
-    remove = mocker.patch.object(manager._ctx.commands, "remove_video_blocks")
+    remove = mocker.patch.object(manager._app.video_blocks, "remove_videos")
 
     ok = manager.apply_grid_config(
         GridState(mode=GridMode.FIXED, rows=1, cols=1, preallocate=True)
@@ -83,7 +81,7 @@ def test_apply_grid_config_shrink_cancel_keeps_videos(mocker):
     manager = _make_grid_manager(["A", "B"])
     _fixed_two_in_three(manager)
     mocker.patch.object(manager, "_confirm_overflow", return_value=False)
-    remove = mocker.patch.object(manager._ctx.commands, "remove_video_blocks")
+    remove = mocker.patch.object(manager._app.video_blocks, "remove_videos")
 
     ok = manager.apply_grid_config(
         GridState(mode=GridMode.FIXED, rows=1, cols=1, preallocate=True)
@@ -101,7 +99,7 @@ def test_apply_grid_config_auto_to_fixed_overflow(mocker):
     manager = _make_grid_manager(["A", "B"])
     manager._flow.ids = ["A", "B"]
     mocker.patch.object(manager, "_confirm_overflow", return_value=True)
-    remove = mocker.patch.object(manager._ctx.commands, "remove_video_blocks")
+    remove = mocker.patch.object(manager._app.video_blocks, "remove_videos")
 
     ok = manager.apply_grid_config(
         GridState(mode=GridMode.FIXED, rows=1, cols=1, preallocate=False)
@@ -210,7 +208,6 @@ def test_new_cells_come_on_screen_in_place(grid_state):
         video_blocks=_Cells([]),
         is_shuffle_on_load=False,
         is_single_mode=False,
-        commands=SimpleNamespace(remove_video_blocks=lambda *_a, **_k: None),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(grid_state)
@@ -237,7 +234,6 @@ def test_fixed_cell_spans_its_cells():
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
         is_single_mode=False,
-        commands=SimpleNamespace(remove_video_blocks=lambda *_a, **_k: None),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(
@@ -276,7 +272,6 @@ def test_auto_follows_the_shapes_and_the_window():
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
         is_single_mode=False,
-        commands=SimpleNamespace(remove_video_blocks=lambda *_a, **_k: None),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(GridState(mode=GridMode.AUTO_ROWS, is_fit=True, size=0))
@@ -315,7 +310,6 @@ def test_size_set_by_hand_ignores_the_shapes():
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
         is_single_mode=False,
-        commands=SimpleNamespace(remove_video_blocks=lambda *_a, **_k: None),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(GridState(mode=GridMode.AUTO_ROWS, is_fit=True, size=2))
@@ -336,7 +330,6 @@ def test_match_shapes_off_keeps_the_square_grid():
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
         is_single_mode=False,
-        commands=SimpleNamespace(remove_video_blocks=lambda *_a, **_k: None),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -362,7 +355,6 @@ def test_fit_shapes_gives_each_video_a_tile_of_its_shape():
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
         is_single_mode=False,
-        commands=SimpleNamespace(remove_video_blocks=lambda *_a, **_k: None),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -412,7 +404,6 @@ def test_fit_shapes_crops_as_much_as_allowed():
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
         is_single_mode=False,
-        commands=SimpleNamespace(remove_video_blocks=lambda *_a, **_k: None),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -450,7 +441,6 @@ def _two_cells_grid(shapes, mode=GridMode.AUTO_ROWS, width=1600):
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
         is_single_mode=False,
-        commands=SimpleNamespace(remove_video_blocks=lambda *_a, **_k: None),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -613,7 +603,7 @@ def test_template_from_auto_and_undo(mocker):
     manager = _make_grid_manager(list("ABCDEFG"))
     manager._flow.ids = list("ABCDEFG")
     mocker.patch.object(manager, "_confirm_overflow", return_value=True)
-    remove = mocker.patch.object(manager._ctx.commands, "remove_video_blocks")
+    remove = mocker.patch.object(manager._app.video_blocks, "remove_videos")
 
     manager.cmd_set_grid_template("1 + 5")
 
@@ -635,8 +625,8 @@ def test_a_change_that_closes_videos_is_not_undone(mocker):
     manager.cmd_shuffle_layout()
     mocker.patch.object(manager, "_confirm_overflow", return_value=True)
     mocker.patch.object(
-        manager._ctx.commands,
-        "remove_video_blocks",
+        manager._app.video_blocks,
+        "remove_videos",
         side_effect=lambda _ids: manager.forget_grid_changes(),
     )
 
@@ -936,8 +926,8 @@ def _reordered(ids):
 
 
 def _adding(manager):
-    manager._ctx.commands.video_count_batch = contextlib.nullcontext
-    manager._ctx.commands.add_video_blocks = lambda videos: [
+    manager._app.video_blocks.batch = contextlib.nullcontext
+    manager._app.video_blocks.add_videos = lambda videos: [
         SimpleNamespace(video_id=video) for video in videos
     ]
     return manager

@@ -282,7 +282,7 @@ def scenario(d):
     editor._snap.click()
     d.pump(0.3)
     switch = editor._popup.findChild(Switch)
-    is_on = d.ctx.commands.is_grid_line_snap()
+    is_on = d.managers.grid_lines.is_snapping()
     d.check("Snap Tiles as it is", switch.isChecked() == is_on)
     QTest.keyClick(
         editor._popup,
@@ -290,7 +290,7 @@ def scenario(d):
         Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier,
     )
     d.pump(0.3)
-    d.check("its key turned it", d.ctx.commands.is_grid_line_snap() != is_on)
+    d.check("its key turned it", d.managers.grid_lines.is_snapping() != is_on)
     d.check("the switch with it", switch.isChecked() != is_on)
     d.check("Snap To still up", editor._popup is not None)
     editor._popup.close()
@@ -300,7 +300,7 @@ def scenario(d):
         Qt.Key.Key_S,
         Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier,
     )
-    d.check("and in the editor", d.ctx.commands.is_grid_line_snap() == is_on)
+    d.check("and in the editor", d.managers.grid_lines.is_snapping() == is_on)
     d.ctx.actions["grid.lines.snap"].setShortcuts([])
 
     # c over a: in front of it

@@ -1,5 +1,5 @@
 from PyQt6.QtCore import QEvent, QPoint, Qt
-from PyQt6.QtGui import QCursor, QWindow
+from PyQt6.QtGui import QCursor, QMouseEvent, QWindow
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.gestures import GESTURE_PAN
@@ -40,12 +40,6 @@ class PanManager(ManagerBase):
         self._is_panning = False
 
     @property
-    def commands(self):
-        return {
-            "is_pan_press": self.is_pan_press,
-        }
-
-    @property
     def event_map(self):
         return {
             QEvent.Type.MouseButtonPress: self.mouse_press,
@@ -69,7 +63,7 @@ class PanManager(ManagerBase):
 
         return super().eventFilter(event_object, event)
 
-    def is_pan_press(self, event) -> bool:
+    def is_pan_press(self, event: QMouseEvent) -> bool:
         """Whether a press starts dragging a picture about, not anything else."""
 
         return self._pan_block(event) is not None
@@ -147,7 +141,7 @@ class PanManager(ManagerBase):
         if is_modal_open() or not _is_trigger(event):
             return None
 
-        block = self._ctx.commands.get_video_block_under_mouse()
+        block = self._app.active_block.get_video_block_under_mouse()
 
         if block is None or not block.is_video_initialized or not block.video_tracks:
             return None

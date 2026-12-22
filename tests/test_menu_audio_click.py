@@ -31,6 +31,7 @@ from gridplayer.vlc_player.static import (
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
 from gridplayer.widgets.video_block_stream import StreamControl
+from tests.conftest import app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -191,7 +192,6 @@ def _submenu(block):
     commands = Commands()
     commands.update(
         {
-            "active": manager.cmd_active,
             "active_block.do": manager.cmd_active,
             "active_block.ask": manager.cmd_active,
             "active_block.is_initialized": lambda: block.is_video_initialized,
@@ -209,6 +209,7 @@ def _submenu(block):
     actions_manager = SimpleNamespace(
         # the same context as the active block manager's, as in the player
         _ctx=SimpleNamespace(commands=commands, active_block=block),
+        _app=app_of(active_block={"cmd_active": manager.cmd_active}),
         parent=lambda: parent,
         _invoking=False,
     )

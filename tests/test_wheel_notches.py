@@ -13,6 +13,7 @@ from PyQt6.QtGui import QMouseEvent, QWheelEvent
 
 from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.utils.keymap import WHEEL_NOTCH, WHEEL_PAUSE_MS, WheelNotches
+from tests.conftest import app_of
 
 
 class _Wheel(QWheelEvent):
@@ -115,7 +116,9 @@ class TestFiringShortcuts:
         manager._ctx = SimpleNamespace(
             is_disable_mouse_click_events=False,
             is_disable_mouse_wheel_events=False,
-            commands=SimpleNamespace(handle_fake_drag_click=lambda event: False),
+        )
+        manager._app = app_of(
+            drag_n_drop={"handle_fake_drag_click": lambda event: False}
         )
         manager._mouse_index = {
             "Wheel-Down": "seek.forward_percent.1",

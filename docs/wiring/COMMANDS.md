@@ -23,11 +23,11 @@ does   window_state.toggle_fullscreen       actions: func 1
 does   window_state.toggle_pause_minimized  actions: func 1
 asks   window_state.is_fullscreen           actions: check_if 1
 asks   window_state.is_pause_minimized      actions: check_if 1
-activate_window                             code: add_videos, drag_n_drop, media_session, tray
-forget_minimize_pause                       code: media_session
-is_window_away                              code: media_session, tray
-quit                                        code: tray
-toggle_window                               code: tray
+calls  activate_window                      add_videos, drag_n_drop, media_session, tray
+calls  cmd_quit                             tray
+calls  forget_minimize_pause                media_session
+calls  is_window_away                       media_session, tray
+calls  toggle_window                        tray
 ```
 
 ## video_blocks
@@ -90,13 +90,13 @@ asks   video_blocks.is_pause_sync                   actions: check_if 1
 asks   video_blocks.is_rate_sync                    actions: check_if 1
 asks   video_blocks.is_seek_sync                    actions: check_if 3, enable_if 1
 asks   video_blocks.is_view_sync                    actions: check_if 1
-add_video_blocks                                    code: grid
-forget_synced_view                                  code: snapshots
-remove_video_blocks                                 code: grid
-set_layout_drag                                     code: layout_drag
-set_overlays_suppressed                             code: layout_edit
-set_video_decoding_stopped                          code: window_state
-video_count_batch                                   code: grid
+calls  add_videos                                   grid
+calls  batch                                        grid
+calls  cmd_set_layout_drag                          layout_drag
+calls  forget_synced_view                           snapshots
+calls  remove_videos                                grid
+calls  set_overlays_suppressed                      layout_edit
+calls  set_video_decoding_stopped                   window_state
 ```
 
 ## grid
@@ -278,8 +278,8 @@ does   grid_lines.toggle_shown  actions: func 1
 does   grid_lines.toggle_snap   actions: func 1
 asks   grid_lines.is_shown      actions: check_if 1
 asks   grid_lines.is_snap       actions: check_if 1, enable_if 7
-is_grid_line_snap               code: free_tiles, grid_edit, tile_edit
-toggle_grid_line_snap           code: grid_edit, tile_edit
+calls  is_snapping              free_tiles, grid_edit, tile_edit
+calls  toggle_snapping          grid_edit, tile_edit
 ```
 
 ## free_tiles
@@ -289,10 +289,10 @@ toggle_grid_line_snap           code: grid_edit, tile_edit
 ```text
 does   free_tiles.toggle_snap  actions: func 7
 asks   free_tiles.is_snap      actions: check_if 7
-is_tile_pressed                code: drag_n_drop
-set_tile_snaps                 code: tile_edit
-tile_drag_of                   code: tile_edit
-tile_snaps                     code: tile_edit
+calls  is_tile_pressed         drag_n_drop
+calls  set_tile_snaps          tile_edit
+calls  tile_drag_of            tile_edit
+calls  tile_snaps              tile_edit
 ```
 
 ## grid_edit
@@ -302,9 +302,9 @@ tile_snaps                     code: tile_edit
 ```text
 does   grid_edit.toggle      actions: func 1
 asks   grid_edit.is_editing  actions: check_if 1
-edit_grid_cells              code: layout_edit
-is_editing_grid              code: layout_edit
 pick_grid_cell_span          code: widgets/video_block_cell_size
+calls  cmd_edit_grid_cells   layout_edit
+calls  is_editing_grid       layout_edit
 ```
 
 ## tile_edit
@@ -312,8 +312,8 @@ pick_grid_cell_span          code: widgets/video_block_cell_size
 `TileEditManager`
 
 ```text
-edit_free_tiles        code: grid_edit, layout_edit
-is_editing_free_tiles  code: grid_edit
+calls  cmd_edit_free_tiles  grid_edit, layout_edit
+calls  is_editing           grid_edit
 ```
 
 ## playlist
@@ -330,11 +330,11 @@ does   playlist.toggle_shuffle_on_load  actions: func 1
 asks   playlist.is_changed              actions: enable_if 2
 asks   playlist.is_saved                actions: enable_if 1
 asks   playlist.is_shuffle_on_load      actions: check_if 1
-check_playlist_save                     code: window_state
-force_close_playlist                    code: window_state
-playlist_settings                       code: bookmarks, lists
-remember_last_playlist                  code: window_state
-saved_playlist_path                     code: media_session
+calls  check_playlist_save              window_state
+calls  cmd_force_close_playlist         window_state
+calls  cmd_playlist_settings            bookmarks, lists
+calls  remember_last_playlist           window_state
+calls  saved_playlist_path              media_session
 ```
 
 ## snapshots
@@ -365,14 +365,14 @@ calls  remember               grid, video_blocks
 `BookmarksManager`
 
 ```text
-does   bookmarks.in_playlist    actions: func 1
-does   bookmarks.toggle_shared  actions: func 1
-asks   bookmarks.is_shared      actions: check_if 1
-bookmarks_page                  code: playlist
-bookmarks_to_save               code: playlist
-confirm_bookmarks_shared        code: playlist
-forget_bookmarks_of_cells_gone  code: playlist
-is_bookmarks_shared             code: playlist
+does   bookmarks.in_playlist           actions: func 1
+does   bookmarks.toggle_shared         actions: func 1
+asks   bookmarks.is_shared             actions: check_if 1
+calls  bookmarks_page                  playlist
+calls  bookmarks_to_save               playlist
+calls  confirm_bookmarks_shared        playlist
+calls  forget_bookmarks_of_cells_gone  playlist
+calls  is_shared                       playlist
 ```
 
 ## lists
@@ -385,12 +385,12 @@ does   lists.manage           actions: func 1
 asks   lists.active_has_list  actions: show_if 14
 asks   lists.any_has_list     actions: show_if 7
 asks   lists.can_manage       actions: show_if 1
-forget_left_lists             code: playlist
-let_go_of_list_window         code: playlist
 list_window_for               code: widgets/video_block_navigation
-lists_page                    code: playlist
-lists_to_save                 code: playlist
-make_list_for                 code: video_parameters
+calls  forget_left_lists      playlist
+calls  let_go_of_list_window  playlist
+calls  lists_page             playlist
+calls  lists_to_save          playlist
+calls  make_list_for          video_parameters
 ```
 
 ## active_block
@@ -455,9 +455,9 @@ menus  active_block.chapters_menu                actions: menu_generator 1
 menus  active_block.stream_quality_menu          actions: menu_generator 1
 menus  active_block.subtitle_track_menu          actions: menu_generator 1
 menus  active_block.video_track_menu             actions: menu_generator 1
-active                                           code: actions
-get_video_block_under_mouse                      code: drag_n_drop, pan, zoom_select
-update_active_under_mouse                        code: layout_drag, single_mode
+calls  cmd_active                                actions
+calls  get_video_block_under_mouse               drag_n_drop, pan, zoom_select
+calls  update_active_under_mouse                 layout_drag, single_mode
 ```
 
 ## locations
@@ -520,8 +520,8 @@ open_video_parameters_for                           code: widgets/video_block
 `DragNDropManager`
 
 ```text
-forget_drag_press       code: layout_drag
-handle_fake_drag_click  code: actions
+calls  forget_press            layout_drag
+calls  handle_fake_drag_click  actions
 ```
 
 ## pan
@@ -529,7 +529,7 @@ handle_fake_drag_click  code: actions
 `PanManager`
 
 ```text
-is_pan_press  code: drag_n_drop, free_tiles
+calls  is_pan_press  drag_n_drop, free_tiles
 ```
 
 ## zoom_select
@@ -561,8 +561,8 @@ asks   single_mode.is_on                           actions: enable_if 1, show_if
 asks   single_mode.is_pause_background_videos      actions: check_if 1
 asks   single_mode.is_strip                        actions: check_if 3, enable_if 5
 asks   single_mode.is_strip_side                   actions: check_if 5
-single_mode_video                                  code: single_mode
-strip_videos                                       code: grid
+calls  strip_videos                                grid
+calls  video_shown_alone                           active_block, media_session, playlist
 ```
 
 ## stream_proxy
@@ -584,8 +584,8 @@ does   add_videos.add_folder          actions: func 1
 does   add_videos.add_from_clipboard  actions: func 1
 does   add_videos.add_urls            actions: func 1
 asks   add_videos.is_clipboard_full   actions: enable_if 1
-add_media                             code: drag_n_drop, playlist, recent_list
 read_for_cell                         code: widgets/video_block
+calls  add_media                      drag_n_drop, playlist, recent_list
 ```
 
 ## recent_list
@@ -602,8 +602,8 @@ asks   recent_list.has_videos       actions: enable_if 1
 asks   recent_list.is_enabled       actions: show_if 2
 menus  recent_list.playlists_menu   actions: menu_generator 1
 menus  recent_list.videos_menu      actions: menu_generator 1
-add_recent_uris                     code: add_videos
-add_recent_videos                   code: drag_n_drop
+calls  add_recent_uris              add_videos
+calls  add_recent_videos            drag_n_drop
 ```
 
 ## dialogs
@@ -628,7 +628,7 @@ does   settings.open  actions: func 1
 `MenuManager`
 
 ```text
-fill_menu  code: video_parameters
+calls  fill_menu  video_parameters
 ```
 
 ## tray
@@ -636,5 +636,5 @@ fill_menu  code: video_parameters
 `TrayManager`
 
 ```text
-show_tray_note  code: window_state
+calls  show_note  window_state
 ```

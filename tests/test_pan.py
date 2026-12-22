@@ -13,6 +13,7 @@ from gridplayer.params.gestures import GESTURE_PAN
 from gridplayer.params.static import VideoShift
 from gridplayer.player.managers.pan import PanManager
 from gridplayer.widgets.video_overlay_elements import OverlayBar
+from tests.conftest import app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -88,10 +89,8 @@ def _pointer(monkeypatch):
 
 
 def _manager(block, player=None):
-    context = SimpleNamespace(
-        commands=SimpleNamespace(get_video_block_under_mouse=lambda: block)
-    )
-    return PanManager(context=context, parent=player)
+    app = app_of(active_block={"get_video_block_under_mouse": lambda: block})
+    return PanManager(context=SimpleNamespace(), app=app, parent=player)
 
 
 def _event(

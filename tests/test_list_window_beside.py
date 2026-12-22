@@ -14,6 +14,7 @@ from gridplayer.player.managers.lists import ListsManager
 from gridplayer.settings import Settings
 from gridplayer.widgets.video_overlay import OverlayBlock
 from gridplayer.widgets.video_overlay_elements import OverlayListWindowTag
+from tests.conftest import app_of
 
 
 @pytest.fixture(autouse=True)
@@ -65,7 +66,8 @@ def manager():
     )
     ctx.video_blocks.blocks_for_ids.return_value = []
 
-    manager = ListsManager(context=ctx, parent=parent)
+    app = app_of(playlist={"cmd_playlist_settings": MagicMock()})
+    manager = ListsManager(context=ctx, app=app, parent=parent)
 
     yield manager
 
@@ -231,7 +233,7 @@ def test_the_playlist_window_waits_for_the_answer(manager, answer):
 def test_the_lists_of_the_playlist_are_a_page_of_the_playlist_window(manager):
     manager.cmd_lists_in_playlist()
 
-    manager._ctx.commands.playlist_settings.assert_called_once_with("lists")
+    manager._app.playlist.cmd_playlist_settings.assert_called_once_with("lists")
 
 
 def test_the_mark_gone_once_closed(manager):

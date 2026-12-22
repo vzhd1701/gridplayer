@@ -171,9 +171,24 @@ def app_of(**managers):
 
 
 def app_closing_quietly():
-    """For the grid on its own: the videos it closes are kept nowhere."""
+    """For the grid on its own: the videos it closes are kept nowhere, and
+    nothing is told to close them."""
 
-    return app_of(closed_videos={"remember": lambda _blocks: None})
+    return app_of(
+        closed_videos={"remember": lambda _blocks: None},
+        video_blocks={"remove_videos": lambda _video_ids: None},
+    )
+
+
+def video_shown_alone(ctx, big=lambda: None):
+    """Single Mode's `video_shown_alone`, of these videos: `big` gives the
+    one shown big, in it."""
+
+    from gridplayer.player.managers.single_mode import SingleModeManager
+
+    return SingleModeManager.video_shown_alone(
+        SimpleNamespace(_ctx=ctx, single_mode_video=big)
+    )
 
 
 def mock_block_parts(block):

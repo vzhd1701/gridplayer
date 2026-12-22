@@ -35,15 +35,13 @@ class GridEditManager(LayoutEditManager):
     @property
     def commands(self):
         return {
-            "is_editing_grid": self.is_editing_grid,
-            "edit_grid_cells": self.cmd_edit_grid_cells,
             "pick_grid_cell_span": self.cmd_pick_grid_cell_span,
         }
 
     def is_editing_grid(self) -> bool:
         """Whether the cells or the tiles are edited."""
 
-        return self.is_editing() or self._ctx.commands.is_editing_free_tiles()
+        return self.is_editing() or self._app.tile_edit.is_editing()
 
     def cmd_edit_grid(self):
         """Edit Grid: the editor of what is shown, as it is: a Fixed Grid's
@@ -54,14 +52,14 @@ class GridEditManager(LayoutEditManager):
         commands = self._ctx.commands
         if self.is_editing():
             self.stop()
-        elif commands.is_editing_free_tiles():
-            commands.edit_free_tiles()
+        elif self._app.tile_edit.is_editing():
+            self._app.tile_edit.cmd_edit_free_tiles()
         elif self._ctx.is_single_mode:
             return
         elif commands.is_grid_free() or commands.is_grid_mode_set_to(
             GridMode.AUTO_SHAPES
         ):
-            commands.edit_free_tiles()
+            self._app.tile_edit.cmd_edit_free_tiles()
         else:
             self.cmd_edit_grid_cells()
 
@@ -80,7 +78,7 @@ class GridEditManager(LayoutEditManager):
             can_place=commands.can_place_grid_cell,
             can_resize=commands.can_resize_fixed_grid,
             lines=commands.grid_lines,
-            is_snapping=commands.is_grid_line_snap,
+            is_snapping=self._app.grid_lines.is_snapping,
             can_fit_lines=commands.is_grid_lines_fittable,
             can_reset_lines=commands.is_grid_lines_moved,
             can_undo=commands.is_grid_undoable,
@@ -95,7 +93,7 @@ class GridEditManager(LayoutEditManager):
         editor.weights_changed.connect(commands.set_grid_weights)
         # one change to undo, however far it was moved
         editor.line_finished.connect(self._refreshing(commands.end_grid_change))
-        editor.snapping_toggled.connect(commands.toggle_grid_line_snap)
+        editor.snapping_toggled.connect(self._app.grid_lines.toggle_snapping)
         editor.fit_lines_requested.connect(self._refreshing(commands.fit_grid_lines))
         editor.reset_lines_requested.connect(
             self._refreshing(commands.reset_grid_lines)

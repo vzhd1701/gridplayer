@@ -39,7 +39,6 @@ from gridplayer.params.static import (
     is_crop_unpicked,
 )
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
-from gridplayer.player.managers.single_mode import video_shown_alone
 from gridplayer.utils.bookmarks import default_bookmark_name
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import is_modal_open, topmost, translate
@@ -226,18 +225,10 @@ class ActiveBlockManager(ManagerBase):
         }
 
     @property
-    def commands(self):
-        return {
-            "active": self.cmd_active,
-            "update_active_under_mouse": self.update_active_under_mouse,
-            "get_video_block_under_mouse": self.get_video_block_under_mouse,
-        }
-
-    @property
     def is_no_active_block(self):
         return self._ctx.active_block is None
 
-    def cmd_active(self, command, *args):
+    def cmd_active(self, command: str, *args):
         if self.is_no_active_block:
             return None
 
@@ -1235,7 +1226,7 @@ class ActiveBlockManager(ManagerBase):
             "show_if": "active_block.is_initialized",
         }
 
-    def update_active_under_mouse(self):
+    def update_active_under_mouse(self) -> None:
         if is_modal_open():
             return
 
@@ -1335,7 +1326,7 @@ class ActiveBlockManager(ManagerBase):
             self._ctx.active_block = None
 
             # the one video left in sight, as with the pointer off the videos
-            alone = video_shown_alone(self._ctx)
+            alone = self._app.single_mode.video_shown_alone()
             if alone is not None and alone not in closed:
                 # unmarked, as with the pointer off it
                 self._update_active_block(None)
@@ -1348,7 +1339,7 @@ class ActiveBlockManager(ManagerBase):
         # not marked as the active one, the pointer not being on it
         is_marked = new_active_block is not None
         if new_active_block is None:
-            new_active_block = video_shown_alone(self._ctx)
+            new_active_block = self._app.single_mode.video_shown_alone()
 
         old_active_block = self._ctx.active_block
         self._ctx.active_block = new_active_block
@@ -1365,7 +1356,7 @@ class ActiveBlockManager(ManagerBase):
 
             self.active_block_change.emit(self._ctx.active_block)
 
-    def get_video_block_under_mouse(self):
+    def get_video_block_under_mouse(self) -> VideoBlock | None:
         return self.get_video_block_at(QCursor.pos())
 
     def get_video_block_at(self, global_pos):

@@ -213,9 +213,9 @@ class LayoutDragManager(ManagerBase):
         commands = self._ctx.commands
         commands.begin_grid_change()
         # the press the drag's, not a video's
-        commands.forget_drag_press()
+        self._app.drag_n_drop.forget_press()
         # nothing to draw anew under the pointer, nor to hover on the way
-        commands.set_layout_drag(True)
+        self._app.video_blocks.cmd_set_layout_drag(True)
         # every move the player's own, the overlay pressed on hidden and
         # other windows coming and going under the pointer
         self._grab_mouse(True)
@@ -225,9 +225,9 @@ class LayoutDragManager(ManagerBase):
         commands = self._ctx.commands
         commands.end_grid_change()
         self._grab_mouse(False)
-        commands.set_layout_drag(False)
+        self._app.video_blocks.cmd_set_layout_drag(False)
         # the overlay of the video under the pointer
-        commands.update_active_under_mouse()
+        self._app.active_block.update_active_under_mouse()
 
     def _grab_mouse(self, is_grabbed: bool):
         window = self.parent().windowHandle()

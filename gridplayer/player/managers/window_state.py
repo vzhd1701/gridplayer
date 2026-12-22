@@ -131,16 +131,6 @@ class WindowStateManager(ManagerBase):
             "is_pause_minimized": lambda: self._ctx.is_pause_minimized,
         }
 
-    @property
-    def commands(self):
-        return {
-            "quit": self.cmd_quit,
-            "activate_window": self.activate_window,
-            "toggle_window": self.toggle_window,
-            "is_window_away": self.is_window_away,
-            "forget_minimize_pause": self.forget_minimize_pause,
-        }
-
     def changeEvent(self, event):
         window = self.parent()
 
@@ -165,7 +155,7 @@ class WindowStateManager(ManagerBase):
     def closeEvent(self, event):
         if not self._is_quitting and self._is_close_to_tray() and self.hide_to_tray():
             event.ignore()
-            self._ctx.commands.show_tray_note()
+            self._app.tray.show_note()
             return True
 
         # Ask about unsaved changes while the window is still up, then take it
@@ -173,23 +163,23 @@ class WindowStateManager(ManagerBase):
         # players, and a hardware video output takes a moment to let go, which
         # the user would otherwise sit and watch happen pane by pane. From the
         # tray, the question brings the window back with it.
-        if not self._ctx.commands.check_playlist_save():
+        if not self._app.playlist.check_playlist_save():
             self._is_quitting = False
             event.ignore()
             return True
 
         # after the question, which can save the playlist somewhere new
-        self._ctx.commands.remember_last_playlist()
+        self._app.playlist.remember_last_playlist()
 
         self.parent().hide()
 
-        self._ctx.commands.force_close_playlist()
+        self._app.playlist.cmd_force_close_playlist()
 
         self.closing.emit()
 
         force_terminate()
 
-    def cmd_quit(self):
+    def cmd_quit(self) -> None:
         self._is_quitting = True
 
         self.parent().close()
@@ -215,7 +205,7 @@ class WindowStateManager(ManagerBase):
     def set_pause_minimized(self, is_pause):
         self._ctx.is_pause_minimized = is_pause
 
-    def forget_minimize_pause(self):
+    def forget_minimize_pause(self) -> None:
         """Played or paused while minimized, by the media keys: the videos
         are left as they are on return, rather than played again."""
 
@@ -230,7 +220,7 @@ class WindowStateManager(ManagerBase):
         if not self.parent().isMaximized() and not self.parent().isFullScreen():
             self.parent().resize(QSize(*PLAYER_INITIAL_SIZE))
 
-    def activate_window(self):
+    def activate_window(self) -> None:
         window = self.parent()
 
         if self._is_in_tray:
@@ -243,7 +233,7 @@ class WindowStateManager(ManagerBase):
         window.raise_()
         window.activateWindow()
 
-    def toggle_window(self):
+    def toggle_window(self) -> None:
         """The tray icon clicked: the window back, or off to the tray."""
 
         if self.is_window_away():
@@ -282,7 +272,7 @@ class WindowStateManager(ManagerBase):
         self._update_away()
 
         if Settings().get("player/tray_stop_video"):
-            self._ctx.commands.set_video_decoding_stopped(True)
+            self._app.video_blocks.set_video_decoding_stopped(True)
 
         return True
 
@@ -306,7 +296,7 @@ class WindowStateManager(ManagerBase):
 
         # the pictures back on a window that is up to show them
         if self._ctx.is_video_decoding_stopped:
-            self._ctx.commands.set_video_decoding_stopped(False)
+            self._app.video_blocks.set_video_decoding_stopped(False)
 
     def _hide_other_windows(self):
         player = self.parent()

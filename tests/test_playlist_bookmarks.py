@@ -22,6 +22,7 @@ from gridplayer.player.managers.bookmarks import BookmarksManager, BookmarksRegi
 from gridplayer.player.managers.settings import SettingsManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
+from tests.conftest import app_of
 
 URL = "https://example.com/watch?v=1"
 
@@ -193,9 +194,8 @@ class TestSharing:
 def _settings_manager(is_confirmed):
     parent = QWidget()
     manager = SettingsManager(
-        context=SimpleNamespace(
-            commands=SimpleNamespace(confirm_bookmarks_shared=lambda _: is_confirmed)
-        ),
+        context=SimpleNamespace(),
+        app=app_of(bookmarks={"confirm_bookmarks_shared": lambda _: is_confirmed}),
         parent=parent,
     )
     manager.kept_parent = parent

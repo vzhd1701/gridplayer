@@ -272,7 +272,7 @@ def _never_activated(place) -> None:
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setWindowFlag(Qt.WindowType.WindowDoesNotAcceptFocus)
         place(self, lambda: real_show(self))
-        self._context.commands.activate_window = _ignore
+        self.app.window_state.activate_window = _ignore
 
     QWidget.show = show
     _never_throttled()

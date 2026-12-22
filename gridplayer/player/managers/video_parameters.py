@@ -1044,7 +1044,7 @@ class VideoParametersManager(ManagerBase):
                 do_playback(block, name, value)
         elif name == "make_list" and len(blocks) == 1:
             # the lists' to ask about, over the window
-            self._ctx.commands.make_list_for(blocks[0], parent=self._window)
+            self._app.lists.make_list_for(blocks[0], parent=self._window)
         elif len(blocks) == 1:
             do_playback(blocks[0], name, value, window=self._window)
 
@@ -1150,7 +1150,7 @@ class VideoParametersManager(ManagerBase):
     def _fill_sync_menu(self, key: str, menu):
         """A switch's settings, as the Sync menu has them."""
 
-        self._ctx.commands.fill_menu(menu, SYNC_MENUS[key])
+        self._app.menu.fill_menu(menu, SYNC_MENUS[key])
 
     def _reset_card(self, card: str):
         """A card's settings as a new video has them, for the videos picked."""

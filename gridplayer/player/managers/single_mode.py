@@ -5,21 +5,7 @@ from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.layout.strip import StripVideos
-
-
-def video_shown_alone(ctx):
-    """The one video in sight on its own, None with several: the only one
-    open, or in Single Mode the one shown big, not those in the strip. The
-    window and the system's media controls are named after it."""
-
-    video_blocks = list(ctx.video_blocks)
-
-    if ctx.is_single_mode:
-        # closed, it is still the big one until Single Mode hears of it
-        big = ctx.commands.single_mode_video()
-        return big if any(vb is big for vb in video_blocks) else None
-
-    return video_blocks[0] if len(video_blocks) == 1 else None
+from gridplayer.widgets.video_block import VideoBlock
 
 
 def video_name(vb) -> str:
@@ -94,13 +80,6 @@ class SingleModeManager(ManagerBase):
             "is_crop": lambda crop: self.crop() == crop,
         }
 
-    @property
-    def commands(self):
-        return {
-            "single_mode_video": self.single_mode_video,
-            "strip_videos": self.strip_videos,
-        }
-
     def set_video_count(self, video_count):
         """Exit single mode when number of videos change"""
 
@@ -132,7 +111,7 @@ class SingleModeManager(ManagerBase):
         self._main.show()
         self.mode_changed.emit()
         self.apply_crop()
-        self._ctx.commands.update_active_under_mouse()
+        self._app.active_block.update_active_under_mouse()
 
     def is_single_mode_available(self):
         return (
@@ -140,7 +119,21 @@ class SingleModeManager(ManagerBase):
             and self._ctx.commands.grid_cell_count() > 1
         )
 
-    def single_mode_video(self):
+    def video_shown_alone(self) -> VideoBlock | None:
+        """The one video in sight on its own, None with several: the only one
+        open, or in Single Mode the one shown big, not those in the strip. The
+        window and the system's media controls are named after it."""
+
+        video_blocks = list(self._ctx.video_blocks)
+
+        if self._ctx.is_single_mode:
+            # closed, it is still the big one until Single Mode hears of it
+            big = self.single_mode_video()
+            return big if any(vb is big for vb in video_blocks) else None
+
+        return video_blocks[0] if len(video_blocks) == 1 else None
+
+    def single_mode_video(self) -> VideoBlock | None:
         """The video shown big, in Single Mode."""
 
         return self._main if self._ctx.is_single_mode else None
@@ -352,7 +345,7 @@ class SingleModeManager(ManagerBase):
         self.mode_changed.emit()
         # another video under the pointer now, the one shown big till now;
         # with a button held, once it is let go of
-        self._ctx.commands.update_active_under_mouse()
+        self._app.active_block.update_active_under_mouse()
 
     def _set_main(self, vb):
         # the one shown big till now in the place it leaves in the strip

@@ -64,18 +64,14 @@ def _manager(shapes) -> GridManager:
     # an area of 1000 by 500, as the grid has no place of its own yet
     parent = QWidget()
     parent.resize(1000, 500)
-    commands = SimpleNamespace(
-        remove_video_blocks=lambda *_a, **_k: None,
-        add_video_blocks=lambda videos: videos,
-    )
     ctx = SimpleNamespace(
         video_blocks=_Blocks(shapes),
         is_shuffle_on_load=False,
         is_single_mode=False,
-        commands=commands,
     )
     manager = GridManager(context=ctx, app=app_closing_quietly(), parent=parent)
     manager._keep_parent = parent
+    manager._app.video_blocks.add_videos = lambda videos: videos
     return manager
 
 
@@ -790,8 +786,8 @@ def _adding(manager):
     blocks there are."""
 
     blocks = manager._ctx.video_blocks
-    manager._ctx.commands.video_count_batch = contextlib.nullcontext
-    manager._ctx.commands.add_video_blocks = blocks.blocks_for_ids
+    manager._app.video_blocks.batch = contextlib.nullcontext
+    manager._app.video_blocks.add_videos = blocks.blocks_for_ids
     return blocks
 
 
@@ -823,13 +819,13 @@ def test_a_video_reopened_with_no_tile_is_made_its_videos_shape_once_known():
 def test_a_drop_with_no_room_asks_first_and_cancelled_adds_nothing(mocker):
     manager = _manager({"A": 2.0})
     _free(manager, A=(0, 0, 1000, 500))
-    manager._ctx.commands.add_video_blocks = Mock()
+    manager._app.video_blocks.add_videos = Mock()
     question = _question(mocker)
 
     manager.cmd_layout_drop(["new.mp4"], None, None, DropZone.CENTER, False)
 
     question.assert_called_once()
-    manager._ctx.commands.add_video_blocks.assert_not_called()
+    manager._app.video_blocks.add_videos.assert_not_called()
 
 
 def test_a_tile_put_back_on_esc_leaves_nothing_to_undo():

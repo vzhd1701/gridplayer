@@ -10,6 +10,7 @@ from gridplayer.params.actions import ACTIONS
 from gridplayer.player.managers.actions import ActionsManager, acts_on_active
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.playlist_settings import PlaylistSettings
+from tests.conftest import app_of
 
 
 @pytest.fixture
@@ -19,9 +20,8 @@ def manager(monkeypatch):
 
     manager = Mock()
     manager._invoking = False
-    manager._ctx = SimpleNamespace(
-        active_block=object(), commands=SimpleNamespace(active=Mock())
-    )
+    manager._ctx = SimpleNamespace(active_block=object())
+    manager._app = app_of(active_block={"cmd_active": Mock()})
     return manager
 
 
@@ -37,7 +37,7 @@ def _run(manager, *, is_on_active):
 def test_a_key_on_the_active_video_shows_its_overlay(manager):
     _run(manager, is_on_active=True)
 
-    manager._ctx.commands.active.assert_called_once_with("show_overlay")
+    manager._app.active_block.cmd_active.assert_called_once_with("show_overlay")
 
 
 def test_it_is_told_by_the_command_the_active_block_manager_gives():
@@ -56,7 +56,7 @@ def test_it_is_told_by_the_command_the_active_block_manager_gives():
 def test_a_key_on_all_videos_leaves_the_overlays_alone(manager):
     _run(manager, is_on_active=False)
 
-    manager._ctx.commands.active.assert_not_called()
+    manager._app.active_block.cmd_active.assert_not_called()
 
 
 def test_not_when_turned_off(manager):
@@ -64,7 +64,7 @@ def test_not_when_turned_off(manager):
 
     _run(manager, is_on_active=True)
 
-    manager._ctx.commands.active.assert_not_called()
+    manager._app.active_block.cmd_active.assert_not_called()
 
 
 def test_not_with_another_app_in_front(manager, monkeypatch):
@@ -74,7 +74,7 @@ def test_not_with_another_app_in_front(manager, monkeypatch):
 
     _run(manager, is_on_active=True)
 
-    manager._ctx.commands.active.assert_not_called()
+    manager._app.active_block.cmd_active.assert_not_called()
 
 
 def test_a_disabled_action_shows_nothing(manager):
@@ -85,7 +85,7 @@ def test_a_disabled_action_shows_nothing(manager):
     )
 
     command.assert_not_called()
-    manager._ctx.commands.active.assert_not_called()
+    manager._app.active_block.cmd_active.assert_not_called()
 
 
 def test_not_on_another_video_left_once_the_key_closed_its_own(manager):
@@ -98,4 +98,4 @@ def test_not_on_another_video_left_once_the_key_closed_its_own(manager):
         manager, SimpleNamespace(is_enabled=True), close, is_on_active=True
     )
 
-    manager._ctx.commands.active.assert_not_called()
+    manager._app.active_block.cmd_active.assert_not_called()

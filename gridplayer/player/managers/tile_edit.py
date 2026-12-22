@@ -18,13 +18,6 @@ class TileEditManager(LayoutEditManager):
 
     is_tiles = True
 
-    @property
-    def commands(self):
-        return {
-            "edit_free_tiles": self.cmd_edit_free_tiles,
-            "is_editing_free_tiles": self.is_editing,
-        }
-
     def cmd_edit_free_tiles(self, switched_from=None, mode=GridMode.FREE):
         """The tiles edited, made Free Tiles first, or Mosaic, from
         another grid."""
@@ -41,7 +34,7 @@ class TileEditManager(LayoutEditManager):
             return
 
         editor = TileEditor(
-            drag_of=commands.tile_drag_of,
+            drag_of=self._app.free_tiles.tile_drag_of,
             settings=TileSettings(
                 overlap=commands.tile_overlap,
                 set_overlap=commands.set_tile_overlap,
@@ -52,10 +45,10 @@ class TileEditManager(LayoutEditManager):
                 is_reordered=commands.is_grid_reorder,
                 set_reordered=self._set_reordered,
                 is_mosaic=lambda: commands.is_grid_mode_set_to(GridMode.MOSAIC),
-                is_snapping=commands.is_grid_line_snap,
+                is_snapping=self._app.grid_lines.is_snapping,
                 set_snapping=self._set_snapping,
-                snaps=commands.tile_snaps,
-                set_snaps=commands.set_tile_snaps,
+                snaps=self._app.free_tiles.tile_snaps,
+                set_snaps=self._app.free_tiles.set_tile_snaps,
                 pull=commands.tile_pull,
                 set_pull=commands.set_tile_pull,
                 is_animated=commands.is_tile_animate,
@@ -118,8 +111,8 @@ class TileEditManager(LayoutEditManager):
             self._ctx.commands.toggle_tile_auto_lock()
 
     def _set_snapping(self, is_snapping: bool):
-        if self._ctx.commands.is_grid_line_snap() != is_snapping:
-            self._ctx.commands.toggle_grid_line_snap()
+        if self._app.grid_lines.is_snapping() != is_snapping:
+            self._app.grid_lines.toggle_snapping()
 
     def _set_reordered(self, is_reordered: bool):
         if self._ctx.commands.is_grid_reorder() != is_reordered:

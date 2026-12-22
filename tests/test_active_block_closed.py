@@ -5,6 +5,7 @@ import pytest
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.player.managers.active_block import ActiveBlockManager
+from tests.conftest import app_of, video_shown_alone
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -19,6 +20,9 @@ def _manager(mocker, active):
     manager._ctx.active_block = active
     manager._ctx.video_blocks = []
     manager._ctx.is_single_mode = False
+    manager._app = app_of(
+        single_mode={"video_shown_alone": lambda: video_shown_alone(manager._ctx)}
+    )
     return manager
 
 
@@ -51,8 +55,8 @@ class TestOneVideoInSight:
         manager = _manager(mocker, None)
         manager._ctx.video_blocks = blocks
         manager._ctx.is_single_mode = single_mode_video is not None
-        manager._ctx.commands = SimpleNamespace(
-            single_mode_video=lambda: single_mode_video
+        manager._app.single_mode.video_shown_alone = lambda: video_shown_alone(
+            manager._ctx, big=lambda: single_mode_video
         )
         return manager
 

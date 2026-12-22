@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from pathlib import Path
 
 from PyQt6.QtCore import pyqtSignal
@@ -46,13 +47,6 @@ class RecentListManager(ManagerBase):
             "playlists_menu": self.menu_generator_recent_playlists,
         }
 
-    @property
-    def commands(self):
-        return {
-            "add_recent_videos": self.add_recent_videos,
-            "add_recent_uris": self.add_recent_uris,
-        }
-
     def is_recent_list_enabled(self):
         return Settings().get("player/recent_list_enabled")
 
@@ -94,7 +88,7 @@ class RecentListManager(ManagerBase):
             return
 
         # a folder or a list is read again, for what is in it now
-        self._ctx.commands.add_media([uri])
+        self._app.add_videos.add_media([uri])
 
     def cmd_clear_recent_videos(self) -> None:
         Settings().reset("recent_list_videos")
@@ -105,7 +99,7 @@ class RecentListManager(ManagerBase):
     def add_recent_videos(self, videos: list[Video]) -> None:
         self.add_recent_uris([v.uri for v in videos])
 
-    def add_recent_uris(self, uris) -> None:
+    def add_recent_uris(self, uris: Iterable) -> None:
         """Files and links, and folders and lists by where they were read
         from, to add again from the recent list."""
 

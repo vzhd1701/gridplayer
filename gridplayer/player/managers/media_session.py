@@ -1,7 +1,7 @@
 from PyQt6.QtCore import QTimer
 
 from gridplayer.player.managers.base import ManagerBase
-from gridplayer.player.managers.single_mode import video_name, video_shown_alone
+from gridplayer.player.managers.single_mode import video_name
 from gridplayer.settings import Settings
 from gridplayer.utils.media_session import (
     KEY_PAUSE,
@@ -105,14 +105,14 @@ class MediaSessionManager(ManagerBase):
 
         # played or paused while away, minimized or in the tray, the videos
         # stay as left on return
-        if self._ctx.commands.is_window_away():
-            self._ctx.commands.forget_minimize_pause()
+        if self._app.window_state.is_window_away():
+            self._app.window_state.forget_minimize_pause()
 
         self.refresh()
 
     def raise_window(self):
         # minimized or in the tray, it comes back as well
-        self._ctx.commands.activate_window()
+        self._app.window_state.activate_window()
 
     def _action_for(self, key):
         actions = self._ctx.actions_manager
@@ -170,13 +170,13 @@ class MediaSessionManager(ManagerBase):
         return MediaState(status=status, title=self._title(), keys=keys)
 
     def _title(self) -> str:
-        alone = video_shown_alone(self._ctx)
+        alone = self._app.single_mode.video_shown_alone()
         if alone is not None:
             return video_name(alone)
 
         video_blocks = list(self._ctx.video_blocks)
 
-        playlist_path = self._ctx.commands.saved_playlist_path()
+        playlist_path = self._app.playlist.saved_playlist_path()
         if playlist_path is not None:
             return playlist_path.stem
 

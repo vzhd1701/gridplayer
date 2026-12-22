@@ -121,8 +121,8 @@ def scenario(d):
         d,
         drawn,
         "in the tray",
-        d.ctx.commands.toggle_window,
-        d.ctx.commands.toggle_window,
+        d.managers.window_state.toggle_window,
+        d.managers.window_state.toggle_window,
     )
 
     d.note("end", second)
@@ -130,7 +130,7 @@ def scenario(d):
 
 def _away_and_back(d, drawn, how, go, come_back):
     go()
-    d.wait_until(d.ctx.commands.is_window_away, f"the window {how}")
+    d.wait_until(d.managers.window_state.is_window_away, f"the window {how}")
     d.pump(0.5)
 
     cell = d.cells[0]
@@ -154,7 +154,8 @@ def _away_and_back(d, drawn, how, go, come_back):
 
     come_back()
     d.wait_until(
-        lambda: not d.ctx.commands.is_window_away(), f"the window back from {how}"
+        lambda: not d.managers.window_state.is_window_away(),
+        f"the window back from {how}",
     )
     # timed from when it's seen: macOS animates a minimized window back first, for
     # 2 s on a Mac with no GPU

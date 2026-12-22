@@ -123,15 +123,6 @@ class FreeTilesManager(LayoutDragManager):
             "is_snap": self.is_tile_snap,
         }
 
-    @property
-    def commands(self):
-        return {
-            "is_tile_pressed": self.is_tile_pressed,
-            "tile_snaps": self.tile_snaps,
-            "set_tile_snaps": self.set_tile_snaps,
-            "tile_drag_of": self.tile_drag_of,
-        }
-
     def is_tile_snap(self, snap: TileSnap) -> bool:
         return snap in PlaylistSettings().get("playlist/tile_snaps")
 
@@ -331,7 +322,7 @@ class FreeTilesManager(LayoutDragManager):
         block = self._ctx.video_blocks.by_video_id(video_id)
         if block is None or block.overlay.is_control_at(QCursor.pos()):
             return False
-        return not self._ctx.commands.is_pan_press(event)
+        return not self._app.pan.is_pan_press(event)
 
     def _is_control_at(self, video_id: str, global_pos: QPoint) -> bool:
         block = self._ctx.video_blocks.by_video_id(video_id)
@@ -388,7 +379,7 @@ class FreeTilesManager(LayoutDragManager):
         local = global_pos - self._page.topLeft()
         is_snapping = (
             not modifiers & Qt.KeyboardModifier.AltModifier
-            and self._ctx.commands.is_grid_line_snap()
+            and self._app.grid_lines.is_snapping()
         )
         keeps_shape = not modifiers & Qt.KeyboardModifier.ShiftModifier
 

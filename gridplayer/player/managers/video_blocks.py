@@ -1,4 +1,5 @@
 import contextlib
+from collections.abc import Generator, Iterable
 from functools import partial
 from operator import attrgetter
 
@@ -251,18 +252,6 @@ class VideoBlocksManager(ManagerBase):
             "is_overlay_off": lambda: self._ctx.overlay.is_never,
             "is_overlay_hide_on_timeout": lambda: not self._ctx.overlay.is_always,
             "is_overlay_border": lambda: self._ctx.overlay.is_border,
-        }
-
-    @property
-    def commands(self):
-        return {
-            "set_layout_drag": self.cmd_set_layout_drag,
-            "set_video_decoding_stopped": self.set_video_decoding_stopped,
-            "forget_synced_view": self.forget_synced_view,
-            "set_overlays_suppressed": self.set_overlays_suppressed,
-            "add_video_blocks": self.add_videos,
-            "remove_video_blocks": self.remove_videos,
-            "video_count_batch": self.batch,
         }
 
     def cmd_all(self, command, *args):
@@ -631,7 +620,7 @@ class VideoBlocksManager(ManagerBase):
         PlaylistSettings().set("playlist/rate_sync", value)
         self.set_rate_sync(value)
 
-    def forget_synced_view(self):
+    def forget_synced_view(self) -> None:
         """Let a video that loads from now on show its own view, as it has
         it, until the next zoom or move is synced. Once a snapshot's views
         are put in place, say."""
@@ -943,7 +932,7 @@ class VideoBlocksManager(ManagerBase):
             self._count_batch_depth -= 1
 
     @contextlib.contextmanager
-    def batch(self):
+    def batch(self) -> Generator[None]:
         self._count_batch_depth += 1
         try:
             yield
@@ -958,14 +947,14 @@ class VideoBlocksManager(ManagerBase):
     def _emit_video_count(self):
         self.video_count_changed.emit(len(self._ctx.video_blocks))
 
-    def add_videos(self, videos):
+    def add_videos(self, videos: Iterable[Video]) -> list[VideoBlock]:
         videos = list(videos)
         added = [self._add_video_block(v) for v in videos]
         if not self._in_count_batch():
             self._emit_video_count()
         return added
 
-    def remove_videos(self, video_ids):
+    def remove_videos(self, video_ids: Iterable[str]) -> None:
         leftover_set = set(video_ids)
         if not leftover_set:
             return

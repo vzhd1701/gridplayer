@@ -347,7 +347,7 @@ class ActionsManager(ManagerBase):
     def handle_mouse_event(self, event) -> bool:
         """Resolve mouse event via keymap and trigger. Returns True if handled."""
 
-        if self._ctx.commands.handle_fake_drag_click(event):
+        if self._app.drag_n_drop.handle_fake_drag_click(event):
             return True
 
         try:
@@ -460,7 +460,7 @@ class ActionsManager(ManagerBase):
             and PlaylistSettings().get("playlist/overlay_on_keys")
             and QApplication.activeWindow() is not None
         ):
-            self._ctx.commands.active("show_overlay")
+            self._app.active_block.cmd_active("show_overlay")
 
     def _map_dynamic_functions(self, action, cmd):
         dynamic_functions = [
