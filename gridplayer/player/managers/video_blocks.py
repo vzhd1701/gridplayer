@@ -15,6 +15,7 @@ from gridplayer.mpv_player.audio_effects import unavailable_effects
 from gridplayer.params.sponsorblock import SPONSORBLOCK_SETTINGS
 from gridplayer.params.static import (
     MAX_LIST_FAIL_WAIT_SEC,
+    MAX_RELOAD_MIN,
     OverlayShow,
     SeekSyncMode,
 )
@@ -359,8 +360,12 @@ class VideoBlocksManager(ManagerBase):
             ),
             special_text=translate("Auto Reload Timer", "Disabled"),
             _min=0,
-            _max=1000,
+            _max=MAX_RELOAD_MIN,
+            cancel_value=None,
         )
+
+        if time_minutes is None:
+            return
 
         self._to_each("stream.set_reload_timer", time_minutes)
 

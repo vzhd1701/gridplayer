@@ -1,0 +1,64 @@
+"""Auto Reload is a live stream's: it reloads it, and nothing the cell plays or is after
+it. Cancel in the window for all videos leaves their timers."""
+
+# in place of the minutes the timer goes by
+SOON_MS = 1500
+
+
+def _players_seen(d, cell, seconds: float) -> int:
+    """How many players the cell had, one after the other."""
+
+    seen = []
+
+    def look():
+        driver = cell.video_driver
+        if driver is not None and (not seen or seen[-1] is not driver):
+            seen.append(driver)
+
+    for _ in range(round(seconds / 0.05)):
+        look()
+        d.pump(0.05)
+
+    return len(seen)
+
+
+def _reload_soon(d, cell):
+    timer = cell.stream._reload_timer
+    d.check("its timer runs", timer.isActive())
+    timer.setInterval(SOON_MS)
+
+
+def scenario(d):
+    live = d.serve_live(d.media.hls / "v0")
+    d.open(live.url)
+    cell = d.wait_for_cell("live.m3u8")
+    cell.stream.set_reload_timer(7)
+
+    d.through_modal(
+        lambda: d.act(cell, "stream.auto_reload.all"), "QCustomSpinboxInput"
+    )
+    d.check(
+        "Cancel for all: still 7 minutes",
+        cell.video_params.auto_reload_timer_min == 7,
+        cell.video_params.auto_reload_timer_min,
+    )
+
+    _reload_soon(d, cell)
+    d.check("the live stream is opened again", _players_seen(d, cell, 4) > 1)
+
+    d.wait_until(lambda: cell.is_video_initialized, "the live stream plays")
+    _reload_soon(d, cell)
+    cell.navigation.switch_to(d.media.clips[0])
+    d.wait_until(lambda: cell.is_video_initialized and not cell.is_live, "a file plays")
+    players = _players_seen(d, cell, 4)
+    d.check("a file after it isn't opened again", players == 1, players)
+
+    cell.navigation.switch_to(live.url)
+    d.wait_until(lambda: cell.is_video_initialized and cell.is_live, "live again")
+    _reload_soon(d, cell)
+    d.act(cell, "playback.stop")
+    # as a site names it
+    cell.title = "The site's title"
+    d.pump(4)
+    d.check("a stopped one keeps its title", cell.title == "The site's title")
+    d.check("and stays stopped", cell.is_stopped and cell.video_driver is None)
