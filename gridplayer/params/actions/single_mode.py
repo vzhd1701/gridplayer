@@ -10,21 +10,21 @@ from gridplayer.utils.command_helpers import AND, NOT
 # Single Mode's strip, picked while in it, as Next and Previous Video are
 _IN_SINGLE_MODE = AND("is_single_mode", "is_more_than_one_video")
 
-# the Crop Limit menu's items, by their names in the keymap
+# the Crop Limit menu's items, by their ids
 _SINGLE_MODE_CROP_ITEMS = tuple(
-    (f"Crop When Big {crop}%", crop) for crop in SINGLE_MODE_CROPS
+    (f"single_mode.crop.{crop}", crop) for crop in SINGLE_MODE_CROPS
 )
 
-# the Strip Mode menu's items: their names in the keymap, and icons
+# the Strip Mode menu's items: their ids and icons
 _STRIP_MODE_ITEMS = (
-    ("Single Mode Strip Off", StripMode.OFF, "empty"),
-    ("Single Mode Strip", StripMode.SWAP, "single-mode-strip"),
-    ("Single Mode Fixed Strip", StripMode.FIXED, "single-mode-fixed-strip"),
+    ("single_mode.strip.off", StripMode.OFF, "empty"),
+    ("single_mode.strip.swap", StripMode.SWAP, "single-mode-strip"),
+    ("single_mode.strip.fixed", StripMode.FIXED, "single-mode-fixed-strip"),
 )
 
 SINGLE_MODE_ACTIONS = MappingProxyType(
     {
-        "Single Mode ON / OFF": {
+        "single_mode.toggle": {
             "title": (
                 later.translate("Actions", "Enter Single Mode"),
                 later.translate("Actions", "Leave Single Mode"),
@@ -35,7 +35,7 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
             "show_if": "is_single_mode_available",
             "func": "toggle_single_video",
         },
-        "Show Big": {
+        "single_mode.show_big": {
             "title": later.translate("Actions", "Show Big"),
             "keys": ["Double Click"],
             # on a video in the strip, its keys go to it rather than to any
@@ -57,7 +57,7 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
             for name, mode, icon in _STRIP_MODE_ITEMS
         },
         **{
-            f"Strip Side {side.name.title()}": {
+            f"single_mode.strip_side.{side.value}": {
                 "title": later.choice(choices.strip_sides, side),
                 "icon": "empty",
                 "func": ("set_single_mode_strip_side", side),
@@ -79,14 +79,14 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
             }
             for name, crop in _SINGLE_MODE_CROP_ITEMS
         },
-        "Previous Video": {
+        "single_mode.previous_video": {
             "title": later.translate("Actions", "Previous Video"),
             "keys": ["B", "Media Previous"],
             "icon": "previous-video",
             "func": "previous_single_video",
             "show_if": _IN_SINGLE_MODE,
         },
-        "Next Video": {
+        "single_mode.next_video": {
             "title": later.translate("Actions", "Next Video"),
             "keys": ["N", "Media Next"],
             "icon": "next-video",

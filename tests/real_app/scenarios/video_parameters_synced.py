@@ -24,7 +24,7 @@ def scenario(d):
     )
     cells = list(d.cells)
     manager = d.player._managers_inst["video_parameters"]
-    d.act(cells[0], "Video Parameters")
+    d.act(cells[0], "picture.parameters")
     window = manager._window
     d.wait_until(window.isVisible, "the window is open")
     window.map_clicked.emit(cells[1].video_id, True)

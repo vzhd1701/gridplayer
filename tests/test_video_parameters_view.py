@@ -905,7 +905,7 @@ class TestZoomSynced:
 
         manager, _, ctx = setup
         ctx.actions = {
-            "Sync Zoom and Position": Mock(
+            "sync.view": Mock(
                 trigger=lambda: setattr(ctx, "is_view_sync", not ctx.is_view_sync)
             )
         }

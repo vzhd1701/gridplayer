@@ -1540,7 +1540,7 @@ def test_parameters_is_above_close_in_the_cells_menu():
 
     menu = SECTIONS["video_active"]
 
-    assert menu.index("Video Parameters") == menu.index("Close") - 1
+    assert menu.index("picture.parameters") == menu.index("video.close") - 1
 
 
 def _pick_all(manager):

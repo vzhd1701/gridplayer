@@ -290,7 +290,7 @@ def test_migrate_mouse_triggers_keeps_the_rest_of_the_keymap(tmp_path):
     settings = _make_settings(
         tmp_path,
         {
-            "player/keymap": '{"Play / Pause": ["P"], "gesture:pan": ["Back-Drag"]}',
+            "player/keymap": '{"playback.play_pause": ["P"], "gesture:pan": ["Back-Drag"]}',
             "player/pan_trigger": "shift",
             "player/zoom_select_trigger": "alt",
         },
@@ -300,7 +300,7 @@ def test_migrate_mouse_triggers_keeps_the_rest_of_the_keymap(tmp_path):
 
     # one already in the keymap is newer than the setting it came from
     assert settings.get("player/keymap").root == {
-        "Play / Pause": ["P"],
+        "playback.play_pause": ["P"],
         "gesture:pan": ["Back-Drag"],
         "gesture:zoom_select": ["Alt+Drag"],
     }
@@ -341,25 +341,55 @@ def test_migrate_aspect_keeps_a_view_mode_already_set(tmp_path):
     assert settings.settings.value("video_defaults/cell_view_mode") == "stretch"
 
 
-def test_migrate_aspect_shortcuts_to_the_view_mode_items(tmp_path):
+def test_shortcuts_saved_by_the_actions_old_names_go_to_their_ids(tmp_path):
     settings = _make_settings(
         tmp_path,
         {
             "player/keymap": (
                 '{"Play / Pause": ["P"], "Aspect Fit": ["F2"],'
-                ' "Aspect None": ["F3"], "Aspect Stretch [ALL]": ["Ctrl+F4"]}'
+                ' "Aspect Stretch [ALL]": ["Ctrl+F4"], "Stop": [],'
+                ' "Audio Delay Set [ALL]": ["F3"], "gesture:pan": ["Alt+Drag"],'
+                ' "Not Known": ["F5"]}'
             ),
         },
     )
 
-    settings._migrate_aspect_to_cell_view_mode()
+    settings._migrate_action_names()
 
-    assert settings.get("player/keymap").root == {
-        "Play / Pause": ["P"],
-        "View Mode Fill": ["F2"],
-        "View Mode Fit": ["F3"],
-        "View Mode Stretch [ALL]": ["Ctrl+F4"],
+    keymap = {
+        "playback.play_pause": ["P"],
+        "view.mode.fill": ["F2"],
+        "view.mode.stretch.all": ["Ctrl+F4"],
+        "playback.stop": [],
+        "audio.delay.set.all": ["F3"],
+        "gesture:pan": ["Alt+Drag"],
+        "Not Known": ["F5"],
     }
+    assert settings.get("player/keymap").root == keymap
+
+    # and again: nothing left to do
+    saved = settings.settings.value("player/keymap")
+    settings._migrate_action_names()
+    assert settings.settings.value("player/keymap") == saved
+
+
+def test_a_shortcut_saved_by_the_id_too_keeps_the_ids(tmp_path):
+    settings = _make_settings(
+        tmp_path,
+        {"player/keymap": '{"Stop": ["F2"], "playback.stop": ["F3"]}'},
+    )
+
+    settings._migrate_action_names()
+
+    assert settings.get("player/keymap").root == {"playback.stop": ["F3"]}
+
+
+def test_no_keymap_is_written_where_none_was_saved(tmp_path):
+    settings = _make_settings(tmp_path, {"player/language": "en_US"})
+
+    settings._migrate_action_names()
+
+    assert not settings.settings.contains("player/keymap")
 
 
 def test_migrate_aspect_noop_without_legacy_keys(tmp_path):

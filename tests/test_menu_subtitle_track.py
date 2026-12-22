@@ -167,7 +167,7 @@ def test_the_submenu_is_wired_into_the_video_menu():
         if isinstance(item, tuple) and item[0] == "Subtitles"
     )
 
-    assert subtitles[1] == "Subtitle Track"
+    assert subtitles[1] == "subtitles.track"
 
 
 class TestWhatIsOnOffer:

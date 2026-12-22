@@ -11,7 +11,7 @@ def _ids(d):
 
 def _reload(d):
     old = list(d.cells)
-    d.act(old[0], "Reload [ALL]")
+    d.act(old[0], "video.reload.all")
     d.wait_until(lambda: len(d.cells) == 3 and not set(old) & set(d.cells), "new cells")
     d.wait_until(lambda: all(c.is_playable for c in d.cells), "loaded again")
     # the old ones gone for good, as they are in the app's own event loop
@@ -36,9 +36,9 @@ def scenario(d):
     d.wait_until(lambda: not _paused(d), "playing")
     ids = _ids(d)
 
-    d.act(d.cells[0], "Save Snapshot (1)")
+    d.act(d.cells[0], "snapshots.save.1")
     before = d.ctx.grid_state.copy()
-    d.act(d.cells[0], "Free Tiles")
+    d.act(d.cells[0], "grid.mode.free_tiles")
     d.pump(0.3)
     d.check("something to undo", commands.is_grid_undoable())
 
@@ -48,15 +48,15 @@ def scenario(d):
     d.check("the snapshot kept", commands.is_snapshot_exists(1))
     d.check("undo kept", commands.is_grid_undoable())
 
-    d.act(d.cells[0], "Undo Grid Change")
+    d.act(d.cells[0], "grid.undo")
     d.pump(0.3)
     d.check("undone", d.ctx.grid_state.mode == before.mode, d.ctx.grid_state.mode)
-    d.act(d.cells[0], "Load Snapshot (1)")
+    d.act(d.cells[0], "snapshots.load.1")
     d.pump(0.5)
     d.check("the snapshot loads", len(d.cells) == 3)
 
     big = ids[1]
-    d.act(d.cells[1], "Single Mode ON / OFF")
+    d.act(d.cells[1], "single_mode.toggle")
     d.pump(0.5)
     others = [i for i in ids if i != big]
     d.check("the others paused", _paused(d) == others, _paused(d))
@@ -71,12 +71,12 @@ def scenario(d):
     d.check("the others still paused", _paused(d) == others, _paused(d))
     d.shot("single")
 
-    d.act(d.cells[1], "Single Mode ON / OFF")
+    d.act(d.cells[1], "single_mode.toggle")
     d.wait_until(lambda: not _paused(d), "all playing once left")
     d.check("all in sight", _shown(d) == ids, _shown(d))
 
-    d.act(d.cells[1], "Single Mode ON / OFF")
-    d.act(d.cells[1], "Single Mode Strip")
+    d.act(d.cells[1], "single_mode.toggle")
+    d.act(d.cells[1], "single_mode.strip.swap")
     d.pump(0.5)
     _reload(d)
     d.check("Single Mode with the strip", d.ctx.is_single_mode)
@@ -85,7 +85,7 @@ def scenario(d):
     d.shot("strip")
 
     # left at once, the others still loading
-    d.act(d.cells[1], "Single Mode Strip Off")
+    d.act(d.cells[1], "single_mode.strip.off")
     d.pump(0.5)
     d.check("the others paused again", _paused(d) == others, _paused(d))
     commands.reload_all()

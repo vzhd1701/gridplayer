@@ -154,7 +154,7 @@ def scenario(d):
 
     # the cells made tiles, nothing moving
     cells = {c.video_params.uri.name: c.geometry() for c in d.cells}
-    d.act(d.cells[0], "Free Tiles")
+    d.act(d.cells[0], "grid.mode.free_tiles")
     d.pump(0.3)
     d.check("Free Tiles", d.ctx.commands.is_grid_free())
     now = {c.video_params.uri.name: c.geometry() for c in d.cells}
@@ -268,7 +268,7 @@ def scenario(d):
     d.check("let go of on leaving", manager._drag is None)
     d.check("nothing shown once left", not left_shown, left_shown)
     _mouse(d, "release", _at(d, 124, 270))
-    d.act(d.cells[0], "Undo Grid Change")
+    d.act(d.cells[0], "grid.undo")
     d.pump(0.3)
     c_rect = _rects(d)["c.mp4"]
     d.check("undone, c back", _near(c_rect, (20, 200, 260, 335)), c_rect)
@@ -295,13 +295,13 @@ def scenario(d):
 
     # undone, one step back; Arrange, and undone
     by_hand = _rects(d)
-    d.act(d.cells[0], "Arrange Tiles")
+    d.act(d.cells[0], "tiles.arrange")
     d.pump(0.3)
     rects = _rects(d)
     d.check("arranged: none over another", not _overlapping(rects), rects)
     d.check("arranged anew", rects != by_hand, rects)
     d.shot("4_arranged")
-    d.act(d.cells[0], "Undo Grid Change")
+    d.act(d.cells[0], "grid.undo")
     d.pump(0.3)
     d.check("Arrange undone", _rects(d) == by_hand, _rects(d))
 
@@ -319,10 +319,10 @@ def scenario(d):
 
     # Single Mode and back: the tiles as they were
     tiles = dict(_page(d).tiles.tiles)
-    d.act(d.cells[0], "Single Mode ON / OFF")
+    d.act(d.cells[0], "single_mode.toggle")
     d.pump(0.5)
     d.check("Single Mode", d.ctx.is_single_mode)
-    d.act(d.cells[0], "Single Mode ON / OFF")
+    d.act(d.cells[0], "single_mode.toggle")
     d.pump(0.5)
     d.check("the tiles as they were", _page(d).tiles.tiles == tiles)
 
@@ -353,7 +353,7 @@ def scenario(d):
 
     # Keep Tile Sizes, wider: the tiles as big, in the middle, the room
     # beside them free; made back, as before
-    d.act(d.cells[0], "On Window Resize Keep")
+    d.act(d.cells[0], "tiles.window_resize.keep")
     d.pump(0.3)
     stored = dict(free.tiles)
     page_shape = free.page_shape

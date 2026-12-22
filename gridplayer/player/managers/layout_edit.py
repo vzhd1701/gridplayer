@@ -16,23 +16,23 @@ from gridplayer.widgets.layout_editor import LayoutEditor, keys_text
 # the player's actions its keys still do while the layout is edited, by
 # what the editor's buttons for them do
 EDITOR_ACTIONS = {
-    "undo": "Undo Grid Change",
-    "redo": "Redo Grid Change",
-    "reopen": "Reopen Closed Video",
+    "undo": "grid.undo",
+    "redo": "grid.redo",
+    "reopen": "video.reopen_closed",
 }
 # and those of what the editors' bars set, shown there as their keys set
 # it, or of what the tiles are, changed with no button of its own there
 SETTING_ACTIONS = (
-    "Snap Lines",
-    *(f"Snap to {snap.name.replace('_', ' ').title()}" for snap in TileSnap),
-    *(f"Tile Overlap {overlap.name.title()}" for overlap in TileOverlap),
-    *(f"On Window Resize {resize.name.title()}" for resize in TileResize),
-    *(f"Tile Crop {crop}%" for crop in TILE_CROPS),
-    *(f"Pull to Edge {pull.name.title()}" for pull in TilePull),
-    "Animate Tiles",
-    "Lock Tiles You Move",
-    "Unlock All Tiles",
-    "Reorder to Fit",
+    "grid.lines.snap",
+    *(f"tiles.snap.{snap.value}" for snap in TileSnap),
+    *(f"tiles.overlap.{overlap.value}" for overlap in TileOverlap),
+    *(f"tiles.window_resize.{resize.value}" for resize in TileResize),
+    *(f"tiles.crop.{crop}" for crop in TILE_CROPS),
+    *(f"tiles.pull.{pull.value}" for pull in TilePull),
+    "tiles.animate",
+    "tiles.lock_when_moved",
+    "tiles.unlock_all",
+    "grid.reorder_to_fit",
 )
 
 

@@ -227,7 +227,7 @@ class TestResettingAPage:
     def test_shortcuts_go_back_with_their_own_reset(self, settings, make_dialog):
         """Not the page's: Reset all is right there, under the title."""
 
-        settings.set("player/keymap", KeymapOverrides({"Play / Pause": ["F5"]}))
+        settings.set("player/keymap", KeymapOverrides({"playback.play_pause": ["F5"]}))
         dialog = make_dialog()
 
         dialog.show_page("shortcuts")

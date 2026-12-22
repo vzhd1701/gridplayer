@@ -13,12 +13,12 @@ from gridplayer.widgets.keymap_tree_view import DATA_ACTION_ID, fill_keymap_mode
 from tests.conftest import is_block_command
 
 CHAPTER_ACTIONS = (
-    "Previous Chapter",
-    "Next Chapter",
-    "Loop Chapter",
-    "Previous Chapter [ALL]",
-    "Next Chapter [ALL]",
-    "Loop Chapter [ALL]",
+    "seek.previous_chapter",
+    "seek.next_chapter",
+    "loop.chapter",
+    "seek.previous_chapter.all",
+    "seek.next_chapter.all",
+    "loop.chapter.all",
 )
 
 
@@ -33,7 +33,12 @@ class TestWhereTheyAre:
     def test_chapters_sit_in_playback_with_the_list_under_the_jumps(self):
         chapters = _submenu(SECTIONS["video_active"], "Playback", "Chapters")
 
-        assert chapters == ["Previous Chapter", "Next Chapter", "---", "Chapter List"]
+        assert chapters == [
+            "seek.previous_chapter",
+            "seek.next_chapter",
+            "---",
+            "seek.chapter_list",
+        ]
 
     def test_chapters_come_right_after_the_other_jumps(self):
         playback = _submenu(SECTIONS["video_active"], "Playback")
@@ -44,16 +49,16 @@ class TestWhereTheyAre:
     def test_loop_chapter_is_with_the_rest_of_the_loop(self):
         loop = _submenu(SECTIONS["video_active"], "Playback", "Loop")
 
-        assert loop.index("Loop Chapter") == loop.index("Loop Reset") - 1
+        assert loop.index("loop.chapter") == loop.index("loop.reset") - 1
 
     def test_every_video_at_once_can_jump_and_loop_but_has_no_list(self):
         playback = _submenu(SECTIONS["video_all"], "[ALL]", "Playback")
 
         assert _submenu(playback, "Chapters") == [
-            "Previous Chapter [ALL]",
-            "Next Chapter [ALL]",
+            "seek.previous_chapter.all",
+            "seek.next_chapter.all",
         ]
-        assert "Loop Chapter [ALL]" in _submenu(playback, "Loop")
+        assert "loop.chapter.all" in _submenu(playback, "Loop")
 
 
 class TestTheirKeys:
@@ -78,12 +83,12 @@ class TestTheirKeys:
 
         assert set(CHAPTER_ACTIONS) <= action_ids
         # a list of the chapters of one file is nothing to bind a key to
-        assert "Chapter List" not in action_ids
+        assert "seek.chapter_list" not in action_ids
 
 
 class TestWhatTheyCall:
     def test_the_active_video_has_what_they_call(self):
-        for name in ("Previous Chapter", "Next Chapter", "Loop Chapter"):
+        for name in ("seek.previous_chapter", "seek.next_chapter", "loop.chapter"):
             func = ACTIONS[name]["func"]
             method = func[2] if func[1] == "manual_seek" else func[1]
 
@@ -91,15 +96,15 @@ class TestWhatTheyCall:
 
     def test_every_video_is_wired_up_for_them(self):
         for name, method in (
-            ("Previous Chapter [ALL]", "chapters.previous"),
-            ("Next Chapter [ALL]", "chapters.next"),
-            ("Loop Chapter [ALL]", "chapters.loop"),
+            ("seek.previous_chapter.all", "chapters.previous"),
+            ("seek.next_chapter.all", "chapters.next"),
+            ("loop.chapter.all", "chapters.loop"),
         ):
             assert ACTIONS[name]["func"] == ("all", method), name
             assert is_block_command(method), name
 
     def test_jumps_on_the_active_video_are_seeks_the_others_follow(self):
-        for name in ("Previous Chapter", "Next Chapter"):
+        for name in ("seek.previous_chapter", "seek.next_chapter"):
             assert ACTIONS[name]["func"][1] == "manual_seek", name
 
 
@@ -141,9 +146,9 @@ class TestTheListGoesStraightIntoTheMenu:
         manager = MenuManager(
             context=SimpleNamespace(
                 actions={
-                    "Previous Chapter": _action("Previous Chapter"),
-                    "Next Chapter": _action("Next Chapter"),
-                    "Chapter List": _inline_list("Opening\t00:00", "Heist\t00:25"),
+                    "seek.previous_chapter": _action("Previous Chapter"),
+                    "seek.next_chapter": _action("Next Chapter"),
+                    "seek.chapter_list": _inline_list("Opening\t00:00", "Heist\t00:25"),
                 }
             ),
             parent=None,
@@ -152,7 +157,15 @@ class TestTheListGoesStraightIntoTheMenu:
         menu = CustomMenu()
         manager._add_menu_items(
             menu,
-            [("Chapters", "Previous Chapter", "Next Chapter", "---", "Chapter List")],
+            [
+                (
+                    "Chapters",
+                    "seek.previous_chapter",
+                    "seek.next_chapter",
+                    "---",
+                    "seek.chapter_list",
+                )
+            ],
         )
 
         submenu = menu.actions()[0].menu()
@@ -172,8 +185,8 @@ class TestTheListGoesStraightIntoTheMenu:
         manager = MenuManager(
             context=SimpleNamespace(
                 actions={
-                    "Previous Chapter": hidden,
-                    "Chapter List": _inline_list("Opening\t00:00", is_shown=False),
+                    "seek.previous_chapter": hidden,
+                    "seek.chapter_list": _inline_list("Opening\t00:00", is_shown=False),
                 }
             ),
             parent=None,
@@ -181,7 +194,7 @@ class TestTheListGoesStraightIntoTheMenu:
 
         menu = CustomMenu()
         manager._add_menu_items(
-            menu, [("Chapters", "Previous Chapter", "---", "Chapter List")]
+            menu, [("Chapters", "seek.previous_chapter", "---", "seek.chapter_list")]
         )
 
         assert menu.actions() == []

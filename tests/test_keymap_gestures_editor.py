@@ -177,7 +177,7 @@ def test_a_click_shared_with_show_big_is_told_of_not_taken():
         path=["Video"],
         existing_shortcuts=[],
         conflict_map={},
-        shared_map={"Middle Click": [("Show Big", "Show Big")]},
+        shared_map={"Middle Click": [("single_mode.show_big", "Show Big")]},
     )
 
     dialog._mouse_field.set_sequence("Middle Click")

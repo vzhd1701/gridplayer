@@ -17,9 +17,13 @@ from gridplayer.utils.show_in_folder import FolderRevealer, existing_place
 from gridplayer.utils.url_at_time import url_at_time
 from gridplayer.widgets.keymap_tree_view import DATA_ACTION_ID, fill_keymap_model
 
-FILE_ACTIONS = ("Copy File Name", "Copy File Path", "Show in Folder")
-URL_ACTIONS = ("Copy URL", "Copy URL at Current Time", "Open in Browser")
-ALL_ACTION = "Copy Paths and URLs [ALL]"
+FILE_ACTIONS = ("video.copy_file_name", "video.copy_file_path", "video.show_in_folder")
+URL_ACTIONS = (
+    "video.copy_url",
+    "video.copy_url_at_current_time",
+    "video.open_in_browser",
+)
+ALL_ACTION = "video.copy_paths_and_urls.all"
 
 ICONS = Path(__file__).parent.parent / "gridplayer" / "resources" / "icons"
 
@@ -84,41 +88,41 @@ class TestWhereTheyAre:
     def test_both_submenus_sit_between_stream_quality_and_rename(self):
         names = _names(SECTIONS["video_active"])
 
-        at = names.index("Stream Quality")
+        at = names.index("stream.quality")
 
-        assert names[at : at + 4] == ["Stream Quality", "File", "URL", "Rename"]
+        assert names[at : at + 4] == ["stream.quality", "File", "URL", "video.rename"]
 
     def test_duplicate_is_between_rename_and_reload(self):
         names = _names(SECTIONS["video_active"])
 
-        at = names.index("Rename")
+        at = names.index("video.rename")
 
-        assert names[at : at + 3] == ["Rename", "Duplicate", "Reload"]
+        assert names[at : at + 3] == ["video.rename", "video.duplicate", "video.reload"]
 
     def test_the_file_submenu_copies_then_shows_then_deletes(self):
         assert _submenu(SECTIONS["video_active"], "File") == [
-            "Copy File Name",
-            "Copy File Path",
+            "video.copy_file_name",
+            "video.copy_file_path",
             "---",
-            "Show in Folder",
+            "video.show_in_folder",
             "---",
-            "Delete File",
+            "video.delete_file",
         ]
 
     def test_the_url_submenu_copies_then_opens(self):
         assert _submenu(SECTIONS["video_active"], "URL") == [
-            "Copy URL",
-            "Copy URL at Current Time",
+            "video.copy_url",
+            "video.copy_url_at_current_time",
             "---",
-            "Open in Browser",
+            "video.open_in_browser",
         ]
 
     def test_copying_them_all_ends_the_all_menu_after_reloading(self):
         everything = _submenu(SECTIONS["video_all"], "[ALL]")
 
         assert everything[-4:] == [
-            "Reload [ALL]",
-            "Auto Reload [ALL]",
+            "video.reload.all",
+            "stream.auto_reload.all",
             "---",
             ALL_ACTION,
         ]

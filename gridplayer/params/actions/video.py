@@ -6,14 +6,20 @@ from gridplayer.utils import later
 
 VIDEO_ACTIONS = MappingProxyType(
     {
-        "Take Screenshot": {
+        "video.track": {
+            "title": later.translate("Actions", "Video Track"),
+            "icon": "track",
+            "show_if": "is_active_initialized",
+            "menu_generator": "menu_generator_video_track",
+        },
+        "video.screenshot": {
             "title": later.translate("Actions", "Take Screenshot"),
             "key": "Alt+S",
             "icon": "screenshot",
             "func": ("active", "screenshot.take"),
             "show_if": "is_active_has_video",
         },
-        "Take Screenshot [ALL]": {
+        "video.screenshot.all": {
             "title": later.translate("Actions", "Take Screenshot"),
             "key": "Shift+Alt+S",
             "icon": "screenshot",
@@ -22,61 +28,61 @@ VIDEO_ACTIONS = MappingProxyType(
             "func": ("all", "screenshot.take", True),
             "show_if": "is_any_videos_have_video",
         },
-        "Copy File Name": {
+        "video.copy_file_name": {
             "title": later.translate("Actions", "Copy File Name"),
             "icon": "copy",
             "func": "copy_active_file_name",
             "show_if": "is_active_file",
         },
-        "Copy File Path": {
+        "video.copy_file_path": {
             "title": later.translate("Actions", "Copy File Path"),
             "icon": "copy",
             "func": "copy_active_file_path",
             "show_if": "is_active_file",
         },
-        "Show in Folder": {
+        "video.show_in_folder": {
             "title": later.translate("Actions", "Show in Folder"),
             "icon": "show-in-folder",
             "func": "show_active_in_folder",
             "show_if": "is_active_file",
         },
-        "Delete File": {
+        "video.delete_file": {
             "title": later.translate("Actions", "Delete File"),
             "icon": "trash",
             "func": "delete_active_file",
             "show_if": "is_active_deletable",
         },
-        "Copy URL": {
+        "video.copy_url": {
             "title": later.translate("Actions", "Copy URL"),
             "icon": "copy",
             "func": "copy_active_url",
             "show_if": "is_active_url",
         },
-        "Copy URL at Current Time": {
+        "video.copy_url_at_current_time": {
             "title": later.translate("Actions", "Copy URL at Current Time"),
             "icon": "copy-url-time",
             "func": "copy_active_url_at_time",
             "show_if": "is_active_url_at_time",
         },
-        "Copy Paths and URLs [ALL]": {
+        "video.copy_paths_and_urls.all": {
             "title": later.translate("Actions", "Copy Paths and URLs"),
             "icon": "copy",
             "func": "copy_all_locations",
         },
-        "Open in Browser": {
+        "video.open_in_browser": {
             "title": later.translate("Actions", "Open in Browser"),
             "icon": "open-in-browser",
             "func": "open_active_url",
             "show_if": "is_active_web_url",
         },
-        "Rename": {
+        "video.rename": {
             "title": later.translate("Actions", "Rename"),
             "key": "F4",
             "icon": "rename",
             "func": ("active", "rename"),
             "show_if": "is_active_playable",
         },
-        "Duplicate": {
+        "video.duplicate": {
             #: a verb: the video again, in a new cell
             "title": later.translate("Actions", "Duplicate"),
             "key": "Ctrl+D",
@@ -84,26 +90,26 @@ VIDEO_ACTIONS = MappingProxyType(
             "func": "duplicate_active",
             "show_if": "is_active_duplicable",
         },
-        "Reload": {
+        "video.reload": {
             "title": later.translate("Actions", "Reload"),
             "icon": "reload",
             "key": "F5",
             "func": ("active", "reload"),
         },
-        "Reload [ALL]": {
+        "video.reload.all": {
             "title": later.translate("Actions", "Reload"),
             "icon": "reload",
             "key": "Shift+F5",
             "func": "reload_all",
         },
-        "Reopen Closed Video": {
+        "video.reopen_closed": {
             "title": later.translate("Actions", "Reopen Last Closed"),
             "key": "Ctrl+Shift+T",
             "icon": "reopen-closed",
             "func": "reopen_closed_video",
             "enable_if": "is_any_video_closed",
         },
-        "Recently Closed Videos": {
+        "video.recently_closed": {
             # the closes go straight into the Recently Closed menu, so this
             # title is never shown
             "title": later.translate("Actions", "Recently Closed"),
@@ -111,11 +117,21 @@ VIDEO_ACTIONS = MappingProxyType(
             "menu_generator": "menu_generator_recently_closed",
             "is_menu_inline": True,
         },
-        "Close": {
+        "video.close": {
             "title": later.translate("Actions", "Close"),
             "keys": ["Ctrl+W", "Ctrl+F4"],
             "icon": "close",
             "func": ("active", "close"),
+        },
+        "video.next_active": {
+            "title": "Next Active",
+            "key": "Tab",
+            "func": "next_active",
+        },
+        "video.previous_active": {
+            "title": "Previous Active",
+            "key": "Shift+Tab",
+            "func": "previous_active",
         },
     }
 )

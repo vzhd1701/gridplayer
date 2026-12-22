@@ -6,20 +6,20 @@ from gridplayer.params.static import FolderKinds, MediaKind
 from gridplayer.utils import later
 from gridplayer.utils.command_helpers import AND, NOT
 
-# the Play From Folder menu's kinds to tick, by their names in the keymap
+# the Play From Folder menu's kinds to tick, by their ids
 _FOLDER_KIND_ITEMS = (
     (
-        "Play From Folder Videos",
+        "navigation.folder_files.videos",
         MediaKind.VIDEO,
         later.translate("Play From Folder", "Videos"),
     ),
     (
-        "Play From Folder Music",
+        "navigation.folder_files.music",
         MediaKind.AUDIO,
         later.translate("Play From Folder", "Music"),
     ),
     (
-        "Play From Folder Pictures",
+        "navigation.folder_files.pictures",
         MediaKind.PICTURE,
         later.translate("Play From Folder", "Pictures"),
     ),
@@ -27,12 +27,12 @@ _FOLDER_KIND_ITEMS = (
 
 # and for all: one pick each, with no ticks to mix
 _ALL_FOLDER_KINDS_ITEMS = (
-    ("Same Kind", FolderKinds.SAME, later.translate("Play From Folder", "Same Kind")),
-    ("Videos", FolderKinds.VIDEOS, later.translate("Play From Folder", "Videos")),
-    ("Music", FolderKinds.MUSIC, later.translate("Play From Folder", "Music")),
-    ("Pictures", FolderKinds.PICTURES, later.translate("Play From Folder", "Pictures")),
+    ("same_kind", FolderKinds.SAME, later.translate("Play From Folder", "Same Kind")),
+    ("videos", FolderKinds.VIDEOS, later.translate("Play From Folder", "Videos")),
+    ("music", FolderKinds.MUSIC, later.translate("Play From Folder", "Music")),
+    ("pictures", FolderKinds.PICTURES, later.translate("Play From Folder", "Pictures")),
     (
-        "Everything",
+        "everything",
         FolderKinds.EVERYTHING,
         later.translate("Play From Folder", "Everything"),
     ),
@@ -40,47 +40,47 @@ _ALL_FOLDER_KINDS_ITEMS = (
 
 NAVIGATION_ACTIONS = MappingProxyType(
     {
-        "Play Previous File": {
+        "navigation.previous_file": {
             "title": later.translate("Actions", "Play Previous File"),
             "key": "PgUp",
             "icon": "previous-video-file",
             "func": ("active", "navigation.previous"),
             "show_if": "is_active_navigable",
         },
-        "Play Previous File [ALL]": {
+        "navigation.previous_file.all": {
             "title": later.translate("Actions", "Play Previous File"),
             "key": "Shift+PgUp",
             "icon": "previous-video-file",
             "func": ("all", "navigation.previous"),
             "show_if": "is_any_videos_navigable",
         },
-        "Play Next File": {
+        "navigation.next_file": {
             "title": later.translate("Actions", "Play Next File"),
             "key": "PgDown",
             "icon": "next-video-file",
             "func": ("active", "navigation.next"),
             "show_if": "is_active_navigable",
         },
-        "Play Next File [ALL]": {
+        "navigation.next_file.all": {
             "title": later.translate("Actions", "Play Next File"),
             "key": "Shift+PgDown",
             "icon": "next-video-file",
             "func": ("all", "navigation.next"),
             "show_if": "is_any_videos_navigable",
         },
-        "Play Random File": {
+        "navigation.random_file": {
             "title": later.translate("Actions", "Play Random File"),
             "icon": "loop-dir-shuffle",
             "func": ("active", "navigation.shuffle"),
             "show_if": "is_active_navigable",
         },
-        "Play Random File [ALL]": {
+        "navigation.random_file.all": {
             "title": later.translate("Actions", "Play Random File"),
             "icon": "loop-dir-shuffle",
             "func": ("all", "navigation.shuffle"),
             "show_if": "is_any_videos_navigable",
         },
-        "Include Subfolders": {
+        "navigation.include_subfolders": {
             "title": later.translate("Folder Navigation", "Include Subfolders"),
             "icon": "folder-tree",
             "func": ("active", "navigation.toggle_dir_recursive"),
@@ -88,7 +88,7 @@ NAVIGATION_ACTIONS = MappingProxyType(
             # a list goes its own way, not through the folder
             "show_if": AND("is_active_local_file", NOT("is_active_list_cell")),
         },
-        "Include Subfolders On [ALL]": {
+        "navigation.include_subfolders.on.all": {
             "title": later.translate("Actions", "On"),
             "icon": "empty",
             "func": ("all", "navigation.set_dir_recursive", True),
@@ -96,7 +96,7 @@ NAVIGATION_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_any_videos_local_file",
         },
-        "Include Subfolders Off [ALL]": {
+        "navigation.include_subfolders.off.all": {
             "title": later.translate("Actions", "Off"),
             "icon": "empty",
             "func": ("all", "navigation.set_dir_recursive", False),
@@ -106,7 +106,7 @@ NAVIGATION_ACTIONS = MappingProxyType(
         },
         # one pick, beside the kinds ticked
         **{
-            f"Play From Folder {name}": {
+            f"navigation.folder_files.{name}": {
                 "title": title,
                 "icon": "empty",
                 "func": ("active", "navigation.set_folder_kinds", kinds),
@@ -118,7 +118,7 @@ NAVIGATION_ACTIONS = MappingProxyType(
             if kinds in {FolderKinds.SAME, FolderKinds.EVERYTHING}
         },
         **{
-            f"Play From Folder {name} [ALL]": {
+            f"navigation.folder_files.{name}.all": {
                 "title": title,
                 "icon": "empty",
                 "func": ("all", "navigation.set_folder_kinds", kinds),

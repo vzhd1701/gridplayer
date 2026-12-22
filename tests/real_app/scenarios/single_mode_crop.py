@@ -30,16 +30,16 @@ def scenario(d):
     )
     _picture(d, phone, "grid")
 
-    d.act(phone, "Single Mode ON / OFF")
+    d.act(phone, "single_mode.toggle")
     d.check("shown big", d.ctx.commands.single_mode_video() is phone)
     d.wait_until(lambda: _is_whole(phone), "big, it is shown whole")
     _picture(d, phone, "big_whole")
 
-    d.act(phone, "Next Video")
+    d.act(phone, "single_mode.next_video")
     d.check("the 16:9 one shown big", d.ctx.commands.single_mode_video() is wide)
     d.wait_until(lambda: _is_filled(wide), "a 16:9 one big fills the window")
 
-    d.act(wide, "Previous Video")
+    d.act(wide, "single_mode.previous_video")
     d.wait_until(lambda: _is_whole(phone), "the phone one big again, whole")
 
     _set_crop(d, NO_FILL_LIMIT)
@@ -47,7 +47,7 @@ def scenario(d):
     _set_crop(d, 20)
     d.wait_until(lambda: _is_whole(phone), "with 20% in Settings, whole again")
 
-    d.act(phone, f"Crop When Big {NO_FILL_LIMIT}%")
+    d.act(phone, f"single_mode.crop.{NO_FILL_LIMIT}")
     d.check(
         "Any is ticked in the menu",
         d.ctx.commands.is_single_mode_crop_set_to(NO_FILL_LIMIT),
@@ -55,10 +55,10 @@ def scenario(d):
     d.wait_until(lambda: _is_filled(phone), "with Any from the menu, it fills")
     _picture(d, phone, "big_filled")
 
-    d.act(phone, "Crop When Big 20%")
+    d.act(phone, "single_mode.crop.20")
     d.wait_until(lambda: _is_whole(phone), "with 20% from the menu, whole again")
 
-    d.act(phone, "Single Mode ON / OFF")
+    d.act(phone, "single_mode.toggle")
     d.wait_until(lambda: _is_filled(phone), "back in the grid, it fills its cell")
 
 

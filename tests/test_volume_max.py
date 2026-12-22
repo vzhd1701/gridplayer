@@ -51,8 +51,8 @@ class TestTheMenu:
         offered = menu_item_names()
 
         for percent in VOLUME_MAXIMUMS:
-            assert f"Maximum Volume {percent}%" in offered
-            assert f"Maximum Volume {percent}% [ALL]" in offered
+            assert f"audio.max_volume.{percent}" in offered
+            assert f"audio.max_volume.{percent}.all" in offered
 
     def test_set_for_a_video_not_loaded_too(self):
         block = SimpleNamespace(

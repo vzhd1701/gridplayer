@@ -298,12 +298,12 @@ PREVIEW_DRAGS = frozenset({"pan", "zoom_at", "margins"})
 # the Sync menu's switches in the cards' headings, by their keys: those
 # turned on and off, and Seek's settings
 SYNC_SWITCHES = {
-    "pause": "Sync Play / Pause",
-    "speed": "Sync Speed",
-    "zoom": "Sync Zoom and Position",
+    "pause": "sync.play_pause",
+    "speed": "sync.speed",
+    "zoom": "sync.view",
 }
 SYNC_MENUS = {
-    "seek": ["Seek Sync (Disabled)", "Seek Sync (Percent)", "Seek Sync (Timecode)"],
+    "seek": ["sync.seek.off", "sync.seek.percent", "sync.seek.timecode"],
 }
 # what of the view the others follow, where views are synced
 VIEW_SYNCED = frozenset({"zoom", "anchor", "x", "y", "shift", "zoom_at"})

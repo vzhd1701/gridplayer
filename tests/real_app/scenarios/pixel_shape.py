@@ -20,14 +20,14 @@ def scenario(d):
     d.check("the square one is 16:9", _ratio(wide) > 1.7, wide)
     b = _turn(d, b)
     tall = _picture(d, b, "square_turned")
-    d.act(b, "Close")
+    d.act(b, "video.close")
 
     b = _play(d, shapes / "wide_pixels.mp4")
     _same(d, "wide pixels", _picture(d, b, "wide_pixels"), wide)
     _same_size(d, "its screenshot", _screenshot(d, b), (640, 360))
     b = _turn(d, b)
     _same(d, "wide pixels turned", _picture(d, b, "wide_pixels_turned"), tall)
-    d.act(b, "Close")
+    d.act(b, "video.close")
 
     b = _play(d, shapes / "wide_pixels.ts")
     # and the picture shown again in their shape: a slow machine takes a while
@@ -36,7 +36,7 @@ def scenario(d):
         "the stream's pixels are shown in their shape",
     )
     _same(d, "a stream's wide pixels", _picture(d, b, "wide_pixels_ts"), wide)
-    d.act(b, "Close")
+    d.act(b, "video.close")
 
     b = _play(d, shapes / "phone.mp4")
     _same(d, "wide pixels the file turns", _picture(d, b, "phone"), tall)
@@ -56,7 +56,7 @@ def _play(d, path):
 
 
 def _turn(d, b):
-    d.act(b, "Rotate 90")
+    d.act(b, "picture.transform.rotate_90")
     d.wait_until(
         lambda: (
             b.is_video_initialized
@@ -138,7 +138,7 @@ def _screenshot(d, b):
                 return image.width(), image.height()
         return None
 
-    d.act(b, "Take Screenshot")
+    d.act(b, "video.screenshot")
     d.wait_until(lambda: taken() is not None, "the screenshot is saved")
 
     return taken()

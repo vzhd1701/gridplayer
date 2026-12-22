@@ -40,16 +40,16 @@ def scenario(d):
         )
 
     # the same kind: past the still, the GIF and the song
-    d.act(b, "Play Next File")
+    d.act(b, "navigation.next_file")
     at("4 clip.mp4")
 
-    d.act(b, "Play From Folder Everything")
+    d.act(b, "navigation.folder_files.everything")
     d.check("everything", b.video_params.folder_kinds == FolderKinds.EVERYTHING)
-    d.act(b, "Play Next File")
+    d.act(b, "navigation.next_file")
     at("5 tone.m4a")
-    d.act(b, "Play Next File")
+    d.act(b, "navigation.next_file")
     at("1 clip.mp4")
-    d.act(b, "Play Next File")
+    d.act(b, "navigation.next_file")
     at("2 still.jpg")
 
     d.check("a still", b.is_still)
@@ -67,18 +67,18 @@ def scenario(d):
     d.shot("still")
 
     # drawn bigger pixel by pixel
-    d.act(b, "Picture Scaling Pixelated")
+    d.act(b, "view.scaling.pixelated")
     d.check(
         "pixelated",
         b.video_params.picture_scaling is PictureScaling.PIXELATED
         and not b.video_driver.video_surface.is_smooth,
     )
     for _ in range(6):
-        d.act(b, "Zoom In")
+        d.act(b, "view.zoom.in")
     d.pump(0.5)
     d.shot("still-pixelated")
-    d.act(b, "Zoom Reset")
-    d.act(b, "Picture Scaling Smooth")
+    d.act(b, "view.zoom.reset")
+    d.act(b, "view.scaling.smooth")
 
     # its picture changed as a video's is: by Qt, not a player
     def middle():
@@ -87,7 +87,7 @@ def scenario(d):
         return colour.red(), colour.green(), colour.blue()
 
     plain = middle()
-    d.act(b, "Invert")
+    d.act(b, "picture.effect.invert")
     d.wait_until(
         lambda: all(
             abs(a + c - 255) <= 2 for a, c in zip(plain, middle(), strict=True)
@@ -95,7 +95,7 @@ def scenario(d):
         "inverted",
     )
     d.shot("still-inverted")
-    d.act(b, "Reset Picture")
+    d.act(b, "picture.reset")
     d.wait_until(lambda: middle() == plain, "as it was")
 
     # given a time, looped: on to the next file all the same
@@ -110,18 +110,18 @@ def scenario(d):
     d.wait_until(lambda: b.time > 0, "it plays", timeout=5)
     d.shot("animation")
     # and the GIF on once it played
-    d.act(b, "When Finished Next")
+    d.act(b, "playback.when_finished.next_file")
     at("4 clip.mp4", timeout=5)
-    d.act(b, "When Finished Loop File")
+    d.act(b, "playback.when_finished.loop_file")
     b.still.set_time(0)
 
     # the same kind, from a picture: the pictures alone
-    d.act(b, "Play Previous File")
+    d.act(b, "navigation.previous_file")
     at("3 anim.gif")
-    d.act(b, "Play From Folder Same Kind")
-    d.act(b, "Play Previous File")
+    d.act(b, "navigation.folder_files.same_kind")
+    d.act(b, "navigation.previous_file")
     at("2 still.jpg")
-    d.act(b, "Play Previous File")
+    d.act(b, "navigation.previous_file")
     at("3 anim.gif")
 
     # the folder itself is a list of all of it: of the same kind is of a

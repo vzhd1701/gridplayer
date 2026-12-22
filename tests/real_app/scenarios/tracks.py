@@ -31,9 +31,9 @@ def audio(d, b):
         "the commentary plays",
     )
 
-    d.act(b, "Audio Delay Later")
+    d.act(b, "audio.delay.later")
     d.check("audio later", b.video_params.audio_delay_ms > 0)
-    d.act(b, "Audio Delay Reset")
+    d.act(b, "audio.delay.reset")
     d.check("audio on time", b.video_params.audio_delay_ms == 0)
 
     d.choose(b, "menu_generator_audio_track", "English")
@@ -57,9 +57,9 @@ def subtitles(d, b):
     # VLC's clock steps back a little on a track change
     d.check("it plays on from where it was", b.time > before - 500, (before, b.time))
 
-    d.act(b, "Subtitle Delay Later")
+    d.act(b, "subtitles.delay.later")
     d.check("subtitles later", b.video_params.subtitle_delay_ms > 0)
-    d.act(b, "Subtitle Delay Reset")
+    d.act(b, "subtitles.delay.reset")
     d.check("subtitles on time", b.video_params.subtitle_delay_ms == 0)
 
     d.choose(b, "menu_generator_subtitle_track", "Detect Subtitle Files")

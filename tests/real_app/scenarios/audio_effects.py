@@ -52,7 +52,7 @@ def scenario(d):
         )
 
     manager = d.player._managers_inst["video_parameters"]
-    d.act(block, "Video Parameters")
+    d.act(block, "picture.parameters")
     window = manager._window
     d.wait_until(window.isVisible, "the window is open")
     window.show_card("audio_effects")
@@ -118,7 +118,7 @@ def scenario(d):
         block.video_params.audio_effects,
     )
 
-    d.act(block, "Reload")
+    d.act(block, "video.reload")
     d.pump(1.0)
     d.wait_until(lambda: block.is_playable, "loaded again")
     d.wait_until(lambda: len(block.audio.tracks) == 2, "its sound again")
@@ -153,8 +153,8 @@ def scenario(d):
         )
 
     # and from the menu, ticked there
-    d.act(block, "Night Mode")
-    d.act(block, "Equalizer - Pop")
+    d.act(block, "audio.night_mode")
+    d.act(block, "audio.equalizer.pop")
     effects = block.video_params.audio_effects
     d.check(
         "the menu's",
@@ -163,9 +163,9 @@ def scenario(d):
     )
     d.check(
         "ticked in it",
-        d.ctx.actions["Night Mode"].check_if()
-        and d.ctx.actions["Equalizer - Pop"].check_if()
-        and not d.ctx.actions["Equalizer - Rock"].check_if(),
+        d.ctx.actions["audio.night_mode"].check_if()
+        and d.ctx.actions["audio.equalizer.pop"].check_if()
+        and not d.ctx.actions["audio.equalizer.rock"].check_if(),
     )
     if is_mpv:
         d.wait_until(lambda: "firequalizer" in _told(block)["af"], "mpv's chain")
@@ -181,10 +181,10 @@ def scenario(d):
     block.audio.set_effects(block.video_params.audio_effects.with_band(0, 3))
     d.check(
         "Custom ticked, no preset",
-        d.ctx.actions["Equalizer - Custom"].check_if()
-        and not d.ctx.actions["Equalizer - Pop"].check_if(),
+        d.ctx.actions["audio.equalizer.custom"].check_if()
+        and not d.ctx.actions["audio.equalizer.pop"].check_if(),
     )
-    d.act(block, "Equalizer - Custom")
+    d.act(block, "audio.equalizer.custom")
     d.wait_until(window.isVisible, "the window open again")
     d.pump(0.5)
     page = window.audio_page

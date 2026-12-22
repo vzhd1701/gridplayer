@@ -361,10 +361,10 @@ class TestTheMenu:
     def test_its_items_resolve_and_tick(self):
         names = {name for name, _ in LEVELLING_ITEMS + EQUALIZER_ITEMS}
 
-        assert "Even Out Volume - Strong" in names
-        assert "Equalizer - Full Bass Treble" in names
-        names.add("Equalizer - Custom")
-        for name in names | {f"{name} [ALL]" for name in names} | {"Night Mode"}:
+        assert "audio.even_out_volume.strong" in names
+        assert "audio.equalizer.full_bass_treble" in names
+        names.add("audio.equalizer.custom")
+        for name in names | {f"{name}.all" for name in names} | {"audio.night_mode"}:
             assert name in ACTIONS, name
 
     @pytest.mark.parametrize(

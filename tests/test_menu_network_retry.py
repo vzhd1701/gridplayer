@@ -15,12 +15,12 @@ from gridplayer.player.managers.actions import ActionsManager
 SUBMENU = "On Network Error"
 
 MODE_ITEMS = {
-    "On Network Error Show Error": NetworkRetryMode.OFF,
-    "On Network Error Retry Times": NetworkRetryMode.TIMES,
-    "On Network Error Retry Forever": NetworkRetryMode.INFINITE,
+    "stream.on_network_error.show_error": NetworkRetryMode.OFF,
+    "stream.on_network_error.retry_times": NetworkRetryMode.TIMES,
+    "stream.on_network_error.retry_forever": NetworkRetryMode.INFINITE,
 }
 
-ATTEMPTS_ITEM = "On Network Error Attempts: %v"
+ATTEMPTS_ITEM = "stream.on_network_error.attempts"
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -61,7 +61,7 @@ def test_the_submenu_sits_with_reload_rather_than_with_the_quality_ladder():
 
     names = [item[0] if isinstance(item, tuple) else item for item in section]
 
-    assert names[names.index("Auto Reload: %v") + 1] == SUBMENU
+    assert names[names.index("stream.auto_reload") + 1] == SUBMENU
 
 
 def test_the_submenu_lists_every_mode_and_the_count():

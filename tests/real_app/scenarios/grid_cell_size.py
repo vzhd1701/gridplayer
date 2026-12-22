@@ -132,10 +132,10 @@ def scenario(d):
     d.check("its button no longer lit", not overlay.cell_size_button.is_down)
 
     # back to one cell, from its menu
-    d.act(b, "Reset Cell Size")
+    d.act(b, "grid.reset_cell_size")
     d.pump(0.5)
     d.check("B one cell", _span(d, b) == (1, 1), _span(d, b))
-    d.act(b, "Undo Grid Change")
+    d.act(b, "grid.undo")
     d.pump(0.5)
     d.check("B three wide again", _span(d, b) == (1, 3), _span(d, b))
     d.shot("3_picked")
@@ -156,7 +156,7 @@ def scenario(d):
         ],
         titles,
     )
-    d.act(c, "Make Cell Taller")
+    d.act(c, "grid.cell.taller")
     d.pump(0.5)
     d.check("C two high", _span(d, c) == (2, 1), _span(d, c))
 

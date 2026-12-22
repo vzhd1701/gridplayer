@@ -810,15 +810,13 @@ class TestFilesAndJumps:
 
         _page(manager).seek_sync.menu().aboutToShow.emit()
 
-        assert filled == [
-            ["Seek Sync (Disabled)", "Seek Sync (Percent)", "Seek Sync (Timecode)"]
-        ]
+        assert filled == [["sync.seek.off", "sync.seek.percent", "sync.seek.timecode"]]
 
     def test_play_pause_turned_on_with_a_click(self, files):
         manager, _ = files
         ctx = manager._ctx
         ctx.actions = {
-            "Sync Play / Pause": Mock(
+            "sync.play_pause": Mock(
                 trigger=lambda: setattr(ctx, "is_pause_sync", not ctx.is_pause_sync)
             )
         }

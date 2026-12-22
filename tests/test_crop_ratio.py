@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
+from gridplayer.params.action_ids import ratio_id
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.menu import SECTIONS
 from gridplayer.params.settings_fields import choices
@@ -68,26 +69,26 @@ class TestTheMenu:
         items = _crop_submenu()
 
         assert items[: len(PRESETS) + 4] == [
-            "Crop List",
-            "Crop Reset",
-            *(f"Crop {ratio}" for ratio in PRESETS),
-            "Set Crop",
+            "crop.from_list",
+            "crop.reset",
+            *(f"crop.ratio.{ratio_id(ratio)}" for ratio in PRESETS),
+            "crop.set",
             "---",
         ]
         assert items[len(PRESETS) + 4 :] == [
-            "Crop Left +",
-            "Crop Left -",
-            "Crop Top +",
-            "Crop Top -",
-            "Crop Right +",
-            "Crop Right -",
-            "Crop Bottom +",
-            "Crop Bottom -",
+            "crop.left.more",
+            "crop.left.less",
+            "crop.top.more",
+            "crop.top.less",
+            "crop.right.more",
+            "crop.right.less",
+            "crop.bottom.more",
+            "crop.bottom.less",
         ]
 
     def test_each_shape_reaches_the_video_and_is_ticked_when_in_force(self):
         for ratio in PRESETS:
-            action = ACTIONS[f"Crop {ratio}"]
+            action = ACTIONS[f"crop.ratio.{ratio_id(ratio)}"]
 
             assert action["title"] == ratio
             assert action["func"] == ("active", "view.set_crop_ratio", ratio)
@@ -99,7 +100,7 @@ class TestTheMenu:
             assert action["is_choice"]
 
     def test_off_and_custom_are_ticked_too_and_keep_their_shortcut_names(self):
-        off, custom = ACTIONS["Crop Reset"], ACTIONS["Set Crop"]
+        off, custom = ACTIONS["crop.reset"], ACTIONS["crop.set"]
 
         assert off["func"] == ("active", "view.crop_off")
         assert off["check_if"] == "is_active_crop_off"
@@ -114,11 +115,11 @@ class TestTheMenu:
         items = _all_videos_crop_submenu()
 
         assert items[: len(PRESETS) + 2] == [
-            "Crop Reset [ALL]",
-            *(f"Crop {ratio} [ALL]" for ratio in PRESETS),
+            "crop.reset.all",
+            *(f"crop.ratio.{ratio_id(ratio)}.all" for ratio in PRESETS),
             "---",
         ]
-        assert [ACTIONS[f"Crop {r} [ALL]"]["func"] for r in PRESETS] == [
+        assert [ACTIONS[f"crop.ratio.{ratio_id(r)}.all"]["func"] for r in PRESETS] == [
             ("all", "view.set_crop_ratio", ratio) for ratio in PRESETS
         ]
         assert is_block_command("view.set_crop_ratio")
@@ -126,8 +127,8 @@ class TestTheMenu:
     def test_off_for_all_videos_as_for_one(self):
         """Not to the list's shape either, as Off in one video's menu."""
 
-        assert ACTIONS["Crop Reset [ALL]"]["func"] == ("all", "view.crop_off")
-        assert ACTIONS["Crop Reset"]["func"] == ("active", "view.crop_off")
+        assert ACTIONS["crop.reset.all"]["func"] == ("all", "view.crop_off")
+        assert ACTIONS["crop.reset"]["func"] == ("active", "view.crop_off")
 
     def test_each_nudge_for_all_is_there_once(self):
         items = [i for i in _all_videos_crop_submenu() if i != "---"]

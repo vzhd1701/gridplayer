@@ -56,7 +56,7 @@ def test_keymap_overrides_mapping_api():
 
 
 def test_keymap_overrides_json_roundtrip():
-    original = KeymapOverrides({"Play / Pause": ["Space", "Middle-Click"]})
+    original = KeymapOverrides({"playback.play_pause": ["Space", "Middle-Click"]})
     raw = original.model_dump_json()
     restored = KeymapOverrides.model_validate_json(raw)
     assert restored.root == original.root
@@ -210,17 +210,17 @@ def test_normalize_letter_case_for_conflicts():
     assert normalize_shortcuts([]) == []
 
     defaults = {
-        "Crop Left +": ["U"],
-        "Auto Reload: %v": [],
+        "crop.left.more": ["U"],
+        "stream.auto_reload": [],
     }
     bindings = {
-        "Crop Left +": ["u"],
-        "Auto Reload: %v": ["U"],
+        "crop.left.more": ["u"],
+        "stream.auto_reload": ["U"],
     }
     cleaned = dedupe_keymap(bindings, defaults)
     owners = [aid for aid, scs in cleaned.items() if "U" in scs]
-    assert owners == ["Auto Reload: %v"]
-    assert cleaned["Crop Left +"] == []
+    assert owners == ["stream.auto_reload"]
+    assert cleaned["crop.left.more"] == []
 
 
 def test_enter_and_return_are_one_logical_shortcut():
@@ -344,15 +344,15 @@ def test_normalize_key_sequence_and_from_event():
 def test_default_mouse_bindings():
     defaults = default_keymap()
 
-    assert "Click" in defaults["Play / Pause"]
-    assert "Ctrl+Space" in defaults["Play / Pause"]
-    assert defaults["Single Mode ON / OFF"] == ["Double Click"]
-    assert "Wheel-Down" in defaults["+1%"]
-    assert "Wheel-Up" in defaults["-1%"]
-    assert "Shift+Wheel-Down" in defaults["+5%"]
-    assert "Shift+Wheel-Up" in defaults["-5%"]
-    assert defaults["Zoom In"] == ["+", "Ctrl+Wheel-Up"]
-    assert defaults["Zoom Out"] == ["-", "Ctrl+Wheel-Down"]
+    assert "Click" in defaults["playback.play_pause"]
+    assert "Ctrl+Space" in defaults["playback.play_pause"]
+    assert defaults["single_mode.toggle"] == ["Double Click"]
+    assert "Wheel-Down" in defaults["seek.forward_percent.1"]
+    assert "Wheel-Up" in defaults["seek.back_percent.1"]
+    assert "Shift+Wheel-Down" in defaults["seek.forward_percent.5"]
+    assert "Shift+Wheel-Up" in defaults["seek.back_percent.5"]
+    assert defaults["view.zoom.in"] == ["+", "Ctrl+Wheel-Up"]
+    assert defaults["view.zoom.out"] == ["-", "Ctrl+Wheel-Down"]
 
 
 def test_default_keymap_has_no_duplicate_shortcuts():
@@ -362,28 +362,28 @@ def test_default_keymap_has_no_duplicate_shortcuts():
 def test_close_takes_the_browsers_key_too_and_duplicate_its_own():
     defaults = default_keymap()
     # the first is the one the menu shows
-    assert defaults["Close"] == ["Ctrl+W", "Ctrl+F4"]
-    assert defaults["Duplicate"] == ["Ctrl+D"]
+    assert defaults["video.close"] == ["Ctrl+W", "Ctrl+F4"]
+    assert defaults["video.duplicate"] == ["Ctrl+D"]
 
 
 def test_a_key_of_ones_own_wins_over_a_new_default():
     # bound to something else before Close and Duplicate took them
     cleaned = merge_keymap(
-        default_keymap(), {"Reload": ["Ctrl+W"], "Rename": ["Ctrl+D"]}
+        default_keymap(), {"video.reload": ["Ctrl+W"], "video.rename": ["Ctrl+D"]}
     )
 
-    assert cleaned["Reload"] == ["Ctrl+W"]
-    assert cleaned["Rename"] == ["Ctrl+D"]
-    assert cleaned["Close"] == ["Ctrl+F4"]
-    assert cleaned["Duplicate"] == []
+    assert cleaned["video.reload"] == ["Ctrl+W"]
+    assert cleaned["video.rename"] == ["Ctrl+D"]
+    assert cleaned["video.close"] == ["Ctrl+F4"]
+    assert cleaned["video.duplicate"] == []
     assert find_duplicate_shortcuts(cleaned) == {}
 
 
 def test_default_keymap_skips_menu_generators():
     defaults = default_keymap()
-    assert "Stream Quality" not in defaults
-    assert "Video Track" not in defaults
-    assert "Audio Track" not in defaults
+    assert "stream.quality" not in defaults
+    assert "video.track" not in defaults
+    assert "audio.track" not in defaults
 
 
 def test_default_shortcuts_key_shapes():
@@ -433,7 +433,7 @@ def test_merge_keymap_variants():
 
     # default_keymap when defaults omitted
     full = merge_keymap(None, None)
-    assert "Play / Pause" in full
+    assert "playback.play_pause" in full
 
 
 def test_merge_and_sparse_overrides():
@@ -456,17 +456,17 @@ def test_merge_and_sparse_overrides():
 
 def test_dedupe_prefers_non_default_owner():
     defaults = {
-        "Play / Pause": ["Ctrl+Space", "Click"],
+        "playback.play_pause": ["Ctrl+Space", "Click"],
         "Other": [],
     }
     bindings = {
-        "Play / Pause": ["Ctrl+Space", "Click"],
+        "playback.play_pause": ["Ctrl+Space", "Click"],
         "Other": ["Click"],
     }
     cleaned = dedupe_keymap(bindings, defaults)
     assert "Click" in cleaned["Other"]
-    assert "Click" not in cleaned["Play / Pause"]
-    assert "Ctrl+Space" in cleaned["Play / Pause"]
+    assert "Click" not in cleaned["playback.play_pause"]
+    assert "Ctrl+Space" in cleaned["playback.play_pause"]
 
 
 def test_dedupe_stable_order_when_all_default():
@@ -506,16 +506,16 @@ def test_dedupe_includes_actions_missing_from_defaults_order():
 
 def test_sparse_overrides_dedupes_before_save():
     defaults = {
-        "Play / Pause": ["Ctrl+Space", "Click"],
+        "playback.play_pause": ["Ctrl+Space", "Click"],
         "Other": [],
     }
     bindings = {
-        "Play / Pause": ["Ctrl+Space", "Click"],
+        "playback.play_pause": ["Ctrl+Space", "Click"],
         "Other": ["Click"],
     }
     sparse = sparse_overrides(bindings, defaults)
     assert sparse.get("Other") == ["Click"]
-    assert sparse.get("Play / Pause") == ["Ctrl+Space"]
+    assert sparse.get("playback.play_pause") == ["Ctrl+Space"]
 
 
 def test_sparse_overrides_empty_when_all_default():
@@ -549,30 +549,32 @@ def test_the_shortcuts_list_never_shows_a_placeholder(action_id):
 def test_show_big_shares_the_double_click_with_single_mode():
     defaults = default_keymap()
 
-    assert shares_keys("Show Big")
-    assert not shares_keys("Single Mode ON / OFF")
-    assert defaults["Show Big"] == ["Double Click"]
+    assert shares_keys("single_mode.show_big")
+    assert not shares_keys("single_mode.toggle")
+    assert defaults["single_mode.show_big"] == ["Double Click"]
     assert find_duplicate_shortcuts(defaults) == {}
 
 
 def test_a_shared_key_is_kept_by_both():
     defaults = default_keymap()
-    bindings = {**defaults, "Show Big": ["Click"]}
+    bindings = {**defaults, "single_mode.show_big": ["Click"]}
 
     cleaned = dedupe_keymap(bindings, defaults)
 
-    assert cleaned["Show Big"] == ["Click"]
-    assert "Click" in cleaned["Play / Pause"]
+    assert cleaned["single_mode.show_big"] == ["Click"]
+    assert "Click" in cleaned["playback.play_pause"]
     assert find_duplicate_shortcuts(cleaned) == {}
 
 
 def test_two_that_do_not_share_still_cannot_have_one_key():
     defaults = default_keymap()
-    bindings = {**defaults, "Stop": ["Click"]}
+    bindings = {**defaults, "playback.stop": ["Click"]}
 
-    assert find_duplicate_shortcuts(bindings) == {"Click": ["Play / Pause", "Stop"]}
+    assert find_duplicate_shortcuts(bindings) == {
+        "Click": ["playback.play_pause", "playback.stop"]
+    }
     cleaned = dedupe_keymap(bindings, defaults)
-    assert cleaned["Stop"] == ["Click"]
-    assert "Click" not in cleaned["Play / Pause"]
+    assert cleaned["playback.stop"] == ["Click"]
+    assert "Click" not in cleaned["playback.play_pause"]
     # and Show Big keeps its own
-    assert cleaned["Show Big"] == ["Double Click"]
+    assert cleaned["single_mode.show_big"] == ["Double Click"]

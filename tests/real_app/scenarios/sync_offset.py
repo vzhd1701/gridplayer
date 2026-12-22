@@ -76,8 +76,8 @@ def scenario(d):
     follow.seek(7_000)
     d.pump(0.8)
 
-    d.check("nothing to clear", not d.ctx.actions["Clear Offsets"].is_enabled)
-    d.act(lead, "Line Up Here")
+    d.check("nothing to clear", not d.ctx.actions["sync.offset.clear_all"].is_enabled)
+    d.act(lead, "sync.offset.line_up")
     d.check(
         "lined up where they are",
         (lead.sync.offset, follow.sync.offset) == (0, -3000),
@@ -95,10 +95,10 @@ def scenario(d):
     d.shot("offset-on-the-bar", follow)
 
     # a step moves it alone
-    d.act(follow, "Offset +0.1 s")
+    d.act(follow, "sync.offset.forward.100_ms")
     d.wait_until(lambda: abs(follow.time - 7100) < 60, "moved by the step")
     d.check("the other stays", abs(lead.time - 10_000) < 60, lead.time)
-    d.act(follow, "Offset -0.1 s")
+    d.act(follow, "sync.offset.back.100_ms")
     d.check("back to -0:03", follow.sync.offset == -3000, follow.sync.offset)
 
     # sought before its start: it waits, then starts on time
@@ -154,9 +154,9 @@ def scenario(d):
     )
 
     # a frame step
-    d.act(lead, "Next frame")
+    d.act(lead, "seek.next_frame")
     d.pump(0.5)
-    d.act(lead, "Next frame")
+    d.act(lead, "seek.next_frame")
     d.wait_until(
         lambda: lead.video_params.is_paused and follow.video_params.is_paused,
         "both paused by the step",
@@ -178,7 +178,7 @@ def scenario(d):
     # in with the others
     lead.manual_seek("seek", 40_000)
     d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held at its end")
-    d.act(follow, "Reload")
+    d.act(follow, "video.reload")
     d.wait_until(lambda: follow.is_video_initialized, "reloaded at its end", timeout=15)
     d.pump(0.5)
     d.check(
@@ -198,7 +198,7 @@ def scenario(d):
     d.wait_until(lambda: follow.sync.hold == SyncHold.WAITING, "waiting")
     lead.play_pause()
     d.wait_until(lambda: lead.video_params.is_paused, "the others paused")
-    d.act(follow, "Reload")
+    d.act(follow, "video.reload")
     d.wait_until(lambda: follow.is_video_initialized, "reloaded", timeout=15)
     d.pump(0.5)
     d.check(
@@ -217,11 +217,11 @@ def scenario(d):
     # seeks no longer by the time: nothing held, Play and Pause for all again
     lead.manual_seek("seek", 40_000)
     d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held at its end")
-    d.act(lead, "Seek Sync (Disabled)")
+    d.act(lead, "sync.seek.off")
     d.check("let go", not follow.sync.is_held)
     d.wait_until(lambda: not follow.video_params.is_paused, "playing on its own")
     d.check("its offset off the bar", follow.overlay.offset_tag.text == "")
-    d.act(lead, "Seek Sync (Timecode)")
+    d.act(lead, "sync.seek.timecode")
     lead.manual_seek("seek", 12_000)
     d.wait_until(
         lambda: not follow.video_params.is_paused and abs(_gap(lead, follow)) < 300,
@@ -230,7 +230,7 @@ def scenario(d):
 
     # the Parameters window
     manager = d.player._managers_inst["video_parameters"]
-    d.act(follow, "Video Parameters")
+    d.act(follow, "picture.parameters")
     window = manager._window
     d.wait_until(window.isVisible, "the window is open")
     window.show_card("jump")
@@ -249,6 +249,6 @@ def scenario(d):
     d.check("set there", follow.sync.offset == -2000, follow.sync.offset)
     window.close()
 
-    d.act(lead, "Clear Offsets")
+    d.act(lead, "sync.offset.clear_all")
     d.check("cleared", not any(cell.sync.offset for cell in d.cells))
     d.check("off its bar", follow.overlay.offset_tag.text == "")

@@ -41,14 +41,14 @@ def scenario(d):
     d.pump(0.5)
 
     actions = d.ctx.actions
-    d.check("no undo yet", not actions["Undo Grid Change"].is_enabled)
-    d.check("bigger cells only in Fixed Grid", actions["Make Cell Bigger"].is_skipped)
+    d.check("no undo yet", not actions["grid.undo"].is_enabled)
+    d.check("bigger cells only in Fixed Grid", actions["grid.cell.bigger"].is_skipped)
 
-    d.act(first, "Grid Template 1 + 5")
+    d.act(first, "grid.template.1_5")
     d.pump(0.3)
     state = d.ctx.grid_state
     d.check("Fixed Grid", state.mode == GridMode.FIXED, state.mode)
-    d.check("the template ticked", actions["Grid Template 1 + 5"].check_if())
+    d.check("the template ticked", actions["grid.template.1_5"].check_if())
     d.check(
         "the first video in the big cell",
         first.geometry().size() == d.cells[1].geometry().size() * 2,
@@ -56,23 +56,23 @@ def scenario(d):
     )
     d.shot("1_template")
 
-    d.act(first, "Make Cell Smaller")
+    d.act(first, "grid.cell.smaller")
     d.pump(0.3)
     d.check("smaller", first.geometry().size() == d.cells[1].geometry().size())
-    d.check("not the template now", not actions["Grid Template 1 + 5"].check_if())
-    d.check("can't go smaller", not actions["Make Cell Smaller"].is_enabled)
+    d.check("not the template now", not actions["grid.template.1_5"].check_if())
+    d.check("can't go smaller", not actions["grid.cell.smaller"].is_enabled)
     d.shot("2_smaller")
 
-    d.act(first, "Make Cell Bigger")
+    d.act(first, "grid.cell.bigger")
     d.pump(0.3)
-    d.check("bigger again", actions["Grid Template 1 + 5"].check_if())
+    d.check("bigger again", actions["grid.template.1_5"].check_if())
 
-    d.act(first, "Undo Grid Change")
-    d.act(first, "Undo Grid Change")
+    d.act(first, "grid.undo")
+    d.act(first, "grid.undo")
     d.pump(0.3)
-    d.check("undone to the template", actions["Grid Template 1 + 5"].check_if())
+    d.check("undone to the template", actions["grid.template.1_5"].check_if())
 
-    d.act(first, "Undo Grid Change")
+    d.act(first, "grid.undo")
     d.pump(0.3)
     state = d.ctx.grid_state
     d.check("undone to Auto", state.mode == GridMode.AUTO_ROWS, state.mode)
@@ -81,11 +81,11 @@ def scenario(d):
         len({c.geometry().size().width() for c in d.cells}) == 1,
         _rects(d),
     )
-    d.check("nothing more to undo", not actions["Undo Grid Change"].is_enabled)
+    d.check("nothing more to undo", not actions["grid.undo"].is_enabled)
 
-    d.act(first, "Redo Grid Change")
+    d.act(first, "grid.redo")
     d.pump(0.3)
-    d.check("redone", actions["Grid Template 1 + 5"].check_if(), _rects(d))
+    d.check("redone", actions["grid.template.1_5"].check_if(), _rects(d))
     d.shot("3_redone")
 
     d.check(

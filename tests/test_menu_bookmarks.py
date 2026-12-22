@@ -17,12 +17,12 @@ from gridplayer.widgets.keymap_tree_view import DATA_ACTION_ID, fill_keymap_mode
 from tests.conftest import is_block_command
 
 BOOKMARK_ACTIONS = (
-    "Add Bookmark",
-    "Previous Bookmark",
-    "Next Bookmark",
-    "Manage Bookmarks",
-    "Previous Bookmark [ALL]",
-    "Next Bookmark [ALL]",
+    "bookmarks.add",
+    "bookmarks.previous",
+    "bookmarks.next",
+    "bookmarks.manage",
+    "bookmarks.previous.all",
+    "bookmarks.next.all",
 )
 
 ICONS = Path(__file__).parent.parent / "gridplayer" / "resources" / "icons"
@@ -46,25 +46,26 @@ class TestWhereTheyAre:
         bookmarks = _submenu(SECTIONS["video_active"], "Playback", "Bookmarks")
 
         assert bookmarks == [
-            "Add Bookmark",
-            "Previous Bookmark",
-            "Next Bookmark",
-            "Manage Bookmarks",
+            "bookmarks.add",
+            "bookmarks.previous",
+            "bookmarks.next",
+            "bookmarks.manage",
             "---",
-            "Bookmark List",
+            "bookmarks.list",
         ]
 
     def test_the_manager_is_there_whenever_one_can_be_added(self):
         assert (
-            ACTIONS["Manage Bookmarks"]["show_if"] == ACTIONS["Add Bookmark"]["show_if"]
+            ACTIONS["bookmarks.manage"]["show_if"]
+            == ACTIONS["bookmarks.add"]["show_if"]
         )
 
     def test_every_video_at_once_can_only_jump(self):
         playback = _submenu(SECTIONS["video_all"], "[ALL]", "Playback")
 
         assert _submenu(playback, "Bookmarks") == [
-            "Previous Bookmark [ALL]",
-            "Next Bookmark [ALL]",
+            "bookmarks.previous.all",
+            "bookmarks.next.all",
         ]
 
 
@@ -88,13 +89,13 @@ class TestTheirKeys:
 
         assert set(BOOKMARK_ACTIONS) <= action_ids
         # the bookmarks of one video are nothing to bind a key to
-        assert "Bookmark List" not in action_ids
+        assert "bookmarks.list" not in action_ids
 
 
 class TestWhatTheyCall:
     def test_the_active_video_has_what_they_call(self):
         for name in BOOKMARK_ACTIONS:
-            if "[ALL]" in name:
+            if name.endswith(".all"):
                 continue
 
             func = ACTIONS[name]["func"]
@@ -103,13 +104,13 @@ class TestWhatTheyCall:
             assert is_block_command(method), name
 
     def test_jumps_on_the_active_video_are_seeks_the_others_follow(self):
-        for name in ("Previous Bookmark", "Next Bookmark"):
+        for name in ("bookmarks.previous", "bookmarks.next"):
             assert ACTIONS[name]["func"][1] == "manual_seek", name
 
     def test_every_video_is_wired_up_for_them(self):
         for name, method in (
-            ("Previous Bookmark [ALL]", "bookmarker.previous"),
-            ("Next Bookmark [ALL]", "bookmarker.next"),
+            ("bookmarks.previous.all", "bookmarker.previous"),
+            ("bookmarks.next.all", "bookmarker.next"),
         ):
             assert ACTIONS[name]["func"] == ("all", method), name
             assert is_block_command(method), name
@@ -120,7 +121,7 @@ class TestWhatTheyCall:
             *vars(VideoBlocksManager),
         }
 
-        for name in (*BOOKMARK_ACTIONS, "Bookmark List"):
+        for name in (*BOOKMARK_ACTIONS, "bookmarks.list"):
             for key in ("show_if", "enable_if", "menu_generator"):
                 command = ACTIONS[name].get(key)
 
@@ -148,16 +149,16 @@ class TestThePlaylists:
         settings = _submenu(SECTIONS["playlist"], "Playlist Settings")
 
         assert settings[:6] == [
-            "Edit Playlist Settings",
+            "playlist.settings",
             "---",
-            "Lists in Playlist",
-            "Bookmarks in Playlist",
-            "Share Bookmarks",
+            "lists.in_playlist",
+            "bookmarks.in_playlist",
+            "bookmarks.share",
             "---",
         ]
 
     def test_they_are_there_with_no_video_open(self):
-        for name in ("Bookmarks in Playlist", "Share Bookmarks"):
+        for name in ("bookmarks.in_playlist", "bookmarks.share"):
             assert "show_if" not in ACTIONS[name], name
             assert "enable_if" not in ACTIONS[name], name
 
@@ -165,9 +166,9 @@ class TestThePlaylists:
         parent = QWidget()
         commands = BookmarksManager(context=SimpleNamespace(), parent=parent).commands
 
-        assert ACTIONS["Bookmarks in Playlist"]["func"] in commands
-        assert ACTIONS["Share Bookmarks"]["func"] in commands
-        assert ACTIONS["Share Bookmarks"]["check_if"] in commands
+        assert ACTIONS["bookmarks.in_playlist"]["func"] in commands
+        assert ACTIONS["bookmarks.share"]["func"] in commands
+        assert ACTIONS["bookmarks.share"]["check_if"] in commands
 
     def test_sharing_reads_as_it_does_in_the_settings(self):
         field = next(
@@ -176,4 +177,4 @@ class TestThePlaylists:
             if spec.settings_key == "playlist/bookmarks_shared"
         )
 
-        assert field.label == later.shown(ACTIONS["Share Bookmarks"]["title"])
+        assert field.label == later.shown(ACTIONS["bookmarks.share"]["title"])

@@ -369,25 +369,25 @@ class TestTheMenu:
     def test_the_menu_can_ask(self):
         commands = _menu().commands
 
-        for action in ("Aspect Ratio List", "Crop List"):
+        for action in ("view.aspect_ratio.from_list", "crop.from_list"):
             assert ACTIONS[action]["title"] == "%v"
             assert commands[ACTIONS[action]["value_getter"]]
             assert commands[ACTIONS[action]["show_if"]]
 
-        assert commands[ACTIONS["Crop List"]["check_if"]]
-        assert commands[ACTIONS["Aspect Ratio Default"]["check_if"]]
+        assert commands[ACTIONS["crop.from_list"]["check_if"]]
+        assert commands[ACTIONS["view.aspect_ratio.default"]["check_if"]]
 
     def test_the_list_s_follows_it_again(self):
-        assert ACTIONS["Aspect Ratio List"]["func"] == (
+        assert ACTIONS["view.aspect_ratio.from_list"]["func"] == (
             "active",
             "view.set_aspect_ratio",
             "",
         )
-        assert ACTIONS["Crop List"]["func"] == ("active", "view.crop_reset")
+        assert ACTIONS["crop.from_list"]["func"] == ("active", "view.crop_reset")
 
     def test_off_keeps_its_shortcut_name(self):
-        assert later.shown(ACTIONS["Crop Reset"]["keymap_title"]) == "Crop Reset"
-        assert ACTIONS["Crop Reset"]["func"] == ("active", "view.crop_off")
+        assert later.shown(ACTIONS["crop.reset"]["keymap_title"]) == "Crop Reset"
+        assert ACTIONS["crop.reset"]["func"] == ("active", "view.crop_off")
 
 
 class TestPickedOverTheList:

@@ -103,7 +103,7 @@ def scenario(d):
     a, b, c, sq = (cell.video_id for cell in d.cells)
     d.pump(0.5)
 
-    d.act(d.cells[0], "Edit Grid")
+    d.act(d.cells[0], "grid.edit")
     d.pump(0.3)
     editor = _editor(d)
     d.check("the editor shown", editor is not None and editor.isVisible())
@@ -116,7 +116,7 @@ def scenario(d):
         (editor.geometry(), d.ctx.commands.grid_area()),
     )
     d.check("overlays hidden", d.ctx.is_overlay_suppressed)
-    d.check("ticked in the menu", d.ctx.actions["Edit Grid"].check_if())
+    d.check("ticked in the menu", d.ctx.actions["grid.edit"].check_if())
     d.shot("1_editor", widget=editor)
 
     # a column more, from the bar
@@ -295,7 +295,7 @@ def scenario(d):
     d.pump(0.2)
     QTest.keyClick(_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
     d.pump(0.3)
-    d.ctx.actions["Snap Lines"].trigger()
+    d.ctx.actions["grid.lines.snap"].trigger()
     d.pump(0.2)
     d.check("snapping on", d.ctx.commands.is_grid_line_snap())
     d.check("the magnet pressed in again", _editor(d)._snap.isChecked())
@@ -326,7 +326,7 @@ def scenario(d):
     d.pump(0.3)
     d.check("editor gone", _editor(d) is None)
     d.check("overlays back", not d.ctx.is_overlay_suppressed)
-    d.check("not ticked", not d.ctx.actions["Edit Grid"].check_if())
+    d.check("not ticked", not d.ctx.actions["grid.edit"].check_if())
     state = d.ctx.grid_state
     d.check("still a Fixed Grid", state.mode == GridMode.FIXED, state)
     d.check("A still big", _spans(d)[a] == (0, 0, 2, 2), _spans(d))
@@ -337,7 +337,7 @@ def scenario(d):
     d.shot("6_done")
 
     # Done with a line still held: let go of where it is, one change to undo
-    d.act(d.cells[0], "Edit Grid")
+    d.act(d.cells[0], "grid.edit")
     d.wait_until(lambda: _editor(d) is not None, "the editor again")
     d.pump(0.3)
     editor = _editor(d)
@@ -350,7 +350,7 @@ def scenario(d):
     d.check("editor gone", _editor(d) is None)
     weights = d.ctx.grid_state.col_weights
     d.check("the line where it was let go", len(set(weights)) > 1, weights)
-    d.ctx.actions["Undo Grid Change"].trigger()
+    d.ctx.actions["grid.undo"].trigger()
     d.pump(0.3)
     weights = d.ctx.grid_state.col_weights
     d.check("undone: even again", len({round(w, 6) for w in weights}) <= 1, weights)

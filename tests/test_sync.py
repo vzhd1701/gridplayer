@@ -85,16 +85,16 @@ class TestTheMenu:
             "Sync",
             (
                 "Seek Sync",
-                "Seek Sync (Disabled)",
-                "Seek Sync (Percent)",
-                "Seek Sync (Timecode)",
+                "sync.seek.off",
+                "sync.seek.percent",
+                "sync.seek.timecode",
             ),
-            "Line Up Here",
-            "Clear Offsets",
+            "sync.offset.line_up",
+            "sync.offset.clear_all",
             "---",
-            "Sync Zoom and Position",
-            "Sync Play / Pause",
-            "Sync Speed",
+            "sync.view",
+            "sync.play_pause",
+            "sync.speed",
         )
         assert SUBMENUS["Sync"]["icon"]
         assert SUBMENUS["Seek Sync"]["icon"]
@@ -102,9 +102,9 @@ class TestTheMenu:
     @pytest.mark.parametrize(
         ("name", "flag"),
         [
-            ("Sync Zoom and Position", "view_sync"),
-            ("Sync Play / Pause", "pause_sync"),
-            ("Sync Speed", "rate_sync"),
+            ("sync.view", "view_sync"),
+            ("sync.play_pause", "pause_sync"),
+            ("sync.speed", "rate_sync"),
         ],
     )
     def test_each_is_a_toggle_the_player_has(self, name, flag):
@@ -133,13 +133,13 @@ class TestTheMenu:
         assert submenus[submenus.index("Playback") + 1] == "Sync Others"
         assert others == (
             "Sync Others",
-            "Seek Others (Percent)",
-            "Seek Others (Timecode)",
+            "sync.seek_others.percent",
+            "sync.seek_others.timecode",
             "---",
-            "Sync Others (Zoom and Position)",
+            "sync.view_others",
         )
 
-        action = ACTIONS["Sync Others (Zoom and Position)"]
+        action = ACTIONS["sync.view_others"]
 
         assert action["func"] == ("active", "view.sync_others")
         assert action["show_if"] == "is_active_has_video"
@@ -148,16 +148,16 @@ class TestTheMenu:
     @pytest.mark.parametrize(
         "name",
         [
-            "Zoom In",
-            "Zoom Out",
-            "Zoom Reset",
-            "Move Left",
-            "Move Right",
-            "Move Up",
-            "Move Down",
-            "Position Reset",
-            "Align Center",
-            "Align Bottom Right",
+            "view.zoom.in",
+            "view.zoom.out",
+            "view.zoom.reset",
+            "view.move.left",
+            "view.move.right",
+            "view.move.up",
+            "view.move.down",
+            "view.position.reset",
+            "view.align.center",
+            "view.align.bottom_right",
         ],
     )
     def test_the_viewer_s_zooms_and_moves_are_for_the_others_to_follow(self, name):
@@ -169,14 +169,16 @@ class TestTheMenu:
         assert part == "view"
         assert hasattr(ViewControl, method)
 
-    @pytest.mark.parametrize("name", ["Faster", "Slower", "Normal"])
+    @pytest.mark.parametrize(
+        "name", ["playback.speed.up", "playback.speed.down", "playback.speed.reset"]
+    )
     def test_the_viewer_s_speeds_are_for_the_others_to_follow(self, name):
         assert ACTIONS[name]["func"][:2] == ("active", "manual_rate")
         assert hasattr(VideoBlock, ACTIONS[name]["func"][2])
 
     def test_for_all_they_are_left_as_they_were(self):
-        assert ACTIONS["Zoom In [ALL]"]["func"] == ("all", "view.scale_increase")
-        assert ACTIONS["Faster [ALL]"]["func"] == ("all", "rate_increase")
+        assert ACTIONS["view.zoom.in.all"]["func"] == ("all", "view.scale_increase")
+        assert ACTIONS["playback.speed.up.all"]["func"] == ("all", "rate_increase")
 
 
 class TestTheSettings:

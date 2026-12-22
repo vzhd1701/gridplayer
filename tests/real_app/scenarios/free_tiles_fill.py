@@ -34,7 +34,7 @@ def scenario(d):
     d.pump(0.5)
 
     a, b, c = d.cells
-    d.act(a, "Free Tiles")
+    d.act(a, "grid.mode.free_tiles")
     d.pump(0.5)
 
     page = d.ctx.commands.free_page()
@@ -81,7 +81,7 @@ def scenario(d):
     d.shot("filled")
 
     # undone, back where it was
-    d.act(c, "Undo Grid Change")
+    d.act(c, "grid.undo")
     d.pump(0.5)
     back = _px(d, c)
     d.check(
@@ -97,11 +97,11 @@ def scenario(d):
     )
 
     # from the menu
-    d.act(c, "Fill Space")
+    d.act(c, "tiles.fill_space")
     d.pump(0.5)
     d.check("filled from the menu", _px(d, c) == filled, _px(d, c))
 
-    d.act(c, "Fit Tile to Video")
+    d.act(c, "tiles.fit_to_video")
     d.pump(0.5)
     fit = _px(d, c)
     shape = c.picture_shape
@@ -127,7 +127,7 @@ def scenario(d):
     d.shot("locked")
 
     # out of Free Tiles, the tile buttons go
-    d.act(a, "Rows First")
+    d.act(a, "grid.mode.rows_first")
     d.pump(0.5)
     d.check(
         "no tile buttons out of Free Tiles",

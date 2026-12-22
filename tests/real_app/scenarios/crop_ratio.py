@@ -3,6 +3,7 @@ it is shown: turned by the file, of wide pixels, or in the aspect ratio
 picked. A nudge goes on from the margins that cut it so, and Off takes all
 of it back. Its screenshot comes out the same shape."""
 
+from gridplayer.params.action_ids import ratio_id
 from tests.real_app.scenarios.aspect_ratio import _as_number, _shaped, _size_ratio
 from tests.real_app.scenarios.pixel_shape import (
     _grab,
@@ -26,28 +27,28 @@ def scenario(d):
     _shaped(d, "16:9 cut to 4:3", _picture(d, b, "square_4_3"), 4 / 3)
     _shaped(d, "its screenshot", _size_ratio(_screenshot(d, b)), 4 / 3)
 
-    d.act(b, "Crop Top +")
+    d.act(b, "crop.top.more")
     d.check(
         "a nudge is margins from then on",
         b.video_params.crop_ratio == "" and b.video_params.crop == (80, 1, 80, 0),
         (b.video_params.crop_ratio, b.video_params.crop),
     )
 
-    d.act(b, "Crop Reset")
+    d.act(b, "crop.reset")
     d.check("Off cuts nothing", not any(b.video_params.crop))
     d.wait_until(
         lambda: abs(_ratio(_picture_box(_grab(b))) - 16 / 9) < SLACK, "all of it"
     )
 
-    d.act(b, "Aspect Ratio 4:3")
+    d.act(b, "view.aspect_ratio.4x3")
     _cut(d, b, "16:9")
     _shaped(d, "shown 4:3, cut to 16:9", _picture(d, b, "square_4_3_16_9"), 16 / 9)
-    d.act(b, "Close")
+    d.act(b, "video.close")
 
     b = _play(d, shapes / "phone.mp4")
     _cut(d, b, "1:1")
     _shaped(d, "a file turned cut to 1:1", _picture(d, b, "phone_1_1"), 1)
-    d.act(b, "Close")
+    d.act(b, "video.close")
 
     b = _play(d, shapes / "wide_pixels.ts")
     d.wait_until(
@@ -66,7 +67,7 @@ def _play(d, path):
 
 
 def _cut(d, b, ratio):
-    d.act(b, f"Crop {ratio}")
+    d.act(b, f"crop.ratio.{ratio_id(ratio)}")
     d.check(f"{ratio} is ticked", b.video_params.crop_ratio == ratio)
     d.wait_until(
         lambda: abs(_ratio(_picture_box(_grab(b))) - _as_number(ratio)) < SLACK,

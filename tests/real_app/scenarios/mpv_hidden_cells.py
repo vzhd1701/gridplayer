@@ -45,7 +45,7 @@ def scenario(d):
     d.pump(0.5)
     third_before = _picture(third)
 
-    d.act(first, "Single Mode ON / OFF")
+    d.act(first, "single_mode.toggle")
     d.wait_until(
         lambda: not second.isVisible() and not third.isVisible(), "the others hidden"
     )
@@ -87,7 +87,7 @@ def scenario(d):
     second_drawn, third_drawn = drawn(second), drawn(third)
     shown_at = time.monotonic()
 
-    d.act(first, "Single Mode ON / OFF")
+    d.act(first, "single_mode.toggle")
     if is_counted:
         d.wait_until(
             lambda: drawn(second) > second_drawn and drawn(third) > third_drawn,

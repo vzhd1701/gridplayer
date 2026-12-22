@@ -103,7 +103,7 @@ def scenario(d):
     d.wait_until(lambda: all(c.picture_shape for c in d.cells), "shapes known")
     d.pump(0.5)
 
-    d.act(d.cells[0], "Mosaic")
+    d.act(d.cells[0], "grid.mode.mosaic")
     d.pump(0.3)
     grid = d.player._managers_inst["grid"]
     d.check("Mosaic", grid._is_mosaic)
@@ -116,22 +116,22 @@ def scenario(d):
         return action.show_if is None or bool(action.show_if())
 
     there = [
-        "Lock Tile",
-        "Arrange Reorder to Fit",
-        "Tile Crop 20%",
-        "Pull to Edge Near",
-        "Animate Tiles",
-        "Snap to Window Edges",
+        "tiles.lock",
+        "tiles.reorder_to_fit",
+        "tiles.crop.20",
+        "tiles.pull.near",
+        "tiles.animate",
+        "tiles.snap.window_edges",
     ]
     gone = [
-        "Make Cell Bigger",
-        "Reset Sizes",
-        "Arrange Tiles",
-        "Fit Tiles to Window",
-        "Tile Overlap On",
-        "Fill Space",
-        "Fit Lines to Videos",
-        "Reset Lines",
+        "grid.cell.bigger",
+        "grid.reset_sizes",
+        "tiles.arrange",
+        "tiles.fit_to_window",
+        "tiles.overlap.on",
+        "tiles.fill_space",
+        "grid.lines.fit_to_videos",
+        "grid.lines.reset",
     ]
     d.check("in the menu", all(map(shown, there)), {n: shown(n) for n in there})
     d.check("not in the menu", not any(map(shown, gone)), {n: shown(n) for n in gone})
@@ -157,19 +157,19 @@ def scenario(d):
 
     # a, by its middle, toward the bottom right corner: with Pull to Edge
     # off, it lands where it is let go of
-    d.act(d.cells[0], "Pull to Edge Off")
+    d.act(d.cells[0], "tiles.pull.off")
     d.check("Pull to Edge off", d.ctx.commands.is_tile_pull(TilePull.OFF))
     a = _rects(d)["a.mp4"]
     start = _at(d, a.center_x, a.center_y)
 
     _, moved = _held_and_let_go(d, "a.mp4", start, start + QPoint(120, 80), "1_moved")
     d.check("a moved", moved["a.mp4"].left > a.left, (a, moved["a.mp4"]))
-    d.act(d.cells[0], "Undo Grid Change")
+    d.act(d.cells[0], "grid.undo")
     d.wait_until(lambda: _in_place(d), "undone, all in their places")
 
     # with Pull to Edge on, let go of near the window's left edge, it lands
     # against it, as big as it was; with Alt held, where it is let go
-    d.act(d.cells[0], "Pull to Edge Near")
+    d.act(d.cells[0], "tiles.pull.near")
     a = _rects(d)["a.mp4"]
     start = _at(d, a.center_x, a.center_y)
     off_edge = QPoint(round(40 - a.left), 60)
@@ -193,14 +193,14 @@ def scenario(d):
     )
     d.check("none over another", not _overlapping(_rects(d)), _rects(d))
     d.shot("1c_pulled")
-    d.act(d.cells[0], "Undo Grid Change")
+    d.act(d.cells[0], "grid.undo")
     d.wait_until(lambda: _in_place(d), "undone, all in their places")
 
     _drag(d, start, start + off_edge, modifiers=Qt.KeyboardModifier.AltModifier)
     d.wait_until(lambda: _in_place(d), "let go with Alt, all in their places")
     free = _rects(d)["a.mp4"]
     d.check("let go with Alt: where it was let go", abs(free.left - 40) < 2, free)
-    d.act(d.cells[0], "Undo Grid Change")
+    d.act(d.cells[0], "grid.undo")
     d.wait_until(lambda: _in_place(d), "undone, all in their places")
     moved = _rects(d)
 
@@ -211,7 +211,7 @@ def scenario(d):
     d.check("b bigger", _area(sized["b.mp4"]) > 1.2 * _area(b), (b, sized["b.mp4"]))
     d.check("sized by its edge: locked", _is_locked(d, "b.mp4"))
 
-    d.act(d.cells[0], "Undo Grid Change")
+    d.act(d.cells[0], "grid.undo")
     d.pump(0.3)
     undone = _rects(d)
     d.check(

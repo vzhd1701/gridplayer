@@ -42,7 +42,7 @@ def scenario(d):
     d.wait_until(lambda: all(c.picture_shape for c in d.cells), "shapes known")
     d.pump(0.5)
 
-    d.act(d.cells[0], "Free Tiles")
+    d.act(d.cells[0], "grid.mode.free_tiles")
     d.pump(0.3)
     _set(d, "a.mp4", (20, 120, 180, 200))
     _set(d, "b.mp4", (210, 120, 370, 200))
@@ -60,7 +60,7 @@ def scenario(d):
     _mouse(d, "release", _at(d, 483, 163))
     d.pump(0.2)
 
-    d.act(d.cells[0], "Snap to Equal Gaps")
+    d.act(d.cells[0], "tiles.snap.equal_gaps")
     d.check(
         "Equal Gaps on",
         d.ctx.commands.is_tile_snap(TileSnap.EQUAL_GAPS),
@@ -95,7 +95,7 @@ def scenario(d):
 
     # over a big one: a in the top left corner, c taken to the bottom right
     a = _by_name(d, "a.mp4")
-    d.act(a, "Tile Overlap On")
+    d.act(a, "tiles.overlap.on")
     d.pump(0.2)
     page = d.ctx.commands.free_page().rect
     width, height = page.width(), page.height()

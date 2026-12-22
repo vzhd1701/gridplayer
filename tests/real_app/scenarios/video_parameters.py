@@ -20,7 +20,7 @@ def scenario(d):
 
     manager = d.player._managers_inst["video_parameters"]
 
-    d.act(b, "Video Parameters")
+    d.act(b, "picture.parameters")
     window = manager._window
     d.wait_until(window.isVisible, "the window is open")
 
@@ -89,8 +89,8 @@ def scenario(d):
         all(x.marks.number is None and not x.marks.is_picked for x in d.cells),
     )
 
-    d.act(a, "Brightness Up")
-    d.act(a, "Contrast Down")
+    d.act(a, "picture.brightness.up")
+    d.act(a, "picture.contrast.down")
     d.check(
         "a step at a time",
         a.video_params.picture.brightness > 0 and a.video_params.picture.contrast < 0,

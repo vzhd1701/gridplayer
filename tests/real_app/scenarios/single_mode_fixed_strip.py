@@ -57,23 +57,23 @@ def scenario(d):
 
     d.check(
         "no strip items in the grid's menu",
-        not d.ctx.actions["Single Mode Fixed Strip"].show_if()
-        and not d.ctx.actions["Strip Side Left"].show_if(),
+        not d.ctx.actions["single_mode.strip.fixed"].show_if()
+        and not d.ctx.actions["single_mode.strip_side.left"].show_if(),
     )
 
-    d.act(d.cells[0], "Single Mode ON / OFF")
+    d.act(d.cells[0], "single_mode.toggle")
     d.pump(0.5)
     d.check("single mode", d.ctx.is_single_mode)
     d.check(
         "the strip items in Single Mode's",
-        d.ctx.actions["Single Mode Fixed Strip"].show_if(),
+        d.ctx.actions["single_mode.strip.fixed"].show_if(),
     )
     d.check(
         "the sides greyed out with no strip",
-        not d.ctx.actions["Strip Side Left"].is_enabled,
+        not d.ctx.actions["single_mode.strip_side.left"].is_enabled,
     )
 
-    d.act(d.cells[0], "Single Mode Fixed Strip")
+    d.act(d.cells[0], "single_mode.strip.fixed")
     d.pump(0.5)
     d.check(
         "fixed strip on",
@@ -103,16 +103,16 @@ def scenario(d):
     d.shot("2_third_big")
 
     # the Strip instead: the held place gone, the third's tile the first's
-    d.act(d.cells[2], "Single Mode Strip")
+    d.act(d.cells[2], "single_mode.strip.swap")
     d.pump(0.3)
     d.check("the strip on", d.ctx.commands.is_single_mode_strip_set_to(StripMode.SWAP))
     d.check("no held place", not _held(d).isVisible())
-    d.act(d.cells[2], "Single Mode Fixed Strip")
+    d.act(d.cells[2], "single_mode.strip.fixed")
     d.pump(0.3)
     d.check("the fixed strip again", _held(d).isVisible())
 
     # off, and back
-    d.act(d.cells[2], "Single Mode Strip Off")
+    d.act(d.cells[2], "single_mode.strip.off")
     d.pump(0.3)
     d.check(
         "off: only the big one",
@@ -120,11 +120,11 @@ def scenario(d):
         and [c.isVisible() for c in d.cells] == [False, False, True],
         [c.isVisible() for c in d.cells],
     )
-    d.act(d.cells[2], "Single Mode Fixed Strip")
+    d.act(d.cells[2], "single_mode.strip.fixed")
     d.pump(0.3)
 
     # on the left
-    d.act(d.cells[2], "Strip Side Left")
+    d.act(d.cells[2], "single_mode.strip_side.left")
     d.pump(0.3)
     d.check(
         "the big one on the right",

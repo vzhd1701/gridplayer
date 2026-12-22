@@ -30,7 +30,7 @@ def scenario(d):
 
     manager = d.player._managers_inst["video_parameters"]
 
-    d.act(first, "Set Crop")
+    d.act(first, "crop.set")
     window = manager._window
     d.wait_until(window.isVisible, "the window is open")
     page = window.view_page
@@ -85,7 +85,7 @@ def scenario(d):
         [c.video_params for c in d.cells],
     )
 
-    d.act(first, "Set Position")
+    d.act(first, "view.position.set")
     d.pump(1)
     d.check(
         "Set Position at the Zoom and position card", window.pages.current_index() == 1

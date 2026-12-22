@@ -8,41 +8,41 @@ from gridplayer.utils.command_helpers import NOT, OR
 
 GRID_ACTIONS = MappingProxyType(
     {
-        "Shuffle Grid": {
+        "grid.shuffle": {
             "title": later.translate("Actions", "Shuffle"),
             "key": "Alt+R",
             "icon": "loop-random",
             "func": "shuffle_layout",
             "show_if": "is_more_than_one_video",
         },
-        "Shuffle Grid On Load": {
+        "grid.shuffle_on_load": {
             "title": later.translate("Playlist Settings", "Shuffle On Load"),
             "icon": "loop-random",
             "func": "toggle_shuffle_on_load",
             "check_if": "is_shuffle_on_load",
         },
-        "Rows First": {
+        "grid.mode.rows_first": {
             "title": later.translate("Grid Mode", "Auto (Rows First)"),
             "icon": "grid-rows-first",
             "func": ("set_grid_mode", GridMode.AUTO_ROWS),
             "check_if": ("is_grid_mode_set_to", GridMode.AUTO_ROWS),
             "is_choice": True,
         },
-        "Columns First": {
+        "grid.mode.columns_first": {
             "title": later.translate("Grid Mode", "Auto (Columns First)"),
             "icon": "grid-columns-first",
             "func": ("set_grid_mode", GridMode.AUTO_COLS),
             "check_if": ("is_grid_mode_set_to", GridMode.AUTO_COLS),
             "is_choice": True,
         },
-        "Fit Shapes": {
+        "grid.mode.fit_shapes": {
             "title": later.translate("Grid Mode", "Auto (Fit Shapes)"),
             "icon": "grid-fit-shapes",
             "func": ("set_grid_mode", GridMode.AUTO_SHAPES),
             "check_if": ("is_grid_mode_set_to", GridMode.AUTO_SHAPES),
             "is_choice": True,
         },
-        "Fit Cells": {
+        "grid.fit_cells": {
             "title": later.translate("Fill Gaps", "Fill Gaps"),
             "icon": "grid-fit",
             "func": "switch_is_grid_fit",
@@ -52,7 +52,7 @@ GRID_ACTIONS = MappingProxyType(
                 ("is_grid_mode_set_to", GridMode.AUTO_COLS),
             ),
         },
-        "Match Shapes": {
+        "grid.match_shapes": {
             "title": later.translate("Match Shapes", "Match Shapes"),
             "icon": "aspect-ratio",
             "func": "switch_is_grid_match_shapes",
@@ -63,14 +63,14 @@ GRID_ACTIONS = MappingProxyType(
                 ("is_grid_mode_set_to", GridMode.AUTO_COLS),
             ),
         },
-        "Reorder to Fit": {
+        "grid.reorder_to_fit": {
             "title": later.translate("Reorder to Fit", "Reorder to Fit"),
             "icon": "grid-reorder",
             "func": "switch_is_grid_reorder",
             "check_if": "is_grid_reorder",
             "show_if": ("is_grid_mode_set_to", GridMode.AUTO_SHAPES),
         },
-        "Reset Sizes": {
+        "grid.reset_sizes": {
             "title": later.translate("Actions", "Reset Sizes"),
             "icon": "reset",
             "func": "reset_grid_sizes",
@@ -80,7 +80,7 @@ GRID_ACTIONS = MappingProxyType(
                 ("is_grid_mode_set_to", GridMode.AUTO_SHAPES),
             ),
         },
-        "Reset Cell Size": {
+        "grid.reset_cell_size": {
             "title": later.translate("Actions", "Reset Size"),
             "keymap_title": later.translate("Actions", "Reset Cell Size"),
             "icon": "reset",
@@ -88,7 +88,7 @@ GRID_ACTIONS = MappingProxyType(
             "enable_if": "is_grid_cell_sized",
             "show_if": "is_grid_cell_sizable",
         },
-        "Allow Cropping 0%": {
+        "grid.crop.0": {
             "title": later.translate("Allow Cropping", "Off"),
             "icon": "empty",
             "func": ("set_grid_crop", 0),
@@ -96,7 +96,7 @@ GRID_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": ("is_grid_mode_set_to", GridMode.AUTO_SHAPES),
         },
-        "Allow Cropping 5%": {
+        "grid.crop.5": {
             "title": later.translate("Allow Cropping", "5%"),
             "icon": "empty",
             "func": ("set_grid_crop", 5),
@@ -104,7 +104,7 @@ GRID_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": ("is_grid_mode_set_to", GridMode.AUTO_SHAPES),
         },
-        "Allow Cropping 10%": {
+        "grid.crop.10": {
             "title": later.translate("Allow Cropping", "10%"),
             "icon": "empty",
             "func": ("set_grid_crop", 10),
@@ -112,7 +112,7 @@ GRID_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": ("is_grid_mode_set_to", GridMode.AUTO_SHAPES),
         },
-        "Allow Cropping 20%": {
+        "grid.crop.20": {
             "title": later.translate("Allow Cropping", "20%"),
             "icon": "empty",
             "func": ("set_grid_crop", 20),
@@ -120,7 +120,7 @@ GRID_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": ("is_grid_mode_set_to", GridMode.AUTO_SHAPES),
         },
-        "Allow Cropping 30%": {
+        "grid.crop.30": {
             "title": later.translate("Allow Cropping", "30%"),
             "icon": "empty",
             "func": ("set_grid_crop", 30),
@@ -128,7 +128,7 @@ GRID_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": ("is_grid_mode_set_to", GridMode.AUTO_SHAPES),
         },
-        "Allow Cropping 50%": {
+        "grid.crop.50": {
             "title": later.translate("Allow Cropping", "50%"),
             "icon": "empty",
             "func": ("set_grid_crop", 50),
@@ -136,7 +136,7 @@ GRID_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": ("is_grid_mode_set_to", GridMode.AUTO_SHAPES),
         },
-        "Size: %v": {
+        "grid.videos_per_line": {
             "title": (
                 later.translate("Grid Size", "Per Row: %v"),
                 later.translate("Grid Size", "Per Column: %v"),
@@ -153,7 +153,7 @@ GRID_ACTIONS = MappingProxyType(
                 ("is_grid_mode_set_to", GridMode.AUTO_COLS),
             ),
         },
-        "Fixed Grid": {
+        "grid.mode.fixed": {
             # first in the Fixed Grid menu, before its templates: a Fixed
             # Grid of the size asked for, or another size for the one there
             "title": later.translate("Actions", "Choose Size…"),
@@ -163,7 +163,7 @@ GRID_ACTIONS = MappingProxyType(
             "check_if": "is_grid_fixed_custom",
             "is_choice": True,
         },
-        "Free Tiles": {
+        "grid.mode.free_tiles": {
             # the cells made tiles where they are, to move and size by hand
             "title": later.translate("Grid Mode", "Free Tiles"),
             "icon": "grid-free-tiles",
@@ -171,7 +171,7 @@ GRID_ACTIONS = MappingProxyType(
             "check_if": ("is_grid_mode_set_to", GridMode.FREE),
             "is_choice": True,
         },
-        "Mosaic": {
+        "grid.mode.mosaic": {
             # tiles filling the window, the others arranged around one moved
             # or sized by hand
             "title": later.translate("Grid Mode", "Mosaic"),
@@ -180,7 +180,7 @@ GRID_ACTIONS = MappingProxyType(
             "check_if": ("is_grid_mode_set_to", GridMode.MOSAIC),
             "is_choice": True,
         },
-        "Grid Size: %v": {
+        "grid.fixed_size": {
             "title": later.translate("Actions", "Grid Size: %v"),
             "keymap_title": later.translate("Actions", "Set Grid Size"),
             "icon": "grid-size",
@@ -188,14 +188,14 @@ GRID_ACTIONS = MappingProxyType(
             "value_getter": "get_fixed_grid_size",
             "show_if": ("is_grid_mode_set_to", GridMode.FIXED),
         },
-        "Show All Cells": {
+        "grid.show_all_cells": {
             "title": later.translate("Actions", "Show All Cells"),
             "icon": "grid-show-all",
             "func": "switch_grid_preallocate",
             "check_if": "is_grid_preallocate",
             "show_if": ("is_grid_mode_set_to", GridMode.FIXED),
         },
-        "Edit Grid": {
+        "grid.edit": {
             # a Fixed Grid's cells, or Free Tiles' tiles; an Auto grid made
             # the one that keeps it as it is
             "title": later.translate("Actions", "Edit Grid"),
@@ -204,7 +204,7 @@ GRID_ACTIONS = MappingProxyType(
             "check_if": "is_editing_grid",
             "enable_if": NOT("is_single_mode"),
         },
-        "Make Cell Bigger": {
+        "grid.cell.bigger": {
             "title": later.translate("Actions", "Bigger"),
             "keymap_title": later.translate("Actions", "Make Cell Bigger"),
             "icon": "grid-cell-bigger",
@@ -212,7 +212,7 @@ GRID_ACTIONS = MappingProxyType(
             "enable_if": ("is_grid_cell_steppable", "bigger"),
             "show_if": "is_grid_cell_sizable",
         },
-        "Make Cell Smaller": {
+        "grid.cell.smaller": {
             "title": later.translate("Actions", "Smaller"),
             "keymap_title": later.translate("Actions", "Make Cell Smaller"),
             "icon": "grid-cell-smaller",
@@ -220,7 +220,7 @@ GRID_ACTIONS = MappingProxyType(
             "enable_if": ("is_grid_cell_steppable", "smaller"),
             "show_if": "is_grid_cell_sizable",
         },
-        "Make Cell Wider": {
+        "grid.cell.wider": {
             "title": later.translate("Actions", "Wider"),
             "keymap_title": later.translate("Actions", "Make Cell Wider"),
             "icon": "grid-cell-wider",
@@ -228,7 +228,7 @@ GRID_ACTIONS = MappingProxyType(
             "enable_if": ("is_grid_cell_steppable", "wider"),
             "show_if": "is_grid_cell_shapable",
         },
-        "Make Cell Narrower": {
+        "grid.cell.narrower": {
             "title": later.translate("Actions", "Narrower"),
             "keymap_title": later.translate("Actions", "Make Cell Narrower"),
             "icon": "grid-cell-narrower",
@@ -236,7 +236,7 @@ GRID_ACTIONS = MappingProxyType(
             "enable_if": ("is_grid_cell_steppable", "narrower"),
             "show_if": "is_grid_cell_shapable",
         },
-        "Make Cell Taller": {
+        "grid.cell.taller": {
             "title": later.translate("Actions", "Taller"),
             "keymap_title": later.translate("Actions", "Make Cell Taller"),
             "icon": "grid-cell-taller",
@@ -244,7 +244,7 @@ GRID_ACTIONS = MappingProxyType(
             "enable_if": ("is_grid_cell_steppable", "taller"),
             "show_if": "is_grid_cell_shapable",
         },
-        "Make Cell Shorter": {
+        "grid.cell.shorter": {
             "title": later.translate("Actions", "Shorter"),
             "keymap_title": later.translate("Actions", "Make Cell Shorter"),
             "icon": "grid-cell-shorter",
@@ -252,7 +252,7 @@ GRID_ACTIONS = MappingProxyType(
             "enable_if": ("is_grid_cell_steppable", "shorter"),
             "show_if": "is_grid_cell_shapable",
         },
-        "Grid Template 1 + 2": {
+        "grid.template.1_2": {
             "title": later.translate("Actions", "1 + 2"),
             "keymap_title": later.translate("Actions", "Template 1 + 2"),
             "icon": "grid-template-1-2",
@@ -260,7 +260,7 @@ GRID_ACTIONS = MappingProxyType(
             "check_if": ("is_grid_template", "1 + 2"),
             "is_choice": True,
         },
-        "Grid Template 1 + 3": {
+        "grid.template.1_3": {
             "title": later.translate("Actions", "1 + 3"),
             "keymap_title": later.translate("Actions", "Template 1 + 3"),
             "icon": "grid-template-1-3",
@@ -268,7 +268,7 @@ GRID_ACTIONS = MappingProxyType(
             "check_if": ("is_grid_template", "1 + 3"),
             "is_choice": True,
         },
-        "Grid Template 1 + 5": {
+        "grid.template.1_5": {
             "title": later.translate("Actions", "1 + 5"),
             "keymap_title": later.translate("Actions", "Template 1 + 5"),
             "icon": "grid-template-1-5",
@@ -276,7 +276,7 @@ GRID_ACTIONS = MappingProxyType(
             "check_if": ("is_grid_template", "1 + 5"),
             "is_choice": True,
         },
-        "Grid Template 1 + 7": {
+        "grid.template.1_7": {
             "title": later.translate("Actions", "1 + 7"),
             "keymap_title": later.translate("Actions", "Template 1 + 7"),
             "icon": "grid-template-1-7",
@@ -284,7 +284,7 @@ GRID_ACTIONS = MappingProxyType(
             "check_if": ("is_grid_template", "1 + 7"),
             "is_choice": True,
         },
-        "Grid Template 1 + 12": {
+        "grid.template.1_12": {
             "title": later.translate("Actions", "1 + 12"),
             "keymap_title": later.translate("Actions", "Template 1 + 12"),
             "icon": "grid-template-1-12",
@@ -292,7 +292,7 @@ GRID_ACTIONS = MappingProxyType(
             "check_if": ("is_grid_template", "1 + 12"),
             "is_choice": True,
         },
-        "Grid Template 2 + 8": {
+        "grid.template.2_8": {
             "title": later.translate("Actions", "2 + 8"),
             "keymap_title": later.translate("Actions", "Template 2 + 8"),
             "icon": "grid-template-2-8",
@@ -300,7 +300,7 @@ GRID_ACTIONS = MappingProxyType(
             "check_if": ("is_grid_template", "2 + 8"),
             "is_choice": True,
         },
-        "Own Grid Templates": {
+        "grid.template.own": {
             # the templates of one's own go straight into the Fixed Grid
             # menu, so this title is never shown
             "title": later.translate("Actions", "Templates"),
@@ -308,19 +308,19 @@ GRID_ACTIONS = MappingProxyType(
             "menu_generator": "menu_generator_own_grid_templates",
             "is_menu_inline": True,
         },
-        "Save Grid Template": {
+        "grid.template.save": {
             "title": later.translate("Actions", "Save as Template…"),
             "keymap_title": later.translate("Actions", "Save Grid as Template"),
             "icon": "add",
             "func": "save_grid_template",
             "enable_if": "can_save_grid_template",
         },
-        "Delete Grid Template": {
+        "grid.template.delete": {
             "title": later.translate("Actions", "Delete Template"),
             "icon": "trash",
             "menu_generator": "menu_generator_delete_grid_template",
         },
-        "Undo Grid Change": {
+        "grid.undo": {
             "title": later.translate("Actions", "Undo"),
             "keymap_title": later.translate("Actions", "Undo Grid Change"),
             "icon": "grid-undo",
@@ -328,7 +328,7 @@ GRID_ACTIONS = MappingProxyType(
             "func": "undo_grid",
             "enable_if": "is_grid_undoable",
         },
-        "Redo Grid Change": {
+        "grid.redo": {
             "title": later.translate("Actions", "Redo"),
             "keymap_title": later.translate("Actions", "Redo Grid Change"),
             "icon": "grid-redo",
@@ -336,7 +336,7 @@ GRID_ACTIONS = MappingProxyType(
             "func": "redo_grid",
             "enable_if": "is_grid_redoable",
         },
-        "Fit Lines to Videos": {
+        "grid.lines.fit_to_videos": {
             "title": later.translate("Actions", "Fit Lines to Videos"),
             "icon": "grid-fit-lines",
             "func": "fit_grid_lines",
@@ -348,7 +348,7 @@ GRID_ACTIONS = MappingProxyType(
                 )
             ),
         },
-        "Reset Lines": {
+        "grid.lines.reset": {
             "title": later.translate("Actions", "Reset Lines"),
             "icon": "grid-reset-lines",
             "func": "reset_grid_lines",
@@ -360,7 +360,7 @@ GRID_ACTIONS = MappingProxyType(
                 )
             ),
         },
-        "Snap Lines": {
+        "grid.lines.snap": {
             "title": (
                 later.translate("Snap Lines", "Snap Lines"),
                 later.translate("Snap Lines", "Snap Tiles"),
@@ -373,7 +373,7 @@ GRID_ACTIONS = MappingProxyType(
             "check_if": "is_grid_line_snap",
             "show_if": NOT(("is_grid_mode_set_to", GridMode.AUTO_SHAPES)),
         },
-        "Link Rows": {
+        "grid.link_rows": {
             "title": (
                 later.translate("Link Rows", "Link Rows"),
                 later.translate("Link Rows", "Link Columns"),
@@ -387,7 +387,7 @@ GRID_ACTIONS = MappingProxyType(
                 ("is_grid_mode_set_to", GridMode.AUTO_COLS),
             ),
         },
-        "Show Grid Lines": {
+        "grid.lines.show": {
             "title": later.translate("Playlist Settings", "Show grid lines on hover"),
             "icon": "empty",
             "func": "toggle_show_grid_lines",

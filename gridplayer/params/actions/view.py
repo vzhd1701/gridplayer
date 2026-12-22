@@ -1,69 +1,75 @@
-"""How a video lies in its cell: zoom, position, view mode."""
+"""How a video lies in its cell: zoom, position, view mode, aspect ratio."""
 
 from types import MappingProxyType
 
+from gridplayer.params.action_ids import ratio_id
 from gridplayer.params.settings_fields import choices
-from gridplayer.params.static import PictureScaling, VideoAnchor, VideoCellViewMode
+from gridplayer.params.static import (
+    ASPECT_RATIO_PRESETS,
+    PictureScaling,
+    VideoAnchor,
+    VideoCellViewMode,
+)
 from gridplayer.utils import later
 
 VIEW_ACTIONS = MappingProxyType(
     {
-        "Zoom In": {
+        "view.zoom.in": {
             "title": later.translate("Actions", "Zoom In"),
             "keys": ["+", "Ctrl+Wheel-Up"],
             "icon": "zoom-in",
             "func": ("active", "manual_view", "view.scale_increase"),
             "show_if": "is_active_has_video",
         },
-        "Zoom In [ALL]": {
+        "view.zoom.in.all": {
             "title": later.translate("Actions", "Zoom In"),
             "key": "Shift++",
             "icon": "zoom-in",
             "func": ("all", "view.scale_increase"),
             "show_if": "is_any_videos_have_video",
         },
-        "Zoom Out": {
+        "view.zoom.out": {
             "title": later.translate("Actions", "Zoom Out"),
             "keys": ["-", "Ctrl+Wheel-Down"],
             "icon": "zoom-out",
             "func": ("active", "manual_view", "view.scale_decrease"),
             "show_if": "is_active_has_video",
         },
-        "Zoom Out [ALL]": {
+        "view.zoom.out.all": {
             "title": later.translate("Actions", "Zoom Out"),
             "key": "Shift+-",
             "icon": "zoom-out",
             "func": ("all", "view.scale_decrease"),
             "show_if": "is_any_videos_have_video",
         },
-        "Zoom to Selection": {
+        "view.zoom.to_selection": {
             "title": later.translate("Actions", "Zoom to Selection"),
             "icon": "zoom-selection",
             "func": "arm_zoom_selection",
             "show_if": "is_active_has_video",
         },
-        "Zoom Reset": {
+        "view.zoom.reset": {
             "title": later.translate("Actions", "Zoom Reset"),
             "key": "*",
             "icon": "zoom-reset",
             "func": ("active", "manual_view", "view.scale_reset"),
             "show_if": "is_active_has_video",
         },
-        "Zoom Reset [ALL]": {
+        "view.zoom.reset.all": {
             "title": later.translate("Actions", "Zoom Reset"),
             "key": "Shift+*",
             "icon": "zoom-reset",
             "func": ("all", "view.scale_reset"),
             "show_if": "is_any_videos_have_video",
         },
-        "Zoom to Cursor": {
+        "view.zoom.to_cursor": {
             "title": later.translate("Zoom", "Zoom to Cursor"),
             "icon": "empty",
             "func": ("active", "view.toggle_zoom_to_cursor"),
             "check_if": ("is_active_param_set_to", "is_zoom_to_cursor", True),
             "show_if": "is_active_has_video",
         },
-        "Zoom to Cursor On [ALL]": {
+        "view.zoom.to_cursor.on.all": {
             "title": later.translate("Actions", "On"),
             "icon": "empty",
             "func": ("all", "view.set_zoom_to_cursor", True),
@@ -71,7 +77,7 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_any_videos_have_video",
         },
-        "Zoom to Cursor Off [ALL]": {
+        "view.zoom.to_cursor.off.all": {
             "title": later.translate("Actions", "Off"),
             "icon": "empty",
             "func": ("all", "view.set_zoom_to_cursor", False),
@@ -80,7 +86,7 @@ VIEW_ACTIONS = MappingProxyType(
             "show_if": "is_any_videos_have_video",
         },
         **{
-            f"Picture Scaling {scaling.name.title()}": {
+            f"view.scaling.{scaling.value}": {
                 "title": later.choice(choices.picture_scalings, scaling),
                 "icon": "empty",
                 "func": ("active", "view.set_picture_scaling", scaling),
@@ -91,7 +97,7 @@ VIEW_ACTIONS = MappingProxyType(
             for scaling in PictureScaling
         },
         **{
-            f"Picture Scaling {scaling.name.title()} [ALL]": {
+            f"view.scaling.{scaling.value}.all": {
                 "title": later.choice(choices.picture_scalings, scaling),
                 "icon": "empty",
                 "func": ("all", "view.set_picture_scaling", scaling),
@@ -101,70 +107,70 @@ VIEW_ACTIONS = MappingProxyType(
             }
             for scaling in PictureScaling
         },
-        "Move Left": {
+        "view.move.left": {
             "title": later.translate("Actions", "Move Left"),
             "key": "Alt+Left",
             "icon": "empty",
             "func": ("active", "manual_view", "view.shift_by", -1, 0),
             "show_if": "is_active_has_video",
         },
-        "Move Left [ALL]": {
+        "view.move.left.all": {
             "title": later.translate("Actions", "Move Left"),
             "key": "Shift+Alt+Left",
             "icon": "empty",
             "func": ("all", "view.shift_by", -1, 0),
             "show_if": "is_any_videos_have_video",
         },
-        "Move Right": {
+        "view.move.right": {
             "title": later.translate("Actions", "Move Right"),
             "key": "Alt+Right",
             "icon": "empty",
             "func": ("active", "manual_view", "view.shift_by", 1, 0),
             "show_if": "is_active_has_video",
         },
-        "Move Right [ALL]": {
+        "view.move.right.all": {
             "title": later.translate("Actions", "Move Right"),
             "key": "Shift+Alt+Right",
             "icon": "empty",
             "func": ("all", "view.shift_by", 1, 0),
             "show_if": "is_any_videos_have_video",
         },
-        "Move Up": {
+        "view.move.up": {
             "title": later.translate("Actions", "Move Up"),
             "key": "Alt+Up",
             "icon": "empty",
             "func": ("active", "manual_view", "view.shift_by", 0, -1),
             "show_if": "is_active_has_video",
         },
-        "Move Up [ALL]": {
+        "view.move.up.all": {
             "title": later.translate("Actions", "Move Up"),
             "key": "Shift+Alt+Up",
             "icon": "empty",
             "func": ("all", "view.shift_by", 0, -1),
             "show_if": "is_any_videos_have_video",
         },
-        "Move Down": {
+        "view.move.down": {
             "title": later.translate("Actions", "Move Down"),
             "key": "Alt+Down",
             "icon": "empty",
             "func": ("active", "manual_view", "view.shift_by", 0, 1),
             "show_if": "is_active_has_video",
         },
-        "Move Down [ALL]": {
+        "view.move.down.all": {
             "title": later.translate("Actions", "Move Down"),
             "key": "Shift+Alt+Down",
             "icon": "empty",
             "func": ("all", "view.shift_by", 0, 1),
             "show_if": "is_any_videos_have_video",
         },
-        "Move Past Edges": {
+        "view.move_past_edges": {
             "title": later.translate("Actions", "Move Past Edges"),
             "icon": "empty",
             "func": ("active", "view.toggle_shift_past_edges"),
             "check_if": ("is_active_param_set_to", "is_shift_past_edges", True),
             "show_if": "is_active_has_video",
         },
-        "Move Past Edges On [ALL]": {
+        "view.move_past_edges.on.all": {
             "title": later.translate("Actions", "On"),
             "icon": "empty",
             "func": ("all", "view.set_shift_past_edges", True),
@@ -172,7 +178,7 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_any_videos_have_video",
         },
-        "Move Past Edges Off [ALL]": {
+        "view.move_past_edges.off.all": {
             "title": later.translate("Actions", "Off"),
             "icon": "empty",
             "func": ("all", "view.set_shift_past_edges", False),
@@ -180,25 +186,25 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_any_videos_have_video",
         },
-        "Set Position": {
+        "view.position.set": {
             "title": later.translate("Actions", "Set Position"),
             "icon": "empty",
             "func": "open_video_zoom",
             "show_if": "is_active_has_video",
         },
-        "Position Reset": {
+        "view.position.reset": {
             "title": later.translate("Actions", "Position Reset"),
             "icon": "empty",
             "func": ("active", "manual_view", "view.shift_reset"),
             "show_if": "is_active_has_video",
         },
-        "Position Reset [ALL]": {
+        "view.position.reset.all": {
             "title": later.translate("Actions", "Position Reset"),
             "icon": "empty",
             "func": ("all", "view.shift_reset"),
             "show_if": "is_any_videos_have_video",
         },
-        "Align Center": {
+        "view.align.center": {
             "title": later.translate("Alignment", "Align Center"),
             "icon": "empty",
             "func": ("active", "manual_view", "view.set_anchor", VideoAnchor.CENTER),
@@ -206,13 +212,13 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Align Center [ALL]": {
+        "view.align.center.all": {
             "title": later.translate("Alignment", "Align Center"),
             "icon": "empty",
             "func": ("all", "view.set_anchor", VideoAnchor.CENTER),
             "show_if": "is_any_videos_have_video",
         },
-        "Align Top": {
+        "view.align.top": {
             "title": later.translate("Alignment", "Align Top"),
             "icon": "empty",
             "func": ("active", "manual_view", "view.set_anchor", VideoAnchor.TOP),
@@ -220,13 +226,13 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Align Top [ALL]": {
+        "view.align.top.all": {
             "title": later.translate("Alignment", "Align Top"),
             "icon": "empty",
             "func": ("all", "view.set_anchor", VideoAnchor.TOP),
             "show_if": "is_any_videos_have_video",
         },
-        "Align Bottom": {
+        "view.align.bottom": {
             "title": later.translate("Alignment", "Align Bottom"),
             "icon": "empty",
             "func": ("active", "manual_view", "view.set_anchor", VideoAnchor.BOTTOM),
@@ -234,13 +240,13 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Align Bottom [ALL]": {
+        "view.align.bottom.all": {
             "title": later.translate("Alignment", "Align Bottom"),
             "icon": "empty",
             "func": ("all", "view.set_anchor", VideoAnchor.BOTTOM),
             "show_if": "is_any_videos_have_video",
         },
-        "Align Left": {
+        "view.align.left": {
             "title": later.translate("Alignment", "Align Left"),
             "icon": "empty",
             "func": ("active", "manual_view", "view.set_anchor", VideoAnchor.LEFT),
@@ -248,13 +254,13 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Align Left [ALL]": {
+        "view.align.left.all": {
             "title": later.translate("Alignment", "Align Left"),
             "icon": "empty",
             "func": ("all", "view.set_anchor", VideoAnchor.LEFT),
             "show_if": "is_any_videos_have_video",
         },
-        "Align Right": {
+        "view.align.right": {
             "title": later.translate("Alignment", "Align Right"),
             "icon": "empty",
             "func": ("active", "manual_view", "view.set_anchor", VideoAnchor.RIGHT),
@@ -262,13 +268,13 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Align Right [ALL]": {
+        "view.align.right.all": {
             "title": later.translate("Alignment", "Align Right"),
             "icon": "empty",
             "func": ("all", "view.set_anchor", VideoAnchor.RIGHT),
             "show_if": "is_any_videos_have_video",
         },
-        "Align Top Left": {
+        "view.align.top_left": {
             "title": later.translate("Alignment", "Align Top Left"),
             "icon": "empty",
             "func": ("active", "manual_view", "view.set_anchor", VideoAnchor.TOP_LEFT),
@@ -276,13 +282,13 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Align Top Left [ALL]": {
+        "view.align.top_left.all": {
             "title": later.translate("Alignment", "Align Top Left"),
             "icon": "empty",
             "func": ("all", "view.set_anchor", VideoAnchor.TOP_LEFT),
             "show_if": "is_any_videos_have_video",
         },
-        "Align Top Right": {
+        "view.align.top_right": {
             "title": later.translate("Alignment", "Align Top Right"),
             "icon": "empty",
             "func": ("active", "manual_view", "view.set_anchor", VideoAnchor.TOP_RIGHT),
@@ -290,13 +296,13 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Align Top Right [ALL]": {
+        "view.align.top_right.all": {
             "title": later.translate("Alignment", "Align Top Right"),
             "icon": "empty",
             "func": ("all", "view.set_anchor", VideoAnchor.TOP_RIGHT),
             "show_if": "is_any_videos_have_video",
         },
-        "Align Bottom Left": {
+        "view.align.bottom_left": {
             "title": later.translate("Alignment", "Align Bottom Left"),
             "icon": "empty",
             "func": (
@@ -309,13 +315,13 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Align Bottom Left [ALL]": {
+        "view.align.bottom_left.all": {
             "title": later.translate("Alignment", "Align Bottom Left"),
             "icon": "empty",
             "func": ("all", "view.set_anchor", VideoAnchor.BOTTOM_LEFT),
             "show_if": "is_any_videos_have_video",
         },
-        "Align Bottom Right": {
+        "view.align.bottom_right": {
             "title": later.translate("Alignment", "Align Bottom Right"),
             "icon": "empty",
             "func": (
@@ -328,13 +334,13 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Align Bottom Right [ALL]": {
+        "view.align.bottom_right.all": {
             "title": later.translate("Alignment", "Align Bottom Right"),
             "icon": "empty",
             "func": ("all", "view.set_anchor", VideoAnchor.BOTTOM_RIGHT),
             "show_if": "is_any_videos_have_video",
         },
-        "View Mode Fill": {
+        "view.mode.fill": {
             "title": later.translate("View Mode", "Fill"),
             "icon": "view-mode-fill",
             "func": ("active", "view.set_cell_view_mode", VideoCellViewMode.FILL),
@@ -346,13 +352,13 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "View Mode Fill [ALL]": {
+        "view.mode.fill.all": {
             "title": later.translate("View Mode", "Fill"),
             "icon": "view-mode-fill",
             "func": ("all", "view.set_cell_view_mode", VideoCellViewMode.FILL),
             "show_if": "is_any_videos_have_video",
         },
-        "View Mode Fit": {
+        "view.mode.fit": {
             "title": later.translate("View Mode", "Fit"),
             "icon": "view-mode-fit",
             "func": ("active", "view.set_cell_view_mode", VideoCellViewMode.FIT),
@@ -364,13 +370,13 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "View Mode Fit [ALL]": {
+        "view.mode.fit.all": {
             "title": later.translate("View Mode", "Fit"),
             "icon": "view-mode-fit",
             "func": ("all", "view.set_cell_view_mode", VideoCellViewMode.FIT),
             "show_if": "is_any_videos_have_video",
         },
-        "View Mode Stretch": {
+        "view.mode.stretch": {
             "title": later.translate("View Mode", "Stretch"),
             "icon": "view-mode-stretch",
             "func": ("active", "view.set_cell_view_mode", VideoCellViewMode.STRETCH),
@@ -382,11 +388,57 @@ VIEW_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "View Mode Stretch [ALL]": {
+        "view.mode.stretch.all": {
             "title": later.translate("View Mode", "Stretch"),
             "icon": "view-mode-stretch",
             "func": ("all", "view.set_cell_view_mode", VideoCellViewMode.STRETCH),
             "show_if": "is_any_videos_have_video",
+        },
+        "view.aspect_ratio.from_list": {
+            # "4:3 (list)": the shape the video's list says, shown where
+            # nothing is picked
+            "title": "%v",
+            "keymap_title": later.translate("Aspect Ratio", "The list's"),
+            "value_getter": "active_list_aspect_ratio_title",
+            "icon": "empty",
+            "func": ("active", "view.set_aspect_ratio", ""),
+            "check_if": ("is_active_param_set_to", "aspect_ratio", ""),
+            "is_choice": True,
+            "show_if": "is_active_list_aspect_ratio",
+        },
+        "view.aspect_ratio.default": {
+            "title": later.translate("Aspect Ratio", "Default"),
+            "icon": "empty",
+            "func": ("active", "view.set_aspect_ratio_own"),
+            "check_if": "is_active_aspect_ratio_default",
+            "is_choice": True,
+            "show_if": "is_active_has_video",
+        },
+        "view.aspect_ratio.default.all": {
+            "title": later.translate("Aspect Ratio", "Default"),
+            "icon": "empty",
+            "func": ("all", "view.set_aspect_ratio_own"),
+            "show_if": "is_any_videos_have_video",
+        },
+        **{
+            f"view.aspect_ratio.{ratio_id(ratio)}": {
+                "title": ratio,
+                "icon": "empty",
+                "func": ("active", "view.set_aspect_ratio", ratio),
+                "check_if": ("is_active_param_set_to", "aspect_ratio", ratio),
+                "is_choice": True,
+                "show_if": "is_active_has_video",
+            }
+            for ratio in ASPECT_RATIO_PRESETS
+        },
+        **{
+            f"view.aspect_ratio.{ratio_id(ratio)}.all": {
+                "title": ratio,
+                "icon": "empty",
+                "func": ("all", "view.set_aspect_ratio", ratio),
+                "show_if": "is_any_videos_have_video",
+            }
+            for ratio in ASPECT_RATIO_PRESETS
         },
     }
 )

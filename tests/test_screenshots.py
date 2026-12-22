@@ -537,10 +537,10 @@ class TestTheAction:
             if isinstance(item, tuple) and item[0] == "Video"
         )
 
-        assert video_menu[-2:] == ("---", "Take Screenshot")
+        assert video_menu[-2:] == ("---", "video.screenshot")
 
     def test_it_asks_the_active_video(self):
-        action = ACTIONS["Take Screenshot"]
+        action = ACTIONS["video.screenshot"]
 
         assert action["func"] == ("active", "screenshot.take")
         assert action["show_if"] == "is_active_has_video"
@@ -548,7 +548,7 @@ class TestTheAction:
     def test_it_is_not_one_of_the_grid_snapshots(self):
         """Those are saved layouts, a different thing with a similar name."""
 
-        assert "Snapshot" not in later.shown(ACTIONS["Take Screenshot"]["title"])
+        assert "Snapshot" not in later.shown(ACTIONS["video.screenshot"]["title"])
 
 
 class TestTheActionForAll:
@@ -562,10 +562,10 @@ class TestTheActionForAll:
             item for item in all_menu if isinstance(item, tuple) and item[0] == "Video"
         )
 
-        assert video_menu[-2:] == ("---", "Take Screenshot [ALL]")
+        assert video_menu[-2:] == ("---", "video.screenshot.all")
 
     def test_it_asks_every_video_quietly(self):
-        action = ACTIONS["Take Screenshot [ALL]"]
+        action = ACTIONS["video.screenshot.all"]
 
         assert action["func"] == ("all", "screenshot.take", True)
         assert action["show_if"] == "is_any_videos_have_video"
@@ -574,8 +574,8 @@ class TestTheActionForAll:
         assert is_block_command("screenshot.take")
 
     def test_the_keys_are_one_apart(self):
-        assert ACTIONS["Take Screenshot"]["key"] == "Alt+S"
-        assert ACTIONS["Take Screenshot [ALL]"]["key"] == "Shift+Alt+S"
+        assert ACTIONS["video.screenshot"]["key"] == "Alt+S"
+        assert ACTIONS["video.screenshot.all"]["key"] == "Shift+Alt+S"
 
 
 class TestHowAFailureIsSaid:

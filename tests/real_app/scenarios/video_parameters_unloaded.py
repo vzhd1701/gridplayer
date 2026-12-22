@@ -23,7 +23,7 @@ def scenario(d):
 
     # left on another tab, then opened by the failed one's gear
     manager = d.player._managers_inst["video_parameters"]
-    d.act(feature, "Video Parameters")
+    d.act(feature, "picture.parameters")
     window = manager._window
     d.wait_until(window.isVisible, "the window is open")
     window.show_card("picture")

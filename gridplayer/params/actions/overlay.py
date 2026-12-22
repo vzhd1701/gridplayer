@@ -6,11 +6,11 @@ from gridplayer.params.settings_fields import choices
 from gridplayer.params.static import OverlayShow
 from gridplayer.utils import later
 
-# the Overlay menu's items: their names in the keymap
+# the Overlay menu's items, by their ids
 _OVERLAY_SHOW_ITEMS = (
-    ("Overlay When Pointer Stops", OverlayShow.POINTER),
-    ("Overlay Always", OverlayShow.ALWAYS),
-    ("Overlay Never", OverlayShow.NEVER),
+    ("overlay.show.when_pointer_stops", OverlayShow.POINTER),
+    ("overlay.show.always", OverlayShow.ALWAYS),
+    ("overlay.show.never", OverlayShow.NEVER),
 )
 
 OVERLAY_ACTIONS = MappingProxyType(
@@ -27,19 +27,19 @@ OVERLAY_ACTIONS = MappingProxyType(
         },
         # Show overlay's Never and Always as they were before it, kept for
         # the keys they may have; not in the menu
-        "Disable Overlay": {
+        "overlay.disable": {
             "title": later.translate("Playlist Settings", "Disable Overlay"),
             "icon": "empty",
             "func": "toggle_disable_overlay",
             "check_if": "is_disable_overlay",
         },
-        "Hide Overlay After Timeout": {
+        "overlay.hide_after_timeout": {
             "title": later.translate("Playlist Settings", "Hide overlay after timeout"),
             "icon": "empty",
             "func": "toggle_overlay_hide_on_timeout",
             "check_if": "is_overlay_hide_on_timeout",
         },
-        "Show Overlay Border": {
+        "overlay.border": {
             "title": later.translate("Playlist Settings", "Border on active video"),
             "icon": "empty",
             "func": "toggle_show_overlay_border",

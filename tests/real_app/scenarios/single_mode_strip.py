@@ -79,11 +79,11 @@ def scenario(d):
     d.wait_until(lambda: not any(c.video_params.is_paused for c in d.cells), "playing")
     in_grid = _boxes(d)
 
-    d.act(d.cells[0], "Single Mode ON / OFF")
+    d.act(d.cells[0], "single_mode.toggle")
     d.pump(0.5)
     d.check("single mode", d.ctx.is_single_mode)
 
-    d.act(d.cells[0], "Single Mode Strip")
+    d.act(d.cells[0], "single_mode.strip.swap")
     d.pump(0.5)
     d.check("strip on", d.ctx.commands.is_single_mode_strip_set_to(StripMode.SWAP))
     d.check("all in sight", all(c.isVisible() for c in d.cells))
@@ -105,24 +105,24 @@ def scenario(d):
     d.ctx.active_block = d.cells[0]
     d.check(
         "the big one's menu: Leave Single Mode, no Show Big",
-        not d.ctx.actions["Single Mode ON / OFF"].is_skipped
-        and d.ctx.actions["Show Big"].is_skipped,
+        not d.ctx.actions["single_mode.toggle"].is_skipped
+        and d.ctx.actions["single_mode.show_big"].is_skipped,
     )
     d.ctx.active_block = d.cells[2]
     d.check(
         "the strip's one's menu: Show Big and Leave Single Mode",
         d.ctx.commands.is_active_in_strip()
-        and not d.ctx.actions["Show Big"].is_skipped
-        and not d.ctx.actions["Single Mode ON / OFF"].is_skipped,
+        and not d.ctx.actions["single_mode.show_big"].is_skipped
+        and not d.ctx.actions["single_mode.toggle"].is_skipped,
     )
-    d.act(d.cells[2], "Show Big")
+    d.act(d.cells[2], "single_mode.show_big")
     d.pump(0.3)
     d.check("the third big", _big(d) is d.cells[2], _boxes(d))
     d.check("still single mode", d.ctx.is_single_mode)
     d.check("the third on the left", d.cells[2].geometry().x() == 0, _boxes(d))
 
     # Next Video: the one after it, round to the first
-    d.act(d.cells[2], "Next Video")
+    d.act(d.cells[2], "single_mode.next_video")
     d.pump(0.3)
     d.check("next is the first", _big(d) is d.cells[0], _boxes(d))
 
@@ -160,7 +160,7 @@ def scenario(d):
     d.check("still single mode after the drag", d.ctx.is_single_mode)
     d.shot("3_moved")
 
-    d.act(d.cells[1], "Undo Grid Change")
+    d.act(d.cells[1], "grid.undo")
     d.pump(0.3)
     d.check(
         "undone",
@@ -169,7 +169,7 @@ def scenario(d):
         _boxes(d),
     )
 
-    d.act(d.cells[1], "Single Mode ON / OFF")
+    d.act(d.cells[1], "single_mode.toggle")
     d.pump(0.5)
     d.check("single mode left", not d.ctx.is_single_mode)
     d.check("the grid as it was", _boxes(d) == in_grid, _boxes(d))

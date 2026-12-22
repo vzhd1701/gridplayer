@@ -55,7 +55,10 @@ fails on a name no manager gives, on any system. In code, call a command by
 its name (`ctx.commands.lock_tile(...)`), never by `getattr`: the map
 can't see it, and the test fails on it.
 An action goes into its domain's module in `params/actions/`, its `[ALL]`
-one right after it.
+one right after it. Its id is `domain.action` (`audio.delay.later`), with
+`.all` at the end for `[ALL]` and for nothing else. Users' keymaps are saved
+by the ids: change one released only with the old one led to the new
+(`OLD_ACTION_NAMES`, `params/action_ids.py`).
 A manager declares on its class (`player/managers/base.py`) its `name`,
 `connections` and `event_filters`, the `platforms` it is for and the
 managers it comes `after`. Its `start()` runs once every manager is made
@@ -88,7 +91,7 @@ than writing a harness of your own.
   and the screenshots in the folder. A scenario is `def scenario(d)`, with
   optional `SETTINGS`; the docstring of `run.py` has an example, and
   `driver.py` what `d` does: `open`, `wait_for_cell`, `act` (an action of
-  `params/actions/` by name), `menu` and `choose` (a generated menu),
+  `params/actions/` by id), `menu` and `choose` (a generated menu),
   `wait_until`, `check`, `note`, `shot`, `through_modal`, `serve`,
   `fake_sponsorblock`.
 * The media are made by ffmpeg into `build/test-media/` the first time; the

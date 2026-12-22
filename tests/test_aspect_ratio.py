@@ -56,7 +56,10 @@ class TestTheMenu:
     def test_the_list_s_and_default_first_then_vlc_s_ratios(self):
         items = _submenu("video_active", "Aspect Ratio")[1:]
 
-        assert list(items[:2]) == ["Aspect Ratio List", "Aspect Ratio Default"]
+        assert list(items[:2]) == [
+            "view.aspect_ratio.from_list",
+            "view.aspect_ratio.default",
+        ]
 
         values = [ACTIONS[name]["func"][2] for name in items[2:]]
 
@@ -64,7 +67,7 @@ class TestTheMenu:
         assert [ACTIONS[name]["title"] for name in items[2:]] == PRESETS
 
     def test_default_is_the_video_s_own(self):
-        action = ACTIONS["Aspect Ratio Default"]
+        action = ACTIONS["view.aspect_ratio.default"]
 
         assert action["func"] == ("active", "view.set_aspect_ratio_own")
         assert action["check_if"] == "is_active_aspect_ratio_default"

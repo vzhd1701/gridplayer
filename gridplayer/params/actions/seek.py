@@ -7,287 +7,287 @@ from gridplayer.utils.command_helpers import AND
 
 SEEK_ACTIONS = MappingProxyType(
     {
-        "0%": {
+        "seek.to_percent.0": {
             "title": "0%",
             "key": "0",
             "icon": "empty",
             "func": ("active", "manual_seek", "seek_percent", 0),
             "show_if": "is_active_seekable",
         },
-        "0% [ALL]": {
+        "seek.to_percent.0.all": {
             "title": "0%",
             "key": "Alt+0",
             "icon": "empty",
             "func": ("all", "seek_percent", 0),
             "show_if": "is_any_videos_seekable",
         },
-        "10%": {
+        "seek.to_percent.10": {
             "title": "10%",
             "key": "1",
             "icon": "empty",
             "func": ("active", "manual_seek", "seek_percent", 0.1),
             "show_if": "is_active_seekable",
         },
-        "10% [ALL]": {
+        "seek.to_percent.10.all": {
             "title": "10%",
             "key": "Alt+1",
             "icon": "empty",
             "func": ("all", "seek_percent", 0.1),
             "show_if": "is_any_videos_seekable",
         },
-        "20%": {
+        "seek.to_percent.20": {
             "title": "20%",
             "key": "2",
             "icon": "empty",
             "func": ("active", "manual_seek", "seek_percent", 0.2),
             "show_if": "is_active_seekable",
         },
-        "20% [ALL]": {
+        "seek.to_percent.20.all": {
             "title": "20%",
             "key": "Alt+2",
             "icon": "empty",
             "func": ("all", "seek_percent", 0.2),
             "show_if": "is_any_videos_seekable",
         },
-        "30%": {
+        "seek.to_percent.30": {
             "title": "30%",
             "key": "3",
             "icon": "empty",
             "func": ("active", "manual_seek", "seek_percent", 0.3),
             "show_if": "is_active_seekable",
         },
-        "30% [ALL]": {
+        "seek.to_percent.30.all": {
             "title": "30%",
             "key": "Alt+3",
             "icon": "empty",
             "func": ("all", "seek_percent", 0.3),
             "show_if": "is_any_videos_seekable",
         },
-        "40%": {
+        "seek.to_percent.40": {
             "title": "40%",
             "key": "4",
             "icon": "empty",
             "func": ("active", "manual_seek", "seek_percent", 0.4),
             "show_if": "is_active_seekable",
         },
-        "40% [ALL]": {
+        "seek.to_percent.40.all": {
             "title": "40%",
             "key": "Alt+4",
             "icon": "empty",
             "func": ("all", "seek_percent", 0.4),
             "show_if": "is_any_videos_seekable",
         },
-        "50%": {
+        "seek.to_percent.50": {
             "title": "50%",
             "key": "5",
             "icon": "empty",
             "func": ("active", "manual_seek", "seek_percent", 0.5),
             "show_if": "is_active_seekable",
         },
-        "50% [ALL]": {
+        "seek.to_percent.50.all": {
             "title": "50%",
             "key": "Alt+5",
             "icon": "empty",
             "func": ("all", "seek_percent", 0.5),
             "show_if": "is_any_videos_seekable",
         },
-        "60%": {
+        "seek.to_percent.60": {
             "title": "60%",
             "key": "6",
             "icon": "empty",
             "func": ("active", "manual_seek", "seek_percent", 0.6),
             "show_if": "is_active_seekable",
         },
-        "60% [ALL]": {
+        "seek.to_percent.60.all": {
             "title": "60%",
             "key": "Alt+6",
             "icon": "empty",
             "func": ("all", "seek_percent", 0.6),
             "show_if": "is_any_videos_seekable",
         },
-        "70%": {
+        "seek.to_percent.70": {
             "title": "70%",
             "key": "7",
             "icon": "empty",
             "func": ("active", "manual_seek", "seek_percent", 0.7),
             "show_if": "is_active_seekable",
         },
-        "70% [ALL]": {
+        "seek.to_percent.70.all": {
             "title": "70%",
             "key": "Alt+7",
             "icon": "empty",
             "func": ("all", "seek_percent", 0.7),
             "show_if": "is_any_videos_seekable",
         },
-        "80%": {
+        "seek.to_percent.80": {
             "title": "80%",
             "key": "8",
             "icon": "empty",
             "func": ("active", "manual_seek", "seek_percent", 0.8),
             "show_if": "is_active_seekable",
         },
-        "80% [ALL]": {
+        "seek.to_percent.80.all": {
             "title": "80%",
             "key": "Alt+8",
             "icon": "empty",
             "func": ("all", "seek_percent", 0.8),
             "show_if": "is_any_videos_seekable",
         },
-        "90%": {
+        "seek.to_percent.90": {
             "title": "90%",
             "key": "9",
             "icon": "empty",
             "func": ("active", "manual_seek", "seek_percent", 0.9),
             "show_if": "is_active_seekable",
         },
-        "90% [ALL]": {
+        "seek.to_percent.90.all": {
             "title": "90%",
             "key": "Alt+9",
             "icon": "empty",
             "func": ("all", "seek_percent", 0.9),
             "show_if": "is_any_videos_seekable",
         },
-        "Timecode": {
+        "seek.to_timecode": {
             "title": later.translate("Actions", "Timecode"),
             "key": "T",
             "icon": "seek-sync-time",
             "func": ("active", "seek_timecode"),
             "show_if": "is_active_seekable",
         },
-        "Timecode [ALL]": {
+        "seek.to_timecode.all": {
             "title": later.translate("Actions", "Timecode"),
             "key": "Shift+T",
             "icon": "seek-sync-time",
             "func": "all_seek_timecode",
             "show_if": "is_any_videos_seekable",
         },
-        "Random": {
+        "seek.random": {
             "title": later.translate("Actions", "Random"),
             "key": "R",
             "icon": "loop-random",
             "func": ("active", "manual_seek", "seek_random"),
             "show_if": "is_active_seekable",
         },
-        "Random [ALL]": {
+        "seek.random.all": {
             "title": later.translate("Actions", "Random"),
             "key": "Shift+R",
             "icon": "loop-random",
             "func": ("all", "seek_random"),
             "show_if": "is_any_videos_seekable",
         },
-        "Next frame": {
+        "seek.next_frame": {
             "title": later.translate("Actions", "Next frame"),
             "key": "S",
             "icon": "next-frame",
             "func": ("active", "manual_seek", "next_frame"),
             "show_if": AND("is_active_has_video", "is_active_seekable"),
         },
-        "Next frame [ALL]": {
+        "seek.next_frame.all": {
             "title": later.translate("Actions", "Next frame"),
             "key": "Shift+S",
             "icon": "next-frame",
             "func": ("all", "next_frame"),
             "show_if": AND("is_any_videos_have_video", "is_any_videos_seekable"),
         },
-        "Previous frame": {
+        "seek.previous_frame": {
             "title": later.translate("Actions", "Previous frame"),
             "key": "D",
             "icon": "previous-frame",
             "func": ("active", "manual_seek", "previous_frame"),
             "show_if": AND("is_active_has_video", "is_active_seekable"),
         },
-        "Previous frame [ALL]": {
+        "seek.previous_frame.all": {
             "title": later.translate("Actions", "Previous frame"),
             "key": "Shift+D",
             "icon": "previous-frame",
             "func": ("all", "previous_frame"),
             "show_if": AND("is_any_videos_have_video", "is_any_videos_seekable"),
         },
-        "+1%": {
+        "seek.forward_percent.1": {
             "title": "+1%",
             "keys": ["Right", "Wheel-Down"],
             "icon": "seek-plus-1",
             "func": ("active", "manual_seek", "seek_shift_percent", 1),
             "show_if": "is_active_seekable",
         },
-        "+1% [ALL]": {
+        "seek.forward_percent.1.all": {
             "title": "+1%",
             "key": "Shift+Right",
             "icon": "seek-plus-1",
             "func": ("all", "seek_shift_percent", 1),
             "show_if": "is_any_videos_seekable",
         },
-        "+5%": {
+        "seek.forward_percent.5": {
             "title": "+5%",
             "keys": ["]", "Shift+Wheel-Down"],
             "icon": "seek-plus-5",
             "func": ("active", "manual_seek", "seek_shift_percent", 5),
             "show_if": "is_active_seekable",
         },
-        "+5% [ALL]": {
+        "seek.forward_percent.5.all": {
             "title": "+5%",
             "key": "Shift+]",
             "icon": "seek-plus-5",
             "func": ("all", "seek_shift_percent", 5),
             "show_if": "is_any_videos_seekable",
         },
-        "+10%": {
+        "seek.forward_percent.10": {
             "title": "+10%",
             "key": "'",
             "icon": "seek-plus-10",
             "func": ("active", "manual_seek", "seek_shift_percent", 10),
             "show_if": "is_active_seekable",
         },
-        "+10% [ALL]": {
+        "seek.forward_percent.10.all": {
             "title": "+10%",
             "key": "Shift+'",
             "icon": "seek-plus-10",
             "func": ("all", "seek_shift_percent", 10),
             "show_if": "is_any_videos_seekable",
         },
-        "-1%": {
+        "seek.back_percent.1": {
             "title": "-1%",
             "keys": ["Left", "Wheel-Up"],
             "icon": "seek-minus-1",
             "func": ("active", "manual_seek", "seek_shift_percent", -1),
             "show_if": "is_active_seekable",
         },
-        "-1% [ALL]": {
+        "seek.back_percent.1.all": {
             "title": "-1%",
             "key": "Shift+Left",
             "icon": "seek-minus-1",
             "func": ("all", "seek_shift_percent", -1),
             "show_if": "is_any_videos_seekable",
         },
-        "-5%": {
+        "seek.back_percent.5": {
             "title": "-5%",
             "keys": ["[", "Shift+Wheel-Up"],
             "icon": "seek-minus-5",
             "func": ("active", "manual_seek", "seek_shift_percent", -5),
             "show_if": "is_active_seekable",
         },
-        "-5% [ALL]": {
+        "seek.back_percent.5.all": {
             "title": "-5%",
             "key": "Shift+[",
             "icon": "seek-minus-5",
             "func": ("all", "seek_shift_percent", -5),
             "show_if": "is_any_videos_seekable",
         },
-        "-10%": {
+        "seek.back_percent.10": {
             "title": "-10%",
             "key": ";",
             "icon": "seek-minus-10",
             "func": ("active", "manual_seek", "seek_shift_percent", -10),
             "show_if": "is_active_seekable",
         },
-        "-10% [ALL]": {
+        "seek.back_percent.10.all": {
             "title": "-10%",
             "key": "Shift+;",
             "icon": "seek-minus-10",
             "func": ("all", "seek_shift_percent", -10),
             "show_if": "is_any_videos_seekable",
         },
-        "+5s": {
+        "seek.forward.short": {
             "title": "+%v",
             "keymap_title": later.translate("Actions", "Seek Forward (Short)"),
             "value_getter": ("seek_step_label", "short"),
@@ -296,7 +296,7 @@ SEEK_ACTIONS = MappingProxyType(
             "func": ("active", "manual_seek", "seek_step", "short", 1),
             "show_if": "is_active_seekable",
         },
-        "+5s [ALL]": {
+        "seek.forward.short.all": {
             "title": "+%v",
             "keymap_title": later.translate("Actions", "Seek Forward (Short)"),
             "value_getter": ("seek_step_label", "short"),
@@ -305,7 +305,7 @@ SEEK_ACTIONS = MappingProxyType(
             "func": ("all_seek_step", "short", 1),
             "show_if": "is_any_videos_seekable",
         },
-        "+15s": {
+        "seek.forward.medium": {
             "title": "+%v",
             "keymap_title": later.translate("Actions", "Seek Forward (Medium)"),
             "value_getter": ("seek_step_label", "medium"),
@@ -314,7 +314,7 @@ SEEK_ACTIONS = MappingProxyType(
             "func": ("active", "manual_seek", "seek_step", "medium", 1),
             "show_if": "is_active_seekable",
         },
-        "+15s [ALL]": {
+        "seek.forward.medium.all": {
             "title": "+%v",
             "keymap_title": later.translate("Actions", "Seek Forward (Medium)"),
             "value_getter": ("seek_step_label", "medium"),
@@ -323,7 +323,7 @@ SEEK_ACTIONS = MappingProxyType(
             "func": ("all_seek_step", "medium", 1),
             "show_if": "is_any_videos_seekable",
         },
-        "+30s": {
+        "seek.forward.long": {
             "title": "+%v",
             "keymap_title": later.translate("Actions", "Seek Forward (Long)"),
             "value_getter": ("seek_step_label", "long"),
@@ -332,7 +332,7 @@ SEEK_ACTIONS = MappingProxyType(
             "func": ("active", "manual_seek", "seek_step", "long", 1),
             "show_if": "is_active_seekable",
         },
-        "+30s [ALL]": {
+        "seek.forward.long.all": {
             "title": "+%v",
             "keymap_title": later.translate("Actions", "Seek Forward (Long)"),
             "value_getter": ("seek_step_label", "long"),
@@ -341,7 +341,7 @@ SEEK_ACTIONS = MappingProxyType(
             "func": ("all_seek_step", "long", 1),
             "show_if": "is_any_videos_seekable",
         },
-        "-5s": {
+        "seek.back.short": {
             "title": "-%v",
             "keymap_title": later.translate("Actions", "Seek Back (Short)"),
             "value_getter": ("seek_step_label", "short"),
@@ -350,7 +350,7 @@ SEEK_ACTIONS = MappingProxyType(
             "func": ("active", "manual_seek", "seek_step", "short", -1),
             "show_if": "is_active_seekable",
         },
-        "-5s [ALL]": {
+        "seek.back.short.all": {
             "title": "-%v",
             "keymap_title": later.translate("Actions", "Seek Back (Short)"),
             "value_getter": ("seek_step_label", "short"),
@@ -359,7 +359,7 @@ SEEK_ACTIONS = MappingProxyType(
             "func": ("all_seek_step", "short", -1),
             "show_if": "is_any_videos_seekable",
         },
-        "-15s": {
+        "seek.back.medium": {
             "title": "-%v",
             "keymap_title": later.translate("Actions", "Seek Back (Medium)"),
             "value_getter": ("seek_step_label", "medium"),
@@ -368,7 +368,7 @@ SEEK_ACTIONS = MappingProxyType(
             "func": ("active", "manual_seek", "seek_step", "medium", -1),
             "show_if": "is_active_seekable",
         },
-        "-15s [ALL]": {
+        "seek.back.medium.all": {
             "title": "-%v",
             "keymap_title": later.translate("Actions", "Seek Back (Medium)"),
             "value_getter": ("seek_step_label", "medium"),
@@ -377,7 +377,7 @@ SEEK_ACTIONS = MappingProxyType(
             "func": ("all_seek_step", "medium", -1),
             "show_if": "is_any_videos_seekable",
         },
-        "-30s": {
+        "seek.back.long": {
             "title": "-%v",
             "keymap_title": later.translate("Actions", "Seek Back (Long)"),
             "value_getter": ("seek_step_label", "long"),
@@ -386,7 +386,7 @@ SEEK_ACTIONS = MappingProxyType(
             "func": ("active", "manual_seek", "seek_step", "long", -1),
             "show_if": "is_active_seekable",
         },
-        "-30s [ALL]": {
+        "seek.back.long.all": {
             "title": "-%v",
             "keymap_title": later.translate("Actions", "Seek Back (Long)"),
             "value_getter": ("seek_step_label", "long"),
@@ -395,31 +395,31 @@ SEEK_ACTIONS = MappingProxyType(
             "func": ("all_seek_step", "long", -1),
             "show_if": "is_any_videos_seekable",
         },
-        "Previous Chapter": {
+        "seek.previous_chapter": {
             "title": later.translate("Actions", "Previous Chapter"),
             "icon": "chapter-previous",
             "func": ("active", "manual_seek", "chapters.previous"),
             "show_if": "is_active_has_chapters",
         },
-        "Previous Chapter [ALL]": {
+        "seek.previous_chapter.all": {
             "title": later.translate("Actions", "Previous Chapter"),
             "icon": "chapter-previous",
             "func": ("all", "chapters.previous"),
             "show_if": "is_any_videos_have_chapters",
         },
-        "Next Chapter": {
+        "seek.next_chapter": {
             "title": later.translate("Actions", "Next Chapter"),
             "icon": "chapter-next",
             "func": ("active", "manual_seek", "chapters.next"),
             "show_if": "is_active_has_chapters",
         },
-        "Next Chapter [ALL]": {
+        "seek.next_chapter.all": {
             "title": later.translate("Actions", "Next Chapter"),
             "icon": "chapter-next",
             "func": ("all", "chapters.next"),
             "show_if": "is_any_videos_have_chapters",
         },
-        "Chapter List": {
+        "seek.chapter_list": {
             # the chapters go straight into the menu it sits in, so this
             # title is never shown
             "title": later.translate("Actions", "Chapters"),

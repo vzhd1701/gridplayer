@@ -17,7 +17,7 @@ def scenario(d):
     first, second = d.cells
 
     manager = d.player._managers_inst["video_parameters"]
-    d.act(first, "Video Parameters")
+    d.act(first, "picture.parameters")
     window = manager._window
     d.wait_until(window.isVisible, "the window is open")
     window.show_card("jump")

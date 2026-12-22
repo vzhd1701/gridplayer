@@ -44,7 +44,7 @@ def scenario(d):
     )
     _is_moving(d, cell)
 
-    d.act(cell, "Play / Pause")
+    d.act(cell, "playback.play_pause")
     d.wait_until(lambda: cell.video_params.is_paused, "it's paused")
     # the proxy only finds out at the next thing it has to pass on
     d.wait(3)
@@ -58,18 +58,18 @@ def scenario(d):
     d.check("and nothing more is fetched", live.asked == asked, live.asked - asked)
     d.shot("paused")
 
-    d.act(cell, "Play / Pause")
+    d.act(cell, "playback.play_pause")
     d.wait_until(lambda: not cell.video_params.is_paused, "it plays")
     _is_moving(d, cell)
 
-    d.act(cell, "Play / Pause")
+    d.act(cell, "playback.play_pause")
     d.wait_until(lambda: cell.video_params.is_paused, "it's paused again")
-    d.act(cell, "Reload")
+    d.act(cell, "video.reload")
     d.wait_until(
         lambda: cell.is_playable and cell.video_params.is_paused,
         "reloaded, it's still paused",
     )
-    d.act(cell, "Play / Pause")
+    d.act(cell, "playback.play_pause")
     d.wait_until(lambda: not cell.video_params.is_paused, "and plays")
     _is_moving(d, cell)
 
@@ -83,7 +83,7 @@ def scenario(d):
     d.shot("gone")
 
     live.is_gone = False
-    d.act(cell, "Reload")
+    d.act(cell, "video.reload")
     d.wait_until(lambda: cell.is_playable, "back, a reload plays it")
     d.check("and isn't paused", not cell.video_params.is_paused)
     _is_moving(d, cell)

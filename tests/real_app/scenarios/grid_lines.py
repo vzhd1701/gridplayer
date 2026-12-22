@@ -186,18 +186,18 @@ def scenario(d):
     d.check("no pointer left", _cursor() is None and _mark(d) is None)
 
     # the drag undone and done again, the one put back by Esc no change
-    d.act(d.cells[0], "Undo Grid Change")
+    d.act(d.cells[0], "grid.undo")
     d.check("drag undone", _widths(d) == [350, 350], _widths(d))
-    d.act(d.cells[0], "Redo Grid Change")
+    d.act(d.cells[0], "grid.redo")
     d.check("drag redone", _widths(d)[0] == 169, _widths(d))
 
     # a double click evens the lines out
     _mouse(d, "move", _at(d, 169))
     _mouse(d, "double", _at(d, 169))
     d.check("double click evens out", _widths(d) == [350, 350], _widths(d))
-    d.act(d.cells[0], "Undo Grid Change")
+    d.act(d.cells[0], "grid.undo")
     d.check("double click undone", _widths(d)[0] == 169, _widths(d))
-    d.act(d.cells[0], "Redo Grid Change")
+    d.act(d.cells[0], "grid.redo")
     d.check("not single mode", not d.ctx.is_single_mode)
     d.check(
         "no click: still playing",
@@ -206,7 +206,7 @@ def scenario(d):
 
     # from the menu
     cell = d.cells[0]
-    d.act(cell, "Fit Lines to Videos")
+    d.act(cell, "grid.lines.fit_to_videos")
     d.pump(0.3)
     d.check(
         "fit: the phone video just fits",
@@ -214,20 +214,20 @@ def scenario(d):
         _widths(d),
     )
     d.shot("3_fitted")
-    d.act(cell, "Reset Lines")
+    d.act(cell, "grid.lines.reset")
     d.pump(0.3)
     d.check("reset: even", _widths(d) == [350, 350], _widths(d))
 
     # snapping off
-    d.act(cell, "Snap Lines")
+    d.act(cell, "grid.lines.snap")
     _mouse(d, "move", _at(d, 349))
     _mouse(d, "press", _at(d, 349))
     _mouse(d, "move", _at(d, 174))
     d.check("snapping off: where the pointer is", _widths(d)[0] == 174, _widths(d))
     d.check("snapping off: nothing said", _tag(d) is None, _tag(d))
     _mouse(d, "release", _at(d, 174))
-    d.act(cell, "Snap Lines")
-    d.act(cell, "Reset Lines")
+    d.act(cell, "grid.lines.snap")
+    d.act(cell, "grid.lines.reset")
     d.pump(0.3)
 
     # Fixed Grid: the cells, and the empty one, go with the line at once,
@@ -258,7 +258,12 @@ def scenario(d):
     line = d.ctx.commands.grid_lines()
     d.check("no lines in Fit Shapes", line is None)
     actions = d.ctx.actions
-    for name in ("Fit Lines to Videos", "Reset Lines", "Snap Lines", "Link Rows"):
+    for name in (
+        "grid.lines.fit_to_videos",
+        "grid.lines.reset",
+        "grid.lines.snap",
+        "grid.link_rows",
+    ):
         actions[name].adapt()
         d.check(f"{name} hidden in Fit Shapes", actions[name].is_skipped)
 
@@ -315,14 +320,14 @@ def scenario(d):
     d.pump(0.4)
     d.check("gone once the pointer leaves", _mark(d) is None, _mark(d))
     d.check("its pointer too", _cursor() is None, _cursor())
-    d.act(d.cells[0], "Show Grid Lines")
+    d.act(d.cells[0], "grid.lines.show")
     # back from elsewhere: Qt drops a move to where the last one was
     _mouse(d, "move", _at(d, 300, bottom))
     _mouse(d, "move", _at(d, 251, bottom))
     d.check("not shown on hover once off", _mark(d) is None, _mark(d))
     d.check("its pointer still", _cursor() == Qt.CursorShape.SplitHCursor, _cursor())
     _mouse(d, "move", _at(d, 300, bottom))
-    d.act(d.cells[0], "Show Grid Lines")
+    d.act(d.cells[0], "grid.lines.show")
 
     # a sixth video fills the row: both rows have the columns
     shutil.copy(d.media.shapes / "square.mp4", d.out / "f.mp4")
@@ -337,7 +342,7 @@ def scenario(d):
     )
 
     # Link Rows off: nothing moves, until a row's line is moved
-    d.act(d.cells[0], "Link Rows")
+    d.act(d.cells[0], "grid.link_rows")
     d.pump(0.3)
     d.check("not linked", not d.ctx.grid_state.is_linked, d.ctx.grid_state)
     d.check(
@@ -370,7 +375,7 @@ def scenario(d):
     _mouse(d, "release", _at(d, 110, top))
 
     # Link Rows on: the rows' lines where they are on average
-    d.act(d.cells[0], "Link Rows")
+    d.act(d.cells[0], "grid.link_rows")
     d.pump(0.3)
     d.check("linked", d.ctx.grid_state.is_linked, d.ctx.grid_state)
     d.check("own lines gone", d.ctx.grid_state.line_weights == [], d.ctx.grid_state)
@@ -382,7 +387,7 @@ def scenario(d):
     )
 
     # its name goes by the way the videos are laid out
-    link = d.ctx.actions["Link Rows"]
+    link = d.ctx.actions["grid.link_rows"]
     link.adapt()
     d.check("named for rows", link.text() == "Link Rows", link.text())
     d.ctx.commands.set_grid_mode(GridMode.AUTO_COLS)

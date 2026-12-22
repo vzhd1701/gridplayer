@@ -11,7 +11,7 @@ from gridplayer.utils import later
 
 PICTURE_ACTIONS = MappingProxyType(
     {
-        "Rotate 90": {
+        "picture.transform.rotate_90": {
             "title": later.translate("Transform", "Rotate 90"),
             "icon": "empty",
             "func": ("active", "set_transform", VideoTransform.ROTATE_90),
@@ -23,13 +23,13 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Rotate 90 [ALL]": {
+        "picture.transform.rotate_90.all": {
             "title": later.translate("Transform", "Rotate 90"),
             "icon": "empty",
             "func": ("all", "set_transform", VideoTransform.ROTATE_90),
             "show_if": "is_any_videos_have_video",
         },
-        "Rotate 180": {
+        "picture.transform.rotate_180": {
             "title": later.translate("Transform", "Rotate 180"),
             "icon": "empty",
             "func": ("active", "set_transform", VideoTransform.ROTATE_180),
@@ -41,13 +41,13 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Rotate 180 [ALL]": {
+        "picture.transform.rotate_180.all": {
             "title": later.translate("Transform", "Rotate 180"),
             "icon": "empty",
             "func": ("all", "set_transform", VideoTransform.ROTATE_180),
             "show_if": "is_any_videos_have_video",
         },
-        "Rotate 270": {
+        "picture.transform.rotate_270": {
             "title": later.translate("Transform", "Rotate 270"),
             "icon": "empty",
             "func": ("active", "set_transform", VideoTransform.ROTATE_270),
@@ -59,13 +59,13 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Rotate 270 [ALL]": {
+        "picture.transform.rotate_270.all": {
             "title": later.translate("Transform", "Rotate 270"),
             "icon": "empty",
             "func": ("all", "set_transform", VideoTransform.ROTATE_270),
             "show_if": "is_any_videos_have_video",
         },
-        "Flip Horizontally": {
+        "picture.transform.flip_horizontally": {
             "title": later.translate("Transform", "Flip Horizontally"),
             "icon": "empty",
             "func": ("active", "set_transform", VideoTransform.HFLIP),
@@ -77,13 +77,13 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Flip Horizontally [ALL]": {
+        "picture.transform.flip_horizontally.all": {
             "title": later.translate("Transform", "Flip Horizontally"),
             "icon": "empty",
             "func": ("all", "set_transform", VideoTransform.HFLIP),
             "show_if": "is_any_videos_have_video",
         },
-        "Flip Vertically": {
+        "picture.transform.flip_vertically": {
             "title": later.translate("Transform", "Flip Vertically"),
             "icon": "empty",
             "func": ("active", "set_transform", VideoTransform.VFLIP),
@@ -95,13 +95,13 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Flip Vertically [ALL]": {
+        "picture.transform.flip_vertically.all": {
             "title": later.translate("Transform", "Flip Vertically"),
             "icon": "empty",
             "func": ("all", "set_transform", VideoTransform.VFLIP),
             "show_if": "is_any_videos_have_video",
         },
-        "Transpose": {
+        "picture.transform.transpose": {
             "title": later.translate("Transform", "Transpose"),
             "icon": "empty",
             "func": ("active", "set_transform", VideoTransform.TRANSPOSE),
@@ -113,13 +113,13 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Transpose [ALL]": {
+        "picture.transform.transpose.all": {
             "title": later.translate("Transform", "Transpose"),
             "icon": "empty",
             "func": ("all", "set_transform", VideoTransform.TRANSPOSE),
             "show_if": "is_any_videos_have_video",
         },
-        "Anti-transpose": {
+        "picture.transform.anti_transpose": {
             "title": later.translate("Transform", "Anti-transpose"),
             "icon": "empty",
             "func": ("active", "set_transform", VideoTransform.ANTITRANSPOSE),
@@ -131,13 +131,13 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Anti-transpose [ALL]": {
+        "picture.transform.anti_transpose.all": {
             "title": later.translate("Transform", "Anti-transpose"),
             "icon": "empty",
             "func": ("all", "set_transform", VideoTransform.ANTITRANSPOSE),
             "show_if": "is_any_videos_have_video",
         },
-        "No Transform": {
+        "picture.transform.none": {
             "title": later.translate("Transform", "No Transform"),
             "icon": "empty",
             "func": ("active", "set_transform", VideoTransform.NONE),
@@ -149,13 +149,13 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "No Transform [ALL]": {
+        "picture.transform.none.all": {
             "title": later.translate("Transform", "No Transform"),
             "icon": "empty",
             "func": ("all", "set_transform", VideoTransform.NONE),
             "show_if": "is_any_videos_have_video",
         },
-        "Deinterlace Auto": {
+        "picture.deinterlace.auto": {
             "title": later.translate("Deinterlace", "Automatic"),
             "icon": "empty",
             "func": ("active", "set_deinterlace", VideoDeinterlace.AUTO),
@@ -167,7 +167,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace On": {
+        "picture.deinterlace.on": {
             "title": later.translate("Deinterlace", "On"),
             "icon": "empty",
             "func": ("active", "set_deinterlace", VideoDeinterlace.ON),
@@ -179,7 +179,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace Off": {
+        "picture.deinterlace.off": {
             "title": later.translate("Deinterlace", "Off"),
             "icon": "empty",
             "func": ("active", "set_deinterlace", VideoDeinterlace.OFF),
@@ -191,7 +191,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace Mode - Auto": {
+        "picture.deinterlace_mode.auto": {
             "title": later.translate("Deinterlace Mode", "Auto"),
             "icon": "empty",
             "func": ("active", "set_deinterlace_mode", VideoDeinterlaceMode.AUTO),
@@ -203,7 +203,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace Mode - Discard": {
+        "picture.deinterlace_mode.discard": {
             "title": later.translate("Deinterlace Mode", "Discard"),
             "icon": "empty",
             "func": ("active", "set_deinterlace_mode", VideoDeinterlaceMode.DISCARD),
@@ -216,7 +216,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace Mode - Blend": {
+        "picture.deinterlace_mode.blend": {
             "title": later.translate("Deinterlace Mode", "Blend"),
             "icon": "empty",
             "func": ("active", "set_deinterlace_mode", VideoDeinterlaceMode.BLEND),
@@ -229,7 +229,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace Mode - Mean": {
+        "picture.deinterlace_mode.mean": {
             "title": later.translate("Deinterlace Mode", "Mean"),
             "icon": "empty",
             "func": ("active", "set_deinterlace_mode", VideoDeinterlaceMode.MEAN),
@@ -242,7 +242,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace Mode - Bob": {
+        "picture.deinterlace_mode.bob": {
             "title": later.translate("Deinterlace Mode", "Bob"),
             "icon": "empty",
             "func": ("active", "set_deinterlace_mode", VideoDeinterlaceMode.BOB),
@@ -255,7 +255,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace Mode - Linear": {
+        "picture.deinterlace_mode.linear": {
             "title": later.translate("Deinterlace Mode", "Linear"),
             "icon": "empty",
             "func": ("active", "set_deinterlace_mode", VideoDeinterlaceMode.LINEAR),
@@ -268,7 +268,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace Mode - X": {
+        "picture.deinterlace_mode.x": {
             "title": later.translate("Deinterlace Mode", "X"),
             "icon": "empty",
             "func": ("active", "set_deinterlace_mode", VideoDeinterlaceMode.X),
@@ -281,7 +281,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace Mode - Yadif": {
+        "picture.deinterlace_mode.yadif": {
             "title": later.translate("Deinterlace Mode", "Yadif"),
             "icon": "empty",
             "func": ("active", "set_deinterlace_mode", VideoDeinterlaceMode.YADIF),
@@ -294,7 +294,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace Mode - Yadif (2x)": {
+        "picture.deinterlace_mode.yadif_2x": {
             "title": later.translate("Deinterlace Mode", "Yadif (2x)"),
             "icon": "empty",
             "func": ("active", "set_deinterlace_mode", VideoDeinterlaceMode.YADIF2X),
@@ -307,7 +307,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace Mode - Phosphor": {
+        "picture.deinterlace_mode.phosphor": {
             "title": later.translate("Deinterlace Mode", "Phosphor"),
             "icon": "empty",
             "func": ("active", "set_deinterlace_mode", VideoDeinterlaceMode.PHOSPHOR),
@@ -323,7 +323,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Deinterlace Mode - Film NTSC (IVTC)": {
+        "picture.deinterlace_mode.ivtc": {
             "title": later.translate("Deinterlace Mode", "Film NTSC (IVTC)"),
             "icon": "empty",
             "func": ("active", "set_deinterlace_mode", VideoDeinterlaceMode.IVTC),
@@ -336,20 +336,20 @@ PICTURE_ACTIONS = MappingProxyType(
             "is_choice": True,
             "show_if": "is_active_has_video",
         },
-        "Video Parameters": {
+        "picture.parameters": {
             #: menu item: opens the window with the video's settings
             "title": later.translate("Actions", "Parameters"),
             "icon": "video-parameters",
             "func": "open_video_parameters",
         },
-        "Video Parameters [ALL]": {
+        "picture.parameters.all": {
             #: menu item: opens the window with the video's settings
             "title": later.translate("Actions", "Parameters"),
             "icon": "video-parameters",
             "func": "open_video_parameters_all",
             "show_if": "is_any_videos_have_video",
         },
-        "Brightness Up": {
+        "picture.brightness.up": {
             #: menu item: the video's picture made a step brighter
             "title": later.translate("Actions", "Brighter"),
             "keymap_title": later.translate("Actions", "Brightness Up"),
@@ -357,7 +357,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "func": ("active", "picture.step", "brightness", 1),
             "show_if": "is_active_has_video",
         },
-        "Brightness Down": {
+        "picture.brightness.down": {
             #: menu item: the video's picture made a step darker
             "title": later.translate("Actions", "Darker"),
             "keymap_title": later.translate("Actions", "Brightness Down"),
@@ -365,21 +365,21 @@ PICTURE_ACTIONS = MappingProxyType(
             "func": ("active", "picture.step", "brightness", -1),
             "show_if": "is_active_has_video",
         },
-        "Contrast Up": {
+        "picture.contrast.up": {
             "title": later.translate("Actions", "More Contrast"),
             "keymap_title": later.translate("Actions", "Contrast Up"),
             "icon": "empty",
             "func": ("active", "picture.step", "contrast", 1),
             "show_if": "is_active_has_video",
         },
-        "Contrast Down": {
+        "picture.contrast.down": {
             "title": later.translate("Actions", "Less Contrast"),
             "keymap_title": later.translate("Actions", "Contrast Down"),
             "icon": "empty",
             "func": ("active", "picture.step", "contrast", -1),
             "show_if": "is_active_has_video",
         },
-        "Invert": {
+        "picture.effect.invert": {
             #: an effect: the picture's colours turned to their opposites
             "title": later.translate("Video Parameters", "Invert"),
             "icon": "empty",
@@ -388,7 +388,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "enable_if": ("is_active_effect_possible", "invert"),
             "show_if": "is_active_has_video",
         },
-        "Grayscale": {
+        "picture.effect.grayscale": {
             "title": later.translate("Video Parameters", "Grayscale"),
             "icon": "empty",
             "func": ("active", "picture.toggle", "grayscale"),
@@ -396,7 +396,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "enable_if": ("is_active_effect_possible", "grayscale"),
             "show_if": "is_active_has_video",
         },
-        "Sepia": {
+        "picture.effect.sepia": {
             "title": later.translate("Video Parameters", "Sepia"),
             "icon": "empty",
             "func": ("active", "picture.toggle", "sepia"),
@@ -404,7 +404,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "enable_if": ("is_active_effect_possible", "sepia"),
             "show_if": "is_active_has_video",
         },
-        "Posterize": {
+        "picture.effect.posterize": {
             #: an effect: the picture in a few flat colours
             "title": later.translate("Video Parameters", "Posterize"),
             "icon": "empty",
@@ -413,7 +413,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "enable_if": ("is_active_effect_possible", "posterize"),
             "show_if": "is_active_has_video",
         },
-        "Sharpen": {
+        "picture.effect.sharpen": {
             #: an effect: the picture's edges made crisper
             "title": later.translate("Video Parameters", "Sharpen"),
             "icon": "empty",
@@ -422,7 +422,7 @@ PICTURE_ACTIONS = MappingProxyType(
             "enable_if": ("is_active_effect_possible", "sharpen"),
             "show_if": "is_active_has_video",
         },
-        "Grain": {
+        "picture.effect.grain": {
             #: an effect: fine noise over the picture, as film has
             "title": later.translate("Video Parameters", "Grain"),
             "icon": "empty",
@@ -431,14 +431,14 @@ PICTURE_ACTIONS = MappingProxyType(
             "enable_if": ("is_active_effect_possible", "grain"),
             "show_if": "is_active_has_video",
         },
-        "Reset Picture": {
+        "picture.reset": {
             "title": later.translate("Actions", "Reset Picture"),
             "icon": "reset",
             "func": ("active", "picture.reset"),
             "show_if": "is_active_has_video",
             "enable_if": "is_active_picture_changed",
         },
-        "Reset Picture [ALL]": {
+        "picture.reset.all": {
             "title": later.translate("Actions", "Reset Picture"),
             "icon": "reset",
             "func": "reset_all_pictures",

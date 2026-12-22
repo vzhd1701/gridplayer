@@ -24,6 +24,7 @@ from gridplayer.models.recent_list import (
 from gridplayer.models.resolver_patterns import ResolverPatterns
 from gridplayer.models.tile_snaps import TileSnaps
 from gridplayer.params import env
+from gridplayer.params.action_ids import action_id_of
 from gridplayer.params.gestures import (
     GESTURE_DROP_SWITCH,
     GESTURE_PAN,
@@ -493,6 +494,7 @@ class _Settings:
         self._migrate_repeat_to_end_action()
         self._migrate_mouse_triggers()
         self._migrate_aspect_to_cell_view_mode()
+        self._migrate_action_names()
         self._migrate_resolver_patterns()
 
     def _migrate_resolver_patterns(self):
@@ -603,8 +605,7 @@ class _Settings:
     def _migrate_aspect_to_cell_view_mode(self):
         """The Aspect, now the View Mode, under its new names: the old
         "fit" covered the cell, which is Fill now, and "none" showed the
-        whole picture, which is Fit. Shortcuts set to its old menu items
-        go to the new ones."""
+        whole picture, which is Fit."""
 
         old_key = "video_defaults/aspect"
         new_key = "video_defaults/cell_view_mode"
@@ -614,22 +615,23 @@ class _Settings:
                 self.settings.setValue(new_key, LEGACY_VIEW_MODES[value].value)
             self.settings.remove(old_key)
 
-        actions = {
-            "Aspect Fit": "View Mode Fill",
-            "Aspect None": "View Mode Fit",
-            "Aspect Stretch": "View Mode Stretch",
-        }
-        actions.update({f"{old} [ALL]": f"{new} [ALL]" for old, new in actions.items()})
+    def _migrate_action_names(self):
+        """Shortcuts saved by the actions' old names, up to 0.7, to their ids.
 
-        overrides = dict(self.get("player/keymap").root)
+        One saved by both keeps the id's. What is no old name stays as it
+        is: a gesture's, or that of a version yet to come.
+        """
 
-        if not any(old_id in overrides for old_id in actions):
+        saved = self.get("player/keymap").root
+        ids = {name: action_id_of(name) for name in saved}
+
+        if not any(ids.values()):
             return
 
-        for old_id, new_id in actions.items():
-            if old_id in overrides:
-                shortcuts = overrides.pop(old_id)
-                overrides.setdefault(new_id, shortcuts)
+        overrides = {name: keys for name, keys in saved.items() if not ids[name]}
+        for name, action_id in ids.items():
+            if action_id:
+                overrides.setdefault(action_id, saved[name])
 
         self.set("player/keymap", KeymapOverrides(overrides))
 

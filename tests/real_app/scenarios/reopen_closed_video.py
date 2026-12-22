@@ -29,7 +29,7 @@ def _by_name(d, name):
 
 
 def _can_reopen(d):
-    return d.ctx.actions["Reopen Closed Video"].is_enabled
+    return d.ctx.actions["video.reopen_closed"].is_enabled
 
 
 def _editor(d):
@@ -72,16 +72,16 @@ def scenario(d):
 
     # the middle one, paused halfway, closed and opened again
     middle = _by_name(d, "b.mp4")
-    d.act(middle, "50%")
+    d.act(middle, "seek.to_percent.50")
     d.run(middle, "active", "set_pause", True)
     d.wait_until(lambda: middle.video_params.is_paused, "paused")
     d.pump(0.5)
     position = middle.time
-    d.act(middle, "Close")
+    d.act(middle, "video.close")
     d.wait_until(lambda: len(d.cells) == 2, "closed")
     d.check("it can be reopened", _can_reopen(d))
 
-    d.act(d.cells[0], "Reopen Closed Video")
+    d.act(d.cells[0], "video.reopen_closed")
     d.wait_until(lambda: len(d.cells) == 3, "reopened")
     back = _by_name(d, "b.mp4")
     d.check("back in the middle", _names(d) == ["a.mp4", "b.mp4", "c.mp4"], _names(d))
@@ -97,9 +97,9 @@ def scenario(d):
     d.check("nothing more to reopen", not _can_reopen(d))
 
     # two closed: the menu lists them, the last first, either reopened
-    d.act(_by_name(d, "c.mp4"), "Close")
+    d.act(_by_name(d, "c.mp4"), "video.close")
     d.wait_until(lambda: len(d.cells) == 2, "c closed")
-    d.act(_by_name(d, "a.mp4"), "Close")
+    d.act(_by_name(d, "a.mp4"), "video.close")
     d.wait_until(lambda: len(d.cells) == 1, "a closed")
     listed = d.menu(d.cells[0], RECENTLY_CLOSED)
     d.check(
@@ -114,7 +114,7 @@ def scenario(d):
         [title.split("	")[0] for title in d.menu(d.cells[0], RECENTLY_CLOSED)]
         == ["a.mp4"],
     )
-    d.act(d.cells[0], "Reopen Closed Video")
+    d.act(d.cells[0], "video.reopen_closed")
     d.wait_until(lambda: len(d.cells) == 3, "a reopened")
     d.check("all back in order", _names(d) == ["a.mp4", "b.mp4", "c.mp4"], _names(d))
 
@@ -124,9 +124,9 @@ def scenario(d):
     d.wait_until(lambda: last.is_video_initialized, "c loaded again")
     d.run(last, "active", "set_end_action", VideoEndAction.CLOSE)
     d.run(last, "active", "set_pause", False)
-    d.act(last, "90%")
+    d.act(last, "seek.to_percent.90")
     d.wait_until(lambda: len(d.cells) == 2, "closed at its end", timeout=20)
-    d.act(d.cells[0], "Reopen Closed Video")
+    d.act(d.cells[0], "video.reopen_closed")
     d.wait_until(lambda: len(d.cells) == 3, "reopened")
     again = _by_name(d, "c.mp4")
     d.run(again, "active", "set_end_action", VideoEndAction.LOOP_FILE)
@@ -135,7 +135,7 @@ def scenario(d):
     d.check("from its start", 0 < again.time < 3000, again.time)
 
     # in Edit Grid: a big cell closed by its button, reopened by the bar's
-    d.act(d.cells[0], "Edit Grid")
+    d.act(d.cells[0], "grid.edit")
     d.pump(0.5)
     first = _by_name(d, "a.mp4")
     d.run(first, "set_grid_cell_span", first.video_id, 1, 2)
@@ -167,9 +167,9 @@ def scenario(d):
     d.pump(0.3)
 
     # closing the playlist forgets them
-    d.act(d.cells[0], "Close")
+    d.act(d.cells[0], "video.close")
     d.wait_until(lambda: len(d.cells) == 2, "one more closed")
     d.check("it can be reopened", _can_reopen(d))
-    d.act(d.cells[0], "Close Playlist")
+    d.act(d.cells[0], "playlist.close")
     d.wait_until(lambda: not d.cells, "the playlist closed")
     d.check("nothing to reopen after", not _can_reopen(d))

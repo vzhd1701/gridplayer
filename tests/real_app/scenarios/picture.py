@@ -93,7 +93,7 @@ def _screenshot(d, b) -> QImage:
 
     # what's shown after a change is the next picture VLC makes
     d.pump(1)
-    d.act(b, "Take Screenshot")
+    d.act(b, "video.screenshot")
     d.wait_until(taken, "the screenshot is saved")
 
     return found[0]

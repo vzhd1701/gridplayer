@@ -13,37 +13,35 @@ from gridplayer.params.settings_fields import choices
 from gridplayer.params.static import VOLUME_MAXIMUMS, AudioChannelMode
 from gridplayer.utils import later
 
-# the Maximum Volume menu's items, by their names in the keymap
+# the Maximum Volume menu's items, by their ids
 _VOLUME_MAX_ITEMS = tuple(
-    (f"Maximum Volume {percent}%", percent) for percent in VOLUME_MAXIMUMS
+    (f"audio.max_volume.{percent}", percent) for percent in VOLUME_MAXIMUMS
 )
 
-# the Even Out Volume and Equalizer menus' items, by their names in the keymap
+# the Even Out Volume and Equalizer menus' items, by their ids
 LEVELLING_ITEMS = tuple(
-    (f"Even Out Volume - {levelling.name.title()}", levelling)
-    for levelling in Levelling
+    (f"audio.even_out_volume.{levelling.value}", levelling) for levelling in Levelling
 )
 
 EQUALIZER_ITEMS = tuple(
-    (f"Equalizer - {preset.replace('_', ' ').title()}", preset)
-    for preset in (EQ_OFF, *EQ_PRESETS)
+    (f"audio.equalizer.{preset}", preset) for preset in (EQ_OFF, *EQ_PRESETS)
 )
 
 AUDIO_ACTIONS = MappingProxyType(
     {
-        "Audio Track": {
+        "audio.track": {
             "title": later.translate("Actions", "Audio Track"),
             "icon": "track",
             "show_if": "is_active_initialized",
             "menu_generator": "menu_generator_audio_track",
         },
-        "Audio Device": {
+        "audio.device": {
             "title": later.translate("Actions", "Audio Device"),
             "icon": "audio-device",
             "show_if": "is_active_has_audio",
             "menu_generator": "menu_generator_audio_device",
         },
-        "Audio Delay: %v": {
+        "audio.delay.set": {
             #: menu item, followed by its value, as "Delay: 120 ms"
             "title": later.fill("{}: %v", later.translate("Actions", "Delay")),
             "keymap_title": later.translate("Actions", "Set Delay"),
@@ -52,53 +50,53 @@ AUDIO_ACTIONS = MappingProxyType(
             "value_getter": ("active", "audio.get_delay"),
             "show_if": "is_active_has_audio",
         },
-        "Audio Delay Set [ALL]": {
+        "audio.delay.set.all": {
             "title": later.translate("Actions", "Set Delay"),
             "icon": "empty",
             "func": "all_set_audio_delay",
             "show_if": "is_any_videos_have_audio",
         },
-        "Audio Delay Later": {
+        "audio.delay.later": {
             "title": later.translate("Actions", "Later"),
             "key": "K",
             "icon": "empty",
             "func": ("active", "audio.delay_increase"),
             "show_if": "is_active_has_audio",
         },
-        "Audio Delay Later [ALL]": {
+        "audio.delay.later.all": {
             "title": later.translate("Actions", "Later"),
             "key": "Shift+K",
             "icon": "empty",
             "func": ("all", "audio.delay_increase"),
             "show_if": "is_any_videos_have_audio",
         },
-        "Audio Delay Earlier": {
+        "audio.delay.earlier": {
             "title": later.translate("Actions", "Earlier"),
             "key": "J",
             "icon": "empty",
             "func": ("active", "audio.delay_decrease"),
             "show_if": "is_active_has_audio",
         },
-        "Audio Delay Earlier [ALL]": {
+        "audio.delay.earlier.all": {
             "title": later.translate("Actions", "Earlier"),
             "key": "Shift+J",
             "icon": "empty",
             "func": ("all", "audio.delay_decrease"),
             "show_if": "is_any_videos_have_audio",
         },
-        "Audio Delay Reset": {
+        "audio.delay.reset": {
             "title": later.translate("Actions", "Reset"),
             "icon": "empty",
             "func": ("active", "audio.delay_reset"),
             "show_if": "is_active_has_audio",
         },
-        "Audio Delay Reset [ALL]": {
+        "audio.delay.reset.all": {
             "title": later.translate("Actions", "Reset"),
             "icon": "empty",
             "func": ("all", "audio.delay_reset"),
             "show_if": "is_any_videos_have_audio",
         },
-        "Audio Mode - Original": {
+        "audio.mode.original": {
             "title": later.translate("Audio Mode", "Original"),
             "icon": "empty",
             "show_if": "is_active_has_audio",
@@ -110,13 +108,13 @@ AUDIO_ACTIONS = MappingProxyType(
             ),
             "is_choice": True,
         },
-        "Audio Mode - Original [ALL]": {
+        "audio.mode.original.all": {
             "title": later.translate("Audio Mode", "Original"),
             "icon": "empty",
             "show_if": "is_any_videos_have_audio",
             "func": ("all", "audio.set_channel_mode", AudioChannelMode.UNSET),
         },
-        "Audio Mode - Stereo": {
+        "audio.mode.stereo": {
             "title": later.translate("Audio Mode", "Stereo"),
             "icon": "empty",
             "show_if": "is_active_has_audio",
@@ -128,13 +126,13 @@ AUDIO_ACTIONS = MappingProxyType(
             ),
             "is_choice": True,
         },
-        "Audio Mode - Stereo [ALL]": {
+        "audio.mode.stereo.all": {
             "title": later.translate("Audio Mode", "Stereo"),
             "icon": "empty",
             "show_if": "is_any_videos_have_audio",
             "func": ("all", "audio.set_channel_mode", AudioChannelMode.STEREO),
         },
-        "Audio Mode - Reverse Stereo": {
+        "audio.mode.reverse_stereo": {
             "title": later.translate("Audio Mode", "Reverse Stereo"),
             "icon": "empty",
             "show_if": "is_active_has_audio",
@@ -146,13 +144,13 @@ AUDIO_ACTIONS = MappingProxyType(
             ),
             "is_choice": True,
         },
-        "Audio Mode - Reverse Stereo [ALL]": {
+        "audio.mode.reverse_stereo.all": {
             "title": later.translate("Audio Mode", "Reverse Stereo"),
             "icon": "empty",
             "show_if": "is_any_videos_have_audio",
             "func": ("all", "audio.set_channel_mode", AudioChannelMode.RSTEREO),
         },
-        "Audio Mode - Left": {
+        "audio.mode.left": {
             "title": later.translate("Audio Mode", "Left"),
             "icon": "empty",
             "show_if": "is_active_has_audio",
@@ -164,13 +162,13 @@ AUDIO_ACTIONS = MappingProxyType(
             ),
             "is_choice": True,
         },
-        "Audio Mode - Left [ALL]": {
+        "audio.mode.left.all": {
             "title": later.translate("Audio Mode", "Left"),
             "icon": "empty",
             "show_if": "is_any_videos_have_audio",
             "func": ("all", "audio.set_channel_mode", AudioChannelMode.LEFT),
         },
-        "Audio Mode - Right": {
+        "audio.mode.right": {
             "title": later.translate("Audio Mode", "Right"),
             "icon": "empty",
             "show_if": "is_active_has_audio",
@@ -182,13 +180,13 @@ AUDIO_ACTIONS = MappingProxyType(
             ),
             "is_choice": True,
         },
-        "Audio Mode - Right [ALL]": {
+        "audio.mode.right.all": {
             "title": later.translate("Audio Mode", "Right"),
             "icon": "empty",
             "show_if": "is_any_videos_have_audio",
             "func": ("all", "audio.set_channel_mode", AudioChannelMode.RIGHT),
         },
-        "Audio Mode - Dolby Surround": {
+        "audio.mode.dolby_surround": {
             "title": later.translate("Audio Mode", "Dolby Surround"),
             "icon": "empty",
             "show_if": "is_active_has_audio",
@@ -200,13 +198,13 @@ AUDIO_ACTIONS = MappingProxyType(
             ),
             "is_choice": True,
         },
-        "Audio Mode - Dolby Surround [ALL]": {
+        "audio.mode.dolby_surround.all": {
             "title": later.translate("Audio Mode", "Dolby Surround"),
             "icon": "empty",
             "show_if": "is_any_videos_have_audio",
             "func": ("all", "audio.set_channel_mode", AudioChannelMode.DOLBYS),
         },
-        "Audio Mode - Headphones": {
+        "audio.mode.headphones": {
             "title": later.translate("Audio Mode", "Headphones"),
             "icon": "empty",
             "show_if": "is_active_has_audio",
@@ -218,13 +216,13 @@ AUDIO_ACTIONS = MappingProxyType(
             ),
             "is_choice": True,
         },
-        "Audio Mode - Headphones [ALL]": {
+        "audio.mode.headphones.all": {
             "title": later.translate("Audio Mode", "Headphones"),
             "icon": "empty",
             "show_if": "is_any_videos_have_audio",
             "func": ("all", "audio.set_channel_mode", AudioChannelMode.HEADPHONES),
         },
-        "Audio Mode - Mono": {
+        "audio.mode.mono": {
             "title": later.translate("Audio Mode", "Mono"),
             "icon": "empty",
             "show_if": "is_active_has_audio",
@@ -236,31 +234,31 @@ AUDIO_ACTIONS = MappingProxyType(
             ),
             "is_choice": True,
         },
-        "Audio Mode - Mono [ALL]": {
+        "audio.mode.mono.all": {
             "title": later.translate("Audio Mode", "Mono"),
             "icon": "empty",
             "show_if": "is_any_videos_have_audio",
             "func": ("all", "audio.set_channel_mode", AudioChannelMode.MONO),
         },
-        "Audio Volume - Increase": {
+        "audio.volume.up": {
             "title": later.translate("Audio Volume", "Increase Volume"),
             "icon": "volume-increase",
             "show_if": "is_active_has_audio",
             "func": ("active", "audio.volume_increase"),
         },
-        "Audio Volume - Increase [ALL]": {
+        "audio.volume.up.all": {
             "title": later.translate("Audio Volume", "Increase Volume"),
             "icon": "volume-increase",
             "show_if": "is_any_videos_have_audio",
             "func": ("all", "audio.volume_increase"),
         },
-        "Audio Volume - Decrease": {
+        "audio.volume.down": {
             "title": later.translate("Audio Volume", "Decrease Volume"),
             "icon": "volume-decrease",
             "show_if": "is_active_has_audio",
             "func": ("active", "audio.volume_decrease"),
         },
-        "Audio Volume - Decrease [ALL]": {
+        "audio.volume.down.all": {
             "title": later.translate("Audio Volume", "Decrease Volume"),
             "icon": "volume-decrease",
             "show_if": "is_any_videos_have_audio",
@@ -278,7 +276,7 @@ AUDIO_ACTIONS = MappingProxyType(
             for name, percent in _VOLUME_MAX_ITEMS
         },
         **{
-            f"{name} [ALL]": {
+            f"{name}.all": {
                 "title": later.choice(choices.volume_maximums, percent),
                 "icon": "empty",
                 "show_if": "is_any_videos_have_audio",
@@ -305,7 +303,7 @@ AUDIO_ACTIONS = MappingProxyType(
             for name, levelling in LEVELLING_ITEMS
         },
         **{
-            f"{name} [ALL]": {
+            f"{name}.all": {
                 "title": later.choice(choices.levellings, levelling),
                 "icon": "empty",
                 "show_if": "is_any_videos_have_audio",
@@ -320,7 +318,7 @@ AUDIO_ACTIONS = MappingProxyType(
             }
             for name, levelling in LEVELLING_ITEMS
         },
-        "Night Mode": {
+        "audio.night_mode": {
             "title": later.translate("Actions", "Night Mode"),
             "icon": "night-mode",
             "show_if": "is_active_has_audio",
@@ -328,7 +326,7 @@ AUDIO_ACTIONS = MappingProxyType(
             "func": ("active", "audio.toggle_night_mode"),
             "check_if": ("is_active_param_set_to", "audio_effects.is_night_mode", True),
         },
-        "Night Mode On [ALL]": {
+        "audio.night_mode.on.all": {
             #: a switch turned on
             "title": later.translate("Video Parameters", "On", "switch"),
             "icon": "empty",
@@ -342,7 +340,7 @@ AUDIO_ACTIONS = MappingProxyType(
             ),
             "is_choice": True,
         },
-        "Night Mode Off [ALL]": {
+        "audio.night_mode.off.all": {
             #: a switch turned off
             "title": later.translate("Video Parameters", "Off", "switch"),
             "icon": "empty",
@@ -373,7 +371,7 @@ AUDIO_ACTIONS = MappingProxyType(
             for name, preset in EQUALIZER_ITEMS
         },
         **{
-            f"{name} [ALL]": {
+            f"{name}.all": {
                 "title": later.choice(eq_presets, preset),
                 "icon": "empty",
                 "show_if": "is_any_videos_have_audio",
@@ -388,7 +386,7 @@ AUDIO_ACTIONS = MappingProxyType(
             }
             for name, preset in EQUALIZER_ITEMS
         },
-        "Equalizer - Custom": {
+        "audio.equalizer.custom": {
             "title": later.translate("Equalizer", "Custom…"),
             "keymap_title": later.translate("Actions", "Custom Equalizer"),
             "icon": "empty",
@@ -402,7 +400,7 @@ AUDIO_ACTIONS = MappingProxyType(
             ),
             "is_choice": True,
         },
-        "Equalizer - Custom [ALL]": {
+        "audio.equalizer.custom.all": {
             "title": later.translate("Equalizer", "Custom…"),
             "keymap_title": later.translate("Actions", "Custom Equalizer"),
             "icon": "empty",
@@ -416,7 +414,7 @@ AUDIO_ACTIONS = MappingProxyType(
             ),
             "is_choice": True,
         },
-        "Audio Volume - Mute / Unmute": {
+        "audio.mute_unmute": {
             "title": (
                 later.translate("Audio Volume", "Mute"),
                 later.translate("Audio Volume", "Unmute"),
@@ -426,13 +424,13 @@ AUDIO_ACTIONS = MappingProxyType(
             "show_if": "is_active_has_audio",
             "func": ("active", "audio.mute_unmute"),
         },
-        "Audio Volume - Mute [ALL]": {
+        "audio.mute.all": {
             "title": later.translate("Audio Volume", "Mute"),
             "icon": "volume-mute",
             "show_if": "is_any_videos_have_audio",
             "func": ("all", "audio.set_muted", True),
         },
-        "Audio Volume - Unmute [ALL]": {
+        "audio.unmute.all": {
             "title": later.translate("Audio Volume", "Unmute"),
             "icon": "volume-unmute",
             "show_if": "is_any_videos_have_audio",

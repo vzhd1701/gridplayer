@@ -36,7 +36,7 @@ def scenario(d):
     a = d.wait_for_cell("a.mp4")
     b = d.wait_for_cell("b.mp4")
 
-    for mode in ("Seek Sync (Timecode)", "Seek Sync (Percent)"):
+    for mode in ("sync.seek.timecode", "sync.seek.percent"):
         d.act(a, mode)
 
         for n in range(ROUNDS):
@@ -45,7 +45,7 @@ def scenario(d):
                 aim = burst(d, dragged, phase=n)
                 _both_play_on(d, dragged, other, aim, f"{mode}, {burst.__name__} {n}")
 
-    d.act(a, "Seek Sync (Disabled)")
+    d.act(a, "sync.seek.off")
 
 
 def _positions(count, phase):

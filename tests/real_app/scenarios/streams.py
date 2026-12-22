@@ -45,7 +45,7 @@ def scenario(d):
 
     d.through_modal(dead.status.show_error_details, "details", tries_shown)
 
-    d.act(dead, "Reload")
+    d.act(dead, "video.reload")
     d.wait_until(lambda: not dead.is_error, "a reload tries again")
     d.wait_until(lambda: dead.is_error, "and gives up again", timeout=40)
 

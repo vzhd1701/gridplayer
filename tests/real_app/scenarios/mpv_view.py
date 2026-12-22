@@ -114,7 +114,7 @@ def _open(d, path):
 
 
 def _close(d, block):
-    d.act(block, "Close")
+    d.act(block, "video.close")
     d.wait(0.3)
 
 
@@ -474,7 +474,7 @@ def _zoom_to_cursor(d):
     block = _open(d, _corners_clip(d))
     d.wait_until(lambda: _picture_rect(block) is not None, "it's placed")
 
-    d.act(block, "Zoom to Cursor")
+    d.act(block, "view.zoom.to_cursor")
 
     rect = _picture_rect(block)
     # over the green, top right, as a context menu would have opened
@@ -482,7 +482,7 @@ def _zoom_to_cursor(d):
 
     block._ctx.context_menu_pos = block.video_driver.mapToGlobal(spot)
     for _ in range(12):
-        d.act(block, "Zoom In")
+        d.act(block, "view.zoom.in")
     block._ctx.context_menu_pos = None
     d.wait(0.5)
 
@@ -494,8 +494,8 @@ def _zoom_to_cursor(d):
         colors,
     )
 
-    d.act(block, "Zoom Reset")
-    d.act(block, "Zoom to Cursor")
+    d.act(block, "view.zoom.reset")
+    d.act(block, "view.zoom.to_cursor")
 
     _close(d, block)
 
@@ -580,7 +580,7 @@ def _take_screenshot(d, block) -> QImage:
                 return True
         return False
 
-    d.act(block, "Take Screenshot")
+    d.act(block, "video.screenshot")
     d.wait_until(saved, "the screenshot is saved")
 
     return found[0]
@@ -622,7 +622,7 @@ def _screenshots(d):
         what = "playing" if is_playing else "paused"
 
         if is_playing:
-            d.act(block, "Play / Pause")
+            d.act(block, "playback.play_pause")
             d.wait_until(lambda: not block.video_params.is_paused, "it plays")
 
         image = _take_screenshot(d, block)
@@ -651,13 +651,13 @@ def _screenshots(d):
         )
         d.note(f"{what}: the frame is back at {surface.frame_size()}")
 
-    d.act(block, "Play / Pause")
+    d.act(block, "playback.play_pause")
 
     # two at once both get theirs
     folder = d.out / "screenshots"
     before = set(folder.glob("*"))
-    d.act(block, "Take Screenshot")
-    d.act(block, "Take Screenshot")
+    d.act(block, "video.screenshot")
+    d.act(block, "video.screenshot")
     d.wait_until(lambda: len(set(folder.glob("*")) - before) == 2, "two are saved", 5)
 
     for cell in list(d.cells):
@@ -735,12 +735,12 @@ def _live_pause(d):
     d.wait_until(lambda: block.is_live, "it's live")
 
     if block.video_params.is_paused:
-        d.act(block, "Play / Pause")
+        d.act(block, "playback.play_pause")
 
     d.wait_until(lambda: not block.video_params.is_paused, "it plays")
     d.wait(0.5)
 
-    d.act(block, "Play / Pause")
+    d.act(block, "playback.play_pause")
     d.wait_until(lambda: block.video_params.is_paused, "it pauses")
     d.wait(0.3)
 
@@ -766,7 +766,7 @@ def _live_pause(d):
 
     # Reloaded paused, it comes back with a picture up: Direct's window shows
     # nothing once the stream is let go of, and its picture is taken first
-    d.act(block, "Reload")
+    d.act(block, "video.reload")
     d.wait_until(
         lambda: block.is_video_initialized and block.video_params.is_paused,
         "reloaded, paused",
@@ -776,14 +776,14 @@ def _live_pause(d):
 
     # Played and paused again at once, before mpv is back: no picture to take
     # then, and the one up stays
-    d.act(block, "Play / Pause")
-    d.act(block, "Play / Pause")
+    d.act(block, "playback.play_pause")
+    d.act(block, "playback.play_pause")
     d.wait_until(lambda: block.video_params.is_paused, "paused again at once")
     d.wait(1.5)
     picture = _grab(block)
     d.check("the picture stays up", _lit_points(picture) > 0)
 
-    d.act(block, "Play / Pause")
+    d.act(block, "playback.play_pause")
     d.wait_until(lambda: not block.video_params.is_paused, "it plays again")
     d.wait_until(lambda: _grab(block) != picture, "and moves on", 5)
 

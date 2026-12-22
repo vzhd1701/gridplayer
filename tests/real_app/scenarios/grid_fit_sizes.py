@@ -62,15 +62,15 @@ def scenario(d):
     d.check("a bigger", after > before, (before, after))
     d.check("in its place", d.ctx.commands.layout_order() == ids)
     d.shot("2b_bigger")
-    d.act(a, "Undo Grid Change")
+    d.act(a, "grid.undo")
     d.pump(0.8)
     d.check("a back", _area(_boxes(d)[a.video_id]) == before)
 
     # bigger again, from its menu, then all reset
-    d.act(a, "Make Cell Bigger")
+    d.act(a, "grid.cell.bigger")
     d.pump(0.8)
     d.check("a bigger again", _area(_boxes(d)[a.video_id]) > before)
-    d.act(a, "Reset Sizes")
+    d.act(a, "grid.reset_sizes")
     d.pump(0.8)
     d.check("reset", _area(_boxes(d)[a.video_id]) == before)
     d.check("nothing to reset", not d.ctx.commands.is_grid_sized())
@@ -78,7 +78,7 @@ def scenario(d):
 
     # the videos reordered to fit
     before = _log_areas(d)
-    d.act(b, "Reorder to Fit")
+    d.act(b, "grid.reorder_to_fit")
     d.pump(0.8)
     d.check("no smaller", _log_areas(d) >= before - 0.01, (before, _log_areas(d)))
     d.check("their order kept", d.ctx.commands.layout_order() == ids)

@@ -90,12 +90,12 @@ def _the_files_tracks(d):
     b.subtitles.set_languages("ja")
     d.wait_until(lambda: not _mpv(b).sub_text, "none in the language asked for")
 
-    d.act(b, "Subtitle Delay Later")
+    d.act(b, "subtitles.delay.later")
     delay = b.video_params.subtitle_delay_ms
     d.wait_until(lambda: _is_delayed(b, delay), "mpv moves them")
     _reload(d, b)
     d.check("and after a reload", _is_delayed(b, delay), _mpv(b).sub_delay)
-    d.act(b, "Subtitle Delay Reset")
+    d.act(b, "subtitles.delay.reset")
     d.wait_until(lambda: _mpv(b).sub_delay == 0, "and back")
 
     _close(d, b)
@@ -338,7 +338,7 @@ def _kept_on_show(d):
     b = _showing_the_line(d, "640x360")
 
     d.player.resize(1200, 300)
-    d.act(b, "View Mode Fill")
+    d.act(b, "view.mode.fill")
     d.wait_until(lambda: _lit(b) > 0, "in a wide cell, Fill cutting off the bottom")
 
     # the frame's source goes by a shape the frame isn't in once turned
@@ -347,7 +347,7 @@ def _kept_on_show(d):
     b.set_transform(VideoTransform.NONE)
     d.wait_until(lambda: b.is_playable and _lit(b) > 0, "and back")
 
-    d.act(b, "View Mode Fit")
+    d.act(b, "view.mode.fit")
     d.player.resize(960, 540)
     d.wait(0.5)
 
@@ -359,7 +359,7 @@ def _kept_on_show(d):
         settle.setInterval(60_000)
 
     for _ in range(4):
-        d.act(b, "Zoom In")
+        d.act(b, "view.zoom.in")
 
     # Where mpv places the picture in a window over the part on show (Direct, zoomed
     # in far, or on X11), it lays the line out in that window: nothing to keep up
@@ -373,7 +373,7 @@ def _kept_on_show(d):
         settle.start()
 
     d.wait_until(lambda: _lit(b) > 0, "zoomed in")
-    d.act(b, "Zoom Reset")
+    d.act(b, "view.zoom.reset")
 
     _close(d, b)
 

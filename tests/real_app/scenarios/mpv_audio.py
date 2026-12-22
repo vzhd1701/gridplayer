@@ -49,7 +49,7 @@ def _audio_language(block):
 
 
 def _close(d, block):
-    d.act(block, "Close")
+    d.act(block, "video.close")
     d.wait_until(lambda: not d.cells, "the cell is closed")
 
 
@@ -128,7 +128,7 @@ def _tracks_and_files(d):
     d.check("no reload for it", _mpv(b) is mpv_before)
 
     # it stays on through a reload, and the delay goes with it
-    d.act(b, "Audio Delay Later")
+    d.act(b, "audio.delay.later")
     d.wait_until(lambda: _mpv(b).audio_delay > 0, "mpv has the delay")
 
     _reload(d, b, "loaded with it")
@@ -137,7 +137,7 @@ def _tracks_and_files(d):
         lambda: _mpv(b).aid == b.audio.external_track_ids[0], "it plays the file"
     )
     d.wait_until(lambda: _mpv(b).audio_delay > 0, "the delay is back")
-    d.act(b, "Audio Delay Reset")
+    d.act(b, "audio.delay.reset")
     d.wait_until(lambda: _mpv(b).audio_delay == 0, "on time again")
 
     # back to its own and out again
@@ -360,14 +360,14 @@ def _no_picture(d):
     d.wait_until(_moving(b), "it plays")
     d.check("nothing to render", _mpv(b).vid in (False, None, "no"), _mpv(b).vid)
 
-    d.act(b, "Play / Pause")
+    d.act(b, "playback.play_pause")
     d.wait_until(lambda: b.video_params.is_paused, "paused")
 
     b.seek(4000)
     d.wait_until(lambda: abs(b.time - 4000) < 500, "seeks")
 
     # saved with its sound off, it has nothing else to play
-    d.act(b, "Play / Pause")
+    d.act(b, "playback.play_pause")
     d.wait_until(lambda: not b.video_params.is_paused, "playing")
     b.video_params.audio_selection = AudioDisabled()
 
@@ -405,7 +405,7 @@ def _picture_off_and_on(d):
     # paused, it has to come back too
     b.set_video_track(-1)
     d.wait_until(lambda: _mpv(b).vid is False, "mpv draws nothing")
-    d.act(b, "Play / Pause")
+    d.act(b, "playback.play_pause")
     d.wait_until(lambda: b.video_params.is_paused, "paused")
     # long enough for mpv to let go of the picture: back at once, it never had
     d.pump(0.5)
@@ -419,7 +419,7 @@ def _picture_off_and_on(d):
     d.shot("picture_on_paused")
 
     # the player in the tray does this
-    d.act(b, "Play / Pause")
+    d.act(b, "playback.play_pause")
     d.wait_until(lambda: not b.video_params.is_paused, "playing")
     b.set_video_decoding_stopped(True)
     d.wait_until(lambda: _mpv(b).vid is False, "nothing decoded in the tray")

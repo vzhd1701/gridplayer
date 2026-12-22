@@ -54,7 +54,7 @@ def settings_states(d, window, capture, tips, item_tip, block):
         _search_and_cache(d, capture, dialog, said)
         _screenshot_name(window, dialog)
 
-    window("settings-states", lambda: d.act(block, "Settings"), inspect=look)
+    window("settings-states", lambda: d.act(block, "program.settings"), inspect=look)
 
     _playlist_own(d, window, capture, tips, block, pages)
     _playlist_window(d, window, capture, block)
@@ -369,7 +369,11 @@ def _playlist_own(d, window, capture, tips, block, pages):
             tips(f"settings-playlist-own-{page_id}", dialog)
 
     with _set(session, "_overrides", overrides):
-        window("settings-playlist-own", lambda: d.act(block, "Settings"), inspect=look)
+        window(
+            "settings-playlist-own",
+            lambda: d.act(block, "program.settings"),
+            inspect=look,
+        )
 
 
 def _playlist_window(d, window, capture, block):
@@ -391,7 +395,7 @@ def _playlist_window(d, window, capture, block):
 
     window(
         "playlist-states",
-        lambda: d.act(block, "Edit Playlist Settings"),
+        lambda: d.act(block, "playlist.settings"),
         inspect=look,
     )
 

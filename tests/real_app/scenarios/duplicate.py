@@ -72,16 +72,16 @@ def scenario(d):
 
     # the middle one: halfway, paused, zoomed in, with its sound
     middle = _by_name(d, "b.mp4")
-    d.act(middle, "50%")
+    d.act(middle, "seek.to_percent.50")
     d.run(middle, "active", "set_pause", True)
     d.wait_until(lambda: middle.video_params.is_paused, "paused")
     if middle.video_params.is_muted:
-        d.act(middle, "Audio Volume - Mute / Unmute")
-    d.act(middle, "Zoom In")
+        d.act(middle, "audio.mute_unmute")
+    d.act(middle, "view.zoom.in")
     d.pump(0.5)
     position = middle.time
 
-    d.act(middle, "Duplicate")
+    d.act(middle, "video.duplicate")
     d.wait_until(lambda: len(d.cells) == 4, "copied")
     copy = next(b for b in _copies(d, "b.mp4") if b is not middle)
     d.check("Reorder to Fit still on", d.ctx.commands.is_grid_reorder())
@@ -105,7 +105,7 @@ def scenario(d):
     )
     d.pump(0.5)
     d.through_modal(
-        lambda: d.act(copy, "Duplicate"),
+        lambda: d.act(copy, "video.duplicate"),
         "2_no_room",
         inspect=_says("No room for a copy. Make the grid bigger."),
     )
@@ -117,7 +117,7 @@ def scenario(d):
     )
     d.pump(0.5)
     before = _names(d)
-    d.act(_by_name(d, "a.mp4"), "Duplicate")
+    d.act(_by_name(d, "a.mp4"), "video.duplicate")
     d.wait_until(lambda: len(d.cells) == 5, "copied in the Fixed Grid")
     after = _names(d)
     at = before.index("a.mp4")
@@ -130,10 +130,10 @@ def scenario(d):
 
     # Single Mode, the grid's last cell free: in as a new video, which
     # leaves Single Mode, as any video added or closed does
-    d.act(d.cells[0], "Single Mode ON / OFF")
+    d.act(d.cells[0], "single_mode.toggle")
     d.pump(0.5)
     d.check("Single Mode", d.ctx.is_single_mode)
-    d.act(d.ctx.active_block, "Duplicate")
+    d.act(d.ctx.active_block, "video.duplicate")
     d.wait_until(lambda: len(d.cells) == 6, "copied in Single Mode")
     d.pump(0.5)
     d.check("out of Single Mode", not d.ctx.is_single_mode)
@@ -144,7 +144,7 @@ def scenario(d):
     d.ctx.commands.set_grid_mode(GridMode.FREE)
     d.pump(0.5)
     d.through_modal(
-        lambda: d.act(_by_name(d, "c.mp4"), "Duplicate"),
+        lambda: d.act(_by_name(d, "c.mp4"), "video.duplicate"),
         "6_free_tiles_no_room",
         inspect=_says("No room for the new videos."),
     )
@@ -152,9 +152,9 @@ def scenario(d):
     d.check("still six", len(d.cells) == 6, len(d.cells))
 
     # one closed: room for a tile of its own
-    d.act(_by_name(d, "c.mp4"), "Close")
+    d.act(_by_name(d, "c.mp4"), "video.close")
     d.wait_until(lambda: len(d.cells) == 5, "one closed")
-    d.act(_by_name(d, "b.mp4"), "Duplicate")
+    d.act(_by_name(d, "b.mp4"), "video.duplicate")
     d.wait_until(lambda: len(d.cells) == 6, "copied in Free Tiles")
     d.pump(0.5)
     d.check("three of b.mp4", len(_copies(d, "b.mp4")) == 3)
@@ -162,18 +162,18 @@ def scenario(d):
 
     # tiles as Arrange left them, or Mosaic: nothing placed by hand to
     # lose, so all arranged anew without asking
-    d.act(d.cells[0], "Arrange Tiles")
+    d.act(d.cells[0], "tiles.arrange")
     d.pump(0.5)
     d.check(
         "not asked, arranged",
-        not _asked(d, lambda: d.act(_by_name(d, "a.mp4"), "Duplicate")),
+        not _asked(d, lambda: d.act(_by_name(d, "a.mp4"), "video.duplicate")),
     )
     d.wait_until(lambda: len(d.cells) == 7, "copied in arranged Free Tiles")
     d.ctx.commands.set_grid_mode(GridMode.MOSAIC)
     d.pump(0.5)
     d.check(
         "not asked, Mosaic",
-        not _asked(d, lambda: d.act(_by_name(d, "a.mp4"), "Duplicate")),
+        not _asked(d, lambda: d.act(_by_name(d, "a.mp4"), "video.duplicate")),
     )
     d.wait_until(lambda: len(d.cells) == 8, "copied in Mosaic")
     d.pump(0.5)

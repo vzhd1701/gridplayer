@@ -56,16 +56,16 @@ FRAME_STEP_SLACK_MS = 12
 
 # what each should run at on a clip of 30 frames a second
 MODE_RATES = {
-    "Deinterlace Mode - Discard": 30,
-    "Deinterlace Mode - Blend": 30,
-    "Deinterlace Mode - Mean": 30,
-    "Deinterlace Mode - Bob": 60,
-    "Deinterlace Mode - Linear": 60,
-    "Deinterlace Mode - X": 30,
-    "Deinterlace Mode - Yadif": 30,
-    "Deinterlace Mode - Yadif (2x)": 60,
-    "Deinterlace Mode - Phosphor": 60,
-    "Deinterlace Mode - Film NTSC (IVTC)": 24,
+    "picture.deinterlace_mode.discard": 30,
+    "picture.deinterlace_mode.blend": 30,
+    "picture.deinterlace_mode.mean": 30,
+    "picture.deinterlace_mode.bob": 60,
+    "picture.deinterlace_mode.linear": 60,
+    "picture.deinterlace_mode.x": 30,
+    "picture.deinterlace_mode.yadif": 30,
+    "picture.deinterlace_mode.yadif_2x": 60,
+    "picture.deinterlace_mode.phosphor": 60,
+    "picture.deinterlace_mode.ivtc": 24,
 }
 
 
@@ -148,25 +148,25 @@ def _as_it_plays(d, flagged):
 
     _check_comb(d, b, "automatic, file says interlaced", is_combed=False)
 
-    d.act(b, "Deinterlace Off")
+    d.act(b, "picture.deinterlace.off")
     _check_comb(d, b, "off", is_combed=True)
 
-    d.act(b, "Deinterlace On")
+    d.act(b, "picture.deinterlace.on")
     _check_comb(d, b, "on", is_combed=False)
 
-    d.act(b, "Deinterlace Off")
+    d.act(b, "picture.deinterlace.off")
     _check_comb(d, b, "off again", is_combed=True)
 
-    d.act(b, "Deinterlace Auto")
+    d.act(b, "picture.deinterlace.auto")
     _check_comb(d, b, "back to automatic", is_combed=False)
     d.check("none of that took a reload", b.is_video_initialized)
 
-    d.act(b, "Deinterlace Off")
+    d.act(b, "picture.deinterlace.off")
     _reload(d, b)
     _check_comb(d, b, "still off after a reload", is_combed=True)
 
-    d.act(b, "Deinterlace On")
-    d.act(b, "Deinterlace Mode - Yadif")
+    d.act(b, "picture.deinterlace.on")
+    d.act(b, "picture.deinterlace_mode.yadif")
     _reload(d, b)
     _check_comb(d, b, "a mode after a reload", is_combed=False)
 
@@ -183,7 +183,7 @@ def _wait_for_rate(d, b, rate, what, slack=4):
 
 def _modes(d, flagged):
     b = _open(d, flagged)
-    d.act(b, "Deinterlace On")
+    d.act(b, "picture.deinterlace.on")
 
     size = tuple(_mpv(b).video_out_params[key] for key in ("w", "h"))
 
@@ -250,17 +250,17 @@ def _is_missing(action: str) -> bool:
 
 
 def _film(d):
-    if _is_missing("Deinterlace Mode - Film NTSC (IVTC)"):
+    if _is_missing("picture.deinterlace_mode.ivtc"):
         d.note("film: no IVTC in this libmpv")
         return
 
     b = _open(d, _clip(d, "film.mkv", _TELECINE, *_FLAGS))
 
-    d.act(b, "Deinterlace Off")
+    d.act(b, "picture.deinterlace.off")
     combs = _combs_of_many(d, b)
     d.check("film, off: combed", max(combs) > COMBED, _film_state(b, combs))
 
-    d.act(b, "Deinterlace Mode - Film NTSC (IVTC)")
+    d.act(b, "picture.deinterlace_mode.ivtc")
     _wait_for_rate(d, b, 24, "film, matched up", slack=2)
     combs = _combs_of_many(d, b)
     d.check("film, matched up: clean", max(combs) < CLEAN, _film_state(b, combs))
@@ -271,7 +271,7 @@ def _film(d):
 def _automatic_goes_by_the_file(d, flagged, unflagged):
     b = _open(d, unflagged)
     _check_comb(d, b, "automatic, file says nothing", is_combed=True)
-    d.act(b, "Deinterlace On")
+    d.act(b, "picture.deinterlace.on")
     _check_comb(d, b, "on, file says nothing", is_combed=False)
     _close(d, b)
 
@@ -281,27 +281,27 @@ def _automatic_goes_by_the_file(d, flagged, unflagged):
         (unflagged, "file says nothing", True),
     ):
         b = _open(d, clip)
-        d.act(b, "Deinterlace Mode - Yadif")
-        d.act(b, "Deinterlace Auto")
+        d.act(b, "picture.deinterlace_mode.yadif")
+        d.act(b, "picture.deinterlace.auto")
         _check_comb(d, b, f"automatic, by name, {what}", is_combed)
         _close(d, b)
 
 
 def _paused(d, flagged):
     b = _open(d, flagged)
-    d.act(b, "Deinterlace Off")
+    d.act(b, "picture.deinterlace.off")
     b.set_pause(True)
     d.wait_until(lambda: b.video_params.is_paused, "it's paused")
 
-    d.act(b, "Deinterlace Mode - Yadif")
+    d.act(b, "picture.deinterlace_mode.yadif")
     d.wait_until(lambda: _comb(d, b) < CLEAN, "paused, the picture goes clean")
 
-    d.act(b, "Deinterlace Off")
+    d.act(b, "picture.deinterlace.off")
     d.wait_until(lambda: _comb(d, b) > COMBED, "paused, the picture goes back")
 
     # by name, Automatic only hears of it from a frame, the one there's going to be
-    d.act(b, "Deinterlace Mode - Yadif")
-    d.act(b, "Deinterlace Auto")
+    d.act(b, "picture.deinterlace_mode.yadif")
+    d.act(b, "picture.deinterlace.auto")
     _reload(d, b)
     d.check("paused after the reload", b.video_params.is_paused)
     d.wait_until(lambda: _comb(d, b) < CLEAN, "automatic, by name, opened paused")
@@ -313,9 +313,11 @@ def _paused_to_automatic(d, flagged):
     """Nothing's coming to say the file's interlaced, nor any time to go with it. A
     frame through a deinterlacer doesn't say, and looks clean until it's come off."""
 
-    _paused_to_automatic_from(d, flagged, "Deinterlace Mode - Yadif", "Deinterlace Off")
-    _paused_to_automatic_from(d, flagged, "Deinterlace Mode - Yadif")
-    _paused_to_automatic_from(d, flagged, "Deinterlace On")
+    _paused_to_automatic_from(
+        d, flagged, "picture.deinterlace_mode.yadif", "picture.deinterlace.off"
+    )
+    _paused_to_automatic_from(d, flagged, "picture.deinterlace_mode.yadif")
+    _paused_to_automatic_from(d, flagged, "picture.deinterlace.on")
 
 
 def _paused_to_automatic_from(d, flagged, *first):
@@ -332,7 +334,7 @@ def _paused_to_automatic_from(d, flagged, *first):
     d.wait_until(lambda: b.video_params.is_paused, "it's paused")
     d.wait(0.5)
 
-    d.act(b, "Deinterlace Auto")
+    d.act(b, "picture.deinterlace.auto")
     d.wait(1.5)
 
     d.check(f"from {first}: paused still", b.video_params.is_paused)
@@ -349,18 +351,18 @@ def _frame_steps(d, flagged):
     b.set_pause(True)
     d.wait_until(lambda: b.video_params.is_paused, "it's paused")
     # by hand, so on the key frame before it, 8.3 s in, where seeks by hand are fast
-    d.act(b, "50%")
+    d.act(b, "seek.to_percent.50")
     d.wait_until(lambda: 8_000 < b.time < 11_000, "at the middle")
 
-    for picking in ("Deinterlace On", "Deinterlace Mode - Yadif (2x)"):
+    for picking in ("picture.deinterlace.on", "picture.deinterlace_mode.yadif_2x"):
         d.act(b, picking)
         d.wait(0.5)
 
         # it can be showing the second field of a frame, half way to the next
-        d.act(b, "Next frame")
+        d.act(b, "seek.next_frame")
         d.wait(0.3)
 
-        for action, direction in (("Next frame", 1), ("Previous frame", -1)):
+        for action, direction in (("seek.next_frame", 1), ("seek.previous_frame", -1)):
             for _ in range(3):
                 wanted = b.time + direction * FRAME_MS
 
@@ -386,8 +388,8 @@ def _a_filter_it_has_not_got(d, flagged):
         ),
     ):
         b = _open(d, flagged)
-        d.act(b, "Deinterlace On")
-        d.act(b, "Deinterlace Mode - Yadif")
+        d.act(b, "picture.deinterlace.on")
+        d.act(b, "picture.deinterlace_mode.yadif")
 
         d.wait_until(lambda: mode in player._REFUSED_MODES, "it's refused")
         d.wait_until(lambda: not _mpv(b).vf, "the filter's gone")
@@ -413,7 +415,7 @@ def _hardware_keeps_up(d, flagged):
     blocks = d.cells
 
     for b in blocks:
-        d.act(b, "Deinterlace On")
+        d.act(b, "picture.deinterlace.on")
 
     d.wait_until(
         lambda: all((_mpv(b).estimated_vf_fps or 0) > 40 for b in blocks),

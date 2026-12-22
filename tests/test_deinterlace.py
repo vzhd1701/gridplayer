@@ -334,9 +334,9 @@ class TestTheMenu:
         deinterlace = self._deinterlace_submenu()
 
         assert deinterlace[1:5] == (
-            "Deinterlace Auto",
-            "Deinterlace On",
-            "Deinterlace Off",
+            "picture.deinterlace.auto",
+            "picture.deinterlace.on",
+            "picture.deinterlace.off",
             "---",
         )
         modes = [ACTIONS[a]["func"][2] for a in deinterlace[5:]]

@@ -63,7 +63,7 @@ def _clip(d):
         [max(seen) for seen in passes],
     )
 
-    d.act(b, "Close")
+    d.act(b, "video.close")
     d.wait_until(lambda: not d.cells, "the clip is closed")
 
 

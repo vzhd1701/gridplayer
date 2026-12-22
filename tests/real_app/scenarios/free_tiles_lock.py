@@ -40,7 +40,7 @@ def scenario(d):
     d.wait_until(lambda: all(c.picture_shape for c in d.cells), "shapes known")
     d.pump(0.5)
 
-    d.act(d.cells[0], "Free Tiles")
+    d.act(d.cells[0], "grid.mode.free_tiles")
     d.pump(0.3)
     _set(d, "a.mp4", A)
     _set(d, "b.mp4", B)
@@ -49,7 +49,7 @@ def scenario(d):
     grid = d.player._managers_inst["grid"]
     a, b = _by_name(d, "a.mp4"), _by_name(d, "b.mp4")
 
-    d.act(b, "Lock Tile")
+    d.act(b, "tiles.lock")
     d.pump(0.2)
     d.check("b locked", grid._free.locked == {b.video_id}, grid._free.locked)
     d.check("b in front", list(grid._free.tiles)[-1] == b.video_id, None)
@@ -91,15 +91,15 @@ def scenario(d):
         )
     d.shot("1_stopped")
 
-    d.act(a, "Arrange Tiles")
+    d.act(a, "tiles.arrange")
     d.pump(0.3)
     rects = _rects(d)
     d.check("b stayed when arranged", _near(rects["b.mp4"], B), rects["b.mp4"])
     d.check("arranged with none over another", not _overlapping(rects), rects)
     d.shot("2_arranged")
-    d.act(a, "Undo Grid Change")
+    d.act(a, "grid.undo")
     d.pump(0.2)
-    d.act(a, "Fit Tiles to Window")
+    d.act(a, "tiles.fit_to_window")
     d.pump(0.3)
     rects = _rects(d)
     d.check(
@@ -108,6 +108,6 @@ def scenario(d):
         rects,
     )
 
-    d.act(b, "Lock Tile")
+    d.act(b, "tiles.lock")
     d.pump(0.2)
     d.check("b let go of", grid._free.locked == set(), grid._free.locked)

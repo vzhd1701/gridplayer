@@ -85,23 +85,23 @@ def scenario(d):
         dialog.cols.setValue(4)
         dialog.accept()
 
-    d.through_modal(lambda: d.act(first, "Fixed Grid"), "2_choose_size", size)
+    d.through_modal(lambda: d.act(first, "grid.mode.fixed"), "2_choose_size", size)
     d.pump(0.3)
     d.check("a Fixed Grid", d.ctx.grid_state.mode == GridMode.FIXED)
-    d.check("Choose Size… ticked", actions["Fixed Grid"].check_if())
+    d.check("Choose Size… ticked", actions["grid.mode.fixed"].check_if())
 
-    d.act(first, "Make Cell Bigger")
+    d.act(first, "grid.cell.bigger")
     d.pump(0.3)
     d.check("the first cell big", commands.grid_template_now() == STAGE)
-    d.check("still none of the templates", actions["Fixed Grid"].check_if())
-    d.check("can be saved", actions["Save Grid Template"].is_enabled)
+    d.check("still none of the templates", actions["grid.mode.fixed"].check_if())
+    d.check("can be saved", actions["grid.template.save"].is_enabled)
 
     def name_it(dialog):
         d.check("named as the built-in ones", dialog.line_edit.text() == "1 + 8")
         dialog.line_edit.setText("Stage")
         dialog.accept()
 
-    d.through_modal(lambda: d.act(first, "Save Grid Template"), "3_name", name_it)
+    d.through_modal(lambda: d.act(first, "grid.template.save"), "3_name", name_it)
     d.pump(0.3)
 
     saved = list(Settings().get("player/grid_templates"))
@@ -114,8 +114,8 @@ def scenario(d):
         "listed after the templates",
         d.menu(first, "menu_generator_own_grid_templates") == ["Stage"],
     )
-    d.check("Choose Size… not ticked now", not actions["Fixed Grid"].check_if())
-    d.check("nothing to save now", not actions["Save Grid Template"].is_enabled)
+    d.check("Choose Size… not ticked now", not actions["grid.mode.fixed"].check_if())
+    d.check("nothing to save now", not actions["grid.template.save"].is_enabled)
 
     titles, checked = _shot_menu(d, "Fixed Grid", "4_fixed_grid_menu")
     d.check(
@@ -130,7 +130,9 @@ def scenario(d):
 
     # the grid had empty cells: asked whether to drop them
     d.through_modal(
-        lambda: d.act(first, "Rows First"), "6_leave_fixed", _press("AcceptRole")
+        lambda: d.act(first, "grid.mode.rows_first"),
+        "6_leave_fixed",
+        _press("AcceptRole"),
     )
     d.pump(0.3)
     d.check("an Auto grid again", d.ctx.grid_state.mode == GridMode.AUTO_ROWS)
@@ -157,7 +159,7 @@ def scenario(d):
     d.check(
         "gone from the menu", d.menu(first, "menu_generator_own_grid_templates") == []
     )
-    d.check("Choose Size… ticked again", actions["Fixed Grid"].check_if())
+    d.check("Choose Size… ticked again", actions["grid.mode.fixed"].check_if())
     titles, _ = _shot_menu(d, "Fixed Grid", "9_fixed_grid_menu_empty")
     d.check("no Delete Template with none", "Delete Template" not in titles, titles)
     d.check(
@@ -172,7 +174,7 @@ def scenario(d):
         )
     )
     Settings().set("player/grid_templates", stored)
-    titles = _shot_generated(d, "Delete Grid Template", "10_delete_menu")
+    titles = _shot_generated(d, "grid.template.delete", "10_delete_menu")
     d.check("Delete All after them", titles == ["Stage", "Wall", "Delete All"], titles)
     d.through_modal(
         lambda: d.choose(first, "menu_generator_delete_grid_template", "Delete All"),

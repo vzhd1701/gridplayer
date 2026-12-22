@@ -2,6 +2,7 @@
 in, as it is shown: turned by hand or by the file, and whatever shape the
 video's own pixels are. Its screenshot comes out the same shape."""
 
+from gridplayer.params.action_ids import ratio_id
 from gridplayer.params.static import VideoTransform
 from tests.real_app.scenarios.pixel_shape import (
     _grab,
@@ -25,7 +26,7 @@ def scenario(d):
     _shaped(d, "16:9 shown 4:3", _picture(d, b, "square_4_3"), 4 / 3)
     _shaped(d, "its screenshot", _size_ratio(_screenshot(d, b)), 4 / 3)
 
-    d.act(b, "Rotate 90")
+    d.act(b, "picture.transform.rotate_90")
     d.wait_until(
         lambda: (
             b.is_video_initialized
@@ -39,13 +40,13 @@ def scenario(d):
     _pick(d, b, "")
     d.wait_until(lambda: 0 < _ratio(_picture_box(_grab(b))) < 1, "back to its own")
     _shaped(d, "Default, its own again", _picture(d, b, "square_turned"), 9 / 16)
-    d.act(b, "Close")
+    d.act(b, "video.close")
 
     b = _play(d, shapes / "phone.mp4")
     _pick(d, b, "16:9")
     _shaped(d, "a file turned shown 16:9", _picture(d, b, "phone_16_9"), 16 / 9)
     _shaped(d, "its screenshot", _size_ratio(_screenshot(d, b)), 16 / 9)
-    d.act(b, "Close")
+    d.act(b, "video.close")
 
     b = _play(d, shapes / "wide_pixels.ts")
     d.wait_until(
@@ -64,7 +65,7 @@ def _play(d, path):
 
 
 def _pick(d, b, ratio):
-    d.act(b, f"Aspect Ratio {ratio or 'Default'}")
+    d.act(b, f"view.aspect_ratio.{ratio_id(ratio) or 'default'}")
     d.check(f"{ratio or 'Default'} is ticked", b.video_params.aspect_ratio == ratio)
 
     if ratio:

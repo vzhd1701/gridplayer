@@ -50,37 +50,37 @@ def scenario(d):
         _title(d, b, "active_list_crop_ratio_title") == "1:1 (list)",
     )
 
-    d.act(b, "Crop Top +")
+    d.act(b, "crop.top.more")
     d.check(
         "a nudge goes on from the list's shape",
         b.video_params.crop_ratio == "" and b.video_params.crop.Left > 0,
         b.video_params.crop,
     )
-    d.act(b, "Crop List")
+    d.act(b, "crop.from_list")
     _shown(d, b, "1:1", "the list's again")
-    d.act(b, "Crop Reset")
+    d.act(b, "crop.reset")
     _shown(d, b, "16:9", "Off over the list's")
     d.check("Off picked", b.video_params.crop_ratio == "none")
-    d.act(b, "Crop List")
+    d.act(b, "crop.from_list")
     _shown(d, b, "1:1", "the list's back")
 
     _next(d, b, "c.mp4")
     _shown(d, b, "16:9", "nothing said, its own")
 
-    d.act(b, "Aspect Ratio 16:10")
+    d.act(b, "view.aspect_ratio.16x10")
     _shown(d, b, "16:10", "picked")
     _next(d, b, "a.mp4")
     _shown(d, b, "16:10", "the pick over the list's 4:3")
 
-    d.act(b, "Aspect Ratio Default")
+    d.act(b, "view.aspect_ratio.default")
     _shown(d, b, "16:9", "Default over the list's")
-    d.act(b, "Aspect Ratio List")
+    d.act(b, "view.aspect_ratio.from_list")
     _shown(d, b, "4:3", "the list's back")
     d.shot("list_4_3", b.video_driver)
 
 
 def _next(d, b, name):
-    d.act(b, "Play Next File")
+    d.act(b, "navigation.next_file")
     d.wait_until(lambda: b.video_params.uri.name == name, f"on to {name}")
     d.wait_until(
         lambda: b.is_playable and _picture_box(_grab(b)) is not None,

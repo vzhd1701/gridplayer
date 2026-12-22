@@ -15,14 +15,14 @@ from gridplayer.utils import later
 
 TILES_ACTIONS = MappingProxyType(
     {
-        "Arrange Tiles": {
+        "tiles.arrange": {
             # around the locked tiles, the pictures cut by up to Crop Limit
             "title": later.translate("Actions", "Arrange Tiles"),
             "icon": "grid-arrange-tiles",
             "func": "arrange_tiles",
             "show_if": ("is_grid_mode_set_to", GridMode.FREE),
         },
-        "Arrange Reorder to Fit": {
+        "tiles.reorder_to_fit": {
             # Fit Shapes' Reorder to Fit, one setting, in the Arrange menu:
             # its keys are Reorder to Fit's, in the keymap once
             "title": later.translate("Reorder to Fit", "Reorder to Fit"),
@@ -33,7 +33,7 @@ TILES_ACTIONS = MappingProxyType(
             "is_keymapped": False,
         },
         **{
-            f"Tile Crop {crop}%": {
+            f"tiles.crop.{crop}": {
                 "title": later.choice(choices.tile_crops, crop),
                 "icon": "empty",
                 "func": ("set_tile_crop", crop),
@@ -43,7 +43,7 @@ TILES_ACTIONS = MappingProxyType(
             }
             for crop in TILE_CROPS
         },
-        "Ask Before Auto-Arranging": {
+        "tiles.ask_before_arranging": {
             # asked before all tiles are arranged anew to make room for new
             # videos, where that loses tiles placed by hand, or for the tiles
             # Make Room moves
@@ -56,7 +56,7 @@ TILES_ACTIONS = MappingProxyType(
             "show_if": "is_grid_free",
         },
         **{
-            f"Pull to Edge {pull.name.title()}": {
+            f"tiles.pull.{pull.value}": {
                 "title": later.choice(choices.tile_pull, pull),
                 "icon": "empty",
                 "func": ("set_tile_pull", pull),
@@ -66,35 +66,35 @@ TILES_ACTIONS = MappingProxyType(
             }
             for pull in TilePull
         },
-        "Animate Tiles": {
+        "tiles.animate": {
             "title": later.translate("Animate Tiles", "Animate Tiles"),
             "icon": "grid-animate-tiles",
             "func": "toggle_tile_animate",
             "check_if": "is_tile_animate",
             "show_if": ("is_grid_mode_set_to", GridMode.MOSAIC),
         },
-        "Lock Tiles You Move": {
+        "tiles.lock_when_moved": {
             "title": later.translate("Lock Tiles You Move", "Lock Tiles You Move"),
             "icon": "grid-tile-lock",
             "func": "toggle_tile_auto_lock",
             "check_if": "is_tile_auto_lock",
             "show_if": ("is_grid_mode_set_to", GridMode.MOSAIC),
         },
-        "Unlock All Tiles": {
+        "tiles.unlock_all": {
             "title": later.translate("Actions", "Unlock All Tiles"),
             "icon": "grid-tiles-unlock",
             "func": "unlock_all_tiles",
             "enable_if": "has_locked_tiles",
             "show_if": "is_grid_free",
         },
-        "Fit Tiles to Window": {
+        "tiles.fit_to_window": {
             "title": later.translate("Actions", "Fit Tiles to Window"),
             "icon": "grid-fit-tiles",
             "func": "fit_tiles_to_window",
             "show_if": ("is_grid_mode_set_to", GridMode.FREE),
         },
         **{
-            f"On Window Resize {resize.name.title()}": {
+            f"tiles.window_resize.{resize.value}": {
                 "title": later.choice(choices.tile_resize, resize),
                 "icon": "empty",
                 "func": ("set_tile_resize", resize),
@@ -105,7 +105,7 @@ TILES_ACTIONS = MappingProxyType(
             for resize in TileResize
         },
         **{
-            f"Tile Overlap {overlap.name.title()}": {
+            f"tiles.overlap.{overlap.value}": {
                 "title": later.choice(choices.tile_overlap, overlap),
                 "icon": "empty",
                 "func": ("set_tile_overlap", overlap),
@@ -115,7 +115,7 @@ TILES_ACTIONS = MappingProxyType(
             }
             for overlap in TileOverlap
         },
-        "Bring to Front": {
+        "tiles.bring_to_front": {
             "title": later.translate("Actions", "Bring to Front"),
             "key": "Ctrl+Click",
             "icon": "grid-tile-front",
@@ -123,7 +123,7 @@ TILES_ACTIONS = MappingProxyType(
             "enable_if": ("is_tile_stackable", "front"),
             "show_if": "is_tiles_stacked",
         },
-        "Send to Back": {
+        "tiles.send_to_back": {
             "title": later.translate("Actions", "Send to Back"),
             "key": "Ctrl+Shift+Click",
             "icon": "grid-tile-back",
@@ -131,7 +131,7 @@ TILES_ACTIONS = MappingProxyType(
             "enable_if": ("is_tile_stackable", "back"),
             "show_if": "is_tiles_stacked",
         },
-        "Make Room": {
+        "tiles.make_room": {
             # the tiles under the video's, or over it, set aside
             "title": later.translate("Actions", "Make Room"),
             "icon": "grid-make-room",
@@ -139,7 +139,7 @@ TILES_ACTIONS = MappingProxyType(
             "enable_if": "is_tile_room_makeable",
             "show_if": "is_tiles_stacked",
         },
-        "Fill Space": {
+        "tiles.fill_space": {
             # the tile as big as the room around it
             "title": later.translate("Actions", "Fill Space"),
             "icon": "grid-fill-space",
@@ -147,7 +147,7 @@ TILES_ACTIONS = MappingProxyType(
             "enable_if": "is_tile_space_fillable",
             "show_if": ("is_grid_mode_set_to", GridMode.FREE),
         },
-        "Fit Tile to Video": {
+        "tiles.fit_to_video": {
             # the bars beside the picture cut off
             "title": later.translate("Actions", "Fit Tile to Video"),
             "icon": "grid-fit-tile",
@@ -155,7 +155,7 @@ TILES_ACTIONS = MappingProxyType(
             "enable_if": "is_tile_fittable",
             "show_if": ("is_grid_mode_set_to", GridMode.FREE),
         },
-        "Lock Tile": {
+        "tiles.lock": {
             # never moved, sized, pushed or gone over
             "title": later.translate("Actions", "Lock Tile"),
             "icon": "grid-tile-lock",
@@ -164,7 +164,7 @@ TILES_ACTIONS = MappingProxyType(
             "enable_if": "is_tile_lockable",
             "show_if": "is_grid_free",
         },
-        "Snap to Tile Edges": {
+        "tiles.snap.tile_edges": {
             "title": later.translate("Snap To", "Tile Edges"),
             "keymap_title": later.translate("Snap To", "Snap to Tile Edges"),
             "icon": "empty",
@@ -173,7 +173,7 @@ TILES_ACTIONS = MappingProxyType(
             "enable_if": "is_grid_line_snap",
             "show_if": "is_grid_free",
         },
-        "Snap to Tile Middles": {
+        "tiles.snap.tile_middles": {
             "title": later.translate("Snap To", "Tile Middles"),
             "keymap_title": later.translate("Snap To", "Snap to Tile Middles"),
             "icon": "empty",
@@ -182,7 +182,7 @@ TILES_ACTIONS = MappingProxyType(
             "enable_if": "is_grid_line_snap",
             "show_if": "is_grid_free",
         },
-        "Snap to Window Edges": {
+        "tiles.snap.window_edges": {
             "title": later.translate("Snap To", "Window Edges"),
             "keymap_title": later.translate("Snap To", "Snap to Window Edges"),
             "icon": "empty",
@@ -191,7 +191,7 @@ TILES_ACTIONS = MappingProxyType(
             "enable_if": "is_grid_line_snap",
             "show_if": "is_grid_free",
         },
-        "Snap to Window Middle": {
+        "tiles.snap.window_middle": {
             "title": later.translate("Snap To", "Window Middle"),
             "keymap_title": later.translate("Snap To", "Snap to Window Middle"),
             "icon": "empty",
@@ -200,7 +200,7 @@ TILES_ACTIONS = MappingProxyType(
             "enable_if": "is_grid_line_snap",
             "show_if": "is_grid_free",
         },
-        "Snap to Old Place": {
+        "tiles.snap.old_place": {
             "title": later.translate("Snap To", "Old Place"),
             "keymap_title": later.translate("Snap To", "Snap to Old Place"),
             "icon": "empty",
@@ -209,7 +209,7 @@ TILES_ACTIONS = MappingProxyType(
             "enable_if": "is_grid_line_snap",
             "show_if": "is_grid_free",
         },
-        "Snap to Video Shape": {
+        "tiles.snap.video_shape": {
             "title": later.translate("Snap To", "Video Shape"),
             "keymap_title": later.translate("Snap To", "Snap to Video Shape"),
             "icon": "empty",
@@ -218,7 +218,7 @@ TILES_ACTIONS = MappingProxyType(
             "enable_if": "is_grid_line_snap",
             "show_if": "is_grid_free",
         },
-        "Snap to Equal Gaps": {
+        "tiles.snap.equal_gaps": {
             "title": later.translate("Snap To", "Equal Gaps"),
             "keymap_title": later.translate("Snap To", "Snap to Equal Gaps"),
             "icon": "empty",

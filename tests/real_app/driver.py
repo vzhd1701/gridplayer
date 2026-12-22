@@ -122,7 +122,7 @@ class Driver:
 
     def act(self, block, action: str) -> None:
         """Choose a menu item or press its key: an action of params/actions/,
-        by its name there, for this cell."""
+        by its id, for this cell."""
 
         self.ctx.active_block = block
         item = self.ctx.actions[action]

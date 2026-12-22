@@ -17,19 +17,19 @@ from tests.conftest import is_block_command
 SUBMENU = "Subtitle Delay"
 
 ACTIVE_ROWS = [
-    "Subtitle Delay: %v",
+    "subtitles.delay.set",
     "---",
-    "Subtitle Delay Later",
-    "Subtitle Delay Earlier",
-    "Subtitle Delay Reset",
+    "subtitles.delay.later",
+    "subtitles.delay.earlier",
+    "subtitles.delay.reset",
 ]
 
 ALL_ROWS = [
-    "Subtitle Delay Set [ALL]",
+    "subtitles.delay.set.all",
     "---",
-    "Subtitle Delay Later [ALL]",
-    "Subtitle Delay Earlier [ALL]",
-    "Subtitle Delay Reset [ALL]",
+    "subtitles.delay.later.all",
+    "subtitles.delay.earlier.all",
+    "subtitles.delay.reset.all",
 ]
 
 
@@ -79,7 +79,7 @@ class TestWhereItSits:
         subtitles = _submenu("video_active", "Subtitles")
         names = [item[0] if isinstance(item, tuple) else item for item in subtitles]
 
-        assert names.index(SUBMENU) == names.index("Subtitle Track") + 1
+        assert names.index(SUBMENU) == names.index("subtitles.track") + 1
 
     def test_it_lists_the_readout_then_the_three_moves(self):
         assert list(_submenu("video_active", "Subtitles", SUBMENU)[1:]) == ACTIVE_ROWS
@@ -106,10 +106,10 @@ class TestWhatItIsBoundTo:
     @pytest.mark.parametrize(
         ("name", "key"),
         [
-            ("Subtitle Delay Earlier", "G"),
-            ("Subtitle Delay Later", "H"),
-            ("Subtitle Delay Earlier [ALL]", "Shift+G"),
-            ("Subtitle Delay Later [ALL]", "Shift+H"),
+            ("subtitles.delay.earlier", "G"),
+            ("subtitles.delay.later", "H"),
+            ("subtitles.delay.earlier.all", "Shift+G"),
+            ("subtitles.delay.later.all", "Shift+H"),
         ],
     )
     def test_the_key_it_answers_to(self, name, key):
@@ -119,8 +119,8 @@ class TestWhatItIsBoundTo:
         """Left is earlier and right is later, for both pairs."""
 
         pairs = [
-            ("Audio Delay Earlier", "Audio Delay Later"),
-            ("Subtitle Delay Earlier", "Subtitle Delay Later"),
+            ("audio.delay.earlier", "audio.delay.later"),
+            ("subtitles.delay.earlier", "subtitles.delay.later"),
         ]
 
         for earlier, later in pairs:
@@ -163,7 +163,7 @@ class TestWhereTheRowsLead:
 
 class TestWhatTheRowsSay:
     def test_the_readout_carries_the_delay_in_force(self):
-        action = _action("Subtitle Delay: %v", delay="+150 ms")
+        action = _action("subtitles.delay.set", delay="+150 ms")
         action.adapt()
 
         assert action.text() == "Delay: +150 ms"

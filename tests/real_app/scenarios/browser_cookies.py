@@ -59,7 +59,7 @@ def scenario(d):
 
     d.open(d.media.clips[0])
     block = d.wait_for_cell("a.mp4")
-    d.act(block, "Play / Pause")
+    d.act(block, "playback.play_pause")
 
     def ticked(dialog):
         return dialog.ticked_sites
@@ -104,7 +104,9 @@ def scenario(d):
         d.shot("cookies_page", dialog)
         dialog.accept()
 
-    d.through_modal(lambda: d.act(block, "Settings"), "settings", import_and_save)
+    d.through_modal(
+        lambda: d.act(block, "program.settings"), "settings", import_and_save
+    )
 
     stored = cookie_store().jar
     d.check(
@@ -173,4 +175,6 @@ def scenario(d):
         d.through_modal(card.help_button.click, "how it works", help_box)
         dialog.reject()
 
-    d.through_modal(lambda: d.act(block, "Settings"), "settings again", read_now)
+    d.through_modal(
+        lambda: d.act(block, "program.settings"), "settings again", read_now
+    )

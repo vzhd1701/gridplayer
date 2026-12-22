@@ -564,8 +564,8 @@ class TestPlaylist:
 def test_the_menu_offers_it():
     offered = menu_item_names()
 
-    assert "Include Subfolders" in offered
-    assert "Play Random File" in offered
-    assert "Play Random File [ALL]" in offered
-    assert "Include Subfolders On [ALL]" in offered
-    assert "Include Subfolders Off [ALL]" in offered
+    assert "navigation.include_subfolders" in offered
+    assert "navigation.random_file" in offered
+    assert "navigation.random_file.all" in offered
+    assert "navigation.include_subfolders.on.all" in offered
+    assert "navigation.include_subfolders.off.all" in offered

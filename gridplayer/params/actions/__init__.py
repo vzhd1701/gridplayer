@@ -26,31 +26,38 @@ from gridplayer.params.actions.tiles import TILES_ACTIONS
 from gridplayer.params.actions.video import VIDEO_ACTIONS
 from gridplayer.params.actions.view import VIEW_ACTIONS
 
-DOMAINS = (
-    PLAYBACK_ACTIONS,
-    NAVIGATION_ACTIONS,
-    SEEK_ACTIONS,
-    LOOP_ACTIONS,
-    LISTS_ACTIONS,
-    BOOKMARKS_ACTIONS,
-    VIEW_ACTIONS,
-    CROP_ACTIONS,
-    PICTURE_ACTIONS,
-    AUDIO_ACTIONS,
-    SUBTITLES_ACTIONS,
-    STREAM_ACTIONS,
-    VIDEO_ACTIONS,
-    SYNC_ACTIONS,
-    GRID_ACTIONS,
-    TILES_ACTIONS,
-    SNAPSHOTS_ACTIONS,
-    SINGLE_MODE_ACTIONS,
-    OVERLAY_ACTIONS,
-    PLAYLIST_ACTIONS,
-    PROGRAM_ACTIONS,
+# by the name each action's id starts with, its module's
+DOMAINS = MappingProxyType(
+    {
+        "playback": PLAYBACK_ACTIONS,
+        "navigation": NAVIGATION_ACTIONS,
+        "seek": SEEK_ACTIONS,
+        "loop": LOOP_ACTIONS,
+        "lists": LISTS_ACTIONS,
+        "bookmarks": BOOKMARKS_ACTIONS,
+        "view": VIEW_ACTIONS,
+        "crop": CROP_ACTIONS,
+        "picture": PICTURE_ACTIONS,
+        "audio": AUDIO_ACTIONS,
+        "subtitles": SUBTITLES_ACTIONS,
+        "stream": STREAM_ACTIONS,
+        "video": VIDEO_ACTIONS,
+        "sync": SYNC_ACTIONS,
+        "grid": GRID_ACTIONS,
+        "tiles": TILES_ACTIONS,
+        "snapshots": SNAPSHOTS_ACTIONS,
+        "single_mode": SINGLE_MODE_ACTIONS,
+        "overlay": OVERLAY_ACTIONS,
+        "playlist": PLAYLIST_ACTIONS,
+        "program": PROGRAM_ACTIONS,
+    }
 )
 
-# every action, by its name in the keymap
+# every action, by its id, as the keymap has it
 ACTIONS = MappingProxyType(
-    {name: action for domain in DOMAINS for name, action in domain.items()}
+    {
+        action_id: action
+        for domain in DOMAINS.values()
+        for action_id, action in domain.items()
+    }
 )

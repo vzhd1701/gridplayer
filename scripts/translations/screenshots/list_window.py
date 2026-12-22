@@ -550,7 +550,7 @@ def _playlist_page(d, window, capture, item_tip, block, registry, made):
 
     window(
         "playlist-lists-made-up",
-        lambda: d.act(block, "Lists in Playlist"),
+        lambda: d.act(block, "lists.in_playlist"),
         inspect=look,
     )
 

@@ -120,18 +120,18 @@ FEATURE_PICTURE = {"brightness": 30, "sepia": True}
 
 # dialogs a cell's menu opens: the action, and the screen's name
 CELL_DIALOGS = [
-    ("Rename", "rename"),
-    ("Timecode", "timecode"),
-    ("Set Position", "position"),
-    ("Set Crop", "crop"),
-    ("Audio Delay: %v", "audio-delay"),
-    ("On Network Error Attempts: %v", "network-attempts"),
-    ("When Video Fails Next After: %v", "next-after"),
-    ("Fixed Grid", "grid-size"),
-    ("Manage Bookmarks", "bookmarks"),
-    ("Bookmarks in Playlist", "playlist-bookmarks"),
-    ("Lists in Playlist", "playlist-lists"),
-    ("Add - URL(s)", "add-urls"),
+    ("video.rename", "rename"),
+    ("seek.to_timecode", "timecode"),
+    ("view.position.set", "position"),
+    ("crop.set", "crop"),
+    ("audio.delay.set", "audio-delay"),
+    ("stream.on_network_error.attempts", "network-attempts"),
+    ("lists.when_video_fails.wait", "next-after"),
+    ("grid.mode.fixed", "grid-size"),
+    ("bookmarks.manage", "bookmarks"),
+    ("bookmarks.in_playlist", "playlist-bookmarks"),
+    ("lists.in_playlist", "playlist-lists"),
+    ("playlist.add.urls", "add-urls"),
 ]
 
 FAKE_TRACEBACK = """Traceback (most recent call last):
@@ -233,7 +233,7 @@ def scenario(d):
 
     if feature is not None:
         # only a cell with subtitles has it
-        window("subtitle-delay", lambda: d.act(feature, "Subtitle Delay: %v"))
+        window("subtitle-delay", lambda: d.act(feature, "subtitles.delay.set"))
         _bookmark_states(d, feature, window, capture, capture_layers, seen_menus)
         _parameters(
             d,
@@ -295,10 +295,12 @@ def scenario(d):
 
         _shortcut_editor(d, dialog, window, capture, capture_layers, seen_menus)
 
-    window("settings", lambda: d.act(block, "Settings"), pages("settings", checkups))
     window(
-        "playlist", lambda: d.act(block, "Edit Playlist Settings"), pages("playlist")
+        "settings",
+        lambda: d.act(block, "program.settings"),
+        pages("settings", checkups),
     )
+    window("playlist", lambda: d.act(block, "playlist.settings"), pages("playlist"))
 
     # after the dialogs' own screens, which take every tip shown there
     # first: the cookies taken from a browser, the dialogs in states of
@@ -316,7 +318,7 @@ def scenario(d):
     )
     window(
         "about",
-        lambda: d.act(block, "About"),
+        lambda: d.act(block, "program.about"),
         then=lambda shown: _all_text(d, shown, "about", capture),
     )
 
@@ -828,7 +830,7 @@ def _list_cell(d, window, base):
     _hold_still(d)
     window(
         "list",
-        lambda: d.act(cell, "List"),
+        lambda: d.act(cell, "lists.manage"),
         then=lambda shown: _list_questions(window, shown),
     )
 
@@ -1059,7 +1061,7 @@ def _feature_cell(d, base):
         return None
     cell = d.cell("feature.mkv")
     _hold_still(d)
-    d.act(cell, "Add Bookmark")
+    d.act(cell, "bookmarks.add")
     d.pump(0.3)
     return cell
 
@@ -1079,7 +1081,7 @@ def _bookmark_states(d, feature, window, capture, capture_layers, seen):
         feature.seek(time_ms)
         if not _until(d, lambda t=time_ms: abs(feature.time - t) < 300, 5):
             d.note(f"the feature cell did not get to {time_ms} ms")
-        d.act(feature, "Add Bookmark")
+        d.act(feature, "bookmarks.add")
         d.pump(0.3)
     feature.seek(BOOKMARK_LOOP_MS[1] - 500)
     feature.loop.set_start_time(BOOKMARK_LOOP_MS[0])
@@ -1108,7 +1110,7 @@ def _bookmark_states(d, feature, window, capture, capture_layers, seen):
 
         _popup_from(d, lambda: shown._show_row_menu(at), look_menu)
 
-    window("bookmarks-loop", lambda: d.act(feature, "Manage Bookmarks"), inspect=look)
+    window("bookmarks-loop", lambda: d.act(feature, "bookmarks.manage"), inspect=look)
 
     # no loop for the bar's menu, whose Jump is greyed out past it
     feature.loop.reset()
@@ -1804,18 +1806,22 @@ def _edit_grid_kinds(d, block, capture_layers, tips):
     # the cells that failed, whose errors would show through the editor
     for cell in list(d.cells):
         if not cell.is_playable:
-            d.act(cell, "Close")
+            d.act(cell, "video.close")
     d.pump(0.5)
 
     # the words by the pointer once for each editor: Mosaic's are Free
     # Tiles'
     snaps_shown = set()
-    for kind in (None, "Free Tiles", "Mosaic"):
-        name = "edit-grid" if kind is None else f"edit-grid-{_slug(kind)}"
+    for kind in (None, "grid.mode.free_tiles", "grid.mode.mosaic"):
+        name = (
+            "edit-grid"
+            if kind is None
+            else f"edit-grid-{_slug(kind.rpartition('.')[2])}"
+        )
         if kind is not None:
             d.act(block, kind)
             d.pump(0.5)
-        d.act(block, "Edit Grid")
+        d.act(block, "grid.edit")
         d.pump(0.5)
         editor = next(
             (e for e in d.player.findChildren(LayoutEditor) if e.isVisible()), None
@@ -1855,7 +1861,7 @@ def _edit_grid_kinds(d, block, capture_layers, tips):
             snaps_shown.add(editor.is_tiles)
             _snap_words(d, editor, f"{name}-snaps", capture_layers)
         tips(name, editor, layers_under=[(editor, [])])
-        d.act(block, "Edit Grid")
+        d.act(block, "grid.edit")
         d.pump(0.3)
 
 
@@ -1939,7 +1945,7 @@ def _grid_templates(d, block, window):
     d.ctx.commands.apply_grid_template(GridTemplate(3, 3, ()))
     d.pump(0.5)
     manager = d.player._managers_inst["grid_templates"]
-    window("grid-template", lambda: d.act(block, "Save Grid Template"))
+    window("grid-template", lambda: d.act(block, "grid.template.save"))
     window(
         "grid-template-replace",
         lambda: manager._confirm_replace(OWN_TEMPLATES[0][0]),
@@ -2051,7 +2057,7 @@ def _status_gallery(d, base, capture, window):
     every kind of error, for a video and for a list, the HTTP statuses,
     and the stages of loading."""
     for cell in list(d.cells):
-        d.act(cell, "Close")
+        d.act(cell, "video.close")
     d.pump(0.5)
 
     # a link failing is tried again, over what is set on its cell here:

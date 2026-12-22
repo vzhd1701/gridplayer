@@ -24,12 +24,12 @@ def scenario(d):
             lambda cell=cell: cell.video_params.is_paused,
             f"{cell.title}: a click pauses",
         )
-        d.act(cell, "Play / Pause")
+        d.act(cell, "playback.play_pause")
         d.wait_until(
             lambda cell=cell: _is_playing(cell), f"{cell.title}: playing again"
         )
 
-    d.act(clip, "Disable Mouse Click Events")
+    d.act(clip, "playlist.disable_mouse_clicks")
     d.check("clicks are off", d.ctx.is_disable_mouse_click_events)
 
     for cell in (stream, clip):
@@ -43,7 +43,7 @@ def scenario(d):
             d.state(cell),
         )
 
-    d.act(clip, "Disable Mouse Click Events")
+    d.act(clip, "playlist.disable_mouse_clicks")
 
 
 def _is_playing(cell) -> bool:

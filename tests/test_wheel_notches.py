@@ -118,9 +118,9 @@ class TestFiringShortcuts:
             commands=SimpleNamespace(handle_fake_drag_click=lambda event: False),
         )
         manager._mouse_index = {
-            "Wheel-Down": "+1%",
-            "Ctrl+Wheel-Up": "Zoom In",
-            "Click": "Play / Pause",
+            "Wheel-Down": "seek.forward_percent.1",
+            "Ctrl+Wheel-Up": "view.zoom.in",
+            "Click": "playback.play_pause",
         }
         manager._shared_mouse_index = {}
         manager._mouse_action = lambda sequence: ActionsManager._mouse_action(
@@ -136,7 +136,7 @@ class TestFiringShortcuts:
     def test_a_notch_fires_its_shortcut_once(self, manager):
         assert self._handle(manager, _wheel(dy=-WHEEL_NOTCH))
 
-        manager.trigger.assert_called_once_with("+1%")
+        manager.trigger.assert_called_once_with("seek.forward_percent.1")
 
     def test_a_stroke_of_small_turns_fires_once_a_notch(self, manager):
         for ms in range(0, 240, 10):
@@ -150,7 +150,7 @@ class TestFiringShortcuts:
             _wheel(dy=WHEEL_NOTCH, modifiers=Qt.KeyboardModifier.ControlModifier),
         )
 
-        manager.trigger.assert_called_once_with("Zoom In")
+        manager.trigger.assert_called_once_with("view.zoom.in")
 
     def test_short_of_a_notch_the_turn_is_still_taken(self, manager):
         """Let go, it would go on to the player window and count twice."""
@@ -182,4 +182,4 @@ class TestFiringShortcuts:
 
         assert self._handle(manager, release)
 
-        manager.trigger.assert_called_once_with("Play / Pause")
+        manager.trigger.assert_called_once_with("playback.play_pause")

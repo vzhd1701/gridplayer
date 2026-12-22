@@ -37,5 +37,5 @@ def _played_whole(d, url, what):
     d.wait_until(lambda: b.time >= 40_500, f"{what}: on from a seek to 40 s")
     d.check(f"{what}: on from near 40 s", b.time <= 44_000, b.time)
 
-    d.act(b, "Close")
+    d.act(b, "video.close")
     d.wait_until(lambda: not d.cells, f"{what}: closed")

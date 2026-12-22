@@ -28,7 +28,7 @@ def test_it_is_a_switch_as_in_the_settings_rows(editor):
 
 def test_on_it_leaves_only_what_is_changed(editor):
     everything = _folders_shown(editor)
-    editor.tree.set_action_shortcuts("Stop", ["Ctrl+Shift+P"])
+    editor.tree.set_action_shortcuts("playback.stop", ["Ctrl+Shift+P"])
 
     editor.modified_only_switch.setChecked(True)
 

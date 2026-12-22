@@ -149,7 +149,7 @@ def test_there_is_only_one_audio_submenu_left():
     )
 
     assert "Audio Language" not in audio
-    assert audio[1] == "Audio Track"
+    assert audio[1] == "audio.track"
 
 
 def test_a_file_offers_its_tracks():

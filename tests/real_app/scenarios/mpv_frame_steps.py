@@ -77,16 +77,16 @@ def scenario(d):
     start = _settled(d, b, "before the change")
 
     for n in range(1, 9):
-        _step(d, b, "Next frame", start + n, "on")
+        _step(d, b, "seek.next_frame", start + n, "on")
     for n in range(7, -1, -1):
-        _step(d, b, "Previous frame", start + n, "back")
+        _step(d, b, "seek.previous_frame", start + n, "back")
 
     # 3.5 s from the only key frame
     b.seek(7_500)
     far = _settled(d, b, "far from a key frame")
-    _step(d, b, "Next frame", far + 1, "far on")
-    _step(d, b, "Previous frame", far, "far back")
-    _step(d, b, "Previous frame", far - 1, "far back")
+    _step(d, b, "seek.next_frame", far + 1, "far on")
+    _step(d, b, "seek.previous_frame", far, "far back")
+    _step(d, b, "seek.previous_frame", far - 1, "far back")
 
     b.seek(3_300)
     start = _settled(d, b, "held")
@@ -101,12 +101,15 @@ def _seek_synced(d, b):
     other = d.wait_for_cell("a.mp4")
     _paused(d, other)
 
-    d.act(b, "Seek Sync (Timecode)")
+    d.act(b, "sync.seek.timecode")
 
     b.seek(4_500)
     start = _settled(d, b, "synced")
 
-    for action, frame in (("Next frame", start + 1), ("Previous frame", start)):
+    for action, frame in (
+        ("seek.next_frame", start + 1),
+        ("seek.previous_frame", start),
+    ):
         _step(d, b, action, frame, f"synced {action}")
         d.wait_until(
             lambda: abs(other.time - b.time) <= 40,
@@ -127,4 +130,4 @@ def _seek_synced(d, b):
         timeout=5,
     )
 
-    d.act(b, "Seek Sync (Disabled)")
+    d.act(b, "sync.seek.off")

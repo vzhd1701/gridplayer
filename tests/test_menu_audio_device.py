@@ -96,7 +96,7 @@ class TestWhereItSits:
         )
         names = [item[0] if isinstance(item, tuple) else item for item in audio]
 
-        assert names[names.index("Audio Mode") + 1] == "Audio Device"
+        assert names[names.index("Audio Mode") + 1] == "audio.device"
 
     def test_and_comes_before_the_volume(self):
         audio = next(
@@ -106,15 +106,15 @@ class TestWhereItSits:
         )
         names = [item[0] if isinstance(item, tuple) else item for item in audio]
 
-        assert names.index("Audio Device") < names.index("Audio Volume - Increase")
+        assert names.index("audio.device") < names.index("audio.volume.up")
 
     def test_it_is_built_when_the_menu_opens(self):
         assert (
-            ACTIONS["Audio Device"]["menu_generator"] == "menu_generator_audio_device"
+            ACTIONS["audio.device"]["menu_generator"] == "menu_generator_audio_device"
         )
 
     def test_a_silent_video_is_not_offered_it(self):
-        assert ACTIONS["Audio Device"]["show_if"] == "is_active_has_audio"
+        assert ACTIONS["audio.device"]["show_if"] == "is_active_has_audio"
 
     def test_the_generator_is_one_the_manager_answers_to(self):
         assert hasattr(ActiveBlockManager, "menu_generator_audio_device")

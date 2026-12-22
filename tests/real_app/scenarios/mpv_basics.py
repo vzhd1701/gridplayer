@@ -76,7 +76,7 @@ def _playing(d):
         type(_driver(first)).__name__ in ("VideoFrameMpv", "VideoFrameMpvWindow"),
     )
 
-    d.act(first, "Play / Pause")
+    d.act(first, "playback.play_pause")
     d.wait_until(lambda: not first.video_params.is_paused, "a plays")
     before = _grab(first)
     time_before = first.time
@@ -85,7 +85,7 @@ def _playing(d):
     d.check("the picture moves", _grab(first) != before)
     d.check("b stays paused", second.video_params.is_paused)
 
-    d.act(first, "Play / Pause")
+    d.act(first, "playback.play_pause")
     d.wait_until(lambda: first.video_params.is_paused, "a pauses")
     d.wait(0.3)
     paused_at = first.time
@@ -93,12 +93,12 @@ def _playing(d):
     d.wait(0.7)
     d.check("paused, it stays", _grab(first) == still and first.time == paused_at)
 
-    d.act(first, "50%")
+    d.act(first, "seek.to_percent.50")
     d.wait_until(lambda: 9_000 <= first.time <= 11_000, "a seeks while paused")
     d.wait_until(lambda: _grab(first) != still, "and shows where it went")
 
-    d.act(first, "Close")
-    d.act(second, "Close")
+    d.act(first, "video.close")
+    d.act(second, "video.close")
 
 
 def _resizing(d):
@@ -112,7 +112,7 @@ def _resizing(d):
             d.wait(0.5)
             _shaped(d, f"follows the cell at {size[0]}x{size[1]}", block, 16 / 9)
 
-        d.act(block, "Close")
+        d.act(block, "video.close")
         return
 
     d.player.resize(1280, 720)
@@ -144,7 +144,7 @@ def _resizing(d):
     d.player.resize(1280, 720)
     d.wait_until(lambda: _rendered_size(block) == (640, 360), "and back", SETTLE_S)
 
-    d.act(block, "Close")
+    d.act(block, "video.close")
 
 
 def _shaped(d, what, block, ratio):
@@ -203,9 +203,9 @@ def _zoom_and_pan(d):
     d.check("zoomed in, it is the middle of the picture", off < PICTURE_SLACK, off)
 
     shift_before = block.video_params.shift
-    d.act(block, "Move Right")
-    d.act(block, "Move Right")
-    d.act(block, "Move Down")
+    d.act(block, "view.move.right")
+    d.act(block, "view.move.right")
+    d.act(block, "view.move.down")
     d.wait(0.2)
     d.check("moved", block.video_params.shift != shift_before, block.video_params.shift)
 
@@ -226,12 +226,12 @@ def _zoom_and_pan(d):
         (off, part.getRect()),
     )
 
-    d.act(block, "Zoom Reset")
+    d.act(block, "view.zoom.reset")
     d.wait(0.4)
     off = _difference(_grab(block), whole)
     d.check("zoom reset, the whole picture again", off < PICTURE_SLACK, off)
 
-    d.act(block, "Close")
+    d.act(block, "video.close")
 
 
 def _shapes(d):
@@ -241,24 +241,24 @@ def _shapes(d):
     d.wait(0.3)
     d.shot("wide_pixels", _driver(block))
     _shaped(d, "pixels twice as wide, shown 16:9", block, 16 / 9)
-    d.act(block, "Close")
+    d.act(block, "video.close")
 
     block = _open_paused(d, shapes / "phone.mp4", "phone.mp4")
     d.wait(0.3)
     d.shot("phone", _driver(block))
     _shaped(d, "a file that says to turn it, shown 9:16", block, 9 / 16)
-    d.act(block, "Close")
+    d.act(block, "video.close")
 
 
 def _closing(d):
     d.open(*d.media.clips)
     blocks = [d.wait_for_cell(name) for name in ("a.mp4", "b.mp4", "c.mp4")]
 
-    d.act(blocks[1], "Close")
+    d.act(blocks[1], "video.close")
     d.wait_until(lambda: len(d.cells) == 2, "b is closed")
 
     for block in blocks[0], blocks[2]:
-        d.act(block, "Play / Pause")
+        d.act(block, "playback.play_pause")
     before = blocks[0].time
     d.wait(1)
     d.check("the others play on", blocks[0].time > before, (before, blocks[0].time))
@@ -268,7 +268,7 @@ def _closing(d):
     d.check("three again", len(d.cells) == 3)
 
     for block in list(d.cells):
-        d.act(block, "Close")
+        d.act(block, "video.close")
 
 
 def _broken_file(d):
@@ -278,7 +278,7 @@ def _broken_file(d):
     d.open(broken)
     d.wait_until(lambda: d.cell("broken.mp4").is_error, "the cell says it failed")
     d.note("the broken file", d.cell("broken.mp4"))
-    d.act(d.cell("broken.mp4"), "Close")
+    d.act(d.cell("broken.mp4"), "video.close")
 
 
 def _reload_all(d):
@@ -287,7 +287,7 @@ def _reload_all(d):
     d.wait_for_cell("b.mp4")
 
     old = d.cell("a.mp4")
-    d.act(old, "Reload [ALL]")
+    d.act(old, "video.reload.all")
     d.wait_until(lambda: not old.is_playable or d.cell("a.mp4") is not old, "reloading")
     d.wait_for_cell("a.mp4")
     d.wait_for_cell("b.mp4")
@@ -306,7 +306,7 @@ def _skipping_frames(d):
     d.change_setting("player/mpv_skip_frames", True)
     d.wait_until(lambda: asks_for(block) == "nonref", "skips, with no reload")
 
-    d.act(block, "Reload [ALL]")
+    d.act(block, "video.reload.all")
     d.wait_until(lambda: d.cell("a.mp4") is not block, "reloading")
     block = d.wait_for_cell("a.mp4")
     d.check("a video opened now skips too", asks_for(block) == "nonref")
@@ -315,7 +315,7 @@ def _skipping_frames(d):
     d.wait_until(lambda: asks_for(block) == "default", "and back, with no reload")
 
     time_before = block.time
-    d.act(block, "Play / Pause")
+    d.act(block, "playback.play_pause")
     d.wait_until(lambda: block.time != time_before, "it still plays")
 
 

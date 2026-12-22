@@ -17,19 +17,19 @@ from tests.conftest import is_block_command
 SUBMENU = "Audio Delay"
 
 ACTIVE_ROWS = [
-    "Audio Delay: %v",
+    "audio.delay.set",
     "---",
-    "Audio Delay Later",
-    "Audio Delay Earlier",
-    "Audio Delay Reset",
+    "audio.delay.later",
+    "audio.delay.earlier",
+    "audio.delay.reset",
 ]
 
 ALL_ROWS = [
-    "Audio Delay Set [ALL]",
+    "audio.delay.set.all",
     "---",
-    "Audio Delay Later [ALL]",
-    "Audio Delay Earlier [ALL]",
-    "Audio Delay Reset [ALL]",
+    "audio.delay.later.all",
+    "audio.delay.earlier.all",
+    "audio.delay.reset.all",
 ]
 
 
@@ -81,7 +81,7 @@ class TestWhereItSits:
         audio = _submenu("video_active", "Audio")
         names = [item[0] if isinstance(item, tuple) else item for item in audio]
 
-        assert names[names.index("Audio Track") + 1] == SUBMENU
+        assert names[names.index("audio.track") + 1] == SUBMENU
 
     def test_it_lists_the_readout_then_the_three_moves(self):
         assert list(_submenu("video_active", "Audio", SUBMENU)[1:]) == ACTIVE_ROWS
@@ -126,7 +126,7 @@ class TestWhereTheRowsLead:
 
 class TestWhatTheRowsSay:
     def test_the_readout_carries_the_delay_in_force(self):
-        action = _action("Audio Delay: %v", delay="+150 ms")
+        action = _action("audio.delay.set", delay="+150 ms")
         action.adapt()
 
         assert action.text() == "Delay: +150 ms"

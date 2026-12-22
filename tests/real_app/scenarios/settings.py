@@ -29,7 +29,7 @@ def scenario(d):
     )
     d.open(d.media.clips[0])
     block = d.wait_for_cell("a.mp4")
-    d.act(block, "Play / Pause")
+    d.act(block, "playback.play_pause")
 
     def edit_network(dialog):
         dialog.show_page("network")
@@ -45,7 +45,9 @@ def scenario(d):
         edit_network(dialog)
         dialog.reject()
 
-    d.through_modal(lambda: d.act(block, "Settings"), "global_cancel", cancel_global)
+    d.through_modal(
+        lambda: d.act(block, "program.settings"), "global_cancel", cancel_global
+    )
     d.check("Cancel preserves the proxy address", store.get(url) == SETTINGS[url])
 
     def save_global(dialog):
@@ -53,7 +55,9 @@ def scenario(d):
         d.shot("network_edited", dialog)
         dialog.accept()
 
-    d.through_modal(lambda: d.act(block, "Settings"), "global_save", save_global)
+    d.through_modal(
+        lambda: d.act(block, "program.settings"), "global_save", save_global
+    )
     d.check(
         "the superseded reset does not save a disabled edit",
         store.get(url) == SETTINGS[url],
@@ -83,7 +87,9 @@ def scenario(d):
         d.shot("network_reset", dialog)
         dialog.accept()
 
-    d.through_modal(lambda: d.act(block, "Settings"), "global_reset", reset_network)
+    d.through_modal(
+        lambda: d.act(block, "program.settings"), "global_reset", reset_network
+    )
     for key in (url, "network/force_ipv4"):
         d.check(f"reset removes {key} from storage", not store.settings.contains(key))
 
@@ -96,7 +102,7 @@ def scenario(d):
         dialog.reject()
 
     d.through_modal(
-        lambda: d.act(block, "Settings"), "global_reopened", reopened_global
+        lambda: d.act(block, "program.settings"), "global_reopened", reopened_global
     )
 
     def video_form(dialog):
@@ -121,7 +127,7 @@ def scenario(d):
         dialog.reject()
 
     d.through_modal(
-        lambda: d.act(block, "Edit Playlist Settings"),
+        lambda: d.act(block, "playlist.settings"),
         "playlist_cancel",
         cancel_playlist,
     )
@@ -137,7 +143,7 @@ def scenario(d):
         dialog.accept()
 
     d.through_modal(
-        lambda: d.act(block, "Edit Playlist Settings"),
+        lambda: d.act(block, "playlist.settings"),
         "playlist_untouched",
         untouched_playlist,
     )
@@ -153,7 +159,7 @@ def scenario(d):
         accept_for_new_videos_only(dialog)
 
     d.through_modal(
-        lambda: d.act(block, "Edit Playlist Settings"),
+        lambda: d.act(block, "playlist.settings"),
         "playlist_override",
         edit_playlist,
     )
@@ -164,7 +170,7 @@ def scenario(d):
     d.open(d.media.clips[1])
     overridden = d.wait_for_cell("b.mp4")
     d.check("a new video uses the playlist zoom", overridden.video_params.scale == 2.0)
-    d.act(overridden, "Play / Pause")
+    d.act(overridden, "playback.play_pause")
 
     def reset_playlist(dialog):
         form = video_form(dialog)
@@ -178,7 +184,7 @@ def scenario(d):
         accept_for_new_videos_only(dialog)
 
     d.through_modal(
-        lambda: d.act(block, "Edit Playlist Settings"),
+        lambda: d.act(block, "playlist.settings"),
         "playlist_reset",
         reset_playlist,
     )

@@ -50,7 +50,7 @@ def scenario(d):
     d.wait_until(lambda: all(c.picture_shape for c in d.cells), "shapes known")
     d.pump(0.5)
 
-    d.act(d.cells[0], "Free Tiles")
+    d.act(d.cells[0], "grid.mode.free_tiles")
     d.pump(0.3)
     _set(d, "a.mp4", (20, 20, 260, 155))
     _set(d, "b.mp4", (300, 20, 540, 155))
@@ -58,18 +58,18 @@ def scenario(d):
 
     a, b = _by_name(d, "a.mp4"), _by_name(d, "b.mp4")
     actions = d.ctx.actions
-    actions["Bring to Front"].adapt()
-    d.check("no stacking with Stop", actions["Bring to Front"].is_skipped)
+    actions["tiles.bring_to_front"].adapt()
+    d.check("no stacking with Stop", actions["tiles.bring_to_front"].is_skipped)
 
-    d.act(a, "Tile Overlap On")
+    d.act(a, "tiles.overlap.on")
     d.pump(0.2)
     d.check(
         "Tile Overlap on",
         d.ctx.commands.tile_overlap() == TileOverlap.ON,
         d.ctx.commands.tile_overlap(),
     )
-    actions["Bring to Front"].adapt()
-    d.check("stacking in the menu", not actions["Bring to Front"].is_skipped)
+    actions["tiles.bring_to_front"].adapt()
+    d.check("stacking in the menu", not actions["tiles.bring_to_front"].is_skipped)
 
     # near a's right edge: its frame, the edge lit
     frame = d.player._managers_inst["free_tiles"]._frame
@@ -113,19 +113,19 @@ def scenario(d):
     d.shot("2_over")
 
     # Send to Back, and undone
-    d.act(a, "Send to Back")
+    d.act(a, "tiles.send_to_back")
     d.pump(0.2)
     d.check("a behind", _order(d)[0] == "a.mp4", _order(d))
     d.check("b pointed at", d.ctx.commands.get_cell_at(point) is b)
     d.shot("3_behind")
-    d.act(a, "Undo Grid Change")
+    d.act(a, "grid.undo")
     d.pump(0.2)
     d.check("a in front again", _order(d)[-1] == "a.mp4", _order(d))
 
     # Ctrl+Click on b's own part puts it in front, Ctrl+Shift+Click behind
     _set(d, "a.mp4", (20, 20, 260, 155))
     _set(d, "b.mp4", (200, 60, 440, 195))
-    d.act(a, "Bring to Front")
+    d.act(a, "tiles.bring_to_front")
     d.pump(0.2)
     own = _at(d, 400, 150)
     _mouse(d, "move", own)
@@ -159,12 +159,12 @@ def scenario(d):
     # closed over another and opened again: where it was, as deep
     d.ctx.commands.set_tile_overlap(TileOverlap.ON)
     _set(d, "b.mp4", (200, 60, 440, 195))
-    d.act(b, "Send to Back")
+    d.act(b, "tiles.send_to_back")
     d.pump(0.2)
     rect, order = _rects(d)["b.mp4"], _order(d)
-    d.act(b, "Close")
+    d.act(b, "video.close")
     d.wait_until(lambda: len(d.cells) == 2, "b closed")
-    d.act(d.cells[0], "Reopen Closed Video")
+    d.act(d.cells[0], "video.reopen_closed")
     d.wait_until(lambda: len(d.cells) == 3, "b opened again")
     d.pump(0.3)
     d.check(

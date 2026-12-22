@@ -45,12 +45,12 @@ SECTION_OF = layout_sections(PLAYLIST_PAGE)
 
 # the actions that seek by a step: which step, and which way
 SEEK_ACTIONS = {
-    "+5s": ("short", 1),
-    "+15s": ("medium", 1),
-    "+30s": ("long", 1),
-    "-5s": ("short", -1),
-    "-15s": ("medium", -1),
-    "-30s": ("long", -1),
+    "seek.forward.short": ("short", 1),
+    "seek.forward.medium": ("medium", 1),
+    "seek.forward.long": ("long", 1),
+    "seek.back.short": ("short", -1),
+    "seek.back.medium": ("medium", -1),
+    "seek.back.long": ("long", -1),
 }
 
 
@@ -256,21 +256,21 @@ class TestTheSeekActions:
 
     @pytest.mark.parametrize(("name", "step"), SEEK_ACTIONS.items())
     def test_one_for_all_seeks_every_video_by_its_step(self, name, step):
-        action = ACTIONS[f"{name} [ALL]"]
+        action = ACTIONS[f"{name}.all"]
 
         assert action["func"] == ("all_seek_step", *step)
         assert action["value_getter"] == ("seek_step_label", step[0])
 
-    @pytest.mark.parametrize("name", SEEK_ACTIONS)
-    def test_the_menu_puts_the_step_in_the_title(self, name):
-        assert ACTIONS[name]["title"] == f"{name[0]}%v"
+    @pytest.mark.parametrize(("name", "step"), SEEK_ACTIONS.items())
+    def test_the_menu_puts_the_step_in_the_title(self, name, step):
+        assert ACTIONS[name]["title"] == ("+%v" if step[1] > 0 else "-%v")
 
     @pytest.mark.parametrize("name", SEEK_ACTIONS)
     def test_the_shortcuts_list_names_them_by_what_they_do(self, name):
         title = _action_title(ACTIONS[name])
 
         assert "%v" not in title
-        assert title == _action_title(ACTIONS[f"{name} [ALL]"])
+        assert title == _action_title(ACTIONS[f"{name}.all"])
 
     def test_the_manager_has_what_they_call(self):
         commands = VideoBlocksManager.commands.fget(Mock())

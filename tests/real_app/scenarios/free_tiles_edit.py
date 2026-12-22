@@ -132,7 +132,7 @@ def scenario(d):
     d.wait_until(lambda: all(c.picture_shape for c in d.cells), "shapes known")
     d.pump(0.5)
 
-    d.act(d.cells[0], "Free Tiles")
+    d.act(d.cells[0], "grid.mode.free_tiles")
     d.pump(0.3)
     _set(d, "a.mp4", A)
     _set(d, "b.mp4", B)
@@ -142,7 +142,7 @@ def scenario(d):
     a, b, c = (_by_name(d, name).video_id for name in ("a.mp4", "b.mp4", "c.mp4"))
     actions = d.ctx.actions
 
-    d.act(d.cells[0], "Edit Grid")
+    d.act(d.cells[0], "grid.edit")
     d.pump(0.3)
     editor = _editor(d)
     d.check("the editor shown", editor is not None and editor.isVisible())
@@ -153,7 +153,7 @@ def scenario(d):
         (editor.geometry(), page.rect),
     )
     d.check("overlays hidden", d.ctx.is_overlay_suppressed)
-    d.check("ticked in the menu", actions["Edit Grid"].check_if())
+    d.check("ticked in the menu", actions["grid.edit"].check_if())
     d.shot("1_editor", widget=editor)
 
     # a dragged by its middle, to the right
@@ -238,7 +238,7 @@ def scenario(d):
     # popup follows
     d.pump(0.4)
     before = _rects(d)
-    d.ctx.actions["On Window Resize Fit"].setShortcuts([QKeySequence("Ctrl+Alt+R")])
+    d.ctx.actions["tiles.window_resize.fit"].setShortcuts([QKeySequence("Ctrl+Alt+R")])
     d.pump(0.3)
     editor._resize.click()
     d.pump(0.3)
@@ -277,7 +277,7 @@ def scenario(d):
     )
 
     # Snap Lines' key, pressed with Snap To up: its switch follows
-    d.ctx.actions["Snap Lines"].setShortcuts([QKeySequence("Ctrl+Alt+S")])
+    d.ctx.actions["grid.lines.snap"].setShortcuts([QKeySequence("Ctrl+Alt+S")])
     d.pump(0.3)
     editor._snap.click()
     d.pump(0.3)
@@ -301,7 +301,7 @@ def scenario(d):
         Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier,
     )
     d.check("and in the editor", d.ctx.commands.is_grid_line_snap() == is_on)
-    d.ctx.actions["Snap Lines"].setShortcuts([])
+    d.ctx.actions["grid.lines.snap"].setShortcuts([])
 
     # c over a: in front of it
     _drag(d, QPoint(120, 270), QPoint(150, 120))
@@ -353,11 +353,11 @@ def scenario(d):
     d.pump(0.3)
     d.check("the editor gone", _editor(d) is None)
     d.check("overlays back", not d.ctx.is_overlay_suppressed)
-    d.check("unticked", not actions["Edit Grid"].check_if())
+    d.check("unticked", not actions["grid.edit"].check_if())
 
     # the bar's switch: Grid, then Tiles again, the bar kept where it was
     grid_edit = d.player._managers_inst["grid_edit"]
-    d.act(d.cells[0], "Edit Grid")
+    d.act(d.cells[0], "grid.edit")
     d.pump(0.3)
     editor = _editor(d)
     editor._bar.offset = QPoint(-100, -150)
@@ -369,7 +369,7 @@ def scenario(d):
     d.check("its cells edited", grid_edit._editor is not None)
     d.check("the tiles' editor gone", _editor(d) is None)
     d.check("overlays still hidden", d.ctx.is_overlay_suppressed)
-    d.check("still ticked", actions["Edit Grid"].check_if())
+    d.check("still ticked", actions["grid.edit"].check_if())
     d.check(
         "the bar where it was",
         grid_edit._editor._bar.geometry().top() == bar_at.top(),
@@ -412,7 +412,7 @@ def scenario(d):
     d.pump(0.5)
     d.check("Free Tiles from Mosaic", d.ctx.commands.is_grid_mode_set_to(GridMode.FREE))
     d.check("Arrange Tiles back", editor._arrange.isVisibleTo(editor))
-    d.act(d.cells[0], "Edit Grid")
+    d.act(d.cells[0], "grid.edit")
     d.pump(0.3)
     d.check("Edit Grid again: done", _editor(d) is None)
     d.check("overlays back again", not d.ctx.is_overlay_suppressed)
@@ -420,14 +420,14 @@ def scenario(d):
     # from the Auto modes: Fit Shapes made Free Tiles, rows a Fixed Grid
     d.ctx.commands.set_grid_mode(GridMode.AUTO_SHAPES)
     d.pump(0.3)
-    d.act(d.cells[0], "Edit Grid")
+    d.act(d.cells[0], "grid.edit")
     d.pump(0.3)
     d.check("Fit Shapes: Free Tiles", d.ctx.commands.is_grid_free())
     d.check("its tiles edited", _editor(d) is not None)
     _key(d, Qt.Key.Key_Escape)
     d.ctx.commands.set_grid_mode(GridMode.AUTO_ROWS)
     d.pump(0.3)
-    d.act(d.cells[0], "Edit Grid")
+    d.act(d.cells[0], "grid.edit")
     d.pump(0.3)
     d.check("rows: a Fixed Grid", d.ctx.commands.is_grid_fixed())
     d.check("its cells edited", grid_edit._editor is not None)

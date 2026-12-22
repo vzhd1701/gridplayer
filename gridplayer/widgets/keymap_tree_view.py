@@ -40,6 +40,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.params import env
+from gridplayer.params.action_ids import old_name_of
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.gestures import (
     GESTURE_DROP_SWITCH,
@@ -470,11 +471,11 @@ class FilterProxyModel(QSortFilterProxyModel):
         if self._scope == FILTER_SCOPE_NAME:
             title = idx.data(Qt.ItemDataRole.DisplayRole) or ""
             path = idx.data(DATA_PATH) or []
-            action_id = idx.data(DATA_ACTION_ID) or ""
-            parts = [str(title), action_id, *([str(p) for p in path] if path else [])]
+            name = _search_name(idx.data(DATA_ACTION_ID) or "")
+            parts = [str(title), name, *([str(p) for p in path] if path else [])]
             return " ".join(parts).casefold()
 
-        # All: full search blob (title, path, id, shortcuts, defaults)
+        # All: full search blob (title, path, English name, shortcuts, defaults)
         search = (
             idx.data(DATA_SEARCH_TEXT) or idx.data(Qt.ItemDataRole.DisplayRole) or ""
         )
@@ -1052,6 +1053,17 @@ def _search_blob(path: list[str], title: str, *extra: str) -> str:
     return " ".join(p for p in parts if p)
 
 
+def _search_name(action_id: str) -> str:
+    """The English name an action is found by too, whatever the language: a
+    step's "+5s", which its title doesn't say. Never its id, whose domain
+    would be found in all of a domain's."""
+
+    if action_id in GESTURES:
+        return action_id
+
+    return old_name_of(action_id) or ""
+
+
 def _set_folder_item(
     item: QStandardItem, title: str, path: list[str], icon: str | None
 ):
@@ -1135,7 +1147,7 @@ def _set_binding_item(
         _search_blob(
             path,
             title,
-            action_id,
+            _search_name(action_id),
             _format_shortcuts(current),
             _format_shortcuts(defaults),
         ),
@@ -1511,7 +1523,7 @@ class KeymapTreeView(QTreeView):
                 _search_blob(
                     path,
                     item.text(),
-                    action_id,
+                    _search_name(action_id),
                     _format_shortcuts(current),
                     _format_shortcuts(defaults),
                 ),

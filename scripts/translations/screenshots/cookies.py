@@ -271,4 +271,8 @@ def _settings_card(d, window, capture, tips, block):
         store.set_source(BrowserCookieSource())
         store.set_jar(None)
 
-    window("settings-cookies-browser", lambda: d.act(block, "Settings"), inspect=look)
+    window(
+        "settings-cookies-browser",
+        lambda: d.act(block, "program.settings"),
+        inspect=look,
+    )

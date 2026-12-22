@@ -43,8 +43,8 @@ def scenario(d):
     d.open(*d.media.clips)
     d.wait_until(lambda: len(d.cells) == 3, "three cells")
     first, second, third = d.cells
-    d.act(first, "Single Mode ON / OFF")
-    d.act(first, "Single Mode Strip")
+    d.act(first, "single_mode.toggle")
+    d.act(first, "single_mode.strip.swap")
     d.pump(0.5)
 
     _double_click(d, second)
@@ -54,12 +54,13 @@ def scenario(d):
     _double_click(d, second)
     d.check("a double click on the big one leaves", not d.ctx.is_single_mode)
 
-    d.act(first, "Single Mode ON / OFF")
+    d.act(first, "single_mode.toggle")
     d.pump(0.5)
-    d.ctx.actions_manager.apply_bindings({"Show Big": ["N"]})
+    d.ctx.actions_manager.apply_bindings({"single_mode.show_big": ["N"]})
     d.check(
         "N kept by Next Video's QAction",
-        "N" in [k.toString() for k in d.ctx.actions["Next Video"].shortcuts()],
+        "N"
+        in [k.toString() for k in d.ctx.actions["single_mode.next_video"].shortcuts()],
     )
     d.player.activateWindow()
 

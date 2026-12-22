@@ -4,9 +4,8 @@ from pydantic import RootModel
 class KeymapOverrides(RootModel):
     """Sparse user overrides: action_id -> list of shortcut strings.
 
-    Kept apart from utils/keymap.py, which needs the actions table: settings
-    import this before the app has a translator, and the actions table
-    translates its titles the moment it is imported.
+    Kept apart from utils/keymap.py, which reads the settings: they import
+    this.
     """
 
     root: dict[str, list[str]] = {}

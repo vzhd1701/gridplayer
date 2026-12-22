@@ -6,46 +6,36 @@ from gridplayer.utils import later
 
 PROGRAM_ACTIONS = MappingProxyType(
     {
-        "Fullscreen": {
+        "program.fullscreen": {
             "title": later.translate("Actions", "Fullscreen"),
             "key": "F",
             "icon": "fullscreen",
             "func": "fullscreen",
             "check_if": "is_fullscreen",
         },
-        "Minimize": {
+        "program.minimize": {
             "title": later.translate("Actions", "Minimize"),
             "key": "Esc",
             "icon": "minimize",
             "func": "minimize",
         },
-        "Settings": {
+        "program.settings": {
             "title": later.translate("Actions", "Settings"),
             "key": "F6",
             "icon": "settings",
             "func": "settings",
         },
-        "About": {
+        "program.about": {
             "title": later.translate("Actions", "About"),
             "key": "F1",
             "icon": "about",
             "func": "about",
         },
-        "Quit": {
+        "program.quit": {
             "title": later.translate("Actions", "Quit"),
             "key": "Q",
             "icon": "quit",
             "func": "quit",
-        },
-        "Next Active": {
-            "title": "Next Active",
-            "key": "Tab",
-            "func": "next_active",
-        },
-        "Previous Active": {
-            "title": "Previous Active",
-            "key": "Shift+Tab",
-            "func": "previous_active",
         },
     }
 )

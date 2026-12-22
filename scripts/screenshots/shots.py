@@ -74,7 +74,7 @@ def shot_menu(d, desktop):
 
     # Free Tiles, placed by hand, with room between them: the menu of the
     # window, asked for there, is shorter than a video's
-    d.act(cells[0], "Free Tiles")
+    d.act(cells[0], "grid.mode.free_tiles")
     _place_tiles(d, cells)
 
     _overlays(d, cells, [])
@@ -179,7 +179,7 @@ def shot_settings(d, desktop):
         dialog.reject()
 
     QTimer.singleShot(500, look)
-    d.act(cells[0], "Settings")
+    d.act(cells[0], "program.settings")
 
 
 def shot_mixed(d, desktop):
@@ -211,9 +211,9 @@ def shot_mixed(d, desktop):
 
 # what shot 4 shows the mixed shapes in: the menu's actions to choose it
 LAYOUTS = {
-    "fit": ["Fit Shapes"],
-    "fit_reorder": ["Fit Shapes", "Reorder to Fit"],
-    "mosaic": ["Mosaic"],
+    "fit": ["grid.mode.fit_shapes"],
+    "fit_reorder": ["grid.mode.fit_shapes", "grid.reorder_to_fit"],
+    "mosaic": ["grid.mode.mosaic"],
     "auto": [],
 }
 

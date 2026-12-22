@@ -32,15 +32,15 @@ def chapters(d, b):
         == ["Intro\t00:00", "Part One\t00:15", "Part Two\t00:30", "Credits\t00:45"],
     )
 
-    d.act(b, "Next Chapter")
+    d.act(b, "seek.next_chapter")
     # the chapter goes by where the seek is arriving, the time once it has
     d.wait_until(
         lambda: b.chapters.playing == 1 and 15_000 <= b.time < 17_500,
         "at the start of Part One",
     )
-    d.act(b, "Next Chapter")
+    d.act(b, "seek.next_chapter")
     d.wait_until(lambda: b.chapters.playing == 2, "in Part Two")
-    d.act(b, "Previous Chapter")
+    d.act(b, "seek.previous_chapter")
     d.wait_until(lambda: b.chapters.playing == 1, "back in Part One")
 
     d.choose(b, "menu_generator_chapters", "Credits")
@@ -48,25 +48,25 @@ def chapters(d, b):
 
     d.choose(b, "menu_generator_chapters", "Part Two")
     d.wait_until(lambda: b.chapters.playing == 2, "in Part Two again")
-    d.act(b, "Loop Chapter")
+    d.act(b, "loop.chapter")
     d.check("the loop is the chapter", (b.loop_start, b.loop_end) == (30_000, 45_000))
-    d.act(b, "Loop Reset")
+    d.act(b, "loop.reset")
 
 
 def bookmarks(d, b):
-    for at, near in (("10%", 6_000), ("50%", 30_000)):
+    for at, near in (("seek.to_percent.10", 6_000), ("seek.to_percent.50", 30_000)):
         d.act(b, at)
         d.wait_until(lambda near=near: abs(b.time - near) < 1_500, f"near {near}ms")
-        d.act(b, "Add Bookmark")
+        d.act(b, "bookmarks.add")
 
     d.check("two bookmarks", len(d.menu(b, "menu_generator_bookmarks")) == 2)
 
-    d.act(b, "0%")
+    d.act(b, "seek.to_percent.0")
     d.wait_until(lambda: b.time < 2_000, "at the start")
     for action, near in (
-        ("Next Bookmark", 6_000),
-        ("Next Bookmark", 30_000),
-        ("Previous Bookmark", 6_000),
+        ("bookmarks.next", 6_000),
+        ("bookmarks.next", 30_000),
+        ("bookmarks.previous", 6_000),
     ):
         d.act(b, action)
         d.wait_until(
@@ -89,7 +89,7 @@ def sponsorblock(d, b):
     d.check("the sponsor is skipped, not played", passed and not inside, seen[-20:])
 
     # an intro is only marked, and plays through
-    d.act(b, "0%")
+    d.act(b, "seek.to_percent.0")
     d.wait_until(lambda: _landed(b, 0, 1_500), "back at the start")
     seen.clear()
     d.wait_until(lambda: seen.append(b.time) or b.time >= 5_500, "past the intro")

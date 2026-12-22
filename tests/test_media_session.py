@@ -21,12 +21,12 @@ from gridplayer.utils.media_session import (
 )
 
 DEFAULT_BINDINGS = {
-    KEY_PLAY_PAUSE: "Play / Pause [ALL]",
-    KEY_PLAY: "Play / Pause [ALL]",
-    KEY_PAUSE: "Pause [ALL]",
-    KEY_STOP: "Stop [ALL]",
-    KEY_NEXT: "Next Video",
-    KEY_PREVIOUS: "Previous Video",
+    KEY_PLAY_PAUSE: "playback.play_pause.all",
+    KEY_PLAY: "playback.play_pause.all",
+    KEY_PAUSE: "playback.pause.all",
+    KEY_STOP: "playback.stop.all",
+    KEY_NEXT: "single_mode.next_video",
+    KEY_PREVIOUS: "single_mode.previous_video",
 }
 
 
@@ -127,18 +127,18 @@ def test_default_media_keys_bindings():
         owners = [a for a, keys in keymap.items() if key in keys]
         assert owners == [action_id], key
 
-    assert keymap["Play [ALL]"] == []
+    assert keymap["playback.play.all"] == []
 
 
 def test_action_for_key_reads_the_keymap():
     actions = ActionsManager.__new__(ActionsManager)
     actions._bindings = {
-        "Play / Pause [ALL]": ["Space", KEY_PLAY_PAUSE],
-        "Next Video": ["N"],
+        "playback.play_pause.all": ["Space", KEY_PLAY_PAUSE],
+        "single_mode.next_video": ["N"],
     }
 
-    assert actions.action_for_key(KEY_PLAY_PAUSE) == "Play / Pause [ALL]"
-    assert actions.action_for_key("N") == "Next Video"
+    assert actions.action_for_key(KEY_PLAY_PAUSE) == "playback.play_pause.all"
+    assert actions.action_for_key("N") == "single_mode.next_video"
     assert actions.action_for_key(KEY_NEXT) is None
 
 
@@ -160,7 +160,9 @@ def test_last_video_closed_lets_the_keys_go(session):
 def test_playing_grid_state(session):
     _manager(
         blocks=[FakeBlock("one"), FakeBlock("two", is_paused=True)],
-        actions=FakeActions(unavailable={"Next Video", "Previous Video"}),
+        actions=FakeActions(
+            unavailable={"single_mode.next_video", "single_mode.previous_video"}
+        ),
     )
 
     assert session[0].states == [
@@ -209,19 +211,19 @@ def test_media_key_runs_the_bound_action(session):
 
     session[0].command.emit(KEY_NEXT)
 
-    assert actions.triggered == ["Next Video"]
+    assert actions.triggered == ["single_mode.next_video"]
     assert manager.calls == []
 
 
 def test_play_and_pause_fall_back_to_the_play_pause_key(session):
-    actions = FakeActions(bindings={KEY_PLAY_PAUSE: "Play / Pause"})
+    actions = FakeActions(bindings={KEY_PLAY_PAUSE: "playback.play_pause"})
     manager = _manager(blocks=[FakeBlock("one")], actions=actions)
 
     session[0].command.emit(KEY_PAUSE)
     manager._ctx.video_blocks[0].video_params.is_paused = True
     session[0].command.emit(KEY_PLAY)
 
-    assert actions.triggered == ["Play / Pause", "Play / Pause"]
+    assert actions.triggered == ["playback.play_pause", "playback.play_pause"]
 
 
 def test_play_while_playing_never_pauses_through_play_pause(session):
@@ -243,23 +245,27 @@ def test_pause_while_paused_never_plays_through_play_pause(session):
 
 
 def test_play_bound_elsewhere_runs_while_playing(session):
-    actions = FakeActions(bindings={KEY_PLAY_PAUSE: "Toggle", KEY_PLAY: "Play [ALL]"})
+    actions = FakeActions(
+        bindings={KEY_PLAY_PAUSE: "Toggle", KEY_PLAY: "playback.play.all"}
+    )
     _manager(blocks=[FakeBlock("one")], actions=actions)
 
     session[0].command.emit(KEY_PLAY)
 
-    assert actions.triggered == ["Play [ALL]"]
+    assert actions.triggered == ["playback.play.all"]
 
 
 def test_play_pause_falls_back_by_what_is_playing(session):
-    actions = FakeActions(bindings={KEY_PLAY: "Play [ALL]", KEY_PAUSE: "Pause [ALL]"})
+    actions = FakeActions(
+        bindings={KEY_PLAY: "playback.play.all", KEY_PAUSE: "playback.pause.all"}
+    )
     manager = _manager(blocks=[FakeBlock("one")], actions=actions)
 
     session[0].command.emit(KEY_PLAY_PAUSE)
     manager._ctx.video_blocks[0].video_params.is_paused = True
     session[0].command.emit(KEY_PLAY_PAUSE)
 
-    assert actions.triggered == ["Pause [ALL]", "Play [ALL]"]
+    assert actions.triggered == ["playback.pause.all", "playback.play.all"]
 
 
 def test_unbound_key_does_nothing(session):

@@ -64,14 +64,14 @@ def _open(d, path, is_playing=False):
     block = d.wait_for_cell(path.name)
 
     if is_playing:
-        d.act(block, "Play / Pause")
+        d.act(block, "playback.play_pause")
         d.wait_until(lambda: not block.video_params.is_paused, "it plays")
 
     return block
 
 
 def _close(d, block):
-    d.act(block, "Close")
+    d.act(block, "video.close")
     d.wait(0.3)
 
 
@@ -87,12 +87,12 @@ def _frame_steps(d):
     for name, rate in STEPPED_CLIPS:
         block = _open(d, _clip(d, name, rate))
 
-        d.act(block, "50%")
+        d.act(block, "seek.to_percent.50")
         d.wait_until(lambda b=block: _frame_no(b) > 0, "at the middle")
         d.wait(0.3)
 
-        _step(d, block, name, "Next frame", 1)
-        _step(d, block, name, "Previous frame", -1)
+        _step(d, block, name, "seek.next_frame", 1)
+        _step(d, block, name, "seek.previous_frame", -1)
 
         _close(d, block)
 
@@ -200,9 +200,9 @@ def _loop_ab(d):
 
     block.seek(3000)
     d.wait_until(lambda: block.time >= 3000, "at the loop's start")
-    d.act(block, "Set Loop Start")
+    d.act(block, "loop.set_start")
     d.wait_until(lambda: block.time >= block.loop_start + 1000, "a second on")
-    d.act(block, "Set Loop End")
+    d.act(block, "loop.set_end")
 
     start, end = block.loop_start, block.loop_end
 
@@ -247,7 +247,7 @@ def _random_start(d):
     path = _clip(d, "random.mp4", seconds=20)
     block = _open(d, path)
 
-    d.act(block, "Random Loop")
+    d.act(block, "loop.random")
     d.check("a random start is on", block.video_params.is_start_random)
 
     # nothing of the video's start on show once it says it has loaded
@@ -285,7 +285,7 @@ def _end_actions(d):
     block.set_end_action(VideoEndAction.STOP)
     block.seek(3600)
     d.wait_until(lambda: block.is_stopped, "it stops at the end", 4)
-    d.act(block, "Play / Pause")
+    d.act(block, "playback.play_pause")
     d.wait_until(lambda: block.is_playable and not block.is_stopped, "and plays again")
     _close(d, block)
 

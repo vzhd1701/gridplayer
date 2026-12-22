@@ -52,14 +52,14 @@ def scenario(d):
     d.wait_until(lambda: all(c.picture_shape for c in d.cells), "shapes known")
     d.pump(0.5)
 
-    d.act(d.cells[0], "Free Tiles")
+    d.act(d.cells[0], "grid.mode.free_tiles")
     d.pump(0.3)
     _set(d, "a.mp4", A)
     _set(d, "b.mp4", B)
     _set(d, "c.mp4", C)
 
     a = _by_name(d, "a.mp4")
-    d.act(a, "Tile Overlap Push")
+    d.act(a, "tiles.overlap.push")
     d.pump(0.2)
     d.check(
         "Push Aside on",
@@ -115,7 +115,7 @@ def scenario(d):
         b_rect,
     )
     d.shot("2_jumped")
-    d.act(a, "Undo Grid Change")
+    d.act(a, "grid.undo")
     d.pump(0.2)
     rects = _rects(d)
     d.check(
@@ -127,7 +127,7 @@ def scenario(d):
     # Make Room: a put over b, b set aside
     d.ctx.commands.set_tile_overlap(TileOverlap.ON)
     _set(d, "a.mp4", (100, 20, 300, 120))
-    d.act(a, "Make Room")
+    d.act(a, "tiles.make_room")
     d.pump(0.2)
     rects = _rects(d)
     d.check("Make Room left none over another", not _overlapping(rects), rects)

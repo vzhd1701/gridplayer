@@ -102,7 +102,9 @@ def test_the_hold_keys_are_kept_as_they_are():
 
 
 def test_each_takes_only_what_it_can_be_set_to():
-    assert fit_shortcuts("Play / Pause", ["P", "Ctrl+Drag", "Hold Alt", "Click"]) == [
+    assert fit_shortcuts(
+        "playback.play_pause", ["P", "Ctrl+Drag", "Hold Alt", "Click"]
+    ) == [
         "P",
         "Click",
     ]
@@ -149,9 +151,9 @@ def test_a_default_drag_set_on_another_is_taken_from_its_owner():
 
 
 def test_a_drag_set_by_hand_on_an_action_is_dropped():
-    merged = merge_keymap(default_keymap(), {"Play / Pause": ["Middle-Drag"]})
+    merged = merge_keymap(default_keymap(), {"playback.play_pause": ["Middle-Drag"]})
 
-    assert merged["Play / Pause"] == []
+    assert merged["playback.play_pause"] == []
     assert merged[GESTURE_PAN] == ["Middle-Drag"]
 
 

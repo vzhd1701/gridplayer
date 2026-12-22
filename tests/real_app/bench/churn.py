@@ -92,27 +92,29 @@ class Churn:
 
     def close(self):
         if block := self._some_cell():
-            self._act(block, "Close")
+            self._act(block, "video.close")
 
     def reload(self):
         if block := self._some_cell():
-            self._act(block, "Reload")
+            self._act(block, "video.reload")
 
     def reload_all(self):
         if block := self._some_cell():
-            self._act(block, "Reload [ALL]")
+            self._act(block, "video.reload.all")
 
     def seek(self):
         if block := self._some_cell():
-            self._act(block, f"{self.random.randrange(1, 10) * 10}%")
+            self._act(block, f"seek.to_percent.{self.random.randrange(1, 10) * 10}")
 
     def pause(self):
         if block := self._some_cell():
-            self._act(block, "Play / Pause")
+            self._act(block, "playback.play_pause")
 
     def zoom(self):
         if block := self._some_cell():
-            name = self.random.choice(("Zoom In", "Zoom Out", "Zoom Reset"))
+            name = self.random.choice(
+                ("view.zoom.in", "view.zoom.out", "view.zoom.reset")
+            )
             self._act(block, name)
 
     def resize(self):
@@ -145,7 +147,7 @@ class Churn:
         """Everything closed and left to settle: what's still in use now is what stays."""
 
         for block in self.d.cells:
-            self._act(block, "Close")
+            self._act(block, "video.close")
             self.pause_a_moment(0.05)
 
         deadline = time.monotonic() + 60
