@@ -179,10 +179,8 @@ than writing a harness of your own.
 `VideoBlock` (`gridplayer/widgets/video_block.py`) keeps the core: loading,
 playback, seeking, rate and its Qt events. Everything else lives in a part, a
 `VideoBlockPart` subclass in its own `video_block_<part>.py`, kept on the
-block as an attribute: `status`, `bookmarker`, `view`, `chapters`,
-`sponsorblock`, `subtitles`, `audio`, `loop`, `screenshot`, `recovery`,
-`stream`, `navigation`, `time_ahead`, `picture`, `marks`, `still`,
-`short_time`, `buffering`, `cell_size`, `hover` and `sync`.
+block as an attribute. `video_block_parts.py` lists them all, by that name:
+a new part goes there, and nowhere else.
 
 * A part reaches its block through `self._block`. When moving a method into
   a part, every `self.x` that is the block's must become `self._block.x`. A
@@ -199,8 +197,7 @@ block as an attribute: `status`, `bookmarker`, `view`, `chapters`,
   that marks it overrides that and calls `self._block.update_seek_marks()`
   when its marks change.
 * Parts are made in `VideoBlock.__init__` before `init_url_resolver()`,
-  which connects to them. A new part goes there too, and into
-  `_block_parts()` in `tests/conftest.py`.
+  which connects to them, in the order listed.
 * In tests, `mock_block_parts(block)` gives a `Mock(spec=VideoBlock)` its
   parts, and `is_block_command("part.method")` checks a command name. A part
   that makes a `QTimer(block)` cannot take a `Mock` as its parent: patch

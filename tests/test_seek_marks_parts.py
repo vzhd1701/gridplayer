@@ -13,8 +13,9 @@ from gridplayer.models.video import Video
 from gridplayer.params.static import OverlayShow, VideoInitialState
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_guards import VideoBlockPart
+from gridplayer.widgets.video_block_parts import part_classes
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
-from tests.conftest import _block_parts
 
 GOAL = SeekMark(time_ms=1000, label="Goal", kind=SeekMarkKind.BOOKMARK)
 
@@ -53,8 +54,18 @@ def block(tmp_path):
     del parent
 
 
-def test_the_block_holds_every_part(block):
-    assert {type(part) for part in block._parts} == set(_block_parts().values())
+def test_the_block_holds_every_part_in_the_order_listed(block):
+    assert [type(part) for part in block._parts] == list(part_classes().values())
+    assert list(block._parts) == [getattr(block, name) for name in part_classes()]
+
+
+def test_the_block_makes_no_part_but_those_listed(block):
+    """One made in the block's own code would go untold with the others, and
+    the tests' stand-ins would lack it."""
+
+    made = {name for name, v in vars(block).items() if isinstance(v, VideoBlockPart)}
+
+    assert made == set(part_classes())
 
 
 def test_a_part_marks_nothing_unless_it_says(block):

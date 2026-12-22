@@ -82,33 +82,12 @@ from gridplayer.widgets.cell_chrome import (
     paint_solid_outline,
 )
 from gridplayer.widgets.stacked_layout_floating import QStackedLayoutFloating
-from gridplayer.widgets.video_block_audio import AudioControl
-from gridplayer.widgets.video_block_bookmarker import Bookmarker
-from gridplayer.widgets.video_block_buffering import BufferingControl
-from gridplayer.widgets.video_block_cell_size import CellSizeControl
-from gridplayer.widgets.video_block_chapters import ChapterControl
 from gridplayer.widgets.video_block_guards import (
-    VideoBlockPart,
     only_initialized,
     only_seekable,
     only_with_video_tacks,
 )
-from gridplayer.widgets.video_block_hover import OverlayHover
-from gridplayer.widgets.video_block_loop import LoopControl
-from gridplayer.widgets.video_block_marks import CellMarks
-from gridplayer.widgets.video_block_navigation import NavigationControl
-from gridplayer.widgets.video_block_picture import PictureControl
-from gridplayer.widgets.video_block_recovery import RecoveryControl
-from gridplayer.widgets.video_block_screenshot import ScreenshotControl
-from gridplayer.widgets.video_block_short_time import ShortTimeControl
-from gridplayer.widgets.video_block_sponsorblock import SponsorBlockControl
-from gridplayer.widgets.video_block_status import StatusControl
-from gridplayer.widgets.video_block_still import StillControl
-from gridplayer.widgets.video_block_stream import StreamControl
-from gridplayer.widgets.video_block_subtitles import SubtitleControl
-from gridplayer.widgets.video_block_sync import SyncControl
-from gridplayer.widgets.video_block_time_ahead import TimeAhead
-from gridplayer.widgets.video_block_view import ViewControl
+from gridplayer.widgets.video_block_parts import VideoBlockParts
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_picture import VideoFramePicture
 from gridplayer.widgets.video_overlay import (
@@ -216,7 +195,7 @@ def end_actions_for(block) -> frozenset:
     return actions
 
 
-class VideoBlock(QWidget):
+class VideoBlock(QWidget, VideoBlockParts):
     load_video = pyqtSignal(MediaInput)
 
     about_to_close = pyqtSignal(str)
@@ -395,32 +374,7 @@ class VideoBlock(QWidget):
         self.video_driver: VideoFrameBase | None = None
 
         # before the resolver, which is wired to them as it is made
-        self.status = StatusControl(self)
-        self.bookmarker = Bookmarker(self)
-        self.view = ViewControl(self)
-        self.chapters = ChapterControl(self)
-        self.sponsorblock = SponsorBlockControl(self)
-        self.subtitles = SubtitleControl(self)
-        self.audio = AudioControl(self)
-        self.loop = LoopControl(self)
-        self.screenshot = ScreenshotControl(self)
-        self.recovery = RecoveryControl(self)
-        self.stream = StreamControl(self)
-        self.navigation = NavigationControl(self)
-        self.cell_size = CellSizeControl(self)
-        self.time_ahead = TimeAhead(self)
-        self.picture = PictureControl(self)
-        self.marks = CellMarks(self)
-        self.sync = SyncControl(self)
-        self.still = StillControl(self)
-        self.short_time = ShortTimeControl(self)
-        self.hover = OverlayHover(self)
-        self.buffering = BufferingControl(self)
-
-        # in the order made, the order their seek bar marks are given in
-        self._parts = tuple(
-            value for value in vars(self).values() if isinstance(value, VideoBlockPart)
-        )
+        self._parts = self._make_parts()
 
         self.url_resolver = self.init_url_resolver()
 

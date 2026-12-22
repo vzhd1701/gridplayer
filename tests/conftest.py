@@ -52,56 +52,6 @@ LOGIN = f"{LOGIN_NAME}={LOGIN_VALUE}"
 COOKIE_LIFETIME_SEC = 10000
 
 
-def _block_parts():
-    """A VideoBlock's parts, by the name the block keeps each under."""
-
-    from gridplayer.widgets.video_block_audio import AudioControl
-    from gridplayer.widgets.video_block_bookmarker import Bookmarker
-    from gridplayer.widgets.video_block_buffering import BufferingControl
-    from gridplayer.widgets.video_block_cell_size import CellSizeControl
-    from gridplayer.widgets.video_block_chapters import ChapterControl
-    from gridplayer.widgets.video_block_hover import OverlayHover
-    from gridplayer.widgets.video_block_loop import LoopControl
-    from gridplayer.widgets.video_block_marks import CellMarks
-    from gridplayer.widgets.video_block_navigation import NavigationControl
-    from gridplayer.widgets.video_block_picture import PictureControl
-    from gridplayer.widgets.video_block_recovery import RecoveryControl
-    from gridplayer.widgets.video_block_screenshot import ScreenshotControl
-    from gridplayer.widgets.video_block_short_time import ShortTimeControl
-    from gridplayer.widgets.video_block_sponsorblock import SponsorBlockControl
-    from gridplayer.widgets.video_block_status import StatusControl
-    from gridplayer.widgets.video_block_still import StillControl
-    from gridplayer.widgets.video_block_stream import StreamControl
-    from gridplayer.widgets.video_block_subtitles import SubtitleControl
-    from gridplayer.widgets.video_block_sync import SyncControl
-    from gridplayer.widgets.video_block_time_ahead import TimeAhead
-    from gridplayer.widgets.video_block_view import ViewControl
-
-    return {
-        "audio": AudioControl,
-        "bookmarker": Bookmarker,
-        "buffering": BufferingControl,
-        "cell_size": CellSizeControl,
-        "chapters": ChapterControl,
-        "hover": OverlayHover,
-        "loop": LoopControl,
-        "marks": CellMarks,
-        "navigation": NavigationControl,
-        "picture": PictureControl,
-        "recovery": RecoveryControl,
-        "screenshot": ScreenshotControl,
-        "sponsorblock": SponsorBlockControl,
-        "status": StatusControl,
-        "short_time": ShortTimeControl,
-        "still": StillControl,
-        "stream": StreamControl,
-        "subtitles": SubtitleControl,
-        "sync": SyncControl,
-        "time_ahead": TimeAhead,
-        "view": ViewControl,
-    }
-
-
 def menu_item_names() -> set[str]:
     """Every action the menus offer, by name, submenus' too."""
 
@@ -122,9 +72,10 @@ def is_block_command(command: str) -> bool:
     the block's own, or one of a part of it (see VideoBlockPart)."""
 
     from gridplayer.widgets.video_block import VideoBlock
+    from gridplayer.widgets.video_block_parts import part_classes
 
     part, _, method = command.rpartition(".")
-    owner = VideoBlock if not part else _block_parts().get(part)
+    owner = VideoBlock if not part else part_classes().get(part)
 
     return owner is not None and hasattr(owner, method)
 
@@ -239,7 +190,9 @@ def mock_block_parts(block):
 
     from unittest.mock import Mock
 
-    for name, part in _block_parts().items():
+    from gridplayer.widgets.video_block_parts import part_classes
+
+    for name, part in part_classes().items():
         setattr(block, name, Mock(spec=part))
 
     return block
