@@ -1580,7 +1580,7 @@ class GridManager(ManagerBase):
             return False
 
         # where they were, while they are there
-        self._ctx.commands.remember_closed(
+        self._app.closed_videos.remember(
             self._ctx.video_blocks.blocks_for_ids(extra_ids)
         )
 
@@ -1605,7 +1605,7 @@ class GridManager(ManagerBase):
             if not self._confirm_overflow(rows * cols, len(leftover)):
                 self._grid_layout = snapshot
                 return False
-            self._ctx.commands.remember_closed(
+            self._app.closed_videos.remember(
                 self._ctx.video_blocks.blocks_for_ids(leftover)
             )
             self._ctx.commands.remove_video_blocks(leftover)
@@ -2727,7 +2727,7 @@ class GridManager(ManagerBase):
 
         if is_replace and dst is not None and dst is not src_block:
             # in Mosaic, arranged as it goes (see _add_tiles)
-            self._ctx.commands.remember_closed([dst])
+            self._app.closed_videos.remember([dst])
             self._ctx.commands.remove_video_blocks([dst.video_id])
             return
 
@@ -2761,7 +2761,7 @@ class GridManager(ManagerBase):
 
     def _replace_cell_video(self, dst, videos):
         old_id = dst.video_id
-        self._ctx.commands.remember_closed([dst])
+        self._app.closed_videos.remember([dst])
         dst.set_video(videos[0])
         self._ctx.video_blocks.reindex(dst)
         self._layout.replace_id(old_id, dst.video_id)

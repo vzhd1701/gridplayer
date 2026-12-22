@@ -66,7 +66,7 @@ class TileEditManager(LayoutEditManager):
             swap_key=drop_switch_modifier,
             can_undo=commands.is_grid_undoable,
             can_redo=commands.is_grid_redoable,
-            can_reopen=commands.is_any_video_closed,
+            can_reopen=self._app.closed_videos.has_any,
             parent=self.parent(),
         )
         editor.tiles_changed.connect(self._refreshing(commands.set_free_tiles))

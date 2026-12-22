@@ -49,8 +49,9 @@ and which filter events, in the order asked: made from what they declare by
 changing a connection or a filter, and read its diff: a slot moved within a
 signal is a change of behaviour. `docs/wiring/COMMANDS.md`, made by the same
 recipe, lists each manager's commands and what names each (actions by
-role, menus made in code, calls through `ctx.commands`): regenerate it after
-adding, removing or renaming a command or what names one. Its test also
+role, menus made in code, calls through `ctx.commands`) and what other
+managers call of it: regenerate it after adding, removing or renaming a
+command, or what names or calls one. Its test also
 fails on a name no manager gives, on any system.
 An action or a menu names a command with its manager: `grid.undo`. The
 manager gives it, without the prefix, in `does` (what is chosen: `func`),
@@ -58,9 +59,17 @@ manager gives it, without the prefix, in `does` (what is chosen: `func`),
 `get_`...) or `menus` (what fills a menu: `..._menu`); the test fails on one
 named as another kind. A video's own command is an argument:
 `("active_block.do", "navigation.next")`, `("video_blocks.do", ...)` for all,
-`("active_block.ask", ...)` for a value. Code calls only what a manager gives
-in `commands`, by its bare name (`ctx.commands.lock_tile(...)`), never by
-`getattr`: the map can't see it, and the test fails on it.
+`("active_block.ask", ...)` for a value.
+A manager calls another's public method through `self._app` (`player/app.py`,
+which lists them all: a new manager goes there too), written in full each
+time: `self._app.closed_videos.remember(...)`. Kept under another name first,
+or looked up by `getattr`, the map can't see it, and the test fails on it. The
+others are not all made yet in a manager's `__init__`: call them from
+`start()` on. In tests, `app=app_of(closed_videos={"remember": ...})`
+(`tests/conftest.py`) stands in for them.
+What hasn't moved to that yet is in a manager's `commands`, called by its bare
+name (`ctx.commands.lock_tile(...)`): don't add to it, except for what a video
+block's part calls, as those have no `_app`.
 An action goes into its domain's module in `params/actions/`, its `[ALL]`
 one right after it. Its id is `domain.action` (`audio.delay.later`), with
 `.all` at the end for `[ALL]` and for nothing else. Users' keymaps are saved

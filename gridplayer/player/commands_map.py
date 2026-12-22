@@ -4,7 +4,8 @@ A command is a name in one table (`ctx.commands`). The actions and the menus
 name one with its manager, `grid.undo`, and it is of one kind, by where the
 manager gives it (`does`, `asks` or `menus`): an action's `func`, a check of
 its (`check_if`, `show_if`...), or a menu made as it is shown. Code calls one
-by its bare name (`commands`).
+by its bare name (`commands`), or, where it has moved to that, the manager's
+own method: `self._app.closed_videos.remember(...)` (see player/app.py).
 Put together here without making a manager, for every platform at once.
 `just wiring` (scripts/wiring.py) writes it to docs/wiring/COMMANDS.md, beside the
 wiring map, and a test fails while that is out of date.
@@ -130,8 +131,15 @@ class Uses:
         default_factory=lambda: defaultdict(lambda: defaultdict(set))
     )
     code: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
+    # what is called of a manager itself, `_app.manager.name`: by manager,
+    # then name
+    calls: dict[str, dict[str, set[str]]] = field(
+        default_factory=lambda: defaultdict(lambda: defaultdict(set))
+    )
     # the modules that look a command up by a name worked out as they run
     unseen: set[str] = field(default_factory=set)
+    # and those that keep the managers, or one, under another name
+    kept_apart: set[str] = field(default_factory=set)
 
 
 def uses_in_actions(uses: Uses, entries: Mapping[str, Mapping]) -> None:
@@ -145,6 +153,33 @@ def uses_in_actions(uses: Uses, entries: Mapping[str, Mapping]) -> None:
                     uses.kinds[name][kind_for(role)].add(entry_id)
 
 
+def _is_app(node: ast.AST) -> bool:
+    return (
+        isinstance(node, ast.Attribute)
+        and node.attr == "_app"
+        and isinstance(node.ctx, ast.Load)
+    )
+
+
+def _calls_in_source(uses: Uses, module: str, tree: ast.AST) -> None:
+    """What a module calls of the managers, each written in full,
+    `self._app.manager.name`: one kept under another name first can't be
+    told, and the module is noted for it."""
+
+    in_full = 0
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Attribute)
+            and _is_app(node.value.value)
+        ):
+            uses.calls[node.value.attr][node.attr].add(module)
+            in_full += 1
+
+    if in_full != sum(_is_app(node) for node in ast.walk(tree)):
+        uses.kept_apart.add(module)
+
+
 def uses_in_source(uses: Uses, module: str, source: str) -> None:
     """The menus a module makes as they are shown (a dict naming a command
     in a role) and the commands it calls (`ctx.commands.name`, or a name
@@ -152,6 +187,8 @@ def uses_in_source(uses: Uses, module: str, source: str) -> None:
     `getattr` can't be told: the module is noted for it."""
 
     tree = ast.parse(source)
+
+    _calls_in_source(uses, module, tree)
 
     aliases = {
         target.id
@@ -259,6 +296,14 @@ def build(
     return Map(managers=managers, uses=uses)
 
 
+def _wrong_call(manager: type | None, name: str) -> str | None:
+    if manager is None:
+        return "no such manager"
+    if name.startswith("_"):
+        return "its manager's own"
+    return None if hasattr(manager, name) else "not on its class"
+
+
 def problems(
     declarations: Declarations,
     actions: Mapping[str, Mapping],
@@ -271,7 +316,8 @@ def problems(
     question chosen or a command asked for a tick, fails nowhere, so it is
     said here. Two managers giving one name fail as the player is made; it
     is said here too, as is a command looked up by `getattr`, whose name
-    can't be checked."""
+    can't be checked. What is called of a manager itself has to be on its
+    class, and not its own (`_name`)."""
 
     found = []
     # by the actions and the menus, with its kind, and by code
@@ -316,6 +362,16 @@ def problems(
         f"{module}: looks a command up by getattr, call it by its name"
         for module in sorted(in_code.unseen)
     ]
+    found += [
+        f"{manager}.{name}: called by {', '.join(sorted(where))}, {wrong}"
+        for manager, names in sorted(in_code.calls.items())
+        for name, where in sorted(names.items())
+        if (wrong := _wrong_call(declarations.managers.get(manager), name))
+    ]
+    found += [
+        f"{module}: keeps a manager under another name, write _app.manager.name"
+        for module in sorted(in_code.kept_apart)
+    ]
 
     return found
 
@@ -333,8 +389,9 @@ submenus (`params/menu.py`), counted by the role it has in them, and for the
 menus a module makes as they are shown. Before it is its kind: `does` for
 what is chosen, `asks` for a tick, a value or whether an item is there,
 `menus` for what fills a menu. One without is for the code that calls it,
-through `ctx.commands`. One that nothing names is marked `-`. A manager
-marked with a system is there only on it.
+through `ctx.commands`. After `calls` is what other managers call of the
+manager itself, through `self._app`. One that nothing names is marked `-`.
+A manager marked with a system is there only on it.
 """
 
 _ROLE_ORDER = {role: n for n, role in enumerate(ROLES)}
@@ -357,7 +414,8 @@ def render(commands_map: Map) -> str:
 
     for tagged in commands_map.managers:
         manager, class_name, named_commands, bare = tagged.value
-        if not named_commands and not bare:
+        called = commands_map.uses.calls.get(manager, {})
+        if not named_commands and not bare and not called:
             continue
 
         tag = tagged.tag()
@@ -366,14 +424,22 @@ def render(commands_map: Map) -> str:
 
         kind_width = max(len(kind) for kind in KINDS)
         rows = [
-            (f"{kind.ljust(kind_width)}  {name}", name)
+            (
+                f"{kind.ljust(kind_width)}  {name}",
+                _uses_line(name, commands_map.uses),
+            )
             for name, kind in sorted(named_commands, key=lambda c: KINDS.index(c[1]))
-        ] + [(name, name) for name in bare]
+        ]
+        rows += [(name, _uses_line(name, commands_map.uses)) for name in bare]
+        rows += [
+            (f"{'calls'.ljust(kind_width)}  {name}", ", ".join(sorted(where)))
+            for name, where in sorted(called.items())
+        ]
 
         width = max(len(shown) for shown, _ in rows)
         out += [
             "```text",
-            *(f"{s.ljust(width)}  {_uses_line(n, commands_map.uses)}" for s, n in rows),
+            *(f"{shown.ljust(width)}  {used}" for shown, used in rows),
             "```",
             "",
         ]

@@ -15,6 +15,7 @@ from gridplayer.utils.drop_zone import DropZone
 from gridplayer.utils.layout import Box, GridLayout
 from gridplayer.utils.layout.arrange import ArrangeCache
 from gridplayer.utils.layout.free_tiles import Rect
+from tests.conftest import app_closing_quietly
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -65,7 +66,6 @@ def _manager(shapes) -> GridManager:
     parent.resize(1000, 500)
     commands = SimpleNamespace(
         remove_video_blocks=lambda *_a, **_k: None,
-        remember_closed=lambda *_a: None,
         add_video_blocks=lambda videos: videos,
     )
     ctx = SimpleNamespace(
@@ -74,7 +74,7 @@ def _manager(shapes) -> GridManager:
         is_single_mode=False,
         commands=commands,
     )
-    manager = GridManager(context=ctx, parent=parent)
+    manager = GridManager(context=ctx, app=app_closing_quietly(), parent=parent)
     manager._keep_parent = parent
     return manager
 

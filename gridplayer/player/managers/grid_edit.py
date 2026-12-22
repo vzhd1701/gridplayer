@@ -85,7 +85,7 @@ class GridEditManager(LayoutEditManager):
             can_reset_lines=commands.is_grid_lines_moved,
             can_undo=commands.is_grid_undoable,
             can_redo=commands.is_grid_redoable,
-            can_reopen=commands.is_any_video_closed,
+            can_reopen=self._app.closed_videos.has_any,
             parent=self.parent(),
         )
         editor.place_requested.connect(commands.place_grid_cell)

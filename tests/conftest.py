@@ -151,6 +151,31 @@ def command_names(*managers):
     }
 
 
+def app_of(**managers):
+    """The other managers for one made on its own, `app=app_of(...)`: each by
+    its name, with what a test has it answer, `closed_videos={"remember": f}`.
+    Refused is what the real one hasn't got."""
+
+    from gridplayer.player.app import App
+    from gridplayer.player.player import MANAGERS
+
+    classes = {manager.name: manager for manager in MANAGERS}
+
+    app = App()
+    for name, answers in managers.items():
+        missing = [a for a in answers if not hasattr(classes[name], a)]
+        if missing:
+            raise AttributeError(f"{name} has no {missing}")
+        setattr(app, name, SimpleNamespace(**answers))
+    return app
+
+
+def app_closing_quietly():
+    """For the grid on its own: the videos it closes are kept nowhere."""
+
+    return app_of(closed_videos={"remember": lambda _blocks: None})
+
+
 def mock_block_parts(block):
     """Give a stand-in for a VideoBlock, Mock(spec=VideoBlock), its parts:
     the spec has only what the class has, and the block makes its parts as

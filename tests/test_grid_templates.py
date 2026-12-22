@@ -16,7 +16,7 @@ from gridplayer.player.managers.grid_templates import SETTING, GridTemplatesMana
 from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.layout import GridLayout
 from gridplayer.widgets.grid_template_icon import grid_template_icon, template_shapes
-from tests.conftest import named_commands
+from tests.conftest import app_closing_quietly, named_commands
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -60,9 +60,7 @@ class _Blocks:
 @pytest.fixture
 def managers():
     parent = QWidget()
-    commands = SimpleNamespace(
-        remove_video_blocks=lambda *_a, **_k: None, remember_closed=lambda *_a: None
-    )
+    commands = SimpleNamespace(remove_video_blocks=lambda *_a, **_k: None)
     ids = list("ABCDEFGHI")
     ctx = SimpleNamespace(
         video_blocks=_Blocks(ids),
@@ -70,7 +68,7 @@ def managers():
         is_single_mode=False,
         commands=commands,
     )
-    grid = GridManager(context=ctx, parent=parent)
+    grid = GridManager(context=ctx, app=app_closing_quietly(), parent=parent)
     grid._flow.ids = ids
     templates = GridTemplatesManager(context=ctx, parent=parent)
     for manager in (grid, templates):

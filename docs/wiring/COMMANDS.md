@@ -8,8 +8,9 @@ submenus (`params/menu.py`), counted by the role it has in them, and for the
 menus a module makes as they are shown. Before it is its kind: `does` for
 what is chosen, `asks` for a tick, a value or whether an item is there,
 `menus` for what fills a menu. One without is for the code that calls it,
-through `ctx.commands`. One that nothing names is marked `-`. A manager
-marked with a system is there only on it.
+through `ctx.commands`. After `calls` is what other managers call of the
+manager itself, through `self._app`. One that nothing names is marked `-`.
+A manager marked with a system is there only on it.
 
 ## window_state
 
@@ -355,8 +356,8 @@ asks   snapshots.has     actions: show_if 20
 does   closed_videos.reopen   actions: func 1 · menus: closed_videos
 asks   closed_videos.has_any  actions: enable_if 2
 menus  closed_videos.menu     actions: menu_generator 1
-is_any_video_closed           code: grid_edit, tile_edit
-remember_closed               code: grid, video_blocks
+calls  has_any                grid_edit, tile_edit
+calls  remember               grid, video_blocks
 ```
 
 ## bookmarks

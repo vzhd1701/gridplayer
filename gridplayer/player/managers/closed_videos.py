@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from PyQt6.QtCore import pyqtSignal
@@ -9,6 +10,7 @@ from gridplayer.player.managers.base import ManagerBase
 from gridplayer.utils.layout.free_tiles import TilePlace
 from gridplayer.utils.qt import count_txt, translate
 from gridplayer.utils.time_txt import timed_title
+from gridplayer.widgets.video_block import VideoBlock
 
 # how many closes Reopen Closed Video can take back
 KEPT_CLOSES = 10
@@ -62,7 +64,7 @@ class ClosedVideosManager(ManagerBase):
     @property
     def asks(self):
         return {
-            "has_any": lambda: bool(self._closes),
+            "has_any": self.has_any,
         }
 
     @property
@@ -71,14 +73,10 @@ class ClosedVideosManager(ManagerBase):
             "menu": self.menu_generator,
         }
 
-    @property
-    def commands(self):
-        return {
-            "remember_closed": self.remember,
-            "is_any_video_closed": lambda: bool(self._closes),
-        }
+    def has_any(self) -> bool:
+        return bool(self._closes)
 
-    def remember(self, blocks):
+    def remember(self, blocks: Iterable[VideoBlock]) -> None:
         """Videos about to close, as one close."""
 
         closed = tuple(c for c in map(self._closed, blocks) if c is not None)

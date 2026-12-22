@@ -1,6 +1,7 @@
 from PyQt6.QtCore import QObject
 
 from gridplayer.player import wiring
+from gridplayer.player.app import App
 from gridplayer.utils.command_helpers import AND, NOT, OR
 
 
@@ -76,6 +77,8 @@ class ManagersManager(QObject):
         super().__init__(**kwargs)
 
         self._managers_inst = {}
+        # the same, as they call each other
+        self.app = App()
         self._context = Context()
         self._context.commands = Commands()
 
@@ -111,9 +114,10 @@ class ManagersManager(QObject):
 
     def _init_managers_instances(self):
         for manager_name, manager_cls in self.managers.items():
-            manager = manager_cls(context=self._context, parent=self)
+            manager = manager_cls(context=self._context, app=self.app, parent=self)
 
             self._managers_inst[manager_name] = manager
+            setattr(self.app, manager_name, manager)
             self._register_commands(manager_name, manager)
 
     def _start_managers(self):

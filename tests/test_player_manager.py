@@ -1,8 +1,11 @@
 import pytest
 from PyQt6.QtCore import QEvent, QObject
 
+from gridplayer.player.app import App
 from gridplayer.player.manager import Commands, Context, ManagersManager
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.player import MANAGERS
+from gridplayer.player.wiring import PLATFORMS
 
 
 def test_context_returns_stored_value():
@@ -167,6 +170,32 @@ class _Grid(ManagerBase):
     @property
     def commands(self):
         return {"layout_order": lambda: ["a"]}
+
+
+def test_the_app_lists_the_managers_every_system_has():
+    """Under their names, with their classes, for ty: a new one goes there
+    too. One of some systems is left out, no other can count on it."""
+
+    everywhere = {m.name: m.__name__ for m in MANAGERS if m.platforms == set(PLATFORMS)}
+
+    assert App.__annotations__ == everywhere
+
+
+def test_managers_reach_each_other_once_made():
+    seen = []
+
+    class First(ManagerBase):
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+            seen.append(hasattr(self._app, "grid"))
+
+        def start(self):
+            seen.append(self._app.grid)
+
+    player = _player_of(first=First, grid=_Grid)
+
+    assert seen == [False, player._managers_inst["grid"]]
+    assert player.app.grid is player._managers_inst["grid"]
 
 
 def test_commands_are_named_with_their_manager_but_for_code():

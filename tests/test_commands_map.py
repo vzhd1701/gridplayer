@@ -176,6 +176,54 @@ def test_a_command_looked_up_by_getattr_is_found(source):
     ]
 
 
+def test_calls_of_a_manager_itself_are_found():
+    source = """
+def go(self):
+    self._app.giver.do_it([self._app.other.do_it])
+    Editor(can_do=self._app.giver.do_it)
+"""
+    uses = commands_map.Uses()
+    commands_map.uses_in_source(uses, "here", source)
+
+    assert uses.calls == {"giver": {"do_it": {"here"}}, "other": {"do_it": {"here"}}}
+    assert not uses.kept_apart
+
+    made = commands_map.build(
+        lambda _: Declarations(managers={"giver": _Giver}), {}, {}, {"here": source}
+    )
+    assert "calls  do_it          here\n" in commands_map.render(made)
+
+
+def test_a_wrong_call_of_a_manager_is_found():
+    """By ty as well, but it is not run in CI."""
+
+    declarations = Declarations(managers={"giver": _Giver})
+    source = """
+self._app.giver.do_it()
+self._app.giver.do_itt()
+self._app.giver._own()
+self._app.gone.do_it()
+"""
+
+    assert commands_map.problems(declarations, {}, {}, {"here": source}) == [
+        "giver._own: called by here, its manager's own",
+        "giver.do_itt: called by here, not on its class",
+        "gone.do_it: called by here, no such manager",
+    ]
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["app = self._app", "giver = self._app.giver", "getattr(self._app.giver, name)()"],
+)
+def test_a_manager_kept_under_another_name_is_found(source):
+    declarations = Declarations(managers={"giver": _Giver})
+
+    assert commands_map.problems(declarations, {}, {}, {"here": source}) == [
+        "here: keeps a manager under another name, write _app.manager.name"
+    ]
+
+
 def test_two_managers_giving_one_name_is_found():
     declarations = Declarations(managers={"giver": _Giver, "other": _Other})
 

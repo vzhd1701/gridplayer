@@ -9,6 +9,7 @@ from PyQt6.QtCore import QObject, Qt
 from PyQt6.QtGui import QWindow
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.player.app import App
 from gridplayer.player.wiring import PLATFORMS
 from gridplayer.widgets.video_overlay import OverlayBlock
 
@@ -74,16 +75,19 @@ class ManagerBase(QObject):
 
     @property
     def commands(self) -> Mapping[str, Callable]:
-        """What other code calls, by its bare name: `ctx.commands.name()`."""
+        """What other code calls, by its bare name: `ctx.commands.name()`.
+        On its way out: a manager calls another's methods, through `_app`."""
 
         return {}
 
-    def __init__(self, context, **kwargs):
+    def __init__(self, context, app: App | None = None, **kwargs):
         super().__init__(**kwargs)
 
         self._log = logging.getLogger(self.__class__.__name__)
 
         self._ctx = context
+        # the other managers; none for one made on its own, in a test
+        self._app = App() if app is None else app
 
     def start(self) -> None:
         """Once every manager is made and connected, in the order made."""
