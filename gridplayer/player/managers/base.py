@@ -50,9 +50,9 @@ class ManagerBase(QObject):
     platforms: ClassVar[frozenset[str]] = frozenset(PLATFORMS)
     # ("signal", "slot") pairs, each "name" of this manager or
     # "manager.name" of another, "s.name" the player's: made by
-    # ManagersManager, shown in docs/WIRING.md
+    # ManagersManager, shown in docs/wiring/MANAGERS.md
     connections: ClassVar[tuple[tuple[str, str], ...]] = ()
-    # see EventFilter; shown in docs/WIRING.md
+    # see EventFilter; shown in docs/wiring/MANAGERS.md
     event_filters: ClassVar[tuple[EventFilter, ...]] = ()
 
     def __init__(self, context, **kwargs):

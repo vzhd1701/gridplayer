@@ -1,4 +1,4 @@
-# Wiring
+# Managers
 
 What the managers connect and filter, put together from what they declare.
 Made by `just wiring`: don't edit it by hand. A test fails while it is out of
@@ -6,7 +6,7 @@ date.
 
 An entry marked with a system is there only on it.
 
-## Managers
+## Order
 
 In the order they are made and started, after those each names;
 stopped the other way round as the player closes.

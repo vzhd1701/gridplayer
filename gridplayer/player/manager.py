@@ -140,7 +140,7 @@ class ManagersManager(QObject):
         )
 
     def _init_connections(self):
-        # in the order docs/WIRING.md shows: the order Qt calls them in
+        # in the order docs/wiring/MANAGERS.md shows: the order Qt calls them in
         for signal, slot in wiring.in_order(self.connections):
             self._get_manager_function(signal).connect(self._get_manager_function(slot))
 

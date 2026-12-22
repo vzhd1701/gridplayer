@@ -10,14 +10,15 @@ from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.player import MANAGERS, Player, declared, made_order
 from gridplayer.player.wiring import PLATFORMS, Declarations, Tagged
 
-MAP_FILE = Path(__file__).resolve().parent.parent / "docs" / "WIRING.md"
+DOCS = Path(__file__).resolve().parent.parent / "docs"
+MAP_FILE = DOCS / "wiring" / "MANAGERS.md"
 
 
 def test_the_map_is_up_to_date():
     written = MAP_FILE.read_bytes().decode("utf-8").replace("\r\n", "\n")
 
     assert written == wiring.render(wiring.build(declared)), (
-        "docs/WIRING.md is out of date: run `just wiring`"
+        "docs/wiring/MANAGERS.md is out of date: run `just wiring`"
     )
 
 

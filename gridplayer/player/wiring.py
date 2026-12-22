@@ -3,7 +3,7 @@
 player.py once showed it at a glance: what is connected to what, and in what
 order. Spread over the managers, it is put together here from what they
 declare, without making one, for every platform at once. `just wiring`
-(scripts/wiring.py) writes it to docs/WIRING.md, and a test fails while
+(scripts/wiring.py) writes it to docs/wiring/MANAGERS.md, and a test fails while
 that is out of date.
 """
 
@@ -247,7 +247,7 @@ def build(declared: Callable[[str], Declarations]) -> Map:
 # written out
 
 _HEAD = """\
-# Wiring
+# Managers
 
 What the managers connect and filter, put together from what they declare.
 Made by `just wiring`: don't edit it by hand. A test fails while it is out of
@@ -299,7 +299,7 @@ def _manager_line(
 def render(wiring_map: Map) -> str:
     out = [
         _HEAD,
-        "## Managers",
+        "## Order",
         "",
         "In the order they are made and started, after those each names;",
         "stopped the other way round as the player closes.",

@@ -43,11 +43,17 @@ only from its own layer and those under it. Its `ignored_imports` are the
 imports that went against them when they were written down: take one off
 once it is gone, never add one; move the code instead.
 
-`docs/WIRING.md` maps what the managers connect, in the order Qt calls it,
+`docs/wiring/MANAGERS.md` maps what the managers connect, in the order Qt calls it,
 and which filter events, in the order asked: made from what they declare by
 `just wiring`, and a test fails while it is out of date. Regenerate it after
 changing a connection or a filter, and read its diff: a slot moved within a
-signal is a change of behaviour.
+signal is a change of behaviour. `docs/wiring/COMMANDS.md`, made by the same
+recipe, lists each manager's commands and what names each (actions by
+role, menus made in code, calls through `ctx.commands`): regenerate it after
+adding, removing or renaming a command or what names one. Its test also
+fails on a name no manager gives, on any system. In code, call a command by
+its name (`ctx.commands.lock_tile(...)`), never by `getattr`: the map
+can't see it, and the test fails on it.
 A manager declares on its class (`player/managers/base.py`) its `name`,
 `connections` and `event_filters`, the `platforms` it is for and the
 managers it comes `after`. Its `start()` runs once every manager is made

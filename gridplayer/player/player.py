@@ -51,7 +51,7 @@ from gridplayer.utils.qt import CAPTION_AS_BACKGROUND
 
 # What a player is made of. The order a manager's `after` doesn't settle:
 # managers are made, started and connected in it, which is the order a
-# signal's slots are called in (see docs/WIRING.md).
+# signal's slots are called in (see docs/wiring/MANAGERS.md).
 MANAGERS: tuple[type[ManagerBase], ...] = (
     VideoDriverManager,
     WindowStateManager,
@@ -145,7 +145,7 @@ def _filters(managers: dict[str, type[ManagerBase]], scope: FilterScope) -> list
 
 def declared(platform: str) -> Declarations:
     """The managers a player is made of on `platform`, what they connect
-    and which filter events: see docs/WIRING.md for all of it."""
+    and which filter events: see docs/wiring/MANAGERS.md for all of it."""
 
     on_platform = [m for m in MANAGERS if platform in m.platforms]
     managers = {m.name: m for m in made_order(on_platform, MANAGERS)}

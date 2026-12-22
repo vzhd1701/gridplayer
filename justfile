@@ -76,7 +76,8 @@ generate-resources:
 test-real-app:
     uv run pytest -m real_app
 
-# docs/WIRING.md, the map of what the managers connect and filter
+# docs/wiring, the maps of what the managers connect and filter, and of
+# their commands
 wiring:
     uv run python scripts/wiring.py
 
