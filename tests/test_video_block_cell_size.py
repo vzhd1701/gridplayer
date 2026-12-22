@@ -80,9 +80,14 @@ def test_the_cell_whose_button_was_clicked_is_looked_at_once():
 
 
 @pytest.mark.parametrize(
-    "command", ["fill_tile_space", "fit_tile_to_video", "lock_tile"]
+    ("button", "command"),
+    [
+        ("fill_tile", "fill_tile_space"),
+        ("fit_tile", "fit_tile_to_video"),
+        ("lock_tile", "lock_tile"),
+    ],
 )
-def test_a_tiles_button_asks_the_grid_and_shows_the_tile_as_it_is_now(command):
+def test_a_tiles_button_asks_the_grid_and_shows_the_tile_as_it_is_now(button, command):
     block = _Block()
     block.overlay.has_cell_size_buttons.return_value = False
     block.overlay.has_tile_buttons.return_value = True
@@ -93,7 +98,7 @@ def test_a_tiles_button_asks_the_grid_and_shows_the_tile_as_it_is_now(command):
     commands.is_tile_locked = Mock(return_value=command == "lock_tile")
     part = CellSizeControl(block)
 
-    part.tile(command)
+    getattr(part, button)()
 
     getattr(commands, command).assert_called_once_with("A")
     block.overlay.set_tile_states.assert_called_once_with(

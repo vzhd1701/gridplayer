@@ -89,11 +89,21 @@ class CellSizeControl(VideoBlockPart):
         # nothing changed, no room: nothing laid out to tell it
         self._is_stepped = False
 
-    def tile(self, command: str):
-        """Its tile filled, fit or locked by its own button, the grid's
-        command for it named: its buttons as the tile is now."""
+    def fill_tile(self):
+        self._block._ctx.commands.fill_tile_space(self._block.video_id)
+        self._refresh_buttons()
 
-        getattr(self._block._ctx.commands, command)(self._block.video_id)
+    def fit_tile(self):
+        self._block._ctx.commands.fit_tile_to_video(self._block.video_id)
+        self._refresh_buttons()
+
+    def lock_tile(self):
+        self._block._ctx.commands.lock_tile(self._block.video_id)
+        self._refresh_buttons()
+
+    def _refresh_buttons(self):
+        """Its buttons as the tile is now, one of them having changed it."""
+
         self._are_steps_known = False
         self.sync_steps()
 

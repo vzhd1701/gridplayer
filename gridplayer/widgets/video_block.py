@@ -683,15 +683,9 @@ class VideoBlock(QWidget):
             (overlay.cell_bigger_clicked, partial(self.cell_size.step, "bigger")),
             (overlay.cell_smaller_clicked, partial(self.cell_size.step, "smaller")),
             (overlay.cell_size_clicked, self.cell_size.pick),
-            (
-                overlay.fill_space_clicked,
-                partial(self.cell_size.tile, "fill_tile_space"),
-            ),
-            (
-                overlay.fit_video_clicked,
-                partial(self.cell_size.tile, "fit_tile_to_video"),
-            ),
-            (overlay.lock_tile_clicked, partial(self.cell_size.tile, "lock_tile")),
+            (overlay.fill_space_clicked, self.cell_size.fill_tile),
+            (overlay.fit_video_clicked, self.cell_size.fit_tile),
+            (overlay.lock_tile_clicked, self.cell_size.lock_tile),
             (overlay.parameters_clicked, self.open_parameters),
             (overlay.previous_file_clicked, self.navigation.previous),
             (overlay.next_file_clicked, self.navigation.next),
