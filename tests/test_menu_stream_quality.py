@@ -30,11 +30,7 @@ class _Manager(ActiveBlockManager):
     """The manager's menu methods, without the rest of the player behind them."""
 
     def __init__(self, block):
-        self._ctx = SimpleNamespace(active_block=block)
-
-    @property
-    def is_no_active_block(self):
-        return self._ctx.active_block is None
+        self._block = block
 
 
 def _ladder(video=VIDEO_RUNGS, audio=()):
@@ -82,7 +78,7 @@ def _ticked(manager):
         for item in _menu_rows(manager)
         if item != "---"
         and item.get("check_if")
-        and item["check_if"][2] == manager._ctx.active_block.video_params.stream_quality
+        and item["check_if"][2] == manager.block.video_params.stream_quality
     ]
 
     assert len(ticked) <= 1, ticked

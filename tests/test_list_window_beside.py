@@ -61,11 +61,13 @@ class _Cell(QObject):
 @pytest.fixture
 def manager():
     parent = QWidget()
-    ctx = SimpleNamespace(active_block=None, video_blocks=MagicMock())
+    ctx = SimpleNamespace(video_blocks=MagicMock())
     ctx.video_blocks.blocks_for_ids.return_value = []
 
     app = app_of(
-        grid={"layout_order": list}, playlist={"cmd_playlist_settings": MagicMock()}
+        active_block={"block": None},
+        grid={"layout_order": list},
+        playlist={"cmd_playlist_settings": MagicMock()},
     )
     manager = ListsManager(context=ctx, app=app, parent=parent)
 
@@ -84,7 +86,7 @@ def _a_list(manager, name="Channels"):
 
 def _cell(manager, media_list):
     cell = _Cell(manager._ctx.lists, media_list)
-    manager._ctx.active_block = cell
+    manager._app.active_block.block = cell
     return cell
 
 

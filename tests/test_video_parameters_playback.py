@@ -125,10 +125,10 @@ def _manager(*kinds: dict):
         seek_sync_mode=SeekSyncMode.DISABLED,
         is_pause_sync=False,
         is_view_sync=False,
-        active_block=blocks[0],
         video_blocks=blocks,
     )
     app = app_of(
+        active_block={"block": blocks[0]},
         grid=grid_of(blocks),
         lists={"make_list_for": Mock()},
         menu={"fill_menu": Mock()},
@@ -818,11 +818,12 @@ class TestFilesAndJumps:
     def test_play_pause_turned_on_with_a_click(self, files):
         manager, _ = files
         ctx = manager._ctx
-        ctx.actions = {
+        actions = {
             "sync.play_pause": Mock(
                 trigger=lambda: setattr(ctx, "is_pause_sync", not ctx.is_pause_sync)
             )
         }
+        manager._app.actions = SimpleNamespace(by_id=actions)
         chip = _page(manager).pause_sync
 
         chip.click()

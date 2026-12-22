@@ -40,13 +40,13 @@ def _cell_size_menu(d, cell) -> list[str]:
     the menu itself: offscreen, the clipboard that one of its items asks
     is None.)"""
 
-    d.ctx.active_block = cell
+    d.make_active(cell)
     items = next(
         item[1:]
         for item in SECTIONS["video_active"]
         if isinstance(item, tuple) and item[0] == "Cell Size"
     )
-    actions = [d.ctx.actions[name] for name in items if name != "---"]
+    actions = [d.managers.actions.by_id[name] for name in items if name != "---"]
     return [
         action.title for action in actions if not action.show_if or action.show_if()
     ]
@@ -71,7 +71,9 @@ def scenario(d):
     # as Edit Grid makes it, the size it is; Fixed Grid asks for one
     d.managers.grid.make_grid_fixed()
     d.wait_until(
-        lambda: d.ctx.grid_state.mode == GridMode.FIXED, "a Fixed Grid", timeout=5
+        lambda: d.managers.grid.grid_state().mode == GridMode.FIXED,
+        "a Fixed Grid",
+        timeout=5,
     )
     d.managers.grid.cmd_resize_fixed_grid(3, 3)
     d.pump(0.5)

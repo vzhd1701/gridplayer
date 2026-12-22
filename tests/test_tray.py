@@ -86,7 +86,6 @@ class Player:
         self.window = QWidget()
 
         self.ctx = SimpleNamespace(
-            is_tray_shown=True,
             video_blocks=FakeBlocks(),
             is_video_decoding_stopped=False,
         )
@@ -96,7 +95,7 @@ class Player:
                 "remember_last_playlist": lambda: None,
                 "cmd_force_close_playlist": lambda: None,
             },
-            tray={"show_note": self._note},
+            tray={"is_shown": lambda: True, "show_note": self._note},
             video_blocks={"set_video_decoding_stopped": self._set_decoding},
         )
 
@@ -173,7 +172,7 @@ class TestClose:
     def test_quits_with_no_tray_icon_up(self, settings, player):
         settings.set("player/tray_icon", True)
         settings.set("player/close_to_tray", True)
-        player.ctx.is_tray_shown = False
+        player.manager._app.tray.is_shown = lambda: False
         player.window.show()
 
         player.window.close()
@@ -434,7 +433,7 @@ class TestTaskbar:
     def test_button_kept_with_no_tray_to_come_back_from(self, settings, player):
         settings.set("player/tray_icon", True)
         settings.set("player/hide_taskbar", True)
-        player.ctx.is_tray_shown = False
+        player.manager._app.tray.is_shown = lambda: False
 
         player.manager.apply_taskbar()
 

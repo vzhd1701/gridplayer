@@ -127,10 +127,12 @@ def manager(player, block):
     under_mouse = {"block": block}
     context = SimpleNamespace(
         under_mouse=under_mouse,
-        active_block=block,
     )
     app = app_of(
-        active_block={"get_video_block_under_mouse": lambda: under_mouse["block"]}
+        active_block={
+            "block": block,
+            "get_video_block_under_mouse": lambda: under_mouse["block"],
+        }
     )
     return ZoomSelectManager(context=context, app=app, parent=player)
 

@@ -39,7 +39,7 @@ def scenario(d):
         d.wait(1)
         d.check(
             f"{cell.title}: a click does nothing",
-            _is_playing(cell) and not d.ctx.is_single_mode,
+            _is_playing(cell) and not d.managers.single_mode.is_on,
             d.state(cell),
         )
 
@@ -70,7 +70,9 @@ def _click(d, cell, double=False):
             Qt.KeyboardModifier.NoModifier,
         ),
     )
-    d.wait_until(lambda: d.ctx.active_block is cell, f"{cell.title} is active")
+    d.wait_until(
+        lambda: d.managers.active_block.block is cell, f"{cell.title} is active"
+    )
 
     if double:
         QTest.mouseDClick(window, Qt.MouseButton.LeftButton, pos=spot)

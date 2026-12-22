@@ -29,7 +29,7 @@ class _Manager(ActiveBlockManager):
         pass
 
     def _update_active_block(self, new_active_block):
-        self._ctx.active_block = new_active_block
+        self._block = new_active_block
 
 
 @pytest.fixture
@@ -60,18 +60,18 @@ def test_a_double_click_stays_with_the_video_it_was_pressed_on(buttons):
     manager.under = small
     buttons.now = Qt.MouseButton.LeftButton
     _mouse(manager, QEvent.Type.MouseButtonPress)
-    assert manager._ctx.active_block is small
+    assert manager.block is small
 
     # shown big: the one shown big till now comes under the pointer
     manager.under = big
     manager.update_active_under_mouse()
     _mouse(manager, QEvent.Type.MouseMove)
-    assert manager._ctx.active_block is small
+    assert manager.block is small
 
     # once the button is let go of
     buttons.now = Qt.MouseButton.NoButton
     manager._check_let_go()
-    assert manager._ctx.active_block is big
+    assert manager.block is big
     assert not manager._let_go_timer.isActive()
 
 
@@ -86,7 +86,7 @@ def test_a_press_takes_the_video_under_the_pointer(buttons):
     manager.under = second
     buttons.now = Qt.MouseButton.LeftButton
     _mouse(manager, QEvent.Type.MouseButtonPress)
-    assert manager._ctx.active_block is second
+    assert manager.block is second
 
 
 class _Recording(_Manager):

@@ -46,7 +46,6 @@ def _make_grid_manager(video_ids):
     ctx = SimpleNamespace(
         video_blocks=_Blocks(video_ids),
         is_shuffle_on_load=False,
-        is_single_mode=False,
     )
     manager = GridManager(context=ctx, app=app_closing_quietly(), parent=parent)
     manager._keep_parent = parent
@@ -207,7 +206,6 @@ def test_new_cells_come_on_screen_in_place(grid_state):
     ctx = SimpleNamespace(
         video_blocks=_Cells([]),
         is_shuffle_on_load=False,
-        is_single_mode=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(grid_state)
@@ -233,7 +231,6 @@ def test_fixed_cell_spans_its_cells():
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
-        is_single_mode=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(
@@ -271,7 +268,6 @@ def test_auto_follows_the_shapes_and_the_window():
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
-        is_single_mode=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(GridState(mode=GridMode.AUTO_ROWS, is_fit=True, size=0))
@@ -309,7 +305,6 @@ def test_size_set_by_hand_ignores_the_shapes():
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
-        is_single_mode=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(GridState(mode=GridMode.AUTO_ROWS, is_fit=True, size=2))
@@ -329,7 +324,6 @@ def test_match_shapes_off_keeps_the_square_grid():
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
-        is_single_mode=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -354,7 +348,6 @@ def test_fit_shapes_gives_each_video_a_tile_of_its_shape():
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
-        is_single_mode=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -403,7 +396,6 @@ def test_fit_shapes_crops_as_much_as_allowed():
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
-        is_single_mode=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -440,7 +432,6 @@ def _two_cells_grid(shapes, mode=GridMode.AUTO_ROWS, width=1600):
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
         is_shuffle_on_load=False,
-        is_single_mode=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -668,7 +659,7 @@ def test_make_the_active_cell_bigger_and_undo(mocker):
     manager._grid_layout = GridLayout(max_rows=3, max_cols=3)
     manager._grid_layout.pack_flow(list("ABCDEF"))
     before = _cell_spans(manager)
-    manager._ctx.active_block = SimpleNamespace(video_id="B")
+    manager._app.active_block.block = SimpleNamespace(video_id="B")
 
     assert manager.is_grid_cell_steppable("bigger")
     assert not manager.is_grid_cell_steppable("smaller")
@@ -691,7 +682,7 @@ def test_no_room_to_make_it_bigger_warns():
     manager._mode = GridMode.FIXED
     manager._grid_layout = GridLayout(max_rows=2, max_cols=2)
     manager._grid_layout.pack_flow(list("ABCD"))
-    manager._ctx.active_block = SimpleNamespace(video_id="A")
+    manager._app.active_block.block = SimpleNamespace(video_id="A")
     warnings = []
     manager.warning.connect(warnings.append)
 
@@ -709,7 +700,7 @@ def test_a_cell_made_wider_by_its_own_button():
     manager._grid_layout.pack_flow(list("ABC"))
 
     # not the active one: the one whose button it is
-    manager._ctx.active_block = SimpleNamespace(video_id="A")
+    manager._app.active_block.block = SimpleNamespace(video_id="A")
     manager.cmd_step_grid_cell("wider", "C")
 
     assert manager.grid_cell_span("C") == (1, 2)
@@ -723,7 +714,7 @@ def test_cells_are_sized_only_in_a_fixed_grid_shown_whole():
     manager = _make_grid_manager(list("AB"))
     manager._grid_layout = GridLayout(max_rows=2, max_cols=2)
     manager._grid_layout.pack_flow(list("AB"))
-    manager._ctx.active_block = SimpleNamespace(video_id="A")
+    manager._app.active_block.block = SimpleNamespace(video_id="A")
 
     manager._mode = GridMode.AUTO_ROWS
     assert not manager.is_grid_cell_sizable()
@@ -731,7 +722,7 @@ def test_cells_are_sized_only_in_a_fixed_grid_shown_whole():
     manager._mode = GridMode.FIXED
     assert manager.is_grid_cell_sizable()
 
-    manager._ctx.is_single_mode = True
+    manager._app.single_mode.is_on = True
     assert not manager.is_grid_cell_sizable()
     assert not manager.is_grid_cell_steppable("bigger")
 
@@ -875,7 +866,7 @@ def test_bigger_in_fit_shapes_is_kept_in_the_grid_state_and_undone():
     manager._flow.mode = FlowMode.SHAPES
     manager._flow.ids = list("ABCDEFGH")
     manager._flow.fit_to(1600, 900, {})
-    manager._ctx.active_block = SimpleNamespace(video_id="B")
+    manager._app.active_block.block = SimpleNamespace(video_id="B")
 
     assert manager.is_grid_cell_sizable()
     assert not manager.is_grid_cell_shapable()

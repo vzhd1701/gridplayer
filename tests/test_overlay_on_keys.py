@@ -20,8 +20,8 @@ def manager(monkeypatch):
 
     manager = Mock()
     manager._invoking = False
-    manager._ctx = SimpleNamespace(active_block=object())
-    manager._app = app_of(active_block={"cmd_active": Mock()})
+    manager._ctx = SimpleNamespace()
+    manager._app = app_of(active_block={"block": object(), "cmd_active": Mock()})
     return manager
 
 
@@ -92,7 +92,7 @@ def test_not_on_another_video_left_once_the_key_closed_its_own(manager):
     other = object()
 
     def close():
-        manager._ctx.active_block = other
+        manager._app.active_block.block = other
 
     ActionsManager._run_action(
         manager, SimpleNamespace(is_enabled=True), close, is_on_active=True

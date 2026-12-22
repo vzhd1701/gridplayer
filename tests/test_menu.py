@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import QApplication, QMenu
 from gridplayer.params.menu import SECTIONS
 from gridplayer.params.static import GridMode, SeekSyncMode
 from gridplayer.player.managers.menu import MenuManager
+from tests.conftest import app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -19,7 +20,8 @@ def _submenu_names(items):
 
 def test_empty_window_menu_has_playlist_session_settings():
     manager = MenuManager(
-        context=SimpleNamespace(video_blocks=[], active_block=None),
+        context=SimpleNamespace(video_blocks=[]),
+        app=app_of(active_block={"block": None}),
         parent=None,
     )
     names = _submenu_names(manager._menu_sections())
@@ -30,7 +32,8 @@ def test_empty_window_menu_has_playlist_session_settings():
 
 def test_videos_menu_puts_all_videos_above_playlist():
     manager = MenuManager(
-        context=SimpleNamespace(video_blocks=[object()], active_block=None),
+        context=SimpleNamespace(video_blocks=[object()]),
+        app=app_of(active_block={"block": None}),
         parent=None,
     )
     names = _submenu_names(manager._menu_sections())
@@ -59,7 +62,8 @@ def test_recently_closed_is_grayed_out_with_nothing_closed(is_any_closed):
         resolve=lambda name: {"closed_videos.has_any": lambda: is_any_closed}[name]
     )
     manager = MenuManager(
-        context=SimpleNamespace(video_blocks=[], active_block=None, commands=commands),
+        context=SimpleNamespace(video_blocks=[], commands=commands),
+        app=app_of(active_block={"block": None}),
         parent=None,
     )
     menu = QMenu()
@@ -77,7 +81,8 @@ def test_fixed_grid_is_ticked_as_the_grid_mode_it_is(is_fixed):
         ]
     )
     manager = MenuManager(
-        context=SimpleNamespace(video_blocks=[], active_block=None, commands=commands),
+        context=SimpleNamespace(video_blocks=[], commands=commands),
+        app=app_of(active_block={"block": None}),
         parent=None,
     )
     menu = QMenu()
@@ -107,7 +112,8 @@ def test_sync_offset_grayed_out_unless_seeks_go_by_the_time(mode, is_enabled):
         }[command]
     )
     manager = MenuManager(
-        context=SimpleNamespace(video_blocks=[], active_block=None, commands=commands),
+        context=SimpleNamespace(video_blocks=[], commands=commands),
+        app=app_of(active_block={"block": None}),
         parent=None,
     )
     menu = QMenu()

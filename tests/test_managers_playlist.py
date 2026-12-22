@@ -67,8 +67,6 @@ def _settings_get(mocker):
 def _with_no_videos(ctx):
     """No video shown alone, for the window's title, unless said."""
 
-    if not hasattr(ctx, "is_single_mode"):
-        ctx.is_single_mode = False
     if not hasattr(ctx, "video_blocks"):
         ctx.video_blocks = []
 
@@ -82,6 +80,7 @@ def _app(ctx):
     return app_of(
         add_videos={"add_media": Mock()},
         grid={
+            "grid_state": lambda: ctx.grid_state,
             "apply_grid_config": Mock(return_value=True),
             "cmd_shuffle_layout": Mock(),
             "layout_order": list,
@@ -100,6 +99,8 @@ def _app(ctx):
             "lists_page": lambda _window: None,
         },
         single_mode={"video_shown_alone": lambda: video_shown_alone(ctx)},
+        snapshots={"snapshots": lambda: ctx.snapshots},
+        window_state={"window_state": lambda: None},
     )
 
 
@@ -1037,7 +1038,6 @@ class _NoBlocks(list):
 def _ctx_with_grid(live_grid):
     return SimpleNamespace(
         grid_state=live_grid,
-        window_state=None,
         snapshots={},
         is_shuffle_on_load=False,
         video_blocks=_NoBlocks(),

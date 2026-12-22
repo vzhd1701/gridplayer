@@ -26,7 +26,7 @@ class TileEditManager(LayoutEditManager):
             self.stop()
             return
 
-        if not self._ctx.is_single_mode and not self._app.grid.is_free():
+        if not self._app.single_mode.is_on and not self._app.grid.is_free():
             # the cells made tiles where they are, which Undo takes back
             self._app.grid.cmd_set_grid_mode(mode)
         if self._app.grid.free_page() is None:

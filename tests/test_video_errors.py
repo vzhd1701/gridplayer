@@ -1195,8 +1195,8 @@ def _fail(block, error):
 def _menu_on(block) -> ActiveBlockManager:
     """What the menu asks, and does, of the cell it is shown for."""
 
-    menu = ActiveBlockManager(context=SimpleNamespace(active_block=None))
-    menu._ctx.active_block = block
+    menu = ActiveBlockManager(context=SimpleNamespace())
+    menu._block = block
 
     return menu
 

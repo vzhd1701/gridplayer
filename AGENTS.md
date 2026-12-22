@@ -67,6 +67,9 @@ or looked up by `getattr`, the map can't see it, and the test fails on it. The
 others are not all made yet in a manager's `__init__`: call them from
 `start()` on. In tests, `app=app_of(closed_videos={"remember": ...})`
 (`tests/conftest.py`) stands in for them.
+What a manager keeps and others read is a property of it, or a method if it is
+worked out: `self._app.active_block.block`, `self._app.grid.grid_state()`. Put
+nothing new in the context (`self._ctx`) but what video blocks read.
 A video block and its parts have no `_app`: what they call of a manager is in
 its `commands`, by a bare name (`ctx.commands.lock_tile(...)`), and nothing
 else is.
@@ -141,7 +144,8 @@ than writing a harness of your own.
   * Closing the player asks "do you want to save?", which nobody answers
     (set `playlist/unsaved_changes` to `discard`), and ends the process with
     `os._exit`.
-  * The managers' context is `player._context`.
+  * The managers' context is `player._context`, the managers themselves
+    `player.app` (`d.managers`).
 * What to know when writing a scenario:
   * Wait for state, not for time. Tracks, sizes and languages are listed
     only once a video has loaded, and choosing an audio file, a size or a

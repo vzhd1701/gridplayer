@@ -29,7 +29,7 @@ def _by_name(d, name):
 
 
 def _can_reopen(d):
-    return d.ctx.actions["video.reopen_closed"].is_enabled
+    return d.managers.actions.by_id["video.reopen_closed"].is_enabled
 
 
 def _editor(d):
@@ -140,7 +140,7 @@ def scenario(d):
     first = _by_name(d, "a.mp4")
     d.managers.grid.cmd_set_grid_cell_span(first.video_id, 1, 2)
     d.pump(0.3)
-    cells = {c.video_id: c for c in d.ctx.grid_state.cells}
+    cells = {c.video_id: c for c in d.managers.grid.grid_state().cells}
     big = cells[first.video_id]
     d.check("a big cell", (big.rowspan, big.colspan) == (1, 2), big)
 
@@ -152,7 +152,7 @@ def scenario(d):
 
     editor._action_buttons["reopen"].click()
     d.wait_until(lambda: len(d.cells) == 3, "reopened from the bar")
-    cells = {c.video_id: c for c in d.ctx.grid_state.cells}
+    cells = {c.video_id: c for c in d.managers.grid.grid_state().cells}
     back = cells.get(first.video_id)
     d.check(
         "of its size, in its place",

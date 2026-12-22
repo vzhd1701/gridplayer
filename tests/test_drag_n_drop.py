@@ -109,7 +109,6 @@ def test_drop_is_replace_none_ignores_keys():
 class _Ctx:
     def __init__(self):
         self.is_drag_ui = False
-        self.is_single_mode = False
 
 
 def _make_manager():
@@ -120,7 +119,11 @@ def _make_manager():
             "grid_drop_mode": lambda: None,
         },
         window_state={"activate_window": lambda: None},
-        active_block={"get_video_block_under_mouse": lambda: object()},
+        active_block={
+            "block": None,
+            "get_video_block_under_mouse": lambda: object(),
+        },
+        single_mode={"is_on": False},
         pan={"is_pan_press": lambda _event: False},
         free_tiles={"is_tile_pressed": lambda: False},
         recent_list={"add_recent_videos": lambda _videos: None},
@@ -167,7 +170,7 @@ def test_a_drag_starts_once_the_pointer_has_gone_far_enough_on_the_screen(mocker
     is in its own, but the pointer gone 4 pixels."""
 
     manager, _parent = _make_manager()
-    manager._ctx.active_block = object()
+    manager._app.active_block.block = object()
     mocker.patch(
         "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
     )
@@ -183,7 +186,7 @@ def test_a_drag_starts_once_the_pointer_has_gone_far_enough_on_the_screen(mocker
 
 def test_a_press_on_a_free_tile_is_no_drag_of_the_video(mocker):
     manager, _parent = _make_manager()
-    manager._ctx.active_block = object()
+    manager._app.active_block.block = object()
     manager._app.free_tiles.is_tile_pressed = lambda: True
     mocker.patch(
         "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
@@ -227,7 +230,7 @@ def test_linux_uses_fake_drag_by_default(mocker):
 
 def test_linux_force_native_drag_uses_qdrag(mocker):
     manager, _parent = _make_manager()
-    manager._ctx.active_block = object()
+    manager._app.active_block.block = object()
     mocker.patch("gridplayer.player.managers.drag_n_drop.env.IS_LINUX", True)
     mocker.patch(
         "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
@@ -750,8 +753,8 @@ class TestTheMarkOverACellPlayingAList:
 
 def test_no_video_drag_in_single_mode():
     manager, _parent = _make_manager()
-    manager._ctx.is_single_mode = True
-    manager._ctx.active_block = object()
+    manager._app.single_mode.is_on = True
+    manager._app.active_block.block = object()
     manager._drag_start_position = QPoint(0, 0)
     move = QMouseEvent(
         QEvent.Type.MouseMove,

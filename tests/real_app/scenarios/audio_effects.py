@@ -163,9 +163,9 @@ def scenario(d):
     )
     d.check(
         "ticked in it",
-        d.ctx.actions["audio.night_mode"].check_if()
-        and d.ctx.actions["audio.equalizer.pop"].check_if()
-        and not d.ctx.actions["audio.equalizer.rock"].check_if(),
+        d.managers.actions.by_id["audio.night_mode"].check_if()
+        and d.managers.actions.by_id["audio.equalizer.pop"].check_if()
+        and not d.managers.actions.by_id["audio.equalizer.rock"].check_if(),
     )
     if is_mpv:
         d.wait_until(lambda: "firequalizer" in _told(block)["af"], "mpv's chain")
@@ -181,8 +181,8 @@ def scenario(d):
     block.audio.set_effects(block.video_params.audio_effects.with_band(0, 3))
     d.check(
         "Custom ticked, no preset",
-        d.ctx.actions["audio.equalizer.custom"].check_if()
-        and not d.ctx.actions["audio.equalizer.pop"].check_if(),
+        d.managers.actions.by_id["audio.equalizer.custom"].check_if()
+        and not d.managers.actions.by_id["audio.equalizer.pop"].check_if(),
     )
     d.act(block, "audio.equalizer.custom")
     d.wait_until(window.isVisible, "the window open again")

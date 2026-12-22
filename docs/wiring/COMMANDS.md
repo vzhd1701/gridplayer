@@ -12,6 +12,14 @@ parts, through `ctx.commands`. After `calls` is what other managers call of the
 manager itself, through `self._app`. One that nothing names is marked `-`.
 A manager marked with a system is there only on it.
 
+## video_driver
+
+`VideoDriverManager`
+
+```text
+calls  video_driver  video_blocks
+```
+
 ## window_state
 
 `WindowStateManager`
@@ -28,6 +36,7 @@ calls  cmd_quit                             tray
 calls  forget_minimize_pause                media_session
 calls  is_window_away                       media_session, tray
 calls  toggle_window                        tray
+calls  window_state                         playlist
 ```
 
 ## video_blocks
@@ -218,6 +227,7 @@ calls  grid_cell_room                grid_edit
 calls  grid_cell_span                grid_edit
 calls  grid_drop_mode                drag_n_drop
 calls  grid_lines                    grid_edit
+calls  grid_state                    grid_edit, playlist, settings, snapshots
 calls  grid_template_now             grid_templates
 calls  is_fixed                      grid_edit, grid_templates, layout_edit
 calls  is_free                       free_tiles, grid_edit, layout_edit, tile_edit
@@ -346,6 +356,7 @@ does   snapshots.delete  actions: func 10
 does   snapshots.load    actions: func 10
 does   snapshots.save    actions: func 10
 asks   snapshots.has     actions: show_if 20
+calls  snapshots         playlist
 ```
 
 ## closed_videos
@@ -455,6 +466,7 @@ menus  active_block.chapters_menu                actions: menu_generator 1
 menus  active_block.stream_quality_menu          actions: menu_generator 1
 menus  active_block.subtitle_track_menu          actions: menu_generator 1
 menus  active_block.video_track_menu             actions: menu_generator 1
+calls  block                                     actions, delete_file, drag_n_drop, duplicate, grid, lists, locations, menu, single_mode, video_blocks, video_parameters, zoom_select
 calls  cmd_active                                actions
 calls  get_video_block_under_mouse               drag_n_drop, pan, zoom_select
 calls  update_active_under_mouse                 layout_drag, single_mode
@@ -561,6 +573,7 @@ asks   single_mode.is_on                           actions: enable_if 1, show_if
 asks   single_mode.is_pause_background_videos      actions: check_if 1
 asks   single_mode.is_strip                        actions: check_if 3, enable_if 5
 asks   single_mode.is_strip_side                   actions: check_if 5
+calls  is_on                                       active_block, drag_n_drop, free_tiles, grid, grid_edit, grid_lines, layout_edit, tile_edit, video_blocks
 calls  strip_videos                                grid
 calls  video_shown_alone                           active_block, media_session, playlist
 ```
@@ -623,6 +636,14 @@ warning               code: widgets/video_block, widgets/video_block_audio, widg
 does   settings.open  actions: func 1
 ```
 
+## actions
+
+`ActionsManager`
+
+```text
+calls  by_id  layout_edit, menu, video_parameters
+```
+
 ## menu
 
 `MenuManager`
@@ -636,5 +657,6 @@ calls  fill_menu  video_parameters
 `TrayManager`
 
 ```text
+calls  is_shown   window_state
 calls  show_note  window_state
 ```

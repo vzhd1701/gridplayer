@@ -104,7 +104,6 @@ def _manager(
     ctx = SimpleNamespace(
         video_blocks=FakeBlocks(blocks),
         actions_manager=actions if actions is not None else FakeActions(),
-        is_single_mode=is_single_mode,
     )
 
     # in Single Mode, the one shown big: here the one in sight
@@ -118,7 +117,11 @@ def _manager(
             "is_window_away": lambda: is_away,
             "activate_window": lambda: calls.append("activate"),
         },
-        single_mode={"video_shown_alone": lambda: video_shown_alone(ctx, big)},
+        single_mode={
+            "video_shown_alone": lambda: video_shown_alone(
+                ctx, (is_single_mode and big) or None
+            )
+        },
     )
     manager = MediaSessionManager(context=ctx, app=app, parent=parent)
     manager._keep_parent = parent

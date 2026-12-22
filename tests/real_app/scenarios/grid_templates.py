@@ -40,13 +40,13 @@ def scenario(d):
     first = d.cells[0]
     d.pump(0.5)
 
-    actions = d.ctx.actions
+    actions = d.managers.actions.by_id
     d.check("no undo yet", not actions["grid.undo"].is_enabled)
     d.check("bigger cells only in Fixed Grid", actions["grid.cell.bigger"].is_skipped)
 
     d.act(first, "grid.template.1_5")
     d.pump(0.3)
-    state = d.ctx.grid_state
+    state = d.managers.grid.grid_state()
     d.check("Fixed Grid", state.mode == GridMode.FIXED, state.mode)
     d.check("the template ticked", actions["grid.template.1_5"].check_if())
     d.check(
@@ -74,7 +74,7 @@ def scenario(d):
 
     d.act(first, "grid.undo")
     d.pump(0.3)
-    state = d.ctx.grid_state
+    state = d.managers.grid.grid_state()
     d.check("undone to Auto", state.mode == GridMode.AUTO_ROWS, state.mode)
     d.check(
         "all the same size again",

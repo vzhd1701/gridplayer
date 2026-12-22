@@ -846,7 +846,7 @@ def _menus(d, block, capture, capture_layers, seen):
     # offscreen, the clipboard has no data until some is set, and "Add from
     # Clipboard" asking it raises
     QApplication.clipboard().setText("GridPlayer")
-    d.ctx.active_block = block
+    d.make_active(block)
 
     for name, flipped in (("menu", False), ("menu-other", True)):
         # the second time as for a file on this computer, with a file of
@@ -928,7 +928,7 @@ class _every_item_shown:
     two says the other."""
 
     def __init__(self, d, flipped=False):
-        self._actions = list(d.ctx.actions.values())
+        self._actions = list(d.managers.actions.by_id.values())
         self._flipped = flipped
         self._saved = []
 

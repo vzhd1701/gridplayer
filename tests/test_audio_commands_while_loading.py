@@ -2,7 +2,6 @@
 
 import logging
 from operator import attrgetter
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -24,11 +23,7 @@ AUDIO_COMMANDS = (
 class _Manager(ActiveBlockManager):
     def __init__(self, block):
         self._log = logging.getLogger("test-manager")
-        self._ctx = SimpleNamespace(active_block=block)
-
-    @property
-    def is_no_active_block(self):
-        return self._ctx.active_block is None
+        self._block = block
 
 
 def _manager(is_playable):

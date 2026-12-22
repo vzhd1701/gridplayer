@@ -23,6 +23,7 @@ from gridplayer.utils.layout.boxes import Box
 from gridplayer.utils.layout.free_tiles import MOVE, FreeTiles, TileDrag
 from gridplayer.widgets.settings_controls import SegmentedChoice, Switch, ToggleChips
 from gridplayer.widgets.tile_editor import TileEditor, TileSettings
+from tests.conftest import app_of
 
 WIDTH, HEIGHT = 600, 400
 
@@ -623,7 +624,9 @@ def test_a_key_of_the_players_qt_left_to_the_editor_does_its_action():
     actions = _actions_for_keys(play="Space")
     played = []
     actions["play"].triggered.connect(lambda: played.append(True))
-    manager = LayoutEditManager(context=SimpleNamespace(actions=actions))
+    manager = LayoutEditManager(
+        context=SimpleNamespace(), app=app_of(actions={"by_id": actions})
+    )
 
     manager._key_pressed(
         QKeyEvent(
@@ -639,7 +642,9 @@ def test_a_key_of_a_disabled_action_does_nothing_from_the_editor():
     actions["play"].setEnabled(False)
     played = []
     actions["play"].triggered.connect(lambda: played.append(True))
-    manager = LayoutEditManager(context=SimpleNamespace(actions=actions))
+    manager = LayoutEditManager(
+        context=SimpleNamespace(), app=app_of(actions={"by_id": actions})
+    )
 
     manager._key_pressed(
         QKeyEvent(

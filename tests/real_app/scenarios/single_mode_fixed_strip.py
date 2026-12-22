@@ -57,20 +57,20 @@ def scenario(d):
 
     d.check(
         "no strip items in the grid's menu",
-        not d.ctx.actions["single_mode.strip.fixed"].show_if()
-        and not d.ctx.actions["single_mode.strip_side.left"].show_if(),
+        not d.managers.actions.by_id["single_mode.strip.fixed"].show_if()
+        and not d.managers.actions.by_id["single_mode.strip_side.left"].show_if(),
     )
 
     d.act(d.cells[0], "single_mode.toggle")
     d.pump(0.5)
-    d.check("single mode", d.ctx.is_single_mode)
+    d.check("single mode", d.managers.single_mode.is_on)
     d.check(
         "the strip items in Single Mode's",
-        d.ctx.actions["single_mode.strip.fixed"].show_if(),
+        d.managers.actions.by_id["single_mode.strip.fixed"].show_if(),
     )
     d.check(
         "the sides greyed out with no strip",
-        not d.ctx.actions["single_mode.strip_side.left"].is_enabled,
+        not d.managers.actions.by_id["single_mode.strip_side.left"].is_enabled,
     )
 
     d.act(d.cells[0], "single_mode.strip.fixed")
@@ -140,6 +140,6 @@ def scenario(d):
 
     # a double click on the held place: out of Single Mode
     _double_click(d, _held(d))
-    d.check("single mode left", not d.ctx.is_single_mode)
+    d.check("single mode left", not d.managers.single_mode.is_on)
     d.check("no held place after", not _held(d).isVisible())
     d.check("all in sight", all(c.isVisible() for c in d.cells))

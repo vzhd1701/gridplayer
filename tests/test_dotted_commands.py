@@ -119,8 +119,8 @@ def test_a_command_named_for_all_blocks_is_there(command):
 
 
 def _active_manager(block):
-    manager = ActiveBlockManager(context=SimpleNamespace(active_block=None))
-    manager._ctx.active_block = block
+    manager = ActiveBlockManager(context=SimpleNamespace())
+    manager._block = block
     return manager
 
 

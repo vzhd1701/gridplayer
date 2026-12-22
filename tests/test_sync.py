@@ -438,12 +438,11 @@ def _stub(name, is_hidden=False):
     return block
 
 
-def _manager(*blocks, **ctx):
+def _manager(*blocks, is_single_mode=False, **ctx):
     # what SingleModeManager always gives the context
-    context = SimpleNamespace(
-        **{"is_single_mode": False, "is_pause_background_videos": False, **ctx}
-    )
-    manager = VideoBlocksManager(context=context, parent=None)
+    context = SimpleNamespace(**{"is_pause_background_videos": False, **ctx})
+    app = app_of(active_block={"block": None}, single_mode={"is_on": is_single_mode})
+    manager = VideoBlocksManager(context=context, app=app, parent=None)
 
     for block in blocks:
         context.video_blocks.append(block)
@@ -768,14 +767,17 @@ def grid(tmp_path):
 
     parent = QWidget()
     context = Context()
-    context.video_driver = lambda: VideoFrameDummy
     context.bookmarks = BookmarksRegistry()
     context.lists = MediaListsRegistry()
     context.commands = MagicMock()
     # what SingleModeManager always gives the context
-    context.is_single_mode = False
     context.is_pause_background_videos = False
-    manager = VideoBlocksManager(context=context, parent=parent)
+    app = app_of(
+        active_block={"block": None},
+        single_mode={"is_on": False},
+        video_driver={"video_driver": lambda: VideoFrameDummy},
+    )
+    manager = VideoBlocksManager(context=context, app=app, parent=parent)
     blocks = []
 
     def _add(count=1):

@@ -1,6 +1,7 @@
 from collections import Counter
 from operator import attrgetter
 from pathlib import Path
+from typing import Any
 
 from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QCursor
@@ -133,7 +134,9 @@ class ActiveBlockManager(ManagerBase):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
-        self._ctx.active_block = None
+        # typed as any: whether there is one is asked first, by a method of its
+        # own, which ty doesn't see through
+        self._block: Any = None
 
         self._let_go_timer = QTimer(self)
         self._let_go_timer.setInterval(LET_GO_CHECK_MS)
@@ -225,8 +228,15 @@ class ActiveBlockManager(ManagerBase):
         }
 
     @property
+    def block(self) -> VideoBlock | None:
+        """The video under the pointer, which the keys and its menu act on, or
+        the one in sight if there is only one."""
+
+        return self._block
+
+    @property
     def is_no_active_block(self):
-        return self._ctx.active_block is None
+        return self._block is None
 
     def cmd_active(self, command: str, *args):
         if self.is_no_active_block:
@@ -239,38 +249,38 @@ class ActiveBlockManager(ManagerBase):
             return None
 
         # a dotted name, "bookmarks.next", reaches a part of the block
-        return attrgetter(command)(self._ctx.active_block)(*args)
+        return attrgetter(command)(self._block)(*args)
 
     def is_active_initialized(self):
         if self.is_no_active_block:
             return False
 
-        return self._ctx.active_block.is_video_initialized
+        return self._block.is_video_initialized
 
     def is_active_playable(self):
         if self.is_no_active_block:
             return False
 
-        return self._ctx.active_block.is_playable
+        return self._block.is_playable
 
     def is_active_pausable(self):
         if self.is_no_active_block:
             return False
 
-        return self._ctx.active_block.is_pausable
+        return self._block.is_pausable
 
     def is_active_stoppable(self):
         if self.is_no_active_block:
             return False
 
-        return self._ctx.active_block.is_stoppable
+        return self._block.is_stoppable
 
     def is_active_param_set_to(self, param_name, param_value):
         if self.is_no_active_block:
             return False
 
         # a part of one, as "audio_effects.levelling", by its dotted name
-        active_video_param = attrgetter(param_name)(self._ctx.active_block.video_params)
+        active_video_param = attrgetter(param_name)(self._block.video_params)
 
         return active_video_param == param_value
 
@@ -281,7 +291,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
-        if self._ctx.active_block.video_params.crop_ratio == NO_CROP_RATIO:
+        if self._block.video_params.crop_ratio == NO_CROP_RATIO:
             return True
 
         return self.is_active_crop_listed() and not self.is_active_list_crop_ratio()
@@ -293,7 +303,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
-        params = self._ctx.active_block.video_params
+        params = self._block.video_params
 
         return is_crop_unpicked(params.crop_ratio, params.crop)
 
@@ -304,7 +314,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
-        picked = self._ctx.active_block.video_params.aspect_ratio
+        picked = self._block.video_params.aspect_ratio
 
         if picked == OWN_ASPECT_RATIO:
             return True
@@ -314,16 +324,12 @@ class ActiveBlockManager(ManagerBase):
     def is_active_list_aspect_ratio(self):
         """Its list says what aspect ratio to show it in."""
 
-        return self.is_active_has_video() and bool(
-            self._ctx.active_block.list_aspect_ratio
-        )
+        return self.is_active_has_video() and bool(self._block.list_aspect_ratio)
 
     def is_active_list_crop_ratio(self):
         """Its list says what shape to cut it to."""
 
-        return self.is_active_has_video() and bool(
-            self._ctx.active_block.list_crop_ratio
-        )
+        return self.is_active_has_video() and bool(self._block.list_crop_ratio)
 
     def is_active_crop_custom(self):
         """Cut by margins of its own, to no shape picked."""
@@ -331,14 +337,14 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
-        params = self._ctx.active_block.video_params
+        params = self._block.video_params
 
         return not params.crop_ratio and any(params.crop)
 
     def active_list_aspect_ratio_title(self) -> str:
         """The aspect ratio the video's list says: "4:3 (list)"."""
 
-        block = self._ctx.active_block
+        block = self._block
         ratio = "" if block is None else block.list_aspect_ratio
 
         #: the aspect ratio the list gives the video, as "16:9 (list)"
@@ -347,7 +353,7 @@ class ActiveBlockManager(ManagerBase):
     def active_list_crop_ratio_title(self) -> str:
         """The shape the video's list says to cut it to: "16:9 (list)"."""
 
-        block = self._ctx.active_block
+        block = self._block
         ratio = "" if block is None else block.list_crop_ratio
 
         #: the crop the list gives the video, as "16:9 (list)"
@@ -357,25 +363,25 @@ class ActiveBlockManager(ManagerBase):
         if not self.is_active_initialized():
             return False
 
-        return self._ctx.active_block.is_seekable
+        return self._block.is_seekable
 
     def is_active_still(self):
-        return self.is_active_initialized() and self._ctx.active_block.is_still
+        return self.is_active_initialized() and self._block.is_still
 
     def is_active_picture(self):
-        return self.is_active_initialized() and self._ctx.active_block.is_picture
+        return self.is_active_initialized() and self._block.is_picture
 
     def is_active_live(self):
         if not self.is_active_initialized():
             return False
 
-        return self._ctx.active_block.is_live
+        return self._block.is_live
 
     def is_active_local_file(self):
         if not self.is_active_playable():
             return False
 
-        return isinstance(self._ctx.active_block.video_params.uri, Path)
+        return isinstance(self._block.video_params.uri, Path)
 
     def is_active_playing_file(self):
         """Played from a file, not over the network: a .strm file's link is
@@ -384,7 +390,7 @@ class ActiveBlockManager(ManagerBase):
         if not self.is_active_playable():
             return False
 
-        return self._ctx.active_block.is_playing_file
+        return self._block.is_playing_file
 
     def is_active_navigable(self):
         """Whether the active video has others to go on to: a file of the
@@ -394,7 +400,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
-        block = self._ctx.active_block
+        block = self._block
 
         if block.media_list is not None:
             return True
@@ -405,13 +411,13 @@ class ActiveBlockManager(ManagerBase):
         if not self.is_active_initialized():
             return False
 
-        return bool(self._ctx.active_block.audio.tracks)
+        return bool(self._block.audio.tracks)
 
     def is_active_has_video(self):
         if not self.is_active_initialized():
             return False
 
-        return bool(self._ctx.active_block.video_tracks)
+        return bool(self._block.video_tracks)
 
     def is_deinterlace_mode_possible(self, mode):
         """Greyed out where this MPV's FFmpeg hasn't got the mode's filters.
@@ -445,13 +451,13 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
-        return self._ctx.active_block.video_driver.media_lib == MediaLib.MPV
+        return self._block.video_driver.media_lib == MediaLib.MPV
 
     def is_active_multistream(self):
         if self.is_no_active_block:
             return False
 
-        return len(self._ctx.active_block.streams) > 1
+        return len(self._block.streams) > 1
 
     def is_active_audio_language(self, language):
         """Ticked only where the viewer named this language themselves.
@@ -472,7 +478,7 @@ class ActiveBlockManager(ManagerBase):
         """
 
         selection = self._active_audio_selection()
-        block = self._ctx.active_block
+        block = self._block
 
         if isinstance(selection, AudioExternal):
             if block.audio.external_tracks.get(track_id) != selection.file:
@@ -493,7 +499,7 @@ class ActiveBlockManager(ManagerBase):
         row it landed on rather than the row it was made on.
         """
 
-        block = self._ctx.active_block
+        block = self._block
 
         if self.is_no_active_block:
             return False
@@ -511,7 +517,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
-        return self._ctx.active_block.video_params.audio_device is None
+        return self._block.video_params.audio_device is None
 
     def is_active_audio_device_missing(self) -> bool:
         """Whether what this video asked for is not here to be asked for."""
@@ -519,7 +525,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
-        block = self._ctx.active_block
+        block = self._block
 
         chosen = block.video_params.audio_device
 
@@ -538,13 +544,13 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return None
 
-        return self._ctx.active_block.video_params.audio_selection
+        return self._block.video_params.audio_selection
 
     def is_active_has_subtitles(self):
         if not self.is_active_initialized():
             return False
 
-        return self._ctx.active_block.subtitles.has_any
+        return self._block.subtitles.has_any
 
     def is_active_subtitle_track(self, track_id):
         """Ticked where this track is the one that was named by hand.
@@ -559,7 +565,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
-        block = self._ctx.active_block
+        block = self._block
 
         if isinstance(selection, SubtitleExternal):
             if block.subtitles.external_tracks.get(track_id) != selection.file:
@@ -595,19 +601,19 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return None
 
-        return self._ctx.active_block.video_params.subtitle_selection
+        return self._block.video_params.subtitle_selection
 
     def is_active_has_chapters(self):
         if not self.is_active_seekable():
             return False
 
-        return bool(self._ctx.active_block.chapters.all)
+        return bool(self._block.chapters.all)
 
     def is_active_chapter_playing(self, index) -> bool:
         if self.is_no_active_block:
             return False
 
-        return self._ctx.active_block.chapters.playing == index
+        return self._block.chapters.playing == index
 
     def is_active_chapter_reachable(self, index) -> bool:
         """Grayed out where the loop leaves the chapter out altogether."""
@@ -615,7 +621,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
-        return self._ctx.active_block.chapters.is_reachable(index)
+        return self._block.chapters.is_reachable(index)
 
     def menu_generator_chapters(self):
         """Every chapter of the file, with where it starts beside its name."""
@@ -623,7 +629,7 @@ class ActiveBlockManager(ManagerBase):
         if not self.is_active_has_chapters():
             return []
 
-        block = self._ctx.active_block
+        block = self._block
         length_ms = block.video_driver.length
 
         return [
@@ -645,13 +651,13 @@ class ActiveBlockManager(ManagerBase):
         if not self.is_active_seekable():
             return False
 
-        return bool(self._ctx.active_block.bookmarks)
+        return bool(self._block.bookmarks)
 
     def is_active_bookmark_here(self, index) -> bool:
         if self.is_no_active_block:
             return False
 
-        return self._ctx.active_block.bookmarker.here == index
+        return self._block.bookmarker.here == index
 
     def is_active_bookmark_reachable(self, index) -> bool:
         """Grayed out outside the loop, and past the end of what plays."""
@@ -659,7 +665,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
-        return self._ctx.active_block.bookmarker.is_reachable_at(index)
+        return self._block.bookmarker.is_reachable_at(index)
 
     def menu_generator_bookmarks(self):
         """Every bookmark of the video, its marker in its colour before its
@@ -668,7 +674,7 @@ class ActiveBlockManager(ManagerBase):
         if not self.is_active_has_bookmarks():
             return []
 
-        block = self._ctx.active_block
+        block = self._block
         length_ms = block.video_driver.length
 
         return [
@@ -692,7 +698,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return []
 
-        standing, video_rungs, audio_rungs = stream_qualities(self._ctx.active_block)
+        standing, video_rungs, audio_rungs = stream_qualities(self._block)
 
         standing_items = []
         for quality, title, _is_playing in standing:
@@ -710,7 +716,7 @@ class ActiveBlockManager(ManagerBase):
         )
 
     def menu_generator_video_track(self):
-        if self.is_no_active_block or not self._ctx.active_block.video_tracks:
+        if self.is_no_active_block or not self._block.video_tracks:
             return {}
 
         menu = [
@@ -733,7 +739,7 @@ class ActiveBlockManager(ManagerBase):
                 "is_choice": True,
                 "show_if": "active_block.is_initialized",
             }
-            for track_id, track in self._ctx.active_block.video_tracks.items()
+            for track_id, track in self._block.video_tracks.items()
         ]
 
         return menu
@@ -753,7 +759,7 @@ class ActiveBlockManager(ManagerBase):
 
         external = self._external_audio_menu_items()
 
-        if not self._ctx.active_block.audio.tracks:
+        if not self._block.audio.tracks:
             # a silent video has nothing to choose between, but what is
             # lying next to it is the whole point of looking
             return external or {}
@@ -788,7 +794,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return {}
 
-        devices = self._ctx.active_block.audio.devices
+        devices = self._block.audio.devices
 
         if not devices:
             return {}
@@ -819,7 +825,7 @@ class ActiveBlockManager(ManagerBase):
         row is how the choice is cleared for good.
         """
 
-        block = self._ctx.active_block
+        block = self._block
 
         chosen = block.video_params.audio_device
 
@@ -848,7 +854,7 @@ class ActiveBlockManager(ManagerBase):
         lists, and read as two.
         """
 
-        block = self._ctx.active_block
+        block = self._block
 
         if not block.is_local_file:
             return []
@@ -912,7 +918,7 @@ class ActiveBlockManager(ManagerBase):
         not look as though nothing was opened.
         """
 
-        block = self._ctx.active_block
+        block = self._block
 
         file_path = block.audio.attached_file
 
@@ -961,7 +967,7 @@ class ActiveBlockManager(ManagerBase):
         same way the stream ladder marks the rung it came to.
         """
 
-        block = self._ctx.active_block
+        block = self._block
 
         languages = block.stream.audio_language_options
 
@@ -1010,7 +1016,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return {}
 
-        block = self._ctx.active_block
+        block = self._block
 
         external = self._external_subtitle_menu_items()
         site = self._site_subtitle_menu_items()
@@ -1046,7 +1052,7 @@ class ActiveBlockManager(ManagerBase):
         a box, where they can be typed for.
         """
 
-        subtitles = self._ctx.active_block.subtitles
+        subtitles = self._block.subtitles
         showing = subtitles.site_showing
 
         rows = [
@@ -1075,7 +1081,7 @@ class ActiveBlockManager(ManagerBase):
         subtitled passages, which is exactly who wants this row.
         """
 
-        if self._ctx.active_block.subtitles.default_track_id is None:
+        if self._block.subtitles.default_track_id is None:
             return []
 
         return [
@@ -1093,7 +1099,7 @@ class ActiveBlockManager(ManagerBase):
         """Going back to the languages asked for, from a track picked by hand."""
 
         return {
-            "title": preferred_subtitle_title(self._ctx.active_block),
+            "title": preferred_subtitle_title(self._block),
             "icon": "empty",
             "func": ("active_block.do", "subtitles.apply_preference"),
             "check_if": "active_block.is_subtitle_preferred",
@@ -1109,7 +1115,7 @@ class ActiveBlockManager(ManagerBase):
         mark is the only place the pane says which one answered it.
         """
 
-        block = self._ctx.active_block
+        block = self._block
 
         external_ids = set(block.subtitles.external_track_ids)
         showing = block.subtitles.track_showing
@@ -1136,7 +1142,7 @@ class ActiveBlockManager(ManagerBase):
         name of the file it came from.
         """
 
-        block = self._ctx.active_block
+        block = self._block
 
         if not block.is_local_file:
             return []
@@ -1195,7 +1201,7 @@ class ActiveBlockManager(ManagerBase):
     def _attached_subtitle_menu_items(self):
         """A row for every track the files already handed over brought."""
 
-        block = self._ctx.active_block
+        block = self._block
         showing = block.subtitles.track_showing
 
         return [
@@ -1218,7 +1224,7 @@ class ActiveBlockManager(ManagerBase):
         """
 
         return {
-            "title": preferred_audio_title(self._ctx.active_block),
+            "title": preferred_audio_title(self._block),
             "icon": "empty",
             "func": ("active_block.do", "audio.apply_preference"),
             "check_if": "active_block.is_audio_preferred",
@@ -1236,7 +1242,7 @@ class ActiveBlockManager(ManagerBase):
         # its place, say.
         if (
             QApplication.mouseButtons() != Qt.MouseButton.NoButton
-            and self._ctx.active_block is not None
+            and self._block is not None
         ):
             self._let_go_timer.start()
             return
@@ -1296,7 +1302,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             next_active = blocks[0]
         else:
-            next_block_index = (blocks.index(self._ctx.active_block) + 1) % len(blocks)
+            next_block_index = (blocks.index(self._block) + 1) % len(blocks)
             next_active = blocks[next_block_index]
 
         self._update_active_block(next_active)
@@ -1309,7 +1315,7 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             next_active = blocks[-1]
         else:
-            next_block_index = (blocks.index(self._ctx.active_block) - 1) % len(blocks)
+            next_block_index = (blocks.index(self._block) - 1) % len(blocks)
             next_active = blocks[next_block_index]
 
         self._update_active_block(next_active)
@@ -1322,8 +1328,8 @@ class ActiveBlockManager(ManagerBase):
         menu or a dialog open too, which leaves the active one as it is
         otherwise: what it did can have closed it."""
 
-        if self._ctx.active_block in closed:
-            self._ctx.active_block = None
+        if self._block in closed:
+            self._block = None
 
             # the one video left in sight, as with the pointer off the videos
             alone = self._app.single_mode.video_shown_alone()
@@ -1341,20 +1347,20 @@ class ActiveBlockManager(ManagerBase):
         if new_active_block is None:
             new_active_block = self._app.single_mode.video_shown_alone()
 
-        old_active_block = self._ctx.active_block
-        self._ctx.active_block = new_active_block
+        old_active_block = self._block
+        self._block = new_active_block
 
         # Asked at every move of the mouse: told only once, its overlay is
         # painted anew each time it is
-        new_active = self._ctx.active_block
+        new_active = self._block
         if new_active is not None and new_active.is_active is not is_marked:
             new_active.is_active = is_marked
 
-        if self._ctx.active_block != old_active_block:
+        if self._block != old_active_block:
             if old_active_block is not None:
                 old_active_block.is_active = False
 
-            self.active_block_change.emit(self._ctx.active_block)
+            self.active_block_change.emit(self._block)
 
     def get_video_block_under_mouse(self) -> VideoBlock | None:
         return self.get_video_block_at(QCursor.pos())
@@ -1368,7 +1374,7 @@ class ActiveBlockManager(ManagerBase):
 
         # the one in front, where Free Tiles has one over another
         found = topmost(visible_blocks_under_pos)
-        if found is None and self._ctx.is_single_mode:
+        if found is None and self._app.single_mode.is_on:
             # the big video's place held in the Fixed Strip stands for it
             return self._app.grid.strip_held_video_at(global_pos)
         return found

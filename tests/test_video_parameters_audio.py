@@ -158,10 +158,9 @@ def setup():
         seek_sync_mode=SeekSyncMode.DISABLED,
         is_pause_sync=False,
         is_view_sync=False,
-        active_block=blocks[0],
         video_blocks=blocks,
     )
-    app = app_of(grid=grid_of(blocks))
+    app = app_of(active_block={"block": blocks[0]}, grid=grid_of(blocks))
     manager = VideoParametersManager(context=ctx, app=app, parent=player)
     manager.open_for_active("sound")
 

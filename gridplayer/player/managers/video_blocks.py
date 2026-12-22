@@ -339,7 +339,7 @@ class VideoBlocksManager(ManagerBase):
         leader = next(
             (
                 vb
-                for vb in (self._ctx.active_block, *self._ctx.video_blocks)
+                for vb in (self._app.active_block.block, *self._ctx.video_blocks)
                 if vb is not None and vb.is_video_initialized and vb.is_seekable
             ),
             None,
@@ -564,8 +564,8 @@ class VideoBlocksManager(ManagerBase):
         if len(blocks) < 2:
             return
 
-        active = self._ctx.active_block
-        first = active if active in blocks else blocks[0]
+        active = self._app.active_block.block
+        first = active if active is not None and active in blocks else blocks[0]
         shared_ms = first.sync.shared_time(first.arriving_time)
 
         for vb in blocks:
@@ -689,7 +689,7 @@ class VideoBlocksManager(ManagerBase):
             return
 
         is_kept_paused = (
-            self._ctx.is_single_mode and self._ctx.is_pause_background_videos
+            self._app.single_mode.is_on and self._ctx.is_pause_background_videos
         )
 
         for vb in self._ctx.video_blocks:
@@ -1030,7 +1030,7 @@ class VideoBlocksManager(ManagerBase):
 
     def _add_video_block(self, video, place=None):
         vb = VideoBlock(
-            video_driver=self._ctx.video_driver,
+            video_driver=self._app.video_driver.video_driver(),
             context=self._ctx,
             parent=self.parent(),
         )

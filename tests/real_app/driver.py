@@ -122,12 +122,18 @@ class Driver:
 
     # -- doing things
 
+    def make_active(self, block) -> None:
+        """The cell the menu and the keys act on, as with the pointer on it,
+        but not marked so; None for none."""
+
+        self.managers.active_block._block = block
+
     def act(self, block, action: str) -> None:
         """Choose a menu item or press its key: an action of params/actions/,
         by its id, for this cell."""
 
-        self.ctx.active_block = block
-        item = self.ctx.actions[action]
+        self.make_active(block)
+        item = self.managers.actions.by_id[action]
         self._step(f"action {action!r}", enabled=item.is_enabled)
         item.trigger()
         self.pump()
@@ -135,7 +141,7 @@ class Driver:
     def run(self, block, *command):
         """Run a command as the menus name it: ("active_block.do", "loop.reset")."""
 
-        self.ctx.active_block = block
+        self.make_active(block)
         self._step(f"command {command!r}")
         result = self.ctx.commands.resolve(command)()
         self.pump()
@@ -179,14 +185,14 @@ class Driver:
             self.fail(f"no {title!r} in {generator}: {[t for t, _ in entries]}")
             return False
 
-        self.ctx.active_block = block
+        self.make_active(block)
         self._step(f"choose {title!r} in {generator}")
         self.ctx.commands.resolve(chosen["func"])()
         self.pump()
         return True
 
     def _menu(self, block, generator):
-        self.ctx.active_block = block
+        self.make_active(block)
 
         for template in self.ctx.commands.resolve(generator)():
             if not isinstance(template, dict):

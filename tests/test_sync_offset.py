@@ -21,6 +21,7 @@ from gridplayer.widgets.video_block_sync import (
     SyncControl,
     SyncHold,
 )
+from tests.conftest import app_of
 
 LENGTH_MS = 60_000
 
@@ -92,8 +93,8 @@ def _manager(*cells):
     )
     manager.has_offsets = partial(VideoBlocksManager.has_offsets, manager)
     manager._ctx.is_pause_sync = True
+    manager._app = app_of(active_block={"block": None}, single_mode={"is_on": False})
     # what SingleModeManager always gives the context
-    manager._ctx.is_single_mode = False
     manager._ctx.is_pause_background_videos = False
     return manager
 
@@ -1071,7 +1072,7 @@ class TestSettingIt:
 class TestLineUp:
     def _manager(self, *cells, active=None):
         manager = _manager(*cells)
-        manager._ctx.active_block = active
+        manager._app.active_block.block = active
         manager._lined_up = partial(VideoBlocksManager._lined_up, manager)
         manager.set_seek_sync_mode = MagicMock()
         return manager
@@ -1210,7 +1211,7 @@ class TestAllSeeks:
 
     def _manager(self, *cells, active=None):
         manager = _manager(*cells)
-        manager._ctx.active_block = active
+        manager._app.active_block.block = active
         manager.parent = lambda: None
         manager._to_each = MagicMock()
         manager._seek_by_leader = partial(VideoBlocksManager._seek_by_leader, manager)
@@ -1284,7 +1285,7 @@ def test_lined_up_a_held_one_plays_with_the_others():
     held = Cell(-30_000)
     held.sync.go_to(10_000)
     manager = _manager(a, held)
-    manager._ctx.active_block = a
+    manager._app.active_block.block = a
     manager._lined_up = partial(VideoBlocksManager._lined_up, manager)
 
     VideoBlocksManager.line_up_offsets(manager)

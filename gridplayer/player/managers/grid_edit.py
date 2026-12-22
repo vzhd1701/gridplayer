@@ -53,7 +53,7 @@ class GridEditManager(LayoutEditManager):
             self.stop()
         elif self._app.tile_edit.is_editing():
             self._app.tile_edit.cmd_edit_free_tiles()
-        elif self._ctx.is_single_mode:
+        elif self._app.single_mode.is_on:
             return
         elif self._app.grid.is_free() or self._app.grid.is_mode(GridMode.AUTO_SHAPES):
             self._app.tile_edit.cmd_edit_free_tiles()
@@ -65,7 +65,7 @@ class GridEditManager(LayoutEditManager):
             self.stop()
             return
 
-        if self._ctx.is_single_mode or not self._app.grid.make_grid_fixed():
+        if self._app.single_mode.is_on or not self._app.grid.make_grid_fixed():
             return
 
         self._app.grid.set_grid_editing(True)
@@ -109,11 +109,11 @@ class GridEditManager(LayoutEditManager):
         if self._editor is None:
             return
 
-        if self._ctx.is_single_mode or not self._app.grid.is_fixed():
+        if self._app.single_mode.is_on or not self._app.grid.is_fixed():
             self._leave()
             return
 
-        state = self._ctx.grid_state
+        state = self._app.grid.grid_state()
         cells = []
         for cell in state.cells:
             name = self._name_of(cell.video_id)

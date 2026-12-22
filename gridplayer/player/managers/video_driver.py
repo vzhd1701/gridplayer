@@ -21,8 +21,6 @@ class VideoDriverManager(ManagerBase):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
-        self._ctx.video_driver = self.video_driver
-
         # one for each kind of VLC process: after a change of driver put off
         # until a restart, videos of both can be open
         self._process_managers = {}

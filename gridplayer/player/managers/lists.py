@@ -725,7 +725,7 @@ class ListsManager(ManagerBase):
         self._registry.forget_left(self._lists_in_use())
 
     def is_active_list_cell(self) -> bool:
-        block = self._ctx.active_block
+        block = self._app.active_block.block
 
         return block is not None and block.media_list is not None
 
@@ -736,7 +736,7 @@ class ListsManager(ManagerBase):
         """A cell to make a list of or edit the list of: one with a video,
         and not one still waiting for its list to be read."""
 
-        block = self._ctx.active_block
+        block = self._app.active_block.block
 
         return (
             block is not None
@@ -748,7 +748,7 @@ class ListsManager(ManagerBase):
         """The List window of the active cell's list; a cell that plays one
         video is asked about first, and made to play a list if so."""
 
-        block = self._ctx.active_block
+        block = self._app.active_block.block
 
         if block is None or block.video_params is None or self._reading_for:
             return

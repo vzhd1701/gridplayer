@@ -206,10 +206,16 @@ class ActionsManager(ManagerBase):
         self._invoking = False
         self._wheel_notches = WheelNotches()
 
-        self._ctx.actions = self._make_actions()
+        self._actions = self._make_actions()
         self._ctx.actions_manager = self
 
         self.apply_bindings()
+
+    @property
+    def by_id(self) -> dict[str, QDynamicAction]:
+        """Every action there is."""
+
+        return self._actions
 
     @property
     def event_map(self):
@@ -261,13 +267,13 @@ class ActionsManager(ManagerBase):
         parent = self.parent()
 
         # Phase 1: detach and clear every action so no stale chords remain
-        for action in self._ctx.actions.values():
+        for action in self._actions.values():
             if action in parent.actions():
                 parent.removeAction(action)
             action.setShortcuts([])
 
         # Phase 2: apply normalized keyboard / mouse bindings
-        for cmd_name, action in self._ctx.actions.items():
+        for cmd_name, action in self._actions.items():
             if action.menu_generator:
                 continue
 
@@ -306,7 +312,7 @@ class ActionsManager(ManagerBase):
 
     def trigger(self, action_id: str) -> bool:
         """Invoke an action the same way a menu/shortcut would."""
-        action = self._ctx.actions.get(action_id)
+        action = self._actions.get(action_id)
         if action is None or action.menu_generator:
             return False
 
@@ -333,7 +339,7 @@ class ActionsManager(ManagerBase):
     def is_action_available(self, action_id: str) -> bool:
         """Whether an action would do anything, as its menu item shows."""
 
-        action = self._ctx.actions.get(action_id)
+        action = self._actions.get(action_id)
         if action is None or action.menu_generator:
             return False
 
@@ -392,7 +398,7 @@ class ActionsManager(ManagerBase):
         if action_id is None or not self.is_action_available(action_id):
             return False
 
-        self._ctx.actions[action_id].trigger()
+        self._actions[action_id].trigger()
         return True
 
     def _make_actions(self) -> dict[str, QDynamicAction]:
@@ -440,7 +446,7 @@ class ActionsManager(ManagerBase):
         if self._invoking or not action.is_enabled:
             return
 
-        acted_on = self._ctx.active_block if is_on_active else None
+        acted_on = self._app.active_block.block if is_on_active else None
 
         self._invoking = True
         try:
@@ -456,7 +462,7 @@ class ActionsManager(ManagerBase):
         # another in sight, which it never touched
         if (
             acted_on is not None
-            and acted_on is self._ctx.active_block
+            and acted_on is self._app.active_block.block
             and PlaylistSettings().get("playlist/overlay_on_keys")
             and QApplication.activeWindow() is not None
         ):

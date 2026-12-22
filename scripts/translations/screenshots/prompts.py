@@ -326,7 +326,7 @@ def _grid(d, window, block, managers):
     with _set(grid._layout, "free_capacity", lambda: 1):
         window("grid-full", lambda: grid._clip_videos([None] * 4))
 
-    d.ctx.active_block = block
+    d.make_active(block)
     with _set(grid, "free_capacity", lambda: 0):
         window("grid-no-room-copy", managers["duplicate"].cmd_duplicate_active)
 

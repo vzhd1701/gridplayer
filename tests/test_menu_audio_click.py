@@ -169,11 +169,7 @@ class _Block(QObject):
 class _Manager(ActiveBlockManager):
     def __init__(self, block):
         self._log = logging.getLogger("test-manager")
-        self._ctx = SimpleNamespace(active_block=block)
-
-    @property
-    def is_no_active_block(self):
-        return self._ctx.active_block is None
+        self._block = block
 
 
 # an unparented QAction is collected the moment the test lets go of it,
@@ -208,8 +204,8 @@ def _submenu(block):
 
     actions_manager = SimpleNamespace(
         # the same context as the active block manager's, as in the player
-        _ctx=SimpleNamespace(commands=commands, active_block=block),
-        _app=app_of(active_block={"cmd_active": manager.cmd_active}),
+        _ctx=SimpleNamespace(commands=commands),
+        _app=app_of(active_block={"block": block, "cmd_active": manager.cmd_active}),
         parent=lambda: parent,
         _invoking=False,
     )

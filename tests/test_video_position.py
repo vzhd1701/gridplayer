@@ -907,7 +907,7 @@ class TestWhereTheZoomGoesAbout:
 
 
 def test_the_menu_says_where_it_was_opened_while_it_is_open():
-    context = SimpleNamespace(video_blocks=[], active_block=None)
+    context = SimpleNamespace(video_blocks=[])
     app = app_of(grid={"get_cell_at": lambda _pos: None, "set_add_anchor": Mock()})
     manager = MenuManager(context=context, app=app, parent=None)
     seen = []

@@ -140,7 +140,7 @@ def scenario(d):
 
     grid = d.player._managers_inst["grid"]
     a, b, c = (_by_name(d, name).video_id for name in ("a.mp4", "b.mp4", "c.mp4"))
-    actions = d.ctx.actions
+    actions = d.managers.actions.by_id
 
     d.act(d.cells[0], "grid.edit")
     d.pump(0.3)
@@ -238,7 +238,9 @@ def scenario(d):
     # popup follows
     d.pump(0.4)
     before = _rects(d)
-    d.ctx.actions["tiles.window_resize.fit"].setShortcuts([QKeySequence("Ctrl+Alt+R")])
+    d.managers.actions.by_id["tiles.window_resize.fit"].setShortcuts(
+        [QKeySequence("Ctrl+Alt+R")]
+    )
     d.pump(0.3)
     editor._resize.click()
     d.pump(0.3)
@@ -277,7 +279,9 @@ def scenario(d):
     )
 
     # Snap Lines' key, pressed with Snap To up: its switch follows
-    d.ctx.actions["grid.lines.snap"].setShortcuts([QKeySequence("Ctrl+Alt+S")])
+    d.managers.actions.by_id["grid.lines.snap"].setShortcuts(
+        [QKeySequence("Ctrl+Alt+S")]
+    )
     d.pump(0.3)
     editor._snap.click()
     d.pump(0.3)
@@ -301,7 +305,7 @@ def scenario(d):
         Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier,
     )
     d.check("and in the editor", d.managers.grid_lines.is_snapping() == is_on)
-    d.ctx.actions["grid.lines.snap"].setShortcuts([])
+    d.managers.actions.by_id["grid.lines.snap"].setShortcuts([])
 
     # c over a: in front of it
     _drag(d, QPoint(120, 270), QPoint(150, 120))
@@ -438,7 +442,7 @@ def scenario(d):
     d.check(
         "rows again",
         d.managers.grid.is_mode(GridMode.AUTO_ROWS),
-        d.ctx.grid_state.mode,
+        d.managers.grid.grid_state().mode,
     )
     d.check("no editor", grid_edit._editor is None and _editor(d) is None)
     d.check("overlays back at last", not d.ctx.is_overlay_suppressed)

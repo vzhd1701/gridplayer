@@ -92,7 +92,7 @@ def cell_notes(d, capture, block):
     overlay.set_still_txt(None, True)
 
     zoom = d.player._managers_inst["zoom_select"]
-    d.ctx.active_block = block
+    d.make_active(block)
     zoom.arm()
     d.pump(0.3)
     capture("zoom-select-hint", block)

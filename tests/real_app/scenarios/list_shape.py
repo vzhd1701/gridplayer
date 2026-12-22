@@ -99,5 +99,5 @@ def _shown(d, b, ratio, what):
 
 
 def _title(d, b, getter):
-    d.ctx.active_block = b
+    d.make_active(b)
     return d.ctx.commands.resolve(getter)()

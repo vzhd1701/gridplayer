@@ -75,8 +75,8 @@ class Churn:
                 os._exit(EXIT_HUNG)
 
     def _act(self, block, name):
-        self.d.ctx.active_block = block
-        self.d.ctx.actions[name].trigger()
+        self.d.make_active(block)
+        self.d.managers.actions.by_id[name].trigger()
 
     def _some_cell(self):
         cells = self.d.cells

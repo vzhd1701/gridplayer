@@ -135,7 +135,7 @@ class ZoomSelectManager(ManagerBase):
         self._is_armed = True
         self._set_cursor()
 
-        self._hint(self._ctx.active_block)
+        self._hint(self._app.active_block.block)
 
     def mouse_press(self, event, event_object):
         self._is_context_menu_swallowed = False

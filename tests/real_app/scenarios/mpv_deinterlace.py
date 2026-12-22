@@ -189,7 +189,9 @@ def _modes(d, flagged):
 
     for action, rate in MODE_RATES.items():
         if _is_missing(action):
-            d.check(f"{action}: greyed out", not d.ctx.actions[action].is_enabled)
+            d.check(
+                f"{action}: greyed out", not d.managers.actions.by_id[action].is_enabled
+            )
             continue
 
         d.act(b, action)

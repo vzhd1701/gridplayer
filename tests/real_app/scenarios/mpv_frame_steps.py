@@ -51,7 +51,7 @@ def _held(d, b, command, frame, what) -> bool:
     frame all the same. mpv would add a seek to the one on its way, and turn a step
     back down."""
 
-    d.ctx.active_block = b
+    d.make_active(b)
     for _ in range(HELD_PRESSES):
         b.manual_seek(command)
 

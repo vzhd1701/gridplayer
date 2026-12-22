@@ -109,7 +109,7 @@ def scenario(d):
     d.check("Mosaic", grid._is_mosaic)
 
     # its menu: what is Free Tiles' alone not there
-    actions = d.ctx.actions
+    actions = d.managers.actions.by_id
 
     def shown(name):
         action = actions[name]

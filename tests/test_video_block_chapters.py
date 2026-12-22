@@ -354,7 +354,7 @@ class _Manager(ActiveBlockManager):
     """The manager's menu methods, without the rest of the player behind them."""
 
     def __init__(self, block):
-        self._ctx = SimpleNamespace(active_block=block)
+        self._block = block
 
 
 class TestTheMenu:

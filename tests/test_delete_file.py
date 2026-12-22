@@ -29,6 +29,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.bookmarks import file_key
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+from tests.conftest import app_of
 
 
 class _Frame(VideoFrameDummy):
@@ -56,6 +57,11 @@ def _isolated_settings(tmp_path):
 
 
 @pytest.fixture
+def app():
+    return app_of(active_block={"block": None})
+
+
+@pytest.fixture
 def context():
     ctx = MagicMock()
     ctx.overlay = OverlayRules(show=OverlayShow.ALWAYS, timeout_s=1, is_border=False)
@@ -70,7 +76,7 @@ def context():
 
 
 @pytest.fixture
-def make_cell(context):
+def make_cell(context, app):
     made = []
 
     def _make(uri: Path, **video_kwargs):
@@ -85,7 +91,7 @@ def make_cell(context):
         )
 
         context.video_blocks.append(block)
-        context.active_block = block
+        app.active_block.block = block
         made.append((block, parent))
 
         return block
@@ -118,8 +124,8 @@ def asked(mocker):
 
 
 @pytest.fixture
-def manager(context):
-    return DeleteFileManager(context=context)
+def manager(context, app):
+    return DeleteFileManager(context=context, app=app)
 
 
 @pytest.fixture
@@ -355,8 +361,8 @@ class TestAsked:
 
         assert not manager.is_active_deletable()
 
-    def test_a_link_is_not_deleted(self, context, manager, trash, asked):
-        context.active_block = MagicMock(
+    def test_a_link_is_not_deleted(self, app, manager, trash, asked):
+        app.active_block.block = MagicMock(
             video_params=Video(uri="https://example.com/a.mp4"), is_local_file=False
         )
 

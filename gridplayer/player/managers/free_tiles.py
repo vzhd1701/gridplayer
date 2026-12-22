@@ -229,7 +229,7 @@ class FreeTilesManager(LayoutDragManager):
         """Whether the tiles can still be moved by hand: neither Single Mode
         nor another mode come while one was held."""
 
-        return self._app.grid.is_free() and not self._ctx.is_single_mode
+        return self._app.grid.is_free() and not self._app.single_mode.is_on
 
     def _tile_under_pointer(self) -> _Pointed | None:
         """What of a tile the pointer is on, if the tiles can be moved now."""

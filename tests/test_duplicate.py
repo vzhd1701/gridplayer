@@ -77,17 +77,17 @@ def setup(media):
     cells = _Cells()
     grid = _Grid(cells)
     ctx = SimpleNamespace(
-        active_block=None,
         video_blocks=cells,
         bookmarks=BookmarksRegistry(),
         lists=MediaListsRegistry(),
     )
     parent = QWidget()
     app = app_of(
+        active_block={"block": None},
         grid={
             "free_capacity": grid.free_capacity,
             "add_video_after": grid.add_video_after,
-        }
+        },
     )
     manager = DuplicateManager(context=ctx, app=app, parent=parent)
     warnings = []
@@ -97,7 +97,7 @@ def setup(media):
         video = Video(uri=media, **video_kwargs)
         block = SimpleNamespace(video_params=video, bookmarks=())
         cells.ids.append(video.id)
-        ctx.active_block = block
+        app.active_block.block = block
         return block
 
     return SimpleNamespace(

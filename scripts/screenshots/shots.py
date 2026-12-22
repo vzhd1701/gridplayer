@@ -89,7 +89,7 @@ def shot_menu(d, desktop):
     )
     d.check("the menu is asked for between the tiles", grid.get_cell_at(where) is None)
     # no video under the pointer, none the menu is about
-    d.ctx.active_block = None
+    d.make_active(None)
 
     def look():
         menu = QApplication.activePopupWidget()

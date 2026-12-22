@@ -485,11 +485,11 @@ class _Source:
 @pytest.fixture
 def manager(monkeypatch):
     parent = QWidget()
-    ctx = SimpleNamespace(active_block=None, video_blocks=MagicMock())
+    ctx = SimpleNamespace(video_blocks=MagicMock())
     ctx.video_blocks.blocks_for_ids.return_value = []
     ctx.video_blocks.__iter__ = lambda _self: iter(())
 
-    app = app_of(grid={"layout_order": list})
+    app = app_of(active_block={"block": None}, grid={"layout_order": list})
     manager = ListsManager(context=ctx, app=app, parent=parent)
 
     yield manager

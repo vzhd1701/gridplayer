@@ -10,7 +10,7 @@ from gridplayer.player.managers.actions import QDynamicAction
 from gridplayer.player.managers.menu import MenuManager, _add_inline_actions
 from gridplayer.widgets.custom_menu import CustomMenu
 from gridplayer.widgets.keymap_tree_view import DATA_ACTION_ID, fill_keymap_model
-from tests.conftest import is_block_command
+from tests.conftest import app_of, is_block_command
 
 CHAPTER_ACTIONS = (
     "seek.previous_chapter",
@@ -121,6 +121,10 @@ def _inline_list(*titles, is_shown=True):
     return action
 
 
+def _with_actions(actions):
+    return app_of(actions={"by_id": actions})
+
+
 class TestTheListGoesStraightIntoTheMenu:
     def test_the_rows_follow_the_actions_before_them(self):
         menu = CustomMenu()
@@ -144,8 +148,9 @@ class TestTheListGoesStraightIntoTheMenu:
 
     def test_the_submenu_holds_the_actions_and_the_rows_together(self):
         manager = MenuManager(
-            context=SimpleNamespace(
-                actions={
+            context=SimpleNamespace(),
+            app=_with_actions(
+                {
                     "seek.previous_chapter": _action("Previous Chapter"),
                     "seek.next_chapter": _action("Next Chapter"),
                     "seek.chapter_list": _inline_list("Opening\t00:00", "Heist\t00:25"),
@@ -183,8 +188,9 @@ class TestTheListGoesStraightIntoTheMenu:
         hidden.show_if = lambda: False
 
         manager = MenuManager(
-            context=SimpleNamespace(
-                actions={
+            context=SimpleNamespace(),
+            app=_with_actions(
+                {
                     "seek.previous_chapter": hidden,
                     "seek.chapter_list": _inline_list("Opening\t00:00", is_shown=False),
                 }

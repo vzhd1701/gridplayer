@@ -212,7 +212,7 @@ class SettingsManager(ManagerBase):
             cache.apply_settings()
 
         if self._setting_changes(previous_settings, GRID_STATE_ATTR):
-            live = self._ctx.grid_state
+            live = self._app.grid.grid_state()
             applied = PlaylistSettings().applied_grid_state(live)
             if grid_values_from_state(applied) != grid_values_from_state(live):
                 self._app.grid.apply_grid_config(applied)

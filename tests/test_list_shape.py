@@ -331,8 +331,8 @@ def _menu(list_aspect_ratio="", list_crop_ratio="", **picked):
         is_video_initialized=True,
         video_tracks=[0],
     )
-    manager = ActiveBlockManager(context=SimpleNamespace(active_block=None))
-    manager._ctx.active_block = block
+    manager = ActiveBlockManager(context=SimpleNamespace())
+    manager._block = block
     return manager
 
 

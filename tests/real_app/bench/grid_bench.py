@@ -896,7 +896,7 @@ def scenario(d):
     if "single" in EXP and d.cells:
         # one cell over the window, the others hidden
         d.act(d.cells[0], "single_mode.toggle")
-        result["single_mode"] = bool(d.ctx.is_single_mode)
+        result["single_mode"] = bool(d.managers.single_mode.is_on)
 
     nested(SETTLE)
     result["window"] = (d.player.width(), d.player.height())

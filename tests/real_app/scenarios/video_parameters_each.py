@@ -79,7 +79,7 @@ def scenario(d):
     d.shot("each-zoom", window)
 
     # Tab goes from control to control: not the player's Next Active
-    active = d.ctx.active_block
+    active = d.managers.active_block.block
     start = window.tabs.buttons[0]
     start.setFocus(Qt.FocusReason.OtherFocusReason)
     d.pump(0.1)
@@ -93,7 +93,7 @@ def scenario(d):
         # macOS, with its Keyboard Navigation off: only to fields and lists
         is_next = isinstance(focused, (QComboBox, QAbstractSpinBox, QLineEdit))
     d.check("Tab moves to the next control", is_next, type(focused).__name__)
-    d.check("and the active video stays", d.ctx.active_block is active)
+    d.check("and the active video stays", d.managers.active_block.block is active)
 
     # Space presses a button: not the player's Play/Pause
     heading = window.effects_card.heading

@@ -67,7 +67,6 @@ def _manager(shapes) -> GridManager:
     ctx = SimpleNamespace(
         video_blocks=_Blocks(shapes),
         is_shuffle_on_load=False,
-        is_single_mode=False,
     )
     manager = GridManager(context=ctx, app=app_closing_quietly(), parent=parent)
     manager._keep_parent = parent
@@ -544,7 +543,7 @@ def test_the_page_is_where_the_tiles_are_moved_on(mocker):
     # the layout's own shape kept, until a tile is moved
     assert manager._free.page_shape == 2.0
 
-    manager._ctx.is_single_mode = True
+    manager._app.single_mode.is_on = True
     assert manager.free_page() is None
 
 
@@ -603,7 +602,7 @@ def test_tiles_keep_their_order_in_the_grid_state(mocker):
 def test_a_tile_put_in_front_can_be_undone():
     manager = _manager({"A": 2.0, "B": 2.0, "C": 2.0})
     _free(manager, A=(0, 0, 400, 200), B=(300, 100, 700, 300), C=(800, 0, 1000, 100))
-    manager._ctx.active_block = manager._ctx.video_blocks.by_video_id("A")
+    manager._app.active_block.block = manager._ctx.video_blocks.by_video_id("A")
 
     assert manager.is_tile_stackable("front")
     assert not manager.is_tile_stackable("back")
@@ -615,7 +614,7 @@ def test_a_tile_put_in_front_can_be_undone():
     assert list(manager._free.tiles) == ["A", "B", "C"]
 
     # C is over nothing: it stays where it is
-    manager._ctx.active_block = manager._ctx.video_blocks.by_video_id("C")
+    manager._app.active_block.block = manager._ctx.video_blocks.by_video_id("C")
     assert not manager.is_tile_stackable("front")
 
 
@@ -846,7 +845,7 @@ def test_a_tile_put_back_on_esc_leaves_nothing_to_undo():
 def test_room_made_for_a_tile_sets_aside_those_it_covers_and_can_be_undone():
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(250, 100, 450, 200), B=(400, 100, 600, 200))
-    manager._ctx.active_block = manager._ctx.video_blocks.by_video_id("A")
+    manager._app.active_block.block = manager._ctx.video_blocks.by_video_id("A")
     before = dict(manager._free.tiles)
 
     assert manager.is_tile_room_makeable()
@@ -864,7 +863,7 @@ def test_room_made_for_a_tile_sets_aside_those_it_covers_and_can_be_undone():
 def test_room_made_with_too_little_asks_to_arrange(mocker):
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 1000, 500), B=(400, 100, 600, 200))
-    manager._ctx.active_block = manager._ctx.video_blocks.by_video_id("A")
+    manager._app.active_block.block = manager._ctx.video_blocks.by_video_id("A")
     question = _question(mocker, is_arranged=True)
 
     manager.cmd_make_room()
@@ -876,7 +875,7 @@ def test_room_made_with_too_little_asks_to_arrange(mocker):
 def test_room_made_with_too_little_and_asking_off_arranges_at_once(mocker):
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 1000, 500), B=(400, 100, 600, 200))
-    manager._ctx.active_block = manager._ctx.video_blocks.by_video_id("A")
+    manager._app.active_block.block = manager._ctx.video_blocks.by_video_id("A")
     PlaylistSettings().set("playlist/tile_ask_arrange", False)
     question = _question(mocker)
 
@@ -892,7 +891,7 @@ def test_room_made_with_too_little_and_asking_off_arranges_at_once(mocker):
 def test_room_made_with_dont_ask_again_ticked_stops_asking(mocker):
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 1000, 500), B=(400, 100, 600, 200))
-    manager._ctx.active_block = manager._ctx.video_blocks.by_video_id("A")
+    manager._app.active_block.block = manager._ctx.video_blocks.by_video_id("A")
     # the playlist's own, so that it is the playlist's that is turned off
     # here, the saved setting being left alone
     PlaylistSettings().set("playlist/tile_ask_arrange", True)
@@ -915,7 +914,7 @@ def test_room_made_with_dont_ask_again_ticked_stops_asking(mocker):
 def test_a_tile_locked_is_kept_in_the_grid_state_and_can_be_undone(mocker):
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 300, 200), B=(200, 100, 500, 300))
-    manager._ctx.active_block = manager._ctx.video_blocks.by_video_id("A")
+    manager._app.active_block.block = manager._ctx.video_blocks.by_video_id("A")
     assert manager.is_tile_lockable()
 
     manager.cmd_lock_tile()

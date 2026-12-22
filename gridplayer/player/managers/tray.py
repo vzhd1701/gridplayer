@@ -49,8 +49,6 @@ class TrayManager(ManagerBase):
         self._show_action = None
         self._quit_action = None
 
-        self._ctx.is_tray_shown = self.is_shown
-
     def start(self):
         self.apply_settings()
 

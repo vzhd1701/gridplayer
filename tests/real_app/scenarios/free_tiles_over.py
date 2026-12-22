@@ -57,7 +57,7 @@ def scenario(d):
     _set(d, "c.mp4", (20, 200, 260, 335))
 
     a, b = _by_name(d, "a.mp4"), _by_name(d, "b.mp4")
-    actions = d.ctx.actions
+    actions = d.managers.actions.by_id
     actions["tiles.bring_to_front"].adapt()
     d.check("no stacking with Stop", actions["tiles.bring_to_front"].is_skipped)
 

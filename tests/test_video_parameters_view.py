@@ -239,10 +239,9 @@ def setup():
         seek_sync_mode=SeekSyncMode.DISABLED,
         is_pause_sync=False,
         is_view_sync=False,
-        active_block=blocks[0],
         video_blocks=blocks,
     )
-    app = app_of(grid=grid_of(blocks))
+    app = app_of(active_block={"block": blocks[0]}, grid=grid_of(blocks))
     manager = VideoParametersManager(context=ctx, app=app, parent=player)
     manager.open_view_for_active()
 
@@ -310,10 +309,9 @@ class TestOpened:
             seek_sync_mode=SeekSyncMode.DISABLED,
             is_pause_sync=False,
             is_view_sync=False,
-            active_block=None,
             video_blocks=_Blocks([]),
         )
-        app = app_of(grid=grid_of([]))
+        app = app_of(active_block={"block": None}, grid=grid_of([]))
         manager = VideoParametersManager(context=ctx, app=app, parent=player)
 
         manager.open_for_all()
@@ -904,11 +902,12 @@ class TestZoomSynced:
         """As the Sync menu's Zoom and Position does it."""
 
         manager, _, ctx = setup
-        ctx.actions = {
+        actions = {
             "sync.view": Mock(
                 trigger=lambda: setattr(ctx, "is_view_sync", not ctx.is_view_sync)
             )
         }
+        manager._app.actions = SimpleNamespace(by_id=actions)
         zoom = _zoom(manager)
         chip = zoom.sync_chip
 

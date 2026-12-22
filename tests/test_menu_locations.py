@@ -64,13 +64,14 @@ def _manager(active=None, blocks=(), order=None):
     by_id = dict(zip(ids, blocks, strict=True))
 
     ctx = SimpleNamespace(
-        active_block=active,
         video_blocks=SimpleNamespace(
             blocks_for_ids=lambda video_ids: [by_id[i] for i in video_ids]
         ),
     )
 
-    app = app_of(grid={"layout_order": lambda: order or ids})
+    app = app_of(
+        active_block={"block": active}, grid={"layout_order": lambda: order or ids}
+    )
     manager = LocationsManager(context=ctx, app=app)
     manager._revealer = Mock()
 

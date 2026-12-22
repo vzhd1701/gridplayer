@@ -40,13 +40,11 @@ def _block(mocker, *, block_id, is_paused, is_stopped=False):
 
 def _manager(mocker, blocks, active, pause_background=True):
     ctx = SimpleNamespace(
-        is_single_mode=False,
         is_pause_background_videos=pause_background,
-        active_block=active,
         video_blocks=_Cells(blocks),
     )
     app = app_of(
-        active_block={"update_active_under_mouse": lambda: None},
+        active_block={"block": active, "update_active_under_mouse": lambda: None},
         grid={
             "cell_count": lambda: len(blocks),
             "layout_order": lambda: [vb.video_id for vb in blocks],
@@ -112,7 +110,7 @@ def test_single_mode_goes_on_in_the_cells_of_a_reload(mocker):
     manager._ctx.video_blocks = _Cells(new)
     manager.take_new_cells(dict(zip(old, new, strict=True)))
 
-    assert manager._ctx.is_single_mode
+    assert manager.is_on
     assert manager.single_mode_video() is new[1]
     new[1].show.assert_called_once()
     new[0].show.assert_not_called()
@@ -218,13 +216,14 @@ def _grid_and_single_mode(single, grid_state, *, is_pause_background):
     window.resize(1200, 700)
     cells = [_Cell(f"v{n}", window) for n in range(6)]
     ctx = SimpleNamespace(
-        is_single_mode=False,
         is_shuffle_on_load=False,
-        active_block=cells[single],
         video_blocks=_Cells(cells),
     )
     app = app_of(
-        active_block={"update_active_under_mouse": lambda: None},
+        active_block={
+            "block": cells[single],
+            "update_active_under_mouse": lambda: None,
+        },
         video_blocks={"remove_videos": lambda _video_ids: None},
     )
     grid = app.grid = GridManager(context=ctx, app=app, parent=window)
@@ -264,15 +263,15 @@ def test_the_strip_shows_the_others_small_beside_the_big_one():
 
 
 def test_show_big_on_one_of_the_strip_shows_it_big():
-    window, cells, ctx, _grid, single_mode = _strip_grid()
+    window, cells, _ctx, _grid, single_mode = _strip_grid()
     single_mode.single_mode_on()
 
-    ctx.active_block = cells[3]
+    single_mode._app.active_block.block = cells[3]
     assert single_mode.is_active_in_strip()
     single_mode.show_big()
     QApplication.processEvents()
 
-    assert ctx.is_single_mode
+    assert single_mode.is_on
     assert single_mode.single_mode_video() is cells[3]
     assert cells[3].geometry().left() == 0
     assert cells[0].geometry().left() > 0
@@ -280,14 +279,14 @@ def test_show_big_on_one_of_the_strip_shows_it_big():
 
 
 def test_only_the_big_one_is_cropped_as_far_as_the_playlist_allows():
-    window, cells, ctx, _grid, single_mode = _strip_grid()
+    window, cells, _ctx, _grid, single_mode = _strip_grid()
 
     single_mode.single_mode_on()
 
     assert cells[0].fill_limits == [20]
     assert all(not cell.fill_limits for cell in cells[1:])
 
-    ctx.active_block = cells[3]
+    single_mode._app.active_block.block = cells[3]
     single_mode.show_big()
 
     assert cells[0].fill_limits == [20, NO_FILL_LIMIT]
@@ -336,38 +335,38 @@ def test_the_next_video_big_with_no_strip_takes_the_crop(mocker):
 
 
 def test_single_mode_is_left_from_one_of_the_strip_too():
-    window, cells, ctx, _grid, single_mode = _strip_grid()
+    window, cells, _ctx, _grid, single_mode = _strip_grid()
     single_mode.single_mode_on()
 
-    ctx.active_block = cells[3]
+    single_mode._app.active_block.block = cells[3]
     single_mode.toggle_single_video()
 
-    assert not ctx.is_single_mode
+    assert not single_mode.is_on
     window.close()
 
 
 def test_show_big_shows_one_of_the_strip_big_and_nothing_else():
-    window, cells, ctx, _grid, single_mode = _strip_grid()
+    window, cells, _ctx, _grid, single_mode = _strip_grid()
     single_mode.single_mode_on()
 
     # on the big one, nothing
-    ctx.active_block = cells[0]
+    single_mode._app.active_block.block = cells[0]
     assert not single_mode.is_active_in_strip()
     single_mode.show_big()
     assert single_mode.single_mode_video() is cells[0]
 
-    ctx.active_block = cells[4]
+    single_mode._app.active_block.block = cells[4]
     single_mode.show_big()
     QApplication.processEvents()
-    assert ctx.is_single_mode
+    assert single_mode.is_on
     assert single_mode.single_mode_video() is cells[4]
     assert cells[4].geometry().left() == 0
 
     # out of Single Mode, nothing
     single_mode.single_mode_off()
-    ctx.active_block = cells[2]
+    single_mode._app.active_block.block = cells[2]
     single_mode.show_big()
-    assert not ctx.is_single_mode
+    assert not single_mode.is_on
     window.close()
 
 
@@ -396,7 +395,7 @@ def test_next_video_takes_the_big_place_and_the_strip_keeps_playing(mocker):
 
 
 def test_with_mixed_shapes_the_strip_stays_as_it_is_through_a_swap():
-    window, cells, ctx, _grid, single_mode = _strip_grid()
+    window, cells, _ctx, _grid, single_mode = _strip_grid()
     for cell, shape in zip(cells, (16 / 9, 9 / 16, 4 / 3, 9 / 16, 21 / 9, 1.0)):
         cell.picture_shape = shape
     single_mode.single_mode_on()
@@ -404,7 +403,7 @@ def test_with_mixed_shapes_the_strip_stays_as_it_is_through_a_swap():
     before = {cell.video_id: cell.geometry() for cell in cells}
 
     # one of the strip shown big
-    ctx.active_block = cells[3]
+    single_mode._app.active_block.block = cells[3]
     single_mode.show_big()
     QApplication.processEvents()
 
@@ -434,7 +433,7 @@ def _tiles(cells, grid):
 
 
 def test_the_fixed_strip_keeps_every_video_in_its_place():
-    window, cells, ctx, grid, single_mode = _strip_grid(mode=StripMode.FIXED)
+    window, cells, _ctx, grid, single_mode = _strip_grid(mode=StripMode.FIXED)
     single_mode.single_mode_on()
     QApplication.processEvents()
     before, (held, held_video) = _tiles(cells, grid)
@@ -452,7 +451,7 @@ def test_the_fixed_strip_keeps_every_video_in_its_place():
     assert grid.strip_held_video_at(centre) is cells[0]
 
     # one of the strip shown big: only the big one and the held place move
-    ctx.active_block = cells[3]
+    single_mode._app.active_block.block = cells[3]
     single_mode.show_big()
     QApplication.processEvents()
     after, (held_after, held_video) = _tiles(cells, grid)
@@ -532,13 +531,13 @@ def test_the_strip_side_menu_moves_the_strip():
 
 def test_with_no_video_under_the_pointer_single_mode_is_left():
     # a gap at the end of the strip
-    window, _cells, ctx, _grid, single_mode = _strip_grid()
+    window, _cells, _ctx, _grid, single_mode = _strip_grid()
     single_mode.single_mode_on()
-    ctx.active_block = None
+    single_mode._app.active_block.block = None
 
     single_mode.toggle_single_video()
 
-    assert not ctx.is_single_mode
+    assert not single_mode.is_on
     window.close()
 
 

@@ -179,11 +179,12 @@ class TestClear:
 
 def _manager():
     parent = QWidget()
-    ctx = SimpleNamespace(
-        grid_state=GridState(),
+    app = app_of(
+        grid={"apply_grid_config": lambda config: None, "grid_state": GridState}
     )
-    app = app_of(grid={"apply_grid_config": lambda config: None})
-    manager = settings_manager.SettingsManager(context=ctx, app=app, parent=parent)
+    manager = settings_manager.SettingsManager(
+        context=SimpleNamespace(), app=app, parent=parent
+    )
     manager._keep_parent = parent
 
     return manager

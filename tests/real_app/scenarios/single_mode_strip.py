@@ -81,7 +81,7 @@ def scenario(d):
 
     d.act(d.cells[0], "single_mode.toggle")
     d.pump(0.5)
-    d.check("single mode", d.ctx.is_single_mode)
+    d.check("single mode", d.managers.single_mode.is_on)
 
     d.act(d.cells[0], "single_mode.strip.swap")
     d.pump(0.5)
@@ -102,23 +102,23 @@ def scenario(d):
     d.shot("1_strip")
 
     # shown big from its menu, Show Big there alone
-    d.ctx.active_block = d.cells[0]
+    d.make_active(d.cells[0])
     d.check(
         "the big one's menu: Leave Single Mode, no Show Big",
-        not d.ctx.actions["single_mode.toggle"].is_skipped
-        and d.ctx.actions["single_mode.show_big"].is_skipped,
+        not d.managers.actions.by_id["single_mode.toggle"].is_skipped
+        and d.managers.actions.by_id["single_mode.show_big"].is_skipped,
     )
-    d.ctx.active_block = d.cells[2]
+    d.make_active(d.cells[2])
     d.check(
         "the strip's one's menu: Show Big and Leave Single Mode",
         d.ask("single_mode.active_is_in_strip")
-        and not d.ctx.actions["single_mode.show_big"].is_skipped
-        and not d.ctx.actions["single_mode.toggle"].is_skipped,
+        and not d.managers.actions.by_id["single_mode.show_big"].is_skipped
+        and not d.managers.actions.by_id["single_mode.toggle"].is_skipped,
     )
     d.act(d.cells[2], "single_mode.show_big")
     d.pump(0.3)
     d.check("the third big", _big(d) is d.cells[2], _boxes(d))
-    d.check("still single mode", d.ctx.is_single_mode)
+    d.check("still single mode", d.managers.single_mode.is_on)
     d.check("the third on the left", d.cells[2].geometry().x() == 0, _boxes(d))
 
     # Next Video: the one after it, round to the first
@@ -132,7 +132,7 @@ def scenario(d):
     _mouse(d, "double", d.cells[1].mapToGlobal(second.center() - second.topLeft()))
     d.pump(0.3)
     d.check("a double click shows it big", _big(d) is d.cells[1], _boxes(d))
-    d.check("still single mode after it", d.ctx.is_single_mode)
+    d.check("still single mode after it", d.managers.single_mode.is_on)
     d.shot("2_swapped")
 
     # the strip's line dragged, snapping where the big one fits
@@ -154,10 +154,10 @@ def scenario(d):
     _mouse(d, "release", _at(d, MAIN_FITS - 5))
     d.check(
         "kept in the grid state",
-        d.ctx.grid_state.strip_share is not None,
-        d.ctx.grid_state.strip_share,
+        d.managers.grid.grid_state().strip_share is not None,
+        d.managers.grid.grid_state().strip_share,
     )
-    d.check("still single mode after the drag", d.ctx.is_single_mode)
+    d.check("still single mode after the drag", d.managers.single_mode.is_on)
     d.shot("3_moved")
 
     d.act(d.cells[1], "grid.undo")
@@ -165,11 +165,11 @@ def scenario(d):
     d.check(
         "undone",
         d.cells[1].geometry().width() == STRIP_LINE
-        and d.ctx.grid_state.strip_share is None,
+        and d.managers.grid.grid_state().strip_share is None,
         _boxes(d),
     )
 
     d.act(d.cells[1], "single_mode.toggle")
     d.pump(0.5)
-    d.check("single mode left", not d.ctx.is_single_mode)
+    d.check("single mode left", not d.managers.single_mode.is_on)
     d.check("the grid as it was", _boxes(d) == in_grid, _boxes(d))

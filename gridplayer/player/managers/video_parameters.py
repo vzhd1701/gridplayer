@@ -388,15 +388,15 @@ class VideoParametersManager(ManagerBase):
         return self._window is not None and self._window.isVisible()
 
     def is_active_picture_changed(self) -> bool:
-        block = self._ctx.active_block
+        block = self._app.active_block.block
         return block is not None and block.marks.is_picture_changed
 
     def is_active_effect_on(self, effect: str) -> bool:
-        block = self._ctx.active_block
+        block = self._app.active_block.block
         return block is not None and block.picture.is_effect_on(effect)
 
     def is_active_effect_possible(self, effect: str) -> bool:
-        block = self._ctx.active_block
+        block = self._app.active_block.block
         return block is not None and effect not in block.picture.unavailable()
 
     def is_any_picture_changed(self) -> bool:
@@ -412,7 +412,7 @@ class VideoParametersManager(ManagerBase):
         self._refresh()
 
     def open_for_active(self, card: str | None = None):
-        block = self._ctx.active_block
+        block = self._app.active_block.block
         self.open([] if block is None else [block.video_id], card)
 
     def open_view_for_active(self):
@@ -1143,7 +1143,7 @@ class VideoParametersManager(ManagerBase):
     def _toggle_sync(self, key: str):
         """A switch of the Sync menu turned, as the menu turns it."""
 
-        self._ctx.actions[SYNC_SWITCHES[key]].trigger()
+        self._app.actions.by_id[SYNC_SWITCHES[key]].trigger()
         self._refresh()
 
     def _fill_sync_menu(self, key: str, menu):

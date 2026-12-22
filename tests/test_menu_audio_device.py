@@ -36,11 +36,7 @@ class _Manager(ActiveBlockManager):
     """The manager's menu methods, without the rest of the player behind them."""
 
     def __init__(self, block):
-        self._ctx = SimpleNamespace(active_block=block)
-
-    @property
-    def is_no_active_block(self):
-        return self._ctx.active_block is None
+        self._block = block
 
 
 def _manager(chosen=None, devices=OFFERED):

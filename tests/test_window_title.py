@@ -19,12 +19,12 @@ class FakeBlock:
         self.video_params = SimpleNamespace(uri_name=f"{title or 'clip'}.mp4")
 
 
-def _ctx(blocks, big=None):
-    return SimpleNamespace(video_blocks=list(blocks), is_single_mode=big is not None)
+def _ctx(blocks):
+    return SimpleNamespace(video_blocks=list(blocks))
 
 
 def _alone(blocks, big=None):
-    return video_shown_alone(_ctx(blocks, big), lambda: big)
+    return video_shown_alone(_ctx(blocks), big and (lambda: big))
 
 
 @pytest.fixture
@@ -46,9 +46,11 @@ def _shown(window):
 
 def _manager(window, blocks, big=None, playlist=None, is_changed=False):
     manager = PlaylistManager.__new__(PlaylistManager)
-    ctx = manager._ctx = _ctx(blocks, big)
+    ctx = manager._ctx = _ctx(blocks)
     manager._app = app_of(
-        single_mode={"video_shown_alone": lambda: video_shown_alone(ctx, lambda: big)}
+        single_mode={
+            "video_shown_alone": lambda: video_shown_alone(ctx, big and (lambda: big))
+        }
     )
     manager._window_title = ""
     manager._is_video_title = True

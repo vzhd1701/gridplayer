@@ -23,9 +23,7 @@ class SnapshotsManager(ManagerBase):
 
         self._snapshots: dict[int, Snapshot] = {}
 
-        self._ctx.snapshots = self.snapshots
-
-    def snapshots(self):
+    def snapshots(self) -> dict[int, Snapshot]:
         return self._snapshots
 
     @property
@@ -53,7 +51,7 @@ class SnapshotsManager(ManagerBase):
 
         blocks = self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
         self._snapshots[_id] = Snapshot(
-            grid_state=self._ctx.grid_state.copy(),
+            grid_state=self._app.grid.grid_state().model_copy(),
             videos=[v.video_params.copy() for v in blocks],
         )
 

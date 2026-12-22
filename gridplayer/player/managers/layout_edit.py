@@ -101,7 +101,7 @@ class LayoutEditManager(ManagerBase):
 
         self._app.video_blocks.set_overlays_suppressed(True)
 
-        actions = self._ctx.actions
+        actions = self._app.actions.by_id
         for button, name in EDITOR_ACTIONS.items():
             getattr(editor, f"{button}_requested").connect(actions[name].trigger)
         editor.done.connect(self.stop)
@@ -174,7 +174,7 @@ class LayoutEditManager(ManagerBase):
         """The layout no longer the kind edited, undone or redone, say: the
         other kind's editor, if it is that, else done."""
 
-        if self._ctx.is_single_mode:
+        if self._app.single_mode.is_on:
             self.stop()
         elif self._app.grid.is_free() and not self.is_tiles:
             self._switch(GridMode.FREE)
@@ -231,7 +231,7 @@ class LayoutEditManager(ManagerBase):
         if sequence is None:
             return
         for name in (*EDITOR_ACTIONS.values(), *SETTING_ACTIONS):
-            action = self._ctx.actions[name]
+            action = self._app.actions.by_id[name]
             if sequence in map(normalize_key_sequence, action.shortcuts()):
                 action.trigger()
                 self.update_settings()
@@ -242,7 +242,7 @@ class LayoutEditManager(ManagerBase):
         # and they never reach it; but not always (macOS, CI's offscreen
         # runs). One that did, Qt didn't take: given as Qt would have, to
         # the action, which may give a key it shares to another
-        for action in self._ctx.actions.values():
+        for action in self._app.actions.by_id.values():
             if sequence in map(normalize_key_sequence, action.shortcuts()):
                 QCoreApplication.sendEvent(
                     action, QShortcutEvent(QKeySequence(sequence), None, False)

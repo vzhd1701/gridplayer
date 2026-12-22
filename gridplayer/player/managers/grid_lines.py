@@ -213,7 +213,7 @@ class GridLinesManager(LayoutDragManager):
         self._drag = LineDrag(line, lines)
         self._area = area
         # the strip's edge, or the grid's lines
-        self._is_drag_single = self._ctx.is_single_mode
+        self._is_drag_single = self._app.single_mode.is_on
         self._begin_drag()
 
         self._set_cursor(_cursor_of(line))
@@ -265,7 +265,7 @@ class GridLinesManager(LayoutDragManager):
     def _is_drag_gone(self) -> bool:
         # Single Mode come or gone while the line was held: its weights
         # are not for the lines there are now
-        return self._is_drag_single != self._ctx.is_single_mode
+        return self._is_drag_single != self._app.single_mode.is_on
 
     def _show_mark(self, lines, area, line, position, is_snapped):
         if self._mark is None:

@@ -116,7 +116,7 @@ def scenario(d):
     window = d.player
     _away_and_back(d, drawn, "minimized", window.showMinimized, window.showNormal)
 
-    d.ctx.is_tray_shown = True
+    d.managers.tray.is_shown = lambda: True
     _away_and_back(
         d,
         drawn,

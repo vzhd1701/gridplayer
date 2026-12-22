@@ -31,7 +31,7 @@ def _editor(d):
 def _spans(d):
     return {
         cell.video_id: (cell.row, cell.col, cell.rowspan, cell.colspan)
-        for cell in d.ctx.grid_state.cells
+        for cell in d.managers.grid.grid_state().cells
     }
 
 
@@ -107,7 +107,7 @@ def scenario(d):
     d.pump(0.3)
     editor = _editor(d)
     d.check("the editor shown", editor is not None and editor.isVisible())
-    state = d.ctx.grid_state
+    state = d.managers.grid.grid_state()
     d.check("made a Fixed Grid", state.mode == GridMode.FIXED, state.mode)
     d.check("of its size", (state.rows, state.cols) == (2, 2), state)
     d.check(
@@ -116,13 +116,17 @@ def scenario(d):
         (editor.geometry(), d.managers.grid.grid_area()),
     )
     d.check("overlays hidden", d.ctx.is_overlay_suppressed)
-    d.check("ticked in the menu", d.ctx.actions["grid.edit"].check_if())
+    d.check("ticked in the menu", d.managers.actions.by_id["grid.edit"].check_if())
     d.shot("1_editor", widget=editor)
 
     # a column more, from the bar
     editor._more_cols.click()
     d.pump(0.3)
-    d.check("three columns", d.ctx.grid_state.cols == 3, d.ctx.grid_state)
+    d.check(
+        "three columns",
+        d.managers.grid.grid_state().cols == 3,
+        d.managers.grid.grid_state(),
+    )
     d.check(
         "the new ones empty, shown",
         len(d.player._managers_inst["grid"]._empty_cells) == 2,
@@ -228,14 +232,14 @@ def scenario(d):
     d.check("a line under the pointer", editor._hover_line is not None)
     d.check("Reset Lines off, the lines even", not editor._reset_lines.isEnabled())
     _drag(d, at, at - QPoint(80, 0))
-    weights = d.ctx.grid_state.col_weights
+    weights = d.managers.grid.grid_state().col_weights
     d.check("the columns no longer even", len(set(weights)) > 1, weights)
     d.check("A as big as it was", _spans(d)[a] == (0, 0, 2, 2), _spans(d))
     d.shot("4_line", widget=editor)
 
     QTest.keyClick(_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
     d.pump(0.3)
-    d.check("one undo puts it back", not d.ctx.grid_state.col_weights)
+    d.check("one undo puts it back", not d.managers.grid.grid_state().col_weights)
 
     # the bar's Reset Lines, then Fit Lines to Videos, each one undo
     _drag(d, at, at - QPoint(80, 0))
@@ -243,7 +247,7 @@ def scenario(d):
     d.check("Reset Lines on", editor._reset_lines.isEnabled())
     editor._reset_lines.click()
     d.pump(0.3)
-    weights = d.ctx.grid_state.col_weights
+    weights = d.managers.grid.grid_state().col_weights
     d.check("reset: even", len(set(weights)) <= 1, weights)
     shown = _editor(d)._col_weights
     d.check("the editor drawing them even", len(set(shown)) <= 1, shown)
@@ -252,7 +256,7 @@ def scenario(d):
     d.pump(0.3)
     QTest.keyClick(_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
     d.pump(0.3)
-    d.check("both undone", not d.ctx.grid_state.col_weights)
+    d.check("both undone", not d.managers.grid.grid_state().col_weights)
     fit = _editor(d)._fit_lines
     d.check(
         "Fit Lines as the menu has it",
@@ -261,13 +265,13 @@ def scenario(d):
     if fit.isEnabled():
         fit.click()
         d.pump(0.3)
-        weights = d.ctx.grid_state.col_weights
+        weights = d.managers.grid.grid_state().col_weights
         d.check("fitted: the lines moved", bool(weights))
         shown = _editor(d)._col_weights
         d.check("the editor drawing them there", shown == tuple(weights), shown)
         QTest.keyClick(_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
         d.pump(0.3)
-        d.check("fit undone", not d.ctx.grid_state.col_weights)
+        d.check("fit undone", not d.managers.grid.grid_state().col_weights)
 
     # moved a little, it snaps back to even, and says so
     editor = _editor(d)
@@ -295,7 +299,7 @@ def scenario(d):
     d.pump(0.2)
     QTest.keyClick(_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
     d.pump(0.3)
-    d.ctx.actions["grid.lines.snap"].trigger()
+    d.managers.actions.by_id["grid.lines.snap"].trigger()
     d.pump(0.2)
     d.check("snapping on", d.managers.grid_lines.is_snapping())
     d.check("the magnet pressed in again", _editor(d)._snap.isChecked())
@@ -326,8 +330,8 @@ def scenario(d):
     d.pump(0.3)
     d.check("editor gone", _editor(d) is None)
     d.check("overlays back", not d.ctx.is_overlay_suppressed)
-    d.check("not ticked", not d.ctx.actions["grid.edit"].check_if())
-    state = d.ctx.grid_state
+    d.check("not ticked", not d.managers.actions.by_id["grid.edit"].check_if())
+    state = d.managers.grid.grid_state()
     d.check("still a Fixed Grid", state.mode == GridMode.FIXED, state)
     d.check("A still big", _spans(d)[a] == (0, 0, 2, 2), _spans(d))
     d.check(
@@ -348,9 +352,9 @@ def scenario(d):
     QTest.keyClick(editor, Qt.Key.Key_Return)
     d.pump(0.3)
     d.check("editor gone", _editor(d) is None)
-    weights = d.ctx.grid_state.col_weights
+    weights = d.managers.grid.grid_state().col_weights
     d.check("the line where it was let go", len(set(weights)) > 1, weights)
-    d.ctx.actions["grid.undo"].trigger()
+    d.managers.actions.by_id["grid.undo"].trigger()
     d.pump(0.3)
-    weights = d.ctx.grid_state.col_weights
+    weights = d.managers.grid.grid_state().col_weights
     d.check("undone: even again", len({round(w, 6) for w in weights}) <= 1, weights)

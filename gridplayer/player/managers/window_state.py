@@ -55,8 +55,7 @@ class WindowStateManager(ManagerBase):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
-        self._ctx.is_maximized_pre_fullscreen = False
-        self._ctx.window_state = self.window_state
+        self._is_maximized_pre_fullscreen = False
         self._ctx.is_pause_minimized = Settings().get("playlist/pause_minimized")
 
         self.pre_minimize_unpaused = []
@@ -82,7 +81,7 @@ class WindowStateManager(ManagerBase):
         if not env.IS_LINUX and Settings().get("player/stay_on_top"):
             self.parent().setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
 
-        self._ctx.is_maximized_pre_fullscreen = all(
+        self._is_maximized_pre_fullscreen = all(
             (
                 Settings().get("player/start_fullscreen"),
                 Settings().get("player/start_maximized"),
@@ -189,14 +188,14 @@ class WindowStateManager(ManagerBase):
 
     def cmd_fullscreen(self):
         if self.parent().isFullScreen():
-            if self._ctx.is_maximized_pre_fullscreen:
+            if self._is_maximized_pre_fullscreen:
                 self.parent().showMaximized()
             else:
                 self.parent().showNormal()
 
-            self._ctx.is_maximized_pre_fullscreen = False
+            self._is_maximized_pre_fullscreen = False
         else:
-            self._ctx.is_maximized_pre_fullscreen = (
+            self._is_maximized_pre_fullscreen = (
                 self.parent().windowState() == Qt.WindowState.WindowMaximized
             )
 
@@ -254,7 +253,7 @@ class WindowStateManager(ManagerBase):
         if self._is_in_tray:
             return True
 
-        if not self._ctx.is_tray_shown or QApplication.activeModalWidget():
+        if not self._app.tray.is_shown() or QApplication.activeModalWidget():
             return False
 
         window = self.parent()
@@ -370,7 +369,7 @@ class WindowStateManager(ManagerBase):
             Settings().get("player/tray_icon")
             and Settings().get("player/hide_taskbar")
             and is_taskbar_hiding_available()
-            and self._ctx.is_tray_shown
+            and self._app.tray.is_shown()
         )
 
     def apply_taskbar(self, *_, is_showing=False):
@@ -378,10 +377,8 @@ class WindowStateManager(ManagerBase):
             self.parent(), self._is_taskbar_hidden(), is_showing=is_showing
         )
 
-    def window_state(self):
-        is_maximized = (
-            self.parent().isMaximized() or self._ctx.is_maximized_pre_fullscreen
-        )
+    def window_state(self) -> WindowState:
+        is_maximized = self.parent().isMaximized() or self._is_maximized_pre_fullscreen
 
         if self._is_in_tray:
             is_maximized = is_maximized or bool(
@@ -408,7 +405,7 @@ class WindowStateManager(ManagerBase):
         # in the tray, the window comes back as the playlist has it
         if self._is_in_tray:
             if window_state.is_fullscreen and window_state.is_maximized:
-                self._ctx.is_maximized_pre_fullscreen = True
+                self._is_maximized_pre_fullscreen = True
                 self._tray_restore_state = Qt.WindowState.WindowFullScreen
             elif window_state.is_maximized and not window_state.is_fullscreen:
                 self._tray_restore_state = Qt.WindowState.WindowMaximized
@@ -418,7 +415,7 @@ class WindowStateManager(ManagerBase):
 
         if window_state.is_fullscreen:
             if window_state.is_maximized:
-                self._ctx.is_maximized_pre_fullscreen = True
+                self._is_maximized_pre_fullscreen = True
                 self.parent().showFullScreen()
 
         elif window_state.is_maximized:

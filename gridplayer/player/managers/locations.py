@@ -49,7 +49,7 @@ class LocationsManager(ManagerBase):
 
     @property
     def _active_uri(self) -> Path | str | None:
-        block = self._ctx.active_block
+        block = self._app.active_block.block
 
         if block is None or block.video_params is None:
             return None
@@ -129,9 +129,9 @@ class LocationsManager(ManagerBase):
         if not self.is_active_url():
             return None
 
-        block = self._ctx.active_block
+        block = self._app.active_block.block
 
-        if not block.is_video_initialized or block.is_live:
+        if block is None or not block.is_video_initialized or block.is_live:
             return None
 
         return url_at_time(self._active_uri, block.time, block.youtube_id)

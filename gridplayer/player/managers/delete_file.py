@@ -52,23 +52,30 @@ class DeleteFileManager(ManagerBase):
         not a link, and not a list file or a folder it reads, or failed
         to."""
 
+        return self._active_deletable() is not None
+
+    def _active_deletable(self) -> Path | None:
         if self._is_deleting:
-            return False
+            return None
 
-        block = self._ctx.active_block
+        block = self._app.active_block.block
 
-        if block is None or block.video_params is None or not block.is_local_file:
-            return False
+        if block is None or block.video_params is None:
+            return None
 
         params = block.video_params
+        path = params.uri
 
-        return not params.read_as_list and not is_list_path(params.uri)
+        if not isinstance(path, Path) or params.read_as_list or is_list_path(path):
+            return None
+
+        return path
 
     def cmd_delete_active_file(self):
-        if not self.is_active_deletable():
-            return
+        path = self._active_deletable()
 
-        path = self._ctx.active_block.video_params.uri
+        if path is None:
+            return
 
         # gone, or on a drive unplugged: nothing done with it, not even
         # taken off its lists

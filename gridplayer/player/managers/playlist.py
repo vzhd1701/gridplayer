@@ -250,7 +250,7 @@ class PlaylistManager(ManagerBase):
 
         dialog = PlaylistSettingsDialog(
             overrides=PlaylistSettings().as_dict(),
-            grid_state=self._ctx.grid_state,
+            grid_state=self._app.grid.grid_state(),
             parent=self.parent(),
             parts={
                 "bookmarks": self._app.bookmarks.bookmarks_page,
@@ -267,7 +267,7 @@ class PlaylistManager(ManagerBase):
             )
             self._apply_effective_session()
             self._app.grid.apply_grid_config(
-                dialog.result_grid_state(self._ctx.grid_state)
+                dialog.result_grid_state(self._app.grid.grid_state())
             )
             if dialog.is_for_all_videos:
                 self._give_videos_here(dialog.video_changes())
@@ -640,7 +640,7 @@ class PlaylistManager(ManagerBase):
 
         # as the file has them now, whatever the defaults come to
         if PlaylistSettings().is_keeping_all():
-            PlaylistSettings().keep_all(self._ctx.grid_state)
+            PlaylistSettings().keep_all(self._app.grid.grid_state())
 
         # those of the cells closed meanwhile were left out of it
         self._app.bookmarks.forget_bookmarks_of_cells_gone()
@@ -746,16 +746,16 @@ class PlaylistManager(ManagerBase):
 
         return Playlist(
             grid_state=grid_state_for_dump(grid_state),
-            window_state=self._ctx.window_state,
+            window_state=self._app.window_state.window_state(),
             videos=videos,
-            snapshots=self._ctx.snapshots,
+            snapshots=self._app.snapshots.snapshots(),
             bookmarks=bookmarks,
             lists=self._app.lists.lists_to_save(),
             **settings,
         )
 
     def _playlist_videos_and_grid_state(self):
-        grid_state = self._ctx.grid_state
+        grid_state = self._app.grid.grid_state()
         if self._ctx.is_shuffle_on_load:
             videos = sorted(self._ctx.video_blocks.videos, key=lambda v: str(v.uri))
             cells = grid_state.cells

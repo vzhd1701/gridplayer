@@ -163,7 +163,7 @@ class DragNDropManager(ManagerBase):
             self._start_fake_drag()
             return True
 
-        source = self._ctx.active_block
+        source = self._app.active_block.block
         drag = self._make_qdrag(source)
         if drag is not None:
             self._ensure_drag_ui()
@@ -189,7 +189,7 @@ class DragNDropManager(ManagerBase):
         # and none dragged out to another window either (it would be one
         # drag here, another there). Files dropped from outside are still
         # added, Single Mode left for the grid they go into
-        if is_modal_open() or self._ctx.is_single_mode:
+        if is_modal_open() or self._app.single_mode.is_on:
             return False
 
         # in Free Tiles, a press on a tile is the tile's until the pointer
@@ -209,7 +209,7 @@ class DragNDropManager(ManagerBase):
         if drag_distance < QApplication.startDragDistance():
             return False
 
-        return self._ctx.active_block is not None
+        return self._app.active_block.block is not None
 
     def _make_qdrag(self, block):
         if block is None:
@@ -225,7 +225,7 @@ class DragNDropManager(ManagerBase):
     # modifier keys during QDrag.exec(). Remove when native Wayland is an option.
 
     def _start_fake_drag(self):
-        block = self._ctx.active_block
+        block = self._app.active_block.block
         if block is None:
             return
 

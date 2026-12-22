@@ -76,7 +76,10 @@ def scenario(d):
     follow.seek(7_000)
     d.pump(0.8)
 
-    d.check("nothing to clear", not d.ctx.actions["sync.offset.clear_all"].is_enabled)
+    d.check(
+        "nothing to clear",
+        not d.managers.actions.by_id["sync.offset.clear_all"].is_enabled,
+    )
     d.act(lead, "sync.offset.line_up")
     d.check(
         "lined up where they are",

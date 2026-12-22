@@ -101,9 +101,12 @@ class _Cell:
 @pytest.fixture
 def manager(mocker):
     parent = QWidget()
-    ctx = SimpleNamespace(active_block=None, video_blocks=MagicMock())
+    ctx = SimpleNamespace(video_blocks=MagicMock())
 
-    app = app_of(grid={"add_videos_to_layout": MagicMock(), "layout_order": list})
+    app = app_of(
+        active_block={"block": None},
+        grid={"add_videos_to_layout": MagicMock(), "layout_order": list},
+    )
     manager = ListsManager(context=ctx, app=app, parent=parent)
     manager.windows = []
     mocker.patch.object(
@@ -136,7 +139,7 @@ class TestMakingAList:
     def test_of_just_the_video(self, manager, mocker, tmp_path):
         (video,) = _touch(tmp_path, "a.mp4")
         cell = _Cell(video, title="Mine")
-        manager._ctx.active_block = cell
+        manager._app.active_block.block = cell
         _answer(mocker, MakeListChoice(MakeFrom.VIDEO))
 
         manager.cmd_manage_list()
@@ -151,7 +154,7 @@ class TestMakingAList:
     def test_of_its_folder_from_where_it_is(self, manager, mocker, tmp_path):
         first, second, _under = _touch(tmp_path, "a.mp4", "b.mp4", "sub/c.mp4")
         cell = _Cell(second)
-        manager._ctx.active_block = cell
+        manager._app.active_block.block = cell
         _answer(mocker, MakeListChoice(MakeFrom.FOLDER, False))
 
         manager.cmd_manage_list()
@@ -167,7 +170,7 @@ class TestMakingAList:
         _touch(tmp_path, "a.mp4", "b.mp4")
         (second,) = _touch(tmp_path, "c.mp4")
         cell = _Cell(second)
-        manager._ctx.active_block = cell
+        manager._app.active_block.block = cell
         _answer(mocker, MakeListChoice(MakeFrom.FOLDER, False))
         told = []
         manager._ctx.lists.items_added.connect(lambda *args: told.append(args))
@@ -181,7 +184,7 @@ class TestMakingAList:
     def test_of_its_folder_and_under_it(self, manager, mocker, tmp_path):
         _touch(tmp_path, "a.mp4", "sub/c.mp4")
         cell = _Cell(tmp_path / "a.mp4")
-        manager._ctx.active_block = cell
+        manager._app.active_block.block = cell
         _answer(mocker, MakeListChoice(MakeFrom.FOLDER, True))
 
         manager.cmd_manage_list()
@@ -192,7 +195,7 @@ class TestMakingAList:
 
     def test_not_when_the_viewer_thinks_better_of_it(self, manager, mocker, tmp_path):
         cell = _Cell(tmp_path / "a.mp4")
-        manager._ctx.active_block = cell
+        manager._app.active_block.block = cell
         _answer(mocker, None)
 
         manager.cmd_manage_list()
@@ -214,7 +217,7 @@ class TestMakingAList:
         cell = _Cell(tmp_path / "a.mp4")
         cell.media_list = MediaList()
         cell.video_params.list_id = cell.media_list.id
-        manager._ctx.active_block = cell
+        manager._app.active_block.block = cell
         ask = _answer(mocker, None)
 
         manager.cmd_manage_list()

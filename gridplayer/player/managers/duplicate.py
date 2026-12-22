@@ -35,7 +35,7 @@ class DuplicateManager(ManagerBase):
         }
 
     def is_active_duplicable(self) -> bool:
-        block = self._ctx.active_block
+        block = self._app.active_block.block
 
         # still waiting for its list to be read: nothing to copy yet
         return (
@@ -45,7 +45,13 @@ class DuplicateManager(ManagerBase):
         )
 
     def cmd_duplicate_active(self):
-        if not self.is_active_duplicable():
+        block = self._app.active_block.block
+
+        if (
+            block is None
+            or block.video_params is None
+            or not self.is_active_duplicable()
+        ):
             return
 
         if self._app.grid.free_capacity() == 0:
@@ -54,7 +60,6 @@ class DuplicateManager(ManagerBase):
             )
             return
 
-        block = self._ctx.active_block
         video = block.video_params.model_copy(
             deep=True, update={"id": uuid4(), "is_muted": True}
         )

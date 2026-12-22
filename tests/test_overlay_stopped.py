@@ -272,8 +272,8 @@ def test_cmd_active_shows_overlay_when_stopped_uninitialized(mocker):
     block = mocker.Mock()
     block.is_video_initialized = False
     block.is_playable = True
-    manager = ActiveBlockManager(context=SimpleNamespace(active_block=None))
-    manager._ctx.active_block = block
+    manager = ActiveBlockManager(context=SimpleNamespace())
+    manager._block = block
 
     manager.cmd_active("show_overlay")
 
@@ -281,8 +281,8 @@ def test_cmd_active_shows_overlay_when_stopped_uninitialized(mocker):
 
 
 def _active_manager(block):
-    manager = ActiveBlockManager(context=SimpleNamespace(active_block=None))
-    manager._ctx.active_block = block
+    manager = ActiveBlockManager(context=SimpleNamespace())
+    manager._block = block
     return manager
 
 

@@ -31,12 +31,9 @@ def _default_grid():
 
 def _manager(apply, grid_state=None):
     parent = QWidget()
-    ctx = SimpleNamespace(
-        grid_state=grid_state if grid_state is not None else _default_grid(),
-    )
-    manager = SettingsManager(
-        context=ctx, app=app_of(grid={"apply_grid_config": apply}), parent=parent
-    )
+    live = grid_state if grid_state is not None else _default_grid()
+    app = app_of(grid={"apply_grid_config": apply, "grid_state": lambda: live})
+    manager = SettingsManager(context=SimpleNamespace(), app=app, parent=parent)
     manager._keep_parent = parent
     return manager
 

@@ -74,7 +74,7 @@ def scenario(d):
     d.wait_until(lambda: len(d.cells) == 4, "four cells")
     d.wait_until(lambda: all(c.is_playable for c in d.cells), "all playing")
     first = d.cells[0]
-    actions = d.ctx.actions
+    actions = d.managers.actions.by_id
 
     titles, checked = _shot_menu(d, "Grid", "1_grid_menu_auto")
     d.check("Fixed Grid not ticked in an Auto grid", "Fixed Grid" not in checked)
@@ -86,7 +86,7 @@ def scenario(d):
 
     d.through_modal(lambda: d.act(first, "grid.mode.fixed"), "2_choose_size", size)
     d.pump(0.3)
-    d.check("a Fixed Grid", d.ctx.grid_state.mode == GridMode.FIXED)
+    d.check("a Fixed Grid", d.managers.grid.grid_state().mode == GridMode.FIXED)
     d.check("Choose Size… ticked", actions["grid.mode.fixed"].check_if())
 
     d.act(first, "grid.cell.bigger")
@@ -134,7 +134,9 @@ def scenario(d):
         _press("AcceptRole"),
     )
     d.pump(0.3)
-    d.check("an Auto grid again", d.ctx.grid_state.mode == GridMode.AUTO_ROWS)
+    d.check(
+        "an Auto grid again", d.managers.grid.grid_state().mode == GridMode.AUTO_ROWS
+    )
 
     d.choose(first, "grid_templates.own_menu", "Stage")
     d.pump(0.3)
@@ -190,7 +192,7 @@ def _shot_generated(d, action, shot):
     from gridplayer.widgets.custom_menu import CustomMenu
 
     holder = CustomMenu(parent=d.player)
-    holder.addAction(d.ctx.actions[action].to_menu_action(holder))
+    holder.addAction(d.managers.actions.by_id[action].to_menu_action(holder))
     menu = holder.actions()[0].menu()
     menu.popup(d.player.mapToGlobal(QPoint(20, 20)))
     d.pump(0.3)

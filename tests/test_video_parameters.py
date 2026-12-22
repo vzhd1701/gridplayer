@@ -577,10 +577,9 @@ def setup(monkeypatch):
         seek_sync_mode=SeekSyncMode.DISABLED,
         is_pause_sync=False,
         is_view_sync=False,
-        active_block=blocks[1],
         video_blocks=blocks,
     )
-    app = app_of(grid=grid_of(blocks))
+    app = app_of(active_block={"block": blocks[1]}, grid=grid_of(blocks))
     manager = VideoParametersManager(context=ctx, app=app, parent=player)
     manager.open_for_active("picture")
 
@@ -896,10 +895,10 @@ class TestTheWindow:
         assert not manager.is_open()
 
     def test_reset_all(self, setup):
-        manager, blocks, ctx = setup
+        manager, blocks, _ctx = setup
         for block in blocks:
             block.set_picture(VideoPicture(saturation=-100))
-        ctx.active_block = blocks[0]
+        manager._app.active_block.block = blocks[0]
 
         assert manager.is_any_picture_changed()
         assert manager.is_active_picture_changed()
@@ -1017,7 +1016,7 @@ class TestTheEffects:
         assert window.sliders["hue"].isEnabled()
 
     def test_the_menu_ticks_and_greys_out(self, setup):
-        manager, blocks, ctx = setup
+        manager, blocks, _ctx = setup
         blocks[1].set_picture(VideoPicture(grayscale=True))
         blocks[1].picture.lacking = frozenset({"sharpen"})
 
@@ -1026,7 +1025,7 @@ class TestTheEffects:
         assert not manager.is_active_effect_possible("sharpen")
         assert manager.is_active_effect_possible("sepia")
 
-        ctx.active_block = None
+        manager._app.active_block.block = None
         assert not manager.is_active_effect_on("grayscale")
 
 

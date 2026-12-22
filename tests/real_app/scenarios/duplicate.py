@@ -132,11 +132,11 @@ def scenario(d):
     # leaves Single Mode, as any video added or closed does
     d.act(d.cells[0], "single_mode.toggle")
     d.pump(0.5)
-    d.check("Single Mode", d.ctx.is_single_mode)
-    d.act(d.ctx.active_block, "video.duplicate")
+    d.check("Single Mode", d.managers.single_mode.is_on)
+    d.act(d.managers.active_block.block, "video.duplicate")
     d.wait_until(lambda: len(d.cells) == 6, "copied in Single Mode")
     d.pump(0.5)
-    d.check("out of Single Mode", not d.ctx.is_single_mode)
+    d.check("out of Single Mode", not d.managers.single_mode.is_on)
     d.shot("4_after_single_mode")
 
     # Free Tiles, the six filling the window: asked to arrange them, and

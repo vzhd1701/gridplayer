@@ -65,7 +65,6 @@ def managers():
     ctx = SimpleNamespace(
         video_blocks=_Blocks(ids),
         is_shuffle_on_load=False,
-        is_single_mode=False,
         commands=commands,
     )
     app = app_closing_quietly()

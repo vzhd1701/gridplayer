@@ -187,8 +187,6 @@ class GridManager(ManagerBase):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
-        self._ctx.grid_state = self.grid_state
-
         mode = Settings().get("playlist/grid_mode")
         self._mode = mode
         self._grid_layout = GridLayout(
@@ -455,7 +453,7 @@ class GridManager(ManagerBase):
         finally:
             self.parent().setUpdatesEnabled(True)
 
-    def grid_state(self):
+    def grid_state(self) -> GridState:
         return GridState(
             mode=self._mode,
             is_fit=self._flow.is_fit,
@@ -656,7 +654,7 @@ class GridManager(ManagerBase):
         # what of the grid's state is seen now
         if self._strip_videos() is not None:
             return state.strip_share
-        if self._ctx.is_single_mode:
+        if self._app.single_mode.is_on:
             # one video: as the grid is, nothing; each step one
             return state
         return state.model_copy(update={"strip_share": None})
@@ -669,7 +667,7 @@ class GridManager(ManagerBase):
 
         self._load_grid_state(state)
         self.layout_changed.emit()
-        if self._ctx.is_single_mode:
+        if self._app.single_mode.is_on:
             # the strip's share, which the grid is not laid out again for
             self._grid.invalidate()
 
@@ -790,7 +788,7 @@ class GridManager(ManagerBase):
         videos' shapes, in Free Tiles, in Single Mode, or with one cell."""
 
         if (
-            self._ctx.is_single_mode
+            self._app.single_mode.is_on
             or self._is_free
             or self._mode == GridMode.AUTO_SHAPES
         ):
@@ -826,7 +824,7 @@ class GridManager(ManagerBase):
         """The lines to move by hand now: the grid's, or in Single Mode the
         strip's edge, if it has one."""
 
-        if self._ctx.is_single_mode:
+        if self._app.single_mode.is_on:
             return self._strip_lines()
         return self.grid_lines()
 
@@ -842,14 +840,14 @@ class GridManager(ManagerBase):
         """Move the lines between the cells (see Weights); in Single Mode,
         the strip's (see strip_weights)."""
 
-        if self._ctx.is_single_mode:
+        if self._app.single_mode.is_on:
             self._strip_share = strip_share(weights)
         else:
             self._weights = weights
         self._grid.invalidate()
 
     def is_grid_lines_moved(self) -> bool:
-        if self._ctx.is_single_mode:
+        if self._app.single_mode.is_on:
             return self._strip_share is not None and self._strip_videos() is not None
 
         lines = self.grid_lines()
@@ -1272,7 +1270,7 @@ class GridManager(ManagerBase):
     # --- big cells ---
 
     def _active_id(self) -> str | None:
-        block = self._ctx.active_block
+        block = self._app.active_block.block
         return block.video_id if block is not None else None
 
     def is_grid_cell_sizable(self) -> bool:
@@ -1280,7 +1278,7 @@ class GridManager(ManagerBase):
         them shown: in a Fixed Grid of more than one cell, or in Fit Shapes
         with more than one video (see FlowLayout.sizes)."""
 
-        if self._ctx.is_single_mode:
+        if self._app.single_mode.is_on:
             return False
         if self._mode == GridMode.AUTO_SHAPES:
             return len(self._flow.ids) > 1
@@ -2264,7 +2262,7 @@ class GridManager(ManagerBase):
         the area, the room beside the tiles' own free to move them to (see
         set_free_tiles)."""
 
-        if not self._is_free or self._ctx.is_single_mode:
+        if not self._is_free or self._app.single_mode.is_on:
             return None
 
         area = self.grid_area()
@@ -2378,7 +2376,7 @@ class GridManager(ManagerBase):
         by hand now."""
 
         video_id = video_id or self._active_id()
-        if not self._is_free or self._ctx.is_single_mode:
+        if not self._is_free or self._app.single_mode.is_on:
             return None
         return video_id if video_id in self._free.tiles else None
 
@@ -2571,7 +2569,7 @@ class GridManager(ManagerBase):
         video (see OverlayBlock.set_covered)."""
 
         stacked = []
-        if self._is_free and not self._ctx.is_single_mode:
+        if self._is_free and not self._app.single_mode.is_on:
             for video_id in self._free.tiles:
                 vb = self._ctx.video_blocks.by_video_id(video_id)
                 if vb is not None and not vb.isHidden():
@@ -2852,7 +2850,7 @@ class GridManager(ManagerBase):
     # --- render / layout ---
 
     def on_single_mode_changed(self):
-        if not self._ctx.is_single_mode:
+        if not self._app.single_mode.is_on:
             self._held_place.hide()
             self.layout_changed.emit()
             return
@@ -2887,7 +2885,7 @@ class GridManager(ManagerBase):
         # or their tiles fill the room around them, and so on
         is_sizable = self.is_grid_cell_sizable()
         is_shapable = self.is_grid_cell_shapable()
-        is_tile = self._is_free and not self._ctx.is_single_mode
+        is_tile = self._is_free and not self._app.single_mode.is_on
         for vb in self._ctx.video_blocks:
             vb.cell_size.set_sizable(
                 is_sizable, is_shapable, is_tile, not self._is_mosaic
@@ -2896,7 +2894,7 @@ class GridManager(ManagerBase):
     def reload_video_grid(self):
         # Count-changed fires before single mode exits. Skip until the grid
         # is rebuilt with every cell visible.
-        if self._reloading or self._ctx.is_single_mode:
+        if self._reloading or self._app.single_mode.is_on:
             return
         self._reloading = True
         try:
@@ -2909,7 +2907,7 @@ class GridManager(ManagerBase):
         """Lay the grid out again for a video's shape, which Auto goes by;
         in Single Mode, the strip, whose tiles go by every video's."""
 
-        if self._ctx.is_single_mode:
+        if self._app.single_mode.is_on:
             if self._strip_videos() is not None:
                 self._grid.invalidate()
             return
@@ -2953,7 +2951,7 @@ class GridManager(ManagerBase):
         return placed + list(tiles.items())
 
     def _strip_videos(self) -> StripVideos | None:
-        if not self._ctx.is_single_mode:
+        if not self._app.single_mode.is_on:
             return None
         return self._app.single_mode.strip_videos()
 
@@ -2988,7 +2986,7 @@ class GridManager(ManagerBase):
         return self._flow_cells()
 
     def _render_video_grid(self):
-        if self._ctx.is_single_mode:
+        if self._app.single_mode.is_on:
             return
 
         with self.slow_ui_operation():

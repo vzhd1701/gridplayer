@@ -321,7 +321,7 @@ def scenario(d):
     tiles = dict(_page(d).tiles.tiles)
     d.act(d.cells[0], "single_mode.toggle")
     d.pump(0.5)
-    d.check("Single Mode", d.ctx.is_single_mode)
+    d.check("Single Mode", d.managers.single_mode.is_on)
     d.act(d.cells[0], "single_mode.toggle")
     d.pump(0.5)
     d.check("the tiles as they were", _page(d).tiles.tiles == tiles)

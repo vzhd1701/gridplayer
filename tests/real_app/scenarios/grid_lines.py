@@ -162,7 +162,7 @@ def scenario(d):
     _mouse(d, "move", _at(d, 174))
     _mouse(d, "release", _at(d, 174))
     d.check("left where it was let go", _widths(d)[0] == 169, _widths(d))
-    weights = d.ctx.grid_state.col_weights
+    weights = d.managers.grid.grid_state().col_weights
     d.check("kept in the grid state", len(weights) == 2, weights)
     d.check(
         "no click: still playing",
@@ -198,7 +198,7 @@ def scenario(d):
     d.act(d.cells[0], "grid.undo")
     d.check("double click undone", _widths(d)[0] == 169, _widths(d))
     d.act(d.cells[0], "grid.redo")
-    d.check("not single mode", not d.ctx.is_single_mode)
+    d.check("not single mode", not d.managers.single_mode.is_on)
     d.check(
         "no click: still playing",
         not any(c.video_params.is_paused for c in d.cells),
@@ -257,7 +257,7 @@ def scenario(d):
     _mouse(d, "move", _at(d, 300))
     line = d.managers.grid.grid_lines()
     d.check("no lines in Fit Shapes", line is None)
-    actions = d.ctx.actions
+    actions = d.managers.actions.by_id
     for name in (
         "grid.lines.fit_to_videos",
         "grid.lines.reset",
@@ -309,7 +309,11 @@ def scenario(d):
         _row_widths(d, False) == [250, 450] and _row_widths(d, True)[0] == 150,
         (_row_widths(d, True), _row_widths(d, False)),
     )
-    d.check("kept", d.ctx.grid_state.line_weights != [], d.ctx.grid_state)
+    d.check(
+        "kept",
+        d.managers.grid.grid_state().line_weights != [],
+        d.managers.grid.grid_state(),
+    )
 
     # shown on hover, gone once the pointer leaves, and not once turned off
     _mouse(d, "move", _at(d, 300, bottom))
@@ -344,7 +348,11 @@ def scenario(d):
     # Link Rows off: nothing moves, until a row's line is moved
     d.act(d.cells[0], "grid.link_rows")
     d.pump(0.3)
-    d.check("not linked", not d.ctx.grid_state.is_linked, d.ctx.grid_state)
+    d.check(
+        "not linked",
+        not d.managers.grid.grid_state().is_linked,
+        d.managers.grid.grid_state(),
+    )
     d.check(
         "unlinked: nothing moved",
         _row_widths(d, True) == columns and _row_widths(d, False) == columns,
@@ -377,8 +385,14 @@ def scenario(d):
     # Link Rows on: the rows' lines where they are on average
     d.act(d.cells[0], "grid.link_rows")
     d.pump(0.3)
-    d.check("linked", d.ctx.grid_state.is_linked, d.ctx.grid_state)
-    d.check("own lines gone", d.ctx.grid_state.line_weights == [], d.ctx.grid_state)
+    d.check(
+        "linked", d.managers.grid.grid_state().is_linked, d.managers.grid.grid_state()
+    )
+    d.check(
+        "own lines gone",
+        d.managers.grid.grid_state().line_weights == [],
+        d.managers.grid.grid_state(),
+    )
     d.check(
         "linked: on average",
         _row_widths(d, True)[0] == 130
@@ -387,7 +401,7 @@ def scenario(d):
     )
 
     # its name goes by the way the videos are laid out
-    link = d.ctx.actions["grid.link_rows"]
+    link = d.managers.actions.by_id["grid.link_rows"]
     link.adapt()
     d.check("named for rows", link.text() == "Link Rows", link.text())
     d.managers.grid.cmd_set_grid_mode(GridMode.AUTO_COLS)

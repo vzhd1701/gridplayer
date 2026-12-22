@@ -72,7 +72,7 @@ class MenuManager(ManagerBase):
     def _menu_sections(self):
         sections_added = []
 
-        if self._ctx.active_block is not None:
+        if self._app.active_block.block is not None:
             sections_added.append(SECTIONS["video_active"])
 
         if self._ctx.video_blocks:
@@ -101,7 +101,7 @@ class MenuManager(ManagerBase):
                 is_last_element = m_idx == len(menu_items) - 1
                 _add_separator(menu, is_last_element)
             else:
-                action = self._ctx.actions[m_item]
+                action = self._app.actions.by_id[m_item]
 
                 if action.is_menu_inline:
                     _add_inline_actions(action, menu)

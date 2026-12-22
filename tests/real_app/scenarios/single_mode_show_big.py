@@ -19,7 +19,7 @@ def _middle(cell) -> QPoint:
 
 def _point_at(d, cell):
     QCursor.setPos(_middle(cell))
-    d.ctx.active_block = cell
+    d.make_active(cell)
     d.pump(0.2)
 
 
@@ -49,10 +49,10 @@ def scenario(d):
 
     _double_click(d, second)
     d.check("a double click on a strip video shows it big", _big(d) is second)
-    d.check("still single mode", d.ctx.is_single_mode)
+    d.check("still single mode", d.managers.single_mode.is_on)
 
     _double_click(d, second)
-    d.check("a double click on the big one leaves", not d.ctx.is_single_mode)
+    d.check("a double click on the big one leaves", not d.managers.single_mode.is_on)
 
     d.act(first, "single_mode.toggle")
     d.pump(0.5)
@@ -60,7 +60,10 @@ def scenario(d):
     d.check(
         "N kept by Next Video's QAction",
         "N"
-        in [k.toString() for k in d.ctx.actions["single_mode.next_video"].shortcuts()],
+        in [
+            k.toString()
+            for k in d.managers.actions.by_id["single_mode.next_video"].shortcuts()
+        ],
     )
     d.player.activateWindow()
 

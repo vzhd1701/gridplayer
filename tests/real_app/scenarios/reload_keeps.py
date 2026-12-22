@@ -37,7 +37,7 @@ def scenario(d):
     ids = _ids(d)
 
     d.act(d.cells[0], "snapshots.save.1")
-    before = d.ctx.grid_state.copy()
+    before = d.managers.grid.grid_state().copy()
     d.act(d.cells[0], "grid.mode.free_tiles")
     d.pump(0.3)
     d.check("something to undo", d.managers.grid.can_undo())
@@ -50,7 +50,11 @@ def scenario(d):
 
     d.act(d.cells[0], "grid.undo")
     d.pump(0.3)
-    d.check("undone", d.ctx.grid_state.mode == before.mode, d.ctx.grid_state.mode)
+    d.check(
+        "undone",
+        d.managers.grid.grid_state().mode == before.mode,
+        d.managers.grid.grid_state().mode,
+    )
     d.act(d.cells[0], "snapshots.load.1")
     d.pump(0.5)
     d.check("the snapshot loads", len(d.cells) == 3)
@@ -63,7 +67,7 @@ def scenario(d):
 
     sizes = [c.height() for c in d.cells]
     _reload(d)
-    d.check("still Single Mode", d.ctx.is_single_mode)
+    d.check("still Single Mode", d.managers.single_mode.is_on)
     # those out of sight too: a stream picks its size by it
     d.check("as big as they were", [c.height() for c in d.cells] == sizes, sizes)
     d.check(
@@ -81,7 +85,7 @@ def scenario(d):
     d.act(d.cells[1], "single_mode.strip.swap")
     d.pump(0.5)
     _reload(d)
-    d.check("Single Mode with the strip", d.ctx.is_single_mode)
+    d.check("Single Mode with the strip", d.managers.single_mode.is_on)
     d.check(
         "the big one again", d.managers.single_mode.single_mode_video().video_id == big
     )
