@@ -46,6 +46,7 @@ class SingleModeManager(ManagerBase):
     connections = (
         ("mode_changed", "grid.on_single_mode_changed"),
         ("video_blocks.video_count_changed", "set_video_count"),
+        ("video_blocks.videos_reloaded", "take_new_cells"),
     )
 
     def __init__(self, **kwargs):
@@ -96,6 +97,33 @@ class SingleModeManager(ManagerBase):
 
         if self._ctx.is_single_mode:
             self.single_mode_off()
+
+    def take_new_cells(self, new_cells):
+        """Single Mode as it was, in the cells the videos were opened again
+        in, given by the old ones."""
+
+        if not self._ctx.is_single_mode:
+            return
+
+        if self._main not in new_cells:
+            self.single_mode_off()
+            return
+
+        self._main = new_cells[self._main]
+        self._strip = [new_cells[vb] for vb in self._strip if vb in new_cells]
+        self._pre_sm_states = {
+            new.id: self._pre_sm_states[old.id]
+            for old, new in new_cells.items()
+            if old.id in self._pre_sm_states
+        }
+        # let go with its cell
+        self._cropped = None
+
+        # a new cell is hidden until it is shown; the strip's by the grid
+        self._main.show()
+        self.mode_changed.emit()
+        self.apply_crop()
+        self._ctx.commands.update_active_under_mouse()
 
     def is_single_mode_available(self):
         return (

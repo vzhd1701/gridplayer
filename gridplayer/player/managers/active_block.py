@@ -121,6 +121,7 @@ class ActiveBlockManager(ManagerBase):
     connections = (
         ("video_blocks.videos_removed", "forget_closed"),
         ("video_blocks.video_count_changed", "update_active_under_mouse"),
+        ("video_blocks.videos_reloaded", "update_active_under_mouse"),
         ("grid.layout_changed", "update_active_under_mouse"),
     )
 

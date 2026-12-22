@@ -39,6 +39,9 @@ class _StubBlock:
         self.video_id = name
         self.video_params = MagicMock()
 
+    def geometry(self):
+        return f"place of {self.id}"
+
     def hide(self):
         self._events.append(("hide", self.id))
 
@@ -171,10 +174,18 @@ def test_reload_keeps_the_cells_until_new_ones_take_their_places(blocks_manager)
     events = with_blocks("a", "b")
     manager.video_count_changed.connect(lambda count: events.append(("count", count)))
     manager.reload_all_closed.connect(lambda: events.append(("restart",)))
+    manager.videos_reloaded.connect(
+        lambda cells: events.append(
+            ("reloaded", {old.id: new.id for old, new in cells.items()})
+        )
+    )
 
     names = {id(block.video_params): block.id for block in manager._ctx.video_blocks}
 
-    def _add(video):
+    places = []
+
+    def _add(video, place):
+        places.append(place)
         block = _StubBlock(events, names[id(video)] + "'")
         manager._ctx.video_blocks.append(block)
         events.append(("add", block.id))
@@ -200,9 +211,11 @@ def test_reload_keeps_the_cells_until_new_ones_take_their_places(blocks_manager)
         ("close", "b"),
         ("add", "a'"),
         ("add", "b'"),
-        ("count", 2),
+        # the same videos: no change of count
+        ("reloaded", {"a": "a'", "b": "b'"}),
     ]
     assert [block.id for block in manager._ctx.video_blocks] == ["a'", "b'"]
+    assert places == ["place of a", "place of b"]
 
 
 def test_reload_with_no_cells_restarts_the_players(blocks_manager):

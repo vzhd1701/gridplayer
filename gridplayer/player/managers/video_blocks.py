@@ -142,6 +142,9 @@ class VideoBlocksManager(ManagerBase):
     playings_videos_count_changed = pyqtSignal(int)
 
     reload_all_closed = pyqtSignal()
+    # the same videos in new cells, by the old one of each: no change of
+    # count, which would leave Single Mode and forget the snapshots
+    videos_reloaded = pyqtSignal(object)
 
     set_drag_ui = pyqtSignal(bool)
     set_layout_drag = pyqtSignal(bool)
@@ -887,6 +890,7 @@ class VideoBlocksManager(ManagerBase):
         """
         video_blocks = list(self._ctx.video_blocks)
         videos = self._ctx.video_blocks.videos
+        places = [vb.geometry() for vb in video_blocks]
 
         self._log.debug("Reload: letting the players go")
 
@@ -911,7 +915,7 @@ class VideoBlocksManager(ManagerBase):
 
         # the new ones laid out in their places and shown, the old ones gone,
         # all before the window is painted again
-        with self.batch():
+        with self._count_held():
             self._take_off_screen(video_blocks)
             self.forget_synced_view()
 
@@ -920,7 +924,24 @@ class VideoBlocksManager(ManagerBase):
             for video_block in video_blocks:
                 video_block.close_silently()
 
-            self.add_videos(videos)
+            # as big as they were: a stream picks its size by its cell's, and
+            # one out of sight in Single Mode is not laid out till it's left
+            added = [
+                self._add_video_block(video, place)
+                for video, place in zip(videos, places, strict=True)
+            ]
+
+        self.videos_reloaded.emit(dict(zip(video_blocks, added, strict=True)))
+
+    @contextlib.contextmanager
+    def _count_held(self):
+        """Nothing said of the videos' count meanwhile."""
+
+        self._count_batch_depth += 1
+        try:
+            yield
+        finally:
+            self._count_batch_depth -= 1
 
     @contextlib.contextmanager
     def batch(self):
@@ -1019,7 +1040,7 @@ class VideoBlocksManager(ManagerBase):
         playing_videos_count = len(self._ctx.video_blocks.unpaused)
         self.playings_videos_count_changed.emit(playing_videos_count)
 
-    def _add_video_block(self, video):
+    def _add_video_block(self, video, place=None):
         vb = VideoBlock(
             video_driver=self._ctx.video_driver,
             context=self._ctx,
@@ -1027,6 +1048,8 @@ class VideoBlocksManager(ManagerBase):
         )
 
         vb.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        if place is not None:
+            vb.setGeometry(place)
 
         qt_connect(
             (vb.about_to_close, self.close_single),

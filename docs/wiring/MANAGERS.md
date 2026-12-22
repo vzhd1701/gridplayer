@@ -342,6 +342,17 @@ video_blocks.video_count_changed
      9. single_mode.set_video_count
     10. media_session.refresh
 
+video_blocks.videos_reloaded
+    1. window_state.take_new_cells
+    2. grid.reload_video_grid
+    3. grid_edit.refresh
+    4. tile_edit.refresh
+    5. playlist.update_window_title
+    6. active_block.update_active_under_mouse
+    7. mouse_hide.show_cursor
+    8. single_mode.take_new_cells
+    9. media_session.refresh
+
 video_blocks.videos_removed
     1. active_block.forget_closed
 

@@ -58,6 +58,7 @@ class LayoutEditManager(ManagerBase):
         ("grid_lines.snapping_changed", "update_settings"),
         ("closed_videos.changed", "update_undo"),
         ("video_blocks.video_count_changed", "refresh"),
+        ("video_blocks.videos_reloaded", "refresh"),
         ("single_mode.mode_changed", "refresh"),
         ("playlist.grid_state_loaded", "stop"),
         ("snapshots.grid_state_loaded", "stop"),

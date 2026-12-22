@@ -1,0 +1,120 @@
+"""Reload All opens the same videos again: the snapshots, the grid's undo and
+Single Mode stay as they were, with the same video shown big, in the strip
+too, and the others playing again once Single Mode is left."""
+
+from PyQt6.QtCore import QCoreApplication, QEvent
+
+
+def _ids(d):
+    return [c.video_id for c in d.cells]
+
+
+def _reload(d):
+    old = list(d.cells)
+    d.act(old[0], "Reload [ALL]")
+    d.wait_until(lambda: len(d.cells) == 3 and not set(old) & set(d.cells), "new cells")
+    d.wait_until(lambda: all(c.is_playable for c in d.cells), "loaded again")
+    # the old ones gone for good, as they are in the app's own event loop
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    d.pump(0.5)
+
+
+def _shown(d):
+    return [c.video_id for c in d.cells if c.isVisible()]
+
+
+def _paused(d):
+    return [c.video_id for c in d.cells if c.video_params.is_paused]
+
+
+def scenario(d):
+    commands = d.ctx.commands
+
+    d.open(*d.media.clips)
+    d.wait_until(lambda: len(d.cells) == 3, "three cells")
+    d.wait_until(lambda: all(c.is_playable for c in d.cells), "loaded")
+    d.wait_until(lambda: not _paused(d), "playing")
+    ids = _ids(d)
+
+    d.act(d.cells[0], "Save Snapshot (1)")
+    before = d.ctx.grid_state.copy()
+    d.act(d.cells[0], "Free Tiles")
+    d.pump(0.3)
+    d.check("something to undo", commands.is_grid_undoable())
+
+    _reload(d)
+    d.check("the same videos", _ids(d) == ids, _ids(d))
+    d.check("in sight", _shown(d) == ids, _shown(d))
+    d.check("the snapshot kept", commands.is_snapshot_exists(1))
+    d.check("undo kept", commands.is_grid_undoable())
+
+    d.act(d.cells[0], "Undo Grid Change")
+    d.pump(0.3)
+    d.check("undone", d.ctx.grid_state.mode == before.mode, d.ctx.grid_state.mode)
+    d.act(d.cells[0], "Load Snapshot (1)")
+    d.pump(0.5)
+    d.check("the snapshot loads", len(d.cells) == 3)
+
+    big = ids[1]
+    d.act(d.cells[1], "Single Mode ON / OFF")
+    d.pump(0.5)
+    others = [i for i in ids if i != big]
+    d.check("the others paused", _paused(d) == others, _paused(d))
+
+    sizes = [c.height() for c in d.cells]
+    _reload(d)
+    d.check("still Single Mode", d.ctx.is_single_mode)
+    # those out of sight too: a stream picks its size by it
+    d.check("as big as they were", [c.height() for c in d.cells] == sizes, sizes)
+    d.check("the same one big", commands.single_mode_video().video_id == big)
+    d.check("only it in sight", _shown(d) == [big], _shown(d))
+    d.check("the others still paused", _paused(d) == others, _paused(d))
+    d.shot("single")
+
+    d.act(d.cells[1], "Single Mode ON / OFF")
+    d.wait_until(lambda: not _paused(d), "all playing once left")
+    d.check("all in sight", _shown(d) == ids, _shown(d))
+
+    d.act(d.cells[1], "Single Mode ON / OFF")
+    d.act(d.cells[1], "Single Mode Strip")
+    d.pump(0.5)
+    _reload(d)
+    d.check("Single Mode with the strip", d.ctx.is_single_mode)
+    d.check("the big one again", commands.single_mode_video().video_id == big)
+    d.check("the strip in sight", _shown(d) == ids, _shown(d))
+    d.shot("strip")
+
+    # left at once, the others still loading
+    d.act(d.cells[1], "Single Mode Strip Off")
+    d.pump(0.5)
+    d.check("the others paused again", _paused(d) == others, _paused(d))
+    commands.reload_all()
+    d.check("still loading", not any(c.is_playable for c in d.cells))
+    loads = []
+    for c in d.cells:
+        c.load_video.connect(lambda _media, i=c.video_id: loads.append(i))
+    commands.toggle_single_video()
+    _all_play(d, "left while loading")
+    d.check("no load begun over another", not loads, loads)
+
+    # paused as the window was minimized, reloaded, and brought back
+    if not d.ctx.is_pause_minimized:
+        commands.toggle_pause_minimized()
+    d.player.showMinimized()
+    d.pump(0.5)
+    d.check("paused in the background", _paused(d) == ids, _paused(d))
+    _reload(d)
+    d.check("reloaded paused", _paused(d) == ids, _paused(d))
+    d.player.showNormal()
+    _all_play(d, "brought back")
+
+
+def _all_play(d, when):
+    d.wait_until(lambda: all(c.is_playable for c in d.cells), f"loaded, {when}")
+    d.pump(1)
+    times = [c.time for c in d.cells]
+    d.wait_until(
+        lambda: all(c.time != t for c, t in zip(d.cells, times, strict=True)),
+        f"every video moving, {when}",
+    )
+    d.check(f"none paused, {when}", not _paused(d), _paused(d))

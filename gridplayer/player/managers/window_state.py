@@ -42,6 +42,7 @@ class WindowStateManager(ManagerBase):
     away_changed = pyqtSignal(bool)
 
     connections = (
+        ("video_blocks.videos_reloaded", "take_new_cells"),
         ("pause_on_minimize", "video_blocks.cmd_all_pause"),
         ("away_changed", "screensaver.set_away"),
         ("away_changed", "video_blocks.update_on_show"),
@@ -334,10 +335,20 @@ class WindowStateManager(ManagerBase):
                 self.pause_on_minimize.emit()
             else:
                 for v in self.pre_minimize_unpaused:
-                    v.set_pause(False)
+                    # unless closed meanwhile, by a media key
+                    if v in self._ctx.video_blocks:
+                        v.set_pause(False)
                 self.pre_minimize_unpaused = []
 
         self.away_changed.emit(is_away)
+
+    def take_new_cells(self, new_cells):
+        """The videos to play again once the window is back, in the cells
+        they were opened again in, given by the old ones."""
+
+        self.pre_minimize_unpaused = [
+            new_cells[v] for v in self.pre_minimize_unpaused if v in new_cells
+        ]
 
     def _on_application_state(self, state):
         if state == Qt.ApplicationState.ApplicationActive and self._is_in_tray:

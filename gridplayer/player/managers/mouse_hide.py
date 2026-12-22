@@ -26,7 +26,10 @@ class MouseHideManager(ManagerBase):
         QEvent.Type.MouseButtonRelease,
     }
 
-    connections = (("video_blocks.video_count_changed", "show_cursor"),)
+    connections = (
+        ("video_blocks.video_count_changed", "show_cursor"),
+        ("video_blocks.videos_reloaded", "show_cursor"),
+    )
 
     event_filters = (EventFilter(FilterScope.APP, 20),)
 

@@ -177,6 +177,7 @@ class GridManager(ManagerBase):
         ("warning", "dialogs.warning"),
         ("video_blocks.video_count_changed", "forget_grid_changes"),
         ("video_blocks.video_count_changed", "reload_video_grid"),
+        ("video_blocks.videos_reloaded", "reload_video_grid"),
         ("layout_changed", "reload_video_grid"),
         ("video_blocks.picture_shape_changed", "fit_to_shapes"),
     )

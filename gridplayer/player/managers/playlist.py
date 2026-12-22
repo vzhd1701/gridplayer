@@ -96,6 +96,7 @@ class PlaylistManager(ManagerBase):
         ("playlist_closed", "video_blocks.close_all"),
         ("playlist_closed", "window_state.restore_initial_size"),
         ("video_blocks.video_count_changed", "update_window_title"),
+        ("video_blocks.videos_reloaded", "update_window_title"),
         ("single_mode.mode_changed", "update_window_title"),
         ("window_state_loaded", "window_state.restore_window_state"),
         ("grid_state_loaded", "grid.set_grid_state"),

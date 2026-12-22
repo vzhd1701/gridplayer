@@ -97,6 +97,30 @@ def test_single_mode_does_not_pause_when_setting_off(mocker):
     playing.hide.assert_called_once()
 
 
+def test_single_mode_goes_on_in_the_cells_of_a_reload(mocker):
+    old = [_block(mocker, block_id=i, is_paused=False) for i in "abc"]
+    manager = _manager(mocker, old, old[1])
+    manager._ctx.commands.update_active_under_mouse = mocker.Mock()
+    manager.single_mode_on()
+
+    # paused in the background, and opened again so
+    new = [_block(mocker, block_id=f"{i}2", is_paused=i != "b") for i in "abc"]
+    manager._ctx.video_blocks = _Cells(new)
+    manager.take_new_cells(dict(zip(old, new, strict=True)))
+
+    assert manager._ctx.is_single_mode
+    assert manager.single_mode_video() is new[1]
+    new[1].show.assert_called_once()
+    new[0].show.assert_not_called()
+
+    # and plays them once left, as before the reload
+    manager.single_mode_off()
+
+    new[0].set_pause.assert_called_once_with(False)
+    new[2].set_pause.assert_called_once_with(False)
+    new[1].set_pause.assert_not_called()
+
+
 class _Cell(QWidget):
     """A video as the grid sees one, noting every size it is given."""
 

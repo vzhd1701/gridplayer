@@ -33,6 +33,7 @@ class MediaSessionManager(ManagerBase):
     connections = (
         ("video_blocks.playings_videos_count_changed", "refresh"),
         ("video_blocks.video_count_changed", "refresh"),
+        ("video_blocks.videos_reloaded", "refresh"),
         ("single_mode.mode_changed", "refresh"),
         ("playlist.playlist_file_loaded", "refresh"),
         ("playlist.playlist_saved", "refresh"),
