@@ -22,7 +22,7 @@ from gridplayer.player.managers.bookmarks import BookmarksManager, BookmarksRegi
 from gridplayer.player.managers.settings import SettingsManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from tests.conftest import app_of
+from tests.conftest import app_of, tell_of_settings
 
 URL = "https://example.com/watch?v=1"
 
@@ -86,6 +86,7 @@ def manager(blocks):
     app = app_of(grid={"layout_order": list})
     made = BookmarksManager(context=context, app=app, parent=parent)
     made.registry = context.bookmarks
+    tell_of_settings(made)
     # held on to: a parent collected out from under it takes the manager
     made.kept_parent = parent
 
@@ -154,7 +155,7 @@ class TestSharing:
     @pytest.fixture
     def by_cell(self, manager, blocks, movie):
         blocks.extend([_cell(movie), _cell(movie)])
-        manager.set_bookmarks_shared(False)
+        PlaylistSettings().set("playlist/bookmarks_shared", False)
         return blocks
 
     def test_lists_that_differ_are_merged_if_the_viewer_says_so(
@@ -209,7 +210,10 @@ class TestFromTheSettings:
         manager = _settings_manager(is_confirmed=False)
 
         told = []
-        manager.set_bookmarks_shared.connect(told.append)
+        key = "playlist/bookmarks_shared"
+        PlaylistSettings().listen(
+            [(frozenset({key}), lambda: told.append(PlaylistSettings().get(key)))]
+        )
         previous = Settings().get_all()
 
         Settings().set("playlist/bookmarks_shared", False)
@@ -218,11 +222,31 @@ class TestFromTheSettings:
         assert told == []
         assert PlaylistSettings().get("playlist/bookmarks_shared") is True
 
+    def test_one_another_player_changed_is_not_asked_about(self):
+        """The Settings window closed with Cancel, or with something else
+        changed: the bookmarks stay as they are, with no question."""
+
+        asked, told = [], []
+        manager = _settings_manager(is_confirmed=False)
+        manager._app.bookmarks.confirm_bookmarks_shared = asked.append
+        key = "playlist/bookmarks_shared"
+        PlaylistSettings().listen([(frozenset({key}), lambda: told.append(key))])
+
+        Settings().set(key, False)
+        manager._apply_settings(Settings().get_all())
+
+        assert asked == told == []
+        assert PlaylistSettings().get(key) is True
+        assert not PlaylistSettings().is_overridden(key)
+
     def test_one_gone_on_with_is_told(self):
         manager = _settings_manager(is_confirmed=True)
 
         told = []
-        manager.set_bookmarks_shared.connect(told.append)
+        key = "playlist/bookmarks_shared"
+        PlaylistSettings().listen(
+            [(frozenset({key}), lambda: told.append(PlaylistSettings().get(key)))]
+        )
         previous = Settings().get_all()
 
         Settings().set("playlist/bookmarks_shared", False)

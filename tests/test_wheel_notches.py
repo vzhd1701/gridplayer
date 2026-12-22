@@ -4,6 +4,7 @@ A touchpad or a smooth scrolling wheel reports one notch as many small
 turns; fired on each of them, one stroke would seek or zoom many times over.
 """
 
+from functools import partial
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -12,6 +13,7 @@ from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
 from PyQt6.QtGui import QMouseEvent, QWheelEvent
 
 from gridplayer.player.managers.actions import ActionsManager
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.keymap import WHEEL_NOTCH, WHEEL_PAUSE_MS, WheelNotches
 from tests.conftest import app_of
 
@@ -113,13 +115,17 @@ class TestFiringShortcuts:
     @pytest.fixture
     def manager(self):
         manager = Mock()
-        manager._ctx = SimpleNamespace(
-            is_disable_mouse_click_events=False,
-            is_disable_mouse_wheel_events=False,
-        )
+        manager._ctx = SimpleNamespace()
         manager._app = app_of(
-            drag_n_drop={"handle_fake_drag_click": lambda event: False}
+            drag_n_drop={"handle_fake_drag_click": lambda event: False},
+            video_blocks={
+                "is_mouse_click_off": lambda: False,
+                "is_mouse_wheel_off": partial(
+                    PlaylistSettings().get, "playlist/disable_mouse_wheel_events"
+                ),
+            },
         )
+        PlaylistSettings().set("playlist/disable_mouse_wheel_events", False)
         manager._mouse_index = {
             "Wheel-Down": "seek.forward_percent.1",
             "Ctrl+Wheel-Up": "view.zoom.in",
@@ -168,7 +174,7 @@ class TestFiringShortcuts:
         manager.trigger.assert_not_called()
 
     def test_with_the_wheel_off_nothing_is_counted(self, manager):
-        manager._ctx.is_disable_mouse_wheel_events = True
+        PlaylistSettings().set("playlist/disable_mouse_wheel_events", True)
 
         assert not self._handle(manager, _wheel(dy=-WHEEL_NOTCH))
 

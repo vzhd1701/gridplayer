@@ -670,20 +670,22 @@ class VideoParametersManager(ManagerBase):
         if any(block.video_driver.media_lib == MediaLib.MPV for block in shown):
             state.unavailable_modes = unavailable_modes(abilities.known())
 
-        ctx = self._ctx
-
         if shown:
             state.view = _view_picked(shown)
             state.view.labels = [
                 (numbers[block.video_id], names[block.video_id]) for block in shown
             ]
 
-        state.is_zoom_synced = ctx.is_view_sync
+        state.is_zoom_synced = self._app.video_blocks.is_view_sync()
         state.playback = playback_picked(blocks, numbers, names, new_play)
-        state.playback.is_speed_synced = ctx.is_rate_sync
-        state.playback.is_seek_synced = ctx.seek_sync_mode != SeekSyncMode.DISABLED
-        state.playback.is_seek_by_time = ctx.seek_sync_mode == SeekSyncMode.TIMECODE
-        state.playback.is_pause_synced = ctx.is_pause_sync
+        state.playback.is_speed_synced = self._app.video_blocks.is_rate_sync()
+        state.playback.is_seek_synced = (
+            self._app.video_blocks.seek_sync_mode() != SeekSyncMode.DISABLED
+        )
+        state.playback.is_seek_by_time = (
+            self._app.video_blocks.seek_sync_mode() == SeekSyncMode.TIMECODE
+        )
+        state.playback.is_pause_synced = self._app.video_blocks.is_pause_sync()
 
         state.audio = audio_picked(
             blocks,
@@ -805,7 +807,7 @@ class VideoParametersManager(ManagerBase):
 
         # zoomed or moved where views are synced: by the first picked, the
         # one the preview shows, the others following it
-        if self._ctx.is_view_sync and name in VIEW_SYNCED:
+        if self._app.video_blocks.is_view_sync() and name in VIEW_SYNCED:
             blocks = blocks[:1]
 
         is_changed = self._change(
@@ -1037,7 +1039,10 @@ class VideoParametersManager(ManagerBase):
         elif name in EACH_DOES:
             # each its own; a move where seeks are synced made once, by the
             # first it is for, the others following it
-            if name in SEEK_MOVES and self._ctx.seek_sync_mode != SeekSyncMode.DISABLED:
+            if (
+                name in SEEK_MOVES
+                and self._app.video_blocks.seek_sync_mode() != SeekSyncMode.DISABLED
+            ):
                 blocks = [block for block in blocks if moves(block, name)][:1]
             for block in blocks:
                 do_playback(block, name, value)
@@ -1205,7 +1210,7 @@ class VideoParametersManager(ManagerBase):
             reset = {name: getattr(new, name) for name in VIEW_CARDS[card]}
             shown = _showing(blocks)
             # zoomed and moved as one: the others follow the first's reset
-            is_led = card == "zoom" and shown and self._ctx.is_view_sync
+            is_led = card == "zoom" and shown and self._app.video_blocks.is_view_sync()
             leader = shown[0] if is_led else None
 
             def reset_view(block):
@@ -1290,9 +1295,9 @@ class VideoParametersManager(ManagerBase):
         # a speed, a zoom or a position set for those picked is followed at
         # once by the others, where it is synced: theirs is part of the
         # change, each put back as it was (a put back doesn't sync)
-        if tab == PLAY_KIND and self._ctx.is_rate_sync:
+        if tab == PLAY_KIND and self._app.video_blocks.is_rate_sync():
             watched = list(self._ctx.video_blocks)
-        elif tab == VIEW_KIND and self._ctx.is_view_sync:
+        elif tab == VIEW_KIND and self._app.video_blocks.is_view_sync():
             watched = _showing(self._ctx.video_blocks)
         else:
             watched = blocks

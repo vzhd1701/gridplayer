@@ -50,6 +50,7 @@ from gridplayer.params.static import (
     VideoInitialState,
     VideoTransform,
 )
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.drop_zone import DropIndicator
 from gridplayer.utils.gl_window_size import repaint_now
@@ -909,7 +910,7 @@ class VideoBlock(QWidget):
         event.accept()
 
     def wheelEvent(self, event):
-        if self._ctx.is_disable_mouse_wheel_events:
+        if PlaylistSettings().get("playlist/disable_mouse_wheel_events"):
             event.ignore()
             return
 
@@ -936,7 +937,7 @@ class VideoBlock(QWidget):
         event.ignore()
 
     def mouseReleaseEvent(self, event) -> None:
-        if self._ctx.is_disable_mouse_click_events:
+        if PlaylistSettings().get("playlist/disable_mouse_click_events"):
             event.ignore()
             return
 
@@ -947,7 +948,7 @@ class VideoBlock(QWidget):
         event.ignore()
 
     def mouseDoubleClickEvent(self, event) -> None:
-        if self._ctx.is_disable_mouse_click_events:
+        if PlaylistSettings().get("playlist/disable_mouse_click_events"):
             event.ignore()
             return
 
@@ -1065,7 +1066,7 @@ class VideoBlock(QWidget):
         self._is_step_sync_due = False
 
         # the others go exactly where this one is said to be, so it has to be there
-        if aim is not None and self._ctx.seek_sync_mode == SeekSyncMode.DISABLED:
+        if aim is not None and self.sync.seek_mode() == SeekSyncMode.DISABLED:
             is_done = seek(*args, aim=aim)
         else:
             is_done = seek(*args)
@@ -1094,9 +1095,7 @@ class VideoBlock(QWidget):
 
             # a step by the player's own frames, which lands who knows where
             if is_done:
-                self._is_step_sync_due = (
-                    self._ctx.seek_sync_mode != SeekSyncMode.DISABLED
-                )
+                self._is_step_sync_due = self.sync.seek_mode() != SeekSyncMode.DISABLED
                 return
 
         self.sync_percent.emit(self.position)

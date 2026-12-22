@@ -1,5 +1,6 @@
 import os
 import time
+from functools import partial
 from threading import Thread
 from types import MappingProxyType, SimpleNamespace
 
@@ -170,6 +171,41 @@ def app_of(**managers):
     return app
 
 
+def tell_of_settings(*managers):
+    """These managers, made on their own, told of what they declare in
+    `on_settings`, as the player has them told."""
+
+    from gridplayer.player.wiring import settings_heard
+
+    PlaylistSettings().listen(
+        [
+            (frozenset(settings), getattr(manager, slot))
+            for manager in managers
+            for settings, (_name, slot) in settings_heard({"": type(manager)})
+        ]
+    )
+
+
+def nothing_synced():
+    """The video blocks' answers of what is synced: nothing, till a test sets
+    it in the playlist's settings."""
+
+    from gridplayer.params.static import SeekSyncMode
+
+    off = {
+        "seek_sync_mode": ("playlist/seek_sync_mode", SeekSyncMode.DISABLED),
+        "is_view_sync": ("playlist/view_sync", False),
+        "is_pause_sync": ("playlist/pause_sync", False),
+        "is_rate_sync": ("playlist/rate_sync", False),
+    }
+    for key, value in off.values():
+        PlaylistSettings().set(key, value)
+
+    return {
+        name: partial(PlaylistSettings().get, key) for name, (key, _) in off.items()
+    }
+
+
 def app_closing_quietly():
     """For the grid on its own: the videos it closes are kept nowhere, and
     nothing is told to close them. None is active, nor shown big."""
@@ -179,6 +215,7 @@ def app_closing_quietly():
         video_blocks={"remove_videos": lambda _video_ids: None},
         active_block={"block": None},
         single_mode={"is_on": False},
+        playlist={"is_shuffle_on_load": lambda: False},
     )
 
 

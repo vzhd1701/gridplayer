@@ -92,7 +92,7 @@ def scenario(d):
     window.show_card("speed")
     d.pump(0.3)
     page.speed_sync.click()
-    d.wait_until(lambda: not d.player._context.is_rate_sync, "speeds not synced")
+    d.wait_until(lambda: not d.ask("video_blocks.is_rate_sync"), "speeds not synced")
     d.wait_until(
         lambda: not page.speed_sync.is_on and page.each.buttons["rate"].isEnabled(),
         "a speed of its own again",

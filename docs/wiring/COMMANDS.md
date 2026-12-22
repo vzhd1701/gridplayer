@@ -103,7 +103,13 @@ calls  add_videos                                   grid
 calls  batch                                        grid
 calls  cmd_set_layout_drag                          layout_drag
 calls  forget_synced_view                           snapshots
+calls  is_mouse_click_off                           actions
+calls  is_mouse_wheel_off                           actions
+calls  is_pause_sync                                video_parameters
+calls  is_rate_sync                                 video_parameters
+calls  is_view_sync                                 video_parameters
 calls  remove_videos                                grid
+calls  seek_sync_mode                               video_parameters
 calls  set_overlays_suppressed                      layout_edit
 calls  set_video_decoding_stopped                   window_state
 ```
@@ -343,6 +349,7 @@ asks   playlist.is_shuffle_on_load      actions: check_if 1
 calls  check_playlist_save              window_state
 calls  cmd_force_close_playlist         window_state
 calls  cmd_playlist_settings            bookmarks, lists
+calls  is_shuffle_on_load               grid
 calls  remember_last_playlist           window_state
 calls  saved_playlist_path              media_session
 ```
@@ -574,6 +581,7 @@ asks   single_mode.is_pause_background_videos      actions: check_if 1
 asks   single_mode.is_strip                        actions: check_if 3, enable_if 5
 asks   single_mode.is_strip_side                   actions: check_if 5
 calls  is_on                                       active_block, drag_n_drop, free_tiles, grid, grid_edit, grid_lines, layout_edit, tile_edit, video_blocks
+calls  is_pause_background_videos                  video_blocks
 calls  strip_videos                                grid
 calls  video_shown_alone                           active_block, media_session, playlist
 ```

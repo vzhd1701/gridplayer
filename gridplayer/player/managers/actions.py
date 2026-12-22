@@ -361,10 +361,10 @@ class ActionsManager(ManagerBase):
         except ValueError:
             return False
 
-        if seq.is_click and self._ctx.is_disable_mouse_click_events:
+        if seq.is_click and self._app.video_blocks.is_mouse_click_off():
             return False
 
-        if seq.is_wheel and self._ctx.is_disable_mouse_wheel_events:
+        if seq.is_wheel and self._app.video_blocks.is_mouse_wheel_off():
             return False
 
         action_id = self._mouse_action(seq.sequence)

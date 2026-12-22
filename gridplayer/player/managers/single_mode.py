@@ -3,7 +3,6 @@ from PyQt6.QtCore import pyqtSignal
 from gridplayer.params.static import NO_FILL_LIMIT, StripMode, StripSide
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings
 from gridplayer.utils.layout.strip import StripVideos
 from gridplayer.widgets.video_block import VideoBlock
 
@@ -35,13 +34,17 @@ class SingleModeManager(ManagerBase):
         ("video_blocks.videos_reloaded", "take_new_cells"),
     )
 
+    on_settings = (
+        ("playlist/pause_background_videos", "apply_pause_background_videos"),
+        ("playlist/single_mode_strip", "apply_strip"),
+        ("playlist/single_mode_strip_side", "relayout"),
+        ("playlist/single_mode_crop", "apply_crop"),
+    )
+
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
         self._is_on = False
-        self._ctx.is_pause_background_videos = Settings().get(
-            "playlist/pause_background_videos"
-        )
 
         # the video shown big, and the others in the strip's order: one shown
         # big trades places with the one it takes the place of, the rest of
@@ -74,7 +77,7 @@ class SingleModeManager(ManagerBase):
             "active_is_in_strip": self.is_active_in_strip,
             "has_several_videos": lambda: len(self._ctx.video_blocks) > 1,
             "can_toggle": self.is_single_mode_available,
-            "is_pause_background_videos": lambda: self._ctx.is_pause_background_videos,
+            "is_pause_background_videos": self.is_pause_background_videos,
             "is_strip": lambda mode: self.strip_mode() == mode,
             "is_strip_side": lambda side: self.strip_side() == side,
             "is_crop": lambda crop: self.crop() == crop,
@@ -182,16 +185,16 @@ class SingleModeManager(ManagerBase):
 
     def choose_strip(self, mode: StripMode):
         PlaylistSettings().set("playlist/single_mode_strip", mode)
-        self.set_strip(mode)
 
-    def set_strip(self, mode: StripMode):
+    def apply_strip(self):
         """The others shown in the strip, playing, or out of sight."""
 
         if not self._is_on:
             return
 
+        is_strip = self.is_strip()
         for vb in self._others():
-            if mode != StripMode.OFF:
+            if is_strip:
                 self._restore_playing(vb)
             else:
                 self._pause_playing(vb)
@@ -205,9 +208,8 @@ class SingleModeManager(ManagerBase):
 
     def choose_strip_side(self, side: StripSide):
         PlaylistSettings().set("playlist/single_mode_strip_side", side)
-        self.relayout()
 
-    def relayout(self, *_):
+    def relayout(self):
         # the grid lays the strip out again, on its side as it is now
         if self._is_on:
             self.mode_changed.emit()
@@ -220,9 +222,8 @@ class SingleModeManager(ManagerBase):
 
     def choose_crop(self, crop: int):
         PlaylistSettings().set("playlist/single_mode_crop", crop)
-        self.apply_crop()
 
-    def apply_crop(self, *_):
+    def apply_crop(self):
         """The video shown big filling the window as far as the playlist
         allows it to be cut, the one shown big till now as it was."""
 
@@ -239,21 +240,22 @@ class SingleModeManager(ManagerBase):
             main.view.set_fill_limit(self.crop())
             self._cropped = main
 
-    def set_pause_background_videos(self, is_pause):
-        was_pause = self._ctx.is_pause_background_videos
-        self._ctx.is_pause_background_videos = is_pause
-        if not self._is_on or was_pause == is_pause:
+    def is_pause_background_videos(self) -> bool:
+        return PlaylistSettings().get("playlist/pause_background_videos")
+
+    def apply_pause_background_videos(self):
+        if not self._is_on:
             return
 
-        if is_pause:
+        if self.is_pause_background_videos():
             self._pause_hidden_videos()
         else:
             self._restore_hidden_videos()
 
     def toggle_pause_background_videos(self):
-        value = not self._ctx.is_pause_background_videos
-        PlaylistSettings().set("playlist/pause_background_videos", value)
-        self.set_pause_background_videos(value)
+        PlaylistSettings().set(
+            "playlist/pause_background_videos", not self.is_pause_background_videos()
+        )
 
     def _others(self):
         return [vb for vb in self._ctx.video_blocks if vb is not self._main]
@@ -364,7 +366,7 @@ class SingleModeManager(ManagerBase):
         return blocks[(idx + 1) % len(blocks)]
 
     def _pause_playing(self, vb):
-        if not self._ctx.is_pause_background_videos:
+        if not self.is_pause_background_videos():
             return
         # held out of the time it follows to play once let go: as playing
         if not vb.is_meant_to_play:

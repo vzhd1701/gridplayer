@@ -142,15 +142,6 @@ playlist.alert
 playlist.bookmarks_loaded
     1. bookmarks.set_bookmarks
 
-playlist.bookmarks_shared_loaded
-    1. bookmarks.set_bookmarks_shared
-
-playlist.disable_mouse_click_events_loaded
-    1. video_blocks.set_disable_mouse_click_events
-
-playlist.disable_mouse_wheel_events_loaded
-    1. video_blocks.set_disable_mouse_wheel_events
-
 playlist.error
     1. dialogs.error
 
@@ -161,15 +152,6 @@ playlist.grid_state_loaded
 
 playlist.lists_loaded
     1. lists.set_lists
-
-playlist.pause_background_videos_loaded
-    1. single_mode.set_pause_background_videos
-
-playlist.pause_minimized_loaded
-    1. window_state.set_pause_minimized
-
-playlist.pause_sync_loaded
-    1. video_blocks.set_pause_sync
 
 playlist.playlist_closed
     1. video_blocks.close_all
@@ -186,29 +168,11 @@ playlist.playlist_saved
     1. recent_list.add_recent_playlist
     2. media_session.refresh
 
-playlist.rate_sync_loaded
-    1. video_blocks.set_rate_sync
-
-playlist.seek_sync_mode_loaded
-    1. video_blocks.set_seek_sync_mode
-
-playlist.shuffle_on_load_loaded
-    1. playlist.set_shuffle_on_load
-
-playlist.single_mode_crop_loaded
-    1. single_mode.apply_crop
-
 playlist.snapshots_loaded
     1. snapshots.set_snapshots
 
-playlist.subtitle_encoding_loaded
-    1. video_blocks.apply_subtitle_encoding
-
 playlist.videos_loaded
     1. video_blocks.add_videos
-
-playlist.view_sync_loaded
-    1. video_blocks.set_view_sync
 
 playlist.window_state_loaded
     1. window_state.restore_window_state
@@ -229,15 +193,6 @@ settings.keymap_changed
 settings.reload
     1. video_blocks.reload_videos
 
-settings.set_bookmarks_shared
-    1. bookmarks.set_bookmarks_shared
-
-settings.set_disable_mouse_click_events
-    1. video_blocks.set_disable_mouse_click_events
-
-settings.set_disable_mouse_wheel_events
-    1. video_blocks.set_disable_mouse_wheel_events
-
 settings.set_log_level
     1. log.set_log_level
     2. video_driver.set_log_level
@@ -257,29 +212,11 @@ settings.set_mpv_picture_quality
 settings.set_mpv_skip_frames
     1. video_driver.set_mpv_skip_frames
 
-settings.set_pause_background_videos
-    1. single_mode.set_pause_background_videos
-
-settings.set_pause_minimized
-    1. window_state.set_pause_minimized
-
 settings.set_recent_list_enabled
     1. recent_list.set_recent_list_state
 
 settings.set_screensaver
     1. screensaver.refresh
-
-settings.set_single_mode_crop
-    1. single_mode.apply_crop
-
-settings.set_single_mode_strip
-    1. single_mode.set_strip
-
-settings.set_single_mode_strip_side
-    1. single_mode.relayout
-
-settings.set_subtitle_encoding
-    1. video_blocks.apply_subtitle_encoding
 
 settings.set_video_title_in_window
     1. playlist.set_video_title_in_window
@@ -361,7 +298,13 @@ Each slot called when the value in effect of a setting under it has
 changed, in the order called.
 
 ```text
-1. video_blocks.apply_overlay_settings
+ 1. video_blocks.apply_seek_sync_mode
+    playlist/seek_sync_mode
+ 2. video_blocks.forget_synced_view
+    playlist/view_sync
+ 3. video_blocks.apply_subtitle_encoding
+    video_defaults/subtitle_encoding
+ 4. video_blocks.apply_overlay_settings
     playlist/overlay_show
     playlist/overlay_delayed
     playlist/overlay_delay
@@ -375,10 +318,20 @@ changed, in the order called.
     playlist/overlay_opacity
     playlist/overlay_parts
     playlist/show_overlay_border
-2. background.apply
+ 5. background.apply
     playlist/background
     playlist/background_color
     playlist/background_title_bar_theme
+ 6. bookmarks.apply_bookmarks_shared
+    playlist/bookmarks_shared
+ 7. single_mode.apply_pause_background_videos
+    playlist/pause_background_videos
+ 8. single_mode.apply_strip
+    playlist/single_mode_strip
+ 9. single_mode.relayout
+    playlist/single_mode_strip_side
+10. single_mode.apply_crop
+    playlist/single_mode_crop
 ```
 
 ## Event filters

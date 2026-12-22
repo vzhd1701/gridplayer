@@ -36,7 +36,7 @@ from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.player.managers.snapshots import SnapshotsManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings
+from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.aspect_calc import SyncedView, calc_shared_view
 from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_block import VideoBlock
@@ -44,7 +44,7 @@ from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.conftest import app_of, named_commands
+from tests.conftest import app_of, named_commands, nothing_synced, tell_of_settings
 from tests.settings_layout import layout_keys, layout_sections
 
 SECTION_OF = layout_sections(PLAYLIST_PAGE)
@@ -438,10 +438,16 @@ def _stub(name, is_hidden=False):
     return block
 
 
-def _manager(*blocks, is_single_mode=False, **ctx):
-    # what SingleModeManager always gives the context
-    context = SimpleNamespace(**{"is_pause_background_videos": False, **ctx})
-    app = app_of(active_block={"block": None}, single_mode={"is_on": is_single_mode})
+def _manager(*blocks, is_single_mode=False, is_pause_background_videos=False):
+    nothing_synced()
+    context = SimpleNamespace()
+    app = app_of(
+        active_block={"block": None},
+        single_mode={
+            "is_on": is_single_mode,
+            "is_pause_background_videos": lambda: is_pause_background_videos,
+        },
+    )
     manager = VideoBlocksManager(context=context, app=app, parent=None)
 
     for block in blocks:
@@ -463,7 +469,7 @@ class TestSyncingTheView:
     def test_on_the_others_follow_and_it_is_kept_for_those_loading_after(self):
         leader, other, third = _stub("a"), _stub("b"), _stub("c")
         manager = _manager(leader, other, third)
-        manager.set_view_sync(True)
+        PlaylistSettings().set("playlist/view_sync", True)
         synced = SyncedView(SHARED, False)
 
         manager.sync_view(leader, synced)
@@ -486,7 +492,7 @@ class TestSyncingTheView:
     def test_once_with_their_views_synced_is_the_view_to_sync_to(self):
         leader, other = _stub("a"), _stub("b")
         manager = _manager(leader, other)
-        manager.set_view_sync(True)
+        PlaylistSettings().set("playlist/view_sync", True)
         synced = SyncedView(SHARED, False)
 
         manager.sync_view_single(leader, synced)
@@ -497,30 +503,19 @@ class TestSyncingTheView:
     def test_switched_off_and_on_it_starts_afresh(self):
         leader = _stub("a")
         manager = _manager(leader)
-        manager.set_view_sync(True)
+        PlaylistSettings().set("playlist/view_sync", True)
         manager.sync_view(leader, SyncedView(SHARED, False))
+        tell_of_settings(manager)
 
         manager.toggle_view_sync()
 
         assert manager._ctx.synced_view is None
         assert PlaylistSettings().get("playlist/view_sync") is False
 
-    def test_set_again_as_it_is_the_view_is_kept(self):
-        # the playlist's settings are all put in place again on each edit
-        leader = _stub("a")
-        manager = _manager(leader)
-        manager.set_view_sync(True)
-        synced = SyncedView(SHARED, False)
-        manager.sync_view(leader, synced)
-
-        manager.set_view_sync(True)
-
-        assert manager._ctx.synced_view == synced
-
     def test_zoomed_for_all_the_view_is_taken_again_from_where_it_came(self):
         leader, other = _stub("a"), _stub("b")
         manager = _manager(leader, other)
-        manager.set_view_sync(True)
+        PlaylistSettings().set("playlist/view_sync", True)
         manager.sync_view(leader, SyncedView(SHARED, False))
         zoomed = SyncedView(SHARED, True)
         leader.view.synced.return_value = zoomed
@@ -532,7 +527,7 @@ class TestSyncingTheView:
     def test_for_all_anything_else_leaves_it_be(self):
         leader = _stub("a")
         manager = _manager(leader)
-        manager.set_view_sync(True)
+        PlaylistSettings().set("playlist/view_sync", True)
         synced = SyncedView(SHARED, False)
         manager.sync_view(leader, synced)
 
@@ -544,12 +539,37 @@ class TestSyncingTheView:
     def test_forgotten_those_loading_after_show_their_own(self):
         leader = _stub("a")
         manager = _manager(leader)
-        manager.set_view_sync(True)
+        PlaylistSettings().set("playlist/view_sync", True)
         manager.sync_view(leader, SyncedView(SHARED, False))
 
         manager.forget_synced_view()
 
         assert manager._ctx.synced_view is None
+
+
+@pytest.mark.parametrize(
+    ("key", "name", "args", "value"),
+    [
+        (
+            "seek_sync_mode",
+            "is_seek_sync",
+            [SeekSyncMode.PERCENT],
+            SeekSyncMode.PERCENT,
+        ),
+        ("view_sync", "is_view_sync", [], True),
+        ("pause_sync", "is_pause_sync", [], True),
+        ("rate_sync", "is_rate_sync", [], True),
+    ],
+)
+def test_a_default_changed_goes_for_the_open_playlist(mocker, key, name, args, value):
+    manager = _manager(_stub("a"))
+    PlaylistSettings().clear()
+    defaults = {**_default_settings, f"playlist/{key}": value}
+    assert not manager.asks[name](*args)
+
+    mocker.patch.object(Settings(), "get", side_effect=defaults.__getitem__)
+
+    assert manager.asks[name](*args)
 
 
 class TestSyncingPlayAndPause:
@@ -577,7 +597,7 @@ class TestSyncingPlayAndPause:
         manager = _manager(
             leader, hidden, is_single_mode=True, is_pause_background_videos=True
         )
-        manager.set_pause_sync(True)
+        PlaylistSettings().set("playlist/pause_sync", True)
 
         manager.sync_pause(leader, False)
 
@@ -588,7 +608,7 @@ class TestSyncingPlayAndPause:
         manager = _manager(
             leader, hidden, is_single_mode=True, is_pause_background_videos=False
         )
-        manager.set_pause_sync(True)
+        PlaylistSettings().set("playlist/pause_sync", True)
 
         manager.sync_pause(leader, False)
 
@@ -607,14 +627,14 @@ class TestAStepToAnotherFrame:
 
     def test_with_play_and_pause_synced_they_pause(self):
         manager = _manager()
-        manager.set_pause_sync(True)
+        PlaylistSettings().set("playlist/pause_sync", True)
 
         assert self._paused(manager) == [True]
 
     @pytest.mark.parametrize("mode", [SeekSyncMode.PERCENT, SeekSyncMode.TIMECODE])
     def test_with_the_seek_synced_they_pause_to_step_along(self, mode):
         manager = _manager()
-        manager.set_seek_sync_mode(mode)
+        manager.choose_seek_sync_mode(mode)
 
         assert self._paused(manager) == [True]
 
@@ -770,8 +790,7 @@ def grid(tmp_path):
     context.bookmarks = BookmarksRegistry()
     context.lists = MediaListsRegistry()
     context.commands = MagicMock()
-    # what SingleModeManager always gives the context
-    context.is_pause_background_videos = False
+    nothing_synced()
     app = app_of(
         active_block={"block": None},
         single_mode={"is_on": False},
@@ -806,9 +825,9 @@ def grid(tmp_path):
 
 class TestInThePlayer:
     def test_a_zoom_is_followed_by_the_others_and_by_one_loaded_after(self, grid):
-        manager, add = grid
+        _manager, add = grid
         leader, other = add(2)
-        manager.set_view_sync(True)
+        PlaylistSettings().set("playlist/view_sync", True)
 
         leader.manual_view("view.scale_increase")
 
@@ -830,9 +849,9 @@ class TestInThePlayer:
         assert manager._ctx.synced_view is None
 
     def test_a_pause_is_followed(self, grid):
-        manager, add = grid
+        _manager, add = grid
         leader, other = add(2)
-        manager.set_pause_sync(True)
+        PlaylistSettings().set("playlist/pause_sync", True)
 
         leader.play_pause()
 
@@ -840,9 +859,9 @@ class TestInThePlayer:
         assert not other.video_params.is_paused
 
     def test_a_speed_is_followed(self, grid):
-        manager, add = grid
+        _manager, add = grid
         leader, other = add(2)
-        manager.set_rate_sync(True)
+        PlaylistSettings().set("playlist/rate_sync", True)
 
         leader.manual_rate("rate_decrease")
 

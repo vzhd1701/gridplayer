@@ -155,25 +155,21 @@ class VideoBlocksManager(ManagerBase):
 
     connections = (("reload_all_closed", "video_driver.cleanup"),)
 
-    on_settings = ((OVERLAY_SETTINGS, "apply_overlay_settings"),)
+    on_settings = (
+        ("playlist/seek_sync_mode", "apply_seek_sync_mode"),
+        # what was synced till now is no view to go by
+        ("playlist/view_sync", "forget_synced_view"),
+        ("video_defaults/subtitle_encoding", "apply_subtitle_encoding"),
+        (OVERLAY_SETTINGS, "apply_overlay_settings"),
+    )
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
-        self._ctx.seek_sync_mode = Settings().get("playlist/seek_sync_mode")
-        self._ctx.is_view_sync = Settings().get("playlist/view_sync")
-        self._ctx.is_pause_sync = Settings().get("playlist/pause_sync")
-        self._ctx.is_rate_sync = Settings().get("playlist/rate_sync")
         # the view the videos were last synced to, for one that loads after
         # to show as well; None with their views not synced
         self._ctx.synced_view = None
         self._view_leader_id: str | None = None
-        self._ctx.is_disable_mouse_click_events = Settings().get(
-            "playlist/disable_mouse_click_events"
-        )
-        self._ctx.is_disable_mouse_wheel_events = Settings().get(
-            "playlist/disable_mouse_wheel_events"
-        )
         self._ctx.overlay = OverlayRules.from_settings(Settings().get)
         # none shown, nor anything left of one, while the layout is edited
         self._ctx.is_overlay_suppressed = False
@@ -202,15 +198,15 @@ class VideoBlocksManager(ManagerBase):
             "ask_list_fail_wait": self.cmd_set_list_fail_wait,
             "ask_picture_time": self.cmd_set_picture_time,
             "ask_subtitle_delay": self.cmd_set_subtitle_delay,
-            "set_seek_sync": self.set_seek_sync_mode,
+            "set_seek_sync": self.choose_seek_sync_mode,
             "line_up_offsets": self.line_up_offsets,
             "clear_offsets": self.clear_offsets,
             "toggle_view_sync": self.toggle_view_sync,
             "toggle_pause_sync": self.toggle_pause_sync,
             "toggle_rate_sync": self.toggle_rate_sync,
             "reload": self.reload_videos,
-            "toggle_mouse_click_off": self.toggle_disable_mouse_click_events,
-            "toggle_mouse_wheel_off": self.toggle_disable_mouse_wheel_events,
+            "toggle_mouse_click_off": self.toggle_mouse_click_off,
+            "toggle_mouse_wheel_off": self.toggle_mouse_wheel_off,
             "set_overlay_show": self.choose_overlay_show,
             "toggle_overlay_off": partial(self._toggle_overlay_show, OverlayShow.NEVER),
             "toggle_overlay_hide_on_timeout": partial(
@@ -244,11 +240,11 @@ class VideoBlocksManager(ManagerBase):
             "is_seek_sync": self.is_seek_sync_mode_set_to,
             "can_line_up_offsets": self.is_line_up_possible,
             "has_offsets": self.has_offsets,
-            "is_view_sync": lambda: self._ctx.is_view_sync,
-            "is_pause_sync": lambda: self._ctx.is_pause_sync,
-            "is_rate_sync": lambda: self._ctx.is_rate_sync,
-            "is_mouse_click_off": lambda: self._ctx.is_disable_mouse_click_events,
-            "is_mouse_wheel_off": lambda: self._ctx.is_disable_mouse_wheel_events,
+            "is_view_sync": self.is_view_sync,
+            "is_pause_sync": self.is_pause_sync,
+            "is_rate_sync": self.is_rate_sync,
+            "is_mouse_click_off": self.is_mouse_click_off,
+            "is_mouse_wheel_off": self.is_mouse_wheel_off,
             "is_overlay_show": lambda show: self._ctx.overlay.show == show,
             # the keymap's, from before Show overlay took their place
             "is_overlay_off": lambda: self._ctx.overlay.is_never,
@@ -335,7 +331,7 @@ class VideoBlocksManager(ManagerBase):
         to the same moment, each in its own file, held where it is out of
         it. Each sent its own way, they'd be out of step. Whether it was."""
 
-        if self._ctx.seek_sync_mode != SeekSyncMode.TIMECODE:
+        if self.seek_sync_mode() != SeekSyncMode.TIMECODE:
             return False
 
         leader = next(
@@ -413,28 +409,20 @@ class VideoBlocksManager(ManagerBase):
 
         self._to_each("subtitles.set_delay", delay_ms)
 
-    def set_disable_mouse_click_events(self, is_disabled):
-        self._ctx.is_disable_mouse_click_events = is_disabled
+    def is_mouse_click_off(self) -> bool:
+        return PlaylistSettings().get("playlist/disable_mouse_click_events")
 
-    def toggle_disable_mouse_click_events(self):
-        self._ctx.is_disable_mouse_click_events = (
-            not self._ctx.is_disable_mouse_click_events
-        )
+    def toggle_mouse_click_off(self):
         PlaylistSettings().set(
-            "playlist/disable_mouse_click_events",
-            self._ctx.is_disable_mouse_click_events,
+            "playlist/disable_mouse_click_events", not self.is_mouse_click_off()
         )
 
-    def set_disable_mouse_wheel_events(self, is_disabled):
-        self._ctx.is_disable_mouse_wheel_events = is_disabled
+    def is_mouse_wheel_off(self) -> bool:
+        return PlaylistSettings().get("playlist/disable_mouse_wheel_events")
 
-    def toggle_disable_mouse_wheel_events(self):
-        self._ctx.is_disable_mouse_wheel_events = (
-            not self._ctx.is_disable_mouse_wheel_events
-        )
+    def toggle_mouse_wheel_off(self):
         PlaylistSettings().set(
-            "playlist/disable_mouse_wheel_events",
-            self._ctx.is_disable_mouse_wheel_events,
+            "playlist/disable_mouse_wheel_events", not self.is_mouse_wheel_off()
         )
 
     def apply_overlay_settings(self):
@@ -488,7 +476,7 @@ class VideoBlocksManager(ManagerBase):
         seek of each move doubles what a quick drag asks of it, and VLC
         lands so much later that the two play on apart."""
 
-        if self._ctx.seek_sync_mode != SeekSyncMode.PERCENT:
+        if self.seek_sync_mode() != SeekSyncMode.PERCENT:
             return
 
         for vb in self._ctx.video_blocks:
@@ -499,7 +487,7 @@ class VideoBlocksManager(ManagerBase):
         """The others to where the leader went, by its time; see
         seek_sync_percent."""
 
-        if self._ctx.seek_sync_mode != SeekSyncMode.TIMECODE:
+        if self.seek_sync_mode() != SeekSyncMode.TIMECODE:
             return
 
         self.seek_others_timecode(leader, timecode)
@@ -518,7 +506,7 @@ class VideoBlocksManager(ManagerBase):
 
         others = [vb for vb in self._ctx.video_blocks if vb is not leader]
 
-        if self._ctx.seek_sync_mode != SeekSyncMode.TIMECODE:
+        if self.seek_sync_mode() != SeekSyncMode.TIMECODE:
             for vb in others:
                 vb.seek(timecode)
             return
@@ -531,12 +519,17 @@ class VideoBlocksManager(ManagerBase):
         for vb in others:
             vb.sync.go_to(shared_ms)
 
-    def is_seek_sync_mode_set_to(self, mode):
-        return self._ctx.seek_sync_mode == mode
+    def seek_sync_mode(self) -> SeekSyncMode:
+        return PlaylistSettings().get("playlist/seek_sync_mode")
 
-    def set_seek_sync_mode(self, mode):
+    def is_seek_sync_mode_set_to(self, mode):
+        return self.seek_sync_mode() == mode
+
+    def choose_seek_sync_mode(self, mode: SeekSyncMode):
         PlaylistSettings().set("playlist/seek_sync_mode", mode)
-        self._ctx.seek_sync_mode = mode
+
+    def apply_seek_sync_mode(self):
+        mode = self.seek_sync_mode()
 
         # the offsets on the bars, there only where seeks go by the time;
         # nothing held out of a time no longer shared
@@ -574,8 +567,8 @@ class VideoBlocksManager(ManagerBase):
             vb.sync.take_offset(vb.arriving_time - shared_ms, is_silent=False)
             vb.sync.let_go()
 
-        if self._ctx.seek_sync_mode != SeekSyncMode.TIMECODE:
-            self.set_seek_sync_mode(SeekSyncMode.TIMECODE)
+        if self.seek_sync_mode() != SeekSyncMode.TIMECODE:
+            self.choose_seek_sync_mode(SeekSyncMode.TIMECODE)
 
     def has_offsets(self) -> bool:
         return any(vb.sync.offset for vb in self._ctx.video_blocks)
@@ -588,37 +581,29 @@ class VideoBlocksManager(ManagerBase):
             if vb.sync.offset:
                 vb.sync.take_offset(0, is_silent=False)
 
-    def set_view_sync(self, is_sync: bool):
-        """Have the others show the part of their pictures one is zoomed or
-        moved to, or not. From the next zoom or move on: switched on, the
-        videos are left as they are until then."""
+    def is_view_sync(self) -> bool:
+        """Whether the others show the part of their pictures one is zoomed
+        or moved to."""
 
-        if is_sync == self._ctx.is_view_sync:
-            return
-
-        self._ctx.is_view_sync = is_sync
-        self.forget_synced_view()
+        return PlaylistSettings().get("playlist/view_sync")
 
     def toggle_view_sync(self):
-        value = not self._ctx.is_view_sync
-        PlaylistSettings().set("playlist/view_sync", value)
-        self.set_view_sync(value)
+        """From the next zoom or move on: switched on, the videos are left
+        as they are until then."""
 
-    def set_pause_sync(self, is_sync: bool):
-        self._ctx.is_pause_sync = is_sync
+        PlaylistSettings().set("playlist/view_sync", not self.is_view_sync())
+
+    def is_pause_sync(self) -> bool:
+        return PlaylistSettings().get("playlist/pause_sync")
 
     def toggle_pause_sync(self):
-        value = not self._ctx.is_pause_sync
-        PlaylistSettings().set("playlist/pause_sync", value)
-        self.set_pause_sync(value)
+        PlaylistSettings().set("playlist/pause_sync", not self.is_pause_sync())
 
-    def set_rate_sync(self, is_sync: bool):
-        self._ctx.is_rate_sync = is_sync
+    def is_rate_sync(self) -> bool:
+        return PlaylistSettings().get("playlist/rate_sync")
 
     def toggle_rate_sync(self):
-        value = not self._ctx.is_rate_sync
-        PlaylistSettings().set("playlist/rate_sync", value)
-        self.set_rate_sync(value)
+        PlaylistSettings().set("playlist/rate_sync", not self.is_rate_sync())
 
     def forget_synced_view(self) -> None:
         """Let a video that loads from now on show its own view, as it has
@@ -632,7 +617,7 @@ class VideoBlocksManager(ManagerBase):
         """The others to show the part of their pictures the leader does,
         zoomed or moved by the viewer, where their views are synced."""
 
-        if not self._ctx.is_view_sync:
+        if not self.is_view_sync():
             return
 
         self._ctx.synced_view = synced
@@ -644,7 +629,7 @@ class VideoBlocksManager(ManagerBase):
         """The others to show the part of their pictures the leader does,
         this once, synced or not."""
 
-        if self._ctx.is_view_sync:
+        if self.is_view_sync():
             self.sync_view(leader, synced)
             return
 
@@ -685,11 +670,12 @@ class VideoBlocksManager(ManagerBase):
         if not is_paused and self._is_lined_up_on_play():
             self.seek_others_timecode(leader, leader.arriving_time)
 
-        if not self._ctx.is_pause_sync:
+        if not self.is_pause_sync():
             return
 
         is_kept_paused = (
-            self._app.single_mode.is_on and self._ctx.is_pause_background_videos
+            self._app.single_mode.is_on
+            and self._app.single_mode.is_pause_background_videos()
         )
 
         for vb in self._ctx.video_blocks:
@@ -699,7 +685,7 @@ class VideoBlocksManager(ManagerBase):
             vb.set_pause(is_paused)
 
     def _is_lined_up_on_play(self) -> bool:
-        return self._ctx.seek_sync_mode == SeekSyncMode.TIMECODE and self.has_offsets()
+        return self.seek_sync_mode() == SeekSyncMode.TIMECODE and self.has_offsets()
 
     def follow_clock(self, clock: VideoBlock, time_ms: int, _length: int):
         """A time one playing is at, for those held out of the shared time
@@ -713,7 +699,7 @@ class VideoBlocksManager(ManagerBase):
         clock.sync.note_own_time(time_ms)
 
         if (
-            self._ctx.seek_sync_mode != SeekSyncMode.TIMECODE
+            self.seek_sync_mode() != SeekSyncMode.TIMECODE
             or not clock.is_seekable
             or clock.sync.is_held
             or clock.video_params.is_paused
@@ -736,7 +722,7 @@ class VideoBlocksManager(ManagerBase):
         """All paused for a step to another frame, where the others follow:
         their play and pause synced, or the seek that comes with the step."""
 
-        if self._ctx.is_pause_sync or self._ctx.seek_sync_mode != SeekSyncMode.DISABLED:
+        if self.is_pause_sync() or self.seek_sync_mode() != SeekSyncMode.DISABLED:
             self.set_pause.emit(is_paused)
 
     def sync_frame_step(self, leader: VideoBlock):
@@ -744,7 +730,7 @@ class VideoBlocksManager(ManagerBase):
         seeks are synced. Not the leader, whom a seek by the time could take off
         the frame it stepped to: its frames come at no steady rate."""
 
-        mode = self._ctx.seek_sync_mode
+        mode = self.seek_sync_mode()
 
         if mode == SeekSyncMode.TIMECODE:
             self.seek_others_timecode(leader, leader.time)
@@ -760,15 +746,15 @@ class VideoBlocksManager(ManagerBase):
     def sync_rate(self, leader: VideoBlock, rate: float):
         """The others to play at the leader's speed, where that is synced."""
 
-        if not self._ctx.is_rate_sync:
+        if not self.is_rate_sync():
             return
 
         for vb in self._ctx.video_blocks:
             if vb is not leader:
                 vb.follow_rate(rate)
 
-    def apply_subtitle_encoding(self, encoding: str):
-        """Give the videos already open a subtitle encoding that has changed.
+    def apply_subtitle_encoding(self):
+        """Give the videos already open the subtitle encoding, once changed.
 
         What a subtitle file is read as is settled when the input opens, so
         a video that is already playing has to be opened again to take a new
@@ -776,6 +762,7 @@ class VideoBlocksManager(ManagerBase):
         on its own account once it does.
         """
 
+        encoding = PlaylistSettings().get("video_defaults/subtitle_encoding")
         for vb in self._ctx.video_blocks:
             vb.subtitles.set_encoding(encoding)
 

@@ -11,6 +11,8 @@ import pytest
 
 from gridplayer.params.static import SeekSyncMode
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
+from gridplayer.playlist_settings import PlaylistSettings
+from tests.conftest import nothing_synced
 
 
 @pytest.fixture
@@ -19,7 +21,8 @@ def cells():
     leader.is_live = False
     others = [MagicMock(), MagicMock()]
     manager = SimpleNamespace(
-        _ctx=SimpleNamespace(video_blocks=[others[0], leader, others[1]])
+        _ctx=SimpleNamespace(video_blocks=[others[0], leader, others[1]]),
+        **nothing_synced(),
     )
     manager.seek_others_timecode = partial(
         VideoBlocksManager.seek_others_timecode, manager
@@ -32,7 +35,7 @@ def cells():
 
 def test_by_timecode_the_others_go_there(cells):
     manager, leader, others = cells
-    manager._ctx.seek_sync_mode = SeekSyncMode.TIMECODE
+    PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
 
     VideoBlocksManager.seek_sync_timecode(manager, leader, 5200)
 
@@ -45,7 +48,7 @@ def test_by_timecode_the_others_go_there(cells):
 
 def test_by_percent_the_others_go_there(cells):
     manager, leader, others = cells
-    manager._ctx.seek_sync_mode = SeekSyncMode.PERCENT
+    PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
 
     VideoBlocksManager.seek_sync_percent(manager, leader, 0.25)
 
@@ -65,7 +68,7 @@ def test_by_percent_the_others_go_there(cells):
 )
 def test_none_go_where_seeks_are_not_synced_that_way(cells, mode, sync, arg):
     manager, leader, others = cells
-    manager._ctx.seek_sync_mode = mode
+    PlaylistSettings().set("playlist/seek_sync_mode", mode)
 
     getattr(VideoBlocksManager, sync)(manager, leader, arg)
 

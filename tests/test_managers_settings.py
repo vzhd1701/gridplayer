@@ -33,7 +33,10 @@ def _default_grid():
 def _manager(apply, grid_state=None):
     parent = QWidget()
     live = grid_state if grid_state is not None else _default_grid()
-    app = app_of(grid={"apply_grid_config": apply, "grid_state": lambda: live})
+    app = app_of(
+        grid={"apply_grid_config": apply, "grid_state": lambda: live},
+        bookmarks={"confirm_bookmarks_shared": lambda _is_shared: True},
+    )
     manager = SettingsManager(context=SimpleNamespace(), app=app, parent=parent)
     manager._keep_parent = parent
     return manager

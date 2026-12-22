@@ -21,6 +21,7 @@ from gridplayer.player.managers import window_state as window_state_module
 from gridplayer.player.managers.screensaver import ScreensaverManager
 from gridplayer.player.managers.tray import TrayManager
 from gridplayer.player.managers.window_state import WindowStateManager
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import _Settings
 from gridplayer.utils import taskbar as taskbar_module
 from gridplayer.utils.keepawake import KeepAwakeMode
@@ -391,8 +392,18 @@ class TestAway:
         assert playing.unpaused_by == [False]
         assert paused.unpaused_by == []
 
+    def test_played_again_though_the_setting_is_off_by_then(self, tray_player):
+        playing = FakeVideo()
+        tray_player.ctx.video_blocks.append(playing)
+        tray_player.window.close()
+
+        PlaylistSettings().set("playlist/pause_minimized", False)
+        tray_player.manager.activate_window()
+
+        assert playing.unpaused_by == [False]
+
     def test_videos_left_playing(self, tray_player):
-        tray_player.manager.set_pause_minimized(False)
+        PlaylistSettings().set("playlist/pause_minimized", False)
 
         tray_player.window.close()
 

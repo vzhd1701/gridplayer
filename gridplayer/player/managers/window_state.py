@@ -56,7 +56,6 @@ class WindowStateManager(ManagerBase):
         super().__init__(**kwargs)
 
         self._is_maximized_pre_fullscreen = False
-        self._ctx.is_pause_minimized = Settings().get("playlist/pause_minimized")
 
         self.pre_minimize_unpaused = []
 
@@ -127,7 +126,7 @@ class WindowStateManager(ManagerBase):
     def asks(self):
         return {
             "is_fullscreen": self.parent().isFullScreen,
-            "is_pause_minimized": lambda: self._ctx.is_pause_minimized,
+            "is_pause_minimized": self.is_pause_minimized,
         }
 
     def changeEvent(self, event):
@@ -201,8 +200,8 @@ class WindowStateManager(ManagerBase):
 
             self.parent().showFullScreen()
 
-    def set_pause_minimized(self, is_pause):
-        self._ctx.is_pause_minimized = is_pause
+    def is_pause_minimized(self) -> bool:
+        return PlaylistSettings().get("playlist/pause_minimized")
 
     def forget_minimize_pause(self) -> None:
         """Played or paused while minimized, by the media keys: the videos
@@ -211,9 +210,9 @@ class WindowStateManager(ManagerBase):
         self.pre_minimize_unpaused = []
 
     def toggle_pause_minimized(self):
-        value = not self._ctx.is_pause_minimized
-        PlaylistSettings().set("playlist/pause_minimized", value)
-        self.set_pause_minimized(value)
+        PlaylistSettings().set(
+            "playlist/pause_minimized", not self.is_pause_minimized()
+        )
 
     def restore_initial_size(self):
         if not self.parent().isMaximized() and not self.parent().isFullScreen():
@@ -327,16 +326,16 @@ class WindowStateManager(ManagerBase):
 
         self._is_away = is_away
 
-        if self._ctx.is_pause_minimized:
-            if is_away:
-                self.pre_minimize_unpaused = self._ctx.video_blocks.unpaused
-                self.pause_on_minimize.emit()
-            else:
-                for v in self.pre_minimize_unpaused:
-                    # unless closed meanwhile, by a media key
-                    if v in self._ctx.video_blocks:
-                        v.set_pause(False)
-                self.pre_minimize_unpaused = []
+        if not is_away:
+            # those it paused, whatever the setting says by now
+            for v in self.pre_minimize_unpaused:
+                # unless closed meanwhile, by a media key
+                if v in self._ctx.video_blocks:
+                    v.set_pause(False)
+            self.pre_minimize_unpaused = []
+        elif self.is_pause_minimized():
+            self.pre_minimize_unpaused = self._ctx.video_blocks.unpaused
+            self.pause_on_minimize.emit()
 
         self.away_changed.emit(is_away)
 

@@ -34,15 +34,6 @@ class SettingsManager(ManagerBase):
     set_mpv_picture_quality = pyqtSignal(object)  # MpvPictureQuality
     set_recent_list_enabled = pyqtSignal(bool)
     keymap_changed = pyqtSignal(object)  # KeymapOverrides
-    set_disable_mouse_click_events = pyqtSignal(bool)
-    set_disable_mouse_wheel_events = pyqtSignal(bool)
-    set_pause_background_videos = pyqtSignal(bool)
-    set_single_mode_strip = pyqtSignal(object)  # StripMode
-    set_single_mode_strip_side = pyqtSignal(object)  # StripSide
-    set_single_mode_crop = pyqtSignal(int)
-    set_pause_minimized = pyqtSignal(bool)
-    set_subtitle_encoding = pyqtSignal(str)
-    set_bookmarks_shared = pyqtSignal(bool)
     sponsorblock_changed = pyqtSignal()
     tray_settings_changed = pyqtSignal()
     gpu_reset_settings_changed = pyqtSignal()
@@ -65,26 +56,6 @@ class SettingsManager(ManagerBase):
         ("keymap_changed", "actions.apply_bindings"),
         # after the keymap's own, which its buttons go by
         ("keymap_changed", "media_session.refresh"),
-        (
-            "set_disable_mouse_click_events",
-            "video_blocks.set_disable_mouse_click_events",
-        ),
-        (
-            "set_disable_mouse_wheel_events",
-            "video_blocks.set_disable_mouse_wheel_events",
-        ),
-        (
-            "set_pause_background_videos",
-            "single_mode.set_pause_background_videos",
-        ),
-        ("set_single_mode_strip", "single_mode.set_strip"),
-        ("set_single_mode_strip_side", "single_mode.relayout"),
-        ("set_single_mode_crop", "single_mode.apply_crop"),
-        ("set_pause_minimized", "window_state.set_pause_minimized"),
-        (
-            "set_subtitle_encoding",
-            "video_blocks.apply_subtitle_encoding",
-        ),
         (
             "sponsorblock_changed",
             "video_blocks.apply_sponsorblock_settings",
@@ -161,26 +132,11 @@ class SettingsManager(ManagerBase):
             "player/video_title_in_window": self.set_video_title_in_window,
             "player/recent_list_enabled": self.set_recent_list_enabled,
             "player/keymap": self.keymap_changed,
-            "playlist/disable_mouse_click_events": self.set_disable_mouse_click_events,
-            "playlist/disable_mouse_wheel_events": self.set_disable_mouse_wheel_events,
-            "playlist/pause_background_videos": self.set_pause_background_videos,
-            "playlist/single_mode_strip": self.set_single_mode_strip,
-            "playlist/single_mode_strip_side": self.set_single_mode_strip_side,
-            "playlist/single_mode_crop": self.set_single_mode_crop,
-            "playlist/pause_minimized": self.set_pause_minimized,
-            "video_defaults/subtitle_encoding": self.set_subtitle_encoding,
-            "playlist/bookmarks_shared": self.set_bookmarks_shared,
         }
 
         changes = self._setting_changes(previous_settings, tuple(checks))
 
         for c in changes:
-            if PlaylistSettings().is_overridden(c):
-                continue
-            if c == "playlist/bookmarks_shared" and not self._is_sharing_confirmed(
-                previous_settings[c]
-            ):
-                continue
             checks[c].emit(Settings().get(c))
 
         # one signal for the lot: the videos read what they need themselves
@@ -190,8 +146,15 @@ class SettingsManager(ManagerBase):
         if self._setting_changes(previous_settings, TRAY_SETTINGS):
             self.tray_settings_changed.emit()
 
-        # the managers that asked for some in `on_settings`
-        PlaylistSettings().tell_changes()
+        # the managers that asked for some in `on_settings`. How bookmarks are
+        # kept only if changed here, where the viewer can be asked: another
+        # player's change waits for the next playlist
+        sharing = "playlist/bookmarks_shared"
+        if self._is_setting_changed(previous_settings, sharing):
+            self._ask_about_sharing_bookmarks()
+            PlaylistSettings().tell_changes()
+        else:
+            PlaylistSettings().tell_changes(but=[sharing])
 
         if self._setting_changes(previous_settings, GPU_RESET_SETTINGS):
             self.gpu_reset_settings_changed.emit()
@@ -208,16 +171,17 @@ class SettingsManager(ManagerBase):
             if grid_values_from_state(applied) != grid_values_from_state(live):
                 self._app.grid.apply_grid_config(applied)
 
-    def _is_sharing_confirmed(self, was_shared) -> bool:
-        """Whether the open playlist's bookmarks follow the new default: a
+    def _ask_about_sharing_bookmarks(self) -> None:
+        """Whether the open playlist's bookmarks follow a new default: a
         viewer who thinks better of it keeps them there as they were."""
 
-        if self._app.bookmarks.confirm_bookmarks_shared(not was_shared):
-            return True
+        key = "playlist/bookmarks_shared"
+        if PlaylistSettings().is_overridden(key):
+            return
 
-        PlaylistSettings().set("playlist/bookmarks_shared", was_shared)
-
-        return False
+        is_shared = Settings().get(key)
+        if not self._app.bookmarks.confirm_bookmarks_shared(is_shared):
+            PlaylistSettings().set(key, not is_shared)
 
     def _is_reload_needed(self, previous_settings):
         checks = {

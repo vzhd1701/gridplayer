@@ -15,7 +15,7 @@ from gridplayer.models.video import (
     default_subtitle_selection,
 )
 from gridplayer.params.settings_bindings import VIDEO_PARAM_ATTRS
-from gridplayer.params.static import SeekSyncMode, UnsavedChangesMode, WindowState
+from gridplayer.params.static import UnsavedChangesMode, WindowState
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.managers.single_mode import video_name
 from gridplayer.playlist_settings import (
@@ -67,18 +67,6 @@ class PlaylistManager(ManagerBase):
     bookmarks_loaded = pyqtSignal(list, list)
     # the lists the cells play from
     lists_loaded = pyqtSignal(list)
-    bookmarks_shared_loaded = pyqtSignal(bool)
-    seek_sync_mode_loaded = pyqtSignal(SeekSyncMode)
-    view_sync_loaded = pyqtSignal(bool)
-    pause_sync_loaded = pyqtSignal(bool)
-    rate_sync_loaded = pyqtSignal(bool)
-    shuffle_on_load_loaded = pyqtSignal(bool)
-    disable_mouse_click_events_loaded = pyqtSignal(bool)
-    disable_mouse_wheel_events_loaded = pyqtSignal(bool)
-    pause_background_videos_loaded = pyqtSignal(bool)
-    pause_minimized_loaded = pyqtSignal(bool)
-    single_mode_crop_loaded = pyqtSignal(int)
-    subtitle_encoding_loaded = pyqtSignal(str)
     videos_loaded = pyqtSignal(list)
 
     alert = pyqtSignal()
@@ -97,32 +85,6 @@ class PlaylistManager(ManagerBase):
         ("window_state_loaded", "window_state.restore_window_state"),
         ("grid_state_loaded", "grid.set_grid_state"),
         ("snapshots_loaded", "snapshots.set_snapshots"),
-        ("seek_sync_mode_loaded", "video_blocks.set_seek_sync_mode"),
-        ("view_sync_loaded", "video_blocks.set_view_sync"),
-        ("pause_sync_loaded", "video_blocks.set_pause_sync"),
-        ("rate_sync_loaded", "video_blocks.set_rate_sync"),
-        ("shuffle_on_load_loaded", "playlist.set_shuffle_on_load"),
-        (
-            "disable_mouse_click_events_loaded",
-            "video_blocks.set_disable_mouse_click_events",
-        ),
-        (
-            "disable_mouse_wheel_events_loaded",
-            "video_blocks.set_disable_mouse_wheel_events",
-        ),
-        (
-            "pause_background_videos_loaded",
-            "single_mode.set_pause_background_videos",
-        ),
-        (
-            "pause_minimized_loaded",
-            "window_state.set_pause_minimized",
-        ),
-        ("single_mode_crop_loaded", "single_mode.apply_crop"),
-        (
-            "subtitle_encoding_loaded",
-            "video_blocks.apply_subtitle_encoding",
-        ),
         ("videos_loaded", "video_blocks.add_videos"),
         ("alert", "window_state.activate_window"),
         ("error", "dialogs.error"),
@@ -130,8 +92,6 @@ class PlaylistManager(ManagerBase):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-
-        self._ctx.is_shuffle_on_load = Settings().get("playlist/shuffle_on_load")
 
         self._saved_playlist_path: Path | None = None
         self._saved_playlist_state: tuple | None = None
@@ -173,7 +133,7 @@ class PlaylistManager(ManagerBase):
         return {
             "is_changed": self._is_playlist_changed,
             "is_saved": lambda: self._saved_playlist_path is not None,
-            "is_shuffle_on_load": lambda: self._ctx.is_shuffle_on_load,
+            "is_shuffle_on_load": self.is_shuffle_on_load,
         }
 
     def saved_playlist_path(self) -> Path | None:
@@ -227,12 +187,13 @@ class PlaylistManager(ManagerBase):
 
         self.load_playlist_file(path)
 
-    def set_shuffle_on_load(self, is_shuffle_on_load):
-        self._ctx.is_shuffle_on_load = is_shuffle_on_load
+    def is_shuffle_on_load(self) -> bool:
+        return PlaylistSettings().get("playlist/shuffle_on_load")
 
     def toggle_shuffle_on_load(self):
-        self._ctx.is_shuffle_on_load = not self._ctx.is_shuffle_on_load
-        PlaylistSettings().set("playlist/shuffle_on_load", self._ctx.is_shuffle_on_load)
+        PlaylistSettings().set(
+            "playlist/shuffle_on_load", not self.is_shuffle_on_load()
+        )
 
     def cmd_playlist_settings(self, page: str = "playlist"):
         """The Playlist window, open at a page: "playlist", "video",
@@ -260,7 +221,6 @@ class PlaylistManager(ManagerBase):
             PlaylistSettings().replace(
                 self._with_bookmarks_sharing_confirmed(dialog.result_overrides())
             )
-            self._apply_effective_session()
             self._app.grid.apply_grid_config(
                 dialog.result_grid_state(self._app.grid.grid_state())
             )
@@ -474,7 +434,6 @@ class PlaylistManager(ManagerBase):
         overrides = overrides_from_playlist(playlist)
         overrides.update(grid_overrides_from_state(playlist.grid_state))
         PlaylistSettings().replace(overrides)
-        self._apply_effective_session()
 
         # in place before the videos, for each to find its own as it opens
         self.lists_loaded.emit(list(playlist.lists or []))
@@ -649,53 +608,7 @@ class PlaylistManager(ManagerBase):
 
     def _reset_playlist_session(self) -> None:
         PlaylistSettings().clear()
-        self._apply_effective_session()
         self.grid_state_loaded.emit(GridState())
-
-    def _apply_effective_session(self) -> None:
-        session = PlaylistSettings()
-        with session.suppress_capture():
-            _emit(
-                (
-                    self.bookmarks_shared_loaded,
-                    session.get("playlist/bookmarks_shared"),
-                ),
-                (
-                    self.seek_sync_mode_loaded,
-                    session.get("playlist/seek_sync_mode"),
-                ),
-                (self.view_sync_loaded, session.get("playlist/view_sync")),
-                (self.pause_sync_loaded, session.get("playlist/pause_sync")),
-                (self.rate_sync_loaded, session.get("playlist/rate_sync")),
-                (
-                    self.shuffle_on_load_loaded,
-                    session.get("playlist/shuffle_on_load"),
-                ),
-                (
-                    self.disable_mouse_click_events_loaded,
-                    session.get("playlist/disable_mouse_click_events"),
-                ),
-                (
-                    self.disable_mouse_wheel_events_loaded,
-                    session.get("playlist/disable_mouse_wheel_events"),
-                ),
-                (
-                    self.pause_background_videos_loaded,
-                    session.get("playlist/pause_background_videos"),
-                ),
-                (
-                    self.pause_minimized_loaded,
-                    session.get("playlist/pause_minimized"),
-                ),
-                (
-                    self.single_mode_crop_loaded,
-                    session.get("playlist/single_mode_crop"),
-                ),
-                (
-                    self.subtitle_encoding_loaded,
-                    session.get("video_defaults/subtitle_encoding"),
-                ),
-            )
 
     def _set_saved_playlist(self, path: Path | None) -> None:
         self._saved_playlist_path = path
@@ -749,7 +662,7 @@ class PlaylistManager(ManagerBase):
 
     def _playlist_videos_and_grid_state(self):
         grid_state = self._app.grid.grid_state()
-        if self._ctx.is_shuffle_on_load:
+        if self.is_shuffle_on_load():
             videos = sorted(self._ctx.video_blocks.videos, key=lambda v: str(v.uri))
             cells = grid_state.cells
             if cells:
@@ -776,11 +689,6 @@ def _emit_if_not_empty(*properties: tuple[pyqtSignal, Any]):
     for signal, property_value in properties:
         if property_value:
             signal.emit(property_value)
-
-
-def _emit(*properties: tuple[pyqtSignal, Any]):
-    for signal, property_value in properties:
-        signal.emit(property_value)
 
 
 def _is_same_state(one: tuple, other: tuple) -> bool:

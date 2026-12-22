@@ -73,6 +73,10 @@ slot to call, which gets nothing and reads what it needs from
 changed it (a menu, the Settings or Playlist window, a playlist opening): set the
 value, don't call the slot too. `Settings().set` alone tells nobody: only what
 the Settings window changes that way is told, once it closes.
+Till then `PlaylistSettings()` gives one that is listened to as last told.
+Keep no copy of a setting, in the context or on a manager: read it each time,
+from `PlaylistSettings()`. In tests, `tell_of_settings(manager)`
+(`tests/conftest.py`) has one made on its own told of what it lists.
 What a manager keeps and others read is a property of it, or a method if it is
 worked out: `self._app.active_block.block`, `self._app.grid.grid_state()`. Put
 nothing new in the context (`self._ctx`) but what video blocks read.

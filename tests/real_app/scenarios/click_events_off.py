@@ -30,7 +30,7 @@ def scenario(d):
         )
 
     d.act(clip, "playlist.disable_mouse_clicks")
-    d.check("clicks are off", d.ctx.is_disable_mouse_click_events)
+    d.check("clicks are off", d.ask("video_blocks.is_mouse_click_off"))
 
     for cell in (stream, clip):
         d.check(f"{cell.title}: playing before", _is_playing(cell), d.state(cell))

@@ -27,6 +27,7 @@ from PyQt6.QtCore import QTimer
 
 from gridplayer.dialogs.sync_offset import SetSyncOffsetDialog
 from gridplayer.params.static import MAX_OFFSET_MS, SeekSyncMode
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import get_time_txt, offset_txt
 from gridplayer.widgets.video_block_guards import (
@@ -233,9 +234,13 @@ class SyncControl(VideoBlockPart):
     def get_offset(self) -> str:
         return offset_txt(self.offset)
 
+    def seek_mode(self) -> SeekSyncMode:
+        """How the others follow this one's seeks."""
+
+        return PlaylistSettings().get("playlist/seek_sync_mode")
+
     def _is_by_time(self) -> bool:
-        mode = getattr(self._block._ctx, "seek_sync_mode", None)
-        return mode == SeekSyncMode.TIMECODE
+        return self.seek_mode() == SeekSyncMode.TIMECODE
 
     def show_offset(self):
         """The offset beside the time on the cell's bar, where seeks are

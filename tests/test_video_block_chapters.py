@@ -29,12 +29,14 @@ from gridplayer.params.static import (
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.widgets import video_block as video_block_module
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_bookmarker import Bookmarker
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+from tests.conftest import nothing_synced
 
 LENGTH = 60000
 
@@ -544,7 +546,7 @@ class TestWhatASeekIsFor:
 
     @pytest.fixture
     def aims(self, block, mocker):
-        block._ctx.seek_sync_mode = SeekSyncMode.DISABLED
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.DISABLED)
         set_time = mocker.spy(block.video_driver, "set_time")
 
         return lambda: [call.args[1] for call in set_time.call_args_list]
@@ -582,7 +584,7 @@ class TestWhatASeekIsFor:
         assert aims() == [SeekAim.EXACT]
 
     def test_with_the_others_following_it_is_exact(self, block, aims):
-        block._ctx.seek_sync_mode = SeekSyncMode.PERCENT
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
 
         block.manual_seek("seek_percent", 0.5)
 
@@ -623,7 +625,7 @@ class TestAStepByThePlayersOwnFrames:
         block.video_driver.frame_stepped.emit()
 
     def test_it_says_which_way(self, block, stepping):
-        block._ctx.seek_sync_mode = SeekSyncMode.DISABLED
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.DISABLED)
 
         block.manual_seek("next_frame")
         block.manual_seek("previous_frame")
@@ -631,7 +633,7 @@ class TestAStepByThePlayersOwnFrames:
         assert stepping.aims() == [SeekAim.NEXT_FRAME, SeekAim.PREVIOUS_FRAME]
 
     def test_the_others_follow_once_it_lands(self, block, stepping):
-        block._ctx.seek_sync_mode = SeekSyncMode.TIMECODE
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
 
         block.manual_seek("next_frame")
         assert stepping.sent == []
@@ -644,7 +646,7 @@ class TestAStepByThePlayersOwnFrames:
         assert stepping.sent == ["sync_stepped"]
 
     def test_with_nothing_synced_nobody_follows(self, block, stepping):
-        block._ctx.seek_sync_mode = SeekSyncMode.DISABLED
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.DISABLED)
 
         block.manual_seek("next_frame")
         self._land(block, 5200)
@@ -652,7 +654,7 @@ class TestAStepByThePlayersOwnFrames:
         assert "sync_stepped" not in stepping.sent
 
     def test_a_seek_made_before_it_lands_is_followed_instead(self, block, stepping):
-        block._ctx.seek_sync_mode = SeekSyncMode.TIMECODE
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
 
         block.manual_seek("next_frame")
         block.manual_seek("seek", 20000)
@@ -665,7 +667,7 @@ class TestAStepByThePlayersOwnFrames:
         will, and a step of its own later, as Next frame [ALL] makes, isn't one
         for the others to follow."""
 
-        block._ctx.seek_sync_mode = SeekSyncMode.TIMECODE
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
 
         block.manual_seek("next_frame")
         block.seek(20000)
@@ -675,7 +677,7 @@ class TestAStepByThePlayersOwnFrames:
         assert stepping.sent == []
 
     def test_where_it_lands_is_where_it_is(self, block, stepping):
-        block._ctx.seek_sync_mode = SeekSyncMode.DISABLED
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.DISABLED)
 
         block.manual_seek("next_frame")
         self._land(block, 5200)
@@ -686,7 +688,7 @@ class TestAStepByThePlayersOwnFrames:
     def test_by_time_the_others_follow_at_once(self, block, stepping, mocker):
         """VLC's."""
         mocker.patch.object(block.video_driver, "steps_own_frames", return_value=False)
-        block._ctx.seek_sync_mode = SeekSyncMode.TIMECODE
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
 
         block.manual_seek("next_frame")
 
@@ -707,7 +709,8 @@ class TestTheOthersFollowingAStep:
         )
         others = [MagicMock(), MagicMock()]
         manager = SimpleNamespace(
-            _ctx=SimpleNamespace(video_blocks=[others[0], leader, others[1]])
+            _ctx=SimpleNamespace(video_blocks=[others[0], leader, others[1]]),
+            **nothing_synced(),
         )
         manager.seek_others_timecode = partial(
             VideoBlocksManager.seek_others_timecode, manager
@@ -724,7 +727,7 @@ class TestTheOthersFollowingAStep:
     )
     def test_all_but_the_leader_go_there(self, cells, mode, method, arg):
         manager, leader, others = cells
-        manager._ctx.seek_sync_mode = mode
+        PlaylistSettings().set("playlist/seek_sync_mode", mode)
 
         VideoBlocksManager.sync_frame_step(manager, leader)
 
@@ -733,7 +736,7 @@ class TestTheOthersFollowingAStep:
 
     def test_none_where_seeks_are_not_synced(self, cells):
         manager, leader, others = cells
-        manager._ctx.seek_sync_mode = SeekSyncMode.DISABLED
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.DISABLED)
 
         VideoBlocksManager.sync_frame_step(manager, leader)
 

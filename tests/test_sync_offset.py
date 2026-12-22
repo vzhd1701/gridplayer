@@ -11,6 +11,7 @@ from PyQt6.QtCore import QObject
 
 from gridplayer.params.static import SeekSyncMode, VideoInitialState
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.time_txt import offset_txt
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_sync import (
@@ -21,7 +22,7 @@ from gridplayer.widgets.video_block_sync import (
     SyncControl,
     SyncHold,
 )
-from tests.conftest import app_of
+from tests.conftest import app_of, nothing_synced
 
 LENGTH_MS = 60_000
 
@@ -48,7 +49,8 @@ class Cell(QObject):
         self.is_seek_on_its_way = False
         self.info_change = MagicMock()
         self.sync_offset_note_change = MagicMock()
-        self._ctx = SimpleNamespace(seek_sync_mode=SeekSyncMode.TIMECODE)
+        self._ctx = SimpleNamespace()
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
         self.id = "cell"
         self.seeks = []
         self.time = 0
@@ -81,9 +83,8 @@ class Cell(QObject):
 
 def _manager(*cells):
     manager = SimpleNamespace(
-        _ctx=SimpleNamespace(
-            video_blocks=list(cells), seek_sync_mode=SeekSyncMode.TIMECODE
-        )
+        _ctx=SimpleNamespace(video_blocks=list(cells)),
+        **nothing_synced(),
     )
     manager.seek_others_timecode = partial(
         VideoBlocksManager.seek_others_timecode, manager
@@ -92,10 +93,9 @@ def _manager(*cells):
         VideoBlocksManager._is_lined_up_on_play, manager
     )
     manager.has_offsets = partial(VideoBlocksManager.has_offsets, manager)
-    manager._ctx.is_pause_sync = True
+    PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
+    PlaylistSettings().set("playlist/pause_sync", True)
     manager._app = app_of(active_block={"block": None}, single_mode={"is_on": False})
-    # what SingleModeManager always gives the context
-    manager._ctx.is_pause_background_videos = False
     return manager
 
 
@@ -151,7 +151,7 @@ class TestShared:
         leader = Cell(0)
         follower = MagicMock()
         manager = _manager(leader, follower)
-        manager._ctx.seek_sync_mode = SeekSyncMode.PERCENT
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
 
         VideoBlocksManager.seek_sync_percent(manager, leader, 0.25)
 
@@ -554,7 +554,7 @@ class TestPlayedToItsEnd:
         elif why == "own loop":
             ended.video_params.loop_end = 4_000
         else:
-            ended._ctx.seek_sync_mode = SeekSyncMode.PERCENT
+            PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
 
         assert not ended.sync.hold_at_end()
         assert not ended.sync.is_held
@@ -581,7 +581,7 @@ class TestClock:
             # VLC's clock runs on on a picture
             clock.is_still = True
         else:
-            manager._ctx.seek_sync_mode = SeekSyncMode.PERCENT
+            PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
 
         VideoBlocksManager.follow_clock(manager, clock, 5_000, 0)
 
@@ -1000,7 +1000,7 @@ class TestPlayLinesUp:
     def test_not_by_percent(self):
         leader, follower = self._cells(-3_000)
         manager = _manager(leader, follower)
-        manager._ctx.seek_sync_mode = SeekSyncMode.PERCENT
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
 
         VideoBlocksManager.sync_pause(manager, leader, False)
 
@@ -1022,7 +1022,7 @@ class TestSettingIt:
     @pytest.mark.parametrize("mode", [SeekSyncMode.PERCENT, SeekSyncMode.DISABLED])
     def test_where_seeks_don_t_go_by_the_time_it_is_only_taken(self, mode):
         cell = Cell(0)
-        cell._ctx.seek_sync_mode = mode
+        PlaylistSettings().set("playlist/seek_sync_mode", mode)
         cell.time = 500
 
         cell.sync.set_offset(-1_000)
@@ -1062,7 +1062,7 @@ class TestSettingIt:
     )
     def test_shown_on_the_bar_only_where_it_counts(self, offset, mode, note):
         cell = Cell(offset)
-        cell._ctx.seek_sync_mode = mode
+        PlaylistSettings().set("playlist/seek_sync_mode", mode)
 
         cell.sync.show_offset()
 
@@ -1074,7 +1074,7 @@ class TestLineUp:
         manager = _manager(*cells)
         manager._app.active_block.block = active
         manager._lined_up = partial(VideoBlocksManager._lined_up, manager)
-        manager.set_seek_sync_mode = MagicMock()
+        manager.choose_seek_sync_mode = MagicMock()
         return manager
 
     def test_what_each_shows_is_the_same_moment(self):
@@ -1098,11 +1098,11 @@ class TestLineUp:
     def test_seeks_go_by_the_time_from_then_on(self):
         a, b = Cell(0), Cell(0)
         manager = self._manager(a, b)
-        manager._ctx.seek_sync_mode = SeekSyncMode.PERCENT
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
 
         VideoBlocksManager.line_up_offsets(manager)
 
-        manager.set_seek_sync_mode.assert_called_once_with(SeekSyncMode.TIMECODE)
+        manager.choose_seek_sync_mode.assert_called_once_with(SeekSyncMode.TIMECODE)
 
     def test_not_live_ones(self):
         a, b, live = Cell(0), Cell(0), Cell(0)
@@ -1188,7 +1188,8 @@ class TestOutOfTimeSync:
         follower.sync.go_to(0)
         manager = _manager(leader, follower)
 
-        VideoBlocksManager.set_seek_sync_mode(manager, SeekSyncMode.DISABLED)
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.DISABLED)
+        VideoBlocksManager.apply_seek_sync_mode(manager)
 
         assert not follower.sync.is_held
         assert not follower.video_params.is_paused
@@ -1197,7 +1198,7 @@ class TestOutOfTimeSync:
         leader = Cell(0)
         follower = Cell(-3_000)
         manager = _manager(leader, follower)
-        manager._ctx.seek_sync_mode = SeekSyncMode.DISABLED
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.DISABLED)
 
         VideoBlocksManager.seek_others_timecode(manager, leader, 1_000)
 
@@ -1267,7 +1268,7 @@ class TestAllSeeks:
     def test_elsewhere_each_its_own_way(self):
         a, b = Cell(0), Cell(0)
         manager = self._manager(a, b, active=a)
-        manager._ctx.seek_sync_mode = SeekSyncMode.PERCENT
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
 
         self._enter(manager, 10_000)
         VideoBlocksManager.cmd_all(manager, "seek_percent", 0.5)

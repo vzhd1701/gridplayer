@@ -106,7 +106,7 @@ def scenario(d):
     d.check("no load begun over another", not loads, loads)
 
     # paused as the window was minimized, reloaded, and brought back
-    if not d.ctx.is_pause_minimized:
+    if not d.ask("window_state.is_pause_minimized"):
         commands.resolve("window_state.toggle_pause_minimized")()
     d.player.showMinimized()
     d.pump(0.5)

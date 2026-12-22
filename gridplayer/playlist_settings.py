@@ -1,5 +1,4 @@
 from collections.abc import Callable, Iterable, Sequence
-from contextlib import contextmanager
 
 from pydantic import Field
 
@@ -26,12 +25,17 @@ class _PlaylistSettings:
 
     def __init__(self):
         self._overrides: dict = {}
-        self._suppress = False
         self._listeners: tuple[Listener, ...] = ()
-        # each setting listened to, as it was when last told
+        # each setting listened to, as it was when last told: what is in
+        # effect till the next time, whatever another player saves meanwhile
         self._told: dict[str, object] = {}
 
     def get(self, key: str):
+        if key in self._told:
+            return self._told[key]
+        return self._stored(key)
+
+    def _stored(self, key: str):
         if key in self._overrides:
             return self._overrides[key]
         return Settings().get(key)
@@ -40,8 +44,6 @@ class _PlaylistSettings:
         return key in self._overrides
 
     def set(self, key: str, value) -> None:
-        if self._suppress:
-            return
         self._overrides[key] = value
         self.tell_changes([key])
 
@@ -73,18 +75,21 @@ class _PlaylistSettings:
 
         self._listeners = tuple(listeners)
         self._told = {
-            key: self.get(key) for keys, _slot in self._listeners for key in keys
+            key: self._stored(key) for keys, _slot in self._listeners for key in keys
         }
 
-    def tell_changes(self, keys: Iterable[str] | None = None) -> None:
+    def tell_changes(
+        self, keys: Iterable[str] | None = None, *, but: Iterable[str] = ()
+    ) -> None:
         """Tell of what is no longer as it was last told, of `keys` only if
-        given: each listener once, however many of its settings changed.
+        given, and not of those in `but`: each listener once, however many of
+        its settings changed.
 
         Not of what a write changed: with two players open, the settings one
         saves turn up in the other's Settings(), which tells nobody."""
 
         listened = self._told.keys() if keys is None else self._told.keys() & set(keys)
-        now = {key: self.get(key) for key in listened}
+        now = {key: self._stored(key) for key in listened - set(but)}
         changed = {key for key, value in now.items() if value != self._told[key]}
         self._told.update(now)
 
@@ -94,15 +99,6 @@ class _PlaylistSettings:
 
     def as_dict(self) -> dict:
         return dict(self._overrides)
-
-    @contextmanager
-    def suppress_capture(self):
-        prev = self._suppress
-        self._suppress = True
-        try:
-            yield
-        finally:
-            self._suppress = prev
 
     def is_keeping_all(self) -> bool:
         """Whether the playlist keeps every setting, not only its own."""

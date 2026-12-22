@@ -66,7 +66,6 @@ def _manager(shapes) -> GridManager:
     parent.resize(1000, 500)
     ctx = SimpleNamespace(
         video_blocks=_Blocks(shapes),
-        is_shuffle_on_load=False,
     )
     manager = GridManager(context=ctx, app=app_closing_quietly(), parent=parent)
     manager._keep_parent = parent

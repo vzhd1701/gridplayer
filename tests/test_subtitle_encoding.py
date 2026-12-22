@@ -29,6 +29,7 @@ from gridplayer.player.managers.active_block import (
     _subtitle_encoding_menu_item,
 )
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.libvlc_options_parser import get_vlc_options, is_reopen_needed
 from gridplayer.vlc_player.player_base import VlcPlayerBase
@@ -37,7 +38,7 @@ from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
-from tests.conftest import is_block_command
+from tests.conftest import app_of, is_block_command, tell_of_settings
 
 URI = "http://example.com/a.mp4"
 
@@ -150,7 +151,8 @@ def _apply(blocks, encoding):
     manager = Mock(spec=VideoBlocksManager)
     manager._ctx = SimpleNamespace(video_blocks=blocks)
 
-    VideoBlocksManager.apply_subtitle_encoding(manager, encoding)
+    PlaylistSettings().set(SETTING, encoding)
+    VideoBlocksManager.apply_subtitle_encoding(manager)
 
 
 class TestWhatGoesToVLC:
@@ -394,3 +396,19 @@ class TestTheListFitsOnScreen:
 
         assert combo.count() <= MAX_VISIBLE_COMBO_ITEMS
         assert combo.styleSheet() == ""
+
+
+def test_another_setting_changed_leaves_a_video_its_own_encoding():
+    block = Mock()
+    manager = VideoBlocksManager(
+        context=SimpleNamespace(), app=app_of(active_block={"block": None}), parent=None
+    )
+    manager._ctx.video_blocks.append(block)
+    PlaylistSettings().replace({SETTING: ""})
+    tell_of_settings(manager)
+
+    PlaylistSettings().replace({SETTING: "", "playlist/overlay_timeout": 5})
+    block.subtitles.set_encoding.assert_not_called()
+
+    PlaylistSettings().replace({SETTING: "KOI8-R"})
+    block.subtitles.set_encoding.assert_called_once_with("KOI8-R")

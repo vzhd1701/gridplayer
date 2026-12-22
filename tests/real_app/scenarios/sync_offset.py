@@ -86,7 +86,10 @@ def scenario(d):
         (lead.sync.offset, follow.sync.offset) == (0, -3000),
         [lead.sync.offset, follow.sync.offset],
     )
-    d.check("seeks synced by the time", d.ctx.seek_sync_mode == SeekSyncMode.TIMECODE)
+    d.check(
+        "seeks synced by the time",
+        d.ask("video_blocks.is_seek_sync", SeekSyncMode.TIMECODE),
+    )
     d.check(
         "the offset on its bar",
         follow.overlay.offset_tag.text == "-0:03"

@@ -307,10 +307,10 @@ class BookmarksManager(ManagerBase):
 
     connections = (
         ("playlist.bookmarks_loaded", "set_bookmarks"),
-        ("playlist.bookmarks_shared_loaded", "set_bookmarks_shared"),
         ("playlist.playlist_closed", "clear"),
-        ("settings.set_bookmarks_shared", "set_bookmarks_shared"),
     )
+
+    on_settings = (("playlist/bookmarks_shared", "apply_bookmarks_shared"),)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -339,8 +339,10 @@ class BookmarksManager(ManagerBase):
     def clear(self):
         self._registry.clear()
 
-    def set_bookmarks_shared(self, is_shared):
-        self._registry.set_shared(is_shared, self._cells())
+    def apply_bookmarks_shared(self):
+        self._registry.set_shared(
+            PlaylistSettings().get("playlist/bookmarks_shared"), self._cells()
+        )
 
     def bookmarks_to_save(self) -> list[FileBookmarks]:
         return self._registry.kept_entries(self._cells_open())
@@ -355,7 +357,6 @@ class BookmarksManager(ManagerBase):
             return
 
         PlaylistSettings().set("playlist/bookmarks_shared", is_shared)
-        self.set_bookmarks_shared(is_shared)
 
     def is_shared(self) -> bool:
         return self._registry.is_shared

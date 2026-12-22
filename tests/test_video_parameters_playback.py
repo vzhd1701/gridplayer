@@ -37,10 +37,11 @@ from gridplayer.params.static import (
 )
 from gridplayer.player.managers import video_parameters_playback as playback
 from gridplayer.player.managers.video_parameters import VideoParametersManager
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.step_sizes import seek_step_label
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_loop import LoopControl
-from tests.conftest import app_of
+from tests.conftest import app_of, nothing_synced
 from tests.fake_playback import add_playback, grid_of, no_subtitles
 
 URI = "http://example.com/a.mp4"
@@ -121,13 +122,10 @@ def _manager(*kinds: dict):
         ]
     )
     ctx = SimpleNamespace(
-        is_rate_sync=False,
-        seek_sync_mode=SeekSyncMode.DISABLED,
-        is_pause_sync=False,
-        is_view_sync=False,
         video_blocks=blocks,
     )
     app = app_of(
+        video_blocks=nothing_synced(),
         active_block={"block": blocks[0]},
         grid=grid_of(blocks),
         lists={"make_list_for": Mock()},
@@ -179,7 +177,7 @@ def _synced(manager, blocks):
     """Speeds synced, as VideoBlocksManager.sync_rate does it: the others
     follow a speed set at once."""
 
-    manager._ctx.is_rate_sync = True
+    PlaylistSettings().set("playlist/rate_sync", True)
     for leader in blocks:
         leader.sync_rate.emit.side_effect = lambda rate, leader=leader: [
             block.follow_rate(rate) for block in blocks if block is not leader
@@ -427,7 +425,7 @@ class TestSpeed:
         _pick(manager, blocks[0], blocks[1])
         assert not page.speed_sync.is_on
 
-        manager._ctx.is_rate_sync = True
+        PlaylistSettings().set("playlist/rate_sync", True)
         manager._refresh()
 
         assert page.speed_sync.is_on
@@ -436,7 +434,7 @@ class TestSpeed:
     def test_its_reset_followed_where_synced(self, files):
         manager, blocks = files
         _synced(manager, blocks)
-        manager._ctx.is_rate_sync = True
+        PlaylistSettings().set("playlist/rate_sync", True)
         page = _page(manager)
         page.speed_slider._set_by_viewer(200)
         assert _rates(blocks) == [2.0, 2.0, 2.0]
@@ -768,7 +766,7 @@ class TestFilesAndJumps:
     def test_a_move_made_once_where_seeks_are_synced(self, files):
         manager, blocks = files
         page = _page(manager)
-        manager._ctx.seek_sync_mode = SeekSyncMode.PERCENT
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
         _pick(manager, blocks[1], blocks[0])
         manager._refresh()
 
@@ -791,7 +789,7 @@ class TestFilesAndJumps:
         card = _page(manager).pause_sync.parentWidget()
         height = card.sizeHint().height()
 
-        manager._ctx.is_pause_sync = True
+        PlaylistSettings().set("playlist/pause_sync", True)
         manager._refresh()
 
         assert _page(manager).pause_sync.is_on
@@ -800,7 +798,7 @@ class TestFilesAndJumps:
     def test_play_pause_synced_said(self, files):
         manager, _ = files
         page = _page(manager)
-        manager._ctx.is_pause_sync = True
+        PlaylistSettings().set("playlist/pause_sync", True)
         manager._refresh()
 
         assert page.pause_sync.toolTip() == "Play/Pause is synced: all videos follow."
@@ -817,10 +815,9 @@ class TestFilesAndJumps:
 
     def test_play_pause_turned_on_with_a_click(self, files):
         manager, _ = files
-        ctx = manager._ctx
         actions = {
             "sync.play_pause": Mock(
-                trigger=lambda: setattr(ctx, "is_pause_sync", not ctx.is_pause_sync)
+                trigger=lambda: PlaylistSettings().set("playlist/pause_sync", True)
             )
         }
         manager._app.actions = SimpleNamespace(by_id=actions)
@@ -828,7 +825,7 @@ class TestFilesAndJumps:
 
         chip.click()
 
-        assert ctx.is_pause_sync
+        assert PlaylistSettings().get("playlist/pause_sync")
         assert chip.is_on
         assert chip.isChecked()
 
@@ -988,12 +985,12 @@ class TestOffset:
 
         assert all(widget.isHidden() for widget in page._offset_widgets)
 
-        manager._ctx.seek_sync_mode = SeekSyncMode.TIMECODE
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
         manager._refresh()
 
         assert not any(widget.isHidden() for widget in page._offset_widgets)
 
-        manager._ctx.seek_sync_mode = SeekSyncMode.PERCENT
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
         manager._refresh()
 
         assert page.offset_label.isHidden()
@@ -1461,7 +1458,7 @@ class TestEachTime:
     def test_none_where_seeks_are_synced(self, files):
         manager, blocks = files
         page = _page(manager)
-        manager._ctx.seek_sync_mode = SeekSyncMode.PERCENT
+        PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
         _pick(manager, blocks[0], blocks[1])
 
         assert not page.each.buttons["time"].isEnabled()

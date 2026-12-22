@@ -963,7 +963,7 @@ class GridManager(ManagerBase):
 
     def add_videos_to_layout(self, videos: Iterable[Video]) -> list[VideoBlock]:
         videos = list(videos)
-        if self._ctx.is_shuffle_on_load:
+        if self._app.playlist.is_shuffle_on_load():
             random.shuffle(videos)
 
         anchor = self._add_anchor

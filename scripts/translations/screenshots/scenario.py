@@ -1267,7 +1267,7 @@ def _parameters(
             ),
         ]
         were = [is_on() for is_on, _toggle in toggles]
-        seek_mode = d.ctx.seek_sync_mode
+        seek_mode = d.managers.video_blocks.seek_sync_mode()
         overrides = PlaylistSettings().as_dict()
 
         for is_on, toggle in toggles:

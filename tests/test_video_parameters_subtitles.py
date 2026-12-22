@@ -30,7 +30,7 @@ from gridplayer.models.subtitle_selection import (
 )
 from gridplayer.models.subtitle_style import SubtitleStyle, style_of
 from gridplayer.models.video import Video
-from gridplayer.params.static import SeekSyncMode, SubtitleOutline
+from gridplayer.params.static import SubtitleOutline
 from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.player.managers.video_parameters_subtitles import (
     DEFAULT_TRACK,
@@ -46,7 +46,7 @@ from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from gridplayer.widgets.video_frame_base import VideoFrameBase
-from tests.conftest import app_of
+from tests.conftest import app_of, nothing_synced
 from tests.fake_playback import add_playback, grid_of
 
 PAGE = "https://www.youtube.com/watch?v=1"
@@ -228,13 +228,13 @@ class _Blocks(list):
 def _manager(blocks: list) -> VideoParametersManager:
     player = blocks[0]._parent
     ctx = SimpleNamespace(
-        is_rate_sync=False,
-        seek_sync_mode=SeekSyncMode.DISABLED,
-        is_pause_sync=False,
-        is_view_sync=False,
         video_blocks=blocks,
     )
-    app = app_of(active_block={"block": blocks[0]}, grid=grid_of(blocks))
+    app = app_of(
+        active_block={"block": blocks[0]},
+        grid=grid_of(blocks),
+        video_blocks=nothing_synced(),
+    )
     manager = VideoParametersManager(context=ctx, app=app, parent=player)
     manager.open_for_active("subtitle_track")
     return manager

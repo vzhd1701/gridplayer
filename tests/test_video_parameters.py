@@ -43,7 +43,7 @@ from gridplayer.dialogs.video_parameters_head import (
 from gridplayer.dialogs.video_parameters_view import ViewPicked
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
-from gridplayer.params.static import SeekSyncMode, VideoInitialState
+from gridplayer.params.static import VideoInitialState
 from gridplayer.player.managers.video_parameters import (
     RUN_DASH,
     VideoParametersManager,
@@ -59,7 +59,7 @@ from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_picture import PICTURE_STEP, PictureControl
 from gridplayer.widgets.video_block_view import new_video_view
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
-from tests.conftest import app_of, wheel_over
+from tests.conftest import app_of, nothing_synced, wheel_over
 from tests.fake_playback import add_playback, grid_of, no_subtitles
 
 URI = "http://example.com/a.mp4"
@@ -573,13 +573,13 @@ def setup(monkeypatch):
         ]
     )
     ctx = SimpleNamespace(
-        is_rate_sync=False,
-        seek_sync_mode=SeekSyncMode.DISABLED,
-        is_pause_sync=False,
-        is_view_sync=False,
         video_blocks=blocks,
     )
-    app = app_of(active_block={"block": blocks[1]}, grid=grid_of(blocks))
+    app = app_of(
+        active_block={"block": blocks[1]},
+        grid=grid_of(blocks),
+        video_blocks=nothing_synced(),
+    )
     manager = VideoParametersManager(context=ctx, app=app, parent=player)
     manager.open_for_active("picture")
 

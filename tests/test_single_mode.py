@@ -12,7 +12,7 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.layout.boxes import Weights
 from gridplayer.utils.layout.strip import strip_weights
-from tests.conftest import app_of
+from tests.conftest import app_of, tell_of_settings
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -40,7 +40,6 @@ def _block(mocker, *, block_id, is_paused, is_stopped=False):
 
 def _manager(mocker, blocks, active, pause_background=True):
     ctx = SimpleNamespace(
-        is_pause_background_videos=pause_background,
         video_blocks=_Cells(blocks),
     )
     app = app_of(
@@ -51,7 +50,8 @@ def _manager(mocker, blocks, active, pause_background=True):
         },
     )
     manager = SingleModeManager(context=ctx, app=app)
-    manager._ctx.is_pause_background_videos = pause_background
+    PlaylistSettings().set("playlist/pause_background_videos", pause_background)
+    tell_of_settings(manager)
     return manager
 
 
@@ -216,7 +216,6 @@ def _grid_and_single_mode(single, grid_state, *, is_pause_background):
     window.resize(1200, 700)
     cells = [_Cell(f"v{n}", window) for n in range(6)]
     ctx = SimpleNamespace(
-        is_shuffle_on_load=False,
         video_blocks=_Cells(cells),
     )
     app = app_of(
@@ -225,10 +224,12 @@ def _grid_and_single_mode(single, grid_state, *, is_pause_background):
             "update_active_under_mouse": lambda: None,
         },
         video_blocks={"remove_videos": lambda _video_ids: None},
+        playlist={"is_shuffle_on_load": lambda: False},
     )
     grid = app.grid = GridManager(context=ctx, app=app, parent=window)
     single_mode = app.single_mode = SingleModeManager(context=ctx, app=app)
-    ctx.is_pause_background_videos = is_pause_background
+    PlaylistSettings().set("playlist/pause_background_videos", is_pause_background)
+    tell_of_settings(single_mode)
     grid.layout_changed.connect(grid.reload_video_grid)
     single_mode.mode_changed.connect(grid.on_single_mode_changed)
 
@@ -293,7 +294,6 @@ def test_only_the_big_one_is_cropped_as_far_as_the_playlist_allows():
     assert cells[3].fill_limits == [20]
 
     PlaylistSettings().set("playlist/single_mode_crop", 50)
-    single_mode.apply_crop()
 
     assert cells[3].fill_limits == [20, 50]
 
@@ -474,8 +474,8 @@ def test_the_fixed_strip_keeps_every_video_in_its_place():
 
 
 def test_the_strip_mode_menu_switches_between_the_strips_and_off():
-    window, cells, ctx, grid, single_mode = _strip_grid()
-    ctx.is_pause_background_videos = False
+    window, cells, _ctx, grid, single_mode = _strip_grid()
+    PlaylistSettings().set("playlist/pause_background_videos", False)
     single_mode.single_mode_on()
     QApplication.processEvents()
     assert not grid._held_place.isVisible()
@@ -506,6 +506,22 @@ def test_the_strip_mode_menu_switches_between_the_strips_and_off():
     QApplication.processEvents()
     assert not grid._held_place.isVisible()
     assert all(c.isVisible() for c in cells)
+    window.close()
+
+
+def test_the_strip_set_in_the_playlist_window_shows_and_hides_the_others():
+    window, cells, _ctx, _grid, single_mode = _strip_grid(mode=StripMode.OFF)
+    PlaylistSettings().set("playlist/pause_background_videos", False)
+    own = PlaylistSettings().as_dict()
+    single_mode.single_mode_on()
+    assert [cell.isVisible() for cell in cells] == [True] + [False] * 5
+
+    PlaylistSettings().replace({**own, "playlist/single_mode_strip": StripMode.SWAP})
+    assert all(cell.isVisible() for cell in cells)
+
+    PlaylistSettings().replace({**own, "playlist/single_mode_strip": StripMode.OFF})
+    assert [cell.isVisible() for cell in cells] == [True] + [False] * 5
+
     window.close()
 
 

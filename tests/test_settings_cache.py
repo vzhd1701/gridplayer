@@ -180,7 +180,8 @@ class TestClear:
 def _manager():
     parent = QWidget()
     app = app_of(
-        grid={"apply_grid_config": lambda config: None, "grid_state": GridState}
+        bookmarks={"confirm_bookmarks_shared": lambda _is_shared: True},
+        grid={"apply_grid_config": lambda config: None, "grid_state": GridState},
     )
     manager = settings_manager.SettingsManager(
         context=SimpleNamespace(), app=app, parent=parent

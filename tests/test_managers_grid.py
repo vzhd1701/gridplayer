@@ -45,7 +45,6 @@ def _make_grid_manager(video_ids):
     parent = QWidget()
     ctx = SimpleNamespace(
         video_blocks=_Blocks(video_ids),
-        is_shuffle_on_load=False,
     )
     manager = GridManager(context=ctx, app=app_closing_quietly(), parent=parent)
     manager._keep_parent = parent
@@ -205,7 +204,6 @@ def test_new_cells_come_on_screen_in_place(grid_state):
     window.resize(1200, 700)
     ctx = SimpleNamespace(
         video_blocks=_Cells([]),
-        is_shuffle_on_load=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(grid_state)
@@ -230,7 +228,6 @@ def test_fixed_cell_spans_its_cells():
     cells = [_NativeCell(f"v{n}", window) for n in range(3)]
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
-        is_shuffle_on_load=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(
@@ -267,7 +264,6 @@ def test_auto_follows_the_shapes_and_the_window():
     cells = [_NativeCell(f"v{n}", window) for n in range(3)]
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
-        is_shuffle_on_load=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(GridState(mode=GridMode.AUTO_ROWS, is_fit=True, size=0))
@@ -304,7 +300,6 @@ def test_size_set_by_hand_ignores_the_shapes():
         cell.picture_shape = 9 / 16
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
-        is_shuffle_on_load=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(GridState(mode=GridMode.AUTO_ROWS, is_fit=True, size=2))
@@ -323,7 +318,6 @@ def test_match_shapes_off_keeps_the_square_grid():
         cell.picture_shape = 9 / 16
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
-        is_shuffle_on_load=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -347,7 +341,6 @@ def test_fit_shapes_gives_each_video_a_tile_of_its_shape():
     cells = [_NativeCell(f"v{n}", window) for n in range(3)]
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
-        is_shuffle_on_load=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -395,7 +388,6 @@ def test_fit_shapes_crops_as_much_as_allowed():
         cell.picture_shape = shape
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
-        is_shuffle_on_load=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -431,7 +423,6 @@ def _two_cells_grid(shapes, mode=GridMode.AUTO_ROWS, width=1600):
         cell.picture_shape = shape
     ctx = SimpleNamespace(
         video_blocks=_Cells(cells),
-        is_shuffle_on_load=False,
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)

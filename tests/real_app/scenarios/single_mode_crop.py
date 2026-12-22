@@ -6,7 +6,6 @@ window big. With Any, in Settings or from the menu, the phone video fills
 the window too."""
 
 from gridplayer.params.static import NO_FILL_LIMIT
-from gridplayer.settings import Settings
 from tests.real_app.scenarios.pixel_shape import _grab, _picture, _picture_box, _ratio
 
 SETTINGS = {"video_defaults/cell_view_mode": "fill"}
@@ -44,9 +43,9 @@ def scenario(d):
     d.act(wide, "single_mode.previous_video")
     d.wait_until(lambda: _is_whole(phone), "the phone one big again, whole")
 
-    _set_crop(d, NO_FILL_LIMIT)
+    d.change_setting("playlist/single_mode_crop", NO_FILL_LIMIT)
     d.wait_until(lambda: _is_filled(phone), "with Any in Settings, it fills")
-    _set_crop(d, 20)
+    d.change_setting("playlist/single_mode_crop", 20)
     d.wait_until(lambda: _is_whole(phone), "with 20% in Settings, whole again")
 
     d.act(phone, f"single_mode.crop.{NO_FILL_LIMIT}")
@@ -62,13 +61,6 @@ def scenario(d):
 
     d.act(phone, "single_mode.toggle")
     d.wait_until(lambda: _is_filled(phone), "back in the grid, it fills its cell")
-
-
-def _set_crop(d, value):
-    # as the Settings dialog does on OK
-    Settings().set("playlist/single_mode_crop", value)
-    d.player._managers_inst["settings"].set_single_mode_crop.emit(value)
-    d.pump()
 
 
 def _fill_cut(b):

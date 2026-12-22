@@ -48,7 +48,6 @@ from gridplayer.params.settings_fields.choices import deinterlace_modes
 from gridplayer.params.static import (
     NO_CROP_RATIO,
     OWN_ASPECT_RATIO,
-    SeekSyncMode,
     VideoAnchor,
     VideoCellViewMode,
     VideoCrop,
@@ -65,7 +64,7 @@ from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl, ViewState
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.conftest import app_of, wheel_over
+from tests.conftest import app_of, nothing_synced, wheel_over
 from tests.fake_playback import add_playback, grid_of, no_subtitles
 
 URI = "http://example.com/a.mp4"
@@ -235,13 +234,13 @@ def setup():
         ]
     )
     ctx = SimpleNamespace(
-        is_rate_sync=False,
-        seek_sync_mode=SeekSyncMode.DISABLED,
-        is_pause_sync=False,
-        is_view_sync=False,
         video_blocks=blocks,
     )
-    app = app_of(active_block={"block": blocks[0]}, grid=grid_of(blocks))
+    app = app_of(
+        active_block={"block": blocks[0]},
+        grid=grid_of(blocks),
+        video_blocks=nothing_synced(),
+    )
     manager = VideoParametersManager(context=ctx, app=app, parent=player)
     manager.open_view_for_active()
 
@@ -305,13 +304,13 @@ class TestOpened:
     def test_it_opens_on_the_view_page_at_first(self):
         player = QWidget()
         ctx = SimpleNamespace(
-            is_rate_sync=False,
-            seek_sync_mode=SeekSyncMode.DISABLED,
-            is_pause_sync=False,
-            is_view_sync=False,
             video_blocks=_Blocks([]),
         )
-        app = app_of(active_block={"block": None}, grid=grid_of([]))
+        app = app_of(
+            active_block={"block": None},
+            grid=grid_of([]),
+            video_blocks=nothing_synced(),
+        )
         manager = VideoParametersManager(context=ctx, app=app, parent=player)
 
         manager.open_for_all()
@@ -867,13 +866,13 @@ class TestZoomSynced:
     zoom and position for all: the card says so, and gives none their own."""
 
     def test_said_and_none_its_own(self, setup):
-        manager, blocks, ctx = setup
+        manager, blocks, _ctx = setup
         zoom = _zoom(manager)
         _pick(manager, blocks[0], blocks[1])
         assert not zoom.sync_chip.is_on
         assert zoom.each.buttons["zoom"].isEnabled()
 
-        ctx.is_view_sync = True
+        PlaylistSettings().set("playlist/view_sync", True)
         manager._refresh()
 
         assert zoom.sync_chip.is_on
@@ -881,8 +880,8 @@ class TestZoomSynced:
         assert not zoom.each.buttons["x"].isEnabled()
 
     def test_said_with_no_picture_picked(self, setup):
-        manager, blocks, ctx = setup
-        ctx.is_view_sync = True
+        manager, blocks, _ctx = setup
+        PlaylistSettings().set("playlist/view_sync", True)
         blocks[0].is_video_initialized = False
 
         _pick(manager, blocks[0])
@@ -901,10 +900,13 @@ class TestZoomSynced:
     def test_turned_on_and_off_with_its_switch(self, setup):
         """As the Sync menu's Zoom and Position does it."""
 
-        manager, _, ctx = setup
+        manager, _, _ctx = setup
         actions = {
             "sync.view": Mock(
-                trigger=lambda: setattr(ctx, "is_view_sync", not ctx.is_view_sync)
+                trigger=lambda: PlaylistSettings().set(
+                    "playlist/view_sync",
+                    not PlaylistSettings().get("playlist/view_sync"),
+                )
             )
         }
         manager._app.actions = SimpleNamespace(by_id=actions)
@@ -913,7 +915,7 @@ class TestZoomSynced:
 
         chip.click()
 
-        assert ctx.is_view_sync
+        assert PlaylistSettings().get("playlist/view_sync")
         assert chip.is_on
         assert chip.toolTip() == "Zoom and position are synced: all videos follow."
         assert not zoom.each.buttons["zoom"].isEnabled()
@@ -925,8 +927,8 @@ class TestZoomSynced:
         assert zoom.each.buttons["zoom"].isEnabled()
 
     def test_zoomed_by_the_first_the_others_following(self, setup):
-        manager, blocks, ctx = setup
-        ctx.is_view_sync = True
+        manager, blocks, _ctx = setup
+        PlaylistSettings().set("playlist/view_sync", True)
         _pick(manager, blocks[0], blocks[1])
         followed = []
         blocks[0].sync_view.emit.side_effect = lambda synced: followed.append(synced)
@@ -940,8 +942,8 @@ class TestZoomSynced:
         blocks[1].sync_view.emit.assert_not_called()
 
     def test_the_followers_undone_with_it(self, setup):
-        manager, blocks, ctx = setup
-        ctx.is_view_sync = True
+        manager, blocks, _ctx = setup
+        PlaylistSettings().set("playlist/view_sync", True)
 
         def follow(_synced):
             # as Sync does: the others to the leader's zoom
@@ -958,8 +960,8 @@ class TestZoomSynced:
         assert [b.video_params.scale for b in blocks] == [1.0] * 3
 
     def test_its_reset_followed(self, setup):
-        manager, blocks, ctx = setup
-        ctx.is_view_sync = True
+        manager, blocks, _ctx = setup
+        PlaylistSettings().set("playlist/view_sync", True)
 
         def follow(_synced):
             for block in blocks[1:]:

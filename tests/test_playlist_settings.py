@@ -7,7 +7,13 @@ from gridplayer.models.grid_state import GridState
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
 from gridplayer.params.settings_fields.playlist import PLAYLIST_FIELDS
-from gridplayer.params.static import GridMode, ListView, OverlayShow, VideoCellViewMode
+from gridplayer.params.static import (
+    GridMode,
+    ListView,
+    OverlayShow,
+    SeekSyncMode,
+    VideoCellViewMode,
+)
 from gridplayer.playlist_settings import (
     PlaylistSettings,
     grid_overrides_from_state,
@@ -89,14 +95,6 @@ def test_video_construct_picks_up_session_defaults():
     PlaylistSettings().set("video_defaults/cell_view_mode", VideoCellViewMode.FIT)
     video = Video(uri="http://example.com/a.mp4")
     assert video.cell_view_mode is VideoCellViewMode.FIT
-
-
-def test_set_is_noop_while_capture_suppressed():
-    session = PlaylistSettings()
-    with session.suppress_capture():
-        session.set("video_defaults/cell_view_mode", VideoCellViewMode.FIT)
-    assert session.is_overridden("video_defaults/cell_view_mode") is False
-    assert session.get("video_defaults/cell_view_mode") is VideoCellViewMode.STRETCH
 
 
 def _heard(*keys):
@@ -194,6 +192,22 @@ class TestTellingOfChanges:
         PlaylistSettings().tell_changes()
 
         assert told == []
+
+    def test_a_default_another_window_changed_waits_to_be_told(self, mocker):
+        """What reads a setting and what is told of it go by the same value:
+        the other player's is in effect here once this one is told."""
+
+        key = "playlist/seek_sync_mode"
+        PlaylistSettings().clear()
+        told = _heard(key)
+        assert PlaylistSettings().get(key) is SeekSyncMode.DISABLED
+
+        _defaults_changed(mocker, seek_sync_mode=SeekSyncMode.TIMECODE)
+        assert PlaylistSettings().get(key) is SeekSyncMode.DISABLED
+
+        PlaylistSettings().tell_changes()
+        assert told == [(SeekSyncMode.TIMECODE,)]
+        assert PlaylistSettings().get(key) is SeekSyncMode.TIMECODE
 
     def test_a_default_another_window_changed_is_told_once_noticed(self, mocker):
         """Two players share the settings file: one of the other's shows up

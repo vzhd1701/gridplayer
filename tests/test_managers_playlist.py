@@ -1,4 +1,5 @@
 import json
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, call
@@ -192,49 +193,40 @@ def test_write_playlist_does_not_emit_playlist_saved_on_error(mocker):
     manager._set_saved_playlist.assert_not_called()
 
 
-def _collect_session_signals(manager):
+# each told of on its own, by its value then
+_HEARD_ALONE = (
+    "seek_sync_mode",
+    "view_sync",
+    "pause_sync",
+    "rate_sync",
+    "shuffle_on_load",
+    "disable_mouse_click_events",
+    "disable_mouse_wheel_events",
+    "pause_background_videos",
+    "pause_minimized",
+)
+
+
+def _collect_session_changes(manager):
     collected = {
-        "seek_sync_mode": [],
-        "view_sync": [],
-        "pause_sync": [],
-        "rate_sync": [],
-        "shuffle_on_load": [],
-        "disable_mouse_click_events": [],
-        "disable_mouse_wheel_events": [],
-        "pause_background_videos": [],
-        "pause_minimized": [],
-        "overlay": [],
-        "background": [],
-        "grid_state": [],
+        name: [] for name in (*_HEARD_ALONE, "overlay", "background", "grid_state")
     }
-    manager.seek_sync_mode_loaded.connect(collected["seek_sync_mode"].append)
-    manager.view_sync_loaded.connect(collected["view_sync"].append)
-    manager.pause_sync_loaded.connect(collected["pause_sync"].append)
-    manager.rate_sync_loaded.connect(collected["rate_sync"].append)
-    manager.shuffle_on_load_loaded.connect(collected["shuffle_on_load"].append)
-    manager.disable_mouse_click_events_loaded.connect(
-        collected["disable_mouse_click_events"].append
-    )
-    manager.disable_mouse_wheel_events_loaded.connect(
-        collected["disable_mouse_wheel_events"].append
-    )
-    manager.pause_background_videos_loaded.connect(
-        collected["pause_background_videos"].append
-    )
-    manager.pause_minimized_loaded.connect(collected["pause_minimized"].append)
+
+    def heard(name, keys, read):
+        return frozenset(keys), lambda: collected[name].append(read())
+
+    get = PlaylistSettings().get
     PlaylistSettings().listen(
         [
-            (
-                frozenset(OVERLAY_SETTINGS),
-                lambda: collected["overlay"].append(
-                    OverlayRules.from_settings(PlaylistSettings().get)
-                ),
+            *(
+                heard(name, [f"playlist/{name}"], partial(get, f"playlist/{name}"))
+                for name in _HEARD_ALONE
             ),
-            (
-                frozenset(BACKGROUND_SETTINGS),
-                lambda: collected["background"].append(
-                    PlaylistSettings().get("playlist/background_color")
-                ),
+            heard("overlay", OVERLAY_SETTINGS, lambda: OverlayRules.from_settings(get)),
+            heard(
+                "background",
+                BACKGROUND_SETTINGS,
+                lambda: get("playlist/background_color"),
             ),
         ]
     )
@@ -286,10 +278,23 @@ def test_close_playlist_resets_session_to_settings_defaults(mocker):
     manager, _parent = _make_manager(_ctx_with_grid(GridState()))
     mocker.patch.object(manager, "check_playlist_save", return_value=True)
     _patch_playlist_settings(mocker, _CUSTOM_PLAYLIST_DEFAULTS)
-    PlaylistSettings().set("playlist/overlay_timeout", 12)
-    PlaylistSettings().set("playlist/background_color", "#1e3a5f")
+    PlaylistSettings().replace(
+        {
+            "playlist/seek_sync_mode": SeekSyncMode.TIMECODE,
+            "playlist/view_sync": False,
+            "playlist/pause_sync": False,
+            "playlist/rate_sync": False,
+            "playlist/shuffle_on_load": False,
+            "playlist/disable_mouse_click_events": False,
+            "playlist/disable_mouse_wheel_events": False,
+            "playlist/pause_background_videos": True,
+            "playlist/pause_minimized": True,
+            "playlist/overlay_timeout": 12,
+            "playlist/background_color": "#1e3a5f",
+        }
+    )
 
-    collected = _collect_session_signals(manager)
+    collected = _collect_session_changes(manager)
     closed = []
     manager.playlist_closed.connect(lambda: closed.append(True))
 
@@ -335,27 +340,14 @@ def test_close_playlist_does_not_reset_when_save_cancelled(mocker):
     manager, _parent = _make_manager()
     mocker.patch.object(manager, "check_playlist_save", return_value=False)
 
-    collected = _collect_session_signals(manager)
+    collected = _collect_session_changes(manager)
     closed = []
     manager.playlist_closed.connect(lambda: closed.append(True))
 
     assert manager.cmd_close_playlist() is False
 
     assert closed == []
-    assert collected == {
-        "seek_sync_mode": [],
-        "view_sync": [],
-        "pause_sync": [],
-        "rate_sync": [],
-        "shuffle_on_load": [],
-        "disable_mouse_click_events": [],
-        "disable_mouse_wheel_events": [],
-        "pause_background_videos": [],
-        "pause_minimized": [],
-        "overlay": [],
-        "background": [],
-        "grid_state": [],
-    }
+    assert not any(collected.values())
 
 
 def test_load_playlist_applies_file_settings_after_reset(mocker):
@@ -363,7 +355,7 @@ def test_load_playlist_applies_file_settings_after_reset(mocker):
     mocker.patch.object(manager, "check_playlist_save", return_value=True)
     _patch_playlist_settings(mocker, _CUSTOM_PLAYLIST_DEFAULTS)
 
-    collected = _collect_session_signals(manager)
+    collected = _collect_session_changes(manager)
 
     playlist = Playlist(
         videos=[],
@@ -384,19 +376,16 @@ def test_load_playlist_applies_file_settings_after_reset(mocker):
 
     assert manager.load_playlist(playlist) is True
 
-    assert collected["seek_sync_mode"] == [
-        SeekSyncMode.PERCENT,
-        SeekSyncMode.TIMECODE,
-    ]
-    assert collected["view_sync"] == [True, False]
-    assert collected["pause_sync"] == [True, False]
-    assert collected["rate_sync"] == [True, False]
-    assert collected["shuffle_on_load"] == [True, False]
-    assert collected["disable_mouse_click_events"] == [True, False]
-    assert collected["disable_mouse_wheel_events"] == [True, False]
-    assert collected["pause_background_videos"] == [False, True]
-    assert collected["pause_minimized"] == [False, True]
     # only what changes is told: closed, it had none of its own
+    assert collected["seek_sync_mode"] == [SeekSyncMode.TIMECODE]
+    assert collected["view_sync"] == [False]
+    assert collected["pause_sync"] == [False]
+    assert collected["rate_sync"] == [False]
+    assert collected["shuffle_on_load"] == [False]
+    assert collected["disable_mouse_click_events"] == [False]
+    assert collected["disable_mouse_wheel_events"] == [False]
+    assert collected["pause_background_videos"] == [True]
+    assert collected["pause_minimized"] == [True]
     assert _overlays(collected) == [(OverlayShow.POINTER, False, 3)]
     assert collected["background"] == []
     assert collected["grid_state"] == [
@@ -1041,6 +1030,8 @@ def test_playlist_dump_keeps_nonempty_cells_and_order():
 
 
 class _NoBlocks(list):
+    videos = ()
+
     """No videos open, as the blocks' manager has it."""
 
     def blocks_for_ids(self, ids):
@@ -1051,7 +1042,6 @@ def _ctx_with_grid(live_grid):
     return SimpleNamespace(
         grid_state=live_grid,
         snapshots={},
-        is_shuffle_on_load=False,
         video_blocks=_NoBlocks(),
     )
 
