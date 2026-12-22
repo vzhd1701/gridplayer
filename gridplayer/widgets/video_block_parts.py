@@ -19,6 +19,7 @@ from gridplayer.widgets.video_block_opening import OpeningControl
 from gridplayer.widgets.video_block_overlay import OverlayControl
 from gridplayer.widgets.video_block_picture import PictureControl
 from gridplayer.widgets.video_block_recovery import RecoveryControl
+from gridplayer.widgets.video_block_rotation import RotationControl
 from gridplayer.widgets.video_block_screenshot import ScreenshotControl
 from gridplayer.widgets.video_block_seek import SeekControl
 from gridplayer.widgets.video_block_short_time import ShortTimeControl
@@ -61,6 +62,7 @@ class VideoBlockParts:
     marks: CellMarks
     sync: SyncControl
     still: StillControl
+    rotation: RotationControl
     short_time: ShortTimeControl
     hover: OverlayHover
     buffering: BufferingControl

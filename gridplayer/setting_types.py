@@ -255,6 +255,7 @@ _Int = Literal[
     "video_defaults/list_fail_wait",
     "video_defaults/network_retry_times",
     "video_defaults/picture_time",
+    "video_defaults/play_time",
     "video_defaults/quality_adapt_delay",
     "video_defaults/subtitle_margin",
     "video_defaults/subtitle_size",
