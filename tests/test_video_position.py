@@ -252,9 +252,9 @@ def _assert_set_for_all(submenu, name, param, block_command):
 
     for word, value in (("on", True), ("off", False)):
         action = ACTIONS[f"{name}.{word}.all"]
-        assert action["func"] == ("all", block_command, value)
+        assert action["func"] == ("video_blocks.do", block_command, value)
         assert is_block_command(block_command)
-        assert action["check_if"] == ("is_all_videos_param_set_to", param, value)
+        assert action["check_if"] == ("video_blocks.all_have_param", param, value)
 
 
 class TestTheMenu:
@@ -287,12 +287,12 @@ class TestTheMenu:
 
             # the viewer's own, for the others to follow where synced
             assert (target, manual, command) == (
-                "active",
+                "active_block.do",
                 "manual_view",
                 "view.set_anchor",
             )
             assert hasattr(ViewControl, command.removeprefix("view."))
-            assert action["check_if"] == ("is_active_param_set_to", "anchor", anchor)
+            assert action["check_if"] == ("active_block.has_param", "anchor", anchor)
 
     @pytest.mark.parametrize(
         ("name", "key", "steps"),
@@ -307,13 +307,18 @@ class TestTheMenu:
         action = ACTIONS[name]
 
         assert action["key"] == key
-        assert action["func"] == ("active", "manual_view", "view.shift_by", *steps)
+        assert action["func"] == (
+            "active_block.do",
+            "manual_view",
+            "view.shift_by",
+            *steps,
+        )
         assert name in _submenu("video_active", "Position")
 
         all_videos = ACTIONS[f"{name}.all"]
 
         assert all_videos["key"] == f"Shift+{key}"
-        assert all_videos["func"] == ("all", "view.shift_by", *steps)
+        assert all_videos["func"] == ("video_blocks.do", "view.shift_by", *steps)
         assert f"{name}.all" in _all_videos_submenu("Position")
 
     def test_past_the_edges_is_a_toggle_after_the_moves(self):
@@ -321,9 +326,9 @@ class TestTheMenu:
         action = ACTIONS["view.move_past_edges"]
 
         assert position[position.index("view.move.down") + 1] == "view.move_past_edges"
-        assert action["func"] == ("active", "view.toggle_shift_past_edges")
+        assert action["func"] == ("active_block.do", "view.toggle_shift_past_edges")
         assert action["check_if"] == (
-            "is_active_param_set_to",
+            "active_block.has_param",
             "is_shift_past_edges",
             True,
         )
@@ -350,13 +355,13 @@ class TestTheMenu:
         assert (
             position[position.index("view.position.reset") - 1] == "view.position.set"
         )
-        assert action["func"] == "open_video_zoom"
-        assert action["show_if"] == "is_active_has_video"
+        assert action["func"] == "video_parameters.open_zoom"
+        assert action["show_if"] == "active_block.has_video"
 
     def test_the_reset_is_last(self):
         assert _submenu("video_active", "Position")[-1] == "view.position.reset"
         assert ACTIONS["view.position.reset"]["func"] == (
-            "active",
+            "active_block.do",
             "manual_view",
             "view.shift_reset",
         )
@@ -367,20 +372,22 @@ class TestTheMenu:
 
         anchors = [ACTIONS[name]["func"] for name in position[1:10]]
 
-        assert anchors == [("all", "view.set_anchor", a) for a in VideoAnchor]
+        assert anchors == [
+            ("video_blocks.do", "view.set_anchor", a) for a in VideoAnchor
+        ]
 
     def test_zooming_to_the_cursor_is_a_toggle_at_the_bottom_of_zoom(self):
         action = ACTIONS["view.zoom.to_cursor"]
 
         # a picture's scaling after it, see test_a_pictures_scaling_is_picked_in_zoom
         assert _submenu("video_active", "Zoom")[-3:-1] == ("---", "view.zoom.to_cursor")
-        assert action["func"] == ("active", "view.toggle_zoom_to_cursor")
+        assert action["func"] == ("active_block.do", "view.toggle_zoom_to_cursor")
         assert action["check_if"] == (
-            "is_active_param_set_to",
+            "active_block.has_param",
             "is_zoom_to_cursor",
             True,
         )
-        assert action["show_if"] == "is_active_has_video"
+        assert action["show_if"] == "active_block.has_video"
         assert hasattr(ViewControl, "toggle_zoom_to_cursor")
 
     def test_a_selection_to_zoom_to_is_picked_for_from_zoom(self):
@@ -392,11 +399,11 @@ class TestTheMenu:
         zoom = _submenu("video_active", "Zoom")
 
         assert zoom.index("view.zoom.to_selection") == zoom.index("view.zoom.reset") - 1
-        assert action["func"] == "arm_zoom_selection"
-        assert action["show_if"] == "is_active_has_video"
+        assert action["func"] == "zoom_select.arm"
+        assert action["show_if"] == "active_block.has_video"
         assert "key" not in action
         assert "keys" not in action
-        assert "arm_zoom_selection" in ZoomSelectManager(context=None).commands
+        assert "arm" in ZoomSelectManager(context=None).does
 
     def test_every_video_can_be_set_to_zoom_to_the_cursor_or_not(self):
         assert _all_videos_submenu("Zoom")[-3:-1] == (
@@ -427,11 +434,11 @@ class TestTheMenu:
         )
         action = ACTIONS["view.scaling.pixelated"]
         assert action["func"] == (
-            "active",
+            "active_block.do",
             "view.set_picture_scaling",
             PictureScaling.PIXELATED,
         )
-        assert action["show_if"] == "is_active_picture"
+        assert action["show_if"] == "active_block.is_picture"
 
     def test_every_video_can_be_set_to_loop_at_random_or_not(self):
         loop = next(

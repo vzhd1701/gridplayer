@@ -163,20 +163,30 @@ class PlaylistManager(ManagerBase):
         self._title_timer.start()
 
     @property
+    def does(self):
+        return {
+            "open": self.cmd_open_playlist,
+            "save": self.cmd_save_playlist,
+            "save_as": self.cmd_save_playlist_as,
+            "close": self.cmd_close_playlist,
+            "toggle_shuffle_on_load": self.toggle_shuffle_on_load,
+            "settings": self.cmd_playlist_settings,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "is_changed": self._is_playlist_changed,
+            "is_saved": lambda: self._saved_playlist_path is not None,
+            "is_shuffle_on_load": lambda: self._ctx.is_shuffle_on_load,
+        }
+
+    @property
     def commands(self):
         return {
-            "open_playlist": self.cmd_open_playlist,
-            "save_playlist": self.cmd_save_playlist,
-            "save_playlist_as": self.cmd_save_playlist_as,
-            "close_playlist": self.cmd_close_playlist,
             "force_close_playlist": self.cmd_force_close_playlist,
             "check_playlist_save": self.check_playlist_save,
-            "is_playlist_changed": self._is_playlist_changed,
-            "is_playlist_saved": lambda: self._saved_playlist_path is not None,
             "saved_playlist_path": lambda: self._saved_playlist_path,
-            "is_shuffle_on_load": lambda: self._ctx.is_shuffle_on_load,
-            "set_shuffle_on_load": self.set_shuffle_on_load,
-            "toggle_shuffle_on_load": self.toggle_shuffle_on_load,
             "playlist_settings": self.cmd_playlist_settings,
             "remember_last_playlist": self.remember_last_playlist,
         }

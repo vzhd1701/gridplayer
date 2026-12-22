@@ -52,8 +52,10 @@ class ZoomSelectManager(ManagerBase):
         self._is_context_menu_swallowed = False
 
     @property
-    def commands(self):
-        return {"arm_zoom_selection": self.arm}
+    def does(self):
+        return {
+            "arm": self.arm,
+        }
 
     @property
     def event_map(self):

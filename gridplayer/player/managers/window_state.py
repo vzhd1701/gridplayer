@@ -116,19 +116,28 @@ class WindowStateManager(ManagerBase):
         }
 
     @property
-    def commands(self):
+    def does(self):
         return {
             "minimize": self.parent().showMinimized,
-            "close": self.parent().close,
             "quit": self.cmd_quit,
-            "fullscreen": self.cmd_fullscreen,
+            "toggle_fullscreen": self.cmd_fullscreen,
+            "toggle_pause_minimized": self.toggle_pause_minimized,
+        }
+
+    @property
+    def asks(self):
+        return {
             "is_fullscreen": self.parent().isFullScreen,
+            "is_pause_minimized": lambda: self._ctx.is_pause_minimized,
+        }
+
+    @property
+    def commands(self):
+        return {
+            "quit": self.cmd_quit,
             "activate_window": self.activate_window,
             "toggle_window": self.toggle_window,
             "is_window_away": self.is_window_away,
-            "is_pause_minimized": lambda: self._ctx.is_pause_minimized,
-            "set_pause_minimized": self.set_pause_minimized,
-            "toggle_pause_minimized": self.toggle_pause_minimized,
             "forget_minimize_pause": self.forget_minimize_pause,
         }
 

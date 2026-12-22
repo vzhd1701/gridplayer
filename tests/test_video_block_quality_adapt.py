@@ -289,8 +289,9 @@ def _adapt_delay_action(stream_quality, delay_txt="15 second(s)"):
     commands = Commands()
     commands.update(
         {
-            "active": lambda name: delay_txt,
-            "is_active_param_set_to": lambda attr, value: stream_quality == value,
+            "active_block.do": lambda name: delay_txt,
+            "active_block.ask": lambda name: delay_txt,
+            "active_block.has_param": lambda attr, value: stream_quality == value,
         }
     )
 

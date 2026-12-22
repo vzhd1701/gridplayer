@@ -90,7 +90,7 @@ def _tracks_and_files(d):
     d.check("the file's first track", _audio_language(b) == "eng")
     d.check("muted", _mpv(b).mute is True)
 
-    d.choose(b, "menu_generator_audio_track", "Spanish")
+    d.choose(b, "active_block.audio_track_menu", "Spanish")
     d.wait_until(lambda: _mpv(b).aid == 2, "mpv plays the Spanish track")
     d.check("said to play Spanish", _audio_language(b) == "spa")
 
@@ -98,7 +98,7 @@ def _tracks_and_files(d):
     d.wait_until(lambda: _mpv(b).aid == 2, "Spanish after a reload")
     d.check("said after a reload", _audio_language(b) == "spa")
 
-    d.choose(b, "menu_generator_audio_track", "Disable Audio")
+    d.choose(b, "active_block.audio_track_menu", "Disable Audio")
     d.wait_until(lambda: _mpv(b).aid is False, "no sound track")
     d.check("said to be off", isinstance(b.video_params.audio_selection, AudioDisabled))
     d.wait_until(_moving(b), "the video plays on")
@@ -106,15 +106,15 @@ def _tracks_and_files(d):
     _reload(d, b, "loaded off")
     d.check("off after a reload", _mpv(b).aid is False, _mpv(b).aid)
 
-    d.choose(b, "menu_generator_audio_track", "English")
+    d.choose(b, "active_block.audio_track_menu", "English")
     d.wait_until(lambda: _mpv(b).aid == 1, "English again")
 
     # a file: found, played where the video stands, its track told apart
-    d.choose(b, "menu_generator_audio_track", "Detect Audio Files")
+    d.choose(b, "active_block.audio_track_menu", "Detect Audio Files")
     d.wait_until(lambda: b.audio.discovered_files, "the commentary is found")
 
     mpv_before = _mpv(b)
-    d.choose(b, "menu_generator_audio_track", "feature.commentary.m4a")
+    d.choose(b, "active_block.audio_track_menu", "feature.commentary.m4a")
     d.wait_until(lambda: b.audio.external_track_ids, "the file brought its track")
 
     file_track = b.audio.external_track_ids[0]
@@ -141,10 +141,10 @@ def _tracks_and_files(d):
     d.wait_until(lambda: _mpv(b).audio_delay == 0, "on time again")
 
     # back to its own and out again
-    d.choose(b, "menu_generator_audio_track", "English")
+    d.choose(b, "active_block.audio_track_menu", "English")
     d.wait_until(lambda: _mpv(b).aid == 1, "its own track")
 
-    d.choose(b, "menu_generator_audio_track", "Remove External Audio")
+    d.choose(b, "active_block.audio_track_menu", "Remove External Audio")
     d.wait_until(lambda: not b.video_params.external_audio, "the file is let go")
     _loaded(d, b, "loaded without it")
     d.wait_until(lambda: not b.audio.external_track_ids, "no track from a file")
@@ -158,7 +158,7 @@ def _going_round(d):
 
     b = _open(d, d.media.feature)
 
-    d.choose(b, "menu_generator_audio_track", "Spanish")
+    d.choose(b, "active_block.audio_track_menu", "Spanish")
     d.wait_until(lambda: _mpv(b).aid == 2, "mpv plays the Spanish track")
 
     b.seek(59000)
@@ -381,7 +381,7 @@ def _no_picture(d):
 def _picture_off_and_on(d):
     b = _open(d, d.media.clips[2])
 
-    d.choose(b, "menu_generator_video_track", "Disable Video")
+    d.choose(b, "active_block.video_track_menu", "Disable Video")
     d.wait_until(lambda: _mpv(b).vid is False, "mpv draws nothing")
     d.check("the placeholder is up", b.video_driver.audio_only_placeholder.isVisible())
     d.wait_until(_moving(b), "it plays on")
@@ -428,7 +428,7 @@ def _picture_off_and_on(d):
     d.wait_until(lambda: _mpv(b).vid == 1, "back from the tray")
 
     # nothing left to play: not allowed
-    d.choose(b, "menu_generator_audio_track", "Disable Audio")
+    d.choose(b, "active_block.audio_track_menu", "Disable Audio")
     d.wait_until(lambda: _mpv(b).aid is False, "no sound track")
     b.video_driver.video_driver.set_video_track(-1)
     d.wait(0.5)

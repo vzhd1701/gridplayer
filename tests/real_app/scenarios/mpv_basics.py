@@ -136,9 +136,9 @@ def _resizing(d):
     small = _rendered_size(block)
 
     # all it has if zoomed in far enough, and no more than the screen shows
-    d.run(block, "active", "view.set_scale", 4.0)
+    d.run(block, "active_block.do", "view.set_scale", 4.0)
     d.wait_until(lambda: _rendered_size(block) == (640, 360), "zoomed: all", SETTLE_S)
-    d.run(block, "active", "view.set_scale", 1.0)
+    d.run(block, "active_block.do", "view.set_scale", 1.0)
     d.wait_until(lambda: _rendered_size(block) == small, "not zoomed: small", SETTLE_S)
 
     d.player.resize(1280, 720)
@@ -194,7 +194,7 @@ def _zoom_and_pan(d):
 
     d.note(f"cell {width}x{height}, picture at {frame.picture_rect()}")
 
-    d.run(block, "active", "view.set_scale", 2.0)
+    d.run(block, "active_block.do", "view.set_scale", 2.0)
     d.wait(0.4)
     d.shot("zoomed", frame)
 

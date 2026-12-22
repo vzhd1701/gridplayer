@@ -118,7 +118,7 @@ SUBMENUS: MappingProxyType[str, dict[str, Any]] = MappingProxyType(
         "Arrange": {
             "title": later.translate("Actions", "Arrange"),
             "icon": "grid-arrange-tiles",
-            "inline_if": ("is_grid_mode_set_to", GridMode.MOSAIC),
+            "inline_if": ("grid.is_mode", GridMode.MOSAIC),
         },
         "Tile Crop Limit": {
             "title": later.translate("Tile Crop", "Crop Limit"),
@@ -141,20 +141,20 @@ SUBMENUS: MappingProxyType[str, dict[str, Any]] = MappingProxyType(
         "Snap": {
             "title": later.translate("Actions", "Snap"),
             "icon": "snap",
-            "inline_if": NOT("is_grid_free"),
+            "inline_if": NOT("grid.is_free"),
         },
         "Recently Closed": {
             "title": later.translate("Actions", "Recently Closed"),
             "icon": "reopen-closed",
             # grayed out with nothing closed
-            "enable_if": "is_any_video_closed",
+            "enable_if": "closed_videos.has_any",
         },
         # a Fixed Grid of any size, or of a template; ticked as the grid
         # mode it is, with the others
         "Fixed Grid": {
             "title": later.translate("Grid Mode", "Fixed Grid"),
             "icon": "grid",
-            "check_if": ("is_grid_mode_set_to", GridMode.FIXED),
+            "check_if": ("grid.is_mode", GridMode.FIXED),
             "is_choice": True,
         },
         "Cell Size": {
@@ -171,7 +171,7 @@ SUBMENUS: MappingProxyType[str, dict[str, Any]] = MappingProxyType(
             "title": later.translate("Actions", "Sync Offset"),
             "icon": "sync-offset",
             # grayed out unless seeks are synced by the time: of no use then
-            "enable_if": ("is_seek_sync_mode_set_to", SeekSyncMode.TIMECODE),
+            "enable_if": ("video_blocks.is_seek_sync", SeekSyncMode.TIMECODE),
         },
         "Percent": {
             "title": later.translate("Actions", "Percent"),

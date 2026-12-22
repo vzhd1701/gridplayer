@@ -8,7 +8,7 @@ from gridplayer.utils import later
 from gridplayer.utils.command_helpers import AND, NOT
 
 # Single Mode's strip, picked while in it, as Next and Previous Video are
-_IN_SINGLE_MODE = AND("is_single_mode", "is_more_than_one_video")
+_IN_SINGLE_MODE = AND("single_mode.is_on", "single_mode.has_several_videos")
 
 # the Crop Limit menu's items, by their ids
 _SINGLE_MODE_CROP_ITEMS = tuple(
@@ -31,9 +31,9 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
             ),
             "keys": ["Double Click"],
             "icon": ("single-mode-on", "single-mode-off"),
-            "toggle": "is_single_mode",
-            "show_if": "is_single_mode_available",
-            "func": "toggle_single_video",
+            "toggle": "single_mode.is_on",
+            "show_if": "single_mode.can_toggle",
+            "func": "single_mode.toggle",
         },
         "single_mode.show_big": {
             "title": later.translate("Actions", "Show Big"),
@@ -42,15 +42,15 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
             # other with them, Single Mode ON / OFF's double click here
             "shares_keys": True,
             "icon": "single-mode-on",
-            "func": "show_big",
-            "show_if": "is_active_in_strip",
+            "func": "single_mode.show_big",
+            "show_if": "single_mode.active_is_in_strip",
         },
         **{
             name: {
                 "title": later.choice(choices.strip_modes, mode),
                 "icon": icon,
-                "func": ("set_single_mode_strip", mode),
-                "check_if": ("is_single_mode_strip_set_to", mode),
+                "func": ("single_mode.set_strip", mode),
+                "check_if": ("single_mode.is_strip", mode),
                 "is_choice": True,
                 "show_if": _IN_SINGLE_MODE,
             }
@@ -60,11 +60,11 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
             f"single_mode.strip_side.{side.value}": {
                 "title": later.choice(choices.strip_sides, side),
                 "icon": "empty",
-                "func": ("set_single_mode_strip_side", side),
-                "check_if": ("is_single_mode_strip_side_set_to", side),
+                "func": ("single_mode.set_strip_side", side),
+                "check_if": ("single_mode.is_strip_side", side),
                 "is_choice": True,
                 "show_if": _IN_SINGLE_MODE,
-                "enable_if": NOT(("is_single_mode_strip_set_to", StripMode.OFF)),
+                "enable_if": NOT(("single_mode.is_strip", StripMode.OFF)),
             }
             for side in StripSide
         },
@@ -72,10 +72,10 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
             name: {
                 "title": later.choice(choices.single_mode_crops, crop),
                 "icon": "empty",
-                "func": ("set_single_mode_crop", crop),
-                "check_if": ("is_single_mode_crop_set_to", crop),
+                "func": ("single_mode.set_crop", crop),
+                "check_if": ("single_mode.is_crop", crop),
                 "is_choice": True,
-                "show_if": "is_single_mode",
+                "show_if": "single_mode.is_on",
             }
             for name, crop in _SINGLE_MODE_CROP_ITEMS
         },
@@ -83,14 +83,14 @@ SINGLE_MODE_ACTIONS = MappingProxyType(
             "title": later.translate("Actions", "Previous Video"),
             "keys": ["B", "Media Previous"],
             "icon": "previous-video",
-            "func": "previous_single_video",
+            "func": "single_mode.previous",
             "show_if": _IN_SINGLE_MODE,
         },
         "single_mode.next_video": {
             "title": later.translate("Actions", "Next Video"),
             "keys": ["N", "Media Next"],
             "icon": "next-video",
-            "func": "next_single_video",
+            "func": "single_mode.next",
             "show_if": _IN_SINGLE_MODE,
         },
     }

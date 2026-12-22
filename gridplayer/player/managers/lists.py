@@ -475,20 +475,29 @@ class ListsManager(ManagerBase):
         self._modal_list_id: UUID | None = None
 
     @property
+    def does(self):
+        return {
+            "manage": self.cmd_manage_list,
+            "in_playlist": self.cmd_lists_in_playlist,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "active_has_list": self.is_active_list_cell,
+            "any_has_list": self.is_any_videos_list_cell,
+            "can_manage": self.is_active_video_set,
+        }
+
+    @property
     def commands(self):
         return {
             "lists_to_save": self.lists_to_save,
             "forget_left_lists": self.forget_left_lists,
-            "is_active_list_cell": self.is_active_list_cell,
-            "is_any_videos_list_cell": self.is_any_videos_list_cell,
-            "is_active_video_set": self.is_active_video_set,
-            "manage_list": self.cmd_manage_list,
             "make_list_for": self.make_list_for,
             "list_window_for": self.list_window_for,
-            "lists_in_playlist": self.cmd_lists_in_playlist,
             "let_go_of_list_window": self.let_go_of_list_window,
             "lists_page": self.lists_page,
-            "open_list_in_new_cell": self.open_list_in_new_cell,
         }
 
     def set_lists(self, lists):

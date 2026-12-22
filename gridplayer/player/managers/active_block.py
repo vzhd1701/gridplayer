@@ -154,68 +154,83 @@ class ActiveBlockManager(ManagerBase):
         }
 
     @property
+    def does(self):
+        return {
+            "do": self.cmd_active,
+            "next": self.next_active,
+            "previous": self.previous_active,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "ask": self.cmd_active,
+            "has_param": self.is_active_param_set_to,
+            "is_crop_off": self.is_active_crop_off,
+            "is_crop_custom": self.is_active_crop_custom,
+            "is_crop_listed": self.is_active_crop_listed,
+            "is_aspect_ratio_default": self.is_active_aspect_ratio_default,
+            "has_list_aspect_ratio": self.is_active_list_aspect_ratio,
+            "has_list_crop_ratio": self.is_active_list_crop_ratio,
+            "get_list_aspect_ratio_title": self.active_list_aspect_ratio_title,
+            "get_list_crop_ratio_title": self.active_list_crop_ratio_title,
+            "is_initialized": self.is_active_initialized,
+            "is_playable": self.is_active_playable,
+            "is_pausable": self.is_active_pausable,
+            "is_stoppable": self.is_active_stoppable,
+            "is_seekable": self.is_active_seekable,
+            "is_live": self.is_active_live,
+            "is_still": self.is_active_still,
+            "is_picture": self.is_active_picture,
+            "is_multistream": self.is_active_multistream,
+            "is_audio_language": self.is_active_audio_language,
+            "is_audio_track": self.is_active_audio_track,
+            "is_audio_device": self.is_active_audio_device,
+            "is_audio_device_default": self.is_active_audio_device_default,
+            "is_audio_device_missing": self.is_active_audio_device_missing,
+            "is_audio_preferred": self.is_active_audio_preferred,
+            "is_audio_disabled": self.is_active_audio_disabled,
+            "is_audio_default": self.is_active_audio_default,
+            "is_local_file": self.is_active_local_file,
+            "is_playing_file": self.is_active_playing_file,
+            "is_navigable": self.is_active_navigable,
+            "has_audio": self.is_active_has_audio,
+            "has_video": self.is_active_has_video,
+            "can_deinterlace": self.is_deinterlace_mode_possible,
+            "can_have_audio_effect": self.is_audio_effect_possible,
+            "can_read_subtitle_file": self.is_subtitle_file_readable,
+            "has_subtitles": self.is_active_has_subtitles,
+            "is_subtitle_track": self.is_active_subtitle_track,
+            "is_subtitle_preferred": self.is_active_subtitle_preferred,
+            "is_subtitle_default": self.is_active_subtitle_default,
+            "is_subtitle_disabled": self.is_active_subtitle_disabled,
+            "is_subtitle_site": self.is_active_subtitle_site,
+            "has_chapters": self.is_active_has_chapters,
+            "is_in_chapter": self.is_active_chapter_playing,
+            "can_reach_chapter": self.is_active_chapter_reachable,
+            "has_bookmarks": self.is_active_has_bookmarks,
+            "is_at_bookmark": self.is_active_bookmark_here,
+            "can_reach_bookmark": self.is_active_bookmark_reachable,
+        }
+
+    @property
+    def menus(self):
+        return {
+            "chapters_menu": self.menu_generator_chapters,
+            "bookmarks_menu": self.menu_generator_bookmarks,
+            "stream_quality_menu": self.menu_generator_stream_quality,
+            "video_track_menu": self.menu_generator_video_track,
+            "audio_track_menu": self.menu_generator_audio_track,
+            "audio_device_menu": self.menu_generator_audio_device,
+            "subtitle_track_menu": self.menu_generator_subtitle_track,
+        }
+
+    @property
     def commands(self):
         return {
             "active": self.cmd_active,
-            "is_active_runtime_param_set_to": self.is_active_runtime_param_set_to,
-            "is_active_param_set_to": self.is_active_param_set_to,
-            "is_active_crop_off": self.is_active_crop_off,
-            "is_active_crop_custom": self.is_active_crop_custom,
-            "is_active_crop_listed": self.is_active_crop_listed,
-            "is_active_aspect_ratio_default": self.is_active_aspect_ratio_default,
-            "is_active_list_aspect_ratio": self.is_active_list_aspect_ratio,
-            "is_active_list_crop_ratio": self.is_active_list_crop_ratio,
-            "active_list_aspect_ratio_title": self.active_list_aspect_ratio_title,
-            "active_list_crop_ratio_title": self.active_list_crop_ratio_title,
-            "is_active_initialized": self.is_active_initialized,
-            "is_active_playable": self.is_active_playable,
-            "is_active_pausable": self.is_active_pausable,
-            "is_active_stoppable": self.is_active_stoppable,
-            "is_active_seekable": self.is_active_seekable,
-            "is_active_live": self.is_active_live,
-            "is_active_still": self.is_active_still,
-            "is_active_picture": self.is_active_picture,
-            "is_active_multistream": self.is_active_multistream,
-            "is_active_audio_language": self.is_active_audio_language,
-            "is_active_audio_track": self.is_active_audio_track,
-            "is_active_audio_device": self.is_active_audio_device,
-            "is_active_audio_device_default": self.is_active_audio_device_default,
-            "is_active_audio_device_missing": self.is_active_audio_device_missing,
-            "is_active_audio_preferred": self.is_active_audio_preferred,
-            "is_active_audio_disabled": self.is_active_audio_disabled,
-            "is_active_audio_default": self.is_active_audio_default,
-            "is_active_local_file": self.is_active_local_file,
-            "is_active_playing_file": self.is_active_playing_file,
-            "is_active_navigable": self.is_active_navigable,
-            "is_active_has_audio": self.is_active_has_audio,
-            "is_active_has_video": self.is_active_has_video,
-            "is_deinterlace_mode_possible": self.is_deinterlace_mode_possible,
-            "is_audio_effect_possible": self.is_audio_effect_possible,
-            "is_subtitle_file_readable": self.is_subtitle_file_readable,
-            "is_active_has_subtitles": self.is_active_has_subtitles,
-            "is_active_subtitle_track": self.is_active_subtitle_track,
-            "is_active_subtitle_preferred": self.is_active_subtitle_preferred,
-            "is_active_subtitle_default": self.is_active_subtitle_default,
-            "is_active_subtitle_disabled": self.is_active_subtitle_disabled,
-            "is_active_subtitle_site": self.is_active_subtitle_site,
-            "is_active_has_chapters": self.is_active_has_chapters,
-            "is_active_chapter_playing": self.is_active_chapter_playing,
-            "is_active_chapter_reachable": self.is_active_chapter_reachable,
-            "menu_generator_chapters": self.menu_generator_chapters,
-            "is_active_has_bookmarks": self.is_active_has_bookmarks,
-            "is_active_bookmark_here": self.is_active_bookmark_here,
-            "is_active_bookmark_reachable": self.is_active_bookmark_reachable,
-            "menu_generator_bookmarks": self.menu_generator_bookmarks,
-            "menu_generator_stream_quality": self.menu_generator_stream_quality,
-            "menu_generator_video_track": self.menu_generator_video_track,
-            "menu_generator_audio_track": self.menu_generator_audio_track,
-            "menu_generator_audio_device": self.menu_generator_audio_device,
-            "menu_generator_subtitle_track": self.menu_generator_subtitle_track,
-            "next_active": self.next_active,
-            "previous_active": self.previous_active,
             "update_active_under_mouse": self.update_active_under_mouse,
             "get_video_block_under_mouse": self.get_video_block_under_mouse,
-            "get_video_block_at": self.get_video_block_at,
         }
 
     @property
@@ -346,14 +361,6 @@ class ActiveBlockManager(ManagerBase):
 
         #: the crop the list gives the video, as "16:9 (list)"
         return translate("Crop", "{RATIO} (list)").format(RATIO=ratio)
-
-    def is_active_runtime_param_set_to(self, param_name, param_value):
-        if self.is_no_active_block:
-            return False
-
-        active_video_param = attrgetter(param_name)(self._ctx.active_block)
-
-        return active_video_param == param_value
 
     def is_active_seekable(self):
         if not self.is_active_initialized():
@@ -634,11 +641,11 @@ class ActiveBlockManager(ManagerBase):
                     block.chapters.name(index), chapter.start_ms, length_ms
                 ),
                 "icon": "empty",
-                "func": ("active", "manual_seek", "chapters.seek", index),
-                "check_if": ("is_active_chapter_playing", index),
+                "func": ("active_block.do", "manual_seek", "chapters.seek", index),
+                "check_if": ("active_block.is_in_chapter", index),
                 "is_choice": True,
-                "enable_if": ("is_active_chapter_reachable", index),
-                "show_if": "is_active_has_chapters",
+                "enable_if": ("active_block.can_reach_chapter", index),
+                "show_if": "active_block.has_chapters",
             }
             for index, chapter in enumerate(block.chapters.all)
         ]
@@ -681,11 +688,11 @@ class ActiveBlockManager(ManagerBase):
                     length_ms,
                 ),
                 "icon": bookmark_icon([bookmark.color]),
-                "func": ("active", "manual_seek", "bookmarker.seek", index),
-                "check_if": ("is_active_bookmark_here", index),
+                "func": ("active_block.do", "manual_seek", "bookmarker.seek", index),
+                "check_if": ("active_block.is_at_bookmark", index),
                 "is_choice": True,
-                "enable_if": ("is_active_bookmark_reachable", index),
-                "show_if": "is_active_has_bookmarks",
+                "enable_if": ("active_block.can_reach_bookmark", index),
+                "show_if": "active_block.has_bookmarks",
             }
             for index, bookmark in enumerate(block.bookmarks)
         ]
@@ -719,10 +726,10 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": translate("Actions", "Disable Video"),
                 "icon": "empty",
-                "func": ("active", "set_video_track", -1),
-                "check_if": ("is_active_param_set_to", "video_track_id", -1),
+                "func": ("active_block.do", "set_video_track", -1),
+                "check_if": ("active_block.has_param", "video_track_id", -1),
                 "is_choice": True,
-                "show_if": "is_active_initialized",
+                "show_if": "active_block.is_initialized",
             }
         ]
 
@@ -730,10 +737,10 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": track.info,
                 "icon": "empty",
-                "func": ("active", "set_video_track", track_id),
-                "check_if": ("is_active_param_set_to", "video_track_id", track_id),
+                "func": ("active_block.do", "set_video_track", track_id),
+                "check_if": ("active_block.has_param", "video_track_id", track_id),
                 "is_choice": True,
-                "show_if": "is_active_initialized",
+                "show_if": "active_block.is_initialized",
             }
             for track_id, track in self._ctx.active_block.video_tracks.items()
         ]
@@ -768,10 +775,10 @@ class ActiveBlockManager(ManagerBase):
                 {
                     "title": translate("Audio Track", "Disable Audio"),
                     "icon": "empty",
-                    "func": ("active", "audio.set_track", DISABLED_TRACK),
-                    "check_if": "is_active_audio_disabled",
+                    "func": ("active_block.do", "audio.set_track", DISABLED_TRACK),
+                    "check_if": "active_block.is_audio_disabled",
                     "is_choice": True,
-                    "show_if": "is_active_initialized",
+                    "show_if": "active_block.is_initialized",
                 },
             ],
             self._audio_choice_menu_items(),
@@ -801,10 +808,10 @@ class ActiveBlockManager(ManagerBase):
                 {
                     "title": device_title(device),
                     "icon": "empty",
-                    "func": ("active", "audio.set_device", device),
-                    "check_if": ("is_active_audio_device", device.id),
+                    "func": ("active_block.do", "audio.set_device", device),
+                    "check_if": ("active_block.is_audio_device", device.id),
                     "is_choice": True,
-                    "show_if": "is_active_has_audio",
+                    "show_if": "active_block.has_audio",
                 }
                 for device in devices
             ],
@@ -832,10 +839,10 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": missing_device_title(chosen),
                 "icon": "empty",
-                "func": ("active", "audio.set_device", chosen),
-                "check_if": "is_active_audio_device_missing",
+                "func": ("active_block.do", "audio.set_device", chosen),
+                "check_if": "active_block.is_audio_device_missing",
                 "is_choice": True,
-                "show_if": "is_active_has_audio",
+                "show_if": "active_block.has_audio",
             }
         ]
 
@@ -859,8 +866,8 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": file_path.name,
                 "icon": "empty",
-                "func": ("active", "audio.play_external", str(file_path)),
-                "show_if": "is_active_local_file",
+                "func": ("active_block.do", "audio.play_external", str(file_path)),
+                "show_if": "active_block.is_local_file",
             }
             for file_path in block.audio.offered_files
         ]
@@ -869,8 +876,8 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": translate("Actions", "Add External Audio..."),
                 "icon": "empty",
-                "func": ("active", "audio.add_external_dialog"),
-                "show_if": "is_active_local_file",
+                "func": ("active_block.do", "audio.add_external_dialog"),
+                "show_if": "active_block.is_local_file",
             }
         ]
 
@@ -879,8 +886,8 @@ class ActiveBlockManager(ManagerBase):
                 {
                     "title": translate("Actions", "Remove External Audio"),
                     "icon": "empty",
-                    "func": ("active", "audio.remove_external"),
-                    "show_if": "is_active_local_file",
+                    "func": ("active_block.do", "audio.remove_external"),
+                    "show_if": "active_block.is_local_file",
                 }
             )
 
@@ -889,16 +896,16 @@ class ActiveBlockManager(ManagerBase):
                 "title": translate("Actions", "Detect Audio Files"),
                 "icon": "empty",
                 "func": (
-                    "active",
+                    "active_block.do",
                     "audio.set_external_autodiscover",
                     not block.video_params.is_external_audio_autodiscover,
                 ),
                 "check_if": (
-                    "is_active_param_set_to",
+                    "active_block.has_param",
                     "is_external_audio_autodiscover",
                     True,
                 ),
-                "show_if": "is_active_local_file",
+                "show_if": "active_block.is_local_file",
             }
         )
 
@@ -937,10 +944,10 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": external_track_title(file_path, tracks[track_id], number),
                 "icon": "play" if track_id == playing else "empty",
-                "func": ("active", "audio.set_track", track_id),
-                "check_if": ("is_active_audio_track", track_id),
+                "func": ("active_block.do", "audio.set_track", track_id),
+                "check_if": ("active_block.is_audio_track", track_id),
                 "is_choice": True,
-                "show_if": "is_active_local_file",
+                "show_if": "active_block.is_local_file",
             }
             for track_id, number in zip(from_file, numbers)
         ]
@@ -949,8 +956,8 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": file_path.name,
                 "icon": "empty",
-                "func": ("active", "audio.play_external", str(file_path)),
-                "show_if": "is_active_local_file",
+                "func": ("active_block.do", "audio.play_external", str(file_path)),
+                "show_if": "active_block.is_local_file",
             }
         ]
 
@@ -974,10 +981,10 @@ class ActiveBlockManager(ManagerBase):
                 {
                     "title": language_name(language) or language,
                     "icon": "play" if language == playing else "empty",
-                    "func": ("active", "stream.set_audio_language", language),
-                    "check_if": ("is_active_audio_language", language),
+                    "func": ("active_block.do", "stream.set_audio_language", language),
+                    "check_if": ("active_block.is_audio_language", language),
                     "is_choice": True,
-                    "show_if": "is_active_initialized",
+                    "show_if": "active_block.is_initialized",
                 }
                 for language in languages
             ]
@@ -991,10 +998,10 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": audio_track_title(track),
                 "icon": "play" if track_id == playing else "empty",
-                "func": ("active", "audio.set_track", track_id),
-                "check_if": ("is_active_audio_track", track_id),
+                "func": ("active_block.do", "audio.set_track", track_id),
+                "check_if": ("active_block.is_audio_track", track_id),
                 "is_choice": True,
-                "show_if": "is_active_initialized",
+                "show_if": "active_block.is_initialized",
             }
             for track_id, track in block.audio.tracks.items()
             if track_id not in external_ids
@@ -1061,8 +1068,8 @@ class ActiveBlockManager(ManagerBase):
                 {
                     "title": translate("Actions", "Auto-Translated..."),
                     "icon": "empty",
-                    "func": ("active", "subtitles.translations_dialog"),
-                    "show_if": "is_active_initialized",
+                    "func": ("active_block.do", "subtitles.translations_dialog"),
+                    "show_if": "active_block.is_initialized",
                 }
             )
 
@@ -1084,10 +1091,10 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": translate("Subtitle Track", "Default"),
                 "icon": "empty",
-                "func": ("active", "subtitles.apply_default"),
-                "check_if": "is_active_subtitle_default",
+                "func": ("active_block.do", "subtitles.apply_default"),
+                "check_if": "active_block.is_subtitle_default",
                 "is_choice": True,
-                "show_if": "is_active_initialized",
+                "show_if": "active_block.is_initialized",
             }
         ]
 
@@ -1097,10 +1104,10 @@ class ActiveBlockManager(ManagerBase):
         return {
             "title": preferred_subtitle_title(self._ctx.active_block),
             "icon": "empty",
-            "func": ("active", "subtitles.apply_preference"),
-            "check_if": "is_active_subtitle_preferred",
+            "func": ("active_block.do", "subtitles.apply_preference"),
+            "check_if": "active_block.is_subtitle_preferred",
             "is_choice": True,
-            "show_if": "is_active_initialized",
+            "show_if": "active_block.is_initialized",
         }
 
     def _subtitle_choice_menu_items(self):
@@ -1120,10 +1127,10 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": subtitle_track_title(track),
                 "icon": "play" if track_id == showing else "empty",
-                "func": ("active", "subtitles.set_track", track_id),
-                "check_if": ("is_active_subtitle_track", track_id),
+                "func": ("active_block.do", "subtitles.set_track", track_id),
+                "check_if": ("active_block.is_subtitle_track", track_id),
                 "is_choice": True,
-                "show_if": "is_active_initialized",
+                "show_if": "active_block.is_initialized",
             }
             for track_id, track in block.subtitles.tracks.items()
             if track_id not in external_ids
@@ -1147,9 +1154,9 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": block.subtitles.file_name(file_path),
                 "icon": "empty",
-                "func": ("active", "subtitles.show_external", str(file_path)),
-                "enable_if": ("is_subtitle_file_readable", str(file_path)),
-                "show_if": "is_active_local_file",
+                "func": ("active_block.do", "subtitles.show_external", str(file_path)),
+                "enable_if": ("active_block.can_read_subtitle_file", str(file_path)),
+                "show_if": "active_block.is_local_file",
             }
             for file_path in block.subtitles.offered_files
         ]
@@ -1158,8 +1165,8 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": translate("Actions", "Add External Subtitles..."),
                 "icon": "empty",
-                "func": ("active", "subtitles.add_external_dialog"),
-                "show_if": "is_active_local_file",
+                "func": ("active_block.do", "subtitles.add_external_dialog"),
+                "show_if": "active_block.is_local_file",
             }
         ]
 
@@ -1168,8 +1175,8 @@ class ActiveBlockManager(ManagerBase):
                 {
                     "title": translate("Actions", "Remove External Subtitles"),
                     "icon": "empty",
-                    "func": ("active", "subtitles.remove_external"),
-                    "show_if": "is_active_local_file",
+                    "func": ("active_block.do", "subtitles.remove_external"),
+                    "show_if": "active_block.is_local_file",
                 }
             )
 
@@ -1178,16 +1185,16 @@ class ActiveBlockManager(ManagerBase):
                 "title": translate("Actions", "Detect Subtitle Files"),
                 "icon": "empty",
                 "func": (
-                    "active",
+                    "active_block.do",
                     "subtitles.set_external_autodiscover",
                     not block.video_params.is_external_subtitle_autodiscover,
                 ),
                 "check_if": (
-                    "is_active_param_set_to",
+                    "active_block.has_param",
                     "is_external_subtitle_autodiscover",
                     True,
                 ),
-                "show_if": "is_active_local_file",
+                "show_if": "active_block.is_local_file",
             }
         )
 
@@ -1204,10 +1211,10 @@ class ActiveBlockManager(ManagerBase):
             {
                 "title": title,
                 "icon": "play" if track_id == showing else "empty",
-                "func": ("active", "subtitles.set_track", track_id),
-                "check_if": ("is_active_subtitle_track", track_id),
+                "func": ("active_block.do", "subtitles.set_track", track_id),
+                "check_if": ("active_block.is_subtitle_track", track_id),
                 "is_choice": True,
-                "show_if": "is_active_local_file",
+                "show_if": "active_block.is_local_file",
             }
             for track_id, title in attached_subtitle_tracks(block)
         ]
@@ -1222,10 +1229,10 @@ class ActiveBlockManager(ManagerBase):
         return {
             "title": preferred_audio_title(self._ctx.active_block),
             "icon": "empty",
-            "func": ("active", "audio.apply_preference"),
-            "check_if": "is_active_audio_preferred",
+            "func": ("active_block.do", "audio.apply_preference"),
+            "check_if": "active_block.is_audio_preferred",
             "is_choice": True,
-            "show_if": "is_active_initialized",
+            "show_if": "active_block.is_initialized",
         }
 
     def update_active_under_mouse(self):
@@ -1434,10 +1441,10 @@ def _standing_quality_menu_item(quality: str, title: str):
     return {
         "title": title,
         "icon": "empty",
-        "func": ("active", "stream.switch_quality", quality),
-        "check_if": ("is_active_param_set_to", "stream_quality", quality),
+        "func": ("active_block.do", "stream.switch_quality", quality),
+        "check_if": ("active_block.has_param", "stream_quality", quality),
         "is_choice": True,
-        "show_if": "is_active_multistream",
+        "show_if": "active_block.is_multistream",
     }
 
 
@@ -1520,10 +1527,10 @@ def _audio_device_default_menu_item():
     return {
         "title": system_device_title(),
         "icon": "empty",
-        "func": ("active", "audio.set_device", None),
-        "check_if": "is_active_audio_device_default",
+        "func": ("active_block.do", "audio.set_device", None),
+        "check_if": "active_block.is_audio_device_default",
         "is_choice": True,
-        "show_if": "is_active_has_audio",
+        "show_if": "active_block.has_audio",
     }
 
 
@@ -1537,10 +1544,10 @@ def _audio_default_menu_item():
     return {
         "title": translate("Audio Track", "Default"),
         "icon": "empty",
-        "func": ("active", "audio.apply_default"),
-        "check_if": "is_active_audio_default",
+        "func": ("active_block.do", "audio.apply_default"),
+        "check_if": "active_block.is_audio_default",
         "is_choice": True,
-        "show_if": "is_active_initialized",
+        "show_if": "active_block.is_initialized",
     }
 
 
@@ -1555,9 +1562,9 @@ def _audio_languages_menu_item():
     return {
         "title": "{}: %v".format(translate("Actions", "Languages")),
         "icon": "empty",
-        "func": ("active", "audio.languages_dialog"),
-        "value_getter": ("active", "audio.get_languages"),
-        "show_if": "is_active_initialized",
+        "func": ("active_block.do", "audio.languages_dialog"),
+        "value_getter": ("active_block.ask", "audio.get_languages"),
+        "show_if": "active_block.is_initialized",
     }
 
 
@@ -1567,10 +1574,10 @@ def _subtitles_off_menu_item():
     return {
         "title": translate("Subtitle Track", "Off"),
         "icon": "empty",
-        "func": ("active", "subtitles.disable"),
-        "check_if": "is_active_subtitle_disabled",
+        "func": ("active_block.do", "subtitles.disable"),
+        "check_if": "active_block.is_subtitle_disabled",
         "is_choice": True,
-        "show_if": "is_active_initialized",
+        "show_if": "active_block.is_initialized",
     }
 
 
@@ -1580,9 +1587,9 @@ def _subtitle_languages_menu_item():
     return {
         "title": "{}: %v".format(translate("Actions", "Languages")),
         "icon": "empty",
-        "func": ("active", "subtitles.languages_dialog"),
-        "value_getter": ("active", "subtitles.get_languages"),
-        "show_if": "is_active_initialized",
+        "func": ("active_block.do", "subtitles.languages_dialog"),
+        "value_getter": ("active_block.ask", "subtitles.get_languages"),
+        "show_if": "active_block.is_initialized",
     }
 
 
@@ -1601,9 +1608,9 @@ def _subtitle_encoding_menu_item():
         #: menu item, followed by its value, as "Encoding: UTF-8"
         "title": "{}: %v".format(translate("Actions", "Encoding")),
         "icon": "empty",
-        "func": ("active", "subtitles.encoding_dialog"),
-        "value_getter": ("active", "subtitles.get_encoding"),
-        "show_if": "is_active_initialized",
+        "func": ("active_block.do", "subtitles.encoding_dialog"),
+        "value_getter": ("active_block.ask", "subtitles.get_encoding"),
+        "show_if": "active_block.is_initialized",
     }
 
 
@@ -1709,10 +1716,10 @@ def _site_subtitle_menu_item(offer, showing):
     return {
         "title": site_subtitle_title(offer),
         "icon": "play" if site_choice(offer) == showing else "empty",
-        "func": ("active", "subtitles.show_site", offer.language, offer.kind),
-        "check_if": ("is_active_subtitle_site", offer.language, offer.kind),
+        "func": ("active_block.do", "subtitles.show_site", offer.language, offer.kind),
+        "check_if": ("active_block.is_subtitle_site", offer.language, offer.kind),
         "is_choice": True,
-        "show_if": "is_active_initialized",
+        "show_if": "active_block.is_initialized",
     }
 
 
@@ -1850,10 +1857,10 @@ def _quality_adapt_delay_menu_item():
     return {
         "title": "{}: %v".format(translate("Actions", "Adapt after")),
         "icon": "empty",
-        "func": ("active", "stream.adapt_delay_dialog"),
-        "value_getter": ("active", "stream.get_adapt_delay"),
+        "func": ("active_block.do", "stream.adapt_delay_dialog"),
+        "value_getter": ("active_block.ask", "stream.get_adapt_delay"),
         "show_if": (
-            "is_active_param_set_to",
+            "active_block.has_param",
             "stream_quality",
             STREAM_QUALITY_AUTO,
         ),
@@ -1873,8 +1880,8 @@ def _stream_menu_item(quality: str, is_playing: bool = False):
     return {
         "title": quality,
         "icon": "play" if is_playing else "empty",
-        "func": ("active", "stream.switch_quality", quality),
-        "check_if": ("is_active_param_set_to", "stream_quality", quality),
+        "func": ("active_block.do", "stream.switch_quality", quality),
+        "check_if": ("active_block.has_param", "stream_quality", quality),
         "is_choice": True,
-        "show_if": "is_active_multistream",
+        "show_if": "active_block.is_multistream",
     }

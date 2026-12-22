@@ -10,7 +10,7 @@ from gridplayer.models.video import Video
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.menu import SECTIONS
 from gridplayer.player.managers.active_block import ActiveBlockManager
-from tests.conftest import is_block_command
+from tests.conftest import command_names, is_block_command, named_commands
 
 URI = "http://example.com/a.mp4"
 
@@ -63,6 +63,7 @@ def _titles(menu):
 def _checked(manager, menu):
     """The rows the menu would draw a tick against."""
 
+    commands = named_commands(manager)
     ticked = []
 
     for item in menu:
@@ -75,9 +76,9 @@ def _checked(manager, menu):
             continue
 
         if isinstance(check, tuple):
-            is_on = getattr(manager, check[0])(*check[1:])
+            is_on = commands[check[0]](*check[1:])
         else:
-            is_on = getattr(manager, check)()
+            is_on = commands[check]()
 
         if is_on:
             ticked.append(item["title"])
@@ -110,14 +111,17 @@ class TestWhereItSits:
 
     def test_it_is_built_when_the_menu_opens(self):
         assert (
-            ACTIONS["audio.device"]["menu_generator"] == "menu_generator_audio_device"
+            ACTIONS["audio.device"]["menu_generator"]
+            == "active_block.audio_device_menu"
         )
 
     def test_a_silent_video_is_not_offered_it(self):
-        assert ACTIONS["audio.device"]["show_if"] == "is_active_has_audio"
+        assert ACTIONS["audio.device"]["show_if"] == "active_block.has_audio"
 
     def test_the_generator_is_one_the_manager_answers_to(self):
-        assert hasattr(ActiveBlockManager, "menu_generator_audio_device")
+        assert ACTIONS["audio.device"]["menu_generator"] in command_names(
+            ActiveBlockManager
+        )
 
 
 class TestWhatIsOnOffer:
@@ -186,7 +190,7 @@ class TestWhereTheRowsLead:
 
             command, method, *_ = item["func"]
 
-            assert (command, method) == ("active", "audio.set_device")
+            assert (command, method) == ("active_block.do", "audio.set_device")
             assert is_block_command(method)
 
     def test_a_device_row_hands_over_the_device_itself(self):

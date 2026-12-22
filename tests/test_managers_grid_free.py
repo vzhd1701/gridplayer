@@ -1095,7 +1095,7 @@ def test_crop_limit_is_20_by_default_and_kept_in_the_grid_state(mocker):
     loaded.set_grid_state(state)
 
     assert loaded._tile_crop == 5
-    assert loaded.commands["is_tile_crop"](5)
+    assert loaded.asks["is_tile_crop"](5)
 
 
 def test_crop_limit_set_arranges_again_tiles_as_arrange_left_them():

@@ -371,7 +371,7 @@ class TestTheMenu:
     def test_a_row_jumps_as_a_seek_the_others_can_follow(self, block):
         rows = _Manager(block).menu_generator_chapters()
 
-        assert rows[2]["func"] == ("active", "manual_seek", "chapters.seek", 2)
+        assert rows[2]["func"] == ("active_block.do", "manual_seek", "chapters.seek", 2)
         assert callable(attrgetter(rows[2]["func"][2])(block))
 
     def test_the_chapter_playing_is_ticked(self, block):

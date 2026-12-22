@@ -14,7 +14,7 @@ from gridplayer.player.managers.bookmarks import BookmarksManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.utils import later
 from gridplayer.widgets.keymap_tree_view import DATA_ACTION_ID, fill_keymap_model
-from tests.conftest import is_block_command
+from tests.conftest import command_names, is_block_command, named_commands
 
 BOOKMARK_ACTIONS = (
     "bookmarks.add",
@@ -112,14 +112,11 @@ class TestWhatTheyCall:
             ("bookmarks.previous.all", "bookmarker.previous"),
             ("bookmarks.next.all", "bookmarker.next"),
         ):
-            assert ACTIONS[name]["func"] == ("all", method), name
+            assert ACTIONS[name]["func"] == ("video_blocks.do", method), name
             assert is_block_command(method), name
 
     def test_what_decides_when_they_show_is_there(self):
-        commands = {
-            *vars(ActiveBlockManager),
-            *vars(VideoBlocksManager),
-        }
+        commands = command_names(ActiveBlockManager, VideoBlocksManager)
 
         for name in (*BOOKMARK_ACTIONS, "bookmarks.list"):
             for key in ("show_if", "enable_if", "menu_generator"):
@@ -164,7 +161,8 @@ class TestThePlaylists:
 
     def test_what_they_call_is_there(self):
         parent = QWidget()
-        commands = BookmarksManager(context=SimpleNamespace(), parent=parent).commands
+        manager = BookmarksManager(context=SimpleNamespace(), parent=parent)
+        commands = named_commands(manager)
 
         assert ACTIONS["bookmarks.in_playlist"]["func"] in commands
         assert ACTIONS["bookmarks.share"]["func"] in commands

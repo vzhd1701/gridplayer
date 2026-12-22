@@ -158,7 +158,7 @@ def scenario(d):
     # a, by its middle, toward the bottom right corner: with Pull to Edge
     # off, it lands where it is let go of
     d.act(d.cells[0], "tiles.pull.off")
-    d.check("Pull to Edge off", d.ctx.commands.is_tile_pull(TilePull.OFF))
+    d.check("Pull to Edge off", d.ask("grid.is_tile_pull", TilePull.OFF))
     a = _rects(d)["a.mp4"]
     start = _at(d, a.center_x, a.center_y)
 

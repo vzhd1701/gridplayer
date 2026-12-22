@@ -50,7 +50,7 @@ def scenario(d):
     d.act(phone, f"single_mode.crop.{NO_FILL_LIMIT}")
     d.check(
         "Any is ticked in the menu",
-        d.ctx.commands.is_single_mode_crop_set_to(NO_FILL_LIMIT),
+        d.ask("single_mode.is_crop", NO_FILL_LIMIT),
     )
     d.wait_until(lambda: _is_filled(phone), "with Any from the menu, it fills")
     _picture(d, phone, "big_filled")

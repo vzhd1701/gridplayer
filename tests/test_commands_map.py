@@ -42,12 +42,20 @@ class _Giver(ManagerBase):
         raise AssertionError("not to be made")
 
     @property
+    def does(self):
+        return {"it": self.do_it, "later": self._later.run}
+
+    @property
+    def asks(self):
+        return {"is_done": lambda: self._ctx.is_done}
+
+    @property
+    def menus(self):
+        return {"menu": self.menu}
+
+    @property
     def commands(self):
-        return {
-            "do_it": self.do_it,
-            "is_done": lambda: self._ctx.is_done,
-            "do_later": self._later.run,
-        }
+        return {"do_it": self.do_it, "is_done": lambda: self._ctx.is_done}
 
     def do_it(self): ...
 
@@ -63,15 +71,22 @@ class _Other(ManagerBase):
 
 
 def test_a_managers_commands_are_read_without_making_it():
-    assert commands_map.commands_of(_Giver) == ["do_it", "is_done", "do_later"]
+    assert commands_map.commands_of(_Giver) == ["do_it", "is_done"]
     assert commands_map.commands_of(ManagerBase) == []
+    assert commands_map.named_commands_of("giver", _Giver) == [
+        ("giver.it", "does"),
+        ("giver.later", "does"),
+        ("giver.is_done", "asks"),
+        ("giver.menu", "menus"),
+    ]
+    assert commands_map.named_commands_of("base", ManagerBase) == []
 
 
 def test_a_value_names_its_commands():
     value = AND("a", OR(("b", 1), NOT("c")))
 
     assert list(commands_map.named(value)) == ["a", "b", "c"]
-    assert list(commands_map.named(("active", "navigation.next"))) == ["active"]
+    assert list(commands_map.named(("a.do", "navigation.next"))) == ["a.do"]
 
 
 _SOURCE = """
@@ -94,12 +109,57 @@ def test_menus_and_calls_in_code_are_found():
 
 def test_a_name_given_by_none_is_found():
     declarations = Declarations(managers={"giver": _Giver})
-    actions = {"Do": {"func": "do_it", "check_if": "is_dun"}}
+    actions = {"Do": {"func": "giver.it", "check_if": "giver.is_dun"}}
     sources = {"here": "self._ctx.commands.do_laterr()"}
 
     assert commands_map.problems(declarations, actions, {}, sources) == [
-        "is_dun: named by an action, given by no manager",
+        "giver.is_dun: named by an action, given by no manager",
         "do_laterr: named in here, given by no manager",
+    ]
+
+
+def test_a_bare_name_is_only_for_code():
+    declarations = Declarations(managers={"giver": _Giver})
+    sources = {"here": 'x = {"func": "do_it"}'}
+
+    assert commands_map.problems(
+        declarations, {"Do": {"func": "do_it"}}, {}, sources
+    ) == [
+        "do_it: named by an action, given by no manager",
+        "do_it: named in here, given by no manager",
+    ]
+
+
+def test_a_command_named_as_what_it_is_not_is_found():
+    declarations = Declarations(managers={"giver": _Giver})
+    actions = {
+        "fine": {"func": "giver.it", "check_if": "giver.is_done"},
+        "asked": {"func": "giver.it", "show_if": NOT("giver.later")},
+        "chosen": {"func": "giver.is_done"},
+    }
+    sources = {"here": 'x = {"menu_generator": ("giver.it", 1)}'}
+
+    assert commands_map.problems(declarations, actions, {}, sources) == [
+        "giver.is_done: in asks, named as one of does by chosen",
+        "giver.later: in does, named as one of asks by asked",
+        "giver.it: in does, named as one of menus by here",
+    ]
+
+
+def test_a_name_given_as_two_kinds_is_found():
+    class _Twice(ManagerBase):
+        @property
+        def does(self):
+            return {"it": self.do_it}
+
+        @property
+        def asks(self):
+            return {"it": self.do_it}
+
+    declarations = Declarations(managers={"twice": _Twice})
+
+    assert commands_map.problems(declarations, {}, {}, {}) == [
+        "twice.it: given twice, in does and asks"
     ]
 
 
@@ -131,15 +191,16 @@ def test_the_map_marks_what_nothing_names_and_a_manager_of_one_system():
             managers["other"] = _Other
         return Declarations(managers=managers)
 
-    actions = {"Do": {"func": "do_it"}, "Do Too": {"func": ("do_it", 1)}}
+    actions = {"Do": {"func": "giver.it"}, "Do Too": {"func": ("giver.it", 1)}}
     text = commands_map.render(
         commands_map.build(made, actions, {}, {"grid": "ctx.commands.is_done()"})
     )
 
     assert "## other [Windows]" in text
-    assert "do_it     actions: func 2\n" in text
-    assert "is_done   code: grid\n" in text
-    assert "do_later  -\n" in text
+    assert "does   giver.it       actions: func 2\n" in text
+    assert "does   giver.later    -\n" in text
+    assert "asks   giver.is_done  -\n" in text
+    assert "is_done               code: grid\n" in text
 
 
 def test_modules_are_named_short():

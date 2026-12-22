@@ -21,9 +21,20 @@ class GridEditManager(LayoutEditManager):
     name = "grid_edit"
 
     @property
+    def does(self):
+        return {
+            "toggle": self.cmd_edit_grid,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "is_editing": self.is_editing_grid,
+        }
+
+    @property
     def commands(self):
         return {
-            "edit_grid": self.cmd_edit_grid,
             "is_editing_grid": self.is_editing_grid,
             "edit_grid_cells": self.cmd_edit_grid_cells,
             "pick_grid_cell_span": self.cmd_pick_grid_cell_span,

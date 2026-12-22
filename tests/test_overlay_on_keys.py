@@ -6,7 +6,9 @@ from unittest.mock import Mock
 import pytest
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.player.managers.actions import ActionsManager
+from gridplayer.params.actions import ACTIONS
+from gridplayer.player.managers.actions import ActionsManager, acts_on_active
+from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.playlist_settings import PlaylistSettings
 
 
@@ -36,6 +38,19 @@ def test_a_key_on_the_active_video_shows_its_overlay(manager):
     _run(manager, is_on_active=True)
 
     manager._ctx.commands.active.assert_called_once_with("show_overlay")
+
+
+def test_it_is_told_by_the_command_the_active_block_manager_gives():
+    """Named otherwise there, the overlay would stop coming up, with no
+    error."""
+
+    does = ActiveBlockManager.does.fget(Mock())
+
+    assert f"{ActiveBlockManager.name}.do" == "active_block.do"
+    assert "do" in does
+    assert acts_on_active(ACTIONS["playback.play_pause"]["func"])
+    assert not acts_on_active(ACTIONS["audio.mute.all"]["func"])
+    assert not acts_on_active(ACTIONS["grid.undo"]["func"])
 
 
 def test_a_key_on_all_videos_leaves_the_overlays_alone(manager):

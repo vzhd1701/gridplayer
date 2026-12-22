@@ -32,9 +32,10 @@ def _action(name, mode=NetworkRetryMode.TIMES, is_local_file=False, times="3"):
     commands = Commands()
     commands.update(
         {
-            "active": lambda command, *args: times,
-            "is_active_playing_file": lambda: is_local_file,
-            "is_active_param_set_to": lambda attr, value: mode == value,
+            "active_block.do": lambda command, *args: times,
+            "active_block.ask": lambda command, *args: times,
+            "active_block.is_playing_file": lambda: is_local_file,
+            "active_block.has_param": lambda attr, value: mode == value,
         }
     )
 

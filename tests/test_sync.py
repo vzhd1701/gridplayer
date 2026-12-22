@@ -44,6 +44,7 @@ from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
+from tests.conftest import named_commands
 from tests.settings_layout import layout_keys, layout_sections
 
 SECTION_OF = layout_sections(PLAYLIST_PAGE)
@@ -108,11 +109,12 @@ class TestTheMenu:
         ],
     )
     def test_each_is_a_toggle_the_player_has(self, name, flag):
-        commands = VideoBlocksManager(context=SimpleNamespace(), parent=None).commands
+        manager = VideoBlocksManager(context=SimpleNamespace(), parent=None)
+        commands = named_commands(manager)
         action = ACTIONS[name]
 
-        assert action["func"] == f"toggle_{flag}"
-        assert action["check_if"] == f"is_{flag}"
+        assert action["func"] == f"video_blocks.toggle_{flag}"
+        assert action["check_if"] == f"video_blocks.is_{flag}"
         assert action["func"] in commands
         assert action["check_if"] in commands
 
@@ -141,8 +143,8 @@ class TestTheMenu:
 
         action = ACTIONS["sync.view_others"]
 
-        assert action["func"] == ("active", "view.sync_others")
-        assert action["show_if"] == "is_active_has_video"
+        assert action["func"] == ("active_block.do", "view.sync_others")
+        assert action["show_if"] == "active_block.has_video"
         assert hasattr(ViewControl, "sync_others")
 
     @pytest.mark.parametrize(
@@ -165,7 +167,7 @@ class TestTheMenu:
 
         part, _, method = command.partition(".")
 
-        assert (target, manual) == ("active", "manual_view")
+        assert (target, manual) == ("active_block.do", "manual_view")
         assert part == "view"
         assert hasattr(ViewControl, method)
 
@@ -173,12 +175,18 @@ class TestTheMenu:
         "name", ["playback.speed.up", "playback.speed.down", "playback.speed.reset"]
     )
     def test_the_viewer_s_speeds_are_for_the_others_to_follow(self, name):
-        assert ACTIONS[name]["func"][:2] == ("active", "manual_rate")
+        assert ACTIONS[name]["func"][:2] == ("active_block.do", "manual_rate")
         assert hasattr(VideoBlock, ACTIONS[name]["func"][2])
 
     def test_for_all_they_are_left_as_they_were(self):
-        assert ACTIONS["view.zoom.in.all"]["func"] == ("all", "view.scale_increase")
-        assert ACTIONS["playback.speed.up.all"]["func"] == ("all", "rate_increase")
+        assert ACTIONS["view.zoom.in.all"]["func"] == (
+            "video_blocks.do",
+            "view.scale_increase",
+        )
+        assert ACTIONS["playback.speed.up.all"]["func"] == (
+            "video_blocks.do",
+            "rate_increase",
+        )
 
 
 class TestTheSettings:

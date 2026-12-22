@@ -73,7 +73,7 @@ def scenario(d):
     # the middle one: halfway, paused, zoomed in, with its sound
     middle = _by_name(d, "b.mp4")
     d.act(middle, "seek.to_percent.50")
-    d.run(middle, "active", "set_pause", True)
+    d.run(middle, "active_block.do", "set_pause", True)
     d.wait_until(lambda: middle.video_params.is_paused, "paused")
     if middle.video_params.is_muted:
         d.act(middle, "audio.mute_unmute")

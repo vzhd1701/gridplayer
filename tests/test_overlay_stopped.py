@@ -392,11 +392,11 @@ def test_stop_in_the_menu_for_every_cell_not_stopped_yet(mocker):
     for block in (loading, stopped):
         block.is_stoppable = VideoBlock.is_stoppable.fget(block)
 
-    assert ACTIONS["playback.stop"]["show_if"] == "is_active_stoppable"
+    assert ACTIONS["playback.stop"]["show_if"] == "active_block.is_stoppable"
     assert _active_manager(loading).is_active_stoppable() is True
     assert _active_manager(stopped).is_active_stoppable() is False
 
-    assert ACTIONS["playback.stop.all"]["show_if"] == "is_any_videos_stoppable"
+    assert ACTIONS["playback.stop.all"]["show_if"] == "video_blocks.any_is_stoppable"
     manager = mocker.Mock()
     manager._ctx.video_blocks = [stopped]
     assert VideoBlocksManager.is_any_videos_stoppable(manager) is False

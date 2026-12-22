@@ -192,15 +192,17 @@ def _submenu(block):
     commands.update(
         {
             "active": manager.cmd_active,
-            "is_active_initialized": lambda: block.is_video_initialized,
-            "is_active_param_set_to": lambda attr, value: (
+            "active_block.do": manager.cmd_active,
+            "active_block.ask": manager.cmd_active,
+            "active_block.is_initialized": lambda: block.is_video_initialized,
+            "active_block.has_param": lambda attr, value: (
                 getattr(block.video_params, attr) == value
             ),
-            "is_active_audio_language": manager.is_active_audio_language,
-            "is_active_audio_track": manager.is_active_audio_track,
-            "is_active_audio_preferred": manager.is_active_audio_preferred,
-            "is_active_audio_disabled": manager.is_active_audio_disabled,
-            "is_active_audio_default": manager.is_active_audio_default,
+            "active_block.is_audio_language": manager.is_active_audio_language,
+            "active_block.is_audio_track": manager.is_active_audio_track,
+            "active_block.is_audio_preferred": manager.is_active_audio_preferred,
+            "active_block.is_audio_disabled": manager.is_active_audio_disabled,
+            "active_block.is_audio_default": manager.is_active_audio_default,
         }
     )
 

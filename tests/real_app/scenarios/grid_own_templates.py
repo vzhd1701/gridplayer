@@ -112,7 +112,7 @@ def scenario(d):
     )
     d.check(
         "listed after the templates",
-        d.menu(first, "menu_generator_own_grid_templates") == ["Stage"],
+        d.menu(first, "grid_templates.own_menu") == ["Stage"],
     )
     d.check("Choose Size… not ticked now", not actions["grid.mode.fixed"].check_if())
     d.check("nothing to save now", not actions["grid.template.save"].is_enabled)
@@ -137,7 +137,7 @@ def scenario(d):
     d.pump(0.3)
     d.check("an Auto grid again", d.ctx.grid_state.mode == GridMode.AUTO_ROWS)
 
-    d.choose(first, "menu_generator_own_grid_templates", "Stage")
+    d.choose(first, "grid_templates.own_menu", "Stage")
     d.pump(0.3)
     d.check("made again", commands.grid_template_now() == STAGE)
     d.check(
@@ -148,7 +148,7 @@ def scenario(d):
     d.shot("7_stage_again")
 
     d.through_modal(
-        lambda: d.choose(first, "menu_generator_delete_grid_template", "Stage"),
+        lambda: d.choose(first, "grid_templates.delete_menu", "Stage"),
         "8_delete",
         _press("DestructiveRole"),
     )
@@ -156,9 +156,7 @@ def scenario(d):
     d.check(
         "deleted", not list(Settings().get("player/grid_templates")), Settings().get
     )
-    d.check(
-        "gone from the menu", d.menu(first, "menu_generator_own_grid_templates") == []
-    )
+    d.check("gone from the menu", d.menu(first, "grid_templates.own_menu") == [])
     d.check("Choose Size… ticked again", actions["grid.mode.fixed"].check_if())
     titles, _ = _shot_menu(d, "Fixed Grid", "9_fixed_grid_menu_empty")
     d.check("no Delete Template with none", "Delete Template" not in titles, titles)
@@ -177,7 +175,7 @@ def scenario(d):
     titles = _shot_generated(d, "grid.template.delete", "10_delete_menu")
     d.check("Delete All after them", titles == ["Stage", "Wall", "Delete All"], titles)
     d.through_modal(
-        lambda: d.choose(first, "menu_generator_delete_grid_template", "Delete All"),
+        lambda: d.choose(first, "grid_templates.delete_menu", "Delete All"),
         "11_delete_all",
         _press("DestructiveRole"),
     )

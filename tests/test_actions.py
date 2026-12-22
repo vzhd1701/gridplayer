@@ -35,9 +35,9 @@ def test_all_at_the_end_is_for_what_acts_on_every_video():
         target = func[0] if isinstance(func, tuple) else None
 
         if action_id.endswith(".all"):
-            assert target != "active", action_id
+            assert target != "active_block.do", action_id
         else:
-            assert target != "all", action_id
+            assert target != "video_blocks.do", action_id
 
 
 def test_the_all_menu_offers_only_all_actions():

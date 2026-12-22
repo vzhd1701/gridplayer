@@ -54,12 +54,28 @@ class ClosedVideosManager(ManagerBase):
         self._closes: list[tuple[ClosedVideo, ...]] = []
 
     @property
+    def does(self):
+        return {
+            "reopen": self.reopen,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "has_any": lambda: bool(self._closes),
+        }
+
+    @property
+    def menus(self):
+        return {
+            "menu": self.menu_generator,
+        }
+
+    @property
     def commands(self):
         return {
             "remember_closed": self.remember,
-            "reopen_closed_video": self.reopen,
             "is_any_video_closed": lambda: bool(self._closes),
-            "menu_generator_recently_closed": self.menu_generator,
         }
 
     def remember(self, blocks):
@@ -109,7 +125,7 @@ class ClosedVideosManager(ManagerBase):
             {
                 "title": _menu_title(closed),
                 "icon": "empty",
-                "func": ("reopen_closed_video", index),
+                "func": ("closed_videos.reopen", index),
             }
             for index, closed in enumerate(reversed(self._closes))
         ]

@@ -358,21 +358,30 @@ class VideoParametersManager(ManagerBase):
         self._refresh_timer.timeout.connect(self._refresh)
 
     @property
-    def commands(self):
+    def does(self):
         return {
-            "open_video_parameters": self.open_for_active,
-            "open_video_parameters_all": self.open_for_all,
-            "open_video_parameters_for": self.open_for,
-            "open_video_view": self.open_view_for_active,
-            "open_video_zoom": self.open_zoom_for_active,
+            "open": self.open_for_active,
+            "open_all": self.open_for_all,
+            "open_view": self.open_view_for_active,
+            "open_zoom": self.open_zoom_for_active,
             "open_equalizer": self.open_equalizer_for_active,
             "open_equalizer_all": self.open_equalizer_for_all,
-            "is_video_parameters_open": self.is_open,
-            "is_active_picture_changed": self.is_active_picture_changed,
-            "is_any_picture_changed": self.is_any_picture_changed,
-            "is_active_effect_on": self.is_active_effect_on,
-            "is_active_effect_possible": self.is_active_effect_possible,
             "reset_all_pictures": self.reset_all,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "active_has_changed_picture": self.is_active_picture_changed,
+            "any_has_changed_picture": self.is_any_picture_changed,
+            "active_has_effect": self.is_active_effect_on,
+            "can_active_have_effect": self.is_active_effect_possible,
+        }
+
+    @property
+    def commands(self):
+        return {
+            "open_video_parameters_for": self.open_for,
         }
 
     def is_open(self) -> bool:

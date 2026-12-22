@@ -46,8 +46,8 @@ def scenario(d):
         offers,
     )
 
-    d.menu(b, "menu_generator_subtitle_track")
-    d.choose(b, "menu_generator_subtitle_track", "English")
+    d.menu(b, "active_block.subtitle_track_menu")
+    d.choose(b, "active_block.subtitle_track_menu", "English")
     _shows(d, b, "they show")
     d.shot("site_subtitles", b)
 
@@ -60,11 +60,11 @@ def scenario(d):
     _reload(d, b)
     _shows(d, b, "they show again after a reload")
 
-    d.choose(b, "menu_generator_subtitle_track", "Off")
+    d.choose(b, "active_block.subtitle_track_menu", "Off")
     d.wait_until(lambda: b.subtitles.track_showing == -1, "nothing shows")
 
     b.subtitles.set_languages("en")
-    d.choose(b, "menu_generator_subtitle_track", "Preferred")
+    d.choose(b, "active_block.subtitle_track_menu", "Preferred")
     _shows(d, b, "the languages asked for find them")
 
     _reload(d, b)

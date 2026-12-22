@@ -12,7 +12,7 @@ from gridplayer.player.manager import Commands
 from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
-from tests.conftest import is_block_command
+from tests.conftest import command_names, is_block_command
 
 SUBMENU = "Subtitle Delay"
 
@@ -55,8 +55,9 @@ def _action(name, has_subtitles=True, delay="+150 ms"):
     commands = Commands()
     commands.update(
         {
-            "active": lambda command, *args: delay,
-            "is_active_has_subtitles": lambda: has_subtitles,
+            "active_block.do": lambda command, *args: delay,
+            "active_block.ask": lambda command, *args: delay,
+            "active_block.has_subtitles": lambda: has_subtitles,
         }
     )
 
@@ -136,9 +137,9 @@ class TestWhereTheRowsLead:
     def test_an_active_row_names_something_a_video_can_do(self, name):
         action = ACTIONS[name]
 
-        assert action["func"][0] == "active"
+        assert action["func"][0] == "active_block.do"
         assert is_block_command(action["func"][1])
-        assert hasattr(ActiveBlockManager, action["show_if"])
+        assert action["show_if"] in command_names(ActiveBlockManager)
 
         if action.get("value_getter"):
             assert is_block_command(action["value_getter"][1])
@@ -148,17 +149,17 @@ class TestWhereTheRowsLead:
         action = ACTIONS[name]
         func = action["func"]
 
-        assert hasattr(VideoBlocksManager, action["show_if"])
+        assert action["show_if"] in command_names(VideoBlocksManager)
 
         if isinstance(func, tuple):
-            assert func[0] == "all"
+            assert func[0] == "video_blocks.do"
             # cmd_all calls it on every block's subtitles
             assert func[1].startswith("subtitles.")
             assert is_block_command(func[1])
         else:
             # a dialog first, then every video: the manager's own command
-            assert func == "all_set_subtitle_delay"
-            assert hasattr(VideoBlocksManager, "cmd_set_subtitle_delay")
+            assert func == "video_blocks.ask_subtitle_delay"
+            assert func in command_names(VideoBlocksManager)
 
 
 class TestWhatTheRowsSay:

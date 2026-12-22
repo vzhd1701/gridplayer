@@ -22,6 +22,13 @@ from gridplayer.utils.keymap import (
 from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 
 
+def acts_on_active(func) -> bool:
+    """Whether an action's `func` is the active video's own command:
+    ("active_block.do", "reload")."""
+
+    return isinstance(func, tuple) and func[0] == "active_block.do"
+
+
 class QDynamicAction(QAction):
     def __init__(self, title, icon_id, **kwargs):
         super().__init__(**kwargs)
@@ -414,7 +421,7 @@ class ActionsManager(ManagerBase):
             action.is_menu_inline = cmd.get("is_menu_inline", False)
         else:
             command = self._ctx.commands.resolve(cmd["func"])
-            is_on_active = isinstance(cmd["func"], tuple) and cmd["func"][0] == "active"
+            is_on_active = acts_on_active(cmd["func"])
             action.triggered.connect(
                 lambda _checked=False, a=action, c=command, o=is_on_active: (
                     self._run_action(a, c, is_on_active=o)

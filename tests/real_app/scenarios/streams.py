@@ -17,11 +17,11 @@ def scenario(d):
     d.open(hls_url, DEAD)
 
     hls = d.wait_for_cell("master.m3u8")
-    sizes = d.menu(hls, "menu_generator_stream_quality")
+    sizes = d.menu(hls, "active_block.stream_quality_menu")
     d.check("three sizes", {"360p", "180p", "90p"} <= set(sizes), sizes)
     d.check("the biggest plays", hls.stream.quality_playing == "360p")
 
-    d.choose(hls, "menu_generator_stream_quality", "180p")
+    d.choose(hls, "active_block.stream_quality_menu", "180p")
     d.wait_until(
         lambda: hls.stream.quality_playing == "180p" and hls.is_playable,
         "180p plays",

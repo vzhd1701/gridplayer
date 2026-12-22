@@ -309,14 +309,13 @@ def test_the_menu_picks_how_much_the_big_one_may_be_cut(mocker):
     first = _block(mocker, block_id="a", is_paused=False)
     second = _block(mocker, block_id="b", is_paused=False)
     manager = _manager(mocker, [first, second], first)
-    commands = manager.commands
     manager.single_mode_on()
 
-    assert commands["is_single_mode_crop_set_to"](20)
+    assert manager.asks["is_crop"](20)
 
-    commands["set_single_mode_crop"](NO_FILL_LIMIT)
+    manager.does["set_crop"](NO_FILL_LIMIT)
 
-    assert commands["is_single_mode_crop_set_to"](NO_FILL_LIMIT)
+    assert manager.asks["is_crop"](NO_FILL_LIMIT)
     assert PlaylistSettings().get("playlist/single_mode_crop") == NO_FILL_LIMIT
     first.view.set_fill_limit.assert_called_with(NO_FILL_LIMIT)
     second.view.set_fill_limit.assert_not_called()

@@ -29,6 +29,7 @@ from gridplayer.vlc_player.static import MediaInput, VideoTrack
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
+from tests.conftest import named_commands
 from tests.test_cb_vout import _make_player
 from tests.test_crop_ratio import _recorded_geometry
 
@@ -367,7 +368,7 @@ class TestTheMenu:
         assert manager.is_active_crop_off()
 
     def test_the_menu_can_ask(self):
-        commands = _menu().commands
+        commands = named_commands(_menu())
 
         for action in ("view.aspect_ratio.from_list", "crop.from_list"):
             assert ACTIONS[action]["title"] == "%v"
@@ -379,15 +380,18 @@ class TestTheMenu:
 
     def test_the_list_s_follows_it_again(self):
         assert ACTIONS["view.aspect_ratio.from_list"]["func"] == (
-            "active",
+            "active_block.do",
             "view.set_aspect_ratio",
             "",
         )
-        assert ACTIONS["crop.from_list"]["func"] == ("active", "view.crop_reset")
+        assert ACTIONS["crop.from_list"]["func"] == (
+            "active_block.do",
+            "view.crop_reset",
+        )
 
     def test_off_keeps_its_shortcut_name(self):
         assert later.shown(ACTIONS["crop.reset"]["keymap_title"]) == "Crop Reset"
-        assert ACTIONS["crop.reset"]["func"] == ("active", "view.crop_off")
+        assert ACTIONS["crop.reset"]["func"] == ("active_block.do", "view.crop_off")
 
 
 class TestPickedOverTheList:

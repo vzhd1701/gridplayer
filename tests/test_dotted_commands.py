@@ -42,7 +42,7 @@ def _literal_str(node):
 
 def _named_commands():
     """Each command a menu, a key or a dialog names for a video block, as
-    ("active", name), ("all", name), block.manual_seek(name) or
+    ("active_block.do", name) or .ask, ("video_blocks.do", name), block.manual_seek(name) or
     VideoBlocksManager._to_each(name), with where it was named.
 
     A misspelt one is no error until it is chosen, and then it is only a
@@ -59,7 +59,7 @@ def _named_commands():
                 if name is None:
                     continue
 
-                if kind == "active":
+                if kind in {"active_block.do", "active_block.ask"}:
                     active[name].append(f"{path}:{node.lineno}")
 
                     forwarded = node.elts[2:3]
@@ -67,7 +67,7 @@ def _named_commands():
                     if name in FORWARDING and target is not None:
                         active[target].append(f"{path}:{node.lineno}")
 
-                elif kind == "all":
+                elif kind == "video_blocks.do":
                     everyone[name].append(f"{path}:{node.lineno}")
 
             elif (
@@ -160,15 +160,6 @@ def test_cmd_active_drops_a_dotted_command_while_loading(mocker):
     _active_manager(block).cmd_active("bookmarker.next")
 
     block.bookmarker.next.assert_not_called()
-
-
-def test_runtime_param_reaches_a_part_of_the_block(mocker):
-    block = _playing_block(mocker)
-    block.bookmarker.count = 2
-    manager = _active_manager(block)
-
-    assert manager.is_active_runtime_param_set_to("bookmarker.count", 2)
-    assert not manager.is_active_runtime_param_set_to("bookmarker.count", 3)
 
 
 def test_manual_seek_reaches_a_part_and_syncs_the_others(mocker):

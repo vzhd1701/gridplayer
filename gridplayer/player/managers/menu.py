@@ -54,7 +54,9 @@ class MenuManager(ManagerBase):
 
     @property
     def commands(self):
-        return {"fill_menu": self.fill_menu}
+        return {
+            "fill_menu": self.fill_menu,
+        }
 
     def fill_menu(self, menu, items):
         """Some of the menu's items, as it has them, put in a menu shown

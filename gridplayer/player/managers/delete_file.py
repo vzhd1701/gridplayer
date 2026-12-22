@@ -36,10 +36,15 @@ class DeleteFileManager(ManagerBase):
         self._is_deleting = False
 
     @property
-    def commands(self):
+    def does(self):
         return {
-            "is_active_deletable": self.is_active_deletable,
-            "delete_active_file": self.cmd_delete_active_file,
+            "delete_active": self.cmd_delete_active_file,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "can_delete_active": self.is_active_deletable,
         }
 
     def is_active_deletable(self) -> bool:

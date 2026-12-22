@@ -308,8 +308,8 @@ class TestPickingItOnOneVideo:
         row = _subtitle_encoding_menu_item()
 
         assert row["title"].endswith(": %v")
-        assert row["func"] == ("active", "subtitles.encoding_dialog")
-        assert row["value_getter"] == ("active", "subtitles.get_encoding")
+        assert row["func"] == ("active_block.do", "subtitles.encoding_dialog")
+        assert row["value_getter"] == ("active_block.ask", "subtitles.get_encoding")
         assert is_block_command(row["func"][1])
         assert is_block_command(row["value_getter"][1])
 

@@ -53,7 +53,9 @@ class TrayManager(ManagerBase):
 
     @property
     def commands(self):
-        return {"show_tray_note": self.show_note}
+        return {
+            "show_tray_note": self.show_note,
+        }
 
     def start(self):
         self.apply_settings()

@@ -350,10 +350,10 @@ class TestTheMenu:
                 continue
             action = ACTIONS[name]
             target, command, value = action["func"]
-            assert target == "active"
+            assert target == "active_block.do"
             assert hasattr(VideoBlock, command)
             assert action["check_if"][2] == value
-            assert action["show_if"] == "is_active_has_video"
+            assert action["show_if"] == "active_block.has_video"
 
 
 class TestWhereItIsRemembered:

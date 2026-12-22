@@ -16,6 +16,7 @@ from gridplayer.player.managers.grid_templates import SETTING, GridTemplatesMana
 from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.layout import GridLayout
 from gridplayer.widgets.grid_template_icon import grid_template_icon, template_shapes
+from tests.conftest import named_commands
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -73,7 +74,7 @@ def managers():
     grid._flow.ids = ids
     templates = GridTemplatesManager(context=ctx, parent=parent)
     for manager in (grid, templates):
-        for name, command in manager.commands.items():
+        for name, command in {**manager.commands, **named_commands(manager)}.items():
             setattr(commands, name, command)
 
     return SimpleNamespace(grid=grid, templates=templates, parent=parent)
@@ -282,8 +283,8 @@ class TestPutBack:
         (item,) = managers.templates.menu_generator_own()
 
         assert item["title"] == "Stage"
-        assert item["func"] == ("set_own_grid_template", 0)
-        assert item["check_if"] == ("is_own_grid_template", 0)
+        assert item["func"] == ("grid_templates.set_own", 0)
+        assert item["check_if"] == ("grid_templates.is_own", 0)
         assert item["is_choice"]
         assert not item["icon"].isNull()
 
@@ -298,7 +299,7 @@ class TestPutBack:
         funcs = [i["func"] for i in managers.templates.menu_generator_delete()]
 
         assert titles == ["Stage"]
-        assert funcs == [("delete_grid_template", 1)]
+        assert funcs == [("grid_templates.delete", 1)]
 
     def test_none_of_ones_own_leaves_the_lists_empty(self, managers):
         assert managers.templates.menu_generator_own() == []
@@ -347,10 +348,10 @@ class TestDelete:
         items = managers.templates.menu_generator_delete()
 
         assert [i if i == "---" else i["func"] for i in items] == [
-            ("delete_grid_template", 0),
-            ("delete_grid_template", 1),
+            ("grid_templates.delete", 0),
+            ("grid_templates.delete", 1),
             "---",
-            "delete_all_grid_templates",
+            "grid_templates.delete_all",
         ]
 
     def test_no_delete_all_for_one(self, managers, stored):
@@ -358,7 +359,7 @@ class TestDelete:
 
         items = managers.templates.menu_generator_delete()
 
-        assert [i["func"] for i in items] == [("delete_grid_template", 0)]
+        assert [i["func"] for i in items] == [("grid_templates.delete", 0)]
 
     def test_the_last_leaves_the_setting_at_its_default(self, managers, stored, mocker):
         mocker.patch.object(QCustomMessageBox, "confirm", return_value=True)

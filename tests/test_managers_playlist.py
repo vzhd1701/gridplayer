@@ -923,9 +923,9 @@ def test_playlist_parse_migrates_legacy_track_changes_false():
 
 def test_is_playlist_saved_command():
     manager, _parent = _make_manager()
-    assert manager.commands["is_playlist_saved"]() is False
+    assert manager.asks["is_saved"]() is False
     manager._saved_playlist_path = Path("template.gpls")
-    assert manager.commands["is_playlist_saved"]() is True
+    assert manager.asks["is_saved"]() is True
 
 
 def _grid_in_dump(text):

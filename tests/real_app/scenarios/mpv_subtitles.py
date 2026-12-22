@@ -65,18 +65,18 @@ def _the_files_tracks(d):
     d.check("nothing shows to begin with", b.subtitles.track_showing == -1)
     d.check("both tracks are listed", len(b.subtitles.tracks) == 2, b.subtitles.tracks)
 
-    d.choose(b, "menu_generator_subtitle_track", "French")
+    d.choose(b, "active_block.subtitle_track_menu", "French")
     _says(d, b, "Francais")
     _reload(d, b)
     _says(d, b, "Francais")
 
-    d.choose(b, "menu_generator_subtitle_track", "Off")
+    d.choose(b, "active_block.subtitle_track_menu", "Off")
     d.wait_until(lambda: not _mpv(b).sub_text, "nothing shows")
     _reload(d, b)
     d.check("still off", b.subtitles.track_showing == -1, b.subtitles.track_showing)
 
     # the file marks the first
-    d.choose(b, "menu_generator_subtitle_track", "Default")
+    d.choose(b, "active_block.subtitle_track_menu", "Default")
     _says(d, b, "English")
     _reload(d, b)
     _says(d, b, "English")
@@ -123,11 +123,11 @@ def _files_beside_it(d):
 
     b = _open(d, video)
 
-    d.choose(b, "menu_generator_subtitle_track", "Detect Subtitle Files")
+    d.choose(b, "active_block.subtitle_track_menu", "Detect Subtitle Files")
     d.wait_until(lambda: b.subtitles.discovered_files, "German is found")
 
     at = b.time
-    d.choose(b, "menu_generator_subtitle_track", "German")
+    d.choose(b, "active_block.subtitle_track_menu", "German")
     _says(d, b, "Deutsch")
     d.check("with no reload and no jump", b.time >= at, (at, b.time))
     d.check(
@@ -139,7 +139,7 @@ def _files_beside_it(d):
     _reload(d, b)
     _says(d, b, "Deutsch")
 
-    d.choose(b, "menu_generator_subtitle_track", "French")
+    d.choose(b, "active_block.subtitle_track_menu", "French")
     _says(d, b, "Francais")
     b.subtitles.show_external(str(german))
     _says(d, b, "Deutsch")
@@ -151,7 +151,7 @@ def _files_beside_it(d):
     b.subtitles.show_external(str(german))
     _says(d, b, "Deutsch")
 
-    d.choose(b, "menu_generator_subtitle_track", "Remove External Subtitles")
+    d.choose(b, "active_block.subtitle_track_menu", "Remove External Subtitles")
     d.wait_until(lambda: not b.video_params.external_subtitles, "they're let go of")
     d.wait_until(lambda: b.is_playable, "it plays on after the reload")
     d.check("back to its own two", len(b.subtitles.tracks) == 2, b.subtitles.tracks)
@@ -224,10 +224,10 @@ def _greyed_out(d, b, file):
     """A file beside the video this libmpv can't read (VobSub in MPVKit's, on macOS):
     offered, greyed out."""
 
-    d.run(b, "active", "subtitles.set_external_autodiscover", True)
+    d.run(b, "active_block.do", "subtitles.set_external_autodiscover", True)
     d.wait_until(lambda: file in b.subtitles.offered_files, f"{file.name} is offered")
 
-    rows = [row for _, row in d._menu(b, "menu_generator_subtitle_track") if row]
+    rows = [row for _, row in d._menu(b, "active_block.subtitle_track_menu") if row]
     row = next(r for r in rows if r["func"][2:] == (str(file),))
     d.check(f"{file.name}: greyed out", not d.ctx.commands.resolve(row["enable_if"])())
 
@@ -402,7 +402,7 @@ def _kept_on_show(d):
     surface = b.video_driver.video_surface
     d.wait_until(lambda: surface.frame_size()[0] > 160, "as big as the cell")
 
-    d.choose(b, "menu_generator_subtitle_track", "Off")
+    d.choose(b, "active_block.subtitle_track_menu", "Off")
     d.wait_until(lambda: surface.frame_size()[0] == 160, "only as big as it is")
 
     _close(d, b)
@@ -451,7 +451,7 @@ def _flips_with_a_line(d):
                 (_corners_of(image, whole), expected),
             )
 
-            d.choose(b, "menu_generator_subtitle_track", "Off")
+            d.choose(b, "active_block.subtitle_track_menu", "Off")
             if not is_flipped_by_mpv:
                 d.wait_until(
                     lambda s=surface: not s._is_flip_in_mpv, f"{what}: painted"

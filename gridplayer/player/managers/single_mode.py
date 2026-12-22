@@ -69,27 +69,36 @@ class SingleModeManager(ManagerBase):
         self._cropped = None
 
     @property
+    def does(self):
+        return {
+            "next": self.next_single_video,
+            "previous": self.previous_single_video,
+            "toggle": self.toggle_single_video,
+            "show_big": self.show_big,
+            "toggle_pause_background_videos": self.toggle_pause_background_videos,
+            "set_strip": self.choose_strip,
+            "set_strip_side": self.choose_strip_side,
+            "set_crop": self.choose_crop,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "is_on": lambda: self._ctx.is_single_mode,
+            "active_is_in_strip": self.is_active_in_strip,
+            "has_several_videos": lambda: len(self._ctx.video_blocks) > 1,
+            "can_toggle": self.is_single_mode_available,
+            "is_pause_background_videos": lambda: self._ctx.is_pause_background_videos,
+            "is_strip": lambda mode: self.strip_mode() == mode,
+            "is_strip_side": lambda side: self.strip_side() == side,
+            "is_crop": lambda crop: self.crop() == crop,
+        }
+
+    @property
     def commands(self):
         return {
-            "next_single_video": self.next_single_video,
-            "previous_single_video": self.previous_single_video,
-            "toggle_single_video": self.toggle_single_video,
-            "is_single_mode": lambda: self._ctx.is_single_mode,
             "single_mode_video": self.single_mode_video,
             "strip_videos": self.strip_videos,
-            "is_active_in_strip": self.is_active_in_strip,
-            "show_big": self.show_big,
-            "is_more_than_one_video": lambda: len(self._ctx.video_blocks) > 1,
-            "is_single_mode_available": self.is_single_mode_available,
-            "is_pause_background_videos": lambda: self._ctx.is_pause_background_videos,
-            "set_pause_background_videos": self.set_pause_background_videos,
-            "toggle_pause_background_videos": self.toggle_pause_background_videos,
-            "is_single_mode_strip_set_to": lambda mode: self.strip_mode() == mode,
-            "set_single_mode_strip": self.choose_strip,
-            "is_single_mode_strip_side_set_to": lambda side: self.strip_side() == side,
-            "set_single_mode_strip_side": self.choose_strip_side,
-            "is_single_mode_crop_set_to": lambda crop: self.crop() == crop,
-            "set_single_mode_crop": self.choose_crop,
         }
 
     def set_video_count(self, video_count):

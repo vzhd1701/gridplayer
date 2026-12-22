@@ -1,5 +1,6 @@
 import inspect
 import logging
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
@@ -54,6 +55,28 @@ class ManagerBase(QObject):
     connections: ClassVar[tuple[tuple[str, str], ...]] = ()
     # see EventFilter; shown in docs/wiring/MANAGERS.md
     event_filters: ClassVar[tuple[EventFilter, ...]] = ()
+
+    # What the actions and the menus may name, as "manager.name" (see
+    # `Commands`): what it does, what it answers (a tick, whether an item is
+    # shown, a value beside it) and the menus it fills as they open.
+
+    @property
+    def does(self) -> Mapping[str, Callable]:
+        return {}
+
+    @property
+    def asks(self) -> Mapping[str, Callable]:
+        return {}
+
+    @property
+    def menus(self) -> Mapping[str, Callable]:
+        return {}
+
+    @property
+    def commands(self) -> Mapping[str, Callable]:
+        """What other code calls, by its bare name: `ctx.commands.name()`."""
+
+        return {}
 
     def __init__(self, context, **kwargs):
         super().__init__(**kwargs)

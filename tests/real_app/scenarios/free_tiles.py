@@ -214,7 +214,7 @@ def scenario(d):
     _mouse(d, "press", _at(d, 140, 270))
     _mouse(d, "release", _at(d, 140, 270))
     d.wait_until(lambda: c.video_params.is_paused, "a click pauses c", timeout=3)
-    d.run(c, "active", "set_pause", False)
+    d.run(c, "active_block.do", "set_pause", False)
 
     # a sized by its corner, the pointer going over c below it: its shape
     # and its top left corner kept, its bottom on c
@@ -398,7 +398,7 @@ def scenario(d):
 
     # back to Rows First: in the order the tiles are read in
     order = _page(d).tiles.order()
-    d.run(d.cells[0], "set_grid_mode", GridMode.AUTO_ROWS)
+    d.run(d.cells[0], "grid.set_mode", GridMode.AUTO_ROWS)
     d.pump(0.3)
     d.check("not Free Tiles", not d.ctx.commands.is_grid_free())
     d.check(

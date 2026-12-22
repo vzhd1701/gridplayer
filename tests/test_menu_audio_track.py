@@ -217,8 +217,8 @@ def test_an_untagged_track_keeps_the_details_it_does_have():
 def test_the_preference_row_sits_under_the_entry_that_follows_it():
     row = _manager().menu_generator_audio_track()[2]
 
-    assert row["func"] == ("active", "audio.languages_dialog")
-    assert row["value_getter"] == ("active", "audio.get_languages")
+    assert row["func"] == ("active_block.do", "audio.languages_dialog")
+    assert row["value_getter"] == ("active_block.ask", "audio.get_languages")
 
 
 def test_preferred_goes_through_the_path_that_knows_about_dubbing():
@@ -226,7 +226,7 @@ def test_preferred_goes_through_the_path_that_knows_about_dubbing():
 
     item = _manager()._preferred_audio_track_menu_item()
 
-    assert item["func"] == ("active", "audio.apply_preference")
+    assert item["func"] == ("active_block.do", "audio.apply_preference")
 
 
 def test_preferred_names_the_track_it_resolves_to():
@@ -319,8 +319,8 @@ def test_disabling_audio_is_ticked_by_the_choice_not_by_a_track():
 
     disable = _manager().menu_generator_audio_track()[3]
 
-    assert disable["check_if"] == "is_active_audio_disabled"
-    assert disable["func"] == ("active", "audio.set_track", DISABLED_TRACK)
+    assert disable["check_if"] == "active_block.is_audio_disabled"
+    assert disable["func"] == ("active_block.do", "audio.set_track", DISABLED_TRACK)
 
 
 @pytest.mark.parametrize(
@@ -374,12 +374,19 @@ def _rendered(template, selection, value=None):
     commands = Commands()
     commands.update(
         {
-            "active": lambda command, *args: value,
-            "is_active_initialized": lambda: True,
-            "is_active_param_set_to": lambda attr, expected: False,
-            "is_active_audio_preferred": lambda: isinstance(selection, AudioPreferred),
-            "is_active_audio_disabled": lambda: isinstance(selection, AudioDisabled),
-            "is_active_audio_default": lambda: isinstance(selection, AudioDefault),
+            "active_block.do": lambda command, *args: value,
+            "active_block.ask": lambda command, *args: value,
+            "active_block.is_initialized": lambda: True,
+            "active_block.has_param": lambda attr, expected: False,
+            "active_block.is_audio_preferred": lambda: isinstance(
+                selection, AudioPreferred
+            ),
+            "active_block.is_audio_disabled": lambda: isinstance(
+                selection, AudioDisabled
+            ),
+            "active_block.is_audio_default": lambda: isinstance(
+                selection, AudioDefault
+            ),
         }
     )
 
@@ -482,7 +489,11 @@ class TestAudioKeptBesideTheVideo:
 
         row = _row(menu, "Movie.rus.mp3")
 
-        assert row["func"] == ("active", "audio.play_external", str(self.RUSSIAN))
+        assert row["func"] == (
+            "active_block.do",
+            "audio.play_external",
+            str(self.RUSSIAN),
+        )
 
     def test_the_one_that_is_open_is_spelled_out_among_the_files(self):
         """It answers to its file name, which is the only name it has."""
@@ -547,7 +558,7 @@ class TestAudioKeptBesideTheVideo:
         row = _row(menu, "Detect Audio Files")
 
         assert row["check_if"] == (
-            "is_active_param_set_to",
+            "active_block.has_param",
             "is_external_audio_autodiscover",
             True,
         )
@@ -560,7 +571,11 @@ class TestAudioKeptBesideTheVideo:
 
         row = _row(menu, "Detect Audio Files")
 
-        assert row["func"] == ("active", "audio.set_external_autodiscover", not is_on)
+        assert row["func"] == (
+            "active_block.do",
+            "audio.set_external_autodiscover",
+            not is_on,
+        )
 
 
 class TestAVideoWithNoSoundOfItsOwn:
@@ -603,7 +618,7 @@ class TestTheOneBeingHeard:
         ticked = _row(menu, "Preferred (Japanese)")
         marked = _row(menu, f"Japanese, {CODEC}")
 
-        assert ticked["check_if"] == "is_active_audio_preferred"
+        assert ticked["check_if"] == "active_block.is_audio_preferred"
         assert ticked["icon"] == "empty"
         assert marked["icon"] == "play"
 
@@ -615,7 +630,7 @@ class TestTheOneBeingHeard:
         row = _row(menu, f"French, {CODEC}")
 
         assert row["icon"] == "play"
-        assert row["check_if"] == ("is_active_audio_track", 2)
+        assert row["check_if"] == ("active_block.is_audio_track", 2)
 
     def test_nothing_is_marked_while_the_sound_is_off(self):
         menu = _manager(

@@ -34,7 +34,7 @@ def scenario(d):
     window.close()
     d.pump()
 
-    d.run(folder, "all", "navigation.next")
+    d.run(folder, "video_blocks.do", "navigation.next")
     d.wait_until(lambda: folder.video_params.uri.name == "b.mp4", "all stepped on")
     d.wait_until(lambda: listed.navigation.list_place_txt == "3/3", "the list too")
 

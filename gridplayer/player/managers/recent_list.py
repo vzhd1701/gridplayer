@@ -23,17 +23,32 @@ class RecentListManager(ManagerBase):
     )
 
     @property
-    def commands(self):
+    def does(self):
         return {
             "add_video": self.cmd_add_video,
-            "clear_recent_videos": self.cmd_clear_recent_videos,
-            "is_any_recent_videos": self.is_any_recent_videos,
-            "menu_generator_recent_videos": self.menu_generator_recent_videos,
-            "open_recent_playlist": self.cmd_open_recent_playlist,
-            "clear_recent_playlists": self.cmd_clear_recent_playlists,
-            "is_any_recent_playlists": self.is_any_recent_playlists,
-            "menu_generator_recent_playlists": self.menu_generator_recent_playlists,
-            "is_recent_list_enabled": self.is_recent_list_enabled,
+            "clear_videos": self.cmd_clear_recent_videos,
+            "open_playlist": self.cmd_open_recent_playlist,
+            "clear_playlists": self.cmd_clear_recent_playlists,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "has_videos": self.is_any_recent_videos,
+            "has_playlists": self.is_any_recent_playlists,
+            "is_enabled": self.is_recent_list_enabled,
+        }
+
+    @property
+    def menus(self):
+        return {
+            "videos_menu": self.menu_generator_recent_videos,
+            "playlists_menu": self.menu_generator_recent_playlists,
+        }
+
+    @property
+    def commands(self):
+        return {
             "add_recent_videos": self.add_recent_videos,
             "add_recent_uris": self.add_recent_uris,
         }
@@ -57,7 +72,7 @@ class RecentListManager(ManagerBase):
             Settings().set("recent_list_videos", recent_videos)
 
         menu = [
-            {"title": elide_uri(uri), "func": ("add_video", uri)}
+            {"title": elide_uri(uri), "func": ("recent_list.add_video", uri)}
             for uri in recent_videos
         ]
 
@@ -65,7 +80,7 @@ class RecentListManager(ManagerBase):
         menu += [
             {
                 "title": translate("Actions", "Clear List"),
-                "func": "clear_recent_videos",
+                "func": "recent_list.clear_videos",
             }
         ]
 
@@ -115,7 +130,7 @@ class RecentListManager(ManagerBase):
             Settings().set("recent_list_playlists", recent_playlists)
 
         menu = [
-            {"title": elide_uri(path), "func": ("open_recent_playlist", path)}
+            {"title": elide_uri(path), "func": ("recent_list.open_playlist", path)}
             for path in recent_playlists
         ]
 
@@ -123,7 +138,7 @@ class RecentListManager(ManagerBase):
         menu += [
             {
                 "title": translate("Actions", "Clear List"),
-                "func": "clear_recent_playlists",
+                "func": "recent_list.clear_playlists",
             }
         ]
 

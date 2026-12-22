@@ -73,7 +73,7 @@ def scenario(d):
     d.act(a, "grid.reset_sizes")
     d.pump(0.8)
     d.check("reset", _area(_boxes(d)[a.video_id]) == before)
-    d.check("nothing to reset", not d.ctx.commands.is_grid_sized())
+    d.check("nothing to reset", not d.ask("grid.is_any_cell_sized"))
     b = d.cells[2]
 
     # the videos reordered to fit

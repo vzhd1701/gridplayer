@@ -27,19 +27,24 @@ class LocationsManager(ManagerBase):
         self._revealer = FolderRevealer(parent=self)
 
     @property
-    def commands(self):
+    def does(self):
         return {
-            "is_active_file": self.is_active_file,
-            "is_active_url": self.is_active_url,
-            "is_active_web_url": self.is_active_web_url,
-            "is_active_url_at_time": self.is_active_url_at_time,
             "copy_active_file_name": self.cmd_copy_active_file_name,
             "copy_active_file_path": self.cmd_copy_active_file_path,
             "show_active_in_folder": self.cmd_show_active_in_folder,
             "copy_active_url": self.cmd_copy_active_url,
             "copy_active_url_at_time": self.cmd_copy_active_url_at_time,
             "open_active_url": self.cmd_open_active_url,
-            "copy_all_locations": self.cmd_copy_all_locations,
+            "copy_all": self.cmd_copy_all_locations,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "active_is_file": self.is_active_file,
+            "active_is_url": self.is_active_url,
+            "active_is_web_url": self.is_active_web_url,
+            "active_has_url_at_time": self.is_active_url_at_time,
         }
 
     @property

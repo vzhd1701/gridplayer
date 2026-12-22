@@ -51,9 +51,16 @@ signal is a change of behaviour. `docs/wiring/COMMANDS.md`, made by the same
 recipe, lists each manager's commands and what names each (actions by
 role, menus made in code, calls through `ctx.commands`): regenerate it after
 adding, removing or renaming a command or what names one. Its test also
-fails on a name no manager gives, on any system. In code, call a command by
-its name (`ctx.commands.lock_tile(...)`), never by `getattr`: the map
-can't see it, and the test fails on it.
+fails on a name no manager gives, on any system.
+An action or a menu names a command with its manager: `grid.undo`. The
+manager gives it, without the prefix, in `does` (what is chosen: `func`),
+`asks` (a tick, a value, whether an item is there: `is_`, `has_`, `can_`,
+`get_`...) or `menus` (what fills a menu: `..._menu`); the test fails on one
+named as another kind. A video's own command is an argument:
+`("active_block.do", "navigation.next")`, `("video_blocks.do", ...)` for all,
+`("active_block.ask", ...)` for a value. Code calls only what a manager gives
+in `commands`, by its bare name (`ctx.commands.lock_tile(...)`), never by
+`getattr`: the map can't see it, and the test fails on it.
 An action goes into its domain's module in `params/actions/`, its `[ALL]`
 one right after it. Its id is `domain.action` (`audio.delay.later`), with
 `.all` at the end for `[ALL]` and for nothing else. Users' keymaps are saved
@@ -160,8 +167,9 @@ block as an attribute: `status`, `bookmarker`, `view`, `chapters`,
   `self._block` too; a test with a `Mock` block will not notice.
 * The `only_initialized` / `only_seekable` / ... guards in
   `video_block_guards.py` work on part methods as well; they ask the block.
-* Commands name part methods with a dot: `("active", "navigation.next")`,
-  `("all", "navigation.next")`, `LOADING_COMMANDS` entries,
+* Commands name part methods with a dot: `("active_block.do",
+  "navigation.next")`, `("video_blocks.do", "navigation.next")`,
+  `LOADING_COMMANDS` entries,
   `manual_seek("bookmarker.seek", i)`. `tests/test_dotted_commands.py`
   checks that every named command resolves.
 * What the seek bar marks is what each part's `seek_marks()` gives: a part

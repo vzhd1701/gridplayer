@@ -660,7 +660,7 @@ def test_a_change_that_closes_videos_is_not_undone(mocker):
     manager.cmd_set_grid_template("1 + 5")
 
     assert manager.is_grid_template("1 + 5")
-    assert not manager.commands["is_grid_undoable"]()
+    assert not manager.asks["can_undo"]()
 
 
 def test_a_line_dragged_is_one_change_to_undo():
@@ -686,7 +686,7 @@ def test_template_cancelled_changes_nothing(mocker):
     manager.cmd_set_grid_template("1 + 5")
 
     assert manager._mode is GridMode.AUTO_ROWS
-    assert not manager.commands["is_grid_undoable"]()
+    assert not manager.asks["can_undo"]()
 
 
 def test_make_the_active_cell_bigger_and_undo(mocker):
@@ -706,8 +706,8 @@ def test_make_the_active_cell_bigger_and_undo(mocker):
 
     manager.cmd_undo_grid()
     assert _cell_spans(manager) == before
-    assert not manager.commands["is_grid_undoable"]()
-    assert manager.commands["is_grid_redoable"]()
+    assert not manager.asks["can_undo"]()
+    assert manager.asks["can_redo"]()
 
     manager.cmd_redo_grid()
     assert ("B", 0, 1, 2, 2) in _cell_spans(manager)
@@ -726,7 +726,7 @@ def test_no_room_to_make_it_bigger_warns():
 
     assert warnings
     assert manager._grid_layout.span_of("A") == (1, 1)
-    assert not manager.commands["is_grid_undoable"]()
+    assert not manager.asks["can_undo"]()
 
 
 def test_a_cell_made_wider_by_its_own_button():
@@ -788,14 +788,14 @@ def test_a_new_grid_state_or_other_videos_forget_the_changes(mocker):
 
     manager.cmd_switch_is_grid_fit()
     manager.cmd_undo_grid()
-    assert manager.commands["is_grid_redoable"]()
+    assert manager.asks["can_redo"]()
 
     manager.set_grid_state(GridState(video_order=list("AB")))
-    assert not manager.commands["is_grid_redoable"]()
+    assert not manager.asks["can_redo"]()
 
     manager.cmd_switch_is_grid_fit()
     manager.forget_grid_changes()
-    assert not manager.commands["is_grid_undoable"]()
+    assert not manager.asks["can_undo"]()
 
 
 def test_editing_cells_from_auto(mocker):
@@ -820,7 +820,7 @@ def test_editing_cells_from_auto(mocker):
     for _ in range(3):
         manager.cmd_undo_grid()
     assert manager._mode is GridMode.AUTO_ROWS
-    assert not manager.commands["is_grid_undoable"]()
+    assert not manager.asks["can_undo"]()
 
 
 def test_sizes_reset_at_once_and_undone():
@@ -887,9 +887,7 @@ def test_undo_told_once_it_can_be_undone():
     manager._grid_layout.pack_flow(list("ABCD"))
 
     seen = []
-    manager.undo_changed.connect(
-        lambda: seen.append(manager.commands["is_grid_undoable"]())
-    )
+    manager.undo_changed.connect(lambda: seen.append(manager.asks["can_undo"]()))
 
     manager.cmd_step_grid_cell("bigger", "A")
     assert seen == [True]
@@ -987,7 +985,7 @@ def test_a_video_dropped_back_on_itself_keeps_reorder_to_fit():
     manager.cmd_layout_drop([], block, block, DropZone.CENTER, False)
 
     assert manager.grid_state().is_reordered
-    assert not manager.commands["is_grid_undoable"]()
+    assert not manager.asks["can_undo"]()
 
 
 def test_edited_as_a_fixed_grid_the_videos_stay_where_they_are_shown():

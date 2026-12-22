@@ -17,9 +17,12 @@ def scenario(d):
 
     held = set(d.player._context.commands)
     read = {
-        name
-        for manager in declarations.managers.values()
-        for name in commands_map.commands_of(manager)
+        command
+        for name, manager in declarations.managers.items()
+        for command in (
+            *commands_map.commands_of(manager),
+            *(c for c, _kind in commands_map.named_commands_of(name, manager)),
+        )
     }
 
     d.check(

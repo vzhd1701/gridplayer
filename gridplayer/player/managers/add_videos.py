@@ -448,13 +448,23 @@ class AddVideosManager(ManagerBase):
         self._stop_wait_timer.timeout.connect(self._stop_waiting)
 
     @property
-    def commands(self):
+    def does(self):
         return {
-            "add_videos": self.cmd_add_videos,
+            "add_files": self.cmd_add_videos,
             "add_folder": self.cmd_add_folder,
             "add_urls": self.cmd_add_urls,
             "add_from_clipboard": self.cmd_add_from_clipboard,
+        }
+
+    @property
+    def asks(self):
+        return {
             "is_clipboard_full": self.is_clipboard_full,
+        }
+
+    @property
+    def commands(self):
+        return {
             "add_media": self.add_media,
             "read_for_cell": self.read_for_cell,
         }

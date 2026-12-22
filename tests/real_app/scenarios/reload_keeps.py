@@ -45,7 +45,7 @@ def scenario(d):
     _reload(d)
     d.check("the same videos", _ids(d) == ids, _ids(d))
     d.check("in sight", _shown(d) == ids, _shown(d))
-    d.check("the snapshot kept", commands.is_snapshot_exists(1))
+    d.check("the snapshot kept", d.ask("snapshots.has", 1))
     d.check("undo kept", commands.is_grid_undoable())
 
     d.act(d.cells[0], "grid.undo")
@@ -88,18 +88,18 @@ def scenario(d):
     d.act(d.cells[1], "single_mode.strip.off")
     d.pump(0.5)
     d.check("the others paused again", _paused(d) == others, _paused(d))
-    commands.reload_all()
+    commands.resolve("video_blocks.reload")()
     d.check("still loading", not any(c.is_playable for c in d.cells))
     loads = []
     for c in d.cells:
         c.load_video.connect(lambda _media, i=c.video_id: loads.append(i))
-    commands.toggle_single_video()
+    commands.resolve("single_mode.toggle")()
     _all_play(d, "left while loading")
     d.check("no load begun over another", not loads, loads)
 
     # paused as the window was minimized, reloaded, and brought back
     if not d.ctx.is_pause_minimized:
-        commands.toggle_pause_minimized()
+        commands.resolve("window_state.toggle_pause_minimized")()
     d.player.showMinimized()
     d.pump(0.5)
     d.check("paused in the background", _paused(d) == ids, _paused(d))

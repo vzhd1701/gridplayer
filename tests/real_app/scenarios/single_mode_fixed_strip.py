@@ -77,7 +77,7 @@ def scenario(d):
     d.pump(0.5)
     d.check(
         "fixed strip on",
-        d.ctx.commands.is_single_mode_strip_set_to(StripMode.FIXED),
+        d.ask("single_mode.is_strip", StripMode.FIXED),
     )
     d.check("the first big", _box(d.cells[0]) == (0, 0, STRIP_LINE, HEIGHT))
     d.check(
@@ -105,7 +105,7 @@ def scenario(d):
     # the Strip instead: the held place gone, the third's tile the first's
     d.act(d.cells[2], "single_mode.strip.swap")
     d.pump(0.3)
-    d.check("the strip on", d.ctx.commands.is_single_mode_strip_set_to(StripMode.SWAP))
+    d.check("the strip on", d.ask("single_mode.is_strip", StripMode.SWAP))
     d.check("no held place", not _held(d).isVisible())
     d.act(d.cells[2], "single_mode.strip.fixed")
     d.pump(0.3)

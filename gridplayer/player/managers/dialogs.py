@@ -11,9 +11,14 @@ class DialogsManager(ManagerBase):
     name = "dialogs"
 
     @property
-    def commands(self):
+    def does(self):
         return {
             "about": self.about,
+        }
+
+    @property
+    def commands(self):
+        return {
             "warning": self.warning,
         }
 

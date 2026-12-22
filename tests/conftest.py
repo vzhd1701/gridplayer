@@ -128,6 +128,29 @@ def is_block_command(command: str) -> bool:
     return owner is not None and hasattr(owner, method)
 
 
+def named_commands(manager):
+    """What a manager gives the actions and the menus, as they name it."""
+
+    return {
+        f"{manager.name}.{name}": command
+        for named in (manager.does, manager.asks, manager.menus)
+        for name, command in named.items()
+    }
+
+
+def command_names(*managers):
+    """The names the actions and the menus know the commands of these
+    managers by, none of them made."""
+
+    from gridplayer.player.commands_map import named_commands_of
+
+    return {
+        name
+        for manager in managers
+        for name, _ in named_commands_of(manager.name, manager)
+    }
+
+
 def mock_block_parts(block):
     """Give a stand-in for a VideoBlock, Mock(spec=VideoBlock), its parts:
     the spec has only what the class has, and the block makes its parts as

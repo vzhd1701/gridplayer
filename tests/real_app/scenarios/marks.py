@@ -28,7 +28,7 @@ def scenario(d):
 def chapters(d, b):
     d.check(
         "the chapters, named and timed",
-        d.menu(b, "menu_generator_chapters")
+        d.menu(b, "active_block.chapters_menu")
         == ["Intro\t00:00", "Part One\t00:15", "Part Two\t00:30", "Credits\t00:45"],
     )
 
@@ -43,10 +43,10 @@ def chapters(d, b):
     d.act(b, "seek.previous_chapter")
     d.wait_until(lambda: b.chapters.playing == 1, "back in Part One")
 
-    d.choose(b, "menu_generator_chapters", "Credits")
+    d.choose(b, "active_block.chapters_menu", "Credits")
     d.wait_until(lambda: b.chapters.playing == 3, "in the Credits")
 
-    d.choose(b, "menu_generator_chapters", "Part Two")
+    d.choose(b, "active_block.chapters_menu", "Part Two")
     d.wait_until(lambda: b.chapters.playing == 2, "in Part Two again")
     d.act(b, "loop.chapter")
     d.check("the loop is the chapter", (b.loop_start, b.loop_end) == (30_000, 45_000))
@@ -59,7 +59,7 @@ def bookmarks(d, b):
         d.wait_until(lambda near=near: abs(b.time - near) < 1_500, f"near {near}ms")
         d.act(b, "bookmarks.add")
 
-    d.check("two bookmarks", len(d.menu(b, "menu_generator_bookmarks")) == 2)
+    d.check("two bookmarks", len(d.menu(b, "active_block.bookmarks_menu")) == 2)
 
     d.act(b, "seek.to_percent.0")
     d.wait_until(lambda: b.time < 2_000, "at the start")
@@ -79,7 +79,7 @@ def sponsorblock(d, b):
     d.check("both are marked", len(b.sponsorblock.shown_segments) == 2)
 
     # 2s before the sponsor, then watch it play past
-    d.run(b, "active", "manual_seek", "seek", 38_000)
+    d.run(b, "active_block.do", "manual_seek", "seek", 38_000)
     d.wait_until(lambda: _landed(b, 37_500, 40_000), "2s before the sponsor")
     seen = []
     passed = d.wait_until(

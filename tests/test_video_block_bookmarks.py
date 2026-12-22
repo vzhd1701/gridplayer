@@ -660,7 +660,12 @@ class TestTheMenu:
     def test_a_row_jumps_as_a_seek_the_others_can_follow(self, block):
         rows = _Manager(block).menu_generator_bookmarks()
 
-        assert rows[1]["func"] == ("active", "manual_seek", "bookmarker.seek", 1)
+        assert rows[1]["func"] == (
+            "active_block.do",
+            "manual_seek",
+            "bookmarker.seek",
+            1,
+        )
         assert callable(attrgetter(rows[1]["func"][2])(block))
 
     def test_the_one_the_video_is_at_is_ticked(self, block):

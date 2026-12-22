@@ -63,8 +63,8 @@ def scenario(d):
     d.act(d.cells[0], "tiles.snap.equal_gaps")
     d.check(
         "Equal Gaps on",
-        d.ctx.commands.is_tile_snap(TileSnap.EQUAL_GAPS),
-        d.ctx.commands.is_tile_snap(TileSnap.EQUAL_GAPS),
+        d.ask("free_tiles.is_snap", TileSnap.EQUAL_GAPS),
+        d.ask("free_tiles.is_snap", TileSnap.EQUAL_GAPS),
     )
 
     # on: 30 from b, as a is

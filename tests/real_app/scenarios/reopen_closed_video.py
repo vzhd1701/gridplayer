@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.static import VideoEndAction
 
-RECENTLY_CLOSED = "menu_generator_recently_closed"
+RECENTLY_CLOSED = "closed_videos.menu"
 
 
 def _names(d):
@@ -73,7 +73,7 @@ def scenario(d):
     # the middle one, paused halfway, closed and opened again
     middle = _by_name(d, "b.mp4")
     d.act(middle, "seek.to_percent.50")
-    d.run(middle, "active", "set_pause", True)
+    d.run(middle, "active_block.do", "set_pause", True)
     d.wait_until(lambda: middle.video_params.is_paused, "paused")
     d.pump(0.5)
     position = middle.time
@@ -122,14 +122,14 @@ def scenario(d):
     # loaded first: a loading video's commands are dropped
     last = _by_name(d, "c.mp4")
     d.wait_until(lambda: last.is_video_initialized, "c loaded again")
-    d.run(last, "active", "set_end_action", VideoEndAction.CLOSE)
-    d.run(last, "active", "set_pause", False)
+    d.run(last, "active_block.do", "set_end_action", VideoEndAction.CLOSE)
+    d.run(last, "active_block.do", "set_pause", False)
     d.act(last, "seek.to_percent.90")
     d.wait_until(lambda: len(d.cells) == 2, "closed at its end", timeout=20)
     d.act(d.cells[0], "video.reopen_closed")
     d.wait_until(lambda: len(d.cells) == 3, "reopened")
     again = _by_name(d, "c.mp4")
-    d.run(again, "active", "set_end_action", VideoEndAction.LOOP_FILE)
+    d.run(again, "active_block.do", "set_end_action", VideoEndAction.LOOP_FILE)
     d.wait_until(lambda: again.is_video_initialized, "loaded again")
     d.pump(1.0)
     d.check("from its start", 0 < again.time < 3000, again.time)

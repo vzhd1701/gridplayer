@@ -91,9 +91,9 @@ class TestTheMenu:
             action = ACTIONS[f"crop.ratio.{ratio_id(ratio)}"]
 
             assert action["title"] == ratio
-            assert action["func"] == ("active", "view.set_crop_ratio", ratio)
+            assert action["func"] == ("active_block.do", "view.set_crop_ratio", ratio)
             assert action["check_if"] == (
-                "is_active_param_set_to",
+                "active_block.has_param",
                 "crop_ratio",
                 ratio,
             )
@@ -102,11 +102,11 @@ class TestTheMenu:
     def test_off_and_custom_are_ticked_too_and_keep_their_shortcut_names(self):
         off, custom = ACTIONS["crop.reset"], ACTIONS["crop.set"]
 
-        assert off["func"] == ("active", "view.crop_off")
-        assert off["check_if"] == "is_active_crop_off"
+        assert off["func"] == ("active_block.do", "view.crop_off")
+        assert off["check_if"] == "active_block.is_crop_off"
         assert later.shown(off["keymap_title"]) == "Crop Reset"
-        assert custom["func"] == "open_video_view"
-        assert custom["check_if"] == "is_active_crop_custom"
+        assert custom["func"] == "video_parameters.open_view"
+        assert custom["check_if"] == "active_block.is_crop_custom"
         assert later.shown(custom["keymap_title"]) == "Set Crop"
         assert off["is_choice"]
         assert custom["is_choice"]
@@ -120,15 +120,15 @@ class TestTheMenu:
             "---",
         ]
         assert [ACTIONS[f"crop.ratio.{ratio_id(r)}.all"]["func"] for r in PRESETS] == [
-            ("all", "view.set_crop_ratio", ratio) for ratio in PRESETS
+            ("video_blocks.do", "view.set_crop_ratio", ratio) for ratio in PRESETS
         ]
         assert is_block_command("view.set_crop_ratio")
 
     def test_off_for_all_videos_as_for_one(self):
         """Not to the list's shape either, as Off in one video's menu."""
 
-        assert ACTIONS["crop.reset.all"]["func"] == ("all", "view.crop_off")
-        assert ACTIONS["crop.reset"]["func"] == ("active", "view.crop_off")
+        assert ACTIONS["crop.reset.all"]["func"] == ("video_blocks.do", "view.crop_off")
+        assert ACTIONS["crop.reset"]["func"] == ("active_block.do", "view.crop_off")
 
     def test_each_nudge_for_all_is_there_once(self):
         items = [i for i in _all_videos_crop_submenu() if i != "---"]
@@ -160,10 +160,10 @@ class TestTicked:
         assert not manager.is_active_crop_off()
 
     def test_the_menu_can_ask(self):
-        commands = _active().commands
+        asks = _active().asks
 
-        assert commands["is_active_crop_off"]
-        assert commands["is_active_crop_custom"]
+        assert asks["is_crop_off"]
+        assert asks["is_crop_custom"]
 
     def test_neither_with_a_shape(self):
         manager = _active(crop_ratio="4:3")

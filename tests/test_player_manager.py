@@ -137,3 +137,67 @@ def test_a_manager_need_not_start_or_stop():
     manager = Manager()
     manager.init()
     manager.stop_managers()
+
+
+def _player_of(**managers):
+    class Manager(ManagersManager):
+        def __init__(self):
+            super().__init__()
+            self.managers = managers
+            self.init()
+
+    return Manager()
+
+
+class _Grid(ManagerBase):
+    name = "grid"
+
+    @property
+    def does(self):
+        return {"undo": lambda: "undone"}
+
+    @property
+    def asks(self):
+        return {"is_mode": lambda mode: mode == "free"}
+
+    @property
+    def menus(self):
+        return {"sizes_menu": lambda: ["2 x 2"]}
+
+    @property
+    def commands(self):
+        return {"layout_order": lambda: ["a"]}
+
+
+def test_commands_are_named_with_their_manager_but_for_code():
+    commands = _player_of(grid=_Grid)._context.commands
+
+    assert commands.resolve("grid.undo")() == "undone"
+    assert commands.resolve(("grid.is_mode", "free"))()
+    assert commands.resolve("grid.sizes_menu")() == ["2 x 2"]
+    assert commands.layout_order() == ["a"]
+    assert set(commands) == {
+        "grid.undo",
+        "grid.is_mode",
+        "grid.sizes_menu",
+        "layout_order",
+    }
+
+
+def test_a_bare_name_two_managers_give_is_refused():
+    with pytest.raises(ValueError, match="other has conflicting commands"):
+        _player_of(grid=_Grid, other=_Grid)
+
+
+def test_a_name_a_manager_gives_as_two_kinds_is_refused():
+    class Twice(ManagerBase):
+        @property
+        def does(self):
+            return {"it": print}
+
+        @property
+        def asks(self):
+            return {"it": print}
+
+    with pytest.raises(ValueError, match=r"twice\.it"):
+        _player_of(twice=Twice)

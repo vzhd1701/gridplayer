@@ -64,7 +64,7 @@ def test_the_last_close_comes_back_first(ctx, manager):
         second.video_params.uri,
         first.video_params.uri,
     ]
-    assert not manager.commands["is_any_video_closed"]()
+    assert not manager.asks["has_any"]()
 
 
 def test_a_video_comes_back_as_it_was_where_it_was(ctx, manager):
@@ -98,7 +98,7 @@ def test_only_the_last_closes_are_kept(ctx, manager):
     for block in blocks:
         manager.remember([block])
 
-    while manager.commands["is_any_video_closed"]():
+    while manager.asks["has_any"]():
         manager.reopen()
 
     assert len(ctx.reopened) == KEPT_CLOSES
@@ -113,13 +113,13 @@ def test_with_no_room_it_stays_closed_and_says_so(ctx, manager):
 
     assert not ctx.reopened
     assert ctx.warnings
-    assert manager.commands["is_any_video_closed"]()
+    assert manager.asks["has_any"]()
 
 
 def test_a_cell_still_waiting_for_its_list_is_not_kept(ctx, manager):
     manager.remember([_block("folder", read_as_list=True)])
 
-    assert not manager.commands["is_any_video_closed"]()
+    assert not manager.asks["has_any"]()
 
 
 def test_the_playlist_closed_forgets_them(ctx, manager):
@@ -129,7 +129,7 @@ def test_the_playlist_closed_forgets_them(ctx, manager):
 
     manager.forget()
 
-    assert not manager.commands["is_any_video_closed"]()
+    assert not manager.asks["has_any"]()
     assert len(changes) == 2
 
 
@@ -196,6 +196,6 @@ def test_one_from_the_menu_comes_back_and_the_others_stay(ctx, manager):
     assert ctx.reopened[0][0][0].id == second.video_params.id
     assert [item["title"] for item in manager.menu_generator()] == ["c.mp4", "a.mp4"]
     assert [item["func"] for item in manager.menu_generator()] == [
-        ("reopen_closed_video", 0),
-        ("reopen_closed_video", 1),
+        ("closed_videos.reopen", 0),
+        ("closed_videos.reopen", 1),
     ]

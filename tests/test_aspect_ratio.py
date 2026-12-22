@@ -69,8 +69,8 @@ class TestTheMenu:
     def test_default_is_the_video_s_own(self):
         action = ACTIONS["view.aspect_ratio.default"]
 
-        assert action["func"] == ("active", "view.set_aspect_ratio_own")
-        assert action["check_if"] == "is_active_aspect_ratio_default"
+        assert action["func"] == ("active_block.do", "view.set_aspect_ratio_own")
+        assert action["check_if"] == "active_block.is_aspect_ratio_default"
         assert action["is_choice"]
 
     def test_each_reaches_the_video_and_is_ticked_when_in_force(self):
@@ -78,9 +78,9 @@ class TestTheMenu:
             action = ACTIONS[name]
             target, command, ratio = action["func"]
 
-            assert (target, command) == ("active", "view.set_aspect_ratio")
+            assert (target, command) == ("active_block.do", "view.set_aspect_ratio")
             assert action["check_if"] == (
-                "is_active_param_set_to",
+                "active_block.has_param",
                 "aspect_ratio",
                 ratio,
             )
@@ -91,8 +91,8 @@ class TestTheMenu:
 
         # Default is the video's own, over its list's, as in one video's menu
         assert [ACTIONS[name]["func"] for name in items] == [
-            ("all", "view.set_aspect_ratio_own"),
-            *(("all", "view.set_aspect_ratio", ratio) for ratio in PRESETS),
+            ("video_blocks.do", "view.set_aspect_ratio_own"),
+            *(("video_blocks.do", "view.set_aspect_ratio", ratio) for ratio in PRESETS),
         ]
         assert is_block_command("view.set_aspect_ratio")
         assert is_block_command("view.set_aspect_ratio_own")

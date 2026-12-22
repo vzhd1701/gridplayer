@@ -321,12 +321,23 @@ class BookmarksManager(ManagerBase):
         self._ctx.bookmarks = self._registry
 
     @property
+    def does(self):
+        return {
+            "in_playlist": self.cmd_bookmarks_in_playlist,
+            "toggle_shared": self.cmd_toggle_bookmarks_shared,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "is_shared": lambda: self._registry.is_shared,
+        }
+
+    @property
     def commands(self):
         return {
-            "bookmarks_in_playlist": self.cmd_bookmarks_in_playlist,
             "bookmarks_page": self.bookmarks_page,
             "is_bookmarks_shared": lambda: self._registry.is_shared,
-            "toggle_bookmarks_shared": self.cmd_toggle_bookmarks_shared,
             "confirm_bookmarks_shared": self.confirm_bookmarks_shared,
             "bookmarks_to_save": self.bookmarks_to_save,
             "forget_bookmarks_of_cells_gone": self.forget_bookmarks_of_cells_gone,

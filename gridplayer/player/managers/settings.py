@@ -97,8 +97,10 @@ class SettingsManager(ManagerBase):
     )
 
     @property
-    def commands(self):
-        return {"settings": self.cmd_settings}
+    def does(self):
+        return {
+            "open": self.cmd_settings,
+        }
 
     def cmd_settings(self):
         previous_settings = Settings().get_all()

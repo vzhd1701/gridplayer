@@ -56,7 +56,7 @@ def test_playlist_section_is_not_duplicated_in_video_all():
 @pytest.mark.parametrize("is_any_closed", [False, True])
 def test_recently_closed_is_grayed_out_with_nothing_closed(is_any_closed):
     commands = SimpleNamespace(
-        resolve=lambda name: {"is_any_video_closed": lambda: is_any_closed}[name]
+        resolve=lambda name: {"closed_videos.has_any": lambda: is_any_closed}[name]
     )
     manager = MenuManager(
         context=SimpleNamespace(video_blocks=[], active_block=None, commands=commands),
@@ -72,9 +72,9 @@ def test_recently_closed_is_grayed_out_with_nothing_closed(is_any_closed):
 @pytest.mark.parametrize("is_fixed", [False, True])
 def test_fixed_grid_is_ticked_as_the_grid_mode_it_is(is_fixed):
     commands = SimpleNamespace(
-        resolve=lambda command: {
-            ("is_grid_mode_set_to", GridMode.FIXED): lambda: is_fixed
-        }[command]
+        resolve=lambda command: {("grid.is_mode", GridMode.FIXED): lambda: is_fixed}[
+            command
+        ]
     )
     manager = MenuManager(
         context=SimpleNamespace(video_blocks=[], active_block=None, commands=commands),
@@ -101,7 +101,7 @@ def test_fixed_grid_is_ticked_as_the_grid_mode_it_is(is_fixed):
 def test_sync_offset_grayed_out_unless_seeks_go_by_the_time(mode, is_enabled):
     commands = SimpleNamespace(
         resolve=lambda command: {
-            ("is_seek_sync_mode_set_to", SeekSyncMode.TIMECODE): lambda: (
+            ("video_blocks.is_seek_sync", SeekSyncMode.TIMECODE): lambda: (
                 mode == SeekSyncMode.TIMECODE
             )
         }[command]

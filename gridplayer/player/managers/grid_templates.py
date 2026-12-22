@@ -18,17 +18,27 @@ class GridTemplatesManager(ManagerBase):
     name = "grid_templates"
 
     @property
-    def commands(self):
+    def does(self):
         return {
-            "is_grid_fixed_custom": self.is_grid_fixed_custom,
-            "set_own_grid_template": self.cmd_set_own,
-            "is_own_grid_template": self.is_own,
-            "save_grid_template": self.cmd_save,
-            "can_save_grid_template": self.can_save,
-            "delete_grid_template": self.cmd_delete,
-            "delete_all_grid_templates": self.cmd_delete_all,
-            "menu_generator_own_grid_templates": self.menu_generator_own,
-            "menu_generator_delete_grid_template": self.menu_generator_delete,
+            "set_own": self.cmd_set_own,
+            "save": self.cmd_save,
+            "delete": self.cmd_delete,
+            "delete_all": self.cmd_delete_all,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "is_custom_size": self.is_grid_fixed_custom,
+            "is_own": self.is_own,
+            "can_save": self.can_save,
+        }
+
+    @property
+    def menus(self):
+        return {
+            "own_menu": self.menu_generator_own,
+            "delete_menu": self.menu_generator_delete,
         }
 
     def _own(self) -> list[tuple[int, OwnGridTemplate]]:
@@ -121,8 +131,8 @@ class GridTemplatesManager(ManagerBase):
             {
                 "title": own.name,
                 "icon": grid_template_icon(own.template),
-                "func": ("set_own_grid_template", index),
-                "check_if": ("is_own_grid_template", index),
+                "func": ("grid_templates.set_own", index),
+                "check_if": ("grid_templates.is_own", index),
                 "is_choice": True,
             }
             for index, own in self._own()
@@ -152,7 +162,7 @@ class GridTemplatesManager(ManagerBase):
             {
                 "title": template.name,
                 "icon": grid_template_icon(template.template),
-                "func": ("delete_grid_template", index),
+                "func": ("grid_templates.delete", index),
             }
             for index, template in own
         ]
@@ -164,7 +174,7 @@ class GridTemplatesManager(ManagerBase):
                 {
                     "title": translate("Actions", "Delete All"),
                     "icon": "trash",
-                    "func": "delete_all_grid_templates",
+                    "func": "grid_templates.delete_all",
                 },
             ]
 

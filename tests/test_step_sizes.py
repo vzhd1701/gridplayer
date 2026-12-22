@@ -251,15 +251,15 @@ class TestTheSeekActions:
     def test_one_seeks_the_active_video_by_its_step(self, name, step):
         action = ACTIONS[name]
 
-        assert action["func"] == ("active", "manual_seek", "seek_step", *step)
-        assert action["value_getter"] == ("seek_step_label", step[0])
+        assert action["func"] == ("active_block.do", "manual_seek", "seek_step", *step)
+        assert action["value_getter"] == ("video_blocks.get_seek_step_label", step[0])
 
     @pytest.mark.parametrize(("name", "step"), SEEK_ACTIONS.items())
     def test_one_for_all_seeks_every_video_by_its_step(self, name, step):
         action = ACTIONS[f"{name}.all"]
 
-        assert action["func"] == ("all_seek_step", *step)
-        assert action["value_getter"] == ("seek_step_label", step[0])
+        assert action["func"] == ("video_blocks.seek_step", *step)
+        assert action["value_getter"] == ("video_blocks.get_seek_step_label", step[0])
 
     @pytest.mark.parametrize(("name", "step"), SEEK_ACTIONS.items())
     def test_the_menu_puts_the_step_in_the_title(self, name, step):
@@ -273,10 +273,10 @@ class TestTheSeekActions:
         assert title == _action_title(ACTIONS[f"{name}.all"])
 
     def test_the_manager_has_what_they_call(self):
-        commands = VideoBlocksManager.commands.fget(Mock())
+        asks = VideoBlocksManager.asks.fget(Mock())
 
-        assert "all_seek_step" in commands
-        assert commands["seek_step_label"] is seek_step_label
+        assert "seek_step" in VideoBlocksManager.does.fget(Mock())
+        assert asks["get_seek_step_label"] is seek_step_label
 
 
 class TestZoomStepsOfAShare:

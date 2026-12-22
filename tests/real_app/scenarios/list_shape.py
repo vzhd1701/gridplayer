@@ -39,7 +39,7 @@ def scenario(d):
     d.check("not kept as picked", b.video_params.aspect_ratio == "")
     d.check(
         "the list's item says it",
-        _title(d, b, "active_list_aspect_ratio_title") == "4:3 (list)",
+        _title(d, b, "active_block.get_list_aspect_ratio_title") == "4:3 (list)",
     )
 
     _next(d, b, "b.mp4")
@@ -47,7 +47,7 @@ def scenario(d):
     d.check("not kept as picked", b.video_params.crop_ratio == "")
     d.check(
         "the list's item says it",
-        _title(d, b, "active_list_crop_ratio_title") == "1:1 (list)",
+        _title(d, b, "active_block.get_list_crop_ratio_title") == "1:1 (list)",
     )
 
     d.act(b, "crop.top.more")

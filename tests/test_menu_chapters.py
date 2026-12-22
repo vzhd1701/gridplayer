@@ -100,7 +100,7 @@ class TestWhatTheyCall:
             ("seek.next_chapter.all", "chapters.next"),
             ("loop.chapter.all", "chapters.loop"),
         ):
-            assert ACTIONS[name]["func"] == ("all", method), name
+            assert ACTIONS[name]["func"] == ("video_blocks.do", method), name
             assert is_block_command(method), name
 
     def test_jumps_on_the_active_video_are_seeks_the_others_follow(self):

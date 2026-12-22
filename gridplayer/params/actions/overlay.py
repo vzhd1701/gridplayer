@@ -19,8 +19,8 @@ OVERLAY_ACTIONS = MappingProxyType(
             name: {
                 "title": later.choice(choices.overlay_shows, show),
                 "icon": "empty",
-                "func": ("set_overlay_show", show),
-                "check_if": ("is_overlay_show_set_to", show),
+                "func": ("video_blocks.set_overlay_show", show),
+                "check_if": ("video_blocks.is_overlay_show", show),
                 "is_choice": True,
             }
             for name, show in _OVERLAY_SHOW_ITEMS
@@ -30,20 +30,20 @@ OVERLAY_ACTIONS = MappingProxyType(
         "overlay.disable": {
             "title": later.translate("Playlist Settings", "Disable Overlay"),
             "icon": "empty",
-            "func": "toggle_disable_overlay",
-            "check_if": "is_disable_overlay",
+            "func": "video_blocks.toggle_overlay_off",
+            "check_if": "video_blocks.is_overlay_off",
         },
         "overlay.hide_after_timeout": {
             "title": later.translate("Playlist Settings", "Hide overlay after timeout"),
             "icon": "empty",
-            "func": "toggle_overlay_hide_on_timeout",
-            "check_if": "is_overlay_hide_on_timeout",
+            "func": "video_blocks.toggle_overlay_hide_on_timeout",
+            "check_if": "video_blocks.is_overlay_hide_on_timeout",
         },
         "overlay.border": {
             "title": later.translate("Playlist Settings", "Border on active video"),
             "icon": "empty",
-            "func": "toggle_show_overlay_border",
-            "check_if": "is_show_overlay_border",
+            "func": "video_blocks.toggle_overlay_border",
+            "check_if": "video_blocks.is_overlay_border",
         },
     }
 )

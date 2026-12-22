@@ -23,10 +23,15 @@ class DuplicateManager(ManagerBase):
     connections = (("warning", "dialogs.warning"),)
 
     @property
-    def commands(self):
+    def does(self):
         return {
-            "is_active_duplicable": self.is_active_duplicable,
             "duplicate_active": self.cmd_duplicate_active,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "can_duplicate_active": self.is_active_duplicable,
         }
 
     def is_active_duplicable(self) -> bool:

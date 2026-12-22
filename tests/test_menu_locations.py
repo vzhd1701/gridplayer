@@ -128,11 +128,13 @@ class TestWhereTheyAre:
         ]
 
     def test_only_one_of_the_submenus_shows_for_a_video(self):
-        assert {ACTIONS[a]["show_if"] for a in FILE_ACTIONS} == {"is_active_file"}
+        assert {ACTIONS[a]["show_if"] for a in FILE_ACTIONS} == {
+            "locations.active_is_file"
+        }
         assert [ACTIONS[a]["show_if"] for a in URL_ACTIONS] == [
-            "is_active_url",
-            "is_active_url_at_time",
-            "is_active_web_url",
+            "locations.active_is_url",
+            "locations.active_has_url_at_time",
+            "locations.active_is_web_url",
         ]
 
     def test_none_has_a_key_of_its_own(self):

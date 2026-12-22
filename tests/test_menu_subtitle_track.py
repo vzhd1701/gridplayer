@@ -19,6 +19,7 @@ from gridplayer.params.menu import SECTIONS
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.utils.track_language import language_name
 from gridplayer.vlc_player.static import SubtitleTrack
+from tests.conftest import named_commands
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -230,7 +231,7 @@ class TestWhatIsTicked:
     def test_off_where_nothing_was_asked_for(self):
         menu = _manager(selection=SubtitleDisabled()).menu_generator_subtitle_track()
 
-        assert _row(menu, "Off")["check_if"] == "is_active_subtitle_disabled"
+        assert _row(menu, "Off")["check_if"] == "active_block.is_subtitle_disabled"
 
     @pytest.mark.parametrize(
         ("selection", "expected"),
@@ -268,10 +269,12 @@ def _is_ticked(manager, check_if):
     if check_if is None:
         return False
 
-    if isinstance(check_if, tuple):
-        return manager.commands[check_if[0]](*check_if[1:])
+    commands = named_commands(manager)
 
-    return manager.commands[check_if]()
+    if isinstance(check_if, tuple):
+        return commands[check_if[0]](*check_if[1:])
+
+    return commands[check_if]()
 
 
 class TestFilesKeptBesideTheVideo:
@@ -393,7 +396,7 @@ class TestTheSitesSubtitles:
             "Auto-Translated...",
         ]
         assert _row(menu, "Portuguese (auto-translated)")["check_if"] == (
-            "is_active_subtitle_site",
+            "active_block.is_subtitle_site",
             "pt-PT",
             "translated",
         )
@@ -401,15 +404,15 @@ class TestTheSitesSubtitles:
     def test_the_rest_are_picked_from_a_box(self):
         row = _row(self._menu().menu_generator_subtitle_track(), "Auto-Translated...")
 
-        assert row["func"] == ("active", "subtitles.translations_dialog")
+        assert row["func"] == ("active_block.do", "subtitles.translations_dialog")
 
     def test_a_row_shows_that_one(self):
         row = _row(
             self._menu().menu_generator_subtitle_track(), "English (auto-generated)"
         )
 
-        assert row["func"] == ("active", "subtitles.show_site", "en", "auto")
-        assert row["check_if"] == ("is_active_subtitle_site", "en", "auto")
+        assert row["func"] == ("active_block.do", "subtitles.show_site", "en", "auto")
+        assert row["check_if"] == ("active_block.is_subtitle_site", "en", "auto")
 
     def test_the_one_picked_is_ticked(self):
         manager = self._menu(selection=SubtitleSite(language="en", source=AUTO))

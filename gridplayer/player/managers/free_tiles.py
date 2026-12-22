@@ -112,11 +112,21 @@ class FreeTilesManager(LayoutDragManager):
         self._locks = TileLocks(self.parent())
 
     @property
+    def does(self):
+        return {
+            "toggle_snap": self.toggle_tile_snap,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "is_snap": self.is_tile_snap,
+        }
+
+    @property
     def commands(self):
         return {
             "is_tile_pressed": self.is_tile_pressed,
-            "is_tile_snap": self.is_tile_snap,
-            "toggle_tile_snap": self.toggle_tile_snap,
             "tile_snaps": self.tile_snaps,
             "set_tile_snaps": self.set_tile_snaps,
             "tile_drag_of": self.tile_drag_of,

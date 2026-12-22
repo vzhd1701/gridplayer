@@ -85,7 +85,7 @@ def scenario(d):
 
     d.act(d.cells[0], "single_mode.strip.swap")
     d.pump(0.5)
-    d.check("strip on", d.ctx.commands.is_single_mode_strip_set_to(StripMode.SWAP))
+    d.check("strip on", d.ask("single_mode.is_strip", StripMode.SWAP))
     d.check("all in sight", all(c.isVisible() for c in d.cells))
     boxes = _boxes(d)
     d.check("the first big", boxes[0] == (0, 0, STRIP_LINE, HEIGHT), boxes)
@@ -111,7 +111,7 @@ def scenario(d):
     d.ctx.active_block = d.cells[2]
     d.check(
         "the strip's one's menu: Show Big and Leave Single Mode",
-        d.ctx.commands.is_active_in_strip()
+        d.ask("single_mode.active_is_in_strip")
         and not d.ctx.actions["single_mode.show_big"].is_skipped
         and not d.ctx.actions["single_mode.toggle"].is_skipped,
     )

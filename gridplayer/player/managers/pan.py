@@ -41,7 +41,9 @@ class PanManager(ManagerBase):
 
     @property
     def commands(self):
-        return {"is_pan_press": self.is_pan_press}
+        return {
+            "is_pan_press": self.is_pan_press,
+        }
 
     @property
     def event_map(self):

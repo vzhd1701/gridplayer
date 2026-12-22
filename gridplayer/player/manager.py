@@ -5,6 +5,10 @@ from gridplayer.utils.command_helpers import AND, NOT, OR
 
 
 class Commands:
+    """The managers' commands. The actions and the menus name one with its
+    manager, `resolve("grid.undo")`; code calls one by its bare name,
+    `commands.layout_order()`."""
+
     def __init__(self):
         self._commands = {}
 
@@ -152,14 +156,18 @@ class ManagersManager(QObject):
         return getattr(owner, function)
 
     def _register_commands(self, manager_name, manager):
-        try:
-            command_collisions = set(self._context.commands) & set(manager.commands)
-        except AttributeError:
-            return
+        for commands in (
+            *(
+                {f"{manager_name}.{name}": command for name, command in named.items()}
+                for named in (manager.does, manager.asks, manager.menus)
+            ),
+            manager.commands,
+        ):
+            command_collisions = set(self._context.commands) & set(commands)
 
-        if command_collisions:
-            raise ValueError(
-                f"{manager_name} has conflicting commands: {command_collisions}"
-            )
+            if command_collisions:
+                raise ValueError(
+                    f"{manager_name} has conflicting commands: {command_collisions}"
+                )
 
-        self._context.commands.update(manager.commands)
+            self._context.commands.update(commands)

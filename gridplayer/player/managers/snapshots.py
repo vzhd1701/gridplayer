@@ -29,12 +29,17 @@ class SnapshotsManager(ManagerBase):
         return self._snapshots
 
     @property
-    def commands(self):
+    def does(self):
         return {
-            "save_snapshot": self.cmd_save_snapshot,
-            "delete_snapshot": self.cmd_delete_snapshot,
-            "load_snapshot": self.cmd_load_snapshot,
-            "is_snapshot_exists": self.is_snapshot_exists,
+            "save": self.cmd_save_snapshot,
+            "delete": self.cmd_delete_snapshot,
+            "load": self.cmd_load_snapshot,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "has": self.is_snapshot_exists,
         }
 
     def cmd_save_snapshot(self, _id):

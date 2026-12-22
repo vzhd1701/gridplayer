@@ -131,7 +131,7 @@ class Driver:
         self.pump()
 
     def run(self, block, *command):
-        """Run a command as the menus name it: ("active", "loop.reset")."""
+        """Run a command as the menus name it: ("active_block.do", "loop.reset")."""
 
         self.ctx.active_block = block
         self._step(f"command {command!r}")
@@ -139,9 +139,15 @@ class Driver:
         self.pump()
         return result
 
+    def ask(self, command: str, *args):
+        """What a command answers, as the menus ask it for a tick:
+        ask("grid.is_mode", GridMode.FREE). The active cell stays."""
+
+        return self.ctx.commands.resolve((command, *args))()
+
     def menu(self, block, generator: str) -> list[str]:
         """The titles of a menu made as it is opened, as the viewer sees it:
-        "menu_generator_audio_track" and the like in ActiveBlockManager."""
+        "active_block.audio_track_menu" and the like (see a manager's `menus`)."""
 
         titles = [title for title, _ in self._menu(block, generator)]
         self._step(f"menu {generator}", items=titles)

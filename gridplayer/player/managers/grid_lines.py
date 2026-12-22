@@ -57,10 +57,22 @@ class GridLinesManager(LayoutDragManager):
         self._is_pointer_out = False
 
     @property
+    def does(self):
+        return {
+            "toggle_shown": self.toggle_show_on_hover,
+            "toggle_snap": self.toggle_snapping,
+        }
+
+    @property
+    def asks(self):
+        return {
+            "is_shown": self.is_show_on_hover,
+            "is_snap": self.is_snapping,
+        }
+
+    @property
     def commands(self):
         return {
-            "is_show_grid_lines": self.is_show_on_hover,
-            "toggle_show_grid_lines": self.toggle_show_on_hover,
             "is_grid_line_snap": self.is_snapping,
             "toggle_grid_line_snap": self.toggle_snapping,
         }

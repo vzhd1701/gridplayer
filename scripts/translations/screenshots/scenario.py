@@ -1158,7 +1158,7 @@ def _parameters(
 
     manager = d.player._managers_inst["video_parameters"]
     picked_state = manager._picked_state
-    commands = d.ctx.commands
+    resolve = d.ctx.commands.resolve
     seen = set()
 
     def new(text):
@@ -1253,9 +1253,18 @@ def _parameters(
         """With every sync on: their switches' tips. Then put back, the
         playlist's own settings too, which the Playlist window shows."""
         toggles = [
-            (commands.is_view_sync, commands.toggle_view_sync),
-            (commands.is_pause_sync, commands.toggle_pause_sync),
-            (commands.is_rate_sync, commands.toggle_rate_sync),
+            (
+                resolve("video_blocks.is_view_sync"),
+                resolve("video_blocks.toggle_view_sync"),
+            ),
+            (
+                resolve("video_blocks.is_pause_sync"),
+                resolve("video_blocks.toggle_pause_sync"),
+            ),
+            (
+                resolve("video_blocks.is_rate_sync"),
+                resolve("video_blocks.toggle_rate_sync"),
+            ),
         ]
         were = [is_on() for is_on, _toggle in toggles]
         seek_mode = d.ctx.seek_sync_mode
@@ -1264,7 +1273,7 @@ def _parameters(
         for is_on, toggle in toggles:
             if not is_on():
                 toggle()
-        commands.set_seek_sync_mode(SeekSyncMode.PERCENT)
+        resolve(("video_blocks.set_seek_sync", SeekSyncMode.PERCENT))()
         d.pump(0.5)
         try:
             tabs(shown, "parameters-synced")
@@ -1272,7 +1281,7 @@ def _parameters(
             for (is_on, toggle), was in zip(toggles, were):
                 if is_on() != was:
                     toggle()
-            commands.set_seek_sync_mode(seek_mode)
+            resolve(("video_blocks.set_seek_sync", seek_mode))()
             PlaylistSettings().replace(overrides)
             d.pump(0.5)
 

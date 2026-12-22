@@ -13,14 +13,14 @@ def scenario(d):
     b = d.wait_for_cell("feature.mkv")
 
     d.wait(1)
-    d.choose(b, "menu_generator_audio_track", "Detect Audio Files")
+    d.choose(b, "active_block.audio_track_menu", "Detect Audio Files")
     d.wait_until(lambda: b.audio.discovered_files, "the commentary is found")
-    d.choose(b, "menu_generator_audio_track", "feature.commentary.m4a")
+    d.choose(b, "active_block.audio_track_menu", "feature.commentary.m4a")
     d.wait_until(lambda: b.video_params.external_audio, "the commentary plays")
 
     d.wait(4)
     before = b.time
-    d.choose(b, "menu_generator_subtitle_track", "French")
+    d.choose(b, "active_block.subtitle_track_menu", "French")
     d.wait(1.5)
 
     # VLC's clock steps back a little on any track change; this is seconds

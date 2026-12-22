@@ -542,8 +542,8 @@ class TestTheAction:
     def test_it_asks_the_active_video(self):
         action = ACTIONS["video.screenshot"]
 
-        assert action["func"] == ("active", "screenshot.take")
-        assert action["show_if"] == "is_active_has_video"
+        assert action["func"] == ("active_block.do", "screenshot.take")
+        assert action["show_if"] == "active_block.has_video"
 
     def test_it_is_not_one_of_the_grid_snapshots(self):
         """Those are saved layouts, a different thing with a similar name."""
@@ -567,8 +567,8 @@ class TestTheActionForAll:
     def test_it_asks_every_video_quietly(self):
         action = ACTIONS["video.screenshot.all"]
 
-        assert action["func"] == ("all", "screenshot.take", True)
-        assert action["show_if"] == "is_any_videos_have_video"
+        assert action["func"] == ("video_blocks.do", "screenshot.take", True)
+        assert action["show_if"] == "video_blocks.any_has_video"
 
     def test_it_reaches_every_video(self):
         assert is_block_command("screenshot.take")

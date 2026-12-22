@@ -21,15 +21,15 @@ def scenario(d):
     )
     playing = dubs.stream.audio_language_playing
     other = "en" if playing == "es" else "es"
-    d.menu(dubs, "menu_generator_audio_track")
+    d.menu(dubs, "active_block.audio_track_menu")
 
-    d.choose(dubs, "menu_generator_audio_track", NAMES[other])
+    d.choose(dubs, "active_block.audio_track_menu", NAMES[other])
     d.wait_until(
         lambda: dubs.stream.audio_language_playing == other and dubs.is_playable,
         f"{NAMES[other]} plays",
     )
 
-    d.choose(dubs, "menu_generator_stream_quality", "180p")
+    d.choose(dubs, "active_block.stream_quality_menu", "180p")
     d.wait_until(
         lambda: dubs.stream.quality_playing.startswith("180p") and dubs.is_playable,
         "180p plays",
