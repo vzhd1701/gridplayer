@@ -2091,6 +2091,7 @@ class VideoBlock(QWidget):
         # it again by itself: a reconnect counting down, a link still being
         # resolved, a list being read, the next item of its list (below)
         self.recovery.drop_retries()
+        self.stream.stop_auto_reload()
         self.time_ahead.cancel()
         self.navigation.is_waiting_for_list_read = False
 
@@ -2370,6 +2371,7 @@ class VideoBlock(QWidget):
         # back here as the cell's first
         if not is_first_video:
             self.recovery.drop_retries()
+            self.stream.stop_auto_reload()
             self._has_item_played = False
 
         # Shut down current video
@@ -2639,6 +2641,8 @@ class VideoBlock(QWidget):
         self.loop.set_end_time(self.video_params.loop_end)
         self.set_rate(self.video_params.rate, is_silent=True)
 
+        # for a live stream only: gone on from one, or over, it isn't any more
+        self.stream.stop_auto_reload()
         self.stream.set_reload_timer(self.video_params.auto_reload_timer_min)
 
         self.video_params.video_track_id = self.video_driver.cur_video_track_id

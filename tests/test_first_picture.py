@@ -467,3 +467,14 @@ def test_cell_shows_its_overlay_on_the_load_with_nothing_to_wait_for(mocker):
     VideoBlock.load_video_finish(block)
 
     block.overlay.show.assert_called_once()
+
+
+def test_a_stream_loaded_is_reloaded_by_its_timer_only_if_live_still(mocker):
+    """The same link, no live stream any more: only a live one's time is
+    set, so the timer of before is stopped first."""
+    block = mocker.Mock()
+
+    VideoBlock.load_video_finish(block)
+
+    names = [name for name, *_ in block.stream.method_calls]
+    assert names.index("stop_auto_reload") < names.index("set_reload_timer")

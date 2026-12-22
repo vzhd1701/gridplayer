@@ -78,6 +78,12 @@ class StreamControl(VideoBlockPart):
 
         self._adapt_timer.stop()
 
+    def stop_auto_reload(self):
+        """Not opened again by itself any more, until a live stream loads: see
+        set_reload_timer. Its time stays set."""
+
+        self._reload_timer.stop()
+
     def proxy_failure(self) -> ProxyFailure | None:
         failures = [
             failure

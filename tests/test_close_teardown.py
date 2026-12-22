@@ -517,3 +517,39 @@ class TestPausedWhileLoading:
         loading.set_pause(False)
 
         loading._start_load.assert_called_once()
+
+
+@pytest.mark.parametrize("how", ["stopped", "another video"])
+def test_a_cell_done_with_a_live_stream_is_not_reloaded_by_its_timer(
+    cell, tmp_path, how
+):
+    """Auto Reload is a live stream's: its timer went on, and opened what the
+    cell had on next again, over and over."""
+    block, _ = cell
+    first, second = tmp_path / "a.mp4", tmp_path / "b.mp4"
+    first.touch()
+    second.touch()
+    _playing(block, first)
+    # what comes next not loaded yet, or never
+    block.load_video_finish = lambda: None
+    block.stream._reload_timer.start(60_000)
+
+    if how == "stopped":
+        block.stop_playback()
+    else:
+        block.navigation.switch_to(second)
+
+    assert not block.stream._reload_timer.isActive()
+
+
+def test_a_live_stream_reloaded_is_reloaded_by_its_timer_still(cell, tmp_path):
+    block, _ = cell
+    path = tmp_path / "a.mp4"
+    path.touch()
+    _playing(block, path)
+    block.load_video_finish = lambda: None
+    block.stream._reload_timer.start(60_000)
+
+    block.reload()
+
+    assert block.stream._reload_timer.isActive()
