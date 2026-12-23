@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import QApplication, QComboBox
 
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.dialogs.settings import SettingsDialog
+from gridplayer.mpv_player import abilities
 from gridplayer.params import env
 from gridplayer.params.settings_fields import advanced, choices
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
@@ -47,6 +48,8 @@ def libs(monkeypatch):
     monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "windows")
     # whatever the machine running the tests has
     monkeypatch.setattr(compositor_linux, "_cached", True)
+    monkeypatch.setattr(abilities, "known", lambda: None)
+    monkeypatch.setattr(abilities, "ask", lambda mpv_module: None)
 
     return problems
 
