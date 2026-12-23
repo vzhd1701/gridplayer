@@ -9,6 +9,7 @@ import pytest
 from PyQt6 import sip
 from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 
+from gridplayer.models import read_what_fits as read_what_fits_module
 from gridplayer.models.audio_selection import AudioExternal
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.file_bookmarks import FileBookmarks
@@ -25,6 +26,7 @@ from gridplayer.models.video import Video
 from gridplayer.params.static import (
     AudioChannelMode,
     GridMode,
+    OverlayPart,
     OverlayShow,
     SeekSyncMode,
     UnsavedChangesMode,
@@ -729,6 +731,7 @@ def test_load_playlist_file_accepts_empty_template(tmp_path, mocker):
     errors = []
     loaded = []
     manager.error.connect(errors.append)
+    manager.warning.connect(errors.append)
     manager.playlist_file_loaded.connect(loaded.append)
 
     manager.load_playlist_file(path)
@@ -758,6 +761,7 @@ def test_load_playlist_file_accepts_header_only_empty_playlist(tmp_path, mocker)
     errors = []
     loaded = []
     manager.error.connect(errors.append)
+    manager.warning.connect(errors.append)
     manager.playlist_file_loaded.connect(loaded.append)
 
     manager.load_playlist_file(path)
@@ -1490,7 +1494,6 @@ def test_playlist_parse_json_skips_invalid_videos():
                 "version": 1,
                 "videos": [
                     {"uri": "http://example.com/good.mp4"},
-                    {"uri": "http://example.com/bad.mp4", "rate": "nope"},
                     "not-an-object",
                     {"uri": 123},
                     {"no_uri": True},
@@ -1504,6 +1507,215 @@ def test_playlist_parse_json_skips_invalid_videos():
         "http://example.com/good.mp4",
         "http://example.com/also-good.mp4",
     ]
+
+
+def _parsed_with(videos=(), snapshots=None, **settings) -> Playlist:
+    doc = {
+        "format": FORMAT_ID,
+        "version": FORMAT_VERSION,
+        "settings": {"overlay_timeout": 7, **settings},
+        "videos": list(videos),
+    }
+    if snapshots is not None:
+        doc["snapshots"] = snapshots
+    return Playlist.parse(json.dumps(doc))
+
+
+class TestWhatCantBeReadIsLeftOut:
+    """A choice of a newer version, or a number edited wrong: one turned the
+    whole playlist down, or took its video away."""
+
+    A, B = "http://example.com/a.mp4", "http://example.com/b.mp4"
+
+    @pytest.mark.parametrize(
+        "wrong",
+        [{"end_action": "of_a_newer_one"}, {"scale": 99}, {"crop": [1, 2, "x", 4]}],
+    )
+    def test_of_a_video(self, wrong):
+        first, second = _parsed_with(
+            [{"uri": self.A, "rate": 2.0, **wrong}, {"uri": self.B}]
+        ).videos
+
+        name = next(iter(wrong))
+        assert (first.uri, second.uri) == (self.A, self.B)
+        assert first.rate == 2.0
+        assert getattr(first, name) == getattr(Video(uri=self.A), name)
+
+    @pytest.mark.parametrize(
+        ("name", "value"),
+        [("seek_sync_mode", "of_a_newer_one"), ("zoom_step", "abc")],
+    )
+    def test_of_the_settings(self, name, value):
+        playlist = _parsed_with([{"uri": self.A}], **{name: value})
+
+        assert getattr(playlist, name) is None
+        assert playlist.overlay_timeout == 7
+        assert len(playlist.videos) == 1
+
+    def test_of_the_new_videos_settings(self):
+        defaults = _parsed_with(
+            video_defaults={"end_action": "of_a_newer_one", "muted": True}
+        ).video_defaults
+
+        assert defaults.end_action is None
+        assert defaults.muted is True
+
+    def test_one_of_several(self):
+        playlist = _parsed_with(overlay_parts=["title", "of_a_newer_one", "time"])
+
+        assert set(playlist.overlay_parts) == {OverlayPart.TITLE, OverlayPart.TIME}
+
+    def test_none_of_several_is_not_none_to_show(self):
+        """It hid the whole overlay."""
+
+        playlist = _parsed_with(overlay_parts=["of_a_newer_one", "of_another"])
+
+        assert playlist.overlay_parts is None
+
+    def test_a_video_has_the_defaults_of_its_own_playlist(self):
+        """It had those of the playlist open before."""
+
+        PlaylistSettings().set("video_defaults/end_action", VideoEndAction.NEXT_FILE)
+        PlaylistSettings().set("video_defaults/rate", 3.0)
+        video = {"uri": self.A, "end_action": "of_a_newer_one"}
+
+        own = _parsed_with([video], video_defaults={"end_action": "pause"}).videos[0]
+        plain = _parsed_with([video]).videos[0]
+
+        assert own.end_action is VideoEndAction.PAUSE
+        assert plain.end_action is Settings().get("video_defaults/end_action")
+        assert plain.rate == 1.0
+        # and a new one, those of the playlist open, as before
+        assert Video(uri=self.A).end_action is VideoEndAction.NEXT_FILE
+
+    @pytest.mark.parametrize("params", ["null", "5", "[]", "{not json"])
+    def test_settings_that_are_none_are_still_turned_down(self, params):
+        with pytest.raises(ValueError):  # noqa: PT011
+            Playlist.parse(f"#GRIDPLAYER\n#P:{params}\n{self.A}\n")
+
+    def test_a_default_out_of_range_is_left_out_too(self):
+        """It took the place of the video's own, as wrong."""
+
+        wrong = {"rate": 99, "scale": 99}
+        playlist = _parsed_with([{"uri": self.A, **wrong}], video_defaults=wrong)
+
+        assert playlist.videos[0].rate == 1.0
+        assert playlist.videos[0].scale == 1.0
+        assert not Playlist.parse(playlist.dumps()).left_out
+
+    @pytest.mark.parametrize("key", ["audio", "subtitle"])
+    @pytest.mark.parametrize("file", [{}, {"file": 5}])
+    def test_a_file_picked_that_is_none(self, key, file):
+        """The playlist didn't open, nor say why."""
+
+        name = f"{key}_selection"
+        picked = {name: {"kind": "external", **file}}
+        playlist = _parsed_with([{"uri": self.A, "rate": 2.0, **picked}])
+
+        assert playlist.videos[0].rate == 2.0
+        assert playlist.left_out == (f"{self.A}.{name}",)
+
+    @pytest.mark.parametrize("name", ["external_audio", "external_subtitles"])
+    @pytest.mark.parametrize("files", [5, [5]])
+    def test_files_beside_a_video_that_are_none(self, name, files):
+        playlist = _parsed_with([{"uri": self.A, name: files}])
+
+        assert getattr(playlist.videos[0], name) == getattr(Video(uri=self.A), name)
+        assert playlist.left_out == (f"{self.A}.{name}",)
+
+    @pytest.mark.parametrize(
+        ("wrong", "left_out"),
+        [
+            ({"videos": ["none"]}, "videos.0"),
+            ({"videos": [{"uri": 5}]}, "5"),
+            ({"lists": 5}, "lists"),
+            ({"lists": [{"id": "bad"}]}, "lists.0"),
+            ({"lists": [{"items": [{"uri": A}, {}]}]}, "lists.0.items"),
+            ({"bookmarks": 5}, "bookmarks"),
+            ({"bookmarks": [{"uri": A}]}, "bookmarks.0"),
+            (
+                {"bookmarks": [{"uri": A, "bookmarks": [{"time_ms": "abc"}]}]},
+                "bookmarks.0.bookmarks.0",
+            ),
+        ],
+    )
+    def test_what_goes_whole_is_told_of(self, wrong, left_out):
+        """Gone from the file once saved, with nothing said."""
+
+        doc = json.dumps({"format": FORMAT_ID, **wrong})
+
+        assert Playlist.parse(doc).left_out == (left_out,)
+
+    def test_a_file_that_is_gone_is_not(self, tmp_path):
+        playlist = _parsed_with([{"uri": str(tmp_path / "gone.mp4")}])
+
+        assert playlist.videos == []
+        assert playlist.left_out == ()
+
+    def test_a_tile_gone_wrong_takes_the_tiles_with_it(self):
+        """A box with three edges would break the grid later."""
+
+        state = _parsed_with(
+            grid_state={
+                "rows": 5,
+                "tiles": [{"video_id": "a", "box": [0, 0, "x", 1]}],
+            }
+        ).grid_state
+
+        assert state.tiles == []
+        assert state.rows == 5
+
+    def test_of_a_snapshot(self):
+        videos = [{"uri": self.A, "end_action": "of_a_newer_one"}, {"uri": self.B}]
+        snapshots = _parsed_with(
+            snapshots={"1": {"grid_state": {}, "videos": videos}, "x": {}}
+        ).snapshots
+
+        assert [video.uri for video in snapshots[1].videos] == [self.A, self.B]
+        assert list(snapshots) == [1]
+
+    @pytest.mark.parametrize("wrong", [{"uri": 5}, {"id": "bad"}])
+    def test_a_snapshot_goes_with_a_video_it_cant_tell(self, wrong):
+        """Short of one, or with one of another id, it can't be loaded."""
+
+        videos = [{"uri": self.A}, {"uri": self.B, **wrong}]
+        playlist = _parsed_with(snapshots={"1": {"grid_state": {}, "videos": videos}})
+
+        assert playlist.snapshots == {}
+        assert playlist.left_out == ("snapshots.1",)
+
+    def test_each_video_of_a_snapshot_is_read_on_its_own(self, mocker):
+        """All of them read again for each value left out took half a minute."""
+
+        read = mocker.spy(read_what_fits_module.logging, "getLogger")
+        validated = mocker.patch.object(
+            Playlist, "model_validate", side_effect=Playlist.model_validate
+        )
+        video = {"uri": self.A, "end_action": "of_a_newer_one"}
+        snapshot = {"grid_state": {}, "videos": [video] * 20}
+        playlist = _parsed_with(snapshots={"1": snapshot, "2": snapshot})
+
+        assert len(playlist.left_out) == read.call_count == 40
+        assert validated.call_count == 1
+
+    def test_in_a_playlist_of_an_older_version(self):
+        playlist = Playlist.parse(
+            "#GRIDPLAYER\n"
+            '#P:{"seek_sync_mode": "of_another", "overlay_timeout": 7}\n'
+            '#V0:{"end_action": "of_another", "rate": 2.0}\n'
+            f"{self.A}\n"
+        )
+
+        assert playlist.overlay_timeout == 7
+        assert playlist.videos[0].rate == 2.0
+
+    def test_the_log_says_what(self, caplog):
+        _parsed_with([{"uri": self.A, "scale": 99}], zoom_step="abc")
+
+        assert [r.getMessage().split(" (")[0] for r in caplog.records] == [
+            "Left out, can't be read: zoom_step",
+            f"Left out, can't be read: {self.A}.scale",
+        ]
 
 
 def test_playlist_parse_json_rejects_non_object_settings():
@@ -1541,9 +1753,10 @@ def test_load_playlist_file_rejects_newer_version(tmp_path, mocker):
     manager.load_playlist.assert_not_called()
 
 
-def test_load_playlist_file_rejects_invalid_settings(tmp_path, mocker):
+def test_load_playlist_file_opens_with_a_setting_it_cant_read(tmp_path, mocker):
     manager, _parent = _make_manager()
     mocker.patch.object(manager, "load_playlist", return_value=True)
+    mocker.patch.object(manager, "_make_playlist", return_value=Playlist(videos=[]))
 
     path = tmp_path / "bad.gpls"
     path.write_text(
@@ -1551,20 +1764,51 @@ def test_load_playlist_file_rejects_invalid_settings(tmp_path, mocker):
             {
                 "format": FORMAT_ID,
                 "version": 1,
-                "settings": {"overlay_timeout": "nope"},
+                "settings": {"overlay_timeout": "nope", "zoom_step": 15},
             }
         ),
         encoding="utf-8",
     )
 
-    errors = []
+    errors, warnings = [], []
     manager.error.connect(errors.append)
+    manager.warning.connect(warnings.append)
 
     manager.load_playlist_file(path)
 
-    assert len(errors) == 1
-    assert "Invalid playlist format!" in errors[0]
-    manager.load_playlist.assert_not_called()
+    assert errors == []
+    assert len(warnings) == 1
+    assert str(path) in warnings[0]
+    opened = manager.load_playlist.call_args[0][0]
+    assert opened.overlay_timeout is None
+    assert opened.zoom_step == 15
+
+
+@pytest.mark.parametrize(
+    "mode",
+    [UnsavedChangesMode.AUTO_SAVE_DISCARD, UnsavedChangesMode.AUTO_SAVE_ASK],
+)
+def test_whats_left_out_is_not_saved_over_without_asking(tmp_path, mocker, mode):
+    manager, _parent = _make_manager()
+    mocker.patch.object(manager, "load_playlist", return_value=True)
+    mocker.patch.object(manager, "_make_playlist", return_value=Playlist(videos=[]))
+    mocker.patch.object(manager, "_is_playlist_changed", return_value=True)
+    asked = mocker.patch.object(manager, "_ask_playlist_save", return_value=True)
+    PlaylistSettings().set("playlist/unsaved_changes", mode)
+
+    path = tmp_path / "newer.gpls"
+    newer = {"format": FORMAT_ID, "settings": {"zoom_step": "of a newer one"}}
+    path.write_text(json.dumps(newer), encoding="utf-8")
+    manager.load_playlist_file(path)
+
+    assert manager.check_playlist_save()
+    asked.assert_called_once()
+    assert json.loads(path.read_text(encoding="utf-8")) == newer
+
+    # saved by the viewer, it is as any other from then on
+    manager._write_playlist(Playlist(videos=[]), path)
+    assert manager.check_playlist_save()
+    asked.assert_called_once()
 
 
 def test_playlist_dump_relative_external_audio(tmp_path):

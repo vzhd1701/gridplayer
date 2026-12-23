@@ -1,25 +1,38 @@
 import json
 import logging
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Annotated, Any, NoReturn
 
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    PrivateAttr,
+    ValidationError,
+    model_validator,
+)
 from pydantic_extra_types.color import Color
 
 from gridplayer.models.audio_effects import Levelling
 from gridplayer.models.audio_selection import AudioExternal
+from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.models.grid_state import GridState
 from gridplayer.models.media_list import ListItem, MediaList
 from gridplayer.models.overlay_marks import OverlayMarks
 from gridplayer.models.overlay_parts import OverlayParts
 from gridplayer.models.overlay_rules import overlay_from_legacy
+from gridplayer.models.read_what_fits import LeftOut, read_what_fits
 from gridplayer.models.subtitle_selection import SubtitleExternal
 from gridplayer.models.tile_snaps import TileSnaps
 from gridplayer.models.video import Video, migrate_aspect, migrate_end_action
 from gridplayer.models.video_uri import parse_uri, relativize_uri
-from gridplayer.params.settings_bindings import GRID_STATE_ATTR
+from gridplayer.models.videos_read_with import videos_read_with
+from gridplayer.params.settings_bindings import GRID_STATE_ATTR, VIDEO_DEFAULT_ATTRS
 from gridplayer.params.static import (
+    MAX_RATE,
+    MAX_SCALE,
+    MIN_RATE,
+    MIN_SCALE,
     AddMode,
     AudioChannelMode,
     AudioTrackMode,
@@ -116,8 +129,8 @@ class PlaylistVideoDefaults(BaseModel):
     random_loop: bool | None = None
     muted: bool | None = None
     initial_state: VideoInitialState | None = None
-    rate: float | None = None
-    scale: float | None = None
+    rate: Annotated[float, Field(ge=MIN_RATE, le=MAX_RATE)] | None = None
+    scale: Annotated[float, Field(ge=MIN_SCALE, le=MAX_SCALE)] | None = None
     zoom_to_cursor: bool | None = None
     picture_scaling: PictureScaling | None = None
     volume: float | None = None
@@ -224,6 +237,14 @@ class Playlist(BaseModel):
     list_get_info: bool | None = None
     list_update: ListUpdate | None = None
     video_defaults: PlaylistVideoDefaults = Field(default_factory=PlaylistVideoDefaults)
+
+    _left_out: tuple[str, ...] = PrivateAttr(default=())
+
+    @property
+    def left_out(self) -> tuple[str, ...]:
+        """What of the file read couldn't be, and is gone from it once saved."""
+
+        return self._left_out
 
     @model_validator(mode="before")
     @classmethod
@@ -403,21 +424,28 @@ class Playlist(BaseModel):
         payload.pop("snapshots", None)
         payload.pop("bookmarks", None)
         payload.pop("lists", None)
-        payload["lists"] = _parse_json_lists(doc.get("lists"), base_dir)
-        payload["videos"] = cls._parse_json_videos(
-            doc.get("videos"), base_dir, {str(ml.id): ml for ml in payload["lists"]}
+        left_out = LeftOut()
+        payload["lists"] = _parse_json_lists(doc.get("lists"), base_dir, left_out)
+        payload["bookmarks"] = _parse_json_bookmarks(
+            doc.get("bookmarks"), base_dir, left_out
         )
-        payload["bookmarks"] = _parse_json_bookmarks(doc.get("bookmarks"), base_dir)
-        if "snapshots" in doc:
-            payload["snapshots"] = doc["snapshots"]
 
-        playlist = cls.model_validate(payload)
+        playlist = _playlist(payload, left_out)
+        with videos_read_with(_own_video_defaults(playlist)):
+            playlist.videos = cls._parse_json_videos(
+                doc.get("videos"),
+                base_dir,
+                {str(ml.id): ml for ml in playlist.lists or []},
+                left_out,
+            )
+            playlist.snapshots = _snapshots(doc.get("snapshots"), left_out)
+        playlist._left_out = tuple(left_out)
         _resolve_snapshot_uris(playlist.snapshots, base_dir)
         return playlist
 
     @classmethod
     def _parse_json_videos(
-        cls, videos_in: Any, base_dir: Path | None, lists: dict | None = None
+        cls, videos_in: Any, base_dir: Path | None, lists: dict, left_out: LeftOut
     ) -> list[Video]:
         if videos_in is None:
             return []
@@ -425,9 +453,9 @@ class Playlist(BaseModel):
             _invalid_playlist()
 
         videos = []
-        for video_args in videos_in:
+        for index, video_args in enumerate(videos_in):
             if not isinstance(video_args, dict):
-                logger.error("Failed to add video: entry is not an object")
+                left_out.add(f"videos.{index}", "not an object")
                 continue
 
             uri = video_args.get("uri")
@@ -440,10 +468,9 @@ class Playlist(BaseModel):
                 _resolve_file_selection(video_args, "audio_selection", base_dir)
                 _resolve_external_files(video_args, "external_subtitles", base_dir)
                 _resolve_file_selection(video_args, "subtitle_selection", base_dir)
-                videos.append(_video_on_its_list(video_args, lists or {}))
+                videos.append(_video_on_its_list(video_args, lists, left_out))
             except (TypeError, ValidationError, ValueError) as e:
-                logger.error(f"Failed to add video '{uri}'")  # noqa: TRY400
-                logger.debug(e)
+                _say_video_left_out(uri, video_args, left_out, e)
 
         return videos
 
@@ -454,28 +481,38 @@ class Playlist(BaseModel):
         if not playlist_in or playlist_in[0] != "#GRIDPLAYER":
             raise ValueError("Playlist format is not valid")
 
-        playlist = cls._parse_params(playlist_in)
-        playlist.videos = cls._parse_videos(playlist_in, base_dir)
+        left_out = LeftOut()
+        params = cls._parse_params(playlist_in)
+        snapshots = params.pop("snapshots", None)
+        playlist = _playlist(params, left_out)
+        with videos_read_with(_own_video_defaults(playlist)):
+            playlist.videos = cls._parse_videos(playlist_in, base_dir, left_out)
+            playlist.snapshots = _snapshots(snapshots, left_out)
+        playlist._left_out = tuple(left_out)
         _resolve_snapshot_uris(playlist.snapshots, base_dir)
 
         return playlist
 
     @classmethod
-    def _parse_params(cls, playlist_in: list[str]) -> "Playlist":
-        playlist_params = (
-            cls.model_validate_json(c[3:]) for c in playlist_in if c.startswith("#P:")
-        )
-        return next(playlist_params, cls())
+    def _parse_params(cls, playlist_in: list[str]) -> dict:
+        params = next((c[3:] for c in playlist_in if c.startswith("#P:")), "{}")
+        params = json.loads(params)
+        if not isinstance(params, dict):
+            _invalid_playlist()
+        return params
 
     @classmethod
     def _parse_videos(
-        cls, playlist_in: list[str], base_dir: Path | None = None
+        cls, playlist_in: list[str], base_dir: Path | None, left_out: LeftOut
     ) -> list[Video]:
         videos = []
         video_params = _parse_video_params(playlist_in)
 
         for idx, uri in enumerate(_parse_video_paths(playlist_in)):
             video_args = video_params.get(idx, {})
+            if not isinstance(video_args, dict):
+                left_out.add(f"videos.{idx}", "not an object")
+                video_args = {}
 
             video_args["uri"] = parse_uri(uri, base_dir)
             _resolve_dir_root(video_args, base_dir)
@@ -485,10 +522,9 @@ class Playlist(BaseModel):
             _resolve_file_selection(video_args, "subtitle_selection", base_dir)
 
             try:
-                videos.append(Video(**video_args))
+                videos.append(_video(video_args, left_out))
             except ValidationError as e:
-                logger.error(f"Failed to add video '{uri}'")  # noqa: TRY400
-                logger.debug(e)
+                _say_video_left_out(uri, video_args, left_out, e)
 
         return videos
 
@@ -561,6 +597,19 @@ class Playlist(BaseModel):
             data.pop("playback_state", None)
 
         return data
+
+
+def _say_video_left_out(
+    uri: Any, video_args: dict, left_out: LeftOut, reason: Exception
+) -> None:
+    file = video_args.get("uri")
+
+    # gone, or on a drive not there now: nothing wrong with the playlist
+    if isinstance(file, Path) and not file.exists():
+        logger.error(f"Failed to add video '{uri}'")
+        logger.debug(reason)
+    else:
+        left_out.add(str(uri), reason)
 
 
 def _parse_video_params(playlist_in: list[str]) -> dict[int, Any]:
@@ -640,7 +689,78 @@ def _parsed_video_uri(video_args: dict, base_dir: Path | None):
     return uri
 
 
-def _video_on_its_list(video_args: dict, lists: dict) -> Video:
+def _playlist(payload: dict, left_out: LeftOut) -> Playlist:
+    """All of it but the videos, and the snapshots of them: what those lack
+    is as this has it for new videos."""
+
+    if isinstance(payload.get("grid_state"), dict):
+        payload["grid_state"] = _grid_state(payload["grid_state"], left_out)
+
+    return read_what_fits(Playlist, payload, left_out)
+
+
+def _own_video_defaults(playlist: Playlist) -> dict:
+    values = {
+        key: getattr(playlist.video_defaults, attr)
+        for key, attr in VIDEO_DEFAULT_ATTRS.items()
+    }
+    return {key: value for key, value in values.items() if value is not None}
+
+
+def _snapshots(snapshots_in: Any, left_out: LeftOut) -> dict[int, Snapshot] | None:
+    if snapshots_in is None:
+        return None
+
+    if not isinstance(snapshots_in, dict):
+        left_out.add("snapshots", "not an object")
+        return None
+
+    snapshots = {}
+    for number, snapshot in snapshots_in.items():
+        name = f"snapshots.{number}"
+        try:
+            snapshots[int(number)] = _snapshot(snapshot, left_out, name)
+        except (KeyError, TypeError, ValueError) as e:
+            left_out.add(name, e)
+    return snapshots
+
+
+def _snapshot(snapshot: dict, left_out: LeftOut, name: str) -> Snapshot:
+    """Of all its videos or not at all: it goes only with a playlist of the
+    same ones, known by their ids."""
+
+    return Snapshot(
+        grid_state=_grid_state(snapshot["grid_state"], left_out, name),
+        videos=[
+            _video(video, left_out, f"{name}.videos.{index}", needed=("uri", "id"))
+            for index, video in enumerate(snapshot["videos"])
+        ],
+    )
+
+
+def _grid_state(state: dict, left_out: LeftOut, name: str = "") -> GridState:
+    """A field with one thing wrong goes whole: its lists go by place, or
+    together, and are of no use with one item out."""
+
+    name = f"{name}.grid_state".lstrip(".")
+    return read_what_fits(GridState, state, left_out, name, is_whole=True)
+
+
+def _video(
+    video_args: dict,
+    left_out: LeftOut,
+    name: str | None = None,
+    needed: tuple[str, ...] = ("uri",),
+) -> Video:
+    """The video, what else of it can't be read at its default: it plays
+    the same."""
+
+    if name is None:
+        name = str(video_args.get("uri"))
+    return read_what_fits(Video, dict(video_args), left_out, name, needed)
+
+
+def _video_on_its_list(video_args: dict, lists: dict, left_out: LeftOut) -> Video:
     """The video; for a cell that plays a list, even where the file it was
     on is gone, for the cell to go on along the list from there.
 
@@ -652,7 +772,7 @@ def _video_on_its_list(video_args: dict, lists: dict) -> Video:
     """
 
     try:
-        return Video(**video_args)
+        return _video(video_args, left_out)
     except ValidationError:
         uri = video_args.get("uri")
 
@@ -662,7 +782,7 @@ def _video_on_its_list(video_args: dict, lists: dict) -> Video:
         logger.warning(f"Not found, going on along its list: {uri}")
 
     # checked as any other but for being there
-    video = Video(**{**video_args, "uri": str(uri)})
+    video = _video({**video_args, "uri": str(uri)}, left_out)
     video.uri = uri
 
     return video
@@ -725,7 +845,9 @@ def _without_defaults(data: dict, **defaults) -> dict:
     }
 
 
-def _parse_json_lists(lists_in: Any, base_dir: Path | None) -> list[MediaList]:
+def _parse_json_lists(
+    lists_in: Any, base_dir: Path | None, left_out: LeftOut
+) -> list[MediaList]:
     """The lists, any that make no sense left out, and so are their items.
 
     No reason to turn the whole playlist down: the cells play their files
@@ -736,14 +858,15 @@ def _parse_json_lists(lists_in: Any, base_dir: Path | None) -> list[MediaList]:
         return []
 
     if not isinstance(lists_in, list):
-        logger.error("Failed to read the lists: not a list")
+        left_out.add("lists", "not a list")
         return []
 
     lists = []
 
-    for list_args in lists_in:
+    for index, list_args in enumerate(lists_in):
+        name = f"lists.{index}"
         if not isinstance(list_args, dict):
-            logger.error("Failed to read a list: entry is not an object")
+            left_out.add(name, "not an object")
             continue
 
         try:
@@ -763,10 +886,15 @@ def _parse_json_lists(lists_in: Any, base_dir: Path | None) -> list[MediaList]:
                     **source,
                     "location": parse_uri(source["location"], base_dir),
                 }
-            lists.append(MediaList(**list_args))
+            media_list = MediaList(**list_args)
         except (TypeError, ValidationError, ValueError) as e:
-            logger.error(f"Failed to read the list '{list_args.get('name')}'")  # noqa: TRY400
-            logger.debug(e)
+            left_out.add(name, e)
+            continue
+
+        lists.append(media_list)
+        # the list leaves out those that make no sense itself
+        if isinstance(items, list) and len(media_list.items) < len(items):
+            left_out.add(f"{name}.items", "not all of them")
 
     return lists
 
@@ -778,7 +906,9 @@ def _resolved_item(item: Any, base_dir: Path | None) -> Any:
     return item
 
 
-def _parse_json_bookmarks(entries_in: Any, base_dir: Path | None) -> list:
+def _parse_json_bookmarks(
+    entries_in: Any, base_dir: Path | None, left_out: LeftOut
+) -> list:
     """The files' bookmarks, any that make no sense left out.
 
     They are no reason to turn the whole playlist down: its videos play the
@@ -789,14 +919,15 @@ def _parse_json_bookmarks(entries_in: Any, base_dir: Path | None) -> list:
         return []
 
     if not isinstance(entries_in, list):
-        logger.error("Failed to read the bookmarks: not a list")
+        left_out.add("bookmarks", "not a list")
         return []
 
     entries = []
 
-    for entry_args in entries_in:
+    for index, entry_args in enumerate(entries_in):
+        name = f"bookmarks.{index}"
         if not isinstance(entry_args, dict):
-            logger.error("Failed to read bookmarks: entry is not an object")
+            left_out.add(name, "not an object")
             continue
 
         uri = entry_args.get("uri")
@@ -805,12 +936,25 @@ def _parse_json_bookmarks(entries_in: Any, base_dir: Path | None) -> list:
             entry_args = dict(entry_args)
             if isinstance(uri, str):
                 entry_args["uri"] = parse_uri(uri, base_dir)
+            if isinstance(entry_args.get("bookmarks"), list):
+                entry_args["bookmarks"] = _bookmarks(
+                    entry_args["bookmarks"], left_out, name
+                )
             entries.append(FileBookmarks(**entry_args))
         except (TypeError, ValidationError, ValueError) as e:
-            logger.error(f"Failed to read the bookmarks of '{uri}'")  # noqa: TRY400
-            logger.debug(e)
+            left_out.add(name, e)
 
     return entries
+
+
+def _bookmarks(bookmarks_in: list, left_out: LeftOut, name: str) -> list[Bookmark]:
+    bookmarks = []
+    for index, bookmark in enumerate(bookmarks_in):
+        try:
+            bookmarks.append(Bookmark.model_validate(bookmark))
+        except ValidationError as e:
+            left_out.add(f"{name}.bookmarks.{index}", e)
+    return bookmarks
 
 
 def _dump_external_files(
@@ -866,16 +1010,21 @@ def _resolve_file_selection(video_args: dict, key: str, base_dir: Path | None) -
     if not isinstance(selection, dict) or selection.get("kind") != "external":
         return
 
-    selection["file"] = parse_uri(str(selection["file"]), base_dir)
+    # what is no path is for the video to turn down, as below
+    if isinstance(selection.get("file"), str):
+        selection["file"] = parse_uri(selection["file"], base_dir)
 
 
 def _resolve_external_files(video_args: dict, key: str, base_dir: Path | None) -> None:
     files = video_args.get(key)
 
-    if not files:
+    if not files or not isinstance(files, list):
         return
 
-    video_args[key] = [parse_uri(str(file_path), base_dir) for file_path in files]
+    video_args[key] = [
+        parse_uri(file_path, base_dir) if isinstance(file_path, str) else file_path
+        for file_path in files
+    ]
 
 
 def _dump_uri(uri: Path | str, relative: bool, base_dir: Path | None) -> str:

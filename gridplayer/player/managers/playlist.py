@@ -71,6 +71,7 @@ class PlaylistManager(ManagerBase):
 
     alert = pyqtSignal()
     error = pyqtSignal(str)
+    warning = pyqtSignal(str)
 
     connections = (
         ("s.arguments_received", "process_arguments"),
@@ -88,6 +89,7 @@ class PlaylistManager(ManagerBase):
         ("videos_loaded", "video_blocks.add_videos"),
         ("alert", "window_state.activate_window"),
         ("error", "dialogs.error"),
+        ("warning", "dialogs.warning"),
     )
 
     on_settings = (("player/video_title_in_window", "update_window_title"),)
@@ -97,6 +99,8 @@ class PlaylistManager(ManagerBase):
 
         self._saved_playlist_path: Path | None = None
         self._saved_playlist_state: tuple | None = None
+        # the file has what couldn't be read of it, till it is saved
+        self._is_part_left_out = False
 
         # the title set, "" leaving it to the playlist's file or the app;
         # kept, as windowTitle() gives the file's name when it is ""
@@ -423,6 +427,20 @@ class PlaylistManager(ManagerBase):
 
         self.playlist_file_loaded.emit(playlist_file)
 
+        if playlist.left_out:
+            self._is_part_left_out = True
+            self.warning.emit(
+                "{}\n\n{}".format(
+                    translate(
+                        "Warning",
+                        "Some of this playlist can't be read and was left out."
+                        " It may be from a newer GridPlayer."
+                        " If you save the playlist here, that part is lost.",
+                    ),
+                    playlist_file,
+                )
+            )
+
     def load_playlist(self, playlist: Playlist):
         if not self.cmd_close_playlist():
             return False
@@ -462,7 +480,8 @@ class PlaylistManager(ManagerBase):
         if mode == UnsavedChangesMode.DISCARD:
             return True
 
-        if mode in (
+        # saved without asking, what couldn't be read would be gone from it
+        if not self._is_part_left_out and mode in (
             UnsavedChangesMode.AUTO_SAVE_DISCARD,
             UnsavedChangesMode.AUTO_SAVE_ASK,
         ):
@@ -608,6 +627,7 @@ class PlaylistManager(ManagerBase):
 
     def _set_saved_playlist(self, path: Path | None) -> None:
         self._saved_playlist_path = path
+        self._is_part_left_out = False
         self._saved_playlist_state = _held_lightly(self._playlist_state())
 
         self.update_window_title()

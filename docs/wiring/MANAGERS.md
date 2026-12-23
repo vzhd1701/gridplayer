@@ -174,6 +174,9 @@ playlist.snapshots_loaded
 playlist.videos_loaded
     1. video_blocks.add_videos
 
+playlist.warning
+    1. dialogs.warning
+
 playlist.window_state_loaded
     1. window_state.restore_window_state
 

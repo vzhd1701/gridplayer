@@ -3,6 +3,7 @@ from collections.abc import Callable, Iterable, Sequence
 from pydantic import Field
 
 from gridplayer.models.grid_state import GridState
+from gridplayer.models.videos_read_with import defaults_read_with
 from gridplayer.params.settings_bindings import (
     GRID_STATE_ATTR,
     PLAYLIST_ATTRS,
@@ -136,9 +137,21 @@ def PlaylistSettings() -> _PlaylistSettings:
     return _INSTANCE
 
 
+def video_default(setting_name):
+    """What a new video has a setting at: one of a playlist being read, as
+    that playlist has it."""
+
+    read = defaults_read_with()
+    if read is None:
+        return PlaylistSettings().get(setting_name)
+    if setting_name in read:
+        return read[setting_name]
+    return Settings().get(setting_name)
+
+
 def session_field(setting_name, validate=False):
     return Field(
-        default_factory=lambda: PlaylistSettings().get(setting_name),
+        default_factory=lambda: video_default(setting_name),
         validate_default=validate,
     )
 

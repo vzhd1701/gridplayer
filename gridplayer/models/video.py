@@ -56,7 +56,7 @@ from gridplayer.params.static import (
     VideoShift,
     VideoTransform,
 )
-from gridplayer.playlist_settings import PlaylistSettings, session_field
+from gridplayer.playlist_settings import session_field, video_default
 from gridplayer.utils.aspect_calc import parse_aspect_ratio
 
 _LEGACY_END_ACTION = {
@@ -103,7 +103,7 @@ def default_audio_selection() -> AudioSelection:
     to refuse to open it.
     """
 
-    mode = PlaylistSettings().get("video_defaults/audio_track_mode")
+    mode = video_default("video_defaults/audio_track_mode")
 
     return _DEFAULT_AUDIO_SELECTION.get(mode, AudioDefault)()
 
@@ -120,7 +120,7 @@ _DEFAULT_SUBTITLE_SELECTION = {
 def default_subtitle_selection() -> SubtitleSelection:
     """The subtitles a video starts on, as the defaults have it."""
 
-    mode = PlaylistSettings().get("video_defaults/subtitle_track_mode")
+    mode = video_default("video_defaults/subtitle_track_mode")
 
     return _DEFAULT_SUBTITLE_SELECTION.get(mode, SubtitleDisabled)()
 
@@ -172,12 +172,10 @@ def _playback_state_from_legacy(data: dict):
 def new_video_effects() -> AudioEffects:
     """A new video's effects: the defaults for new videos."""
 
-    settings = PlaylistSettings()
-
     return AudioEffects(
-        levelling=Levelling(settings.get("video_defaults/audio_levelling")),
-        is_night_mode=settings.get("video_defaults/night_mode"),
-    ).with_setting("eq_preset", settings.get("video_defaults/equalizer"))
+        levelling=Levelling(video_default("video_defaults/audio_levelling")),
+        is_night_mode=video_default("video_defaults/night_mode"),
+    ).with_setting("eq_preset", video_default("video_defaults/equalizer"))
 
 
 class Video(BaseModel):
