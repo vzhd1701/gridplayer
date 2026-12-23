@@ -29,6 +29,9 @@ class EventWaiter:
         self._events = {state: threading.Event() for state in self.events}
         self._async_wait_thread = None
 
+        # abort() comes from another thread than the waits do
+        self._async_wait_lock = threading.Lock()
+
     def __enter__(self):
         self._clear()
         return self
@@ -67,23 +70,30 @@ class EventWaiter:
 
         self.waiting_for(event, timeout)
 
-        self._async_wait_thread = threading.Thread(
+        thread = threading.Thread(
             target=self._async_wait,
             args=(on_completed, on_timeout),
         )
-        self._async_wait_thread.start()
+
+        with self._async_wait_lock:
+            if self._is_abort:
+                return
+
+            thread.start()
+            self._async_wait_thread = thread
 
     def abort(self):
         self._log.debug("Aborting waiter")
 
-        self._is_abort = True
+        with self._async_wait_lock:
+            self._is_abort = True
+            thread, self._async_wait_thread = self._async_wait_thread, None
 
         for event in self._events.values():
             event.set()
 
-        if self._async_wait_thread is not None:
-            self._async_wait_thread.join()
-            self._async_wait_thread = None
+        if thread is not None:
+            thread.join()
 
     def _wait(self):
         # Let go of: the rest of a load waits for nothing on its way out, as the
