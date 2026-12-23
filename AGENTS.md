@@ -206,6 +206,11 @@ a new part goes there, and nowhere else.
   when its marks change.
 * Parts are made in `VideoBlock.__init__` before `init_url_resolver()`,
   which connects to them, in the order listed.
+* A window it opens is asked for through `ctx.dialogs`
+  (`dialogs/block_dialogs.py`), as dialogs are a layer above: a new one is a
+  method there. What asks gives `None` on Cancel, which changes nothing. A
+  question asked of one video and of all is one method for both. In tests,
+  `stand_in_dialogs(ask_timecode=3000)` (`tests/conftest.py`) answers for them.
 * In tests, `mock_block_parts(block)` gives a `Mock(spec=VideoBlock)` its
   parts, and `is_block_command("part.method")` checks a command name. A part
   that makes a `QTimer(block)` cannot take a `Mock` as its parent: patch

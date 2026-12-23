@@ -200,6 +200,25 @@ def video_shown_alone(ctx, big=None):
     )
 
 
+def stand_in_dialogs(**answers):
+    """`ctx.dialogs` of a video block, no window opened: what asks answers as
+    given, `ask_timecode=3000`, or else as Cancel does."""
+
+    from unittest.mock import create_autospec
+
+    from gridplayer.dialogs.block_dialogs import BlockDialogs
+
+    dialogs = create_autospec(BlockDialogs, instance=True)
+
+    for name in vars(BlockDialogs):
+        if name.startswith("ask_"):
+            getattr(dialogs, name).return_value = answers.pop(name, None)
+
+    assert not answers, f"BlockDialogs has no {', '.join(answers)}"
+
+    return dialogs
+
+
 def mock_block_parts(block):
     """Give a stand-in for a VideoBlock, Mock(spec=VideoBlock), its parts:
     the spec has only what the class has, and the block makes its parts as

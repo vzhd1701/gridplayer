@@ -15,13 +15,6 @@ import contextlib
 from collections import Counter
 from pathlib import Path
 
-from PyQt6.QtWidgets import QFileDialog
-
-from gridplayer.dialogs.input_dialog import QCustomTextInput
-from gridplayer.dialogs.messagebox import QCustomMessageBox
-from gridplayer.dialogs.site_translation import PickTranslationDialog
-from gridplayer.dialogs.subtitle_delay import SetSubtitleDelayDialog, subtitle_delay_txt
-from gridplayer.dialogs.subtitle_encoding import SetSubtitleEncodingDialog
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
@@ -52,6 +45,7 @@ from gridplayer.utils.external_subtitles import (
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import translate
 from gridplayer.utils.site_subtitles import SubtitleRequest, site_subtitle_fetcher
+from gridplayer.utils.time_txt import subtitle_delay_txt
 from gridplayer.utils.track_language import (
     language_name,
     normalize,
@@ -375,10 +369,10 @@ class SubtitleControl(VideoBlockPart):
         """Pick the language to have the automatic captions translated into,
         in a dialog over the parent: the player's window, else."""
 
-        language = PickTranslationDialog.get_language(
+        language = self._block.ctx.dialogs.ask_translation(
+            parent or self._block.parent(),
             self.translation_choices,
             current=self.picked_translation,
-            parent=parent or self._block.parent(),
         )
 
         if language is not None:
@@ -973,16 +967,18 @@ class SubtitleControl(VideoBlockPart):
         parent: the player's window, else."""
 
         parent = parent or self._block.parent()
-        file_names, _ = QFileDialog.getOpenFileNames(
+        picked = self._block.ctx.dialogs.ask_files(
             parent,
             translate(
                 "Dialog - Add external subtitles", "Add External Subtitles", "Header"
             ),
-            str(self._block.video_params.uri.parent),
+            self._block.video_params.uri.parent,
             _files_filter(self.is_readable),
         )
 
-        picked = [Path(file_name) for file_name in file_names]
+        if picked is None:
+            return
+
         unreadable = [path for path in picked if not self.is_readable(path)]
 
         if unreadable:
@@ -1019,9 +1015,8 @@ class SubtitleControl(VideoBlockPart):
             "VLC can: pick it in Settings > Advanced > Video Decoder.",
         )
 
-        QCustomMessageBox.warning(
+        self._block.ctx.dialogs.warn(
             parent,
-            "GridPlayer",
             translate(
                 "Dialog - Add external subtitles",
                 "MPV can't read these subtitle files",
@@ -1164,21 +1159,22 @@ class SubtitleControl(VideoBlockPart):
     def languages_dialog(self):
         """Edit the languages this video would rather be subtitled in."""
 
-        languages = QCustomTextInput.get_text(
-            parent=self._block.parent(),
-            title=translate(
+        languages = self._block.ctx.dialogs.ask_text(
+            self._block.parent(),
+            translate(
                 "Dialog - Set preferred subtitle languages",
                 "Preferred subtitle languages",
                 "Header",
             ),
-            initial_value=self._block.video_params.subtitle_languages,
+            self._block.video_params.subtitle_languages,
             #: example of what to type: language codes, keep them as they are
             placeholder=translate(
                 "Dialog - Set preferred subtitle languages", "en, ja"
             ),
         )
 
-        self.set_languages(languages)
+        if languages is not None:
+            self.set_languages(languages)
 
     def set_languages(self, languages: str):
         if languages == self._block.video_params.subtitle_languages:
@@ -1221,9 +1217,8 @@ class SubtitleControl(VideoBlockPart):
     def encoding_dialog(self):
         """Pick what this video's subtitle files are read as."""
 
-        encoding = SetSubtitleEncodingDialog.get_encoding(
-            encoding=self._block.video_params.subtitle_encoding,
-            parent=self._block.parent(),
+        encoding = self._block.ctx.dialogs.ask_subtitle_encoding(
+            self._block.parent(), self._block.video_params.subtitle_encoding
         )
 
         if encoding is None:
@@ -1294,11 +1289,7 @@ class SubtitleControl(VideoBlockPart):
         if not self.tracks:
             return
 
-        dialog = SetSubtitleDelayDialog.for_video_block(
-            self._block, parent=self._block.parent()
-        )
-
-        dialog.exec()
+        self._block.ctx.dialogs.set_subtitle_delay(self._block.parent(), self._block)
 
     @only_initialized
     def get_delay(self):

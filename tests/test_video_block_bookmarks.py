@@ -13,6 +13,7 @@ from PyQt6.QtCore import QPoint, QSettings
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.dialogs.bookmark_rename_dialog import QBookmarkRenameDialog
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.file_bookmarks import FileBookmarks
@@ -32,6 +33,7 @@ from gridplayer.utils.sponsorblock import SkipSpan
 from gridplayer.widgets import video_block_bookmarker as bookmarker_module
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+from tests.conftest import stand_in_dialogs
 
 LENGTH = 60000
 
@@ -88,6 +90,7 @@ def _context():
     context.synced_view = None
     context.lists = MediaListsRegistry()
     context.bookmarks = BookmarksRegistry()
+    context.dialogs = stand_in_dialogs()
 
     return context
 
@@ -462,8 +465,8 @@ class TestTheLoop:
 
 class TestRenaming:
     @pytest.fixture
-    def answer(self, mocker):
-        return mocker.patch.object(bookmarker_module.QBookmarkRenameDialog, "get_edits")
+    def answer(self, block):
+        return block.ctx.dialogs.ask_bookmark_name
 
     def test_one_told_which_is_renamed_wherever_the_video_is(self, block, answer):
         answer.return_value = ("First", None)
@@ -479,7 +482,7 @@ class TestRenaming:
 
         block.bookmarker.rename(1)
 
-        assert answer.call_args.kwargs["name"] == "Goal & Run"
+        assert answer.call_args.args[1] == "Goal & Run"
 
     def test_a_name_left_empty_goes_back_to_its_number(self, block, answer):
         answer.return_value = ("   ", None)
@@ -504,8 +507,8 @@ class TestRemoving:
 
 class TestManaging:
     @pytest.fixture
-    def dialog(self, mocker):
-        return mocker.patch.object(bookmarker_module, "BookmarksDialog")
+    def dialog(self, block):
+        return block.ctx.dialogs.bookmarks_manager
 
     def test_the_one_the_video_is_at_is_picked_out(self, block, dialog):
         block.seek(30000 - LANDED_SHORT_MS)
@@ -530,8 +533,7 @@ class TestManaging:
     def test_it_opens_over_the_player(self, block, dialog):
         block.bookmarker.manage()
 
-        assert dialog.call_args.args == (block,)
-        assert dialog.call_args.kwargs["parent"] is block.parent()
+        assert dialog.call_args.args == (block.parent(), block)
 
     def test_a_live_stream_has_none_to_manage(self, block, dialog):
         block.is_live = True
@@ -782,7 +784,7 @@ class TestAMarkersMenu:
         assert mocker.call("bookmark-rename") in named.call_args_list
 
     def test_the_manager_opens_with_its_bookmark_picked_out(self, block, mocker):
-        dialog = mocker.patch.object(bookmarker_module, "BookmarksDialog")
+        dialog = block.ctx.dialogs.bookmarks_manager
         block.seek(20000)
 
         self._item(
@@ -817,11 +819,7 @@ class TestAMarkersMenu:
         assert _times(block) == [10000]
 
     def test_rename_names_that_one(self, block, mocker):
-        mocker.patch.object(
-            bookmarker_module.QBookmarkRenameDialog,
-            "get_edits",
-            return_value=("Win", None),
-        )
+        block.ctx.dialogs.ask_bookmark_name.return_value = ("Win", None)
         block.seek(20000)
 
         self._item(block.bookmarker.marker_menu((30000,)), "Rename Bookmark…").trigger()
@@ -843,7 +841,7 @@ class TestAMarkersMenu:
         assert [self._titles(submenu) for submenu in submenus] == [self.ITEMS] * 2
 
     def test_its_manager_opens_with_all_of_them_picked_out(self, block, mocker):
-        dialog = mocker.patch.object(bookmarker_module, "BookmarksDialog")
+        dialog = block.ctx.dialogs.bookmarks_manager
 
         menu = block.bookmarker.marker_menu((10000, 30000))
         self._item(menu, "Manage Bookmarks…").trigger()
@@ -870,7 +868,7 @@ class TestAMarkersMenu:
     def test_left_open_while_another_file_came_it_leaves_that_one_be(
         self, block, tmp_path, mocker
     ):
-        dialog = mocker.patch.object(bookmarker_module, "BookmarksDialog")
+        dialog = block.ctx.dialogs.bookmarks_manager
         (tmp_path / "other.mkv").touch()
         menu = block.bookmarker.marker_menu((30000,))
 
@@ -892,15 +890,13 @@ class TestAMarkersMenu:
         (tmp_path / "other.mkv").touch()
         theirs = (Bookmark(time_ms=5000), Bookmark(time_ms=20000))
 
-        def typed(**_kwargs):
+        def typed(*_args, **_kwargs):
             block.navigation.next()
             block.bookmarker.replace(theirs)
 
             return "Win", "#ff3d3d"
 
-        mocker.patch.object(
-            bookmarker_module.QBookmarkRenameDialog, "get_edits", side_effect=typed
-        )
+        block.ctx.dialogs.ask_bookmark_name.side_effect = typed
 
         self._item(block.bookmarker.marker_menu((30000,)), "Rename Bookmark…").trigger()
 
@@ -920,16 +916,14 @@ class TestAMarkersMenu:
         block.video_params.end_action = end_action
         block.set_pause(False)
 
-        def typed(**_kwargs):
+        def typed(*_args, **_kwargs):
             block.loop_end_action()
             # where a close would land, if it was not held
             QApplication.processEvents()
 
             return "Win", None
 
-        mocker.patch.object(
-            bookmarker_module.QBookmarkRenameDialog, "get_edits", side_effect=typed
-        )
+        block.ctx.dialogs.ask_bookmark_name.side_effect = typed
 
         self._item(block.bookmarker.marker_menu((30000,)), "Rename Bookmark…").trigger()
 
@@ -942,11 +936,7 @@ class TestAMarkersMenu:
     def test_once_named_the_end_is_as_set_again(self, block, tmp_path, mocker):
         (tmp_path / "other.mkv").touch()
         block.video_params.end_action = VideoEndAction.NEXT_FILE
-        mocker.patch.object(
-            bookmarker_module.QBookmarkRenameDialog,
-            "get_edits",
-            return_value=("Win", None),
-        )
+        block.ctx.dialogs.ask_bookmark_name.return_value = ("Win", None)
 
         block.bookmarker.rename(1)
         block.loop_end_action()
@@ -1169,8 +1159,8 @@ class TestColouring:
 
 class TestTheRenameBoxColours:
     @pytest.fixture
-    def answer(self, mocker):
-        return mocker.patch.object(bookmarker_module.QBookmarkRenameDialog, "get_edits")
+    def answer(self, block):
+        return block.ctx.dialogs.ask_bookmark_name
 
     def test_it_starts_from_the_colour_it_has(self, block, answer):
         block.bookmarker.replace((Bookmark(time_ms=30000, color=BLUE),))
@@ -1199,7 +1189,7 @@ class TestTheRenameBox:
     """The box itself: the name, and the colour picked from circles."""
 
     def test_it_starts_on_default_for_one_with_no_colour(self, mocker):
-        dialog_class = bookmarker_module.QBookmarkRenameDialog
+        dialog_class = QBookmarkRenameDialog
         seen = {}
 
         def run(dialog):
@@ -1216,7 +1206,7 @@ class TestTheRenameBox:
         assert edits == ("Goal", None)
 
     def test_one_picked_is_given(self, mocker):
-        dialog_class = bookmarker_module.QBookmarkRenameDialog
+        dialog_class = QBookmarkRenameDialog
 
         def run(dialog):
             dialog.colors._presets[BLUE].setChecked(True)
@@ -1231,7 +1221,7 @@ class TestTheRenameBox:
         assert edits == ("Goal", BLUE)
 
     def test_one_picked_by_hand_before_is_there_to_keep(self, mocker):
-        dialog_class = bookmarker_module.QBookmarkRenameDialog
+        dialog_class = QBookmarkRenameDialog
 
         mocker.patch.object(dialog_class, "exec", return_value=True)
 
@@ -1242,7 +1232,7 @@ class TestTheRenameBox:
         assert edits == ("", "#123456")
 
     def test_given_up_it_gives_nothing(self, mocker):
-        dialog_class = bookmarker_module.QBookmarkRenameDialog
+        dialog_class = QBookmarkRenameDialog
 
         mocker.patch.object(dialog_class, "exec", return_value=False)
 

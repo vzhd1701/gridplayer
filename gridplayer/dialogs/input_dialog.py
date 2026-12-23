@@ -17,9 +17,6 @@ from gridplayer.utils.qt import translate
 # a language list is short, but a one-word-wide box invites a one-word answer
 TEXT_INPUT_MIN_WIDTH = 260
 
-# what a cancelled number dialog says by default: the number it started at
-_INITIAL_VALUE = object()
-
 
 class QCustomSpinboxInput(QDialog):
     def __init__(self, **kwargs):
@@ -51,10 +48,8 @@ class QCustomSpinboxInput(QDialog):
         _min=-2147483647,
         _max=2147483647,
         step=1,
-        cancel_value=_INITIAL_VALUE,
-    ):
-        """The number chosen; on Cancel, the one it started at unless told
-        what else to say then."""
+    ) -> int | None:
+        """The number chosen, None on Cancel."""
 
         dialog = cls(parent=parent)
         dialog.setWindowTitle(title)
@@ -68,10 +63,7 @@ class QCustomSpinboxInput(QDialog):
         if dialog.exec():
             return dialog.spinbox.value()
 
-        if cancel_value is _INITIAL_VALUE:
-            return initial_value
-
-        return cancel_value
+        return None
 
 
 class QCustomTextInput(QDialog):
@@ -95,7 +87,9 @@ class QCustomTextInput(QDialog):
         main_layout.addWidget(self.buttons)
 
     @classmethod
-    def get_text(cls, parent, title, initial_value="", placeholder=None):
+    def get_text(cls, parent, title, initial_value="", placeholder=None) -> str | None:
+        """The text as typed, None on Cancel."""
+
         dialog = cls(parent=parent)
         dialog.setWindowTitle(title)
         dialog.line_edit.setText(initial_value)
@@ -107,7 +101,7 @@ class QCustomTextInput(QDialog):
         if dialog.exec():
             return dialog.line_edit.text()
 
-        return initial_value
+        return None
 
     @classmethod
     def get_name(cls, parent, title, initial_value="") -> str | None:

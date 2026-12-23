@@ -34,28 +34,12 @@ layers = [
     "gridplayer.exceptions | gridplayer.version",
 ]
 ignored_imports = [
-    # block parts and frames open dialogs themselves (review finding 13)
+    # parts of the settings and Parameters windows, and lists kept in them
     "gridplayer.widgets.cell_map -> gridplayer.dialogs.video_parameters_head",
     "gridplayer.widgets.cookie_store_list -> gridplayer.dialogs.browser_cookies",
     "gridplayer.widgets.keymap_tree_view -> gridplayer.dialogs.messagebox",
     "gridplayer.widgets.resolver_patterns_list -> gridplayer.dialogs.messagebox",
     "gridplayer.widgets.settings_editors -> gridplayer.dialogs.crop",
-    "gridplayer.widgets.video_block -> gridplayer.dialogs.input_dialog",
-    "gridplayer.widgets.video_block -> gridplayer.dialogs.rename_dialog",
-    "gridplayer.widgets.video_block_audio -> gridplayer.dialogs.audio_delay",
-    "gridplayer.widgets.video_block_audio -> gridplayer.dialogs.input_dialog",
-    "gridplayer.widgets.video_block_bookmarker -> gridplayer.dialogs.bookmark_rename_dialog",
-    "gridplayer.widgets.video_block_bookmarker -> gridplayer.dialogs.bookmarks",
-    "gridplayer.widgets.video_block_recovery -> gridplayer.dialogs.input_dialog",
-    "gridplayer.widgets.video_block_status -> gridplayer.dialogs.error_details",
-    "gridplayer.widgets.video_block_still -> gridplayer.dialogs.input_dialog",
-    "gridplayer.widgets.video_block_stream -> gridplayer.dialogs.input_dialog",
-    "gridplayer.widgets.video_block_subtitles -> gridplayer.dialogs.input_dialog",
-    "gridplayer.widgets.video_block_subtitles -> gridplayer.dialogs.messagebox",
-    "gridplayer.widgets.video_block_subtitles -> gridplayer.dialogs.site_translation",
-    "gridplayer.widgets.video_block_subtitles -> gridplayer.dialogs.subtitle_delay",
-    "gridplayer.widgets.video_block_subtitles -> gridplayer.dialogs.subtitle_encoding",
-    "gridplayer.widgets.video_block_sync -> gridplayer.dialogs.sync_offset",
     "gridplayer.widgets.ytdlp_in_use -> gridplayer.dialogs.paged_dialog",
     # models read the settings and call helpers above them (finding 9)
     "gridplayer.models.audio_effects -> gridplayer.utils.qt",

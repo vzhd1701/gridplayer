@@ -13,6 +13,7 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.dialogs import video_parameters_subtitles as subtitles_page_module
+from gridplayer.dialogs.block_dialogs import BlockDialogs
 from gridplayer.dialogs.site_translation import PickTranslationDialog
 from gridplayer.dialogs.video_parameters_controls import MIXED_TEXT
 from gridplayer.dialogs.video_parameters_copy import (
@@ -168,6 +169,7 @@ class _Block:
         self._parent = parent
         self._rect = rect
         self.log = logging.getLogger("test-block")
+        self.ctx = SimpleNamespace(dialogs=BlockDialogs())
         self.item_headers = {}
 
         self.marks = _Marks()

@@ -10,10 +10,6 @@ from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QStackedLayout, QWidget
 
-from gridplayer.dialogs.input_dialog import (
-    QCustomSpinboxTimeInput,
-)
-from gridplayer.dialogs.rename_dialog import QVideoRenameDialog
 from gridplayer.exceptions import PlayerException
 from gridplayer.models.audio_selection import (
     AudioDisabled,
@@ -1056,10 +1052,7 @@ class VideoBlock(QWidget, VideoBlockParts):
     @only_initialized
     @only_seekable
     def seek_timecode(self):
-        time_ms = QCustomSpinboxTimeInput.get_time_ms_int(
-            self.parent(),
-            translate("Dialog - Enter timecode", "Enter timecode", "Header"),
-        )
+        time_ms = self.ctx.dialogs.ask_timecode(self.parent())
 
         if time_ms is None:
             return
@@ -3236,12 +3229,11 @@ class VideoBlock(QWidget, VideoBlockParts):
     def rename(self):
         cur_title = self.title
 
-        new_data = QVideoRenameDialog.get_edits(
-            parent=self.parent(),
-            title=translate("Dialog - Rename video", "Rename video", "Header"),
-            orig_title=self._default_title,
-            cur_title=cur_title,
-            cur_color=self.video_params.color.as_rgb_tuple(),
+        new_data = self.ctx.dialogs.ask_video_name(
+            self.parent(),
+            cur_title,
+            default_name=self._default_title,
+            color=self.video_params.color.as_rgb_tuple(),
         )
 
         if new_data is None:

@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.dialogs import bookmarks as dialog_module
+from gridplayer.dialogs.block_dialogs import BlockDialogs
 from gridplayer.dialogs.bookmarks import (
     DEFAULT_NAME_ROLE,
     BookmarksDialog,
@@ -92,6 +93,7 @@ def _context():
     context.synced_view = None
     context.lists = MediaListsRegistry()
     context.bookmarks = BookmarksRegistry()
+    context.dialogs = BlockDialogs()
 
     return context
 

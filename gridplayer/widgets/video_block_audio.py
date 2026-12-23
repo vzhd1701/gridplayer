@@ -9,10 +9,6 @@ plays within what was loaded is here.
 
 from pathlib import Path
 
-from PyQt6.QtWidgets import QFileDialog
-
-from gridplayer.dialogs.audio_delay import SetAudioDelayDialog, audio_delay_txt
-from gridplayer.dialogs.input_dialog import QCustomTextInput
 from gridplayer.models.audio_effects import AudioEffects, Levelling
 from gridplayer.models.audio_selection import (
     AudioDefault,
@@ -36,6 +32,7 @@ from gridplayer.utils.external_audio import (
     unplayable_as_audio_slave,
 )
 from gridplayer.utils.qt import translate
+from gridplayer.utils.time_txt import audio_delay_txt
 from gridplayer.utils.track_language import normalize, pick_track
 from gridplayer.vlc_player.static import DISABLED_TRACK, NO_TRACK, wanted_audio_track_id
 from gridplayer.widgets.video_block_guards import (
@@ -307,19 +304,20 @@ class AudioControl(VideoBlockPart):
     def languages_dialog(self):
         """Edit the languages this video would rather be heard in."""
 
-        languages = QCustomTextInput.get_text(
-            parent=self._block.parent(),
-            title=translate(
+        languages = self._block.ctx.dialogs.ask_text(
+            self._block.parent(),
+            translate(
                 "Dialog - Set preferred audio languages",
                 "Preferred audio languages",
                 "Header",
             ),
-            initial_value=self._block.video_params.audio_languages,
+            self._block.video_params.audio_languages,
             #: example of what to type: language codes, keep them as they are
             placeholder=translate("Dialog - Set preferred audio languages", "en, ja"),
         )
 
-        self.set_languages(languages)
+        if languages is not None:
+            self.set_languages(languages)
 
     def set_languages(self, languages: str):
         if languages == self._block.video_params.audio_languages:
@@ -478,14 +476,15 @@ class AudioControl(VideoBlockPart):
         """Pick audio files to play this video with, in a dialog over the
         parent: the player's window, else."""
 
-        file_names, _ = QFileDialog.getOpenFileNames(
+        files = self._block.ctx.dialogs.ask_files(
             parent or self._block.parent(),
             translate("Dialog - Add external audio", "Add External Audio", "Header"),
-            str(self._block.video_params.uri.parent),
+            self._block.video_params.uri.parent,
             _files_filter(),
         )
 
-        self.add_external([Path(file_name) for file_name in file_names])
+        if files is not None:
+            self.add_external(files)
 
     def add_external(self, file_paths) -> None:
         """Play these audio files with the video, starting on the first.
@@ -835,11 +834,7 @@ class AudioControl(VideoBlockPart):
         if not self.tracks:
             return
 
-        dialog = SetAudioDelayDialog.for_video_block(
-            self._block, parent=self._block.parent()
-        )
-
-        dialog.exec()
+        self._block.ctx.dialogs.set_audio_delay(self._block.parent(), self._block)
 
     @only_initialized
     def get_delay(self):

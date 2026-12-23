@@ -1,6 +1,7 @@
 """Showing a video with subtitles, its own and ones kept in files."""
 
 import logging
+from types import SimpleNamespace
 
 import pytest
 from PyQt6.QtCore import QSettings
@@ -20,11 +21,11 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.vlc_player.static import DISABLED_TRACK, SubtitleTrack
-from gridplayer.widgets import video_block_subtitles as subtitles_module
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_mpv import VideoFrameMpv
+from tests.conftest import stand_in_dialogs
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -448,31 +449,24 @@ class TestFormatsThePlayerCantRead:
             abilities.Abilities(frozenset({"yadif"}), frozenset({"srt", "ass"})),
         )
 
-    def _picking(self, monkeypatch, tmp_path, names, media_lib=MediaLib.MPV):
+    def _picking(self, tmp_path, names, media_lib=MediaLib.MPV):
         block = _block(tmp_path)
         block.video_driver.media_lib = media_lib
         block.parent = lambda: None
 
-        picked = [str(_file(tmp_path, name)) for name in names]
-        filters = []
-        told = []
-        monkeypatch.setattr(
-            subtitles_module.QFileDialog,
-            "getOpenFileNames",
-            lambda *args: filters.append(args[3]) or (picked, ""),
-        )
-        monkeypatch.setattr(
-            subtitles_module.QCustomMessageBox,
-            "warning",
-            lambda *args, **kwargs: told.append((args[2], kwargs["info"])),
-        )
+        picked = [_file(tmp_path, name) for name in names]
+        dialogs = stand_in_dialogs(ask_files=picked or None)
+        block.ctx = SimpleNamespace(dialogs=dialogs)
 
         block.subtitles.add_external_dialog()
 
-        return block, filters[0], told
+        files_filter = dialogs.ask_files.call_args.args[3]
+        told = [call.kwargs["info"] for call in dialogs.warn.call_args_list]
 
-    def test_the_dialog_lists_only_what_it_reads(self, monkeypatch, tmp_path):
-        _, files_filter, _ = self._picking(monkeypatch, tmp_path, [])
+        return block, files_filter, told
+
+    def test_the_dialog_lists_only_what_it_reads(self, tmp_path):
+        _, files_filter, _ = self._picking(tmp_path, [])
 
         listed = files_filter.split("(")[1].split(")")[0].split()
         # and those no one demuxer reads, which are left to try
@@ -480,20 +474,18 @@ class TestFormatsThePlayerCantRead:
         assert "*.idx" not in listed
         assert "*.smi" not in listed
 
-    def test_one_picked_anyway_is_told_of_and_left_out(self, monkeypatch, tmp_path):
-        block, _, told = self._picking(
-            monkeypatch, tmp_path, ["Movie.srt", "Movie.idx"]
-        )
+    def test_one_picked_anyway_is_told_of_and_left_out(self, tmp_path):
+        block, _, told = self._picking(tmp_path, ["Movie.srt", "Movie.idx"])
 
         assert [path.name for path in block.video_params.external_subtitles] == [
             "Movie.srt"
         ]
         assert len(told) == 1
-        assert "Movie.idx" in told[0][1]
+        assert "Movie.idx" in told[0]
 
-    def test_vlc_reads_them_all(self, monkeypatch, tmp_path):
+    def test_vlc_reads_them_all(self, tmp_path):
         block, files_filter, told = self._picking(
-            monkeypatch, tmp_path, ["Movie.idx"], media_lib=MediaLib.VLC
+            tmp_path, ["Movie.idx"], media_lib=MediaLib.VLC
         )
 
         assert "*.idx" in files_filter

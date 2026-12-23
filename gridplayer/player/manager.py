@@ -1,5 +1,6 @@
 from PyQt6.QtCore import QObject
 
+from gridplayer.dialogs.block_dialogs import BlockDialogs
 from gridplayer.player import wiring
 from gridplayer.player.app import App
 from gridplayer.playlist_settings import PlaylistSettings
@@ -82,6 +83,7 @@ class ManagersManager(QObject):
         self.app = App()
         self._context = Context()
         self._context.commands = Commands()
+        self._context.dialogs = BlockDialogs()
 
         self.managers = {}
         self.connections = {}

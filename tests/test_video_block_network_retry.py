@@ -14,6 +14,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.video_errors import ShownError
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_recovery import RecoveryControl
+from tests.conftest import stand_in_dialogs
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -227,15 +228,21 @@ def test_a_pending_reload_survives_a_switch_to_another_retrying_mode(mocker):
 
 def test_a_new_attempt_count_gives_the_video_a_fresh_budget(mocker):
     block = _block(mocker, retries=2)
-    mocker.patch(
-        "gridplayer.widgets.video_block_recovery.QCustomSpinboxInput.get_int",
-        return_value=7,
-    )
+    block.ctx.dialogs = stand_in_dialogs(ask_number=7)
 
     block.recovery.retry_times_dialog()
 
     assert block.video_params.network_retry_times == 7
     assert block.recovery.retries == 0
+
+
+def test_an_attempt_count_cancelled_leaves_the_budget_as_it_is(mocker):
+    block = _block(mocker, retries=2)
+    block.ctx.dialogs = stand_in_dialogs()
+
+    block.recovery.retry_times_dialog()
+
+    assert block.recovery.retries == 2
 
 
 def test_the_attempt_count_is_what_the_menu_shows(mocker):

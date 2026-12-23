@@ -6,7 +6,6 @@ from operator import attrgetter
 from PyQt6.QtCore import Qt, pyqtSignal
 
 from gridplayer.dialogs.audio_delay import SetAudioDelayDialog
-from gridplayer.dialogs.input_dialog import QCustomSpinboxInput, QCustomSpinboxTimeInput
 from gridplayer.dialogs.subtitle_delay import SetSubtitleDelayDialog
 from gridplayer.models.overlay_rules import OVERLAY_SETTINGS, OverlayRules
 from gridplayer.models.video import Video
@@ -14,8 +13,6 @@ from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.audio_effects import unavailable_effects
 from gridplayer.params.sponsorblock import SPONSORBLOCK_SETTINGS
 from gridplayer.params.static import (
-    MAX_LIST_FAIL_WAIT_SEC,
-    MAX_RELOAD_MIN,
     OverlayShow,
     SeekSyncMode,
 )
@@ -25,10 +22,9 @@ from gridplayer.settings import Settings
 from gridplayer.utils.aspect_calc import SyncedView
 from gridplayer.utils.gl_window_size import repaint_now
 from gridplayer.utils.media_libs import MediaLib
-from gridplayer.utils.qt import qt_connect, translate
+from gridplayer.utils.qt import qt_connect
 from gridplayer.utils.step_sizes import seek_step_label, seek_step_ms
 from gridplayer.widgets.video_block import VideoBlock
-from gridplayer.widgets.video_block_still import picture_time_dialog
 
 # what [ALL] does to the views, which leaves the one synced to out of date
 _VIEW_COMMANDS = frozenset(
@@ -304,10 +300,7 @@ class VideoBlocksManager(ManagerBase):
                 vb.video_driver.update_on_show()
 
     def cmd_seek_timecode(self):
-        time_ms = QCustomSpinboxTimeInput.get_time_ms_int(
-            self.parent(),
-            translate("Dialog - Enter timecode", "Enter timecode", "Header"),
-        )
+        time_ms = self._ctx.dialogs.ask_timecode(self.parent())
 
         if time_ms is None:
             return
@@ -353,16 +346,7 @@ class VideoBlocksManager(ManagerBase):
         return True
 
     def cmd_set_auto_reload_timer(self):
-        time_minutes = QCustomSpinboxInput.get_int(
-            parent=self.parent(),
-            title=translate(
-                "Dialog - Set auto reload timer", "Set auto reload timer", "Header"
-            ),
-            special_text=translate("Auto Reload Timer", "Disabled"),
-            _min=0,
-            _max=MAX_RELOAD_MIN,
-            cancel_value=None,
-        )
+        time_minutes = self._ctx.dialogs.ask_auto_reload(self.parent(), 0)
 
         if time_minutes is None:
             return
@@ -380,15 +364,8 @@ class VideoBlocksManager(ManagerBase):
         self._to_each("audio.set_delay", delay_ms)
 
     def cmd_set_list_fail_wait(self):
-        wait_sec = QCustomSpinboxInput.get_int(
-            parent=self.parent(),
-            title=translate("When Video Fails", "Play next after (sec)"),
-            #: value of "Next after" at 0: the next video plays without waiting
-            special_text=translate("When Video Fails", "At once"),
-            initial_value=PlaylistSettings().get("video_defaults/list_fail_wait"),
-            _min=0,
-            _max=MAX_LIST_FAIL_WAIT_SEC,
-            cancel_value=None,
+        wait_sec = self._ctx.dialogs.ask_fail_wait(
+            self.parent(), PlaylistSettings().get("video_defaults/list_fail_wait")
         )
 
         if wait_sec is None:
@@ -397,7 +374,7 @@ class VideoBlocksManager(ManagerBase):
         self._to_each("recovery.set_fail_wait", wait_sec)
 
     def cmd_set_picture_time(self):
-        seconds = picture_time_dialog(
+        seconds = self._ctx.dialogs.ask_picture_time(
             self.parent(), PlaylistSettings().get("video_defaults/picture_time")
         )
 

@@ -18,28 +18,10 @@ from PyQt6.QtWidgets import (
 from gridplayer.dialogs.bookmarks import dialog_button
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import translate
-from gridplayer.utils.video_errors import ShownError
+from gridplayer.utils.video_errors import DetailRows, ShownError
 from gridplayer.widgets.error_tag import ErrorTag
 
 ICON_PX = 32
-
-
-# what is known of it besides, a row each: (label, value)
-DetailRows = tuple[tuple[str, str], ...]
-
-
-def code_rows(error: ShownError) -> list[tuple[str, str]]:
-    """Its code in full, and the server that answered."""
-
-    rows = []
-
-    if error.code_full or error.code:
-        rows.append((translate("Error Details", "Code"), error.code_full or error.code))
-
-    if error.host:
-        rows.append((translate("Error Details", "Server"), error.host))
-
-    return rows
 
 
 def details_txt(error: ShownError, rows: DetailRows) -> str:

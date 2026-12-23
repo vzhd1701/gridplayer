@@ -10,18 +10,15 @@ import dataclasses
 from datetime import UTC, datetime
 from pathlib import Path
 
-from gridplayer.dialogs.error_details import (
-    DetailRows,
-    ErrorDetailsDialog,
-    code_rows,
-)
 from gridplayer.params.extensions import is_picture_vlc_cant_show
 from gridplayer.utils.gl_window_size import repaint_now
 from gridplayer.utils.list_errors import ReadErrorKind
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_errors import (
+    DetailRows,
     ShownError,
+    code_rows,
     file_error,
     picture_error,
     player_error,
@@ -123,12 +120,12 @@ class StatusControl(VideoBlockPart):
         self._block.recovery.stop_skip()
         self._block.recovery.refresh_skip_note()
 
-        dialog = ErrorDetailsDialog(
-            error, self._error_rows(error), parent=self._block.window()
+        self._block.ctx.dialogs.show_error_details(
+            self._block.window(),
+            error,
+            self._error_rows(error),
+            try_again=self._block.reload,
         )
-        dialog.try_again.connect(self._block.reload)
-        dialog.exec()
-        dialog.deleteLater()
 
         # left as it was: on through the list, the count started over
         if is_skipping and self.last_error is error and not self._block.is_closing:

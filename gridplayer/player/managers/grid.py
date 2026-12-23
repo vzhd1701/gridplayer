@@ -1135,7 +1135,7 @@ class GridManager(ManagerBase):
             _max=1000,
         )
 
-        if self._flow.size != size:
+        if size is not None and self._flow.size != size:
             self._set_flow_option("playlist/grid_size", size)
 
     def cmd_get_grid_size(self):

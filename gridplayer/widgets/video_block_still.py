@@ -15,10 +15,8 @@ import math
 
 from PyQt6.QtCore import QElapsedTimer, QTimer
 
-from gridplayer.dialogs.input_dialog import QCustomSpinboxInput
 from gridplayer.params.static import (
     LIST_STEP_END_ACTIONS,
-    MAX_PICTURE_TIME_SEC,
     PICTURE_TIMES_SEC,
     VideoEndAction,
 )
@@ -48,21 +46,6 @@ def still_txt(end_action: VideoEndAction, left_ms: int) -> str:
         txt = translate("Show Pictures For", "Next in {seconds} s")
 
     return txt.format(seconds=seconds)
-
-
-def picture_time_dialog(parent, seconds: int) -> int | None:
-    """A time to show pictures for, asked; None for none given."""
-
-    return QCustomSpinboxInput.get_int(
-        parent=parent,
-        title=translate("Show Pictures For", "Show pictures for (sec)"),
-        #: value of "Show pictures for" at 0: a picture stays until you move on
-        special_text=translate("Show Pictures For", "Keep showing"),
-        initial_value=seconds,
-        _min=0,
-        _max=MAX_PICTURE_TIME_SEC,
-        cancel_value=None,
-    )
 
 
 class StillControl(VideoBlockPart):
@@ -136,7 +119,7 @@ class StillControl(VideoBlockPart):
             self._start_over()
 
     def time_dialog(self) -> None:
-        seconds = picture_time_dialog(
+        seconds = self._block.ctx.dialogs.ask_picture_time(
             self._block.parent(), self._block.video_params.picture_time_sec
         )
 

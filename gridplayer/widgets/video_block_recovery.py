@@ -11,9 +11,7 @@ import time
 
 from PyQt6.QtCore import Qt, QTimer
 
-from gridplayer.dialogs.input_dialog import QCustomSpinboxInput
 from gridplayer.params.static import (
-    MAX_LIST_FAIL_WAIT_SEC,
     MAX_NETWORK_RETRIES,
     ListFailAction,
     NetworkRetryMode,
@@ -451,17 +449,16 @@ class RecoveryControl(VideoBlockPart):
 
     @while_loading
     def retry_times_dialog(self):
-        times = QCustomSpinboxInput.get_int(
-            parent=self._block.parent(),
-            title=translate(
-                "Dialog - Set reload attempts", "Set reload attempts", "Header"
-            ),
-            initial_value=self._block.video_params.network_retry_times,
-            _min=1,
-            _max=MAX_NETWORK_RETRIES,
+        times = self._block.ctx.dialogs.ask_number(
+            self._block.parent(),
+            translate("Dialog - Set reload attempts", "Set reload attempts", "Header"),
+            self._block.video_params.network_retry_times,
+            at_least=1,
+            at_most=MAX_NETWORK_RETRIES,
         )
 
-        self.set_retry_times(times)
+        if times is not None:
+            self.set_retry_times(times)
 
     def set_retry_times(self, times: int):
         """How many times to reload it, with a full budget."""
@@ -502,15 +499,8 @@ class RecoveryControl(VideoBlockPart):
 
     @while_loading
     def fail_wait_dialog(self):
-        wait_sec = QCustomSpinboxInput.get_int(
-            parent=self._block.parent(),
-            title=translate("When Video Fails", "Play next after (sec)"),
-            #: value of "Next after" at 0: the next video plays without waiting
-            special_text=translate("When Video Fails", "At once"),
-            initial_value=self._block.video_params.list_fail_wait_sec,
-            _min=0,
-            _max=MAX_LIST_FAIL_WAIT_SEC,
-            cancel_value=None,
+        wait_sec = self._block.ctx.dialogs.ask_fail_wait(
+            self._block.parent(), self._block.video_params.list_fail_wait_sec
         )
 
         if wait_sec is not None:

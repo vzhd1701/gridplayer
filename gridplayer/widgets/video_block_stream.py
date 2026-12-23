@@ -12,7 +12,6 @@ import time
 
 from PyQt6.QtCore import QTimer
 
-from gridplayer.dialogs.input_dialog import QCustomSpinboxInput
 from gridplayer.models.audio_selection import (
     AudioDefault,
     AudioLanguage,
@@ -26,7 +25,6 @@ from gridplayer.models.stream import (
     Streams,
     short_quality_name,
 )
-from gridplayer.params.static import MAX_RELOAD_MIN
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_errors import ProxyFailure
 from gridplayer.vlc_player.static import MediaInput, StreamAudio
@@ -137,17 +135,18 @@ class StreamControl(VideoBlockPart):
 
     @only_streamable
     def adapt_delay_dialog(self):
-        delay_sec = QCustomSpinboxInput.get_int(
-            parent=self._block.parent(),
-            title=translate(
+        delay_sec = self._block.ctx.dialogs.ask_number(
+            self._block.parent(),
+            translate(
                 "Dialog - Set quality adapt delay", "Set quality adapt delay", "Header"
             ),
-            initial_value=self._block.video_params.quality_adapt_delay_sec,
-            _min=1,
-            _max=MAX_QUALITY_ADAPT_DELAY_S,
+            self._block.video_params.quality_adapt_delay_sec,
+            at_least=1,
+            at_most=MAX_QUALITY_ADAPT_DELAY_S,
         )
 
-        self.set_adapt_delay(delay_sec)
+        if delay_sec is not None:
+            self.set_adapt_delay(delay_sec)
 
     @only_streamable
     def set_adapt_delay(self, delay_sec):
@@ -168,18 +167,12 @@ class StreamControl(VideoBlockPart):
     @only_initialized
     @only_live
     def reload_timer_dialog(self):
-        time_min = QCustomSpinboxInput.get_int(
-            parent=self._block.parent(),
-            title=translate(
-                "Dialog - Set auto reload timer", "Set auto reload timer", "Header"
-            ),
-            special_text=translate("Auto Reload Timer", "Disabled"),
-            initial_value=self._block.video_params.auto_reload_timer_min,
-            _min=0,
-            _max=MAX_RELOAD_MIN,
+        time_min = self._block.ctx.dialogs.ask_auto_reload(
+            self._block.parent(), self._block.video_params.auto_reload_timer_min
         )
 
-        self.set_reload_timer(time_min)
+        if time_min is not None:
+            self.set_reload_timer(time_min)
 
     @only_initialized
     @only_live

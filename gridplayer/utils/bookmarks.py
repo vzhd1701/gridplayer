@@ -11,6 +11,7 @@ from bisect import insort
 from pathlib import Path
 
 from gridplayer.models.bookmark import Bookmark
+from gridplayer.params.static import VideoEndAction
 from gridplayer.utils.chapters import CHAPTER_TOLERANCE_MS
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import parse_time_txt, timestamp_txt
@@ -356,3 +357,15 @@ def previous_bookmark_index(
         behind = [i for i in reachable if i < here]
 
     return behind[-1] if behind else None
+
+
+def held_end_action_txt(end_action: VideoEndAction) -> str:
+    """An end action held back while a video's bookmarks are being edited,
+    as the menu calls it."""
+
+    return {
+        VideoEndAction.NEXT_FILE: translate("When Finished", "Play Next File"),
+        VideoEndAction.PREVIOUS_FILE: translate("When Finished", "Play Previous File"),
+        VideoEndAction.SHUFFLE_FILE: translate("When Finished", "Play Random File"),
+        VideoEndAction.CLOSE: translate("When Finished", "Close"),
+    }[end_action]

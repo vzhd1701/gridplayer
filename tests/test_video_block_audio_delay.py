@@ -7,7 +7,7 @@ import pytest
 from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.dialogs.audio_delay import SetAudioDelayDialog, audio_delay_txt
+from gridplayer.dialogs.audio_delay import SetAudioDelayDialog
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
     AUDIO_DELAY_STEP_MS,
@@ -15,6 +15,7 @@ from gridplayer.params.static import (
     MIN_AUDIO_DELAY_MS,
 )
 from gridplayer.settings import Settings
+from gridplayer.utils.time_txt import audio_delay_txt
 from gridplayer.widgets.video_block_audio import AudioControl
 
 

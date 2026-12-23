@@ -51,6 +51,7 @@ from gridplayer.widgets.video_block_recovery import (
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_overlay import OverlayBlock
 from gridplayer.widgets.video_status import LoadStage
+from tests.conftest import stand_in_dialogs
 
 URL = "https://example.com/live/{}.m3u8"
 
@@ -102,6 +103,7 @@ def _context(lists, blocks):
     context.synced_view = None
     context.lists = lists
     context.bookmarks = BookmarksRegistry()
+    context.dialogs = stand_in_dialogs()
     context.video_blocks = blocks
 
     return context
@@ -906,13 +908,9 @@ class TestAnItemThatWillNotPlay:
         assert not block.recovery.is_skip_counting
         assert block.video_params.list_fail_wait_sec == 7
 
-    def test_the_wait_cancelled_is_left_as_it_was(self, make_cell, file_list, mocker):
+    def test_the_wait_cancelled_is_left_as_it_was(self, make_cell, file_list):
         block = make_cell(file_list)
         block.error()
-        mocker.patch(
-            "gridplayer.widgets.video_block_recovery.QCustomSpinboxInput.exec",
-            return_value=False,
-        )
 
         block.recovery.fail_wait_dialog()
 
@@ -1055,17 +1053,14 @@ def _long_link_list(make_cell, lists):
 
 
 class TestNamingAnItem:
-    def _rename(self, mocker, block, name):
-        mocker.patch(
-            "gridplayer.widgets.video_block.QVideoRenameDialog.get_edits",
-            return_value=(name, (1, 2, 3)),
-        )
+    def _rename(self, block, name):
+        block.ctx.dialogs.ask_video_name.return_value = (name, (1, 2, 3))
         block.rename()
 
     def test_names_the_item_on_the_list(self, make_cell, lists, file_list, mocker):
         block = make_cell(file_list)
 
-        self._rename(mocker, block, "Kickoff")
+        self._rename(block, "Kickoff")
 
         assert lists.get(file_list.id).items[0].title == "Kickoff"
         assert block.video_params.title is None
@@ -1074,15 +1069,15 @@ class TestNamingAnItem:
         block = make_cell(file_list)
         other = make_cell(file_list)
 
-        self._rename(mocker, block, "Kickoff")
+        self._rename(block, "Kickoff")
 
         assert other.title == "Kickoff"
 
     def test_its_own_name_back_clears_it(self, make_cell, lists, file_list, mocker):
         block = make_cell(file_list)
-        self._rename(mocker, block, "Kickoff")
+        self._rename(block, "Kickoff")
 
-        self._rename(mocker, block, block._default_title)
+        self._rename(block, block._default_title)
 
         assert lists.get(file_list.id).items[0].title is None
 
@@ -1092,7 +1087,7 @@ class TestNamingAnItem:
         media_list = lists.add(MediaList(items=[ListItem(uri=files[0], title="One")]))
         block = make_cell(media_list)
 
-        self._rename(mocker, block, "One")
+        self._rename(block, "One")
 
         item = lists.get(media_list.id).items[0]
         assert item.title == "One"

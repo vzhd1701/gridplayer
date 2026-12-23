@@ -25,7 +25,6 @@ from time import monotonic
 
 from PyQt6.QtCore import QTimer
 
-from gridplayer.dialogs.sync_offset import SetSyncOffsetDialog
 from gridplayer.params.static import MAX_OFFSET_MS, SeekSyncMode
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.qt import translate
@@ -224,8 +223,8 @@ class SyncControl(VideoBlockPart):
         self.set_offset(0)
 
     def offset_dialog(self):
-        offset_ms = SetSyncOffsetDialog.get_offset_ms(
-            self.offset, parent=self._block.parent()
+        offset_ms = self._block.ctx.dialogs.ask_sync_offset(
+            self._block.parent(), self.offset
         )
 
         if offset_ms is not None:

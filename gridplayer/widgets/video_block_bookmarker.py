@@ -12,16 +12,19 @@ The bookmarks themselves are the block's (VideoBlock.bookmarks); this is
 what is done with them.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from PyQt6.QtGui import QIcon
 
-from gridplayer.dialogs.bookmark_rename_dialog import QBookmarkRenameDialog
-from gridplayer.dialogs.bookmarks import BookmarksDialog, held_end_action_txt
 from gridplayer.models.bookmark import Bookmark, bookmark_color
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.params.static import SeekAim, VideoEndAction
 from gridplayer.utils.bookmarks import (
     bookmark_at,
     default_bookmark_name,
+    held_end_action_txt,
     is_bookmarked,
     is_in_stretch,
     next_bookmark_index,
@@ -42,6 +45,9 @@ from gridplayer.widgets.video_block_guards import (
     only_initialized,
     only_seekable,
 )
+
+if TYPE_CHECKING:
+    from gridplayer.dialogs.bookmarks import BookmarksDialog
 
 
 class Bookmarker(VideoBlockPart):
@@ -393,13 +399,10 @@ class Bookmarker(VideoBlockPart):
         self._is_editing_one = True
 
         try:
-            edits = QBookmarkRenameDialog.get_edits(
-                parent=self._block.parent(),
-                title=translate(
-                    "Dialog - Rename bookmark", "Rename bookmark", "Header"
-                ),
-                name=bookmark.name or "",
-                placeholder=self.name(index),
+            edits = self._block.ctx.dialogs.ask_bookmark_name(
+                self._block.parent(),
+                bookmark.name or "",
+                default_name=self.name(index),
                 color=bookmark.color,
             )
         finally:
@@ -478,8 +481,8 @@ class Bookmarker(VideoBlockPart):
             here = self.here
             indexes = () if here is None else (here,)
 
-        dialog = BookmarksDialog(
-            self._block, selected=indexes, parent=parent or self._block.parent()
+        dialog = self._block.ctx.dialogs.bookmarks_manager(
+            parent or self._block.parent(), self._block, selected=indexes
         )
 
         self._manager = dialog

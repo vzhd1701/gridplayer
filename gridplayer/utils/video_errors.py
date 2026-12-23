@@ -399,3 +399,21 @@ def _first_vlc_line(vlc_lines: tuple[str, ...]) -> str:
             return said
 
     return ""
+
+
+# what is known of it besides, a row each: (label, value)
+DetailRows = tuple[tuple[str, str], ...]
+
+
+def code_rows(error: ShownError) -> list[tuple[str, str]]:
+    """Its code in full, and the server that answered."""
+
+    rows = []
+
+    if error.code_full or error.code:
+        rows.append((translate("Error Details", "Code"), error.code_full or error.code))
+
+    if error.host:
+        rows.append((translate("Error Details", "Server"), error.host))
+
+    return rows

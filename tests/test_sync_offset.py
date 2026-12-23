@@ -22,7 +22,7 @@ from gridplayer.widgets.video_block_sync import (
     SyncControl,
     SyncHold,
 )
-from tests.conftest import app_of, nothing_synced
+from tests.conftest import app_of, nothing_synced, stand_in_dialogs
 
 LENGTH_MS = 60_000
 
@@ -1221,12 +1221,9 @@ class TestAllSeeks:
         return manager
 
     def _enter(self, manager, time_ms):
-        with patch(
-            "gridplayer.player.managers.video_blocks.QCustomSpinboxTimeInput"
-            ".get_time_ms_int",
-            return_value=time_ms,
-        ):
-            VideoBlocksManager.cmd_seek_timecode(manager)
+        manager._ctx.dialogs = stand_in_dialogs(ask_timecode=time_ms)
+
+        VideoBlocksManager.cmd_seek_timecode(manager)
 
     def test_a_time_entered_is_the_active_one_s(self):
         a, b = Cell(0), Cell(-3_000)

@@ -2,6 +2,7 @@
 
 import logging
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PyQt6.QtCore import QObject, QSettings, pyqtSignal
@@ -28,6 +29,7 @@ from gridplayer.widgets.video_block_subtitles import (
     preferred_site_subtitle,
 )
 from gridplayer.widgets.video_frame_base import VideoFrameBase
+from tests.conftest import stand_in_dialogs
 
 OWN = SiteSubtitleKind.OWN
 AUTO = SiteSubtitleKind.AUTO
@@ -471,24 +473,18 @@ class TestTranslations:
 
         assert block.subtitles.picked_translation is None
 
-    def test_picked_from_the_box_is_shown(self, fetcher, monkeypatch):
+    def test_picked_from_the_box_is_shown(self, fetcher):
         block = _Block()
         block.parent = lambda: None
         block.subtitles.set_site_offers(OFFERS)
 
-        asked = []
-
-        def get_language(languages, current=None, parent=None):
-            asked.append((languages, current))
-            return "de"
-
-        monkeypatch.setattr(
-            subtitles_module.PickTranslationDialog, "get_language", get_language
-        )
+        block.ctx = SimpleNamespace(dialogs=stand_in_dialogs(ask_translation="de"))
 
         block.subtitles.translations_dialog()
 
-        assert asked == [([("de", "German")], None)]
+        block.ctx.dialogs.ask_translation.assert_called_once_with(
+            None, [("de", "German")], current=None
+        )
         assert block.video_params.subtitle_selection == SubtitleSite(
             language="de", source=TRANSLATED
         )

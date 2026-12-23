@@ -416,10 +416,10 @@ def _settings_restart(d, window, manager):
 
 def _small_dialogs(window, parent, feature):
     """Small dialogs no menu of the run's cells opens."""
+    from gridplayer.dialogs.block_dialogs import BlockDialogs
     from gridplayer.dialogs.make_list import MakeListDialog
     from gridplayer.dialogs.site_translation import PickTranslationDialog
     from gridplayer.dialogs.subtitle_encoding import SetSubtitleEncodingDialog
-    from gridplayer.widgets.video_block_still import picture_time_dialog
 
     window(
         "make-list",
@@ -435,7 +435,7 @@ def _small_dialogs(window, parent, feature):
         "subtitle-auto-translated",
         lambda: PickTranslationDialog.get_language(languages, parent=parent),
     )
-    window("picture-time", lambda: picture_time_dialog(parent, 5))
+    window("picture-time", lambda: BlockDialogs().ask_picture_time(parent, 5))
 
     if feature is None:
         return

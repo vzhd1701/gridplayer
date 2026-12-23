@@ -53,12 +53,12 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.seek_mark import SeekMarkKind, chapter_at
-from gridplayer.params.static import VideoEndAction
 from gridplayer.params.theme import secondary_text_color, set_secondary
 from gridplayer.utils.bookmarks import (
     bookmark_on,
     bookmarks_txt,
     default_bookmark_name,
+    held_end_action_txt,
     is_bookmarked,
     new_in_txt,
     parse_bookmarks_txt,
@@ -172,18 +172,6 @@ def blank_icon() -> QIcon:
 
 def _video_title(block) -> str | None:
     return block.title or None
-
-
-def held_end_action_txt(end_action: VideoEndAction) -> str:
-    """An end action held back while a video's bookmarks are being edited,
-    as the menu calls it."""
-
-    return {
-        VideoEndAction.NEXT_FILE: translate("When Finished", "Play Next File"),
-        VideoEndAction.PREVIOUS_FILE: translate("When Finished", "Play Previous File"),
-        VideoEndAction.SHUFFLE_FILE: translate("When Finished", "Play Random File"),
-        VideoEndAction.CLOSE: translate("When Finished", "Close"),
-    }[end_action]
 
 
 def with_key_txt(item_txt: str, key) -> str:

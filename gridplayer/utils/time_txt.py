@@ -1,6 +1,8 @@
 import re
 import time
 
+from gridplayer.utils.qt import translate
+
 HOUR_SECONDS = 3600
 DAY_SECONDS = HOUR_SECONDS * 24
 
@@ -157,3 +159,27 @@ def offset_txt(offset_ms: int) -> str:
     whole_ms = abs(offset_ms)
 
     return sign + timestamp_txt(whole_ms, 0, is_precise=bool(whole_ms % 1000))
+
+
+def audio_delay_txt(delay_ms: int) -> str:
+    """A delay as it reads, signed, since which way it goes is the point."""
+
+    #: "ms" is short for milliseconds
+    milliseconds = translate("Audio Delay", "ms")
+
+    if not delay_ms:
+        return f"0 {milliseconds}"
+
+    return f"{delay_ms:+d} {milliseconds}"
+
+
+def subtitle_delay_txt(delay_ms: int) -> str:
+    """A delay as it reads, signed, since which way it goes is the point."""
+
+    #: "ms" is short for milliseconds
+    milliseconds = translate("Subtitle Delay", "ms")
+
+    if not delay_ms:
+        return f"0 {milliseconds}"
+
+    return f"{delay_ms:+d} {milliseconds}"
