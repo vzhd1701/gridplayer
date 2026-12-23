@@ -1,7 +1,8 @@
+import ast
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QEvent, pyqtSignal
+from PyQt6.QtCore import QEvent, QObject, pyqtSignal
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.player import wiring
@@ -10,6 +11,7 @@ from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.player import MANAGERS, Player, declared, made_order
 from gridplayer.player.wiring import PLATFORMS, Declarations, Tagged
 from gridplayer.playlist_settings import PlaylistSettings
+from gridplayer.widgets.video_block import VideoBlock
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 MAP_FILE = DOCS / "wiring" / "MANAGERS.md"
@@ -277,6 +279,148 @@ def test_a_slot_connected_in_code_is_found():
         "a.said: 2 slots, 1 declared",
         "b.said: 1 slots, 0 declared",
     ]
+
+
+class _Block(QObject):
+    moved = pyqtSignal(int)
+
+    def __init__(self):
+        super().__init__()
+        self.heard = []
+
+    def pause(self, is_paused):
+        self.heard.append(is_paused)
+
+
+class _Leader(ManagerBase):
+    name = "leader"
+    paused = pyqtSignal(bool)
+
+    block_connections = (
+        ("block.moved", "follow(block)"),
+        ("block.moved", "count"),
+        ("paused", "block.pause"),
+    )
+
+    def __init__(self):
+        super().__init__(context=None)
+        self.calls = []
+
+    def follow(self, block, to):
+        self.calls.append((block, to))
+
+    def count(self, to):
+        self.calls.append(to)
+
+
+def test_a_block_is_connected_as_its_manager_declares():
+    leader, first, second = _Leader(), _Block(), _Block()
+    for block in (first, second):
+        wiring.connect_block(leader, block)
+
+    second.moved.emit(5)
+    leader.paused.emit(True)
+
+    assert leader.calls == [(second, 5), 5]
+    assert first.heard == second.heard == [True]
+
+
+def test_blocks_open_are_counted_in_what_is_declared():
+    leader = _Leader()
+    declarations = Declarations(managers={"leader": _Leader})
+    owners = {"leader": leader}
+
+    blocks = [_Block(), _Block()]
+    for block in blocks:
+        wiring.connect_block(leader, block)
+
+    assert wiring.undeclared_slots(owners, declarations, len(blocks)) == []
+    assert wiring.undeclared_slots(owners, declarations, 1) == [
+        "leader.paused: 2 slots, 1 declared"
+    ]
+
+
+@pytest.mark.parametrize("platform", PLATFORMS)
+def test_every_name_of_the_blocks_connections_names_something(platform):
+    managers = declared(platform).managers
+
+    assert wiring.block_connections(managers)
+    assert wiring.block_problems(managers, VideoBlock) == []
+
+
+def test_a_wrong_name_in_a_blocks_connections_is_found():
+    wrong = (
+        ("block.moved", "follow(block)"),
+        ("block.moved", "follow"),
+        ("block.mooved", "count"),
+        ("paused", "block.paws"),
+        ("paused", "count"),
+        ("paused", "block.pause(block)"),
+        ("other.paused", "block.pause"),
+    )
+    managers = {"leader": type("L", (_Leader,), {"block_connections": wrong})}
+
+    assert wiring.block_problems(managers, _Block) == [
+        "block.moved -> leader.follow twice",
+        "block.mooved is no signal of _Block",
+        "block.paws is no slot of _Block",
+        "leader.paused -> leader.count is not between a manager and a block",
+        "leader.paused -> block.pause: a block is not told which it is",
+        "other.paused: no manager other",
+    ]
+
+
+def _connected_in_code(source: str, signals: set[str]) -> list[str]:
+    """The signals of a block connected in a manager's code: `x.sync_view.connect`,
+    or `(x.sync_view, slot)` for qt_connect. One of the manager's own, on `self`,
+    is not a block's."""
+
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Attribute) and node.attr == "connect":
+            signal = node.value
+        elif isinstance(node, ast.Tuple) and len(node.elts) == 2:
+            signal = node.elts[0]
+        else:
+            continue
+
+        if (
+            isinstance(signal, ast.Attribute)
+            and signal.attr in signals
+            and not (isinstance(signal.value, ast.Name) and signal.value.id == "self")
+        ):
+            found.append(f"{signal.attr}, line {signal.lineno}")
+    return found
+
+
+def test_a_block_s_signal_connected_in_code_is_found():
+    source = """
+vb.sync_view.connect(self.sync_view)
+qt_connect((block.sync_rate, self.sync_rate), (self.sync_time, block.seek))
+self.sync_view.connect(vb.follow)
+"""
+
+    assert sorted(_connected_in_code(source, {"sync_view", "sync_rate"})) == [
+        "sync_rate, line 3",
+        "sync_view, line 2",
+    ]
+
+
+def test_no_manager_connects_a_block_s_signal_in_code():
+    signals = {
+        name
+        for name, value in vars(VideoBlock).items()
+        if isinstance(value, pyqtSignal)
+    }
+    player = Path(wiring.__file__).parent
+
+    found = {
+        path.name: connected
+        for path in player.rglob("*.py")
+        if (connected := _connected_in_code(path.read_text(encoding="utf-8"), signals))
+    }
+
+    assert found == {}
 
 
 def _named(name, after=(), platforms=PLATFORMS):

@@ -11,6 +11,7 @@ import inspect
 import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from typing import Generic, TypeVar
 
 from PyQt6.QtCore import QObject, pyqtSignal
@@ -23,6 +24,11 @@ _PLATFORM_NAMES = {"windows": "Windows", "linux": "Linux", "macos": "macOS"}
 # the player itself, which a connection names as "s."
 PLAYER = "player"
 _PLAYER_PREFIX = "s"
+
+# a video block, in what a manager connects to each
+BLOCK = "block"
+# after the name of a slot told which block it is
+_WITH_BLOCK = "(block)"
 
 Endpoint = tuple[str, str]
 # the settings, and the slot called when any of them changes
@@ -84,6 +90,41 @@ def signals(declarations: Declarations) -> dict[Endpoint, list[Endpoint]]:
     return slots
 
 
+@dataclass(frozen=True)
+class BlockConnection:
+    signal: Endpoint
+    slot: Endpoint
+    # whether the slot is given the block first
+    is_told_which: bool
+
+
+def block_connections(managers: Mapping[str, type]) -> list[BlockConnection]:
+    """What each video block is connected to as it is made, in that order."""
+
+    return [
+        BlockConnection(
+            endpoint(name, signal),
+            endpoint(name, slot.removesuffix(_WITH_BLOCK)),
+            slot.endswith(_WITH_BLOCK),
+        )
+        for name, manager in managers.items()
+        for signal, slot in getattr(manager, "block_connections", ())
+    ]
+
+
+def connect_block(manager, block: QObject) -> None:
+    """A new video block connected as its manager declares."""
+
+    owners = {manager.name: manager, BLOCK: block}
+
+    for connection in block_connections({manager.name: type(manager)}):
+        signal, slot = (
+            getattr(owners[owner], name)
+            for owner, name in (connection.signal, connection.slot)
+        )
+        signal.connect(partial(slot, block) if connection.is_told_which else slot)
+
+
 def settings_heard(managers: Mapping[str, type]) -> list[Heard]:
     """What the managers want to hear of, in the order they are told."""
 
@@ -130,6 +171,48 @@ def _takes_nothing(method: Callable) -> bool:
     return True
 
 
+def _end_problem(end: Endpoint, owner: type, *, is_signal: bool) -> str | None:
+    """What is wrong with one end of a connection, None if nothing is."""
+
+    attr = getattr(owner, end[1], None)
+    if is_signal and not isinstance(attr, pyqtSignal):
+        return f"{_name(end)} is no signal of {owner.__name__}"
+    if not is_signal and not (callable(attr) or isinstance(attr, pyqtSignal)):
+        return f"{_name(end)} is no slot of {owner.__name__}"
+    return None
+
+
+def block_problems(managers: Mapping[str, type], block: type) -> list[str]:
+    """The same as `problems`, of what is connected to each video block."""
+
+    found = []
+    seen = set()
+
+    for connection in block_connections(managers):
+        signal, slot = connection.signal, connection.slot
+        line = f"{_name(signal)} -> {_name(slot)}"
+
+        if (signal, slot) in seen:
+            found.append(f"{line} twice")
+        seen.add((signal, slot))
+
+        # one of the two is the block's, the other the manager's own
+        if (signal[0] == BLOCK) is (slot[0] == BLOCK):
+            found.append(f"{line} is not between a manager and a block")
+            continue
+        if connection.is_told_which and slot[0] == BLOCK:
+            found.append(f"{line}: a block is not told which it is")
+
+        for end, is_signal in ((signal, True), (slot, False)):
+            owner = block if end[0] == BLOCK else managers.get(end[0])
+            if owner is None:
+                found.append(f"{_name(end)}: no manager {end[0]}")
+            elif problem := _end_problem(end, owner, is_signal=is_signal):
+                found.append(problem)
+
+    return found
+
+
 def problems(declarations: Declarations, player: type) -> list[str]:
     """What names nothing, or is there twice: found here rather than when
     the player is made."""
@@ -166,27 +249,32 @@ def problems(declarations: Declarations, player: type) -> list[str]:
                 found.append(f"{_name(end)}: no manager {end[0]}")
                 continue
 
-            attr = getattr(owner, end[1], None)
-            if is_signal and not isinstance(attr, pyqtSignal):
-                found.append(f"{_name(end)} is no signal of {owner.__name__}")
-            elif not is_signal and not (callable(attr) or isinstance(attr, pyqtSignal)):
-                found.append(f"{_name(end)} is no slot of {owner.__name__}")
+            if problem := _end_problem(end, owner, is_signal=is_signal):
+                found.append(problem)
 
     return found + _settings_problems(managers)
 
 
 def undeclared_slots(
-    owners: dict[str, QObject], declarations: Declarations
+    owners: dict[str, QObject], declarations: Declarations, block_count: int = 0
 ) -> list[str]:
     """Each public signal of a running player's managers (and of the player,
     as `PLAYER`) holding other slots than it declares: one connected in
     code, which the map doesn't show. A signal whose name starts with "_"
     is its manager's own business (a hop to the GUI thread, say).
 
+    block_count: how many video blocks were made, each connected as declared.
+    One closed since counts too: PyQt keeps what called its slot, which does
+    nothing by then.
+
     Asked of the player as it stands: a connection made later, as a window
     opens, is seen only once made."""
 
     declared_slots = signals(declarations)
+    for connection in block_connections(declarations.managers):
+        declared_slots.setdefault(connection.signal, []).extend(
+            [connection.slot] * block_count
+        )
     found = []
 
     for name, owner in owners.items():
@@ -247,6 +335,7 @@ class Map:
     managers: list[Tagged[tuple[str, str, str]]]
     signals: dict[Endpoint, list[Tagged[Endpoint]]]
     signal_platforms: dict[Endpoint, Tagged[Endpoint]]
+    block_connections: list[Tagged[BlockConnection]]
     settings: list[Tagged[Heard]]
     global_event_filters: list[Tagged[str]]
     event_filters: list[Tagged[str]]
@@ -289,6 +378,9 @@ def build(declared: Callable[[str], Declarations]) -> Map:
             )
             for signal in signal_names
         },
+        block_connections=merged(
+            {p: block_connections(d.managers) for p, d in each.items()}
+        ),
         settings=merged({p: settings_heard(d.managers) for p, d in each.items()}),
         global_event_filters=merged(
             {p: d.global_event_filters for p, d in each.items()}
@@ -349,6 +441,20 @@ def _manager_line(
     return line
 
 
+def _block_lines(
+    connections: Sequence[Tagged[BlockConnection]],
+) -> list[tuple[str, Tagged[object]]]:
+    width = max((len(_name(t.value.signal)) for t in connections), default=0)
+    lines: list[tuple[str, Tagged[object]]] = []
+    for tagged in connections:
+        connection = tagged.value
+        slot = _name(connection.slot)
+        if connection.is_told_which:
+            slot += _WITH_BLOCK
+        lines.append((f"{_name(connection.signal).ljust(width)}  -> {slot}", tagged))
+    return lines
+
+
 def render(wiring_map: Map) -> str:
     out = [
         _HEAD,
@@ -394,6 +500,15 @@ def render(wiring_map: Map) -> str:
             indent="    ",
         )
     out += _block(lines)
+
+    out += [
+        "## Video blocks",
+        "",
+        "What each video block is connected to as it is made, in that order. A slot",
+        "marked `(block)` is told which block it is.",
+        "",
+    ]
+    out += _block(_numbered(_block_lines(wiring_map.block_connections)))
 
     out += [
         "## Settings",

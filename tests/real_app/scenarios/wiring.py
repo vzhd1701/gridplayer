@@ -1,6 +1,6 @@
 """Wiring: every public signal of the managers, and of the player, holds
-the slots docs/wiring/MANAGERS.md shows and no other. A manager connecting another's
-signal in its own code would be missed by the map. And the commands table
+the slots docs/wiring/MANAGERS.md shows and no other, with videos open too. A manager
+connecting another's signal in its own code would be missed by the map. And the commands table
 holds what docs/wiring/COMMANDS.md shows, read there from the managers' classes."""
 
 from gridplayer.player import commands_map, wiring
@@ -14,6 +14,14 @@ def scenario(d):
     found = wiring.undeclared_slots(owners, declarations)
 
     d.check("every connection to a manager's signal is declared", not found, found)
+
+    d.open(*d.media.clips)
+    d.wait_until(
+        lambda: len(d.cells) == 3 and all(c.is_video_initialized for c in d.cells),
+        "three play",
+    )
+    found = wiring.undeclared_slots(owners, declarations, len(d.cells))
+    d.check("nor is any made with the videos", not found, found)
 
     held = set(d.player._context.commands)
     read = {

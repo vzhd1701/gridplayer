@@ -251,6 +251,32 @@ window_state.pause_on_minimize
     1. video_blocks.cmd_all_pause
 ```
 
+## Video blocks
+
+What each video block is connected to as it is made, in that order. A slot
+marked `(block)` is told which block it is.
+
+```text
+ 1. block.about_to_close           -> video_blocks.close_single
+ 2. block.is_paused_change         -> video_blocks.playing_count_change
+ 3. block.picture_shape_change     -> video_blocks.picture_shape_changed
+ 4. block.sync_percent             -> video_blocks.seek_sync_percent(block)
+ 5. block.sync_time                -> video_blocks.seek_sync_timecode(block)
+ 6. block.sync_percent_single      -> video_blocks.seek_all_percent
+ 7. block.sync_time_single         -> video_blocks.seek_others_timecode(block)
+ 8. block.sync_paused              -> video_blocks.sync_frame_step_pause
+ 9. block.sync_stepped             -> video_blocks.sync_frame_step(block)
+10. block.sync_pause               -> video_blocks.sync_pause(block)
+11. block.sync_view                -> video_blocks.sync_view(block)
+12. block.sync_view_single         -> video_blocks.sync_view_single(block)
+13. block.sync_rate                -> video_blocks.sync_rate(block)
+14. block.time_change              -> video_blocks.follow_clock(block)
+15. video_blocks.set_pause         -> block.set_pause
+16. video_blocks.set_drag_ui       -> block.set_drag_ui
+17. video_blocks.set_layout_drag   -> block.set_layout_drag
+18. video_blocks.close_all_signal  -> block.close_silently
+```
+
 ## Settings
 
 Each slot called when the value in effect of a setting under it has

@@ -17,12 +17,12 @@ from gridplayer.params.static import (
     SeekSyncMode,
 )
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.wiring import connect_block
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.aspect_calc import SyncedView
 from gridplayer.utils.gl_window_size import repaint_now
 from gridplayer.utils.media_libs import MediaLib
-from gridplayer.utils.qt import qt_connect
 from gridplayer.utils.step_sizes import seek_step_label, seek_step_ms
 from gridplayer.widgets.video_block import VideoBlock
 
@@ -152,6 +152,27 @@ class VideoBlocksManager(ManagerBase):
     close_all_signal = pyqtSignal()
 
     connections = (("reload_all_closed", "video_driver.cleanup"),)
+
+    block_connections = (
+        ("block.about_to_close", "close_single"),
+        ("block.is_paused_change", "playing_count_change"),
+        ("block.picture_shape_change", "picture_shape_changed"),
+        ("block.sync_percent", "seek_sync_percent(block)"),
+        ("block.sync_time", "seek_sync_timecode(block)"),
+        ("block.sync_percent_single", "seek_all_percent"),
+        ("block.sync_time_single", "seek_others_timecode(block)"),
+        ("block.sync_paused", "sync_frame_step_pause"),
+        ("block.sync_stepped", "sync_frame_step(block)"),
+        ("block.sync_pause", "sync_pause(block)"),
+        ("block.sync_view", "sync_view(block)"),
+        ("block.sync_view_single", "sync_view_single(block)"),
+        ("block.sync_rate", "sync_rate(block)"),
+        ("block.time_change", "follow_clock(block)"),
+        ("set_pause", "block.set_pause"),
+        ("set_drag_ui", "block.set_drag_ui"),
+        ("set_layout_drag", "block.set_layout_drag"),
+        ("close_all_signal", "block.close_silently"),
+    )
 
     on_settings = (
         ("playlist/seek_sync_mode", "apply_seek_sync_mode"),
@@ -453,6 +474,11 @@ class VideoBlocksManager(ManagerBase):
             return
         self._is_layout_drag = is_layout_drag
         self.set_layout_drag.emit(is_layout_drag)
+
+    def seek_all_percent(self, percent):
+        """Every video, once, to where one is: Sync Others, by percent."""
+
+        self._to_each("seek_percent", percent)
 
     def seek_sync_percent(self, leader: VideoBlock, percent):
         """The others to where the leader went, by percent, where seeks are
@@ -1010,26 +1036,7 @@ class VideoBlocksManager(ManagerBase):
         if place is not None:
             vb.setGeometry(place)
 
-        qt_connect(
-            (vb.about_to_close, self.close_single),
-            (vb.is_paused_change, self.playing_count_change),
-            (vb.picture_shape_change, self.picture_shape_changed),
-            (vb.sync_percent, partial(self.seek_sync_percent, vb)),
-            (vb.sync_time, partial(self.seek_sync_timecode, vb)),
-            (vb.sync_percent_single, partial(self._to_each, "seek_percent")),
-            (vb.sync_time_single, partial(self.seek_others_timecode, vb)),
-            (vb.sync_paused, self.sync_frame_step_pause),
-            (vb.sync_stepped, partial(self.sync_frame_step, vb)),
-            (vb.sync_pause, partial(self.sync_pause, vb)),
-            (vb.sync_view, partial(self.sync_view, vb)),
-            (vb.sync_view_single, partial(self.sync_view_single, vb)),
-            (vb.sync_rate, partial(self.sync_rate, vb)),
-            (vb.time_change, partial(self.follow_clock, vb)),
-            (self.set_pause, vb.set_pause),
-            (self.set_drag_ui, vb.set_drag_ui),
-            (self.set_layout_drag, vb.set_layout_drag),
-            (self.close_all_signal, vb.close_silently),
-        )
+        connect_block(self, vb)
 
         vb.set_video(video)
 

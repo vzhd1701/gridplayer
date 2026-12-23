@@ -54,6 +54,10 @@ class ManagerBase(QObject):
     # "manager.name" of another, "s.name" the player's: made by
     # ManagersManager, shown in docs/wiring/MANAGERS.md
     connections: ClassVar[tuple[tuple[str, str], ...]] = ()
+    # the same between this manager and each video block, "block.name" the
+    # block's, made as the block is (see wiring.connect_block). "slot(block)"
+    # is told which block first, then what the signal says
+    block_connections: ClassVar[tuple[tuple[str, str], ...]] = ()
     # (setting, "slot") pairs, or (settings, "slot"): the slot, of this manager,
     # called with nothing once the value in effect of any of them has
     # changed, whatever changed it (see PlaylistSettings); shown in
