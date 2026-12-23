@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
 
-from PyQt6.QtCore import QObject, Qt
+from PyQt6.QtCore import QEvent, QObject, Qt
 from PyQt6.QtGui import QWindow
 from PyQt6.QtWidgets import QApplication, QWidget
 
@@ -105,6 +105,12 @@ class ManagerBase(QObject):
     def stop(self) -> None:
         """As the player closes, the window gone: in the reverse order made,
         before the process ends with os._exit (see force_terminate)."""
+
+    @property
+    def event_map(self) -> Mapping[QEvent.Type, Callable]:
+        """What it does of an event it filters (`event_filters`), by kind."""
+
+        return {}
 
     def eventFilter(self, event_object, event) -> bool:
         try:

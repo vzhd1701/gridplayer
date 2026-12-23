@@ -2,7 +2,7 @@ import json
 import logging
 import os
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import suppress
 from enum import Enum
 from pathlib import Path
@@ -917,9 +917,10 @@ def Settings():
     return SETTINGS
 
 
-def register(defaults: Mapping[str, Any]) -> None:
+def register(defaults: Mapping[str, Any]) -> Callable[[], None]:
     """More settings, each with its default, whose type is the setting's: a
-    plugin's. Before a player holds them (`hold`)."""
+    plugin's. Before a player holds them (`hold`). Gives what takes them out
+    again, as do the other lists' `register`."""
 
     taken = _default_settings.keys() & defaults.keys()
     if taken:
@@ -927,11 +928,21 @@ def register(defaults: Mapping[str, Any]) -> None:
 
     _default_settings.update(defaults)
 
+    def undo():
+        for key in defaults:
+            del _default_settings[key]
+
+    return undo
+
 
 def default_value(setting_name):
     """What a setting is out of the box, on this system."""
 
     return _default_settings[setting_name]
+
+
+def has_default(setting_name) -> bool:
+    return setting_name in _default_settings
 
 
 def default_field(setting_name):

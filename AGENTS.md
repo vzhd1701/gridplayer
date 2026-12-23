@@ -227,6 +227,29 @@ a new part goes there, and nowhere else.
 * An exception raised inside a Qt slot aborts the whole test run ("Fatal
   Python error: Aborted"), not just the test.
 
+## Plugins
+
+`plugin_api.py` says what a plugin adds and how; those of the app's own are in
+`gridplayer/plugins/`, listed in its `__init__.py`.
+
+* Nothing in the app imports a plugin or names one: what it needs of the app
+  becomes something any plugin can have.
+* Everything it adds starts with its id, and `load` refuses the whole plugin
+  over one wrong name.
+* Its classes are guarded (`utils/plugin_guard.py`): what a method raises, called
+  by the app or by Qt, goes to the log and switches the plugin off. So a test
+  that calls one through the player sees no exception: the unit tests and the
+  real-app driver fail on a plugin that failed instead. One meant to fail
+  sets `MAY_PLUGINS_FAIL` in a scenario, or takes it with
+  `plugin_guard.failures.take()`.
+* A new way for the app to call a plugin gets a place in
+  `tests/broken_plugins.py`, for the `plugins_fail` scenario to fail at. An
+  answer the app goes on with is checked in the guard too (`_PART_CHECKS`,
+  `_MANAGER_CHECKS` in `plugin_api.py`): a wrong one would raise in the app's
+  own code, and end it.
+* Its manager can't have `block_connections`: its part of the video block
+  connects to the block.
+
 ## Settings dialogs
 
 The Settings dialog and the Playlist window (`dialogs/playlist_settings.py`)

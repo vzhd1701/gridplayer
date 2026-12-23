@@ -58,7 +58,7 @@ def main():
 
     log_environment()
 
-    ret = run_app()
+    ret = run_app(is_with_plugins=not args.no_plugins)
 
     sys.exit(ret)
 

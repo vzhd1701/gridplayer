@@ -1,4 +1,5 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from functools import partial
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QWidget
@@ -103,7 +104,7 @@ MANAGERS: tuple[type[ManagerBase], ...] = (
 _registered: list[type[ManagerBase]] = []
 
 
-def register(manager: type[ManagerBase]) -> None:
+def register(manager: type[ManagerBase]) -> Callable[[], None]:
     """One more, a plugin's. Before the player is made.
 
     It is made before the actions, which look up their commands as they are
@@ -119,6 +120,8 @@ def register(manager: type[ManagerBase]) -> None:
         raise ValueError(f"{manager.name} is made after the actions")
 
     _registered.append(manager)
+
+    return partial(_registered.remove, manager)
 
 
 def _with_registered(*registered: type[ManagerBase]) -> list[type[ManagerBase]]:

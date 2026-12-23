@@ -15,7 +15,7 @@ from gridplayer.widgets.tooltip import install_tooltips
 UPDATE_CHECK_DELAY_MS = 5000
 
 
-def run_app():
+def run_app(is_with_plugins: bool = True):
     app = init_app()
 
     if not prepare_video_libs(Settings().get("player/video_driver")):
@@ -32,11 +32,14 @@ def run_app():
         )
         return 1
 
+    from gridplayer.main.init_plugins import init_plugins
     from gridplayer.player import Player
     from gridplayer.utils.browser_cookies import read_again_on_start
 
     # before the first video is opened, which waits for them a moment
     read_again_on_start()
+
+    init_plugins(is_with_plugins)
 
     player = Player()
     app.installEventFilter(player)

@@ -18,6 +18,8 @@ type = "layers"
 layers = [
     "gridplayer.__main__",
     "gridplayer.main",
+    "gridplayer.plugins",
+    "gridplayer.plugin_api",
     "gridplayer.player",
     "gridplayer.dialogs",
     "gridplayer.widgets",

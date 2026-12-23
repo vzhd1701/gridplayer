@@ -1,6 +1,7 @@
 """The parts of a VideoBlock: the one place that lists them."""
 
 import inspect
+from collections.abc import Callable
 from typing import get_type_hints
 
 from gridplayer.widgets.video_block_audio import AudioControl
@@ -73,7 +74,7 @@ class VideoBlockParts:
 _registered: dict[str, type[VideoBlockPart]] = {}
 
 
-def register(name: str, part_class: type[VideoBlockPart]) -> None:
+def register(name: str, part_class: type[VideoBlockPart]) -> Callable[[], None]:
     """One more part of every block, a plugin's, made after the block's own.
     Before the first block is made."""
 
@@ -85,6 +86,11 @@ def register(name: str, part_class: type[VideoBlockPart]) -> None:
         raise ValueError(f"A video block has a {name!r} already")
 
     _registered[name] = part_class
+
+    def undo():
+        del _registered[name]
+
+    return undo
 
 
 def _names_in_code_of(cls: type) -> set[str]:

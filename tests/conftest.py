@@ -13,7 +13,7 @@ from requests.cookies import RequestsCookieJar
 
 from gridplayer.params.static import ProxyMode
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.utils import cache, cookies, network
+from gridplayer.utils import cache, cookies, network, plugin_guard
 
 # Draw nowhere. A widget a test shows is a real window on this desktop
 # otherwise, and since the application is held open for the whole run,
@@ -344,6 +344,15 @@ def _clear_playlist_settings():
     yield
     PlaylistSettings().listen([])
     PlaylistSettings().clear()
+
+
+@pytest.fixture(autouse=True)
+def _no_plugin_failed():
+    """What a plugin raises goes no further than its guard, not even here."""
+
+    yield
+
+    assert [guard.error for guard in plugin_guard.failures.take()] == []
 
 
 @pytest.fixture(autouse=True)

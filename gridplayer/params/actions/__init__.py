@@ -2,7 +2,7 @@
 and command. One module per domain, each `[ALL]` action after the one for a
 single video; `params/menu.py` says where each is shown."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from types import MappingProxyType
 from typing import Any
 
@@ -65,7 +65,7 @@ _actions: dict[str, dict[str, Any]] = {
 ACTIONS: MappingProxyType[str, dict[str, Any]] = MappingProxyType(_actions)
 
 
-def register(actions: Mapping[str, dict[str, Any]]) -> None:
+def register(actions: Mapping[str, dict[str, Any]]) -> Callable[[], None]:
     """More of them, a plugin's; `params.menu.register` puts them in the menu."""
 
     taken = _actions.keys() & actions.keys()
@@ -73,3 +73,9 @@ def register(actions: Mapping[str, dict[str, Any]]) -> None:
         raise ValueError(f"There is an action {sorted(taken)} already")
 
     _actions.update(actions)
+
+    def undo():
+        for action_id in actions:
+            del _actions[action_id]
+
+    return undo

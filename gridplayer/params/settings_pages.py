@@ -7,6 +7,9 @@ dialog fills itself, for what isn't a setting.
 The Playlist and Video pages are the Playlist window's first two pages too.
 """
 
+from collections.abc import Callable
+from functools import partial
+
 from gridplayer.params.settings_fields.general import tray_text
 from gridplayer.params.settings_fields.kinds import (
     Group,
@@ -497,7 +500,7 @@ PAGES = (
 )
 
 
-def register(page: Page, *, after: str) -> None:
+def register(page: Page, *, after: str) -> Callable[[], None]:
     """One more page, a plugin's: after the one named by its id, in the same
     group."""
 
@@ -507,7 +510,8 @@ def register(page: Page, *, after: str) -> None:
     for group in PAGES:
         for index, other in enumerate(group.pages, 1):
             if other.id == after:
-                group.pages = (*group.pages[:index], page, *group.pages[index:])
-                return
+                before = group.pages
+                group.pages = (*before[:index], page, *before[index:])
+                return partial(setattr, group, "pages", before)
 
     raise ValueError(f"No page {after!r} to put {page.id!r} after")

@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from types import MappingProxyType
 
 from gridplayer.params.settings_fields.advanced import ADVANCED_FIELDS
@@ -26,7 +26,7 @@ _fields: dict[str, SettingField] = {spec.settings_key: spec for spec in ALL_FIEL
 FIELDS: MappingProxyType[str, SettingField] = MappingProxyType(_fields)
 
 
-def register(fields: Iterable[SettingField]) -> None:
+def register(fields: Iterable[SettingField]) -> Callable[[], None]:
     """More of them, a plugin's."""
 
     added = {spec.settings_key: spec for spec in fields}
@@ -36,6 +36,12 @@ def register(fields: Iterable[SettingField]) -> None:
         raise ValueError(f"There is a field for {sorted(taken)} already")
 
     _fields.update(added)
+
+    def undo():
+        for key in added:
+            del _fields[key]
+
+    return undo
 
 
 def settings_applied(when: Applies) -> frozenset[str]:

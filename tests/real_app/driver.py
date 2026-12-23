@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import traceback
+from collections.abc import Callable
 from datetime import UTC, datetime
 from functools import partial
 from http.server import SimpleHTTPRequestHandler
@@ -40,7 +41,10 @@ DEFAULT_SETTINGS = {
 
 
 class Driver:
-    def __init__(self, app, player, media: Media, out: Path):
+    def __init__(
+        self, app, player, media: Media, out: Path, may_plugins_fail: bool = False
+    ):
+        self.may_plugins_fail = may_plugins_fail
         self.app = app
         self.player = player
         self.ctx = player._context
@@ -308,6 +312,12 @@ class Driver:
         self._step(f"FAILED {message}")
 
     def error(self, kind, value, tb) -> None:
+        from gridplayer.utils import plugin_guard
+
+        # as the app does (utils/excepthook.py); it's an error still, see report
+        if plugin_guard.blame(value, tb):
+            return
+
         text = "".join(traceback.format_exception(kind, value, tb))
         self.errors.append(text)
         self._step(f"ERROR {kind.__name__}: {value}")
@@ -388,10 +398,16 @@ class Driver:
         print(json.dumps(entry, default=str), flush=True)
 
     def report(self) -> dict:
+        from gridplayer.utils import plugin_guard
+
+        errors = list(self.errors)
+        if not self.may_plugins_fail:
+            errors += [guard.error for guard in plugin_guard.failed()]
+
         return {
-            "ok": not self.failures and not self.errors,
+            "ok": not self.failures and not errors,
             "failures": self.failures,
-            "errors": self.errors,
+            "errors": errors,
             "steps": self.steps,
         }
 
@@ -694,7 +710,12 @@ def _offscreen_with_screen(home: Path, screen: tuple[int, int]) -> str:
 
 
 def start(
-    media: Media, out: Path, settings: dict, screen: tuple[int, int] | None = None
+    media: Media,
+    out: Path,
+    settings: dict,
+    screen: tuple[int, int] | None = None,
+    plugins: Callable[[], tuple] | None = None,
+    may_plugins_fail: bool = False,
 ) -> Driver:
     """The app, as run.py starts it: offscreen, with settings and data of its
     own under out, and these settings over the defaults above; on a screen
@@ -763,14 +784,23 @@ def start(
 
     _need_libmpv_if_asked(store.get("player/video_driver"))
 
+    from gridplayer.main.init_plugins import init_plugins
     from gridplayer.player import Player
+    from gridplayer.plugins import BUNDLED
+    from gridplayer.utils import plugin_guard
+
+    if not may_plugins_fail:
+        # an error in the report, not a box holding the run up
+        plugin_guard.failures.take = list
+
+    init_plugins(plugins=(*BUNDLED, *(plugins() if plugins else ())))
 
     player = Player()
     app.installEventFilter(player)
     player.resize(1280, 720)
     player.show()
 
-    return Driver(app, player, media, out)
+    return Driver(app, player, media, out, may_plugins_fail)
 
 
 def _need_libmpv_if_asked(driver) -> None:

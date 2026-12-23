@@ -1,4 +1,5 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from functools import partial
 from types import MappingProxyType
 from typing import Any
 
@@ -1099,7 +1100,7 @@ SECTIONS = MappingProxyType(
 )
 
 
-def register(items: Sequence, *, after: str) -> None:
+def register(items: Sequence, *, after: str) -> Callable[[], None]:
     """More items, a plugin's: after the first there is of the action or the
     submenu named, in the same menu."""
 
@@ -1110,10 +1111,15 @@ def register(items: Sequence, *, after: str) -> None:
     for section in SECTIONS.values():
         added = _with_items(section, items, after)
         if added is not None:
+            before = list(section)
             section[:] = added
-            return
+            return partial(_put_back, section, before)
 
     raise ValueError(f"The menu has no {after!r} to put {list(items)} after")
+
+
+def _put_back(section: list, before: list) -> None:
+    section[:] = before
 
 
 def _with_items(menu: Sequence, items: Sequence, after: str) -> list | None:

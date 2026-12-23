@@ -29,6 +29,13 @@ def acts_on_active(func) -> bool:
     return isinstance(func, tuple) and func[0] == "active_block.do"
 
 
+def _yes_or_no(asked):
+    """A command that isn't there to answer (no active video, a plugin that is
+    off) gives None, which Qt refuses for a tick."""
+
+    return lambda: bool(asked())
+
+
 class QDynamicAction(QAction):
     def __init__(self, title, icon_id, **kwargs):
         super().__init__(**kwargs)
@@ -129,7 +136,7 @@ class QDynamicAction(QAction):
         if self.value_getter is None:
             self.setText(self.title)
         else:
-            self.setText(self.title.replace("%v", self.value_getter()))
+            self.setText(self.title.replace("%v", str(self.value_getter() or "")))
 
         if self.is_enabled and self.menu_generator:
             self._generate_submenu(menu)
@@ -482,7 +489,13 @@ class ActionsManager(ManagerBase):
         for dynamic_func_name in dynamic_functions:
             if cmd.get(dynamic_func_name):
                 check_func = self._ctx.commands.resolve(cmd[dynamic_func_name])
-                setattr(action, dynamic_func_name, check_func)
+                setattr(
+                    action,
+                    dynamic_func_name,
+                    check_func
+                    if dynamic_func_name == "value_getter"
+                    else _yes_or_no(check_func),
+                )
 
     def _resolve_menu_generator(self, menu_generator):
         menu_generator_func = self._ctx.commands.resolve(menu_generator)

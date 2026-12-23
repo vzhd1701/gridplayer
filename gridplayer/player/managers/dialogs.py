@@ -1,14 +1,26 @@
-from PyQt6.QtCore import pyqtSlot
+from PyQt6.QtCore import Qt, QTimer, pyqtSlot
 
 from gridplayer.dialogs.about import AboutDialog
 from gridplayer.dialogs.add_choice import show_failed
 from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.utils import plugin_guard
+from gridplayer.utils.excepthook import is_dragging
 from gridplayer.utils.qt import translate
 
 
 class DialogsManager(ManagerBase):
     name = "dialogs"
+
+    def start(self):
+        # from any thread, and never in the middle of what a plugin was called
+        # for, which a window would hold up
+        plugin_guard.failures.failed.connect(
+            self._tell_plugin_failures, Qt.ConnectionType.QueuedConnection
+        )
+
+        # of those that couldn't be loaded, once the player is up
+        QTimer.singleShot(0, self._tell_plugin_failures)
 
     @property
     def does(self):
@@ -26,6 +38,27 @@ class DialogsManager(ManagerBase):
         dialog = AboutDialog(self.parent())
         dialog.exec()
         dialog.deleteLater()
+
+    @pyqtSlot()
+    def _tell_plugin_failures(self):
+        # it couldn't be clicked: told again once the drag is over
+        if is_dragging():
+            return
+
+        for guard in plugin_guard.failures.take():
+            QCustomMessageBox.warning(
+                self.parent(),
+                translate("Dialog", "Warning"),
+                #: PLUGIN is a plugin's name, as "Open Copied Links"
+                translate("Dialog", "The plugin {PLUGIN} stopped working").format(
+                    PLUGIN=guard.title
+                ),
+                info=translate(
+                    "Dialog",
+                    "It is off until you restart GridPlayer. The log says what"
+                    " went wrong.",
+                ),
+            )
 
     @pyqtSlot(str)
     def error(self, message):

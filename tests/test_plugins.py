@@ -1,0 +1,496 @@
+"""A plugin's everything added or nothing, and one that fails switched off.
+Every place it can fail in, in the real app: tests/real_app/scenarios/
+plugins_fail.py."""
+
+import sys
+from types import ModuleType
+
+import pytest
+from PyQt6.QtCore import QCoreApplication, QEvent, QObject, QThreadPool, pyqtSignal
+
+from gridplayer import settings
+from gridplayer.main import init_plugins as init_module
+from gridplayer.main.init_cli import init_cli_args
+from gridplayer.main.init_plugins import init_plugins
+from gridplayer.params import actions, menu, settings_pages
+from gridplayer.params.settings_fields import registry
+from gridplayer.params.settings_fields.kinds import (
+    CheckboxField,
+    Page,
+    Row,
+    Section,
+    Slot,
+)
+from gridplayer.player import player
+from gridplayer.player.managers import dialogs as dialogs_module
+from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.dialogs import DialogsManager
+from gridplayer.plugin_api import Plugin, load
+from gridplayer.utils import excepthook as hook_module
+from gridplayer.utils import plugin_guard
+from gridplayer.utils.plugin_guard import Guard
+from gridplayer.widgets import video_block_parts
+from tests.broken_plugins import broken
+
+ACTION = {"title": "Go", "icon": "empty", "func": "trial.go"}
+
+
+def _lists():
+    """All a plugin can add to, as it is now."""
+
+    return (
+        dict(settings._default_settings),
+        dict(registry.FIELDS),
+        dict(actions.ACTIONS),
+        {name: list(items) for name, items in menu.SECTIONS.items()},
+        [group.pages for group in settings_pages.PAGES],
+        list(player._registered),
+        dict(video_block_parts.part_classes()),
+    )
+
+
+@pytest.fixture(autouse=True)
+def _taken_out_again(monkeypatch):
+    """What a test's plugins added, and that they failed."""
+
+    undos = []
+
+    def undone_later(register):
+        def registered(*args, **kwargs):
+            undo = register(*args, **kwargs)
+            undos.append(undo)
+            return undo
+
+        return registered
+
+    for module in (
+        settings,
+        registry,
+        actions,
+        menu,
+        settings_pages,
+        player,
+        video_block_parts,
+    ):
+        monkeypatch.setattr(module, "register", undone_later(module.register))
+    monkeypatch.setattr(plugin_guard, "_guards", [])
+
+    before = _lists()
+
+    yield
+
+    for undo in reversed(undos):
+        # one of a plugin that couldn't be loaded has been
+        try:
+            undo()
+        except (KeyError, ValueError):
+            continue
+    plugin_guard.failures.take()
+
+    assert _lists() == before
+
+
+class _Manager(ManagerBase):
+    name = "trial"
+
+    @property
+    def does(self):
+        return {"go": lambda: None}
+
+
+def _module(register, name="trial_module", **kwargs) -> ModuleType:
+    module = ModuleType(name)
+    kwargs = {"id": "trial", "title": "Trial", "is_always_on": True} | kwargs
+    module.PLUGIN = Plugin(about="", author="", register=register, **kwargs)
+    return module
+
+
+class TestLoading:
+    def test_all_of_it_is_added(self):
+        def register(api):
+            api.settings(
+                {"trial/on": False},
+                [CheckboxField(settings_key="trial/on", label="On")],
+            )
+            api.page(Page("trial", "Trial", "trial/on"), after="sponsorblock")
+            api.manager(_Manager)
+            api.actions({"trial.go": ACTION})
+            api.menu(["trial.go"], after="playback.stop")
+
+        assert load(_module(register))
+
+        assert settings.default_value("trial/on") is False
+        assert "trial/on" in registry.FIELDS
+        assert "trial.go" in actions.ACTIONS
+        assert "trial.go" in menu.SECTIONS["video_active"]
+        assert "trial" in player.declared("windows").managers
+
+    @pytest.mark.parametrize(
+        ("last", "said"),
+        [
+            (lambda api: api.settings({"other/on": False}), "other/on"),
+            (lambda api: api.settings({"trial/on": False}), "already"),
+            (lambda api: api.page(Page("other", ""), after="cookies"), "other"),
+            (lambda api: api.page(Page("trial", ""), after="nowhere"), "nowhere"),
+            (lambda api: api.actions({"other.go": ACTION}), "other.go"),
+            (lambda api: api.actions({"trial.x": {"func": "trial.x"}}), "no manager"),
+            (
+                lambda api: api.actions(
+                    {"trial.x": {"func": ("active_block.do", "trial.x")}}
+                ),
+                "no method of its part",
+            ),
+            (lambda api: api.menu(["trial.x"], after="playback.stop"), "trial.x"),
+            (lambda api: api.manager(type("M", (_Manager,), {"name": "grid"})), "grid"),
+            (
+                lambda api: api.manager(
+                    type(
+                        "M",
+                        (_Manager,),
+                        {
+                            "name": "trial_next",
+                            "connections": (("grid.nothing", "stop"),),
+                        },
+                    )
+                ),
+                "grid.nothing",
+            ),
+            (
+                lambda api: api.manager(
+                    type("M", (_Manager,), {"block_connections": (("a", "b"),)})
+                ),
+                "block_connections",
+            ),
+            (
+                lambda api: api.actions({"trial.x": {"func": "trial.go"}}),
+                "None is no title",
+            ),
+            (
+                lambda api: api.actions({"trial.x": {"title": ("Off", "On")}}),
+                "does nothing",
+            ),
+            (
+                lambda api: api.actions({"trial.x": ACTION | {"title": ("Off", "On")}}),
+                "is no title",
+            ),
+            (
+                lambda api: api.actions({"trial.x": ACTION | {"check_if": api.menu}}),
+                "check_if is no command's name",
+            ),
+            (
+                lambda api: api.settings(
+                    {}, [CheckboxField(settings_key="trial/off", label="Off")]
+                ),
+                "trial/off: a field with no default",
+            ),
+            (
+                lambda api: api.page(
+                    Page("trial", "", Section("", Row("trial/onn"))), after="cookies"
+                ),
+                "trial/onn: on its page, with no field",
+            ),
+            (
+                lambda api: api.page(Page("trial", "", Slot("x")), after="cookies"),
+                "x: a slot",
+            ),
+            (lambda _api: 1 / 0, "ZeroDivisionError"),
+        ],
+    )
+    def test_or_none_of_it(self, last, said):
+        before = _lists()
+
+        def register(api):
+            api.settings({"trial/on": False})
+            api.manager(_Manager)
+            api.actions({"trial.go": ACTION})
+            api.menu(["trial.go"], after="playback.stop")
+            last(api)
+
+        assert not load(_module(register))
+
+        assert _lists() == before
+        [guard] = plugin_guard.failures.take()
+        assert said in guard.error
+
+
+class TestWhichAreLoaded:
+    @pytest.fixture
+    def loaded(self, monkeypatch):
+        loaded = []
+        monkeypatch.setattr(
+            init_module, "load", lambda module: loaded.append(module.PLUGIN.id)
+        )
+        return loaded
+
+    def test_one_with_a_switch_only_once_it_is_on(self, loaded, monkeypatch):
+        module = _module(None, is_always_on=False)
+        values = {"plugins/trial": False}
+        monkeypatch.setattr(init_module, "Settings", lambda: values)
+
+        init_plugins(plugins=[module])
+        assert loaded == []
+        assert settings.default_value("plugins/trial") is False
+
+        del settings._default_settings["plugins/trial"]
+        values["plugins/trial"] = True
+        init_plugins(plugins=[module])
+        assert loaded == ["trial"]
+
+    def test_without_plugins_only_those_always_on(self, loaded, monkeypatch):
+        monkeypatch.setattr(init_module, "Settings", lambda: {"plugins/other": True})
+        modules = [_module(None), _module(None, id="other", is_always_on=False)]
+
+        init_plugins(is_with_optional=False, plugins=modules)
+
+        assert loaded == ["trial"]
+
+    def test_not_on_another_system(self, loaded):
+        init_plugins(plugins=[_module(None, platforms=frozenset())])
+
+        assert loaded == []
+
+    def test_the_option(self):
+        assert init_cli_args(["--no-plugins"]).no_plugins
+        assert not init_cli_args([]).no_plugins
+
+
+def _guard(package=__name__):
+    return Guard("trial", "Trial", package)
+
+
+class _Base:
+    def __init__(self, block):
+        self.block = block
+
+    def marks(self):
+        return ()
+
+
+class TestTheGuard:
+    def _part(self, guard, body):
+        """A plugin's class, its code in a module of its own."""
+
+        module = ModuleType("trial_module")
+        module.__dict__["Base"] = _Base
+        source = "class Part(Base):\n" + body
+        exec(compile(source, "<trial>", "exec"), module.__dict__)
+        return guard.guarded(module.Part, _Base)
+
+    def test_what_it_raises_stops_there_and_it_is_not_called_again(self):
+        guard = _guard("trial_module")
+        part = self._part(
+            guard,
+            "    calls = 0\n"
+            "    def marks(self):\n"
+            "        self.calls += 1\n"
+            "        raise ValueError('no')\n",
+        )("block")
+
+        # as the app's own would
+        assert part.marks() == ()
+        assert part.marks() == ()
+
+        assert part.calls == 1
+        assert guard.is_off
+        assert "ValueError: no" in guard.error
+        assert plugin_guard.failures.take() == [guard]
+
+    def test_what_it_raises_and_takes_care_of_itself_is_its_own(self):
+        guard = _guard("trial_module")
+        part = self._part(
+            guard,
+            "    def marks(self):\n"
+            "        try:\n"
+            "            return self.read()\n"
+            "        except ValueError:\n"
+            "            return ('fine',)\n"
+            "    def read(self):\n"
+            "        raise ValueError\n",
+        )("block")
+
+        assert part.marks() == ("fine",)
+        assert not guard.is_off
+
+    def test_one_that_could_not_be_made_is_made_as_the_apps_own(self):
+        part = self._part(
+            _guard("trial_module"),
+            "    def __init__(self, block):\n        raise ValueError\n",
+        )("block")
+
+        assert part.block == "block"
+        assert part.marks() == ()
+
+    def test_a_slot_can_take_fewer_than_its_signal_gives(self):
+        class Speaker(QObject):
+            said = pyqtSignal(int, str)
+
+        guard = _guard("trial_module")
+        part = self._part(
+            guard, "    heard = 0\n    def hear(self):\n        self.heard += 1\n"
+        )("block")
+        speaker = Speaker()
+        speaker.said.connect(part.hear)
+
+        speaker.said.emit(1, "a")
+
+        assert part.heard == 1
+        assert not guard.is_off
+
+    def test_a_slot_that_asks_for_more_is_the_plugins_fault(self):
+        guard = _guard("trial_module")
+        part = self._part(guard, "    def hear(self, one, two):\n        pass\n")("b")
+
+        # as if by a signal of its own, which nothing guards
+        monkey = guard.is_own
+        guard.is_own = lambda _frame: True
+        with pytest.raises(TypeError) as raised:
+            part.hear(1)
+        guard.is_own = monkey
+
+        assert plugin_guard.blame(raised.value, raised.tb)
+        assert guard.is_off
+
+    def test_a_wrong_answer_is_a_failure(self):
+        guard = _guard("trial_module")
+
+        def check(answer):
+            raise TypeError(answer)
+
+        answer = guard.wrap(lambda: "wrong", lambda: "the app's", check)
+
+        assert answer() == "the app's"
+        assert "TypeError: wrong" in guard.error
+
+    def test_with_no_python_around_it_it_is_called_too(self):
+        """As by one of Qt's own threads."""
+
+        guard = _guard("trial_module")
+        called = []
+        pool = QThreadPool()
+
+        pool.start(guard.wrap(lambda: called.append(1)))
+        pool.waitForDone()
+
+        assert called == [1]
+        assert not guard.is_off
+
+    def test_what_qt_sends_as_the_plugins_code_runs_is_guarded(self):
+        module = ModuleType("trial_module")
+        module.__dict__.update(QObject=QObject)
+        source = (
+            "class Part(QObject):\n"
+            "    def event(self, event):\n"
+            "        raise ValueError('no')\n"
+            "    def go(self):\n"
+            "        return QObject(self)\n"
+        )
+        exec(source, module.__dict__)
+        guard = _guard("trial_module")
+        part = guard.guarded(module.Part, QObject)()
+
+        # tells of the child it makes at once
+        part.go()
+
+        assert "ValueError: no" in guard.error
+        # as Qt's own would, which it takes no None for
+        assert part.event(QEvent(QEvent.Type.User)) is True
+
+    def test_only_its_own_code_is_its_own(self):
+        guard = _guard("a.trial")
+        frame = sys._getframe()
+
+        def is_own(name):
+            code = compile("import sys; frame = sys._getframe()", "", "exec")
+            scope = {"__name__": name}
+            exec(code, scope)
+            return guard.is_own(scope["frame"])
+
+        assert not guard.is_own(frame)
+        assert is_own("a.trial")
+        assert is_own("a.trial.manager")
+        assert not is_own("a.trials")
+
+
+class TestWhatNothingGuards:
+    def _raised_in(self, name):
+        scope = {"__name__": name}
+        exec("def go():\n    raise ValueError('no')", scope)
+        try:
+            scope["go"]()
+        except ValueError as e:
+            return type(e), e, e.__traceback__
+
+    def test_a_plugins_does_not_end_the_app(self, mocker):
+        told = mocker.patch.object(hook_module, "_tell_and_quit")
+        guard = _guard("trial_module")
+
+        hook_module.excepthook(*self._raised_in("trial_module.dialog"))
+
+        told.assert_not_called()
+        assert guard.is_off
+        assert "ValueError: no" in guard.error
+
+    def test_the_apps_own_does(self, mocker):
+        told = mocker.patch.object(hook_module, "_tell_and_quit")
+        guard = _guard("trial_module")
+
+        hook_module.excepthook(*self._raised_in("gridplayer.something"))
+
+        told.assert_called_once()
+        assert not guard.is_off
+
+
+def test_the_viewer_is_told_of_each_once(mocker):
+    box = mocker.patch.object(dialogs_module, "QCustomMessageBox")
+    guards = [_guard(), Guard("other", lambda: "Other One", "other")]
+    for guard in guards:
+        guard.fail(ValueError())
+        guard.fail(ValueError())
+    manager = DialogsManager(context=None, parent=None)
+
+    manager._tell_plugin_failures()
+    manager._tell_plugin_failures()
+
+    texts = [call.args[2] for call in box.warning.call_args_list]
+    assert texts == [
+        "The plugin Trial stopped working",
+        "The plugin Other One stopped working",
+    ]
+
+
+def test_not_told_in_the_middle_of_a_drag(mocker):
+    """The box couldn't be clicked, the system holding the mouse."""
+
+    box = mocker.patch.object(dialogs_module, "QCustomMessageBox")
+    manager = DialogsManager(context=None, parent=None)
+    manager.start()
+
+    with hook_module.dragging():
+        _guard().fail(ValueError())
+        QCoreApplication.processEvents()
+        box.warning.assert_not_called()
+
+    QCoreApplication.processEvents()
+    box.warning.assert_called_once()
+
+
+@pytest.mark.parametrize("place", ["stop", None])
+def test_a_manager_that_fails_as_the_player_closes(place):
+    from gridplayer.player.manager import ManagersManager
+
+    module = broken(place)
+    assert load(module)
+    manager = next(m for m in player._registered if m.name == f"broken_{place}")
+    working = type("Working", (ManagerBase,), {"said": []})
+    working.stop = lambda self: self.said.append("stopped")
+
+    class Player(ManagersManager):
+        def __init__(self):
+            super().__init__()
+            self.managers = {"working": working, manager.name: manager}
+            self.init()
+
+    Player().stop_managers()
+
+    assert working.said == ["stopped"]
+    assert bool(plugin_guard.failures.take()) is (place == "stop")
