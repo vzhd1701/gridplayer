@@ -280,12 +280,8 @@ def _delete_file(window, manager):
     )
 
     # the active cell's file gone, a drive unplugged
-    gone = SimpleNamespace(
-        active_block=SimpleNamespace(video_params=SimpleNamespace(uri=path))
-    )
     with (
-        _set(manager, "_ctx", gone),
-        _set(manager, "is_active_deletable", lambda: True),
+        _set(manager, "_active_deletable", lambda: path),
         _set(manager, "_is_there", lambda _path: False),
     ):
         window("delete-file-gone", manager.cmd_delete_active_file)
