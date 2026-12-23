@@ -2,12 +2,16 @@
 Every place it can fail in, in the real app: tests/real_app/scenarios/
 plugins_fail.py."""
 
+import ast
+import re
 import sys
+from pathlib import Path
 from types import ModuleType
 
 import pytest
 from PyQt6.QtCore import QCoreApplication, QEvent, QObject, QThreadPool, pyqtSignal
 
+import gridplayer
 from gridplayer import settings
 from gridplayer.main import init_plugins as init_module
 from gridplayer.main.init_cli import init_cli_args
@@ -26,6 +30,7 @@ from gridplayer.player.managers import dialogs as dialogs_module
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.managers.dialogs import DialogsManager
 from gridplayer.plugin_api import Plugin, load
+from gridplayer.plugins import BUNDLED
 from gridplayer.utils import excepthook as hook_module
 from gridplayer.utils import plugin_guard
 from gridplayer.utils.plugin_guard import Guard
@@ -494,3 +499,42 @@ def test_a_manager_that_fails_as_the_player_closes(place):
 
     assert working.said == ["stopped"]
     assert bool(plugin_guard.failures.take()) is (place == "stop")
+
+
+def _names_in(source: str, plugin_id: str) -> list[str]:
+    """Where code names a plugin: `block.sponsorblock`, "sponsorblock/enabled"."""
+
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Attribute):
+            name = node.attr
+        elif isinstance(node, ast.Name):
+            name = node.id
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            name = re.split(r"[./]", node.value)[0]
+        else:
+            continue
+        if name == plugin_id:
+            found.append(f"line {node.lineno}")
+    return found
+
+
+@pytest.mark.parametrize("plugin_id", [module.PLUGIN.id for module in BUNDLED])
+def test_the_app_names_no_plugin(plugin_id):
+    """What it needs of the app is there for any plugin."""
+
+    package = Path(gridplayer.__file__).parent
+
+    assert {
+        path.relative_to(package).as_posix(): names
+        for path in package.rglob("*.py")
+        if not path.is_relative_to(package / "plugins")
+        if (names := _names_in(path.read_text("utf-8"), plugin_id))
+    } == {}
+
+
+@pytest.mark.parametrize(
+    "code", ["block.trial.look_up()", 'do("trial.next")', 'get("trial/on")']
+)
+def test_one_that_is_named_is_seen(code):
+    assert _names_in(code, "trial")

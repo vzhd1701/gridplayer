@@ -1,5 +1,3 @@
-from functools import partial
-
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.settings_fields.kinds import (
     Applies,
@@ -10,13 +8,6 @@ from gridplayer.params.settings_fields.kinds import (
     SpinField,
     TextField,
     When,
-)
-from gridplayer.params.sponsorblock import (
-    CATEGORY_COLORS,
-    ENABLED_SETTING,
-    allowed_modes,
-    category_name,
-    category_setting,
 )
 from gridplayer.params.static import ProxyMode
 from gridplayer.utils.qt import translate
@@ -192,24 +183,5 @@ STREAMING_FIELDS: tuple[SettingField, ...] = (
             "Some streams have an https playlist that links to http video. Turn this"
             " off to block those links.",
         ),
-    ),
-)
-
-# a row for each category there is, from the one list the seek bar goes by
-# too, so that a category is added in one place
-SPONSORBLOCK_FIELDS: tuple[SettingField, ...] = (
-    CheckboxField(
-        settings_key=ENABLED_SETTING,
-        label=translate("SettingsDialog", "Use SponsorBlock on YouTube videos"),
-    ),
-    *(
-        ComboField(
-            settings_key=category_setting(category),
-            label=category_name(category),
-            swatch=color,
-            choices=partial(choices.sponsorblock_modes, allowed_modes(category)),
-            enabled_when=When(ENABLED_SETTING),
-        )
-        for category, color in CATEGORY_COLORS.items()
     ),
 )

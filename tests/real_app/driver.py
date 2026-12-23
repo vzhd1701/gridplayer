@@ -380,7 +380,7 @@ class Driver:
         cell's video one, with a made-up id, and answers the lookup here.
         """
 
-        import gridplayer.utils.sponsorblock as sponsorblock
+        from gridplayer.plugins.sponsorblock import lookup as sponsorblock
 
         sponsorblock.fetch_segments = lambda _id, _length: tuple(segments)
 
@@ -752,7 +752,7 @@ def start(
     from gridplayer.main.init_app import init_app
     from gridplayer.main.init_app_env import init_app_env, init_app_env_id
     from gridplayer.params import env
-    from gridplayer.settings import Settings
+    from gridplayer.settings import Settings, has_default
     from gridplayer.utils.video_driver import prepare_video_libs
 
     # The app picks X11 or Wayland itself, whatever QT_QPA_PLATFORM says:
@@ -765,13 +765,17 @@ def start(
     # before the app starts, which reads some of them: see init_app_env
     init_app_env_id()
     store = Settings()
-    for key, value in {
+    settings = {
         **DEFAULT_SETTINGS,
         "screenshots/dir": str(out / "screenshots"),
         **settings,
         **_driver_override(),
-    }.items():
-        store.set(key, _setting_value(key, value))
+    }
+    # a plugin's are there once it's loaded
+    plugins_settings = {k: v for k, v in settings.items() if not has_default(k)}
+    for key, value in settings.items():
+        if key not in plugins_settings:
+            store.set(key, _setting_value(key, value))
 
     init_app_env()
     app = init_app()
@@ -794,6 +798,8 @@ def start(
         plugin_guard.failures.take = list
 
     init_plugins(plugins=(*BUNDLED, *(plugins() if plugins else ())))
+    for key, value in plugins_settings.items():
+        store.set(key, _setting_value(key, value))
 
     player = Player()
     app.installEventFilter(player)

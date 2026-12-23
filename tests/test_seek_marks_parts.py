@@ -8,10 +8,10 @@ from PyQt6.QtWidgets import QWidget
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
-from gridplayer.models.sponsor_segment import SponsorSegment
 from gridplayer.models.video import Video
 from gridplayer.params.static import OverlayShow, VideoInitialState
 from gridplayer.player.managers.lists import MediaListsRegistry
+from gridplayer.plugins.sponsorblock.segment import SponsorSegment
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_block_parts import part_classes

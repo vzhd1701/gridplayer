@@ -1,6 +1,6 @@
 """What marks the seek bar: chapters, bookmarks and SponsorBlock segments."""
 
-from gridplayer.models.sponsor_segment import SponsorSegment
+from gridplayer.plugins.sponsorblock.segment import SponsorSegment
 
 SETTINGS = {
     "sponsorblock/enabled": True,

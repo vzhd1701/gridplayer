@@ -63,7 +63,6 @@ from gridplayer.params.static import (
     ScreenshotFormat,
     SeekPrecision,
     SeekSyncMode,
-    SponsorBlockMode,
     StripMode,
     StripSide,
     SubtitleOutline,
@@ -364,21 +363,6 @@ _default_settings = {
     "streaming/ytdlp_update_interval": UpdateInterval.WEEKLY,
     "streaming/ytdlp_channel": YtdlpChannel.STABLE,
     "streaming/ytdlp_update_last_check": 0.0,
-    # Off until asked for: every YouTube video played would otherwise be
-    # looked up on a server that is neither YouTube nor ours. Only sponsors
-    # are skipped out of the box, as in the extension; the plugs and the
-    # reminders are only marked. See gridplayer.params.sponsorblock
-    "sponsorblock/enabled": False,
-    "sponsorblock/sponsor": SponsorBlockMode.SKIP,
-    "sponsorblock/selfpromo": SponsorBlockMode.SHOW,
-    "sponsorblock/interaction": SponsorBlockMode.SHOW,
-    "sponsorblock/intro": SponsorBlockMode.OFF,
-    "sponsorblock/outro": SponsorBlockMode.OFF,
-    "sponsorblock/preview": SponsorBlockMode.OFF,
-    "sponsorblock/hook": SponsorBlockMode.OFF,
-    "sponsorblock/filler": SponsorBlockMode.OFF,
-    "sponsorblock/music_offtopic": SponsorBlockMode.OFF,
-    "sponsorblock/poi_highlight": SponsorBlockMode.SHOW,
     "cookies/enabled": True,
     "cookies/allow_update": True,
     # where the cookies of some sites were last taken from a browser, to

@@ -43,7 +43,6 @@ from gridplayer.params.static import (
     ScreenshotFormat,
     SeekPrecision,
     SeekSyncMode,
-    SponsorBlockMode,
     StripMode,
     StripSide,
     SubtitleOutline,
@@ -748,16 +747,6 @@ def proxy_modes() -> dict:
         ProxyMode.NONE: translate("SettingsDialog", "None"),
         ProxyMode.CUSTOM: translate("SettingsDialog", "Custom"),
     }
-
-
-def sponsorblock_modes(allowed: tuple[SponsorBlockMode, ...]) -> dict:
-    names = {
-        SponsorBlockMode.SKIP: translate("SettingsDialog", "Skip"),
-        SponsorBlockMode.SHOW: translate("SettingsDialog", "Show in seek bar"),
-        SponsorBlockMode.OFF: translate("SettingsDialog", "Disabled"),
-    }
-
-    return {mode: names[mode] for mode in allowed}
 
 
 def video_drivers() -> dict:

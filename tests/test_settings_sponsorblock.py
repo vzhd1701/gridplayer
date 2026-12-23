@@ -7,13 +7,13 @@ from PyQt6.QtWidgets import QApplication, QComboBox
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.dialogs.paged_dialog import SECTION_PAGE_ROLE
 from gridplayer.dialogs.settings import SettingsDialog
-from gridplayer.params.sponsorblock import (
+from gridplayer.plugins.sponsorblock.categories import (
     CATEGORY_COLORS,
     HIGHLIGHT_CATEGORY,
     SPONSORBLOCK_SETTINGS,
+    SponsorBlockMode,
     category_setting,
 )
-from gridplayer.params.static import SponsorBlockMode
 from gridplayer.settings import _Settings
 from gridplayer.utils.cookies import CookieStore
 

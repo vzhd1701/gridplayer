@@ -53,6 +53,17 @@ LOGIN = f"{LOGIN_NAME}={LOGIN_VALUE}"
 COOKIE_LIFETIME_SEC = 10000
 
 
+def pytest_sessionstart():
+    """The app's own plugins are there, as in the app: before any test is
+    collected, as some are made from what there is."""
+
+    from gridplayer.plugin_api import load
+    from gridplayer.plugins import BUNDLED
+
+    for module in BUNDLED:
+        assert load(module), plugin_guard.failures.take()[0].error
+
+
 def menu_item_names() -> set[str]:
     """Every action the menus offer, by name, submenus' too."""
 

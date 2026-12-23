@@ -7,9 +7,9 @@ from unittest.mock import Mock
 import pytest
 from PyQt6.QtCore import QObject
 
-from gridplayer.utils.sponsorblock import SkipSpan
+from gridplayer.plugins.sponsorblock.lookup import SkipSpan
+from gridplayer.plugins.sponsorblock.part import SponsorBlockControl
 from gridplayer.widgets import video_block_time_ahead
-from gridplayer.widgets.video_block_sponsorblock import SponsorBlockControl
 from gridplayer.widgets.video_block_time_ahead import TimeAhead
 
 

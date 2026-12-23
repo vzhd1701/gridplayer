@@ -27,9 +27,9 @@ from gridplayer.player.managers.actions import QDynamicAction
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
+from gridplayer.plugins.sponsorblock.lookup import SkipSpan
 from gridplayer.settings import Settings
 from gridplayer.utils.bookmarks import default_bookmark_name
-from gridplayer.utils.sponsorblock import SkipSpan
 from gridplayer.widgets import video_block_bookmarker as bookmarker_module
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy

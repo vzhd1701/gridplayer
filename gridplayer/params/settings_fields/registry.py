@@ -5,10 +5,7 @@ from gridplayer.params.settings_fields.advanced import ADVANCED_FIELDS
 from gridplayer.params.settings_fields.general import GENERAL_FIELDS
 from gridplayer.params.settings_fields.kinds import Applies, SettingField
 from gridplayer.params.settings_fields.playlist import PLAYLIST_FIELDS
-from gridplayer.params.settings_fields.streaming import (
-    SPONSORBLOCK_FIELDS,
-    STREAMING_FIELDS,
-)
+from gridplayer.params.settings_fields.streaming import STREAMING_FIELDS
 from gridplayer.params.settings_fields.video import VIDEO_FIELDS
 
 ALL_FIELDS: tuple[SettingField, ...] = (
@@ -16,7 +13,6 @@ ALL_FIELDS: tuple[SettingField, ...] = (
     *PLAYLIST_FIELDS,
     *VIDEO_FIELDS,
     *STREAMING_FIELDS,
-    *SPONSORBLOCK_FIELDS,
     *ADVANCED_FIELDS,
 )
 

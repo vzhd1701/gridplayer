@@ -20,10 +20,7 @@ from gridplayer.params.settings_fields.kinds import (
     Section,
     Slot,
 )
-from gridplayer.params.sponsorblock import CATEGORY_COLORS, category_setting
 from gridplayer.utils.qt import translate
-
-SPONSORBLOCK_URL = "https://sponsor.ajay.app/"
 
 PLAYLIST_PAGE = (
     Section(
@@ -372,20 +369,6 @@ PAGES = (
                 Slot("youtube_test"),
             ),
             icon="page-ytdlp",
-        ),
-        Page(
-            "sponsorblock",
-            "SponsorBlock",
-            "sponsorblock/enabled",
-            Section(
-                translate("SettingsDialog", "Categories"),
-                *(category_setting(category) for category in CATEGORY_COLORS),
-            ),
-            note=translate(
-                "SettingsDialog",
-                '<p>Every YouTube video you play is checked on SponsorBlock, where viewers mark sponsors, self-promotion and similar segments. Only a short prefix of a hash of the video\'s ID is sent.</p><p>Segments from <a href="{URL}">SponsorBlock</a>, under CC BY-NC-SA 4.0.</p>',
-            ).format(URL=SPONSORBLOCK_URL),
-            icon="page-sponsorblock",
         ),
         Page(
             "cookies",

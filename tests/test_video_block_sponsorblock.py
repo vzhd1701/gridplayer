@@ -13,19 +13,19 @@ from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.seek_mark import SeekMarkKind
-from gridplayer.models.sponsor_segment import SponsorSegment
 from gridplayer.models.stream import Streams
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
     OverlayShow,
-    SponsorBlockMode,
     VideoEndAction,
     VideoInitialState,
 )
 from gridplayer.player.managers.lists import MediaListsRegistry
+from gridplayer.plugins.sponsorblock import lookup as sponsorblock
+from gridplayer.plugins.sponsorblock.categories import SponsorBlockMode
+from gridplayer.plugins.sponsorblock.lookup import SKIP_JOIN_MS, SKIP_MIN_MS
+from gridplayer.plugins.sponsorblock.segment import SponsorSegment
 from gridplayer.settings import Settings
-from gridplayer.utils import sponsorblock
-from gridplayer.utils.sponsorblock import SKIP_JOIN_MS, SKIP_MIN_MS
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy

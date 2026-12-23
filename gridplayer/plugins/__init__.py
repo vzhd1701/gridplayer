@@ -4,5 +4,7 @@
 
 from types import ModuleType
 
+from gridplayer.plugins import sponsorblock
+
 # imported by name above, for PyInstaller to find them
-BUNDLED: tuple[ModuleType, ...] = ()
+BUNDLED: tuple[ModuleType, ...] = (sponsorblock,)

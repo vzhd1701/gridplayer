@@ -8,12 +8,12 @@ bar in a look of their own, and some are skipped.
 import contextlib
 
 from gridplayer.models.seek_mark import SeekMark
-from gridplayer.models.sponsor_segment import SponsorSegment
-from gridplayer.params.sponsorblock import SPONSORBLOCK_SETTINGS, category_name
-from gridplayer.params.static import SponsorBlockMode
-from gridplayer.utils.chapters import is_site_length_playing
-from gridplayer.utils.qt import translate
-from gridplayer.utils.sponsorblock import (
+from gridplayer.plugins.sponsorblock.categories import (
+    SPONSORBLOCK_SETTINGS,
+    SponsorBlockMode,
+    category_name,
+)
+from gridplayer.plugins.sponsorblock.lookup import (
     SKIP_END_MARGIN_MS,
     SKIP_MIN_MS,
     SkipSpan,
@@ -24,6 +24,9 @@ from gridplayer.utils.sponsorblock import (
     skip_spans,
     sponsorblock_fetcher,
 )
+from gridplayer.plugins.sponsorblock.segment import SponsorSegment
+from gridplayer.utils.chapters import is_site_length_playing
+from gridplayer.utils.qt import translate
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 
 

@@ -21,15 +21,15 @@ from dataclasses import dataclass, replace
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
-from gridplayer.models.sponsor_segment import SponsorSegment
-from gridplayer.params.sponsorblock import (
+from gridplayer.plugins.sponsorblock.categories import (
     CATEGORY_COLORS,
     ENABLED_SETTING,
     HIGHLIGHT_CATEGORY,
+    SponsorBlockMode,
     category_name,
     category_setting,
 )
-from gridplayer.params.static import SponsorBlockMode
+from gridplayer.plugins.sponsorblock.segment import SponsorSegment
 from gridplayer.settings import Settings
 from gridplayer.utils.network_errors import failure_txt
 

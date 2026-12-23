@@ -134,14 +134,14 @@ def test_every_page_has_an_id_of_its_own():
 def test_a_field_edits_what_its_default_is(kind, of_type):
     # Settings.set refuses a value of another type than its default; one
     # shown scaled (a fraction in percent) is stored as a float
-    for spec in ALL_FIELDS:
+    for spec in FIELDS.values():
         if type(spec) is kind:
             stored = float if getattr(spec, "scale", 1) != 1 else of_type
             assert type(_default_settings[spec.settings_key]) is stored, spec
 
 
 def test_a_text_field_holds_text():
-    for spec in ALL_FIELDS:
+    for spec in FIELDS.values():
         if isinstance(spec, TextField):
             assert isinstance(_default_settings[spec.settings_key], str), spec
 

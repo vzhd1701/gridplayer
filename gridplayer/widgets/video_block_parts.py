@@ -18,7 +18,6 @@ from gridplayer.widgets.video_block_picture import PictureControl
 from gridplayer.widgets.video_block_recovery import RecoveryControl
 from gridplayer.widgets.video_block_screenshot import ScreenshotControl
 from gridplayer.widgets.video_block_short_time import ShortTimeControl
-from gridplayer.widgets.video_block_sponsorblock import SponsorBlockControl
 from gridplayer.widgets.video_block_status import StatusControl
 from gridplayer.widgets.video_block_still import StillControl
 from gridplayer.widgets.video_block_stream import StreamControl
@@ -39,7 +38,6 @@ class VideoBlockParts:
     bookmarker: Bookmarker
     view: ViewControl
     chapters: ChapterControl
-    sponsorblock: SponsorBlockControl
     subtitles: SubtitleControl
     audio: AudioControl
     loop: LoopControl

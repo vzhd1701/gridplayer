@@ -24,7 +24,7 @@ layers = [
     "gridplayer.dialogs",
     "gridplayer.widgets",
     # what builds the menus, the settings form and the theme
-    "gridplayer.params.actions : gridplayer.params.menu : gridplayer.params.gestures : gridplayer.params.settings_pages : gridplayer.params.settings_fields : gridplayer.params.sponsorblock : gridplayer.params.theme",
+    "gridplayer.params.actions : gridplayer.params.menu : gridplayer.params.gestures : gridplayer.params.settings_pages : gridplayer.params.settings_fields : gridplayer.params.theme",
     "gridplayer.vlc_player | gridplayer.mpv_player",
     "gridplayer.multiprocess",
     "gridplayer.utils",
@@ -64,7 +64,6 @@ ignored_imports = [
     "gridplayer.utils.libvlc -> gridplayer.vlc_player.vlc",
     "gridplayer.utils.media_libs -> gridplayer.mpv_player.libmpv",
     "gridplayer.utils.picture_effects -> gridplayer.mpv_player.picture",
-    "gridplayer.utils.sponsorblock -> gridplayer.params.sponsorblock",
     "gridplayer.utils.video_driver -> gridplayer.mpv_player.abilities",
     "gridplayer.utils.wayland -> gridplayer.params.theme",
     "gridplayer.utils.win32_window -> gridplayer.params.theme",
