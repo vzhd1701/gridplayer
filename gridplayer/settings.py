@@ -802,6 +802,21 @@ class _Settings:
             ):
                 self.settings.remove(setting_name)
 
+    def saved(self, setting):
+        """As the file has it now, another player's change with it."""
+
+        with self._lock:
+            self.settings.sync()
+            return self._read(setting)
+
+    def take_on(self, setting, value):
+        """This player's from now on, the file left as it is: a value read
+        there (`saved`)."""
+
+        with self._lock:
+            if self._held is not None and setting in self._held:
+                self._held[setting] = value
+
     def get_all(self):
         return {k: self.get(k) for k in _default_settings}
 

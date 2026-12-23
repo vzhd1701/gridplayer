@@ -15,12 +15,18 @@ from PyQt6.QtWidgets import QApplication, QDialogButtonBox, QWidget
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.models.keymap_overrides import KeymapOverrides
+from gridplayer.models.resolver_patterns import (
+    ResolverPattern,
+    ResolverPatterns,
+    ResolverPatternType,
+)
 from gridplayer.models.settings_draft import ResetValue, SettingsMode
 from gridplayer.params.settings_fields import general as general_fields
 from gridplayer.params.settings_fields.kinds import CheckboxField, When
 from gridplayer.params.settings_pages import PAGES
 from gridplayer.params.static import ProxyMode, VideoCellViewMode
 from gridplayer.settings import _Settings, default_value
+from gridplayer.utils.keymap import default_keymap, merge_keymap
 from gridplayer.utils.taskbar import TaskbarHidingBlocker
 from gridplayer.widgets.settings_form import SettingsForm
 
@@ -377,6 +383,87 @@ class TestWithAnotherPlayerOpen:
 
         assert not settings.settings.contains("network/force_ipv4")
         assert settings.settings.value("playlist/pause_sync") == "True"
+
+    @staticmethod
+    def _save_as_another(settings, **values):
+        another = QSettings(settings.filename, QSettings.Format.IniFormat)
+        for key, value in values.items():
+            if value is None:
+                another.remove(key)
+            else:
+                another.setValue(key, value.model_dump_json())
+        another.sync()
+
+    KEYMAP = "player/keymap"
+    PATTERNS = "streaming/resolver_patterns"
+
+    def test_a_shortcut_set_leaves_the_other_player_s(self, settings, make_dialog):
+        """All of them are one value: made from what this player started with,
+        it took the other's away."""
+
+        settings.hold()
+        self._save_as_another(
+            settings, **{self.KEYMAP: KeymapOverrides({"grid.undo": ["F9"]})}
+        )
+
+        dialog = make_dialog()
+        editor = dialog.widget(self.KEYMAP)
+        bindings = merge_keymap(default_keymap(), editor.get_sparse_bindings())
+        editor.set_bindings({**bindings, "video.reload": ["F10"]})
+        dialog.save_settings()
+
+        both = {"grid.undo": ["F9"], "video.reload": ["F10"]}
+        assert settings.saved(self.KEYMAP).root == both
+        assert settings.get(self.KEYMAP).root == both
+
+    def test_a_url_pattern_added_leaves_the_other_player_s(self, settings, make_dialog):
+        settings.hold()
+        theirs, ours = (
+            ResolverPattern(
+                pattern=host,
+                pattern_type=ResolverPatternType.WILDCARD_HOST,
+                resolver="yt_dlp",
+            )
+            for host in ("a.example", "b.example")
+        )
+        self._save_as_another(settings, **{self.PATTERNS: ResolverPatterns([theirs])})
+
+        dialog = make_dialog()
+        table = dialog.widget(self.PATTERNS)
+        table.add_row(ours)
+        dialog.save_settings()
+
+        assert list(settings.saved(self.PATTERNS)) == [theirs, ours]
+
+    def test_shortcuts_seen_there_are_taken_on_with_ok_alone(
+        self, settings, make_dialog
+    ):
+        settings.set(self.KEYMAP, KeymapOverrides({"video.reload": ["F10"]}))
+        settings.sync()
+        settings.hold()
+        self._save_as_another(settings, **{self.KEYMAP: None})
+
+        dialog = make_dialog()
+        assert settings.get(self.KEYMAP).root == {"video.reload": ["F10"]}
+
+        dialog.save_settings()
+        assert settings.get(self.KEYMAP).root == {}
+
+    def test_shortcuts_saved_with_the_window_open_are_not(self, settings, make_dialog):
+        """It never showed them: OK alone would change keys unseen."""
+
+        settings.hold()
+        dialog = make_dialog()
+        self._save_as_another(
+            settings, **{self.KEYMAP: KeymapOverrides({"grid.undo": ["F9"]})}
+        )
+        # read as this one next saves
+        settings.sync()
+
+        dialog.save_settings()
+
+        assert settings.get(self.KEYMAP).root == {}
+        assert settings.saved(self.KEYMAP).root == {"grid.undo": ["F9"]}
 
 
 class TestThePlaylistSettings:

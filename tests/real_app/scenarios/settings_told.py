@@ -9,6 +9,7 @@ import json
 import subprocess
 import sys
 
+from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.models.playlist import Playlist
 from gridplayer.params.static import (
     Background,
@@ -19,6 +20,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
+from gridplayer.utils.keymap import default_keymap, merge_keymap
 
 SETTINGS = {"playlist/unsaved_changes": UnsavedChangesMode.DISCARD}
 
@@ -163,6 +165,34 @@ def _saved_by_another_player(d) -> None:
     d.check("and changed back at once", now() == before, now())
 
 
+def _shortcuts_of_another_player(d) -> None:
+    """All of them are one value in the file: one set here is set beside the
+    other player's, not in place of them."""
+
+    def keys(action_id):
+        return d.managers.actions._bindings[action_id]
+
+    before = keys("grid.undo")
+    _saved_elsewhere({"player/keymap": json.dumps({"grid.undo": ["F9"]})})
+    d.check("a shortcut set elsewhere waits", keys("grid.undo") == before)
+
+    def set_one(dialog):
+        editor = dialog.widget("player/keymap")
+        shown = merge_keymap(default_keymap(), editor.get_sparse_bindings())
+        editor.set_bindings({**shown, "video.reload": ["F10"]})
+        dialog.accept()
+
+    d.through_modal(d.managers.settings.cmd_settings, "program.settings", set_one)
+
+    saved = json.loads(_in_file("player/keymap"))
+    both = {"grid.undo": ["F9"], "video.reload": ["F10"]}
+    d.check("one set here is saved beside it", saved == both, saved)
+    now = {action_id: keys(action_id) for action_id in both}
+    d.check("and both work here", now == both, now)
+
+    d.change_setting("player/keymap", KeymapOverrides({}))
+
+
 def _strip_changed(d) -> None:
     d.open(*d.media.clips)
     d.wait_until(
@@ -242,4 +272,5 @@ def scenario(d):
 
     _syncs_changed(d)
     _saved_by_another_player(d)
+    _shortcuts_of_another_player(d)
     _strip_changed(d)

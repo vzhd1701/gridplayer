@@ -63,6 +63,10 @@ COOKIES_README_URL = f"{__app_url__}#streaming-cookies"
 # beside the label of a setting the open playlist has its own value for
 MARK_ICON_PX = 16
 
+# Each a table saved as one value: read from the file as the window opens, or
+# one row changed here would take away those another player saved since
+_TABLES = ("player/keymap", "streaming/resolver_patterns")
+
 # each library's log level, there to set only while its driver is chosen
 _LOG_LEVEL_OF_LIB = {
     "logging/log_level_vlc": MediaLib.VLC,
@@ -406,6 +410,7 @@ class SettingsDialog(PagedDialog):
 
     def load_settings(self):
         self._as_loaded = Settings().get_all()
+        self._as_loaded.update({key: Settings().saved(key) for key in _TABLES})
         for form in self.forms.values():
             form.set_values({key: self._as_loaded[key] for key in form.keys()})
 
@@ -422,6 +427,10 @@ class SettingsDialog(PagedDialog):
     def save_settings(self):
         """Only what was changed here: another player may have saved the rest
         otherwise since."""
+
+        # what the window showed of another player's is this one's too now
+        for key in _TABLES:
+            Settings().take_on(key, self._as_loaded[key])
 
         for form in self.forms.values():
             for key, change in form.persistence_result().items():
