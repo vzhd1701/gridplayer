@@ -7,6 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from gridplayer.player.managers.active_block import ActiveBlockManager
+from tests.conftest import mark_for_loading
 
 # picking a language reloads the stream, so the next choice lands while the
 # video is not playable; dropping it there is what made "Disable Audio" do
@@ -29,6 +30,7 @@ class _Manager(ActiveBlockManager):
 def _manager(is_playable):
     block = Mock()
     block.is_playable = is_playable
+    mark_for_loading(block, *AUDIO_COMMANDS, "audio.set_channel_mode")
 
     return _Manager(block), block
 

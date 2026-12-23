@@ -26,6 +26,7 @@ from gridplayer.widgets.video_overlay_elements import (
     DISC_OPACITY,
     OverlayDropIndicator,
 )
+from tests.conftest import mark_for_loading
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -301,6 +302,7 @@ def test_cmd_active_reload_while_loading(mocker):
     block = mocker.Mock()
     block.is_video_initialized = False
     block.is_playable = False
+    mark_for_loading(block, "reload")
     manager = _active_manager(block)
 
     manager.cmd_active("reload")
@@ -312,6 +314,7 @@ def test_cmd_active_ignores_play_pause_while_loading(mocker):
     block = mocker.Mock()
     block.is_video_initialized = False
     block.is_playable = False
+    mark_for_loading(block, "play_pause")
     manager = _active_manager(block)
 
     manager.cmd_active("play_pause")
@@ -408,6 +411,7 @@ def test_cmd_active_stops_while_loading(mocker):
     block = mocker.Mock()
     block.is_video_initialized = False
     block.is_playable = False
+    mark_for_loading(block, "stop_playback")
     manager = _active_manager(block)
 
     manager.cmd_active("stop_playback")

@@ -50,57 +50,11 @@ from gridplayer.utils.track_language import (
 from gridplayer.vlc_player.static import DISABLED_TRACK
 from gridplayer.widgets.bookmark_colors import bookmark_icon
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_guards import works_while_loading
 from gridplayer.widgets.video_block_subtitles import (
     preferred_site_subtitle,
     site_choice,
     site_language_name,
-)
-
-# A video that is loading or showing a network error is not playable, and
-# these are the commands whose whole point is to be reachable from that
-# state. Choosing audio is among them because choosing it is what started
-# the reload that the next choice would otherwise land in.
-LOADING_COMMANDS = frozenset(
-    {
-        "stream.switch_quality",
-        "reload",
-        "stop_playback",
-        "close",
-        "navigation.previous",
-        "navigation.next",
-        "navigation.shuffle",
-        "recovery.set_retry_mode",
-        "recovery.retry_times_dialog",
-        "recovery.get_retry_times",
-        "recovery.set_fail_action",
-        "recovery.fail_wait_dialog",
-        "recovery.get_fail_wait",
-        "audio.set_track",
-        "audio.set_device",
-        "stream.set_audio_language",
-        "audio.apply_preference",
-        "audio.apply_default",
-        "audio.languages_dialog",
-        "audio.get_languages",
-        "audio.add_external_dialog",
-        "audio.play_external",
-        "audio.remove_external",
-        "audio.set_external_autodiscover",
-        "subtitles.set_track",
-        "subtitles.apply_preference",
-        "subtitles.apply_default",
-        "subtitles.disable",
-        "subtitles.languages_dialog",
-        "subtitles.get_languages",
-        "subtitles.add_external_dialog",
-        "subtitles.show_external",
-        "subtitles.show_site",
-        "subtitles.remove_external",
-        "subtitles.set_external_autodiscover",
-        "subtitles.set_encoding",
-        "subtitles.encoding_dialog",
-        "subtitles.get_encoding",
-    }
 )
 
 # the mouse fires these continuously, so they are dropped all through a
@@ -242,14 +196,16 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return None
 
-        if not self.is_active_playable() and command not in LOADING_COMMANDS:
+        # a dotted name, "bookmarks.next", reaches a part of the block
+        method = attrgetter(command)(self._block)
+
+        if not self.is_active_playable() and not works_while_loading(method):
             if command not in QUIETLY_DROPPED_COMMANDS:
                 self._log.debug(f"Dropped {command}, active video is not playable")
 
             return None
 
-        # a dotted name, "bookmarks.next", reaches a part of the block
-        return attrgetter(command)(self._block)(*args)
+        return method(*args)
 
     def is_active_initialized(self):
         if self.is_no_active_block:

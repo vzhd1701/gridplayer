@@ -1,6 +1,7 @@
 import os
 import time
 from functools import partial
+from operator import attrgetter
 from threading import Thread
 from types import MappingProxyType, SimpleNamespace
 
@@ -78,6 +79,22 @@ def is_block_command(command: str) -> bool:
     owner = VideoBlock if not part else part_classes().get(part)
 
     return owner is not None and hasattr(owner, method)
+
+
+def mark_for_loading(block, *commands):
+    """These commands of a stand-in for a VideoBlock marked @while_loading
+    where the real ones are, for ActiveBlockManager.cmd_active to go by."""
+
+    from gridplayer.widgets.video_block import VideoBlock
+    from gridplayer.widgets.video_block_guards import works_while_loading
+    from gridplayer.widgets.video_block_parts import part_classes
+
+    for command in commands:
+        part, _, method = command.rpartition(".")
+        owner = part_classes()[part] if part else VideoBlock
+        attrgetter(command)(block).is_for_loading = works_while_loading(
+            getattr(owner, method)
+        )
 
 
 def named_commands(manager):

@@ -21,7 +21,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import translate
-from gridplayer.widgets.video_block_guards import VideoBlockPart
+from gridplayer.widgets.video_block_guards import VideoBlockPart, while_loading
 from gridplayer.widgets.video_status import LoadStage
 
 # how long to wait before trying a failed network video again. A host that
@@ -432,6 +432,7 @@ class RecoveryControl(VideoBlockPart):
         if not self._block.step_at_end(self._block.video_params.end_action):
             self._block.navigation.next()
 
+    @while_loading
     def set_retry_mode(self, mode):
         self._block.video_params.network_retry_mode = mode
 
@@ -448,6 +449,7 @@ class RecoveryControl(VideoBlockPart):
         self._retry_timer.stop()
         self._block.network_error()
 
+    @while_loading
     def retry_times_dialog(self):
         times = QCustomSpinboxInput.get_int(
             parent=self._block.parent(),
@@ -468,6 +470,7 @@ class RecoveryControl(VideoBlockPart):
 
         self._retries = 0
 
+    @while_loading
     def get_retry_times(self):
         return str(self._block.video_params.network_retry_times)
 
@@ -488,6 +491,7 @@ class RecoveryControl(VideoBlockPart):
 
         return 0
 
+    @while_loading
     def set_fail_action(self, list_fail_action: ListFailAction):
         """What to do when an item of the list won't play. Kept for a cell
         with no list too, for when it has one."""
@@ -496,6 +500,7 @@ class RecoveryControl(VideoBlockPart):
 
         self._restart_skip_count()
 
+    @while_loading
     def fail_wait_dialog(self):
         wait_sec = QCustomSpinboxInput.get_int(
             parent=self._block.parent(),
@@ -516,6 +521,7 @@ class RecoveryControl(VideoBlockPart):
 
         self._restart_skip_count()
 
+    @while_loading
     def get_fail_wait(self) -> str:
         return list_fail_wait_txt(self._block.video_params.list_fail_wait_sec)
 

@@ -10,13 +10,17 @@ import pytest
 
 import gridplayer
 from gridplayer.player.managers.active_block import (
-    LOADING_COMMANDS,
     QUIETLY_DROPPED_COMMANDS,
     ActiveBlockManager,
 )
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.widgets.video_block import VideoBlock
-from tests.conftest import is_block_command
+from gridplayer.widgets.video_block_guards import (
+    only_initialized,
+    while_loading,
+    works_while_loading,
+)
+from tests.conftest import is_block_command, mark_for_loading
 
 PACKAGE = Path(gridplayer.__file__).parent
 
@@ -107,9 +111,8 @@ def test_a_command_named_for_the_active_block_is_there(command):
     assert is_block_command(command), f"named at {ACTIVE_COMMANDS[command]}"
 
 
-@pytest.mark.parametrize("command", sorted(LOADING_COMMANDS | QUIETLY_DROPPED_COMMANDS))
-def test_a_command_let_through_while_loading_is_there(command):
-    # one that is not would leave its menu item dropped while loading
+@pytest.mark.parametrize("command", sorted(QUIETLY_DROPPED_COMMANDS))
+def test_a_command_dropped_quietly_is_there(command):
     assert is_block_command(command)
 
 
@@ -156,10 +159,41 @@ def test_cmd_active_still_takes_a_plain_name(mocker):
 def test_cmd_active_drops_a_dotted_command_while_loading(mocker):
     block = _playing_block(mocker)
     block.is_playable = False
+    mark_for_loading(block, "bookmarker.next")
 
     _active_manager(block).cmd_active("bookmarker.next")
 
     block.bookmarker.next.assert_not_called()
+
+
+def test_cmd_active_runs_one_marked_while_loading():
+    @while_loading
+    def stop(when):
+        return f"stopped {when}"
+
+    block = SimpleNamespace(is_playable=False, stop=stop)
+
+    assert _active_manager(block).cmd_active("stop", "now") == "stopped now"
+
+
+def test_a_guard_keeps_the_mark_whichever_goes_first():
+    @while_loading
+    @only_initialized
+    def marked_last(block):
+        """Nothing."""
+
+    @only_initialized
+    @while_loading
+    def marked_first(block):
+        """Nothing."""
+
+    @only_initialized
+    def unmarked(block):
+        """Nothing."""
+
+    assert works_while_loading(marked_last)
+    assert works_while_loading(marked_first)
+    assert not works_while_loading(unmarked)
 
 
 def test_manual_seek_reaches_a_part_and_syncs_the_others(mocker):

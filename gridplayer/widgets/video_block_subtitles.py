@@ -64,6 +64,7 @@ from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,
     only_local_file,
+    while_loading,
 )
 
 
@@ -226,6 +227,7 @@ class SubtitleControl(VideoBlockPart):
 
         self._ask_for_site_wanted()
 
+    @while_loading
     def show_site(self, language: str, source: SiteSubtitleKind) -> None:
         """Show this one of the site's subtitles, fetching it first if need be."""
 
@@ -584,6 +586,7 @@ class SubtitleControl(VideoBlockPart):
             if track_id not in from_file
         }
 
+    @while_loading
     def set_track(self, track_id):
         """Show this subtitle, or DISABLED_TRACK to show none at all."""
 
@@ -599,6 +602,7 @@ class SubtitleControl(VideoBlockPart):
             self._block.video_driver.set_subtitle_track(track_id)
             self._nudge_into_view()
 
+    @while_loading
     def disable(self):
         self.set_track(DISABLED_TRACK)
 
@@ -682,6 +686,7 @@ class SubtitleControl(VideoBlockPart):
 
         self._apply_wanted_track()
 
+    @while_loading
     def apply_default(self):
         """Show whichever subtitle the container marks, as VLC would alone."""
 
@@ -689,6 +694,7 @@ class SubtitleControl(VideoBlockPart):
 
         self._apply_wanted_track()
 
+    @while_loading
     def apply_preference(self):
         """Follow the preferred languages again."""
 
@@ -960,6 +966,7 @@ class SubtitleControl(VideoBlockPart):
 
         return language_name(track.language) or track.language
 
+    @while_loading
     @only_local_file
     def add_external_dialog(self, parent=None) -> None:
         """Pick subtitle files to show over this video, in a dialog over the
@@ -1048,6 +1055,7 @@ class SubtitleControl(VideoBlockPart):
 
         self._put_external_into_effect()
 
+    @while_loading
     def show_external(self, file_name: str) -> None:
         """Show this file, whether it has been attached yet or not."""
 
@@ -1101,6 +1109,7 @@ class SubtitleControl(VideoBlockPart):
 
             self._block.video_driver.add_subtitle_slave(file_path.as_uri())
 
+    @while_loading
     def remove_external(self) -> None:
         """Go back to the subtitles the video carries, if it carries any.
 
@@ -1124,6 +1133,7 @@ class SubtitleControl(VideoBlockPart):
         if isinstance(self._block.video_params.subtitle_selection, SubtitleExternal):
             self._block.video_params.subtitle_selection = default_subtitle_selection()
 
+    @while_loading
     def set_external_autodiscover(self, is_on: bool) -> None:
         """Whether to offer the subtitle files kept beside this video."""
 
@@ -1149,6 +1159,7 @@ class SubtitleControl(VideoBlockPart):
 
         self._block.video_params.subtitle_selection = default_subtitle_selection()
 
+    @while_loading
     @only_initialized
     def languages_dialog(self):
         """Edit the languages this video would rather be subtitled in."""
@@ -1184,11 +1195,13 @@ class SubtitleControl(VideoBlockPart):
         # is the whole point of having changed it
         self.apply_preference()
 
+    @while_loading
     def get_languages(self) -> str:
         return self._block.video_params.subtitle_languages or translate(
             "Subtitle Languages", "any"
         )
 
+    @while_loading
     def set_encoding(self, encoding: str) -> None:
         """Read this video's subtitle files as a different character set.
 
@@ -1203,6 +1216,7 @@ class SubtitleControl(VideoBlockPart):
             self._block.video_params.model_copy(update={"subtitle_encoding": encoding})
         )
 
+    @while_loading
     @only_initialized
     def encoding_dialog(self):
         """Pick what this video's subtitle files are read as."""
@@ -1217,6 +1231,7 @@ class SubtitleControl(VideoBlockPart):
 
         self.set_encoding(encoding)
 
+    @while_loading
     def get_encoding(self) -> str:
         return self._block.video_params.subtitle_encoding or translate(
             "Subtitle Encoding", "Default"

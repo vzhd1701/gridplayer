@@ -198,9 +198,9 @@ a new part goes there, and nowhere else.
   `video_block_guards.py` work on part methods as well; they ask the block.
 * Commands name part methods with a dot: `("active_block.do",
   "navigation.next")`, `("video_blocks.do", "navigation.next")`,
-  `LOADING_COMMANDS` entries,
   `manual_seek("bookmarker.seek", i)`. `tests/test_dotted_commands.py`
-  checks that every named command resolves.
+  checks that every named command resolves. While the active video loads, or
+  shows a network error, only a command marked `@while_loading` runs.
 * What the seek bar marks is what each part's `seek_marks()` gives: a part
   that marks it overrides that and calls `self._block.update_seek_marks()`
   when its marks change.

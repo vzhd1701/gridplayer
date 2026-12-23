@@ -1,5 +1,7 @@
 """Commands of a VideoBlock that only make sense for some videos, left
-undone, quietly, for the rest."""
+undone, quietly, for the rest; and those that work while one loads."""
+
+from functools import wraps
 
 
 class VideoBlockPart:
@@ -50,7 +52,23 @@ def _block_of(obj):
     return obj._block if isinstance(obj, VideoBlockPart) else obj
 
 
+def while_loading(func):
+    """A command that is there for the active video while it loads or shows a
+    network error, not playable then: any other is dropped (see
+    ActiveBlockManager.cmd_active). Choosing audio is one, as choosing it is
+    what started the reload that the next choice would otherwise land in."""
+
+    func.is_for_loading = True
+
+    return func
+
+
+def works_while_loading(command) -> bool:
+    return getattr(command, "is_for_loading", False) is True
+
+
 def only_initialized(func):
+    @wraps(func)
     def wrapper(*args, **kwargs):
         block = _block_of(args[0])
         if not block.is_video_initialized:
@@ -61,6 +79,7 @@ def only_initialized(func):
 
 
 def only_seekable(func):
+    @wraps(func)
     def wrapper(*args, **kwargs):
         block = _block_of(args[0])
         if not block.is_seekable:
@@ -71,6 +90,7 @@ def only_seekable(func):
 
 
 def only_with_video_tacks(func):
+    @wraps(func)
     def wrapper(*args, **kwargs):
         block = _block_of(args[0])
         if not block.video_tracks:
@@ -81,6 +101,7 @@ def only_with_video_tacks(func):
 
 
 def only_live(func):
+    @wraps(func)
     def wrapper(*args, **kwargs):
         block = _block_of(args[0])
         if not block.is_live:
@@ -91,6 +112,7 @@ def only_live(func):
 
 
 def only_local_file(func):
+    @wraps(func)
     def wrapper(*args, **kwargs):
         block = _block_of(args[0])
         if not block.is_local_file:
@@ -104,6 +126,7 @@ def only_navigable(func):
     """Only for a video with others to go on to: the files of its folder, or
     the items of its list, links among them."""
 
+    @wraps(func)
     def wrapper(*args, **kwargs):
         block = _block_of(args[0])
         if not block.is_navigable:
@@ -114,6 +137,7 @@ def only_navigable(func):
 
 
 def only_streamable(func):
+    @wraps(func)
     def wrapper(*args, **kwargs):
         block = _block_of(args[0])
         if not block.streams:

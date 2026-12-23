@@ -42,6 +42,7 @@ from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,
     only_local_file,
+    while_loading,
 )
 
 # a volume key's step, 1.0 for 100%
@@ -96,6 +97,7 @@ class AudioControl(VideoBlockPart):
 
         return self._block.video_driver.audio_devices
 
+    @while_loading
     def set_track(self, track_id):
         self._block.log.debug(
             f"Set audio track {track_id},"
@@ -144,6 +146,7 @@ class AudioControl(VideoBlockPart):
 
         return AudioTrackId.of(track_id, self.tracks)
 
+    @while_loading
     def set_device(self, device) -> None:
         """Send this video's sound another way out of the machine.
 
@@ -233,6 +236,7 @@ class AudioControl(VideoBlockPart):
 
         return pick_track(self._block.video_params.audio_languages, self.tracks)
 
+    @while_loading
     def apply_default(self):
         """Leave the sound to the video's own file, preference and all.
 
@@ -244,6 +248,7 @@ class AudioControl(VideoBlockPart):
 
         self._block.stream.follow_audio_language()
 
+    @while_loading
     def apply_preference(self):
         """Follow the preferred languages again, whichever way this video dubs."""
 
@@ -297,6 +302,7 @@ class AudioControl(VideoBlockPart):
 
         return wanted_audio_track_id(self._block.video_params, self.tracks)
 
+    @while_loading
     @only_initialized
     def languages_dialog(self):
         """Edit the languages this video would rather be heard in."""
@@ -328,6 +334,7 @@ class AudioControl(VideoBlockPart):
         # is the whole point of having changed it
         self.apply_preference()
 
+    @while_loading
     def get_languages(self) -> str:
         return self._block.video_params.audio_languages or translate(
             "Audio Languages", "any"
@@ -465,6 +472,7 @@ class AudioControl(VideoBlockPart):
 
         return None if wanted is None else wanted.as_uri()
 
+    @while_loading
     @only_local_file
     def add_external_dialog(self, parent=None) -> None:
         """Pick audio files to play this video with, in a dialog over the
@@ -599,6 +607,7 @@ class AudioControl(VideoBlockPart):
 
         self._block.ctx.commands.warning("\n\n".join(warnings))
 
+    @while_loading
     def play_external(self, file_name: str) -> None:
         """Hear this file, whether it has been attached yet or not."""
 
@@ -619,6 +628,7 @@ class AudioControl(VideoBlockPart):
 
         self._put_external_into_effect()
 
+    @while_loading
     def remove_external(self) -> None:
         """Play the video on its own sound again.
 
@@ -641,6 +651,7 @@ class AudioControl(VideoBlockPart):
         if isinstance(self._block.video_params.audio_selection, AudioExternal):
             self._block.video_params.audio_selection = default_audio_selection()
 
+    @while_loading
     def set_external_autodiscover(self, is_on: bool) -> None:
         """Whether to offer the audio files kept beside this video."""
 

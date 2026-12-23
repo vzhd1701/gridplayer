@@ -45,6 +45,7 @@ from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_local_file,
     only_navigable,
+    while_loading,
 )
 
 # the place, over the video, of one taken off its list while it played
@@ -147,6 +148,7 @@ class NavigationControl(VideoBlockPart):
 
         return self._folder_navigator
 
+    @while_loading
     @only_navigable
     def previous(self, is_end=False):
         # where files come at random, the one before is the one played before
@@ -155,6 +157,7 @@ class NavigationControl(VideoBlockPart):
         else:
             self._navigator.step(FolderStep.PREVIOUS, is_end=is_end)
 
+    @while_loading
     @only_navigable
     def next(self, is_end=False):
         if self._block.video_params.end_action == VideoEndAction.SHUFFLE_FILE:
@@ -176,6 +179,7 @@ class NavigationControl(VideoBlockPart):
 
         return self._block.is_local_file
 
+    @while_loading
     @only_navigable
     def shuffle(self, is_end=False):
         self._navigator.step(FolderStep.RANDOM, is_end=is_end)

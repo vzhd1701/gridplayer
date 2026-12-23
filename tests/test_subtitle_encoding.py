@@ -24,10 +24,7 @@ from gridplayer.params.settings_fields.choices import subtitle_encodings
 from gridplayer.params.settings_fields.video import VIDEO_FIELDS
 from gridplayer.params.static import VideoTransform
 from gridplayer.params.subtitle_encodings import DEFAULT_ENCODING, SUBTITLE_ENCODINGS
-from gridplayer.player.managers.active_block import (
-    LOADING_COMMANDS,
-    _subtitle_encoding_menu_item,
-)
+from gridplayer.player.managers.active_block import _subtitle_encoding_menu_item
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
@@ -37,6 +34,7 @@ from gridplayer.vlc_player.static import MediaInput
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_guards import works_while_loading
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from tests.conftest import app_of, is_block_command, tell_of_settings
 
@@ -324,11 +322,11 @@ class TestPickingItOnOneVideo:
     def test_it_still_answers_while_the_video_is_reopening(self):
         """Picking one is what started the reload the next pick lands in."""
 
-        assert {
-            "subtitles.encoding_dialog",
-            "subtitles.get_encoding",
-            "subtitles.set_encoding",
-        } <= LOADING_COMMANDS
+        subtitles = _block("").subtitles
+
+        assert works_while_loading(subtitles.encoding_dialog)
+        assert works_while_loading(subtitles.get_encoding)
+        assert works_while_loading(subtitles.set_encoding)
 
 
 class TestTheBox:

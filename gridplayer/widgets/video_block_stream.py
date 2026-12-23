@@ -35,6 +35,7 @@ from gridplayer.widgets.video_block_guards import (
     only_initialized,
     only_live,
     only_streamable,
+    while_loading,
 )
 
 # a pane that has to sit still for an hour before following its size is
@@ -292,6 +293,7 @@ class StreamControl(VideoBlockPart):
 
         return self._block.streams.for_language(self.audio_language)
 
+    @while_loading
     @only_streamable
     def set_audio_language(self, language: str | None):
         """Play the same video in another one of the languages it is dubbed into.
@@ -338,6 +340,7 @@ class StreamControl(VideoBlockPart):
 
         self.load_quality(self._block.video_params.stream_quality)
 
+    @while_loading
     @only_streamable
     def switch_quality(self, quality: str):
         if quality == self._block.video_params.stream_quality:

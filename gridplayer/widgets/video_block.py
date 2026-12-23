@@ -86,6 +86,7 @@ from gridplayer.widgets.video_block_guards import (
     only_initialized,
     only_seekable,
     only_with_video_tacks,
+    while_loading,
 )
 from gridplayer.widgets.video_block_parts import VideoBlockParts
 from gridplayer.widgets.video_frame_base import VideoFrameBase
@@ -758,6 +759,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.recovery.schedule_skip()
         self.status.show_error_card(tries)
 
+    @while_loading
     def reload(self):
         self.recovery.stop_retry_countdown()
         self.stream.stop_adapting()
@@ -801,6 +803,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         self.ctx.commands.open_video_parameters_for(self.video_id)
 
+    @while_loading
     def close(self, notify=True, can_reopen=True):
         """Closed, and with notify, the player told: for Reopen Closed Video
         to open it again, unless it cannot be (see ClosedVideosManager)."""
@@ -2046,6 +2049,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         return True
 
+    @while_loading
     def stop_playback(self):
         # stopped from the menu as from its own Stop, nothing left to start
         # it again by itself: a reconnect counting down, a link still being
