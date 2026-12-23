@@ -356,6 +356,7 @@ class TestThePlaylistSettings:
         key = "video_defaults/scale"
         settings.set(key, 1.05)
         monkeypatch.setattr(playlist_settings, "Settings", lambda: settings)
+        monkeypatch.setattr("gridplayer.playlist_settings.Settings", lambda: settings)
         overrides = {key: 1.15} if overridden else {}
         dialog = playlist_settings.PlaylistSettingsDialog(overrides, GridState())
 
@@ -376,6 +377,7 @@ class TestThePlaylistSettings:
         key = "video_defaults/scale"
         settings.set(key, global_scale)
         monkeypatch.setattr(playlist_settings, "Settings", lambda: settings)
+        monkeypatch.setattr("gridplayer.playlist_settings.Settings", lambda: settings)
         dialog = playlist_settings.PlaylistSettingsDialog({key: 2.0}, GridState())
 
         dialog._video_form.reset(key)
@@ -392,6 +394,7 @@ class TestThePlaylistSettings:
         key = "video_defaults/scale"
         settings.set(key, 1.05)
         monkeypatch.setattr(playlist_settings, "Settings", lambda: settings)
+        monkeypatch.setattr("gridplayer.playlist_settings.Settings", lambda: settings)
         dialog = playlist_settings.PlaylistSettingsDialog({}, GridState())
         spin = dialog._video_form.widget(key)
         shown = spin.value()
@@ -406,6 +409,7 @@ class TestThePlaylistSettings:
 
         settings.set("video_defaults/cell_view_mode", VideoCellViewMode.STRETCH)
         monkeypatch.setattr(playlist_settings, "Settings", lambda: settings)
+        monkeypatch.setattr("gridplayer.playlist_settings.Settings", lambda: settings)
 
         dialog = playlist_settings.PlaylistSettingsDialog(
             {"video_defaults/cell_view_mode": VideoCellViewMode.FIT}, GridState()

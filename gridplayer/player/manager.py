@@ -3,7 +3,7 @@ from PyQt6.QtCore import QObject
 from gridplayer.dialogs.block_dialogs import BlockDialogs
 from gridplayer.player import wiring
 from gridplayer.player.app import App
-from gridplayer.playlist_settings import PlaylistSettings
+from gridplayer.playlist_settings import PLAYLIST_SETTINGS, PlaylistSettings
 from gridplayer.utils.command_helpers import AND, NOT, OR
 
 
@@ -162,7 +162,8 @@ class ManagersManager(QObject):
             [
                 (frozenset(settings), self._get_manager_function(slot))
                 for settings, slot in wiring.settings_heard(self.managers)
-            ]
+            ],
+            held=PLAYLIST_SETTINGS,
         )
 
     def _get_manager_function(self, end: wiring.Endpoint):

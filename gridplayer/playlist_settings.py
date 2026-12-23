@@ -14,6 +14,9 @@ _INSTANCE = None
 
 SAVE_ALL_KEY = "playlist/save_all_settings"
 
+# what a playlist can have of its own, the grid's aside: the grid keeps those
+PLAYLIST_SETTINGS = (*PLAYLIST_ATTRS, *VIDEO_DEFAULT_ATTRS)
+
 # the settings, and what is called once any of them has changed
 Listener = tuple[frozenset[str], Callable[[], object]]
 
@@ -26,8 +29,8 @@ class _PlaylistSettings:
     def __init__(self):
         self._overrides: dict = {}
         self._listeners: tuple[Listener, ...] = ()
-        # each setting listened to, as it was when last told: what is in
-        # effect till the next time, whatever another player saves meanwhile
+        # each setting listened to or held, as it was when last told: what is
+        # in effect till the next time, whatever another player saves meanwhile
         self._told: dict[str, object] = {}
 
     def get(self, key: str):
@@ -66,17 +69,32 @@ class _PlaylistSettings:
         self._overrides = dict(overrides)
         self.tell_changes()
 
+    def revise(self, overrides: dict) -> None:
+        """The playlist's own values as changed in its window. The rest stay
+        as last told, where another playlist (`replace`) takes the defaults
+        as they are by now."""
+
+        before = self._overrides
+        self._overrides = dict(overrides)
+        self.tell_changes(
+            key
+            for key in before.keys() | overrides.keys()
+            if key not in before
+            or key not in overrides
+            or before[key] != overrides[key]
+        )
+
     def clear(self) -> None:
         self.replace({})
 
-    def listen(self, listeners: Sequence[Listener]) -> None:
+    def listen(self, listeners: Sequence[Listener], held: Iterable[str] = ()) -> None:
         """Who is told of changes from now on, in this order, in place of
-        those before: what the managers declare in `on_settings`."""
+        those before: what the managers declare in `on_settings`. held: those
+        to stay as last told as well, though nobody listens to them."""
 
         self._listeners = tuple(listeners)
-        self._told = {
-            key: self._stored(key) for keys, _slot in self._listeners for key in keys
-        }
+        heard = {key for keys, _slot in self._listeners for key in keys}
+        self._told = {key: self._stored(key) for key in heard.union(held)}
 
     def tell_changes(
         self, keys: Iterable[str] | None = None, *, but: Iterable[str] = ()
@@ -88,8 +106,8 @@ class _PlaylistSettings:
         Not of what a write changed: with two players open, the settings one
         saves turn up in the other's Settings(), which tells nobody."""
 
-        listened = self._told.keys() if keys is None else self._told.keys() & set(keys)
-        now = {key: self._stored(key) for key in listened - set(but)}
+        told = self._told.keys() if keys is None else self._told.keys() & set(keys)
+        now = {key: self._stored(key) for key in told - set(but)}
         changed = {key for key, value in now.items() if value != self._told[key]}
         self._told.update(now)
 
@@ -112,7 +130,7 @@ class _PlaylistSettings:
         if not self.is_keeping_all():
             return dict(self._overrides)
 
-        return {key: self.get(key) for key in (*PLAYLIST_ATTRS, *VIDEO_DEFAULT_ATTRS)}
+        return {key: self.get(key) for key in PLAYLIST_SETTINGS}
 
     def keep_all(self, live) -> None:
         """Every value the playlist's own, as it is now, the grid's as the

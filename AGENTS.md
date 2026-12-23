@@ -73,7 +73,8 @@ slot to call, which gets nothing and reads what it needs from
 changed it (a menu, the Settings or Playlist window, a playlist opening): set the
 value, don't call the slot too. `Settings().set` alone tells nobody: only what
 the Settings window changes that way is told, once it closes.
-Till then `PlaylistSettings()` gives one that is listened to as last told.
+Till then `PlaylistSettings()` gives one that is listened to as last told, and
+any a playlist can have of its own, listened to or not (the grid's aside).
 Keep no copy of a setting, in the context or on a manager: read it each time.
 In tests, `tell_of_settings(manager)`
 (`tests/conftest.py`) has one made on its own told of what it lists.

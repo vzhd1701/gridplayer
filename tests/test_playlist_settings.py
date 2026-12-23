@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import pytest
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.dialogs.playlist_settings import PlaylistSettingsDialog
 from gridplayer.models.grid_state import GridState
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
@@ -15,6 +16,8 @@ from gridplayer.params.static import (
     VideoCellViewMode,
 )
 from gridplayer.playlist_settings import (
+    PLAYLIST_SETTINGS,
+    SAVE_ALL_KEY,
     PlaylistSettings,
     grid_overrides_from_state,
     overrides_from_playlist,
@@ -209,6 +212,64 @@ class TestTellingOfChanges:
         assert told == [(SeekSyncMode.TIMECODE,)]
         assert PlaylistSettings().get(key) is SeekSyncMode.TIMECODE
 
+    def test_so_does_one_nobody_is_told_of(self, mocker):
+        key = "playlist/disable_mouse_click_events"
+        PlaylistSettings().listen([], held=[key])
+        _defaults_changed(mocker, disable_mouse_click_events=True)
+        assert PlaylistSettings().get(key) is False
+
+        PlaylistSettings().tell_changes()
+        assert PlaylistSettings().get(key) is True
+
+    def test_and_changes_at_once_for_the_playlist(self):
+        key = "playlist/disable_mouse_click_events"
+        PlaylistSettings().listen([], held=[key])
+
+        PlaylistSettings().set(key, True)
+        assert PlaylistSettings().get(key) is True
+
+        PlaylistSettings().reset(key)
+        assert PlaylistSettings().get(key) is False
+
+    def test_the_playlist_window_s_ok_leaves_what_it_did_not_change(self, mocker):
+        minimized, timeout = "playlist/pause_minimized", "playlist/overlay_timeout"
+        told = _heard(minimized, timeout)
+        _defaults_changed(mocker, pause_minimized=False)
+
+        PlaylistSettings().revise({})
+        assert told == []
+
+        PlaylistSettings().revise({timeout: 12})
+        assert told == [(True, 12)]
+
+        PlaylistSettings().revise({})
+        assert told == [(True, 12), (True, 3)]
+
+    def test_the_playlist_window_shows_what_is_in_effect(self, mocker):
+        key = "playlist/pause_minimized"
+        PlaylistSettings().listen([], held=PLAYLIST_SETTINGS)
+        _defaults_changed(mocker, pause_minimized=False)
+
+        dialog = PlaylistSettingsDialog({}, GridState())
+
+        assert dialog.widget(key).isChecked()
+        assert dialog.result_overrides() == {}
+        dialog.deleteLater()
+
+    def test_all_kept_by_the_playlist_are_those_in_effect(self, mocker):
+        key = "playlist/pause_minimized"
+        PlaylistSettings().listen([], held=PLAYLIST_SETTINGS)
+        _defaults_changed(mocker, pause_minimized=False)
+
+        dialog = PlaylistSettingsDialog({SAVE_ALL_KEY: True}, GridState())
+
+        assert dialog.result_overrides()[key] is True
+
+        # let go of: it follows the defaults again, as they are here
+        dialog.widget(SAVE_ALL_KEY).setChecked(False)
+        assert key not in dialog.result_overrides()
+        dialog.deleteLater()
+
     def test_a_default_another_window_changed_is_told_once_noticed(self, mocker):
         """Two players share the settings file: one of the other's shows up
         in this one with nobody telling."""
@@ -243,8 +304,6 @@ class TestTellingOfChanges:
 
 
 def test_playlist_settings_saves_view_mode_even_without_edit_signal():
-    from gridplayer.dialogs.playlist_settings import PlaylistSettingsDialog
-
     parent = QWidget()
     dialog = PlaylistSettingsDialog(
         overrides={},
@@ -268,8 +327,6 @@ def test_playlist_settings_saves_view_mode_even_without_edit_signal():
 
 
 def test_playlist_settings_does_not_mark_inherited_empty_cells():
-    from gridplayer.dialogs.playlist_settings import PlaylistSettingsDialog
-
     parent = QWidget()
     live = GridState(
         mode=GridMode.FIXED,
@@ -379,8 +436,6 @@ def test_settings_form_disables_hidden_grid_fields():
 
 
 def test_result_overrides_drops_hidden_grid_overrides():
-    from gridplayer.dialogs.playlist_settings import PlaylistSettingsDialog
-
     live = GridState(mode=GridMode.FIXED, rows=3, cols=3, preallocate=False)
     dialog = PlaylistSettingsDialog(
         overrides={
@@ -401,8 +456,6 @@ def test_result_overrides_drops_hidden_grid_overrides():
 
 
 def test_result_grid_state_keeps_live_values_for_hidden_keys():
-    from gridplayer.dialogs.playlist_settings import PlaylistSettingsDialog
-
     live = GridState(
         mode=GridMode.FIXED, is_fit=True, size=0, rows=3, cols=3, preallocate=False
     )

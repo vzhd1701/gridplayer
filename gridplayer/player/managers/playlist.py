@@ -219,7 +219,7 @@ class PlaylistManager(ManagerBase):
         try:
             if not dialog.exec():
                 return
-            PlaylistSettings().replace(
+            PlaylistSettings().revise(
                 self._with_bookmarks_sharing_confirmed(dialog.result_overrides())
             )
             self._app.grid.apply_grid_config(
@@ -265,6 +265,9 @@ class PlaylistManager(ManagerBase):
         thought better of the change: those stay as they are."""
 
         key = "playlist/bookmarks_shared"
+        if key not in overrides and not PlaylistSettings().is_overridden(key):
+            return overrides
+
         is_shared = overrides.get(key, Settings().get(key))
 
         if self._app.bookmarks.confirm_bookmarks_shared(is_shared):

@@ -2,7 +2,8 @@
 Settings window, unless the playlist has a value of its own, from the Playlist
 window, and as a playlist opens and closes. The overlays' and the colour
 behind the videos; what is synced; and in Single Mode, the strip. A video's
-own subtitle encoding stays its own through all of it."""
+own subtitle encoding stays its own through all of it. What another player open
+saves waits till this one's settings or playlist change."""
 
 from gridplayer.models.playlist import Playlist
 from gridplayer.params.static import (
@@ -13,6 +14,7 @@ from gridplayer.params.static import (
     UnsavedChangesMode,
 )
 from gridplayer.playlist_settings import PlaylistSettings
+from gridplayer.settings import Settings
 
 SETTINGS = {"playlist/unsaved_changes": UnsavedChangesMode.DISCARD}
 
@@ -66,6 +68,55 @@ def _syncs_changed(d) -> None:
         d.change_setting(f"playlist/{key}", False)
     d.change_setting("playlist/seek_sync_mode", SeekSyncMode.DISABLED)
     d.check("and off with them", _syncs(d) == [False] * 5, _syncs(d))
+
+
+def _saved_by_another_player(d) -> None:
+    """Both read one settings file: what the other saves turns up in this one's
+    Settings(), which tells nobody."""
+
+    # none of these has a manager told of it
+    asked = {
+        "pause_sync": "video_blocks.is_pause_sync",
+        "rate_sync": "video_blocks.is_rate_sync",
+        "disable_mouse_click_events": "video_blocks.is_mouse_click_off",
+        "disable_mouse_wheel_events": "video_blocks.is_mouse_wheel_off",
+        "pause_minimized": "window_state.is_pause_minimized",
+        "shuffle_on_load": "playlist.is_shuffle_on_load",
+    }
+
+    def now():
+        return [d.ask(command) for command in asked.values()]
+
+    before = now()
+    others = [not value for value in before]
+    for key, value in zip(asked, others, strict=True):
+        Settings().set(f"playlist/{key}", value)
+    d.check("another player's settings leave this one be", now() == before, now())
+
+    # OK in the Playlist window with nothing touched, then with one thing
+    timeout = "playlist/overlay_timeout"
+    for change, own in (
+        (lambda _dialog: None, {}),
+        (lambda dialog: dialog.widget(timeout).setValue(7), {timeout: 7}),
+    ):
+        d.through_modal(
+            d.managers.playlist.cmd_playlist_settings,
+            "playlist.settings",
+            lambda dialog, change=change: (change(dialog), dialog.accept()),
+        )
+        d.check("nor does the Playlist window take them up", now() == before, now())
+        kept = PlaylistSettings().as_dict()
+        d.check("and only what was changed there is its own", kept == own, kept)
+
+    d.managers.video_blocks.toggle_pause_sync()
+    d.check("one changed here is", now() == [others[0], *before[1:]], now())
+
+    d.managers.playlist.cmd_force_close_playlist()
+    d.check("taken up with the next playlist", now() == others, now())
+
+    for key, value in zip(asked, before, strict=True):
+        d.change_setting(f"playlist/{key}", value)
+    d.check("and changed back at once", now() == before, now())
 
 
 def _strip_changed(d) -> None:
@@ -146,4 +197,5 @@ def scenario(d):
     d.check("with nothing its own", PlaylistSettings().as_dict() == {})
 
     _syncs_changed(d)
+    _saved_by_another_player(d)
     _strip_changed(d)
