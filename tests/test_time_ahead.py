@@ -54,10 +54,10 @@ def _reported(block, clock, gaps_s=(0.2, 0.2)):
     """Reports this far apart, the last one just now."""
 
     ahead = TimeAhead(block)
-    ahead.note_report()
+    ahead.time_reported(0)
     for gap in gaps_s:
         clock.now += gap
-        ahead.note_report()
+        ahead.time_reported(0)
     return ahead
 
 
@@ -190,7 +190,7 @@ def test_a_report_puts_it_off(clock):
     block = _Block(time=2_900, loop_end=3_000)
     ahead = _aimed(block, clock)
 
-    ahead.note_report()
+    ahead.time_reported(0)
 
     assert not ahead._timer.isActive()
     ahead._reached()

@@ -124,6 +124,9 @@ class StillControl(VideoBlockPart):
         self._left_ms = None
         self._block.still_txt_change.emit(None, False)
 
+    def player_gone(self) -> None:
+        self.stop()
+
     def set_time(self, seconds: int) -> None:
         """Shown this long: the time counts again from the start."""
 

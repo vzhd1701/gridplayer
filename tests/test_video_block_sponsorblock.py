@@ -519,7 +519,7 @@ class TestLookingItUp:
             sponsorblock.sponsorblock_fetcher(), "fetch", return_value=None
         )
 
-        block.sponsorblock.stop_listening()
+        block.sponsorblock.cleaning_up()
         block.sponsorblock.listen()
 
         block.set_video_url(self._resolved())

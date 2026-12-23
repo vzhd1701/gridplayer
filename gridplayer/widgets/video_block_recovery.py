@@ -126,23 +126,21 @@ class RecoveryControl(VideoBlockPart):
 
         return self._retries
 
-    def note_played(self):
-        """The video plays: the list is not one without anything that will. The
-        reloads it took are forgotten once it has played on, see PLAYED_ON_MS."""
-
-        self._failures_in_a_row = 0
-        self._network_failures_in_a_row = 0
-
-    def stop(self):
-        """Count down to nothing: the block is letting its player go."""
+    def cleaning_up(self) -> None:
+        """Count down to nothing."""
 
         self._retry_timer.stop()
         self._skip_timer.stop()
         self._stall_timer.stop()
 
-    def watch_stalls(self):
-        """The video has just loaded: watched from where it is, for it stopping
-        or starting over."""
+    def loaded(self) -> None:
+        """The video plays: the list is not one without anything that will. The
+        reloads it took are forgotten once it has played on, see PLAYED_ON_MS.
+
+        Watched from where it is, for it stopping or starting over."""
+
+        self._failures_in_a_row = 0
+        self._network_failures_in_a_row = 0
 
         self._last_time_ms = self._block.time
         self._cut_short_at_ms = None
@@ -150,7 +148,7 @@ class RecoveryControl(VideoBlockPart):
 
         self._moved_from(self._block.time)
 
-    def note_time(self, time_ms: int):
+    def time_reported(self, time_ms: int) -> None:
         """Where the video is now, before a seek on its way is let go of: a move
         if it's a second on or a jump."""
 

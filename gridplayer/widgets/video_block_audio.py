@@ -69,7 +69,7 @@ class AudioControl(VideoBlockPart):
         # until the next one whatever track is picked meanwhile
         self._attached_file: Path | None = None
 
-    def take_file_for_load(self):
+    def load_started(self) -> None:
         """The file the load about to start opens the video with: the one
         picked, if it is still there, a pick of one gone let go of."""
 

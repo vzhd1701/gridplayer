@@ -42,8 +42,8 @@ def make(**state):
     block = Mock(**{**PLAYING, **state})
     with patch.object(video_block_buffering, "QTimer"):
         part = BufferingControl(block)
-    part.start()
-    part.note_time(block.time)
+    part.loaded()
+    part.time_reported(block.time)
     return part, block
 
 
@@ -64,7 +64,7 @@ class TestWaiting:
         with patch.object(video_block_buffering, "QTimer"):
             part = BufferingControl(block)
 
-        part.start()
+        part.loaded()
         part.watch()
 
         part._timer.start.assert_not_called()
@@ -73,7 +73,7 @@ class TestWaiting:
         part, _ = make()
         part._timer.reset_mock()
 
-        part.start()
+        part.loaded()
         part.watch()
 
         part._timer.start.assert_not_called()
@@ -82,17 +82,17 @@ class TestWaiting:
         part, block = make()
         part._timer.reset_mock()
 
-        part.note_time(10_250)
+        part.time_reported(10_250)
 
         part._timer.start.assert_called_once_with(1000)
         block.overlay.set_is_waiting.assert_not_called()
 
     def test_the_same_time_again_is_no_move(self):
         part, _ = make()
-        part.note_time(10_000)
+        part.time_reported(10_000)
         part._timer.reset_mock()
 
-        part.note_time(10_000)
+        part.time_reported(10_000)
 
         part._timer.start.assert_not_called()
 
@@ -108,7 +108,7 @@ class TestWaiting:
         part, block = make()
         part._stood_still()
 
-        part.note_time(10_250)
+        part.time_reported(10_250)
 
         assert not part.is_waiting
         block.overlay.set_is_waiting.assert_called_with(False)

@@ -59,8 +59,8 @@ class ShortTimeControl(VideoBlockPart):
         self._clock.start()
         self._show(time_ms)
 
-    def stop(self) -> None:
-        """Nothing on show to move on: the video let go of."""
+    def player_gone(self) -> None:
+        """Nothing on show to move on."""
 
         self._timer.stop()
         self._length_ms = 0

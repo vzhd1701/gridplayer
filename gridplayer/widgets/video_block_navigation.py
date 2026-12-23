@@ -101,10 +101,10 @@ class NavigationControl(VideoBlockPart):
         block.ctx.lists.changed.connect(self._list_changed)
         block.ctx.lists.reading_changed.connect(self._on_list_reading)
 
-    def close(self):
+    def cleaning_up(self) -> None:
         self._folder_navigator.close()
 
-    def stop_listening(self):
+    def closing(self) -> None:
         """The cell closed: its lists, shared and kept on, are no longer its
         own to follow. Not on a cleanup alone, which leaves a cell that
         failed open with its list."""
@@ -450,7 +450,7 @@ class NavigationControl(VideoBlockPart):
         if self._block.video_driver is not None:
             self._block.video_driver.forget_list_ratios(**picked)
 
-    def learn_item_length(self):
+    def loaded(self) -> None:
         """How long an item turned out to be, where its list did not say:
         the list says from now on, for its window to show."""
 

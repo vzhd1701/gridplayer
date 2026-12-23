@@ -160,7 +160,7 @@ class SubtitleControl(VideoBlockPart):
         self._site_files: dict[Path, SubtitleSite] = {}
 
         # the site's subtitle handed over as the video started, put on screen
-        # without a seek once its track is in; see load_finished
+        # without a seek once its track is in; see loaded
         self._is_shown_quietly = False
 
         # one of the site's picked by hand since the load before finished
@@ -177,7 +177,15 @@ class SubtitleControl(VideoBlockPart):
             self._is_listening = True
             site_subtitle_fetcher().fetched.connect(self._site_fetched)
 
-    def stop_listening(self):
+    def load_started(self) -> None:
+        """The video may not be the one that was here, whatever else stays; a
+        URL is resolved again and brings the site's list back with it."""
+
+        self.listen()
+        self.set_site_offers(())
+        self.take_files_for_load()
+
+    def cleaning_up(self) -> None:
         """The fetcher outlives the video, it answers every one of them."""
 
         self._is_listening = False
@@ -374,9 +382,8 @@ class SubtitleControl(VideoBlockPart):
         if language is not None:
             self.show_site(language, SiteSubtitleKind.TRANSLATED)
 
-    def load_finished(self) -> None:
-        """The video is playing: the site's subtitle called for goes on, as
-        far as it is fetched.
+    def loaded(self) -> None:
+        """The site's subtitle called for goes on, as far as it is fetched.
 
         Not nudged into view, here nor once its track is in: what it would
         seek back to is the start, or where a reload picked up, with nothing

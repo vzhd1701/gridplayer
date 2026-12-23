@@ -120,6 +120,9 @@ class OverlayHover(VideoBlockPart):
         self._rest_timer.stop()
         self._watch_timer.stop()
 
+    def cleaning_up(self) -> None:
+        self.stop()
+
     def _rested(self):
         if self._is_pointer_on():
             self._block.show_overlay()

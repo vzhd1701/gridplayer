@@ -617,7 +617,7 @@ def test_hide_event_unmaps_overlay_even_when_timeout_disabled(mocker):
 def test_start_load_keeps_overlay(mocker):
     """Up while the next file loads, for its Stop."""
 
-    block = mocker.Mock()
+    block = mocker.Mock(_parts=())
     block.video_params = mocker.Mock(
         is_http_url=False, uri="file.mp4", read_as_list=None
     )

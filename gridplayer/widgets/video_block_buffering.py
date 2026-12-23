@@ -39,15 +39,15 @@ class BufferingControl(VideoBlockPart):
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self._stood_still)
 
-    def note_time(self, time_ms: int):
+    def time_reported(self, time_ms: int) -> None:
         """Where the video is now, as its player said."""
 
         if time_ms != self._last_time_ms:
             self._last_time_ms = time_ms
             self.watch()
 
-    def start(self):
-        """Loaded: watched once its time first moves."""
+    def loaded(self) -> None:
+        """Watched once its time first moves."""
 
         self._last_time_ms = None
         self.stop()
@@ -68,6 +68,9 @@ class BufferingControl(VideoBlockPart):
 
         self._timer.stop()
         self._set_waiting(False)
+
+    def player_gone(self) -> None:
+        self.stop()
 
     def _stood_still(self):
         if not self._is_watched():

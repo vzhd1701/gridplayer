@@ -388,7 +388,7 @@ def test_software_frame_never_waits(monkeypatch):
 
 
 def test_cell_keeps_its_status_up_until_the_picture_is(mocker):
-    block = mocker.Mock()
+    block = mocker.Mock(_parts=())
     block.video_driver.is_picture_pending = True
 
     VideoBlock.load_video_finish(block)
@@ -401,7 +401,7 @@ def test_cell_keeps_its_status_up_until_the_picture_is(mocker):
 
 
 def test_cell_takes_its_status_off_at_once_with_nothing_to_wait_for(mocker):
-    block = mocker.Mock()
+    block = mocker.Mock(_parts=())
     block.video_driver.is_picture_pending = False
 
     VideoBlock.load_video_finish(block)
@@ -411,7 +411,7 @@ def test_cell_takes_its_status_off_at_once_with_nothing_to_wait_for(mocker):
 
 def test_cell_status_given_something_else_to_show_stays(mocker):
     """A status set meanwhile, an error say, is not the loading one."""
-    block = mocker.Mock()
+    block = mocker.Mock(_parts=())
     block.video_driver.is_picture_pending = True
     block.status = StatusControl(block)
 
@@ -423,7 +423,7 @@ def test_cell_status_given_something_else_to_show_stays(mocker):
 
 
 def _block_showing_overlays(mocker, is_picture_pending):
-    block = mocker.Mock()
+    block = mocker.Mock(_parts=())
     block.video_driver.is_picture_pending = is_picture_pending
     block.ctx.is_drag_ui = False
     block._is_layout_drag = False
@@ -472,7 +472,7 @@ def test_cell_shows_its_overlay_on_the_load_with_nothing_to_wait_for(mocker):
 def test_a_stream_loaded_is_reloaded_by_its_timer_only_if_live_still(mocker):
     """The same link, no live stream any more: only a live one's time is
     set, so the timer of before is stopped first."""
-    block = mocker.Mock()
+    block = mocker.Mock(_parts=())
 
     VideoBlock.load_video_finish(block)
 

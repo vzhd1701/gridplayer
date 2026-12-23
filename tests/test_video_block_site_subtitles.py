@@ -248,7 +248,7 @@ class TestPicking:
         block = _Block()
         block.subtitles.set_site_offers(OFFERS)
         block.subtitles.show_site("fr", "own")
-        block.subtitles.stop_listening()
+        block.subtitles.cleaning_up()
 
         fetcher.arrive(_key("fr"), "fr")
 
@@ -259,7 +259,7 @@ class TestPicking:
         the one Try Again, a reload or the next of a list loads into."""
 
         block = _Block()
-        block.subtitles.stop_listening()
+        block.subtitles.cleaning_up()
         block.subtitles.listen()
         block.subtitles.set_site_offers(OFFERS)
         block.subtitles.show_site("fr", "own")
@@ -337,7 +337,7 @@ class TestLoading:
 
         block.is_video_initialized = True
         block.video_driver.bring(2, path)
-        block.subtitles.load_finished()
+        block.subtitles.loaded()
 
         assert block.video_driver.tracks_set == [2]
 
@@ -347,7 +347,7 @@ class TestLoading:
         block.subtitles.take_files_for_load()
 
         block.is_video_initialized = True
-        block.subtitles.load_finished()
+        block.subtitles.loaded()
         path = fetcher.arrive(_key("fr"), "fr")
 
         assert block.video_driver.slaves == [path.as_uri()]
@@ -382,7 +382,7 @@ class TestPreferred:
         assert fetcher.asked == []
 
         block.is_video_initialized = True
-        block.subtitles.load_finished()
+        block.subtitles.loaded()
         path = fetcher.arrive(_key("fr"), "fr")
 
         assert block.video_driver.slaves == [path.as_uri()]
@@ -410,7 +410,7 @@ class TestPreferred:
         block.video_params.subtitle_languages = "ja"
 
         block.subtitles.set_site_offers(OFFERS)
-        block.subtitles.load_finished()
+        block.subtitles.loaded()
 
         assert fetcher.asked == []
 
@@ -538,7 +538,7 @@ class TestAPickThisVideoHasNot:
         block.video_params.subtitle_languages = "fr"
         block.subtitles.set_site_offers((_offer("fr"),))
 
-        block.subtitles.load_finished()
+        block.subtitles.loaded()
         path = fetcher.arrive(_key("fr"), "fr")
         block.video_driver.bring(2, path)
         block.subtitles.tracks_changed()
@@ -555,7 +555,7 @@ class TestAPickThisVideoHasNot:
         block.video_driver.subtitle_tracks = {0: _track("fre")}
 
         block.subtitles.set_site_offers((_offer("fr"),))
-        block.subtitles.load_finished()
+        block.subtitles.loaded()
 
         assert block.video_driver.tracks_set == [0]
         assert fetcher.asked == []
@@ -565,7 +565,7 @@ class TestAPickThisVideoHasNot:
         block.video_params.subtitle_languages = "fr"
         block.subtitles.set_site_offers((_offer("fr"),))
 
-        block.subtitles.load_finished()
+        block.subtitles.loaded()
         fetcher.fail(_key("fr"))
 
         assert block.info_change.said == []
@@ -578,7 +578,7 @@ class TestPickedAsItLoads:
         block.subtitles.show_site("fr", OWN)
 
         block.is_video_initialized = True
-        block.subtitles.load_finished()
+        block.subtitles.loaded()
         path = fetcher.arrive(_key("fr"), "fr")
         block.video_driver.bring(3, path)
         block.subtitles.tracks_changed()

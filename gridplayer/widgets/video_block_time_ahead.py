@@ -52,8 +52,8 @@ class TimeAhead(VideoBlockPart):
         self._last_report_s: float | None = None
         self._gaps_s = collections.deque(maxlen=_GAPS_KEPT)
 
-    def note_report(self) -> None:
-        """A report from the player, which puts off what was aimed for."""
+    def time_reported(self, time_ms: int) -> None:
+        """Said afresh what's coming, which puts off what was aimed for."""
 
         self.cancel()
 
@@ -72,6 +72,9 @@ class TimeAhead(VideoBlockPart):
         self.cancel()
         self._last_report_s = None
         self._gaps_s.clear()
+
+    def player_gone(self) -> None:
+        self.forget_reports()
 
     def aim(self) -> None:
         """After a report that changed nothing: wait for the next mark, if it

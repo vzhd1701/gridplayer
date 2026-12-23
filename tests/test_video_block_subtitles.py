@@ -277,7 +277,7 @@ class TestFilesKeptBesideTheVideo:
         """A load leaves what comes in to go on without a seek."""
 
         block = _block(tmp_path)
-        block.subtitles.load_finished()
+        block.subtitles.loaded()
 
         self._picked_and_in(block, tmp_path)
 

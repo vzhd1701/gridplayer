@@ -488,6 +488,9 @@ class Bookmarker(VideoBlockPart):
 
         dialog.deleteLater()
 
+    def closing(self) -> None:
+        self.close_manager()
+
     def close_manager(self):
         """Close the bookmarks manager with the video it is open on: the video
         closed, or another file put in its place. What was done in it stays

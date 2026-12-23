@@ -78,6 +78,14 @@ class StreamControl(VideoBlockPart):
 
         self._adapt_timer.stop()
 
+    def load_started(self) -> None:
+        """A file is never adaptive; a URL says so once its stream is picked."""
+
+        self.is_adaptive = False
+
+    def cleaning_up(self) -> None:
+        self.stop_adapting()
+
     def stop_auto_reload(self):
         """Not opened again by itself any more, until a live stream loads: see
         set_reload_timer. Its time stays set."""

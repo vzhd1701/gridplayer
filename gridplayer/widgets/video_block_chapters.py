@@ -50,6 +50,20 @@ class ChapterControl(VideoBlockPart):
 
         self._site_chapters = chapters
 
+    def load_started(self) -> None:
+        """The site's come again with the URL, resolved anew."""
+
+        self._site_chapters = ()
+
+    def loaded(self) -> None:
+        self.update()
+
+    def player_gone(self) -> None:
+        """No chapters until update finds some: what opens next brings its
+        own, or none."""
+
+        self._chapters = ()
+
     def update(self):
         block = self._block
 
@@ -81,11 +95,6 @@ class ChapterControl(VideoBlockPart):
             return ()
 
         return self._site_chapters
-
-    def clear(self):
-        """No chapters until update finds some, the seek bar told so."""
-
-        self._set(())
 
     def _set(self, chapters: tuple[Chapter, ...]):
         self._chapters = chapters

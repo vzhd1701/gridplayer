@@ -188,6 +188,12 @@ a new part goes there, and nowhere else.
   a part, every `self.x` that is the block's must become `self._block.x`. A
   bare `self` passed on (to a dialog, a signal, `ctx.commands`) has to become
   `self._block` too; a test with a `Mock` block will not notice.
+* The block tells every part of six moments (`load_started`, `loaded`,
+  `time_reported`, `player_gone`, `cleaning_up`, `closing`: see
+  `VideoBlockPart`): what a part does then goes in its method of that name,
+  not in a call from the block. None may count on another part's having run:
+  where the order matters, the block calls the one by name. What sets a
+  value on the video (`audio.set_volume`) is a plain call too.
 * The `only_initialized` / `only_seekable` / ... guards in
   `video_block_guards.py` work on part methods as well; they ask the block.
 * Commands name part methods with a dot: `("active_block.do",

@@ -18,6 +18,33 @@ class VideoBlockPart:
 
         return ()
 
+    # The moments the block tells every part of. Told in the order the parts
+    # are listed in, but none may count on another's having run: where the
+    # order matters, the block calls the one by name.
+
+    def load_started(self) -> None:
+        """A load begins, of the same video or another: what was found for
+        the last one is let go of."""
+
+    def loaded(self) -> None:
+        """The video is up, its player asked and told anything from now on;
+        its settings (volume, loop, rate...) are sent right after."""
+
+    def time_reported(self, time_ms: int) -> None:
+        """The player says where it is, the block's time still the last one.
+        Many times a second: nothing slow."""
+
+    def player_gone(self) -> None:
+        """Its player is let go of, asked nothing any more, or there was
+        none. The seek bar's marks are told again after, by the block."""
+
+    def cleaning_up(self) -> None:
+        """The video failed, or its cell closed; player_gone comes after. One
+        that failed stays, and may be loaded again."""
+
+    def closing(self) -> None:
+        """The cell is closed for good; cleaning_up comes after."""
+
 
 def _block_of(obj):
     return obj._block if isinstance(obj, VideoBlockPart) else obj

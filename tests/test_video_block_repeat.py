@@ -542,7 +542,7 @@ def test_wrapped_stop_acts(mocker):
 
 
 def _playing_block(mocker, is_wrapped):
-    block = mocker.Mock()
+    block = mocker.Mock(_parts=())
     block.is_video_initialized = True
     block.is_live = False
     block.is_stopped = False

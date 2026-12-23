@@ -192,8 +192,10 @@ def mock_block_parts(block):
 
     from gridplayer.widgets.video_block_parts import part_classes
 
-    for name, part in part_classes().items():
-        setattr(block, name, Mock(spec=part))
+    parts = {name: Mock(spec=part) for name, part in part_classes().items()}
+    for name, part in parts.items():
+        setattr(block, name, part)
+    block._parts = tuple(parts.values())
 
     return block
 

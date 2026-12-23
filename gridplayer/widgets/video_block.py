@@ -506,15 +506,10 @@ class VideoBlock(QWidget, VideoBlockParts):
         self._wanted_pause = None
         self._pause_on_its_way = None
         self._in_progress_timer.stop()
-        self.time_ahead.forget_reports()
 
-        # what SponsorBlock found is only marked again once something is
-        # playing
-        self.sponsorblock.forget_shown()
-
-        self.still.stop()
-        self.short_time.stop()
-        self.buffering.stop()
+        # before it is let go, which paints the cell without it
+        for part in self._parts:
+            part.player_gone()
 
         # a seek made on it has nothing left to land on
         self._seek_target = None
@@ -526,9 +521,9 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         self._release_video_driver()
 
-        # whatever opens next brings chapters of its own, or none; and the
-        # bookmarks are only marked once there is a length to mark them on
-        self.chapters.clear()
+        # nothing to mark, once every part has let go; the bookmarks are only
+        # marked where there is a length to mark them on
+        self.update_seek_marks()
 
     def _release_video_driver(self):
         if self.video_driver is None:
@@ -711,22 +706,13 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     def cleanup(self):
         self.overlay_hide_timer.stop()
-        self.hover.stop()
         self._in_progress_timer.stop()
-        # a cell that failed is cleaned up and stays: not held any more,
-        # its start timer stopped
-        self.sync.drop()
-        self.time_ahead.forget_reports()
-        self.stream.stop_adapting()
-        self.recovery.stop()
+
+        for part in self._parts:
+            part.cleaning_up()
 
         self.log.debug(f"{self.id}: cleaning up resolver")
         self.url_resolver.cleanup()
-
-        self.sponsorblock.stop_listening()
-        self.subtitles.stop_listening()
-
-        self.navigation.close()
 
         self.log.debug(f"{self.id}: cleaning up driver ")
         self._destroy_video_driver()
@@ -825,8 +811,8 @@ class VideoBlock(QWidget, VideoBlockParts):
         self._is_closing = True
         self.can_reopen = can_reopen
 
-        self.bookmarker.close_manager()
-        self.navigation.stop_listening()
+        for part in self._parts:
+            part.closing()
 
         self.closing.emit()
 
@@ -1725,11 +1711,8 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     @only_initialized
     def time_changed(self, new_time):
-        # each report says afresh what's coming: see TimeAhead
-        self.time_ahead.note_report()
-
-        self.recovery.note_time(new_time)
-        self.buffering.note_time(new_time)
+        for part in self._parts:
+            part.time_reported(new_time)
 
         is_wrapped = self._is_loop_wrapped(new_time)
 
@@ -2429,10 +2412,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         if self.recovery.retries == 0:
             self.status.last_error = None
 
-        # a failed load let go of what it was told, see cleanup
-        self.sponsorblock.listen()
-        self.subtitles.listen()
-
         self.recovery.stop_skip_note()
 
         # named from the start, on the overlay shown while it loads: a link
@@ -2471,25 +2450,15 @@ class VideoBlock(QWidget, VideoBlockParts):
             LoadStage.VIDEO,
         )
 
-        # the video may not be the one that was here, whatever else stays;
-        # a URL is resolved again and brings the site's lists back with it
-        self.subtitles.set_site_offers(())
-
-        self.audio.take_file_for_load()
-        self.subtitles.take_files_for_load()
-
-        self.chapters.set_site_chapters(())
+        # the video may not be the one that was here: a URL is resolved
+        # again, and a link in a .strm read anew each time, for the one the
+        # library put in it last
         self._site_length_ms = 0
-
-        # and SponsorBlock is asked about it again, if it is one to ask about
         self._youtube_id = None
-        self.sponsorblock.forget()
-
-        # a file is never adaptive; a URL says so once its stream is picked
-        self.stream.is_adaptive = False
-
-        # read anew each time, for the link the library put in it last
         self._played_uri = None
+
+        for part in self._parts:
+            part.load_started()
 
         if self.is_resolved_first:
             self.status.show_resolving_link()
@@ -2573,9 +2542,6 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     def load_video_finish(self):
         # the video is playing, so whatever went wrong before is behind us
-        self.recovery.note_played()
-        self.recovery.watch_stalls()
-        self.buffering.start()
         self.status.last_error = None
 
         # a fresh player has no pass behind it to compare times against
@@ -2591,8 +2557,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.is_live = self.video_driver.is_live
         self.overlay.set_is_live(self.is_live)
 
-        self.still.loaded()
-
         if self._default_title is None:
             self._default_title = self.video_params.uri_name
 
@@ -2603,7 +2567,9 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         self.has_item_played = True
 
-        self.navigation.learn_item_length()
+        # before its rate is set, from when BufferingControl watches it
+        for part in self._parts:
+            part.loaded()
 
         self.audio.set_channel_mode(self.video_params.audio_channel_mode)
         self.audio.set_delay(self.video_params.audio_delay_ms, is_silent=True)
@@ -2630,12 +2596,9 @@ class VideoBlock(QWidget, VideoBlockParts):
         if self.ctx.is_video_decoding_stopped:
             self.set_video_decoding_stopped(True)
 
-        self.chapters.update()
-        self.sponsorblock.update()
-        self.subtitles.load_finished()
-
         self.is_audio_present_change.emit(bool(self.audio.tracks))
 
+        # once the sound is as set; it may stop to warn of the file
         self.audio.adopt_if_silent()
 
         # over the video until there is a picture of it to show instead

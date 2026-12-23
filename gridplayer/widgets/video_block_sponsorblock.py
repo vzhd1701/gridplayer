@@ -64,7 +64,23 @@ class SponsorBlockControl(VideoBlockPart):
             self._is_listening = True
             sponsorblock_fetcher().fetched.connect(self._fetched)
 
-    def stop_listening(self):
+    def load_started(self) -> None:
+        """Asked about it again, if it is one to ask about: the video may
+        not be the one these were found for."""
+
+        self.listen()
+        self._segments = ()
+        self.forget_shown()
+
+    def loaded(self) -> None:
+        self.update()
+
+    def player_gone(self) -> None:
+        """What was found is only marked again once something is playing."""
+
+        self.forget_shown()
+
+    def cleaning_up(self) -> None:
         """The lookup outlives the video, it answers every one of them."""
 
         self._is_listening = False
@@ -108,13 +124,6 @@ class SponsorBlockControl(VideoBlockPart):
         self._segments = segments
 
         self.update()
-
-    def forget(self):
-        """Let go of everything found: the video may not be the one it was
-        found for."""
-
-        self._segments = ()
-        self.forget_shown()
 
     def forget_shown(self):
         """Mark and skip nothing until update says to again."""
