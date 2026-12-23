@@ -656,7 +656,7 @@ def test_seek_holds_off_wrap_detection(mocker):
     block.loop_start = 0
     block.loop_end = 2000
     block.video_driver.length = 2000
-    block.sponsorblock._skip_spans = ()
+    block._parts = ()
 
     block._make_seek = partial(VideoBlock._make_seek, block)
 
@@ -681,7 +681,7 @@ def test_seek_marks_itself_before_it_is_made(mocker):
     block.loop_start = 0
     block.loop_end = 10000
     block.video_driver.length = 10000
-    block.sponsorblock._skip_spans = ()
+    block._parts = ()
     seen = {}
 
     def _set_time(seek_ms, _aim):

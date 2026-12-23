@@ -283,7 +283,8 @@ marked `(block)` is told which block it is.
 ## Settings
 
 Each slot called when the value in effect of a setting under it has
-changed, in the order called.
+changed, in the order called. One of `block` is called on that part of
+every video block.
 
 ```text
  1. video_driver.apply_log_level
@@ -316,7 +317,47 @@ changed, in the order called.
     playlist/overlay_opacity
     playlist/overlay_parts
     playlist/show_overlay_border
-10. video_blocks.apply_sponsorblock_settings
+10. background.apply
+    playlist/background
+    playlist/background_color
+    playlist/background_title_bar_theme
+11. playlist.update_window_title
+    player/video_title_in_window
+12. bookmarks.apply_bookmarks_shared
+    playlist/bookmarks_shared
+13. screensaver.refresh
+    player/inhibit_screensaver
+14. single_mode.apply_pause_background_videos
+    playlist/pause_background_videos
+15. single_mode.apply_strip
+    playlist/single_mode_strip
+16. single_mode.relayout
+    playlist/single_mode_strip_side
+17. single_mode.apply_crop
+    playlist/single_mode_crop
+18. log.apply_log_level
+    logging/log_level
+19. recent_list.clear_once_off
+    player/recent_list_enabled
+20. settings.apply_color_scheme
+    player/color_scheme
+21. settings.apply_cache_settings
+    cache/mode
+    cache/max_mb
+22. actions.apply_bindings
+    player/keymap
+23. media_session.apply_enabled
+    player/media_keys_background
+24. media_session.refresh
+    player/keymap
+25. tray.apply_settings
+    player/tray_icon
+    player/hide_taskbar
+26. gpu_reset.apply_settings                   [Windows]
+    player/reload_after_gpu_reset
+    player/video_driver
+    player/mpv_output
+27. block.sponsorblock.apply_settings
     sponsorblock/enabled
     sponsorblock/sponsor
     sponsorblock/selfpromo
@@ -328,46 +369,6 @@ changed, in the order called.
     sponsorblock/filler
     sponsorblock/music_offtopic
     sponsorblock/poi_highlight
-11. background.apply
-    playlist/background
-    playlist/background_color
-    playlist/background_title_bar_theme
-12. playlist.update_window_title
-    player/video_title_in_window
-13. bookmarks.apply_bookmarks_shared
-    playlist/bookmarks_shared
-14. screensaver.refresh
-    player/inhibit_screensaver
-15. single_mode.apply_pause_background_videos
-    playlist/pause_background_videos
-16. single_mode.apply_strip
-    playlist/single_mode_strip
-17. single_mode.relayout
-    playlist/single_mode_strip_side
-18. single_mode.apply_crop
-    playlist/single_mode_crop
-19. log.apply_log_level
-    logging/log_level
-20. recent_list.clear_once_off
-    player/recent_list_enabled
-21. settings.apply_color_scheme
-    player/color_scheme
-22. settings.apply_cache_settings
-    cache/mode
-    cache/max_mb
-23. actions.apply_bindings
-    player/keymap
-24. media_session.apply_enabled
-    player/media_keys_background
-25. media_session.refresh
-    player/keymap
-26. tray.apply_settings
-    player/tray_icon
-    player/hide_taskbar
-27. gpu_reset.apply_settings                   [Windows]
-    player/reload_after_gpu_reset
-    player/video_driver
-    player/mpv_output
 ```
 
 ## Event filters

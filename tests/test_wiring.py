@@ -1,5 +1,7 @@
 import ast
+from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PyQt6.QtCore import QEvent, QObject, pyqtSignal
@@ -12,6 +14,7 @@ from gridplayer.player.player import MANAGERS, Player, declared, made_order
 from gridplayer.player.wiring import PLATFORMS, Declarations, Tagged
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_guards import VideoBlockPart
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 MAP_FILE = DOCS / "wiring" / "MANAGERS.md"
@@ -207,6 +210,55 @@ def test_a_wrong_name_in_on_settings_is_found():
         "a.timid is no method of L",
         "a.asks_for_more is called with nothing, but asks for more",
         "a.shown in on_settings twice",
+    ]
+
+
+class _PartListening(VideoBlockPart):
+    on_settings = ((_SHOW, "shown"), (_TIMEOUT, "timed"), ("no/such", "gone"))
+
+    def shown(self): ...
+
+    def timed(self): ...
+
+
+def test_a_part_is_told_in_every_block_after_the_managers():
+    calls = []
+    blocks = [
+        SimpleNamespace(
+            loop=SimpleNamespace(
+                shown=partial(calls.append, (i, "shown")),
+                timed=partial(calls.append, (i, "timed")),
+            )
+        )
+        for i in range(2)
+    ]
+    part = type("P", (_PartListening,), {"on_settings": _PartListening.on_settings[:2]})
+
+    class Manager(ManagersManager):
+        def __init__(self):
+            super().__init__()
+            self.managers = {"a": _listening((_TIMEOUT, "timed"))}
+            self.block_parts = {"loop": part}
+            self._context.video_blocks = blocks
+
+            self.init()
+
+    manager = Manager()
+    listener = manager._managers_inst["a"]
+    listener.setObjectName("a")
+    listener.calls = calls
+
+    PlaylistSettings().set(_TIMEOUT, 12)
+
+    assert calls == [("a", "timed"), (0, "timed"), (1, "timed")]
+
+
+def test_a_wrong_name_in_a_parts_on_settings_is_found():
+    declarations = Declarations(block_parts={"loop": _PartListening})
+
+    assert wiring.problems(declarations, Player) == [
+        "block.loop.gone is no method of _PartListening",
+        "block.loop.gone hears of no setting no/such",
     ]
 
 

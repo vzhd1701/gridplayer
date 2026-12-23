@@ -6,14 +6,13 @@ from PyQt6.QtWidgets import QApplication, QDialog, QWidget
 
 from gridplayer.models.grid_state import GridState
 from gridplayer.params.settings_fields.registry import FIELDS
-from gridplayer.params.static import Background, GridMode, SponsorBlockMode
+from gridplayer.params.static import Background, GridMode
 from gridplayer.player.managers import settings as settings_manager
 from gridplayer.player.managers.background import BACKGROUND_SETTINGS
 from gridplayer.player.managers.settings import SettingsManager
-from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, _default_settings
-from tests.conftest import app_of, tell_of_settings
+from tests.conftest import app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -118,24 +117,6 @@ def test_apply_settings_skips_grid_config_when_unchanged(mocker):
     manager._apply_settings(dict(_default_settings))
 
     apply.assert_not_called()
-
-
-def test_apply_settings_tells_the_videos_about_sponsorblock_once(mocker):
-    current = dict(_default_settings)
-    mocker.patch.object(Settings(), "get", side_effect=current.__getitem__)
-    block = mocker.Mock()
-    blocks = VideoBlocksManager(context=SimpleNamespace(), app=app_of(), parent=None)
-    blocks._ctx.video_blocks.append(block)
-    tell_of_settings(blocks)
-    manager = _manager(mocker.Mock())
-
-    manager._apply_settings(dict(_default_settings))
-    block.sponsorblock.apply_settings.assert_not_called()
-
-    current["sponsorblock/enabled"] = True
-    current["sponsorblock/intro"] = SponsorBlockMode.SKIP
-    manager._apply_settings(dict(_default_settings))
-    block.sponsorblock.apply_settings.assert_called_once_with()
 
 
 @pytest.mark.parametrize(

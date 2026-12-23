@@ -9,7 +9,7 @@ import contextlib
 
 from gridplayer.models.seek_mark import SeekMark
 from gridplayer.models.sponsor_segment import SponsorSegment
-from gridplayer.params.sponsorblock import category_name
+from gridplayer.params.sponsorblock import SPONSORBLOCK_SETTINGS, category_name
 from gridplayer.params.static import SponsorBlockMode
 from gridplayer.utils.chapters import is_site_length_playing
 from gridplayer.utils.qt import translate
@@ -28,6 +28,8 @@ from gridplayer.widgets.video_block_guards import VideoBlockPart
 
 
 class SponsorBlockControl(VideoBlockPart):
+    on_settings = ((SPONSORBLOCK_SETTINGS, "apply_settings"),)
+
     def __init__(self, block):
         super().__init__(block)
 
@@ -72,6 +74,9 @@ class SponsorBlockControl(VideoBlockPart):
         self._segments = ()
         self.forget_shown()
 
+    def link_read(self) -> None:
+        self.look_up()
+
     def loaded(self) -> None:
         self.update()
 
@@ -89,8 +94,11 @@ class SponsorBlockControl(VideoBlockPart):
             sponsorblock_fetcher().fetched.disconnect(self._fetched)
 
     def apply_settings(self):
-        """Take up a change to the settings: to what is looked up, or to what
-        is done with what was found."""
+        """Mark and skip as the settings now say.
+
+        Switched on, the video looks itself up; switched off, it drops what it
+        marked. What was found is kept either way.
+        """
 
         self.look_up()
         self.update()
@@ -171,7 +179,7 @@ class SponsorBlockControl(VideoBlockPart):
 
         return self._segments
 
-    def note_seek(self, seek_ms: int, is_viewers: bool):
+    def seeking(self, seek_ms: int, is_viewers: bool) -> None:
         """A seek of the viewer's into a stretch to be skipped is them choosing
         to watch it: it is left alone until the time is out of it."""
 
@@ -179,9 +187,8 @@ class SponsorBlockControl(VideoBlockPart):
             skip_span_at(self._skip_spans, seek_ms) if is_viewers else None
         )
 
-    def next_skip_start(self, after_ms: int) -> int | None:
-        """Where the next stretch to be skipped starts, playing on from a
-        time; None if none is coming. See TimeAhead."""
+    def due_after(self, after_ms: int) -> int | None:
+        """Where the next stretch to be skipped starts."""
 
         starts = [
             span.start_ms
@@ -191,7 +198,7 @@ class SponsorBlockControl(VideoBlockPart):
 
         return min(starts, default=None)
 
-    def skip_if_played_into(self):
+    def played_to(self) -> bool:
         """Pass over a stretch set to be skipped, if the video played into one.
 
         Played into it, not put there: a seek into one is the viewer choosing
@@ -207,20 +214,20 @@ class SponsorBlockControl(VideoBlockPart):
 
         if span is None:
             self._span_left_alone = None
-            return
+            return False
 
         if span == self._span_left_alone or block.video_params.is_paused:
-            return
+            return False
 
         if span.end_ms - block.time < SKIP_MIN_MS:
-            return
+            return False
 
         is_to_end = span.end_ms >= block.loop_end - SKIP_END_MARGIN_MS
 
         # one that takes up the whole of what is played would only take the
         # video round to the start of it again, which is back inside it
         if is_to_end and span.start_ms <= block.loop_start:
-            return
+            return False
 
         block.log.debug(f"Skipping {span.category} from {block.time} to {span.end_ms}")
 
@@ -236,9 +243,10 @@ class SponsorBlockControl(VideoBlockPart):
         # into the end is also where a seek on a stream is least reliable.
         if is_to_end:
             block.loop_end_action()
-            return
+            return True
 
         block.seek(span.end_ms, is_viewers=False)
 
         # VLC reports where a seek landed a hair short, inside it still
         self._span_left_alone = span
+        return True

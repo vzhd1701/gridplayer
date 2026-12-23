@@ -1,4 +1,5 @@
-"""The loop's end and SponsorBlock's skips on time, not at the next report.
+"""The loop's end and what a part waits for, such as the start of a stretch
+SponsorBlock skips, on time, not at the next report.
 
 The players report the time a few times a second: MPV every 200 ms, VLC every
 250 ms and at times 500. The loop's end and SponsorBlock's skips are checked as
@@ -119,9 +120,9 @@ class TimeAhead(VideoBlockPart):
         if block.video_params.loop_end is not None and now <= block.loop_end:
             marks.append(block.loop_end + _PAST_MS)
 
-        skip_start = block.sponsorblock.next_skip_start(now)
-        if skip_start is not None:
-            marks.append(skip_start + _PAST_MS)
+        due = block.due_after(now)
+        if due is not None:
+            marks.append(due + _PAST_MS)
 
         return min(marks, default=None)
 

@@ -1,3 +1,5 @@
+from functools import partial
+
 from PyQt6.QtCore import QObject
 
 from gridplayer.dialogs.block_dialogs import BlockDialogs
@@ -89,6 +91,7 @@ class ManagersManager(QObject):
         self.connections = {}
         self.event_filters = []
         self.global_event_filters = []
+        self.block_parts = {}
         # what any of the global filters answers to, see _init_event_filters
         self._global_event_types = frozenset()
 
@@ -160,10 +163,26 @@ class ManagersManager(QObject):
         # in the order docs/wiring/MANAGERS.md shows
         PlaylistSettings().listen(
             [
-                (frozenset(settings), self._get_manager_function(slot))
-                for settings, slot in wiring.settings_heard(self.managers)
+                *(
+                    (frozenset(settings), self._get_manager_function(slot))
+                    for settings, slot in wiring.settings_heard(self.managers)
+                ),
+                *(
+                    (frozenset(settings), partial(self._tell_blocks, slot))
+                    for settings, slot in wiring.settings_heard_in_blocks(
+                        self.block_parts
+                    )
+                ),
             ]
         )
+
+    def _tell_blocks(self, slot: wiring.Endpoint):
+        """A slot of a part called in every video block."""
+
+        part, name = slot[0].removeprefix(f"{wiring.BLOCK}."), slot[1]
+
+        for block in self._context.video_blocks:
+            getattr(getattr(block, part), name)()
 
     def _get_manager_function(self, end: wiring.Endpoint):
         manager, function = end

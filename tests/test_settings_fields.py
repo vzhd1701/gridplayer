@@ -33,9 +33,10 @@ from gridplayer.params.settings_pages import (
 )
 from gridplayer.params.static import GRID_CROPS, SINGLE_MODE_CROPS, TILE_CROPS
 from gridplayer.player.player import MANAGERS
-from gridplayer.player.wiring import settings_heard
+from gridplayer.player.wiring import settings_heard, settings_heard_in_blocks
 from gridplayer.settings import _default_settings, default_value
 from gridplayer.widgets.settings_form import SettingsForm
+from gridplayer.widgets.video_block_parts import part_classes
 from tests.settings_layout import layout_keys
 
 ALL_PAGES = [page for group in PAGES for page in group.pages]
@@ -97,7 +98,10 @@ def test_one_that_waits_has_no_manager_apply_it_at_once():
     managers = {manager.name: manager for manager in MANAGERS}
     waiting = {
         (key, slot)
-        for settings, slot in settings_heard(managers)
+        for settings, slot in (
+            *settings_heard(managers),
+            *settings_heard_in_blocks(part_classes()),
+        )
         for key in settings
         if FIELDS[key].applies is not Applies.AT_ONCE
     }

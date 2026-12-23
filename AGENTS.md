@@ -193,12 +193,13 @@ a new part goes there, and nowhere else.
   a part, every `self.x` that is the block's must become `self._block.x`. A
   bare `self` passed on (to a dialog, a signal, `ctx.commands`) has to become
   `self._block` too; a test with a `Mock` block will not notice.
-* The block tells every part of six moments (`load_started`, `loaded`,
-  `time_reported`, `player_gone`, `cleaning_up`, `closing`: see
-  `VideoBlockPart`): what a part does then goes in its method of that name,
-  not in a call from the block. None may count on another part's having run:
-  where the order matters, the block calls the one by name. What sets a
-  value on the video (`audio.set_volume`) is a plain call too.
+* The block tells every part of nine moments (`load_started`, `link_read`,
+  `loaded`, `time_reported`, `played_to`, `seeking`, `player_gone`,
+  `cleaning_up`, `closing`: see `VideoBlockPart`): what a part does then
+  goes in its method of that name, not in a call from the block. None may
+  count on another part's having run: where the order matters, the block
+  calls the one by name. What sets a value on the video
+  (`audio.set_volume`) is a plain call too.
 * The `only_initialized` / `only_seekable` / ... guards in
   `video_block_guards.py` work on part methods as well; they ask the block.
 * Commands name part methods with a dot: `("active_block.do",
@@ -206,6 +207,8 @@ a new part goes there, and nowhere else.
   `manual_seek("bookmarker.seek", i)`. `tests/test_dotted_commands.py`
   checks that every named command resolves. While the active video loads, or
   shows a network error, only a command marked `@while_loading` runs.
+* A part that acts on a setting's change lists it in its own `on_settings`,
+  as a manager does; the slot is called on that part of every video open.
 * What the seek bar marks is what each part's `seek_marks()` gives: a part
   that marks it overrides that and calls `self._block.update_seek_marks()`
   when its marks change.

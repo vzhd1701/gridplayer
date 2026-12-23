@@ -49,6 +49,7 @@ from gridplayer.player.managers.zoom_select import ZoomSelectManager
 from gridplayer.player.wiring import PLATFORMS, Declarations, current_platform
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import CAPTION_AS_BACKGROUND
+from gridplayer.widgets.video_block_parts import part_classes
 
 # What a player is made of. The order a manager's `after` doesn't settle:
 # managers are made, started and connected in it, which is the order a
@@ -188,6 +189,7 @@ def declared(platform: str) -> Declarations:
         },
         event_filters=_filters(managers, FilterScope.PLAYER),
         global_event_filters=_filters(managers, FilterScope.APP),
+        block_parts=part_classes(),
     )
 
 
@@ -212,6 +214,7 @@ class Player(QWidget, ManagersManager):
         self.connections = declarations.connections
         self.event_filters = declarations.event_filters
         self.global_event_filters = declarations.global_event_filters
+        self.block_parts = declarations.block_parts
 
         self.init()
 

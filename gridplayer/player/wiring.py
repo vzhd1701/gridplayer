@@ -41,12 +41,15 @@ _T_co = TypeVar("_T_co", covariant=True)
 @dataclass(frozen=True)
 class Declarations:
     """What a player is made of: its managers by name, in the order made,
-    the connections each declares, and its two lists of event filters."""
+    the connections each declares, its two lists of event filters, and the
+    parts of its video blocks."""
 
     managers: Mapping[str, type] = field(default_factory=dict)
     connections: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     event_filters: list[str] = field(default_factory=list)
     global_event_filters: list[str] = field(default_factory=list)
+    # the parts of every video block, by the name it keeps each under
+    block_parts: Mapping[str, type] = field(default_factory=dict)
 
 
 def current_platform() -> str:
@@ -135,20 +138,27 @@ def settings_heard(managers: Mapping[str, type]) -> list[Heard]:
     ]
 
 
-def _settings_problems(managers: Mapping[str, type]) -> list[str]:
+def settings_heard_in_blocks(parts: Mapping[str, type]) -> list[Heard]:
+    """What the parts of a video block want to hear of, told after the
+    managers, each part in every block."""
+
+    return settings_heard({f"{BLOCK}.{name}": part for name, part in parts.items()})
+
+
+def _settings_problems(owners: Mapping[str, type], heard_of: list[Heard]) -> list[str]:
     found = []
     slots: set[Endpoint] = set()
 
-    for settings, slot in settings_heard(managers):
+    for settings, slot in heard_of:
         # told once of all it hears of, not once by each entry
         if slot in slots:
             found.append(f"{_name(slot)} in on_settings twice")
         slots.add(slot)
 
-        manager = managers[slot[0]]
-        method = getattr(manager, slot[1], None)
+        owner = owners[slot[0]]
+        method = getattr(owner, slot[1], None)
         if not callable(method) or isinstance(method, pyqtSignal):
-            found.append(f"{_name(slot)} is no method of {manager.__name__}")
+            found.append(f"{_name(slot)} is no method of {owner.__name__}")
         elif not _takes_nothing(method):
             found.append(f"{_name(slot)} is called with nothing, but asks for more")
 
@@ -252,7 +262,16 @@ def problems(declarations: Declarations, player: type) -> list[str]:
             if problem := _end_problem(end, owner, is_signal=is_signal):
                 found.append(problem)
 
-    return found + _settings_problems(managers)
+    parts = declarations.block_parts
+
+    return [
+        *found,
+        *_settings_problems(managers, settings_heard(managers)),
+        *_settings_problems(
+            {f"{BLOCK}.{name}": part for name, part in parts.items()},
+            settings_heard_in_blocks(parts),
+        ),
+    ]
 
 
 def undeclared_slots(
@@ -381,7 +400,15 @@ def build(declared: Callable[[str], Declarations]) -> Map:
         block_connections=merged(
             {p: block_connections(d.managers) for p, d in each.items()}
         ),
-        settings=merged({p: settings_heard(d.managers) for p, d in each.items()}),
+        settings=merged(
+            {
+                p: [
+                    *settings_heard(d.managers),
+                    *settings_heard_in_blocks(d.block_parts),
+                ]
+                for p, d in each.items()
+            }
+        ),
         global_event_filters=merged(
             {p: d.global_event_filters for p, d in each.items()}
         ),
@@ -514,7 +541,8 @@ def render(wiring_map: Map) -> str:
         "## Settings",
         "",
         "Each slot called when the value in effect of a setting under it has",
-        "changed, in the order called.",
+        "changed, in the order called. One of `block` is called on that part of",
+        "every video block.",
         "",
     ]
     lines = []

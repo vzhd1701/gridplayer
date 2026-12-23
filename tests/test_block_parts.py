@@ -8,6 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from gridplayer.params.static import SeekAim
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_block_parts import part_classes
@@ -46,6 +47,7 @@ def _block_with_parts():
     block = Mock(_parts=[Mock(spec=VideoBlockPart) for _ in range(2)])
     block._is_closing = False
     block._held_seek = None
+    block.video_driver.length = 10_000
     block.video_params.read_as_list = None
     block.ctx.lists.is_waiting.return_value = False
     block.navigation.is_list_file_gone = False
@@ -61,6 +63,12 @@ def _block_with_parts():
         (lambda block: VideoBlock.start_load(block), "load_started", ()),
         (lambda block: VideoBlock.load_video_finish(block), "loaded", ()),
         (lambda block: VideoBlock.time_changed(block, 700), "time_reported", (700,)),
+        (lambda block: VideoBlock.set_video_url(block, Mock()), "link_read", ()),
+        (
+            lambda block: VideoBlock._make_seek(block, 700, False, SeekAim.EXACT),
+            "seeking",
+            (700, False),
+        ),
         (lambda block: VideoBlock._destroy_video_driver(block), "player_gone", ()),
         (lambda block: VideoBlock.cleanup(block), "cleaning_up", ()),
     ],
@@ -72,6 +80,40 @@ def test_every_part_is_told_of_the_moment(done, moment, told):
 
     for part in block._parts:
         assert [(name, args) for name, args, _ in part.method_calls] == [(moment, told)]
+
+
+def test_a_part_that_takes_the_video_elsewhere_is_the_last_told():
+    first, second, third = (Mock(spec=VideoBlockPart) for _ in range(3))
+    first.played_to.return_value = False
+    second.played_to.return_value = True
+
+    VideoBlock._tell_played_to(Mock(_parts=[first, second, third]))
+
+    first.played_to.assert_called_once_with()
+    second.played_to.assert_called_once_with()
+    third.played_to.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("due", "soonest"), [((None, None), None), ((900, None), 900), ((900, 800), 800)]
+)
+def test_the_soonest_a_part_is_due_is_the_blocks(due, soonest):
+    parts = [Mock(spec=VideoBlockPart) for _ in due]
+    for part, time_ms in zip(parts, due, strict=True):
+        part.due_after.return_value = time_ms
+
+    assert VideoBlock.due_after(Mock(_parts=parts), 700) == soonest
+
+    for part in parts:
+        part.due_after.assert_called_once_with(700)
+
+
+def test_a_part_does_nothing_of_its_own():
+    part = VideoBlockPart(Mock())
+
+    assert part.played_to() is False
+    assert part.due_after(700) is None
+    assert part.on_settings == ()
 
 
 def test_every_part_is_told_the_cell_closes():

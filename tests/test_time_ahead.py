@@ -26,7 +26,7 @@ class _Block(QObject):
         self.video_driver = object()
         self.is_seek_on_its_way = False
         self.is_video_initialized = True
-        self.sponsorblock = Mock(next_skip_start=Mock(return_value=skip_start))
+        self.due_after = Mock(return_value=skip_start)
         self.reach_time = Mock()
 
     @property
@@ -208,15 +208,15 @@ def test_the_next_skip_starts_after_the_time():
     first = SkipSpan(10_000, 13_000, "sponsor")
     second = SkipSpan(20_000, 22_000, "intro")
 
-    assert _sponsorblock([second, first]).next_skip_start(9_000) == 10_000
-    assert _sponsorblock([first, second]).next_skip_start(11_000) == 20_000
-    assert _sponsorblock([first]).next_skip_start(13_000) is None
+    assert _sponsorblock([second, first]).due_after(9_000) == 10_000
+    assert _sponsorblock([first, second]).due_after(11_000) == 20_000
+    assert _sponsorblock([first]).due_after(13_000) is None
 
 
 def test_one_left_alone_isnt_waited_for():
     span = SkipSpan(10_000, 13_000, "sponsor")
 
-    assert _sponsorblock([span], left_alone=span).next_skip_start(9_000) is None
+    assert _sponsorblock([span], left_alone=span).due_after(9_000) is None
 
 
 def _block_at(time_ms, loop_end):
@@ -252,5 +252,5 @@ def test_reached_with_nothing_coming_of_it_keeps_the_players_time():
 
     VideoBlock.reach_time(block, 10_001)
 
-    block.sponsorblock.skip_if_played_into.assert_called_once()
+    block._tell_played_to.assert_called_once()
     assert block.time == 9_950

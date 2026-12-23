@@ -1758,11 +1758,11 @@ class VideoBlock(QWidget, VideoBlockParts):
             self.loop_end_action()
 
         else:
-            self.sponsorblock.skip_if_played_into()
+            self._tell_played_to()
             self.time_ahead.aim()
 
     def reach_time(self, time_ms: int) -> None:
-        """A mark reached between reports, the loop's end or a skip's start
+        """A mark reached between reports, the loop's end or one of a part's
         (see TimeAhead): what a report of the time would set off there, and
         nothing else of one. The time stays the player's, unless it seeks."""
 
@@ -1774,12 +1774,23 @@ class VideoBlock(QWidget, VideoBlockParts):
         if self.time > self.loop_end:
             self.loop_end_action()
         else:
-            self.sponsorblock.skip_if_played_into()
+            self._tell_played_to()
 
         if not self.is_seek_on_its_way:
             self.time = reported
             # the bar on from the mark, not back at the report
             self.short_time.reached(time_ms)
+
+    def _tell_played_to(self) -> None:
+        for part in self._parts:
+            if part.played_to():
+                return
+
+    def due_after(self, after_ms: int) -> int | None:
+        """The next time a part is to be told of as it is reached."""
+
+        due = (part.due_after(after_ms) for part in self._parts)
+        return min((time_ms for time_ms in due if time_ms is not None), default=None)
 
     def _is_loop_wrapped(self, new_time) -> bool:
         """Has the video begun another pass since the last time update?"""
@@ -2531,7 +2542,8 @@ class VideoBlock(QWidget, VideoBlockParts):
         self._site_length_ms = video.duration_ms
 
         self._youtube_id = video.youtube_id
-        self.sponsorblock.look_up()
+        for part in self._parts:
+            part.link_read()
 
         self.navigation.learn_item_details(video.details)
 
@@ -2946,7 +2958,8 @@ class VideoBlock(QWidget, VideoBlockParts):
         )
         self._seek_behind = behind if is_behind and self._seek_retries else None
 
-        self.sponsorblock.note_seek(seek_ms, is_viewers)
+        for part in self._parts:
+            part.seeking(seek_ms, is_viewers)
         self.time_ahead.cancel()
 
         self.time = seek_ms

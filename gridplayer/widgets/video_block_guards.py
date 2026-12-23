@@ -2,6 +2,7 @@
 undone, quietly, for the rest; and those that work while one loads."""
 
 from functools import wraps
+from typing import ClassVar
 
 
 class VideoBlockPart:
@@ -10,6 +11,10 @@ class VideoBlockPart:
 
     The guards below ask the block it belongs to.
     """
+
+    # The settings to be told of, and the method to call, as a manager's
+    # `on_settings`: called on the part of every video open.
+    on_settings: ClassVar[tuple[tuple[str | tuple[str, ...], str], ...]] = ()
 
     def __init__(self, block):
         self._block = block
@@ -20,6 +25,14 @@ class VideoBlockPart:
 
         return ()
 
+    def due_after(self, after_ms: int) -> int | None:
+        """The next time, played on to from this one, that the part is to be
+        told of as it is reached (`played_to`), not up to half a second later
+        with the player's next report; None for none coming. Asked many times
+        a second."""
+
+        return None
+
     # The moments the block tells every part of. Told in the order the parts
     # are listed in, but none may count on another's having run: where the
     # order matters, the block calls the one by name.
@@ -28,6 +41,11 @@ class VideoBlockPart:
         """A load begins, of the same video or another: what was found for
         the last one is let go of."""
 
+    def link_read(self) -> None:
+        """The site has said what a link is: its title, streams, YouTube ID
+        and length are the block's now, and its player is still to come. Not
+        for a local file."""
+
     def loaded(self) -> None:
         """The video is up, its player asked and told anything from now on;
         its settings (volume, loop, rate...) are sent right after."""
@@ -35,6 +53,17 @@ class VideoBlockPart:
     def time_reported(self, time_ms: int) -> None:
         """The player says where it is, the block's time still the last one.
         Many times a second: nothing slow."""
+
+    def played_to(self) -> bool:
+        """The video has played on, inside its loop, with no seek under way,
+        and the block's time is where it is. True if the part has taken it
+        elsewhere: the parts after it are not told then."""
+
+        return False
+
+    def seeking(self, seek_ms: int, is_viewers: bool) -> None:
+        """A seek is made, by the viewer or by the player itself, the block's
+        time still where it was."""
 
     def player_gone(self) -> None:
         """Its player is let go of, asked nothing any more, or there was
