@@ -69,7 +69,7 @@ class CellSizeControl(VideoBlockPart):
             return
         self._are_steps_known = True
 
-        commands = block._ctx.commands
+        commands = block.ctx.commands
         video_id = block.video_id
         if overlay.has_cell_size_buttons():
             overlay.set_cell_steps(
@@ -85,20 +85,20 @@ class CellSizeControl(VideoBlockPart):
 
     def step(self, step: str):
         self._is_stepped = True
-        self._block._ctx.commands.step_grid_cell(step, self._block.video_id)
+        self._block.ctx.commands.step_grid_cell(step, self._block.video_id)
         # nothing changed, no room: nothing laid out to tell it
         self._is_stepped = False
 
     def fill_tile(self):
-        self._block._ctx.commands.fill_tile_space(self._block.video_id)
+        self._block.ctx.commands.fill_tile_space(self._block.video_id)
         self._refresh_buttons()
 
     def fit_tile(self):
-        self._block._ctx.commands.fit_tile_to_video(self._block.video_id)
+        self._block.ctx.commands.fit_tile_to_video(self._block.video_id)
         self._refresh_buttons()
 
     def lock_tile(self):
-        self._block._ctx.commands.lock_tile(self._block.video_id)
+        self._block.ctx.commands.lock_tile(self._block.video_id)
         self._refresh_buttons()
 
     def _refresh_buttons(self):
@@ -109,7 +109,7 @@ class CellSizeControl(VideoBlockPart):
 
     def pick(self, under):
         block = self._block
-        picker = block._ctx.commands.pick_grid_cell_span(block.video_id, under)
+        picker = block.ctx.commands.pick_grid_cell_span(block.video_id, under)
         if picker is None:
             return
         block.overlay.set_cell_size_picking(True)

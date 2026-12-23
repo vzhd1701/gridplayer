@@ -154,7 +154,7 @@ class SponsorBlockControl(VideoBlockPart):
         site_length_ms = block.site_length_ms
 
         if not is_site_length_playing(length, site_length_ms):
-            block._log.debug(
+            block.log.debug(
                 f"SponsorBlock segments left out, the site says"
                 f" {site_length_ms}ms but {length}ms is playing"
             )
@@ -213,7 +213,7 @@ class SponsorBlockControl(VideoBlockPart):
         if is_to_end and span.start_ms <= block.loop_start:
             return
 
-        block._log.debug(f"Skipping {span.category} from {block.time} to {span.end_ms}")
+        block.log.debug(f"Skipping {span.category} from {block.time} to {span.end_ms}")
 
         block.info_change.emit(
             #: shown on the video; CATEGORY is the kind of segment skipped, as "Sponsor"

@@ -113,13 +113,13 @@ def _block(mocker, **ctx):
 
     block = mocker.Mock()
     block.view = ViewControl(block)
-    block._ctx.is_drag_ui = False
-    block._ctx.is_overlay_suppressed = False
-    block._ctx.overlay = OverlayRules(show=ctx.get("show", OverlayShow.POINTER))
+    block.ctx.is_drag_ui = False
+    block.ctx.is_overlay_suppressed = False
+    block.ctx.overlay = OverlayRules(show=ctx.get("show", OverlayShow.POINTER))
     block._is_overlay_trace = False
     block._is_layout_drag = False
     block.navigation.is_list_window_shown = False
-    block._sync_overlay_chrome = partial(VideoBlock._sync_overlay_chrome, block)
+    block.sync_overlay_chrome = partial(VideoBlock.sync_overlay_chrome, block)
     block._is_overlay_held_up = partial(VideoBlock._is_overlay_held_up, block)
 
     return block

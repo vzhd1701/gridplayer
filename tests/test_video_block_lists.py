@@ -416,7 +416,7 @@ class TestWhichItemItSays:
 
         QTest.mouseClick(block.overlay.list_place_button, Qt.MouseButton.LeftButton)
 
-        block._ctx.commands.list_window_for.assert_called_once_with(block)
+        block.ctx.commands.list_window_for.assert_called_once_with(block)
 
     def test_no_window_once_the_cell_has_left_the_list(self, make_cell, file_list):
         block = make_cell(file_list)
@@ -424,7 +424,7 @@ class TestWhichItemItSays:
         block.navigation.leave_list()
         block.navigation.show_list_window()
 
-        block._ctx.commands.list_window_for.assert_not_called()
+        block.ctx.commands.list_window_for.assert_not_called()
 
 
 class TestTheShapeTheListSays:
@@ -595,7 +595,7 @@ class TestOnceTheCellIsClosed:
 class TestWithTheListWindowOpen:
     def test_the_overlay_stays_up(self, make_cell, file_list):
         block = make_cell(file_list)
-        block._ctx.overlay = OverlayRules(show=OverlayShow.POINTER)
+        block.ctx.overlay = OverlayRules(show=OverlayShow.POINTER)
         block.overlay.show()
 
         block.navigation.set_list_window_shown(True)
@@ -609,7 +609,7 @@ class TestWithTheListWindowOpen:
         block.overlay.show()
         block.navigation.set_list_window_shown(True)
 
-        block._ctx.overlay = OverlayRules(
+        block.ctx.overlay = OverlayRules(
             show=OverlayShow.NEVER, is_line=False, is_marks=False
         )
         block.hide_overlay()
@@ -620,7 +620,7 @@ class TestWithTheListWindowOpen:
         block = make_cell(file_list)
         block.overlay.show()
         block.navigation.set_list_window_shown(True)
-        block._ctx.overlay = OverlayRules(
+        block.ctx.overlay = OverlayRules(
             show=OverlayShow.NEVER, is_line=False, is_marks=False
         )
         block.hide_overlay()
@@ -634,10 +634,10 @@ class TestWithTheListWindowOpen:
         # in sight, as a cell in the grid is
         mocker.patch.object(block, "isVisible", return_value=True)
         block.navigation.set_list_window_shown(True)
-        block._ctx.overlay = OverlayRules(show=OverlayShow.NEVER)
+        block.ctx.overlay = OverlayRules(show=OverlayShow.NEVER)
         block.hide_overlay()
 
-        block._ctx.overlay = OverlayRules(show=OverlayShow.POINTER)
+        block.ctx.overlay = OverlayRules(show=OverlayShow.POINTER)
         block.apply_overlay_rules()
 
         assert not block.overlay.isHidden()
@@ -645,7 +645,7 @@ class TestWithTheListWindowOpen:
 
     def test_and_goes_as_ever_once_it_is_closed(self, make_cell, file_list):
         block = make_cell(file_list)
-        block._ctx.overlay = OverlayRules(show=OverlayShow.POINTER)
+        block.ctx.overlay = OverlayRules(show=OverlayShow.POINTER)
 
         block.navigation.set_list_window_shown(True)
         block.navigation.set_list_window_shown(False)
@@ -1178,7 +1178,7 @@ class TestAChannelsOwnHeaders:
 
     def test_one_the_proxy_fetches_is_not(self, make_cell, channels, handed):
         block = make_cell(channels)
-        block._ctx.commands.add_stream.return_value = "http://127.0.0.1:1/stream"
+        block.ctx.commands.add_stream.return_value = "http://127.0.0.1:1/stream"
 
         block.set_video_url(self._resolved("hls_proxy"))
 
@@ -1491,7 +1491,7 @@ class TestWaitingForItsList:
 
         cell.set_video(video)
 
-        cell._ctx.commands.read_for_cell.assert_called_once_with(video)
+        cell.ctx.commands.read_for_cell.assert_called_once_with(video)
         assert cell.video_status.status_text == "Reading the list…"
         no_resolving.assert_not_called()
 

@@ -167,8 +167,8 @@ class _Block:
         self.video_id = str(self.video_params.id)
         self._parent = parent
         self._rect = rect
-        self._log = logging.getLogger("test-block")
-        self._item_headers = {}
+        self.log = logging.getLogger("test-block")
+        self.item_headers = {}
 
         self.marks = _Marks()
         self.picture = SimpleNamespace(unavailable=frozenset)

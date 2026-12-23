@@ -475,7 +475,7 @@ class TestPausedWhileLoading:
         block.video_params = Video(uri="/video.mp4")
         block.video_params.playback_state = VideoInitialState.PAUSED
         block.video_driver = mocker.Mock(is_video_initialized=False)
-        block._start_load = mocker.Mock()
+        block.start_load = mocker.Mock()
         yield block
         block.video_driver = None
 
@@ -486,7 +486,7 @@ class TestPausedWhileLoading:
     def test_it_plays_once_loaded_with_no_second_load(self, loading):
         loading.set_pause(False)
 
-        loading._start_load.assert_not_called()
+        loading.start_load.assert_not_called()
         assert loading.is_meant_to_play
 
         self._loaded(loading)
@@ -508,7 +508,7 @@ class TestPausedWhileLoading:
         loading.set_pause(False)
         self._loaded(loading, is_paused=False)
 
-        loading._start_load.assert_not_called()
+        loading.start_load.assert_not_called()
         loading.video_driver.set_pause.assert_not_called()
 
     def test_a_stopped_one_is_loaded_to_play(self, loading):
@@ -516,7 +516,7 @@ class TestPausedWhileLoading:
 
         loading.set_pause(False)
 
-        loading._start_load.assert_called_once()
+        loading.start_load.assert_called_once()
 
 
 @pytest.mark.parametrize("how", ["stopped", "another video"])

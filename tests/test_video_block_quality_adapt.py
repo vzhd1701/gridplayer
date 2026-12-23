@@ -63,11 +63,11 @@ def _timers(mocker):
 
 def _block(mocker, quality=STREAM_QUALITY_AUTO, playing="360p", pane_height=300):
     block = mocker.Mock()
-    block._log = logging.getLogger("test")
+    block.log = logging.getLogger("test")
     block.is_closing = False
     block.is_error = False
-    block._is_state_change_in_progress = False
-    block._item_headers = {}
+    block.is_state_change_in_progress = False
+    block.item_headers = {}
     block.driver_class = VideoFrameBase
     # these streams name no language, so the ladder is all of them
     block.streams = _streams()
@@ -169,7 +169,7 @@ def test_a_pane_that_still_fits_its_rung_is_not_reloaded(mocker):
 
 def test_a_pane_in_the_middle_of_loading_is_asked_again_later(mocker):
     block = _adapting(mocker, playing="360p", pane_height=700)
-    block._is_state_change_in_progress = True
+    block.is_state_change_in_progress = True
 
     block.stream._adapt()
 

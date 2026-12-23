@@ -88,7 +88,7 @@ class StreamControl(VideoBlockPart):
         failures = [
             failure
             for failure in map(
-                self._block._ctx.commands.stream_failure, self._proxied_urls
+                self._block.ctx.commands.stream_failure, self._proxied_urls
             )
             # what it was told fetching it this time, not before
             if isinstance(failure, ProxyFailure) and failure.at >= self._loaded_at
@@ -106,7 +106,7 @@ class StreamControl(VideoBlockPart):
         if self._sound_url is None:
             return None
 
-        failure = self._block._ctx.commands.stream_failure(self._sound_url)
+        failure = self._block.ctx.commands.stream_failure(self._sound_url)
 
         if isinstance(failure, ProxyFailure) and failure.at >= self._loaded_at:
             return failure
@@ -296,7 +296,7 @@ class StreamControl(VideoBlockPart):
             AudioPreferred() if language is None else AudioLanguage(tag=language)
         )
 
-        self._block._log.debug(
+        self._block.log.debug(
             f"Set audio language {language},"
             f" resolved to {self.audio_language},"
             f" playing {self._audio_language_playing}"
@@ -368,7 +368,7 @@ class StreamControl(VideoBlockPart):
         self._quality_playing = quality
 
         # switching quality resets the block, which leaves it without a driver
-        self._block._ensure_video_driver()
+        self._block.ensure_video_driver()
 
         stream = self._block.driver_class.stream_to_play(
             stream,
@@ -408,7 +408,7 @@ class StreamControl(VideoBlockPart):
                 video=self._block.video_params,
                 # the proxy fetches the rest with them already
                 http_headers=(
-                    self._block._item_headers if stream.protocol == "direct" else {}
+                    self._block.item_headers if stream.protocol == "direct" else {}
                 ),
                 stream_audio=stream_audio,
                 selected_subtitle_slaves=self._block.subtitles.selected_slave_uris,
@@ -447,7 +447,7 @@ class StreamControl(VideoBlockPart):
     def _add_to_proxy(self, stream) -> tuple[str, StreamAudio | None]:
         """The link to play, and the sound's where the driver opens it apart."""
 
-        add_stream = self._block._ctx.commands.add_stream
+        add_stream = self._block.ctx.commands.add_stream
         video, sound = self._block.driver_class.streams_to_open(stream)
 
         url = add_stream(video)
@@ -513,7 +513,7 @@ class StreamControl(VideoBlockPart):
             # after it, and reloading underneath that would only confuse it
             return
 
-        if self._block._is_state_change_in_progress:
+        if self._block.is_state_change_in_progress:
             self._adapt_timer.start(self._adapt_delay_ms)
             return
 
@@ -522,7 +522,7 @@ class StreamControl(VideoBlockPart):
         if quality == self._quality_playing:
             return
 
-        self._block._log.debug(
+        self._block.log.debug(
             f"Pane now fits {quality}, switching from {self._quality_playing}"
         )
 
@@ -561,7 +561,7 @@ class StreamControl(VideoBlockPart):
         origin = StreamOrigin(
             url=str(self._block.video_params.uri),
             quality=quality,
-            headers=HashableDict(self._block._item_headers) or None,
+            headers=HashableDict(self._block.item_headers) or None,
         )
 
         return dataclasses.replace(stream, origin=origin)

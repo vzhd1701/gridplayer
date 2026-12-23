@@ -181,7 +181,7 @@ class TestAdding:
         block.seek(12000)
         block.bookmarker.add()
 
-        assert block._ctx.bookmarks.entries() == [
+        assert block.ctx.bookmarks.entries() == [
             FileBookmarks(
                 uri=tmp_path / "movie.mkv", bookmarks=[Bookmark(time_ms=12000)]
             )
@@ -545,7 +545,7 @@ class TestKeptWithTheFile:
     def test_the_next_file_in_the_folder_has_its_own(self, block, tmp_path):
         other = tmp_path / "other.mkv"
         other.touch()
-        block._ctx.bookmarks.set(other, None, [Bookmark(time_ms=5000)])
+        block.ctx.bookmarks.set(other, None, [Bookmark(time_ms=5000)])
 
         block.navigation.next()
 
@@ -620,7 +620,7 @@ class TestKeptWithTheFile:
 
         block.close()
 
-        assert block._ctx.bookmarks.cell_look(block.video_params.id) == (
+        assert block.ctx.bookmarks.cell_look(block.video_params.id) == (
             "Left half",
             block.video_params.color.as_hex(),
         )

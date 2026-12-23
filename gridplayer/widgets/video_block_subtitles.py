@@ -469,7 +469,7 @@ class SubtitleControl(VideoBlockPart):
         return SubtitleRequest(
             page_url=str(self._block.video_params.uri),
             subtitle=site,
-            headers=self._block._item_headers or None,
+            headers=self._block.item_headers or None,
         )
 
     def _ask_for_site_wanted(self) -> None:
@@ -490,7 +490,7 @@ class SubtitleControl(VideoBlockPart):
         if not self._block.is_video_initialized or path in self._attached_files:
             return
 
-        self._block._log.debug(f"Adding the site's {site.language} subtitles")
+        self._block.log.debug(f"Adding the site's {site.language} subtitles")
 
         self._attached_files.append(path)
         self._site_files[path] = site_choice(site)
@@ -580,7 +580,7 @@ class SubtitleControl(VideoBlockPart):
     def set_track(self, track_id):
         """Show this subtitle, or DISABLED_TRACK to show none at all."""
 
-        self._block._log.debug(f"Set subtitle track {track_id}")
+        self._block.log.debug(f"Set subtitle track {track_id}")
 
         # a subtitle chosen by hand outranks the languages asked for, and
         # has to outlive the reload that would otherwise resolve them again
@@ -1088,7 +1088,7 @@ class SubtitleControl(VideoBlockPart):
             if file_path in self._attached_files:
                 continue
 
-            self._block._log.debug(f"Adding subtitle file {file_path.name}")
+            self._block.log.debug(f"Adding subtitle file {file_path.name}")
 
             self._attached_files.append(file_path)
 
@@ -1138,7 +1138,7 @@ class SubtitleControl(VideoBlockPart):
         if selection.file in self._files_to_attach:
             return
 
-        self._block._log.debug(f"{selection.file.name} is not there any more")
+        self._block.log.debug(f"{selection.file.name} is not there any more")
 
         self._block.video_params.subtitle_selection = default_subtitle_selection()
 

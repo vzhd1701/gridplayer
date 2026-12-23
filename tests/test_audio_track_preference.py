@@ -136,7 +136,7 @@ def _timers(mocker):
 
 def _block(mocker, languages="", tracks=None):
     block = mocker.Mock()
-    block._log = logging.getLogger("test")
+    block.log = logging.getLogger("test")
     block.video_driver.audio_tracks = TRACKS if tracks is None else tracks
     block.video_params = Video(uri="http://example.com/a.mp4")
     block.video_params.audio_languages = languages

@@ -74,7 +74,7 @@ class ChapterControl(VideoBlockPart):
         site_length_ms = self._block.site_length_ms
 
         if not is_site_length_playing(length, site_length_ms):
-            self._block._log.debug(
+            self._block.log.debug(
                 f"Site chapters left out, the site says {site_length_ms}ms"
                 f" but {length}ms is playing"
             )

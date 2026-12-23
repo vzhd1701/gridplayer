@@ -92,7 +92,7 @@ class _Block(QObject):
     ):
         super().__init__()
 
-        self._log = logging.getLogger("test-block")
+        self.log = logging.getLogger("test-block")
 
         self.video_params = Video(uri=video_path)
         self.video_params.is_external_audio_autodiscover = autodiscover
@@ -116,7 +116,7 @@ class _Block(QObject):
         self.reloads = 0
 
         self.warnings = []
-        self._ctx = SimpleNamespace(
+        self.ctx = SimpleNamespace(
             commands=SimpleNamespace(warning=self.warnings.append)
         )
 

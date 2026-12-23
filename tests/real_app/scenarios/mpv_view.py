@@ -480,10 +480,10 @@ def _zoom_to_cursor(d):
     # over the green, top right, as a context menu would have opened
     spot = QPoint(rect.left() + rect.width() * 7 // 8, rect.top() + rect.height() // 8)
 
-    block._ctx.context_menu_pos = block.video_driver.mapToGlobal(spot)
+    block.ctx.context_menu_pos = block.video_driver.mapToGlobal(spot)
     for _ in range(12):
         d.act(block, "view.zoom.in")
-    block._ctx.context_menu_pos = None
+    block.ctx.context_menu_pos = None
     d.wait(0.5)
 
     colors = _corners_on_show(block)

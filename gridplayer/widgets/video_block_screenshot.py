@@ -90,6 +90,6 @@ class ScreenshotControl(VideoBlockPart):
             self._block.info_change.emit(translate("Screenshot", "Screenshot failed"))
             return
 
-        self._block._ctx.commands.warning(
+        self._block.ctx.commands.warning(
             f"{message}\n\n{detail}" if detail else message
         )

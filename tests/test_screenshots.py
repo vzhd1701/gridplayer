@@ -583,7 +583,7 @@ class TestHowAFailureIsSaid:
         block = SimpleNamespace(
             show_overlay=MagicMock(),
             info_change=MagicMock(),
-            _ctx=SimpleNamespace(commands=SimpleNamespace(warning=MagicMock())),
+            ctx=SimpleNamespace(commands=SimpleNamespace(warning=MagicMock())),
         )
         screenshot = ScreenshotControl(block)
         screenshot._is_quiet = is_quiet
@@ -595,7 +595,7 @@ class TestHowAFailureIsSaid:
 
         screenshot._report_failure("Could not save", "disk full")
 
-        block._ctx.commands.warning.assert_called_once_with(
+        block.ctx.commands.warning.assert_called_once_with(
             "Could not save\n\ndisk full"
         )
         block.info_change.emit.assert_not_called()
@@ -607,7 +607,7 @@ class TestHowAFailureIsSaid:
 
         screenshot._report_failure("Could not save", "disk full")
 
-        block._ctx.commands.warning.assert_not_called()
+        block.ctx.commands.warning.assert_not_called()
         block.show_overlay.assert_called_once()
         block.info_change.emit.assert_called_once_with("Screenshot failed")
 

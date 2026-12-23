@@ -49,7 +49,7 @@ class Cell(QObject):
         self.is_seek_on_its_way = False
         self.info_change = MagicMock()
         self.sync_offset_note_change = MagicMock()
-        self._ctx = SimpleNamespace()
+        self.ctx = SimpleNamespace()
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
         self.id = "cell"
         self.seeks = []
@@ -523,7 +523,7 @@ class TestPlayedToItsEnd:
         clock = Cell(0)
         cells = [ended, clock]
         for cell in cells:
-            cell._ctx.video_blocks = cells
+            cell.ctx.video_blocks = cells
         return ended, clock
 
     def test_held_on_its_last_frame(self):

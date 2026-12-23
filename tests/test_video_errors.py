@@ -738,7 +738,7 @@ class TestOnTheCell:
         )
         block.stream._proxied_urls = ("http://127.0.0.1:1/?session_id=s",)
         block.stream._loaded_at = time.monotonic() - 1
-        block._ctx.commands.stream_failure.return_value = ProxyFailure(
+        block.ctx.commands.stream_failure.return_value = ProxyFailure(
             url="https://cdn.example/seg.ts", status=403, reason="Forbidden"
         )
 
@@ -753,7 +753,7 @@ class TestOnTheCell:
             "https://site.example/live", network_retry_mode=NetworkRetryMode.OFF
         )
         block.stream._proxied_urls = ("http://127.0.0.1:1/?session_id=s",)
-        block._ctx.commands.stream_failure.return_value = ProxyFailure(
+        block.ctx.commands.stream_failure.return_value = ProxyFailure(
             url="https://cdn.example/seg.ts", status=403, at=time.monotonic() - 60
         )
         block.stream._loaded_at = time.monotonic()
@@ -950,7 +950,7 @@ class TestOnTheCell:
         block.status.show_stage(LoadStage.LIST, "Reading the list…")
 
         block.stop_playback()
-        block._start_load()
+        block.start_load()
 
         assert LoadStage.LIST not in block.status.load_steps
 
@@ -1002,7 +1002,7 @@ class TestOnTheCell:
         block.navigation.is_waiting_for_list_read = True
 
         block.stop_playback()
-        start_load = mocker.patch.object(block, "_start_load")
+        start_load = mocker.patch.object(block, "start_load")
         block.navigation._on_list_reading(block.video_params.list_id)
 
         start_load.assert_not_called()
@@ -1127,7 +1127,7 @@ class TestAListOfLinks:
         one: it is found again on a reload."""
 
         block = _failed_link(make_cell, None)
-        block._has_item_played = True
+        block.has_item_played = True
 
         _fail(block, _http_error(403))
 
@@ -1135,7 +1135,7 @@ class TestAListOfLinks:
 
     def test_the_next_one_is_not_taken_to_have_played(self, make_cell):
         block = _failed_link(make_cell, None)
-        block._has_item_played = True
+        block.has_item_played = True
         block.navigation.next()
 
         _fail(block, _http_error(403))

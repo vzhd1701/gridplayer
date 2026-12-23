@@ -208,7 +208,7 @@ class StatusControl(VideoBlockPart):
     def show(self, status):
         self.is_kept_for_picture = False
 
-        self._block._hide_video_driver()
+        self._block.hide_video_driver()
 
         self._block.video_status.icon = status
         self._block.video_status.show()

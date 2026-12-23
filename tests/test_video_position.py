@@ -865,7 +865,7 @@ def _focus(
 
     block = Mock(spec=VideoBlock)
     block.video_params = Video(uri=URI, is_zoom_to_cursor=is_zoom_to_cursor)
-    block._ctx = SimpleNamespace(context_menu_pos=menu_pos)
+    block.ctx = SimpleNamespace(context_menu_pos=menu_pos)
     block.isVisible.return_value = is_visible
     block.rect.return_value = QRect(0, 0, 400, 300)
     block.mapFromGlobal.side_effect = lambda pos: pos - QPoint(100, 100)

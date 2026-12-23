@@ -425,10 +425,10 @@ def test_cell_status_given_something_else_to_show_stays(mocker):
 def _block_showing_overlays(mocker, is_picture_pending):
     block = mocker.Mock()
     block.video_driver.is_picture_pending = is_picture_pending
-    block._ctx.is_drag_ui = False
+    block.ctx.is_drag_ui = False
     block._is_layout_drag = False
-    block._ctx.is_overlay_suppressed = False
-    block._ctx.overlay = OverlayRules(
+    block.ctx.is_overlay_suppressed = False
+    block.ctx.overlay = OverlayRules(
         show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
     )
     block.is_loading = False

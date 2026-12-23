@@ -39,10 +39,10 @@ def _block(mocker, **video_kwargs):
     block.video_params = Video(uri="http://example.com/a.mp4", **video_kwargs)
     # no bookmarks being edited to hold the video where it is
     block.bookmarker.is_editing = False
-    block._hold_end_for_bookmarks.return_value = False
+    block.hold_end_for_bookmarks.return_value = False
     # not synced by the time to others playing on
     block.sync.hold_at_end.return_value = False
-    block._step_at_end = partial(VideoBlock._step_at_end, block)
+    block.step_at_end = partial(VideoBlock.step_at_end, block)
     return block
 
 
@@ -125,7 +125,7 @@ def test_loop_end_pause_at_start(mocker):
 
     VideoBlock.loop_end_action(block)
 
-    block._pause_at_start.assert_called_once()
+    block.pause_at_start.assert_called_once()
     block.stop_playback.assert_not_called()
     block._destroy_video_driver.assert_not_called()
 
@@ -134,9 +134,9 @@ def test_pause_at_start_seeks_and_pauses(mocker):
     block = mocker.Mock()
     block.loop_start = 0
 
-    VideoBlock._pause_at_start(block)
+    VideoBlock.pause_at_start(block)
 
-    block._seek_loop_start.assert_called_once_with()
+    block.seek_loop_start.assert_called_once_with()
     block.set_pause.assert_called_once_with(True)
     block.stop_playback.assert_not_called()
     block._destroy_video_driver.assert_not_called()
@@ -179,10 +179,10 @@ def test_loop_start_without_end_loops_when_close(mocker):
 
 def test_stopped_overlay_uses_hide_timer(mocker):
     block = mocker.Mock()
-    block._ctx.is_drag_ui = False
+    block.ctx.is_drag_ui = False
     block._is_layout_drag = False
-    block._ctx.is_overlay_suppressed = False
-    block._ctx.overlay = OverlayRules(timeout_s=3, is_fade=False)
+    block.ctx.is_overlay_suppressed = False
+    block.ctx.overlay = OverlayRules(timeout_s=3, is_fade=False)
     block.is_stopped = True
     block.is_loading = False
     block._is_error = False
@@ -267,7 +267,7 @@ def test_set_video_stopped_defers_load(mocker):
 
     assert block.video_params is video
     block._present_stopped.assert_called_once()
-    block._start_load.assert_not_called()
+    block.start_load.assert_not_called()
     block.reset.assert_not_called()
 
 
@@ -283,7 +283,7 @@ def test_apply_snapshot_stopped_destroys_driver(mocker):
     assert block.video_params.is_stopped is True
     block._destroy_video_driver.assert_called_once()
     block._present_stopped.assert_called_once()
-    block._start_load.assert_not_called()
+    block.start_load.assert_not_called()
 
 
 def test_apply_snapshot_playing_on_stopped_starts_load(mocker):
@@ -297,7 +297,7 @@ def test_apply_snapshot_playing_on_stopped_starts_load(mocker):
     VideoBlock.apply_snapshot(block, snapshot)
 
     assert block.video_params.is_stopped is False
-    block._start_load.assert_called_once()
+    block.start_load.assert_called_once()
     block._present_stopped.assert_not_called()
     block._destroy_video_driver.assert_not_called()
 
@@ -311,7 +311,7 @@ def test_set_video_playing_starts_load(mocker):
     VideoBlock.set_video(block, video)
 
     block._present_stopped.assert_not_called()
-    block._start_load.assert_called_once()
+    block.start_load.assert_called_once()
 
 
 def test_set_pause_uninitialized_stopped_loads(mocker):
@@ -324,7 +324,7 @@ def test_set_pause_uninitialized_stopped_loads(mocker):
 
     VideoBlock.set_pause(block, False)
 
-    block._load_and_play.assert_called_once()
+    block.load_and_play.assert_called_once()
     block.video_driver.play.assert_not_called()
     block.video_driver.set_pause.assert_not_called()
 
@@ -339,7 +339,7 @@ def test_set_pause_uninitialized_pause_is_noop(mocker):
 
     VideoBlock.set_pause(block, True)
 
-    block._load_and_play.assert_not_called()
+    block.load_and_play.assert_not_called()
     block.video_driver.set_pause.assert_not_called()
 
 
@@ -354,7 +354,7 @@ def test_switch_video_stopped_same_file_loads(mocker):
 
     block.navigation.switch_video(uri)
 
-    block._load_and_play.assert_called_once()
+    block.load_and_play.assert_called_once()
     block.seek.assert_not_called()
     block.set_video.assert_not_called()
 
@@ -371,8 +371,8 @@ def test_switch_video_initialized_same_file_seeks(mocker):
 
     block.navigation.switch_video(uri)
 
-    block._seek_loop_start.assert_called_once_with()
-    block._load_and_play.assert_not_called()
+    block.seek_loop_start.assert_called_once_with()
+    block.load_and_play.assert_not_called()
 
 
 def test_switch_video_stopped_other_file_starts_playback(mocker):
@@ -584,7 +584,7 @@ def test_time_changed_sends_the_video_back_into_the_loop(mocker):
 
     VideoBlock.time_changed(block, 12000)
 
-    block._seek_loop_start.assert_called_once_with()
+    block.seek_loop_start.assert_called_once_with()
 
 
 def test_time_changed_leaves_a_seek_on_its_way_alone(mocker):

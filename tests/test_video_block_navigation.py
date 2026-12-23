@@ -16,7 +16,7 @@ def _cells(*uris):
     for uri in uris:
         cell = Mock()
         cell.video_params = SimpleNamespace(uri=uri, is_local_file=True)
-        cell._ctx.video_blocks = cells
+        cell.ctx.video_blocks = cells
         cells.append(cell)
 
     return cells
@@ -46,7 +46,7 @@ def test_the_list_window_is_opened_on_the_cell():
 
     NavigationControl(own).show_list_window()
 
-    own._ctx.commands.list_window_for.assert_called_once_with(own)
+    own.ctx.commands.list_window_for.assert_called_once_with(own)
 
 
 def _kinds_cell(uri, kinds):

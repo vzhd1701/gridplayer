@@ -1133,8 +1133,8 @@ def _overlay_block(is_kept=True, is_shown=False, marks_only=False):
     block = Mock()
     block.marks.is_kept = is_kept
     block.isVisible.return_value = True
-    block._ctx.is_drag_ui = False
-    block._ctx.is_overlay_suppressed = False
+    block.ctx.is_drag_ui = False
+    block.ctx.is_overlay_suppressed = False
     block._is_layout_drag = False
     block.overlay.is_shown = is_shown
     block._is_overlay_trace = marks_only
@@ -1147,7 +1147,7 @@ def _overlay_block(is_kept=True, is_shown=False, marks_only=False):
         "put_overlay_away",
         "keep_overlay_marks",
         "_set_overlay_trace",
-        "_sync_overlay_chrome",
+        "sync_overlay_chrome",
     ):
         setattr(block, name, partial(getattr(VideoBlock, name), block))
     return block
@@ -1173,7 +1173,7 @@ class TestTheOverlayKeptForMarks:
 
     def test_not_while_something_is_dragged(self):
         block = _overlay_block()
-        block._ctx.is_drag_ui = True
+        block.ctx.is_drag_ui = True
 
         block.put_overlay_away()
 
@@ -1204,7 +1204,7 @@ class TestTheOverlayKeptForMarks:
     @pytest.mark.parametrize("drag", ["_is_layout_drag", "is_drag_ui"])
     def test_left_as_it_is_while_something_is_dragged(self, drag):
         block = _overlay_block(is_kept=False, is_shown=True, marks_only=True)
-        setattr(block._ctx if drag == "is_drag_ui" else block, drag, True)
+        setattr(block.ctx if drag == "is_drag_ui" else block, drag, True)
 
         block.keep_overlay_marks()
 
@@ -1410,11 +1410,11 @@ class TestTheGearOpensTheWindow:
     def test_the_block_asks_for_itself(self):
         block = Mock(spec=VideoBlock)
         block.video_id = "abc"
-        block._ctx = Mock()
+        block.ctx = Mock()
 
         VideoBlock.open_parameters(block)
 
-        block._ctx.commands.open_video_parameters_for.assert_called_once_with("abc")
+        block.ctx.commands.open_video_parameters_for.assert_called_once_with("abc")
 
 
 @pytest.fixture

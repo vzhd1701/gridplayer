@@ -19,7 +19,7 @@ class _Cell(QWidget):
     def __init__(self, rules: OverlayRules):
         super().__init__()
 
-        self._ctx = SimpleNamespace(overlay=rules)
+        self.ctx = SimpleNamespace(overlay=rules)
         self.overlay = SimpleNamespace(
             is_on_controls=lambda pos: self.is_on_controls, window=lambda: self
         )
@@ -32,7 +32,7 @@ class _Cell(QWidget):
         self.hidden = 0
 
     def show_overlay(self) -> bool:
-        if self._ctx.overlay.is_never:
+        if self.ctx.overlay.is_never:
             return False
         self.shown += 1
         self.is_overlay_up = True
@@ -200,7 +200,7 @@ class TestGoneOnceThePointerLeaves:
 
 def _offering_block(mocker, *, is_pointed_at=False, **rules):
     block = mocker.Mock()
-    block._ctx.overlay = OverlayRules(**rules)
+    block.ctx.overlay = OverlayRules(**rules)
     block.is_pointed_at.return_value = is_pointed_at
     block.is_overlay_up = False
     return block
@@ -358,7 +358,7 @@ class TestKeptOnTheControls:
 
 def _timed_out_block(mocker, *, is_up=True, is_resting=True, **rules):
     block = mocker.Mock()
-    block._ctx.overlay = OverlayRules(**rules)
+    block.ctx.overlay = OverlayRules(**rules)
     block.is_overlay_up = is_up
     block.hover.is_resting_on_controls = is_resting
     block.is_overlay_kept_by_pointer = lambda: VideoBlock.is_overlay_kept_by_pointer(

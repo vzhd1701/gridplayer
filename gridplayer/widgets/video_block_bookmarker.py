@@ -60,7 +60,7 @@ class Bookmarker(VideoBlockPart):
 
         video_params = self._block.video_params
 
-        self._block._ctx.bookmarks.set(video_params.uri, video_params.id, bookmarks)
+        self._block.ctx.bookmarks.set(video_params.uri, video_params.id, bookmarks)
 
         self._block.update_seek_marks()
 

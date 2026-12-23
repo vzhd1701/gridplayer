@@ -330,7 +330,7 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
         # picture's own surroundings, not the light of the window behind. Only
         # once the video has loaded: the cell's loading status is under the
         # surface until then, as with VLC Hardware's (see
-        # VideoBlock._hide_video_driver), and the surface can be there before the
+        # VideoBlock.hide_video_driver), and the surface can be there before the
         # cell has its size, a strip over it.
         if not media.is_audio_only:
             fill_black(self.video_clip)

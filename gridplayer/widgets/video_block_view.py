@@ -299,7 +299,7 @@ class ViewControl(VideoBlockPart):
         if not block.video_params.is_zoom_to_cursor or not block.isVisible():
             return None
 
-        pointer = getattr(block._ctx, "context_menu_pos", None)
+        pointer = block.ctx.context_menu_pos
 
         if pointer is None:
             pointer = QCursor.pos()
@@ -422,7 +422,7 @@ class ViewControl(VideoBlockPart):
             block.overlay.show()
             return
 
-        block._sync_overlay_chrome()
+        block.sync_overlay_chrome()
 
         if not block.show_overlay():
             block.settle_overlay()
@@ -496,7 +496,7 @@ class ViewControl(VideoBlockPart):
         """Show the view this one was to follow once playing, or else the
         one the videos are synced to, having just loaded."""
 
-        synced = self._view_to_follow or getattr(self._block._ctx, "synced_view", None)
+        synced = self._view_to_follow or self._block.ctx.synced_view
         self._view_to_follow = None
 
         if synced is not None:

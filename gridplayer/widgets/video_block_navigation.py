@@ -62,7 +62,7 @@ class NavigationControl(VideoBlockPart):
             switch=self.switch_video,
             tell=block.info_change.emit,
             tell_next=self._tell_once_loaded,
-            hold_end=block._hold_end_for_bookmarks,
+            hold_end=block.hold_end_for_bookmarks,
             open_elsewhere=self._files_open_elsewhere,
         )
         # a word to say once the next file is on show, the overlay being
@@ -98,8 +98,8 @@ class NavigationControl(VideoBlockPart):
         self._deleted_key = None
 
         # shared with other cells, the list may change in any of them
-        block._ctx.lists.changed.connect(self._list_changed)
-        block._ctx.lists.reading_changed.connect(self._on_list_reading)
+        block.ctx.lists.changed.connect(self._list_changed)
+        block.ctx.lists.reading_changed.connect(self._on_list_reading)
 
     def close(self):
         self._folder_navigator.close()
@@ -109,7 +109,7 @@ class NavigationControl(VideoBlockPart):
         own to follow. Not on a cleanup alone, which leaves a cell that
         failed open with its list."""
 
-        lists = self._block._ctx.lists
+        lists = self._block.ctx.lists
 
         with contextlib.suppress(TypeError):
             lists.changed.disconnect(self._list_changed)
@@ -243,7 +243,7 @@ class NavigationControl(VideoBlockPart):
         QTimer.singleShot(0, lambda: self._play_link_as_list(resolved))
 
     def _play_link_as_list(self, resolved: ResolvedList):
-        if self._block._is_closing or self._block.video_params is None:
+        if self._block.is_closing or self._block.video_params is None:
             return
 
         media_list = self._block.media_list
@@ -252,7 +252,7 @@ class NavigationControl(VideoBlockPart):
         if media_list is not None and item is not None:
             index = media_list.index_of_key(item.key)
 
-            self._block._ctx.lists.put(
+            self._block.ctx.lists.put(
                 media_list.model_copy(
                     update={
                         "items": media_list.items[:index]
@@ -269,7 +269,7 @@ class NavigationControl(VideoBlockPart):
 
         source = ListSource(kind=ListSourceKind.URL, location=url)
 
-        new_list = self._block._ctx.lists.add(
+        new_list = self._block.ctx.lists.add(
             MediaList.read_from(
                 self._block.video_params.title or resolved.title, resolved.items, source
             )
@@ -308,7 +308,7 @@ class NavigationControl(VideoBlockPart):
         item = None if media_list is None else media_list.items[index]
         self.held_item = item
 
-        self._block._ctx.lists.take_up(list_id)
+        self._block.ctx.lists.take_up(list_id)
 
         # An item that is not the video yet is put in its place next: its
         # place is told then. Looked for now, the video would be looked for
@@ -354,7 +354,7 @@ class NavigationControl(VideoBlockPart):
         clicked over the video."""
 
         if self._block.media_list is not None:
-            self._block._ctx.commands.list_window_for(self._block)
+            self._block.ctx.commands.list_window_for(self._block)
 
     @property
     def is_list_window_shown(self) -> bool:
@@ -464,7 +464,7 @@ class NavigationControl(VideoBlockPart):
         if not length or length <= 0:
             return
 
-        self._block._ctx.lists.update_item(
+        self._block.ctx.lists.update_item(
             self._block.video_params.list_id, item.key, duration_ms=int(length)
         )
 
@@ -482,7 +482,7 @@ class NavigationControl(VideoBlockPart):
         learned = merged_details(item.details, details)
 
         if learned != item.details:
-            self._block._ctx.lists.update_item(
+            self._block.ctx.lists.update_item(
                 self._block.video_params.list_id, item.key, details=learned
             )
 
@@ -515,7 +515,7 @@ class NavigationControl(VideoBlockPart):
         """The list has been played through, and this is what is done."""
 
         if list_end_action == ListEndAction.PAUSE:
-            self._block._pause_at_start()
+            self._block.pause_at_start()
         elif list_end_action == ListEndAction.STOP:
             self._block.stop_playback()
         elif list_end_action == ListEndAction.CLOSE:
@@ -550,8 +550,7 @@ class NavigationControl(VideoBlockPart):
 
         self.show_list_place()
 
-        if self._block._default_title is not None:
-            self._block.title = self._block._custom_title or self._block._default_title
+        self._block.refresh_title()
 
     @property
     def is_list_file_gone(self) -> bool:
@@ -579,13 +578,13 @@ class NavigationControl(VideoBlockPart):
 
         list_id = self._block.video_params.list_id
 
-        if self._block._ctx.lists.is_read_expected(list_id):
+        if self._block.ctx.lists.is_read_expected(list_id):
             self.is_waiting_for_list_read = True
-            self._block._present_waiting()
+            self._block.present_waiting()
             return
 
-        if self._block._ctx.lists.is_as_saved(list_id):
-            self._block._present_gone_file()
+        if self._block.ctx.lists.is_as_saved(list_id):
+            self._block.present_gone_file()
             return
 
         self._list_navigator.step(FolderStep.NEXT)
@@ -598,11 +597,11 @@ class NavigationControl(VideoBlockPart):
             not self.is_waiting_for_list_read
             or self._block.video_params is None
             or list_id != self._block.video_params.list_id
-            or self._block._ctx.lists.is_read_expected(list_id)
+            or self._block.ctx.lists.is_read_expected(list_id)
         ):
             return
 
-        self._block._start_load()
+        self._block.start_load()
 
     def _follow_new_link(self):
         """Its item read again from the source with a new link, the same
@@ -630,7 +629,7 @@ class NavigationControl(VideoBlockPart):
     def _uris_open_elsewhere(self) -> list:
         return [
             block.video_params.uri
-            for block in self._block._ctx.video_blocks
+            for block in self._block.ctx.video_blocks
             if block is not self._block and block.video_params is not None
         ]
 
@@ -700,7 +699,7 @@ class NavigationControl(VideoBlockPart):
     def _files_open_elsewhere(self) -> list[Path]:
         return [
             block.video_params.uri
-            for block in self._block._ctx.video_blocks
+            for block in self._block.ctx.video_blocks
             if block is not self._block
             and block.video_params is not None
             and block.video_params.is_local_file
@@ -738,9 +737,9 @@ class NavigationControl(VideoBlockPart):
 
         if new_video == self._block.video_params.uri:
             if self._block.is_video_initialized:
-                self._block._seek_loop_start()
+                self._block.seek_loop_start()
                 return
-            self._block._load_and_play()
+            self._block.load_and_play()
             return
 
         self._block.bookmarker.close_manager()
@@ -758,8 +757,7 @@ class NavigationControl(VideoBlockPart):
         # its bookmarks, if it has any, come with the file: see bookmarks
         self._block.video_params.uri = new_video
         self._block.video_params.playback_state = VideoInitialState.PLAYING
-        self._block._title = None
-        self._block._default_title = None
+        self._block.forget_title()
 
         self._block.set_video(self._block.video_params)
 

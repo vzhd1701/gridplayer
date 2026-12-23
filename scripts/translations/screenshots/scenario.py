@@ -2268,7 +2268,7 @@ def _status_states(block) -> list:
         player_says("Parsing media"),
         player_says("Preparing video output"),
         *(taking(seconds) for seconds in GALLERY_ELAPSED_S),
-        lambda b: b._present_waiting(),
+        lambda b: b.present_waiting(),
         *(list_read(*args) for args in GALLERY_LIST_READS),
     ]
     return states

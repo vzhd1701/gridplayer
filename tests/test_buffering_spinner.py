@@ -252,7 +252,7 @@ class TestSpinner:
 
     def test_not_during_a_drag(self, overlay):
         overlay.set_is_waiting(True)
-        # what VideoBlock._sync_overlay_chrome does while busy
+        # what VideoBlock.sync_overlay_chrome does while busy
         overlay.set_is_chrome_visible(False)
         overlay.set_is_trace(False)
 

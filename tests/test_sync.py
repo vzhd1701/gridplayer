@@ -224,7 +224,7 @@ def _block(is_initialized=True, has_picture=True, is_live=False):
     block.video_tracks = {0: object()} if has_picture else {}
     block.is_live = is_live
     block._is_state_change_in_progress = False
-    block._ctx = SimpleNamespace(synced_view=None)
+    block.ctx = SimpleNamespace(synced_view=None)
     block.video_driver = Mock()
     block.video_driver.shared_view.return_value = SHARED
 
@@ -336,7 +336,7 @@ class TestFollowingAnothersView:
         block = _block()
         kept = SyncedView(SHARED, True)
         block.view._view_to_follow = kept
-        block._ctx.synced_view = SyncedView(SHARED, False)
+        block.ctx.synced_view = SyncedView(SHARED, False)
         block.view.follow = Mock()
 
         block.view.follow_synced()
@@ -347,7 +347,7 @@ class TestFollowingAnothersView:
     def test_loaded_otherwise_it_shows_the_one_they_are_synced_to(self):
         block = _block()
         synced = SyncedView(SHARED, False)
-        block._ctx.synced_view = synced
+        block.ctx.synced_view = synced
         block.view.follow = Mock()
 
         block.view.follow_synced()

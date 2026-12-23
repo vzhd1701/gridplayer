@@ -434,10 +434,10 @@ def test_show_overlay_while_loading(mocker):
     """To close the cell or stop it, or open its list, while it loads."""
 
     block = mocker.Mock()
-    block._ctx.is_drag_ui = False
+    block.ctx.is_drag_ui = False
     block._is_layout_drag = False
-    block._ctx.is_overlay_suppressed = False
-    block._ctx.overlay = OverlayRules(
+    block.ctx.is_overlay_suppressed = False
+    block.ctx.overlay = OverlayRules(
         show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
     )
     block.is_loading = True
@@ -452,10 +452,10 @@ def test_show_overlay_while_loading(mocker):
 
 def test_show_overlay_on_error(mocker):
     block = mocker.Mock()
-    block._ctx.is_drag_ui = False
+    block.ctx.is_drag_ui = False
     block._is_layout_drag = False
-    block._ctx.is_overlay_suppressed = False
-    block._ctx.overlay = OverlayRules(
+    block.ctx.is_overlay_suppressed = False
+    block.ctx.overlay = OverlayRules(
         show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
     )
     block.is_loading = False
@@ -576,9 +576,9 @@ def test_overlay_mode_kept_while_it_stays_hidden(mocker, is_drag_ui, show):
     picture through once the video played, not solid as while it loaded."""
 
     block = mocker.Mock()
-    block._ctx.is_drag_ui = is_drag_ui
-    block._ctx.is_overlay_suppressed = False
-    block._ctx.overlay = OverlayRules(show=show)
+    block.ctx.is_drag_ui = is_drag_ui
+    block.ctx.is_overlay_suppressed = False
+    block.ctx.overlay = OverlayRules(show=show)
     block.isVisible.return_value = True
 
     VideoBlock.show_overlay(block)
@@ -589,9 +589,9 @@ def test_overlay_mode_kept_while_it_stays_hidden(mocker, is_drag_ui, show):
 
 def test_show_overlay_skipped_when_cell_hidden(mocker):
     block = mocker.Mock()
-    block._ctx.is_drag_ui = False
+    block.ctx.is_drag_ui = False
     block._is_layout_drag = False
-    block._ctx.is_overlay_suppressed = False
+    block.ctx.is_overlay_suppressed = False
     block.is_loading = False
     block._is_error = False
     block.status.is_kept_for_picture = False
@@ -604,7 +604,7 @@ def test_show_overlay_skipped_when_cell_hidden(mocker):
 
 def test_hide_event_unmaps_overlay_even_when_timeout_disabled(mocker):
     block = mocker.Mock()
-    block._ctx.overlay = OverlayRules(
+    block.ctx.overlay = OverlayRules(
         show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
     )
 
@@ -622,14 +622,14 @@ def test_start_load_keeps_overlay(mocker):
         is_http_url=False, uri="file.mp4", read_as_list=None
     )
     block.size_tuple = (100, 100)
-    block._ctx.lists.is_waiting.return_value = False
+    block.ctx.lists.is_waiting.return_value = False
     block.navigation.is_list_file_gone = False
     mocker.patch("gridplayer.widgets.video_block.MediaInput")
 
-    VideoBlock._start_load(block)
+    VideoBlock.start_load(block)
 
     block.overlay.hide.assert_not_called()
-    block._ensure_video_driver.assert_called_once()
+    block.ensure_video_driver.assert_called_once()
 
 
 def test_mouse_move_shows_overlay_on_stopped_cell(mocker):
@@ -686,7 +686,7 @@ def test_stopped_cell_hides_idle_disc_on_drop_target(mocker):
 
 def test_set_drop_indicator_repaints_stopped_cell(mocker):
     block = mocker.Mock()
-    block._ctx.is_drag_ui = True
+    block.ctx.is_drag_ui = True
     block.is_stopped = True
 
     VideoBlock.set_drop_indicator(block, DropIndicator.DOT)
@@ -698,7 +698,7 @@ def test_set_drop_indicator_repaints_stopped_cell(mocker):
 
 def test_set_drop_indicator_does_not_repaint_playing_cell(mocker):
     block = mocker.Mock()
-    block._ctx.is_drag_ui = True
+    block.ctx.is_drag_ui = True
     block.is_stopped = False
 
     VideoBlock.set_drop_indicator(block, DropIndicator.DOT)
@@ -769,7 +769,7 @@ def test_drop_indicator_on_chrome_is_the_cells_own_disc():
 )
 def test_drop_indicator_hides_what_the_cell_says(mocker, indicator, is_shown):
     block = mocker.Mock()
-    block._ctx.is_drag_ui = True
+    block.ctx.is_drag_ui = True
 
     VideoBlock.set_drop_indicator(block, indicator)
 

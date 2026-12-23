@@ -26,7 +26,7 @@ class _Block(QObject):
         self.overlay.has_cell_size_buttons.return_value = True
         self.overlay.has_tile_buttons.return_value = False
         self._is_under_cursor = is_under_cursor
-        self._ctx = SimpleNamespace(
+        self.ctx = SimpleNamespace(
             commands=SimpleNamespace(
                 is_grid_cell_steppable=Mock(return_value=True),
                 step_grid_cell=Mock(),
@@ -68,13 +68,13 @@ def test_the_cell_whose_button_was_clicked_is_looked_at_once():
     block = _Block()
     part = CellSizeControl(block)
     # the grid laid out again as the step is made
-    block._ctx.commands.step_grid_cell.side_effect = lambda *_args: part.set_sizable(
+    block.ctx.commands.step_grid_cell.side_effect = lambda *_args: part.set_sizable(
         True, True, False
     )
 
     part.step("bigger")
 
-    block._ctx.commands.step_grid_cell.assert_called_once_with("bigger", "A")
+    block.ctx.commands.step_grid_cell.assert_called_once_with("bigger", "A")
     block.overlay.set_cell_steps.assert_called_once()
     assert not part._is_stepped
 
@@ -91,7 +91,7 @@ def test_a_tiles_button_asks_the_grid_and_shows_the_tile_as_it_is_now(button, co
     block = _Block()
     block.overlay.has_cell_size_buttons.return_value = False
     block.overlay.has_tile_buttons.return_value = True
-    commands = block._ctx.commands
+    commands = block.ctx.commands
     setattr(commands, command, Mock())
     commands.is_tile_space_fillable = Mock(return_value=True)
     commands.is_tile_fittable = Mock(return_value=False)

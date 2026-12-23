@@ -57,7 +57,7 @@ class OverlayHover(VideoBlockPart):
         """The pointer moved on the cell, or on its overlay."""
 
         block = self._block
-        rules = block._ctx.overlay
+        rules = block.ctx.overlay
 
         self._note_move()
 

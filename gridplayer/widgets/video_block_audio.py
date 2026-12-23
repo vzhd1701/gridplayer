@@ -97,14 +97,14 @@ class AudioControl(VideoBlockPart):
         return self._block.video_driver.audio_devices
 
     def set_track(self, track_id):
-        self._block._log.debug(
+        self._block.log.debug(
             f"Set audio track {track_id},"
             f" initialized={self._block.is_video_initialized},"
             f" video track off={self._is_video_track_off}"
         )
 
         if track_id == DISABLED_TRACK and self._is_video_track_off:
-            self._block._ctx.commands.warning(
+            self._block.ctx.commands.warning(
                 translate("Warning", "Cannot disable both video & audio tracks")
             )
             return
@@ -153,7 +153,7 @@ class AudioControl(VideoBlockPart):
         on the next; see models/audio_device.py
         """
 
-        self._block._log.debug(f"Set audio device {device}")
+        self._block.log.debug(f"Set audio device {device}")
 
         was_picked = self._block.video_params.audio_device is not None
 
@@ -527,7 +527,7 @@ class AudioControl(VideoBlockPart):
         if self._file_to_attach is not None:
             return
 
-        self._block._log.debug(f"{selection.file.name} is not there any more")
+        self._block.log.debug(f"{selection.file.name} is not there any more")
 
         self._block.video_params.audio_selection = default_audio_selection()
 
@@ -545,7 +545,7 @@ class AudioControl(VideoBlockPart):
             return
 
         if self._attached_file is not None:
-            self._block._log.debug("A file is on already, loading the video again")
+            self._block.log.debug("A file is on already, loading the video again")
 
             self._block.reload()
             return
@@ -597,7 +597,7 @@ class AudioControl(VideoBlockPart):
             translate("Warning", "Convert to MP3, M4A, FLAC or AC3 to play it.")
         )
 
-        self._block._ctx.commands.warning("\n\n".join(warnings))
+        self._block.ctx.commands.warning("\n\n".join(warnings))
 
     def play_external(self, file_name: str) -> None:
         """Hear this file, whether it has been attached yet or not."""
@@ -660,7 +660,7 @@ class AudioControl(VideoBlockPart):
             # libVLC took the file and brought nothing back, which some
             # formats do when handed to a video that is already playing.
             # Opening them with the video is the way that always works.
-            self._block._log.debug("External audio brought no track, loading it again")
+            self._block.log.debug("External audio brought no track, loading it again")
 
             self._block.reload()
 
@@ -687,7 +687,7 @@ class AudioControl(VideoBlockPart):
         if len(found) != 1:
             return
 
-        self._block._log.debug(
+        self._block.log.debug(
             f"Adopting {found[0].name} as the sound of a silent video"
         )
 

@@ -182,7 +182,9 @@ playback, seeking, rate and its Qt events. Everything else lives in a part, a
 block as an attribute. `video_block_parts.py` lists them all, by that name:
 a new part goes there, and nowhere else.
 
-* A part reaches its block through `self._block`. When moving a method into
+* A part reaches its block through `self._block`, by its public names only: a
+  test fails on `self._block._x`, or another part's `_x`. What it changes of
+  the block's own is a method there. When moving a method into
   a part, every `self.x` that is the block's must become `self._block.x`. A
   bare `self` passed on (to a dialog, a signal, `ctx.commands`) has to become
   `self._block` too; a test with a `Mock` block will not notice.

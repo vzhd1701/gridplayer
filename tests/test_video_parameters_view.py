@@ -138,7 +138,7 @@ class _Block:
         self.title = None
         self.info_change = Mock()
         self.sync_view = Mock()
-        self._ctx = SimpleNamespace(synced_view=None)
+        self.ctx = SimpleNamespace(synced_view=None)
 
         self.is_video_initialized = True
         self.list_aspect_ratio = ""

@@ -160,7 +160,7 @@ class RecoveryControl(VideoBlockPart):
             self._cut_short_at_ms = last_time_ms
             self._stall_timer.stop()
 
-            self._block._log.debug(f"Started over at {time_ms}, from {last_time_ms}")
+            self._block.log.debug(f"Started over at {time_ms}, from {last_time_ms}")
 
             # not from in here: the driver reports the time, and the error lets it go
             QTimer.singleShot(0, self._tell_cut_short)
@@ -212,7 +212,7 @@ class RecoveryControl(VideoBlockPart):
         if self._is_sound_lost():
             self._stall_timer.stop()
 
-            block._log.debug("The sound's link failed")
+            block.log.debug("The sound's link failed")
 
             # loaded again, with links fresh, as for a failed video: the alternative
             # was the picture playing on without a word, the sound gone
@@ -244,7 +244,7 @@ class RecoveryControl(VideoBlockPart):
 
         self._stall_timer.stop()
 
-        block._log.debug(f"Stopped moving at {block.time} for {stalled_s:.0f} s")
+        block.log.debug(f"Stopped moving at {block.time} for {stalled_s:.0f} s")
 
         # what the proxy was told goes with it, see VideoBlockStatus.player_error;
         # marked for translation where the players say it
@@ -337,7 +337,7 @@ class RecoveryControl(VideoBlockPart):
             return False
 
         if retry_limit > 0 and self._retries >= retry_limit:
-            self._block._log.debug(f"Giving up after {self._retries} retries")
+            self._block.log.debug(f"Giving up after {self._retries} retries")
             return False
 
         self._retries += 1
@@ -346,12 +346,11 @@ class RecoveryControl(VideoBlockPart):
         self._countdown = NETWORK_RETRY_DELAYS_S[delay_idx]
         self._delay = self._countdown
 
-        self._block._log.debug(
+        self._block.log.debug(
             f"Network error, retry {self._retries} in {self._countdown}s"
         )
 
-        self._block._is_error = False
-        self._block._is_state_change_in_progress = False
+        self._block.forget_failure()
 
         # the driver is of no use until the video is loaded again, and
         # holding on to it keeps a VLC player busy for the whole wait
@@ -432,7 +431,7 @@ class RecoveryControl(VideoBlockPart):
         if self._block.is_closing or self._block.media_list is None:
             return
 
-        if not self._block._step_at_end(self._block.video_params.end_action):
+        if not self._block.step_at_end(self._block.video_params.end_action):
             self._block.navigation.next()
 
     def set_retry_mode(self, mode):
@@ -601,7 +600,7 @@ class RecoveryControl(VideoBlockPart):
         return (
             error is not None
             and not error.is_retryable
-            and not self._block._has_item_played
+            and not self._block.has_item_played
             and self._is_skipped
         )
 
@@ -631,5 +630,5 @@ class RecoveryControl(VideoBlockPart):
 
         # along the list the way it goes by itself; on to the next where it
         # doesn't
-        if not self._block._step_at_end(self._block.video_params.end_action):
+        if not self._block.step_at_end(self._block.video_params.end_action):
             self._block.navigation.next(is_end=True)

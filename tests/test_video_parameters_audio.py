@@ -75,8 +75,8 @@ class _Block:
         self.video_id = str(self.video_params.id)
         self._parent = parent
         self._rect = rect
-        self._log = Mock()
-        self._ctx = SimpleNamespace(commands=Mock())
+        self.log = Mock()
+        self.ctx = SimpleNamespace(commands=Mock())
 
         self.marks = _Marks()
         self.picture = SimpleNamespace(unavailable=frozenset)

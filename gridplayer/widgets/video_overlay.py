@@ -1773,7 +1773,7 @@ class OverlayBlockChild(OverlayBlock):
     by hand. From Windows 8 a child window can be layered as well, so this
     one is inside the cell's: it moves, clips and hides with the cell by
     itself, and stays over the video by being stacked above it (see
-    VideoBlock._ensure_video_driver).
+    VideoBlock.ensure_video_driver).
     """
 
     def __init__(self, parent):

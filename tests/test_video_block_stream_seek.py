@@ -367,7 +367,7 @@ class TestHeldBack:
     def test_a_loop_going_round_does_not_wait(self, block):
         block.loop.set_start_time(1000)
         block.seek(3000)
-        block._seek_loop_start()
+        block.seek_loop_start()
 
         assert _seeks(block) == [3000, 1000]
 

@@ -155,7 +155,7 @@ class _Block:
     driver_class = VideoFrameBase
 
     def __init__(self, is_initialized=True, selection=None):
-        self._log = logging.getLogger("test-block")
+        self.log = logging.getLogger("test-block")
 
         self.video_params = Video(uri=PAGE)
         if selection is not None:
@@ -166,7 +166,7 @@ class _Block:
         self.is_live = False
         self.time = 4200
         self.info_change = _Info()
-        self._item_headers = {}
+        self.item_headers = {}
 
         self.subtitles = SubtitleControl(self)
 

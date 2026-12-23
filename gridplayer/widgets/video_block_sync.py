@@ -313,8 +313,7 @@ class SyncControl(VideoBlockPart):
         return True
 
     def _others(self) -> list:
-        blocks = getattr(self._block._ctx, "video_blocks", None) or ()
-        return [vb for vb in blocks if vb is not self._block]
+        return [vb for vb in self._block.ctx.video_blocks if vb is not self._block]
 
     def follow_clock(self, clock, clock_ms: int):
         """Another, playing, at a time of its own: held, this one goes back

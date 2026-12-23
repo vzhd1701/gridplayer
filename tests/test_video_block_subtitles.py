@@ -103,7 +103,7 @@ class _Block:
         autodiscover=True,
         is_paused=False,
     ):
-        self._log = logging.getLogger("test-block")
+        self.log = logging.getLogger("test-block")
 
         self.video_params = Video(uri=video_path)
         self.video_params.is_external_subtitle_autodiscover = autodiscover

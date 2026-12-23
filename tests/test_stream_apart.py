@@ -81,7 +81,7 @@ def control(mocker):
     mocker.patch("gridplayer.widgets.video_block_stream.QTimer")
 
     block = MagicMock()
-    block._ctx.commands.add_stream.side_effect = lambda stream: f"proxy/{stream.url}"
+    block.ctx.commands.add_stream.side_effect = lambda stream: f"proxy/{stream.url}"
 
     return StreamControl(block)
 
@@ -104,7 +104,7 @@ def together(control):
 
 def _given(control):
     return [
-        call.args[0] for call in control._block._ctx.commands.add_stream.call_args_list
+        call.args[0] for call in control._block.ctx.commands.add_stream.call_args_list
     ]
 
 
@@ -122,7 +122,7 @@ def test_the_rest_get_the_one_playlist(together):
 
     assert url == "proxy/http://v"
     assert stream_audio is None
-    together._block._ctx.commands.add_stream.assert_called_once()
+    together._block.ctx.commands.add_stream.assert_called_once()
 
 
 def test_a_driver_that_takes_them_as_they_are_is_given_files_not_playlists(apart):
@@ -169,7 +169,7 @@ def loaded_apart(apart):
 
 def test_what_went_wrong_with_either_is_told(loaded_apart):
     failures = {"proxy/http://a/high": _failure(403, time.monotonic())}
-    loaded_apart._block._ctx.commands.stream_failure.side_effect = failures.get
+    loaded_apart._block.ctx.commands.stream_failure.side_effect = failures.get
 
     assert loaded_apart.proxy_failure().status == 403
 
@@ -180,7 +180,7 @@ def test_the_last_to_go_wrong_is_the_one_told(loaded_apart):
         "proxy/http://v": _failure(404, now - 2),
         "proxy/http://a/high": _failure(403, now - 1),
     }
-    loaded_apart._block._ctx.commands.stream_failure.side_effect = failures.get
+    loaded_apart._block.ctx.commands.stream_failure.side_effect = failures.get
 
     assert loaded_apart.proxy_failure().status == 403
 
@@ -258,28 +258,28 @@ def test_a_stream_error_with_an_answer_behind_it_relays_that():
 
 def test_the_sound_failing_is_told_apart(loaded_apart):
     failures = {"proxy/http://a/high": _failure(403, time.monotonic())}
-    loaded_apart._block._ctx.commands.stream_failure.side_effect = failures.get
+    loaded_apart._block.ctx.commands.stream_failure.side_effect = failures.get
 
     assert loaded_apart.sound_failure().status == 403
 
 
 def test_the_picture_failing_is_not_the_sound(loaded_apart):
     failures = {"proxy/http://v": _failure(404, time.monotonic())}
-    loaded_apart._block._ctx.commands.stream_failure.side_effect = failures.get
+    loaded_apart._block.ctx.commands.stream_failure.side_effect = failures.get
 
     assert loaded_apart.sound_failure() is None
 
 
 def test_the_sound_failing_before_it_loaded_is_not_told(loaded_apart):
     failures = {"proxy/http://a/high": _failure(403, time.monotonic() - 60)}
-    loaded_apart._block._ctx.commands.stream_failure.side_effect = failures.get
+    loaded_apart._block.ctx.commands.stream_failure.side_effect = failures.get
 
     assert loaded_apart.sound_failure() is None
 
 
 def test_with_its_sound_in_one_link_there_is_no_sound_to_fail(apart):
     apart._add_to_proxy(Stream(url="http://v", protocol="hls"))
-    apart._block._ctx.commands.stream_failure.return_value = _failure(
+    apart._block.ctx.commands.stream_failure.return_value = _failure(
         403, time.monotonic()
     )
 

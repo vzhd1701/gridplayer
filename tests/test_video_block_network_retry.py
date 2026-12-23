@@ -1,6 +1,7 @@
 """Reloading a network video that failed, instead of giving up on it."""
 
 import logging
+from functools import partial
 from unittest.mock import call
 
 import pytest
@@ -43,12 +44,14 @@ def _set_retries(mode, times=3):
 
 def _block(mocker, retries=0, countdown=0):
     block = mocker.Mock()
-    block._log = logging.getLogger("test")
+    block.log = logging.getLogger("test")
     block.is_closing = False
-    block._has_item_played = True
+    block.has_item_played = True
     block.media_list = None
     block.video_params = Video(uri="http://example.com/a.mp4")
     block.status.last_error = ShownError(title="Connection lost", is_network=True)
+
+    block.forget_failure = partial(VideoBlock.forget_failure, block)
 
     block.recovery = RecoveryControl(block)
     block.recovery._retries = retries

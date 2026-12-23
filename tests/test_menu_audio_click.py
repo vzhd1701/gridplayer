@@ -109,11 +109,11 @@ class _Block(QObject):
     def __init__(self):
         super().__init__()
 
-        self._log = logging.getLogger("test-block")
+        self.log = logging.getLogger("test-block")
         self.streams = _ladder()
         self.video_params = Video(uri="http://example.com/v")
         self.video_driver = _Driver()
-        self._ctx = SimpleNamespace(
+        self.ctx = SimpleNamespace(
             commands=SimpleNamespace(
                 warning=lambda message: self.warnings.append(message)
             )

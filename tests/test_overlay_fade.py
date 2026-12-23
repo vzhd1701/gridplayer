@@ -84,9 +84,9 @@ class TestTheControlsFade:
 
 def _block(mocker, *, is_up, **rules):
     block = mocker.Mock()
-    block._ctx.is_drag_ui = False
-    block._ctx.is_overlay_suppressed = False
-    block._ctx.overlay = OverlayRules(**rules)
+    block.ctx.is_drag_ui = False
+    block.ctx.is_overlay_suppressed = False
+    block.ctx.overlay = OverlayRules(**rules)
     block._is_layout_drag = False
     block.isVisible.return_value = True
     block.view.is_zoom_ui.return_value = False
@@ -162,7 +162,7 @@ class TestHeldUpWhileItFadedOut:
             if name == "is_zoom_ui":
                 block.view.is_zoom_ui.return_value = value
             elif name == "is_drag_ui":
-                block._ctx.is_drag_ui = value
+                block.ctx.is_drag_ui = value
             else:
                 setattr(block, name, value)
 
