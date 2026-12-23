@@ -1,10 +1,13 @@
 import json
 import os
+import subprocess
+import sys
 import threading
 
 import pytest
 from PyQt6.QtCore import QSettings
 
+from gridplayer import settings as settings_module
 from gridplayer.models.recent_list import RecentListVideos
 from gridplayer.params.static import (
     OverlayShow,
@@ -14,7 +17,7 @@ from gridplayer.params.static import (
     VideoEndAction,
     VideoInitialState,
 )
-from gridplayer.settings import _Settings
+from gridplayer.settings import SHARED_SETTINGS, _default_settings, _Settings
 
 
 def _make_settings(tmp_path, values):
@@ -589,3 +592,128 @@ class TestMigrateResolverPatterns:
 
         assert not settings.settings.contains(self.NEW)
         assert not settings.settings.contains(self.OLD)
+
+
+class TestHeldByAPlayer:
+    """The file is shared by every player open: each has the settings as they
+    were when it started, but for what it changed itself."""
+
+    KEY = "playlist/pause_sync"
+
+    @staticmethod
+    def _saved_by_another(settings, **values):
+        """By a process of its own, and read here as this player next saves."""
+
+        code = (
+            "import json, sys; from PyQt6.QtCore import QSettings;"
+            "store = QSettings(sys.argv[1], QSettings.Format.IniFormat);"
+            "[store.setValue(*item) for item in json.loads(sys.argv[2]).items()];"
+            "store.sync()"
+        )
+        subprocess.run(
+            [sys.executable, "-c", code, settings.filename, json.dumps(values)],
+            check=True,
+            timeout=60,
+        )
+        settings.sync()
+
+    def test_not_held_another_player_s_come_in(self, tmp_path):
+        """As VLC's processes have what their player saved."""
+
+        settings = _make_settings(tmp_path, {})
+
+        self._saved_by_another(settings, **{self.KEY: "True"})
+
+        assert settings.get(self.KEY) is True
+
+    def test_held_they_stay(self, tmp_path):
+        settings = _make_settings(tmp_path, {"player/video_init_timeout": 50})
+        settings.hold()
+
+        self._saved_by_another(
+            settings, **{self.KEY: "True", "player/video_init_timeout": "7"}
+        )
+
+        assert settings.get(self.KEY) is False
+        assert settings.sync_get("player/video_init_timeout") == 50
+        assert settings.get_all()[self.KEY] is False
+
+    def test_what_is_shared_does_not(self, tmp_path):
+        settings = _make_settings(tmp_path, {})
+        settings.hold()
+
+        self._saved_by_another(settings, **{"player/update_skipped": "9.9"})
+
+        assert settings.get("player/update_skipped") == "9.9"
+
+    def test_changed_here_they_change(self, tmp_path):
+        settings = _make_settings(tmp_path, {})
+        settings.hold()
+
+        settings.set(self.KEY, True)
+        settings.set("playlist/overlay_show", OverlayShow.NEVER)
+        assert settings.get(self.KEY) is True
+        assert settings.get("playlist/overlay_show") is OverlayShow.NEVER
+
+        settings.reset(self.KEY)
+        assert settings.get(self.KEY) is False
+
+    def test_saving_one_leaves_the_other_player_s_in_the_file(self, tmp_path):
+        settings = _make_settings(tmp_path, {})
+        settings.hold()
+        self._saved_by_another(settings, **{self.KEY: "True"})
+
+        settings.set("playlist/rate_sync", True)
+        settings.sync()
+
+        saved = QSettings(settings.filename, QSettings.Format.IniFormat)
+        assert saved.value(self.KEY) == "True"
+        assert saved.value("playlist/rate_sync") == "True"
+
+    def test_a_forked_process_has_the_file_s(self, tmp_path, monkeypatch):
+        """Linux: a VLC process forked from the player had the player's as they
+        were then, for good."""
+
+        settings = _make_settings(tmp_path, {})
+        monkeypatch.setattr(settings_module, "SETTINGS", settings)
+        monkeypatch.setattr(_Settings, "_lock", threading.RLock())
+        settings.hold()
+        self._saved_by_another(settings, **{"player/video_init_timeout": "7"})
+
+        _Settings.forked_in_child()
+
+        assert settings.sync_get("player/video_init_timeout") == 7
+
+    def test_one_that_cant_be_read_is_the_default(self, tmp_path):
+        """Written by hand, or by another version: the player starts all the
+        same."""
+
+        broken = {
+            "playlist/zoom_step": "",
+            "playlist/overlay_timeout": "abc",
+            "player/list_max_mb": "12.5",
+        }
+        settings = _make_settings(tmp_path, broken)
+
+        settings.hold()
+
+        for key in broken:
+            assert settings.get(key) == _default_settings[key]
+
+    @pytest.mark.parametrize(
+        "switch",
+        [
+            "player/recent_list_enabled",
+            "player/recent_list_max_size",
+            "player/reopen_last_playlist",
+            "cookies/enabled",
+            "cookies/allow_update",
+        ],
+    )
+    def test_a_switch_of_what_is_shared_is_shared(self, switch):
+        """The list turned off in one player was filled by the other."""
+
+        assert switch in SHARED_SETTINGS
+
+    def test_the_shared_ones_are_settings(self):
+        assert _default_settings.keys() >= SHARED_SETTINGS

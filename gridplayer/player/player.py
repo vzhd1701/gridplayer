@@ -47,6 +47,7 @@ from gridplayer.player.managers.window_state import WindowStateManager
 from gridplayer.player.managers.ytdlp_update import YtdlpUpdateManager
 from gridplayer.player.managers.zoom_select import ZoomSelectManager
 from gridplayer.player.wiring import Declarations, current_platform
+from gridplayer.settings import Settings
 from gridplayer.utils.qt import CAPTION_AS_BACKGROUND
 
 # What a player is made of. The order a manager's `after` doesn't settle:
@@ -167,6 +168,9 @@ class Player(QWidget, ManagersManager):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+
+        # before anything goes by them
+        Settings().hold()
 
         self.setMouseTracking(True)
         self.setAcceptDrops(True)

@@ -343,6 +343,42 @@ def test_settings_reset_forgets_the_setting(settings):
     assert settings.get("network/force_ipv4") is default_value("network/force_ipv4")
 
 
+class TestWithAnotherPlayerOpen:
+    """The window's values are this player's; the file has the other's."""
+
+    def test_ok_saves_only_what_was_changed_there(self, settings, make_dialog):
+        settings.set("network/force_ipv4", True)
+        settings.hold()
+        dialog = make_dialog()
+
+        # saved by the other: one that was set, one that was not
+        settings.settings.setValue("network/force_ipv4", "False")
+        settings.settings.setValue("playlist/pause_sync", "True")
+
+        dialog.widget("playlist/rate_sync").setChecked(True)
+        dialog.save_settings()
+
+        saved = settings.settings
+        assert saved.value("network/force_ipv4") == "False"
+        assert saved.value("playlist/pause_sync") == "True"
+        assert saved.value("playlist/rate_sync") == "True"
+
+    def test_ok_takes_out_what_the_file_has_at_its_default(self, settings, make_dialog):
+        """Once written whether changed or not, it kept a later default out."""
+
+        settings.settings.setValue("network/force_ipv4", "False")
+        settings.settings.setValue("playlist/pause_sync", "False")
+        settings.hold()
+        dialog = make_dialog()
+        # the other player's, since
+        settings.settings.setValue("playlist/pause_sync", "True")
+
+        dialog.save_settings()
+
+        assert not settings.settings.contains("network/force_ipv4")
+        assert settings.settings.value("playlist/pause_sync") == "True"
+
+
 class TestThePlaylistSettings:
     """There a reset goes back to the global settings, not out of the box."""
 
@@ -356,7 +392,6 @@ class TestThePlaylistSettings:
         key = "video_defaults/scale"
         settings.set(key, 1.05)
         monkeypatch.setattr(playlist_settings, "Settings", lambda: settings)
-        monkeypatch.setattr("gridplayer.playlist_settings.Settings", lambda: settings)
         overrides = {key: 1.15} if overridden else {}
         dialog = playlist_settings.PlaylistSettingsDialog(overrides, GridState())
 
@@ -377,7 +412,6 @@ class TestThePlaylistSettings:
         key = "video_defaults/scale"
         settings.set(key, global_scale)
         monkeypatch.setattr(playlist_settings, "Settings", lambda: settings)
-        monkeypatch.setattr("gridplayer.playlist_settings.Settings", lambda: settings)
         dialog = playlist_settings.PlaylistSettingsDialog({key: 2.0}, GridState())
 
         dialog._video_form.reset(key)
@@ -394,7 +428,6 @@ class TestThePlaylistSettings:
         key = "video_defaults/scale"
         settings.set(key, 1.05)
         monkeypatch.setattr(playlist_settings, "Settings", lambda: settings)
-        monkeypatch.setattr("gridplayer.playlist_settings.Settings", lambda: settings)
         dialog = playlist_settings.PlaylistSettingsDialog({}, GridState())
         spin = dialog._video_form.widget(key)
         shown = spin.value()
@@ -409,7 +442,6 @@ class TestThePlaylistSettings:
 
         settings.set("video_defaults/cell_view_mode", VideoCellViewMode.STRETCH)
         monkeypatch.setattr(playlist_settings, "Settings", lambda: settings)
-        monkeypatch.setattr("gridplayer.playlist_settings.Settings", lambda: settings)
 
         dialog = playlist_settings.PlaylistSettingsDialog(
             {"video_defaults/cell_view_mode": VideoCellViewMode.FIT}, GridState()

@@ -1734,16 +1734,6 @@ class TestBookmarks:
             "playlist/overlay_timeout": 5,
         }
 
-    def test_sharing_not_changed_is_not_asked_about(self, mocker):
-        """Another player open changed the default meanwhile."""
-
-        mocker.patch.object(Settings(), "get", return_value=False)
-        manager, _parent = _make_manager()
-        confirm = manager._app.bookmarks.confirm_bookmarks_shared = Mock()
-
-        assert manager._with_bookmarks_sharing_confirmed({}) == {}
-        confirm.assert_not_called()
-
     def test_sharing_gone_on_with_is_changed(self):
         manager, _parent = _make_manager()
 

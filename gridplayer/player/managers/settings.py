@@ -88,15 +88,11 @@ class SettingsManager(ManagerBase):
             self.reload.emit()
 
     def _apply_settings(self, previous_settings):
-        # the managers that asked for some in `on_settings`. How bookmarks are
-        # kept only if changed here, where the viewer can be asked: another
-        # player's change waits for the next playlist
-        sharing = "playlist/bookmarks_shared"
-        if self._is_setting_changed(previous_settings, sharing):
+        if self._is_setting_changed(previous_settings, "playlist/bookmarks_shared"):
             self._ask_about_sharing_bookmarks()
-            PlaylistSettings().tell_changes()
-        else:
-            PlaylistSettings().tell_changes(but=[sharing])
+
+        # the managers that asked for some in `on_settings`
+        PlaylistSettings().tell_changes()
 
         if self._setting_changes(previous_settings, GRID_STATE_ATTR):
             live = self._app.grid.grid_state()

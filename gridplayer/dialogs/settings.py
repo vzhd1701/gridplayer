@@ -405,8 +405,9 @@ class SettingsDialog(PagedDialog):
     # loading and saving
 
     def load_settings(self):
+        self._as_loaded = Settings().get_all()
         for form in self.forms.values():
-            form.set_values({key: Settings().get(key) for key in form.keys()})
+            form.set_values({key: self._as_loaded[key] for key in form.keys()})
 
         # what the page started with, to tell if it changed them
         self._cookies_as_loaded = cookie_store().jar
@@ -419,12 +420,18 @@ class SettingsDialog(PagedDialog):
         self.update_reset_page()
 
     def save_settings(self):
+        """Only what was changed here: another player may have saved the rest
+        otherwise since."""
+
         for form in self.forms.values():
             for key, change in form.persistence_result().items():
                 if isinstance(change, SetValue):
-                    Settings().set(key, change.value)
-                else:
+                    if change.value != self._as_loaded[key]:
+                        Settings().set(key, change.value)
+                elif default_value(key) != self._as_loaded[key]:
                     Settings().reset(key)
+                else:
+                    Settings().forget_default(key)
 
         self.save_cookies()
 

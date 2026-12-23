@@ -21,11 +21,7 @@ from gridplayer.params.settings_bindings import (
 from gridplayer.params.settings_fields.kinds import Page
 from gridplayer.params.settings_fields.registry import FIELDS
 from gridplayer.params.settings_pages import PLAYLIST, VIDEO
-from gridplayer.playlist_settings import (
-    SAVE_ALL_KEY,
-    PlaylistSettings,
-    grid_values_from_state,
-)
+from gridplayer.playlist_settings import SAVE_ALL_KEY, grid_values_from_state
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.settings_form import SettingsForm
@@ -69,11 +65,9 @@ class PlaylistSettingsDialog(PagedDialog):
         root.addLayout(body, 1)
         root.addWidget(self.buttonBox)
 
-        self._overrides = overrides
-
         # a reset goes back to the global settings
-        self._playlist_form = SettingsForm(PLAYLIST.items, reset_to=self._inherited)
-        self._video_form = SettingsForm(VIDEO.items, reset_to=self._inherited)
+        self._playlist_form = SettingsForm(PLAYLIST.items, reset_to=Settings().get)
+        self._video_form = SettingsForm(VIDEO.items, reset_to=Settings().get)
 
         self._build_pages(parts or {})
 
@@ -152,22 +146,13 @@ class PlaylistSettingsDialog(PagedDialog):
 
     # the settings
 
-    def _inherited(self, key: str):
-        """The setting without a value of the playlist's own: as it is in
-        effect here, whatever another player saved since, if it has none."""
-
-        if key in self._overrides:
-            return Settings().get(key)
-
-        return PlaylistSettings().get(key)
-
     def _load(self, overrides: dict, grid_state: GridState):
         playlist_values = {
-            key: overrides.get(key, self._inherited(key)) for key in PLAYLIST_ATTRS
+            key: overrides.get(key, Settings().get(key)) for key in PLAYLIST_ATTRS
         }
         playlist_values.update(grid_values_from_state(grid_state))
         video_values = {
-            key: overrides.get(key, self._inherited(key)) for key in VIDEO_DEFAULT_ATTRS
+            key: overrides.get(key, Settings().get(key)) for key in VIDEO_DEFAULT_ATTRS
         }
 
         playlist_over = overrides.keys() & playlist_values.keys()
@@ -250,7 +235,7 @@ class PlaylistSettingsDialog(PagedDialog):
             result = {
                 key: value
                 for key, value in result.items()
-                if value != self._inherited(key)
+                if value != Settings().get(key)
             }
 
         return result

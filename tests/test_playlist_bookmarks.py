@@ -222,22 +222,17 @@ class TestFromTheSettings:
         assert told == []
         assert PlaylistSettings().get("playlist/bookmarks_shared") is True
 
-    def test_one_another_player_changed_is_not_asked_about(self):
+    def test_not_changed_there_it_is_not_asked_about(self):
         """The Settings window closed with Cancel, or with something else
-        changed: the bookmarks stay as they are, with no question."""
+        changed."""
 
-        asked, told = [], []
+        asked = []
         manager = _settings_manager(is_confirmed=False)
         manager._app.bookmarks.confirm_bookmarks_shared = asked.append
-        key = "playlist/bookmarks_shared"
-        PlaylistSettings().listen([(frozenset({key}), lambda: told.append(key))])
 
-        Settings().set(key, False)
         manager._apply_settings(Settings().get_all())
 
-        assert asked == told == []
-        assert PlaylistSettings().get(key) is True
-        assert not PlaylistSettings().is_overridden(key)
+        assert asked == []
 
     def test_one_gone_on_with_is_told(self):
         manager = _settings_manager(is_confirmed=True)

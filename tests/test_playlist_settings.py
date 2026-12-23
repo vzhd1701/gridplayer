@@ -12,12 +12,9 @@ from gridplayer.params.static import (
     GridMode,
     ListView,
     OverlayShow,
-    SeekSyncMode,
     VideoCellViewMode,
 )
 from gridplayer.playlist_settings import (
-    PLAYLIST_SETTINGS,
-    SAVE_ALL_KEY,
     PlaylistSettings,
     grid_overrides_from_state,
     overrides_from_playlist,
@@ -116,7 +113,7 @@ def _heard(*keys):
 
 
 def _defaults_changed(mocker, **changed):
-    """Other defaults saved, by the Settings window or another player."""
+    """Other defaults saved, by the Settings window."""
 
     values = {**_default_settings, **{f"playlist/{k}": v for k, v in changed.items()}}
     mocker.patch.object(Settings(), "get", side_effect=values.__getitem__)
@@ -196,95 +193,7 @@ class TestTellingOfChanges:
 
         assert told == []
 
-    def test_a_default_another_window_changed_waits_to_be_told(self, mocker):
-        """What reads a setting and what is told of it go by the same value:
-        the other player's is in effect here once this one is told."""
-
-        key = "playlist/seek_sync_mode"
-        PlaylistSettings().clear()
-        told = _heard(key)
-        assert PlaylistSettings().get(key) is SeekSyncMode.DISABLED
-
-        _defaults_changed(mocker, seek_sync_mode=SeekSyncMode.TIMECODE)
-        assert PlaylistSettings().get(key) is SeekSyncMode.DISABLED
-
-        PlaylistSettings().tell_changes()
-        assert told == [(SeekSyncMode.TIMECODE,)]
-        assert PlaylistSettings().get(key) is SeekSyncMode.TIMECODE
-
-    def test_so_does_one_nobody_is_told_of(self, mocker):
-        key = "playlist/disable_mouse_click_events"
-        PlaylistSettings().listen([], held=[key])
-        _defaults_changed(mocker, disable_mouse_click_events=True)
-        assert PlaylistSettings().get(key) is False
-
-        PlaylistSettings().tell_changes()
-        assert PlaylistSettings().get(key) is True
-
-    def test_and_changes_at_once_for_the_playlist(self):
-        key = "playlist/disable_mouse_click_events"
-        PlaylistSettings().listen([], held=[key])
-
-        PlaylistSettings().set(key, True)
-        assert PlaylistSettings().get(key) is True
-
-        PlaylistSettings().reset(key)
-        assert PlaylistSettings().get(key) is False
-
-    def test_the_playlist_window_s_ok_leaves_what_it_did_not_change(self, mocker):
-        minimized, timeout = "playlist/pause_minimized", "playlist/overlay_timeout"
-        told = _heard(minimized, timeout)
-        _defaults_changed(mocker, pause_minimized=False)
-
-        PlaylistSettings().revise({})
-        assert told == []
-
-        PlaylistSettings().revise({timeout: 12})
-        assert told == [(True, 12)]
-
-        PlaylistSettings().revise({})
-        assert told == [(True, 12), (True, 3)]
-
-    def test_the_playlist_window_shows_what_is_in_effect(self, mocker):
-        key = "playlist/pause_minimized"
-        PlaylistSettings().listen([], held=PLAYLIST_SETTINGS)
-        _defaults_changed(mocker, pause_minimized=False)
-
-        dialog = PlaylistSettingsDialog({}, GridState())
-
-        assert dialog.widget(key).isChecked()
-        assert dialog.result_overrides() == {}
-        dialog.deleteLater()
-
-    def test_all_kept_by_the_playlist_are_those_in_effect(self, mocker):
-        key = "playlist/pause_minimized"
-        PlaylistSettings().listen([], held=PLAYLIST_SETTINGS)
-        _defaults_changed(mocker, pause_minimized=False)
-
-        dialog = PlaylistSettingsDialog({SAVE_ALL_KEY: True}, GridState())
-
-        assert dialog.result_overrides()[key] is True
-
-        # let go of: it follows the defaults again, as they are here
-        dialog.widget(SAVE_ALL_KEY).setChecked(False)
-        assert key not in dialog.result_overrides()
-        dialog.deleteLater()
-
-    def test_a_default_another_window_changed_is_told_once_noticed(self, mocker):
-        """Two players share the settings file: one of the other's shows up
-        in this one with nobody telling."""
-
-        key = "playlist/show_overlay_border"
-        told = _heard(key)
-        _defaults_changed(mocker, show_overlay_border=False)
-
-        # the item still ticked here, chosen to turn it off
-        PlaylistSettings().set(key, False)
-        PlaylistSettings().set(key, True)
-
-        assert told == [(False,), (True,)]
-
-    def test_and_so_it_is_as_a_playlist_opens(self, mocker):
+    def test_or_as_a_playlist_opens(self, mocker):
         told = _heard("playlist/overlay_timeout")
         _defaults_changed(mocker, overlay_timeout=12)
 

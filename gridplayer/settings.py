@@ -5,6 +5,7 @@ import threading
 from contextlib import suppress
 from enum import Enum
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, Field
 from PyQt6.QtCore import QSettings
@@ -424,7 +425,43 @@ if env.IS_MACOS:
     _default_settings["player/mpv_output"] = MpvOutput.GL
 
 
+# What the players open at once have in common, read anew each time: each adds
+# to the lists, and to what was shown or looked for already, and the cookies
+# are one file for all. With the switches that say whether to keep them: one
+# turned off in one player is not to be kept by the other
+SHARED_SETTINGS = frozenset(
+    {
+        "recent_list_videos",
+        "recent_list_playlists",
+        "player/recent_list_enabled",
+        "player/recent_list_max_size",
+        "last_playlist",
+        "player/reopen_last_playlist",
+        "player/grid_templates",
+        "player/one_instance",
+        "player/tray_note_shown",
+        "player/update_last_check",
+        "player/update_skipped",
+        "streaming/ytdlp_update_last_check",
+        "cookies/enabled",
+        "cookies/allow_update",
+        "cookies/browser_source",
+    }
+)
+
+
 class _Settings:
+    """The settings, saved in a file all the players open at once share.
+
+    QSettings reads the file again whenever it saves to it, and so has what
+    another player saved: a setting would change at any moment, telling
+    nobody. A player holds them (`hold`): they are as they were when it
+    started, but for what it changed itself. VLC's processes, which hold
+    nothing, get from the file what their player saved."""
+
+    # each setting as this player has it, once held
+    _held: dict[str, Any] | None = None
+
     # One QSettings for every thread, which isn't made for that: a list is
     # saved and read in a group of its own, and a key read on another thread
     # meanwhile was looked for in there. One thread at a time, then
@@ -445,6 +482,10 @@ class _Settings:
     @classmethod
     def forked_in_child(cls):
         cls._lock = threading.RLock()
+
+        # the player's, as they were at this moment
+        if SETTINGS is not None:
+            SETTINGS._held = None
 
     def __init__(self):
         settings_path = get_app_data_dir() / "settings.ini"
@@ -674,11 +715,25 @@ class _Settings:
 
         self.set("player/keymap", KeymapOverrides(overrides))
 
+    def hold(self):
+        """Keep them as they are from now on, whatever another player saves,
+        all but the shared ones."""
+
+        with self._lock:
+            self._held = {
+                key: self._read(key)
+                for key in _default_settings
+                if key not in SHARED_SETTINGS
+            }
+
     def get(self, setting):
         with self._lock:
-            return self._get(setting)
+            if self._held is not None and setting in self._held:
+                return self._held[setting]
 
-    def _get(self, setting):
+            return self._read(setting)
+
+    def _read(self, setting):
         setting_type = type(_default_settings[setting])
 
         if issubclass(setting_type, Enum):
@@ -693,15 +748,25 @@ class _Settings:
         if issubclass(setting_type, tuple):
             return self._parse_named_tuple(setting_type, setting)
 
-        return self.settings.value(
-            setting, _default_settings[setting], type=setting_type
-        )
+        try:
+            return self.settings.value(
+                setting, _default_settings[setting], type=setting_type
+            )
+        except TypeError:
+            # not a number, where one is due
+            return _default_settings[setting]
 
     def set(self, setting_name, setting_value):
         with self._lock:
-            self._set(setting_name, setting_value)
+            self._save(setting_name, setting_value)
+            self._changed_here(setting_name)
 
-    def _set(self, setting_name, setting_value):
+    def _changed_here(self, setting_name):
+        # read back at once, before the file is: it is this player's value yet
+        if self._held is not None and setting_name in self._held:
+            self._held[setting_name] = self._read(setting_name)
+
+    def _save(self, setting_name, setting_value):
         setting_type = type(_default_settings[setting_name])
 
         if setting_type is not type(setting_value):
@@ -724,6 +789,18 @@ class _Settings:
 
         with self._lock:
             self.settings.remove(setting_name)
+            self._changed_here(setting_name)
+
+    def forget_default(self, setting_name):
+        """Taken out of the file where that has it at its default, as older
+        versions wrote it. Another player's own value stays."""
+
+        with self._lock:
+            if (
+                self.settings.contains(setting_name)
+                and self._read(setting_name) == _default_settings[setting_name]
+            ):
+                self.settings.remove(setting_name)
 
     def get_all(self):
         return {k: self.get(k) for k in _default_settings}

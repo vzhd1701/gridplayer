@@ -3,7 +3,11 @@ Settings window, unless the playlist has a value of its own, from the Playlist
 window, and as a playlist opens and closes. The overlays' and the colour
 behind the videos; what is synced; and in Single Mode, the strip. A video's
 own subtitle encoding stays its own through all of it. What another player open
-saves waits till this one's settings or playlist change."""
+saves changes nothing in this one."""
+
+import json
+import subprocess
+import sys
 
 from gridplayer.models.playlist import Playlist
 from gridplayer.params.static import (
@@ -70,9 +74,34 @@ def _syncs_changed(d) -> None:
     d.check("and off with them", _syncs(d) == [False] * 5, _syncs(d))
 
 
+def _saved_elsewhere(values: dict) -> None:
+    """By a process of its own, as another player's is, and read by this one's
+    QSettings as it next saves."""
+
+    code = (
+        "import json, sys; from PyQt6.QtCore import QSettings;"
+        "store = QSettings(sys.argv[1], QSettings.Format.IniFormat);"
+        "[store.setValue(*item) for item in json.loads(sys.argv[2]).items()];"
+        "store.sync()"
+    )
+    # what this one has yet to write would go over it
+    Settings().sync()
+    texts = json.dumps({key: str(value) for key, value in values.items()})
+    subprocess.run(
+        [sys.executable, "-c", code, Settings().filename, texts],
+        check=True,
+        timeout=60,
+    )
+    Settings().set("player/equalizer_bands_shown", True)
+    Settings().sync()
+
+
+def _in_file(key: str) -> str:
+    return str(Settings().settings.value(key))
+
+
 def _saved_by_another_player(d) -> None:
-    """Both read one settings file: what the other saves turns up in this one's
-    Settings(), which tells nobody."""
+    """Both save to one file: each goes by its own settings all the same."""
 
     # none of these has a manager told of it
     asked = {
@@ -89,8 +118,11 @@ def _saved_by_another_player(d) -> None:
 
     before = now()
     others = [not value for value in before]
-    for key, value in zip(asked, others, strict=True):
-        Settings().set(f"playlist/{key}", value)
+    _saved_elsewhere(
+        {f"playlist/{key}": v for key, v in zip(asked, others, strict=True)}
+    )
+    read = [_in_file(f"playlist/{key}") for key in asked]
+    d.check("another player's are in the file", read == [str(v) for v in others], read)
     d.check("another player's settings leave this one be", now() == before, now())
 
     # OK in the Playlist window with nothing touched, then with one thing
@@ -112,7 +144,19 @@ def _saved_by_another_player(d) -> None:
     d.check("one changed here is", now() == [others[0], *before[1:]], now())
 
     d.managers.playlist.cmd_force_close_playlist()
-    d.check("taken up with the next playlist", now() == others, now())
+    d.check("nor does the next playlist", now() == before, now())
+
+    # OK in the Settings window, with one thing changed
+    step = "playlist/zoom_step"
+    d.through_modal(
+        d.managers.settings.cmd_settings,
+        "program.settings",
+        lambda dialog: (dialog.widget(step).setValue(15), dialog.accept()),
+    )
+    d.check("nor does the Settings window", now() == before, now())
+    read = [_in_file(f"playlist/{key}") for key in asked]
+    d.check("which leaves theirs in the file", read == [str(v) for v in others], read)
+    d.check("and saves its own", _in_file(step) == "15", _in_file(step))
 
     for key, value in zip(asked, before, strict=True):
         d.change_setting(f"playlist/{key}", value)
