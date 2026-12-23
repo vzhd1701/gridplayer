@@ -35,7 +35,6 @@ from gridplayer.params.settings_fields.kinds import (
     VideoDriverField,
 )
 from gridplayer.params.theme import set_secondary
-from gridplayer.utils.keymap import default_keymap, merge_keymap
 from gridplayer.utils.media_libs import MPV_DRIVERS
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_driver import (
@@ -607,6 +606,8 @@ class _LanguageEditor(Editor):
 class _KeymapEditor(Editor):
     fills = True
 
+    widget: KeymapEditor
+
     def _make_widget(self):
         return KeymapEditor()
 
@@ -615,7 +616,7 @@ class _KeymapEditor(Editor):
         return self.widget.bindings_changed
 
     def set_value(self, value):
-        self.widget.set_bindings(merge_keymap(default_keymap(), value))
+        self.widget.set_overrides(value)
 
     def value(self):
         return self.widget.get_sparse_bindings()

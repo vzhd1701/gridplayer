@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from types import MappingProxyType
 
 from gridplayer.params.settings_fields.advanced import ADVANCED_FIELDS
@@ -19,10 +20,22 @@ ALL_FIELDS: tuple[SettingField, ...] = (
     *ADVANCED_FIELDS,
 )
 
-# every setting the settings dialogs edit, by its key
-FIELDS: MappingProxyType[str, SettingField] = MappingProxyType(
-    {spec.settings_key: spec for spec in ALL_FIELDS}
-)
+_fields: dict[str, SettingField] = {spec.settings_key: spec for spec in ALL_FIELDS}
+
+# every setting the settings dialogs edit, by its key, those registered too
+FIELDS: MappingProxyType[str, SettingField] = MappingProxyType(_fields)
+
+
+def register(fields: Iterable[SettingField]) -> None:
+    """More of them, a plugin's."""
+
+    added = {spec.settings_key: spec for spec in fields}
+
+    taken = _fields.keys() & added.keys()
+    if taken:
+        raise ValueError(f"There is a field for {sorted(taken)} already")
+
+    _fields.update(added)
 
 
 def settings_applied(when: Applies) -> frozenset[str]:

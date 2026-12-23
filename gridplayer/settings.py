@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import threading
+from collections.abc import Mapping
 from contextlib import suppress
 from enum import Enum
 from pathlib import Path
@@ -914,6 +915,17 @@ def Settings():
         SETTINGS = _Settings()
 
     return SETTINGS
+
+
+def register(defaults: Mapping[str, Any]) -> None:
+    """More settings, each with its default, whose type is the setting's: a
+    plugin's. Before a player holds them (`hold`)."""
+
+    taken = _default_settings.keys() & defaults.keys()
+    if taken:
+        raise ValueError(f"There is a setting {sorted(taken)} already")
+
+    _default_settings.update(defaults)
 
 
 def default_value(setting_name):

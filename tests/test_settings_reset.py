@@ -240,7 +240,7 @@ class TestResettingAPage:
         assert dialog.forms["shortcuts"].has_modified()
         assert dialog.resetPage.isHidden()
 
-        dialog.widget("player/keymap").tree.reset_all_to_defaults()
+        dialog.widget("player/keymap").reset_all()
         dialog.save_settings()
 
         assert settings.get("player/keymap") == KeymapOverrides({})

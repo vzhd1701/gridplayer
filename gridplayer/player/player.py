@@ -46,7 +46,7 @@ from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.player.managers.window_state import WindowStateManager
 from gridplayer.player.managers.ytdlp_update import YtdlpUpdateManager
 from gridplayer.player.managers.zoom_select import ZoomSelectManager
-from gridplayer.player.wiring import Declarations, current_platform
+from gridplayer.player.wiring import PLATFORMS, Declarations, current_platform
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import CAPTION_AS_BACKGROUND
 
@@ -96,6 +96,35 @@ MANAGERS: tuple[type[ManagerBase], ...] = (
     MacOSFileOpenManager,
     InstanceListenerManager,
 )
+
+
+# those registered: plugins'
+_registered: list[type[ManagerBase]] = []
+
+
+def register(manager: type[ManagerBase]) -> None:
+    """One more, a plugin's. Before the player is made.
+
+    It is made before the actions, which look up their commands as they are
+    made, so it can't be `after` them or anything later; and on every
+    system, or its actions would name what isn't there."""
+
+    if manager.platforms != frozenset(PLATFORMS):
+        raise ValueError(f"{manager.name} is not for every system")
+
+    known = _with_registered(*_registered, manager)
+    order = made_order(known, known)
+    if order.index(manager) > order.index(ActionsManager):
+        raise ValueError(f"{manager.name} is made after the actions")
+
+    _registered.append(manager)
+
+
+def _with_registered(*registered: type[ManagerBase]) -> list[type[ManagerBase]]:
+    """The player's managers and these, right before the actions."""
+
+    at = MANAGERS.index(ActionsManager)
+    return [*MANAGERS[:at], *registered, *MANAGERS[at:]]
 
 
 def made_order(
@@ -148,8 +177,9 @@ def declared(platform: str) -> Declarations:
     """The managers a player is made of on `platform`, what they connect
     and which filter events: see docs/wiring/MANAGERS.md for all of it."""
 
-    on_platform = [m for m in MANAGERS if platform in m.platforms]
-    managers = {m.name: m for m in made_order(on_platform, MANAGERS)}
+    known = _with_registered(*_registered)
+    on_platform = [m for m in known if platform in m.platforms]
+    managers = {m.name: m for m in made_order(on_platform, known)}
 
     return Declarations(
         managers=managers,

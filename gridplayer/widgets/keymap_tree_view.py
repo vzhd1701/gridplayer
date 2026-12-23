@@ -55,9 +55,11 @@ from gridplayer.utils.keymap import (
     DragProblem,
     KeymapOverrides,
     MouseButtonSequence,
+    default_keymap,
     default_shortcuts,
     drag_problem,
     key_sequence_from_event,
+    merge_keymap,
     normalize_shortcut,
     normalize_shortcuts,
     shares_keys,
@@ -1692,6 +1694,10 @@ class KeymapEditor(QWidget):
         self._filter_before_search: str | None = None
         self._filter_by_search = ""
 
+        # as given, for what it sets of actions the table hasn't got: a
+        # plugin's that is off, a newer version's, one in no menu
+        self._overrides = KeymapOverrides({})
+
         self._build_ui()
         self._connect_signals()
         self._update_status()
@@ -1797,8 +1803,26 @@ class KeymapEditor(QWidget):
         return self.tree.get_bindings()
 
     def get_sparse_bindings(self) -> KeymapOverrides:
-        """Deduped overrides only — ready to persist as ``player/keymap``."""
-        return sparse_overrides(self.get_bindings())
+        """Deduped overrides only — ready to persist as ``player/keymap``.
+
+        With those of actions not shown, but for a shortcut one shown has
+        now: seen here, it is that one's.
+        """
+        bindings = self.get_bindings()
+        taken = {key for keys in bindings.values() for key in keys}
+        not_shown = {
+            action_id: [key for key in normalize_shortcuts(keys) if key not in taken]
+            for action_id, keys in self._overrides.items()
+            if action_id not in bindings
+        }
+
+        return KeymapOverrides({**not_shown, **sparse_overrides(bindings).root})
+
+    def set_overrides(self, overrides: KeymapOverrides):
+        """The table as ``player/keymap`` has it."""
+
+        self._overrides = overrides
+        self.set_bindings(merge_keymap(default_keymap(), overrides))
 
     def set_bindings(self, bindings: dict[str, list[str]]):
         self.tree.set_bindings(bindings)
@@ -1996,7 +2020,13 @@ class KeymapEditor(QWidget):
             is_destructive=True,
         )
         if is_reset:
-            self.tree.reset_all_to_defaults()
+            self.reset_all()
+
+    def reset_all(self):
+        """Every shortcut, those of actions not shown too."""
+
+        self._overrides = KeymapOverrides({})
+        self.tree.reset_all_to_defaults()
 
     def _on_bindings_changed(self):
         self._update_status()

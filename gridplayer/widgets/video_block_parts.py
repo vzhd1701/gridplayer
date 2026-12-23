@@ -1,5 +1,6 @@
 """The parts of a VideoBlock: the one place that lists them."""
 
+import inspect
 from typing import get_type_hints
 
 from gridplayer.widgets.video_block_audio import AudioControl
@@ -68,7 +69,38 @@ class VideoBlockParts:
         return tuple(parts)
 
 
+# those registered: plugins'
+_registered: dict[str, type[VideoBlockPart]] = {}
+
+
+def register(name: str, part_class: type[VideoBlockPart]) -> None:
+    """One more part of every block, a plugin's, made after the block's own.
+    Before the first block is made."""
+
+    # imports this module
+    from gridplayer.widgets.video_block import VideoBlock
+
+    is_taken = name in part_classes() or hasattr(VideoBlock, name)
+    if is_taken or name in _names_in_code_of(VideoBlock):
+        raise ValueError(f"A video block has a {name!r} already")
+
+    _registered[name] = part_class
+
+
+def _names_in_code_of(cls: type) -> set[str]:
+    """Every name its methods use, with what they keep on `self`, which the
+    class itself doesn't have."""
+
+    methods = (inspect.unwrap(m) for m in vars(cls).values() if callable(m))
+    return {
+        name
+        for method in methods
+        if inspect.isfunction(method)
+        for name in method.__code__.co_names
+    }
+
+
 def part_classes() -> dict[str, type[VideoBlockPart]]:
     """The class of each part, by the name the block keeps it under."""
 
-    return get_type_hints(VideoBlockParts)
+    return {**get_type_hints(VideoBlockParts), **_registered}

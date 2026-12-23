@@ -2,7 +2,9 @@
 and command. One module per domain, each `[ALL]` action after the one for a
 single video; `params/menu.py` says where each is shown."""
 
+from collections.abc import Mapping
 from types import MappingProxyType
+from typing import Any
 
 from gridplayer.params.actions.audio import AUDIO_ACTIONS
 from gridplayer.params.actions.bookmarks import BOOKMARKS_ACTIONS
@@ -53,11 +55,21 @@ DOMAINS = MappingProxyType(
     }
 )
 
-# every action, by its id, as the keymap has it
-ACTIONS = MappingProxyType(
-    {
-        action_id: action
-        for domain in DOMAINS.values()
-        for action_id, action in domain.items()
-    }
-)
+_actions: dict[str, dict[str, Any]] = {
+    action_id: action
+    for domain in DOMAINS.values()
+    for action_id, action in domain.items()
+}
+
+# every action, by its id, as the keymap has it, those registered too
+ACTIONS: MappingProxyType[str, dict[str, Any]] = MappingProxyType(_actions)
+
+
+def register(actions: Mapping[str, dict[str, Any]]) -> None:
+    """More of them, a plugin's; `params.menu.register` puts them in the menu."""
+
+    taken = _actions.keys() & actions.keys()
+    if taken:
+        raise ValueError(f"There is an action {sorted(taken)} already")
+
+    _actions.update(actions)

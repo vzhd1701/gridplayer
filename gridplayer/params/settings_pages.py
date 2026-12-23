@@ -495,3 +495,19 @@ PAGES = (
         ),
     ),
 )
+
+
+def register(page: Page, *, after: str) -> None:
+    """One more page, a plugin's: after the one named by its id, in the same
+    group."""
+
+    if any(p.id == page.id for group in PAGES for p in group.pages):
+        raise ValueError(f"There is a page {page.id!r} already")
+
+    for group in PAGES:
+        for index, other in enumerate(group.pages, 1):
+            if other.id == after:
+                group.pages = (*group.pages[:index], page, *group.pages[index:])
+                return
+
+    raise ValueError(f"No page {after!r} to put {page.id!r} after")

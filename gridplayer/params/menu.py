@@ -1,7 +1,9 @@
+from collections.abc import Sequence
 from types import MappingProxyType
 from typing import Any
 
 from gridplayer.params.action_ids import ratio_id, template_id
+from gridplayer.params.actions import ACTIONS
 from gridplayer.params.actions.audio import EQUALIZER_ITEMS, LEVELLING_ITEMS
 from gridplayer.params.actions.playback import PICTURE_TIME_ITEMS
 from gridplayer.params.static import (
@@ -1095,3 +1097,39 @@ SECTIONS = MappingProxyType(
         ],
     }
 )
+
+
+def register(items: Sequence, *, after: str) -> None:
+    """More items, a plugin's: after the first there is of the action or the
+    submenu named, in the same menu."""
+
+    unknown = [i for i in items if i != "---" and i not in ACTIONS]
+    if unknown:
+        raise ValueError(f"No action {unknown} to put in the menu")
+
+    for section in SECTIONS.values():
+        added = _with_items(section, items, after)
+        if added is not None:
+            section[:] = added
+            return
+
+    raise ValueError(f"The menu has no {after!r} to put {list(items)} after")
+
+
+def _with_items(menu: Sequence, items: Sequence, after: str) -> list | None:
+    """A section or a submenu with the items put in, None if `after` isn't
+    in it."""
+
+    for index, item in enumerate(menu):
+        is_submenu = isinstance(item, tuple)
+
+        if (item[0] if is_submenu else item) == after:
+            return [*menu[: index + 1], *items, *menu[index + 1 :]]
+
+        if is_submenu:
+            # past its own name
+            added = _with_items(item[1:], items, after)
+            if added is not None:
+                return [*menu[:index], (item[0], *added), *menu[index + 1 :]]
+
+    return None
