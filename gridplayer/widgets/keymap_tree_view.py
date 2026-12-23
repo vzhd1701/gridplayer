@@ -1803,20 +1803,40 @@ class KeymapEditor(QWidget):
         return self.tree.get_bindings()
 
     def get_sparse_bindings(self) -> KeymapOverrides:
-        """Deduped overrides only — ready to persist as ``player/keymap``.
+        """Deduped overrides only — ready to persist as ``player/keymap``,
+        with those of actions not shown."""
 
-        With those of actions not shown, but for a shortcut one shown has
-        now: seen here, it is that one's.
-        """
+        return KeymapOverrides(
+            {**self._not_shown(), **sparse_overrides(self.get_bindings()).root}
+        )
+
+    def _not_shown(self) -> dict[str, list[str]]:
+        """What is set for actions the table hasn't got, but for a shortcut
+        one shown has now: seen here, it is that one's."""
+
         bindings = self.get_bindings()
-        taken = {key for keys in bindings.values() for key in keys}
-        not_shown = {
-            action_id: [key for key in normalize_shortcuts(keys) if key not in taken]
+        # one that shares its keys takes none (see shares_keys)
+        taken = {
+            (shares_keys(action_id), key)
+            for action_id, keys in bindings.items()
+            for key in keys
+        }
+
+        return {
+            action_id: [
+                key
+                for key in normalize_shortcuts(keys)
+                if (shares_keys(action_id), key) not in taken
+            ]
             for action_id, keys in self._overrides.items()
             if action_id not in bindings
         }
 
-        return KeymapOverrides({**not_shown, **sparse_overrides(bindings).root})
+    def _modified_count(self) -> int:
+        """How many actions are not at their defaults, those not shown too:
+        Reset All is for them as well."""
+
+        return self.tree.modified_count() + len(self._not_shown())
 
     def set_overrides(self, overrides: KeymapOverrides):
         """The table as ``player/keymap`` has it."""
@@ -1829,7 +1849,7 @@ class KeymapEditor(QWidget):
         self._update_status()
 
     def is_modified(self) -> bool:
-        return self.tree.modified_count() > 0
+        return self._modified_count() > 0
 
     # -- context menu -------------------------------------------------------
 
@@ -2008,7 +2028,7 @@ class KeymapEditor(QWidget):
         self.tree.set_action_shortcuts(action_id, list(defaults))
 
     def _on_reset_all(self):
-        if self.tree.modified_count() == 0:
+        if not self.is_modified():
             return
 
         is_reset = QCustomMessageBox.confirm(
@@ -2054,7 +2074,7 @@ class KeymapEditor(QWidget):
         self.filter_edit.setText(text)
 
     def _update_status(self):
-        count = self.tree.modified_count()
+        count = self._modified_count()
         if count:
             self.status_label.setText(
                 #: word it so it fits any number: the app has no plural forms

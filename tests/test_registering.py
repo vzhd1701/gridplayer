@@ -287,6 +287,26 @@ class TestShortcutsOfWhatIsNotThere:
 
         assert editor.value().root == {}
 
+    def test_with_nothing_else_set_they_can_be_reset(self):
+        editor = self._editor()
+        editor.set_value(KeymapOverrides({"trial.go": ["F9"]}))
+        assert editor.widget.reset_all_btn.isEnabled()
+
+        editor.widget.reset_all()
+
+        assert not editor.widget.reset_all_btn.isEnabled()
+
+    def test_a_key_that_can_be_shared_is_not_taken(self):
+        """Show Big's own, which another action can have too: given to this
+        one, it was taken from Single Mode's, and that saved."""
+
+        editor = self._editor()
+        saved = {"trial.go": ["Double Click"], "single_mode.toggle": []}
+        editor.set_value(KeymapOverrides(saved))
+        assert "Double Click" in editor.widget.get_bindings()["single_mode.show_big"]
+
+        assert editor.value().root == saved
+
     def test_one_of_an_action_in_no_menu_is_kept(self):
         actions.register({"trial.go": ACTION})
         editor = self._editor()
