@@ -59,7 +59,8 @@ def _date(path: Path) -> int:
 
     try:
         return path.stat().st_mtime_ns
-    except FileNotFoundError:
+    # Windows may refuse one being deleted rather than not find it
+    except OSError:
         return 0
 
 

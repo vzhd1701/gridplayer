@@ -213,6 +213,24 @@ class TestWhichPlayerTakesIt:
         assert not first.is_this()
         late.stop()
 
+    @pytest.mark.parametrize("error", [FileNotFoundError, PermissionError])
+    def test_another_closing_as_it_is_looked_at(self, players, monkeypatch, error):
+        """Held still, and its file gone or refused a moment later."""
+
+        first, second = players
+        self._used_at(first, 100)
+        stat = Path.stat
+
+        def stat_as_it_goes(path, **kwargs):
+            if path == second._file.path:
+                raise error
+            return stat(path, **kwargs)
+
+        monkeypatch.setattr(Path, "stat", stat_as_it_goes)
+        monkeypatch.setattr(last_used_module, "is_held_elsewhere", lambda _path: True)
+
+        assert first.is_this()
+
     def test_switched_off_it_is_not_held_by_being_used(self, players):
         first, second = players
         second.stop()
