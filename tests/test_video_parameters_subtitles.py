@@ -235,6 +235,7 @@ def _manager(blocks: list) -> VideoParametersManager:
     app = app_of(
         active_block={"block": blocks[0]},
         grid=grid_of(blocks),
+        tiles={"are_stacked": lambda: False},
         video_blocks=nothing_synced(),
     )
     manager = VideoParametersManager(context=ctx, app=app, parent=player)

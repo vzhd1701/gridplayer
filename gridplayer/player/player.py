@@ -39,6 +39,7 @@ from gridplayer.player.managers.single_mode import SingleModeManager
 from gridplayer.player.managers.snapshots import SnapshotsManager
 from gridplayer.player.managers.stream_proxy import StreamProxyManager
 from gridplayer.player.managers.tile_edit import TileEditManager
+from gridplayer.player.managers.tiles import TilesManager
 from gridplayer.player.managers.tray import TrayManager
 from gridplayer.player.managers.update_check import UpdateCheckManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
@@ -60,6 +61,7 @@ MANAGERS: tuple[type[ManagerBase], ...] = (
     WindowStateManager,
     VideoBlocksManager,
     GridManager,
+    TilesManager,
     GridTemplatesManager,
     GridLinesManager,
     FreeTilesManager,

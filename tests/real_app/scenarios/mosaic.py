@@ -49,7 +49,7 @@ def _in_place(d) -> bool:
 
 
 def _is_locked(d, name) -> bool:
-    return d.managers.grid.is_tile_locked(_by_name(d, name).video_id)
+    return d.managers.tiles.is_locked(_by_name(d, name).video_id)
 
 
 def _landing(d):
@@ -158,7 +158,7 @@ def scenario(d):
     # a, by its middle, toward the bottom right corner: with Pull to Edge
     # off, it lands where it is let go of
     d.act(d.cells[0], "tiles.pull.off")
-    d.check("Pull to Edge off", d.ask("grid.is_tile_pull", TilePull.OFF))
+    d.check("Pull to Edge off", d.ask("tiles.is_pull", TilePull.OFF))
     a = _rects(d)["a.mp4"]
     start = _at(d, a.center_x, a.center_y)
 

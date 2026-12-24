@@ -119,154 +119,171 @@ calls  set_video_decoding_stopped                   window_state
 `GridManager`
 
 ```text
-does   grid.arrange_tiles            actions: func 1
-does   grid.ask_fixed_size           actions: func 2
-does   grid.ask_size                 actions: func 1
-does   grid.fill_tile_space          actions: func 1
-does   grid.fit_lines                actions: func 1
-does   grid.fit_tile_to_video        actions: func 1
-does   grid.fit_tiles_to_window      actions: func 1
-does   grid.lock_tile                actions: func 1
-does   grid.make_room                actions: func 1
-does   grid.redo                     actions: func 1
-does   grid.reset_cell_size          actions: func 1
-does   grid.reset_lines              actions: func 1
-does   grid.reset_sizes              actions: func 1
-does   grid.set_crop                 actions: func 6
-does   grid.set_mode                 actions: func 5
-does   grid.set_template             actions: func 6
-does   grid.set_tile_crop            actions: func 6
-does   grid.set_tile_overlap         actions: func 3
-does   grid.set_tile_pull            actions: func 3
-does   grid.set_tile_resize          actions: func 2
-does   grid.shuffle                  actions: func 1
-does   grid.stack_tile               actions: func 2
-does   grid.step_cell                actions: func 6
-does   grid.toggle_fit               actions: func 1
-does   grid.toggle_link              actions: func 1
-does   grid.toggle_match_shapes      actions: func 1
-does   grid.toggle_preallocate       actions: func 1
-does   grid.toggle_reorder           actions: func 2
-does   grid.toggle_tile_animate      actions: func 1
-does   grid.toggle_tile_ask_arrange  actions: func 1
-does   grid.toggle_tile_auto_lock    actions: func 1
-does   grid.undo                     actions: func 1
-does   grid.unlock_all_tiles         actions: func 1
-asks   grid.are_lines_moved          actions: enable_if 1
-asks   grid.are_tiles_stacked        actions: show_if 3
-asks   grid.can_fill_tile_space      actions: enable_if 1
-asks   grid.can_fit_lines            actions: enable_if 1
-asks   grid.can_fit_tile_to_video    actions: enable_if 1
-asks   grid.can_lock_tile            actions: enable_if 1
-asks   grid.can_make_room            actions: enable_if 1
-asks   grid.can_redo                 actions: enable_if 1
-asks   grid.can_shape_cell           actions: show_if 4
-asks   grid.can_size_cell            actions: show_if 3
-asks   grid.can_stack_tile           actions: enable_if 2
-asks   grid.can_step_cell            actions: enable_if 6
-asks   grid.can_undo                 actions: enable_if 1
-asks   grid.get_fixed_size           actions: value_getter 1
-asks   grid.get_size                 actions: value_getter 1
-asks   grid.has_locked_tiles         actions: enable_if 1
-asks   grid.is_any_cell_sized        actions: enable_if 1
-asks   grid.is_cell_sized            actions: enable_if 1
-asks   grid.is_crop                  actions: check_if 6
-asks   grid.is_fit                   actions: check_if 1
-asks   grid.is_free                  actions: show_if 19, inline_if 1, toggle 1
-asks   grid.is_link                  actions: check_if 1
-asks   grid.is_match_shapes          actions: check_if 1
-asks   grid.is_mode                  actions: check_if 6, show_if 36, inline_if 1, toggle 2
-asks   grid.is_preallocate           actions: check_if 1
-asks   grid.is_reorder               actions: check_if 2
-asks   grid.is_size_auto             actions: enable_if 1
-asks   grid.is_template              actions: check_if 6
-asks   grid.is_tile_animate          actions: check_if 1
-asks   grid.is_tile_ask_arrange      actions: check_if 1
-asks   grid.is_tile_auto_lock        actions: check_if 1
-asks   grid.is_tile_crop             actions: check_if 6
-asks   grid.is_tile_locked           actions: check_if 1
-asks   grid.is_tile_overlap          actions: check_if 3
-asks   grid.is_tile_pull             actions: check_if 3
-asks   grid.is_tile_resize           actions: check_if 2
-fill_tile_space                      code: widgets/video_block_cell_size
-fit_tile_to_video                    code: widgets/video_block_cell_size
-is_grid_cell_steppable               code: widgets/video_block_cell_size
-is_tile_fittable                     code: widgets/video_block_cell_size
-is_tile_locked                       code: widgets/video_block_cell_size
-is_tile_space_fillable               code: widgets/video_block_cell_size
-lock_tile                            code: widgets/video_block_cell_size
-step_grid_cell                       code: widgets/video_block_cell_size
-calls  add_video_after               duplicate
-calls  add_videos_to_layout          bookmarks, lists
-calls  apply_grid_config             playlist, settings
-calls  are_tiles_stackable           video_parameters
-calls  begin_grid_change             free_tiles, grid_edit, grid_lines, layout_drag, tile_edit
-calls  bring_free_tile_to_front      free_tiles, tile_edit
-calls  can_place_grid_cell           grid_edit
-calls  can_redo                      grid_edit, tile_edit
-calls  can_resize_fixed_grid         grid_edit
-calls  can_set_grid_cell_span        grid_edit
-calls  can_undo                      grid_edit, tile_edit
-calls  cancel_grid_change            free_tiles, tile_edit
-calls  cell_count                    single_mode
-calls  cmd_apply_grid_template       grid_templates
-calls  cmd_arrange_tiles             tile_edit
-calls  cmd_fit_grid_lines            grid_edit
-calls  cmd_fit_tiles_to_window       tile_edit
-calls  cmd_layout_drop               add_videos, drag_n_drop, tile_edit
-calls  cmd_place_grid_cell           grid_edit
-calls  cmd_reset_grid_lines          grid_edit
-calls  cmd_resize_fixed_grid         grid_edit
-calls  cmd_set_grid_cell_span        grid_edit
-calls  cmd_set_grid_mode             layout_edit, tile_edit
-calls  cmd_set_tile_crop             tile_edit
-calls  cmd_set_tile_resize           tile_edit
-calls  cmd_shuffle_layout            playlist
-calls  cmd_switch_is_grid_reorder    tile_edit
-calls  end_grid_change               free_tiles, grid_edit, grid_lines, layout_drag, tile_edit
-calls  free_capacity                 add_videos, closed_videos, duplicate
-calls  free_page                     free_tiles, tile_edit
-calls  free_tile_landing             free_tiles, tile_edit
-calls  get_cell_at                   drag_n_drop, menu
-calls  grid_area                     grid_edit, grid_lines
-calls  grid_cell_room                grid_edit
-calls  grid_cell_span                grid_edit
-calls  grid_drop_mode                drag_n_drop
-calls  grid_lines                    grid_edit
-calls  grid_state                    grid_edit, playlist, settings, snapshots
-calls  grid_template_now             grid_templates
-calls  is_fixed                      grid_edit, grid_templates, layout_edit
-calls  is_free                       free_tiles, grid_edit, layout_edit, tile_edit
-calls  is_grid_cell_shapable         grid_edit
-calls  is_grid_lines_fittable        grid_edit
-calls  is_grid_lines_moved           grid_edit
-calls  is_grid_shaped_as             grid_templates
-calls  is_mode                       free_tiles, grid_edit, tile_edit
-calls  is_reordered                  tile_edit
-calls  is_tile_animate               tile_edit
-calls  is_tile_auto_lock             tile_edit
-calls  is_tiles_stacked              video_parameters
-calls  layout_order                  active_block, bookmarks, lists, locations, playlist, single_mode, snapshots, video_parameters
-calls  lock_free_tile                tile_edit
-calls  make_grid_fixed               grid_edit
-calls  movable_lines                 grid_lines
-calls  place_of                      closed_videos
-calls  put_back_videos               closed_videos
-calls  set_add_anchor                menu
-calls  set_free_tiles                free_tiles, tile_edit
-calls  set_grid_editing              grid_edit
-calls  set_grid_weights              grid_edit, grid_lines
-calls  set_tile_overlap              tile_edit
-calls  set_tile_pull                 tile_edit
-calls  stack_free_tile               tile_edit
-calls  stack_free_tiles              video_parameters
-calls  strip_held_video_at           active_block
-calls  tile_crop                     tile_edit
-calls  tile_overlap                  free_tiles, tile_edit
-calls  tile_pull                     tile_edit
-calls  tile_resize                   tile_edit
-calls  toggle_tile_animate           tile_edit
-calls  toggle_tile_auto_lock         tile_edit
+does   grid.ask_fixed_size         actions: func 2
+does   grid.ask_size               actions: func 1
+does   grid.fit_lines              actions: func 1
+does   grid.redo                   actions: func 1
+does   grid.reset_cell_size        actions: func 1
+does   grid.reset_lines            actions: func 1
+does   grid.reset_sizes            actions: func 1
+does   grid.set_crop               actions: func 6
+does   grid.set_mode               actions: func 5
+does   grid.set_template           actions: func 6
+does   grid.set_tile_crop          actions: func 6
+does   grid.set_tile_resize        actions: func 2
+does   grid.shuffle                actions: func 1
+does   grid.step_cell              actions: func 6
+does   grid.toggle_fit             actions: func 1
+does   grid.toggle_link            actions: func 1
+does   grid.toggle_match_shapes    actions: func 1
+does   grid.toggle_preallocate     actions: func 1
+does   grid.toggle_reorder         actions: func 2
+does   grid.undo                   actions: func 1
+asks   grid.are_lines_moved        actions: enable_if 1
+asks   grid.can_fit_lines          actions: enable_if 1
+asks   grid.can_redo               actions: enable_if 1
+asks   grid.can_shape_cell         actions: show_if 4
+asks   grid.can_size_cell          actions: show_if 3
+asks   grid.can_step_cell          actions: enable_if 6
+asks   grid.can_undo               actions: enable_if 1
+asks   grid.get_fixed_size         actions: value_getter 1
+asks   grid.get_size               actions: value_getter 1
+asks   grid.is_any_cell_sized      actions: enable_if 1
+asks   grid.is_cell_sized          actions: enable_if 1
+asks   grid.is_crop                actions: check_if 6
+asks   grid.is_fit                 actions: check_if 1
+asks   grid.is_free                actions: show_if 19, inline_if 1, toggle 1
+asks   grid.is_link                actions: check_if 1
+asks   grid.is_match_shapes        actions: check_if 1
+asks   grid.is_mode                actions: check_if 6, show_if 36, inline_if 1, toggle 2
+asks   grid.is_preallocate         actions: check_if 1
+asks   grid.is_reorder             actions: check_if 2
+asks   grid.is_size_auto           actions: enable_if 1
+asks   grid.is_template            actions: check_if 6
+asks   grid.is_tile_crop           actions: check_if 6
+asks   grid.is_tile_resize         actions: check_if 2
+is_grid_cell_steppable             code: widgets/video_block_cell_size
+step_grid_cell                     code: widgets/video_block_cell_size
+calls  add_video_after             duplicate
+calls  add_videos_to_layout        bookmarks, lists
+calls  apply_grid_config           playlist, settings
+calls  area_size                   tiles
+calls  arrange_tiles               tiles
+calls  ask_to_arrange              tiles
+calls  begin_grid_change           free_tiles, grid_edit, grid_lines, layout_drag, tile_edit
+calls  can_place_grid_cell         grid_edit
+calls  can_redo                    grid_edit, tile_edit
+calls  can_resize_fixed_grid       grid_edit
+calls  can_set_grid_cell_span      grid_edit
+calls  can_undo                    grid_edit, tile_edit
+calls  cancel_grid_change          free_tiles, tile_edit
+calls  cell_count                  single_mode
+calls  cmd_apply_grid_template     grid_templates
+calls  cmd_fit_grid_lines          grid_edit
+calls  cmd_layout_drop             add_videos, drag_n_drop, tile_edit
+calls  cmd_place_grid_cell         grid_edit
+calls  cmd_reset_grid_lines        grid_edit
+calls  cmd_resize_fixed_grid       grid_edit
+calls  cmd_set_grid_cell_span      grid_edit
+calls  cmd_set_grid_mode           layout_edit, tile_edit
+calls  cmd_set_tile_crop           tile_edit
+calls  cmd_set_tile_resize         tile_edit
+calls  cmd_shuffle_layout          playlist
+calls  cmd_switch_is_grid_reorder  tile_edit
+calls  end_grid_change             free_tiles, grid_edit, grid_lines, layout_drag, tile_edit
+calls  free_capacity               add_videos, closed_videos, duplicate
+calls  free_page                   free_tiles, tile_edit
+calls  free_tile_landing           free_tiles, tile_edit
+calls  get_cell_at                 drag_n_drop, menu
+calls  grid_area                   grid_edit, grid_lines
+calls  grid_cell_room              grid_edit
+calls  grid_cell_span              grid_edit
+calls  grid_drop_mode              drag_n_drop
+calls  grid_lines                  grid_edit
+calls  grid_state                  grid_edit, playlist, settings, snapshots
+calls  grid_template_now           grid_templates
+calls  is_fixed                    grid_edit, grid_templates, layout_edit
+calls  is_free                     free_tiles, grid_edit, layout_edit, tile_edit, tiles
+calls  is_grid_cell_shapable       grid_edit
+calls  is_grid_lines_fittable      grid_edit
+calls  is_grid_lines_moved         grid_edit
+calls  is_grid_shaped_as           grid_templates
+calls  is_mode                     free_tiles, grid_edit, tile_edit, tiles
+calls  is_reordered                tile_edit
+calls  is_shape_known              tiles
+calls  lay_out_again               tiles
+calls  layout_changed              tiles
+calls  layout_order                active_block, bookmarks, lists, locations, playlist, single_mode, snapshots, video_parameters
+calls  make_grid_fixed             grid_edit
+calls  movable_lines               grid_lines
+calls  place_of                    closed_videos
+calls  put_back_videos             closed_videos
+calls  set_add_anchor              menu
+calls  set_free_tiles              free_tiles, tile_edit
+calls  set_grid_editing            grid_edit
+calls  set_grid_weights            grid_edit, grid_lines
+calls  shape_of                    tiles
+calls  strip_held_video_at         active_block
+calls  tile_crop                   tile_edit
+calls  tile_resize                 tile_edit
+calls  tiles                       tiles
+calls  tiles_placed                tiles
+calls  undoable                    tiles
+```
+
+## tiles
+
+`TilesManager`
+
+```text
+does   tiles.arrange             actions: func 1
+does   tiles.fill_space          actions: func 1
+does   tiles.fit_to_video        actions: func 1
+does   tiles.fit_to_window       actions: func 1
+does   tiles.make_room           actions: func 1
+does   tiles.set_overlap         actions: func 3
+does   tiles.set_pull            actions: func 3
+does   tiles.stack               actions: func 2
+does   tiles.toggle_animated     actions: func 1
+does   tiles.toggle_ask_arrange  actions: func 1
+does   tiles.toggle_auto_lock    actions: func 1
+does   tiles.toggle_lock         actions: func 1
+does   tiles.unlock_all          actions: func 1
+asks   tiles.are_stacked         actions: show_if 3
+asks   tiles.can_fill_space      actions: enable_if 1
+asks   tiles.can_fit_to_video    actions: enable_if 1
+asks   tiles.can_lock            actions: enable_if 1
+asks   tiles.can_make_room       actions: enable_if 1
+asks   tiles.can_stack           actions: enable_if 2
+asks   tiles.has_locked          actions: enable_if 1
+asks   tiles.is_animated         actions: check_if 1
+asks   tiles.is_ask_arrange      actions: check_if 1
+asks   tiles.is_auto_lock        actions: check_if 1
+asks   tiles.is_locked           actions: check_if 1
+asks   tiles.is_overlap          actions: check_if 3
+asks   tiles.is_pull             actions: check_if 3
+fill_tile_space                  code: widgets/video_block_cell_size
+fit_tile_to_video                code: widgets/video_block_cell_size
+is_tile_fittable                 code: widgets/video_block_cell_size
+is_tile_locked                   code: widgets/video_block_cell_size
+is_tile_space_fillable           code: widgets/video_block_cell_size
+lock_tile                        code: widgets/video_block_cell_size
+calls  are_stacked               video_parameters
+calls  arrange                   tile_edit
+calls  bring_to_front            free_tiles, tile_edit
+calls  can_stack_any             video_parameters
+calls  fit_to_window             tile_edit
+calls  is_animated               tile_edit
+calls  is_auto_lock              tile_edit
+calls  overlap                   free_tiles, tile_edit
+calls  pull                      tile_edit
+calls  set_locked                tile_edit
+calls  set_overlap               tile_edit
+calls  set_pull                  tile_edit
+calls  stack                     tile_edit
+calls  stack_all                 video_parameters
+calls  toggle_animated           tile_edit
+calls  toggle_auto_lock          tile_edit
 ```
 
 ## grid_templates
@@ -474,7 +491,7 @@ menus  active_block.chapters_menu                actions: menu_generator 1
 menus  active_block.stream_quality_menu          actions: menu_generator 1
 menus  active_block.subtitle_track_menu          actions: menu_generator 1
 menus  active_block.video_track_menu             actions: menu_generator 1
-calls  block                                     actions, delete_file, drag_n_drop, duplicate, grid, lists, locations, menu, single_mode, video_blocks, video_parameters, zoom_select
+calls  block                                     actions, delete_file, drag_n_drop, duplicate, grid, lists, locations, menu, single_mode, tiles, video_blocks, video_parameters, zoom_select
 calls  cmd_active                                actions
 calls  get_video_block_under_mouse               drag_n_drop, pan, zoom_select
 calls  update_active_under_mouse                 layout_drag, single_mode
@@ -581,7 +598,7 @@ asks   single_mode.is_on                           actions: enable_if 1, show_if
 asks   single_mode.is_pause_background_videos      actions: check_if 1
 asks   single_mode.is_strip                        actions: check_if 3, enable_if 5
 asks   single_mode.is_strip_side                   actions: check_if 5
-calls  is_on                                       active_block, drag_n_drop, free_tiles, grid, grid_edit, grid_lines, layout_edit, tile_edit, video_blocks
+calls  is_on                                       active_block, drag_n_drop, free_tiles, grid, grid_edit, grid_lines, layout_edit, tile_edit, tiles, video_blocks
 calls  is_pause_background_videos                  video_blocks
 calls  strip_videos                                grid
 calls  video_shown_alone                           active_block, media_session, playlist

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from PyQt6.QtCore import QObject, QTimer
 
 from gridplayer.params.static import GridMode, TilePull
+from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.layout import Box
 from gridplayer.utils.layout.arrange import (
     ArrangeCache,
@@ -74,6 +75,10 @@ class _Holding:
 
 def _as_boxes(rects: Mapping[str, Rect], width: float, height: float) -> dict[str, Box]:
     return {i: rect.as_box(width, height) for i, rect in rects.items()}
+
+
+def _setting(name: str):
+    return PlaylistSettings().get(f"playlist/{name}")
 
 
 class TileArranger(QObject):
@@ -161,7 +166,7 @@ class TileArranger(QObject):
         is_resizing: bool = False,
     ) -> dict[str, Box] | None:
         """Where Arrange Tiles puts the tiles now, as shares of the area
-        (see GridManager.cmd_arrange_tiles); None if there is no room for
+        (see TilesManager.arrange); None if there is no room for
         them. While a tile is held, the others read as if where they were at
         the start (see _Holding). Reordered as Reorder to Fit is, unless told. In
         Mosaic, the locked tiles give a little where that closes a gap
@@ -486,7 +491,7 @@ class TileArranger(QObject):
         a strip that thin would have the others small in it, or stay empty.
         Not onto a locked tile."""
 
-        reach = TILE_PULL_REACH[self._grid.tile_pull()] if is_pulled else 0
+        reach = TILE_PULL_REACH[_setting("tile_pull")] if is_pulled else 0
         if not reach:
             return put
 
@@ -604,7 +609,7 @@ class TileArranger(QObject):
         shape, a little bigger and more cut with each move near an edge."""
 
         return (
-            holding.video_id in self._tiles.locked or self._grid.is_tile_auto_lock()
+            holding.video_id in self._tiles.locked or _setting("tile_auto_lock")
         ) and not self._is_sized_by_hand(holding)
 
     def _stretched_to_edges(
@@ -706,7 +711,7 @@ class TileArranger(QObject):
         if is_placed and holding.has_room:
             self._arranged_now()
             is_sized = self._is_sized_by_hand(holding)
-            if is_sized or self._grid.is_tile_auto_lock():
+            if is_sized or _setting("tile_auto_lock"):
                 self._tiles.set_locked(holding.video_id, True)
             if not is_sized:
                 self._keep_give(holding, width, height)

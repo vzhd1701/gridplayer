@@ -218,8 +218,8 @@ def scenario(d):
     choice.setCurrentIndex(choice.findData(TileOverlap.ON))
     d.check(
         "set to On",
-        d.managers.grid.tile_overlap() == TileOverlap.ON,
-        d.managers.grid.tile_overlap(),
+        d.managers.tiles.overlap() == TileOverlap.ON,
+        d.managers.tiles.overlap(),
     )
 
     # a second click on its button closes it, and opens no other

@@ -80,7 +80,7 @@ def scenario(d):
     _set(d, "c.mp4", C)
 
     for overlap in TileOverlap:
-        d.managers.grid.set_tile_overlap(overlap)
+        d.managers.tiles.set_overlap(overlap)
         _set(d, "a.mp4", A)
         _drag(d, _at(d, 120, 70), _at(d, 260, 70))
         rects = _rects(d)

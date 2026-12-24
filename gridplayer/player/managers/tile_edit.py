@@ -35,8 +35,8 @@ class TileEditManager(LayoutEditManager):
         editor = TileEditor(
             drag_of=self._app.free_tiles.tile_drag_of,
             settings=TileSettings(
-                overlap=self._app.grid.tile_overlap,
-                set_overlap=self._app.grid.set_tile_overlap,
+                overlap=self._app.tiles.overlap,
+                set_overlap=self._app.tiles.set_overlap,
                 resize=self._app.grid.tile_resize,
                 set_resize=self._app.grid.cmd_set_tile_resize,
                 crop=self._app.grid.tile_crop,
@@ -48,11 +48,11 @@ class TileEditManager(LayoutEditManager):
                 set_snapping=self._set_snapping,
                 snaps=self._app.free_tiles.tile_snaps,
                 set_snaps=self._app.free_tiles.set_tile_snaps,
-                pull=self._app.grid.tile_pull,
-                set_pull=self._app.grid.set_tile_pull,
-                is_animated=self._app.grid.is_tile_animate,
+                pull=self._app.tiles.pull,
+                set_pull=self._app.tiles.set_pull,
+                is_animated=self._app.tiles.is_animated,
                 set_animated=self._set_animated,
-                is_auto_lock=self._app.grid.is_tile_auto_lock,
+                is_auto_lock=self._app.tiles.is_auto_lock,
                 set_auto_lock=self._set_auto_lock,
             ),
             swap_key=drop_switch_modifier,
@@ -62,21 +62,19 @@ class TileEditManager(LayoutEditManager):
             parent=self.parent(),
         )
         editor.tiles_changed.connect(self._refreshing(self._app.grid.set_free_tiles))
-        editor.front_requested.connect(
-            self._refreshing(self._app.grid.bring_free_tile_to_front)
-        )
+        editor.front_requested.connect(self._refreshing(self._app.tiles.bring_to_front))
         editor.change_started.connect(self._app.grid.begin_grid_change)
         editor.change_finished.connect(self._refreshing(self._app.grid.end_grid_change))
         # the tiles as they were: nothing to undo
         editor.change_cancelled.connect(
             self._refreshing(self._app.grid.cancel_grid_change)
         )
-        editor.stack_requested.connect(self._refreshing(self._app.grid.stack_free_tile))
-        editor.lock_requested.connect(self._refreshing(self._app.grid.lock_free_tile))
+        editor.stack_requested.connect(self._refreshing(self._app.tiles.stack))
+        editor.lock_requested.connect(self._refreshing(self._app.tiles.set_locked))
         editor.close_requested.connect(self._close_video)
         editor.swap_requested.connect(self._swap)
-        editor.arrange_requested.connect(self._app.grid.cmd_arrange_tiles)
-        editor.fit_requested.connect(self._app.grid.cmd_fit_tiles_to_window)
+        editor.arrange_requested.connect(self._app.tiles.arrange)
+        editor.fit_requested.connect(self._app.tiles.fit_to_window)
         self._open(editor, switched_from)
 
     def refresh(self):
@@ -104,12 +102,12 @@ class TileEditManager(LayoutEditManager):
         self._editor.set_tiles(page.tiles, names, landing)
 
     def _set_animated(self, is_animated: bool):
-        if self._app.grid.is_tile_animate() != is_animated:
-            self._app.grid.toggle_tile_animate()
+        if self._app.tiles.is_animated() != is_animated:
+            self._app.tiles.toggle_animated()
 
     def _set_auto_lock(self, is_auto_lock: bool):
-        if self._app.grid.is_tile_auto_lock() != is_auto_lock:
-            self._app.grid.toggle_tile_auto_lock()
+        if self._app.tiles.is_auto_lock() != is_auto_lock:
+            self._app.tiles.toggle_auto_lock()
 
     def _set_snapping(self, is_snapping: bool):
         if self._app.grid_lines.is_snapping() != is_snapping:

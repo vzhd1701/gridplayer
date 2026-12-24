@@ -19,7 +19,6 @@ from gridplayer.params.static import (
     GridMode,
     GridTemplate,
     TileOverlap,
-    TilePull,
     TileResize,
 )
 from gridplayer.player.managers.base import ManagerBase
@@ -160,7 +159,7 @@ class GridManager(ManagerBase):
         self._fitted: tuple[tuple, Weights] | None = None
 
         # the grid as it was before each change made to it, and as it was
-        # before each undone, to undo or redo (see _undoable)
+        # before each undone, to undo or redo (see undoable)
         self._undo: list[GridState] = []
         self._redo: list[GridState] = []
         # as it was when a change made over time began (see
@@ -216,21 +215,8 @@ class GridManager(ManagerBase):
             "set_template": self.cmd_set_grid_template,
             "undo": self.cmd_undo_grid,
             "redo": self.cmd_redo_grid,
-            "arrange_tiles": self.cmd_arrange_tiles,
             "set_tile_crop": self.cmd_set_tile_crop,
-            "fit_tiles_to_window": self.cmd_fit_tiles_to_window,
             "set_tile_resize": self.cmd_set_tile_resize,
-            "set_tile_overlap": self.set_tile_overlap,
-            "set_tile_pull": self.set_tile_pull,
-            "toggle_tile_animate": self.toggle_tile_animate,
-            "toggle_tile_auto_lock": self.toggle_tile_auto_lock,
-            "toggle_tile_ask_arrange": self.toggle_tile_ask_arrange,
-            "unlock_all_tiles": self.cmd_unlock_all_tiles,
-            "stack_tile": self.cmd_stack_tile,
-            "lock_tile": self.cmd_lock_tile,
-            "fill_tile_space": self.cmd_fill_tile_space,
-            "fit_tile_to_video": self.cmd_fit_tile_to_video,
-            "make_room": self.cmd_make_room,
         }
 
     @property
@@ -259,19 +245,6 @@ class GridManager(ManagerBase):
             "is_free": self.is_free,
             "is_tile_crop": lambda crop: self._tile_crop == crop,
             "is_tile_resize": lambda resize: self._free.resize == resize,
-            "is_tile_overlap": lambda overlap: self.tile_overlap() == overlap,
-            "is_tile_pull": lambda pull: self.tile_pull() == pull,
-            "is_tile_animate": self.is_tile_animate,
-            "is_tile_auto_lock": self.is_tile_auto_lock,
-            "is_tile_ask_arrange": self.is_tile_ask_arrange,
-            "has_locked_tiles": self.has_locked_tiles,
-            "are_tiles_stacked": self.is_tiles_stacked,
-            "can_stack_tile": self.is_tile_stackable,
-            "can_lock_tile": self.is_tile_lockable,
-            "is_tile_locked": self.is_tile_locked,
-            "can_fill_tile_space": self.is_tile_space_fillable,
-            "can_fit_tile_to_video": self.is_tile_fittable,
-            "can_make_room": self.is_tile_room_makeable,
         }
 
     @property
@@ -279,12 +252,6 @@ class GridManager(ManagerBase):
         return {
             "step_grid_cell": self.cmd_step_grid_cell,
             "is_grid_cell_steppable": self.is_grid_cell_steppable,
-            "is_tile_locked": self.is_tile_locked,
-            "lock_tile": self.cmd_lock_tile,
-            "fill_tile_space": self.cmd_fill_tile_space,
-            "is_tile_space_fillable": self.is_tile_space_fillable,
-            "fit_tile_to_video": self.cmd_fit_tile_to_video,
-            "is_tile_fittable": self.is_tile_fittable,
         }
 
     def is_mode(self, mode: GridMode) -> bool:
@@ -356,6 +323,23 @@ class GridManager(ManagerBase):
     @property
     def _show_empties(self):
         return self._is_fixed and self._grid_layout.shows_every_cell
+
+    @property
+    def tiles(self) -> FreeTiles:
+        """Where the tiles of Free Tiles and Mosaic are; none in other modes."""
+
+        return self._free
+
+    def arrange_tiles(self) -> None:
+        """The tiles laid out anew (see TilesManager.arrange), as part of the
+        change going on."""
+
+        self._arranger.arrange()
+
+    def tiles_placed(self) -> None:
+        """Some were by hand: they are no longer as Arrange left them."""
+
+        self._arranger.is_arranged = False
 
     def lay_out_again(self) -> None:
         """The cells there are placed again, where the grid now has them."""
@@ -475,7 +459,7 @@ class GridManager(ManagerBase):
     # --- undo ---
 
     @contextlib.contextmanager
-    def _undoable(self):
+    def undoable(self):
         """A change of the grid made in it can be undone."""
 
         start = self._started()
@@ -592,7 +576,7 @@ class GridManager(ManagerBase):
         Restores do not use this — ``set_grid_state`` keeps cell positions.
         Returns False if the user cancelled a confirmation dialog.
         """
-        with self._undoable():
+        with self.undoable():
             if not self._apply_grid_config(config):
                 return False
 
@@ -775,7 +759,7 @@ class GridManager(ManagerBase):
         if lines is None:
             return
 
-        with self._undoable():
+        with self.undoable():
             self.set_grid_weights(self._fitted_weights(lines))
 
     def is_grid_lines_fittable(self) -> bool:
@@ -802,7 +786,7 @@ class GridManager(ManagerBase):
         return self._fitted[1]
 
     def cmd_reset_grid_lines(self) -> None:
-        with self._undoable():
+        with self.undoable():
             self.set_grid_weights(EVEN)
 
     def shape_of(self, video_id: str) -> float:
@@ -899,7 +883,11 @@ class GridManager(ManagerBase):
         as Arrange left them, it loses nothing but locked tiles with no room
         left around them."""
 
-        if not self._is_free or not self._free.tiles or not self.is_tile_ask_arrange():
+        if (
+            not self._is_free
+            or not self._free.tiles
+            or not PlaylistSettings().get("playlist/tile_ask_arrange")
+        ):
             return True
 
         new = [f"new {index}" for index in range(count)]
@@ -909,11 +897,11 @@ class GridManager(ManagerBase):
         elif not self._free.filled(*self.area_size()).add(new):
             return True
 
-        return self._ask_to_arrange(
+        return self.ask_to_arrange(
             translate("Dialog - Free Tiles", "No room for the new videos.")
         )
 
-    def _ask_to_arrange(self, text: str) -> bool:
+    def ask_to_arrange(self, text: str) -> bool:
         """Whether to arrange all tiles anew. Don't ask again, ticked as
         they are arranged, is for this playlist and those after it."""
 
@@ -968,7 +956,7 @@ class GridManager(ManagerBase):
         if self._mode == mode:
             return
 
-        with self._undoable():
+        with self.undoable():
             self._set_grid_mode(mode)
 
     def _set_grid_mode(self, mode):
@@ -1045,7 +1033,7 @@ class GridManager(ManagerBase):
 
     def _set_flow_option(self, key: str, value) -> None:
         # an option of Auto, by its setting: the playlist's own value
-        with self._undoable():
+        with self.undoable():
             if key == "playlist/grid_link":
                 self._set_linked(value)
             elif key == "playlist/tile_resize":
@@ -1075,7 +1063,7 @@ class GridManager(ManagerBase):
         if not self.is_grid_sized():
             return
 
-        with self._undoable():
+        with self.undoable():
             if self._mode == GridMode.AUTO_SHAPES:
                 self._flow.sizes = {}
             else:
@@ -1112,14 +1100,14 @@ class GridManager(ManagerBase):
         return f"{self._grid_layout.max_cols}x{self._grid_layout.max_rows}"
 
     def cmd_ask_fixed_grid_size(self):
-        with self._undoable():
+        with self.undoable():
             self._ask_and_apply_fixed(include_preallocate=not self._is_fixed)
 
     def cmd_switch_grid_preallocate(self):
         if not self._is_fixed:
             return
 
-        with self._undoable():
+        with self.undoable():
             self._grid_layout.preallocate = not self._grid_layout.preallocate
             if not self._grid_layout.preallocate:
                 self._grid_layout.compact_edges()
@@ -1129,7 +1117,7 @@ class GridManager(ManagerBase):
             self.layout_changed.emit()
 
     def cmd_shuffle_layout(self) -> None:
-        with self._undoable():
+        with self.undoable():
             self._layout.shuffle()
             if self._is_mosaic:
                 # the tiles traded: arranged in the order they now are in
@@ -1214,7 +1202,7 @@ class GridManager(ManagerBase):
             self._warn_no_room()
 
     def _set_shapes_size(self, video_id: str, size: int):
-        with self._undoable():
+        with self.undoable():
             sizes = self._flow.sized()
             sizes.pop(video_id, None)
             if size:
@@ -1248,7 +1236,7 @@ class GridManager(ManagerBase):
         )
 
     def _set_span(self, video_id, rowspan, colspan) -> bool:
-        with self._undoable():
+        with self.undoable():
             if not self._grid_layout.set_span(video_id, rowspan, colspan):
                 return False
             self.layout_changed.emit()
@@ -1264,7 +1252,7 @@ class GridManager(ManagerBase):
             return True
 
         cols, rows = self.grid_dimensions
-        with self._undoable():
+        with self.undoable():
             if not self._apply_fixed(rows, cols, preallocate=False):
                 return False
             self._keep_fixed(rows, cols)
@@ -1305,7 +1293,7 @@ class GridManager(ManagerBase):
         if not self._is_fixed:
             return False
 
-        with self._undoable():
+        with self.undoable():
             if not self._grid_layout.place(video_id, row, col, rowspan, colspan):
                 return False
             self.layout_changed.emit()
@@ -1325,7 +1313,7 @@ class GridManager(ManagerBase):
         if not self.can_resize_fixed_grid(rows, cols):
             return False
 
-        with self._undoable():
+        with self.undoable():
             self._grid_layout.resize(rows, cols)
 
             session = PlaylistSettings()
@@ -1367,7 +1355,7 @@ class GridManager(ManagerBase):
         if extra_ids and not self._confirm_overflow(capacity, len(extra_ids)):
             return
 
-        with self._undoable():
+        with self.undoable():
             self._free.clear()
             self._mode = GridMode.FIXED
             self._grid_layout.apply_template(template, ordered[:capacity])
@@ -1547,36 +1535,6 @@ class GridManager(ManagerBase):
 
         return [(video_id, box) for video_id, box in cells if video_id in live]
 
-    def cmd_arrange_tiles(self) -> None:
-        """The tiles not locked laid out anew around those that are, on a
-        page the shape of the area (see arrange_around): the videos in the
-        order they are read in, row by row for rows and column by column
-        for columns, or with Reorder to Fit in the order that shows them
-        best; each picture cut by up to the Crop Limit to fill the room,
-        and by no more than that does."""
-
-        if not self._is_free:
-            return
-
-        with self._undoable():
-            self._arranger.arrange()
-            self.layout_changed.emit()
-
-    def cmd_fit_tiles_to_window(self) -> None:
-        """The tiles made as big as the window lets them, all together, as
-        they are placed among themselves: no room left around them. Those
-        locked too, as a window made bigger makes them."""
-
-        if self._mode != GridMode.FREE:
-            return
-
-        with self._undoable():
-            self._free.fill(*self.area_size())
-            self._free.fit_to_page()
-            self._arranger.is_arranged = False
-            self._grid.invalidate()
-            self.layout_changed.emit()
-
     def free_tile_landing(self) -> Rect | None:
         """Mosaic: where the tile held would land (see TileArranger)."""
 
@@ -1588,7 +1546,7 @@ class GridManager(ManagerBase):
         video draws into a window of its own: resized on the way, it would
         be shown stretched (see CellLayout), so they jump there."""
 
-        if not self.is_tile_animate():
+        if not PlaylistSettings().get("playlist/tile_animate"):
             return
         still = [
             block
@@ -1641,265 +1599,6 @@ class GridManager(ManagerBase):
         self._arranger.is_arranged = False
         self._arranger.arrange_live(is_pulled)
         self._grid.invalidate()
-
-    def tile_overlap(self) -> TileOverlap:
-        return PlaylistSettings().get("playlist/tile_overlap")
-
-    def tile_pull(self) -> TilePull:
-        return PlaylistSettings().get("playlist/tile_pull")
-
-    def set_tile_pull(self, pull: TilePull) -> None:
-        PlaylistSettings().set("playlist/tile_pull", pull)
-
-    def is_tile_animate(self) -> bool:
-        return PlaylistSettings().get("playlist/tile_animate")
-
-    def toggle_tile_animate(self) -> None:
-        PlaylistSettings().set("playlist/tile_animate", not self.is_tile_animate())
-
-    def is_tile_auto_lock(self) -> bool:
-        return PlaylistSettings().get("playlist/tile_auto_lock")
-
-    def toggle_tile_auto_lock(self) -> None:
-        PlaylistSettings().set("playlist/tile_auto_lock", not self.is_tile_auto_lock())
-
-    def is_tile_ask_arrange(self) -> bool:
-        return PlaylistSettings().get("playlist/tile_ask_arrange")
-
-    def toggle_tile_ask_arrange(self) -> None:
-        PlaylistSettings().set(
-            "playlist/tile_ask_arrange", not self.is_tile_ask_arrange()
-        )
-
-    def is_tile_overlap_on(self) -> bool:
-        return self.tile_overlap() == TileOverlap.ON
-
-    def set_tile_overlap(self, overlap: TileOverlap) -> None:
-        PlaylistSettings().set("playlist/tile_overlap", overlap)
-
-    def is_tiles_stacked(self) -> bool:
-        """In Free Tiles, whether one tile can go over another, or is: to
-        be put in front of the others, or behind them."""
-
-        # in Mosaic, never: they are arranged apart
-        return self._mode == GridMode.FREE and (
-            self.is_tile_overlap_on() or self._free.is_stacked()
-        )
-
-    def is_tile_stackable(self, where: str) -> bool:
-        """Whether the active video's tile is under another, to be put in
-        front ("front"), or over another, to be put behind ("back")."""
-
-        video_id = self._active_tile()
-        if video_id is None:
-            return False
-        if where == "front":
-            return self._free.is_under(video_id)
-        return self._free.is_over(video_id)
-
-    def are_tiles_stackable(self, where: str, video_ids: Iterable[str]) -> bool:
-        """Whether one of these videos' tiles is under a tile not of theirs,
-        to be put in front ("front"), or over one, to be put behind
-        ("back"): one over the other alone, they stay as they are."""
-
-        return self._stackable_tiles(video_ids, where == "front") != []
-
-    def _stackable_tiles(self, video_ids, is_front: bool) -> list[str]:
-        """These videos' tiles, back to front, where one of them is under a
-        tile not of theirs (is_front), or over one; else none."""
-
-        wanted = {self._active_tile(video_id) for video_id in video_ids} - {None}
-        order = [video_id for video_id in self._free.tiles if video_id in wanted]
-
-        tiles = self._free
-        test = tiles.is_under if is_front else tiles.is_over
-        if any(test(video_id, wanted) for video_id in order):
-            return order
-        return []
-
-    def _active_tile(self, video_id: str | None = None) -> str | None:
-        """A video, the active one by default, with a tile to move or size
-        by hand now."""
-
-        video_id = video_id or self._active_id()
-        if not self._is_free or self._app.single_mode.is_on:
-            return None
-        return video_id if video_id in self._free.tiles else None
-
-    def cmd_stack_tile(self, where: str) -> None:
-        video_id = self._active_tile()
-        if video_id is not None:
-            self.stack_free_tile(video_id, where == "front")
-
-    def stack_free_tile(self, video_id: str, is_front: bool) -> None:
-        """A tile put in front of the others it is under, or behind those it
-        is over (see FreeTiles.stack)."""
-
-        tiles = self._free
-        if video_id not in tiles.tiles:
-            return
-        if not (tiles.is_under(video_id) if is_front else tiles.is_over(video_id)):
-            return
-
-        with self._undoable():
-            tiles.stack(video_id, is_front)
-        self._grid.invalidate()
-
-    def stack_free_tiles(self, video_ids: Iterable[str], is_front: bool) -> None:
-        """Tiles put in front of the others, or behind them, as one change,
-        kept in their own order: raised from the back one on, or lowered
-        from the front one on. Only where one of them is under a tile not
-        of theirs, or over one (see are_tiles_stackable)."""
-
-        order = self._stackable_tiles(video_ids, is_front)
-        if not order:
-            return
-
-        with self._undoable():
-            for video_id in order if is_front else reversed(order):
-                self._free.stack(video_id, is_front)
-        self._grid.invalidate()
-
-    def is_tile_lockable(self) -> bool:
-        return self._active_tile() is not None
-
-    def is_tile_locked(self, video_id: str | None = None) -> bool:
-        return (video_id or self._active_id()) in self._free.locked
-
-    def cmd_lock_tile(self, video_id: str | None = None) -> None:
-        """A video's tile, the active one's by default, locked, in front of
-        the others, or let go of (see FreeTiles)."""
-
-        video_id = self._active_tile(video_id)
-        if video_id is not None:
-            self.lock_free_tile(video_id, video_id not in self._free.locked)
-
-    def _sizable_tile(self, video_id: str | None) -> str | None:
-        # a video's tile, the active one's by default, to size: not locked,
-        # nor arranged after each change, which would undo it
-        video_id = self._active_tile(video_id)
-        if video_id is None or video_id in self._free.locked or self._is_mosaic:
-            return None
-        return video_id
-
-    def _room_around(self, video_id: str) -> Rect | None:
-        # the most room the tile has, the tiles as they are shown
-        return self._free.filled(*self.area_size()).room_around(video_id)
-
-    def is_tile_space_fillable(self, video_id: str | None = None) -> bool:
-        """Whether a video's tile, the active one's by default, has room
-        around it to fill."""
-
-        video_id = self._sizable_tile(video_id)
-        return video_id is not None and self._room_around(video_id) is not None
-
-    def cmd_fill_tile_space(self, video_id: str | None = None) -> None:
-        """A video's tile, the active one's by default, made as big as the
-        room around it lets it (see FreeTiles.room_around)."""
-
-        video_id = self._sizable_tile(video_id)
-        room = None if video_id is None else self._room_around(video_id)
-        if room is None:
-            return
-
-        with self._undoable():
-            self._free.fill(*self.area_size())
-            self._free.set_rect(video_id, room, self._free.page_shape, 1)
-            self._arranger.is_arranged = False
-        self._grid.invalidate()
-
-    def is_tile_fittable(self, video_id: str | None = None) -> bool:
-        """Whether a video's tile, the active one's by default, is not its
-        video's shape, the shape known."""
-
-        video_id = self._sizable_tile(video_id)
-        return (
-            video_id is not None
-            and self.is_shape_known(video_id)
-            and not self._free.is_shaped(video_id, self.shape_of(video_id))
-        )
-
-    def cmd_fit_tile_to_video(self, video_id: str | None = None) -> None:
-        """A video's tile, the active one's by default, made its video's
-        shape, as big as it can be inside the tile it had, in the middle of
-        it: the bars beside the picture cut off."""
-
-        video_id = self._sizable_tile(video_id)
-        if video_id is None or not self.is_tile_fittable(video_id):
-            return
-
-        with self._undoable():
-            self._free.fill(*self.area_size())
-            self._free.fit_shape(video_id, self.shape_of(video_id))
-            self._arranger.is_arranged = False
-        self._grid.invalidate()
-
-    def has_locked_tiles(self) -> bool:
-        return self._is_free and bool(self._free.locked & self._free.tiles.keys())
-
-    def cmd_unlock_all_tiles(self) -> None:
-        """Every tile let go of, as one change: in Mosaic, arranged with
-        the others again at the next change."""
-
-        if not self.has_locked_tiles():
-            return
-        with self._undoable():
-            self._free.unlock_all()
-        self._grid.invalidate()
-        self.layout_changed.emit()
-
-    def lock_free_tile(self, video_id: str, is_locked: bool) -> None:
-        if video_id not in self._free.tiles:
-            return
-
-        # in Mosaic too, nothing moves for it: the others are
-        # arranged around it, or it with them, at the next change
-        with self._undoable():
-            self._free.set_locked(video_id, is_locked)
-        self._grid.invalidate()
-
-    def is_tile_room_makeable(self) -> bool:
-        """Whether the active video's tile is over another not locked, or
-        under, for room to be made for it (see cmd_make_room)."""
-
-        video_id = self._active_tile()
-        return (
-            video_id is not None
-            and not self._is_mosaic
-            and self._free.is_crowded(video_id)
-        )
-
-    def cmd_make_room(self) -> None:
-        """The tiles the active video's is over, or under, set aside: each
-        made smaller in its own place, or put where there is room (see
-        FreeTiles.make_room). With too little room, all of them arranged,
-        asked first as the playlist says."""
-
-        if not self.is_tile_room_makeable():
-            return
-
-        width, height = self.area_size()
-        tiles = self._free.filled(width, height)
-        if tiles.make_room(self._active_id()):
-            with self._undoable():
-                self._free.tiles = tiles.tiles
-                self._free.set_page(width, height)
-                self._arranger.is_arranged = False
-            self._grid.invalidate()
-            return
-
-        if not self.is_tile_ask_arrange() or self._ask_to_arrange(
-            translate("Dialog - Free Tiles", "No room for the tiles it covers.")
-        ):
-            self.cmd_arrange_tiles()
-
-    def bring_free_tile_to_front(self, video_id: str) -> None:
-        """A tile in front of the others, as one being moved or sized over
-        them is: part of that change (see begin_grid_change)."""
-
-        if video_id in self._free.tiles and self._free.is_under(video_id):
-            self._free.stack(video_id, True)
-            self._grid.invalidate()
 
     def _forget_cell_steps(self) -> None:
         # laid out anew, the room each cell or tile has to be made bigger or
@@ -2000,7 +1699,7 @@ class GridManager(ManagerBase):
                 row, col = pos
 
         if src_block is not None:
-            with self._undoable():
+            with self.undoable():
                 if dst is not None and dst is not src_block:
                     self.stop_reordering()
                 self._drop_move(src_block, dst, row, col, zone, is_replace, dst_id)
@@ -2141,7 +1840,10 @@ class GridManager(ManagerBase):
                 self._free.fill(*self.area_size())
                 if not self._is_mosaic:
                     is_put = self._free.put_back(
-                        video_id, place, self.is_tile_overlap_on()
+                        video_id,
+                        place,
+                        PlaylistSettings().get("playlist/tile_overlap")
+                        == TileOverlap.ON,
                     )
                 else:
                     is_put = place.is_locked and self._free.put_back(

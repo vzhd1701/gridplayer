@@ -238,6 +238,7 @@ def setup():
     app = app_of(
         active_block={"block": blocks[0]},
         grid=grid_of(blocks),
+        tiles={"are_stacked": lambda: False},
         video_blocks=nothing_synced(),
     )
     manager = VideoParametersManager(context=ctx, app=app, parent=player)
@@ -308,6 +309,7 @@ class TestOpened:
         app = app_of(
             active_block={"block": None},
             grid=grid_of([]),
+            tiles={"are_stacked": lambda: False},
             video_blocks=nothing_synced(),
         )
         manager = VideoParametersManager(context=ctx, app=app, parent=player)

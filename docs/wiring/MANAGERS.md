@@ -17,44 +17,45 @@ stopped the other way round as the player closes.
  2. window_state       WindowStateManager
  3. video_blocks       VideoBlocksManager
  4. grid               GridManager
- 5. grid_templates     GridTemplatesManager
- 6. grid_lines         GridLinesManager
- 7. free_tiles         FreeTilesManager
- 8. grid_edit          GridEditManager
- 9. background         BackgroundManager
-10. tile_edit          TileEditManager
-11. playlist           PlaylistManager
-12. snapshots          SnapshotsManager
-13. closed_videos      ClosedVideosManager
-14. bookmarks          BookmarksManager             after playlist
-15. lists              ListsManager                 after playlist
-16. screensaver        ScreensaverManager
-17. active_block       ActiveBlockManager
-18. locations          LocationsManager
-19. delete_file        DeleteFileManager
-20. duplicate          DuplicateManager
-21. video_parameters   VideoParametersManager
-22. mouse_hide         MouseHideManager
-23. drag_n_drop        DragNDropManager
-24. pan                PanManager
-25. zoom_select        ZoomSelectManager
-26. single_mode        SingleModeManager
-27. log                LogManager
-28. stream_proxy       StreamProxyManager
-29. add_videos         AddVideosManager
-30. recent_list        RecentListManager
-31. dialogs            DialogsManager
-32. settings           SettingsManager
-33. copied_links       CopiedLinksManager (plugin)
-34. actions            ActionsManager
-35. menu               MenuManager
-36. media_session      MediaSessionManager          after actions
-37. tray               TrayManager
-38. update_check       UpdateCheckManager
-39. ytdlp_update       YtdlpUpdateManager
-40. macos_fileopen     MacOSFileOpenManager                         [macOS]
-41. gpu_reset          GpuResetManager                              [Windows]
-42. instance_listener  InstanceListenerManager                      [Windows, Linux]
+ 5. tiles              TilesManager
+ 6. grid_templates     GridTemplatesManager
+ 7. grid_lines         GridLinesManager
+ 8. free_tiles         FreeTilesManager
+ 9. grid_edit          GridEditManager
+10. background         BackgroundManager
+11. tile_edit          TileEditManager
+12. playlist           PlaylistManager
+13. snapshots          SnapshotsManager
+14. closed_videos      ClosedVideosManager
+15. bookmarks          BookmarksManager             after playlist
+16. lists              ListsManager                 after playlist
+17. screensaver        ScreensaverManager
+18. active_block       ActiveBlockManager
+19. locations          LocationsManager
+20. delete_file        DeleteFileManager
+21. duplicate          DuplicateManager
+22. video_parameters   VideoParametersManager
+23. mouse_hide         MouseHideManager
+24. drag_n_drop        DragNDropManager
+25. pan                PanManager
+26. zoom_select        ZoomSelectManager
+27. single_mode        SingleModeManager
+28. log                LogManager
+29. stream_proxy       StreamProxyManager
+30. add_videos         AddVideosManager
+31. recent_list        RecentListManager
+32. dialogs            DialogsManager
+33. settings           SettingsManager
+34. copied_links       CopiedLinksManager (plugin)
+35. actions            ActionsManager
+36. menu               MenuManager
+37. media_session      MediaSessionManager          after actions
+38. tray               TrayManager
+39. update_check       UpdateCheckManager
+40. ytdlp_update       YtdlpUpdateManager
+41. macos_fileopen     MacOSFileOpenManager                         [macOS]
+42. gpu_reset          GpuResetManager                              [Windows]
+43. instance_listener  InstanceListenerManager                      [Windows, Linux]
 ```
 
 ## Signals

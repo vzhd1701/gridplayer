@@ -10,6 +10,7 @@ from gridplayer.models.grid_state import GridCell, GridState
 from gridplayer.params.static import GridMode, TileOverlap, TilePull, TileResize
 from gridplayer.player.managers import tile_arranger as arranger_module
 from gridplayer.player.managers.grid import GridManager
+from gridplayer.player.managers.tiles import TilesManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.drop_zone import DropZone
@@ -72,6 +73,8 @@ def _manager(shapes) -> GridManager:
     manager = GridManager(context=ctx, app=app_closing_quietly(), parent=parent)
     manager._keep_parent = parent
     manager._app.video_blocks.add_videos = lambda videos: videos
+    manager._app.grid = manager
+    manager._app.tiles = TilesManager(context=ctx, app=manager._app, parent=parent)
     return manager
 
 
@@ -236,7 +239,7 @@ def test_adding_with_no_room_asks_first_and_cancelled_adds_nothing(mocker):
 def test_adding_to_tiles_as_arrange_left_them_does_not_ask(mocker):
     manager = _manager({"A": 2.0})
     _free(manager, A=(0, 0, 1000, 500))
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     question = _question(mocker)
 
     assert manager.add_videos_to_layout(["new.mp4"]) == ["new.mp4"]
@@ -285,10 +288,10 @@ def test_asking_switched_in_the_menu_for_this_playlist(mocker):
     manager = _manager({"A": 2.0})
     saved = mocker.patch.object(Settings(), "set")
 
-    assert manager.is_tile_ask_arrange()
-    manager.toggle_tile_ask_arrange()
+    assert manager._app.tiles.is_ask_arrange()
+    manager._app.tiles.toggle_ask_arrange()
 
-    assert not manager.is_tile_ask_arrange()
+    assert not manager._app.tiles.is_ask_arrange()
     assert PlaylistSettings().is_overridden("playlist/tile_ask_arrange")
     saved.assert_not_called()
 
@@ -297,7 +300,7 @@ def test_adding_to_arranged_tiles_asks_where_a_locked_one_would_move(mocker):
     # locked, filling the window: arranged anew, it would be moved
     manager = _manager({"A": 2.0})
     _free(manager, A=(0, 0, 1000, 500))
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     manager._free.locked.add("A")
     question = _question(mocker)
 
@@ -323,7 +326,7 @@ def test_adding_to_arranged_tiles_with_room_around_a_locked_one_does_not_ask(
 ):
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 500, 500), B=(500, 0, 1000, 500))
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     manager._free.locked.add("A")
     question = _question(mocker)
 
@@ -347,7 +350,7 @@ def test_arranged_without_cropping_tiles_are_laid_out_as_fit_shapes():
     before = dict(manager._free.tiles)
     manager._tile_crop = 0
 
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
 
     rects = _rects(manager)
     # side by side, filling the width
@@ -380,9 +383,9 @@ def test_tiles_arranged_again_stay_where_they_are(rects, crop):
     _free(manager, **rects)
     manager._tile_crop = crop
 
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     arranged = _rects(manager)
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
 
     assert _rects(manager) == arranged
 
@@ -393,10 +396,10 @@ def test_arranged_tiles_fill_the_page_and_can_be_undone():
     _free(manager, A=(0, 0, 150, 90), B=(500, 0, 650, 90), C=(100, 300, 250, 390))
 
     manager._tile_crop = 0
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     exact = _rects(manager)
     manager._tile_crop = 50
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     filled = _rects(manager)
 
     # their videos' shapes, with room left around them
@@ -416,7 +419,7 @@ def test_arranged_tiles_fill_the_page_and_can_be_undone():
 def test_tiles_arranged_fill_the_page_again_once_shapes_are_known():
     manager = _manager({"A": 16 / 9, "B": None})
     _free(manager, A=(0, 0, 150, 90), B=(500, 0, 650, 90))
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
 
     manager._ctx.video_blocks.by_video_id("B").picture_shape = 9 / 16
     manager.fit_to_shapes()
@@ -519,7 +522,7 @@ def test_a_video_closed_leaves_the_others_where_they_are_shown():
 def test_a_video_reopened_over_another_goes_back_as_deep(mocker):
     manager = _manager({"A": 2.0, "B": 2.0, "C": 2.0})
     _free(manager, A=(0, 0, 400, 200), B=(300, 100, 700, 300), C=(600, 200, 1000, 400))
-    mocker.patch.object(manager, "tile_overlap", return_value=TileOverlap.ON)
+    PlaylistSettings().set("playlist/tile_overlap", TileOverlap.ON)
     place = manager.place_of("B")
     manager._free.remove("B")
 
@@ -605,18 +608,18 @@ def test_a_tile_put_in_front_can_be_undone():
     _free(manager, A=(0, 0, 400, 200), B=(300, 100, 700, 300), C=(800, 0, 1000, 100))
     manager._app.active_block.block = manager._ctx.video_blocks.by_video_id("A")
 
-    assert manager.is_tile_stackable("front")
-    assert not manager.is_tile_stackable("back")
-    manager.cmd_stack_tile("front")
+    assert manager._app.tiles.can_stack("front")
+    assert not manager._app.tiles.can_stack("back")
+    manager._app.tiles.stack_active("front")
     assert list(manager._free.tiles) == ["B", "C", "A"]
-    assert not manager.is_tile_stackable("front")
+    assert not manager._app.tiles.can_stack("front")
 
     manager.cmd_undo_grid()
     assert list(manager._free.tiles) == ["A", "B", "C"]
 
     # C is over nothing: it stays where it is
     manager._app.active_block.block = manager._ctx.video_blocks.by_video_id("C")
-    assert not manager.is_tile_stackable("front")
+    assert not manager._app.tiles.can_stack("front")
 
 
 def test_several_put_in_front_in_their_own_order_one_undo():
@@ -624,10 +627,10 @@ def test_several_put_in_front_in_their_own_order_one_undo():
     # all over each other, A at the back
     _free(manager, A=(0, 0, 400, 200), B=(100, 50, 500, 250), C=(200, 100, 600, 300))
 
-    manager.stack_free_tiles(["B", "A"], is_front=True)
+    manager._app.tiles.stack_all(["B", "A"], is_front=True)
     assert list(manager._free.tiles) == ["C", "A", "B"]
 
-    manager.stack_free_tiles(["A", "B"], is_front=False)
+    manager._app.tiles.stack_all(["A", "B"], is_front=False)
     assert list(manager._free.tiles) == ["A", "B", "C"]
 
     manager.cmd_undo_grid()
@@ -641,23 +644,23 @@ def test_several_over_each_other_alone_stay_as_they_are():
     # A under B; C apart
     _free(manager, A=(0, 0, 400, 200), B=(100, 50, 500, 250), C=(800, 0, 1000, 100))
 
-    assert not manager.are_tiles_stackable("front", ["A", "B"])
-    assert not manager.are_tiles_stackable("back", ["A", "B"])
-    manager.stack_free_tiles(["A", "B"], is_front=True)
+    assert not manager._app.tiles.can_stack_any("front", ["A", "B"])
+    assert not manager._app.tiles.can_stack_any("back", ["A", "B"])
+    manager._app.tiles.stack_all(["A", "B"], is_front=True)
 
     assert list(manager._free.tiles) == ["A", "B", "C"]
     assert not manager._undo
     # A alone can go over B
-    assert manager.are_tiles_stackable("front", ["A"])
+    assert manager._app.tiles.can_stack_any("front", ["A"])
 
 
 def test_several_stacked_only_in_free_tiles(mocker):
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 400, 200), B=(100, 50, 500, 250))
-    mocker.patch.object(manager, "_active_tile", return_value=None)
+    mocker.patch.object(manager._app.tiles, "_tile", return_value=None)
 
-    assert not manager.are_tiles_stackable("front", ["A"])
-    manager.stack_free_tiles(["A"], is_front=True)
+    assert not manager._app.tiles.can_stack_any("front", ["A"])
+    manager._app.tiles.stack_all(["A"], is_front=True)
     assert list(manager._free.tiles) == ["A", "B"]
 
 
@@ -665,18 +668,18 @@ def test_tiles_are_stacked_where_they_can_go_over_each_other(mocker):
 
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 400, 200), B=(500, 0, 900, 200))
-    meet = mocker.patch.object(manager, "tile_overlap", return_value=TileOverlap.OFF)
+    PlaylistSettings().set("playlist/tile_overlap", TileOverlap.OFF)
 
-    assert not manager.is_tiles_stacked()
-    meet.return_value = TileOverlap.ON
-    assert manager.is_tiles_stacked()
+    assert not manager._app.tiles.are_stacked()
+    PlaylistSettings().set("playlist/tile_overlap", TileOverlap.ON)
+    assert manager._app.tiles.are_stacked()
 
 
 def test_tiles_fitted_to_the_window_leave_no_room_around_them():
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(100, 100, 300, 200), B=(300, 200, 500, 300))
 
-    manager.cmd_fit_tiles_to_window()
+    manager._app.tiles.fit_to_window()
 
     _approx(_rects(manager)["A"], (0, 0, 500, 250))
     _approx(_rects(manager)["B"], (500, 250, 1000, 500))
@@ -849,13 +852,13 @@ def test_room_made_for_a_tile_sets_aside_those_it_covers_and_can_be_undone():
     manager._app.active_block.block = manager._ctx.video_blocks.by_video_id("A")
     before = dict(manager._free.tiles)
 
-    assert manager.is_tile_room_makeable()
-    manager.cmd_make_room()
+    assert manager._app.tiles.can_make_room()
+    manager._app.tiles.make_room()
 
     rects = _rects(manager)
     assert not _overlapping(rects)
     assert rects["A"] == pytest.approx(Rect(250, 100, 450, 200))
-    assert not manager.is_tile_room_makeable()
+    assert not manager._app.tiles.can_make_room()
 
     manager.cmd_undo_grid()
     assert manager._free.tiles == before
@@ -867,7 +870,7 @@ def test_room_made_with_too_little_asks_to_arrange(mocker):
     manager._app.active_block.block = manager._ctx.video_blocks.by_video_id("A")
     question = _question(mocker, is_arranged=True)
 
-    manager.cmd_make_room()
+    manager._app.tiles.make_room()
 
     question.assert_called_once()
     assert not _overlapping(_rects(manager))
@@ -880,7 +883,7 @@ def test_room_made_with_too_little_and_asking_off_arranges_at_once(mocker):
     PlaylistSettings().set("playlist/tile_ask_arrange", False)
     question = _question(mocker)
 
-    manager.cmd_make_room()
+    manager._app.tiles.make_room()
 
     question.assert_not_called()
     assert not _overlapping(_rects(manager))
@@ -899,14 +902,14 @@ def test_room_made_with_dont_ask_again_ticked_stops_asking(mocker):
     saved = mocker.patch.object(Settings(), "set")
     question = _question(mocker, is_arranged=True, is_ticked=True)
 
-    manager.cmd_make_room()
+    manager._app.tiles.make_room()
 
     assert not _overlapping(_rects(manager))
     saved.assert_called_once_with("playlist/tile_ask_arrange", False)
 
     # over the other again: arranged with no question
     manager._free.set_rect("A", Rect(0, 0, 1000, 500), 1000, 500)
-    manager.cmd_make_room()
+    manager._app.tiles.make_room()
 
     question.assert_called_once()
     assert not _overlapping(_rects(manager))
@@ -916,11 +919,11 @@ def test_a_tile_locked_is_kept_in_the_grid_state_and_can_be_undone(mocker):
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 300, 200), B=(200, 100, 500, 300))
     manager._app.active_block.block = manager._ctx.video_blocks.by_video_id("A")
-    assert manager.is_tile_lockable()
+    assert manager._app.tiles.can_lock()
 
-    manager.cmd_lock_tile()
+    manager._app.tiles.toggle_lock()
 
-    assert manager.is_tile_locked()
+    assert manager._app.tiles.is_locked()
     assert list(manager._free.tiles) == ["B", "A"]
 
     loaded = _manager({"A": 2.0, "B": 2.0})
@@ -930,7 +933,7 @@ def test_a_tile_locked_is_kept_in_the_grid_state_and_can_be_undone(mocker):
     assert loaded._free.locked == {"A"}
 
     manager.cmd_undo_grid()
-    assert not manager.is_tile_locked()
+    assert not manager._app.tiles.is_locked()
     assert list(manager._free.tiles) == ["A", "B"]
 
 
@@ -940,7 +943,7 @@ def test_tiles_arranged_leave_a_locked_one_where_it_is():
     manager._free.set_locked("A", True)
     manager._tile_crop = 0
 
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
 
     rects = _rects(manager)
     _approx(rects["A"], (600, 0, 1000, 500))
@@ -967,7 +970,7 @@ def test_tiles_arranged_with_no_room_left_by_the_locked_ones_are_all_arranged():
     _free(manager, A=(0, 0, 1000, 500), B=(100, 100, 300, 200))
     manager._free.set_locked("A", True)
 
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
 
     rects = _rects(manager)
     assert not _overlapping(rects)
@@ -995,22 +998,22 @@ def test_fill_space_makes_a_tile_as_big_as_the_room_around_it_once():
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 500, 500), B=(600, 100, 800, 300))
 
-    assert manager.is_tile_space_fillable("B")
+    assert manager._app.tiles.can_fill_space("B")
 
-    manager.cmd_fill_tile_space("B")
+    manager._app.tiles.fill_space("B")
 
     _approx(_rects(manager)["B"], (500, 0, 1000, 500))
     _approx(_rects(manager)["A"], (0, 0, 500, 500))
     # no room left: again, nothing changes
-    assert not manager.is_tile_space_fillable("B")
-    manager.cmd_fill_tile_space("B")
+    assert not manager._app.tiles.can_fill_space("B")
+    manager._app.tiles.fill_space("B")
     _approx(_rects(manager)["B"], (500, 0, 1000, 500))
 
 
 def test_fill_space_can_be_undone():
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 500, 500), B=(600, 100, 800, 300))
-    manager.cmd_fill_tile_space("B")
+    manager._app.tiles.fill_space("B")
 
     manager.cmd_undo_grid()
 
@@ -1021,13 +1024,13 @@ def test_a_tile_with_no_room_around_it_or_locked_cannot_be_filled():
     manager = _manager({"A": 2.0, "B": 2.0})
     _free(manager, A=(0, 0, 500, 500), B=(500, 0, 1000, 500))
 
-    assert not manager.is_tile_space_fillable("A")
+    assert not manager._app.tiles.can_fill_space("A")
 
     _free(manager, A=(0, 0, 500, 500), B=(600, 100, 800, 300))
-    manager.lock_free_tile("B", True)
+    manager._app.tiles.set_locked("B", True)
 
-    assert not manager.is_tile_space_fillable("B")
-    manager.cmd_fill_tile_space("B")
+    assert not manager._app.tiles.can_fill_space("B")
+    manager._app.tiles.fill_space("B")
     _approx(_rects(manager)["B"], (600, 100, 800, 300))
 
 
@@ -1035,14 +1038,14 @@ def test_a_tile_fit_to_its_video_loses_the_bars_beside_the_picture():
     manager = _manager({"A": 16 / 9, "B": None})
     _free(manager, A=(0, 0, 500, 500), B=(600, 100, 800, 300))
 
-    assert manager.is_tile_fittable("A")
+    assert manager._app.tiles.can_fit_to_video("A")
     # its video's shape not known yet
-    assert not manager.is_tile_fittable("B")
+    assert not manager._app.tiles.can_fit_to_video("B")
 
-    manager.cmd_fit_tile_to_video("A")
+    manager._app.tiles.fit_to_video("A")
 
     _approx(_rects(manager)["A"], (0, 109.4, 500, 390.6))
-    assert not manager.is_tile_fittable("A")
+    assert not manager._app.tiles.can_fit_to_video("A")
 
     manager.cmd_undo_grid()
 
@@ -1062,7 +1065,7 @@ def test_tiles_arranged_go_all_round_a_locked_one():
     )
     manager._free.set_locked("A", True)
 
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
 
     rects = _rects(manager)
     _approx(rects["A"], (350, 150, 650, 350))
@@ -1099,7 +1102,7 @@ def test_crop_limit_set_arranges_again_tiles_as_arrange_left_them():
     manager = _manager(shapes)
     _free(manager, A=(0, 0, 150, 90), B=(500, 0, 650, 90), C=(100, 300, 250, 390))
     manager._tile_crop = 0
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     exact = _rects(manager)
 
     manager.cmd_set_tile_crop(50)
@@ -1136,9 +1139,9 @@ def test_tiles_arranged_round_a_locked_one_again_stay_where_they_are():
     )
     manager._free.set_locked("A", True)
 
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     arranged = _rects(manager)
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
 
     assert _rects(manager) == arranged
 
@@ -1155,7 +1158,7 @@ def test_reorder_to_fit_arranges_again_tiles_as_arrange_left_them():
         E=(750, 380, 890, 460),
     )
     manager._free.set_locked("A", True)
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     kept = _rects(manager)
 
     manager.cmd_switch_is_grid_reorder()
@@ -1166,7 +1169,7 @@ def test_reorder_to_fit_arranges_again_tiles_as_arrange_left_them():
     _approx(reordered["A"], (300, 0, 700, 500))
     assert not _overlapping(reordered)
     # arranged again: the same
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     assert _rects(manager) == reordered
 
     manager.cmd_undo_grid()
@@ -1178,10 +1181,10 @@ def test_crop_limit_from_the_settings_arranges_again_as_from_the_menu():
     shapes = {"A": 16 / 9, "B": 3 / 4, "C": 16 / 9}
     manager = _manager(shapes)
     _free(manager, A=(0, 0, 150, 90), B=(500, 0, 650, 90), C=(100, 300, 250, 390))
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     from_menu = _manager(shapes)
     _free(from_menu, A=(0, 0, 150, 90), B=(500, 0, 650, 90), C=(100, 300, 250, 390))
-    from_menu.cmd_arrange_tiles()
+    from_menu._app.tiles.arrange()
 
     assert manager.apply_grid_config(
         manager.grid_state().model_copy(update={"tile_crop": 0})
@@ -1198,7 +1201,7 @@ def test_both_arrange_settings_from_the_settings_arrange_again_once(mocker):
     shapes = {"A": 16 / 9, "B": 3 / 4, "C": 16 / 9}
     manager = _manager(shapes)
     _free(manager, A=(0, 0, 150, 90), B=(500, 0, 650, 90), C=(100, 300, 250, 390))
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     arrange = mocker.spy(manager._arranger, "arrange")
     changed = mocker.Mock()
     manager.layout_changed.connect(changed)
@@ -1359,18 +1362,18 @@ def test_in_mosaic_a_tile_sized_is_locked_as_made():
     # where it was made, over the room under it none took
     _approx(rects["A"], (big.left, big.top, big.right, 500))
     assert not _overlapping(rects)
-    assert manager.is_tile_locked("A")
+    assert manager._app.tiles.is_locked("A")
 
     # arranged again: where it was made, as big, or giving a little
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     rects = _rects(manager)
     assert (rects["A"].left, rects["A"].top) == pytest.approx((big.left, big.top))
     assert 0.85 <= rects["A"].width / big.width <= 1.15
     assert not _overlapping(rects)
 
     # let go of: as any other
-    manager.lock_free_tile("A", False)
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.set_locked("A", False)
+    manager._app.tiles.arrange()
     areas = [r.width * r.height for r in _rects(manager).values()]
     assert areas == pytest.approx([areas[0]] * 4)
 
@@ -1391,9 +1394,9 @@ def test_in_mosaic_a_tile_locked_or_let_go_moves_nothing():
     manager = _mosaic(ROW, **SMALL)
     before = _rects(manager)
 
-    manager.lock_free_tile("B", True)
+    manager._app.tiles.set_locked("B", True)
     assert _rects(manager) == before
-    manager.lock_free_tile("B", False)
+    manager._app.tiles.set_locked("B", False)
     assert _rects(manager) == before
 
 
@@ -1401,9 +1404,9 @@ def test_in_mosaic_hand_sizing_actions_are_off():
     manager = _mosaic(ROW, **SMALL)
     manager._active_id = lambda: "A"
 
-    assert not manager.is_tile_space_fillable()
-    assert not manager.is_tile_fittable()
-    assert not manager.is_tile_room_makeable()
+    assert not manager._app.tiles.can_fill_space()
+    assert not manager._app.tiles.can_fit_to_video()
+    assert not manager._app.tiles.can_make_room()
 
 
 def test_in_mosaic_shapes_coming_in_together_are_arranged_for_once():
@@ -1431,7 +1434,7 @@ def test_in_mosaic_the_window_resized_arranges_them_as_it_goes():
         rects = manager._free.rects(width, 500)
         assert not _overlapping(rects)
         assert all(r.right <= width + 0.5 for r in rects.values())
-        manager.cmd_arrange_tiles()
+        manager._app.tiles.arrange()
         assert _same_rects(manager._free.rects(width, 500), rects)
 
     # and once more when done, for Reorder to Fit
@@ -1487,7 +1490,7 @@ def test_in_mosaic_the_others_make_room_as_a_tile_is_moved():
 
 def test_in_mosaic_the_others_stay_till_the_tile_held_is_a_step_away(mocker):
     manager = _mosaic(ROW, **SMALL)
-    mocker.patch.object(manager, "tile_pull", return_value=TilePull.OFF)
+    PlaylistSettings().set("playlist/tile_pull", TilePull.OFF)
     start = _rects(manager)
     settled = Mock()
     manager.tiles_settled.connect(settled)
@@ -1521,7 +1524,7 @@ def test_in_mosaic_the_others_stay_till_the_tile_held_is_a_step_away(mocker):
 
 def test_in_mosaic_a_tile_moved_a_little_and_let_go_has_the_others_round_it(mocker):
     manager = _mosaic(ROW, **SMALL)
-    mocker.patch.object(manager, "tile_pull", return_value=TilePull.OFF)
+    PlaylistSettings().set("playlist/tile_pull", TilePull.OFF)
 
     manager.begin_grid_change()
     _moved_by(manager, "A", 20, 10)
@@ -1549,7 +1552,7 @@ def test_in_mosaic_a_tile_moved_lands_against_the_edge_it_is_near(
 ):
     shapes = dict.fromkeys("ABCDEF", 16 / 9)
     manager = _mosaic(shapes, **dict.fromkeys(shapes, (0, 0, 150, 90)))
-    mocker.patch.object(manager, "tile_pull", return_value=pull)
+    PlaylistSettings().set("playlist/tile_pull", pull)
     a = _rects(manager)["A"]
     # 120 off the left edge, in the middle down
     put = Rect(120, 250 - a.height / 2, 120 + a.width, 250 + a.height / 2)
@@ -1574,7 +1577,7 @@ def test_in_mosaic_a_tile_is_not_pulled_onto_a_locked_one():
     a = _rects(manager)["A"]
     # along the left edge, where A would land
     manager._free.set_rect("B", Rect(0, 0, 100, 500), 1000, 500)
-    manager.lock_free_tile("B", True)
+    manager._app.tiles.set_locked("B", True)
     put = Rect(120, 250 - a.height / 2, 120 + a.width, 250 + a.height / 2)
 
     manager.begin_grid_change()
@@ -1587,7 +1590,7 @@ def test_in_mosaic_a_tile_is_not_pulled_onto_a_locked_one():
 @pytest.mark.parametrize("is_animated", [True, False])
 def test_in_mosaic_the_others_slide_to_their_places_if_animated(mocker, is_animated):
     manager = _mosaic(ROW, **SMALL)
-    mocker.patch.object(manager, "is_tile_animate", return_value=is_animated)
+    PlaylistSettings().set("playlist/tile_animate", is_animated)
     glide = mocker.patch.object(manager._grid, "glide")
     held = manager._ctx.video_blocks.by_video_id("A")
 
@@ -1605,7 +1608,7 @@ def test_in_mosaic_the_others_slide_to_their_places_if_animated(mocker, is_anima
 
 def test_in_mosaic_a_video_in_a_window_of_its_own_jumps_to_its_place(mocker):
     manager = _mosaic(ROW, **SMALL)
-    mocker.patch.object(manager, "is_tile_animate", return_value=True)
+    PlaylistSettings().set("playlist/tile_animate", True)
     glide = mocker.patch.object(manager._grid, "glide")
     held = manager._ctx.video_blocks.by_video_id("A")
     native = manager._ctx.video_blocks.by_video_id("B")
@@ -1706,7 +1709,7 @@ def test_tiles_from_the_settings_are_where_the_cells_were_by_the_old_options():
 def test_mosaic_from_the_settings_with_a_new_crop_limit_arranges_once(mocker):
     manager = _manager(ROW)
     _free(manager, **SMALL)
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     arrange = mocker.spy(manager._arranger, "arrange")
 
     assert manager.apply_grid_config(
@@ -1733,7 +1736,7 @@ def test_mosaic_from_rows_tells_of_the_new_layout_once():
 def test_in_mosaic_a_video_reopened_is_arranged_with_the_others(mocker):
     manager = _mosaic(ROW, **SMALL)
     # left on from Free Tiles
-    mocker.patch.object(manager, "tile_overlap", return_value=TileOverlap.ON)
+    PlaylistSettings().set("playlist/tile_overlap", TileOverlap.ON)
     place = manager.place_of("B")
     manager._free.remove("B")
     manager._arranger.arrange()
@@ -1747,7 +1750,7 @@ def test_in_mosaic_a_video_reopened_is_arranged_with_the_others(mocker):
 
 def test_in_mosaic_a_locked_video_reopened_goes_back_the_others_around_it():
     manager = _mosaic(ROW, **SMALL)
-    manager.lock_free_tile("B", True)
+    manager._app.tiles.set_locked("B", True)
     locked = _rects(manager)["B"]
     place = manager.place_of("B")
     manager._free.remove("B")
@@ -1822,7 +1825,7 @@ def test_in_mosaic_tiles_loaded_from_another_size_are_arranged_again():
 def test_a_shape_come_in_after_arrange_is_fitted_if_a_tile_is_moved_first():
     manager = _manager({"A": 16 / 9, "B": None})
     _free(manager, A=(0, 0, 150, 90), B=(500, 0, 650, 90))
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
 
     manager._ctx.video_blocks.by_video_id("B").picture_shape = 9 / 16
     manager.fit_to_shapes()
@@ -1876,35 +1879,35 @@ def test_in_mosaic_with_no_room_for_the_others_no_landing_is_shown():
 @pytest.mark.parametrize("is_auto_lock", [True, False])
 def test_in_mosaic_a_tile_let_go_is_locked_if_told(mocker, is_auto_lock):
     manager = _mosaic(ROW, **SMALL)
-    mocker.patch.object(manager, "is_tile_auto_lock", return_value=is_auto_lock)
+    PlaylistSettings().set("playlist/tile_auto_lock", is_auto_lock)
 
     manager.begin_grid_change()
     _moved_by(manager, "A", 300, 200)
     manager.end_grid_change()
 
-    assert manager.is_tile_locked("A") == is_auto_lock
+    assert manager._app.tiles.is_locked("A") == is_auto_lock
 
 
 def test_in_mosaic_a_tile_sized_by_hand_is_locked_at_that_size(mocker):
     manager = _mosaic(ROW, **SMALL)
-    mocker.patch.object(manager, "is_tile_auto_lock", return_value=False)
+    PlaylistSettings().set("playlist/tile_auto_lock", False)
 
     _by_hand(manager, "A", (0, 0, 600, 337.5))
 
-    assert manager.is_tile_locked("A")
+    assert manager._app.tiles.is_locked("A")
     assert _rects(manager)["A"] == pytest.approx(Rect(0, 0, 600, 337.5))
 
 
 def test_in_mosaic_a_locked_tile_is_moved_by_hand_and_stays_locked():
     manager = _mosaic(ROW, **SMALL)
-    manager.lock_free_tile("A", True)
+    manager._app.tiles.set_locked("A", True)
     was = _rects(manager)["A"]
 
     _by_hand(manager, "A", (500, 250, 900, 475))
     rects = _rects(manager)
 
     assert rects["A"] != was
-    assert manager.is_tile_locked("A")
+    assert manager._app.tiles.is_locked("A")
     # the others around where it went, not where it was
     assert not _overlapping(rects)
     others = {i: r for i, r in rects.items() if i != "A"}
@@ -1913,16 +1916,16 @@ def test_in_mosaic_a_locked_tile_is_moved_by_hand_and_stays_locked():
 
 def test_all_the_tiles_unlocked_at_once_can_be_undone():
     manager = _mosaic(ROW, **SMALL)
-    manager.lock_free_tile("A", True)
-    manager.lock_free_tile("B", True)
-    assert manager.has_locked_tiles()
+    manager._app.tiles.set_locked("A", True)
+    manager._app.tiles.set_locked("B", True)
+    assert manager._app.tiles.has_locked()
 
-    manager.cmd_unlock_all_tiles()
-    assert not manager.has_locked_tiles()
+    manager._app.tiles.unlock_all()
+    assert not manager._app.tiles.has_locked()
 
     manager.cmd_undo_grid()
-    assert manager.is_tile_locked("A")
-    assert manager.is_tile_locked("B")
+    assert manager._app.tiles.is_locked("A")
+    assert manager._app.tiles.is_locked("B")
 
 
 def _resized(manager, width, height):
@@ -1935,7 +1938,7 @@ def _resized(manager, width, height):
 def test_in_mosaic_a_locked_tile_is_as_big_again_with_the_window(other):
     manager = _mosaic(ROW, **SMALL)
     _by_hand(manager, "A", (0, 0, 600, 337.5))
-    manager.lock_free_tile("A", True)
+    manager._app.tiles.set_locked("A", True)
     locked = _rects(manager)["A"]
 
     back = []
@@ -1954,7 +1957,7 @@ def test_in_mosaic_a_locked_tile_is_as_big_again_with_the_window(other):
 
 def test_where_a_locked_tile_was_put_is_saved():
     manager = _mosaic(ROW, **SMALL)
-    manager.lock_free_tile("A", True)
+    manager._app.tiles.set_locked("A", True)
     locked = _rects(manager)["A"]
     _resized(manager, 800, 500)
 
@@ -2014,8 +2017,8 @@ def test_a_locked_tile_from_a_playlist_with_no_homes_stays_in_its_place_in_the_s
 ):
     # not put in front again, in whatever order the locked ones come
     manager = _mosaic(ROW, **SMALL)
-    manager.lock_free_tile("A", True)
-    manager.lock_free_tile("B", True)
+    manager._app.tiles.set_locked("A", True)
+    manager._app.tiles.set_locked("B", True)
     state = manager.grid_state().model_copy(update={"locked_homes": []})
     order = list(manager._free.tiles)
     stack = mocker.spy(type(manager._free), "stack")
@@ -2036,7 +2039,7 @@ def test_in_mosaic_a_locked_tile_moved_is_not_made_smaller_by_arranging_again():
     _moved_by(manager, "A", 0, 60)
     manager.end_grid_change()
     moved = _rects(manager)["A"]
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
 
     # its home its own size: not the size it gave to, given again
     assert _rects(manager)["A"] == pytest.approx(moved)
@@ -2044,15 +2047,15 @@ def test_in_mosaic_a_locked_tile_moved_is_not_made_smaller_by_arranging_again():
 
 def test_in_mosaic_a_locked_tile_let_go_with_no_room_is_home_where_it_went():
     manager = _mosaic(ROW, **SMALL)
-    manager.lock_free_tile("A", True)
-    manager.lock_free_tile("B", True)
+    manager._app.tiles.set_locked("A", True)
+    manager._app.tiles.set_locked("B", True)
     b = _rects(manager)["B"]
 
     manager.begin_grid_change()
     _held_at(manager, "A", (0, 0, 1000, 495))
     manager.end_grid_change()
     a = _rects(manager)["A"]
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
 
     # not back where none of the others fit, nor the locks let go of
     assert manager._free.home_rects(["A"], 1000, 500)["A"] == pytest.approx(a)
@@ -2082,7 +2085,7 @@ def _locked_in_corner():
         D=(300, 300, 450, 390),
     )
     _by_hand(manager, "A", (0, 0, 600, 337.5))
-    manager.cmd_arrange_tiles()
+    manager._app.tiles.arrange()
     return manager
 
 
@@ -2102,8 +2105,8 @@ def test_in_mosaic_a_tile_moved_keeps_its_size_if_locked_once_let_go(
     mocker, is_auto_lock
 ):
     manager = _locked_in_corner()
-    manager.lock_free_tile("A", False)
-    mocker.patch.object(manager, "is_tile_auto_lock", return_value=is_auto_lock)
+    manager._app.tiles.set_locked("A", False)
+    PlaylistSettings().set("playlist/tile_auto_lock", is_auto_lock)
     a = _rects(manager)["A"]
 
     _by_hand(manager, "A", a.moved(0, 60))

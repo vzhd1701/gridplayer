@@ -19,7 +19,7 @@ TILES_ACTIONS = MappingProxyType(
             # around the locked tiles, the pictures cut by up to Crop Limit
             "title": later.translate("Actions", "Arrange Tiles"),
             "icon": "grid-arrange-tiles",
-            "func": "grid.arrange_tiles",
+            "func": "tiles.arrange",
             "show_if": ("grid.is_mode", GridMode.FREE),
         },
         "tiles.reorder_to_fit": {
@@ -51,16 +51,16 @@ TILES_ACTIONS = MappingProxyType(
                 "Ask Before Auto-Arranging", "Ask Before Auto-Arranging"
             ),
             "icon": "empty",
-            "func": "grid.toggle_tile_ask_arrange",
-            "check_if": "grid.is_tile_ask_arrange",
+            "func": "tiles.toggle_ask_arrange",
+            "check_if": "tiles.is_ask_arrange",
             "show_if": "grid.is_free",
         },
         **{
             f"tiles.pull.{pull.value}": {
                 "title": later.choice(choices.tile_pull, pull),
                 "icon": "empty",
-                "func": ("grid.set_tile_pull", pull),
-                "check_if": ("grid.is_tile_pull", pull),
+                "func": ("tiles.set_pull", pull),
+                "check_if": ("tiles.is_pull", pull),
                 "is_choice": True,
                 "show_if": ("grid.is_mode", GridMode.MOSAIC),
             }
@@ -69,28 +69,28 @@ TILES_ACTIONS = MappingProxyType(
         "tiles.animate": {
             "title": later.translate("Animate Tiles", "Animate Tiles"),
             "icon": "grid-animate-tiles",
-            "func": "grid.toggle_tile_animate",
-            "check_if": "grid.is_tile_animate",
+            "func": "tiles.toggle_animated",
+            "check_if": "tiles.is_animated",
             "show_if": ("grid.is_mode", GridMode.MOSAIC),
         },
         "tiles.lock_when_moved": {
             "title": later.translate("Lock Tiles You Move", "Lock Tiles You Move"),
             "icon": "grid-tile-lock",
-            "func": "grid.toggle_tile_auto_lock",
-            "check_if": "grid.is_tile_auto_lock",
+            "func": "tiles.toggle_auto_lock",
+            "check_if": "tiles.is_auto_lock",
             "show_if": ("grid.is_mode", GridMode.MOSAIC),
         },
         "tiles.unlock_all": {
             "title": later.translate("Actions", "Unlock All Tiles"),
             "icon": "grid-tiles-unlock",
-            "func": "grid.unlock_all_tiles",
-            "enable_if": "grid.has_locked_tiles",
+            "func": "tiles.unlock_all",
+            "enable_if": "tiles.has_locked",
             "show_if": "grid.is_free",
         },
         "tiles.fit_to_window": {
             "title": later.translate("Actions", "Fit Tiles to Window"),
             "icon": "grid-fit-tiles",
-            "func": "grid.fit_tiles_to_window",
+            "func": "tiles.fit_to_window",
             "show_if": ("grid.is_mode", GridMode.FREE),
         },
         **{
@@ -108,8 +108,8 @@ TILES_ACTIONS = MappingProxyType(
             f"tiles.overlap.{overlap.value}": {
                 "title": later.choice(choices.tile_overlap, overlap),
                 "icon": "empty",
-                "func": ("grid.set_tile_overlap", overlap),
-                "check_if": ("grid.is_tile_overlap", overlap),
+                "func": ("tiles.set_overlap", overlap),
+                "check_if": ("tiles.is_overlap", overlap),
                 "is_choice": True,
                 "show_if": ("grid.is_mode", GridMode.FREE),
             }
@@ -119,49 +119,49 @@ TILES_ACTIONS = MappingProxyType(
             "title": later.translate("Actions", "Bring to Front"),
             "key": "Ctrl+Click",
             "icon": "grid-tile-front",
-            "func": ("grid.stack_tile", "front"),
-            "enable_if": ("grid.can_stack_tile", "front"),
-            "show_if": "grid.are_tiles_stacked",
+            "func": ("tiles.stack", "front"),
+            "enable_if": ("tiles.can_stack", "front"),
+            "show_if": "tiles.are_stacked",
         },
         "tiles.send_to_back": {
             "title": later.translate("Actions", "Send to Back"),
             "key": "Ctrl+Shift+Click",
             "icon": "grid-tile-back",
-            "func": ("grid.stack_tile", "back"),
-            "enable_if": ("grid.can_stack_tile", "back"),
-            "show_if": "grid.are_tiles_stacked",
+            "func": ("tiles.stack", "back"),
+            "enable_if": ("tiles.can_stack", "back"),
+            "show_if": "tiles.are_stacked",
         },
         "tiles.make_room": {
             # the tiles under the video's, or over it, set aside
             "title": later.translate("Actions", "Make Room"),
             "icon": "grid-make-room",
-            "func": "grid.make_room",
-            "enable_if": "grid.can_make_room",
-            "show_if": "grid.are_tiles_stacked",
+            "func": "tiles.make_room",
+            "enable_if": "tiles.can_make_room",
+            "show_if": "tiles.are_stacked",
         },
         "tiles.fill_space": {
             # the tile as big as the room around it
             "title": later.translate("Actions", "Fill Space"),
             "icon": "grid-fill-space",
-            "func": "grid.fill_tile_space",
-            "enable_if": "grid.can_fill_tile_space",
+            "func": "tiles.fill_space",
+            "enable_if": "tiles.can_fill_space",
             "show_if": ("grid.is_mode", GridMode.FREE),
         },
         "tiles.fit_to_video": {
             # the bars beside the picture cut off
             "title": later.translate("Actions", "Fit Tile to Video"),
             "icon": "grid-fit-tile",
-            "func": "grid.fit_tile_to_video",
-            "enable_if": "grid.can_fit_tile_to_video",
+            "func": "tiles.fit_to_video",
+            "enable_if": "tiles.can_fit_to_video",
             "show_if": ("grid.is_mode", GridMode.FREE),
         },
         "tiles.lock": {
             # never moved, sized, pushed or gone over
             "title": later.translate("Actions", "Lock Tile"),
             "icon": "grid-tile-lock",
-            "func": "grid.lock_tile",
-            "check_if": "grid.is_tile_locked",
-            "enable_if": "grid.can_lock_tile",
+            "func": "tiles.toggle_lock",
+            "check_if": "tiles.is_locked",
+            "enable_if": "tiles.can_lock",
             "show_if": "grid.is_free",
         },
         "tiles.snap.tile_edges": {

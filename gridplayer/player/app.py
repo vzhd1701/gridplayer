@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from gridplayer.player.managers.snapshots import SnapshotsManager
     from gridplayer.player.managers.stream_proxy import StreamProxyManager
     from gridplayer.player.managers.tile_edit import TileEditManager
+    from gridplayer.player.managers.tiles import TilesManager
     from gridplayer.player.managers.tray import TrayManager
     from gridplayer.player.managers.update_check import UpdateCheckManager
     from gridplayer.player.managers.video_blocks import VideoBlocksManager
@@ -60,6 +61,7 @@ class App:
     window_state: WindowStateManager
     video_blocks: VideoBlocksManager
     grid: GridManager
+    tiles: TilesManager
     grid_templates: GridTemplatesManager
     grid_lines: GridLinesManager
     free_tiles: FreeTilesManager

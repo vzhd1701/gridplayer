@@ -581,6 +581,7 @@ def setup(monkeypatch):
     app = app_of(
         active_block={"block": blocks[1]},
         grid=grid_of(blocks),
+        tiles={"are_stacked": lambda: False},
         video_blocks=nothing_synced(),
     )
     manager = VideoParametersManager(context=ctx, app=app, parent=player)
@@ -2718,13 +2719,13 @@ class TestStacking:
         def stack(video_ids, is_front):
             stacked.append((list(video_ids), is_front))
 
-        grid = manager._app.grid
-        grid.is_tiles_stacked = lambda: True
-        grid.are_tiles_stackable = lambda where, video_ids: any(
+        tiles = manager._app.tiles
+        tiles.are_stacked = lambda: True
+        tiles.can_stack_any = lambda where, video_ids: any(
             under[video_id] if where == "front" else not under[video_id]
             for video_id in video_ids
         )
-        grid.stack_free_tiles = stack
+        tiles.stack_all = stack
         manager._refresh()
         return manager, blocks, stacked
 

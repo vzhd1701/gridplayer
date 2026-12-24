@@ -27,10 +27,8 @@ def _drag_of(is_mosaic, overlap=TileOverlap.OFF, held="A"):
     )
     manager = SimpleNamespace(
         _app=app_of(
-            grid={
-                "tile_overlap": lambda: overlap,
-                "is_mode": lambda mode: is_mosaic and mode == GridMode.MOSAIC,
-            }
+            grid={"is_mode": lambda mode: is_mosaic and mode == GridMode.MOSAIC},
+            tiles={"overlap": lambda: overlap},
         ),
         tile_snaps=lambda: frozenset({TileSnap.TILE_EDGES}),
         _shape_of=lambda _video_id: 16 / 9,

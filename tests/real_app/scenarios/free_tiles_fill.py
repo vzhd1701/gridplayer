@@ -116,7 +116,7 @@ def scenario(d):
     c.overlay.lock_tile_button.clicked.emit()
     d.pump(0.5)
     d.note(f"locked buttons {_buttons(c)}")
-    d.check("locked", d.managers.grid.is_tile_locked(c.video_id))
+    d.check("locked", d.managers.tiles.is_locked(c.video_id))
     d.check(
         "locked: lock down, fill and fit off",
         _buttons(c)["lock_tile_button"][2]

@@ -63,8 +63,8 @@ def scenario(d):
     d.pump(0.2)
     d.check(
         "Push Aside on",
-        d.managers.grid.tile_overlap() == TileOverlap.PUSH,
-        d.managers.grid.tile_overlap(),
+        d.managers.tiles.overlap() == TileOverlap.PUSH,
+        d.managers.tiles.overlap(),
     )
 
     # a dragged by its middle onto b, held: b smaller in its own place
@@ -125,7 +125,7 @@ def scenario(d):
     )
 
     # Make Room: a put over b, b set aside
-    d.managers.grid.set_tile_overlap(TileOverlap.ON)
+    d.managers.tiles.set_overlap(TileOverlap.ON)
     _set(d, "a.mp4", (100, 20, 300, 120))
     d.act(a, "tiles.make_room")
     d.pump(0.2)

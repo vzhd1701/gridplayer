@@ -611,13 +611,13 @@ class VideoParametersManager(ManagerBase):
         """Whether tiles can be stacked; and whether one of the videos
         picked has its tile under another, or over another."""
 
-        if not self._app.grid.is_tiles_stacked():
+        if not self._app.tiles.are_stacked():
             return False, False, False
 
         return (
             True,
-            self._app.grid.are_tiles_stackable("front", self._picked),
-            self._app.grid.are_tiles_stackable("back", self._picked),
+            self._app.tiles.can_stack_any("front", self._picked),
+            self._app.tiles.can_stack_any("back", self._picked),
         )
 
     def _picked_blocks(self, cells: list | None = None) -> list:
@@ -743,9 +743,9 @@ class VideoParametersManager(ManagerBase):
 
     def _stack(self, is_front: bool):
         """The tiles of the videos picked put in front of the others, or
-        behind them, as one change (see GridManager.stack_free_tiles)."""
+        behind them, as one change (see TilesManager.stack_all)."""
 
-        self._app.grid.stack_free_tiles(self._picked, is_front)
+        self._app.tiles.stack_all(self._picked, is_front)
         self._refresh()
 
     def _pick_all(self):

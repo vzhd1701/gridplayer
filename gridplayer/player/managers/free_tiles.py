@@ -292,7 +292,7 @@ class FreeTilesManager(LayoutDragManager):
         over the others, which make room for it as it goes: what it snaps
         to of them, only the locked tiles, which stay."""
 
-        overlap = self._app.grid.tile_overlap()
+        overlap = self._app.tiles.overlap()
         is_mosaic = self._app.grid.is_mode(GridMode.MOSAIC)
         if is_mosaic:
             tiles = tiles.copy()
@@ -397,7 +397,7 @@ class FreeTilesManager(LayoutDragManager):
         )
         if drag.is_over:
             # over the others it goes, not under them
-            self._app.grid.bring_free_tile_to_front(drag.video_id)
+            self._app.tiles.bring_to_front(drag.video_id)
         self._held_at = rect
         self.show_landing()
 

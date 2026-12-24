@@ -128,6 +128,7 @@ def _manager(*kinds: dict):
         video_blocks=nothing_synced(),
         active_block={"block": blocks[0]},
         grid=grid_of(blocks),
+        tiles={"are_stacked": lambda: False},
         lists={"make_list_for": Mock()},
         menu={"fill_menu": Mock()},
     )

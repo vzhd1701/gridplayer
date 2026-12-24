@@ -65,8 +65,8 @@ def scenario(d):
     d.pump(0.2)
     d.check(
         "Tile Overlap on",
-        d.managers.grid.tile_overlap() == TileOverlap.ON,
-        d.managers.grid.tile_overlap(),
+        d.managers.tiles.overlap() == TileOverlap.ON,
+        d.managers.tiles.overlap(),
     )
     actions["tiles.bring_to_front"].adapt()
     d.check("stacking in the menu", not actions["tiles.bring_to_front"].is_skipped)
@@ -81,7 +81,7 @@ def scenario(d):
 
     # b sized by its left edge over a: dashed where it started while held
     _set(d, "b.mp4", (300, 20, 540, 155))
-    d.managers.grid.set_tile_overlap(TileOverlap.ON)
+    d.managers.tiles.set_overlap(TileOverlap.ON)
     # the pointer stopped on it a moment: its overlay up, as it is to be after
     _mouse(d, "move", _at(d, 301, 90))
     d.wait_until(lambda: b.is_overlay_up, "b's overlay up", timeout=5)
@@ -144,7 +144,7 @@ def scenario(d):
     # stops at its edge
     _set(d, "a.mp4", (20, 20, 260, 155))
     _set(d, "b.mp4", (200, 60, 440, 195))
-    d.managers.grid.set_tile_overlap(TileOverlap.OFF)
+    d.managers.tiles.set_overlap(TileOverlap.OFF)
     _drag(d, _at(d, 400, 150), _at(d, 650, 150), steps=16)
     b_rect = _rects(d)["b.mp4"]
     d.check("b clear of a", not _overlapping(_rects(d)), _rects(d))
@@ -157,7 +157,7 @@ def scenario(d):
     )
 
     # closed over another and opened again: where it was, as deep
-    d.managers.grid.set_tile_overlap(TileOverlap.ON)
+    d.managers.tiles.set_overlap(TileOverlap.ON)
     _set(d, "b.mp4", (200, 60, 440, 195))
     d.act(b, "tiles.send_to_back")
     d.pump(0.2)

@@ -102,8 +102,8 @@ def scenario(d):
     _set(d, "b.mp4", (0, 0, width, height))
     _set(d, "a.mp4", (16, 16, 144, 88))
     _set(d, "c.mp4", (300, 150, 428, 222))
-    d.managers.grid.bring_free_tile_to_front(a.video_id)
-    d.managers.grid.bring_free_tile_to_front(_by_name(d, "c.mp4").video_id)
+    d.managers.tiles.bring_to_front(a.video_id)
+    d.managers.tiles.bring_to_front(_by_name(d, "c.mp4").video_id)
     d.pump(0.2)
 
     # 4 and 3 short of a's margin
