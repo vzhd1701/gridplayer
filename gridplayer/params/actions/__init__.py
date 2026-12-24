@@ -27,6 +27,7 @@ from gridplayer.params.actions.sync import SYNC_ACTIONS
 from gridplayer.params.actions.tiles import TILES_ACTIONS
 from gridplayer.params.actions.video import VIDEO_ACTIONS
 from gridplayer.params.actions.view import VIEW_ACTIONS
+from gridplayer.utils import later
 
 # by the name each action's id starts with, its module's
 DOMAINS = MappingProxyType(
@@ -79,3 +80,22 @@ def register(actions: Mapping[str, dict[str, Any]]) -> Callable[[], None]:
             del _actions[action_id]
 
     return undo
+
+
+def title_of(action: Mapping[str, Any]) -> str:
+    # a title the menu fills in as it opens has a fixed one to go by here
+    if "keymap_title" in action:
+        return later.shown(action["keymap_title"])
+
+    title = action["title"]
+    if action.get("toggle") and isinstance(title, tuple):
+        return "{} / {}".format(*map(later.shown, title))
+    if isinstance(title, tuple):
+        return later.shown(title[0])
+    return later.shown(title)
+
+
+def icon_of(action: Mapping[str, Any]):
+    icon = action.get("icon")
+    # one for off and one for on
+    return icon[0] if isinstance(icon, tuple) else icon

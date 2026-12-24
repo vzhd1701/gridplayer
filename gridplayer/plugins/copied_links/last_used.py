@@ -1,0 +1,60 @@
+"""Which of the GridPlayers open is the one used last, for only one of them to
+open what is copied: they are programs apart, and all hear of it."""
+
+import contextlib
+import os
+import uuid
+from pathlib import Path
+
+from gridplayer.utils.held_file import HeldFile, is_held_elsewhere
+
+
+class LastUsed:
+    """A file of this player's own in a folder they share, held while it takes
+    what is copied, and dated when it was used last."""
+
+    def __init__(self, folder: Path):
+        self._folder = folder
+        self._file = HeldFile(folder / uuid.uuid4().hex)
+
+    def start(self) -> None:
+        # where nothing can be written, each is as good as the only one
+        with contextlib.suppress(OSError):
+            self._folder.mkdir(parents=True, exist_ok=True)
+            self._file.try_hold()
+
+    def stop(self) -> None:
+        self._file.let_go(remove=True)
+
+    def used(self) -> None:
+        with contextlib.suppress(OSError):
+            os.utime(self._file.path)
+
+    def is_this(self) -> bool:
+        try:
+            own = _date(self._file.path)
+            others = [
+                path for path in self._folder.iterdir() if path != self._file.path
+            ]
+        except OSError:
+            return True
+
+        return all(_date(path) <= own for path in others if _is_held(path))
+
+
+def _date(path: Path) -> int:
+    """When it was used last; never, for one closed since it was listed."""
+
+    try:
+        return path.stat().st_mtime_ns
+    except FileNotFoundError:
+        return 0
+
+
+def _is_held(path: Path) -> bool:
+    """Whether its player still runs, and takes what is copied."""
+
+    try:
+        return is_held_elsewhere(path)
+    except OSError:
+        return False

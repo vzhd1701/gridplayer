@@ -2,12 +2,11 @@
 SponsorBlock's users have marked. Once it's on, every YouTube video played is
 looked up on SponsorBlock's server: its row on the Plugins page says so."""
 
-from gridplayer.plugin_api import Plugin, PluginAPI
+from gridplayer.plugin_api import Plugin, PluginAPI, SettingsAPI
 from gridplayer.utils import later
 
 
-def register(api: PluginAPI) -> None:
-    from gridplayer.plugins.sponsorblock.part import SponsorBlockControl
+def settings(api: SettingsAPI) -> None:
     from gridplayer.plugins.sponsorblock.settings import (
         CATEGORIES,
         DEFAULTS,
@@ -17,6 +16,11 @@ def register(api: PluginAPI) -> None:
 
     api.settings(DEFAULTS, FIELDS)
     api.page(CATEGORIES, note=NOTE)
+
+
+def register(api: PluginAPI) -> None:
+    from gridplayer.plugins.sponsorblock.part import SponsorBlockControl
+
     api.block_part(SponsorBlockControl)
 
 
@@ -29,6 +33,7 @@ PLUGIN = Plugin(
         " is looked up on SponsorBlock's server.",
     ),
     author="",
+    settings=settings,
     register=register,
     icon="page-sponsorblock",
 )

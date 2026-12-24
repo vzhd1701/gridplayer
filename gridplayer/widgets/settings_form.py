@@ -36,6 +36,7 @@ from gridplayer.models.settings_draft import (
 from gridplayer.params.settings_fields.kinds import (
     AnyOf,
     Indented,
+    Info,
     Note,
     Row,
     Section,
@@ -44,7 +45,7 @@ from gridplayer.params.settings_fields.kinds import (
     When,
 )
 from gridplayer.params.settings_fields.registry import FIELDS
-from gridplayer.params.theme import set_secondary
+from gridplayer.params.theme import set_html_with_links, set_secondary
 from gridplayer.utils.qt import bold, translate
 from gridplayer.utils.text_search import Query, plain_text
 from gridplayer.widgets.settings_controls import (
@@ -218,6 +219,61 @@ class _FormRow(QWidget):
 
         self.note = self._grey_line(text)
         self.note.setWordWrap(True)
+
+    def add_byline(self, label: QWidget | None, html: str):
+        """Grey words right after the label."""
+
+        byline = QLabel()
+        byline.setTextFormat(Qt.TextFormat.RichText)
+        byline.setOpenExternalLinks(True)
+        set_secondary(byline)
+        set_html_with_links(byline, html)
+
+        self.put_after_label(label, byline)
+
+    def put_after_label(self, label: QWidget | None, widget: QWidget):
+        lay: QBoxLayout = self.line
+
+        if label is None:
+            lay.insertWidget(0, widget)
+            return
+
+        at = lay.indexOf(label)
+
+        if at < 0:
+            # a label on a line of its own, over the fields
+            lay = self.lines
+            at = lay.indexOf(label)
+            line = QHBoxLayout()
+            line.setSpacing(lay.spacing())
+            lay.insertLayout(at, line)
+            line.addWidget(label)
+            at = 0
+
+        # the label as wide as its words, and the room it took after the widget
+        lay.setStretch(at, 0)
+        lay.insertWidget(at + 1, widget, 0, Qt.AlignmentFlag.AlignVCenter)
+        lay.insertStretch(at + 2, 1)
+
+    def add_line(self, lead: str, html: str) -> QLabel:
+        """A line under the row for good: what it is about in grey, and what
+        it says."""
+
+        about = QLabel(lead)
+        set_secondary(about)
+
+        says = QLabel()
+        says.setTextFormat(Qt.TextFormat.RichText)
+        says.setWordWrap(True)
+        set_html_with_links(says, html)
+
+        line = QHBoxLayout()
+        line.setSpacing(6)
+        line.addWidget(about, alignment=Qt.AlignmentFlag.AlignTop)
+        line.addWidget(says, 1)
+        self.lines.addLayout(line)
+
+        return says
 
     def make_bare(self):
         """Out of the card: a list or a table has edges of its own."""
@@ -565,6 +621,17 @@ class SettingsForm(QWidget):
         is_labelled = False
         is_wide = False
         for entry in entries:
+            if isinstance(entry, Info):
+                if entry.icon is not None:
+                    row.set_icon(entry.icon)
+                text = QLabel(entry.text)
+                set_secondary(text)
+                lay.addWidget(QLabel(entry.label), 1)
+                lay.addWidget(text)
+                searched.names += [entry.label, entry.text]
+                is_labelled = True
+                continue
+
             if isinstance(entry, Slot):
                 widget = self._slots[entry.name]()
                 searched.slots.append(widget)
@@ -665,6 +732,8 @@ class SettingsForm(QWidget):
 
         if spec.icon is not None:
             row.set_icon(spec.icon)
+        if spec.byline:
+            row.add_byline(editor.label, spec.byline)
         if spec.note:
             row.add_note(spec.note)
 
@@ -676,6 +745,8 @@ class SettingsForm(QWidget):
     def _note_searched(searched: _Searched, editor: Editor):
         if editor.spec.label:
             searched.names.append(editor.spec.label)
+        if editor.spec.byline:
+            searched.names.append(plain_text(editor.spec.byline))
         if editor.spec.note:
             searched.names.append(editor.spec.note)
         searched.names.extend(label.text() for label, _ in editor.lines_below())
@@ -1271,36 +1342,23 @@ class SettingsForm(QWidget):
         """Something right after a setting's label, as the playlist's own
         value is marked in the Settings dialog."""
 
-        label = self._editors[key].label
-        row = self._rows[key]
-
-        if label is None:
-            row.line.insertWidget(0, mark)
-            return
-
-        lay: QBoxLayout = row.line
-        at = lay.indexOf(label)
-
-        if at < 0:
-            # a label on a line of its own, over the fields
-            lay = row.lines
-            at = lay.indexOf(label)
-            line = QHBoxLayout()
-            line.setSpacing(lay.spacing())
-            lay.insertLayout(at, line)
-            line.addWidget(label)
-            at = 0
-
-        # the label as wide as its words, and the room it took after the mark
-        lay.setStretch(at, 0)
-        lay.insertWidget(at + 1, mark, 0, Qt.AlignmentFlag.AlignVCenter)
-        lay.insertStretch(at + 2, 1)
+        self._rows[key].put_after_label(self._editors[key].label, mark)
 
     def put_before_field(self, key: str, widget: QWidget):
         """Something between a setting's label and what edits it."""
 
         line = self._rows[key].line
         line.insertWidget(line.indexOf(self._editors[key].parts()[0]), widget)
+
+    def add_line(self, key: str, lead: str, html: str) -> QLabel:
+        """A line under a setting's row, which a search reads too."""
+
+        row = self._rows[key]
+        for searched in self._searched:
+            if searched.row is row:
+                searched.names.append(plain_text(html))
+
+        return row.add_line(lead, html)
 
     def show_slot(self, name: str, is_shown: bool) -> None:
         """The row of a slot shown or held back, as the dialog has it: one

@@ -4,7 +4,8 @@ What the managers connect, hear of and filter, put together from what they
 declare. Made by `just wiring`: don't edit it by hand. A test fails while it is
 out of date.
 
-An entry marked with a system is there only on it.
+An entry marked with a system is there only on it, a plugin's only while it is
+on.
 
 ## Order
 
@@ -25,8 +26,8 @@ stopped the other way round as the player closes.
 11. playlist           PlaylistManager
 12. snapshots          SnapshotsManager
 13. closed_videos      ClosedVideosManager
-14. bookmarks          BookmarksManager         after playlist
-15. lists              ListsManager             after playlist
+14. bookmarks          BookmarksManager             after playlist
+15. lists              ListsManager                 after playlist
 16. screensaver        ScreensaverManager
 17. active_block       ActiveBlockManager
 18. locations          LocationsManager
@@ -44,15 +45,16 @@ stopped the other way round as the player closes.
 30. recent_list        RecentListManager
 31. dialogs            DialogsManager
 32. settings           SettingsManager
-33. actions            ActionsManager
-34. menu               MenuManager
-35. media_session      MediaSessionManager      after actions
-36. tray               TrayManager
-37. update_check       UpdateCheckManager
-38. ytdlp_update       YtdlpUpdateManager
-39. macos_fileopen     MacOSFileOpenManager                     [macOS]
-40. gpu_reset          GpuResetManager                          [Windows]
-41. instance_listener  InstanceListenerManager                  [Windows, Linux]
+33. copied_links       CopiedLinksManager (plugin)
+34. actions            ActionsManager
+35. menu               MenuManager
+36. media_session      MediaSessionManager          after actions
+37. tray               TrayManager
+38. update_check       UpdateCheckManager
+39. ytdlp_update       YtdlpUpdateManager
+40. macos_fileopen     MacOSFileOpenManager                         [macOS]
+41. gpu_reset          GpuResetManager                              [Windows]
+42. instance_listener  InstanceListenerManager                      [Windows, Linux]
 ```
 
 ## Signals

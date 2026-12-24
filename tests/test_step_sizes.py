@@ -12,7 +12,7 @@ import pytest
 from PyQt6.QtWidgets import QLabel
 
 from gridplayer.models.playlist import Playlist
-from gridplayer.params.actions import ACTIONS
+from gridplayer.params.actions import ACTIONS, title_of
 from gridplayer.params.settings_bindings import PLAYLIST_ATTRS
 from gridplayer.params.settings_fields.kinds import CheckboxField, FloatSpinField
 from gridplayer.params.settings_fields.playlist import PLAYLIST_FIELDS
@@ -27,7 +27,6 @@ from gridplayer.utils.step_sizes import (
     seek_step_txt,
     zoom_stepped,
 )
-from gridplayer.widgets.keymap_tree_view import _action_title
 from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
@@ -267,10 +266,10 @@ class TestTheSeekActions:
 
     @pytest.mark.parametrize("name", SEEK_ACTIONS)
     def test_the_shortcuts_list_names_them_by_what_they_do(self, name):
-        title = _action_title(ACTIONS[name])
+        title = title_of(ACTIONS[name])
 
         assert "%v" not in title
-        assert title == _action_title(ACTIONS[f"{name}.all"])
+        assert title == title_of(ACTIONS[f"{name}.all"])
 
     def test_the_manager_has_what_they_call(self):
         asks = VideoBlocksManager.asks.fget(Mock())

@@ -105,6 +105,18 @@ class HeldFile:
                 self.path.unlink()
 
 
+def is_held_elsewhere(path: Path) -> bool:
+    """Whether what made the file still runs and holds it. One that nothing
+    holds, left by a run that didn't end as it should, is taken away."""
+
+    file = HeldFile(path)
+    if not file.try_hold():
+        return True
+
+    file.let_go(remove=True)
+    return False
+
+
 def _lock(fd: int) -> bool:
     try:
         if sys.platform == "win32":

@@ -1,4 +1,4 @@
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from functools import partial
 from types import MappingProxyType
 from typing import Any
@@ -1098,6 +1098,25 @@ SECTIONS = MappingProxyType(
         ],
     }
 )
+
+
+def places(is_wanted: Callable[[str], bool]) -> Iterator[tuple[str, tuple[str, ...]]]:
+    """Where the menu has the actions wanted, in its order: each with the
+    titles of the submenus it is in."""
+
+    for section in SECTIONS.values():
+        yield from _places_in(section, (), is_wanted)
+
+
+def _places_in(
+    items: Sequence, submenus: tuple[str, ...], is_wanted: Callable[[str], bool]
+) -> Iterator[tuple[str, tuple[str, ...]]]:
+    for item in items:
+        if isinstance(item, tuple):
+            title = later.shown(SUBMENUS[item[0]]["title"])
+            yield from _places_in(item[1:], (*submenus, title), is_wanted)
+        elif is_wanted(item):
+            yield item, submenus
 
 
 def register(items: Sequence, *, after: str) -> Callable[[], None]:

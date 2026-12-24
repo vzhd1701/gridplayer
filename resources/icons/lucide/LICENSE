@@ -1,6 +1,7 @@
 These icons are drawn from Lucide (https://lucide.dev), turned from strokes
 into filled outlines: the page icons with 1.5 px lines, for 24 px, and
-expand-all and collapse-all with 1.6 px lines.
+expand-all and collapse-all with 1.6 px lines. copied-links is page-copied-links
+with 1.1 px lines, as the menu's other icons have; both have a play sign added.
 
 ISC License
 

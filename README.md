@@ -38,6 +38,7 @@ clips to a class or an audience at once.
 - Play a whole list in one cell: m3u, pls and xspf playlists, folders, YouTube playlists, IPTV channels
 - Cookie support for streams that need a login
 - Skip sponsors and other marked parts of YouTube videos with [SponsorBlock](https://sponsor.ajay.app/)
+- Open a video link as soon as you copy it, with the Copied Links plugin
 - Hardware & software video decoding
 - Control video aspect, playback speed, zoom
 - Set loop fragments with frame precision

@@ -250,8 +250,11 @@ a new part goes there, and nowhere else.
   `_MANAGER_CHECKS` in `plugin_api.py`): a wrong one would raise in the app's
   own code, and end it.
 * Its settings are on one page of its own (`api.page`), opened from its row on
-  the Plugins page, never among the app's pages. Its switch there is the only
-  one: no "use it" setting on its page.
+  the Plugins page, never among the app's pages. They are there while it is off
+  too: its `settings` function is always called, `register` for real only once it is
+  on. Off, it is called as the Settings window opens, to tell what it would
+  add to the menu: it does nothing but call the api.
+  Its switch there is the only one: no "use it" setting on its page.
 * Its manager can't have `block_connections`: its part of the video block
   connects to the block.
 

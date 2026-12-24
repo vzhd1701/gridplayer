@@ -32,6 +32,7 @@ from gridplayer.params.settings_fields.kinds import (
     SettingField,
     SpinField,
     TextField,
+    TextListField,
     VideoDriverField,
 )
 from gridplayer.params.theme import set_secondary
@@ -59,6 +60,7 @@ from gridplayer.widgets.settings_controls import (
     ToggleLabel,
     icon_button,
 )
+from gridplayer.widgets.text_list import TextList
 
 # the square of colour in front of a label that has one
 SWATCH_PX = 12
@@ -476,6 +478,27 @@ class _PathEditor(_TextEditor):
             self.widget.setText(str(Path(folder)))
 
 
+class _TextListEditor(Editor):
+    spec: TextListField
+    widget: TextList
+
+    grows = True
+    stacked = True
+
+    def _make_widget(self):
+        return TextList(self.spec.clean, self.spec.is_right, self.spec.wrong)
+
+    @property
+    def changed(self):
+        return self.widget.changed
+
+    def set_value(self, value):
+        self.widget.set_value(str(value or ""))
+
+    def value(self):
+        return self.widget.value()
+
+
 class _SpinEditor(Editor):
     spec: SpinField | FloatSpinField
 
@@ -652,6 +675,7 @@ EDITORS: dict[type[SettingField], type[Editor]] = {
     FlagsField: _FlagsEditor,
     TextField: _TextEditor,
     PathField: _PathEditor,
+    TextListField: _TextListEditor,
     SpinField: _SpinEditor,
     FloatSpinField: _FloatSpinEditor,
     CropField: _CropEditor,

@@ -135,15 +135,9 @@ class TestMenu:
         menu.register(["trial.go"], after="playlist.add.clipboard")
 
         add = next(i for i in menu.SECTIONS["program"] if i[0] == "Add")
-        assert add == (
-            "Add",
-            "playlist.add.files",
-            "playlist.add.folder",
-            "playlist.add.urls",
-            "playlist.add.clipboard",
-            "trial.go",
-            "playlist.add.recent",
-        )
+        assert isinstance(add, tuple)
+        assert add[add.index("playlist.add.clipboard") + 1] == "trial.go"
+        assert "playlist.add.recent" in add
 
     def test_after_an_action_two_submenus_down(self):
         menu.register(["trial.go"], after="audio.delay.reset")

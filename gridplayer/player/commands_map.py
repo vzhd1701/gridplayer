@@ -281,7 +281,7 @@ def build(
             p: [
                 (
                     n,
-                    c.__name__,
+                    d.class_name(n),
                     tuple(sorted(named_commands_of(n, c))),
                     tuple(sorted(commands_of(c))),
                 )

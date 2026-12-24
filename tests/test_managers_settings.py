@@ -195,6 +195,7 @@ RESTARTING = {
     "logging/log_limit_size",
     "logging/log_limit_backups",
     "player/stay_on_top",
+    "plugins/copied_links",
     "plugins/sponsorblock",
 }
 

@@ -355,13 +355,15 @@ class PagedDialog(QDialog):
     ) -> QWidget:
         """A page of settings; the note, if given, in place of the page's.
         One opened from another is left out of the index: that page, made
-        before, gets a button for it in the row of the setting given."""
+        before, gets a button for it in the row of the setting given, if
+        there is anything to set on it."""
 
         outer = None
         if opened_from is not None:
             outer, key = opened_from
             self._opened_from[page.id] = (outer.id, key)
-            self._add_opener(page, outer, key)
+            if form.keys():
+                self._add_opener(page, outer, key)
 
         self.forms[page.id] = form
         for key in form.keys():

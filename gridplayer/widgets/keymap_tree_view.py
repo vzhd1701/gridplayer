@@ -41,7 +41,7 @@ from PyQt6.QtWidgets import (
 from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.params import env
 from gridplayer.params.action_ids import old_name_of
-from gridplayer.params.actions import ACTIONS
+from gridplayer.params.actions import ACTIONS, icon_of, title_of
 from gridplayer.params.gestures import (
     GESTURE_DROP_SWITCH,
     GESTURES,
@@ -139,28 +139,6 @@ DRAG_PLACEHOLDER = translate(
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-
-
-def _action_title(action: dict) -> str:
-    # a title the menu fills in as it opens has a fixed one to go by here
-    if "keymap_title" in action:
-        return later.shown(action["keymap_title"])
-
-    title = action["title"]
-    if action.get("toggle") and isinstance(title, tuple):
-        return "{} / {}".format(*map(later.shown, title))
-    if isinstance(title, tuple):
-        return later.shown(title[0])
-    return later.shown(title)
-
-
-def _action_icon(action: dict) -> str | None:
-    icon = action.get("icon")
-    if action.get("toggle") and isinstance(icon, tuple):
-        return icon[0]
-    if isinstance(icon, tuple):
-        return icon[0]
-    return icon
 
 
 def _default_shortcuts(action: dict) -> list[str]:
@@ -1089,8 +1067,8 @@ def _set_action_item(
     _set_binding_item(
         item,
         action_id,
-        title=_action_title(action),
-        icon=_action_icon(action),
+        title=title_of(action),
+        icon=icon_of(action),
         defaults=_default_shortcuts(action),
         path=path,
         shortcuts=shortcuts,

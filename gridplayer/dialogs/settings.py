@@ -27,7 +27,8 @@ from gridplayer.mpv_player import conf
 from gridplayer.mpv_player.libmpv import load_mpv
 from gridplayer.params import env
 from gridplayer.params.settings_fields.advanced import driver_notice
-from gridplayer.params.settings_fields.kinds import Page
+from gridplayer.params.settings_fields.kinds import Info, InMenu, Page, Section
+from gridplayer.params.settings_fields.registry import FIELDS
 from gridplayer.params.settings_pages import PAGES
 from gridplayer.params.static import CacheMode, VideoDriver, YtdlpChannel
 from gridplayer.params.theme import set_secondary
@@ -64,6 +65,10 @@ COOKIES_README_URL = f"{__app_url__}#streaming-cookies"
 # beside the label of a setting the open playlist has its own value for
 MARK_ICON_PX = 16
 
+# as many menu items of a plugin's are told of in its row, and the rest only
+# on its page
+IN_MENU_MAX = 2
+
 # Each a table saved as one value: read from the file as the window opens, or
 # one row changed here would take away those another player saved since
 _TABLES = ("player/keymap", "streaming/resolver_patterns")
@@ -73,6 +78,15 @@ _LOG_LEVEL_OF_LIB = {
     "logging/log_level_vlc": MediaLib.VLC,
     "logging/log_level_mpv": MediaLib.MPV,
 }
+
+
+def _told_of(item: InMenu) -> Info:
+    if item.shortcuts is None:
+        text = ""
+    else:
+        text = ", ".join(item.shortcuts) or translate("SettingsDialog", "No shortcut")
+
+    return Info(item.path, text, icon=item.icon)
 
 
 def _on_the_right(*widgets):
@@ -155,8 +169,46 @@ class SettingsDialog(PagedDialog):
 
             for page in group.pages:
                 self._add_settings(page, slots)
-                for key, inner in page.inner.items():
-                    self._add_settings(inner, slots, opened_from=(page, key))
+                for key in page.inner | page.in_menu:
+                    self._add_inner(page, key, slots)
+
+    def _add_inner(self, page: Page, key: str, slots):
+        """The page opened from a setting's row, and what the setting adds to
+        the menu: said in the row, and listed on that page if it's long."""
+
+        inner = page.inner.get(key)
+        items = page.in_menu[key]() if key in page.in_menu else ()
+        told = [html.escape(item.path) for item in items[:IN_MENU_MAX]]
+
+        if len(items) > IN_MENU_MAX:
+            if inner is None:
+                field = FIELDS[key]
+                inner = Page(f"{key}_in_menu", field.label, icon=field.icon)
+            #: heading over a list of the menu items a plugin adds
+            heading = translate("SettingsDialog", "In the menu")
+            inner = inner.with_items(Section(heading, *map(_told_of, items)))
+
+            #: a link after a list of menu items, to the rest of them; COUNT is
+            #: how many
+            more = translate("SettingsDialog", "{COUNT} more").format(
+                COUNT=len(items) - IN_MENU_MAX
+            )
+            told.append(f'<a href="#more">{more}</a>')
+
+        if inner is not None:
+            self._add_settings(inner, slots, opened_from=(page, key))
+
+        if not told:
+            return
+
+        line = self.forms[page.id].add_line(
+            key,
+            #: before the menu items a plugin adds, as "Add > Open Copied Links"
+            translate("SettingsDialog", "In the menu:"),
+            ", ".join(told),
+        )
+        if inner is not None:
+            line.linkActivated.connect(lambda _: self.show_page(inner.id))
 
     def _add_settings(self, page: Page, slots, *, opened_from=None):
         form = SettingsForm(

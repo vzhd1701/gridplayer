@@ -7,7 +7,7 @@ from PyQt6.QtCore import QEvent, QKeyCombination, QPoint, QPointF, Qt
 from PyQt6.QtGui import QKeyEvent, QKeySequence, QMouseEvent, QWheelEvent
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.params.actions import ACTIONS
+from gridplayer.params.actions import ACTIONS, title_of
 from gridplayer.utils.keymap import (
     KeymapOverrides,
     MouseButtonSequence,
@@ -536,9 +536,7 @@ def test_sparse_overrides_empty_when_all_default():
 def test_the_shortcuts_list_never_shows_a_placeholder(action_id):
     """A title the menu fills in as it opens has a fixed one to be listed by."""
 
-    from gridplayer.widgets.keymap_tree_view import _action_title
-
-    assert "%v" not in _action_title(ACTIONS[action_id])
+    assert "%v" not in title_of(ACTIONS[action_id])
 
 
 # ---------------------------------------------------------------------------

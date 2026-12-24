@@ -10,9 +10,11 @@ from types import ModuleType
 
 import pytest
 from PyQt6.QtCore import QCoreApplication, QEvent, QObject, QThreadPool, pyqtSignal
+from PyQt6.QtWidgets import QLabel, QToolButton
 
 import gridplayer
 from gridplayer import settings
+from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.main import init_plugins as init_module
 from gridplayer.main.init_cli import init_cli_args
 from gridplayer.main.init_plugins import init_plugins, offer_plugins
@@ -29,13 +31,14 @@ from gridplayer.player import player
 from gridplayer.player.managers import dialogs as dialogs_module
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.managers.dialogs import DialogsManager
-from gridplayer.plugin_api import Plugin, load
+from gridplayer.plugin_api import Plugin, in_menu, load
 from gridplayer.plugins import BUNDLED
 from gridplayer.utils import excepthook as hook_module
 from gridplayer.utils import plugin_guard
 from gridplayer.utils.plugin_guard import Guard
 from gridplayer.widgets import video_block_parts
 from gridplayer.widgets.settings_form import SettingsForm
+from gridplayer.widgets.video_block_guards import VideoBlockPart
 from tests.broken_plugins import broken
 
 ACTION = {"title": "Go", "icon": "empty", "func": "trial.go"}
@@ -80,6 +83,10 @@ def _taken_out_again(monkeypatch):
     ):
         monkeypatch.setattr(module, "register", undone_later(module.register))
     monkeypatch.setattr(plugin_guard, "_guards", [])
+    # the Plugins page, empty
+    monkeypatch.setattr(settings_pages.PLUGINS, "items", ())
+    monkeypatch.setattr(settings_pages.PLUGINS, "in_menu", {})
+    monkeypatch.setattr(settings_pages.PLUGINS, "inner", {})
 
     before = _lists()
 
@@ -104,7 +111,18 @@ class _Manager(ManagerBase):
         return {"go": lambda: None}
 
 
-def _module(register, name="trial_module", **kwargs) -> ModuleType:
+def _nothing(_api):
+    pass
+
+
+def _some_settings(api):
+    api.settings(
+        {"trial/on": False}, [CheckboxField(settings_key="trial/on", label="On")]
+    )
+    api.page("trial/on", note="All of it")
+
+
+def _module(register=_nothing, name="trial_module", **kwargs) -> ModuleType:
     module = ModuleType(name)
     kwargs = {"id": "trial", "title": "Trial", "about": "", "author": ""} | kwargs
     module.PLUGIN = Plugin(register=register, **kwargs)
@@ -114,16 +132,11 @@ def _module(register, name="trial_module", **kwargs) -> ModuleType:
 class TestLoading:
     def test_all_of_it_is_added(self):
         def register(api):
-            api.settings(
-                {"trial/on": False},
-                [CheckboxField(settings_key="trial/on", label="On")],
-            )
-            api.page("trial/on", note="All of it")
             api.manager(_Manager)
             api.actions({"trial.go": ACTION})
             api.menu(["trial.go"], after="playback.stop")
 
-        assert load(_module(register))
+        assert load(_module(register, settings=_some_settings))
 
         assert settings.default_value("trial/on") is False
         assert "trial/on" in registry.FIELDS
@@ -138,9 +151,6 @@ class TestLoading:
     @pytest.mark.parametrize(
         ("last", "said"),
         [
-            (lambda api: api.settings({"other/on": False}), "other/on"),
-            (lambda api: api.settings({"trial/on": False}), "already"),
-            (lambda api: [api.page(), api.page()], "already"),
             (lambda api: api.actions({"other.go": ACTION}), "other.go"),
             (lambda api: api.actions({"trial.x": {"func": "trial.x"}}), "no manager"),
             (
@@ -186,6 +196,30 @@ class TestLoading:
                 lambda api: api.actions({"trial.x": ACTION | {"check_if": api.menu}}),
                 "check_if is no command's name",
             ),
+            (lambda _api: 1 / 0, "ZeroDivisionError"),
+        ],
+    )
+    def test_or_none_of_it(self, last, said):
+        before = _lists()
+
+        def register(api):
+            api.manager(_Manager)
+            api.actions({"trial.go": ACTION})
+            api.menu(["trial.go"], after="playback.stop")
+            last(api)
+
+        assert not load(_module(register))
+
+        assert _lists() == before
+        [guard] = plugin_guard.failures.take()
+        assert said in guard.error
+
+    @pytest.mark.parametrize(
+        ("last", "said"),
+        [
+            (lambda api: api.settings({"other/on": False}), "other/on"),
+            (lambda api: api.settings({"trial/on": False}), "already"),
+            (lambda api: [api.page(), api.page()], "already"),
             (
                 lambda api: api.settings(
                     {}, [CheckboxField(settings_key="trial/off", label="Off")]
@@ -200,44 +234,57 @@ class TestLoading:
             (lambda _api: 1 / 0, "ZeroDivisionError"),
         ],
     )
-    def test_or_none_of_it(self, last, said):
+    def test_nor_any_of_it_if_its_settings_are_wrong(self, last, said):
         before = _lists()
 
-        def register(api):
+        def wrong_settings(api):
             api.settings({"trial/on": False})
-            api.manager(_Manager)
-            api.actions({"trial.go": ACTION})
-            api.menu(["trial.go"], after="playback.stop")
             last(api)
 
-        assert not load(_module(register))
+        module = _module(lambda api: api.manager(_Manager), settings=wrong_settings)
 
+        assert not load(module)
         assert _lists() == before
         [guard] = plugin_guard.failures.take()
         assert said in guard.error
 
+        # off, it's only written in the log
+        assert not load(module, is_on=False)
+        assert _lists() == before
+        assert plugin_guard.failures.take() == []
+
+    def test_of_one_that_is_off_only_the_settings(self):
+        assert load(_module(lambda _api: 1 / 0, settings=_some_settings), is_on=False)
+
+        assert settings.default_value("trial/on") is False
+        assert "plugins/trial" in settings_pages.PLUGINS.inner
+
+    def test_one_that_fails_keeps_its_settings(self):
+        assert not load(_module(lambda _api: 1 / 0, settings=_some_settings))
+
+        assert "plugins/trial" in settings_pages.PLUGINS.inner
+        plugin_guard.failures.take()
+
 
 class TestWhichAreLoaded:
-    @pytest.fixture(autouse=True)
-    def _rows_put_back(self, monkeypatch):
-        monkeypatch.setattr(settings_pages.PLUGINS, "items", ())
-
     @pytest.fixture
     def loaded(self, monkeypatch):
         loaded = []
         monkeypatch.setattr(
-            init_module, "load", lambda module: loaded.append(module.PLUGIN.id)
+            init_module,
+            "load",
+            lambda module, is_on: loaded.append((module.PLUGIN.id, is_on)),
         )
         return loaded
 
-    def test_one_with_a_switch_only_once_it_is_on(self, loaded, monkeypatch):
+    def test_whole_only_once_it_is_on(self, loaded, monkeypatch):
         modules = [_module(None), _module(None, id="other")]
         values = {"plugins/trial": True, "plugins/other": False}
         monkeypatch.setattr(init_module, "Settings", lambda: values)
 
         init_plugins(plugins=modules)
 
-        assert loaded == ["trial"]
+        assert loaded == [("trial", True), ("other", False)]
         assert settings.default_value("plugins/trial") is False
         assert settings.default_value("plugins/other") is False
 
@@ -261,12 +308,31 @@ class TestWhichAreLoaded:
         assert page.items == ("plugins/trial",)
         field = registry.FIELDS["plugins/trial"]
         assert field.label == "Trial"
-        assert field.note == "Tries things\nBy Someone"
+        assert field.note == "Tries things"
+        assert field.byline == "by Someone"
         # the Settings window says to restart
         assert "plugins/trial" in registry.settings_applied(Applies.RESTART)
 
         form = SettingsForm(page.items, reset_to=settings.default_value)
         assert form._rows["plugins/trial"].note.text() == field.note
+
+    @pytest.mark.parametrize(
+        ("author", "url", "shown"),
+        [
+            ("", "https://example.com", None),
+            ("A <b>", "", "by A &lt;b&gt;"),
+            (
+                "Someone",
+                "https://example.com/a?b&c",
+                'by <a href="https://example.com/a?b&amp;c">Someone</a>',
+            ),
+            ("Someone", "file:///C:/", "by Someone"),
+        ],
+    )
+    def test_the_authors_name_is_a_link(self, author, url, shown):
+        offer_plugins([_module(None, author=author, author_url=url)])
+
+        assert registry.FIELDS["plugins/trial"].byline == shown
 
     def test_it_says_when_they_are_left_out(self):
         offer_plugins([_module(None)], is_with_plugins=False)
@@ -276,6 +342,145 @@ class TestWhichAreLoaded:
     def test_the_option(self):
         assert init_cli_args(["--no-plugins"]).no_plugins
         assert not init_cli_args([]).no_plugins
+
+
+def _adds_to_menu(*names, after="playlist.add.recent"):
+    def register(api):
+        api.manager(_Manager)
+        api.block_part(VideoBlockPart)
+        api.actions(
+            {f"trial.{name}": ACTION | {"title": name.title()} for name in names}
+        )
+        api.menu([f"trial.{name}" for name in names], after=after)
+
+    return register
+
+
+class TestWhatItAddsToTheMenu:
+    @pytest.mark.parametrize("is_on", [True, False])
+    def test_is_told_on_or_off(self, is_on):
+        module = _module(_adds_to_menu("go"))
+        if is_on:
+            assert load(module)
+        before = _lists()
+
+        [item] = in_menu(module.PLUGIN, is_on)
+
+        assert (item.path, item.icon) == ("Add › Go", "empty")  # noqa: RUF001
+        assert item.shortcuts == ()
+        assert _lists() == before
+
+    def test_with_its_shortcuts(self):
+        def register(api):
+            api.actions(
+                {
+                    "trial.go": ACTION | {"key": "Ctrl+Alt+F9"},
+                    "trial.list": {"title": "List", "menu_generator": "trial.menu"},
+                }
+            )
+            api.menu(["trial.go", "trial.list"], after="playback.stop")
+
+        go, listed = in_menu(_module(register).PLUGIN, is_on=False)
+
+        assert (go.path, go.shortcuts) == ("Go", ("Ctrl+Alt+F9",))
+        # a submenu made as it opens can't have one
+        assert listed.shortcuts is None
+
+    @pytest.mark.parametrize(
+        "register",
+        [
+            lambda _api: 1 / 0,
+            _adds_to_menu("go", after="nothing.there"),
+            lambda api: (
+                api.actions({"trial.go": {"func": "trial.go"}}),
+                api.menu(["trial.go"], after="playback.stop"),
+            ),
+        ],
+    )
+    def test_one_that_cannot_tell_says_nothing(self, register):
+        before = _lists()
+
+        assert in_menu(_module(register).PLUGIN, is_on=False) == []
+
+        assert _lists() == before
+        # nothing to tell the viewer of: it is off
+        assert plugin_guard.failures.take() == []
+
+
+class TestItsRow:
+    @pytest.fixture
+    def opened(self):
+        made = []
+
+        def opened(register, **kwargs):
+            module = _module(register, **kwargs)
+            offer_plugins([module])
+            load(module, is_on=False)
+            made.append(SettingsDialog(None))
+            return made[-1]
+
+        yield opened
+
+        for dialog in made:
+            dialog.close()
+            dialog.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+    @staticmethod
+    def _texts(widget):
+        return [label.text() for label in widget.findChildren(QLabel)]
+
+    def test_a_few_items_are_all_there(self, opened):
+        dialog = opened(_adds_to_menu("go", "b<b>"))
+
+        assert any(
+            text.endswith("Add › Go, Add › B&lt;B&gt;")  # noqa: RUF001
+            for text in self._texts(dialog.forms["plugins"])
+        )
+        assert set(dialog._opened_from) & {"trial", "plugins/trial_in_menu"} == set()
+
+    def test_nothing_is_said_of_none(self, opened):
+        dialog = opened(_nothing)
+
+        assert "In the menu:" not in self._texts(dialog.forms["plugins"])
+
+    @pytest.mark.parametrize("has_settings", [True, False])
+    def test_more_of_them_are_listed_on_its_page(self, opened, has_settings):
+        dialog = opened(
+            _adds_to_menu("go", "stop", "back"),
+            settings=_some_settings if has_settings else None,
+        )
+        page_id = "trial" if has_settings else "plugins/trial_in_menu"
+
+        [line] = [
+            label
+            for label in dialog.forms["plugins"].findChildren(QLabel)
+            if "1 more" in label.text()
+        ]
+        line.linkActivated.emit("#more")
+
+        assert dialog.section_page.currentWidget() is dialog.pages[page_id]
+        texts = self._texts(dialog.forms[page_id])
+        assert [t for t in texts if t.startswith("Add")] == [
+            "Add › Go",  # noqa: RUF001
+            "Add › Stop",  # noqa: RUF001
+            "Add › Back",  # noqa: RUF001
+        ]
+        # the gear is for settings, there or not
+        gear = dialog.findChild(QToolButton, f"open_{page_id}")
+        assert (gear is not None) == has_settings
+
+    def test_a_search_finds_it_by_them(self, opened):
+        dialog = opened(_adds_to_menu("zigzag"))
+
+        dialog.search("zigzag")
+
+        assert [f.row.keys for f in dialog._found_on["plugins"]] == [["plugins/trial"]]
+
+    def test_not_asked_without_plugins(self):
+        offer_plugins([_module(_adds_to_menu("go"))], is_with_plugins=False)
+
+        assert settings_pages.PLUGINS.in_menu == {}
 
 
 def _guard(package=__name__):

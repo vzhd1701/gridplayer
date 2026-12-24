@@ -193,6 +193,7 @@ def declared(platform: str) -> Declarations:
         event_filters=_filters(managers, FilterScope.PLAYER),
         global_event_filters=_filters(managers, FilterScope.APP),
         block_parts=part_classes(),
+        of_plugins=frozenset(m.name for m in _registered),
     )
 
 

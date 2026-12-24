@@ -607,7 +607,7 @@ does   add_videos.add_from_clipboard  actions: func 1
 does   add_videos.add_urls            actions: func 1
 asks   add_videos.is_clipboard_full   actions: enable_if 1
 read_for_cell                         code: widgets/video_block
-calls  add_media                      drag_n_drop, playlist, recent_list
+calls  add_media                      drag_n_drop, playlist, plugins/copied_links/manager, recent_list
 ```
 
 ## recent_list
@@ -643,6 +643,15 @@ warning               code: widgets/video_block, widgets/video_block_audio, widg
 
 ```text
 does   settings.open  actions: func 1
+```
+
+## copied_links
+
+`CopiedLinksManager (plugin)`
+
+```text
+does   copied_links.toggle_watching  actions: func 1 · menus: plugins/copied_links/manager
+asks   copied_links.is_watching      actions: check_if 1 · menus: plugins/copied_links/manager
 ```
 
 ## actions

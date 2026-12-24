@@ -55,7 +55,7 @@ from importlib import metadata
 from pathlib import Path
 
 from gridplayer.params import env
-from gridplayer.utils.held_file import HeldFile
+from gridplayer.utils.held_file import HeldFile, is_held_elsewhere
 from gridplayer.utils.package_requirements import (
     applies,
     is_pre_release,
@@ -1023,17 +1023,9 @@ def is_in_use(folder: Path) -> bool:
     """A GridPlayer running, this one or another, imports from it. Markers
     of ones that have ended go, every one."""
 
-    is_held = False
-
-    for path in folder.glob(IN_USE_LOCKS):
-        marker = HeldFile(path)
-
-        if marker.try_hold():
-            marker.let_go(remove=True)
-        else:
-            is_held = True
-
-    return is_held
+    # all of them looked at, not only up to the first one held
+    held = [is_held_elsewhere(path) for path in folder.glob(IN_USE_LOCKS)]
+    return any(held)
 
 
 @contextmanager

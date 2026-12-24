@@ -50,6 +50,14 @@ class Declarations:
     global_event_filters: list[str] = field(default_factory=list)
     # the parts of every video block, by the name it keeps each under
     block_parts: Mapping[str, type] = field(default_factory=dict)
+    # the names of the managers that plugins added
+    of_plugins: frozenset[str] = frozenset()
+
+    def class_name(self, manager: str) -> str:
+        """A manager's class as the maps have it, a plugin's marked."""
+
+        name = self.managers[manager].__name__
+        return f"{name} (plugin)" if manager in self.of_plugins else name
 
 
 def current_platform() -> str:
@@ -368,7 +376,7 @@ def build(declared: Callable[[str], Declarations]) -> Map:
     managers = merged(
         {
             p: [
-                (n, c.__name__, ", ".join(getattr(c, "after", ())))
+                (n, d.class_name(n), ", ".join(getattr(c, "after", ())))
                 for n, c in d.managers.items()
             ]
             for p, d in each.items()
@@ -425,7 +433,8 @@ What the managers connect, hear of and filter, put together from what they
 declare. Made by `just wiring`: don't edit it by hand. A test fails while it is
 out of date.
 
-An entry marked with a system is there only on it.
+An entry marked with a system is there only on it, a plugin's only while it is
+on.
 """
 
 

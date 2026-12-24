@@ -1,4 +1,6 @@
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Sequence
+from copy import copy
 from dataclasses import dataclass
 from enum import Enum, auto
 from pathlib import Path
@@ -58,6 +60,8 @@ class SettingField:
     tooltip: str | Callable[[], str | None] | None = None
     # said under the row, in grey: what it is, for one a tooltip would hide
     note: str | None = None
+    # said in grey beside the label: who made it. HTML, for a link in it
+    byline: str | None = None
     # the theme's name for an icon at the left of the row
     icon: str | None = None
     # a colour shown before the label, for what is known by its colour
@@ -125,6 +129,27 @@ class PathField(TextField):
     browse_title: str
     # where picking starts for what is typed, by default what is typed
     start_dir: Callable[[str], Path] | None = None
+
+
+TEXTS_SEPARATOR = ", "
+
+
+def split_texts(value: str) -> list[str]:
+    """A TextListField's value, or what was typed or pasted in it."""
+
+    return [text for text in re.split(r"[\s,;]+", value) if text]
+
+
+@dataclass(frozen=True, kw_only=True)
+class TextListField(SettingField):
+    """Short texts with no spaces or commas in them, one to a row; kept as one
+    text, with commas between."""
+
+    # what is typed, as it is to be kept
+    clean: Callable[[str], str] = str.strip
+    # one that isn't is marked, with a word on what's wrong
+    is_right: Callable[[str], bool] = bool
+    wrong: str = ""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -243,6 +268,29 @@ class Slot:
         self.label = label
 
 
+class Info:
+    """Something told on a row of its own: a name, and in grey, where a field
+    would be, what there is to say of it."""
+
+    def __init__(self, label: str, text: str, icon: str | None = None):
+        self.label = label
+        self.text = text
+        # the theme's name for an icon at the left of the row
+        self.icon = icon
+
+
+@dataclass(frozen=True)
+class InMenu:
+    """An item of the menu, as it is told of in the Settings window."""
+
+    # its title, after those of the submenus it is in
+    path: str
+    # the theme's name for it
+    icon: str | None
+    # None for one that can't have any
+    shortcuts: tuple[str, ...] | None
+
+
 class Page(_Node):
     """An entry in the settings index, and what it opens."""
 
@@ -267,6 +315,16 @@ class Page(_Node):
         # the pages opened from a row of this one, by the setting on it, and
         # not in the index: the plugins'
         self.inner: dict[str, Page] = {}
+        # what the setting on a row adds to the menu, looked up as the window
+        # opens: a plugin's switch
+        self.in_menu: dict[str, Callable[[], Sequence[InMenu]]] = {}
+
+    def with_items(self, *more) -> "Page":
+        """One like it, with more under what it has."""
+
+        page = copy(self)
+        page.items = (*self.items, *more)
+        return page
 
 
 class Group:
