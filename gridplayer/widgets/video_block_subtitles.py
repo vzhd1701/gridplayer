@@ -29,6 +29,13 @@ from gridplayer.models.subtitle_selection import (
     track_of_file as subtitle_track_of_file,
 )
 from gridplayer.models.subtitle_style import SubtitleStyle, put_style, style_of
+from gridplayer.models.track_language import (
+    language_name,
+    normalize,
+    parse_preferences,
+    pick_by_language,
+    pick_track,
+)
 from gridplayer.models.video import default_subtitle_selection
 from gridplayer.mpv_player import abilities
 from gridplayer.params.extensions import SUPPORTED_SUBTITLE_EXT
@@ -46,13 +53,6 @@ from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import translate
 from gridplayer.utils.site_subtitles import SubtitleRequest, site_subtitle_fetcher
 from gridplayer.utils.time_txt import subtitle_delay_txt
-from gridplayer.utils.track_language import (
-    language_name,
-    normalize,
-    parse_preferences,
-    pick_by_language,
-    pick_track,
-)
 from gridplayer.vlc_player.static import DISABLED_TRACK, wanted_subtitle_track_id
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,

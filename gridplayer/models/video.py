@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 from pydantic import UUID4, BaseModel, Field, field_validator, model_validator
 from pydantic_extra_types.color import Color
 
+from gridplayer.models.aspect_ratio import parse_aspect_ratio
 from gridplayer.models.audio_device import AudioDevice
 from gridplayer.models.audio_effects import AudioEffects, Levelling
 from gridplayer.models.audio_selection import (
@@ -15,6 +16,7 @@ from gridplayer.models.audio_selection import (
 )
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.media_list import HttpHeaders, file_name_of
+from gridplayer.models.setting_defaults import session_field, video_default
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
     SubtitleDisabled,
@@ -56,8 +58,6 @@ from gridplayer.params.static import (
     VideoShift,
     VideoTransform,
 )
-from gridplayer.playlist_settings import session_field, video_default
-from gridplayer.utils.aspect_calc import parse_aspect_ratio
 
 _LEGACY_END_ACTION = {
     "none": VideoEndAction.STOP,

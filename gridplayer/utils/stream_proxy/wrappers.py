@@ -20,6 +20,7 @@ from streamlink.stream.http import HTTPStream
 from streamlink.stream.wrappers import StreamIOIterWrapper, StreamIOThreadWrapper
 
 from gridplayer.models.stream import Stream, StreamFragment, StreamSessionOpts
+from gridplayer.models.track_language import parse_preferences
 from gridplayer.utils.http_in_playlists import allow_http_in_playlists
 from gridplayer.utils.network_errors import failure_txt
 from gridplayer.utils.stream_proxy.dash_live import VIDEO, LiveManifest
@@ -38,7 +39,6 @@ from gridplayer.utils.stream_proxy.mp4 import (
     parse_segment_index,
 )
 from gridplayer.utils.stream_proxy.mpd import rewrite_manifest
-from gridplayer.utils.track_language import parse_preferences
 
 CHUNK_SIZE = 8192
 

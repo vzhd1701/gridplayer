@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import NamedTuple
 
+from gridplayer.models.aspect_ratio import parse_aspect_ratio
 from gridplayer.params.static import (
     MAX_SCALE,
     NO_FILL_LIMIT,
@@ -36,11 +37,6 @@ _WHOLE_MAX_SIDE = 16000
 _WHOLE_MAX_PIXELS = 32_000_000
 
 _NO_CROP = VideoCrop(0, 0, 0, 0)
-
-# The widest and the tallest an aspect ratio may make a picture: past
-# those, a ratio is a mistake rather than a shape anybody wants.
-_MAX_ASPECT_RATIO = 10.0
-_MIN_ASPECT_RATIO = 1 / _MAX_ASPECT_RATIO
 
 # Where the picture sits in the room it has to move in, per axis: 0 against
 # the left or top edge, 1 against the right or bottom one.
@@ -965,26 +961,6 @@ def calc_picture_shape(
     unit_x, unit_y = calc_frame_pixel_shape(frame_size, transform, pixel_aspect)
 
     return region_w * unit_x / (region_h * unit_y)
-
-
-def parse_aspect_ratio(text: str) -> float | None:
-    """How wide for its height a ratio as VLC writes one says: "16:9",
-    "2.35:1". None for anything else, an empty one among them."""
-
-    width, colon, height = text.partition(":")
-
-    if not colon:
-        return None
-
-    try:
-        ratio = float(width) / float(height)
-    except (ValueError, ZeroDivisionError):
-        return None
-
-    if not _MIN_ASPECT_RATIO <= ratio <= _MAX_ASPECT_RATIO:
-        return None
-
-    return ratio
 
 
 def calc_shown_pixel_aspect(

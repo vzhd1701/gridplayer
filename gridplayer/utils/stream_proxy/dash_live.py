@@ -30,8 +30,8 @@ from xml.etree import ElementTree as ET
 
 from isodate import Duration, ISO8601Error, parse_datetime, parse_duration
 
+from gridplayer.models.track_language import pick_by_language
 from gridplayer.utils.stream_proxy.mpd import MPD_NS
-from gridplayer.utils.track_language import pick_by_language
 
 _NS = {"mpd": MPD_NS}
 

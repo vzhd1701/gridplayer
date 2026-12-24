@@ -4,6 +4,7 @@ Kept by the playlist with the file it is in; see FileBookmarks.
 """
 
 import re
+from collections.abc import Iterable
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -43,3 +44,11 @@ class Bookmark(BaseModel):
         # A playlist is a text file anybody can edit: a colour gone wrong in
         # it costs the bookmark its colour, not the bookmark.
         return bookmark_color(color)
+
+
+def in_order(bookmarks: Iterable[Bookmark]) -> list[Bookmark]:
+    """First to last, and only one to a place: the first of those at one."""
+
+    by_time = {bookmark.time_ms: bookmark for bookmark in reversed(list(bookmarks))}
+
+    return sorted(by_time.values(), key=lambda bookmark: bookmark.time_ms)

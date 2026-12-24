@@ -3,7 +3,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from typing import Optional
 
-from gridplayer.utils.track_language import parse_preferences, pick_by_language
+from gridplayer.models.track_language import parse_preferences, pick_by_language
 
 
 class HashableDict(dict):
@@ -68,7 +68,7 @@ class Stream:
     is_audio_only: bool = False
     video_codec: str | None = None
     # what the source calls the language of this stream's audio, in whatever
-    # spelling it uses; see gridplayer.utils.track_language
+    # spelling it uses; see gridplayer.models.track_language
     language: str | None = None
     # the language the video was made in, as opposed to dubbed into, which
     # is the one to fall back on when the viewer asked for none of them

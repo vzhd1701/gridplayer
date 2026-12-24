@@ -22,6 +22,7 @@ from gridplayer.models.audio_selection import (
     AudioDisabled,
     AudioPreferred,
 )
+from gridplayer.models.track_language import language_name
 from gridplayer.models.video import new_video_effects
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.audio_effects import unavailable_effects
@@ -37,7 +38,6 @@ from gridplayer.player.managers.active_block import (
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import translate
-from gridplayer.utils.track_language import language_name
 from gridplayer.vlc_player.static import DISABLED_TRACK, NO_TRACK
 
 # the track list's choices: the video's own, the preference, none, and a

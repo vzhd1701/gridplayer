@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 
+from gridplayer.models.setting_defaults import default_field
 from gridplayer.params.static import GridMode, TileResize
-from gridplayer.settings import default_field
 
 
 class GridCell(BaseModel):

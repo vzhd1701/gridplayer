@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
 
+from gridplayer.models.aspect_ratio import parse_aspect_ratio
 from gridplayer.models.media_list import (
     ListItem,
     new_item_key,
@@ -31,7 +32,6 @@ from gridplayer.models.media_list import (
 )
 from gridplayer.models.video_uri import URL_ALLOWED_SCHEMES, parse_uri
 from gridplayer.utils import list_formats
-from gridplayer.utils.aspect_calc import parse_aspect_ratio
 from gridplayer.utils.list_progress import ReadingEnough
 
 _log = logging.getLogger(__name__)

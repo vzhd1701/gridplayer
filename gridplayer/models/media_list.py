@@ -23,6 +23,7 @@ from pydantic import (
     field_validator,
 )
 
+from gridplayer.params import env
 from gridplayer.params.extensions import SUPPORTED_STRM_EXT
 from gridplayer.params.static import (
     LIST_STEP_END_ACTIONS,
@@ -31,6 +32,20 @@ from gridplayer.params.static import (
     ListUpdate,
     VideoEndAction,
 )
+
+
+def uri_key(uri: Path | str) -> str:
+    """What an item is matched by: the same file or link is the same item."""
+
+    if isinstance(uri, Path):
+        return str(uri).casefold() if _is_case_blind() else str(uri)
+
+    return uri
+
+
+def _is_case_blind() -> bool:
+    return env.IS_WINDOWS or env.IS_MACOS
+
 
 # what an item is known by while the app is open: a list may have one file
 # on it twice, and its items move about as it is edited
@@ -415,8 +430,8 @@ class MediaList(BaseModel):
 
     # Read again from its source each time the playlist opens, rather
     # than kept in it: the playlist keeps only what the viewer did to it,
-    # see list_refresh.linked_items. A channel list of hundreds of
-    # thousands would be tens of megabytes of it, and out of date.
+    # see linked_items. A channel list of hundreds of thousands would be
+    # tens of megabytes of it, and out of date.
     is_linked: bool = False
 
     # the order it was put in by what its items are, None for one of its

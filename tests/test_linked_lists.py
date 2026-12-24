@@ -15,6 +15,7 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QLabel, QWidget
 
 from gridplayer.dialogs.media_list import ListReading, MediaListDialog
+from gridplayer.models.linked_items import linked_items
 from gridplayer.models.media_list import (
     HttpHeaders,
     ItemDetails,
@@ -22,6 +23,7 @@ from gridplayer.models.media_list import (
     ListSource,
     MediaList,
     is_linked_by_default,
+    uri_key,
 )
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
@@ -35,10 +37,8 @@ from gridplayer.utils.list_order import in_order, sorted_items
 from gridplayer.utils.list_refresh import (
     in_source_order,
     linked,
-    linked_items,
     refreshed,
     reloaded,
-    uri_key,
     with_removed,
     without_removed,
 )

@@ -14,8 +14,8 @@ picks it, which is what makes it safe to look on every video in the grid.
 import logging
 from pathlib import Path
 
+from gridplayer.models.track_language import language_name, normalize
 from gridplayer.params.extensions import SUPPORTED_SUBTITLE_EXT
-from gridplayer.utils.track_language import language_name, normalize
 
 _log = logging.getLogger(__name__)
 

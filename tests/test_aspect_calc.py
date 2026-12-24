@@ -3,6 +3,7 @@ import random
 
 import pytest
 
+from gridplayer.models.aspect_ratio import parse_aspect_ratio
 from gridplayer.params.static import (
     NO_FILL_LIMIT,
     VideoAnchor,
@@ -33,7 +34,6 @@ from gridplayer.utils.aspect_calc import (
     calc_whole_geometry,
     calc_whole_placement,
     calc_zoomed_shift,
-    parse_aspect_ratio,
 )
 
 VIDEO = (1920, 1080)

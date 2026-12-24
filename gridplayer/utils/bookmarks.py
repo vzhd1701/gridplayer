@@ -79,14 +79,6 @@ def file_key(uri: Path | str) -> str:
     return uri
 
 
-def in_order(bookmarks) -> list[Bookmark]:
-    """First to last, and only one to a place: the first of those at one."""
-
-    by_time = {bookmark.time_ms: bookmark for bookmark in reversed(list(bookmarks))}
-
-    return sorted(by_time.values(), key=lambda bookmark: bookmark.time_ms)
-
-
 def merged(lists) -> list[Bookmark]:
     """Several lists of one file's bookmarks made one.
 

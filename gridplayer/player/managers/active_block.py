@@ -31,6 +31,9 @@ from gridplayer.models.subtitle_selection import (
     SubtitleSite,
     SubtitleTrackId,
 )
+from gridplayer.models.track_language import (
+    language_name,
+)
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.audio_effects import unavailable_effects
 from gridplayer.mpv_player.deinterlace import unavailable_modes
@@ -44,9 +47,6 @@ from gridplayer.utils.bookmarks import default_bookmark_name
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import is_modal_open, topmost, translate
 from gridplayer.utils.time_txt import timed_title
-from gridplayer.utils.track_language import (
-    language_name,
-)
 from gridplayer.vlc_player.static import DISABLED_TRACK
 from gridplayer.widgets.bookmark_colors import bookmark_icon
 from gridplayer.widgets.video_block import VideoBlock

@@ -21,6 +21,7 @@ from gridplayer.models.subtitle_selection import (
     SubtitleSite,
     SubtitleTrackId,
 )
+from gridplayer.models.track_language import pick_track
 from gridplayer.models.video import Video
 from gridplayer.params import env
 from gridplayer.params.static import (
@@ -29,7 +30,6 @@ from gridplayer.params.static import (
     VideoTransform,
     ViewParams,
 )
-from gridplayer.utils.track_language import pick_track
 
 # Asked for a device before PulseAudio's output is up, VLC says it has it, and the output
 # then opens on the default one and says that instead. Not seen on Windows.

@@ -12,12 +12,14 @@ from PyQt6.QtGui import QFontMetrics
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.models.linked_items import linked_items
 from gridplayer.models.media_list import (
     HttpHeaders,
     ItemDetails,
     ItemShape,
     ListItem,
     MediaList,
+    uri_key,
 )
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.stream import Stream, Streams
@@ -35,7 +37,7 @@ from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.files import cell_mime_data, extract_mime_list
-from gridplayer.utils.list_refresh import linked_items, refreshed, uri_key
+from gridplayer.utils.list_refresh import refreshed
 from gridplayer.utils.url_resolve.static import (
     PlaylistURLError,
     ResolvedList,

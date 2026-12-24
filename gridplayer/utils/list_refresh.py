@@ -6,19 +6,16 @@ gone, and leaves be what the viewer did: items added by hand stay, items
 taken off by hand stay off, and the names and the order given stay.
 
 A linked list is read again each time the playlist opens, and the
-playlist keeps only what the viewer did to it, see linked_items: it has
+playlist keeps only what the viewer did to it, see models/linked_items.py: it has
 what its source has, but for what was taken off, in its source's order
 or the one it was sorted in.
 """
 
-import threading
-import weakref
 from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
 
-from gridplayer.models.media_list import ListItem, MediaList, merged_details
+from gridplayer.models.media_list import ListItem, MediaList, merged_details, uri_key
 from gridplayer.utils.list_order import in_order
 
 # what an item read again may bring that the one on the list had wrong or
@@ -29,42 +26,12 @@ _REFRESHED_FIELDS = ("duration_ms", "group", "http_headers")
 # a shape the source no longer gives is gone
 _SOURCE_FIELDS = ("shape",)
 
-# what of an item read from the source a linked list keeps in the playlist
-# besides where it is: what it is told by, and what it is fetched and shown
-# with to be played before the source is read. Not what changes from one reading
-# to the next, its views, nor what a cell found out by playing it: the
-# playlist would be changed each time it opens.
-_LINKED_DROPPED = {"duration_ms": None, "details": None}
-
-# What each linked list keeps, by the list's id, as last found. The window
-# title asks whether the playlist changed twice a second, and going through
-# a channel list for it took tens of milliseconds each time. Good for as
-# long as the list it was found for is alive and has the same items, held
-# weakly: a channel list's items are a hundred megabytes.
-_kept_found: dict = {}
-_kept_found_lock = threading.Lock()
-
 
 @dataclass(frozen=True)
 class Refreshed:
     media_list: MediaList
     added: int
     gone: int
-
-
-def uri_key(uri: Path | str) -> str:
-    """What an item is matched by: the same file or link is the same item."""
-
-    if isinstance(uri, Path):
-        return str(uri).casefold() if _is_case_blind() else str(uri)
-
-    return uri
-
-
-def _is_case_blind() -> bool:
-    from gridplayer.params import env
-
-    return env.IS_WINDOWS or env.IS_MACOS
 
 
 def refreshed(media_list: MediaList, fresh: Sequence[ListItem]) -> Refreshed:
@@ -322,54 +289,6 @@ def _source_way(media_list: MediaList) -> tuple[ListItem, ...]:
         return media_list.items[::-1]
 
     return media_list.items
-
-
-def linked_items(media_list: MediaList, playing=frozenset()) -> tuple:
-    """What a linked list keeps in the playlist of its items: those the
-    viewer renamed, and those cells play, by uri_key in playing, for them
-    to go on with as the playlist opens, before the source is read again.
-    Of each, what it is told by and fetched with only.
-
-    Nothing is added to a linked list by hand; one that has an item added
-    all the same, in a playlist written by hand, has it kept whole,
-    nowhere else to read it from.
-    """
-
-    playing = frozenset(playing)
-
-    with _kept_found_lock:
-        found = _kept_found.get(media_list.id)
-
-    if found is not None:
-        found_for, found_playing, kept = found
-        was = found_for()
-
-        if (
-            was is not None
-            and was.items is media_list.items
-            and was.is_reversed == media_list.is_reversed
-            and found_playing == playing
-        ):
-            return kept
-
-    kept = _linked_items(media_list, playing)
-
-    with _kept_found_lock:
-        _kept_found[media_list.id] = (weakref.ref(media_list), playing, kept)
-
-    return kept
-
-
-def _linked_items(media_list: MediaList, playing: frozenset) -> tuple:
-    kept = []
-
-    for item in media_list.items:
-        if item.is_added:
-            kept.append(item)
-        elif item.is_renamed or (playing and uri_key(item.uri) in playing):
-            kept.append(item.model_copy(update=_LINKED_DROPPED))
-
-    return tuple(kept)
 
 
 def _updated(item: ListItem, fresh_item: ListItem) -> ListItem:

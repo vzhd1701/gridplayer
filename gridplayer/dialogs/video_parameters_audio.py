@@ -39,12 +39,10 @@ from gridplayer.dialogs.video_parameters_each import EachRows
 from gridplayer.dialogs.video_parameters_equalizer import EqualizerBands
 from gridplayer.dialogs.video_parameters_tracks import TrackPage, each_videos
 from gridplayer.dialogs.video_parameters_view import ChoiceBox, Choices
-from gridplayer.models.audio_effects import (
-    AudioEffects,
-    eq_presets,
-)
+from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.params.settings_fields.choices import (
     audio_modes,
+    eq_presets,
     levellings,
     volume_maximums,
 )

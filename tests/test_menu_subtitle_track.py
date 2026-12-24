@@ -15,9 +15,9 @@ from gridplayer.models.subtitle_selection import (
     SubtitleSite,
     SubtitleTrackId,
 )
+from gridplayer.models.track_language import language_name
 from gridplayer.params.menu import SECTIONS
 from gridplayer.player.managers.active_block import ActiveBlockManager
-from gridplayer.utils.track_language import language_name
 from gridplayer.vlc_player.static import SubtitleTrack
 from tests.conftest import named_commands
 

@@ -1,6 +1,6 @@
 import pytest
 
-from gridplayer.utils.track_language import (
+from gridplayer.models.track_language import (
     canonical_tag,
     language_name,
     normalize,

@@ -8,9 +8,10 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from PyQt6.QtCore import QSettings
 
+from gridplayer.models import setting_defaults
 from gridplayer.models.audio_effects import EQ_OFF, Levelling
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
 from gridplayer.models.grid_templates import OwnGridTemplates
@@ -931,5 +932,4 @@ def has_default(setting_name) -> bool:
     return setting_name in _default_settings
 
 
-def default_field(setting_name):
-    return Field(default_factory=lambda: Settings().get(setting_name))
+setting_defaults.read_stored_by(lambda name: Settings().get(name))

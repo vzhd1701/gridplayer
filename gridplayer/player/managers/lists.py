@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 from gridplayer.dialogs.make_list import MakeFrom, MakeListDialog
 from gridplayer.dialogs.media_list import ListReading, MediaListDialog
 from gridplayer.dialogs.playlist_lists import PlaylistListsPage
-from gridplayer.models.media_list import ListItem, MediaList, item_of_video
+from gridplayer.models.media_list import ListItem, MediaList, item_of_video, uri_key
 from gridplayer.models.video import Video
 from gridplayer.params.static import AddMode, ListView
 from gridplayer.player.managers.add_videos import (
@@ -35,7 +35,7 @@ from gridplayer.utils.folder_navigator import scan_rules
 from gridplayer.utils.list_cache import kept_read
 from gridplayer.utils.list_errors import ReadError, read_error_of
 from gridplayer.utils.list_progress import ReadingStopped, Throttled
-from gridplayer.utils.list_refresh import refreshed, uri_key
+from gridplayer.utils.list_refresh import refreshed
 from gridplayer.utils.list_update import is_due
 from gridplayer.utils.media_import import (
     expand_inputs,

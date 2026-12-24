@@ -19,8 +19,6 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from gridplayer.utils.qt import translate
-
 # the bands' middles, in Hz: VLC's
 EQ_BANDS_HZ = (60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000)
 
@@ -144,35 +142,6 @@ class AudioEffects(BaseModel):
 
 def _clamp(value: float, low: float, high: float) -> float:
     return round(min(max(value, low), high), 1)
-
-
-def eq_presets() -> dict[str, str]:
-    """The equalizer's choices, by key, as VLC names its presets."""
-
-    return {
-        #: the equalizer turned off
-        EQ_OFF: translate("Equalizer", "Off"),
-        "flat": translate("Equalizer", "Flat"),
-        "classical": translate("Equalizer", "Classical"),
-        "club": translate("Equalizer", "Club"),
-        "dance": translate("Equalizer", "Dance"),
-        "full_bass": translate("Equalizer", "Full bass"),
-        "full_bass_treble": translate("Equalizer", "Full bass and treble"),
-        "full_treble": translate("Equalizer", "Full treble"),
-        "headphones": translate("Equalizer", "Headphones"),
-        "large_hall": translate("Equalizer", "Large hall"),
-        "live": translate("Equalizer", "Live"),
-        "party": translate("Equalizer", "Party"),
-        "pop": translate("Equalizer", "Pop"),
-        "reggae": translate("Equalizer", "Reggae"),
-        "rock": translate("Equalizer", "Rock"),
-        "ska": translate("Equalizer", "Ska"),
-        "soft": translate("Equalizer", "Soft"),
-        "soft_rock": translate("Equalizer", "Soft rock"),
-        "techno": translate("Equalizer", "Techno"),
-        #: the equalizer's bands as the viewer set them, no preset's
-        EQ_CUSTOM: translate("Equalizer", "Custom"),
-    }
 
 
 def band_names() -> tuple[str, ...]:

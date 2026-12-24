@@ -13,8 +13,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ValidationError, field_validator
 
-from gridplayer.models.bookmark import Bookmark
-from gridplayer.utils.bookmarks import in_order
+from gridplayer.models.bookmark import Bookmark, in_order
 
 
 def _valid_bookmark(bookmark: Any) -> Bookmark | None:

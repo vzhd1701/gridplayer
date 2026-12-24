@@ -23,6 +23,7 @@ from gridplayer.models.stream import (
     Streams,
     StreamSessionOpts,
 )
+from gridplayer.models.track_language import language_name
 from gridplayer.settings import Settings
 from gridplayer.utils.cookies import is_login_renewed_since, ytdl_cookies
 from gridplayer.utils.js_runtime import ytdl_js_runtimes
@@ -33,7 +34,6 @@ from gridplayer.utils.network import (
 )
 from gridplayer.utils.network_errors import failure_txt, log_failure
 from gridplayer.utils.percent_re import untangle_percent_re
-from gridplayer.utils.track_language import language_name
 from gridplayer.utils.url_resolve.resolver_base import ResolverBase
 from gridplayer.utils.url_resolve.static import (
     BadURLException,

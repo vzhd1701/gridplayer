@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 
-from gridplayer.models.bookmark import Bookmark, bookmark_color
+from gridplayer.models.bookmark import Bookmark, bookmark_color, in_order
 from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.models.grid_state import GridState
 from gridplayer.models.playlist import Playlist, Snapshot
@@ -20,7 +20,6 @@ from gridplayer.utils.bookmarks import (
     bookmark_on,
     bookmarks_txt,
     file_key,
-    in_order,
     is_bookmarked,
     is_timestamp_bookmarked,
     merged,

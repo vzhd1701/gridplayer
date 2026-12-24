@@ -12,12 +12,14 @@ from pydantic import (
 )
 from pydantic_extra_types.color import Color
 
+from gridplayer.models import setting_defaults
 from gridplayer.models.audio_effects import Levelling
 from gridplayer.models.audio_selection import AudioExternal
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.models.grid_state import GridState
-from gridplayer.models.media_list import ListItem, MediaList
+from gridplayer.models.linked_items import linked_items
+from gridplayer.models.media_list import ListItem, MediaList, uri_key
 from gridplayer.models.overlay_marks import OverlayMarks
 from gridplayer.models.overlay_parts import OverlayParts
 from gridplayer.models.overlay_rules import overlay_from_legacy
@@ -64,8 +66,6 @@ from gridplayer.params.static import (
     VideoTransform,
     WindowState,
 )
-from gridplayer.settings import Settings
-from gridplayer.utils.list_refresh import linked_items, uri_key
 
 logger = logging.getLogger(__name__)
 
@@ -531,7 +531,7 @@ class Playlist(BaseModel):
     def _effective_flag(self, attr: str, settings_key: str) -> bool:
         value = getattr(self, attr)
         if value is None:
-            return Settings().get(settings_key)
+            return setting_defaults.stored(settings_key)
         return value
 
     def _params_data(

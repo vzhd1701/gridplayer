@@ -19,6 +19,7 @@ from gridplayer.models.audio_selection import (
     AudioTrackId,
     track_of_file,
 )
+from gridplayer.models.track_language import normalize, pick_track
 from gridplayer.models.video import default_audio_selection
 from gridplayer.params.extensions import SUPPORTED_AUDIO_EXT
 from gridplayer.params.static import (
@@ -33,7 +34,6 @@ from gridplayer.utils.external_audio import (
 )
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import audio_delay_txt
-from gridplayer.utils.track_language import normalize, pick_track
 from gridplayer.vlc_player.static import DISABLED_TRACK, NO_TRACK, wanted_audio_track_id
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,

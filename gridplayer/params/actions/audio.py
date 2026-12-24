@@ -7,7 +7,6 @@ from gridplayer.models.audio_effects import (
     EQ_OFF,
     EQ_PRESETS,
     Levelling,
-    eq_presets,
 )
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.static import VOLUME_MAXIMUMS, AudioChannelMode
@@ -420,7 +419,7 @@ AUDIO_ACTIONS = MappingProxyType(
         },
         **{
             name: {
-                "title": later.choice(eq_presets, preset),
+                "title": later.choice(choices.eq_presets, preset),
                 "icon": "empty",
                 "show_if": "active_block.has_audio",
                 "enable_if": ("active_block.can_have_audio_effect", "eq_preset"),
@@ -436,7 +435,7 @@ AUDIO_ACTIONS = MappingProxyType(
         },
         **{
             f"{name}.all": {
-                "title": later.choice(eq_presets, preset),
+                "title": later.choice(choices.eq_presets, preset),
                 "icon": "empty",
                 "show_if": "video_blocks.any_has_audio",
                 "enable_if": ("video_blocks.can_all_have_audio_effect", "eq_preset"),

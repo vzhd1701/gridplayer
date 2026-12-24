@@ -36,15 +36,6 @@ layers = [
     "gridplayer.exceptions | gridplayer.version",
 ]
 ignored_imports = [
-    # models read the settings and call helpers above them (finding 9)
-    "gridplayer.models.audio_effects -> gridplayer.utils.qt",
-    "gridplayer.models.file_bookmarks -> gridplayer.utils.bookmarks",
-    "gridplayer.models.grid_state -> gridplayer.settings",
-    "gridplayer.models.playlist -> gridplayer.settings",
-    "gridplayer.models.playlist -> gridplayer.utils.list_refresh",
-    "gridplayer.models.stream -> gridplayer.utils.track_language",
-    "gridplayer.models.video -> gridplayer.playlist_settings",
-    "gridplayer.models.video -> gridplayer.utils.aspect_calc",
     # the drivers' shared types and bases sit with VLC and in widgets (finding 6)
     "gridplayer.mpv_player.player -> gridplayer.vlc_player.static",
     "gridplayer.vlc_player.video_driver_base_threaded -> gridplayer.widgets.video_driver_base",

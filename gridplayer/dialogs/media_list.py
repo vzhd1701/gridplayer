@@ -92,6 +92,7 @@ from gridplayer.models.media_list import (
     ListSource,
     MediaList,
     new_item_key,
+    uri_key,
 )
 from gridplayer.models.playlist import saved_list_bytes
 from gridplayer.models.video_uri import URL_ALLOWED_SCHEMES
@@ -128,7 +129,6 @@ from gridplayer.utils.list_refresh import (
     linked,
     refreshed,
     reloaded,
-    uri_key,
     with_added,
     with_removed,
 )
