@@ -3,14 +3,14 @@ it was. In an Auto grid, the middle one comes back in the middle, paused
 where it was. Closed at its end, one comes back from its start. In Edit
 Grid, a big cell closed with the button in its name comes back from the
 bar's button, of its size, in its place. The Recently Closed menu lists the
-closes, the last first, and reopens any of them. Closing the playlist forgets
-them all.
+closes, the last first, and reopens any of them. One closed for a template with
+too few cells can be reopened too. Closing the playlist forgets them all.
 """
 
 from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
 from PyQt6.QtGui import QCursor, QMouseEvent
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QPushButton
 
 from gridplayer.params.static import VideoEndAction
 
@@ -62,6 +62,10 @@ def _click_in_editor(d, point: QPoint):
         window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point
     )
     d.pump(0.05)
+
+
+def _button(box, text):
+    return next(b for b in box.findChildren(QPushButton) if b.text() == text)
 
 
 def scenario(d):
@@ -165,6 +169,19 @@ def scenario(d):
     d.shot("1_editor", widget=editor)
     editor.done.emit()
     d.pump(0.3)
+
+    # those a template has no room for
+    d.act(d.cells[0], "grid.mode.rows_first")
+    d.open(d.media.shapes / "square.mp4")
+    d.wait_until(lambda: len(d.cells) == 4, "a fourth cell")
+    d.through_modal(
+        lambda: d.act(d.cells[0], "grid.template.1_2"),
+        "2_template",
+        lambda box: _button(box, "Close Videos").click(),
+    )
+    d.wait_until(lambda: len(d.cells) == 3, "one closed for the template")
+    listed = d.menu(d.cells[0], RECENTLY_CLOSED)
+    d.check("it can be reopened", _can_reopen(d) and len(listed) == 1, listed)
 
     # closing the playlist forgets them
     d.act(d.cells[0], "video.close")

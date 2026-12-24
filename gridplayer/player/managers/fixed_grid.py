@@ -250,6 +250,9 @@ class FixedGrid:
         if extra_ids and not self._confirm_overflow(capacity, len(extra_ids)):
             return
 
+        # where they were, while they are there
+        self._grid.remember_closing(extra_ids)
+
         with self._grid.undoable():
             self._grid.turn_fixed()
             self.layout.apply_template(template, ordered[:capacity])

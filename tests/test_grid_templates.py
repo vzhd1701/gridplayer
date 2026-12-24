@@ -158,6 +158,23 @@ class TestTheGridAsATemplate:
 
         assert managers.grid.fixed.template_now() == GRID_TEMPLATES["2 + 8"]
 
+    @pytest.mark.parametrize("is_confirmed", [True, False])
+    def test_those_it_closes_can_be_reopened(self, managers, mocker, is_confirmed):
+        """Told of while they are where they were, not in the template."""
+
+        grid = managers.grid
+        mocker.patch.object(grid.fixed, "_confirm_overflow", return_value=is_confirmed)
+        told = []
+        mocker.patch.object(
+            grid,
+            "remember_closing",
+            side_effect=lambda ids: told.append((ids, grid.is_fixed())),
+        )
+
+        grid.fixed.set_template("1 + 5")
+
+        assert told == ([(["G", "H", "I"], False)] if is_confirmed else [])
+
     def test_big_cells_row_by_row(self, managers):
         _fixed(managers.grid, 4, 4, [("D", 2, 1), ("A", 2, 2)])
 
