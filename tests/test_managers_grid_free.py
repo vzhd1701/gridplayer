@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.grid_state import GridCell, GridState
 from gridplayer.params.static import GridMode, TileOverlap, TilePull, TileResize
+from gridplayer.player.managers import grid_history as history_module
 from gridplayer.player.managers import tile_arranger as arranger_module
 from gridplayer.player.managers.grid import GridManager
 from gridplayer.player.managers.tiles import TilesManager
@@ -649,7 +650,7 @@ def test_several_over_each_other_alone_stay_as_they_are():
     manager._app.tiles.stack_all(["A", "B"], is_front=True)
 
     assert list(manager._free.tiles) == ["A", "B", "C"]
-    assert not manager._undo
+    assert not manager._history._undo
     # A alone can go over B
     assert manager._app.tiles.can_stack_any("front", ["A"])
 
@@ -843,7 +844,7 @@ def test_a_tile_put_back_on_esc_leaves_nothing_to_undo():
     manager.end_grid_change()
 
     assert manager.grid_state() == before
-    assert not manager._undo
+    assert not manager._history._undo
 
 
 def test_room_made_for_a_tile_sets_aside_those_it_covers_and_can_be_undone():
@@ -2119,7 +2120,8 @@ def test_in_mosaic_a_tile_moved_keeps_its_size_if_locked_once_let_go(
         assert (moved.top, moved.bottom) == pytest.approx((0, a.bottom + 60))
 
 
-def test_the_arranger_uses_no_private_name_but_its_own():
-    """A part of the grid's manager, as a video block has its own."""
+@pytest.mark.parametrize("part", [arranger_module, history_module])
+def test_a_part_of_the_grid_uses_no_private_name_but_its_own(part):
+    """As a part of a video block."""
 
-    assert private_names_of_others(inspect.getsource(arranger_module)) == []
+    assert private_names_of_others(inspect.getsource(part)) == []

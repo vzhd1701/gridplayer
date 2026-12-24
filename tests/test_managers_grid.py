@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from gridplayer.models.grid_state import GridCell, GridState
 from gridplayer.params.static import GridMode
 from gridplayer.player.managers.grid import GridManager
+from gridplayer.player.managers.grid_history import UNDO_LIMIT
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.drop_zone import DropZone
@@ -628,7 +629,7 @@ def test_a_line_dragged_is_one_change_to_undo():
     manager.end_grid_change()
     manager.end_grid_change()
 
-    assert len(manager._undo) == 1
+    assert len(manager._history._undo) == 1
     manager.cmd_undo_grid()
     assert manager.grid_state().col_weights == []
 
@@ -1002,3 +1003,16 @@ def test_reorder_to_fit_is_a_grid_option():
 
     manager.cmd_undo_grid()
     assert not manager.grid_state().is_reordered
+
+
+def test_only_so_many_changes_can_be_undone():
+    manager = _make_grid_manager(["A", "B"])
+    for _ in range(UNDO_LIMIT + 5):
+        manager.cmd_switch_is_grid_fit()
+
+    undone = 0
+    while manager.can_undo():
+        manager.cmd_undo_grid()
+        undone += 1
+
+    assert undone == UNDO_LIMIT

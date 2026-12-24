@@ -223,7 +223,7 @@ def scenario(d):
     d.check("a stopped at c, its shape kept", _near(a, (20, 20, 340, 200)), a)
 
     # Esc puts it back, with nothing to undo
-    undo = d.player._managers_inst["grid"]._undo
+    undo = d.player._managers_inst["grid"]._history._undo
     undo_before = len(undo)
     _drag(d, _at(d, 339, 199), _at(d, 200, 120), release=False)
     QTest.keyClick(d.player.windowHandle(), Qt.Key.Key_Escape)

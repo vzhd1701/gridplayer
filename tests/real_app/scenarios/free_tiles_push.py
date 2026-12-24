@@ -89,7 +89,7 @@ def scenario(d):
     d.check("b back as a goes away", _near(_rects(d)["b.mp4"], B), _rects(d)["b.mp4"])
 
     # Esc: all back, nothing to undo
-    undo = d.player._managers_inst["grid"]._undo
+    undo = d.player._managers_inst["grid"]._history._undo
     undone = len(undo)
     _mouse(d, "move", _at(d, 220, 70))
     QTest.keyClick(d.player.windowHandle(), Qt.Key.Key_Escape)

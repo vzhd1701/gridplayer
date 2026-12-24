@@ -22,6 +22,7 @@ from gridplayer.params.static import (
     TileResize,
 )
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.grid_history import GridHistory
 from gridplayer.player.managers.tile_arranger import TileArranger
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
@@ -59,9 +60,6 @@ from gridplayer.widgets.empty_cell import EmptyCell
 from gridplayer.widgets.held_place import HeldPlace
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
-
-# how many changes of the grid can be undone
-UNDO_LIMIT = 50
 
 # a video's cell made a step bigger or smaller: rows and columns more
 CELL_STEPS = {
@@ -158,15 +156,7 @@ class GridManager(ManagerBase):
         # time the menu is made, to say whether fitting would change them
         self._fitted: tuple[tuple, Weights] | None = None
 
-        # the grid as it was before each change made to it, and as it was
-        # before each undone, to undo or redo (see undoable)
-        self._undo: list[GridState] = []
-        self._redo: list[GridState] = []
-        # as it was when a change made over time began (see
-        # begin_grid_change), and how many times the changes were
-        # forgotten: one going on then is not to be undone either
-        self._change_start: tuple[GridState, int] | None = None
-        self._forgotten = 0
+        self._history = GridHistory(self)
 
         self._empty_cells = []
         self._empty_positions = {}
@@ -284,10 +274,10 @@ class GridManager(ManagerBase):
         return self.grid_dimensions.max_size
 
     def can_undo(self) -> bool:
-        return bool(self._undo)
+        return self._history.can_undo()
 
     def can_redo(self) -> bool:
-        return bool(self._redo)
+        return self._history.can_redo()
 
     def tile_crop(self) -> int:
         return self._tile_crop
@@ -458,98 +448,51 @@ class GridManager(ManagerBase):
 
     # --- undo ---
 
-    @contextlib.contextmanager
-    def undoable(self):
+    def undoable(self) -> contextlib.AbstractContextManager[None]:
         """A change of the grid made in it can be undone."""
 
-        start = self._started()
-        yield
-        self._remember(start)
+        return self._history.change()
 
     def begin_grid_change(self) -> None:
         """A change made over time, a line dragged: undone as one, once it
         ends (see end_grid_change)."""
 
-        self._change_start = self._started()
+        self._history.begin()
 
     def is_changing(self) -> bool:
         """Whether a change made over time is going on."""
 
-        return self._change_start is not None
+        return self._history.is_changing()
 
     def end_grid_change(self) -> None:
-        if self._change_start is not None:
+        if self._history.is_changing():
             self._arranger.put_down()
-            self._remember(self._change_start)
-            self._change_start = None
+            self._history.end()
         self._arranger.let_go()
 
     def cancel_grid_change(self) -> None:
         """The change made over time put back: the grid as it was at its
         start, with nothing to undo."""
 
-        start, self._change_start = self._change_start, None
+        before = self._history.cancel()
         self._arranger.let_go()
-        if start is None:
-            return
-
-        before, forgotten = start
-        # a video closed meanwhile, which it would bring back
-        if forgotten == self._forgotten:
-            self._restore(before, self.grid_state())
-
-    def _started(self) -> tuple[GridState, int]:
-        return self.grid_state(), self._forgotten
-
-    def _remember(self, start: tuple[GridState, int]) -> None:
-        """The grid was changed from how it was at the start: that can be
-        undone, and what was undone can no longer be redone. Not where the
-        changes were forgotten meanwhile, a video closed by it."""
-
-        before, forgotten = start
-        if forgotten != self._forgotten or before == self.grid_state():
-            return
-
-        self._undo.append(before)
-        del self._undo[:-UNDO_LIMIT]
-        self._redo.clear()
-        self.undo_changed.emit()
+        if before is not None:
+            self.restore(before, self.grid_state())
 
     def forget_grid_changes(self) -> None:
-        """Nothing to undo or redo: the grid's earlier states had other
-        videos in it, which undoing would bring back without their cells,
-        or put the new ones where there is no room for them."""
+        """Nothing to undo or redo (see GridHistory.forget)."""
 
-        self._forgotten += 1
-        self._undo.clear()
-        self._redo.clear()
-        self.undo_changed.emit()
+        self._history.forget()
 
-    def cmd_undo_grid(self):
-        self._go_back(self._undo, self._redo)
+    def cmd_undo_grid(self) -> None:
+        self._history.undo()
 
-    def cmd_redo_grid(self):
-        self._go_back(self._redo, self._undo)
+    def cmd_redo_grid(self) -> None:
+        self._history.redo()
 
-    def _go_back(self, states: list[GridState], others: list[GridState]) -> None:
-        # to the last of the states, the grid as it is now kept in the others;
-        # not while a line is held, which would come back to where it was
-        if not states or self._change_start is not None:
-            return
+    def in_sight(self, state: GridState):
+        """What of a state of the grid's is seen now."""
 
-        # one that changes nothing in sight, with the one before it: the
-        # strip's edge, out of Single Mode, or the grid's lines, in it
-        while states:
-            now = self.grid_state()
-            others.append(now)
-            state = states.pop()
-            self._restore(state, now)
-            if self._in_sight(state) != self._in_sight(now):
-                break
-        self.undo_changed.emit()
-
-    def _in_sight(self, state: GridState):
-        # what of the grid's state is seen now
         if self._strip_videos() is not None:
             return state.strip_share
         if self._app.single_mode.is_on:
@@ -557,7 +500,9 @@ class GridManager(ManagerBase):
             return state
         return state.model_copy(update={"strip_share": None})
 
-    def _restore(self, state: GridState, now: GridState) -> None:
+    def restore(self, state: GridState, now: GridState) -> None:
+        """The grid as it was in a state of its own, from how it is now."""
+
         # the playlist's own values as they were too, those that differ
         for key, attr in GRID_STATE_ATTR.items():
             if getattr(state, attr) != getattr(now, attr):
