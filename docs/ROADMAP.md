@@ -55,6 +55,24 @@ on a network share or a disk that has to spin up, all of it with the window froz
 - The list opens at once with what is known; files found meanwhile are added at its end.
 - The cell's menu uses the same result.
 
+## A better editor for shortcuts and menus
+
+Asked for 2026-12-24, while the first plugins were made: each adds items to the menus, and nobody uses all of them.
+
+- The shortcuts editor made more convenient to use.
+- Menu items switched off and on again, plugins' too.
+- Menu items moved around: within their menu, and to another one.
+
+To think about first:
+
+- One editor for both, or a page each. Both list the same actions, so an action's row could have its shortcuts and
+  where it is in the menus.
+- What is saved is only what was changed, as with shortcuts, so that items added by a new version or a plugin still
+  show up, in their own place.
+- The menus are laid out in `params/menu.py`, and a plugin says after which item its own go (`api.menu`): that has to
+  work when the item is off or moved.
+- An item that is off keeps its shortcut. Settings can't be switched off, or there is no way back.
+
 ## Architecture refactor
 
 Kept until the move to Qt 6 was done (said 2026-11-18), so the big diff of each wasn't fought twice. What and in
