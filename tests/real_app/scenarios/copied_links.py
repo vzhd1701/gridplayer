@@ -9,7 +9,7 @@ def scenario(d):
 
     manager = d.managers.copied_links
     # the run's own clipboard: nothing else copies to it
-    manager._is_own_copy = lambda: False
+    manager._reader._is_own_copy = lambda: False
 
     base = d.serve_with_ranges(d.media.root)
     link = f"{base}/{d.media.feature.relative_to(d.media.root).as_posix()}"

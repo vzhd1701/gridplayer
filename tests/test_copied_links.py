@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.plugins.copied_links import last_used as last_used_module
 from gridplayer.plugins.copied_links import manager as manager_module
 from gridplayer.plugins.copied_links import paths as paths_module
+from gridplayer.plugins.copied_links import reader as reader_module
 from gridplayer.plugins.copied_links.last_used import LastUsed
 from gridplayer.plugins.copied_links.links import (
     clean_site,
@@ -437,6 +438,12 @@ class TestTheListOfSites:
         assert all(is_site(s) and clean_site(s) == s for s in SITES.split(", "))
 
 
+def _come_back():
+    QApplication.instance().applicationStateChanged.emit(
+        Qt.ApplicationState.ApplicationActive
+    )
+
+
 class _Clipboard(QObject):
     dataChanged = pyqtSignal()
 
@@ -450,7 +457,8 @@ class _Clipboard(QObject):
 
     def copy(self, text):
         self.data = QMimeData()
-        self.data.setText(text)
+        if text is not None:
+            self.data.setText(text)
         self.dataChanged.emit()
 
     def mimeData(self):
@@ -488,7 +496,7 @@ class TestTheManager:
         manager = CopiedLinksManager(
             context=ctx, app=app_of(add_videos={"add_media": opened.extend})
         )
-        manager._clipboard = _Clipboard()
+        manager._reader._clipboard = _Clipboard()
         manager.start()
         yield manager
         manager.stop()
@@ -497,10 +505,15 @@ class TestTheManager:
     def _copy(manager, text):
         """Copied, and the wait to read it over."""
 
-        manager._clipboard.copy(text)
-        while manager._read_timer.isActive():
-            manager._read_timer.stop()
-            manager._read_timer.timeout.emit()
+        manager._reader._clipboard.copy(text)
+        TestTheManager._read_it(manager)
+
+    @staticmethod
+    def _read_it(manager):
+        reader = manager._reader
+        while reader._timer.isActive():
+            reader._timer.stop()
+            reader._timer.timeout.emit()
 
     def test_a_link_copied_is_opened(self, manager, opened):
         self._copy(manager, VIDEO)
@@ -508,15 +521,15 @@ class TestTheManager:
         assert opened == [VIDEO]
 
     def test_copied_in_a_few_goes_it_is_opened_once(self, manager, opened):
-        manager._clipboard.copy(VIDEO)
+        manager._reader._clipboard.copy(VIDEO)
         self._copy(manager, VIDEO)
 
         assert opened == [VIDEO]
 
     def test_a_link_copied_as_a_link(self, manager, opened):
-        manager._clipboard.data.setUrls([QUrl(VIDEO)])
-        manager._heard()
-        manager._read()
+        manager._reader._clipboard.data.setUrls([QUrl(VIDEO)])
+        manager._reader._heard()
+        manager._reader._read()
 
         assert opened == [VIDEO]
 
@@ -534,7 +547,7 @@ class TestTheManager:
         assert opened == []
 
     def test_one_copied_here_is_left(self, manager, opened):
-        manager._clipboard.is_own = True
+        manager._reader._clipboard.is_own = True
 
         self._copy(manager, VIDEO)
 
@@ -551,27 +564,35 @@ class TestTheManager:
 
     def test_left_to_the_player_used_last_unread(self, manager, opened, monkeypatch):
         monkeypatch.setattr(manager._last_used, "is_this", lambda: False)
-        manager._clipboard.reads_held = 1
+        manager._reader._clipboard.reads_held = 1
 
         self._copy(manager, VIDEO)
 
         assert opened == []
-        assert manager._clipboard.reads_held == 1
+        assert manager._reader._clipboard.reads_held == 1
 
     def test_read_again_while_another_program_holds_it(self, manager, opened):
-        manager._clipboard.reads_held = 2
+        manager._reader._clipboard.reads_held = 2
+
+        self._copy(manager, VIDEO)
+
+        assert opened == [VIDEO]
+
+    def test_read_again_while_its_text_is_held(self, manager, opened):
+        manager._reader._clipboard.held.setText("")
+        manager._reader._clipboard.reads_held = 2
 
         self._copy(manager, VIDEO)
 
         assert opened == [VIDEO]
 
     def test_but_not_for_ever(self, manager, opened):
-        manager._clipboard.reads_held = 100
+        manager._reader._clipboard.reads_held = 100
 
         self._copy(manager, VIDEO)
 
         assert opened == []
-        assert manager._clipboard.reads_held == 100 - manager_module.READS
+        assert manager._reader._clipboard.reads_held == 100 - reader_module.READS
 
     def test_not_while_it_is_unticked_in_the_menu(self, manager, opened):
         manager.toggle_watching()
@@ -592,7 +613,7 @@ class TestTheManager:
 
         manager.toggle_watching()
         # come back to, it is still none of its business
-        manager._state_changed(Qt.ApplicationState.ApplicationActive)
+        _come_back()
         assert other.is_this()
 
         manager.toggle_watching()
@@ -671,7 +692,7 @@ class TestTheManager:
         assert opened == [clip]
 
         manager._looked_for = clip
-        manager._clipboard.copy("text")
+        manager._reader._clipboard.copy("text")
         manager._open_found("copied path", clip, None)
 
         assert opened == [clip]
@@ -719,93 +740,73 @@ class TestTheManager:
     def test_on_wayland_the_first_one_too_if_nothing_was_there(
         self, manager, opened, platform
     ):
+        """Nothing being there isn't told of, for all that is known."""
+
         platform("wayland")
-        manager._state_changed(Qt.ApplicationState.ApplicationActive)
+        _come_back()
+        self._read_it(manager)
 
         self._copy(manager, VIDEO)
 
         assert opened == [VIDEO]
 
-    @pytest.fixture(params=["nothing there", "a text still empty"])
-    def slow(self, request, manager, platform):
-        """On Wayland, what is copied is slow to come: so many reads of it."""
-
-        platform("wayland")
-        if request.param == "a text still empty":
-            manager._clipboard.held.setText("")
-
-        def slow(reads=manager_module.READS - 1):
-            manager._clipboard.reads_held = reads
-
-        return slow
-
-    @pytest.mark.parametrize("before", ["text", None])
-    def test_on_wayland_it_is_waited_for(self, manager, opened, slow, before):
-        manager._state_changed(Qt.ApplicationState.ApplicationActive)
-        if before is not None:
-            self._copy(manager, before)
-
-        slow()
-        self._copy(manager, VIDEO)
-
-        assert opened == [VIDEO]
-
-    def test_on_wayland_it_has_come_once_it_was_read(
-        self, manager, opened, platform, monkeypatch
+    def test_on_wayland_one_opened_is_left_after_nothing_was_there(
+        self, manager, opened, platform
     ):
-        """Read again at once, it may not come."""
+        """A clipboard manager puts it back once the browser is closed."""
 
         platform("wayland")
         self._copy(manager, "text")
+        self._copy(manager, VIDEO)
 
-        read = manager._clipboard.mimeData
-        reads = []
-
-        def every_other(*args):
-            reads.append(1)
-            return read(*args) if len(reads) % 2 else None
-
-        monkeypatch.setattr(manager._clipboard, "mimeData", every_other)
+        self._copy(manager, None)
         self._copy(manager, VIDEO)
 
         assert opened == [VIDEO]
 
-    def test_on_wayland_slow_or_not_what_was_there_before_the_player_is_left(
-        self, manager, opened, slow
+    @pytest.mark.parametrize("before", ["text", None])
+    def test_on_wayland_one_that_did_not_come_is_opened_the_next_time(
+        self, manager, opened, platform, before
     ):
-        slow()
+        """The program it was copied in didn't answer: Qt gives an empty text."""
+
+        platform("wayland")
+        self._copy(manager, before)
+
+        self._copy(manager, "")
+        assert opened == []
         self._copy(manager, VIDEO)
+        assert opened == [VIDEO]
+
+    def test_on_wayland_what_was_there_did_not_come_at_first(
+        self, manager, opened, platform
+    ):
+        platform("wayland")
+        self._copy(manager, "")
+
         self._copy(manager, VIDEO)
 
         assert opened == []
 
     def test_on_wayland_one_opened_is_left_after_it_did_not_come(
-        self, manager, opened, slow
+        self, manager, opened, platform
     ):
+        platform("wayland")
         self._copy(manager, "text")
         self._copy(manager, VIDEO)
 
-        # come back to, it isn't there in time; and the next time it is
-        slow(manager_module.READS)
-        self._copy(manager, VIDEO)
+        self._copy(manager, "")
         self._copy(manager, VIDEO)
 
         assert opened == [VIDEO]
 
-    def test_on_wayland_one_slow_to_come_is_a_dialogs_too(
-        self, manager, opened, slow, monkeypatch
-    ):
-        self._copy(manager, "text")
-        with monkeypatch.context() as patch:
-            patch.setattr(
-                manager_module.QApplication, "activeModalWidget", staticmethod(object)
-            )
-            slow()
-            self._copy(manager, VIDEO)
+    def test_on_wayland_it_is_read_once(self, manager, opened, platform):
+        platform("wayland")
+        manager._reader._clipboard.reads_held = 100
 
         self._copy(manager, VIDEO)
 
-        assert opened == []
+        assert manager._reader._clipboard.reads_held == 99
 
     def test_on_wayland_one_for_a_dialog_is_left_for_good(
         self, manager, opened, platform, monkeypatch
@@ -829,9 +830,84 @@ class TestTheManager:
         self._copy(manager, VIDEO)
         assert opened == []
 
-        manager._state_changed(Qt.ApplicationState.ApplicationActive)
+        _come_back()
         self._copy(manager, VIDEO)
         assert opened == [VIDEO]
+
+    @pytest.fixture
+    def clock(self, monkeypatch):
+        clock = SimpleNamespace(now=1000.0)
+        monkeypatch.setattr(
+            reader_module, "time", SimpleNamespace(monotonic=lambda: clock.now)
+        )
+        return clock
+
+    def test_on_macos_read_late_it_is_still_one_copied_elsewhere(
+        self, manager, opened, platform, clock
+    ):
+        """The player was busy as it was come back to."""
+
+        platform("cocoa")
+        # in the order macOS has them come
+        manager._reader._clipboard.copy(VIDEO)
+        _come_back()
+
+        clock.now += 5
+        self._read_it(manager)
+
+        assert opened == [VIDEO]
+
+    def test_on_macos_copied_here_soon_after_coming_back_it_is_left(
+        self, manager, opened, platform, clock
+    ):
+        platform("cocoa")
+        _come_back()
+
+        clock.now += 0.5
+        self._copy(manager, VIDEO)
+
+        assert opened == []
+
+    def test_on_wayland_a_path_is_looked_for_still_if_come_back_to_again(
+        self, manager, opened, platform, clip
+    ):
+        platform("wayland")
+        self._copy(manager, "text")
+        self._copy(manager, str(clip))
+        manager._looked_for = clip
+
+        _come_back()
+        self._copy(manager, str(clip))
+        manager._open_found("copied path", clip, None)
+
+        assert opened == [clip]
+
+    def test_on_wayland_a_path_found_after_something_else_was_copied(
+        self, manager, opened, platform, clip
+    ):
+        platform("wayland")
+        self._copy(manager, str(clip))
+        manager._looked_for = clip
+
+        self._copy(manager, "text")
+        manager._open_found("copied path", clip, None)
+
+        assert opened == []
+
+    def test_on_wayland_one_copied_again_after_a_picture_is_opened(
+        self, manager, opened, platform
+    ):
+        platform("wayland")
+        self._copy(manager, "text")
+        self._copy(manager, VIDEO)
+
+        manager._reader._clipboard.data = QMimeData()
+        manager._reader._clipboard.data.setData("image/png", b"png")
+        manager._reader._clipboard.dataChanged.emit()
+        self._read_it(manager)
+        self._copy(manager, VIDEO)
+
+        assert opened == [VIDEO, VIDEO]
 
     def test_come_back_to_it_is_the_one_used_last(self, manager, tmp_path):
         other = LastUsed(tmp_path / "copied_links")
@@ -839,9 +915,7 @@ class TestTheManager:
         os.utime(manager._last_used._file.path, (1, 1))
         assert not manager._last_used.is_this()
 
-        QApplication.instance().applicationStateChanged.emit(
-            Qt.ApplicationState.ApplicationActive
-        )
+        _come_back()
 
         assert manager._last_used.is_this()
         other.stop()
