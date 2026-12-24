@@ -232,6 +232,7 @@ class _WholeAPI(PluginAPI):
             tables,
             checks=_MANAGER_CHECKS,
             item_checks={"menus": self._checked_items},
+            last="stop",
         )
         self.additions.append(partial(player.register, guarded))
 

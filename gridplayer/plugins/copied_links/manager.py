@@ -3,7 +3,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import cast
 
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import QMimeData, Qt, QTimer
 from PyQt6.QtGui import QClipboard
 from PyQt6.QtWidgets import QApplication
 
@@ -116,9 +116,11 @@ class CopiedLinksManager(ManagerBase):
         self._came_back_at = time.monotonic()
         self._last_used.used()
 
-        if _is_wayland() and self._last_text is None and not self._clipboard.text():
-            # nothing was there before the player, which isn't told of
-            self._last_text = ""
+        if _is_wayland() and self._last_text is None:
+            data = self._clipboard.mimeData()
+            if data is None or not data.formats():
+                # nothing was there before the player, which isn't told of
+                self._last_text = ""
 
     def _heard(self):
         self._looked_for = None
@@ -126,7 +128,15 @@ class CopiedLinksManager(ManagerBase):
         self._read_timer.start(READ_AFTER_MS)
 
     def _read(self):
-        if self._is_told_of_again() or not self._is_watching:
+        if _is_wayland():
+            data = self._copied()
+            if data is None:
+                self._read_again()
+                return
+            if self._is_told_of_again(data.text()):
+                return
+
+        if not self._is_watching:
             return
 
         # a link copied for a box in a dialog, "Add URL(s)" say, is meant for it
@@ -137,11 +147,9 @@ class CopiedLinksManager(ManagerBase):
         if not self._last_used.is_this():
             return
 
-        data = self._clipboard.mimeData()
-        if data is None or not data.formats():
-            self._reads_left -= 1
-            if self._reads_left > 0:
-                self._read_timer.start(READ_AGAIN_AFTER_MS)
+        data = self._copied()
+        if data is None:
+            self._read_again()
             return
 
         link = link_in(data.text())
@@ -153,6 +161,21 @@ class CopiedLinksManager(ManagerBase):
         path = path_in(data) if Settings().get("copied_links/paths") else None
         if path is not None:
             self._look_for(path)
+
+    def _copied(self) -> QMimeData | None:
+        """What was copied, None while it can't be read yet: nothing is there
+        while another program holds the clipboard, and on Wayland its text is
+        empty while the program it was copied in is slow to give it."""
+
+        data = self._clipboard.mimeData()
+        if data is None or not data.formats():
+            return None
+        return None if data.hasText() and not data.text() else data
+
+    def _read_again(self):
+        self._reads_left -= 1
+        if self._reads_left > 0:
+            self._read_timer.start(READ_AGAIN_AFTER_MS)
 
     def _look_for(self, path: Path) -> None:
         """Whether the file is there: on a thread, as a drive asleep or a
@@ -193,15 +216,12 @@ class CopiedLinksManager(ManagerBase):
 
         return self._clipboard.ownsClipboard()
 
-    def _is_told_of_again(self) -> bool:
+    def _is_told_of_again(self, text: str) -> bool:
         """On Wayland, whether it was there before the player was come back to,
         or before it was started."""
 
-        if not _is_wayland():
-            return False
-
-        last, self._last_text = self._last_text, self._clipboard.text()
-        return last is None or last == self._last_text
+        last, self._last_text = self._last_text, text
+        return last is None or last == text
 
     def _is_video(self, link: str) -> bool:
         settings = Settings()

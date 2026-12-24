@@ -5,12 +5,13 @@ plugins_fail.py."""
 import ast
 import re
 import sys
+import threading
 from pathlib import Path
 from types import ModuleType
 
 import pytest
 from PyQt6.QtCore import QCoreApplication, QEvent, QObject, QThreadPool, pyqtSignal
-from PyQt6.QtWidgets import QLabel, QToolButton
+from PyQt6.QtWidgets import QLabel, QToolButton, QWidget
 
 import gridplayer
 from gridplayer import settings
@@ -723,6 +724,82 @@ def test_a_manager_that_fails_as_the_player_closes(place):
 
     assert working.said == ["stopped"]
     assert bool(plugin_guard.failures.take()) is (place == "stop")
+
+
+@pytest.mark.parametrize("does_stop_fail", [False, True])
+def test_a_manager_that_failed_lets_go_at_once(does_stop_fail):
+    """What it holds, a file other players look at say, not only at the close:
+    on the player's thread, whichever it failed on."""
+
+    from gridplayer.player.manager import ManagersManager
+
+    said = []
+    threads = []
+
+    class Holding(_Manager):
+        def fail(self):
+            raise ValueError
+
+        def stop(self):
+            said.append("stopped")
+            threads.append(threading.current_thread())
+            if does_stop_fail:
+                raise ValueError
+
+    assert load(_module(lambda api: api.manager(Holding)))
+    [guarded] = [m for m in player._registered if m.name == "trial"]
+
+    # as the app's player is
+    class Player(QWidget, ManagersManager):
+        def __init__(self):
+            super().__init__()
+            self.managers = {"trial": guarded}
+            self.init()
+
+    made = Player()
+    failing = threading.Thread(target=made.app.trial.fail)
+    failing.start()
+    failing.join()
+    # not in the middle of the call
+    assert said == []
+
+    QCoreApplication.processEvents()
+    assert said == ["stopped"]
+
+    made.stop_managers()
+    assert said == ["stopped"]
+    assert threads == [threading.current_thread()]
+    assert len(plugin_guard.failures.take()) == 1
+
+
+def test_one_that_could_not_be_made_has_nothing_to_let_go_of():
+    from gridplayer.player.manager import ManagersManager
+
+    said = []
+
+    class Unmade(_Manager):
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+            raise ValueError
+
+        def stop(self):
+            said.append("stopped")
+
+    assert load(_module(lambda api: api.manager(Unmade)))
+    [guarded] = [m for m in player._registered if m.name == "trial"]
+
+    class Player(ManagersManager):
+        def __init__(self):
+            super().__init__()
+            self.managers = {"trial": guarded}
+            self.init()
+
+    made = Player()
+    QCoreApplication.processEvents()
+    made.stop_managers()
+
+    assert said == []
+    assert len(plugin_guard.failures.take()) == 1
 
 
 def _names_in(source: str, plugin_id: str) -> list[str]:

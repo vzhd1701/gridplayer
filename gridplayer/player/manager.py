@@ -1,11 +1,12 @@
 from functools import partial
 
-from PyQt6.QtCore import QObject
+from PyQt6.QtCore import QObject, Qt
 
 from gridplayer.dialogs.block_dialogs import BlockDialogs
 from gridplayer.player import wiring
 from gridplayer.player.app import App
 from gridplayer.playlist_settings import PlaylistSettings
+from gridplayer.utils import plugin_guard
 from gridplayer.utils.command_helpers import AND, NOT, OR
 
 
@@ -81,6 +82,8 @@ class ManagersManager(QObject):
         super().__init__(**kwargs)
 
         self._managers_inst = {}
+        # those started and not stopped yet, in the order started
+        self._running = []
         # the same, as they call each other
         self.app = App()
         self._context = Context()
@@ -128,14 +131,31 @@ class ManagersManager(QObject):
             self._register_commands(manager_name, manager)
 
     def _start_managers(self):
+        # from any thread, and never in the middle of what a plugin was called for
+        plugin_guard.failures.failed.connect(
+            self._stop_failed, Qt.ConnectionType.QueuedConnection
+        )
+
         for manager in self._managers_inst.values():
-            manager.start()
+            # a plugin's that couldn't be made holds nothing to let go of
+            if not plugin_guard.is_failed(manager):
+                self._running.append(manager)
+                manager.start()
 
     def stop_managers(self):
         """Each manager's stop, in the reverse order made: as the player
         closes (see WindowStateManager.closeEvent)."""
 
-        for manager in reversed(self._managers_inst.values()):
+        while self._running:
+            self._running.pop().stop()
+
+    # no pyqtSlot: Qt doesn't know those of a class the player has beside QWidget
+    def _stop_failed(self):
+        """A plugin's that failed is stopped there and then: what it holds, a
+        file that other players look at say, is not to wait for the close."""
+
+        for manager in [m for m in self._running if plugin_guard.is_failed(m)]:
+            self._running.remove(manager)
             manager.stop()
 
     def _init_event_filters(self):

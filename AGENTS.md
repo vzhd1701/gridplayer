@@ -244,6 +244,8 @@ a new part goes there, and nowhere else.
   real-app driver fail on a plugin that failed instead. One meant to fail
   sets `MAY_PLUGINS_FAIL` in a scenario, or takes it with
   `plugin_guard.failures.take()`.
+* Once it fails, its manager's `stop()` is still called, once, and nothing else
+  is: what it holds outside itself (a file, a hook) is let go there.
 * A new way for the app to call a plugin gets a place in
   `tests/broken_plugins.py`, for the `plugins_fail` scenario to fail at. An
   answer the app goes on with is checked in the guard too (`_PART_CHECKS`,

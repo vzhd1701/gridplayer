@@ -7,6 +7,9 @@ that does nothing would give. What it answers is checked there too, by who adds
 the class: a wrong answer would otherwise raise in the app's own code. Called by
 the plugin itself it goes as written, so that its own `try` still works.
 
+One method may be the last (`Guard.guarded`): a manager's `stop`, called of one
+that is off too, for it to let go of what it holds.
+
 What the guard isn't around (a lambda on a timer, a dialog of the plugin's)
 reaches `utils/excepthook.py`, which asks `blame` before it ends the app.
 """
@@ -71,6 +74,14 @@ def blame(error: BaseException, tb) -> bool:
     return False
 
 
+def is_failed(obj: object) -> bool:
+    """Whether what the app made is of a plugin's class, and that plugin is
+    off."""
+
+    guard = getattr(type(obj), "_guard", None)
+    return guard is not None and guard.is_off
+
+
 class Guard:
     def __init__(self, plugin_id: str, title: later.Text, package: str):
         self.id = plugin_id
@@ -121,12 +132,14 @@ class Guard:
         otherwise: Callable | None = None,
         check: Check | None = None,
         is_qts: bool = False,
+        is_last: bool = False,
     ) -> Callable:
         """A function of the plugin's, for the app to call: `otherwise`, given
         the same, is what it gets of one that is off, None by default.
 
         is_qts: one that Qt calls, guarded always: some events it sends from
-        inside a call of the plugin's own, a timer made by it for one."""
+        inside a call of the plugin's own, a timer made by it for one.
+        is_last: one called of a plugin that is off too."""
 
         most = _positional_count(func)
 
@@ -140,7 +153,9 @@ class Guard:
             if caller is not None and self.is_own(caller):
                 return func(*args, **kwargs)
 
-            if not self.is_off:
+            if is_last and self.is_off:
+                self._call_last(func, *args, **kwargs)
+            elif not self.is_off:
                 try:
                     given = func(*args, **kwargs)
                     if check is not None and not self.is_off:
@@ -156,6 +171,15 @@ class Guard:
 
         return wraps(func)(guarded) if inspect.isfunction(func) else guarded
 
+    def _call_last(self, func: Callable, *args, **kwargs) -> None:
+        try:
+            func(*args, **kwargs)
+        except Exception:
+            # it failed already, and may not have got as far as it lets go of
+            logging.getLogger("Plugins").warning(
+                f"{self.id} couldn't let go of all it held", exc_info=True
+            )
+
     def guarded(
         self,
         cls: type[_T],
@@ -163,6 +187,7 @@ class Guard:
         tables: Mapping[str, Sequence[str]] | None = None,
         checks: Mapping[str, Check] | None = None,
         item_checks: Mapping[str, Callable[[Any, Any], Any]] | None = None,
+        last: str | None = None,
     ) -> type[_T]:
         """A class of the plugin's, made from one of the app's (`base`), with
         every method guarded: one that is off does as the app's own would.
@@ -171,7 +196,8 @@ class Guard:
         each, there also once it is off.
         checks: of what a method answers, by its name.
         item_checks: of what a table's functions answer, by the table, given
-        the object too."""
+        the object too.
+        last: the method that is called of one that is off too."""
 
         members = {}
         tables, checks, item_checks = tables or {}, checks or {}, item_checks or {}
@@ -198,7 +224,9 @@ class Guard:
                 )
             elif inspect.isfunction(attr) and not name.startswith("__"):
                 is_qts = callable(getattr(QObject, name, None))
-                members[name] = self.wrap(attr, otherwise, checks.get(name), is_qts)
+                members[name] = self.wrap(
+                    attr, otherwise, checks.get(name), is_qts, is_last=name == last
+                )
 
         made = type(cls)(
             cls.__name__,
@@ -207,6 +235,7 @@ class Guard:
                 "__module__": cls.__module__,
                 "__qualname__": cls.__qualname__,
                 "__doc__": cls.__doc__,
+                "_guard": self,
                 **members,
             },
         )

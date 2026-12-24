@@ -388,6 +388,8 @@ class _Clipboard(QObject):
         self.data = QMimeData()
         self.is_own = False
         self.reads_held = 0
+        # what is there meanwhile
+        self.held = QMimeData()
 
     def copy(self, text):
         self.data = QMimeData()
@@ -397,11 +399,8 @@ class _Clipboard(QObject):
     def mimeData(self):
         if self.reads_held:
             self.reads_held -= 1
-            return QMimeData()
+            return self.held
         return self.data
-
-    def text(self):
-        return self.data.text()
 
     def ownsClipboard(self):
         return self.is_own
@@ -669,6 +668,67 @@ class TestTheManager:
         self._copy(manager, VIDEO)
 
         assert opened == [VIDEO]
+
+    @pytest.fixture(params=["nothing there", "a text still empty"])
+    def slow(self, request, manager, platform):
+        """On Wayland, what is copied is slow to come: so many reads of it."""
+
+        platform("wayland")
+        if request.param == "a text still empty":
+            manager._clipboard.held.setText("")
+
+        def slow(reads=manager_module.READS - 1):
+            manager._clipboard.reads_held = reads
+
+        return slow
+
+    @pytest.mark.parametrize("before", ["text", None])
+    def test_on_wayland_it_is_waited_for(self, manager, opened, slow, before):
+        manager._state_changed(Qt.ApplicationState.ApplicationActive)
+        if before is not None:
+            self._copy(manager, before)
+
+        slow()
+        self._copy(manager, VIDEO)
+
+        assert opened == [VIDEO]
+
+    def test_on_wayland_slow_or_not_what_was_there_before_the_player_is_left(
+        self, manager, opened, slow
+    ):
+        slow()
+        self._copy(manager, VIDEO)
+        self._copy(manager, VIDEO)
+
+        assert opened == []
+
+    def test_on_wayland_one_opened_is_left_after_it_did_not_come(
+        self, manager, opened, slow
+    ):
+        self._copy(manager, "text")
+        self._copy(manager, VIDEO)
+
+        # come back to, it isn't there in time; and the next time it is
+        slow(manager_module.READS)
+        self._copy(manager, VIDEO)
+        self._copy(manager, VIDEO)
+
+        assert opened == [VIDEO]
+
+    def test_on_wayland_one_slow_to_come_is_a_dialogs_too(
+        self, manager, opened, slow, monkeypatch
+    ):
+        self._copy(manager, "text")
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                manager_module.QApplication, "activeModalWidget", staticmethod(object)
+            )
+            slow()
+            self._copy(manager, VIDEO)
+
+        self._copy(manager, VIDEO)
+
+        assert opened == []
 
     def test_on_wayland_one_for_a_dialog_is_left_for_good(
         self, manager, opened, platform, monkeypatch
