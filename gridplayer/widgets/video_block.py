@@ -10,11 +10,20 @@ from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QStackedLayout, QWidget
 
+from gridplayer.drivers.seek_landing import (
+    SEEK_ARRIVAL_MS,
+    SEEK_LANDING_MS,
+    SeekLanding,
+    arriving_time,
+    is_loop_wrapped,
+    seek_landing,
+)
 from gridplayer.exceptions import PlayerException
 from gridplayer.models.audio_selection import (
     AudioDisabled,
 )
 from gridplayer.models.bookmark import Bookmark
+from gridplayer.models.media import DISABLED_TRACK, MediaInput
 from gridplayer.models.media_list import (
     ListItem,
     MediaList,
@@ -61,16 +70,6 @@ from gridplayer.utils.step_sizes import seek_step_ms
 from gridplayer.utils.strm import is_strm_file
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
-from gridplayer.vlc_player.static import (
-    DISABLED_TRACK,
-    SEEK_ARRIVAL_MS,
-    SEEK_LANDING_MS,
-    MediaInput,
-    SeekLanding,
-    arriving_time,
-    is_loop_wrapped,
-    seek_landing,
-)
 from gridplayer.widgets.canvas import take_canvas_color
 from gridplayer.widgets.cell_chrome import (
     chrome_color_on_cell,

@@ -4,6 +4,7 @@ import pytest
 from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.models.media import Media, MediaInput
 from gridplayer.models.video import Video
 from gridplayer.settings import Settings
 from gridplayer.vlc_player.player_base import (
@@ -12,7 +13,6 @@ from gridplayer.vlc_player.player_base import (
     RESTART_REAPPLY_TRIES,
     VlcPlayerBase,
 )
-from gridplayer.vlc_player.static import Media, MediaInput
 
 URI = "http://example.com/a.mp4"
 

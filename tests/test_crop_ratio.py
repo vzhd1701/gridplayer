@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, Mock
 import pytest
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.models.media import VideoTrack
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
 from gridplayer.params.action_ids import ratio_id
@@ -20,7 +21,6 @@ from gridplayer.params.static import VideoCrop, VideoTransform, ViewParams
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.utils import later
 from gridplayer.vlc_player import player_base
-from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP

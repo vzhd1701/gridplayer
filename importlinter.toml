@@ -26,6 +26,8 @@ layers = [
     # what builds the menus, the settings form and the theme
     "gridplayer.params.actions : gridplayer.params.menu : gridplayer.params.gestures : gridplayer.params.settings_pages : gridplayer.params.settings_fields : gridplayer.params.theme",
     "gridplayer.vlc_player | gridplayer.mpv_player",
+    # what every driver has in common
+    "gridplayer.drivers",
     "gridplayer.multiprocess",
     "gridplayer.utils",
     "gridplayer.playlist_settings",
@@ -36,9 +38,6 @@ layers = [
     "gridplayer.exceptions | gridplayer.version",
 ]
 ignored_imports = [
-    # the drivers' shared types and bases sit with VLC and in widgets (finding 6)
-    "gridplayer.mpv_player.player -> gridplayer.vlc_player.static",
-    "gridplayer.vlc_player.video_driver_base_threaded -> gridplayer.widgets.video_driver_base",
     # utils holds helpers, features and platform code together (finding 12)
     "gridplayer.utils.excepthook -> gridplayer.dialogs.exception",
     "gridplayer.utils.item_info -> gridplayer.mpv_player.libmpv",

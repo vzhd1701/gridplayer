@@ -5,11 +5,11 @@ The id map, the switch, the delay, and putting all three back after a loop.
 
 import pytest
 
+from gridplayer.models.media import DISABLED_TRACK
 from gridplayer.vlc_player.player_tracks_manager import (
     TracksManager,
     _convert_subtitle_track,
 )
-from gridplayer.vlc_player.static import DISABLED_TRACK
 
 from .test_vlc_player_tracks_manager import (
     FakeMediaPlayer,

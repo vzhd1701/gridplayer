@@ -9,6 +9,7 @@ plays within what was loaded is here.
 
 from pathlib import Path
 
+from gridplayer.drivers.wanted_tracks import wanted_audio_track_id
 from gridplayer.models.audio_effects import AudioEffects, Levelling
 from gridplayer.models.audio_selection import (
     AudioDefault,
@@ -19,6 +20,7 @@ from gridplayer.models.audio_selection import (
     AudioTrackId,
     track_of_file,
 )
+from gridplayer.models.media import DISABLED_TRACK, NO_TRACK
 from gridplayer.models.track_language import normalize, pick_track
 from gridplayer.models.video import default_audio_selection
 from gridplayer.params.extensions import SUPPORTED_AUDIO_EXT
@@ -34,7 +36,6 @@ from gridplayer.utils.external_audio import (
 )
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import audio_delay_txt
-from gridplayer.vlc_player.static import DISABLED_TRACK, NO_TRACK, wanted_audio_track_id
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,

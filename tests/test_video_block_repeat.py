@@ -5,11 +5,7 @@ import pytest
 from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.models.overlay_rules import OverlayRules
-from gridplayer.models.video import Video
-from gridplayer.params.static import SeekAim, VideoEndAction, VideoInitialState
-from gridplayer.settings import Settings
-from gridplayer.vlc_player.static import (
+from gridplayer.drivers.seek_landing import (
     SEEK_ARRIVAL_MS,
     SEEK_LANDED_MOVE_MS,
     SEEK_LANDING_MS,
@@ -17,6 +13,10 @@ from gridplayer.vlc_player.static import (
     arriving_time,
     seek_landing,
 )
+from gridplayer.models.overlay_rules import OverlayRules
+from gridplayer.models.video import Video
+from gridplayer.params.static import SeekAim, VideoEndAction, VideoInitialState
+from gridplayer.settings import Settings
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_navigation import NavigationControl
 

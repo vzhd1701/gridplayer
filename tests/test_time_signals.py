@@ -15,9 +15,9 @@ import pytest
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QWidget
 
+from gridplayer.drivers.base import VideoDriverBase
 from gridplayer.utils.qt import MILLISECONDS
 from gridplayer.widgets.video_block import VideoBlock
-from gridplayer.widgets.video_driver_base import VideoDriverBase
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_vlc_hw_sp import (
     PlayerProcessSingleVLCHWSP,

@@ -3,6 +3,8 @@ from threading import Event
 from PyQt6.QtCore import Qt, QThread, pyqtSignal, pyqtSlot
 from PyQt6.QtWidgets import QWidget
 
+from gridplayer.drivers.base import VideoDriverBase
+from gridplayer.models.media import Media, MediaInput
 from gridplayer.params import env
 from gridplayer.params.static import (
     AudioChannelMode,
@@ -17,8 +19,6 @@ from gridplayer.utils.glibc_malloc import give_back_freed_memory
 from gridplayer.utils.qt import MILLISECONDS, QABC, qt_connect
 from gridplayer.vlc_player.instance import InstanceVLC
 from gridplayer.vlc_player.player_base import VlcPlayerBase
-from gridplayer.vlc_player.static import Media, MediaInput
-from gridplayer.widgets.video_driver_base import VideoDriverBase
 from gridplayer.widgets.video_frame_base import (
     NATIVE_VIEW_RESIZE_INTERVAL_MS,
     VideoFrameBase,

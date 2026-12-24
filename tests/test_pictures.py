@@ -8,6 +8,7 @@ from PyQt6.QtCore import QSettings, Qt
 from PyQt6.QtGui import QColor, QImage, QImageIOHandler, QImageWriter
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.models.media import MediaInput
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
@@ -34,7 +35,6 @@ from gridplayer.utils.time_txt import is_short_video, tenths_time_txt
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
 from gridplayer.utils.video_errors import unshown_picture_error
 from gridplayer.vlc_player.player_base import VlcPlayerBase
-from gridplayer.vlc_player.static import MediaInput
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_still import still_txt
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
@@ -665,7 +665,7 @@ def test_still_txt(end_action, word):
 
 
 def _media(audio=False):
-    from gridplayer.vlc_player.static import AudioTrack, Media, VideoTrack
+    from gridplayer.models.media import AudioTrack, Media, VideoTrack
 
     video = VideoTrack(
         video_dimensions=(64, 64),

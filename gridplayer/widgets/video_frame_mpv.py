@@ -17,6 +17,13 @@ from dataclasses import replace
 from PyQt6.QtCore import QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QImage
 
+from gridplayer.drivers.base import VideoDriverBase
+from gridplayer.models.media import (
+    DISABLED_TRACK,
+    NO_TRACK,
+    Media,
+    MediaInput,
+)
 from gridplayer.models.stream import Stream
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.conf import conf_lines
@@ -41,8 +48,6 @@ from gridplayer.utils.aspect_calc import (
 )
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import translate
-from gridplayer.vlc_player.static import DISABLED_TRACK, NO_TRACK, Media, MediaInput
-from gridplayer.widgets.video_driver_base import VideoDriverBase
 from gridplayer.widgets.video_frame_base import VideoFrameBase, native_px
 from gridplayer.widgets.video_surface_gl import GLVideoSurface
 from gridplayer.widgets.video_surface_sw import (

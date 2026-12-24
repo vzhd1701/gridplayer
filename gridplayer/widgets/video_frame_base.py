@@ -20,7 +20,9 @@ from PyQt6.QtCore import (
 from PyQt6.QtGui import QImage, QPainter, QPixmap
 from PyQt6.QtWidgets import QStackedLayout, QWidget
 
+from gridplayer.drivers.base import VideoDriverBase
 from gridplayer.models.chapter import Chapter
+from gridplayer.models.media import Media, MediaInput
 from gridplayer.models.stream import Stream
 from gridplayer.params import env
 from gridplayer.params.static import (
@@ -62,8 +64,7 @@ from gridplayer.utils.win32_vlc_vout import (
     fit_vlc_vout_windows,
     vlc_picture,
 )
-from gridplayer.vlc_player.static import VLC_OUTPUT_DROPS_DEVICES, Media, MediaInput
-from gridplayer.widgets.video_driver_base import VideoDriverBase
+from gridplayer.vlc_player.static import VLC_OUTPUT_DROPS_DEVICES
 from gridplayer.widgets.video_status import VideoStatus
 
 DEFAULT_FPS = 25.0

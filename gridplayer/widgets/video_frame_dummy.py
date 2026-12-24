@@ -4,9 +4,9 @@ from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QWidget
 
+from gridplayer.drivers.base import VideoDriverBase
+from gridplayer.models.media import Media, MediaInput, VideoTrack
 from gridplayer.params.static import SeekAim
-from gridplayer.vlc_player.static import Media, MediaInput, VideoTrack
-from gridplayer.widgets.video_driver_base import VideoDriverBase
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 
 FAKE_VIDEO_LENGTH = 100000

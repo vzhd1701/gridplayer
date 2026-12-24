@@ -24,9 +24,21 @@ from typing import NamedTuple
 from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QImage
 
+from gridplayer.drivers.wanted_tracks import (
+    wanted_audio_track_id,
+    wanted_subtitle_track_id,
+)
 from gridplayer.models.audio_device import AudioDevice, resolve_device_id
 from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.models.chapter import Chapter
+from gridplayer.models.media import (
+    DISABLED_TRACK,
+    AudioTrack,
+    Media,
+    MediaInput,
+    SubtitleTrack,
+    VideoTrack,
+)
 from gridplayer.models.subtitle_selection import SubtitleExternal, track_of_file
 from gridplayer.models.subtitle_style import SubtitleStyle, put_style, style_of
 from gridplayer.models.video_picture import VideoPicture
@@ -78,16 +90,6 @@ from gridplayer.utils.media_libs import find_libvlc
 from gridplayer.utils.misc import is_url, name_of
 from gridplayer.utils.qt import MILLISECONDS, translate
 from gridplayer.utils.video_memory import room as video_memory_room
-from gridplayer.vlc_player.static import (
-    DISABLED_TRACK,
-    AudioTrack,
-    Media,
-    MediaInput,
-    SubtitleTrack,
-    VideoTrack,
-    wanted_audio_track_id,
-    wanted_subtitle_track_id,
-)
 
 _log = logging.getLogger(__name__)
 

@@ -449,7 +449,7 @@ def _small_dialogs(window, parent, feature):
 def _cell_warnings(d, window, block, feature):
     """What a cell warns of: no picture to take, both tracks off, sound
     files VLC won't play beside a video, subtitle files MPV can't read."""
-    from gridplayer.vlc_player.static import DISABLED_TRACK
+    from gridplayer.models.media import DISABLED_TRACK
     from gridplayer.widgets import video_block_audio
     from gridplayer.widgets.video_block_audio import AudioControl
 

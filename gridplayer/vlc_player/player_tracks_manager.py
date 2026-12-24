@@ -3,14 +3,14 @@ import os
 import threading
 from datetime import UTC, datetime
 
-from gridplayer.params.static import VideoTransform
-from gridplayer.vlc_player import vlc
-from gridplayer.vlc_player.static import (
+from gridplayer.models.media import (
     DISABLED_TRACK,
     AudioTrack,
     SubtitleTrack,
     VideoTrack,
 )
+from gridplayer.params.static import VideoTransform
+from gridplayer.vlc_player import vlc
 
 _log = logging.getLogger(__name__)
 

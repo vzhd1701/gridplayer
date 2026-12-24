@@ -14,6 +14,7 @@ from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.grid_state import GridState
+from gridplayer.models.media import VideoTrack
 from gridplayer.models.video import Video
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.menu import SECTIONS, SUBMENUS
@@ -38,7 +39,6 @@ from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.aspect_calc import SyncedView, calc_shared_view
-from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_view import ViewControl

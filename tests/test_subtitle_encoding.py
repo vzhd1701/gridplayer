@@ -15,6 +15,7 @@ from PyQt6.QtCore import QSettings, Qt
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.dialogs.subtitle_encoding import SetSubtitleEncodingDialog
+from gridplayer.models.media import MediaInput
 from gridplayer.models.playlist import PlaylistVideoDefaults
 from gridplayer.models.video import Video
 from gridplayer.params.actions import ACTIONS
@@ -30,7 +31,6 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.libvlc_options_parser import get_vlc_options, is_reopen_needed
 from gridplayer.vlc_player.player_base import VlcPlayerBase
-from gridplayer.vlc_player.static import MediaInput
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.video_block import VideoBlock

@@ -17,6 +17,7 @@ from gridplayer.models.audio_selection import (
     AudioLanguage,
     AudioPreferred,
 )
+from gridplayer.models.media import MediaInput, StreamAudio
 from gridplayer.models.stream import (
     STANDING_QUALITIES,
     STREAM_QUALITY_AUTO,
@@ -27,7 +28,6 @@ from gridplayer.models.stream import (
 )
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_errors import ProxyFailure
-from gridplayer.vlc_player.static import MediaInput, StreamAudio
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,

@@ -7,6 +7,8 @@ from types import SimpleNamespace
 import pytest
 from PyQt6.QtCore import QObject, QSettings, pyqtSignal
 
+from gridplayer.drivers.wanted_tracks import wanted_subtitle_track_id
+from gridplayer.models.media import DISABLED_TRACK, SubtitleTrack
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.models.subtitle_selection import (
     SubtitleDisabled,
@@ -17,11 +19,6 @@ from gridplayer.models.video import Video
 from gridplayer.settings import Settings
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.site_subtitles import SubtitleRequest
-from gridplayer.vlc_player.static import (
-    DISABLED_TRACK,
-    SubtitleTrack,
-    wanted_subtitle_track_id,
-)
 from gridplayer.widgets import video_block_subtitles as subtitles_module
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_subtitles import (

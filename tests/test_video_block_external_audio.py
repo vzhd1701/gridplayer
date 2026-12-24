@@ -12,10 +12,10 @@ from gridplayer.models.audio_selection import (
     AudioExternal,
     AudioTrackId,
 )
+from gridplayer.models.media import AudioTrack
 from gridplayer.models.stream import Streams
 from gridplayer.models.video import Video
 from gridplayer.settings import Settings
-from gridplayer.vlc_player.static import AudioTrack
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
 from gridplayer.widgets.video_block_stream import StreamControl

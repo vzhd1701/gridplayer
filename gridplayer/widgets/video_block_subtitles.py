@@ -15,6 +15,8 @@ import contextlib
 from collections import Counter
 from pathlib import Path
 
+from gridplayer.drivers.wanted_tracks import wanted_subtitle_track_id
+from gridplayer.models.media import DISABLED_TRACK
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
@@ -53,7 +55,6 @@ from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import translate
 from gridplayer.utils.site_subtitles import SubtitleRequest, site_subtitle_fetcher
 from gridplayer.utils.time_txt import subtitle_delay_txt
-from gridplayer.vlc_player.static import DISABLED_TRACK, wanted_subtitle_track_id
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,

@@ -15,6 +15,7 @@ import pytest
 from pydantic import ValidationError
 from PyQt6.QtCore import QSettings
 
+from gridplayer.models.media import MediaInput
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import EFFECT_FIELDS, SHARPEN_MAX, VideoPicture
@@ -39,7 +40,6 @@ from gridplayer.vlc_player.picture import (
     uses_adjust,
 )
 from gridplayer.vlc_player.player_base import VlcPlayerBase
-from gridplayer.vlc_player.static import MediaInput
 from gridplayer.widgets.video_block import VideoBlock
 from tests.conftest import mock_block_parts
 

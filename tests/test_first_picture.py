@@ -4,6 +4,7 @@ import pytest
 from PyQt6.QtWidgets import QApplication
 
 import gridplayer.widgets.video_frame_base as vlc_base
+from gridplayer.models.media import MediaInput, VideoTrack
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.params.static import (
     HWCropBorderOffset,
@@ -16,7 +17,6 @@ from gridplayer.params.static import (
 )
 from gridplayer.utils import darkmode
 from gridplayer.utils.win32_vlc_vout import VlcPicture
-from gridplayer.vlc_player.static import MediaInput, VideoTrack
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_status import StatusControl
 from gridplayer.widgets.video_frame_base import (

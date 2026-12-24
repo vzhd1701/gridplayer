@@ -3,8 +3,8 @@ from unittest.mock import MagicMock
 import pytest
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.models.media import VideoTrack
 from gridplayer.params.static import VideoTransform
-from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 
 

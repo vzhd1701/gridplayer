@@ -3,9 +3,9 @@ from abc import abstractmethod
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from gridplayer.models.media import Media, MediaInput
 from gridplayer.params.static import SeekAim
 from gridplayer.utils.qt import MILLISECONDS, QABC
-from gridplayer.vlc_player.static import Media, MediaInput
 
 
 class VideoDriverBase(QObject, metaclass=QABC):

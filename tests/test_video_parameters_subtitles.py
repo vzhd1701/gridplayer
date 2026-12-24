@@ -22,6 +22,7 @@ from gridplayer.dialogs.video_parameters_copy import (
     SUBTITLE_EFFECTS,
     SUBTITLE_LOOK,
 )
+from gridplayer.models.media import DISABLED_TRACK, SubtitleTrack
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
@@ -41,7 +42,6 @@ from gridplayer.player.managers.video_parameters_subtitles import (
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.media_libs import MediaLib
-from gridplayer.vlc_player.static import DISABLED_TRACK, SubtitleTrack
 from gridplayer.widgets import video_block_subtitles as subtitles_module
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.video_block import VideoBlock

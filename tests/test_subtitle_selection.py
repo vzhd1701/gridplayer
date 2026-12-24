@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 from PyQt6.QtCore import QSettings
 
+from gridplayer.drivers.wanted_tracks import wanted_subtitle_track_id
+from gridplayer.models.media import DISABLED_TRACK
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
@@ -19,7 +21,6 @@ from gridplayer.models.subtitle_selection import (
 from gridplayer.models.video import Video, default_subtitle_selection
 from gridplayer.params.static import SubtitleTrackMode
 from gridplayer.settings import Settings
-from gridplayer.vlc_player.static import DISABLED_TRACK, wanted_subtitle_track_id
 
 from .test_vlc_player_subtitle_tracks import _manager
 from .test_vlc_player_tracks_manager import FakeMediaPlayer, make_subtitle_track

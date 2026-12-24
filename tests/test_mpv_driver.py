@@ -22,6 +22,13 @@ from gridplayer.models.audio_selection import (
     AudioLanguage,
 )
 from gridplayer.models.chapter import Chapter
+from gridplayer.models.media import (
+    DISABLED_TRACK,
+    Media,
+    MediaInput,
+    StreamAudio,
+    VideoTrack,
+)
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
     SubtitleExternal,
@@ -95,13 +102,6 @@ from gridplayer.utils.aspect_calc import (
     calc_render_size,
 )
 from gridplayer.utils.log_config import DISABLED
-from gridplayer.vlc_player.static import (
-    DISABLED_TRACK,
-    Media,
-    MediaInput,
-    StreamAudio,
-    VideoTrack,
-)
 from gridplayer.widgets.video_frame_mpv import (
     MpvVideoSurface,
     VideoDriverMpv,

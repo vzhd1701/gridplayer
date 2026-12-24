@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import QApplication, QSystemTrayIcon, QWidget
 
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.dialogs.settings import SettingsDialog
+from gridplayer.models.media import DISABLED_TRACK
 from gridplayer.models.video import Video
 from gridplayer.params.settings_fields import general as general_fields
 from gridplayer.params.static import VideoInitialState
@@ -27,7 +28,6 @@ from gridplayer.utils import taskbar as taskbar_module
 from gridplayer.utils.keepawake import KeepAwakeMode
 from gridplayer.utils.single_instance import Listener
 from gridplayer.utils.taskbar import TaskbarHidingBlocker
-from gridplayer.vlc_player.static import DISABLED_TRACK
 from gridplayer.widgets.video_block import VideoBlock
 from tests.conftest import app_of
 

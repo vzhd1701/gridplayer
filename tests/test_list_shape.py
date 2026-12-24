@@ -9,6 +9,7 @@ from unittest.mock import MagicMock, Mock
 import pytest
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.models.media import MediaInput, VideoTrack
 from gridplayer.models.media_list import ItemShape, ListItem, MediaList
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
@@ -25,7 +26,6 @@ from gridplayer.player.managers.add_videos import _with_list_shape
 from gridplayer.utils import later
 from gridplayer.utils.list_files import m3u_text, parse_m3u
 from gridplayer.utils.list_refresh import _updated
-from gridplayer.vlc_player.static import MediaInput, VideoTrack
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP

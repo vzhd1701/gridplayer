@@ -4,6 +4,7 @@ from unittest.mock import Mock
 import pytest
 
 import gridplayer.vlc_player.player_base as player_base_mod
+from gridplayer.models.media import Media, MediaInput, VideoTrack
 from gridplayer.params.static import (
     VideoAnchor,
     VideoCellViewMode,
@@ -14,7 +15,6 @@ from gridplayer.params.static import (
 )
 from gridplayer.vlc_player.libvlc import vlc
 from gridplayer.vlc_player.player_base import VlcPlayerBase
-from gridplayer.vlc_player.static import Media, MediaInput, VideoTrack
 
 
 class _MinimalPlayer(VlcPlayerBase):

@@ -6,9 +6,9 @@ import pytest
 from PyQt6.QtCore import QRect, QSize
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.models.media import VideoTrack
 from gridplayer.multiprocess.safe_shared_memory import SafeSharedMemory
 from gridplayer.params.static import VideoCellViewMode, VideoTransform, ViewParams
-from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets.video_frame_vlc_sw import VideoDriverVLCSW, VideoFrameVLCSW
 from gridplayer.widgets.video_surface_sw import SoftwareVideoSurface
 

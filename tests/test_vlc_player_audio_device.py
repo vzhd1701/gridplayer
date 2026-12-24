@@ -7,10 +7,10 @@ from unittest.mock import Mock
 import pytest
 
 from gridplayer.models.audio_device import SYSTEM_DEFAULT_DEVICE_ID, AudioDevice
+from gridplayer.models.media import Media
 from gridplayer.models.video import Video
 from gridplayer.vlc_player import player_base
 from gridplayer.vlc_player.player_base import VlcPlayerBase
-from gridplayer.vlc_player.static import Media
 
 URI = "http://example.com/a.mp4"
 

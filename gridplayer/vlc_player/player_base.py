@@ -9,6 +9,11 @@ from pathlib import Path
 from time import sleep, time
 from types import MappingProxyType
 
+from gridplayer.drivers.seek_landing import is_loop_wrapped
+from gridplayer.drivers.wanted_tracks import (
+    wanted_audio_track_id,
+    wanted_subtitle_track_id,
+)
 from gridplayer.models.audio_device import (
     SYSTEM_DEFAULT_DEVICE_ID,
     AudioDevice,
@@ -16,6 +21,7 @@ from gridplayer.models.audio_device import (
 )
 from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.models.chapter import Chapter
+from gridplayer.models.media import Media, MediaInput
 from gridplayer.models.subtitle_selection import SubtitleExternal
 from gridplayer.models.subtitle_selection import track_of_file as subtitle_track_of_file
 from gridplayer.models.subtitle_style import SubtitleStyle, put_style, style_of
@@ -62,15 +68,7 @@ from gridplayer.vlc_player.player_event_waiter import (
     async_wait,
 )
 from gridplayer.vlc_player.player_tracks_manager import TracksManager, track_sar
-from gridplayer.vlc_player.static import (
-    VLC_OUTPUT_DROPS_DEVICES,
-    Media,
-    MediaInput,
-    NotPausedError,
-    is_loop_wrapped,
-    wanted_audio_track_id,
-    wanted_subtitle_track_id,
-)
+from gridplayer.vlc_player.static import VLC_OUTPUT_DROPS_DEVICES, NotPausedError
 from gridplayer.vlc_player.subtitle_style import VlcSubtitleStyle
 from gridplayer.vlc_player.vlc_errors import note_video_thread, vlc_errors_since
 

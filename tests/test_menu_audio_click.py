@@ -13,21 +13,18 @@ import pytest
 from PyQt6.QtCore import QObject
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.drivers.wanted_tracks import wanted_audio_track_id
 from gridplayer.models.audio_selection import (
     AudioDefault,
     AudioDisabled,
     AudioLanguage,
 )
+from gridplayer.models.media import DISABLED_TRACK, AudioTrack
 from gridplayer.models.stream import Stream, Streams
 from gridplayer.models.video import Video
 from gridplayer.player.manager import Commands
 from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.player.managers.active_block import ActiveBlockManager
-from gridplayer.vlc_player.static import (
-    DISABLED_TRACK,
-    AudioTrack,
-    wanted_audio_track_id,
-)
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
 from gridplayer.widgets.video_block_stream import StreamControl

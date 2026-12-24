@@ -4,10 +4,10 @@ from threading import Event
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QWidget
 
+from gridplayer.models.media import Media
 from gridplayer.params import env
 from gridplayer.vlc_player.instance import InstanceProcessVLC
 from gridplayer.vlc_player.player_base_threaded import VlcPlayerThreaded
-from gridplayer.vlc_player.static import Media
 from gridplayer.vlc_player.video_driver_base_threaded import VLCVideoDriverThreaded
 from gridplayer.widgets.video_frame_base import NATIVE_VIEW_RESIZE_INTERVAL_MS
 from gridplayer.widgets.video_frame_vlc_process import VideoFrameVLCProcess

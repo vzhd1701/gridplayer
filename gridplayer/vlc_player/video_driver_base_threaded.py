@@ -1,8 +1,8 @@
+from gridplayer.drivers.base import VideoDriverBase
+from gridplayer.models.media import MediaInput
 from gridplayer.multiprocess.command_loop import CommandLoopThreaded
 from gridplayer.multiprocess.process_manager import describe_exit_code
 from gridplayer.utils.qt import translate
-from gridplayer.vlc_player.static import MediaInput
-from gridplayer.widgets.video_driver_base import VideoDriverBase
 
 
 class VLCVideoDriverThreaded(CommandLoopThreaded, VideoDriverBase):

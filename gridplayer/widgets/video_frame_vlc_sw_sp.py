@@ -2,6 +2,8 @@ from threading import Event
 
 from PyQt6.QtCore import Qt, QThread, QTimer, pyqtSignal, pyqtSlot
 
+from gridplayer.drivers.base import VideoDriverBase
+from gridplayer.models.media import Media, MediaInput
 from gridplayer.params.static import (
     AudioChannelMode,
     SeekAim,
@@ -19,8 +21,6 @@ from gridplayer.vlc_player.player_base import (
     software_decoding_options,
 )
 from gridplayer.vlc_player.rgb_buffer import FrameReader, InProcessRgbBuffer
-from gridplayer.vlc_player.static import Media, MediaInput
-from gridplayer.widgets.video_driver_base import VideoDriverBase
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_surface_sw import PaintedVideoFrame
 

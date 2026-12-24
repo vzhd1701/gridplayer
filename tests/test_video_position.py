@@ -17,6 +17,7 @@ import pytest
 from PyQt6.QtCore import QPoint, QRect, QSettings
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.models.media import VideoTrack
 from gridplayer.models.playlist import Playlist, PlaylistVideoDefaults
 from gridplayer.models.video import Video
 from gridplayer.params.actions import ACTIONS
@@ -41,7 +42,6 @@ from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings, overrides_from_playlist
 from gridplayer.settings import Settings
 from gridplayer.utils.aspect_calc import calc_view_geometry, calc_vlc_picture
-from gridplayer.vlc_player.static import VideoTrack
 from gridplayer.widgets import video_block_view as video_block_view_module
 from gridplayer.widgets import video_frame_base as vlc_base
 from gridplayer.widgets.video_block import VideoBlock

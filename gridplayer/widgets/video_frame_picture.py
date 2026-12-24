@@ -27,6 +27,8 @@ from concurrent.futures import CancelledError, Future
 from PyQt6.QtCore import QElapsedTimer, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QImage, QTransform
 
+from gridplayer.drivers.base import VideoDriverBase
+from gridplayer.models.media import Media, MediaInput, VideoTrack
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.static import (
     ROTATION_TRANSFORMS,
@@ -44,8 +46,6 @@ from gridplayer.utils.pictures import (
     run_later,
 )
 from gridplayer.utils.qt import translate
-from gridplayer.vlc_player.static import Media, MediaInput, VideoTrack
-from gridplayer.widgets.video_driver_base import VideoDriverBase
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_surface_sw import (
     PaintedVideoFrame,

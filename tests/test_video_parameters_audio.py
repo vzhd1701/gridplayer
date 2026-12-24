@@ -22,6 +22,7 @@ from gridplayer.dialogs.video_parameters_copy import (
 from gridplayer.models.audio_device import AudioDevice
 from gridplayer.models.audio_effects import EQ_CUSTOM, AudioEffects, Levelling
 from gridplayer.models.audio_selection import AudioDefault, AudioPreferred
+from gridplayer.models.media import DISABLED_TRACK, AudioTrack
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.static import AudioChannelMode
@@ -35,7 +36,6 @@ from gridplayer.player.managers.video_parameters_audio import (
     SoundState,
 )
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.vlc_player.static import DISABLED_TRACK, AudioTrack
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl

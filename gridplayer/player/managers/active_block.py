@@ -16,6 +16,7 @@ from gridplayer.models.audio_selection import (
     AudioPreferred,
     AudioTrackId,
 )
+from gridplayer.models.media import DISABLED_TRACK
 from gridplayer.models.site_subtitle import SiteSubtitleKind
 from gridplayer.models.stream import (
     STREAM_QUALITY_AUDIO_ONLY,
@@ -47,7 +48,6 @@ from gridplayer.utils.bookmarks import default_bookmark_name
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import is_modal_open, topmost, translate
 from gridplayer.utils.time_txt import timed_title
-from gridplayer.vlc_player.static import DISABLED_TRACK
 from gridplayer.widgets.bookmark_colors import bookmark_icon
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_guards import works_while_loading

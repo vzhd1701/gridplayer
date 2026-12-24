@@ -14,6 +14,7 @@ import pytest
 from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.models.media import MediaInput
 from gridplayer.models.playlist import PlaylistVideoDefaults
 from gridplayer.models.video import Video
 from gridplayer.params.actions import ACTIONS
@@ -28,7 +29,6 @@ from gridplayer.utils.libvlc_options_parser import (
     is_deinterlace_reload_needed,
 )
 from gridplayer.vlc_player.player_base import VlcPlayerBase
-from gridplayer.vlc_player.static import MediaInput
 from gridplayer.widgets.video_block import VideoBlock
 from tests.conftest import mock_block_parts
 from tests.settings_layout import layout_sections
