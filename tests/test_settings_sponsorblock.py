@@ -1,11 +1,10 @@
 """The SponsorBlock page, from the widgets to the ini and back."""
 
 import pytest
-from PyQt6.QtCore import QEvent, QSettings, Qt
+from PyQt6.QtCore import QEvent, QSettings
 from PyQt6.QtWidgets import QApplication, QComboBox
 
 from gridplayer.dialogs import settings as settings_dialog
-from gridplayer.dialogs.paged_dialog import SECTION_PAGE_ROLE
 from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.plugins.sponsorblock.categories import (
     CATEGORY_COLORS,
@@ -80,13 +79,6 @@ class TestThePageIsWiredUp:
     def test_every_setting_has_a_widget(self, dialog, key):
         assert dialog.form_of(key) is dialog.forms["sponsorblock"]
 
-    def test_the_section_opens_the_page(self, dialog):
-        entry = dialog.section_index.findItems(
-            "SponsorBlock", Qt.MatchFlag.MatchExactly
-        )[0]
-
-        assert entry.data(SECTION_PAGE_ROLE) is dialog.pages["sponsorblock"]
-
     def test_a_highlight_cannot_be_set_to_be_skipped(self, dialog):
         assert _modes(_combo(dialog, HIGHLIGHT_CATEGORY)) == [
             SponsorBlockMode.SHOW,
@@ -95,24 +87,6 @@ class TestThePageIsWiredUp:
 
     def test_the_rest_can_be_set_to_anything(self, dialog):
         assert _modes(_combo(dialog, "sponsor")) == list(SponsorBlockMode)
-
-
-class TestSwitchedOff:
-    def test_out_of_the_box_it_is(self, dialog):
-        assert not dialog.widget("sponsorblock/enabled").isChecked()
-        assert not any(_combo(dialog, c).isEnabled() for c in CATEGORY_COLORS)
-
-    def test_switching_it_on_opens_up_the_categories(self, dialog):
-        dialog.widget("sponsorblock/enabled").setChecked(True)
-
-        assert all(_combo(dialog, c).isEnabled() for c in CATEGORY_COLORS)
-
-    def test_a_stored_on_opens_them_up_on_the_way_in(self, settings, make_dialog):
-        settings.set("sponsorblock/enabled", True)
-
-        dialog = make_dialog()
-
-        assert all(_combo(dialog, c).isEnabled() for c in CATEGORY_COLORS)
 
 
 class TestWhatIsStoredShowsUpOnThePage:
@@ -134,25 +108,23 @@ class TestWhatIsStoredShowsUpOnThePage:
 
 
 class TestWhatIsOnThePageIsStored:
-    def test_it_switched_on_with_a_category_changed(self, settings, dialog):
-        dialog.widget("sponsorblock/enabled").setChecked(True)
+    def test_a_category_changed(self, settings, dialog):
         _choose(_combo(dialog, "outro"), SponsorBlockMode.SKIP)
 
         dialog.save_settings()
 
-        assert settings.get("sponsorblock/enabled") is True
         assert settings.get("sponsorblock/outro") is SponsorBlockMode.SKIP
 
-    def test_switched_off_what_was_chosen_before_is_kept(self, settings, make_dialog):
+    def test_the_plugin_switched_off_keeps_them(self, settings, make_dialog):
         """Switching it back on should not mean choosing them all again."""
 
-        settings.set("sponsorblock/enabled", True)
+        settings.set("plugins/sponsorblock", True)
         settings.set("sponsorblock/outro", SponsorBlockMode.SKIP)
 
         dialog = make_dialog()
-        dialog.widget("sponsorblock/enabled").setChecked(False)
+        dialog.widget("plugins/sponsorblock").setChecked(False)
 
         dialog.save_settings()
 
-        assert settings.get("sponsorblock/enabled") is False
+        assert settings.get("plugins/sponsorblock") is False
         assert settings.get("sponsorblock/outro") is SponsorBlockMode.SKIP

@@ -52,7 +52,7 @@ def init_cli_args(argv=None):
     parser.add_argument(
         "--no-plugins",
         action="store_true",
-        help="start without the plugins switched on in the settings",
+        help="start without any plugins",
     )
     # GridPlayer trying a yt-dlp it downloaded, in a run of its own
     # (utils/ytdlp_trial.py): not for people

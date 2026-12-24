@@ -23,7 +23,6 @@ from PyQt6.QtCore import QObject, pyqtSignal
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.plugins.sponsorblock.categories import (
     CATEGORY_COLORS,
-    ENABLED_SETTING,
     HIGHLIGHT_CATEGORY,
     SponsorBlockMode,
     category_name,
@@ -67,10 +66,6 @@ class SkipSpan:
     end_ms: int
     # what the first of them was marked as, which is what was skipped
     category: str
-
-
-def is_sponsorblock_enabled() -> bool:
-    return Settings().get(ENABLED_SETTING)
 
 
 def category_modes() -> dict[str, SponsorBlockMode]:

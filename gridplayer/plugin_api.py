@@ -3,8 +3,8 @@
 A plugin is a package, or a module, with a `PLUGIN` in it. Its `register` is
 called with a `PluginAPI` before the player is made, only for a plugin that is
 on. Everything it adds starts with its id: settings "id/...", actions "id....",
-its manager's name; its page and its part of a video block are called by the id
-itself. One wrong name, and nothing of it is added.
+its manager's name; its part of a video block is called by the id itself. Its
+settings are on a page of its own, opened from its row on the Plugins page. One wrong name, and nothing of it is added.
 """
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
@@ -29,6 +29,7 @@ from gridplayer.params.settings_fields.kinds import (
 )
 from gridplayer.player import commands_map, player, wiring
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.utils import later
 from gridplayer.utils.command_helpers import AND, NOT, OR
 from gridplayer.utils.later import Text
 from gridplayer.utils.plugin_guard import Guard
@@ -84,16 +85,22 @@ class Plugin:
     register: Callable[["PluginAPI"], None]
     # the systems it is for
     platforms: frozenset[str] = frozenset(wiring.PLATFORMS)
-    # loaded whatever the settings say, and not listed among the plugins: one
-    # with a switch of its own that was in the app before
-    is_always_on: bool = False
+    # the theme's name for the icon beside its title
+    icon: str = "page-plugins"
+
+    @property
+    def switch(self) -> str:
+        """The setting of whether it is on: off at first, for any of them."""
+
+        return f"plugins/{self.id}"
 
 
 class PluginAPI:
     """What `register` is given. Nothing is added till it is done."""
 
-    def __init__(self, plugin_id: str, guard: Guard):
-        self._id = plugin_id
+    def __init__(self, plugin: Plugin, guard: Guard):
+        self._plugin = plugin
+        self._id = plugin.id
         self._guard = guard
         # each adds one thing, and gives what takes it away again
         self.additions: list[Callable[[], Callable[[], None]]] = []
@@ -113,11 +120,20 @@ class PluginAPI:
             partial(registry.register, fields),
         ]
 
-    def page(self, page: Page, *, after: str) -> None:
-        """Its page in Settings, after the one with that id."""
+    def page(self, *items: Section | Row | str, note: str | None = None) -> None:
+        """Its settings laid out, on the page its row on the Plugins page
+        opens; the note at the top is about all of them."""
 
-        self._check(page.id, page.id == self._id)
-        self.additions.append(partial(settings_pages.register, page, after=after))
+        page = Page(
+            self._id,
+            later.shown(self._plugin.title),
+            *items,
+            note=note,
+            icon=self._plugin.icon,
+        )
+        self.additions.append(
+            partial(settings_pages.register, page, opened_by=self._plugin.switch)
+        )
 
     def actions(self, added: Mapping[str, dict[str, Any]]) -> None:
         """What a shortcut can be set for, as in `params/actions/`."""
@@ -202,7 +218,7 @@ def load(module: ModuleType) -> bool:
     undos = []
 
     try:
-        api = PluginAPI(plugin.id, guard)
+        api = PluginAPI(plugin, guard)
         plugin.register(api)
 
         for add in api.additions:
@@ -245,8 +261,7 @@ def _check_names(plugin_id: str) -> None:
         ),
         *(
             problem
-            for group in settings_pages.PAGES
-            for page in group.pages
+            for page in settings_pages.all_pages()
             if page.id == plugin_id
             for problem in _page_problems(page.items)
         ),

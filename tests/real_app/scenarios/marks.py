@@ -3,7 +3,7 @@
 from gridplayer.plugins.sponsorblock.segment import SponsorSegment
 
 SETTINGS = {
-    "sponsorblock/enabled": True,
+    "plugins/sponsorblock": True,
     "sponsorblock/sponsor": "skip",
     "sponsorblock/intro": "show",
 }

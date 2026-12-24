@@ -18,7 +18,6 @@ from gridplayer.plugins.sponsorblock.lookup import (
     SKIP_MIN_MS,
     SkipSpan,
     category_modes,
-    is_sponsorblock_enabled,
     segment_mark,
     skip_span_at,
     skip_spans,
@@ -31,7 +30,7 @@ from gridplayer.widgets.video_block_guards import VideoBlockPart
 
 
 class SponsorBlockControl(VideoBlockPart):
-    on_settings = ((SPONSORBLOCK_SETTINGS, "apply_settings"),)
+    on_settings = ((SPONSORBLOCK_SETTINGS, "update"),)
 
     def __init__(self, block):
         super().__init__(block)
@@ -96,16 +95,6 @@ class SponsorBlockControl(VideoBlockPart):
         with contextlib.suppress(TypeError):
             sponsorblock_fetcher().fetched.disconnect(self._fetched)
 
-    def apply_settings(self):
-        """Mark and skip as the settings now say.
-
-        Switched on, the video looks itself up; switched off, it drops what it
-        marked. What was found is kept either way.
-        """
-
-        self.look_up()
-        self.update()
-
     def look_up(self):
         """Ask SponsorBlock about the video, if it is one to ask about."""
 
@@ -113,9 +102,6 @@ class SponsorBlockControl(VideoBlockPart):
         site_length_ms = self._block.site_length_ms
 
         if youtube_id is None or site_length_ms <= 0:
-            return
-
-        if not is_sponsorblock_enabled():
             return
 
         segments = sponsorblock_fetcher().fetch(youtube_id, site_length_ms)
@@ -144,7 +130,8 @@ class SponsorBlockControl(VideoBlockPart):
         self._span_left_alone = None
 
     def update(self):
-        """Work out which of the segments to mark, and what to skip."""
+        """Work out which of the segments to mark, and what to skip, as the
+        settings now say."""
 
         segments = self._playing()
 
@@ -164,7 +151,7 @@ class SponsorBlockControl(VideoBlockPart):
 
         block = self._block
 
-        if not self._segments or not is_sponsorblock_enabled():
+        if not self._segments:
             return ()
 
         if not block.is_video_initialized or block.is_live:

@@ -797,6 +797,9 @@ def start(
         # an error in the report, not a box holding the run up
         plugin_guard.failures.take = list
 
+    # what switches one on is read as it's loaded, before anything can set it
+    for key in [k for k in plugins_settings if k.startswith("plugins/")]:
+        store.settings.setValue(key, plugins_settings.pop(key))
     init_plugins(plugins=(*BUNDLED, *(plugins() if plugins else ())))
     for key, value in plugins_settings.items():
         store.set(key, _setting_value(key, value))

@@ -5,7 +5,7 @@ soft round shade, straight on the dialog with no frame around it.
 While searching, a page says how much was found on it, and one with
 nothing found is greyed out and can't be picked."""
 
-from PyQt6.QtCore import QRect, QRectF, QSize, Qt
+from PyQt6.QtCore import QRect, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette
 from PyQt6.QtWidgets import (
     QFrame,
@@ -136,6 +136,9 @@ class _IndexDelegate(QStyledItemDelegate):
 
 
 class SettingsIndex(QListWidget):
+    # the page open already clicked, which changes nothing in the list
+    picked_again = pyqtSignal(QListWidgetItem)
+
     def __init__(self, parent=None):
         super().__init__(parent)
 
@@ -157,6 +160,14 @@ class SettingsIndex(QListWidget):
         self._heading_font = self.font()
         self._heading_font.setBold(True)
         self._heading_font.setPixelSize(HEADING_PX)
+
+    def mousePressEvent(self, event):
+        before = self.currentItem()
+        super().mousePressEvent(event)
+
+        item = self.itemAt(event.position().toPoint())
+        if item is not None and item is before and self.can_pick(item):
+            self.picked_again.emit(item)
 
     def sizeHint(self):
         """Tall enough for every entry, so none is behind a scroll."""

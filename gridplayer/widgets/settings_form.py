@@ -1,5 +1,5 @@
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from PyQt6.QtCore import (
     QAbstractAnimation,
@@ -16,6 +16,7 @@ from PyQt6.QtGui import QIcon, QPainter
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QApplication,
+    QBoxLayout,
     QHBoxLayout,
     QLabel,
     QScrollArea,
@@ -59,6 +60,10 @@ RESET_ICON_PX = 14
 # a row of a card: its height, and how far what is in it keeps from the edges
 ROW_HEIGHT = 40
 ROW_MARGINS = (14, 6, 10, 6)
+# one with an icon, over the row's two lines
+ICON_ROW_MARGINS = (14, 10, 10, 10)
+ROW_ICON_PX = 24
+ROW_ICON_GAP = 12
 # a field under its label: a little more room above and below the two lines
 STACKED_MARGINS = (14, 9, 10, 10)
 STACKED_SPACING = 6
@@ -150,12 +155,15 @@ class _FormRow(QWidget):
         self.fills = False
         # why a search found it, when its name doesn't say
         self.hint: QLabel | None = None
-        # why it can't be changed, said under it
+        # said under it for good: what it is for, or why it can't be changed
         self.note: QLabel | None = None
+        # at the left of it, level with the label
+        self.icon: QIcon | None = None
         # a row of slots the dialog keeps hidden for now (show_slot)
         self.held_back = False
 
-        lay = QVBoxLayout(self)
+        # its lines, one under the other
+        self.lines = lay = QVBoxLayout(self)
         lay.setSpacing(STACKED_SPACING)
         self._set_margins(ROW_MARGINS)
 
@@ -171,6 +179,8 @@ class _FormRow(QWidget):
 
     def _set_margins(self, margins):
         left, top, right, bottom = margins
+        if self.icon is not None:
+            left += ROW_ICON_PX + ROW_ICON_GAP
         self.layout().setContentsMargins(left, 0 if self.joined else top, right, bottom)
 
     def put_above(self, label: QWidget):
@@ -178,6 +188,10 @@ class _FormRow(QWidget):
 
         self.layout().insertWidget(0, label)
         self._set_margins(STACKED_MARGINS)
+
+    def set_icon(self, name: str):
+        self.icon = QIcon.fromTheme(name)
+        self._set_margins(ICON_ROW_MARGINS)
 
     def _grey_line(self, text="") -> QLabel:
         line = QLabel(text)
@@ -203,6 +217,7 @@ class _FormRow(QWidget):
         """A grey line under the row for good."""
 
         self.note = self._grey_line(text)
+        self.note.setWordWrap(True)
 
     def make_bare(self):
         """Out of the card: a list or a table has edges of its own."""
@@ -236,10 +251,19 @@ class _FormRow(QWidget):
         return QRectF(-MARK_WIDTH, content.top(), 2 * MARK_WIDTH, content.height())
 
     def paintEvent(self, event):
-        if not self.is_marked:
+        if self.icon is None and not self.is_marked:
             return
 
         painter = QPainter(self)
+
+        if self.icon is not None:
+            line = self.line.geometry()
+            top = line.top() + (line.height() - ROW_ICON_PX) // 2
+            self.icon.paint(painter, ICON_ROW_MARGINS[0], top, ROW_ICON_PX, ROW_ICON_PX)
+
+        if not self.is_marked:
+            return
+
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(theme_color(self, "text"))
@@ -336,6 +360,8 @@ class Found:
     count: int = 1
     # a list or a table found by what is in it, and filtered to that
     by_content: bool = False
+    # how much of the count is on the page its button opens
+    inside: int = 0
 
 
 def _slot_texts(widget: QWidget) -> tuple[list[str], list[str]]:
@@ -395,7 +421,7 @@ class SettingsForm(QWidget):
         self._slot_rows: dict[str, _FormRow] = {}
 
         self._editors: dict[str, Editor] = {}
-        self._rows: dict[str, QWidget] = {}
+        self._rows: dict[str, _FormRow] = {}
         self._reset_btns: dict[str, QToolButton] = {}
         # out of reach on this system, for good
         self._unavailable: set[str] = set()
@@ -637,6 +663,11 @@ class SettingsForm(QWidget):
         if lines:
             editor.lines_made(lines)
 
+        if spec.icon is not None:
+            row.set_icon(spec.icon)
+        if spec.note:
+            row.add_note(spec.note)
+
         self._check_available(spec, row)
 
         return editor
@@ -645,6 +676,8 @@ class SettingsForm(QWidget):
     def _note_searched(searched: _Searched, editor: Editor):
         if editor.spec.label:
             searched.names.append(editor.spec.label)
+        if editor.spec.note:
+            searched.names.append(editor.spec.note)
         searched.names.extend(label.text() for label, _ in editor.lines_below())
         if editor.tooltip:
             searched.tooltips.append(plain_text(editor.tooltip))
@@ -1014,6 +1047,18 @@ class SettingsForm(QWidget):
 
         return found
 
+    def with_inside(self, found: Iterable[Found], key: str, count: int) -> list[Found]:
+        """What was found here, with how much was on the page the row of this
+        setting opens: the row is found too then."""
+
+        by_row = {f.row: f for f in found}
+        row = self._rows[key]
+        own = by_row.get(row, Found(row, count=0))
+        by_row[row] = replace(own, count=own.count + count, inside=count)
+
+        # as they are on the page
+        return [by_row[s.row] for s in self._searched if s.row in by_row]
+
     def _can_find(self, searched: _Searched) -> bool:
         if searched.row.held_back:
             return False
@@ -1057,16 +1102,7 @@ class SettingsForm(QWidget):
                 self._show_slot_row(row)
 
             row_found = by_row.get(row)
-            option = None if row_found is None else row_found.option
-            row.set_hint(
-                None
-                if option is None
-                #: under a setting the Settings search found by one of its choices;
-                #: OPTION is that choice
-                else translate("SettingsDialog", "Option: {OPTION}").format(
-                    OPTION=option
-                )
-            )
+            row.set_hint(None if row_found is None else self._hint(row_found))
 
             if searched.fill is not None:
                 is_by_content = row_found is not None and row_found.by_content
@@ -1086,6 +1122,24 @@ class SettingsForm(QWidget):
             self._scroll_back = self._back_to()
         else:
             bar.setValue(0)
+
+    @staticmethod
+    def _hint(found: Found) -> str | None:
+        """Why a row is there, when what it says doesn't tell."""
+
+        if found.inside:
+            #: under a plugin's row, in a search of the Settings; COUNT is how many
+            #: of the settings the button in its row opens were found
+            text = translate("SettingsDialog", "Found in its settings: {COUNT}")
+            return text.format(COUNT=found.inside)
+
+        if found.option is not None:
+            #: under a setting the Settings search found by one of its choices;
+            #: OPTION is that choice
+            text = translate("SettingsDialog", "Option: {OPTION}")
+            return text.format(OPTION=found.option)
+
+        return None
 
     def _back_to(self) -> int | QWidget | None:
         """Where the page was as the search began, or the row of the field
@@ -1224,12 +1278,12 @@ class SettingsForm(QWidget):
             row.line.insertWidget(0, mark)
             return
 
-        lay = row.line
+        lay: QBoxLayout = row.line
         at = lay.indexOf(label)
 
         if at < 0:
             # a label on a line of its own, over the fields
-            lay = row.layout()
+            lay = row.lines
             at = lay.indexOf(label)
             line = QHBoxLayout()
             line.setSpacing(lay.spacing())
@@ -1241,6 +1295,12 @@ class SettingsForm(QWidget):
         lay.setStretch(at, 0)
         lay.insertWidget(at + 1, mark, 0, Qt.AlignmentFlag.AlignVCenter)
         lay.insertStretch(at + 2, 1)
+
+    def put_before_field(self, key: str, widget: QWidget):
+        """Something between a setting's label and what edits it."""
+
+        line = self._rows[key].line
+        line.insertWidget(line.indexOf(self._editors[key].parts()[0]), widget)
 
     def show_slot(self, name: str, is_shown: bool) -> None:
         """The row of a slot shown or held back, as the dialog has it: one

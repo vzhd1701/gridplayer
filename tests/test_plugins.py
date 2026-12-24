@@ -15,12 +15,12 @@ import gridplayer
 from gridplayer import settings
 from gridplayer.main import init_plugins as init_module
 from gridplayer.main.init_cli import init_cli_args
-from gridplayer.main.init_plugins import init_plugins
+from gridplayer.main.init_plugins import init_plugins, offer_plugins
 from gridplayer.params import actions, menu, settings_pages
 from gridplayer.params.settings_fields import registry
 from gridplayer.params.settings_fields.kinds import (
+    Applies,
     CheckboxField,
-    Page,
     Row,
     Section,
     Slot,
@@ -35,6 +35,7 @@ from gridplayer.utils import excepthook as hook_module
 from gridplayer.utils import plugin_guard
 from gridplayer.utils.plugin_guard import Guard
 from gridplayer.widgets import video_block_parts
+from gridplayer.widgets.settings_form import SettingsForm
 from tests.broken_plugins import broken
 
 ACTION = {"title": "Go", "icon": "empty", "func": "trial.go"}
@@ -48,7 +49,7 @@ def _lists():
         dict(registry.FIELDS),
         dict(actions.ACTIONS),
         {name: list(items) for name, items in menu.SECTIONS.items()},
-        [group.pages for group in settings_pages.PAGES],
+        dict(settings_pages.PLUGINS.inner),
         list(player._registered),
         dict(video_block_parts.part_classes()),
     )
@@ -105,8 +106,8 @@ class _Manager(ManagerBase):
 
 def _module(register, name="trial_module", **kwargs) -> ModuleType:
     module = ModuleType(name)
-    kwargs = {"id": "trial", "title": "Trial", "is_always_on": True} | kwargs
-    module.PLUGIN = Plugin(about="", author="", register=register, **kwargs)
+    kwargs = {"id": "trial", "title": "Trial", "about": "", "author": ""} | kwargs
+    module.PLUGIN = Plugin(register=register, **kwargs)
     return module
 
 
@@ -117,7 +118,7 @@ class TestLoading:
                 {"trial/on": False},
                 [CheckboxField(settings_key="trial/on", label="On")],
             )
-            api.page(Page("trial", "Trial", "trial/on"), after="sponsorblock")
+            api.page("trial/on", note="All of it")
             api.manager(_Manager)
             api.actions({"trial.go": ACTION})
             api.menu(["trial.go"], after="playback.stop")
@@ -130,13 +131,16 @@ class TestLoading:
         assert "trial.go" in menu.SECTIONS["video_active"]
         assert "trial" in player.declared("windows").managers
 
+        page = settings_pages.PLUGINS.inner["plugins/trial"]
+        assert (page.id, page.title, page.icon) == ("trial", "Trial", "page-plugins")
+        assert (page.items, page.note) == (("trial/on",), "All of it")
+
     @pytest.mark.parametrize(
         ("last", "said"),
         [
             (lambda api: api.settings({"other/on": False}), "other/on"),
             (lambda api: api.settings({"trial/on": False}), "already"),
-            (lambda api: api.page(Page("other", ""), after="cookies"), "other"),
-            (lambda api: api.page(Page("trial", ""), after="nowhere"), "nowhere"),
+            (lambda api: [api.page(), api.page()], "already"),
             (lambda api: api.actions({"other.go": ACTION}), "other.go"),
             (lambda api: api.actions({"trial.x": {"func": "trial.x"}}), "no manager"),
             (
@@ -189,15 +193,10 @@ class TestLoading:
                 "trial/off: a field with no default",
             ),
             (
-                lambda api: api.page(
-                    Page("trial", "", Section("", Row("trial/onn"))), after="cookies"
-                ),
+                lambda api: api.page(Section("", Row("trial/onn"))),
                 "trial/onn: on its page, with no field",
             ),
-            (
-                lambda api: api.page(Page("trial", "", Slot("x")), after="cookies"),
-                "x: a slot",
-            ),
+            (lambda api: api.page(Slot("x")), "x: a slot"),
             (lambda _api: 1 / 0, "ZeroDivisionError"),
         ],
     )
@@ -219,6 +218,10 @@ class TestLoading:
 
 
 class TestWhichAreLoaded:
+    @pytest.fixture(autouse=True)
+    def _rows_put_back(self, monkeypatch):
+        monkeypatch.setattr(settings_pages.PLUGINS, "items", ())
+
     @pytest.fixture
     def loaded(self, monkeypatch):
         loaded = []
@@ -228,31 +231,47 @@ class TestWhichAreLoaded:
         return loaded
 
     def test_one_with_a_switch_only_once_it_is_on(self, loaded, monkeypatch):
-        module = _module(None, is_always_on=False)
-        values = {"plugins/trial": False}
+        modules = [_module(None), _module(None, id="other")]
+        values = {"plugins/trial": True, "plugins/other": False}
         monkeypatch.setattr(init_module, "Settings", lambda: values)
 
-        init_plugins(plugins=[module])
-        assert loaded == []
+        init_plugins(plugins=modules)
+
+        assert loaded == ["trial"]
         assert settings.default_value("plugins/trial") is False
+        assert settings.default_value("plugins/other") is False
 
-        del settings._default_settings["plugins/trial"]
-        values["plugins/trial"] = True
-        init_plugins(plugins=[module])
-        assert loaded == ["trial"]
+    def test_without_plugins_none_is(self, loaded, monkeypatch):
+        monkeypatch.setattr(init_module, "Settings", lambda: {"plugins/trial": True})
 
-    def test_without_plugins_only_those_always_on(self, loaded, monkeypatch):
-        monkeypatch.setattr(init_module, "Settings", lambda: {"plugins/other": True})
-        modules = [_module(None), _module(None, id="other", is_always_on=False)]
+        init_plugins(is_with_plugins=False, plugins=[_module(None)])
 
-        init_plugins(is_with_optional=False, plugins=modules)
-
-        assert loaded == ["trial"]
+        assert loaded == []
 
     def test_not_on_another_system(self, loaded):
         init_plugins(plugins=[_module(None, platforms=frozenset())])
 
         assert loaded == []
+        assert not settings.has_default("plugins/trial")
+
+    def test_the_page_has_a_switch_for_each(self):
+        offer_plugins([_module(None, about="Tries things", author="Someone")])
+
+        page = settings_pages.PLUGINS
+        assert page.items == ("plugins/trial",)
+        field = registry.FIELDS["plugins/trial"]
+        assert field.label == "Trial"
+        assert field.note == "Tries things\nBy Someone"
+        # the Settings window says to restart
+        assert "plugins/trial" in registry.settings_applied(Applies.RESTART)
+
+        form = SettingsForm(page.items, reset_to=settings.default_value)
+        assert form._rows["plugins/trial"].note.text() == field.note
+
+    def test_it_says_when_they_are_left_out(self):
+        offer_plugins([_module(None)], is_with_plugins=False)
+
+        assert "--no-plugins" in settings_pages.PLUGINS.items[-1].text
 
     def test_the_option(self):
         assert init_cli_args(["--no-plugins"]).no_plugins
@@ -502,10 +521,22 @@ def test_a_manager_that_fails_as_the_player_closes(place):
 
 
 def _names_in(source: str, plugin_id: str) -> list[str]:
-    """Where code names a plugin: `block.sponsorblock`, "sponsorblock/enabled"."""
+    """Where code names a plugin: `block.sponsorblock`, "sponsorblock/sponsor".
+    A setting from before it was a plugin is let be, where it's renamed."""
+
+    tree = ast.parse(source)
+    renames = {
+        node
+        for function in ast.walk(tree)
+        if isinstance(function, ast.FunctionDef)
+        and function.name == "_migrate_legacy_keys"
+        for node in ast.walk(function)
+    }
 
     found = []
-    for node in ast.walk(ast.parse(source)):
+    for node in ast.walk(tree):
+        if node in renames:
+            continue
         if isinstance(node, ast.Attribute):
             name = node.attr
         elif isinstance(node, ast.Name):

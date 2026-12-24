@@ -503,6 +503,8 @@ class _Settings:
             "subtitles/shadow_color": "video_defaults/subtitle_shadow_color",
             "subtitles/background": "video_defaults/subtitle_background",
             "subtitles/background_color": "video_defaults/subtitle_background_color",
+            # up to 0.7.0, before it was a plugin
+            "sponsorblock/enabled": "plugins/sponsorblock",
         }
         for old_key, new_key in renames.items():
             if self.settings.contains(old_key) and not self.settings.contains(new_key):

@@ -7,8 +7,9 @@ dialog fills itself, for what isn't a setting.
 The Playlist and Video pages are the Playlist window's first two pages too.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from functools import partial
+from operator import delitem
 
 from gridplayer.params.settings_fields.general import tray_text
 from gridplayer.params.settings_fields.kinds import (
@@ -234,6 +235,13 @@ VIDEO = Page(
     *VIDEO_PAGE,
     icon="page-video",
 )
+# its rows, a switch for each plugin, are put in as the app starts
+# (main/init_plugins.py)
+PLUGINS = Page(
+    "plugins",
+    translate("SettingsDialog", "Plugins"),
+    icon="page-plugins",
+)
 
 PAGES = (
     Group(
@@ -329,6 +337,7 @@ PAGES = (
             scroll=False,
             icon="page-language",
         ),
+        PLUGINS,
     ),
     Group(
         translate("SettingsDialog", "Defaults"),
@@ -483,18 +492,22 @@ PAGES = (
 )
 
 
-def register(page: Page, *, after: str) -> Callable[[], None]:
-    """One more page, a plugin's: after the one named by its id, in the same
-    group."""
-
-    if any(p.id == page.id for group in PAGES for p in group.pages):
-        raise ValueError(f"There is a page {page.id!r} already")
+def all_pages() -> Iterator[Page]:
+    """Those in the index, each with the ones opened from its rows after it."""
 
     for group in PAGES:
-        for index, other in enumerate(group.pages, 1):
-            if other.id == after:
-                before = group.pages
-                group.pages = (*before[:index], page, *before[index:])
-                return partial(setattr, group, "pages", before)
+        for page in group.pages:
+            yield page
+            yield from page.inner.values()
 
-    raise ValueError(f"No page {after!r} to put {page.id!r} after")
+
+def register(page: Page, *, opened_by: str) -> Callable[[], None]:
+    """One more page, a plugin's: opened from the row of its switch on the
+    Plugins page."""
+
+    if any(p.id == page.id for p in all_pages()):
+        raise ValueError(f"There is a page {page.id!r} already")
+
+    PLUGINS.inner[opened_by] = page
+
+    return partial(delitem, PLUGINS.inner, opened_by)

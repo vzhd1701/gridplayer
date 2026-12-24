@@ -1,7 +1,8 @@
 import pytest
 from PyQt6.QtCore import QEvent, QObject, QPoint, QSize, Qt
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QApplication, QLayout
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QApplication, QLayout, QToolButton
 
 from gridplayer.dialogs.paged_dialog import SECTION_PAGE_ROLE
 from gridplayer.dialogs.settings import SettingsDialog
@@ -15,13 +16,14 @@ from gridplayer.params.theme import (
 )
 from gridplayer.widgets.settings_current_page_stack import _scrolls
 from gridplayer.widgets.settings_form import _FormRow
+from gridplayer.widgets.settings_index import FOUND_ROLE
 from gridplayer.widgets.settings_page_scroll_area import PageScrollArea
 
 # the index as it is meant to read, group heading by group heading
 SECTIONS = (
-    ("General", ("Player", "Shortcuts", "Language")),
+    ("General", ("Player", "Shortcuts", "Language", "Plugins")),
     ("Defaults", ("Playlist", "New Videos")),
-    ("Streaming", ("Link Resolution", "yt-dlp", "SponsorBlock", "Cookies", "Network")),
+    ("Streaming", ("Link Resolution", "yt-dlp", "Cookies", "Network")),
     ("Advanced", ("Video Decoder", "Logging")),
 )
 
@@ -31,11 +33,11 @@ PAGES = {
     "Player": "page_player",
     "Shortcuts": "page_shortcuts",
     "Language": "page_language",
+    "Plugins": "page_plugins",
     "Playlist": "page_playlist",
     "New Videos": "page_video",
     "Link Resolution": "page_resolution",
     "yt-dlp": "page_ytdlp",
-    "SponsorBlock": "page_sponsorblock",
     "Cookies": "page_cookies",
     "Network": "page_network",
     "Video Decoder": "page_decoder",
@@ -120,6 +122,10 @@ class TestEverySectionOpensItsPage:
         stack = dialog.section_page
         pages = {stack.widget(i) for i in range(stack.count())}
         reachable = {item.data(SECTION_PAGE_ROLE) for item in dialog.section_items}
+        # opened from a row of another page
+        for page_id, (outer_id, _key) in dialog._opened_from.items():
+            assert dialog.pages[outer_id] in reachable
+            reachable.add(dialog.pages[page_id])
         # what a search shows when it finds nothing
         reachable.add(dialog._nothing_found)
 
@@ -145,6 +151,82 @@ class TestEverySectionOpensItsPage:
 
         assert scroll is not None
         assert dialog.section_page.sizeHint().height() == tallest < wanted
+
+
+def _shown(dialog):
+    return dialog.section_page.currentWidget().objectName()
+
+
+class TestAPluginsSettings:
+    """On a page of their own, opened from the plugin's row."""
+
+    @pytest.fixture
+    def opened(self, dialog):
+        dialog.show_page("plugins")
+        opener = dialog.findChild(QToolButton, "open_sponsorblock")
+        assert opener.toolTip() == "SponsorBlock settings"
+        opener.click()
+        return dialog
+
+    def test_its_button_opens_them(self, opened):
+        assert _shown(opened) == "page_sponsorblock"
+        # still in Plugins
+        assert opened.section_index.currentItem().text() == "Plugins"
+
+    def test_the_way_back(self, opened):
+        page = opened.pages["sponsorblock"]
+        page.findChild(QToolButton, "page_back").click()
+
+        assert _shown(opened) == "page_plugins"
+
+    def test_the_index_goes_back_too(self, opened):
+        opened.show()
+        QApplication.processEvents()
+        index = opened.section_index
+        at = index.visualItemRect(index.currentItem()).center()
+
+        QTest.mouseClick(index.viewport(), Qt.MouseButton.LeftButton, pos=at)
+
+        assert _shown(opened) == "page_plugins"
+
+    def test_another_page_and_back_is_the_list(self, opened):
+        opened.show_page("player")
+        opened.show_page("plugins")
+
+        assert _shown(opened) == "page_plugins"
+
+    def test_one_of_them_can_be_gone_to(self, dialog):
+        dialog.show_page_of("sponsorblock/filler")
+
+        assert _shown(dialog) == "page_sponsorblock"
+        assert dialog.section_index.currentItem().text() == "Plugins"
+
+    def test_a_search_opens_them_when_all_is_there(self, dialog):
+        dialog.search("filler tangent")
+
+        assert _shown(dialog) == "page_sponsorblock"
+        assert dialog.section_index.currentItem().data(FOUND_ROLE) == 1
+
+    def test_or_their_row_saying_how_many_are_there(self, dialog):
+        dialog.search("sponsorblock")
+
+        assert _shown(dialog) == "page_plugins"
+        row = dialog.form_of("plugins/sponsorblock")._rows["plugins/sponsorblock"]
+        count = len(dialog.forms["sponsorblock"].keys())
+        assert row.hint.text() == f"Found in its settings: {count}"
+        assert dialog.section_index.currentItem().data(FOUND_ROLE) == count + 1
+
+    def test_the_page_open_stays_through_a_search(self, opened):
+        opened.search("sponsorblock")
+        assert _shown(opened) == "page_sponsorblock"
+
+        opened.search("")
+        assert _shown(opened) == "page_sponsorblock"
+
+    def test_a_search_elsewhere_leaves_them(self, opened):
+        opened.search("log file")
+
+        assert _shown(opened) == "page_logging"
 
 
 class TestKeepingTheTwoSidesInStep:

@@ -57,9 +57,11 @@ def pytest_sessionstart():
     """The app's own plugins are there, as in the app: before any test is
     collected, as some are made from what there is."""
 
+    from gridplayer.main.init_plugins import offer_plugins
     from gridplayer.plugin_api import load
     from gridplayer.plugins import BUNDLED
 
+    offer_plugins(BUNDLED)
     for module in BUNDLED:
         assert load(module), plugin_guard.failures.take()[0].error
 

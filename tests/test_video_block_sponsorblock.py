@@ -55,7 +55,6 @@ def _isolated_settings(tmp_path):
     settings.settings = QSettings(
         str(tmp_path / "test.ini"), QSettings.Format.IniFormat
     )
-    settings.set("sponsorblock/enabled", True)
 
     yield
 
@@ -424,42 +423,14 @@ class TestWhatIsMarked:
 
 
 class TestTheSettings:
-    def test_switched_off_nothing_is_marked_or_skipped(self, block):
-        _found(block, SPONSOR)
-
-        Settings().set("sponsorblock/enabled", False)
-        block.sponsorblock.apply_settings()
-        _reported(block, 60100)
-
-        assert _segment_marks(block) == []
-        assert _seeks(block) == []
-
     def test_a_category_changed_is_taken_up_at_once(self, block):
         _found(block, SPONSOR)
 
         Settings().set("sponsorblock/sponsor", SponsorBlockMode.SHOW)
-        block.sponsorblock.apply_settings()
+        block.sponsorblock.update()
         _reported(block, 60100)
 
         assert _seeks(block) == []
-        assert len(_segment_marks(block)) == 1
-
-    def test_switched_on_a_video_already_playing_is_looked_up(self, block, mocker):
-        Settings().set("sponsorblock/enabled", False)
-        block._youtube_id = VIDEO_ID
-        block._site_length_ms = LENGTH
-
-        fetch = mocker.patch.object(
-            sponsorblock.sponsorblock_fetcher(), "fetch", return_value=(SPONSOR,)
-        )
-
-        block.sponsorblock.apply_settings()
-        fetch.assert_not_called()
-
-        Settings().set("sponsorblock/enabled", True)
-        block.sponsorblock.apply_settings()
-
-        fetch.assert_called_once_with(VIDEO_ID, LENGTH)
         assert len(_segment_marks(block)) == 1
 
 
@@ -488,15 +459,6 @@ class TestLookingItUp:
         fetch = mocker.patch.object(sponsorblock.sponsorblock_fetcher(), "fetch")
 
         block.set_video_url(self._resolved(youtube_id=None))
-
-        fetch.assert_not_called()
-
-    def test_nor_anything_with_it_switched_off(self, block, mocker):
-        Settings().set("sponsorblock/enabled", False)
-        mocker.patch.object(block.stream, "load_quality")
-        fetch = mocker.patch.object(sponsorblock.sponsorblock_fetcher(), "fetch")
-
-        block.set_video_url(self._resolved())
 
         fetch.assert_not_called()
 

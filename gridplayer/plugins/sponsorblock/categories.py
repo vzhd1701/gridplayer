@@ -45,8 +45,6 @@ CATEGORY_COLORS = MappingProxyType(
     }
 )
 
-ENABLED_SETTING = "sponsorblock/enabled"
-
 
 def category_setting(category: str) -> str:
     """The setting for what becomes of a category; see settings.py."""
@@ -55,9 +53,8 @@ def category_setting(category: str) -> str:
 
 
 # every setting there is for it, to tell when any of them has changed
-SPONSORBLOCK_SETTINGS = (
-    ENABLED_SETTING,
-    *(category_setting(category) for category in CATEGORY_COLORS),
+SPONSORBLOCK_SETTINGS = tuple(
+    category_setting(category) for category in CATEGORY_COLORS
 )
 
 

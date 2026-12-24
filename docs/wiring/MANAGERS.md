@@ -357,8 +357,7 @@ every video block.
     player/reload_after_gpu_reset
     player/video_driver
     player/mpv_output
-27. block.sponsorblock.apply_settings
-    sponsorblock/enabled
+27. block.sponsorblock.update
     sponsorblock/sponsor
     sponsorblock/selfpromo
     sponsorblock/interaction

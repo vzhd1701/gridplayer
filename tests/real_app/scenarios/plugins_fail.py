@@ -4,7 +4,10 @@ place a plugin can fail in, all at once, and one that works beside them."""
 from gridplayer.utils import plugin_guard
 from tests.broken_plugins import ANSWERS, BY_ITSELF, SETTING, WHEN_ASKED, broken
 
+PLACES = ("register", *BY_ITSELF, *WHEN_ASKED, "stop", None)
+
 MAY_PLUGINS_FAIL = True
+SETTINGS = {f"plugins/broken_{place}": True for place in PLACES}
 
 _told = []
 _made = {}
@@ -19,8 +22,7 @@ def plugins():
         lambda _cls, _parent, _title, text, **_kwargs: _told.append(text)
     )
 
-    places = ("register", *BY_ITSELF, *WHEN_ASKED, "stop", None)
-    _made.update({place: broken(place) for place in places})
+    _made.update({place: broken(place) for place in PLACES})
     return tuple(_made.values())
 
 

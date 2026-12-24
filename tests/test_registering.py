@@ -34,7 +34,7 @@ def _put_back():
     lists = (player._registered, *menu.SECTIONS.values())
     tables_before = [dict(table) for table in tables]
     lists_before = [list(items) for items in lists]
-    pages_before = [group.pages for group in settings_pages.PAGES]
+    pages_before = dict(settings_pages.PLUGINS.inner)
 
     yield
 
@@ -43,8 +43,7 @@ def _put_back():
         table.update(before)
     for items, before in zip(lists, lists_before, strict=True):
         items[:] = before
-    for group, before in zip(settings_pages.PAGES, pages_before, strict=True):
-        group.pages = before
+    settings_pages.PLUGINS.inner = pages_before
 
 
 class TestSettings:
@@ -68,13 +67,11 @@ class TestSettings:
 
 
 class TestFields:
-    def test_one_is_shown_on_its_page(self):
+    def test_one_is_shown_as_any_other(self):
         settings.register({"trial/on": True})
         registry.register([CheckboxField(settings_key="trial/on", label="On")])
-        page = Page("trial", "Trial", "trial/on")
-        settings_pages.register(page, after="sponsorblock")
 
-        form = SettingsForm(page.items)
+        form = SettingsForm(["trial/on"])
         form.set_values({"trial/on": True})
 
         assert form.widget("trial/on").isChecked()
@@ -92,18 +89,23 @@ class TestFields:
 
 
 class TestPages:
-    def test_it_goes_after_the_one_named(self):
-        settings_pages.register(Page("trial", "Trial"), after="sponsorblock")
+    def test_it_is_opened_from_a_row_and_out_of_the_index(self):
+        page = Page("trial", "Trial")
 
-        ids = [page.id for group in settings_pages.PAGES for page in group.pages]
-        assert ids[ids.index("sponsorblock") + 1] == "trial"
+        undo = settings_pages.register(page, opened_by="plugins/trial")
 
-    @pytest.mark.parametrize(
-        ("page_id", "after"), [("sponsorblock", "cookies"), ("trial", "nowhere")]
-    )
-    def test_a_wrong_one_is_refused(self, page_id, after):
-        with pytest.raises(ValueError, match=r"already|No page"):
-            settings_pages.register(Page(page_id, "Trial"), after=after)
+        assert settings_pages.PLUGINS.inner["plugins/trial"] is page
+        assert page in settings_pages.all_pages()
+        assert not any(page in group.pages for group in settings_pages.PAGES)
+
+        undo()
+
+        assert page not in settings_pages.all_pages()
+
+    @pytest.mark.parametrize("page_id", ["language", "sponsorblock"])
+    def test_one_there_already_is_refused(self, page_id):
+        with pytest.raises(ValueError, match="already"):
+            settings_pages.register(Page(page_id, "Trial"), opened_by="plugins/trial")
 
 
 class TestActions:

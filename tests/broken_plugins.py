@@ -201,8 +201,7 @@ def register(api):
 
 
 PLUGIN = Plugin(
-    id=ID, title=f"Broken at {FAILS_AT}", about="", author="", register=register,
-    is_always_on=True,
+    id=ID, title=f"Broken at {FAILS_AT}", about="", author="", register=register
 )
 """
 

@@ -3,8 +3,8 @@ and the Playlist window; with a search over the index, in the first."""
 
 from collections.abc import Callable
 
-from PyQt6.QtCore import QEvent, Qt, QTimer
-from PyQt6.QtGui import QIcon, QKeySequence, QPainter, QShortcut
+from PyQt6.QtCore import QEvent, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QFont, QIcon, QKeySequence, QPainter, QShortcut
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -43,6 +43,8 @@ PAGE_END_GAP = 12
 # the size the index shows the page's icon at, so it is as sharp here
 PAGE_TITLE_ICON_PX = 24
 NOTE_ICON_PX = 16
+# on the button in a plugin's row that opens its settings
+OPENER_ICON_PX = 18
 
 # between the search box and the index under it
 SEARCH_SPACING = 6
@@ -158,10 +160,15 @@ def with_note(form, text) -> tuple[QWidget, PageNote]:
 
 class _PageTitle(QWidget):
     """The page's icon and title, and the page's Reset at the right of it
-    while that page is shown."""
+    while that page is shown. For one opened from a row of another page, the
+    way back to that one first."""
 
-    def __init__(self, page: Page):
+    back = pyqtSignal()
+
+    def __init__(self, page: Page, outer: Page | None = None):
         super().__init__()
+
+        self.text = page.title
 
         title = QLabel(page.title)
         font = title.font()
@@ -172,9 +179,26 @@ class _PageTitle(QWidget):
         self._line = QHBoxLayout(self)
         self._line.setContentsMargins(2, 0, 0, 0)
         self._line.setSpacing(8)
+        if outer is not None:
+            self._add_back(outer.title, font)
         if page.icon is not None:
             self._line.addWidget(Icon(page.icon, PAGE_TITLE_ICON_PX))
         self._line.addWidget(title, 1)
+
+    def _add_back(self, title: str, font):
+        font = QFont(font)
+        font.setBold(False)
+
+        back = _TextToolButton("chevron-left", title, self)
+        back.setObjectName("page_back")
+        back.setFont(font)
+        back.clicked.connect(self.back)
+        self._line.addWidget(back)
+
+        between = QLabel("/")
+        between.setFont(font)
+        set_secondary(between)
+        self._line.addWidget(between)
 
     def take(self, button):
         self._line.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -186,6 +210,14 @@ class _TextToolButton(QToolButton):
     Qt makes a tool button room for a space either side of its words and a
     little more, and draws them from the left: what was left over was all
     on the right, where the words seemed to stop short."""
+
+    def __init__(self, icon: str, text: str, parent: QWidget):
+        super().__init__(parent)
+
+        self.setIcon(QIcon.fromTheme(icon))
+        self.setText(text)
+        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.setAutoRaise(True)
 
     def sizeHint(self):
         hint = super().sizeHint()
@@ -232,16 +264,20 @@ class PagedDialog(QDialog):
         # the page each setting is on, by id
         self._page_id_of: dict[str, str] = {}
         self._index_items: dict[str, QListWidgetItem] = {}
+        # the page each one out of the index is opened from, and the setting
+        # whose row has the button, by their ids
+        self._opened_from: dict[str, tuple[str, str]] = {}
         self._form_on: dict[QWidget, SettingsForm] = {}
         # the links to the sections of a long page, by its id
         self.section_links: dict[str, SectionLinks] = {}
         # what makes a page that isn't made yet, by the page
-        self._to_make: dict[QWidget, Callable[[], QWidget]] = {}
+        self._to_make: dict[QWidget, Callable[[], None]] = {}
 
         # the search box, in a dialog that has one, and what is searched
         # for, while something is
         self.search_box: QLineEdit | None = None
         self._query: Query | None = None
+        self._found_on: dict[str, list[Found]] = {}
 
     # building
 
@@ -266,11 +302,9 @@ class PagedDialog(QDialog):
 
         # in the title of the page shown, see switch_page; shown, as the
         # reset beside a field, only while there is something to reset
-        self.resetPage = _TextToolButton(self)
-        self.resetPage.setIcon(QIcon.fromTheme("reset"))
-        self.resetPage.setText(translate("SettingsDialog", "Reset"))
-        self.resetPage.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.resetPage.setAutoRaise(True)
+        self.resetPage = _TextToolButton(
+            "reset", translate("SettingsDialog", "Reset"), self
+        )
         self.resetPage.setToolTip(self.reset_tooltip())
         self.resetPage.hide()
 
@@ -312,9 +346,22 @@ class PagedDialog(QDialog):
         self.section_index.add_heading(title)
 
     def add_form_page(
-        self, page: Page, form: SettingsForm, note: str | None = None
+        self,
+        page: Page,
+        form: SettingsForm,
+        note: str | None = None,
+        *,
+        opened_from: tuple[Page, str] | None = None,
     ) -> QWidget:
-        """A page of settings; the note, if given, in place of the page's."""
+        """A page of settings; the note, if given, in place of the page's.
+        One opened from another is left out of the index: that page, made
+        before, gets a button for it in the row of the setting given."""
+
+        outer = None
+        if opened_from is not None:
+            outer, key = opened_from
+            self._opened_from[page.id] = (outer.id, key)
+            self._add_opener(page, outer, key)
 
         self.forms[page.id] = form
         for key in form.keys():
@@ -326,7 +373,7 @@ class PagedDialog(QDialog):
         if note is not None:
             content, self.notes[page.id] = with_note(form, note)
 
-        widget, layout = self._add_page(page)
+        widget, layout = self._add_page(page, outer)
 
         if page.scroll:
             # clear of the scroll bar, and room under the end
@@ -349,19 +396,21 @@ class PagedDialog(QDialog):
         """A page made only once it is shown: one that is slow to make, or
         that starts work of its own."""
 
-        widget, _layout = self._add_page(page)
+        widget, layout = self._add_page(page)
 
-        self._to_make[widget] = make
+        self._to_make[widget] = lambda: layout.addWidget(make(), 1)
 
         return widget
 
-    def _add_page(self, page: Page) -> tuple[QWidget, QVBoxLayout]:
+    def _add_page(
+        self, page: Page, outer: Page | None = None
+    ) -> tuple[QWidget, QVBoxLayout]:
         # the title over what scrolls, so it stays in view
         widget = QWidget()
         layout = QVBoxLayout(widget)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(12)
-        title = _PageTitle(page)
+        title = _PageTitle(page, outer)
         layout.addWidget(title)
         self.section_page.addWidget(widget)
 
@@ -370,14 +419,32 @@ class PagedDialog(QDialog):
         self.pages[page.id] = widget
         self._titles[widget] = title
 
+        if outer is not None:
+            title.back.connect(lambda: self.show_page(outer.id))
+            return widget, layout
+
         item = self.section_index.add_page(page.title, page.icon)
         item.setData(SECTION_PAGE_ROLE, widget)
         self._index_items[page.id] = item
 
         return widget, layout
 
+    def _add_opener(self, page: Page, outer: Page, key: str):
+        opener = QToolButton()
+        opener.setObjectName(f"open_{page.id}")
+        opener.setIcon(QIcon.fromTheme("settings"))
+        opener.setIconSize(QSize(OPENER_ICON_PX, OPENER_ICON_PX))
+        opener.setAutoRaise(True)
+        #: what the button with a gear in a plugin's row opens; NAME is the plugin
+        name = translate("SettingsDialog", "{NAME} settings").format(NAME=page.title)
+        opener.setToolTip(name)
+        opener.setAccessibleName(name)
+        opener.clicked.connect(lambda: self.show_page(page.id))
+        self.forms[outer.id].put_before_field(key, opener)
+
     def connect_pages(self):
         self.section_index.currentItemChanged.connect(self.switch_page)
+        self.section_index.picked_again.connect(self.back_to_outer)
         self.section_index.itemSelectionChanged.connect(self.keep_index_selection)
 
         self.resetPage.clicked.connect(self.ask_reset_page)
@@ -437,9 +504,40 @@ class PagedDialog(QDialog):
         if page is None:
             return
 
+        inner_id = self._inner_to_show(page)
+        self._open(page if inner_id is None else self.pages[inner_id])
+
+    def _inner_to_show(self, page: QWidget) -> str | None:
+        """The page opened from a row of this one to show in its place: the
+        one shown already, or, searching, the only one with anything found."""
+
+        inner_ids = [
+            page_id
+            for page_id, (outer_id, _key) in self._opened_from.items()
+            if self.pages[outer_id] is page
+            and (self._query is None or self._found_on.get(page_id))
+        ]
+        for page_id in inner_ids:
+            if self.pages[page_id] is self.section_page.currentWidget():
+                return page_id
+
+        if self._query is None or len(inner_ids) != 1:
+            return None
+
+        outer_id, _key = self._opened_from[inner_ids[0]]
+        is_all_inside = all(f.count == f.inside for f in self._found_on[outer_id])
+        return inner_ids[0] if is_all_inside else None
+
+    def back_to_outer(self, section_item: QListWidgetItem):
+        """The page open picked in the index again: it, if one opened from it
+        is shown."""
+
+        self._open(section_item.data(SECTION_PAGE_ROLE))
+
+    def _open(self, page: QWidget):
         make = self._to_make.pop(page, None)
         if make is not None:
-            page.layout().addWidget(make(), 1)
+            make()
 
         self.section_page.setCurrentWidget(page)
         if page in self._form_on:
@@ -448,7 +546,12 @@ class PagedDialog(QDialog):
         self.update_reset_page()
 
     def show_page(self, page_id: str):
-        self.section_index.setCurrentItem(self._index_items[page_id])
+        in_index, _key = self._opened_from.get(page_id, (page_id, ""))
+        self.section_index.setCurrentItem(self._index_items[in_index])
+
+        page = self.pages[page_id]
+        if self.section_page.currentWidget() is not page:
+            self._open(page)
 
     def show_page_of(self, key: str):
         # out of a search, which could leave its row out
@@ -501,7 +604,7 @@ class PagedDialog(QDialog):
             return
 
         found = {
-            page_id: form.find(query, self._index_items[page_id].text())
+            page_id: form.find(query, self._title_of(page_id))
             for page_id, form in self.forms.items()
         }
 
@@ -517,7 +620,16 @@ class PagedDialog(QDialog):
                 for page_id, page in found.items()
             }
 
+        for inner_id, (outer_id, key) in self._opened_from.items():
+            count = sum(f.count for f in found[inner_id])
+            if count:
+                outer = self.forms[outer_id]
+                found[outer_id] = outer.with_inside(found[outer_id], key, count)
+
         self.show_search(query, found)
+
+    def _title_of(self, page_id: str) -> str:
+        return self._titles[self.pages[page_id]].text
 
     def show_search(
         self, query: Query | None, found: dict[str, list[Found]] | None = None
@@ -529,7 +641,7 @@ class PagedDialog(QDialog):
             return
 
         self._query = query
-        found = found or {}
+        self._found_on = found = found or {}
 
         for page_id, form in self.forms.items():
             # the page as it is, only while it is all there: first, for the
@@ -542,15 +654,17 @@ class PagedDialog(QDialog):
             page_found = found.get(page_id, [])
             form.show_found(query, page_found)
 
+            if page_id not in self._index_items:
+                continue
             count = None if query is None else sum(f.count for f in page_found)
             self.section_index.set_found(self._index_items[page_id], count)
 
         if query is None:
             self.switch_page(self.section_index.currentItem())
         else:
-            self._show_found_page(query, found)
+            self._show_found_page(query)
 
-    def _show_found_page(self, query: Query, found: dict[str, list[Found]]):
+    def _show_found_page(self, query: Query):
         # the page open, if anything was found on it; or the first with a
         # setting found, rather than one with only a list that found its own
         current = self.section_index.currentItem()
@@ -559,9 +673,9 @@ class PagedDialog(QDialog):
             return
 
         def has_settings(page_id):
-            return any(not f.by_content for f in found.get(page_id, []))
+            return any(not f.by_content for f in self._found_on[page_id])
 
-        page_ids = [page_id for page_id in self._index_items if found.get(page_id)]
+        page_ids = [i for i in self._index_items if self._found_on.get(i)]
         page_ids.sort(key=lambda page_id: not has_settings(page_id))
         if page_ids:
             self.section_index.setCurrentItem(self._index_items[page_ids[0]])

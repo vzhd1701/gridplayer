@@ -56,6 +56,10 @@ class SettingField:
     forced_value: object = True
     # or what works it out, called when the form is built; None for none
     tooltip: str | Callable[[], str | None] | None = None
+    # said under the row, in grey: what it is, for one a tooltip would hide
+    note: str | None = None
+    # the theme's name for an icon at the left of the row
+    icon: str | None = None
     # a colour shown before the label, for what is known by its colour
     swatch: str | None = None
     # where the player can't use it at all: left out of sight, and never saved
@@ -260,6 +264,9 @@ class Page(_Node):
         self.note = note
         # a page that fills itself (a list, a table) has nothing to scroll
         self.scroll = scroll
+        # the pages opened from a row of this one, by the setting on it, and
+        # not in the index: the plugins'
+        self.inner: dict[str, Page] = {}
 
 
 class Group:

@@ -51,8 +51,8 @@ def _isolated_settings(tmp_path):
 
 
 class TestTheCategories:
-    def test_it_is_off_until_asked_for(self):
-        assert Settings().get("sponsorblock/enabled") is False
+    def test_it_is_off_until_switched_on(self):
+        assert Settings().get("plugins/sponsorblock") is False
 
     def test_only_sponsors_are_skipped_out_of_the_box(self):
         skipped = [

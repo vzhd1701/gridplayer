@@ -27,6 +27,7 @@ from gridplayer.mpv_player import conf
 from gridplayer.mpv_player.libmpv import load_mpv
 from gridplayer.params import env
 from gridplayer.params.settings_fields.advanced import driver_notice
+from gridplayer.params.settings_fields.kinds import Page
 from gridplayer.params.settings_pages import PAGES
 from gridplayer.params.static import CacheMode, VideoDriver, YtdlpChannel
 from gridplayer.params.theme import set_secondary
@@ -153,13 +154,19 @@ class SettingsDialog(PagedDialog):
             self.add_heading(group.title)
 
             for page in group.pages:
-                form = SettingsForm(
-                    page.items,
-                    reset_to=default_value,
-                    mode=SettingsMode.DEFAULTS,
-                    slots=slots,
-                )
-                self.add_form_page(page, form, self._mark_playlist_own(form))
+                self._add_settings(page, slots)
+                for key, inner in page.inner.items():
+                    self._add_settings(inner, slots, opened_from=(page, key))
+
+    def _add_settings(self, page: Page, slots, *, opened_from=None):
+        form = SettingsForm(
+            page.items,
+            reset_to=default_value,
+            mode=SettingsMode.DEFAULTS,
+            slots=slots,
+        )
+        note = self._mark_playlist_own(form)
+        self.add_form_page(page, form, note, opened_from=opened_from)
 
     def _mark_playlist_own(self, form: SettingsForm) -> str | None:
         """The settings the open playlist has its own value for, which a

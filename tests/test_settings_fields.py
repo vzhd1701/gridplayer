@@ -27,9 +27,9 @@ from gridplayer.params.settings_fields.playlist import PLAYLIST_FIELDS
 from gridplayer.params.settings_fields.registry import ALL_FIELDS, FIELDS
 from gridplayer.params.settings_fields.video import VIDEO_FIELDS
 from gridplayer.params.settings_pages import (
-    PAGES,
     PLAYLIST_PAGE,
     VIDEO_PAGE,
+    all_pages,
 )
 from gridplayer.params.static import GRID_CROPS, SINGLE_MODE_CROPS, TILE_CROPS
 from gridplayer.player.player import MANAGERS
@@ -39,7 +39,7 @@ from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.video_block_parts import part_classes
 from tests.settings_layout import layout_keys
 
-ALL_PAGES = [page for group in PAGES for page in group.pages]
+ALL_PAGES = list(all_pages())
 
 INTERNAL_SETTINGS = {
     "cookies/browser_source",
