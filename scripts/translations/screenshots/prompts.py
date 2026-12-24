@@ -303,12 +303,12 @@ def _grid(d, window, block, managers):
     grid = managers["grid"]
 
     def leave_fixed():
-        layout = grid._grid_layout
+        layout = grid.fixed.layout
         with _set(layout, "empty_positions", lambda **_: [(0, 0)]):
-            grid._leave_fixed()
+            grid.fixed.leave()
 
     window("grid-remove-empty", leave_fixed)
-    window("grid-close-videos", lambda: grid._confirm_overflow(4, 2))
+    window("grid-close-videos", lambda: grid.fixed._confirm_overflow(4, 2))
 
     for mode, name in ((FlowMode.COLS, "column"), (FlowMode.ROWS, "row")):
 
@@ -318,7 +318,7 @@ def _grid(d, window, block, managers):
 
         window(f"grid-videos-per-{name}", ask_size)
 
-    window("grid-no-room-bigger", grid._warn_no_room)
+    window("grid-no-room-bigger", grid.fixed._warn_no_room)
     with _set(grid._layout, "free_capacity", lambda: 1):
         window("grid-full", lambda: grid._clip_videos([None] * 4))
 

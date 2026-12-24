@@ -171,56 +171,44 @@ calls  area_size                   tiles
 calls  arrange_tiles               tiles
 calls  ask_to_arrange              tiles
 calls  begin_grid_change           free_tiles, grid_edit, grid_lines, layout_drag, tile_edit
-calls  can_place_grid_cell         grid_edit
 calls  can_redo                    grid_edit, tile_edit
-calls  can_resize_fixed_grid       grid_edit
-calls  can_set_grid_cell_span      grid_edit
 calls  can_undo                    grid_edit, tile_edit
 calls  cancel_grid_change          free_tiles, tile_edit
 calls  cell_count                  single_mode
-calls  cmd_apply_grid_template     grid_templates
 calls  cmd_fit_grid_lines          grid_edit
 calls  cmd_layout_drop             add_videos, drag_n_drop, tile_edit
-calls  cmd_place_grid_cell         grid_edit
 calls  cmd_reset_grid_lines        grid_edit
-calls  cmd_resize_fixed_grid       grid_edit
-calls  cmd_set_grid_cell_span      grid_edit
 calls  cmd_set_grid_mode           layout_edit, tile_edit
 calls  cmd_set_tile_crop           tile_edit
 calls  cmd_set_tile_resize         tile_edit
 calls  cmd_shuffle_layout          playlist
 calls  cmd_switch_is_grid_reorder  tile_edit
 calls  end_grid_change             free_tiles, grid_edit, grid_lines, layout_drag, tile_edit
+calls  fixed                       grid_edit, grid_templates
 calls  free_capacity               add_videos, closed_videos, duplicate
 calls  free_page                   free_tiles, tile_edit
 calls  free_tile_landing           free_tiles, tile_edit
 calls  get_cell_at                 drag_n_drop, menu
 calls  grid_area                   grid_edit, grid_lines
-calls  grid_cell_room              grid_edit
-calls  grid_cell_span              grid_edit
 calls  grid_drop_mode              drag_n_drop
 calls  grid_lines                  grid_edit
 calls  grid_state                  grid_edit, playlist, settings, snapshots
-calls  grid_template_now           grid_templates
 calls  is_fixed                    grid_edit, grid_templates, layout_edit
 calls  is_free                     free_tiles, grid_edit, layout_edit, tile_edit, tiles
 calls  is_grid_cell_shapable       grid_edit
 calls  is_grid_lines_fittable      grid_edit
 calls  is_grid_lines_moved         grid_edit
-calls  is_grid_shaped_as           grid_templates
 calls  is_mode                     free_tiles, grid_edit, tile_edit, tiles
 calls  is_reordered                tile_edit
 calls  is_shape_known              tiles
 calls  lay_out_again               tiles
 calls  layout_changed              tiles
 calls  layout_order                active_block, bookmarks, lists, locations, playlist, single_mode, snapshots, video_parameters
-calls  make_grid_fixed             grid_edit
 calls  movable_lines               grid_lines
 calls  place_of                    closed_videos
 calls  put_back_videos             closed_videos
 calls  set_add_anchor              menu
 calls  set_free_tiles              free_tiles, tile_edit
-calls  set_grid_editing            grid_edit
 calls  set_grid_weights            grid_edit, grid_lines
 calls  shape_of                    tiles
 calls  strip_held_video_at         active_block

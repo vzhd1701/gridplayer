@@ -79,12 +79,12 @@ def managers():
 
 def _fixed(grid, rows, cols, spans=()):
     grid._mode = GridMode.FIXED
-    grid._grid_layout = GridLayout(max_rows=rows, max_cols=cols)
+    grid.fixed.layout = GridLayout(max_rows=rows, max_cols=cols)
     # as many as there is room for, the big cells made
     room = rows * cols - sum(r * c - 1 for _, r, c in spans)
-    grid._grid_layout.pack_flow(list("ABCDEFGHI")[:room])
+    grid.fixed.layout.pack_flow(list("ABCDEFGHI")[:room])
     for video_id, rowspan, colspan in spans:
-        assert grid._grid_layout.set_span(video_id, rowspan, colspan)
+        assert grid.fixed.layout.set_span(video_id, rowspan, colspan)
 
 
 def _name_typed(mocker, name):
@@ -149,19 +149,19 @@ class TestOwnGridTemplates:
 
 class TestTheGridAsATemplate:
     def test_none_but_a_fixed_grid(self, managers):
-        assert managers.grid.grid_template_now() is None
+        assert managers.grid.fixed.template_now() is None
 
     def test_a_template_made_is_that_template(self, managers, mocker):
-        mocker.patch.object(managers.grid, "_confirm_overflow", return_value=True)
+        mocker.patch.object(managers.grid.fixed, "_confirm_overflow", return_value=True)
 
-        managers.grid.cmd_set_grid_template("2 + 8")
+        managers.grid.fixed.set_template("2 + 8")
 
-        assert managers.grid.grid_template_now() == GRID_TEMPLATES["2 + 8"]
+        assert managers.grid.fixed.template_now() == GRID_TEMPLATES["2 + 8"]
 
     def test_big_cells_row_by_row(self, managers):
         _fixed(managers.grid, 4, 4, [("D", 2, 1), ("A", 2, 2)])
 
-        assert managers.grid.grid_template_now().big == (
+        assert managers.grid.fixed.template_now().big == (
             (0, 0, 2, 2),
             (0, 3, 2, 1),
         )
@@ -199,8 +199,8 @@ class TestSave:
         asked.assert_not_called()
 
     def test_not_a_built_in_one(self, managers, mocker):
-        mocker.patch.object(managers.grid, "_confirm_overflow", return_value=True)
-        managers.grid.cmd_set_grid_template("1 + 5")
+        mocker.patch.object(managers.grid.fixed, "_confirm_overflow", return_value=True)
+        managers.grid.fixed.set_template("1 + 5")
 
         assert not managers.templates.can_save()
         assert not managers.templates.is_grid_fixed_custom()
@@ -263,13 +263,13 @@ class TestPutBack:
         stored[SETTING] = OwnGridTemplates().added(
             OwnGridTemplate(name="Stage", cols=4, rows=3, big=((0, 1, 2, 2),))
         )
-        mocker.patch.object(managers.grid, "_confirm_overflow", return_value=True)
+        mocker.patch.object(managers.grid.fixed, "_confirm_overflow", return_value=True)
 
         managers.templates.cmd_set_own(0)
 
         assert managers.grid._mode is GridMode.FIXED
-        assert managers.grid._grid_layout.id_at(0, 1) == "A"
-        assert managers.grid.grid_template_now() == GridTemplate(4, 3, ((0, 1, 2, 2),))
+        assert managers.grid.fixed.layout.id_at(0, 1) == "A"
+        assert managers.grid.fixed.template_now() == GridTemplate(4, 3, ((0, 1, 2, 2),))
         assert managers.templates.is_own(0)
 
     def test_listed_ticked_with_its_icon(self, managers, stored):
@@ -374,8 +374,8 @@ class TestChooseSize:
         _fixed(managers.grid, 3, 4)
         assert managers.templates.is_grid_fixed_custom()
 
-        mocker.patch.object(managers.grid, "_confirm_overflow", return_value=True)
-        managers.grid.cmd_set_grid_template("1 + 3")
+        mocker.patch.object(managers.grid.fixed, "_confirm_overflow", return_value=True)
+        managers.grid.fixed.set_template("1 + 3")
         assert not managers.templates.is_grid_fixed_custom()
 
 

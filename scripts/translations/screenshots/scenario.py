@@ -1951,7 +1951,7 @@ def _grid_templates(d, block, window):
     deleting one or all of one's own, each answered no."""
     from gridplayer.params.static import GridTemplate
 
-    d.player.app.grid.cmd_apply_grid_template(GridTemplate(3, 3, ()))
+    d.player.app.grid.fixed.apply_template(GridTemplate(3, 3, ()))
     d.pump(0.5)
     manager = d.player._managers_inst["grid_templates"]
     window("grid-template", lambda: d.act(block, "grid.template.save"))

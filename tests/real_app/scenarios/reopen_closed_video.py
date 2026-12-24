@@ -138,7 +138,7 @@ def scenario(d):
     d.act(d.cells[0], "grid.edit")
     d.pump(0.5)
     first = _by_name(d, "a.mp4")
-    d.managers.grid.cmd_set_grid_cell_span(first.video_id, 1, 2)
+    d.managers.grid.fixed.set_span(first.video_id, 1, 2)
     d.pump(0.3)
     cells = {c.video_id: c for c in d.managers.grid.grid_state().cells}
     big = cells[first.video_id]

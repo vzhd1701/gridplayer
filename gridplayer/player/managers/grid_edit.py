@@ -65,14 +65,14 @@ class GridEditManager(LayoutEditManager):
             self.stop()
             return
 
-        if self._app.single_mode.is_on or not self._app.grid.make_grid_fixed():
+        if self._app.single_mode.is_on or not self._app.grid.fixed.make():
             return
 
-        self._app.grid.set_grid_editing(True)
+        self._app.grid.fixed.set_editing(True)
 
         editor = GridEditor(
-            can_place=self._app.grid.can_place_grid_cell,
-            can_resize=self._app.grid.can_resize_fixed_grid,
+            can_place=self._app.grid.fixed.can_place,
+            can_resize=self._app.grid.fixed.can_resize,
             lines=self._app.grid.grid_lines,
             is_snapping=self._app.grid_lines.is_snapping,
             can_fit_lines=self._app.grid.is_grid_lines_fittable,
@@ -82,8 +82,8 @@ class GridEditManager(LayoutEditManager):
             can_reopen=self._app.closed_videos.has_any,
             parent=self.parent(),
         )
-        editor.place_requested.connect(self._app.grid.cmd_place_grid_cell)
-        editor.size_requested.connect(self._app.grid.cmd_resize_fixed_grid)
+        editor.place_requested.connect(self._app.grid.fixed.place)
+        editor.size_requested.connect(self._app.grid.fixed.resize)
         editor.close_requested.connect(self._close_video)
         editor.line_started.connect(self._app.grid.begin_grid_change)
         editor.weights_changed.connect(self._app.grid.set_grid_weights)
@@ -99,7 +99,7 @@ class GridEditManager(LayoutEditManager):
         self._open(editor, switched_from)
 
     def _closing(self, editor):
-        self._app.grid.set_grid_editing(False)
+        self._app.grid.fixed.set_editing(False)
 
     def refresh(self):
         """The editor where the grid is, with its cells as they are now: the
@@ -139,16 +139,16 @@ class GridEditManager(LayoutEditManager):
         """A video's cell's size picked, from the button for it on the
         video, under it on the screen. Returns the picker shown."""
 
-        span = self._app.grid.grid_cell_span(video_id)
+        span = self._app.grid.fixed.span_of(video_id)
         if span is None or not self._app.grid.is_grid_cell_shapable():
             return None
 
         picker = GridSpanPicker(
-            *self._app.grid.grid_cell_room(),
+            *self._app.grid.fixed.room(),
             span,
-            partial(self._app.grid.can_set_grid_cell_span, video_id),
+            partial(self._app.grid.fixed.can_set_span, video_id),
             parent=self.parent(),
         )
-        picker.picked.connect(partial(self._app.grid.cmd_set_grid_cell_span, video_id))
+        picker.picked.connect(partial(self._app.grid.fixed.set_span, video_id))
         picker.popup_under(under)
         return picker

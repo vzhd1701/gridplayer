@@ -129,7 +129,7 @@ def scenario(d):
     )
     d.check(
         "the new ones empty, shown",
-        len(d.player._managers_inst["grid"]._empty_cells) == 2,
+        len(d.managers.grid.fixed.empty_cells) == 2,
     )
 
     # A's right edge to the next line: B goes to the free cell beside it

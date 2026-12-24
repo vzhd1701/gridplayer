@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.grid_state import GridCell, GridState
 from gridplayer.params.static import GridMode, TileOverlap, TilePull, TileResize
+from gridplayer.player.managers import fixed_grid as fixed_module
 from gridplayer.player.managers import grid_history as history_module
 from gridplayer.player.managers import tile_arranger as arranger_module
 from gridplayer.player.managers.grid import GridManager
@@ -147,7 +148,7 @@ def test_free_tiles_keep_each_video_where_its_cell_was():
 def test_free_tiles_from_a_fixed_grid_keep_its_empty_cells_as_room():
     manager = _manager({"A": 16 / 9, "B": 16 / 9})
     manager._mode = GridMode.FIXED
-    manager._grid_layout = GridLayout(
+    manager.fixed.layout = GridLayout(
         max_rows=2,
         max_cols=2,
         cells=[
@@ -162,7 +163,7 @@ def test_free_tiles_from_a_fixed_grid_keep_its_empty_cells_as_room():
         "A": Box(0, 0, 0.5, 0.5),
         "B": Box(0.5, 0.5, 1, 1),
     }
-    assert manager._grid_layout.cells == []
+    assert manager.fixed.layout.cells == []
 
 
 def test_leaving_free_tiles_the_videos_go_in_the_order_the_tiles_are_read():
@@ -2120,7 +2121,7 @@ def test_in_mosaic_a_tile_moved_keeps_its_size_if_locked_once_let_go(
         assert (moved.top, moved.bottom) == pytest.approx((0, a.bottom + 60))
 
 
-@pytest.mark.parametrize("part", [arranger_module, history_module])
+@pytest.mark.parametrize("part", [arranger_module, fixed_module, history_module])
 def test_a_part_of_the_grid_uses_no_private_name_but_its_own(part):
     """As a part of a video block."""
 

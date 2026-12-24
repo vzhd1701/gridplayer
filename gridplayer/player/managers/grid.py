@@ -6,22 +6,20 @@ from typing import NamedTuple
 from PyQt6 import sip
 from PyQt6.QtCore import QPoint, QRect, pyqtSignal
 from PyQt6.QtGui import QRegion
-from PyQt6.QtWidgets import QMessageBox, QWidget
+from PyQt6.QtWidgets import QWidget
 
-from gridplayer.dialogs.input_dialog import QCustomSpinboxInput, QFixedGridSizeDialog
+from gridplayer.dialogs.input_dialog import QCustomSpinboxInput
 from gridplayer.models.grid_state import GridCell, GridState, GridTile, LockedHome
 from gridplayer.models.video import Video
 from gridplayer.params.settings_bindings import GRID_STATE_ATTR
 from gridplayer.params.static import (
-    GRID_TEMPLATES,
-    MAX_FIXED_SIZE,
     TILED_MODES,
     GridMode,
-    GridTemplate,
     TileOverlap,
     TileResize,
 )
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.fixed_grid import FixedGrid
 from gridplayer.player.managers.grid_history import GridHistory
 from gridplayer.player.managers.tile_arranger import TileArranger
 from gridplayer.playlist_settings import PlaylistSettings
@@ -34,10 +32,8 @@ from gridplayer.utils.layout import (
     CellLayout,
     FlowLayout,
     FlowMode,
-    GridLayout,
     Layout,
     Weights,
-    grid_box,
 )
 from gridplayer.utils.layout.flow_layout import DEFAULT_SHAPE
 from gridplayer.utils.layout.free_tiles import FreeTiles, Rect, TilePlace
@@ -55,21 +51,11 @@ from gridplayer.utils.layout.strip import (
     strip_layout,
     strip_share,
 )
-from gridplayer.utils.qt import count_txt, topmost, translate
+from gridplayer.utils.qt import topmost, translate
 from gridplayer.widgets.empty_cell import EmptyCell
 from gridplayer.widgets.held_place import HeldPlace
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
-
-# a video's cell made a step bigger or smaller: rows and columns more
-CELL_STEPS = {
-    "bigger": (1, 1),
-    "smaller": (-1, -1),
-    "wider": (0, 1),
-    "narrower": (0, -1),
-    "taller": (1, 0),
-    "shorter": (-1, 0),
-}
 
 # in Fit Shapes, where a video's tile is its shape, only bigger and smaller
 # (see FlowLayout.size_step)
@@ -125,11 +111,7 @@ class GridManager(ManagerBase):
 
         mode = Settings().get("playlist/grid_mode")
         self._mode = mode
-        self._grid_layout = GridLayout(
-            max_rows=Settings().get("playlist/grid_rows"),
-            max_cols=Settings().get("playlist/grid_cols"),
-            preallocate=Settings().get("playlist/grid_preallocate"),
-        )
+        self._fixed = FixedGrid(self, self._ctx)
         self._flow = FlowLayout(
             mode=_flow_mode(mode),
             size=Settings().get("playlist/grid_size"),
@@ -140,7 +122,7 @@ class GridManager(ManagerBase):
             is_reordered=Settings().get("playlist/grid_reorder"),
         )
         # the lines between the cells, moved by hand
-        self._weights = EVEN
+        self.weights = EVEN
         # in Single Mode, the strip's share of the window, moved by hand
         self._strip_share: float | None = None
 
@@ -158,8 +140,6 @@ class GridManager(ManagerBase):
 
         self._history = GridHistory(self)
 
-        self._empty_cells = []
-        self._empty_positions = {}
         self._add_anchor = None
         self._reloading = False
 
@@ -196,13 +176,13 @@ class GridManager(ManagerBase):
             "toggle_reorder": self.cmd_switch_is_grid_reorder,
             "reset_sizes": self.cmd_reset_grid_sizes,
             "reset_cell_size": self.cmd_reset_grid_cell_size,
-            "toggle_preallocate": self.cmd_switch_grid_preallocate,
-            "ask_fixed_size": self.cmd_ask_fixed_grid_size,
+            "toggle_preallocate": self._fixed.toggle_preallocate,
+            "ask_fixed_size": self._fixed.ask_size,
             "shuffle": self.cmd_shuffle_layout,
             "fit_lines": self.cmd_fit_grid_lines,
             "reset_lines": self.cmd_reset_grid_lines,
             "step_cell": self.cmd_step_grid_cell,
-            "set_template": self.cmd_set_grid_template,
+            "set_template": self._fixed.set_template,
             "undo": self.cmd_undo_grid,
             "redo": self.cmd_redo_grid,
             "set_tile_crop": self.cmd_set_tile_crop,
@@ -222,14 +202,14 @@ class GridManager(ManagerBase):
             "is_reorder": self.is_reordered,
             "is_any_cell_sized": self.is_grid_sized,
             "is_cell_sized": self.is_grid_cell_sized,
-            "is_preallocate": lambda: self._grid_layout.preallocate,
-            "get_fixed_size": self.cmd_get_fixed_grid_size,
+            "is_preallocate": lambda: self._fixed.layout.preallocate,
+            "get_fixed_size": self._fixed.size_text,
             "can_fit_lines": self.is_grid_lines_fittable,
             "are_lines_moved": self.is_grid_lines_moved,
             "can_step_cell": self.is_grid_cell_steppable,
             "can_size_cell": self.is_grid_cell_sizable,
             "can_shape_cell": self.is_grid_cell_shapable,
-            "is_template": self.is_grid_template,
+            "is_template": self._fixed.is_template,
             "can_undo": self.can_undo,
             "can_redo": self.can_redo,
             "is_free": self.is_free,
@@ -303,7 +283,7 @@ class GridManager(ManagerBase):
     def _layout(self) -> Layout:
         if self._is_free:
             return self._free
-        return self._grid_layout if self._is_fixed else self._flow
+        return self._fixed.layout if self._is_fixed else self._flow
 
     @property
     def grid_dimensions(self):
@@ -312,7 +292,37 @@ class GridManager(ManagerBase):
 
     @property
     def _show_empties(self):
-        return self._is_fixed and self._grid_layout.shows_every_cell
+        return self._is_fixed and self._fixed.layout.shows_every_cell
+
+    @property
+    def fixed(self) -> FixedGrid:
+        """Its Fixed Grid, as it was last in other modes."""
+
+        return self._fixed
+
+    def turn_fixed(self) -> None:
+        """The mode made Fixed Grid, from any other."""
+
+        self._free.clear()
+        self._mode = GridMode.FIXED
+
+    def remember_closing(self, video_ids: list[str]) -> None:
+        """Videos about to be closed, to reopen: told while they are still
+        where they were."""
+
+        self._app.closed_videos.remember(
+            self._ctx.video_blocks.blocks_for_ids(video_ids)
+        )
+
+    def close_videos(self, video_ids: list[str]) -> None:
+        """Those there is no room for."""
+
+        self._app.video_blocks.remove_videos(video_ids)
+
+    def keep_order(self, video_ids: list[str]) -> None:
+        """The videos' order, for the modes that go by one."""
+
+        self._flow.ids = video_ids
 
     @property
     def tiles(self) -> FreeTiles:
@@ -355,13 +365,13 @@ class GridManager(ManagerBase):
             size=self._flow.size,
             video_order=list(self._flow.ids),
             sizes=self._flow.sized(),
-            rows=self._grid_layout.max_rows,
-            cols=self._grid_layout.max_cols,
-            preallocate=self._grid_layout.preallocate,
-            cells=list(self._grid_layout.cells),
-            col_weights=list(self._weights.cols),
-            row_weights=list(self._weights.rows),
-            line_weights=[list(weights) for weights in self._weights.lines],
+            rows=self._fixed.layout.max_rows,
+            cols=self._fixed.layout.max_cols,
+            preallocate=self._fixed.layout.preallocate,
+            cells=list(self._fixed.layout.cells),
+            col_weights=list(self.weights.cols),
+            row_weights=list(self.weights.rows),
+            line_weights=[list(weights) for weights in self.weights.lines],
             strip_share=self._strip_share,
             tiles=[
                 GridTile(video_id=video_id, box=list(box))
@@ -403,11 +413,8 @@ class GridManager(ManagerBase):
         self._flow.size = state.size
         self._flow.ids = list(state.video_order)
         self._flow.sizes = dict(state.sizes)
-        self._grid_layout.max_rows = max(1, state.rows)
-        self._grid_layout.max_cols = max(1, state.cols)
-        self._grid_layout.preallocate = state.preallocate
-        self._grid_layout.cells = [cell.model_copy() for cell in state.cells]
-        self._weights = Weights(
+        self._fixed.load(state)
+        self.weights = Weights(
             tuple(state.col_weights),
             tuple(state.row_weights),
             tuple(tuple(weights) for weights in state.line_weights),
@@ -436,15 +443,6 @@ class GridManager(ManagerBase):
         self._free.is_as_placed = state.is_tiles_as_placed
         self._tile_crop = state.tile_crop
         self._arranger.reset()
-
-        if self._is_fixed:
-            self._grid_layout.resize(
-                self._grid_layout.max_rows,
-                self._grid_layout.max_cols,
-                self._grid_layout.preallocate,
-            )
-            # one kept while every cell was shown, as Edit Grid does
-            self._grid_layout.compact_edges()
 
     # --- undo ---
 
@@ -538,9 +536,9 @@ class GridManager(ManagerBase):
         same_fixed = (
             mode == GridMode.FIXED
             and self._is_fixed
-            and self._grid_layout.max_rows == rows
-            and self._grid_layout.max_cols == cols
-            and self._grid_layout.preallocate == preallocate
+            and self._fixed.layout.max_rows == rows
+            and self._fixed.layout.max_cols == cols
+            and self._fixed.layout.preallocate == preallocate
         )
         same_flow = (
             mode != GridMode.FIXED
@@ -558,7 +556,7 @@ class GridManager(ManagerBase):
             return True
 
         if mode == GridMode.FIXED:
-            if not self._apply_fixed(rows, cols, preallocate):
+            if not self._fixed.apply(rows, cols, preallocate):
                 return False
             self._set_flow_options(config)
             return True
@@ -567,7 +565,7 @@ class GridManager(ManagerBase):
             self._make_tiled(mode, config)
             return True
 
-        if self._is_fixed and not self._leave_fixed():
+        if self._is_fixed and not self._fixed.leave():
             return False
         if self._is_free:
             self._leave_free()
@@ -610,7 +608,7 @@ class GridManager(ManagerBase):
     def _set_linked(self, is_linked: bool) -> None:
         # each row's own lines made one, where they are on average
         if is_linked and not self._flow.is_linked:
-            self._weights = self._flow.linked(self._weights)
+            self.weights = self._flow.linked(self.weights)
 
         self._flow.is_linked = is_linked
 
@@ -656,7 +654,7 @@ class GridManager(ManagerBase):
             cells,
             cols,
             rows,
-            self._weights,
+            self.weights,
             area.width(),
             area.height(),
             own={} if self._is_fixed else self._flow.own_lines(),
@@ -686,7 +684,7 @@ class GridManager(ManagerBase):
         if self._app.single_mode.is_on:
             self._strip_share = strip_share(weights)
         else:
-            self._weights = weights
+            self.weights = weights
         self._grid.invalidate()
 
     def is_grid_lines_moved(self) -> bool:
@@ -751,23 +749,7 @@ class GridManager(ManagerBase):
 
         if not self._is_fixed:
             return self._fit_flow_cells(self.shape_of)
-
-        cells = [
-            FitCell.at(
-                cell.row,
-                cell.col,
-                self.shape_of(cell.video_id),
-                cell.rowspan,
-                cell.colspan,
-            )
-            for cell in self._grid_layout.cells
-            if cell.video_id
-        ]
-        cells.extend(
-            FitCell.at(row, col, DEFAULT_SHAPE)
-            for row, col in self._grid_layout.empty_positions()
-        )
-        return cells
+        return self._fixed.fit_cells()
 
     def _fit_flow_cells(self, shape_of) -> list[FitCell]:
         # those of a line with lines of its own go between them, along it
@@ -785,16 +767,13 @@ class GridManager(ManagerBase):
             cells.append(FitCell(width, height, shape_of(video_id)))
         return cells
 
-    def grid_position_of(self, widget):
-        return self._empty_positions.get(widget)
-
     def get_cell_at(self, global_pos: QPoint) -> QWidget | None:
         # the one in front, where Free Tiles has one over another
         return topmost(
             widget
             for widget in (
                 *self._ctx.video_blocks,
-                *self._empty_cells,
+                *self._fixed.empty_cells,
                 self._info_label,
             )
             if widget.isVisible()
@@ -883,8 +862,8 @@ class GridManager(ManagerBase):
                 "Warning",
                 "Grid is full ({COLS}x{ROWS}). {COUNT} files were not added.",
             )
-            .replace("{COLS}", str(self._grid_layout.max_cols))
-            .replace("{ROWS}", str(self._grid_layout.max_rows))
+            .replace("{COLS}", str(self._fixed.layout.max_cols))
+            .replace("{ROWS}", str(self._fixed.layout.max_rows))
             .replace("{COUNT}", str(extra))
         )
         return kept
@@ -906,7 +885,7 @@ class GridManager(ManagerBase):
 
     def _set_grid_mode(self, mode):
         if mode == GridMode.FIXED:
-            self._ask_and_apply_fixed(include_preallocate=True)
+            self._fixed.ask_and_apply(include_preallocate=True)
             return
 
         if mode in TILED_MODES:
@@ -914,7 +893,7 @@ class GridManager(ManagerBase):
             PlaylistSettings().set("playlist/grid_mode", mode)
             return
 
-        if self._is_fixed and not self._leave_fixed():
+        if self._is_fixed and not self._fixed.leave():
             return
         if self._is_free:
             self._leave_free()
@@ -999,7 +978,7 @@ class GridManager(ManagerBase):
 
         if self._mode == GridMode.AUTO_SHAPES:
             return bool(self._flow.sized())
-        return self._is_fixed and bool(self._grid_layout.big_cells())
+        return self._is_fixed and self._fixed.is_any_sized()
 
     def cmd_reset_grid_sizes(self):
         """Every video back to its size: in a Fixed Grid, one cell each,
@@ -1012,8 +991,7 @@ class GridManager(ManagerBase):
             if self._mode == GridMode.AUTO_SHAPES:
                 self._flow.sizes = {}
             else:
-                for cell in self._grid_layout.big_cells():
-                    self._grid_layout.set_span(cell.video_id, 1, 1)
+                self._fixed.reset_sizes()
             self.layout_changed.emit()
 
     def is_grid_cell_sized(self, video_id: str | None = None) -> bool:
@@ -1025,41 +1003,18 @@ class GridManager(ManagerBase):
             return False
         if self._mode == GridMode.AUTO_SHAPES:
             return bool(self._flow.sizes.get(video_id))
-        return self._is_fixed and self._grid_layout.span_of(video_id) not in {
-            None,
-            (1, 1),
-        }
+        return self._is_fixed and self._fixed.is_sized(video_id)
 
     def cmd_reset_grid_cell_size(self, video_id: str | None = None):
         """A video, the active one by default, back to its size."""
 
         video_id = video_id or self._active_id()
-        if not self.is_grid_cell_sized(video_id):
+        if video_id is None or not self.is_grid_cell_sized(video_id):
             return
         if self._mode == GridMode.AUTO_SHAPES:
             self._set_shapes_size(video_id, 0)
         else:
-            self.cmd_set_grid_cell_span(video_id, 1, 1)
-
-    def cmd_get_fixed_grid_size(self):
-        return f"{self._grid_layout.max_cols}x{self._grid_layout.max_rows}"
-
-    def cmd_ask_fixed_grid_size(self):
-        with self.undoable():
-            self._ask_and_apply_fixed(include_preallocate=not self._is_fixed)
-
-    def cmd_switch_grid_preallocate(self):
-        if not self._is_fixed:
-            return
-
-        with self.undoable():
-            self._grid_layout.preallocate = not self._grid_layout.preallocate
-            if not self._grid_layout.preallocate:
-                self._grid_layout.compact_edges()
-            PlaylistSettings().set(
-                "playlist/grid_preallocate", self._grid_layout.preallocate
-            )
-            self.layout_changed.emit()
+            self._fixed.set_span(video_id, 1, 1)
 
     def cmd_shuffle_layout(self) -> None:
         with self.undoable():
@@ -1088,7 +1043,7 @@ class GridManager(ManagerBase):
             return len(self._flow.ids) > 1
         return (
             self._is_fixed
-            and self._grid_layout.max_rows * self._grid_layout.max_cols > 1
+            and self._fixed.layout.max_rows * self._fixed.layout.max_cols > 1
         )
 
     def is_grid_cell_shapable(self) -> bool:
@@ -1119,15 +1074,12 @@ class GridManager(ManagerBase):
             return False
         if self._mode == GridMode.AUTO_SHAPES:
             return self._shapes_size(step, video_id) is not None
-        rows, cols = CELL_STEPS[step]
-        return self._grid_layout.step_span(video_id, rows, cols) is not None
+        return self._fixed.can_step(step, video_id)
 
     def cmd_step_grid_cell(self, step: str, video_id: str | None = None):
         """A video's cell, the active one's by default, made a step bigger
-        or smaller (see CELL_STEPS), the videos in the way moved to make
-        room. Bigger, where there is no room for a row and a column more,
-        takes one of them (see GridLayout.steps). In Fit Shapes, its tile
-        made bigger or smaller (see FlowLayout.size_step)."""
+        or smaller (see FixedGrid.step); in Fit Shapes, its tile (see
+        FlowLayout.size_step)."""
 
         video_id = self._step_target(video_id)
         if video_id is None:
@@ -1139,12 +1091,7 @@ class GridManager(ManagerBase):
                 self._set_shapes_size(video_id, size)
             return
 
-        rows, cols = CELL_STEPS[step]
-        span = self._grid_layout.step_span(video_id, rows, cols)
-        if span is not None:
-            self._set_span(video_id, *span)
-        elif self._grid_layout.steps(video_id, rows, cols):
-            self._warn_no_room()
+        self._fixed.step(step, video_id)
 
     def _set_shapes_size(self, video_id: str, size: int):
         with self.undoable():
@@ -1155,260 +1102,13 @@ class GridManager(ManagerBase):
             self._flow.sizes = sizes
             self.layout_changed.emit()
 
-    def grid_cell_span(self, video_id: str) -> tuple[int, int] | None:
-        """How many rows and columns a video's cell covers."""
-
-        return self._grid_layout.span_of(video_id)
-
-    def grid_cell_room(self) -> tuple[int, int]:
-        """The rows and columns a cell can cover, at most."""
-
-        return self._grid_layout.max_rows, self._grid_layout.max_cols
-
-    def can_set_grid_cell_span(self, video_id: str, rowspan: int, colspan: int) -> bool:
-        return self._grid_layout.copy().set_span(video_id, rowspan, colspan)
-
-    def cmd_set_grid_cell_span(self, video_id: str, rowspan: int, colspan: int):
-        if self._grid_layout.span_of(video_id) == (rowspan, colspan):
-            return
-
-        if not self._set_span(video_id, rowspan, colspan):
-            self._warn_no_room()
-
-    def _warn_no_room(self):
-        self.warning.emit(
-            translate("Warning", "No room in the grid to make the cell bigger.")
-        )
-
-    def _set_span(self, video_id, rowspan, colspan) -> bool:
-        with self.undoable():
-            if not self._grid_layout.set_span(video_id, rowspan, colspan):
-                return False
-            self.layout_changed.emit()
-            return True
-
-    # --- the cells edited by hand (see GridEditManager) ---
-
-    def make_grid_fixed(self) -> bool:
-        """A Fixed Grid of the size the grid is now, the videos in their
-        order, to edit its cells."""
-
-        if self._is_fixed:
-            return True
-
-        cols, rows = self.grid_dimensions
-        with self.undoable():
-            if not self._apply_fixed(rows, cols, preallocate=False):
-                return False
-            self._keep_fixed(rows, cols)
-            PlaylistSettings().set("playlist/grid_preallocate", False)
-        return True
-
-    def _keep_fixed(self, rows: int, cols: int) -> None:
-        # the playlist's own values: a Fixed Grid of this size
-        session = PlaylistSettings()
-        session.set("playlist/grid_mode", GridMode.FIXED)
-        session.set("playlist/grid_rows", rows)
-        session.set("playlist/grid_cols", cols)
-
-    def set_grid_editing(self, is_editing: bool) -> None:
-        """Every cell of the Fixed Grid shown, as with Show All Cells, the
-        empty ones kept, while its cells are edited."""
-
-        if self._grid_layout.is_editing == is_editing:
-            return
-
-        self._grid_layout.is_editing = is_editing
-        if not is_editing:
-            self._grid_layout.compact_edges()
-        self.layout_changed.emit()
-
-    def can_place_grid_cell(
-        self, video_id: str, row: int, col: int, rowspan: int, colspan: int
-    ) -> bool:
-        return self._is_fixed and self._grid_layout.can_place(
-            video_id, row, col, rowspan, colspan
-        )
-
-    def cmd_place_grid_cell(
-        self, video_id: str, row: int, col: int, rowspan: int, colspan: int
-    ) -> bool:
-        """A video's cell moved or resized (see GridLayout.place)."""
-
-        if not self._is_fixed:
-            return False
-
-        with self.undoable():
-            if not self._grid_layout.place(video_id, row, col, rowspan, colspan):
-                return False
-            self.layout_changed.emit()
-            return True
-
-    def can_resize_fixed_grid(self, rows: int, cols: int) -> bool:
-        """Whether the Fixed Grid can have this size with no video closed:
-        those it cuts off go into its empty cells."""
-
-        if not self._is_fixed:
-            return False
-        if not (1 <= rows <= MAX_FIXED_SIZE and 1 <= cols <= MAX_FIXED_SIZE):
-            return False
-        return not self._grid_layout.copy().resize(rows, cols)
-
-    def cmd_resize_fixed_grid(self, rows: int, cols: int) -> bool:
-        if not self.can_resize_fixed_grid(rows, cols):
-            return False
-
-        with self.undoable():
-            self._grid_layout.resize(rows, cols)
-
-            session = PlaylistSettings()
-            session.set("playlist/grid_rows", rows)
-            session.set("playlist/grid_cols", cols)
-            self.layout_changed.emit()
-        return True
-
-    def is_grid_template(self, name: str) -> bool:
-        return self.is_grid_shaped_as(GRID_TEMPLATES[name])
-
-    def is_grid_shaped_as(self, template: GridTemplate) -> bool:
-        return self._is_fixed and self._grid_layout.is_template(template)
-
-    def grid_template_now(self) -> GridTemplate | None:
-        """The Fixed Grid there is as a template: its size and its big
-        cells, row by row. None for a grid that is not a Fixed Grid."""
-
-        if not self._is_fixed:
-            return None
-
-        big = sorted(
-            (c.row, c.col, c.rowspan, c.colspan) for c in self._grid_layout.big_cells()
-        )
-        return GridTemplate(
-            self._grid_layout.max_cols, self._grid_layout.max_rows, tuple(big)
-        )
-
-    def cmd_set_grid_template(self, name: str):
-        self.cmd_apply_grid_template(GRID_TEMPLATES[name])
-
-    def cmd_apply_grid_template(self, template: GridTemplate):
-        """A Fixed Grid with big cells, the videos put in it in their order,
-        the first in the first big cell."""
-
-        ordered = self._live_order()
-        capacity = len(template.places())
-        extra_ids = ordered[capacity:]
-        if extra_ids and not self._confirm_overflow(capacity, len(extra_ids)):
-            return
-
-        with self.undoable():
-            self._free.clear()
-            self._mode = GridMode.FIXED
-            self._grid_layout.apply_template(template, ordered[:capacity])
-            self._weights = EVEN
-            self._keep_fixed(template.rows, template.cols)
-
-            if extra_ids:
-                self._app.video_blocks.remove_videos(extra_ids)
-            else:
-                self.layout_changed.emit()
-
-    def _live_order(self) -> list[str]:
+    def live_order(self) -> list[str]:
         """The videos there are, in the order they are laid out in."""
 
         live_set = set(self._ctx.video_blocks.video_ids)
         ordered = [i for i in self._layout.order() if i in live_set]
         ordered.extend(i for i in self._ctx.video_blocks.video_ids if i not in ordered)
         return ordered
-
-    def _ask_and_apply_fixed(self, include_preallocate=True):
-        if self._is_fixed:
-            rows, cols = self._grid_layout.max_rows, self._grid_layout.max_cols
-            preallocate = self._grid_layout.preallocate
-        else:
-            dims = self.grid_dimensions
-            rows, cols = dims.rows, dims.cols
-            preallocate = False
-
-        result = QFixedGridSizeDialog.get_size(
-            parent=self.parent(),
-            rows=rows,
-            cols=cols,
-            preallocate=preallocate,
-            include_preallocate=include_preallocate,
-        )
-        if result is None:
-            return False
-
-        new_rows, new_cols, new_preallocate = result
-        if not self._apply_fixed(new_rows, new_cols, new_preallocate):
-            return False
-
-        self._keep_fixed(new_rows, new_cols)
-        if include_preallocate:
-            PlaylistSettings().set("playlist/grid_preallocate", new_preallocate)
-        return True
-
-    def _apply_fixed(self, rows, cols, preallocate) -> bool:
-        if self._is_fixed:
-            return self._resize_fixed(rows, cols, preallocate)
-
-        ordered = self._live_order()
-        extra_ids = ordered[rows * cols :]
-        keep_ids = ordered[: rows * cols]
-        if extra_ids and not self._confirm_overflow(rows * cols, len(extra_ids)):
-            return False
-
-        # where they were, while they are there
-        self._app.closed_videos.remember(
-            self._ctx.video_blocks.blocks_for_ids(extra_ids)
-        )
-
-        self._free.clear()
-        self._mode = GridMode.FIXED
-        self._grid_layout.max_rows = rows
-        self._grid_layout.max_cols = cols
-        self._grid_layout.preallocate = preallocate
-        self._grid_layout.pack_flow(keep_ids)
-        if extra_ids:
-            self._app.video_blocks.remove_videos(extra_ids)
-            return True
-
-        self.layout_changed.emit()
-        return True
-
-    def _resize_fixed(self, rows, cols, preallocate) -> bool:
-        snapshot = self._grid_layout.copy()
-        leftover = self._grid_layout.resize(rows, cols, preallocate)
-
-        if leftover:
-            if not self._confirm_overflow(rows * cols, len(leftover)):
-                self._grid_layout = snapshot
-                return False
-            self._app.closed_videos.remember(
-                self._ctx.video_blocks.blocks_for_ids(leftover)
-            )
-            self._app.video_blocks.remove_videos(leftover)
-            return True
-
-        self.layout_changed.emit()
-        return True
-
-    def _leave_fixed(self):
-        holes = self._grid_layout.empty_positions(preallocate=False)
-        if holes and self._ctx.video_blocks:
-            is_removed = QCustomMessageBox.confirm(
-                self.parent(),
-                translate("Dialog - Set grid size", "Set grid size", "Header"),
-                translate("Dialog - Set grid size", "Remove the empty cells?"),
-                translate("Dialog - Set grid size", "Remove"),
-                info=translate("Dialog - Set grid size", "Videos keep their order."),
-            )
-            if not is_removed:
-                return False
-
-        self._flow.ids = self._grid_layout.order()
-        self._grid_layout.cells = []
-        return True
 
     # --- Free Tiles ---
 
@@ -1421,8 +1121,8 @@ class GridManager(ManagerBase):
 
         if self._is_fixed:
             # its empty cells kept as room on the page
-            self._flow.ids = self._grid_layout.order()
-            self._grid_layout.cells = []
+            self._flow.ids = self._fixed.layout.order()
+            self._fixed.layout.cells = []
 
         self._mode = GridMode.FREE
         self._free.tiles = dict(cells)
@@ -1471,12 +1171,12 @@ class GridManager(ManagerBase):
         if self._is_fixed:
             cells = [
                 (cell.video_id, box)
-                for cell, box in self._grid_layout.boxes(self._weights)
+                for cell, box in self._fixed.layout.boxes(self.weights)
             ]
         else:
             shapes = {vb.video_id: vb.picture_shape for vb in self._ctx.video_blocks}
             self._flow.fit_to(width, height, shapes)
-            cells = self._flow.boxes(self._weights)
+            cells = self._flow.boxes(self.weights)
 
         return [(video_id, box) for video_id, box in cells if video_id in live]
 
@@ -1589,21 +1289,6 @@ class GridManager(ManagerBase):
                 vb.overlay.set_covered(QRegion())
         self._cut = cut
 
-    def _confirm_overflow(self, capacity, count) -> bool:
-        return QCustomMessageBox.confirm(
-            self.parent(),
-            translate("Dialog - Set grid size", "Set grid size", "Header"),
-            translate("Dialog - Set grid size", "Close {COUNT} videos?").format(
-                COUNT=count_txt(count)
-            ),
-            translate("Dialog - Set grid size", "Close Videos"),
-            info=translate(
-                "Dialog - Set grid size", "This grid holds {CAPACITY} videos."
-            ).format(CAPACITY=count_txt(capacity)),
-            is_destructive=True,
-            icon=QMessageBox.Icon.Warning,
-        )
-
     def _reconcile_layout(self):
         live_set = set(self._ctx.video_blocks.video_ids)
         gone = [i for i in self._layout.order() if i not in live_set]
@@ -1621,7 +1306,7 @@ class GridManager(ManagerBase):
 
         leftover = self._layout.add(new_ids)
         if self._is_fixed:
-            self._grid_layout.compact_edges()
+            self._fixed.layout.compact_edges()
         if leftover:
             self._app.video_blocks.remove_videos(leftover)
 
@@ -1639,7 +1324,7 @@ class GridManager(ManagerBase):
         row, col = None, None
         # Empty cells have no id; only then ask the view for coordinates.
         if dst is not None and dst_id is None:
-            pos = self.grid_position_of(dst)
+            pos = self._fixed.position_of_empty(dst)
             if pos is not None:
                 row, col = pos
 
@@ -1753,9 +1438,7 @@ class GridManager(ManagerBase):
                 return None
             return self._free.place_of(video_id, *self.area_size())
         if self._is_fixed:
-            return next(
-                (c for c in self._grid_layout.cells if c.video_id == video_id), None
-            )
+            return self._fixed.place_of(video_id)
         if video_id in self._flow.ids:
             return self._flow.ids.index(video_id)
         return None
@@ -1805,11 +1488,7 @@ class GridManager(ManagerBase):
             return
 
         if self._is_fixed:
-            if isinstance(place, GridCell) and self._grid_layout.put_back(
-                place.model_copy(update={"video_id": video_id})
-            ):
-                return
-            self._grid_layout.add([video_id])
+            self._fixed.put_back(video_id, place)
             return
 
         if isinstance(place, int):
@@ -1847,7 +1526,7 @@ class GridManager(ManagerBase):
             self.layout_changed.emit()
             return
 
-        for empty in self._empty_cells:
+        for empty in self._fixed.empty_cells:
             empty.hide()
 
         strip = self._strip_videos()
@@ -1983,13 +1662,13 @@ class GridManager(ManagerBase):
 
         with self.slow_ui_operation():
             self._info_label.hide()
-            self._discard_empty_cells()
+            self._fixed.discard_empty_cells()
 
             if not self._ctx.video_blocks and not self._show_empties:
                 widgets = self._grid.set_cells([(self._info_label, FULL_BOX)])
             elif self._is_fixed:
-                self._add_empty_cells()
-                widgets = [widget for widget, _box in self._fixed_cells()]
+                self._fixed.add_empty_cells()
+                widgets = [widget for widget, _box in self._fixed.cells()]
                 self._grid.set_widgets(widgets)
                 self._grid.set_place(self._place_fixed)
             elif self._is_free:
@@ -2006,13 +1685,6 @@ class GridManager(ManagerBase):
 
             self._sync_visibility(widgets)
             self._sync_cell_sizable()
-
-    def _discard_empty_cells(self):
-        for empty in self._empty_cells:
-            empty.hide()
-            empty.deleteLater()
-        self._empty_cells = []
-        self._empty_positions = {}
 
     def _sync_visibility(self, placed):
         placed_set = set(placed)
@@ -2043,34 +1715,11 @@ class GridManager(ManagerBase):
 
     def _place_fixed(self, _width, _height):
         # the lines between the cells go where they are moved to, as they are
-        return self._fixed_cells()
-
-    def _add_empty_cells(self):
-        """An empty cell for each place in the grid no video covers."""
-
-        for position in self._grid_layout.empty_positions():
-            empty = EmptyCell(parent=self.parent())
-            self._empty_cells.append(empty)
-            self._empty_positions[empty] = position
-
-    def _fixed_cells(self):
-        cols, rows = self._grid_layout.displayed_size()
-
-        cells = []
-        for cell, box in self._grid_layout.boxes(self._weights):
-            vb = self._ctx.video_blocks.by_video_id(cell.video_id)
-            if vb is not None:
-                cells.append((vb, box))
-
-        for empty in self._empty_cells:
-            row, col = self._empty_positions[empty]
-            cells.append((empty, grid_box(row, col, rows, cols, weights=self._weights)))
-
-        return cells
+        return self._fixed.cells()
 
     def _flow_cells(self):
         cells = []
-        for video_id, box in self._flow.boxes(self._weights):
+        for video_id, box in self._flow.boxes(self.weights):
             vb = self._ctx.video_blocks.by_video_id(video_id)
             if vb is not None:
                 cells.append((vb, box))
