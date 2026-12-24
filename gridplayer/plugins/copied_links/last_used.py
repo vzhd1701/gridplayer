@@ -8,6 +8,10 @@ from pathlib import Path
 
 from gridplayer.utils.held_file import HeldFile, is_held_elsewhere
 
+# another player looks whether a file is held by holding it for a moment, and
+# takes it away: one just made can be caught before this player holds it
+HOLD_TIMEOUT_S = 0.5
+
 
 class LastUsed:
     """A file of this player's own in a folder they share, held while it takes
@@ -16,17 +20,25 @@ class LastUsed:
     def __init__(self, folder: Path):
         self._folder = folder
         self._file = HeldFile(folder / uuid.uuid4().hex)
+        self._is_on = False
 
     def start(self) -> None:
+        self._is_on = True
+
         # where nothing can be written, each is as good as the only one
         with contextlib.suppress(OSError):
             self._folder.mkdir(parents=True, exist_ok=True)
-            self._file.try_hold()
+            self._file.hold(HOLD_TIMEOUT_S)
 
     def stop(self) -> None:
+        self._is_on = False
         self._file.let_go(remove=True)
 
     def used(self) -> None:
+        # it couldn't be held before
+        if self._is_on and not self._file.is_held:
+            self.start()
+
         with contextlib.suppress(OSError):
             os.utime(self._file.path)
 

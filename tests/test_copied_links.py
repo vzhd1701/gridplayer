@@ -3,6 +3,7 @@ players open takes it, and when it's opened."""
 
 import os
 import sys
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -10,6 +11,7 @@ import pytest
 from PyQt6.QtCore import QMimeData, QObject, QSettings, Qt, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.plugins.copied_links import last_used as last_used_module
 from gridplayer.plugins.copied_links import manager as manager_module
 from gridplayer.plugins.copied_links import paths as paths_module
 from gridplayer.plugins.copied_links.last_used import LastUsed
@@ -181,6 +183,43 @@ class TestWhichPlayerTakesIt:
 
         assert player.is_this()
         player.stop()
+
+    @pytest.mark.parametrize("is_let_go_in_time", [True, False])
+    def test_another_looked_at_its_file_as_it_was_made(
+        self, players, tmp_path, monkeypatch, is_let_go_in_time
+    ):
+        """Held by the other for that moment, and then taken away."""
+
+        monkeypatch.setattr(last_used_module, "HOLD_TIMEOUT_S", 0.3)
+        first, _second = players
+        late = LastUsed(tmp_path / "players")
+        looking = HeldFile(late._file.path)
+        assert looking.try_hold()
+
+        def look_away():
+            looking.let_go(remove=True)
+
+        if is_let_go_in_time:
+            looking_away = threading.Timer(0.05, look_away)
+            looking_away.start()
+            late.start()
+            looking_away.join()
+        else:
+            late.start()
+            look_away()
+            late.used()
+
+        assert late.is_this()
+        assert not first.is_this()
+        late.stop()
+
+    def test_switched_off_it_is_not_held_by_being_used(self, players):
+        first, second = players
+        second.stop()
+
+        second.used()
+
+        assert first.is_this()
 
     def test_its_file_goes_with_it(self, tmp_path):
         player = LastUsed(tmp_path / "players")

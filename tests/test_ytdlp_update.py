@@ -4,10 +4,12 @@ import json
 import os
 import socket
 import sys
+import threading
 import time
 import zipfile
 from http import HTTPStatus
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -720,6 +722,25 @@ class TestInUseElsewhere:
         finally:
             ours.let_go()
             running.let_go()
+
+    def test_marked_though_another_looks_as_it_is_made(self, root, monkeypatch):
+        """Held by the other for that moment, and then taken away."""
+
+        folder = root / "2026.12.6"
+        folder.mkdir(parents=True)
+        monkeypatch.setattr(u, "is_in_use", lambda _folder: False)
+        monkeypatch.setattr(u.uuid, "uuid4", lambda: SimpleNamespace(hex="ours"))
+        looking = HeldFile(folder / u.IN_USE_LOCK.format(id="ours"))
+        assert looking.try_hold()
+        look_away = threading.Timer(0.05, looking.let_go, kwargs={"remove": True})
+        look_away.start()
+
+        ours = u.hold_in_use(folder)
+        look_away.join()
+
+        assert ours.is_held
+        assert ours.path.exists()
+        ours.let_go()
 
 
 class TestTake:

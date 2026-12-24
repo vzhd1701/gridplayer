@@ -100,6 +100,8 @@ LOCK_FILE = "lock"
 # one, updating, leaves the folder be
 IN_USE_LOCK = "in_use.{id}.lock"
 IN_USE_LOCKS = "in_use.*.lock"
+# how long to wait for a marker of ours that another is looking at
+MARKER_WAIT_S = 0.5
 # how long a change waits for another GridPlayer's: theirs take a moment
 LOCK_WAIT_S = 30
 
@@ -1014,7 +1016,9 @@ def hold_in_use(folder: Path) -> HeldFile:
 
     # named by no process id: the Flatpak's sandbox gives every run the same
     marker = HeldFile(folder / IN_USE_LOCK.format(id=uuid.uuid4().hex))
-    marker.try_hold()
+    # another GridPlayer looks whether one is held by holding it for a moment, and
+    # takes it away: ours can be caught before it is held
+    marker.hold(MARKER_WAIT_S)
 
     return marker
 
