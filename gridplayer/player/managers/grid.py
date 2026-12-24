@@ -1,12 +1,10 @@
 import contextlib
-import dataclasses
-import math
 import random
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable
 from typing import NamedTuple
 
 from PyQt6 import sip
-from PyQt6.QtCore import QPoint, QRect, QTimer, pyqtSignal
+from PyQt6.QtCore import QPoint, QRect, pyqtSignal
 from PyQt6.QtGui import QRegion
 from PyQt6.QtWidgets import QMessageBox, QWidget
 
@@ -25,6 +23,7 @@ from gridplayer.params.static import (
     TileResize,
 )
 from gridplayer.player.managers.base import ManagerBase
+from gridplayer.player.managers.tile_arranger import TileArranger
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.drop_zone import DropZone
@@ -40,16 +39,9 @@ from gridplayer.utils.layout import (
     Weights,
     grid_box,
 )
-from gridplayer.utils.layout.arrange import (
-    ArrangeCache,
-    arrange_around,
-    arrange_giving,
-    given_rect,
-)
 from gridplayer.utils.layout.flow_layout import DEFAULT_SHAPE
 from gridplayer.utils.layout.free_tiles import FreeTiles, Rect, TilePlace
 from gridplayer.utils.layout.lines import (
-    MIN_CELL,
     FitCell,
     GridLines,
     MovableLines,
@@ -111,66 +103,13 @@ def _flow_mode(mode: GridMode) -> FlowMode:
     return FlowMode.ROWS
 
 
-# in ms: shapes that come in, or the window resized, within this of each
-# other, arranged for once (Mosaic, or the tiles as Arrange left them)
-ARRANGE_DELAY = 200
-
-
-# in Mosaic, the others are arranged around where a held tile would land
-# once that is this share of a tile's side from where they were last
-# arranged around, or has stayed put for this long, in ms: not as it goes,
-# pixel by pixel
-LIVE_STEP = 0.35
-LIVE_REST = 110
-
-# in pixels, how much bigger or smaller a tile held must be put down to be
-# sized by hand, not only moved: in Mosaic, then locked at that size
-SIZED_BY = 0.5
-
-# how near an edge of the window a tile moved must be let go of to land
-# against it, as a share of a tile's side (see TilePull)
-TILE_PULL_REACH = {TilePull.OFF: 0.0, TilePull.NEAR: 0.5, TilePull.FAR: 0.75}
-
-# a rect in an area of a size: its width and height
-_Placed = tuple[Rect, float, float]
-
-
-@dataclasses.dataclass
-class _Holding:
-    """A tile held in Mosaic, in the change going on: it goes where the
-    hand has it, the others arranged around where it would land, a step at
-    a time (see GridManager._arrange_live)."""
-
-    video_id: str
-    # the others where they were at its start, read there (see _read_at)
-    start: dict[str, Box]
-    # the landing the others were last arranged around, and where that
-    # leaves the tile: over room none of them took (see _stretched_to_edges)
-    arranged: tuple[_Placed, Rect]
-    # where it was at the start: the same size, it was moved; not, sized
-    start_rect: Rect
-    # in Mosaic, locked, how much bigger or smaller it was shown than its
-    # home at the start (see GridManager._gives)
-    give: float = 1.0
-    cache: ArrangeCache = dataclasses.field(default_factory=ArrangeCache)
-    # whether the others had room around it, the last time they were
-    # arranged
-    has_room: bool = True
-    # where it would land, let go of now (see GridManager._landing)
-    landing: _Placed | None = None
-
-
-def _as_boxes(rects: Mapping[str, Rect], width: float, height: float) -> dict[str, Box]:
-    return {i: rect.as_box(width, height) for i, rect in rects.items()}
-
-
 class GridManager(ManagerBase):
     name = "grid"
 
     warning = pyqtSignal(str)
     layout_changed = pyqtSignal()
     # in Mosaic, the others arranged around a tile held still (see
-    # _settle_rested)
+    # TileArranger)
     tiles_settled = pyqtSignal()
     # what there is to undo or redo
     undo_changed = pyqtSignal()
@@ -210,32 +149,11 @@ class GridManager(ManagerBase):
 
         # in Free Tiles, the tiles placed by hand
         self._free = FreeTiles(resize=Settings().get("playlist/tile_resize"))
-        self._free.shape_of = self._shape_of
-        # the videos given tiles before their shapes were known, and whether
-        # the tiles are still as Arrange left them (see _fit_tiles_to_shapes)
-        self._unshaped: set[str] = set()
-        self._is_arranged = False
+        self._free.shape_of = self.shape_of
         # how much of each picture Arrange Tiles may cut to fill the room,
         # in percent
         self._tile_crop: int = Settings().get("playlist/tile_crop")
-        # in Mosaic, the tile moved or sized by hand in the change going on
-        # (see set_free_tiles)
-        self._holding: _Holding | None = None
-        # the size of the area the tiles were last arranged in
-        self._arranged_at: tuple[int, int] | None = None
-        # how they were arranged as the window is resized (see _place_free)
-        self._resize_cache: ArrangeCache | None = None
-        # in Mosaic, how much bigger or smaller each locked tile was made
-        # the last time, and where it was put then (see _arranged_giving)
-        self._gives: dict[str, tuple[tuple, float]] = {}
-        self._arrange_timer = QTimer(self)
-        self._arrange_timer.setSingleShot(True)
-        self._arrange_timer.setInterval(ARRANGE_DELAY)
-        self._arrange_timer.timeout.connect(self._arrange_due)
-        self._rest_timer = QTimer(self)
-        self._rest_timer.setSingleShot(True)
-        self._rest_timer.setInterval(LIVE_REST)
-        self._rest_timer.timeout.connect(self._settle_rested)
+        self._arranger = TileArranger(self, self._free, self._ctx)
 
         # the last lines fit_weights found, and for what: asked for each
         # time the menu is made, to say whether fitting would change them
@@ -425,12 +343,6 @@ class GridManager(ManagerBase):
         return self._mode == GridMode.MOSAIC
 
     @property
-    def _is_kept_arranged(self) -> bool:
-        # arranged again as shapes come in, the window is resized, or how
-        # they are arranged changes: in Mosaic, or as Arrange left them
-        return self._is_mosaic or (self._is_free and self._is_arranged)
-
-    @property
     def _layout(self) -> Layout:
         if self._is_free:
             return self._free
@@ -444,6 +356,11 @@ class GridManager(ManagerBase):
     @property
     def _show_empties(self):
         return self._is_fixed and self._grid_layout.shows_every_cell
+
+    def lay_out_again(self) -> None:
+        """The cells there are placed again, where the grid now has them."""
+
+        self._grid.invalidate()
 
     @contextlib.contextmanager
     def slow_ui_operation(self):
@@ -541,17 +458,10 @@ class GridManager(ManagerBase):
         for video_id in self._free.locked - self._free.homes.keys():
             # where it is on the page
             self._free.set_home_here(video_id)
-        # what was worked out for the tiles as they were
-        self._resize_cache = None
-        self._gives = {}
         self._free.resize = state.tile_resize
         self._free.is_as_placed = state.is_tiles_as_placed
         self._tile_crop = state.tile_crop
-        self._is_arranged = False
-        # as arranged on their page: in Mosaic, arranged anew for another
-        # size (see _place_free)
-        area = self._area_size()
-        self._arranged_at = area if self._free.is_page_size(*area) else None
+        self._arranger.reset()
 
         if self._is_fixed:
             self._grid_layout.resize(
@@ -578,20 +488,24 @@ class GridManager(ManagerBase):
 
         self._change_start = self._started()
 
+    def is_changing(self) -> bool:
+        """Whether a change made over time is going on."""
+
+        return self._change_start is not None
+
     def end_grid_change(self) -> None:
         if self._change_start is not None:
-            if self._holding is not None:
-                self._arrange_after_hand(self._holding)
+            self._arranger.put_down()
             self._remember(self._change_start)
             self._change_start = None
-        self._let_go()
+        self._arranger.let_go()
 
     def cancel_grid_change(self) -> None:
         """The change made over time put back: the grid as it was at its
         start, with nothing to undo."""
 
         start, self._change_start = self._change_start, None
-        self._let_go()
+        self._arranger.let_go()
         if start is None:
             return
 
@@ -753,15 +667,15 @@ class GridManager(ManagerBase):
 
         self._tile_crop = crop
         self._flow.is_reordered = is_reordered
-        if self._is_kept_arranged:
-            self._arrange()
+        if self._arranger.is_kept_arranged:
+            self._arranger.arrange()
             self._grid.invalidate()
 
     def _set_tile_resize(self, resize: TileResize) -> None:
         if resize == self._free.resize:
             return
 
-        self._free.set_resize(resize, *self._area_size())
+        self._free.set_resize(resize, *self.area_size())
         self._grid.invalidate()
 
     def _set_linked(self, is_linked: bool) -> None:
@@ -891,14 +805,14 @@ class GridManager(ManagerBase):
         with self._undoable():
             self.set_grid_weights(EVEN)
 
-    def _shape_of(self, video_id: str) -> float:
+    def shape_of(self, video_id: str) -> float:
         """A video's shape: DEFAULT_SHAPE while it has no picture yet, or
         if it has none at all."""
 
         block = self._ctx.video_blocks.by_video_id(video_id)
         return (block and block.picture_shape) or DEFAULT_SHAPE
 
-    def _is_shape_known(self, video_id: str) -> bool:
+    def is_shape_known(self, video_id: str) -> bool:
         block = self._ctx.video_blocks.by_video_id(video_id)
         return bool(block and block.picture_shape)
 
@@ -907,13 +821,13 @@ class GridManager(ManagerBase):
         no picture yet, or with none at all, is taken to be DEFAULT_SHAPE."""
 
         if not self._is_fixed:
-            return self._fit_flow_cells(self._shape_of)
+            return self._fit_flow_cells(self.shape_of)
 
         cells = [
             FitCell.at(
                 cell.row,
                 cell.col,
-                self._shape_of(cell.video_id),
+                self.shape_of(cell.video_id),
                 cell.rowspan,
                 cell.colspan,
             )
@@ -989,58 +903,15 @@ class GridManager(ManagerBase):
             return True
 
         new = [f"new {index}" for index in range(count)]
-        if self._is_kept_arranged:
-            if self._keeps_locked_tiles(new):
+        if self._arranger.is_kept_arranged:
+            if self._arranger.keeps_locked(new):
                 return True
-        elif not self._free.filled(*self._area_size()).add(new):
+        elif not self._free.filled(*self.area_size()).add(new):
             return True
 
         return self._ask_to_arrange(
             translate("Dialog - Free Tiles", "No room for the new videos.")
         )
-
-    def _keeps_locked_tiles(self, new: list[str]) -> bool:
-        """Whether all tiles arranged anew with these new videos, of the
-        usual shape as theirs is not known yet, leave the locked tiles
-        where they are: there is room left around them, in Mosaic once
-        they give a little as they would (see _arranged)."""
-
-        locked = self._locked()
-        if not locked:
-            return True
-
-        width, height = self._area_size()
-        rects = self._free.filled(width, height).rects(width, height)
-        if self._is_mosaic:
-            rects.update(self._free.home_rects(locked, width, height))
-        walls = {i: rect for i, rect in rects.items() if i in locked}
-        ids, at, shapes, crop = self._to_arrange(walls, rects, width, height)
-        is_reordered = self._flow.is_reordered
-
-        if self._is_mosaic:
-            arranged = arrange_giving(
-                width,
-                height,
-                walls,
-                ids + new,
-                at,
-                shapes,
-                crop,
-                is_reordered,
-                gives=self._gives_of(walls),
-            )
-        else:
-            arranged = arrange_around(
-                width,
-                height,
-                list(walls.values()),
-                ids + new,
-                at,
-                shapes,
-                crop,
-                is_reordered,
-            )
-        return arranged is not None
 
     def _ask_to_arrange(self, text: str) -> bool:
         """Whether to arrange all tiles anew. Don't ask again, ticked as
@@ -1262,8 +1133,8 @@ class GridManager(ManagerBase):
             self._layout.shuffle()
             if self._is_mosaic:
                 # the tiles traded: arranged in the order they now are in
-                self._stop_reordering()
-                self._arrange()
+                self.stop_reordering()
+                self._arranger.arrange()
                 self._grid.invalidate()
             self.layout_changed.emit()
 
@@ -1612,7 +1483,7 @@ class GridManager(ManagerBase):
         """Free Tiles, each video's tile where its cell is now, on a page
         the size of the area: nothing moves, until it is moved by hand."""
 
-        width, height = self._area_size()
+        width, height = self.area_size()
         cells = self._cells_now(width, height)
 
         if self._is_fixed:
@@ -1623,7 +1494,7 @@ class GridManager(ManagerBase):
         self._mode = GridMode.FREE
         self._free.tiles = dict(cells)
         self._free.set_page(width, height)
-        self._is_arranged = False
+        self._arranger.is_arranged = False
 
     def _make_tiled(self, mode: GridMode, config: GridState | None = None) -> None:
         """Free Tiles or Mosaic, the tiles where the cells are, or the
@@ -1637,12 +1508,12 @@ class GridManager(ManagerBase):
         is_arranging = mode == GridMode.MOSAIC and not self._is_mosaic
         if is_arranging:
             # arranged once, below, by the new options
-            self._is_arranged = False
+            self._arranger.is_arranged = False
         if config is not None:
             self._set_flow_options(config)
         self._mode = mode
         if is_arranging:
-            self._arrange()
+            self._arranger.arrange()
             self._grid.invalidate()
         self.layout_changed.emit()
 
@@ -1652,7 +1523,7 @@ class GridManager(ManagerBase):
         self._flow.ids = self._free.order()
         self._free.clear()
 
-    def _area_size(self) -> tuple[int, int]:
+    def area_size(self) -> tuple[int, int]:
         area = self._grid.geometry()
         if area.isEmpty():
             area = self.parent().rect()
@@ -1688,7 +1559,7 @@ class GridManager(ManagerBase):
             return
 
         with self._undoable():
-            self._arrange()
+            self._arranger.arrange()
             self.layout_changed.emit()
 
     def cmd_fit_tiles_to_window(self) -> None:
@@ -1700,335 +1571,18 @@ class GridManager(ManagerBase):
             return
 
         with self._undoable():
-            self._free.fill(*self._area_size())
+            self._free.fill(*self.area_size())
             self._free.fit_to_page()
-            self._is_arranged = False
+            self._arranger.is_arranged = False
             self._grid.invalidate()
             self.layout_changed.emit()
 
-    def _arrange(
-        self,
-        is_reordered: bool | None = None,
-        cache: ArrangeCache | None = None,
-        is_resizing: bool = False,
-    ) -> None:
-        boxes = self._arranged(is_reordered, cache, is_resizing)
-        if boxes is None:
-            return
-
-        self._free.arrange(boxes.items())
-        self._arranged_now()
-
-    def _arranged_now(self) -> None:
-        # the tiles as Arrange left them, or Mosaic
-        self._unshaped = {i for i in self._free.tiles if not self._is_shape_known(i)}
-        self._is_arranged = True
-        self._arranged_at = self._area_size()
-
-    def _arranged(
-        self,
-        is_reordered: bool | None = None,
-        cache: ArrangeCache | None = None,
-        is_resizing: bool = False,
-    ) -> dict[str, Box] | None:
-        """Where Arrange Tiles puts the tiles now, as shares of the area
-        (see cmd_arrange_tiles); None if there is no room for them. While
-        a tile is held, the others read as if where they were at the start
-        (see _Holding). Reordered as Reorder to Fit is, unless told. In
-        Mosaic, the locked tiles give a little where that closes a gap
-        (see _arranged_giving); as the window is being resized, as much as
-        they gave, looked at again once it is done."""
-
-        width, height = self._area_size()
-        self._free.fill(width, height)
-        if is_reordered is None:
-            is_reordered = self._flow.is_reordered
-        rects = self._free.rects(width, height)
-        if self._is_mosaic:
-            # the locked tiles where they were put, made bigger or smaller
-            # from there: not from where the last size had them, each
-            # resize back and forth leaving them smaller
-            rects.update(self._free.home_rects(self._locked(), width, height))
-
-        # around the locked tiles; with no room left by them, all of them
-        for walls in (self._locked_rects(rects), {}):
-            if self._is_mosaic and walls:
-                boxes = self._arranged_giving(
-                    walls, rects, width, height, is_reordered, cache, is_resizing
-                )
-            else:
-                boxes = self._arranged_around(
-                    walls, rects, width, height, is_reordered, cache
-                )
-                if boxes is not None:
-                    boxes.update(_as_boxes(walls, width, height))
-            if boxes is not None:
-                return boxes
-        return None
-
-    def _arranged_giving(
-        self,
-        walls: Mapping[str, Rect],
-        rects: Mapping[str, Rect],
-        width: float,
-        height: float,
-        is_reordered: bool,
-        cache: ArrangeCache | None,
-        is_kept: bool,
-    ) -> dict[str, Box] | None:
-        """Mosaic: the others arranged around the locked tiles, each made
-        a little bigger or smaller where that closes a gap (see
-        arrange_giving): from where it was put, not from where the last size
-        had it, so that it is back as it was put once that closes as much.
-        How much it gave is kept while it is where it was put. The locked
-        tiles' boxes too, as given."""
-
-        found = arrange_giving(
-            width,
-            height,
-            walls,
-            *self._to_arrange(walls, rects, width, height),
-            is_reordered,
-            cache,
-            self._gives_of(walls),
-            is_kept,
-        )
-        if found is None:
-            return None
-        boxes, given, scales = found
-        self._gives = {
-            i: (self._free.homes.get(i), scale) for i, scale in scales.items()
-        }
-        return {**boxes, **_as_boxes(given, width, height)}
-
-    def _gives_of(self, walls: Mapping[str, Rect]) -> dict[str, float]:
-        # how much each locked tile gave the last time, while it is where
-        # it was put then
-        return {
-            i: scale
-            for i, (home, scale) in self._gives.items()
-            if i in walls and home == self._free.homes.get(i)
-        }
-
-    def _locked_rects(self, rects: Mapping[str, Rect]) -> dict[str, Rect]:
-        # in Mosaic, a locked tile held is moved by hand, not in the way
-        locked = self._locked()
-        return {i: rect for i, rect in rects.items() if i in locked}
-
-    def _locked(self) -> set[str]:
-        held = self._holding.video_id if self._holding is not None else None
-        return self._free.locked - {held}
-
-    def _arranged_around(
-        self,
-        walls: Mapping[str, Rect],
-        rects: Mapping[str, Rect],
-        width: float,
-        height: float,
-        is_reordered: bool,
-        cache: ArrangeCache | None = None,
-    ) -> dict[str, Box] | None:
-        # the tiles but the walls, arranged around those (see arrange_around)
-        return arrange_around(
-            width,
-            height,
-            list(walls.values()),
-            *self._to_arrange(walls, rects, width, height),
-            is_reordered,
-            cache,
-        )
-
-    def _to_arrange(
-        self,
-        walls: Mapping[str, Rect],
-        rects: Mapping[str, Rect],
-        width: float,
-        height: float,
-    ) -> tuple[list[str], dict[str, Rect], dict[str, float], int]:
-        # what arranging the tiles but the walls takes: their videos, where
-        # they are read in their order, their shapes and the crop limit
-        ids = [i for i in self._ctx.video_blocks.video_ids if i not in walls]
-        return (
-            ids,
-            self._read_at(rects, width, height),
-            {i: self._shape_of(i) for i in ids},
-            self._tile_crop,
-        )
-
-    def _read_at(
-        self, rects: Mapping[str, Rect], width: float, height: float
-    ) -> dict[str, Rect]:
-        # where the tiles are read in their order: while one is held, the
-        # others where they were at the start
-        at = dict(rects)
-        if self._holding is not None:
-            area = Rect(0, 0, width, height)
-            at.update(
-                (i, Rect.of_box(box, area))
-                for i, box in self._holding.start.items()
-                if i in at
-            )
-        return at
-
-    def _arrange_live(self, is_pulled: bool) -> None:
-        """Mosaic: the tile held goes where it is moved or sized to. The
-        others are arranged around where it would land (see _landing), as
-        around a locked one: not as it goes, but once that is a step from
-        where they were last arranged around, or has stayed put a moment
-        (see _settle). In between they stay as they are."""
-
-        holding = self._holding
-        width, height = self._area_size()
-        self._free.fill(width, height)
-        rects = self._free.rects(width, height)
-
-        put = rects[holding.video_id]
-        landing = (self._landing(put, rects, width, height, is_pulled), width, height)
-        holding.landing = landing
-        if landing == holding.arranged[0]:
-            self._rest_timer.stop()
-        elif self._is_step(landing, holding.arranged[0]):
-            if self._settle(holding):
-                self._glide(holding.video_id)
-        else:
-            self._rest_timer.start()
-
-    def _landing(
-        self,
-        put: Rect,
-        rects: Mapping[str, Rect],
-        width: float,
-        height: float,
-        is_pulled: bool,
-    ) -> Rect:
-        """Where a tile held at put would land, let go of. One to be pulled
-        (moved by the mouse, not sized) lands against each edge of the
-        window it is nearer than Pull to Edge has it (see TILE_PULL_REACH):
-        a strip that thin would have the others small in it, or stay empty.
-        Not onto a locked tile."""
-
-        reach = TILE_PULL_REACH[self.tile_pull()] if is_pulled else 0
-        if not reach:
-            return put
-
-        locked = list(self._locked_rects(rects).values())
-        within = max(MIN_CELL, reach * self._others_side(put, width, height))
-
-        def pulled(rect: Rect, dx: float, dy: float) -> Rect:
-            to = rect.moved(dx, dy)
-            if any(to.overlaps(lock) and not rect.overlaps(lock) for lock in locked):
-                return rect
-            return to
-
-        left, right = put.left, width - put.right
-        if 0 < min(left, right) < within:
-            put = pulled(put, -left if left <= right else right, 0)
-        top, bottom = put.top, height - put.bottom
-        if 0 < min(top, bottom) < within:
-            put = pulled(put, 0, -top if top <= bottom else bottom)
-        return put
-
-    def _others_side(self, held: Rect, width: float, height: float) -> float:
-        """About the side of a tile, the room a held one leaves shared out
-        evenly among the others."""
-
-        others = len(self._free.tiles) - len(self._locked()) - 1
-        room = max(width * height - held.width * held.height, 0)
-        return math.sqrt(room / max(others, 1))
-
-    def _is_step(self, landing: _Placed, arranged: _Placed) -> bool:
-        # far enough from where the others were last arranged around
-        if landing[1:] != arranged[1:]:
-            return True
-        far = max(abs(a - b) for a, b in zip(landing[0], arranged[0], strict=True))
-        return far >= LIVE_STEP * self._others_side(*landing)
-
-    def _settle(self, holding: _Holding) -> bool:
-        """The others arranged around where the held tile would land, if
-        they are not yet; it stretched to the window's edge over room too
-        thin for another, or that none of them took (see
-        _stretched_to_edges), or slid there, locked (see _is_slid): then
-        they are arranged again around where it went. With no room left
-        for them, they are left as they were. Whether they were
-        arranged."""
-
-        self._rest_timer.stop()
-        if holding.landing is None or holding.landing == holding.arranged[0]:
-            return False
-        landing, width, height = holding.landing
-        if (width, height) != self._area_size():
-            return False
-
-        held = holding.video_id
-        is_slid = self._is_slid(holding)
-        self._free.fill(width, height)
-        rects = self._free.rects(width, height)
-        wall = self._stretched_to_edges(held, landing, width, height, None, is_slid)
-        locked = self._locked_rects(rects)
-
-        def around(wall: Rect) -> dict[str, Box] | None:
-            return self._arranged_around(
-                {**locked, held: wall},
-                rects,
-                width,
-                height,
-                # the order where they are (see _arrange_after_hand)
-                False,
-                holding.cache,
-            )
-
-        boxes = around(wall)
-        holding.has_room = boxes is not None
-        if boxes is not None:
-            # over room none of the others took
-            area = Rect(0, 0, width, height)
-            others = [Rect.of_box(box, area) for box in boxes.values()]
-            others += locked.values()
-            went = self._stretched_to_edges(held, wall, width, height, others, is_slid)
-            if is_slid and went != wall:
-                # the room it left on the other side theirs
-                boxes = around(went) or boxes
-            wall = went
-            self._free.arrange(boxes.items())
-        holding.arranged = (holding.landing, wall)
-        return boxes is not None
-
-    def _settle_rested(self) -> None:
-        # the held tile has stayed put a moment
-        holding = self._holding
-        if holding is None:
-            return
-        if self._settle(holding):
-            self._glide(holding.video_id)
-            self._grid.invalidate()
-        self.tiles_settled.emit()
-
     def free_tile_landing(self) -> Rect | None:
-        """Mosaic: where the tile held would land, let go of now, in the
-        area's pixels; None with no tile held, or none known: with no room
-        for the others around it there, all are arranged anew."""
+        """Mosaic: where the tile held would land (see TileArranger)."""
 
-        holding = self._holding
-        if holding is None or holding.landing is None:
-            return None
-        if holding.landing == holding.arranged[0]:
-            return holding.arranged[1] if holding.has_room else None
-        landing, width, height = holding.landing
-        return self._stretched_to_edges(
-            holding.video_id, landing, width, height, None, self._is_slid(holding)
-        )
+        return self._arranger.landing()
 
-    def _is_slid(self, holding: _Holding) -> bool:
-        """Whether the held tile goes to the window's edge as big as it is,
-        not stretched there: locked, or to be once let go (Lock Tiles You
-        Move), and only moved. Stretched, it would keep that size and
-        shape, a little bigger and more cut with each move near an edge."""
-
-        return (
-            holding.video_id in self._free.locked or self.is_tile_auto_lock()
-        ) and not self._is_sized_by_hand(holding)
-
-    def _glide(self, still_id: str | None = None) -> None:
+    def glide(self, still_id: str | None = None) -> None:
         """Animate Tiles: laid out next, the tiles slide to their places,
         all but this one's, which is where the hand has it, and those whose
         video draws into a window of its own: resized on the way, it would
@@ -2043,218 +1597,11 @@ class GridManager(ManagerBase):
         ]
         self._grid.glide(still)
 
-    def _let_go(self) -> None:
-        self._holding = None
-        self._rest_timer.stop()
-
-    def _stretched_to_edges(
-        self,
-        video_id: str,
-        rect: Rect,
-        width: float,
-        height: float,
-        others: Sequence[Rect] | None = None,
-        is_slid: bool = False,
-    ) -> Rect:
-        """A tile held stretched to each edge of the window it is nearer
-        than MIN_CELL, or, others given, with none of them between, across
-        then down: where that cuts its picture no more than the crop limit,
-        or than it is cut already; not to all four, which would leave no
-        room for the others. Slid, it is moved to the edge instead, as big
-        as it is: to the nearer of the two across, and of the two down."""
-
-        def gap_to(r: Rect, side: str) -> float:
-            # the room between it and the edge, if it may go over it
-            strip = {
-                "left": Rect(0, r.top, r.left, r.bottom),
-                "right": Rect(r.right, r.top, width, r.bottom),
-                "top": Rect(r.left, 0, r.right, r.top),
-                "bottom": Rect(r.left, r.bottom, r.right, height),
-            }[side]
-            gap = min(strip.width, strip.height)
-            is_open = gap < MIN_CELL or (
-                others is not None and not any(strip.overlaps(o) for o in others)
-            )
-            return gap if gap > 0 and is_open else 0.0
-
-        if is_slid:
-            for sides in (("left", "right"), ("top", "bottom")):
-                gaps = {side: gap_to(rect, side) for side in sides}
-                side = min((s for s in sides if gaps[s]), key=gaps.get, default=None)
-                if side is not None:
-                    rect = rect.moved(
-                        *{
-                            "left": (-rect.left, 0),
-                            "right": (width - rect.right, 0),
-                            "top": (0, -rect.top),
-                            "bottom": (0, height - rect.bottom),
-                        }[side]
-                    )
-            return rect
-
-        shape = self._shape_of(video_id)
-
-        def cut(r: Rect) -> float:
-            if r.width <= 0 or r.height <= 0:
-                return 1.0
-            stretch = r.width / r.height / shape
-            return 1 - min(stretch, 1 / stretch)
-
-        limit = max(self._tile_crop / 100, cut(rect)) + 1e-6
-
-        def stretched(r: Rect, side: str) -> Rect:
-            if not gap_to(r, side):
-                return r
-            edge = {"left": 0, "right": width, "top": 0, "bottom": height}[side]
-            longer = r._replace(**{side: edge})
-            return longer if cut(longer) <= limit else r
-
-        for side in ("left", "right"):
-            rect = stretched(rect, side)
-        across = rect
-        for side in ("top", "bottom"):
-            rect = stretched(rect, side)
-        if rect.width >= width - 0.5 and rect.height >= height - 0.5:
-            return across
-        return rect
-
-    def _hold(self, video_id: str) -> None:
-        """The tile held in the change going on, the others where they were
-        at its start (see _read_at)."""
-
-        holding = self._holding
-        if holding is not None and holding.video_id == video_id:
-            return
-        if video_id in self._free.tiles:
-            start = {i: b for i, b in self._free.tiles.items() if i != video_id}
-            # as they are, around it where it starts
-            width, height = self._area_size()
-            at = Rect.of_box(self._free.tiles[video_id], Rect(0, 0, width, height))
-            _home, give = self._gives.get(video_id, (None, 1.0))
-            self._holding = _Holding(
-                video_id, start, ((at, width, height), at), at, give=give
-            )
-
-    def _arrange_after_hand(self, holding: _Holding) -> None:
-        """Mosaic: a tile let go of. It lands where it was shown it would
-        (see free_tile_landing), the others arranged around it there; with
-        no room left for them, all arranged anew. Reorder to Fit is turned
-        off, the others to stay in their order around it, as shown.
-        Sized by hand, it is locked at that size; moved, too, with Lock
-        Tiles You Move. Else, arranged again later, it is as any other."""
-
-        self._stop_reordering()
-        # arranged for what came in meanwhile as it went
-        self._arrange_timer.stop()
-        width, height = self._area_size()
-        is_placed = holding.landing is not None and holding.landing[1:] == (
-            width,
-            height,
-        )
-        if is_placed:
-            self._settle(holding)
-            self._free.set_rect(holding.video_id, holding.arranged[1], width, height)
-        if is_placed and holding.has_room:
-            self._arranged_now()
-            is_sized = self._is_sized_by_hand(holding)
-            if is_sized or self.is_tile_auto_lock():
-                self._free.set_locked(holding.video_id, True)
-            if not is_sized:
-                self._keep_give(holding, width, height)
-        else:
-            self._arrange()
-            if holding.video_id in self._free.locked:
-                # no room for the others where it was put: its home where it
-                # went instead, not back where they fit around it no more
-                self._free.set_home_here(holding.video_id)
-        self._glide()
-        self._grid.invalidate()
-        self.layout_changed.emit()
-
-    def _keep_give(self, holding: _Holding, width: float, height: float) -> None:
-        # a locked tile only moved: its home its own size, shown as it gave,
-        # not the size it gave to, each move else leaving it smaller still
-        video_id, give = holding.video_id, holding.give
-        if give == 1.0 or video_id not in self._free.locked:
-            return
-        shown = Rect.of_box(self._free.tiles[video_id], Rect(0, 0, width, height))
-        home = given_rect(shown, 1 / give, width, height)
-        self._free.set_home(video_id, home, width, height)
-        self._gives[video_id] = (self._free.homes[video_id], give)
-
-    @staticmethod
-    def _is_sized_by_hand(holding: _Holding) -> bool:
-        # put down another size than it started: not only moved
-        was, put = holding.start_rect, holding.landing and holding.landing[0]
-        if put is None:
-            return False
-        return (
-            abs(put.width - was.width) > SIZED_BY
-            or abs(put.height - was.height) > SIZED_BY
-        )
-
-    def _arrange_due(self) -> None:
-        """Arranged again for the shapes that came in, or the window
-        resized: not while a tile is held. No longer arranged, the tiles of
-        those shapes made them (see _fit_tiles_to_shapes)."""
-
-        if not self._is_kept_arranged:
-            # nothing to stay as it was at the steps of a resize
-            self._resize_cache = None
-            if self._is_free:
-                self._fit_tiles_to_shapes()
-            return
-        if self._change_start is not None:
-            self._arrange_timer.start()
-            return
-
-        # as the window was resized, once it is done: arranged as it was
-        # at each step, not to be moved once more
-        cache, self._resize_cache = self._resize_cache, None
-        self._arrange(cache=cache)
-        self._grid.invalidate()
-        self.layout_changed.emit()
-
-    def _add_tiles(self, video_ids: list[str], is_any_gone: bool = False) -> None:
-        """New videos' tiles put where there is room on the window, made
-        their videos' shapes once those are known (see _fit_tiles_to_shapes).
-        In Mosaic, all of them arranged again, some new or gone."""
-
-        self._unshaped |= {i for i in video_ids if not self._is_shape_known(i)}
-        if video_ids:
-            # the room beside the tiles' page too
-            self._free.fill(*self._area_size())
-        # none placed yet, or no room for some: all of them arranged anew
-        is_no_room = self._free.add(video_ids)
-        if is_no_room or (self._is_mosaic and (video_ids or is_any_gone)):
-            self._arrange()
-
-    def _fit_tiles_to_shapes(self) -> None:
-        """Tiles made for videos whose shapes were not known then, now that
-        they are: arranged anew if none was moved since, else each made its
-        video's shape inside it."""
-
-        shaped = {i for i in self._unshaped if self._is_shape_known(i)}
-        if not shaped:
-            return
-
-        if self._is_kept_arranged:
-            # once for those coming in together; fitted then, if no longer
-            # arranged (see _arrange_due)
-            self._arrange_timer.start()
-            return
-
-        self._unshaped -= shaped
-        self._keep_tiles_shown()
-        for video_id in shaped:
-            self._free.fit_shape(video_id, self._shape_of(video_id))
-        self._grid.invalidate()
-
     def _keep_tiles_shown(self) -> None:
         # Free Tiles kept where they are shown, before some of them go or
         # change, which would fit the others anew (see FreeTiles.boxes)
         if self._is_free:
-            self._free.fill(*self._area_size())
+            self._free.fill(*self.area_size())
 
     def free_page(self) -> FreePage | None:
         """The tiles to move and size by hand now, and where their page is
@@ -2283,17 +1630,16 @@ class GridManager(ManagerBase):
         aside, on a page of this size (see TileDrag): the area it was,
         which the page now takes the shape of. In Mosaic, the held one, if
         is_pulled (moved by the mouse, without Alt), is to land against the
-        window's edge it is near (see _landing)."""
+        window's edge it is near (see TileArranger)."""
 
         self._free.fill(page_width, page_height)
         # in Mosaic, the others make room as it goes
         if held is not None and self._is_mosaic:
-            self._hold(held)
+            self._arranger.hold(held)
         for video_id, rect in rects.items():
             self._free.set_rect(video_id, rect, page_width, page_height)
-        self._is_arranged = False
-        if self._holding is not None:
-            self._arrange_live(is_pulled)
+        self._arranger.is_arranged = False
+        self._arranger.arrange_live(is_pulled)
         self._grid.invalidate()
 
     def tile_overlap(self) -> TileOverlap:
@@ -2438,7 +1784,7 @@ class GridManager(ManagerBase):
 
     def _room_around(self, video_id: str) -> Rect | None:
         # the most room the tile has, the tiles as they are shown
-        return self._free.filled(*self._area_size()).room_around(video_id)
+        return self._free.filled(*self.area_size()).room_around(video_id)
 
     def is_tile_space_fillable(self, video_id: str | None = None) -> bool:
         """Whether a video's tile, the active one's by default, has room
@@ -2457,9 +1803,9 @@ class GridManager(ManagerBase):
             return
 
         with self._undoable():
-            self._free.fill(*self._area_size())
+            self._free.fill(*self.area_size())
             self._free.set_rect(video_id, room, self._free.page_shape, 1)
-            self._is_arranged = False
+            self._arranger.is_arranged = False
         self._grid.invalidate()
 
     def is_tile_fittable(self, video_id: str | None = None) -> bool:
@@ -2469,8 +1815,8 @@ class GridManager(ManagerBase):
         video_id = self._sizable_tile(video_id)
         return (
             video_id is not None
-            and self._is_shape_known(video_id)
-            and not self._free.is_shaped(video_id, self._shape_of(video_id))
+            and self.is_shape_known(video_id)
+            and not self._free.is_shaped(video_id, self.shape_of(video_id))
         )
 
     def cmd_fit_tile_to_video(self, video_id: str | None = None) -> None:
@@ -2483,9 +1829,9 @@ class GridManager(ManagerBase):
             return
 
         with self._undoable():
-            self._free.fill(*self._area_size())
-            self._free.fit_shape(video_id, self._shape_of(video_id))
-            self._is_arranged = False
+            self._free.fill(*self.area_size())
+            self._free.fit_shape(video_id, self.shape_of(video_id))
+            self._arranger.is_arranged = False
         self._grid.invalidate()
 
     def has_locked_tiles(self) -> bool:
@@ -2532,13 +1878,13 @@ class GridManager(ManagerBase):
         if not self.is_tile_room_makeable():
             return
 
-        width, height = self._area_size()
+        width, height = self.area_size()
         tiles = self._free.filled(width, height)
         if tiles.make_room(self._active_id()):
             with self._undoable():
                 self._free.tiles = tiles.tiles
                 self._free.set_page(width, height)
-                self._is_arranged = False
+                self._arranger.is_arranged = False
             self._grid.invalidate()
             return
 
@@ -2626,7 +1972,7 @@ class GridManager(ManagerBase):
         ]
 
         if self._is_free:
-            self._add_tiles(new_ids, is_any_gone=bool(gone))
+            self._arranger.add(new_ids, is_any_gone=bool(gone))
             return
 
         leftover = self._layout.add(new_ids)
@@ -2656,12 +2002,12 @@ class GridManager(ManagerBase):
         if src_block is not None:
             with self._undoable():
                 if dst is not None and dst is not src_block:
-                    self._stop_reordering()
+                    self.stop_reordering()
                 self._drop_move(src_block, dst, row, col, zone, is_replace, dst_id)
             return
 
         if dst is not None:
-            self._stop_reordering()
+            self.stop_reordering()
         self._drop_new(videos, dst, row, col, zone, is_replace, dst_id)
 
     def add_video_after(self, video: Video, block: VideoBlock) -> None:
@@ -2673,7 +2019,7 @@ class GridManager(ManagerBase):
             [video], block, None, None, DropZone.AFTER, False, block.video_id
         )
 
-    def _stop_reordering(self):
+    def stop_reordering(self):
         """Reorder to Fit turned off for a drop where a video goes, so that
         it stays there: the order shown is taken for the videos' own. In
         Mosaic too: the tiles' order is where they
@@ -2708,7 +2054,7 @@ class GridManager(ManagerBase):
             return
 
         if is_replace and dst is not None and dst is not src_block:
-            # in Mosaic, arranged as it goes (see _add_tiles)
+            # in Mosaic, arranged as it goes (see TileArranger)
             self._app.closed_videos.remember([dst])
             self._app.video_blocks.remove_videos([dst.video_id])
             return
@@ -2716,8 +2062,8 @@ class GridManager(ManagerBase):
         if self._is_mosaic and dst is not src_block:
             # the tiles traded, or moved: arranged in the order they now
             # are in
-            self._stop_reordering()
-            self._arrange()
+            self.stop_reordering()
+            self._arranger.arrange()
             self._grid.invalidate()
         self.layout_changed.emit()
 
@@ -2748,8 +2094,7 @@ class GridManager(ManagerBase):
         self._ctx.video_blocks.reindex(dst)
         self._layout.replace_id(old_id, dst.video_id)
         if self._is_mosaic:
-            # arranged anew for its shape, once known (see _fit_tiles_to_shapes)
-            self._unshaped.add(dst.video_id)
+            self._arranger.await_shape(dst.video_id)
         # the earlier states have the video it had (see forget_grid_changes)
         self.forget_grid_changes()
         return videos[1:]
@@ -2762,7 +2107,7 @@ class GridManager(ManagerBase):
         if self._is_free:
             if not self._free.contains(video_id):
                 return None
-            return self._free.place_of(video_id, *self._area_size())
+            return self._free.place_of(video_id, *self.area_size())
         if self._is_fixed:
             return next(
                 (c for c in self._grid_layout.cells if c.video_id == video_id), None
@@ -2793,7 +2138,7 @@ class GridManager(ManagerBase):
             if isinstance(place, TilePlace):
                 # beside the others, where they are shown; in Mosaic, only
                 # locked, the others arranged around it
-                self._free.fill(*self._area_size())
+                self._free.fill(*self.area_size())
                 if not self._is_mosaic:
                     is_put = self._free.put_back(
                         video_id, place, self.is_tile_overlap_on()
@@ -2803,10 +2148,10 @@ class GridManager(ManagerBase):
                         video_id, place, True
                     )
                     if is_put:
-                        self._arrange()
+                        self._arranger.arrange()
                 if is_put:
                     return
-            self._add_tiles([video_id])
+            self._arranger.add([video_id])
             # elsewhere, still locked
             if isinstance(place, TilePlace) and place.is_locked:
                 self._free.set_locked(video_id, True)
@@ -2834,7 +2179,7 @@ class GridManager(ManagerBase):
 
             if self._is_free:
                 # where there is room, as any new video's
-                self._add_tiles(ids)
+                self._arranger.add(ids)
                 return
 
             leftover = self._layout.drop(
@@ -2913,7 +2258,7 @@ class GridManager(ManagerBase):
             return
 
         if self._is_free:
-            self._fit_tiles_to_shapes()
+            self._arranger.fit_to_shapes()
             return
 
         if self._is_fixed:
@@ -3036,19 +2381,7 @@ class GridManager(ManagerBase):
         # the area laid out at this size: the tiles no longer as placed, if
         # it was resized (see FreeTiles.boxes)
         self._free.resized_to(width, height)
-        if self._is_mosaic and self._arranged_at != self._area_size():
-            if self._change_start is None:
-                # arranged for the window's new shape as it is resized, in
-                # the order they are in: Reorder to Fit, which may take
-                # long, once it is done (see _arrange_due). Kept arranged
-                # the same way while no other is much better: not flipped
-                # to and fro at each step (see ArrangeCache)
-                if self._resize_cache is None:
-                    self._resize_cache = ArrangeCache()
-                self._arrange(
-                    is_reordered=False, cache=self._resize_cache, is_resizing=True
-                )
-            self._arrange_timer.start()
+        self._arranger.window_resized()
         cells = []
         for video_id, box in self._free.boxes(width, height):
             vb = self._ctx.video_blocks.by_video_id(video_id)

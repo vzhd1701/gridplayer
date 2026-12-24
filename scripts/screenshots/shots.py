@@ -127,7 +127,7 @@ def _place_tiles(d, cells) -> None:
     from gridplayer.utils.layout.free_tiles import Rect
 
     grid = d.player._managers_inst["grid"]
-    width, height = grid._area_size()
+    width, height = grid.area_size()
 
     # the page the window's area, as after a tile is moved
     grid._free.fill(width, height)
@@ -138,7 +138,7 @@ def _place_tiles(d, cells) -> None:
         # the last in front
         grid._free.stack(block.video_id, True)
 
-    grid._is_arranged = False
+    grid._arranger.is_arranged = False
     grid._grid.invalidate()
     grid.layout_changed.emit()
     d.pump(1.5)

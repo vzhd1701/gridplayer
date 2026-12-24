@@ -35,7 +35,7 @@ def _in_place(d) -> bool:
     page = d.managers.grid.free_page()
     grid = d.player._managers_inst["grid"]
     # held still, the others are arranged in a moment, then slide
-    if grid._rest_timer.isActive() or grid._grid.is_gliding():
+    if grid._arranger._rest_timer.isActive() or grid._grid.is_gliding():
         return False
     for video_id, rect in page.tiles.rects(
         page.rect.width(), page.rect.height()
@@ -228,8 +228,8 @@ def scenario(d):
     width = d.managers.grid.free_page().rect.width()
     d.check(
         "resized: arranged at once",
-        grid._arranged_at == grid._area_size() and not _overlapping(rects),
-        (grid._arranged_at, grid._area_size(), rects),
+        grid._arranger._arranged_at == grid.area_size() and not _overlapping(rects),
+        (grid._arranger._arranged_at, grid.area_size(), rects),
     )
     d.check(
         "resized: all in the window",
@@ -250,7 +250,7 @@ def scenario(d):
     for width in (WIDTH - 100, WIDTH - 200, WIDTH - 100, WIDTH):
         d.player.resize(width, HEIGHT)
         d.pump(0.05)
-    d.wait_until(lambda: not grid._arrange_timer.isActive(), "resize done")
+    d.wait_until(lambda: not grid._arranger._arrange_timer.isActive(), "resize done")
     d.wait_until(lambda: _in_place(d), "resized with a lock, all in their places")
     rects = _rects(d)
     page = d.managers.grid.free_page().rect

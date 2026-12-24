@@ -1,4 +1,5 @@
 import contextlib
+import inspect
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -7,7 +8,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.grid_state import GridCell, GridState
 from gridplayer.params.static import GridMode, TileOverlap, TilePull, TileResize
-from gridplayer.player.managers import grid as grid_module
+from gridplayer.player.managers import tile_arranger as arranger_module
 from gridplayer.player.managers.grid import GridManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, _default_settings
@@ -16,6 +17,7 @@ from gridplayer.utils.layout import Box, GridLayout
 from gridplayer.utils.layout.arrange import ArrangeCache
 from gridplayer.utils.layout.free_tiles import Rect
 from tests.conftest import app_closing_quietly
+from tests.test_block_parts import private_names_of_others
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -101,9 +103,9 @@ def _free(manager, **rects):
 def _arranged_when_due(manager):
     """Arranged once the shapes stop coming (see ARRANGE_DELAY)."""
 
-    assert manager._arrange_timer.isActive()
-    manager._arrange_timer.stop()
-    manager._arrange_due()
+    assert manager._arranger._arrange_timer.isActive()
+    manager._arranger._arrange_timer.stop()
+    manager._arranger._arrange_due()
 
 
 def _covered(rects) -> float:
@@ -1197,7 +1199,7 @@ def test_both_arrange_settings_from_the_settings_arrange_again_once(mocker):
     manager = _manager(shapes)
     _free(manager, A=(0, 0, 150, 90), B=(500, 0, 650, 90), C=(100, 300, 250, 390))
     manager.cmd_arrange_tiles()
-    arrange = mocker.spy(manager, "_arrange")
+    arrange = mocker.spy(manager._arranger, "arrange")
     changed = mocker.Mock()
     manager.layout_changed.connect(changed)
 
@@ -1259,9 +1261,11 @@ def test_in_mosaic_a_tile_held_put_where_it_was_arranges_nothing_anew(monkeypatc
     shown = _rects(manager)
 
     calls = []
-    real = manager._arranged_around
+    real = manager._arranger._arranged_around
     monkeypatch.setattr(
-        manager, "_arranged_around", lambda *a, **k: calls.append(1) or real(*a, **k)
+        manager._arranger,
+        "_arranged_around",
+        lambda *a, **k: calls.append(1) or real(*a, **k),
     )
     # snapped there again, say
     _held_at(manager, "A", (400, 200, 600, 312))
@@ -1404,9 +1408,9 @@ def test_in_mosaic_hand_sizing_actions_are_off():
 
 def test_in_mosaic_shapes_coming_in_together_are_arranged_for_once():
     manager = _mosaic({"A": 16 / 9, "B": None, "C": None}, **SMALL)
-    manager._unshaped = {"B", "C"}
-    arrange = Mock(wraps=manager._arrange)
-    manager._arrange = arrange
+    manager._arranger._unshaped = {"B", "C"}
+    arrange = Mock(wraps=manager._arranger.arrange)
+    manager._arranger.arrange = arrange
 
     for video_id in ("B", "C"):
         manager._ctx.video_blocks.by_video_id(video_id).picture_shape = 1.0
@@ -1435,20 +1439,20 @@ def test_in_mosaic_the_window_resized_arranges_them_as_it_goes():
     assert _same_rects(manager._free.rects(800, 500), rects)
     # the same size: not again
     manager._place_free(800, 500)
-    assert not manager._arrange_timer.isActive()
+    assert not manager._arranger._arrange_timer.isActive()
 
 
 def test_in_mosaic_with_reorder_to_fit_the_window_resized_is_reordered_once_done():
     manager = _mosaic({"A": 16 / 9, "B": 9 / 16, "C": 16 / 9}, **SMALL)
     manager.cmd_switch_is_grid_reorder()
-    arrange = Mock(wraps=manager._arrange)
-    manager._arrange = arrange
+    arrange = Mock(wraps=manager._arranger.arrange)
+    manager._arranger.arrange = arrange
 
     manager._keep_parent.resize(800, 500)
     manager._place_free(800, 500)
     # as it goes, in the order they are in, which may be quick
     arrange.assert_called_once_with(
-        is_reordered=False, cache=manager._resize_cache, is_resizing=True
+        is_reordered=False, cache=manager._arranger._resize_cache, is_resizing=True
     )
 
     _arranged_when_due(manager)
@@ -1493,12 +1497,12 @@ def test_in_mosaic_the_others_stay_till_the_tile_held_is_a_step_away(mocker):
 
     # a little: A where it is put, the others as they were
     assert _rects(manager) == {**start, "A": put}
-    assert manager._rest_timer.isActive()
+    assert manager._arranger._rest_timer.isActive()
     settled.assert_not_called()
 
     # held still a moment: arranged round it
-    manager._rest_timer.stop()
-    manager._settle_rested()
+    manager._arranger._rest_timer.stop()
+    manager._arranger._settle_rested()
     rested = _rects(manager)
     assert rested["A"] == put
     assert {i: rested[i] for i in "BC"} != {i: start[i] for i in "BC"}
@@ -1509,10 +1513,10 @@ def test_in_mosaic_the_others_stay_till_the_tile_held_is_a_step_away(mocker):
     assert _rects(manager) == {**rested, "A": put}
     # a step away: at once
     put = _moved_by(manager, "A", 300, 100)
-    assert not manager._rest_timer.isActive()
+    assert not manager._arranger._rest_timer.isActive()
     assert {i: _rects(manager)[i] for i in "BC"} != {i: rested[i] for i in "BC"}
     manager.end_grid_change()
-    assert not manager._rest_timer.isActive()
+    assert not manager._arranger._rest_timer.isActive()
 
 
 def test_in_mosaic_a_tile_moved_a_little_and_let_go_has_the_others_round_it(mocker):
@@ -1527,7 +1531,7 @@ def test_in_mosaic_a_tile_moved_a_little_and_let_go_has_the_others_round_it(mock
     rects = _rects(manager)
     assert rects["A"] == landing
     assert not _overlapping(rects)
-    assert not manager._rest_timer.isActive()
+    assert not manager._arranger._rest_timer.isActive()
 
 
 @pytest.mark.parametrize(
@@ -1703,7 +1707,7 @@ def test_mosaic_from_the_settings_with_a_new_crop_limit_arranges_once(mocker):
     manager = _manager(ROW)
     _free(manager, **SMALL)
     manager.cmd_arrange_tiles()
-    arrange = mocker.spy(manager, "_arrange")
+    arrange = mocker.spy(manager._arranger, "arrange")
 
     assert manager.apply_grid_config(
         manager.grid_state().model_copy(
@@ -1732,7 +1736,7 @@ def test_in_mosaic_a_video_reopened_is_arranged_with_the_others(mocker):
     mocker.patch.object(manager, "tile_overlap", return_value=TileOverlap.ON)
     place = manager.place_of("B")
     manager._free.remove("B")
-    manager._arrange()
+    manager._arranger.arrange()
 
     manager._put_back("B", place)
 
@@ -1747,7 +1751,7 @@ def test_in_mosaic_a_locked_video_reopened_goes_back_the_others_around_it():
     locked = _rects(manager)["B"]
     place = manager.place_of("B")
     manager._free.remove("B")
-    manager._arrange()
+    manager._arranger.arrange()
 
     manager._put_back("B", place)
 
@@ -1811,7 +1815,7 @@ def test_in_mosaic_tiles_loaded_from_another_size_are_arranged_again():
     manager._load_grid_state(state)
     manager._place_free(800, 500)
 
-    assert manager._arranged_at == (800, 500)
+    assert manager._arranger._arranged_at == (800, 500)
     assert manager._free.is_page_size(800, 500)
 
 
@@ -1835,17 +1839,17 @@ def test_in_mosaic_a_tile_let_go_of_is_not_arranged_again_after():
     manager.begin_grid_change()
     _held_at(manager, "A", (400, 200, 600, 312))
     # a shape came in, or the window was resized, as it went
-    manager._arrange_timer.start()
+    manager._arranger._arrange_timer.start()
 
     manager.end_grid_change()
 
-    assert not manager._arrange_timer.isActive()
+    assert not manager._arranger._arrange_timer.isActive()
 
 
 def test_in_mosaic_a_tile_sized_keeps_the_others_order_and_reorder_goes_off(mocker):
     manager = _mosaic(ROW, **SMALL)
     manager._flow.is_reordered = True
-    arrange = mocker.spy(grid_module, "arrange_around")
+    arrange = mocker.spy(arranger_module, "arrange_around")
     a = _rects(manager)["A"]
 
     manager.begin_grid_change()
@@ -1865,7 +1869,7 @@ def test_in_mosaic_with_no_room_for_the_others_no_landing_is_shown():
     _held_at(manager, "A", (0, 0, 1000, 495))
 
     # let go, all are arranged anew: where it lands is not known
-    assert not manager._holding.has_room
+    assert not manager._arranger._holding.has_room
     assert manager.free_tile_landing() is None
 
 
@@ -2026,7 +2030,7 @@ def test_a_locked_tile_from_a_playlist_with_no_homes_stays_in_its_place_in_the_s
 def test_in_mosaic_a_locked_tile_moved_is_not_made_smaller_by_arranging_again():
     manager = _locked_in_corner()
     # giving a little, to close a gap
-    assert manager._gives["A"][1] != 1.0
+    assert manager._arranger._gives["A"][1] != 1.0
 
     manager.begin_grid_change()
     _moved_by(manager, "A", 0, 60)
@@ -2060,11 +2064,11 @@ def test_how_the_tiles_were_arranged_as_the_window_was_resized_is_let_go_of():
     # Mosaic left before the resize was done: not kept for the next one
     manager = _manager(ROW)
     _free(manager, **SMALL)
-    manager._resize_cache = ArrangeCache()
+    manager._arranger._resize_cache = ArrangeCache()
 
-    manager._arrange_due()
+    manager._arranger._arrange_due()
 
-    assert manager._resize_cache is None
+    assert manager._arranger._resize_cache is None
 
 
 def _locked_in_corner():
@@ -2110,3 +2114,9 @@ def test_in_mosaic_a_tile_moved_keeps_its_size_if_locked_once_let_go(
     else:
         # stretched over the room it left, arranged again later anyway
         assert (moved.top, moved.bottom) == pytest.approx((0, a.bottom + 60))
+
+
+def test_the_arranger_uses_no_private_name_but_its_own():
+    """A part of the grid's manager, as a video block has its own."""
+
+    assert private_names_of_others(inspect.getsource(arranger_module)) == []
