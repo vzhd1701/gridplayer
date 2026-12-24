@@ -128,7 +128,11 @@ class CopiedLinksManager(ManagerBase):
         self._read_timer.start(READ_AFTER_MS)
 
     def _read(self):
+        data = None
+
         if _is_wayland():
+            # once: noted as told of here, it would be let go of if it did not
+            # come again below
             data = self._copied()
             if data is None:
                 self._read_again()
@@ -147,7 +151,8 @@ class CopiedLinksManager(ManagerBase):
         if not self._last_used.is_this():
             return
 
-        data = self._copied()
+        if data is None:
+            data = self._copied()
         if data is None:
             self._read_again()
             return

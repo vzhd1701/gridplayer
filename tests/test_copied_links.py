@@ -750,6 +750,26 @@ class TestTheManager:
 
         assert opened == [VIDEO]
 
+    def test_on_wayland_it_has_come_once_it_was_read(
+        self, manager, opened, platform, monkeypatch
+    ):
+        """Read again at once, it may not come."""
+
+        platform("wayland")
+        self._copy(manager, "text")
+
+        read = manager._clipboard.mimeData
+        reads = []
+
+        def every_other(*args):
+            reads.append(1)
+            return read(*args) if len(reads) % 2 else None
+
+        monkeypatch.setattr(manager._clipboard, "mimeData", every_other)
+        self._copy(manager, VIDEO)
+
+        assert opened == [VIDEO]
+
     def test_on_wayland_slow_or_not_what_was_there_before_the_player_is_left(
         self, manager, opened, slow
     ):
