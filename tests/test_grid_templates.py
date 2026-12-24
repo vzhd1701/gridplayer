@@ -8,7 +8,6 @@ from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.dialogs.input_dialog import QCustomTextInput
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.models.grid_templates import OwnGridTemplate, OwnGridTemplates
 from gridplayer.params.static import GRID_TEMPLATES, GridMode, GridTemplate
 from gridplayer.player.managers.grid import GridManager
@@ -16,6 +15,7 @@ from gridplayer.player.managers.grid_templates import SETTING, GridTemplatesMana
 from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.layout import GridLayout
 from gridplayer.widgets.grid_template_icon import grid_template_icon, template_shapes
+from gridplayer.widgets.messagebox import QCustomMessageBox
 from tests.conftest import app_closing_quietly, named_commands
 
 

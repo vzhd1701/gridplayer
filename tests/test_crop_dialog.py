@@ -3,8 +3,8 @@ from PyQt6.QtCore import QRectF, QSize, Qt
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import QApplication, QDialog
 
-from gridplayer.dialogs.crop import QCompactCropPicker, SetCropDialog
 from gridplayer.params.static import VideoCrop
+from gridplayer.widgets.crop_picker import QCompactCropPicker, SetCropDialog
 from gridplayer.widgets.video_frame_base import PauseSnapshot
 
 

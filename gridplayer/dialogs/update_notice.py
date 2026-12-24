@@ -4,12 +4,12 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QMessageBox
 
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.settings import Settings
 from gridplayer.utils.network_errors import failure_txt
 from gridplayer.utils.qt import translate
 from gridplayer.utils.update_check import Release
 from gridplayer.version import __app_name__, __version__
+from gridplayer.widgets.messagebox import QCustomMessageBox
 
 
 def show_update(parent, release: Release) -> None:

@@ -9,7 +9,6 @@ from collections.abc import Callable
 
 from PyQt6.QtWidgets import QMessageBox, QVBoxLayout, QWidget
 
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.paged_dialog import PagedDialog
 from gridplayer.models.grid_state import GridState
 from gridplayer.models.settings_draft import SettingsMode, SetValue
@@ -24,6 +23,7 @@ from gridplayer.params.settings_pages import PLAYLIST, VIDEO
 from gridplayer.playlist_settings import SAVE_ALL_KEY, grid_values_from_state
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import translate
+from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.settings_form import SettingsForm
 
 SHARING_KEY = "playlist/bookmarks_shared"

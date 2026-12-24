@@ -84,7 +84,6 @@ from gridplayer.dialogs.bookmarks import (
     with_key_txt,
 )
 from gridplayer.dialogs.error_details import ErrorDetailsDialog
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.unlink_list import UnlinkListDialog
 from gridplayer.dialogs.update_every import UpdateEveryDialog, every_txt, in_txt
 from gridplayer.models.media_list import (
@@ -159,6 +158,7 @@ from gridplayer.widgets.combo_box import ElidedComboBox, cap_popup_height
 from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 from gridplayer.widgets.elided_label import ElidedLabel
 from gridplayer.widgets.error_tag import ErrorTag
+from gridplayer.widgets.messagebox import QCustomMessageBox
 
 DIALOG_SIZE = QSize(600, 560)
 DIALOG_MIN_SIZE = QSize(460, 380)

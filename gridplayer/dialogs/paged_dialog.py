@@ -4,7 +4,7 @@ and the Playlist window; with a search over the index, in the first."""
 from collections.abc import Callable
 
 from PyQt6.QtCore import QEvent, QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QKeySequence, QPainter, QShortcut
+from PyQt6.QtGui import QFont, QIcon, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -19,12 +19,13 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.params.settings_fields.kinds import Page
 from gridplayer.params.theme import THIN_SCROLL_BARS, set_html_with_links, set_secondary
 from gridplayer.utils.qt import bold, translate
 from gridplayer.utils.text_search import Query
+from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.section_links import SectionLinks
+from gridplayer.widgets.settings_controls import NOTE_ICON_PX, Icon
 from gridplayer.widgets.settings_current_page_stack import CurrentPageStackedWidget
 from gridplayer.widgets.settings_form import Found, SettingsForm
 from gridplayer.widgets.settings_index import SettingsIndex
@@ -42,7 +43,6 @@ SCROLL_BAR_GAP = 8
 PAGE_END_GAP = 12
 # the size the index shows the page's icon at, so it is as sharp here
 PAGE_TITLE_ICON_PX = 24
-NOTE_ICON_PX = 16
 # on the button in a plugin's row that opens its settings
 OPENER_ICON_PX = 18
 
@@ -50,22 +50,6 @@ OPENER_ICON_PX = 18
 SEARCH_SPACING = 6
 # how long typing rests before the pages are searched
 SEARCH_DELAY_MS = 150
-
-
-class Icon(QWidget):
-    """An icon of the theme, drawn as the theme is now, light or dark."""
-
-    def __init__(self, name: str, size: int):
-        super().__init__()
-        self._icon = QIcon.fromTheme(name)
-        self.setFixedSize(size, size)
-
-    def set_icon(self, name: str):
-        self._icon = QIcon.fromTheme(name)
-        self.update()
-
-    def paintEvent(self, event):
-        self._icon.paint(QPainter(self), self.rect())
 
 
 class PageNote(QWidget):

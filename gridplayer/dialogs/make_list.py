@@ -17,9 +17,9 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.dialogs.add_choice import indented
-from gridplayer.dialogs.messagebox import TEXT_SCALE
 from gridplayer.utils.qt import bold, fit_height, translate
 from gridplayer.widgets.elided_label import ElidedLabel
+from gridplayer.widgets.messagebox import TEXT_SCALE
 
 
 class MakeFrom(Enum):

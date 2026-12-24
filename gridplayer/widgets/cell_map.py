@@ -19,9 +19,8 @@ from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QPainter, QPen
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
-from gridplayer.dialogs.video_parameters_head import FAILED, LOADING
 from gridplayer.params.theme import secondary_text_color
-from gridplayer.utils.cell_map import MapBox, boxes_at
+from gridplayer.utils.cell_map import FAILED, LOADING, MapBox, boxes_at
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.settings_controls import theme_color
 

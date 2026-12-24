@@ -16,7 +16,6 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from gridplayer.dialogs.crop import QCompactCropPicker
 from gridplayer.params.languages import LANGUAGES, get_system_language
 from gridplayer.params.settings_fields.kinds import (
     CheckboxField,
@@ -49,6 +48,7 @@ from gridplayer.widgets.combo_box import (
     cap_popup_height,
     combo_index,
 )
+from gridplayer.widgets.crop_picker import QCompactCropPicker
 from gridplayer.widgets.keymap_tree_view import KeymapEditor
 from gridplayer.widgets.language_list import LanguageList
 from gridplayer.widgets.resolver_patterns_list import ResolverPatternsList

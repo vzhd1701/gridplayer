@@ -12,7 +12,6 @@ from uuid import UUID
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QMessageBox, QWidget
 
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.playlist_bookmarks import PlaylistBookmarksPage
 from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.player.managers.base import ManagerBase
@@ -20,6 +19,7 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.bookmarks import file_key, in_order, merged
 from gridplayer.utils.qt import translate
+from gridplayer.widgets.messagebox import QCustomMessageBox
 
 # how many of the files whose cells disagree a question names, before it
 # says how many more there are

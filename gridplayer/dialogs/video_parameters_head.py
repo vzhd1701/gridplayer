@@ -8,13 +8,7 @@ from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from gridplayer.dialogs.video_parameters_controls import OneLineLabel
 from gridplayer.params.theme import secondary_text_color
-
-# the states a video can be in, as the state line has them
-PLAYING = "playing"
-PAUSED = "paused"
-STOPPED = "stopped"
-LOADING = "loading"
-FAILED = "failed"
+from gridplayer.utils.cell_map import FAILED, LOADING, PAUSED, PLAYING, STOPPED
 
 # where a name may go on to its second line: after these, or at a space
 BREAK_AFTER = "-_."

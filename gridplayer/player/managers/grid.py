@@ -11,7 +11,6 @@ from PyQt6.QtGui import QRegion
 from PyQt6.QtWidgets import QMessageBox, QWidget
 
 from gridplayer.dialogs.input_dialog import QCustomSpinboxInput, QFixedGridSizeDialog
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.models.grid_state import GridCell, GridState, GridTile, LockedHome
 from gridplayer.models.video import Video
 from gridplayer.params.settings_bindings import GRID_STATE_ATTR
@@ -67,6 +66,7 @@ from gridplayer.utils.layout.strip import (
 from gridplayer.utils.qt import count_txt, topmost, translate
 from gridplayer.widgets.empty_cell import EmptyCell
 from gridplayer.widgets.held_place import HeldPlace
+from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
 
 # how many changes of the grid can be undone

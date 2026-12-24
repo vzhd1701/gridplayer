@@ -38,7 +38,6 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.params import env
 from gridplayer.params.action_ids import old_name_of
 from gridplayer.params.actions import ACTIONS, icon_of, title_of
@@ -68,6 +67,7 @@ from gridplayer.utils.keymap import (
 from gridplayer.utils.qt import translate
 from gridplayer.utils.text_search import Query
 from gridplayer.widgets.custom_menu import ICON_SIZE, CustomMenu, checked_icon
+from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.settings_controls import RoundedBox, Switch, ToggleLabel
 
 # a filter of words alone, which may be in any order

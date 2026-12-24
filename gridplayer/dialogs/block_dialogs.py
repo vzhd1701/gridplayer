@@ -16,7 +16,6 @@ from gridplayer.dialogs.input_dialog import (
     QCustomSpinboxTimeInput,
     QCustomTextInput,
 )
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.rename_dialog import QVideoRenameDialog
 from gridplayer.dialogs.site_translation import PickTranslationDialog
 from gridplayer.dialogs.subtitle_delay import SetSubtitleDelayDialog
@@ -29,6 +28,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_errors import DetailRows, ShownError
+from gridplayer.widgets.messagebox import QCustomMessageBox
 
 
 class BlockDialogs:

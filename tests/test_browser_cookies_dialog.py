@@ -6,8 +6,10 @@ from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.dialogs import browser_cookies as dialog_module
+from gridplayer.dialogs import cookie_store_list
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.dialogs.browser_cookies import ImportBrowserCookiesDialog
+from gridplayer.dialogs.cookie_store_list import CookieStoreList
 from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
 from gridplayer.utils import browser_cookies
@@ -20,8 +22,6 @@ from gridplayer.utils.cookies import CookieStore, parse_cookies
 from gridplayer.utils.url_resolve import resolver_yt_dlp
 from gridplayer.utils.url_resolve.resolver_yt_dlp import YoutubeDLResolver
 from gridplayer.utils.url_resolve.static import ResolverFailed
-from gridplayer.widgets import cookie_store_list
-from gridplayer.widgets.cookie_store_list import CookieStoreList
 from tests.conftest import AtOnce
 
 NETSCAPE = "# Netscape HTTP Cookie File\n"

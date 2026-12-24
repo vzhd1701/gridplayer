@@ -21,6 +21,14 @@ MIN_BOX = 0.07
 # the even grid's gap between boxes, of the map
 GRID_GAP = 0.012
 
+# the states a video can be in: the map marks the last two, the line beside it
+# names each
+PLAYING = "playing"
+PAUSED = "paused"
+STOPPED = "stopped"
+LOADING = "loading"
+FAILED = "failed"
+
 Rect = tuple[float, float, float, float]
 
 

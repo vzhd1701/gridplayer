@@ -9,13 +9,13 @@ from PyQt6.QtWidgets import (
     QTableWidgetSelectionRange,
 )
 
-from gridplayer.utils.cookies import parse_cookies
-from gridplayer.widgets.cookie_store_list import (
+from gridplayer.dialogs.cookie_store_list import (
     COUNT_COLUMN,
     DOMAIN_COLUMN,
     EXPIRES_COLUMN,
     CookieStoreList,
 )
+from gridplayer.utils.cookies import parse_cookies
 
 NETSCAPE_HEADER = "# Netscape HTTP Cookie File\n"
 

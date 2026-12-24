@@ -14,8 +14,8 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.dialogs.checkup import CheckupDialog
-from gridplayer.dialogs.messagebox import QCustomMessageBox
-from gridplayer.dialogs.paged_dialog import Icon, NoticeBubble, PagedDialog
+from gridplayer.dialogs.cookie_store_list import CookieStoreList
+from gridplayer.dialogs.paged_dialog import NoticeBubble, PagedDialog
 from gridplayer.dialogs.update_notice import (
     show_check_failed,
     show_up_to_date,
@@ -52,8 +52,8 @@ from gridplayer.utils.show_in_folder import FolderRevealer, open_folder
 from gridplayer.utils.update_check import newer_release
 from gridplayer.utils.video_driver import is_mpv_window_output, session_video_driver
 from gridplayer.version import __app_url__
-from gridplayer.widgets.cookie_store_list import CookieStoreList
-from gridplayer.widgets.settings_controls import icon_button
+from gridplayer.widgets.messagebox import QCustomMessageBox
+from gridplayer.widgets.settings_controls import Icon, icon_button
 from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.ytdlp_in_use import YtdlpBundled, YtdlpInUse
 

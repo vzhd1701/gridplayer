@@ -3,7 +3,6 @@ from functools import partial
 
 from PyQt6.QtCore import QTimer
 
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.exceptions import PlayerException
 from gridplayer.params import env
 from gridplayer.params.static import MpvCpuDecoding, MpvOutput, VideoDriver
@@ -12,6 +11,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.media_libs import MediaLib, lib_of_driver, lib_problem_text
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_driver import is_mpv_window_output, load_session_driver
+from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 
 

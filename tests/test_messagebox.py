@@ -4,7 +4,7 @@ asked as QMessageBox is, laid out as the app's own."""
 from PyQt6.QtWidgets import QApplication, QCheckBox, QLabel, QMessageBox, QPushButton
 
 from gridplayer.dialogs import add_choice
-from gridplayer.dialogs.messagebox import QCustomMessageBox
+from gridplayer.widgets.messagebox import QCustomMessageBox
 
 
 def _button(box, text) -> QPushButton:

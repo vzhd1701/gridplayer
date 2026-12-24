@@ -72,13 +72,6 @@ from gridplayer.dialogs.video_parameters_copy import (
     ZOOM,
 )
 from gridplayer.dialogs.video_parameters_equalizer import band_of
-from gridplayer.dialogs.video_parameters_head import (
-    FAILED,
-    LOADING,
-    PAUSED,
-    PLAYING,
-    STOPPED,
-)
 from gridplayer.dialogs.video_parameters_view import (
     CUSTOM_CHOICE,
     LIST_CHOICE,
@@ -178,7 +171,15 @@ from gridplayer.player.managers.video_parameters_subtitles import (
 from gridplayer.player.managers.video_parameters_subtitles import (
     set_track as set_subtitle_track,
 )
-from gridplayer.utils.cell_map import CellPlace, map_boxes
+from gridplayer.utils.cell_map import (
+    FAILED,
+    LOADING,
+    PAUSED,
+    PLAYING,
+    STOPPED,
+    CellPlace,
+    map_boxes,
+)
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import stacking_order, translate
 from gridplayer.widgets.video_block_view import (

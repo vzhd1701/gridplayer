@@ -2,11 +2,11 @@ from PyQt6.QtCore import Qt, QTimer, pyqtSlot
 
 from gridplayer.dialogs.about import AboutDialog
 from gridplayer.dialogs.add_choice import show_failed
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.utils import plugin_guard
 from gridplayer.utils.excepthook import is_dragging
 from gridplayer.utils.qt import translate
+from gridplayer.widgets.messagebox import QCustomMessageBox
 
 
 class DialogsManager(ManagerBase):

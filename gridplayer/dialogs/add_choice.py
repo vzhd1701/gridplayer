@@ -26,10 +26,10 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from gridplayer.dialogs.messagebox import TEXT_SCALE, QCustomMessageBox
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import bold, count_txt, fit_height, translate
 from gridplayer.widgets.elided_label import ElidedLabel
+from gridplayer.widgets.messagebox import TEXT_SCALE, QCustomMessageBox
 
 # how far a choice's line about it is set in, under the choice
 INDENT_PX = 24

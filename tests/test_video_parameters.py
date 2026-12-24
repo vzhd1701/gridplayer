@@ -32,14 +32,7 @@ from gridplayer.dialogs.video_parameters_each import (
     EachPanel,
     EachVideo,
 )
-from gridplayer.dialogs.video_parameters_head import (
-    FAILED,
-    LOADING,
-    PAUSED,
-    PLAYING,
-    StateLine,
-    two_lines,
-)
+from gridplayer.dialogs.video_parameters_head import StateLine, two_lines
 from gridplayer.dialogs.video_parameters_view import ViewPicked
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
@@ -50,7 +43,17 @@ from gridplayer.player.managers.video_parameters import (
     _runs,
 )
 from gridplayer.settings import Settings
-from gridplayer.utils.cell_map import MIN_BOX, CellPlace, MapBox, boxes_at, map_boxes
+from gridplayer.utils.cell_map import (
+    FAILED,
+    LOADING,
+    MIN_BOX,
+    PAUSED,
+    PLAYING,
+    CellPlace,
+    MapBox,
+    boxes_at,
+    map_boxes,
+)
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.widgets.cell_map import MAP_MAX, MAP_MIN, CellMap
 from gridplayer.widgets.settings_controls import has_keyboard_focus

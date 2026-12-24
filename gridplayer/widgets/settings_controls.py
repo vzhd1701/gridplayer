@@ -33,6 +33,8 @@ CARD_RADIUS = 6
 
 # a button that is only an icon, as small as the icon lets it be
 ICON_BUTTON_SIZE = QSize(24, 24)
+# an icon beside a note
+NOTE_ICON_PX = 16
 # between a list's box and the list in it, for its square corners to be
 # clear of the round ones
 BOX_PADDING = 3
@@ -120,6 +122,22 @@ def tinted(widget: QWidget, icon: QIcon, size: int, color: QColor) -> QPixmap:
     painter.end()
     pixmap.setDevicePixelRatio(ratio)
     return pixmap
+
+
+class Icon(QWidget):
+    """An icon of the theme, drawn as the theme is now, light or dark."""
+
+    def __init__(self, name: str, size: int):
+        super().__init__()
+        self._icon = QIcon.fromTheme(name)
+        self.setFixedSize(size, size)
+
+    def set_icon(self, name: str):
+        self._icon = QIcon.fromTheme(name)
+        self.update()
+
+    def paintEvent(self, event):
+        self._icon.paint(QPainter(self), self.rect())
 
 
 def icon_button(icon: str, tooltip: str = "") -> QPushButton:

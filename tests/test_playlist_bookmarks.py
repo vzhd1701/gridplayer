@@ -13,7 +13,6 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QLabel, QWidget
 
 from gridplayer.dialogs import playlist_bookmarks as viewer_module
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.playlist_bookmarks import Column, PlaylistBookmarksPage
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.file_bookmarks import FileBookmarks
@@ -22,6 +21,7 @@ from gridplayer.player.managers.bookmarks import BookmarksManager, BookmarksRegi
 from gridplayer.player.managers.settings import SettingsManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
+from gridplayer.widgets.messagebox import QCustomMessageBox
 from tests.conftest import app_of, tell_of_settings
 
 URL = "https://example.com/watch?v=1"

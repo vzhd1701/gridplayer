@@ -5,7 +5,6 @@ from typing import Any
 from PyQt6.QtCore import QDir, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.playlist_settings import PlaylistSettingsDialog
 from gridplayer.models.grid_state import GridState
 from gridplayer.models.playlist import Playlist, UnsupportedPlaylistVersion
@@ -28,6 +27,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.files import get_playlist_path
 from gridplayer.utils.qt import is_modal_open, translate
 from gridplayer.version import __display_name__
+from gridplayer.widgets.messagebox import QCustomMessageBox
 
 _TITLE_REFRESH_MS = 500
 

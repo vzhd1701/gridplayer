@@ -18,7 +18,6 @@ from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from gridplayer.dialogs.make_list import MakeFrom, MakeListDialog
 from gridplayer.dialogs.media_list import ListReading, MediaListDialog
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.playlist_lists import PlaylistListsPage
 from gridplayer.models.media_list import ListItem, MediaList, item_of_video
 from gridplayer.models.video import Video
@@ -48,6 +47,7 @@ from gridplayer.utils.network_errors import failure_txt
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import translate
 from gridplayer.utils.thumbnails import fetch_thumbnail
+from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
 
 

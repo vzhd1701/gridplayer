@@ -12,10 +12,9 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from gridplayer.dialogs.paged_dialog import NOTE_ICON_PX, Icon
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import translate
-from gridplayer.widgets.settings_controls import icon_button
+from gridplayer.widgets.settings_controls import NOTE_ICON_PX, Icon, icon_button
 
 VERSION_PX = 16
 TAG_PX = 11

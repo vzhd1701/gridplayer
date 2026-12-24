@@ -16,7 +16,7 @@ _made = {}
 def plugins():
     """Made once the app is up, and the box that says one failed answered."""
 
-    from gridplayer.dialogs.messagebox import QCustomMessageBox
+    from gridplayer.widgets.messagebox import QCustomMessageBox
 
     QCustomMessageBox.warning = classmethod(
         lambda _cls, _parent, _title, text, **_kwargs: _told.append(text)

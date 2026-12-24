@@ -1,7 +1,6 @@
 from PyQt6 import sip
 from PyQt6.QtCore import pyqtSignal
 
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.params import env
 from gridplayer.params.settings_bindings import GRID_STATE_ATTR
@@ -14,6 +13,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils import cache
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_driver import is_mpv_gl_output, qt_platform_for
+from gridplayer.widgets.messagebox import QCustomMessageBox
 
 
 class SettingsManager(ManagerBase):

@@ -3,13 +3,13 @@ their size and their big cells, kept in the settings for every playlist and
 listed in the Fixed Grid menu after the built-in ones."""
 
 from gridplayer.dialogs.input_dialog import QCustomTextInput
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.models.grid_templates import OwnGridTemplate
 from gridplayer.params.static import GRID_TEMPLATES, GridTemplate
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.grid_template_icon import grid_template_icon
+from gridplayer.widgets.messagebox import QCustomMessageBox
 
 SETTING = "player/grid_templates"
 

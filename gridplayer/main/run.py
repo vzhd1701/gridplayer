@@ -2,13 +2,13 @@ import sys
 
 from PyQt6.QtCore import QTimer
 
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.main.init_app import init_app
 from gridplayer.main.init_icons import init_icon
 from gridplayer.params import env
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_driver import prepare_video_libs
+from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.tooltip import install_tooltips
 
 # how long after start a check for updates waits, if it is due

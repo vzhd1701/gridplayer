@@ -5,7 +5,6 @@ from PyQt6 import QtWidgets
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QDropEvent, QIcon
 
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.models.resolver_patterns import (
     ResolverPattern,
     ResolverPatterns,
@@ -14,6 +13,7 @@ from gridplayer.models.resolver_patterns import (
 from gridplayer.utils.qt import translate
 from gridplayer.utils.url_resolve import resolvers
 from gridplayer.widgets.combo_box import combo_index
+from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.settings_controls import RoundedBox, icon_button
 
 REGEX_SITE = "https://regex101.com/"

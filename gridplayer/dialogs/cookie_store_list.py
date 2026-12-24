@@ -7,6 +7,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QFileDialog
 
+from gridplayer.dialogs.browser_cookies import ImportBrowserCookiesDialog
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
 from gridplayer.utils.browser_cookies import (
     BrowserCookiesError,
@@ -267,9 +268,6 @@ class CookieStoreList(QtWidgets.QWidget):
         self.import_text(text)
 
     def import_from_browser(self) -> None:
-        # the dialog's own module reads the browsers: loaded once asked for
-        from gridplayer.dialogs.browser_cookies import ImportBrowserCookiesDialog
-
         stored_sites = {site_of(cookie.domain) for cookie in self._jar or ()}
 
         picked = ImportBrowserCookiesDialog.get(

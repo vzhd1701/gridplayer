@@ -14,7 +14,6 @@ from pathlib import Path
 from PyQt6 import sip
 from PyQt6.QtWidgets import QMessageBox
 
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.params import env
 from gridplayer.params.static import DeleteMode
 from gridplayer.player.managers.base import ManagerBase
@@ -24,6 +23,7 @@ from gridplayer.utils.list_files import is_list_path
 from gridplayer.utils.list_refresh import with_removed
 from gridplayer.utils.qt import translate
 from gridplayer.utils.trash import move_to_trash
+from gridplayer.widgets.messagebox import QCustomMessageBox
 
 
 class DeleteFileManager(ManagerBase):

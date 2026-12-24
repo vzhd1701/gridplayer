@@ -11,7 +11,6 @@ from PyQt6.QtCore import QEvent, QPoint, QSettings, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from gridplayer.dialogs import playlist_settings
-from gridplayer.dialogs.messagebox import QCustomMessageBox
 from gridplayer.dialogs.playlist_settings import PlaylistSettingsDialog
 from gridplayer.models.audio_effects import AudioEffects, Levelling
 from gridplayer.models.grid_state import GridState
@@ -35,6 +34,7 @@ from gridplayer.playlist_settings import (
     PlaylistSettings,
 )
 from gridplayer.settings import _default_settings, _Settings
+from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
 from tests.conftest import mock_block_parts
 
