@@ -78,6 +78,7 @@ from gridplayer.mpv_player.subtitles import (
     subtitle_view,
 )
 from gridplayer.params.static import (
+    LOG_DISABLED,
     VOLUME_MAXIMUMS,
     AudioChannelMode,
     MpvCpuDecoding,
@@ -101,7 +102,6 @@ from gridplayer.utils.aspect_calc import (
     calc_full_size,
     calc_render_size,
 )
-from gridplayer.utils.log_config import DISABLED
 from gridplayer.widgets.video_frame_mpv import (
     MpvVideoSurface,
     VideoDriverMpv,
@@ -5755,7 +5755,7 @@ def test_turned_off_mpv_is_only_asked_for_errors():
     player = _stream_player()
     player.mpv.set_loglevel = MagicMock()
 
-    player.set_log_level(DISABLED)
+    player.set_log_level(LOG_DISABLED)
 
     assert player.mpv.set_loglevel.call_args.args == ("error",)
 

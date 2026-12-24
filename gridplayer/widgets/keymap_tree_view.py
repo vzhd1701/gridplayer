@@ -40,10 +40,12 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params import env
-from gridplayer.params.action_ids import old_name_of
+from gridplayer.params.action_ids import (
+    GESTURE_DROP_SWITCH,
+    old_name_of,
+)
 from gridplayer.params.actions import ACTIONS, icon_of, title_of
 from gridplayer.params.gestures import (
-    GESTURE_DROP_SWITCH,
     GESTURES,
     GestureKind,
     gesture_title,

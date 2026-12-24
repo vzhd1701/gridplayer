@@ -39,9 +39,7 @@ from PyQt6.QtGui import (
 from PyQt6.QtWidgets import QColorDialog, QHBoxLayout, QWidget
 
 from gridplayer.utils.qt import translate
-from gridplayer.utils.theme_colors import (
-    current_colors,
-)
+from gridplayer.utils.theme_colors import current_colors
 from gridplayer.widgets.color_palette import QColorCircle
 from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 from gridplayer.widgets.video_overlay_elements import (

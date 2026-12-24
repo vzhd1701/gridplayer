@@ -32,9 +32,7 @@ from gridplayer.models.subtitle_selection import (
     SubtitleSite,
     SubtitleTrackId,
 )
-from gridplayer.models.track_language import (
-    language_name,
-)
+from gridplayer.models.track_language import language_name
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.audio_effects import unavailable_effects
 from gridplayer.mpv_player.deinterlace import unavailable_modes

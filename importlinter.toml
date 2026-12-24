@@ -1,10 +1,7 @@
 # The app's layers, top to bottom: a module may import from its own layer and
 # those under it. "|" parts a layer into siblings that may not import each
-# other, ":" into ones that may. Run with `uv run lint-imports`.
-#
-# ignored_imports lists what went against them when they were written down
-# (2026-12-21, docs/reviews/ARCHITECTURE_REVIEW.md finding 12): known, to be
-# taken off as the code moves, never added to.
+# other, ":" into ones that may. Run with `uv run lint-imports`. None is let
+# off (no ignored_imports): one that goes against them has its code moved.
 
 [tool.importlinter]
 root_package = "gridplayer"
@@ -36,16 +33,6 @@ layers = [
     "gridplayer.settings",
     "gridplayer.models",
     # plain constants
-    "gridplayer.params.static : gridplayer.params.env : gridplayer.params.extensions : gridplayer.params.languages : gridplayer.params.languages_contrib : gridplayer.params.languages_progress : gridplayer.params.subtitle_encodings : gridplayer.params.settings_bindings : gridplayer.params.subtitle_style",
+    "gridplayer.params.static : gridplayer.params.action_ids : gridplayer.params.app_dir : gridplayer.params.env : gridplayer.params.extensions : gridplayer.params.languages : gridplayer.params.languages_contrib : gridplayer.params.languages_progress : gridplayer.params.subtitle_encodings : gridplayer.params.settings_bindings : gridplayer.params.subtitle_style",
     "gridplayer.exceptions | gridplayer.version",
-]
-ignored_imports = [
-    # the settings' defaults come from above them (finding 7)
-    "gridplayer.settings -> gridplayer.params.gestures",
-    "gridplayer.settings -> gridplayer.utils.app_dir",
-    "gridplayer.settings -> gridplayer.utils.log_config",
-    # params builds the UI as well as holding constants (finding 12)
-    "gridplayer.params.theme -> gridplayer.main.init_icons",
-    # a player process sets itself up as the app does
-    "gridplayer.multiprocess.instance_process -> gridplayer.main.init_app_env",
 ]

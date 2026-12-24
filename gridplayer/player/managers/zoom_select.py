@@ -4,10 +4,8 @@ from PyQt6.QtCore import QEvent, QPoint, QRect, QSize, Qt
 from PyQt6.QtGui import QCursor, QWindow
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.params.gestures import GESTURE_ZOOM_SELECT
-from gridplayer.params.keymap import (
-    is_gesture_press,
-)
+from gridplayer.params.action_ids import GESTURE_ZOOM_SELECT
+from gridplayer.params.keymap import is_gesture_press
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.utils.qt import is_modal_open
 

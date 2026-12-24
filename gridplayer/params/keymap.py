@@ -7,8 +7,12 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.keymap_overrides import KeymapOverrides
+from gridplayer.params.action_ids import GESTURE_DROP_SWITCH
 from gridplayer.params.actions import ACTIONS
-from gridplayer.params.gestures import GESTURE_DROP_SWITCH, GESTURES, GestureKind
+from gridplayer.params.gestures import (
+    GESTURES,
+    GestureKind,
+)
 from gridplayer.settings import Settings
 from gridplayer.utils.keymap import (
     HOLD_KEYS,

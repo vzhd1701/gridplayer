@@ -20,9 +20,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from gridplayer.params import env
 from gridplayer.utils.canvas import WHITE, is_title_bar_themed, text_color_on
 from gridplayer.utils.qt import CAPTION_AS_BACKGROUND
-from gridplayer.utils.theme_colors import (
-    current_colors,
-)
+from gridplayer.utils.theme_colors import current_colors
 
 _DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 _DWMWA_CAPTION_COLOR = 35

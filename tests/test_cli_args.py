@@ -4,8 +4,7 @@ import sys
 import pytest
 
 from gridplayer.main.init_cli import init_cli_args
-from gridplayer.params import env
-from gridplayer.utils import app_dir
+from gridplayer.params import app_dir, env
 from gridplayer.version import __version__
 
 

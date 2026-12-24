@@ -27,15 +27,18 @@ from gridplayer.models.recent_list import (
 from gridplayer.models.resolver_patterns import ResolverPatterns
 from gridplayer.models.tile_snaps import TileSnaps
 from gridplayer.params import env
-from gridplayer.params.action_ids import action_id_of, old_name_of
-from gridplayer.params.gestures import (
+from gridplayer.params.action_ids import (
     GESTURE_DROP_SWITCH,
     GESTURE_PAN,
     GESTURE_ZOOM_SELECT,
+    action_id_of,
+    old_name_of,
 )
+from gridplayer.params.app_dir import get_app_data_dir
 from gridplayer.params.languages import get_system_language
 from gridplayer.params.static import (
     LEGACY_VIEW_MODES,
+    LOG_DISABLED,
     AddMode,
     AudioChannelMode,
     AudioTrackMode,
@@ -87,8 +90,6 @@ from gridplayer.params.static import (
     YtdlpChannel,
 )
 from gridplayer.params.subtitle_encodings import DEFAULT_ENCODING
-from gridplayer.utils.app_dir import get_app_data_dir
-from gridplayer.utils.log_config import DISABLED
 
 SETTINGS = None
 
@@ -345,8 +346,8 @@ _default_settings = {
     "misc/mouse_hide_timeout": 5,
     "misc/vlc_options": "",
     "logging/log_level": logging.WARNING,
-    "logging/log_level_vlc": DISABLED,
-    "logging/log_level_mpv": DISABLED,
+    "logging/log_level_vlc": LOG_DISABLED,
+    "logging/log_level_mpv": LOG_DISABLED,
     "logging/log_limit": False,
     "logging/log_limit_size": 10,
     "logging/log_limit_backups": 1,

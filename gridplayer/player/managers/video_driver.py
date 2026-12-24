@@ -4,18 +4,14 @@ from functools import partial
 from PyQt6.QtCore import QTimer
 
 from gridplayer.exceptions import PlayerException
-from gridplayer.mpv_player.window_output import (
-    is_mpv_window_output,
-)
+from gridplayer.mpv_player.window_output import is_mpv_window_output
 from gridplayer.params import env
 from gridplayer.params.static import MpvCpuDecoding, MpvOutput, VideoDriver
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.media_libs import MediaLib, lib_of_driver, lib_problem_text
 from gridplayer.utils.qt import translate
-from gridplayer.video_libs.loading import (
-    load_session_driver,
-)
+from gridplayer.video_libs.loading import load_session_driver
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 

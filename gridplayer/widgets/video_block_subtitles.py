@@ -27,9 +27,7 @@ from gridplayer.models.subtitle_selection import (
     SubtitleSite,
     SubtitleTrackId,
 )
-from gridplayer.models.subtitle_selection import (
-    track_of_file as subtitle_track_of_file,
-)
+from gridplayer.models.subtitle_selection import track_of_file as subtitle_track_of_file
 from gridplayer.models.subtitle_style import SubtitleStyle, put_style, style_of
 from gridplayer.models.track_language import (
     language_name,

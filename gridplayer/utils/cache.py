@@ -16,9 +16,9 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import NamedTuple
 
+from gridplayer.params.app_dir import get_app_cache_dir
 from gridplayer.params.static import CacheMode
 from gridplayer.settings import Settings
-from gridplayer.utils.app_dir import get_app_cache_dir
 
 _log = logging.getLogger(__name__)
 

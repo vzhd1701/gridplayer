@@ -5,9 +5,7 @@ from PyQt6.QtCore import QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
-from gridplayer.utils.theme_colors import (
-    current_colors,
-)
+from gridplayer.utils.theme_colors import current_colors
 
 PADDING = 5
 HEIGHT = 18

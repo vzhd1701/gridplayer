@@ -1,7 +1,6 @@
 from PyQt6.QtGui import QIcon
 
 from gridplayer.params import env
-from gridplayer.utils.darkmode import is_dark_mode
 
 
 def init_icon(app):
@@ -15,10 +14,3 @@ def init_icon(app):
         app.setWindowIcon(QIcon(str(icons_dir / "main_ico_48.png")))
     else:
         app.setWindowIcon(QIcon(str(icons_dir / "main_ico_svg.svg")))
-
-
-def switch_icon_theme():
-    if is_dark_mode():
-        QIcon.setThemeName("dark")
-    else:
-        QIcon.setThemeName("light")

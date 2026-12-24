@@ -282,9 +282,7 @@ def _adapt_delay_action(stream_quality, delay_txt="15 second(s)"):
 
     from gridplayer.player.manager import Commands
     from gridplayer.player.managers.actions import ActionsManager
-    from gridplayer.player.managers.active_block import (
-        _quality_adapt_delay_menu_item,
-    )
+    from gridplayer.player.managers.active_block import _quality_adapt_delay_menu_item
 
     commands = Commands()
     commands.update(

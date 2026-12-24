@@ -10,13 +10,8 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.mpv_player.gl_context import macos_gl_format
 from gridplayer.params import env
 from gridplayer.params.static import GLLineFix
-from gridplayer.version import (
-    __app_id__,
-    __app_name__,
-    __author_name__,
-    __display_name__,
-    __version__,
-)
+from gridplayer.utils.app_id import init_app_env_id
+from gridplayer.version import __app_id__
 
 
 def is_mpv_gl_output_wanted() -> bool:
@@ -101,13 +96,6 @@ def set_gl_alpha(bits: int) -> None:
     surface_format = QSurfaceFormat.defaultFormat()
     surface_format.setAlphaBufferSize(bits)
     QSurfaceFormat.setDefaultFormat(surface_format)
-
-
-def init_app_env_id():
-    QApplication.setApplicationName(__app_name__)
-    QApplication.setApplicationDisplayName(__display_name__)
-    QApplication.setOrganizationName(__author_name__)
-    QApplication.setApplicationVersion(__version__)
 
 
 def start_resource_tracker() -> None:

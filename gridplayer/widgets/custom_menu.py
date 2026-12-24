@@ -10,9 +10,7 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QMenu, QProxyStyle, QStyle, QStyleOptionMenuItem
 
-from gridplayer.utils.theme_colors import (
-    current_colors,
-)
+from gridplayer.utils.theme_colors import current_colors
 
 ICON_SIZE = 24
 

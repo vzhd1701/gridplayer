@@ -7,9 +7,7 @@ from gridplayer.main.init_icons import init_icon
 from gridplayer.params import env
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import translate
-from gridplayer.video_libs.loading import (
-    prepare_video_libs,
-)
+from gridplayer.video_libs.loading import prepare_video_libs
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.tooltip import install_tooltips
 

@@ -3,7 +3,7 @@ import os
 import sys
 
 from gridplayer.params import env
-from gridplayer.utils.app_dir import ENV_USER_DATA_DIR
+from gridplayer.params.app_dir import ENV_USER_DATA_DIR
 from gridplayer.version import __app_name__, __version__
 
 QT_PLATFORMS = ("auto", "xcb", "wayland")

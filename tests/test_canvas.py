@@ -9,9 +9,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 import gridplayer.utils.canvas as canvas
 from gridplayer.main.init_resources import init_resources
 from gridplayer.params.static import Background
-from gridplayer.params.theme import (
-    apply_theme,
-)
+from gridplayer.params.theme import apply_theme
 from gridplayer.utils.canvas import (
     background_color,
     contrast_ratio,

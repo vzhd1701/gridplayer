@@ -13,6 +13,7 @@ from gridplayer.params import env
 from gridplayer.params.static import (
     ASPECT_RATIO_PRESETS,
     CROP_RATIO_PRESETS,
+    LOG_DISABLED,
     NO_FILL_LIMIT,
     AddMode,
     AudioChannelMode,
@@ -64,7 +65,6 @@ from gridplayer.params.static import (
     YtdlpChannel,
 )
 from gridplayer.params.subtitle_encodings import SUBTITLE_ENCODINGS
-from gridplayer.utils import log_config
 from gridplayer.utils.qt import translate
 from gridplayer.utils.url_resolve import resolvers
 
@@ -846,7 +846,7 @@ def hw_crop_borders() -> dict:
 
 def log_levels() -> dict:
     return {
-        log_config.DISABLED: translate("ErrorLevel", "None"),
+        LOG_DISABLED: translate("ErrorLevel", "None"),
         logging.CRITICAL: translate("ErrorLevel", "Critical"),
         logging.ERROR: translate("ErrorLevel", "Error"),
         logging.WARNING: translate("ErrorLevel", "Warning"),
@@ -857,7 +857,7 @@ def log_levels() -> dict:
 
 def vlc_log_levels() -> dict:
     return {
-        log_config.DISABLED: translate("ErrorLevel", "None"),
+        LOG_DISABLED: translate("ErrorLevel", "None"),
         logging.ERROR: translate("ErrorLevel", "Error"),
         logging.WARNING: translate("ErrorLevel", "Warning"),
         logging.INFO: translate("ErrorLevel", "Info"),

@@ -1,8 +1,8 @@
 from PyQt6.QtCore import qInstallMessageHandler
 
+from gridplayer.params.app_dir import get_app_data_dir
 from gridplayer.settings import Settings
 from gridplayer.utils import log_config
-from gridplayer.utils.app_dir import get_app_data_dir
 from gridplayer.version import __app_name__
 
 

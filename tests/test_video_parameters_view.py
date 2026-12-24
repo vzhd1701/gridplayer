@@ -12,9 +12,7 @@ from PyQt6.QtGui import QMouseEvent, QPalette
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractSpinBox, QApplication, QWidget
 
-from gridplayer.dialogs.video_parameters import (
-    PickedState,
-)
+from gridplayer.dialogs.video_parameters import PickedState
 from gridplayer.dialogs.video_parameters_copy import (
     ADJUST,
     ASPECT,

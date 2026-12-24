@@ -74,8 +74,10 @@ from gridplayer.mpv_player.subtitles import (
     subtitle_options,
 )
 from gridplayer.params import env
+from gridplayer.params.app_dir import get_app_cache_dir
 from gridplayer.params.extensions import is_picture_name
 from gridplayer.params.static import (
+    LOG_DISABLED,
     VOLUME_MAXIMUMS,
     AudioChannelMode,
     MpvPictureQuality,
@@ -83,9 +85,7 @@ from gridplayer.params.static import (
     VideoDeinterlaceMode,
     VideoTransform,
 )
-from gridplayer.utils.app_dir import get_app_cache_dir
 from gridplayer.utils.glibc_malloc import give_back_freed_memory
-from gridplayer.utils.log_config import DISABLED
 from gridplayer.utils.media_libs import find_libvlc
 from gridplayer.utils.misc import is_url, name_of
 from gridplayer.utils.qt import MILLISECONDS, translate
@@ -657,7 +657,7 @@ class MpvPlayer(QObject):
         direct_rendering: bool = True,
         is_software: bool = False,
         cpu_when_low: bool = False,
-        log_level: int = DISABLED,
+        log_level: int = LOG_DISABLED,
         wid: int | None = None,
         conf: list[ConfLine] | None = None,
     ):

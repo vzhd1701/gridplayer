@@ -57,9 +57,7 @@ from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import translate
 from gridplayer.utils.step_sizes import zoom_stepped
 from gridplayer.widgets.layout_editor import SIZE_CURSORS
-from gridplayer.widgets.settings_controls import (
-    SegmentedChoice,
-)
+from gridplayer.widgets.settings_controls import SegmentedChoice
 
 # the choices of the shape and the crop that aren't a shape: as the video
 # is, its list's (an empty one, as the model has it), none, or its margins

@@ -6,10 +6,10 @@ from multiprocessing import Value, parent_process
 from multiprocessing.context import Process
 from threading import Thread
 
-from gridplayer.main.init_app_env import init_app_env_id
 from gridplayer.multiprocess.command_loop import CommandLoop
 from gridplayer.multiprocess.parent_death_signal import arm_parent_death_signal
 from gridplayer.params.static import PLAYER_ID_LENGTH
+from gridplayer.utils.app_id import init_app_env_id
 from gridplayer.utils.log_config import child_process_config
 from gridplayer.utils.misc import end_process
 

@@ -34,13 +34,13 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, QRect, QRunnable, QSize, Qt, QThreadPool, pyqtSignal
 from PyQt6.QtGui import QImage, QImageReader, QTransform
 
+from gridplayer.params.app_dir import get_app_data_dir
 from gridplayer.params.static import (
     ROTATION_TRANSFORMS,
     ScreenshotFormat,
     VideoTransform,
     ViewParams,
 )
-from gridplayer.utils.app_dir import get_app_data_dir
 from gridplayer.utils.aspect_calc import (
     calc_crop_region,
     calc_full_pixel_shape,

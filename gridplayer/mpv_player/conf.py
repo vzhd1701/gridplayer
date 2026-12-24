@@ -15,7 +15,7 @@ from enum import Enum, auto
 from pathlib import Path
 from typing import NamedTuple
 
-from gridplayer.utils.app_dir import get_app_data_dir
+from gridplayer.params.app_dir import get_app_data_dir
 
 _log = logging.getLogger(__name__)
 

@@ -263,7 +263,7 @@ def is_bundled_forced() -> bool:
 
 
 def root_dir() -> Path:
-    from gridplayer.utils.app_dir import get_app_data_dir
+    from gridplayer.params.app_dir import get_app_data_dir
 
     return get_app_data_dir() / ROOT_DIR_NAME
 

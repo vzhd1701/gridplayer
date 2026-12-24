@@ -18,9 +18,7 @@ from gridplayer.multiprocess.process_manager import (
     ProcessManager,
     describe_exit_code,
 )
-from gridplayer.vlc_player.video_driver_base_threaded import (
-    VLCVideoDriverThreaded,
-)
+from gridplayer.vlc_player.video_driver_base_threaded import VLCVideoDriverThreaded
 from gridplayer.widgets.video_frame_vlc_hw import VideoDriverVLCHW
 
 CRASH_EXIT_CODE = 7

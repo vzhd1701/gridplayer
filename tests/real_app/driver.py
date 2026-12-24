@@ -750,12 +750,11 @@ def start(
     )
 
     from gridplayer.main.init_app import init_app
-    from gridplayer.main.init_app_env import init_app_env, init_app_env_id
+    from gridplayer.main.init_app_env import init_app_env
     from gridplayer.params import env
     from gridplayer.settings import Settings, has_default
-    from gridplayer.video_libs.loading import (
-        prepare_video_libs,
-    )
+    from gridplayer.utils.app_id import init_app_env_id
+    from gridplayer.video_libs.loading import prepare_video_libs
 
     # The app picks X11 or Wayland itself, whatever QT_QPA_PLATFORM says:
     # "auto" leaves it to do so, by the Display setting and the decoder

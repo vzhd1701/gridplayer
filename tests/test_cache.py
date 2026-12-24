@@ -9,8 +9,9 @@ from pathlib import Path
 import pytest
 from PyQt6.QtCore import QStandardPaths
 
+from gridplayer.params import app_dir
 from gridplayer.params.static import CacheMode
-from gridplayer.utils import app_dir, cache
+from gridplayer.utils import cache
 
 KIND = "thumbnails"
 

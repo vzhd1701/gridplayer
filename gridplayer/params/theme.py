@@ -10,7 +10,6 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from gridplayer.main.init_icons import switch_icon_theme
 from gridplayer.params import env
 from gridplayer.params.static import ColorScheme
 from gridplayer.utils.canvas import repaint_canvas
@@ -358,6 +357,13 @@ def _refresh_html_links(app) -> None:
         elif isinstance(widget, QTextEdit):
             widget.document().setDefaultStyleSheet(css)
             _recolor_document_anchors(widget.document(), link)
+
+
+def switch_icon_theme():
+    if is_dark_mode():
+        QIcon.setThemeName("dark")
+    else:
+        QIcon.setThemeName("light")
 
 
 def apply_theme(app=None) -> None:

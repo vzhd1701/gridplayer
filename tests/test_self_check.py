@@ -63,7 +63,7 @@ def test_with_no_console_the_report_goes_into_the_data_folder(
     checks, monkeypatch, tmp_path
 ):
     monkeypatch.setattr(self_check.sys, "stdout", None)
-    monkeypatch.setattr("gridplayer.utils.app_dir.get_app_data_dir", lambda: tmp_path)
+    monkeypatch.setattr("gridplayer.params.app_dir.get_app_data_dir", lambda: tmp_path)
 
     self_check.run_self_check([])
 

@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import QApplication, QPushButton
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.params.actions import ACTIONS
+from gridplayer.params.app_dir import ENV_USER_DATA_DIR
 from gridplayer.params.menu import SECTIONS
 from gridplayer.params.static import (
     ScreenshotFormat,
@@ -29,7 +30,6 @@ from gridplayer.params.static import (
 )
 from gridplayer.settings import _Settings
 from gridplayer.utils import later, screenshots
-from gridplayer.utils.app_dir import ENV_USER_DATA_DIR
 from gridplayer.utils.cookies import CookieStore
 from gridplayer.utils.screenshots import (
     DEFAULT_STEM,

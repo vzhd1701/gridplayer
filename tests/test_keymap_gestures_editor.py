@@ -5,13 +5,13 @@ import pytest
 from PyQt6.QtWidgets import QApplication
 
 import gridplayer.widgets.keymap_tree_view as tree_module
-from gridplayer.params.gestures import (
+from gridplayer.params.action_ids import (
     GESTURE_DROP_SWITCH,
     GESTURE_MOVE_VIDEO,
     GESTURE_PAN,
     GESTURE_ZOOM_SELECT,
-    GestureKind,
 )
+from gridplayer.params.gestures import GestureKind
 from gridplayer.widgets.custom_menu import CustomMenu
 from gridplayer.widgets.keymap_tree_view import (
     DATA_ACTION_ID,

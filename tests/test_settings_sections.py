@@ -13,9 +13,7 @@ from gridplayer.params.theme import (
     SCROLL_HANDLE_WIDTH,
     apply_theme,
 )
-from gridplayer.utils.theme_colors import (
-    current_colors,
-)
+from gridplayer.utils.theme_colors import current_colors
 from gridplayer.widgets.settings_current_page_stack import _scrolls
 from gridplayer.widgets.settings_form import _FormRow
 from gridplayer.widgets.settings_index import FOUND_ROLE

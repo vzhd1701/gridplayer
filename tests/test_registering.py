@@ -6,9 +6,7 @@ import pytest
 from gridplayer import settings
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params import actions, menu, settings_pages
-from gridplayer.params.keymap import (
-    default_keymap,
-)
+from gridplayer.params.keymap import default_keymap
 from gridplayer.params.settings_fields import registry
 from gridplayer.params.settings_fields.general import KeymapField
 from gridplayer.params.settings_fields.kinds import Applies, CheckboxField, Page

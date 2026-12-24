@@ -30,8 +30,8 @@ from http.cookiejar import (
 )
 from pathlib import Path
 
+from gridplayer.params.app_dir import get_app_data_dir
 from gridplayer.settings import Settings
-from gridplayer.utils.app_dir import get_app_data_dir
 
 COOKIE_FILE_NAME = "cookies.txt"
 

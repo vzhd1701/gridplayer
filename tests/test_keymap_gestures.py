@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QApplication
 
 import gridplayer.params.keymap as keymap_module
 from gridplayer.models.keymap_overrides import KeymapOverrides
-from gridplayer.params.gestures import (
+from gridplayer.params.action_ids import (
     GESTURE_DROP_SWITCH,
     GESTURE_MOVE_VIDEO,
     GESTURE_PAN,

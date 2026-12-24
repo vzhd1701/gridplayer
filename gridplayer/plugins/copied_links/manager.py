@@ -7,13 +7,13 @@ from PyQt6.QtCore import QMimeData, Qt, QTimer
 from PyQt6.QtGui import QClipboard
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.params.app_dir import get_app_data_dir
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.plugins.copied_links.last_used import LastUsed
 from gridplayer.plugins.copied_links.links import is_from_site, is_to_file, link_in
 from gridplayer.plugins.copied_links.paths import is_on_network, path_in
 from gridplayer.settings import Settings
 from gridplayer.utils import later
-from gridplayer.utils.app_dir import get_app_data_dir
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.web_lists import is_web_list_url, video_in_list, without_list
 

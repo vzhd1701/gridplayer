@@ -1,3 +1,4 @@
+import logging
 from enum import Enum, auto
 from types import MappingProxyType
 from typing import NamedTuple
@@ -5,6 +6,9 @@ from typing import NamedTuple
 from gridplayer.params import env
 
 PLAYER_ID_LENGTH = 8
+
+# a log level over every other: nothing is logged
+LOG_DISABLED = logging.CRITICAL + 1
 
 # adding more cells than this at once warns first: every cell plays at the
 # same time, and so many can freeze the player

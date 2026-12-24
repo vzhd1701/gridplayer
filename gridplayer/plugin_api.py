@@ -24,9 +24,7 @@ from PyQt6.QtGui import QIcon
 from gridplayer import settings
 from gridplayer.models.seek_mark import SeekMark
 from gridplayer.params import actions, menu, settings_pages
-from gridplayer.params.keymap import (
-    merge_keymap,
-)
+from gridplayer.params.keymap import merge_keymap
 from gridplayer.params.settings_fields import registry
 from gridplayer.params.settings_fields.kinds import (
     Indented,

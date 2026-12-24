@@ -9,6 +9,12 @@ without its old name going into OLD_ACTION_NAMES.
 
 from types import MappingProxyType
 
+# the mouse gestures', kept in the keymap beside the actions'
+GESTURE_MOVE_VIDEO = "gesture:move_video"
+GESTURE_DROP_SWITCH = "gesture:drop_switch"
+GESTURE_PAN = "gesture:pan"
+GESTURE_ZOOM_SELECT = "gesture:zoom_select"
+
 _FOR_ALL = " [ALL]"
 
 

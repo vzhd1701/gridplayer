@@ -8,8 +8,6 @@ from PyQt6 import QtCore
 
 from gridplayer.utils.qt import is_qt_log_ignored
 
-DISABLED = logging.CRITICAL + 1
-
 
 class QueueListenerRoot(QueueListener):
     def __init__(self, queue):

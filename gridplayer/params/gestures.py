@@ -5,21 +5,19 @@ along all the while, and a press with no move after it is still a click for
 the keymap to have. They are kept in the keymap all the same, under ids of
 their own, so that one drag is never two things and Reset all resets them
 too (see params/keymap.py).
-
-Nothing here is translated as it is imported: the settings import this
-before the app has a translator.
 """
 
 from enum import Enum, auto
 from types import MappingProxyType
 from typing import NamedTuple
 
+from gridplayer.params.action_ids import (
+    GESTURE_DROP_SWITCH,
+    GESTURE_MOVE_VIDEO,
+    GESTURE_PAN,
+    GESTURE_ZOOM_SELECT,
+)
 from gridplayer.utils.qt import translate
-
-GESTURE_MOVE_VIDEO = "gesture:move_video"
-GESTURE_DROP_SWITCH = "gesture:drop_switch"
-GESTURE_PAN = "gesture:pan"
-GESTURE_ZOOM_SELECT = "gesture:zoom_select"
 
 
 class GestureKind(Enum):

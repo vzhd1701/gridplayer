@@ -39,9 +39,9 @@ every diagnostic. Don't regenerate it to let a new one in; after fixing some,
 regenerate it with `uv run ty check --update-baseline`.
 
 `importlinter.toml` sets the app's layers, top to bottom: a module imports
-only from its own layer and those under it. Its `ignored_imports` are the
-imports that went against them when they were written down: take one off
-once it is gone, never add one; move the code instead.
+only from its own layer and those under it. None is let off: never add an
+`ignored_imports`, move the code instead. A module of `params/` is listed there
+by name: a new one goes in too.
 
 `docs/wiring/MANAGERS.md` maps what the managers connect, in the order Qt calls it,
 which settings each hears of, and which filter events, in the order asked: made

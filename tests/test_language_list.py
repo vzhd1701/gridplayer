@@ -8,9 +8,9 @@ from PyQt6.QtGui import QFont, QFontMetrics
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.main.init_icons import switch_icon_theme
 from gridplayer.main.init_resources import init_resources
 from gridplayer.params.languages import Language, LanguageAuthor
+from gridplayer.params.theme import switch_icon_theme
 from gridplayer.widgets.language_list import (
     LanguageList,
     _author_credit_html,
@@ -63,9 +63,7 @@ def _short_authors() -> list[LanguageAuthor]:
 
 
 def test_selection_tint_matches_theme_highlight():
-    from gridplayer.utils.theme_colors import (
-        current_colors,
-    )
+    from gridplayer.utils.theme_colors import current_colors
 
     assert _selection_tint().name() == current_colors()["highlight"]
 

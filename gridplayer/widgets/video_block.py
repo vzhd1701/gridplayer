@@ -19,9 +19,7 @@ from gridplayer.drivers.seek_landing import (
     seek_landing,
 )
 from gridplayer.exceptions import PlayerException
-from gridplayer.models.audio_selection import (
-    AudioDisabled,
-)
+from gridplayer.models.audio_selection import AudioDisabled
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.media import DISABLED_TRACK, MediaInput
 from gridplayer.models.media_list import (
@@ -29,9 +27,7 @@ from gridplayer.models.media_list import (
     MediaList,
 )
 from gridplayer.models.seek_mark import SeekMark
-from gridplayer.models.stream import (
-    Streams,
-)
+from gridplayer.models.stream import Streams
 from gridplayer.models.subtitle_style import STYLE_FIELDS, style_of
 from gridplayer.models.video import (
     Video,

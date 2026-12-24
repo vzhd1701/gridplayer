@@ -2,10 +2,8 @@ from PyQt6.QtCore import QEvent, QPoint, Qt
 from PyQt6.QtGui import QCursor, QMouseEvent, QWindow
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.params.gestures import GESTURE_PAN
-from gridplayer.params.keymap import (
-    is_gesture_press,
-)
+from gridplayer.params.action_ids import GESTURE_PAN
+from gridplayer.params.keymap import is_gesture_press
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.utils.qt import is_modal_open
 from gridplayer.widgets.video_overlay_buttons import OverlayButton
