@@ -140,3 +140,21 @@ def test_as_tall_as_what_is_in_it_within_limits(made):
 
     assert height(1) == height(MIN_ROWS) < height(MIN_ROWS + 1)
     assert height(MAX_ROWS) == height(MAX_ROWS + 5)
+
+
+@pytest.mark.parametrize("typed", ["", "d.com"])
+def test_a_row_being_typed_in_is_the_one_removed(made, typed):
+    made.window().activateWindow()
+    assert QTest.qWaitForWindowActive(made.window())
+    QTest.mouseClick(made.add_button, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(_box(made), typed)
+
+    QTest.mouseClick(made.remove_button, Qt.MouseButton.LeftButton)
+    QApplication.sendPostedEvents()
+
+    assert _shown(made) == ["a.com", "b.com", "c.com"]
+    assert made.value() == "a.com, b.com, c.com"
+    # by hand, one that was there
+    made.rows.setCurrentRow(1)
+    QTest.mouseClick(made.remove_button, Qt.MouseButton.LeftButton)
+    assert made.value() == "a.com, c.com"

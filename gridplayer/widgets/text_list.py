@@ -80,6 +80,9 @@ class TextList(QWidget):
             "remove", translate("SettingsDialog", "Remove")
         )
         self.remove_button.setEnabled(False)
+        # clicked, it leaves the focus where it is: a row being typed in would
+        # be done with first, a blank one gone and another selected in its place
+        self.remove_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
 
         self.add_button.clicked.connect(self._add_blank)
         self.remove_button.clicked.connect(self._remove_selected)
