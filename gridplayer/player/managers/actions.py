@@ -2,21 +2,23 @@ from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QAction, QIcon, QKeySequence
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params.actions import ACTIONS
+from gridplayer.params.keymap import (
+    default_keymap,
+    find_duplicate_shortcuts,
+    merge_keymap,
+    shares_keys,
+)
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils import later
 from gridplayer.utils.keymap import (
-    KeymapOverrides,
     MouseButtonSequence,
     WheelNotches,
-    default_keymap,
-    find_duplicate_shortcuts,
-    merge_keymap,
     normalize_key_sequence,
     qkeysequences_for_shortcut,
-    shares_keys,
     split_shortcuts,
 )
 from gridplayer.widgets.custom_menu import CustomMenu, checked_icon

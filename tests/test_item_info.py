@@ -20,6 +20,7 @@ from gridplayer.utils.item_info import (
     youtube_id,
 )
 from gridplayer.utils.media_import import ListInput
+from gridplayer.video_libs import file_lengths
 
 VIDEO = "dQw4w9WgXcQ"
 WATCH = f"https://www.youtube.com/watch?v={VIDEO}"
@@ -317,16 +318,16 @@ class TestAFilesLength:
         media = _Media([0, 0, SimpleNamespace(value=4)], 61_000)
         vlc, instance = _vlc(media)
 
-        assert item_info._length_of(vlc, instance, "a.mp4") == 61_000
+        assert file_lengths._length_of(vlc, instance, "a.mp4") == 61_000
         assert media.released
 
     @pytest.mark.parametrize("status", [1, 2, 3])
     def test_none_where_it_could_not_be(self, status):
         vlc, instance = _vlc(_Media([status], 61_000))
 
-        assert item_info._length_of(vlc, instance, "a.mp4") is None
+        assert file_lengths._length_of(vlc, instance, "a.mp4") is None
 
     def test_none_where_vlc_knows_none(self):
         vlc, instance = _vlc(_Media([4], -1))
 
-        assert item_info._length_of(vlc, instance, "a.mp4") is None
+        assert file_lengths._length_of(vlc, instance, "a.mp4") is None

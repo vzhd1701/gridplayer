@@ -4,7 +4,7 @@ from pydantic import RootModel
 class KeymapOverrides(RootModel):
     """Sparse user overrides: action_id -> list of shortcut strings.
 
-    Kept apart from utils/keymap.py, which reads the settings: they import
+    Kept apart from params/keymap.py, which reads the settings: they import
     this.
     """
 

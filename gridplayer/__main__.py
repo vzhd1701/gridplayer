@@ -5,13 +5,13 @@ warnings.filterwarnings("ignore", category=DeprecationWarning)
 import sys
 from multiprocessing import freeze_support
 
+from gridplayer.dialogs.excepthook import excepthook
 from gridplayer.main.init_app_env import init_app_env, pick_qt_platform
 from gridplayer.main.init_cli import init_cli_args
 from gridplayer.main.init_log import init_log
 from gridplayer.main.run import run_app
 from gridplayer.params import env
 from gridplayer.settings import Settings
-from gridplayer.utils.excepthook import excepthook
 from gridplayer.utils.glibc_malloc import limit_malloc_arenas
 from gridplayer.utils.log import log_environment
 from gridplayer.utils.single_instance import is_delegated_to_primary

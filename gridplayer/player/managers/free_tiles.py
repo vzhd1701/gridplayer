@@ -6,12 +6,15 @@ from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.tile_snaps import TileSnaps
 from gridplayer.params.gestures import GESTURE_ZOOM_SELECT
+from gridplayer.params.keymap import (
+    drop_switch_modifier,
+    is_gesture_press,
+)
 from gridplayer.params.static import GridMode, TileOverlap, TileSnap
 from gridplayer.player.managers.base import EventFilter, FilterScope
 from gridplayer.player.managers.layout_drag import LayoutDragManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.drag_n_drop import query_drop_modifiers
-from gridplayer.utils.keymap import drop_switch_modifier, is_gesture_press
 from gridplayer.utils.layout.boxes import Box, box_rect
 from gridplayer.utils.layout.free_tiles import (
     MOVE,

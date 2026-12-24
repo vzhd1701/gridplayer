@@ -15,8 +15,10 @@ from gridplayer.params.static import VideoDriver
 from gridplayer.player.managers import video_driver as manager_module
 from gridplayer.player.managers.video_driver import VideoDriverManager
 from gridplayer.settings import Settings
-from gridplayer.utils import libvlc, media_libs, video_driver
+from gridplayer.utils import media_libs, video_driver
 from gridplayer.utils.media_libs import LibProblem, MediaLib
+from gridplayer.video_libs import loading
+from gridplayer.vlc_player import init_vlc
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 
 ALL_VLC = (
@@ -74,10 +76,11 @@ def libs(monkeypatch):
         state.loaded.append(MediaLib.MPV)
         return state.mpv_problem
 
-    monkeypatch.setattr(media_libs, "find_libvlc", find_vlc)
-    monkeypatch.setattr(media_libs, "find_libmpv", find_mpv)
-    monkeypatch.setattr(media_libs, "_load_vlc", load_vlc)
-    monkeypatch.setattr(media_libs, "_load_mpv", load_mpv)
+    for module in (media_libs, loading):
+        monkeypatch.setattr(module, "find_libvlc", find_vlc)
+        monkeypatch.setattr(module, "find_libmpv", find_mpv)
+    monkeypatch.setattr(loading, "_load_vlc", load_vlc)
+    monkeypatch.setattr(loading, "_load_mpv", load_mpv)
 
     return state
 
@@ -308,28 +311,28 @@ def test_a_library_found_is_fine_until_it_wont_load(libs):
 
     libs.mpv_problem = LibProblem.TOO_OLD
 
-    assert media_libs.load_lib(MediaLib.MPV) is False
+    assert loading.load_lib(MediaLib.MPV) is False
     assert media_libs.lib_problem(MediaLib.MPV) is LibProblem.TOO_OLD
 
 
 def test_a_library_is_only_tried_once(libs):
     libs.mpv_problem = LibProblem.WONT_LOAD
 
-    media_libs.load_lib(MediaLib.MPV)
-    media_libs.load_lib(MediaLib.MPV)
+    loading.load_lib(MediaLib.MPV)
+    loading.load_lib(MediaLib.MPV)
 
     assert libs.loaded == [MediaLib.MPV]
 
 
 def test_a_library_is_only_loaded_once(libs):
-    media_libs.load_lib(MediaLib.VLC)
-    media_libs.load_lib(MediaLib.VLC)
+    loading.load_lib(MediaLib.VLC)
+    loading.load_lib(MediaLib.VLC)
 
     assert libs.loaded == [MediaLib.VLC]
 
 
 def test_a_library_loaded_isnt_looked_for(libs):
-    media_libs.load_lib(MediaLib.VLC)
+    loading.load_lib(MediaLib.VLC)
 
     assert media_libs.lib_problem(MediaLib.VLC) is None
     assert libs.looked == []
@@ -342,7 +345,7 @@ def test_a_library_not_there(libs):
 
 
 def test_no_library_is_needed_for_the_dummy(libs):
-    assert media_libs.load_lib(media_libs.lib_of_driver(VideoDriver.DUMMY)) is True
+    assert loading.load_lib(media_libs.lib_of_driver(VideoDriver.DUMMY)) is True
 
 
 @pytest.mark.parametrize(
@@ -358,9 +361,9 @@ def test_what_loading_libmpv_finds(monkeypatch, error, found, problem):
         raise error
 
     monkeypatch.setattr(libmpv, "load_mpv", load_mpv)
-    monkeypatch.setattr(media_libs, "find_libmpv", lambda: found)
+    monkeypatch.setattr(loading, "find_libmpv", lambda: found)
 
-    assert media_libs.load_lib(MediaLib.MPV) is False
+    assert loading.load_lib(MediaLib.MPV) is False
     assert media_libs.lib_problem(MediaLib.MPV) is problem
 
 
@@ -372,19 +375,19 @@ def test_what_loading_libvlc_finds(monkeypatch, found, problem):
     def init_vlc():
         raise FileNotFoundError
 
-    monkeypatch.setattr(media_libs, "init_vlc", init_vlc)
-    monkeypatch.setattr(media_libs, "find_libvlc", lambda: found)
+    monkeypatch.setattr(loading, "init_vlc", init_vlc)
+    monkeypatch.setattr(loading, "find_libvlc", lambda: found)
 
-    assert media_libs.load_lib(MediaLib.VLC) is False
+    assert loading.load_lib(MediaLib.VLC) is False
     assert media_libs.lib_problem(MediaLib.VLC) is problem
 
 
 def test_loading_libvlc_says_its_version(monkeypatch):
-    monkeypatch.setattr(media_libs, "init_vlc", lambda: ("3.0.21", "3.0.20"))
+    monkeypatch.setattr(loading, "init_vlc", lambda: ("3.0.21", "3.0.20"))
     monkeypatch.setattr(env, "VLC_VERSION", None)
     monkeypatch.setattr(env, "VLC_PYTHON_VERSION", None)
 
-    media_libs.load_lib(MediaLib.VLC)
+    loading.load_lib(MediaLib.VLC)
 
     assert (env.VLC_VERSION, env.VLC_PYTHON_VERSION) == ("3.0.21", "3.0.20")
 
@@ -395,10 +398,10 @@ def test_python_vlc_exiting_is_only_a_library_that_wont_load(monkeypatch):
     def importing():
         raise SystemExit(1)
 
-    monkeypatch.setattr(libvlc, "importing_embed_vlc", importing)
+    monkeypatch.setattr(init_vlc, "importing_embed_vlc", importing)
 
     with pytest.raises(FileNotFoundError):
-        libvlc._get_vlc_version()
+        init_vlc._get_vlc_version()
 
 
 def test_a_file_that_isnt_a_library(monkeypatch, tmp_path):
@@ -412,7 +415,7 @@ def test_a_file_that_isnt_a_library(monkeypatch, tmp_path):
     monkeypatch.delattr(mpv_player, "mpv", raising=False)
     libmpv.load_mpv.cache_clear()
 
-    assert media_libs.load_lib(MediaLib.MPV) is False
+    assert loading.load_lib(MediaLib.MPV) is False
     assert media_libs.lib_problem(MediaLib.MPV) is LibProblem.WONT_LOAD
 
 
@@ -529,7 +532,7 @@ def test_the_setting_stays_as_it_is(libs, mocker):
 def test_loading_goes_to_the_other_when_the_first_wont_load(libs):
     libs.mpv_problem = LibProblem.WONT_LOAD
 
-    driver = video_driver.load_session_driver(VideoDriver.MPV_HW)
+    driver = loading.load_session_driver(VideoDriver.MPV_HW)
 
     assert driver == VideoDriver.VLC_HW
     assert libs.loaded == [MediaLib.MPV, MediaLib.VLC]
@@ -539,28 +542,28 @@ def test_loading_with_neither_working(libs):
     libs.mpv_problem = LibProblem.WONT_LOAD
     libs.vlc_loads = False
 
-    assert video_driver.load_session_driver(VideoDriver.MPV_HW) is None
+    assert loading.load_session_driver(VideoDriver.MPV_HW) is None
 
 
 def test_loading_with_the_other_not_there(libs):
     libs.mpv_problem = LibProblem.TOO_OLD
     libs.vlc = None
 
-    assert video_driver.load_session_driver(VideoDriver.MPV_HW) is None
+    assert loading.load_session_driver(VideoDriver.MPV_HW) is None
 
 
 # -- starting the player
 
 
 def test_start_on_vlc_only_loads_it(libs):
-    assert video_driver.prepare_video_libs(VideoDriver.VLC_HW) is True
+    assert loading.prepare_video_libs(VideoDriver.VLC_HW) is True
 
     assert libs.loaded == [MediaLib.VLC]
     assert libs.looked == []
 
 
 def test_start_on_mpv_loads_nothing(libs):
-    assert video_driver.prepare_video_libs(VideoDriver.MPV_HW) is True
+    assert loading.prepare_video_libs(VideoDriver.MPV_HW) is True
 
     assert libs.loaded == []
     assert set(libs.looked) == {MediaLib.MPV}
@@ -569,7 +572,7 @@ def test_start_on_mpv_loads_nothing(libs):
 def test_start_on_the_dummy_needs_nothing(libs):
     libs.vlc = libs.mpv = None
 
-    assert video_driver.prepare_video_libs(VideoDriver.DUMMY) is True
+    assert loading.prepare_video_libs(VideoDriver.DUMMY) is True
 
     assert libs.loaded == []
 
@@ -577,7 +580,7 @@ def test_start_on_the_dummy_needs_nothing(libs):
 def test_start_on_vlc_not_loading_goes_on_with_mpv_not_loaded(libs):
     libs.vlc_loads = False
 
-    assert video_driver.prepare_video_libs(VideoDriver.VLC_HW) is True
+    assert loading.prepare_video_libs(VideoDriver.VLC_HW) is True
 
     assert libs.loaded == [MediaLib.VLC]
 
@@ -585,7 +588,7 @@ def test_start_on_vlc_not_loading_goes_on_with_mpv_not_loaded(libs):
 def test_start_on_mpv_missing_loads_vlc(libs):
     libs.mpv = None
 
-    assert video_driver.prepare_video_libs(VideoDriver.MPV_HW) is True
+    assert loading.prepare_video_libs(VideoDriver.MPV_HW) is True
 
     assert libs.loaded == [MediaLib.VLC]
 
@@ -595,7 +598,7 @@ def test_start_with_neither(libs, picked):
     libs.vlc = libs.mpv = None
     libs.vlc_loads = False
 
-    assert video_driver.prepare_video_libs(picked) is False
+    assert loading.prepare_video_libs(picked) is False
 
 
 # -- what the player says

@@ -8,7 +8,7 @@ from PyQt6.QtCore import QEvent, QPointF, Qt
 from PyQt6.QtGui import QMouseEvent
 from PyQt6.QtWidgets import QApplication
 
-import gridplayer.utils.keymap as keymap_module
+import gridplayer.params.keymap as keymap_module
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params.gestures import (
     GESTURE_DROP_SWITCH,
@@ -16,18 +16,20 @@ from gridplayer.params.gestures import (
     GESTURE_PAN,
     GESTURE_ZOOM_SELECT,
 )
-from gridplayer.utils.keymap import (
-    DragProblem,
-    MouseButtonSequence,
+from gridplayer.params.keymap import (
     default_keymap,
-    drag_problem,
     drop_switch_modifier,
     fit_shortcuts,
     gesture_shortcuts,
     is_gesture_press,
     merge_keymap,
-    normalize_shortcut,
     sparse_overrides,
+)
+from gridplayer.utils.keymap import (
+    DragProblem,
+    MouseButtonSequence,
+    drag_problem,
+    normalize_shortcut,
 )
 
 

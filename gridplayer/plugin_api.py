@@ -24,6 +24,9 @@ from PyQt6.QtGui import QIcon
 from gridplayer import settings
 from gridplayer.models.seek_mark import SeekMark
 from gridplayer.params import actions, menu, settings_pages
+from gridplayer.params.keymap import (
+    merge_keymap,
+)
 from gridplayer.params.settings_fields import registry
 from gridplayer.params.settings_fields.kinds import (
     Indented,
@@ -39,7 +42,6 @@ from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils import later
 from gridplayer.utils.command_helpers import AND, NOT, OR
-from gridplayer.utils.keymap import merge_keymap
 from gridplayer.utils.later import Text
 from gridplayer.utils.plugin_guard import Guard
 from gridplayer.widgets import video_block_parts

@@ -213,7 +213,7 @@ def test_no_restart_asked_after_falling_back(monkeypatch):
         lambda: FakeSettings(_platform_values(VideoDriver.VLC_HW)),
     )
 
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "wayland")
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "wayland")
 
     settle_qt_platform(_App("wayland"))
 
@@ -305,7 +305,7 @@ def test_no_restart_when_platform_given(monkeypatch):
     ],
 )
 def test_hardware_falls_back_to_software(monkeypatch, picked, expected):
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "wayland")
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "wayland")
 
     assert session_video_driver(picked) is expected
 
@@ -313,7 +313,7 @@ def test_hardware_falls_back_to_software(monkeypatch, picked, expected):
 @pytest.mark.parametrize("platform", ["xcb", "windows", "cocoa"])
 @pytest.mark.parametrize("picked", list(VideoDriver))
 def test_driver_kept_off_wayland(monkeypatch, platform, picked):
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: platform)
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: platform)
 
     assert session_video_driver(picked) is picked
 
@@ -362,7 +362,7 @@ def _driver_items(dialog):
 @pytest.fixture
 def pure_wayland(monkeypatch):
     monkeypatch.setattr(env, "IS_MACOS", False)
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "wayland")
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "wayland")
     monkeypatch.delenv("DISPLAY", raising=False)
 
 
@@ -371,7 +371,7 @@ def wayland_with_xwayland(monkeypatch):
     """On Wayland by the Display setting: X11 is a restart away."""
 
     monkeypatch.setattr(env, "IS_MACOS", False)
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "wayland")
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "wayland")
     monkeypatch.setenv("DISPLAY", ":0")
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", True)
 
@@ -443,7 +443,7 @@ def test_dialog_leaves_hardware_options_alone(make_dialog):
 
 def test_dialog_offers_hardware_on_xcb(monkeypatch, make_dialog, settings):
     monkeypatch.setattr(env, "IS_MACOS", False)
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "xcb")
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "xcb")
     settings.set("player/video_driver", VideoDriver.VLC_HW)
 
     dialog = make_dialog()
@@ -486,7 +486,7 @@ def test_dialog_says_why_the_hardware_options_are_off(make_dialog):
 
 
 def test_dialog_says_nothing_of_hardware_on_xcb(monkeypatch, make_dialog):
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "xcb")
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "xcb")
 
     dialog = make_dialog()
 

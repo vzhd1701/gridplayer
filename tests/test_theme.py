@@ -7,14 +7,16 @@ from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.static import ColorScheme
 from gridplayer.params.theme import (
-    THEME_DARK,
-    THEME_LIGHT,
     combo_popup_stylesheet,
-    current_colors,
     fusion_palette,
     selection_fill,
 )
 from gridplayer.utils.darkmode import is_dark_mode
+from gridplayer.utils.theme_colors import (
+    THEME_DARK,
+    THEME_LIGHT,
+    current_colors,
+)
 
 
 @pytest.fixture(scope="module", autouse=True)

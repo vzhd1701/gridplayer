@@ -4,8 +4,10 @@ from PyQt6.QtGui import QAction, QColor, QIcon, QPixmap
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.main.init_resources import init_resources
-from gridplayer.params.theme import current_colors
 from gridplayer.player.managers.actions import QDynamicAction
+from gridplayer.utils.theme_colors import (
+    current_colors,
+)
 from gridplayer.widgets.custom_menu import (
     ARROW_GAP,
     ICON_SIZE,

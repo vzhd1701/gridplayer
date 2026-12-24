@@ -1,9 +1,9 @@
-"""Which video libraries this system has, and loading the one in use.
+"""Which video libraries this system has, and what is known of each.
 
 Looking takes a millisecond or so and loads nothing, so asking is cheap. Loading
 is what costs, up to 80 ms for libmpv on Linux, and only the library of the driver
-in use is ever loaded. Whether one really works is only known by loading it, so
-what that finds is kept here too.
+in use is ever loaded (video_libs/loading.py). Whether one really works is only known
+by loading it, so what that finds is kept here too.
 
 Each library is looked for once a run: installing one takes a restart to notice.
 """
@@ -20,7 +20,7 @@ from pathlib import Path
 
 from gridplayer.params import env
 from gridplayer.params.static import VideoDriver
-from gridplayer.utils.libvlc import get_embed_vlc_paths, get_embed_vlc_root, init_vlc
+from gridplayer.utils.libvlc import get_embed_vlc_paths, get_embed_vlc_root
 from gridplayer.utils.qt import translate
 
 _log = logging.getLogger(__name__)
@@ -113,19 +113,14 @@ def lib_problem_text(lib: MediaLib) -> str | None:
     }[(lib, problem)]
 
 
-def load_lib(lib: MediaLib | None) -> bool:
-    """Load a library if it hasn't been, False if it can't be used.
+def was_tried(lib: MediaLib) -> bool:
+    """Whether loading it has been tried, and what came of it is known."""
 
-    None is for the driver that needs no library.
-    """
+    return lib in _load_results
 
-    if lib is None:
-        return True
 
-    if lib not in _load_results:
-        _load_results[lib] = _load_vlc() if lib == MediaLib.VLC else _load_mpv()
-
-    return _load_results[lib] is None
+def note_tried(lib: MediaLib, problem: LibProblem | None) -> None:
+    _load_results[lib] = problem
 
 
 def forget_libs() -> None:
@@ -138,32 +133,6 @@ def forget_libs() -> None:
 
 def _find(lib: MediaLib) -> str | None:
     return find_libvlc() if lib == MediaLib.VLC else find_libmpv()
-
-
-def _load_vlc() -> LibProblem | None:
-    try:
-        env.VLC_VERSION, env.VLC_PYTHON_VERSION = init_vlc()
-    except FileNotFoundError:
-        # the reason is in the log, written by init_vlc
-        return LibProblem.WONT_LOAD if find_libvlc() else LibProblem.MISSING
-
-    return None
-
-
-def _load_mpv() -> LibProblem | None:
-    # here, as this is what libmpv.py asks where the library is
-    from gridplayer.mpv_player.libmpv import LibmpvTooOldError, load_mpv
-
-    try:
-        load_mpv()
-    except LibmpvTooOldError:
-        _log.exception("libmpv is too old")
-        return LibProblem.TOO_OLD
-    except OSError:
-        _log.exception("Failed to load libmpv")
-        return LibProblem.WONT_LOAD if find_libmpv() else LibProblem.MISSING
-
-    return None
 
 
 # -- libVLC. What python-vlc looks through as it is imported, only that it loads

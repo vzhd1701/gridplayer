@@ -46,6 +46,20 @@ EFFECT_AMOUNTS = {
 # most: VLC's sharpen at 2 (its sigma 0.25), mpv's unsharp at 2.
 SHARPEN_MAX = 2.0
 
+# BT.709's share of the light in red, green and blue
+LUMA = (0.2126, 0.7152, 0.0722)
+
+# VLC's sepia as measured: the light as it was, the colour this share of its
+# range from the middle to blue and to red, at the most
+SEPIA_BLUE = 0.18
+SEPIA_RED = 0.07
+
+# Grain at its strongest, as VLC's at its highest variance looks: the light
+# of a flat grey 4 of 255 from where it was, on average, which is noise of
+# this much of all the light from end to end. Weaker by the square root of the
+# amount, as VLC's variance makes it.
+GRAIN_MAX = 0.055
+
 
 def plain_number(value: float) -> str:
     """A value as a filter takes it: no more than 4 places, none trailing."""
@@ -144,3 +158,11 @@ class VideoPicture(BaseModel):
         """Times the difference from the pixels around, added."""
 
         return SHARPEN_MAX * self.sharpen_amount / AMOUNT_MAX
+
+
+def grain_share(picture: VideoPicture) -> float:
+    return math.sqrt(picture.grain_amount / AMOUNT_MAX)
+
+
+def sepia_share(picture: VideoPicture) -> float:
+    return picture.sepia_amount / AMOUNT_MAX

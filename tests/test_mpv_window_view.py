@@ -277,15 +277,16 @@ def test_no_screenshot_asked_of_an_mpv_going():
 def test_direct_where_mpv_can_have_a_window(
     monkeypatch, is_windows, is_linux, platform, is_direct
 ):
+    from gridplayer.mpv_player.window_output import is_mpv_window_output
     from gridplayer.params.static import MpvOutput
     from gridplayer.utils import video_driver
 
     monkeypatch.setattr(env, "IS_WINDOWS", is_windows)
     monkeypatch.setattr(env, "IS_LINUX", is_linux)
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: platform)
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: platform)
 
-    assert video_driver.is_mpv_window_output(MpvOutput.WINDOW) is is_direct
-    assert not video_driver.is_mpv_window_output(MpvOutput.READBACK)
+    assert is_mpv_window_output(MpvOutput.WINDOW) is is_direct
+    assert not is_mpv_window_output(MpvOutput.READBACK)
 
 
 def test_a_window_with_no_room_gets_the_picture_stretched_over_it():

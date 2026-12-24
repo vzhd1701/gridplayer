@@ -38,24 +38,21 @@ from collections.abc import Callable, Iterable
 
 from gridplayer.models.video_picture import (
     ADJUST_FIELDS,
-    AMOUNT_MAX,
+    GRAIN_MAX,
+    LUMA,
     PICTURE_MAX,
     PICTURE_MIN,
+    SEPIA_BLUE,
+    SEPIA_RED,
     VideoPicture,
+    grain_share,
     plain_number,
+    sepia_share,
 )
 
 # lutyuv's middle of the chroma range, and the range, whatever the depth
 _MID = "(maxval+minval)/2"
 _RANGE = "(maxval-minval)"
-
-# BT.709's share of the light in red, green and blue
-LUMA = (0.2126, 0.7152, 0.0722)
-
-# VLC's sepia as measured: the light as it was, the colour this share of its
-# range from the middle to blue and to red, at the most
-SEPIA_BLUE = 0.18
-SEPIA_RED = 0.07
 
 # the filters the software renderer needs for what it does with lavfi, past
 # adjust's (eq, or lutyuv)
@@ -69,11 +66,7 @@ _NEEDED_FILTERS = {
 }
 
 
-# Grain at its strongest, as VLC's at its highest variance looks: the light
-# of a flat grey 4 of 255 from where it was, on average. The shader's noise
-# is this much of all the light from end to end, lavfi noise's strength this.
-# Weaker by the square root of the amount, as VLC's variance makes it.
-GRAIN_SHADER_MAX = 0.055
+# lavfi noise's strength for grain at its strongest (GRAIN_MAX)
 _GRAIN_NOISE_MAX = 7
 
 
@@ -85,10 +78,6 @@ def _has_shader_effects(picture: VideoPicture) -> bool:
         or picture.invert
         or picture.grain
     )
-
-
-def grain_share(picture: VideoPicture) -> float:
-    return math.sqrt(picture.grain_amount / AMOUNT_MAX)
 
 
 def properties(picture: VideoPicture) -> dict[str, int]:
@@ -137,10 +126,6 @@ def _lutyuv(picture: VideoPicture) -> str:
     colour = f"clip({_MID}+(val-{_MID})*{saturation},minval,maxval)"
 
     return f"lutyuv=y='{light}':u='{colour}':v='{colour}'"
-
-
-def sepia_share(picture: VideoPicture) -> float:
-    return picture.sepia_amount / AMOUNT_MAX
 
 
 def _sepia_lutyuv(picture: VideoPicture) -> str:
@@ -339,7 +324,7 @@ def shader(picture: VideoPicture) -> str | None:
         parts.append(_SHADER_INVERT)
 
     if picture.grain:
-        parts.append(_SHADER_GRAIN % _float(GRAIN_SHADER_MAX * grain_share(picture)))
+        parts.append(_SHADER_GRAIN % _float(GRAIN_MAX * grain_share(picture)))
 
     if not parts:
         return None

@@ -23,7 +23,6 @@ from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
 from gridplayer.models.media_list import ListItem, merged_details
 from gridplayer.utils.item_info import (
     YOUTUBE_LIST_MAX,
-    FileLengths,
     Found,
     NotFound,
     Refused,
@@ -33,6 +32,9 @@ from gridplayer.utils.item_info import (
 from gridplayer.utils.item_info import look_up_link as site_look_up_link
 from gridplayer.utils.item_info import look_up_youtube as site_look_up_youtube
 from gridplayer.utils.network_errors import failure_txt
+from gridplayer.video_libs.file_lengths import (
+    FileLengths,
+)
 
 _log = logging.getLogger(__name__)
 

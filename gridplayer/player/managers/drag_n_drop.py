@@ -4,8 +4,12 @@ from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QCursor, QDrag
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.dialogs.excepthook import dragging
 from gridplayer.models.media_list import as_path
 from gridplayer.params import env
+from gridplayer.params.keymap import (
+    drop_switch_modifier,
+)
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
@@ -17,7 +21,6 @@ from gridplayer.utils.drop_zone import (
     indicator_for,
     zone_at,
 )
-from gridplayer.utils.excepthook import dragging
 from gridplayer.utils.files import (
     cell_mime_data,
     extract_mime_list,
@@ -26,7 +29,6 @@ from gridplayer.utils.files import (
     get_playlist_path,
     mime_has_video,
 )
-from gridplayer.utils.keymap import drop_switch_modifier
 from gridplayer.utils.qt import is_modal_open
 
 # X11 XDND Enter is a later client message, not already queued. timer(0)

@@ -36,12 +36,12 @@ import random
 from PyQt6.QtCore import QPointF
 from PyQt6.QtGui import QColor, QColorSpace, QImage, QPainter
 
-from gridplayer.models.video_picture import VideoPicture
-from gridplayer.mpv_player.picture import (
-    GRAIN_SHADER_MAX,
+from gridplayer.models.video_picture import (
+    GRAIN_MAX,
     LUMA,
     SEPIA_BLUE,
     SEPIA_RED,
+    VideoPicture,
     grain_share,
     sepia_share,
 )
@@ -144,7 +144,7 @@ def _changed_band(image: QImage, picture: VideoPicture, rng: random.Random) -> Q
         image.invertPixels()
 
     if picture.grain:
-        _grain(image, GRAIN_SHADER_MAX * grain_share(picture), rng)
+        _grain(image, GRAIN_MAX * grain_share(picture), rng)
 
     if picture.is_adjust_shown:
         image = _adjust(image, picture)

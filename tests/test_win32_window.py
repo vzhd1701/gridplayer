@@ -147,7 +147,7 @@ def test_the_players_left_in_the_themes_colour(mocker, monkeypatch, win32_window
     """With "Keep title bar in theme color": the application's palette, not
     the colour picked for the window's background."""
 
-    from gridplayer.widgets import canvas
+    from gridplayer.utils import canvas
 
     monkeypatch.setattr(canvas, "_is_title_bar_themed", True)
     widget = _player_window()

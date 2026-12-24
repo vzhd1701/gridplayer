@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import QLabel, QToolButton, QWidget
 
 import gridplayer
 from gridplayer import settings
+from gridplayer.dialogs import excepthook as hook_module
 from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.main import init_plugins as init_module
 from gridplayer.main.init_cli import init_cli_args
@@ -34,7 +35,6 @@ from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.managers.dialogs import DialogsManager
 from gridplayer.plugin_api import Plugin, in_menu, load
 from gridplayer.plugins import BUNDLED
-from gridplayer.utils import excepthook as hook_module
 from gridplayer.utils import plugin_guard
 from gridplayer.utils.plugin_guard import Guard
 from gridplayer.widgets import video_block_parts

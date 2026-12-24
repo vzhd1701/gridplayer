@@ -24,7 +24,9 @@ layers = [
     "gridplayer.dialogs",
     "gridplayer.widgets",
     # what builds the menus, the settings form and the theme
-    "gridplayer.params.actions : gridplayer.params.menu : gridplayer.params.gestures : gridplayer.params.settings_pages : gridplayer.params.settings_fields : gridplayer.params.theme",
+    "gridplayer.params.actions : gridplayer.params.menu : gridplayer.params.gestures : gridplayer.params.keymap : gridplayer.params.settings_pages : gridplayer.params.settings_fields : gridplayer.params.theme",
+    # what takes both libraries: loading them, and reading files with either
+    "gridplayer.video_libs",
     "gridplayer.vlc_player | gridplayer.mpv_player",
     # what every driver has in common
     "gridplayer.drivers",
@@ -38,26 +40,12 @@ layers = [
     "gridplayer.exceptions | gridplayer.version",
 ]
 ignored_imports = [
-    # utils holds helpers, features and platform code together (finding 12)
-    "gridplayer.utils.excepthook -> gridplayer.dialogs.exception",
-    "gridplayer.utils.item_info -> gridplayer.mpv_player.libmpv",
-    "gridplayer.utils.item_info -> gridplayer.vlc_player.libvlc",
-    "gridplayer.utils.keymap -> gridplayer.params.actions",
-    "gridplayer.utils.keymap -> gridplayer.params.gestures",
-    "gridplayer.utils.libvlc -> gridplayer.vlc_player.vlc",
-    "gridplayer.utils.media_libs -> gridplayer.mpv_player.libmpv",
-    "gridplayer.utils.picture_effects -> gridplayer.mpv_player.picture",
-    "gridplayer.utils.video_driver -> gridplayer.mpv_player.abilities",
-    "gridplayer.utils.wayland -> gridplayer.params.theme",
-    "gridplayer.utils.win32_window -> gridplayer.params.theme",
-    "gridplayer.utils.win32_window -> gridplayer.widgets.canvas",
     # the settings' defaults come from above them (finding 7)
     "gridplayer.settings -> gridplayer.params.gestures",
     "gridplayer.settings -> gridplayer.utils.app_dir",
     "gridplayer.settings -> gridplayer.utils.log_config",
     # params builds the UI as well as holding constants (finding 12)
     "gridplayer.params.theme -> gridplayer.main.init_icons",
-    "gridplayer.params.theme -> gridplayer.widgets.canvas",
     # a player process sets itself up as the app does
     "gridplayer.multiprocess.instance_process -> gridplayer.main.init_app_env",
 ]

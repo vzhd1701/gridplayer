@@ -6,12 +6,12 @@ import random
 import pytest
 from PyQt6.QtGui import QColor, QImage
 
-from gridplayer.models.video_picture import VideoPicture
-from gridplayer.mpv_player.picture import (
-    GRAIN_SHADER_MAX,
+from gridplayer.models.video_picture import (
+    GRAIN_MAX,
     LUMA,
     SEPIA_BLUE,
     SEPIA_RED,
+    VideoPicture,
     grain_share,
     sepia_share,
 )
@@ -219,7 +219,7 @@ def test_grain_is_noise_in_the_light_as_strong_as_the_shaders():
 
     # the light kept on the whole, the noise as wide as the shader's
     assert abs(mean - 128) < 1
-    wanted = GRAIN_SHADER_MAX * grain_share(picture) * 255
+    wanted = GRAIN_MAX * grain_share(picture) * 255
     assert wanted - 2 <= spread <= wanted + 2
     # grey stays grey
     colour = shown.pixelColor(3, 3)

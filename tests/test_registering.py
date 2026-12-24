@@ -6,13 +6,15 @@ import pytest
 from gridplayer import settings
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params import actions, menu, settings_pages
+from gridplayer.params.keymap import (
+    default_keymap,
+)
 from gridplayer.params.settings_fields import registry
 from gridplayer.params.settings_fields.general import KeymapField
 from gridplayer.params.settings_fields.kinds import Applies, CheckboxField, Page
 from gridplayer.player import player
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.wiring import PLATFORMS
-from gridplayer.utils.keymap import default_keymap
 from gridplayer.widgets import video_block_parts
 from gridplayer.widgets.settings_editors import EDITORS
 from gridplayer.widgets.settings_form import SettingsForm

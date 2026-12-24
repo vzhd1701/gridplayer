@@ -118,6 +118,8 @@ def _check_vlc() -> CheckResult:
         MediaLib,
         find_libvlc,
         lib_problem_text,
+    )
+    from gridplayer.video_libs.loading import (
         load_lib,
     )
 
@@ -132,6 +134,8 @@ def _check_mpv() -> CheckResult:
         MediaLib,
         find_libmpv,
         lib_problem_text,
+    )
+    from gridplayer.video_libs.loading import (
         load_lib,
     )
 
@@ -154,7 +158,12 @@ def _check_mpv() -> CheckResult:
 
 
 def _vlc_plays(file: str) -> CheckResult:
-    from gridplayer.utils.media_libs import MediaLib, load_lib
+    from gridplayer.utils.media_libs import (
+        MediaLib,
+    )
+    from gridplayer.video_libs.loading import (
+        load_lib,
+    )
 
     if not load_lib(MediaLib.VLC):
         return _failed("VLC didn't load")
@@ -215,7 +224,12 @@ def _vlc_plays(file: str) -> CheckResult:
 
 
 def _mpv_plays(file: str) -> CheckResult:
-    from gridplayer.utils.media_libs import MediaLib, load_lib
+    from gridplayer.utils.media_libs import (
+        MediaLib,
+    )
+    from gridplayer.video_libs.loading import (
+        load_lib,
+    )
 
     if not load_lib(MediaLib.MPV):
         return _failed("libmpv didn't load")

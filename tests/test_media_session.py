@@ -5,11 +5,13 @@ import pytest
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QWidget
 
+from gridplayer.params.keymap import (
+    default_keymap,
+)
 from gridplayer.player.managers import media_session as media_session_module
 from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.player.managers.media_session import MediaSessionManager
 from gridplayer.settings import Settings, _default_settings
-from gridplayer.utils.keymap import default_keymap
 from gridplayer.utils.media_session import (
     KEY_NEXT,
     KEY_PAUSE,

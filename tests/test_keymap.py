@@ -7,23 +7,25 @@ from PyQt6.QtCore import QEvent, QKeyCombination, QPoint, QPointF, Qt
 from PyQt6.QtGui import QKeyEvent, QKeySequence, QMouseEvent, QWheelEvent
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params.actions import ACTIONS, title_of
-from gridplayer.utils.keymap import (
-    KeymapOverrides,
-    MouseButtonSequence,
-    WheelDirection,
+from gridplayer.params.keymap import (
     dedupe_keymap,
     default_keymap,
     default_shortcuts,
     find_duplicate_shortcuts,
-    key_sequence_from_event,
     merge_keymap,
+    shares_keys,
+    sparse_overrides,
+)
+from gridplayer.utils.keymap import (
+    MouseButtonSequence,
+    WheelDirection,
+    key_sequence_from_event,
     normalize_key_sequence,
     normalize_shortcut,
     normalize_shortcuts,
     qkeysequences_for_shortcut,
-    shares_keys,
-    sparse_overrides,
     split_shortcuts,
 )
 

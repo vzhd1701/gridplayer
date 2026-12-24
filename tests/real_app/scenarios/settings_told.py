@@ -11,6 +11,10 @@ import sys
 
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.models.playlist import Playlist
+from gridplayer.params.keymap import (
+    default_keymap,
+    merge_keymap,
+)
 from gridplayer.params.static import (
     Background,
     OverlayShow,
@@ -20,7 +24,6 @@ from gridplayer.params.static import (
 )
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.keymap import default_keymap, merge_keymap
 
 SETTINGS = {"playlist/unsaved_changes": UnsavedChangesMode.DISCARD}
 

@@ -21,12 +21,15 @@ from gridplayer.models.resolver_patterns import (
     ResolverPatternType,
 )
 from gridplayer.models.settings_draft import ResetValue, SettingsMode
+from gridplayer.params.keymap import (
+    default_keymap,
+    merge_keymap,
+)
 from gridplayer.params.settings_fields import general as general_fields
 from gridplayer.params.settings_fields.kinds import CheckboxField, When
 from gridplayer.params.settings_pages import PAGES
 from gridplayer.params.static import ProxyMode, VideoCellViewMode
 from gridplayer.settings import _Settings, default_value
-from gridplayer.utils.keymap import default_keymap, merge_keymap
 from gridplayer.utils.taskbar import TaskbarHidingBlocker
 from gridplayer.widgets.settings_form import SettingsForm
 

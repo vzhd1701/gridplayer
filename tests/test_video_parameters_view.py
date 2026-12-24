@@ -61,6 +61,7 @@ from gridplayer.params.static import (
 from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
+from gridplayer.utils import theme_colors
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl, ViewState
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
@@ -407,12 +408,14 @@ class TestTheThemeSwitched:
         manager, _, _ = setup
         window = manager._window
         try:
-            monkeypatch.setattr(theme, "is_dark_mode", lambda: False)
+            for module in (theme, theme_colors):
+                monkeypatch.setattr(module, "is_dark_mode", lambda: False)
             theme.apply_theme(app)
             window.show()
             QApplication.processEvents()
 
-            monkeypatch.setattr(theme, "is_dark_mode", lambda: True)
+            for module in (theme, theme_colors):
+                monkeypatch.setattr(module, "is_dark_mode", lambda: True)
             theme.apply_theme(app)
             QApplication.processEvents()
 

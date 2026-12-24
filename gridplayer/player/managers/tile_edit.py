@@ -1,6 +1,8 @@
+from gridplayer.params.keymap import (
+    drop_switch_modifier,
+)
 from gridplayer.params.static import GridMode
 from gridplayer.player.managers.layout_edit import LayoutEditManager
-from gridplayer.utils.keymap import drop_switch_modifier
 from gridplayer.widgets.tile_editor import TileEditor, TileSettings
 
 

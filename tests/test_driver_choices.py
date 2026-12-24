@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import QApplication, QComboBox
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.mpv_player import abilities
+from gridplayer.mpv_player.window_output import is_mpv_window_output
 from gridplayer.params import env
 from gridplayer.params.settings_fields import advanced, choices
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
@@ -45,7 +46,7 @@ def libs(monkeypatch):
         monkeypatch.setattr(module, "lib_problem", lib_problem)
 
     monkeypatch.setattr(env, "IS_MACOS", False)
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "windows")
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "windows")
     # whatever the machine running the tests has
     monkeypatch.setattr(compositor_linux, "_cached", True)
     monkeypatch.setattr(abilities, "known", lambda: None)
@@ -58,7 +59,7 @@ def libs(monkeypatch):
 def x11_without_compositor(libs, monkeypatch):
     monkeypatch.setattr(env, "IS_LINUX", True)
     monkeypatch.setattr(env, "IS_WINDOWS", False)
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "xcb")
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "xcb")
     monkeypatch.setenv("DISPLAY", ":0")
     monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
     monkeypatch.setattr(compositor_linux, "_cached", False)
@@ -66,13 +67,13 @@ def x11_without_compositor(libs, monkeypatch):
 
 @pytest.fixture
 def wayland(libs, monkeypatch):
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "wayland")
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "wayland")
     monkeypatch.delenv("DISPLAY", raising=False)
 
 
 @pytest.fixture
 def wayland_with_xwayland(libs, monkeypatch):
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "wayland")
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "wayland")
     monkeypatch.setenv("DISPLAY", ":0")
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", True)
 
@@ -938,7 +939,7 @@ def test_window_system_shows_x11_greyed_for_a_video_in_an_x11_window(
     libs, make_dialog, settings, monkeypatch
 ):
     # on Xwayland now: VLC Hardware plays
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "xcb")
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "xcb")
     monkeypatch.setattr(env, "IS_LINUX", True)
     monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
     monkeypatch.setenv("DISPLAY", ":0")
@@ -993,7 +994,7 @@ def test_no_compositor_plays_vlc_hardware_with_software(libs, picked, played):
 
 @pytest.mark.usefixtures("x11_without_compositor")
 def test_no_compositor_plays_mpv_direct_as_copy(libs):
-    assert not video_driver.is_mpv_window_output(MpvOutput.WINDOW)
+    assert not is_mpv_window_output(MpvOutput.WINDOW)
     assert MpvOutput.WINDOW not in choices.mpv_outputs()
 
 
@@ -1032,7 +1033,7 @@ def test_no_compositor_keeps_direct_picked_for_later(libs, make_dialog, settings
 
 def test_a_compositor_on_x11_leaves_them_be(libs, monkeypatch):
     monkeypatch.setattr(env, "IS_LINUX", True)
-    monkeypatch.setattr(video_driver, "_qt_platform_name", lambda: "xcb")
+    monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "xcb")
     monkeypatch.setenv("DISPLAY", ":0")
 
     assert video_driver.session_video_driver(VideoDriver.VLC_HW) == VideoDriver.VLC_HW

@@ -6,6 +6,8 @@ from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
 from PyQt6.QtGui import QColor, QGuiApplication, QPainter
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.utils.theme_colors import current_colors
+
 _GNOME_INTERFACE = "org.gnome.desktop.interface"
 
 
@@ -59,8 +61,6 @@ class _HeaderLine(QWidget):
         self.hide()
 
     def paintEvent(self, event):
-        from gridplayer.params.theme import current_colors
-
         painter = QPainter(self)
         painter.fillRect(self.rect(), QColor(current_colors()["border"]))
 

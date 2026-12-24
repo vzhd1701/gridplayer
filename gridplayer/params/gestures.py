@@ -4,7 +4,7 @@ Not actions: a drag is pressed, moved and let go of, with the picture going
 along all the while, and a press with no move after it is still a click for
 the keymap to have. They are kept in the keymap all the same, under ids of
 their own, so that one drag is never two things and Reset all resets them
-too (see utils/keymap.py).
+too (see params/keymap.py).
 
 Nothing here is translated as it is imported: the settings import this
 before the app has a translator.

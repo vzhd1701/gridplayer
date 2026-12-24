@@ -3459,7 +3459,7 @@ def test_manager_has_mpv_draw_into_its_own_windows_where_it_can(
     mocker.patch.object(MpvRenderService, "_join_qt_share_group", return_value=None)
     monkeypatch.setattr("gridplayer.utils.video_driver.env.IS_WINDOWS", True)
     monkeypatch.setattr(
-        "gridplayer.utils.video_driver._qt_platform_name", lambda: platform
+        "gridplayer.utils.video_driver.qt_platform_name", lambda: platform
     )
     settings = {
         "player/mpv_cpu_decoding": MpvCpuDecoding.OFF,

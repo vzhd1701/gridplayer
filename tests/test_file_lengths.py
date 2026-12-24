@@ -3,13 +3,14 @@
 import os
 from types import SimpleNamespace
 
-from gridplayer.utils import item_info, libvlc
+from gridplayer.utils import libvlc
 from gridplayer.utils.media_libs import LibProblem, MediaLib
+from gridplayer.video_libs import file_lengths
 
 
 def test_no_process_is_started_with_no_vlc_to_read_with(monkeypatch, tmp_path):
-    monkeypatch.setattr(item_info, "lib_problem", lambda _lib: LibProblem.MISSING)
-    reader = item_info.FileLengths()
+    monkeypatch.setattr(file_lengths, "lib_problem", lambda _lib: LibProblem.MISSING)
+    reader = file_lengths.FileLengths()
 
     lengths = reader.lengths([tmp_path / "a.mp4", tmp_path / "b.mp4"])
 
@@ -51,28 +52,28 @@ class _ReadsHere:
 
 def _with_libs(monkeypatch, *missing):
     monkeypatch.setattr(
-        item_info,
+        file_lengths,
         "lib_problem",
         lambda lib: LibProblem.MISSING if lib in missing else None,
     )
-    monkeypatch.setattr(item_info, "ProcessPoolExecutor", _ReadsHere)
+    monkeypatch.setattr(file_lengths, "ProcessPoolExecutor", _ReadsHere)
     _ReadsHere.run = []
 
 
 def test_vlc_reads_them_where_there_is_vlc(monkeypatch, tmp_path):
     _with_libs(monkeypatch)
 
-    item_info.FileLengths().lengths([tmp_path / "a.mp4"])
+    file_lengths.FileLengths().lengths([tmp_path / "a.mp4"])
 
-    assert _ReadsHere.run == [item_info.lengths_in_process]
+    assert _ReadsHere.run == [file_lengths.lengths_in_process]
 
 
 def test_libmpv_reads_them_with_no_vlc(monkeypatch, tmp_path):
     _with_libs(monkeypatch, MediaLib.VLC)
 
-    item_info.FileLengths().lengths([tmp_path / "a.mp4"])
+    file_lengths.FileLengths().lengths([tmp_path / "a.mp4"])
 
-    assert _ReadsHere.run == [item_info.lengths_by_mpv_in_process]
+    assert _ReadsHere.run == [file_lengths.lengths_by_mpv_in_process]
 
 
 class _FakeReader:
@@ -149,9 +150,9 @@ def _length_reader(monkeypatch, files):
     module.MPV = make_reader
 
     monkeypatch.setattr("gridplayer.mpv_player.libmpv.load_mpv", lambda: module)
-    monkeypatch.setattr(item_info, "FILE_PARSE_TIMEOUT_MS", 10)
+    monkeypatch.setattr(file_lengths, "FILE_PARSE_TIMEOUT_MS", 10)
 
-    return item_info._MpvLengthReader(), made[0]
+    return file_lengths._MpvLengthReader(), made[0]
 
 
 def test_libmpv_says_how_long_a_file_is(monkeypatch):

@@ -4,7 +4,7 @@ a dialog shown from inside it could not be clicked."""
 
 import pytest
 
-from gridplayer.utils import excepthook as hook_module
+from gridplayer.dialogs import excepthook as hook_module
 
 
 @pytest.fixture

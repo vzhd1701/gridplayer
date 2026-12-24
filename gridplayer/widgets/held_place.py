@@ -2,8 +2,8 @@ from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
+from gridplayer.utils.canvas import take_canvas_color
 from gridplayer.utils.qt import translate
-from gridplayer.widgets.canvas import take_canvas_color
 from gridplayer.widgets.cell_chrome import (
     TEXT_ALPHA,
     chrome_color,
@@ -17,7 +17,7 @@ class HeldPlace(QWidget):
     a frame saying so. Pointing at it is pointing at that video (see
     GridManager.strip_held_video_at)."""
 
-    # in the colour picked for behind the videos, see widgets/canvas.py
+    # in the colour picked for behind the videos, see utils/canvas.py
     is_on_canvas = True
 
     def __init__(self, **kwargs):

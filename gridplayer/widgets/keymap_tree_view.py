@@ -38,6 +38,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params import env
 from gridplayer.params.action_ids import old_name_of
 from gridplayer.params.actions import ACTIONS, icon_of, title_of
@@ -47,22 +48,23 @@ from gridplayer.params.gestures import (
     GestureKind,
     gesture_title,
 )
+from gridplayer.params.keymap import (
+    default_keymap,
+    default_shortcuts,
+    merge_keymap,
+    shares_keys,
+    sparse_overrides,
+)
 from gridplayer.params.menu import SECTIONS, SUBMENUS
 from gridplayer.utils import later
 from gridplayer.utils.keymap import (
     HOLD_KEYS,
     DragProblem,
-    KeymapOverrides,
     MouseButtonSequence,
-    default_keymap,
-    default_shortcuts,
     drag_problem,
     key_sequence_from_event,
-    merge_keymap,
     normalize_shortcut,
     normalize_shortcuts,
-    shares_keys,
-    sparse_overrides,
 )
 from gridplayer.utils.qt import translate
 from gridplayer.utils.text_search import Query

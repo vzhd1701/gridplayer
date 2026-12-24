@@ -1,6 +1,6 @@
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.widgets.canvas import background_color, set_canvas_color
+from gridplayer.utils.canvas import background_color, set_canvas_color
 
 # what picks the colour behind the videos, and where it goes
 BACKGROUND_SETTINGS = (
@@ -13,7 +13,7 @@ BACKGROUND_SETTINGS = (
 class BackgroundManager(ManagerBase):
     """The colour behind the videos the playlist has, or the default: put
     on the player as it starts, as a playlist opens or closes, and as the
-    settings change (see widgets/canvas.py)."""
+    settings change (see utils/canvas.py)."""
 
     name = "background"
 

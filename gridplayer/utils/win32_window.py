@@ -4,7 +4,7 @@ The player's title bar is its background, the videos below it; a dialog's
 stands apart from what it holds. Light or dark title bar text and buttons
 are Qt's: it marks every window dark or light by the colour scheme it is
 told (theme._tell_qt_the_scheme). Not the player's: its background may be
-a colour picked of the other kind (widgets/canvas.py), so its title and
+a colour picked of the other kind (utils/canvas.py), so its title and
 buttons go by that.
 """
 
@@ -18,9 +18,11 @@ from PyQt6.QtGui import QColor, QGuiApplication
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.params import env
-from gridplayer.params.theme import current_colors
+from gridplayer.utils.canvas import WHITE, is_title_bar_themed, text_color_on
 from gridplayer.utils.qt import CAPTION_AS_BACKGROUND
-from gridplayer.widgets.canvas import WHITE, is_title_bar_themed, text_color_on
+from gridplayer.utils.theme_colors import (
+    current_colors,
+)
 
 _DWMWA_USE_IMMERSIVE_DARK_MODE = 20
 _DWMWA_CAPTION_COLOR = 35

@@ -7,8 +7,8 @@ from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, Qt
 from PyQt6.QtGui import QContextMenuEvent, QKeyEvent, QMouseEvent, QWindow
 from PyQt6.QtWidgets import QApplication, QWidget
 
+import gridplayer.params.keymap as keymap_module
 import gridplayer.player.managers.zoom_select as zoom_select_module
-import gridplayer.utils.keymap as keymap_module
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params.gestures import GESTURE_PAN, GESTURE_ZOOM_SELECT
 from gridplayer.player.managers.zoom_select import ZoomSelectManager
@@ -313,7 +313,9 @@ class TestWithTheKey:
         assert block.zooms == [QRect(100, 100, 200, 200)]
 
     def test_by_default_it_is_a_left_drag_with_ctrl(self, manager, block):
-        from gridplayer.utils.keymap import default_keymap
+        from gridplayer.params.keymap import (
+            default_keymap,
+        )
 
         assert default_keymap()[GESTURE_ZOOM_SELECT] == ["Ctrl+Drag"]
 

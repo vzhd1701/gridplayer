@@ -25,6 +25,9 @@ from gridplayer.dialogs.update_notice import (
 from gridplayer.models.settings_draft import SettingsMode, SetValue
 from gridplayer.mpv_player import conf
 from gridplayer.mpv_player.libmpv import load_mpv
+from gridplayer.mpv_player.window_output import (
+    is_mpv_window_output,
+)
 from gridplayer.params import env
 from gridplayer.params.settings_fields.advanced import driver_notice
 from gridplayer.params.settings_fields.kinds import Info, InMenu, Page, Section
@@ -50,7 +53,9 @@ from gridplayer.utils.qt import translate
 from gridplayer.utils.screenshots import unknown_specifiers
 from gridplayer.utils.show_in_folder import FolderRevealer, open_folder
 from gridplayer.utils.update_check import newer_release
-from gridplayer.utils.video_driver import is_mpv_window_output, session_video_driver
+from gridplayer.utils.video_driver import (
+    session_video_driver,
+)
 from gridplayer.version import __app_url__
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.settings_controls import Icon, icon_button

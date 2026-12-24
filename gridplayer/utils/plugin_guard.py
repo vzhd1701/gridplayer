@@ -11,7 +11,7 @@ One method may be the last (`Guard.guarded`): a manager's `stop`, called of one
 that is off too, for it to let go of what it holds.
 
 What the guard isn't around (a lambda on a timer, a dialog of the plugin's)
-reaches `utils/excepthook.py`, which asks `blame` before it ends the app.
+reaches `dialogs/excepthook.py`, which asks `blame` before it ends the app.
 """
 
 import inspect

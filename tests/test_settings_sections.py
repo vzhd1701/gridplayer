@@ -12,6 +12,8 @@ from gridplayer.params.theme import (
     SCROLL_HANDLE_INSET,
     SCROLL_HANDLE_WIDTH,
     apply_theme,
+)
+from gridplayer.utils.theme_colors import (
     current_colors,
 )
 from gridplayer.widgets.settings_current_page_stack import _scrolls

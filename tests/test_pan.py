@@ -6,8 +6,8 @@ from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
 from PyQt6.QtGui import QMouseEvent
 from PyQt6.QtWidgets import QApplication, QDialog, QLineEdit, QWidget
 
+import gridplayer.params.keymap as keymap_module
 import gridplayer.player.managers.pan as pan_module
-import gridplayer.utils.keymap as keymap_module
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params.gestures import GESTURE_PAN
 from gridplayer.params.static import VideoShift
@@ -492,8 +492,10 @@ def test_any_of_the_drags_it_is_set_to_drags_the_picture():
 def test_it_is_set_in_the_keymap_middle_by_default():
     """The same for every playlist: a way of using the mouse, not a video's."""
 
+    from gridplayer.params.keymap import (
+        default_keymap,
+    )
     from gridplayer.params.settings_fields.playlist import PLAYLIST_FIELDS
-    from gridplayer.utils.keymap import default_keymap
 
     assert default_keymap()[GESTURE_PAN] == ["Middle-Drag"]
     assert "pan" not in " ".join(spec.settings_key for spec in PLAYLIST_FIELDS)

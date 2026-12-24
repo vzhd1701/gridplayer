@@ -8,7 +8,6 @@ from gridplayer.utils.media_libs import (
     MediaLib,
     lib_of_driver,
     lib_problem,
-    load_lib,
 )
 from gridplayer.utils.wayland_frames import compositor_draws_frames
 
@@ -56,7 +55,7 @@ def is_hw_video_available() -> bool:
     # the platform Qt ended up on, however it was picked; on X11, a compositor
     # to see the controls through, in a window over the video's (see
     # is_compositor_running): without one they hide the video
-    return _qt_platform_name() != "wayland" and is_compositor_running()
+    return qt_platform_name() != "wayland" and is_compositor_running()
 
 
 def is_hw_video_possible() -> bool:
@@ -148,68 +147,6 @@ def is_mpv_gl_output(output: MpvOutput, picked: VideoDriver) -> bool:
     return output == MpvOutput.GL and session_video_driver(picked) == VideoDriver.MPV_HW
 
 
-def is_mpv_window_output(output: MpvOutput) -> bool:
-    """Whether Hardware MPV draws into a native window a cell itself: on Windows,
-    and on Linux with an X11 window to give mpv. On Wayland a surface is only its
-    own client's to draw into, and offscreen there are no windows: Copy there
-    instead. Nor where libmpv was built without what it draws into windows
-    with (see abilities.draws_into_windows), once it's been asked. Nor on X11
-    with no compositor: the controls' window over mpv's would hide it."""
-
-    if output != MpvOutput.WINDOW:
-        return False
-
-    # imported here: libmpv is only loaded for a video, and asked then
-    from gridplayer.mpv_player import abilities
-
-    known = abilities.known()
-
-    if known is not None and not known.draws_into_windows():
-        return False
-
-    if env.IS_WINDOWS:
-        return _qt_platform_name() == "windows"
-
-    return env.IS_LINUX and _qt_platform_name() == "xcb" and is_compositor_running()
-
-
-def load_session_driver(driver: VideoDriver) -> VideoDriver | None:
-    """The driver to run with, its library loaded. None if nothing can play."""
-
-    session_driver = session_video_driver(driver)
-
-    while not load_lib(lib_of_driver(session_driver)):
-        # now that it's known it won't load, this comes out different if it can
-        stand_in = session_video_driver(driver)
-
-        if stand_in == session_driver:
-            return None
-
-        session_driver = stand_in
-
-    return session_driver
-
-
-def prepare_video_libs(driver: VideoDriver) -> bool:
-    """What starting the player takes, False if nothing can play.
-
-    VLC loads here, since it is what's going to play and its version is on show.
-    libmpv loads with the first video, so with mpv nothing is loaded at all. If
-    VLC is there, this doesn't even look for it: loading it is the looking.
-    """
-
-    if lib_of_driver(driver) == MediaLib.VLC and load_lib(MediaLib.VLC):
-        return True
-
-    session_driver = session_video_driver(driver)
-    lib = lib_of_driver(session_driver)
-
-    if lib == MediaLib.VLC:
-        return load_lib(lib)
-
-    return lib is None or lib_problem(lib) is None
-
-
 def driver_for_platform(driver: VideoDriver) -> VideoDriver:
     if is_hw_video_available():
         return driver
@@ -238,5 +175,5 @@ def _default_vlc_driver() -> VideoDriver:
     return driver_for_platform(driver)
 
 
-def _qt_platform_name() -> str:
+def qt_platform_name() -> str:
     return QGuiApplication.platformName()

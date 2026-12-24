@@ -84,6 +84,7 @@ from gridplayer.dialogs.bookmarks import (
     with_key_txt,
 )
 from gridplayer.dialogs.error_details import ErrorDetailsDialog
+from gridplayer.dialogs.excepthook import dragging
 from gridplayer.dialogs.unlink_list import UnlinkListDialog
 from gridplayer.dialogs.update_every import UpdateEveryDialog, every_txt, in_txt
 from gridplayer.models.media_list import (
@@ -106,7 +107,6 @@ from gridplayer.params.static import (
 from gridplayer.params.theme import secondary_text_color, set_secondary
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.error_txts import error_tag, read_error_txts
-from gridplayer.utils.excepthook import dragging
 from gridplayer.utils.file_checks import FileChecks
 from gridplayer.utils.files import extract_mime_uris
 from gridplayer.utils.item_info import may_be_looked_up
