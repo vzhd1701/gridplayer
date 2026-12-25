@@ -19,6 +19,7 @@ import sys
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
@@ -72,7 +73,7 @@ class NoListThereError(ValueError):
 class ListTooLargeError(ValueError):
     """A list larger than the most that is read."""
 
-    def __init__(self, max_bytes: int):
+    def __init__(self, max_bytes: int) -> None:
         super().__init__(too_large_txt(max_bytes))
 
         self.max_bytes = max_bytes
@@ -104,7 +105,11 @@ def is_list_path(path: Path) -> bool:
         return False
 
 
-def read_list_file(path: Path, progress=None, max_bytes=None) -> ReadList:
+def read_list_file(
+    path: Path,
+    progress: Callable[..., None] | None = None,
+    max_bytes: int | None = None,
+) -> ReadList:
     """The list a file saved by a player or a channel provider holds, if it
     is no larger than max_bytes.
 
@@ -142,7 +147,10 @@ def too_large_txt(max_bytes: int) -> str:
 
 
 def parse_list(
-    text: str, extension: str, base_dir: Path | None, progress=None
+    text: str,
+    extension: str,
+    base_dir: Path | None,
+    progress: Callable[..., None] | None = None,
 ) -> ReadList:
     """The list in a list file's text, by its extension, or by what it
     looks like where the extension says nothing."""
@@ -194,7 +202,9 @@ def is_hls_playlist(text: str) -> bool:
     return _HLS_LINE.search(text) is not None
 
 
-def parse_m3u(text: str, base_dir: Path | None, progress=None) -> ReadList:
+def parse_m3u(
+    text: str, base_dir: Path | None, progress: Callable[..., None] | None = None
+) -> ReadList:
     """An M3U list, simple or extended, a channel list's tags and all.
 
     What a tag says goes with the entry that comes after it: the name and
@@ -262,7 +272,7 @@ def parse_m3u(text: str, base_dir: Path | None, progress=None) -> ReadList:
     return ReadList(name=name, items=tuple(items))
 
 
-def _lines(text: str):
+def _lines(text: str) -> Iterator[str]:
     """The lines of a text one after another, rather than all at once in a
     list beside it: a channel list's are millions of strings."""
 
@@ -330,7 +340,7 @@ def parse_xspf(text: str, base_dir: Path | None) -> ReadList:
     except ET.ParseError as e:
         raise ValueError(f"Not an XSPF list: {e}") from e
 
-    def find(element, tag):
+    def find(element: ET.Element, tag: str) -> ET.Element | None:
         found = element.find(f"{_XSPF_NS}{tag}")
         return found if found is not None else element.find(tag)
 
@@ -612,7 +622,7 @@ def _int_or_none(value_txt: str | None) -> int | None:
     return value if value > 0 else None
 
 
-def m3u_text(name: str, items, base_dir: Path | None) -> str:
+def m3u_text(name: str, items: Iterable[ListItem], base_dir: Path | None) -> str:
     """A list written as an extended M3U, for other players to read: each
     item's name, length, group, what to fetch it with and to show it in.
 

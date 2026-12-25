@@ -74,7 +74,7 @@ class FolderNavigator:
         tell_next: Callable[[str], None],
         hold_end: Callable[[], bool],
         open_elsewhere: Callable[[], Iterable[Path]],
-    ):
+    ) -> None:
         # the video playing now, and what to do with the file found for it:
         # put it in its place, None where there is none
         self._video = video
@@ -100,7 +100,9 @@ class FolderNavigator:
     def is_waiting(self) -> bool:
         return self._pending is not None
 
-    def step(self, step: FolderStep, is_end=False, is_retry=False) -> None:
+    def step(
+        self, step: FolderStep, is_end: bool = False, is_retry: bool = False
+    ) -> None:
         key = self._scan_key()
 
         self._pending = None

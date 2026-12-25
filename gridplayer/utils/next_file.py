@@ -247,7 +247,10 @@ def list_kinds(kinds: FolderKinds) -> frozenset[MediaKind]:
 
 
 def scan_folder(
-    root: Path, is_recursive: bool, rules: ScanRules | None = None, progress=None
+    root: Path,
+    is_recursive: bool,
+    rules: ScanRules | None = None,
+    progress: Callable[..., None] | None = None,
 ) -> FolderScan:
     """The media files in a folder, and in its subfolders if asked for.
 
@@ -297,7 +300,7 @@ def scan_folder(
 class _Budget:
     """How many more files and folders may be looked at."""
 
-    def __init__(self, limit: int):
+    def __init__(self, limit: int) -> None:
         self._left = limit or None
         self.is_spent = False
 
@@ -433,7 +436,7 @@ class ShuffleBag:
     # starts the order over
     _scope: object = field(default=None, init=False)
 
-    def sync(self, scope, files: Sequence[Path], current: Path) -> None:
+    def sync(self, scope: object, files: Sequence[Path], current: Path) -> None:
         """Bring the order up to date with the files there are now, and with
         the one playing, which may have come some other way."""
 

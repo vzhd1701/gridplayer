@@ -118,7 +118,7 @@ def _qt_formats() -> frozenset[str]:
     )
 
 
-def is_qt_picture(uri) -> bool:
+def is_qt_picture(uri: object) -> bool:
     """A picture file of a kind Qt reads here, by its extension: nothing is
     opened to look. One that turns out not to be is the usual error."""
 

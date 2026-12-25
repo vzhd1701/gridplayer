@@ -16,6 +16,7 @@ its own, which is what YouTube turns away first.
 import logging
 import threading
 import urllib.parse
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -87,7 +88,7 @@ class NotFound(Exception):
 class Refused(Exception):
     """The site turned it away for now, having been asked too often."""
 
-    def __init__(self, site: str):
+    def __init__(self, site: str) -> None:
         super().__init__(site)
         self.site = site
 
@@ -105,7 +106,11 @@ class Planned:
         return len(self.files) + len(self.youtube) + len(self.links)
 
 
-def plan(items, is_missing_only: bool, is_site_link=None) -> Planned:
+def plan(
+    items: Iterable[ListItem],
+    is_missing_only: bool,
+    is_site_link: Callable[[str], bool] | None = None,
+) -> Planned:
     """The items that can be looked up: files, and links to a video on a
     site yt-dlp knows; those with nothing known of them yet alone, where
     is_missing_only says so."""
@@ -163,7 +168,7 @@ def may_be_looked_up(item: ListItem) -> bool:
     return isinstance(item.uri, Path) or item.uri.startswith(("http://", "https://"))
 
 
-def youtube_id(url) -> str | None:
+def youtube_id(url: object) -> str | None:
     """The video a YouTube link is to, None for any other link."""
 
     if not isinstance(url, str):

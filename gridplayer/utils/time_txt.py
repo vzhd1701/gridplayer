@@ -139,7 +139,7 @@ def timestamp_txt(time_ms: int, length_ms: int, is_precise: bool = False) -> str
     return time_txt
 
 
-def _fmt_time(seconds, seconds_cnt):
+def _fmt_time(seconds: float, seconds_cnt: float) -> str:
     if seconds_cnt >= HOUR_SECONDS:
         return time.strftime("%H:%M:%S", time.gmtime(seconds))
     elif seconds_cnt >= 60:

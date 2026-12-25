@@ -32,6 +32,7 @@ import functools
 import logging
 import math
 import random
+from collections.abc import Callable, Sequence
 
 from PyQt6.QtCore import QPointF
 from PyQt6.QtGui import QColor, QColorSpace, QImage, QPainter
@@ -344,7 +345,9 @@ def _grey(values: bytes, width: int, height: int) -> QImage:
     return QImage(values, width, height, width, _GREY_FORMAT).copy()
 
 
-def _grey_16(values: bytes, made, width: int, height: int) -> QImage:
+def _grey_16(
+    values: bytes, made: Callable[[int], float], width: int, height: int
+) -> QImage:
     """A grey picture of 16 bits a pixel: `made` takes each byte and gives a
     value from 0 to 1."""
 
@@ -357,13 +360,13 @@ def _grey_16(values: bytes, made, width: int, height: int) -> QImage:
     return QImage(data, width, height, width * 2, _GREY_16_FORMAT).copy()
 
 
-def _table(made) -> bytes:
+def _table(made: Callable[[float], float]) -> bytes:
     """A byte for each byte: `made` takes and gives a value from 0 to 1."""
 
     return _level_table(lambda byte: made(byte / 255) * 255)
 
 
-def _level_table(made) -> bytes:
+def _level_table(made: Callable[[int], float]) -> bytes:
     """A byte for each byte: `made` takes the byte and gives levels of 255."""
 
     return bytes(_level(made(byte)) for byte in range(256))
@@ -382,7 +385,7 @@ def _bytes(image: QImage) -> bytes:
     return bytes(bits)
 
 
-def _image(data, width: int, height: int) -> QImage:
+def _image(data: bytes | bytearray, width: int, height: int) -> QImage:
     # its own copy: the data goes once this returns
     return QImage(data, width, height, width * 4, _FORMAT).copy()
 
@@ -398,7 +401,7 @@ def _hue_saturation_matrix(turn: float, factor: float) -> tuple[tuple[float, ...
     cos = math.cos(turn) * factor
     sin = math.sin(turn) * factor
 
-    def turned(rgb):
+    def turned(rgb: tuple[float, float, float]) -> tuple[float, float, float]:
         red, green, blue = rgb
         y = LUMA[0] * red + LUMA[1] * green + LUMA[2] * blue
         u = (blue - y) / _BLUE_U
@@ -416,7 +419,9 @@ def _hue_saturation_matrix(turn: float, factor: float) -> tuple[tuple[float, ...
     return tuple(tuple(column[i] for column in columns) for i in range(3))
 
 
-def _mixed(image: QImage, matrix, is_roomy: bool = False) -> QImage | None:
+def _mixed(
+    image: QImage, matrix: Sequence[Sequence[float]], is_roomy: bool = False
+) -> QImage | None:
     """Each pixel's red, green and blue times the matrix, which keeps the
     light, as BT.709 has it, as it is; 4 bytes a pixel. None if Qt takes
     neither colour space, which it does.
@@ -496,11 +501,11 @@ def _thirds_space() -> QColorSpace:
     )
 
 
-def _space(matrix) -> QColorSpace:
+def _space(matrix: Sequence[Sequence[float]]) -> QColorSpace:
     """A colour space with no gamma whose red, green and blue are the
     matrix's columns of X, Y and Z."""
 
-    def point(xyz) -> QPointF:
+    def point(xyz: Sequence[float]) -> QPointF:
         whole = sum(xyz)
         return QPointF(xyz[0] / whole, xyz[1] / whole)
 

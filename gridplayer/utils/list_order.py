@@ -9,6 +9,7 @@ sorted in again; see list_refresh.
 
 import contextlib
 import random
+from collections.abc import Iterable
 from pathlib import Path
 
 from gridplayer.models.media_list import ListItem, MediaList
@@ -49,12 +50,14 @@ def published_of(item: ListItem) -> int | None:
     return None if item.details is None else item.details.published
 
 
-def sorted_items(items, sort: ListSort, base: Path | None = None) -> list[ListItem]:
+def sorted_items(
+    items: Iterable[ListItem], sort: ListSort, base: Path | None = None
+) -> list[ListItem]:
     """The items in that order; the ones it cannot tell apart as they were."""
 
     items = list(items)
 
-    def by_name(item):
+    def by_name(item: ListItem) -> tuple:
         return natural_key(item_name(item, base))
 
     if sort == ListSort.NAME:

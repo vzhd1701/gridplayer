@@ -18,22 +18,24 @@ class FileChecks(QObject):
 
     checked = pyqtSignal(str, object)
 
-    def __init__(self, look: Callable[[Path], object], parent=None):
+    def __init__(
+        self, look: Callable[[Path], object], parent: QObject | None = None
+    ) -> None:
         super().__init__(parent)
 
         self._look = look
         self._pool = ThreadPoolExecutor(max_workers=FILE_CHECKS_AT_ONCE)
 
-    def check(self, key: str, path: Path):
+    def check(self, key: str, path: Path) -> None:
         # told from the pool's thread, so always on a later turn of the
         # receiver's: a future done already calls a callback given it at
         # once, in the middle of whoever asked
         self._pool.submit(self._check, key, path)
 
-    def stop(self):
+    def stop(self) -> None:
         self._pool.shutdown(wait=False, cancel_futures=True)
 
-    def _check(self, key: str, path: Path):
+    def _check(self, key: str, path: Path) -> None:
         found = self._look(path)
 
         # (the dialog may be gone by the time a slow one is known)

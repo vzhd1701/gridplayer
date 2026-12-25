@@ -105,7 +105,9 @@ class ThumbnailLoader(QObject):
     # from the threads fetching, to this one
     _came = pyqtSignal(str, object)
 
-    def __init__(self, fetch: Callable[[str], bytes], size: QSize, parent=None):
+    def __init__(
+        self, fetch: Callable[[str], bytes], size: QSize, parent: QObject | None = None
+    ) -> None:
         super().__init__(parent)
 
         self._fetch = fetch
@@ -136,7 +138,7 @@ class ThumbnailLoader(QObject):
 
         return picture
 
-    def fetch(self, url: str):
+    def fetch(self, url: str) -> None:
         """The picture fetched, unless it has come, is coming or cannot be
         had."""
 
@@ -144,7 +146,7 @@ class ThumbnailLoader(QObject):
             self._asked.add(url)
             self._fetches[url] = self._pool.submit(self._load, url)
 
-    def let_go_except(self, urls: Collection[str]):
+    def let_go_except(self, urls: Collection[str]) -> None:
         """The fetches waiting their turn let go of, but for these: the rows
         scrolled away from wait no longer ahead of the ones scrolled to."""
 
@@ -167,13 +169,13 @@ class ThumbnailLoader(QObject):
 
         return url in self._missing
 
-    def stop(self):
+    def stop(self) -> None:
         """No more fetched; what is under way let go of."""
 
         self._is_stopped = True
         self._pool.shutdown(wait=False, cancel_futures=True)
 
-    def _load(self, url: str):
+    def _load(self, url: str) -> None:
         if self._is_stopped:
             return
 
@@ -198,7 +200,7 @@ class ThumbnailLoader(QObject):
         with contextlib.suppress(RuntimeError):
             self._came.emit(url, image)
 
-    def _on_came(self, url: str, image: QImage | None):
+    def _on_came(self, url: str, image: QImage | None) -> None:
         self._asked.discard(url)
         self._fetches.pop(url, None)
 

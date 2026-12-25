@@ -9,6 +9,7 @@ picks it, which is what makes it safe to look on every video in the grid.
 """
 
 import logging
+from collections.abc import Container, Iterable
 from pathlib import Path
 
 from gridplayer.params.extensions import SUPPORTED_AUDIO_EXT
@@ -33,19 +34,21 @@ UNPLAYABLE_SLAVE_EXT = frozenset({"mka", "opus"})
 SEEK_SILENCES_SLAVE_EXT = frozenset({"oga", "ogg", "spx"})
 
 
-def unplayable_as_audio_slave(file_paths) -> list[Path]:
+def unplayable_as_audio_slave(file_paths: Iterable[Path]) -> list[Path]:
     """Files that would bring a track no sound ever comes out of."""
 
     return _with_extension_in(file_paths, UNPLAYABLE_SLAVE_EXT)
 
 
-def silenced_by_seeking(file_paths) -> list[Path]:
+def silenced_by_seeking(file_paths: Iterable[Path]) -> list[Path]:
     """Files that play until the video is seeked, and not a sound after."""
 
     return _with_extension_in(file_paths, SEEK_SILENCES_SLAVE_EXT)
 
 
-def _with_extension_in(file_paths, extensions) -> list[Path]:
+def _with_extension_in(
+    file_paths: Iterable[Path], extensions: Container[str]
+) -> list[Path]:
     return [
         file_path
         for file_path in file_paths

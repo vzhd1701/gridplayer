@@ -6,7 +6,7 @@ start looks like by the first 512 characters of its text, stripped of space
 and in lower case.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -47,12 +47,12 @@ _registry: dict[str, ListFormat] = {}
 
 def register(
     format_id: str,
-    extensions,
+    extensions: Iterable[str],
     sniff: Callable[[str], bool],
     parse: Callable[..., "ReadList"],
     *,
     order: int,
-    utf8_extensions=(),
+    utf8_extensions: Iterable[str] = (),
 ) -> None:
     if format_id in _registry:
         raise ValueError(f"A list format {format_id!r} is registered already")
@@ -105,19 +105,25 @@ def format_of(text: str, extension: str) -> ListFormat:
     return sniffed(text) or _registry[_FALLBACK]
 
 
-def _parse_m3u(text: str, base_dir: "Path | None", progress=None) -> "ReadList":
+def _parse_m3u(
+    text: str, base_dir: "Path | None", progress: Callable[..., None] | None = None
+) -> "ReadList":
     from gridplayer.utils.list_files import parse_m3u
 
     return parse_m3u(text, base_dir, progress)
 
 
-def _parse_pls(text: str, base_dir: "Path | None", progress=None) -> "ReadList":
+def _parse_pls(
+    text: str, base_dir: "Path | None", progress: Callable[..., None] | None = None
+) -> "ReadList":
     from gridplayer.utils.list_files import parse_pls
 
     return parse_pls(text, base_dir)
 
 
-def _parse_xspf(text: str, base_dir: "Path | None", progress=None) -> "ReadList":
+def _parse_xspf(
+    text: str, base_dir: "Path | None", progress: Callable[..., None] | None = None
+) -> "ReadList":
     from gridplayer.utils.list_files import parse_xspf
 
     return parse_xspf(text, base_dir)

@@ -11,6 +11,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
@@ -44,7 +45,7 @@ class FolderIndex(QObject):
     # the key of a scan just finished, its files to be had from lookup
     scanned = pyqtSignal(object)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._scans: OrderedDict[ScanKey, tuple[float, FolderScan]] = OrderedDict()
@@ -107,7 +108,7 @@ class FolderIndex(QObject):
         return key, scan
 
     def _on_scanned(
-        self, _what: str, found: tuple[ScanKey, FolderScan], _error
+        self, _what: str, found: tuple[ScanKey, FolderScan], _error: Exception | None
     ) -> None:
         key, scan = found
 

@@ -10,7 +10,7 @@ import functools
 import html
 import re
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 
 _TAG = re.compile(r"<[^>]*>")
 
@@ -46,7 +46,7 @@ def plain_text(text: str) -> str:
 class Query:
     """What is typed, as words to find."""
 
-    def __init__(self, text: str):
+    def __init__(self, text: str) -> None:
         self.text = text.strip()
         folded, _ = _fold(self.text)
         self.words = tuple(dict.fromkeys(re.findall(r"\w+", folded)))
@@ -56,10 +56,10 @@ class Query:
             for word in self.words
         }
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         return bool(self.words)
 
-    def _starts(self, folded: str, word: str):
+    def _starts(self, folded: str, word: str) -> Iterator[int]:
         pattern = self._patterns[word]
         if pattern is None:
             start = folded.find(word)
@@ -126,7 +126,7 @@ class Query:
 
         close = "</" + re.match(r"<(\w+)", mark).group(1) + ">"
 
-        def mark_plain(plain):
+        def mark_plain(plain: str) -> str:
             out, at = [], 0
             for start, end in self.spans(plain):
                 out.append(html.escape(plain[at:start]))

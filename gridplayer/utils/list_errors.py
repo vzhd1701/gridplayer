@@ -10,8 +10,10 @@ to be told apart.
 """
 
 import urllib.parse
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum, auto
+from typing import Any
 
 from gridplayer.models.media_list import ListSource
 from gridplayer.params.static import ListSourceKind
@@ -173,7 +175,7 @@ def read_error_of(error: BaseException, source: ListSource | None) -> ReadError:
     source_kind = None if source is None else source.kind
     host = _host_of(source)
 
-    def found(kind, **fields):
+    def found(kind: ReadErrorKind, **fields: Any) -> ReadError:
         return ReadError(
             kind=kind, raw=raw, source_kind=source_kind, host=host, **fields
         )
@@ -242,7 +244,7 @@ def error_chain(error: BaseException) -> list[BaseException]:
 
     chain = []
     seen = set()
-    waiting = [error]
+    waiting: list[object] = [error]
 
     while waiting and len(chain) < _MOST_LOOKED_AT:
         each = waiting.pop(0)
@@ -275,7 +277,7 @@ def _type_names(error: BaseException) -> set[str]:
     return {cls.__name__ for cls in type(error).__mro__}
 
 
-def host_of(url) -> str:
+def host_of(url: object) -> str:
     return urllib.parse.urlsplit(str(url)).hostname or ""
 
 
@@ -286,7 +288,7 @@ def _host_of(source: ListSource | None) -> str:
     return host_of(source.location)
 
 
-def _limit_mb(chain) -> int | None:
+def _limit_mb(chain: Iterable[BaseException]) -> int | None:
     for each in chain:
         max_bytes = getattr(each, "max_bytes", None)
 

@@ -8,6 +8,7 @@ import functools
 import os
 import re
 from bisect import insort
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 
 from gridplayer.models.bookmark import Bookmark
@@ -79,7 +80,7 @@ def file_key(uri: Path | str) -> str:
     return uri
 
 
-def merged(lists) -> list[Bookmark]:
+def merged(lists: Iterable[Iterable[Bookmark]]) -> list[Bookmark]:
     """Several lists of one file's bookmarks made one.
 
     Every place any of them marks, once: where two are at the same place,
@@ -119,7 +120,9 @@ def merged(lists) -> list[Bookmark]:
     return result
 
 
-def bookmarks_txt(bookmarks, length_ms: int, is_precise: bool = False) -> str:
+def bookmarks_txt(
+    bookmarks: Iterable[Bookmark], length_ms: int, is_precise: bool = False
+) -> str:
     """The bookmarks as timestamps, one to a line, the way lists of
     chapters are written: where it is, then its name if it has one.
 
@@ -152,7 +155,9 @@ def parse_bookmarks_txt(text: str) -> list[Bookmark]:
     return [bookmark for bookmark, _is_whole_second in _timestamps(text)]
 
 
-def new_in_txt(bookmarks, text: str, length_ms: int) -> list[Bookmark]:
+def new_in_txt(
+    bookmarks: Iterable[Bookmark], text: str, length_ms: int
+) -> list[Bookmark]:
     """Those of the bookmarks in timestamps that are not there already, nor
     past the end, first to last; the first of any at one place.
 
@@ -184,7 +189,7 @@ def new_in_txt(bookmarks, text: str, length_ms: int) -> list[Bookmark]:
     return new
 
 
-def _timestamps(text: str):
+def _timestamps(text: str) -> Iterator[tuple[Bookmark, bool]]:
     """The bookmarks in timestamps, each with whether its time was in whole
     seconds."""
 
@@ -217,7 +222,7 @@ def default_bookmark_name(index: int) -> str:
     return translate("Actions", "Bookmark {NUMBER}").format(NUMBER=index + 1)
 
 
-def with_bookmark(bookmarks, bookmark: Bookmark) -> list[Bookmark]:
+def with_bookmark(bookmarks: Iterable[Bookmark], bookmark: Bookmark) -> list[Bookmark]:
     """The bookmarks with one more, in its place among them."""
 
     added = list(bookmarks)
@@ -227,13 +232,13 @@ def with_bookmark(bookmarks, bookmark: Bookmark) -> list[Bookmark]:
     return added
 
 
-def is_bookmarked(bookmarks, time_ms: int) -> bool:
+def is_bookmarked(bookmarks: Iterable[Bookmark], time_ms: int) -> bool:
     """Whether there is a bookmark here already, near enough."""
 
     return any(abs(b.time_ms - time_ms) < BOOKMARK_SAME_MS for b in bookmarks)
 
 
-def is_timestamp_bookmarked(bookmarks, time_ms: int) -> bool:
+def is_timestamp_bookmarked(bookmarks: Sequence[Bookmark], time_ms: int) -> bool:
     """Whether there is a bookmark at a timestamp already.
 
     A timestamp is in whole seconds, what came after them dropped, so it
@@ -246,7 +251,7 @@ def is_timestamp_bookmarked(bookmarks, time_ms: int) -> bool:
     )
 
 
-def bookmark_at(bookmarks, time_ms: int) -> int | None:
+def bookmark_at(bookmarks: Iterable[Bookmark], time_ms: int) -> int | None:
     """Which bookmark the video is at, the nearest, None where it is at none."""
 
     near = [
@@ -267,7 +272,9 @@ def is_in_stretch(time_ms: int, start_ms: int, end_ms: int) -> bool:
     return start_ms <= time_ms < end_ms
 
 
-def _passing(bookmarks, reachable, time_ms: int) -> int | None:
+def _passing(
+    bookmarks: Sequence[Bookmark], reachable: Iterable[int], time_ms: int
+) -> int | None:
     """The bookmark the video is at, or has only just gone past, the nearest.
 
     Next and Previous go on from that one to the ones either side of it,
@@ -286,14 +293,14 @@ def _passing(bookmarks, reachable, time_ms: int) -> int | None:
     return min(near)[1] if near else None
 
 
-def bookmark_on(bookmarks, time_ms: int) -> int | None:
+def bookmark_on(bookmarks: Sequence[Bookmark], time_ms: int) -> int | None:
     """Which of these bookmarks the video is on: at, or has only just gone
     past, the nearest, as Next and Previous see it; None for none of them."""
 
     return _passing(bookmarks, range(len(bookmarks)), time_ms)
 
 
-def next_bookmark_round(bookmarks, time_ms: int) -> int | None:
+def next_bookmark_round(bookmarks: Sequence[Bookmark], time_ms: int) -> int | None:
     """Which of a marker's bookmarks a click on it goes to: the one after
     the one the video is on, round to the first after the last; the first
     where it is on none of them. None where there are none."""
@@ -309,7 +316,7 @@ def next_bookmark_round(bookmarks, time_ms: int) -> int | None:
     return (on + 1) % len(bookmarks)
 
 
-def _reachable(bookmarks, start_ms: int, end_ms: int) -> list[int]:
+def _reachable(bookmarks: Iterable[Bookmark], start_ms: int, end_ms: int) -> list[int]:
     return [
         index
         for index, b in enumerate(bookmarks)
@@ -318,7 +325,7 @@ def _reachable(bookmarks, start_ms: int, end_ms: int) -> list[int]:
 
 
 def next_bookmark_index(
-    bookmarks, time_ms: int, start_ms: int, end_ms: int
+    bookmarks: Sequence[Bookmark], time_ms: int, start_ms: int, end_ms: int
 ) -> int | None:
     """Which bookmark is next ahead, None where there are no more."""
 
@@ -335,7 +342,7 @@ def next_bookmark_index(
 
 
 def previous_bookmark_index(
-    bookmarks, time_ms: int, start_ms: int, end_ms: int
+    bookmarks: Sequence[Bookmark], time_ms: int, start_ms: int, end_ms: int
 ) -> int | None:
     """Which bookmark is behind, None where there are none before."""
 

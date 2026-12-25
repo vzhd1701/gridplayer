@@ -10,6 +10,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from http import HTTPStatus
+from pathlib import Path
 
 from gridplayer.models.media_list import ListSource
 from gridplayer.params.static import ListSourceKind
@@ -211,7 +212,7 @@ def empty_link_list_error(url: str) -> ShownError:
     )
 
 
-def file_error(kind: ReadErrorKind, path) -> ShownError:
+def file_error(kind: ReadErrorKind, path: Path | str) -> ShownError:
     """The file gone, or not to be opened."""
 
     read = ReadError(kind=kind, raw=str(path), source_kind=ListSourceKind.FILE)
@@ -219,7 +220,7 @@ def file_error(kind: ReadErrorKind, path) -> ShownError:
     return shown_read_error(read, str(path))
 
 
-def strm_error(error: Exception, path) -> ShownError:
+def strm_error(error: Exception, path: Path | str) -> ShownError:
     """Why the link in a .strm file could not be read: the file gone or
     not to be opened, nothing in it, or a link that is no video."""
 

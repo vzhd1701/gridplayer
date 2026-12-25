@@ -13,6 +13,7 @@ and tested apart from any widget.
 
 import itertools
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 # a box never smaller than this, of the map's width or height, to be hit
@@ -143,7 +144,7 @@ def _at_least(rect: Rect) -> Rect:
     return x, y, w, h
 
 
-def _is_covered(rect, above) -> bool:
+def _is_covered(rect: Rect, above: Sequence[Rect]) -> bool:
     """Whether the cells above cover all of it, to the pixel."""
 
     x, y, w, h = rect

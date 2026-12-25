@@ -3,6 +3,8 @@
 import contextlib
 import sys
 import threading
+from collections.abc import Callable, Generator
+from typing import Any
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
@@ -19,13 +21,13 @@ class OffThread(QObject):
 
     done = pyqtSignal(str, object, object)
 
-    def __init__(self, parent: QObject, mostly_waits: bool = False):
+    def __init__(self, parent: QObject, mostly_waits: bool = False) -> None:
         super().__init__(parent)
 
         self._turns = contextlib.nullcontext if mostly_waits else interface_first
 
-    def run(self, what: str, function, *args) -> None:
-        def work():
+    def run(self, what: str, function: Callable[..., object], *args: Any) -> None:
+        def work() -> None:
             try:
                 with self._turns():
                     result, error = function(*args), None
@@ -53,7 +55,7 @@ _kept_switch_interval = None
 
 
 @contextlib.contextmanager
-def interface_first():
+def interface_first() -> Generator[None]:
     """Short turns for every thread while this runs, back as they were once
     nothing else is being read either."""
 

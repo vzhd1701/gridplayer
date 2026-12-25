@@ -9,10 +9,15 @@ import logging
 import os
 from collections.abc import Callable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QFile
 
 from gridplayer.params import env
+
+if TYPE_CHECKING:
+    from PyQt6.QtDBus import QDBusPendingCallWatcher
+
 
 _PORTAL_SERVICE = "org.freedesktop.portal.Desktop"
 _PORTAL_PATH = "/org/freedesktop/portal/desktop"
@@ -86,7 +91,9 @@ def _trash_by_portal(path: Path, done: Callable[[bool], None]) -> None:
     watcher.finished.connect(lambda answered: _portal_answered(answered, done))
 
 
-def _portal_answered(watcher, done: Callable[[bool], None]) -> None:
+def _portal_answered(
+    watcher: "QDBusPendingCallWatcher", done: Callable[[bool], None]
+) -> None:
     from PyQt6.QtDBus import QDBusPendingReply
 
     _waiting.discard(watcher)

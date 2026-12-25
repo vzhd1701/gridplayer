@@ -1,8 +1,9 @@
 import logging
 from pathlib import Path
+from typing import Any
 
 from pydantic import ValidationError
-from PyQt6.QtCore import QByteArray, QMimeData
+from PyQt6.QtCore import QByteArray, QMetaType, QMimeData
 
 from gridplayer.models.media_list import MediaList
 from gridplayer.models.video import VideoBlockMime
@@ -33,7 +34,7 @@ class _CellMimeData(QMimeData):
     more as text, and a cell dragged about its own grid never needs it:
     only another player it is dropped on does."""
 
-    def __init__(self, drag_data: VideoBlockMime, media_list: MediaList | None):
+    def __init__(self, drag_data: VideoBlockMime, media_list: MediaList | None) -> None:
         super().__init__()
 
         self.setData(VIDEO_MIME, drag_data.model_dump_json().encode("utf-8"))
@@ -41,7 +42,7 @@ class _CellMimeData(QMimeData):
         self._media_list = media_list
         self._list_data: bytes | None = None
 
-    def formats(self):
+    def formats(self) -> list[str]:
         formats = super().formats()
 
         if self._media_list is not None:
@@ -49,13 +50,13 @@ class _CellMimeData(QMimeData):
 
         return formats
 
-    def hasFormat(self, mime_type):
+    def hasFormat(self, mime_type: str | None) -> bool:
         if mime_type == LIST_MIME:
             return self._media_list is not None
 
         return super().hasFormat(mime_type)
 
-    def retrieveData(self, mime_type, preferred_type):
+    def retrieveData(self, mime_type: str | None, preferred_type: QMetaType) -> Any:
         if mime_type != LIST_MIME or self._media_list is None:
             return super().retrieveData(mime_type, preferred_type)
 

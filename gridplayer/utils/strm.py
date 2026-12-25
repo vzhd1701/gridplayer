@@ -15,6 +15,7 @@ others after it, as a list.
 """
 
 from pathlib import Path
+from typing import TypeGuard
 
 from gridplayer.models.media_list import is_strm_file_name
 from gridplayer.utils.list_files import decode_list_text, entry_uri, is_list_path
@@ -38,7 +39,7 @@ class UnplayableLinkError(StrmError):
     play either, or of a kind no player takes, as Kodi's plugin:// is."""
 
 
-def is_strm_file(uri: Path | str) -> bool:
+def is_strm_file(uri: Path | str) -> TypeGuard[Path]:
     return isinstance(uri, Path) and is_strm_file_name(uri.name)
 
 

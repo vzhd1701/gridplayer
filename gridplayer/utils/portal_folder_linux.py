@@ -125,7 +125,7 @@ def _parent_window(parent: QWidget | None) -> str:
 class _Answer(QObject):
     """What the portal answered, waited for."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         self.folder = ""
@@ -133,7 +133,7 @@ class _Answer(QObject):
         self._loop = QEventLoop()
 
     @pyqtSlot(QDBusMessage)
-    def respond(self, message) -> None:
+    def respond(self, message: QDBusMessage) -> None:
         response, results = message.arguments()
 
         if response == _PICKED:

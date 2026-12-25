@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from gridplayer.params import env
 
 
-def force_terminate_resource_tracker():
+def force_terminate_resource_tracker() -> None:
     # windows doesn't have resource tracker
     if env.IS_WINDOWS:
         return
@@ -22,19 +22,19 @@ def force_terminate_resource_tracker():
         os.kill(_resource_tracker._pid, signal.SIGKILL)
 
 
-def force_terminate_children():
+def force_terminate_children() -> None:
     for p in active_children():
         # the process manager closes the ones that exit as they do
         with suppress(ValueError):
             p.terminate()
 
 
-def force_terminate_children_all():
+def force_terminate_children_all() -> None:
     force_terminate_resource_tracker()
     force_terminate_children()
 
 
-def force_terminate(exit_code: int = 0):
+def force_terminate(exit_code: int = 0) -> None:
     with suppress(ValueError):
         force_terminate_children_all()
     end_process(exit_code)
@@ -59,7 +59,7 @@ def end_process(exit_code: int) -> NoReturn:
     os._exit(exit_code)
 
 
-def is_url(s) -> bool:
+def is_url(s: str) -> bool:
     return bool(re.match("^[a-z]+://", s))
 
 

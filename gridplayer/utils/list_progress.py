@@ -1,7 +1,9 @@
 """How far reading a list has got, told from the thread reading it to the
 interface, and how it is asked to stop."""
 
+import threading
 import time
+from collections.abc import Callable
 
 from PyQt6.QtCore import QLocale
 
@@ -33,7 +35,12 @@ class Throttled:
     reading_txt.
     """
 
-    def __init__(self, tell, stop=None, enough=None):
+    def __init__(
+        self,
+        tell: Callable[[str, int, int | None], object],
+        stop: threading.Event | None = None,
+        enough: threading.Event | None = None,
+    ) -> None:
         self._tell = tell
         self._last = None
         self._last_what = None
@@ -43,7 +50,7 @@ class Throttled:
         # set, for it to end then with what it has read so far
         self._enough = enough
 
-    def __call__(self, what: str, count: int, of: int | None = None):
+    def __call__(self, what: str, count: int, of: int | None = None) -> None:
         if self._stop is not None and self._stop.is_set():
             raise ReadingStopped
 

@@ -82,7 +82,7 @@ def _is_same_ask(one: tuple, other: tuple) -> bool:
     return one[0] is other[0] and one[1:] == other[1:]
 
 
-def _is_same_file(one, other) -> bool:
+def _is_same_file(one: Path | str, other: Path | str) -> bool:
     return file_key(one) == file_key(other)
 
 
@@ -135,7 +135,7 @@ class ListNavigator:
         switch: Callable[[int | None], None],
         end_of_list: Callable[[ListEndAction], None],
         open_elsewhere: Callable[[], Iterable],
-    ):
+    ) -> None:
         # the video playing now and the list it plays from, the key of the
         # item it was put in by, and what to do with the place on it of the
         # item found for it: put that item in its place, None for none
@@ -177,7 +177,7 @@ class ListNavigator:
 
         return place
 
-    def step(self, step: FolderStep, is_end=False) -> None:
+    def step(self, step: FolderStep, is_end: bool = False) -> None:
         media_list = self._media_list()
         video = self._video()
 
@@ -199,14 +199,21 @@ class ListNavigator:
 
         self._switch(index)
 
-    def _shuffle_step(self, step, media_list, place, video, is_end) -> None:
+    def _shuffle_step(
+        self,
+        step: FolderStep,
+        media_list: MediaList,
+        place: ListPlace,
+        video: Video,
+        is_end: bool,
+    ) -> None:
         items = media_list.items
         keys = [item.key for item in items]
         current = items[place.index].key if place.is_found else None
 
         self._shuffle_bag.sync(media_list.id, keys, current)
 
-        def exists(key):
+        def exists(key: int | None) -> bool:
             item = media_list.item_by_key(key)
             return item is not None and is_item_there(item)
 

@@ -82,14 +82,14 @@ def zoom_stepped(scale: float, direction: int) -> float:
         ratio = 1 + percent / 100
         rungs = math.log(scale) / math.log(ratio)
 
-        def rung_scale(n):
+        def rung_scale(n: int) -> float:
             return ratio**n
 
     else:
         step = percent / 100
         rungs = scale / step
 
-        def rung_scale(n):
+        def rung_scale(n: int) -> float:
             return n * step
 
     if direction < 0 and scale >= MAX_SCALE:

@@ -1,6 +1,7 @@
 """How often a linked list is read again from its source: as the playlist
 says, or as the list itself does where it was given a way of its own."""
 
+from gridplayer.models.media_list import ListSource, MediaList
 from gridplayer.params.static import ListSourceKind, ListUpdate
 
 # how old what was read gets before it is read again
@@ -17,13 +18,13 @@ INTERVALS_S = {
 SHORT_UPDATE_S = 15 * 60
 
 
-def update_of(media_list, playlist_update: ListUpdate) -> ListUpdate:
+def update_of(media_list: MediaList, playlist_update: ListUpdate) -> ListUpdate:
     """The way the list is read again: its own, or else the playlist's."""
 
     return playlist_update if media_list.update is None else media_list.update
 
 
-def interval_of(media_list, playlist_update: ListUpdate) -> int | None:
+def interval_of(media_list: MediaList, playlist_update: ListUpdate) -> int | None:
     """How old what was read gets before it is read again, in seconds; None
     for not by how old it is: as the playlist is loaded, or by hand."""
 
@@ -35,7 +36,13 @@ def interval_of(media_list, playlist_update: ListUpdate) -> int | None:
     return INTERVALS_S.get(update)
 
 
-def is_due(media_list, has_copy: bool, is_loading: bool, playlist_update, now) -> bool:
+def is_due(
+    media_list: MediaList,
+    has_copy: bool,
+    is_loading: bool,
+    playlist_update: ListUpdate,
+    now: float,
+) -> bool:
     """Whether a linked list is read again from its source now: as the
     playlist is loaded, or while it is open.
 
@@ -61,7 +68,7 @@ def is_due(media_list, has_copy: bool, is_loading: bool, playlist_update, now) -
     return media_list.read_at is None or now - media_list.read_at >= interval
 
 
-def next_update_at(media_list, playlist_update: ListUpdate) -> float | None:
+def next_update_at(media_list: MediaList, playlist_update: ListUpdate) -> float | None:
     """When it is read again while the playlist is open, in seconds since
     the epoch; None for not while it is open."""
 
@@ -73,7 +80,7 @@ def next_update_at(media_list, playlist_update: ListUpdate) -> float | None:
     return media_list.read_at + interval
 
 
-def is_short(interval_s: int | None, source) -> bool:
+def is_short(interval_s: int | None, source: ListSource | None) -> bool:
     """Whether reading a list that often is warned of: one from a link, a
     site being asked."""
 

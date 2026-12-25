@@ -140,7 +140,7 @@ def apply_settings() -> None:
 
     max_bytes = _max_bytes()
 
-    def trim():
+    def trim() -> None:
         with _trim_lock:
             _trim(max_bytes)
 

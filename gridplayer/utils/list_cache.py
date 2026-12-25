@@ -8,6 +8,7 @@ as it would be from here.
 
 import time
 import zlib
+from collections.abc import Iterable
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
@@ -35,7 +36,9 @@ def is_kept(source: ListSource) -> bool:
     return source.kind == ListSourceKind.URL
 
 
-def keep_read(source: ListSource, items, at: int | None = None) -> None:
+def keep_read(
+    source: ListSource, items: Iterable[ListItem], at: int | None = None
+) -> None:
     """What was read from the source, and when, kept for the next time;
     compressed, a channel list of hundreds of thousands being tens of
     megabytes."""

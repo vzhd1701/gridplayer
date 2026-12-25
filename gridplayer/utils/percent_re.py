@@ -14,6 +14,7 @@ first, so the pair is put right after yt-dlp arrives instead.
 """
 
 import re
+from typing import Any
 
 import urllib3.util.url
 
@@ -28,10 +29,10 @@ class _KeepPercentCase:
     rewrite "%2f" as "%2F" on the way out.
     """
 
-    def __getattr__(self, item):
+    def __getattr__(self, item: str) -> Any:
         return getattr(_PERCENT_ESCAPE, item)
 
-    def subn(self, repl, string, count=0):
+    def subn(self, repl: object, string: str, count: int = 0) -> tuple[str, int]:
         return string, len(_PERCENT_ESCAPE.findall(string))
 
 

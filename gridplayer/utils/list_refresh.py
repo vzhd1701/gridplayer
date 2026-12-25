@@ -148,7 +148,9 @@ def refreshed(media_list: MediaList, fresh: Sequence[ListItem]) -> Refreshed:
     return Refreshed(media_list=merged, added=len(new_items), gone=gone)
 
 
-def _first_of_each(fresh: Sequence[ListItem], fresh_keys=None) -> tuple[dict, dict]:
+def _first_of_each(
+    fresh: Sequence[ListItem], fresh_keys: Sequence[str] | None = None
+) -> tuple[dict, dict]:
     """Where the source has each item first, and that item, by uri_key."""
 
     if fresh_keys is None:
@@ -330,7 +332,7 @@ def name_key(item: ListItem) -> str | None:
     return f"{item.title}\x1f{item.group or ''}"
 
 
-def _by_unique_name(items) -> dict[str, ListItem]:
+def _by_unique_name(items: Sequence[ListItem]) -> dict[str, ListItem]:
     """The items by name_key, of the names only one of them has."""
 
     counts = Counter(name_key(item) for item in items)
@@ -342,7 +344,9 @@ def _by_unique_name(items) -> dict[str, ListItem]:
     }
 
 
-def _with_new(kept, new_items, fresh_order) -> list[ListItem]:
+def _with_new(
+    kept: list[ListItem], new_items: list[ListItem], fresh_order: dict[str, int]
+) -> list[ListItem]:
     if not new_items:
         return kept
 

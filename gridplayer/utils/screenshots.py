@@ -26,6 +26,7 @@ import logging
 import os
 import re
 import shutil
+from collections.abc import Iterator
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime
@@ -203,7 +204,7 @@ def render_filename(
         "%": "%",
     }
 
-    def _fill(match):
+    def _fill(match: re.Match[str]) -> str:
         specifier = match.group(1)
 
         if not _is_known(specifier):
@@ -256,7 +257,9 @@ def sanitize_filename(name: str) -> str:
     return name
 
 
-def _candidate_paths(directory: Path, name: ScreenshotName, extension: str):
+def _candidate_paths(
+    directory: Path, name: ScreenshotName, extension: str
+) -> Iterator[Path]:
     if name.has_counter:
         for number in range(1, MAX_NAME_TRIES + 1):
             yield directory / f"{name.stem(number)}.{extension}"
@@ -523,7 +526,7 @@ class ScreenshotJob(QObject):
         image_format: ScreenshotFormat,
         jpg_quality: int,
         view: ScreenshotView | None = None,
-    ):
+    ) -> None:
         super().__init__()
 
         self._log = logging.getLogger(self.__class__.__name__)
@@ -560,10 +563,10 @@ class ScreenshotJob(QObject):
 
 
 class _JobRunnable(QRunnable):
-    def __init__(self, job: ScreenshotJob):
+    def __init__(self, job: ScreenshotJob) -> None:
         super().__init__()
 
         self._job = job
 
-    def run(self):
+    def run(self) -> None:
         self._job.run()

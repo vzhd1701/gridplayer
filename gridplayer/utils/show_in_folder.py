@@ -11,12 +11,17 @@ import ctypes
 import logging
 import os
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QMetaType, QObject, QProcess, QUrl
 from PyQt6.QtGui import QDesktopServices
 
 from gridplayer.params import env
 from gridplayer.utils.off_thread import OffThread
+
+if TYPE_CHECKING:
+    from PyQt6.QtDBus import QDBusPendingCallWatcher
+
 
 COINIT_APARTMENTTHREADED = 0x2
 
@@ -40,7 +45,7 @@ def existing_place(path: Path) -> Path | None:
 
 
 class FolderRevealer(QObject):
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         self._off_thread = OffThread(self, mostly_waits=True)
@@ -68,7 +73,9 @@ class FolderRevealer(QObject):
 
         return place, is_file
 
-    def _on_looked(self, _what: str, found: tuple[Path, bool] | None, error) -> None:
+    def _on_looked(
+        self, _what: str, found: tuple[Path, bool] | None, error: Exception | None
+    ) -> None:
         if error is not None:
             _log.error("Could not show a file in its folder", exc_info=error)
         elif found is not None:
@@ -116,7 +123,7 @@ class FolderRevealer(QObject):
         watcher.finished.connect(lambda w: self._linux_replied(w, folder))
 
     @staticmethod
-    def _linux_replied(watcher, folder: Path) -> None:
+    def _linux_replied(watcher: "QDBusPendingCallWatcher", folder: Path) -> None:
         from PyQt6.QtDBus import QDBusPendingReply
 
         # PyQt's watcher has no isError() of its own to ask

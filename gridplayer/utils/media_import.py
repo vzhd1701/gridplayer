@@ -122,7 +122,13 @@ def expand_inputs(
     return Expanded(groups=tuple(expanding.groups), failed=tuple(expanding.failed))
 
 
-def _expand_one(uri, rules, fetch, read_web, expanding) -> None:
+def _expand_one(
+    uri: str,
+    rules: ScanRules,
+    fetch: Callable[[str], bytes] | None,
+    read_web: Callable[[str], Group] | None,
+    expanding: _Expanding,
+) -> None:
     if is_url(uri):
         if fetch is not None and is_list_url(uri):
             _expand_list_url(uri, fetch, expanding)
@@ -150,7 +156,7 @@ def _expand_one(uri, rules, fetch, read_web, expanding) -> None:
     expanding.groups.append(ListItem(uri=path))
 
 
-def _expand_folder(path: Path, rules: ScanRules, expanding) -> None:
+def _expand_folder(path: Path, rules: ScanRules, expanding: _Expanding) -> None:
     folder = folder_list(path, rules, progress=expanding.progress)
 
     if folder is None:
@@ -161,7 +167,10 @@ def _expand_folder(path: Path, rules: ScanRules, expanding) -> None:
 
 
 def folder_list(
-    path: Path, rules: ScanRules, is_recursive: bool = True, progress=None
+    path: Path,
+    rules: ScanRules,
+    is_recursive: bool = True,
+    progress: Callable[..., None] | None = None,
 ) -> ListInput | None:
     """The media files of a folder as a list, and of its subfolders if
     asked for; None for none. progress is told how many are found so far,
@@ -231,7 +240,9 @@ def read_source(
     return items
 
 
-def _fetched_list(url: str, fetch, progress=None) -> ReadList:
+def _fetched_list(
+    url: str, fetch: Callable[[str], bytes], progress: Callable[..., None] | None = None
+) -> ReadList:
     data = fetch(url)
 
     path = urllib.parse.unquote(urllib.parse.urlparse(url).path)
@@ -248,7 +259,7 @@ def _fetched_list(url: str, fetch, progress=None) -> ReadList:
     return parse_list(text, extension, base_dir=None, progress=progress)
 
 
-def _expand_list_file(path: Path, expanding) -> None:
+def _expand_list_file(path: Path, expanding: _Expanding) -> None:
     try:
         read = read_list_file(path, expanding.progress, expanding.max_list_bytes)
     except NotAListError:
@@ -269,7 +280,9 @@ def _expand_list_file(path: Path, expanding) -> None:
     )
 
 
-def _expand_web_list(url: str, read_web, expanding) -> None:
+def _expand_web_list(
+    url: str, read_web: Callable[[str], Group], expanding: _Expanding
+) -> None:
     try:
         read = read_web(url)
     except ReadingStopped:
@@ -286,7 +299,9 @@ def _expand_web_list(url: str, read_web, expanding) -> None:
     expanding.groups.append(read)
 
 
-def _expand_list_url(url: str, fetch, expanding) -> None:
+def _expand_list_url(
+    url: str, fetch: Callable[[str], bytes], expanding: _Expanding
+) -> None:
     try:
         read = _fetched_list(url, fetch, expanding.progress)
     except ReadingEnough:
@@ -316,7 +331,9 @@ def _expand_list_url(url: str, fetch, expanding) -> None:
     )
 
 
-def _add_read_list(read: ReadList, name, source, where, expanding) -> None:
+def _add_read_list(
+    read: ReadList, name: str, source: ListSource, where: str, expanding: _Expanding
+) -> None:
     if not read.items:
         expanding.failed.append((where, "nothing on the list"))
         return
