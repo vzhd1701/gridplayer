@@ -14,7 +14,8 @@ from PyQt6.QtCore import QPoint, QSettings, Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QLabel, QWidget
 
-from gridplayer.dialogs.media_list import ListReading, MediaListDialog
+from gridplayer.dialogs.media_list import MediaListDialog
+from gridplayer.dialogs.media_list_reading import ListReading
 from gridplayer.models.linked_items import linked_items
 from gridplayer.models.media_list import (
     HttpHeaders,
@@ -672,7 +673,7 @@ def window():
             reading=(reading or _Reading()).as_reading(),
         )
         # unlinking asks first: yes, unless a test says otherwise
-        dialog._is_unlink_confirmed = lambda media_list: True
+        dialog._source_panel._is_unlink_confirmed = lambda media_list: True
         made.append(dialog)
         return dialog
 
@@ -690,7 +691,7 @@ class TestTheWindow:
 
         dialog = window(registry, media_list)
 
-        assert not dialog._linked_tag.isHidden()
+        assert not dialog._source_panel._linked_tag.isHidden()
 
     def test_not_a_list_kept_whole(self, window):
         registry = MediaListsRegistry()
@@ -698,7 +699,7 @@ class TestTheWindow:
 
         dialog = window(registry, media_list)
 
-        assert dialog._linked_tag.isHidden()
+        assert dialog._source_panel._linked_tag.isHidden()
 
     def test_no_rows_dragged_about_in_a_linked_one(self, window):
         registry = MediaListsRegistry()
@@ -745,10 +746,10 @@ class TestTheWindow:
         media_list = registry.add(_linked(*_channels(1, 2)))
         dialog = window(registry, media_list)
 
-        dialog._unlink()
+        dialog._source_panel.unlink()
 
         assert not registry.get(media_list.id).is_linked
-        assert dialog._linked_tag.isHidden()
+        assert dialog._source_panel._linked_tag.isHidden()
 
     def test_linked_it_is_read_again(self, window):
         registry = MediaListsRegistry()
@@ -756,11 +757,11 @@ class TestTheWindow:
         reading = _Reading(fresh=_channels(1, 2, 3))
         dialog = window(registry, media_list, reading)
 
-        dialog._link()
+        dialog._source_panel.link()
 
         assert _wait_until(lambda: registry.get(media_list.id).is_linked)
         assert _numbers(registry.get(media_list.id)) == ["1", "2", "3"]
-        assert not dialog._linked_tag.isHidden()
+        assert not dialog._source_panel._linked_tag.isHidden()
 
     def test_waits_for_it_being_read_as_the_playlist_opens(self, window):
         registry = MediaListsRegistry()
@@ -786,7 +787,7 @@ class TestTheWindow:
         registry.start_reading(media_list.id, stop)
         dialog = window(registry, media_list)
 
-        dialog._stop_reading()
+        dialog._reader.stop()
 
         assert stop.is_set()
         assert not registry.is_being_read(media_list.id)
@@ -803,9 +804,9 @@ class TestTheWindow:
             ReadError(kind=ReadErrorKind.HTTP, raw="HTTP 404", status=404),
         )
 
-        assert not dialog._error_box.isHidden()
-        assert dialog._error_title.text() == "Not found"
-        assert dialog._error_tag.tag == ("Server", "HTTP 404")
+        assert not dialog._source_panel._error_box.isHidden()
+        assert dialog._source_panel._error_box._title.text() == "Not found"
+        assert dialog._source_panel._error_box._tag.tag == ("Server", "HTTP 404")
         assert "HTTP 404" not in dialog._hint.text()
 
     def test_its_details_in_full(self, window, mocker):
@@ -824,11 +825,11 @@ class TestTheWindow:
         )
         shown = []
         mocker.patch(
-            "gridplayer.dialogs.media_list.ErrorDetailsDialog.exec",
+            "gridplayer.dialogs.media_list_source.ErrorDetailsDialog.exec",
             lambda details_dialog: shown.append(details_dialog),
         )
 
-        dialog._error_details_button.click()
+        dialog._source_panel._error_box._details_button.click()
 
         (details_dialog,) = shown
         error = details_dialog._error
@@ -848,7 +849,7 @@ class TestTheWindow:
         registry.put(read)
         registry.finish_reading(media_list.id)
 
-        dialog._unlink()
+        dialog._source_panel.unlink()
         dialog.reject()
 
         assert registry.get(media_list.id) is read
@@ -1081,7 +1082,7 @@ class TestNothingAdded:
         media_list = registry.add(_linked(*_channels(1, 2)))
         dialog = window(registry, media_list)
 
-        dialog._unlink()
+        dialog._source_panel.unlink()
 
         assert dialog._add_links_button.isEnabled()
 
@@ -1157,10 +1158,12 @@ class TestLinkingInTheWindow:
         dialog = window(registry, media_list, _Reading(fresh=_channels(1, 2)))
         asked = []
         monkeypatch.setattr(
-            dialog, "_is_link_confirmed", lambda count: asked.append(count) or True
+            dialog._source_panel,
+            "_is_link_confirmed",
+            lambda count: asked.append(count) or True,
         )
 
-        dialog._link()
+        dialog._source_panel.link()
 
         assert asked == [1]
         assert _wait_until(lambda: registry.get(media_list.id).is_linked)
@@ -1171,9 +1174,11 @@ class TestLinkingInTheWindow:
         added = ListItem(uri="http://mine/1", is_added=True)
         media_list = registry.add(MediaList(items=(_channel(1), added), source=SOURCE))
         dialog = window(registry, media_list, _Reading(fresh=_channels(1, 2)))
-        monkeypatch.setattr(dialog, "_is_link_confirmed", lambda count: False)
+        monkeypatch.setattr(
+            dialog._source_panel, "_is_link_confirmed", lambda count: False
+        )
 
-        dialog._link()
+        dialog._source_panel.link()
 
         assert not dialog.is_reading
         assert registry.get(media_list.id) is media_list
@@ -1184,10 +1189,12 @@ class TestLinkingInTheWindow:
         dialog = window(registry, media_list, _Reading(fresh=_channels(1, 2)))
         asked = []
         monkeypatch.setattr(
-            dialog, "_is_link_confirmed", lambda count: asked.append(count) or True
+            dialog._source_panel,
+            "_is_link_confirmed",
+            lambda count: asked.append(count) or True,
         )
 
-        dialog._link()
+        dialog._source_panel.link()
 
         assert _wait_until(lambda: registry.get(media_list.id).is_linked)
         assert asked == []
@@ -1199,9 +1206,11 @@ class TestUnlinking:
         media_list = registry.add(_linked(*_channels(1, 2)))
         dialog = window(registry, media_list)
         asked = []
-        dialog._is_unlink_confirmed = lambda media_list: asked.append(media_list)
+        dialog._source_panel._is_unlink_confirmed = lambda media_list: asked.append(
+            media_list
+        )
 
-        dialog._unlink()
+        dialog._source_panel.unlink()
 
         assert asked == [media_list]
         assert registry.get(media_list.id).is_linked
@@ -1211,20 +1220,20 @@ class TestUnlinking:
         media_list = registry.add(_linked(*_channels(1, 2)))
         dialog = window(registry, media_list)
 
-        dialog._unlink_button.click()
+        dialog._source_panel._unlink_button.click()
 
         assert not registry.get(media_list.id).is_linked
-        assert dialog._linked_tag.isHidden()
+        assert dialog._source_panel._linked_tag.isHidden()
 
     def test_not_while_it_is_read_again(self, window):
         registry = MediaListsRegistry()
         media_list = registry.add(_linked(*_channels(1, 2)))
         registry.start_reading(media_list.id, threading.Event())
         dialog = window(registry, media_list)
-        dialog._reading_timer.stop()
-        dialog._show_reading()
+        dialog._reader._shown_timer.stop()
+        dialog._reader._show()
 
-        assert not dialog._unlink_button.isEnabled()
+        assert not dialog._source_panel._unlink_button.isEnabled()
 
     def test_the_cross_says_what_it_does(self, window):
         registry = MediaListsRegistry()
@@ -1232,7 +1241,7 @@ class TestUnlinking:
 
         dialog = window(registry, media_list)
 
-        assert dialog._unlink_button.toolTip() == "Unlink"
+        assert dialog._source_panel._unlink_button.toolTip() == "Unlink"
 
 
 class TestHowBigItMakesThePlaylist:
@@ -1351,7 +1360,7 @@ class TestWhenRead:
         media_list = registry.add(_linked(*_channels(1), read_at=1_700_000_000))
         dialog = window(registry, media_list, _Reading(fresh=_channels(1, 2)))
 
-        dialog._refresh()
+        dialog._source_panel.refresh()
 
         assert _wait_until(lambda: len(registry.get(media_list.id).items) == 2)
         assert abs(registry.get(media_list.id).read_at - time.time()) < 5
@@ -1391,7 +1400,7 @@ class TestSaidInTheWindow:
 
         dialog = window(registry, media_list)
 
-        assert dialog._updated_button.texts[0] == "Updated just now"
+        assert dialog._source_panel._update_button.texts[0] == "Updated just now"
 
     def test_how_long_ago(self, window):
         registry = MediaListsRegistry()
@@ -1401,8 +1410,13 @@ class TestSaidInTheWindow:
 
         dialog = window(registry, media_list)
 
-        assert dialog._updated_button.texts == ("Updated 3 days ago", "3 days ago")
-        assert dialog._updated_button.toolTip().startswith("Last updated: ")
+        assert dialog._source_panel._update_button.texts == (
+            "Updated 3 days ago",
+            "3 days ago",
+        )
+        assert dialog._source_panel._update_button.toolTip().startswith(
+            "Last updated: "
+        )
 
     def test_nothing_where_not_known(self, window):
         registry = MediaListsRegistry()
@@ -1412,7 +1426,7 @@ class TestSaidInTheWindow:
         dialog = window(registry, media_list)
 
         # how often it is read can still be picked
-        assert dialog._updated_button.texts == ("Update",)
+        assert dialog._source_panel._update_button.texts == ("Update",)
 
     def test_said_again_once_read_again(self, window):
         registry = MediaListsRegistry()
@@ -1425,7 +1439,7 @@ class TestSaidInTheWindow:
             registry.get(media_list.id).model_copy(update={"read_at": int(time.time())})
         )
 
-        assert dialog._updated_button.texts[0] == "Updated just now"
+        assert dialog._source_panel._update_button.texts[0] == "Updated just now"
 
 
 class TestTheTagsCross:
@@ -1436,8 +1450,8 @@ class TestTheTagsCross:
         dialog.show()
         QTest.qWait(20)
 
-        button = dialog._unlink_button
-        room = dialog._linked_tag.contentsRect().height()
+        button = dialog._source_panel._unlink_button
+        room = dialog._source_panel._linked_tag.contentsRect().height()
 
         assert button.height() == room - 2
         assert button.width() == button.height()
@@ -1449,7 +1463,7 @@ class TestTheTagsCross:
         dialog.show()
         QTest.qWait(20)
 
-        button = dialog._unlink_button
+        button = dialog._source_panel._unlink_button
 
         assert (button.height() - button.iconSize().height()) % 2 == 0
 
@@ -1851,7 +1865,7 @@ def _update_menu(dialog):
     from gridplayer.widgets.custom_menu import CustomMenu
 
     menu = CustomMenu(parent=dialog)
-    dialog._fill_update_menu(menu)
+    dialog._source_panel._update_button.fill_menu(menu)
     return {
         action.text(): action for action in menu.actions() if not action.isSeparator()
     }
@@ -1864,8 +1878,11 @@ class TestTheUpdateButton:
 
         dialog = window(registry, media_list)
 
-        assert dialog._updated_button.is_choosable
-        assert dialog._updated_button.menu() is dialog._update_menu
+        assert dialog._source_panel._update_button.is_choosable
+        assert (
+            dialog._source_panel._update_button.menu()
+            is dialog._source_panel._update_button._menu
+        )
 
     def test_a_list_kept_whole_s_only_says_when(self, window):
         registry = MediaListsRegistry()
@@ -1873,8 +1890,8 @@ class TestTheUpdateButton:
 
         dialog = window(registry, media_list)
 
-        assert not dialog._updated_button.is_choosable
-        assert dialog._updated_button.menu() is None
+        assert not dialog._source_panel._update_button.is_choosable
+        assert dialog._source_panel._update_button.menu() is None
 
     def test_the_playlist_s_default_checked_out_of_the_box(self, window, no_overrides):
         registry = MediaListsRegistry()
@@ -1930,7 +1947,9 @@ class TestTheUpdateButton:
         registry = MediaListsRegistry()
         media_list = registry.add(_linked(*_channels(1)))
         dialog = window(registry, media_list)
-        dialog._ask_update_every = lambda every_s, is_from_site: 2400
+        dialog._source_panel._update_button._ask_update_every = (
+            lambda every_s, is_from_site: 2400
+        )
 
         _update_menu(dialog)["Custom…"].trigger()
 
@@ -1943,8 +1962,8 @@ class TestTheUpdateButton:
         media_list = registry.add(_linked(*_channels(1), update=ListUpdate.SIX_HOURS))
         dialog = window(registry, media_list)
         asked = []
-        dialog._ask_update_every = lambda every_s, is_from_site: asked.append(
-            (every_s, is_from_site)
+        dialog._source_panel._update_button._ask_update_every = (
+            lambda every_s, is_from_site: asked.append((every_s, is_from_site))
         )
 
         _update_menu(dialog)["Custom…"].trigger()
@@ -1964,8 +1983,13 @@ class TestTheUpdateButton:
 
         dialog = window(registry, media_list)
 
-        assert "Next update: in 54 minutes" in dialog._updated_button.toolTip() or (
-            "Next update: in 55 minutes" in dialog._updated_button.toolTip()
+        assert (
+            "Next update: in 54 minutes"
+            in dialog._source_panel._update_button.toolTip()
+            or (
+                "Next update: in 55 minutes"
+                in dialog._source_panel._update_button.toolTip()
+            )
         )
 
     def test_next_as_the_playlist_loads(self, window, no_overrides):
@@ -1974,7 +1998,7 @@ class TestTheUpdateButton:
 
         dialog = window(registry, media_list)
 
-        assert dialog._updated_button.toolTip().endswith(
+        assert dialog._source_panel._update_button.toolTip().endswith(
             "Next update: when the playlist opens"
         )
 
@@ -1984,7 +2008,9 @@ class TestTheUpdateButton:
 
         dialog = window(registry, media_list)
 
-        assert dialog._updated_button.toolTip().endswith("Updates only on Refresh")
+        assert dialog._source_panel._update_button.toolTip().endswith(
+            "Updates only on Refresh"
+        )
 
     def test_in_the_right_click_menu_too(self, window):
         from gridplayer.widgets import custom_menu
@@ -1998,7 +2024,7 @@ class TestTheUpdateButton:
             [action.text() for action in menu.actions()]
         )
         try:
-            dialog._show_source_menu(QPoint(10, 10))
+            dialog._source_panel.show_menu(QPoint(10, 10))
         finally:
             custom_menu.CustomMenu.exec = plain_exec
 

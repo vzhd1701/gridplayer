@@ -17,7 +17,8 @@ from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from gridplayer.dialogs.make_list import MakeFrom, MakeListDialog
-from gridplayer.dialogs.media_list import ListReading, MediaListDialog
+from gridplayer.dialogs.media_list import MediaListDialog
+from gridplayer.dialogs.media_list_reading import ListReading
 from gridplayer.dialogs.playlist_lists import PlaylistListsPage
 from gridplayer.models.media_list import ListItem, MediaList, item_of_video, uri_key
 from gridplayer.models.video import Video

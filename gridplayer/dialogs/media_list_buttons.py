@@ -1,4 +1,4 @@
-"""The buttons of the List window that fit the room there is."""
+"""The List window's own kinds of button."""
 
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QPalette
@@ -9,6 +9,9 @@ FITTED_PADDING_PX = 4
 
 # the sign of the button in the Linked tag, small for the tag to stay so
 UNLINK_ICON_PX = 12
+
+# the signs of the source panel's buttons, and the one of what the source is
+SOURCE_ICON_PX = 16
 
 
 class TagButton(QToolButton):
@@ -151,3 +154,15 @@ class FittedButton(QToolButton):
             self.setStyleSheet(style)
         finally:
             self._is_restyling = False
+
+
+def corner_button() -> QToolButton:
+    """One of the source panel's own: flat, an icon alone, the frame only
+    under the pointer."""
+
+    button = QToolButton()
+    button.setAutoRaise(True)
+    button.setIconSize(QSize(SOURCE_ICON_PX, SOURCE_ICON_PX))
+    button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+
+    return button

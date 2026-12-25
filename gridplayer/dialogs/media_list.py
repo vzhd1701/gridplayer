@@ -8,22 +8,15 @@ while doing something else.
 """
 
 import contextlib
-import dataclasses
-import threading
-import time
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass, field
 from pathlib import Path
 
 from PyQt6.QtCore import (
-    QDateTime,
     QItemSelection,
-    QLocale,
     QSize,
     Qt,
     QTimer,
-    pyqtSignal,
 )
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
@@ -31,94 +24,58 @@ from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFileDialog,
-    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
-    QMessageBox,
-    QProgressBar,
-    QToolButton,
     QVBoxLayout,
-    QWidget,
 )
 
 from gridplayer.dialogs.add_urls import QAddURLsDialog
 from gridplayer.dialogs.bookmarks import STATUS_MS, dialog_button
-from gridplayer.dialogs.error_details import ErrorDetailsDialog
-from gridplayer.dialogs.media_list_buttons import FittedButton, TagButton
 from gridplayer.dialogs.media_list_export import export_m3u
-from gridplayer.dialogs.media_list_lookups import PROGRESS_BAR_HEIGHT_PX, LookupLine
+from gridplayer.dialogs.media_list_lookups import LookupLine
 from gridplayer.dialogs.media_list_menus import ListMenus
 from gridplayer.dialogs.media_list_model import Column, ListItemsModel
+from gridplayer.dialogs.media_list_reading import ListReader, ListReading
+from gridplayer.dialogs.media_list_source import SourcePanel
 from gridplayer.dialogs.media_list_table import (
     HERE_ICON_PX,
     ItemList,
 )
 from gridplayer.dialogs.media_list_thumbnails import ListThumbnails
 from gridplayer.dialogs.media_list_txts import (
-    copy_source_txt,
     empty_txt,
     have_thumbnails,
-    list_error_rows,
-    published_txt,
-    source_kind,
     unlink_to_add_txt,
 )
-from gridplayer.dialogs.unlink_list import UnlinkListDialog
-from gridplayer.dialogs.update_every import UpdateEveryDialog, every_txt, in_txt
 from gridplayer.models.media_list import (
     ListItem,
-    ListSource,
     MediaList,
     new_item_key,
     uri_key,
 )
-from gridplayer.models.playlist import saved_list_bytes
 from gridplayer.models.video_uri import URL_ALLOWED_SCHEMES
-from gridplayer.params.settings_fields.choices import list_update_txts
-from gridplayer.params.static import ListSort, ListSourceKind, ListUpdate, ListView
-from gridplayer.params.theme import set_secondary
+from gridplayer.params.static import ListSort, ListView
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.utils.error_txts import error_tag, read_error_txts
 from gridplayer.utils.file_checks import FileChecks
 from gridplayer.utils.files import extract_mime_uris
-from gridplayer.utils.list_errors import ReadError, read_error_of
 from gridplayer.utils.list_order import (
     item_name,
     list_base,
     sorted_items,
 )
-from gridplayer.utils.list_progress import Throttled, reading_txt
 from gridplayer.utils.list_refresh import (
-    Refreshed,
-    in_source_order,
-    linked,
-    refreshed,
-    reloaded,
-    with_added,
     with_removed,
-)
-from gridplayer.utils.list_update import (
-    INTERVALS_S,
-    interval_of,
-    is_short,
-    next_update_at,
-    update_of,
 )
 from gridplayer.utils.misc import is_url
 from gridplayer.utils.next_file import natural_key
-from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import count_txt, detach_modal_dialog, translate
 from gridplayer.utils.show_in_folder import FolderRevealer
 from gridplayer.utils.time_txt import get_time_txt
 from gridplayer.utils.url_resolve.static import PLUGIN_URLS
-from gridplayer.utils.video_errors import shown_read_error
 from gridplayer.widgets.combo_box import ElidedComboBox, cap_popup_height
-from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
-from gridplayer.widgets.elided_label import ElidedLabel
-from gridplayer.widgets.error_tag import ErrorTag
-from gridplayer.widgets.messagebox import QCustomMessageBox
+from gridplayer.widgets.custom_menu import CustomMenu
 
 DIALOG_SIZE = QSize(600, 560)
 DIALOG_MIN_SIZE = QSize(460, 380)
@@ -132,52 +89,6 @@ FIND_PAUSE_MS = 250
 # the most of the row the group box takes from the box to find with
 GROUP_COMBO_SHARE = 0.5
 
-# Reading the list again, or what is added, is shown going on only once it
-# has taken this long. A folder on the disk is read again sooner than that,
-# and the buttons and the panel would blink.
-READING_SHOWN_AFTER_MS = 500
-SOURCE_ICON_PX = 16
-
-# how often how long ago the list was read is said again
-UPDATED_REFRESH_MS = 30_000
-
-# what Custom… starts from, for a list read only as the playlist loads
-DEFAULT_CUSTOM_UPDATE_S = 3600
-
-# the sign before what the list could not be read for, and the ✕ putting
-# that away
-READ_ERROR_ICON_PX = 16
-HIDE_ERROR_ICON_PX = 12
-
-
-@dataclass
-class ListReading:
-    """How the window reads what is added to a list, and a list again from
-    where it came from; slow, so it does both off the interface thread.
-
-    Each is told how far it has got with a progress of its own, which it
-    passes on as list_progress.Throttled is told it, and which raises
-    ReadingStopped where it was asked to stop.
-    """
-
-    # the items of files, folders, list files and links, and what of them
-    # could not be read, as (where, why)
-    expand: Callable[[list[str], Callable | None], tuple[tuple[ListItem, ...], tuple]]
-    # what is where a list was read from now; raises for what cannot be read
-    read_source: Callable[[object, Callable | None], tuple[ListItem, ...]]
-    # what was there the last time it was read, if that is kept; for putting
-    # a list back in its source's order without reading it again
-    kept_source: Callable[[object], tuple[ListItem, ...] | None] | None = None
-    # the kinds of files offered to add
-    name_filters: list[str] = field(default_factory=list)
-    # a video's picture, by its link; raises for what cannot be had. None
-    # for none to be fetched
-    fetch_thumbnail: Callable[[str], bytes] | None = None
-    # what is known of items, looked up from their files and the sites they
-    # are on, for as long as it takes: player/managers/list_info.py's
-    # ItemLookups. None for nothing to be looked up
-    lookups: object | None = None
-
 
 def _is_there(path: Path) -> bool:
     try:
@@ -187,10 +98,6 @@ def _is_there(path: Path) -> bool:
 
 
 class MediaListDialog(QDialog):
-    # how far reading has got, from the thread reading: which reading it
-    # is, and what it says; see list_progress.Throttled
-    _reading_progress = pyqtSignal(int, str, object, object)
-
     def __init__(
         self,
         registry,
@@ -226,34 +133,6 @@ class MediaListDialog(QDialog):
         # the window gives way to another's
         self._is_edited = False
 
-        # closed: what is read after that has no list to go on
-        self._is_done = False
-
-        # read off the interface thread: what is added, and the list again;
-        # each reading by a number of its own, for what an earlier one finds
-        # once it was stopped to be let go of, and what to set to stop it
-        self._background = OffThread(self)
-        self._background.done.connect(self._on_read)
-        self._read_serial = 0
-        self._read_stop: threading.Event | None = None
-
-        # the reading waited for done elsewhere: a linked list read again
-        # from its source as the playlist opens
-        self._is_read_elsewhere = False
-
-        # what the list could not be read from its source for, said until it
-        # is read or put away; and how it was last read, and from what, for
-        # Try Again: the list's own source for None
-        self._read_error: ReadError | None = None
-        self._last_read: tuple[str, ListSource | None] = ("refresh", None)
-
-        # shown to be going on, once it has for a while
-        self._is_reading_shown = False
-        self._reading_timer = QTimer(self)
-        self._reading_timer.setSingleShot(True)
-        self._reading_timer.setInterval(READING_SHOWN_AFTER_MS)
-        self._reading_timer.timeout.connect(self._show_reading)
-
         self._checks = FileChecks(_is_there, self)
         # the files asked about, by uri_key: each asked once
         self._files_asked = set()
@@ -265,17 +144,12 @@ class MediaListDialog(QDialog):
 
         self._revealer = FolderRevealer(self)
         self._menus = ListMenus(self)
+        self._reader = ListReader(self, registry, reading)
 
         self._find_timer = QTimer(self)
         self._find_timer.setSingleShot(True)
         self._find_timer.setInterval(FIND_PAUSE_MS)
         self._find_timer.timeout.connect(self._apply_filter)
-
-        # how long ago it was read said again every so often
-        self._updated_timer = QTimer(self)
-        self._updated_timer.setInterval(UPDATED_REFRESH_MS)
-        self._updated_timer.timeout.connect(self._show_updated)
-        self._updated_timer.start()
 
         self._status_timer = QTimer(self)
         self._status_timer.setSingleShot(True)
@@ -291,7 +165,7 @@ class MediaListDialog(QDialog):
         self._update_look()
         self._show_view(self._view_wanted())
         self._reload()
-        self._show_source()
+        self._source_panel.show_state()
 
         # on the group looked at last time
         if not self._group_combo.isHidden() and self._group_combo.currentData():
@@ -307,10 +181,7 @@ class MediaListDialog(QDialog):
         self._lookup_line.show_state()
 
         # still being read again as the playlist opened, or not read
-        if self._registry.is_being_read(self._list_id):
-            self._on_reading_changed(self._list_id)
-        else:
-            self._say_read_error()
+        self._reader.open()
 
         self._list.setFocus()
 
@@ -350,6 +221,13 @@ class MediaListDialog(QDialog):
         return not self._model.is_filtered and not self._model.is_linked
 
     @property
+    def is_reading(self) -> bool:
+        """Whether the list is read again, or added to: left as it is till
+        then."""
+
+        return self._reader.is_reading
+
+    @property
     def media_list(self) -> MediaList:
         media_list = self._registry.get(self._list_id)
 
@@ -364,10 +242,12 @@ class MediaListDialog(QDialog):
         self._name_edit.setToolTip(name_txt)
         self._name_edit.setAccessibleName(name_txt)
 
+        self._source_panel = SourcePanel(self, self._reader)
+
         form = QVBoxLayout()
         form.setSpacing(10)
         form.addWidget(self._name_edit)
-        form.addWidget(self._source_panel_setup())
+        form.addWidget(self._source_panel)
 
         self._shared_icon = QLabel()
         self._shared_icon.setPixmap(QIcon.fromTheme("information").pixmap(16, 16))
@@ -429,7 +309,7 @@ class MediaListDialog(QDialog):
         # count's place while it goes on
         self._lookup_line = LookupLine(self._lookups, self._list_id)
         self._lookup_line.shown.connect(self._hint.setHidden)
-        self._lookup_line.said.connect(self._say)
+        self._lookup_line.said.connect(self.say)
 
         self._add_files_button = dialog_button(
             "add-files", translate("Dialog - List", "Add Files…")
@@ -488,205 +368,14 @@ class MediaListDialog(QDialog):
         root.addSpacing(4)
         root.addLayout(bottom)
 
-    def _source_panel_setup(self) -> QFrame:
-        """Where the list was read from, in a panel of its own: what it is
-        and where, the button to read it again in its corner, and how far
-        reading has got under them. The button stops it while it reads."""
-
-        self._source_icon = QLabel()
-
-        self._source_title = QLabel()
-        font = self._source_title.font()
-        font.setBold(True)
-        self._source_title.setFont(font)
-
-        # said of a linked list, in a box of its own beside what it is, with
-        # the button to unlink it in the box
-        self._linked_tag = self._linked_tag_setup()
-        self._linked_label.setToolTip(
-            translate(
-                "Dialog - List",
-                "Updates from its source. Only your changes are saved in the"
-                " playlist. Unlink it to add items or reorder them by hand.",
-            )
-        )
-
-        # when it was last read from its source, quieter still, in the room
-        # the rest of the row leaves; for a linked list, how often it is
-        # read again picked from it
-        self._updated_button = FittedButton()
-        self._update_menu = CustomMenu(parent=self._updated_button)
-        self._update_menu.aboutToShow.connect(
-            lambda: self._fill_update_menu(self._update_menu)
-        )
-
-        self._source_copy_button = self._corner_button()
-        self._source_copy_button.setIcon(QIcon.fromTheme("copy"))
-
-        self._source_button = self._corner_button()
-
-        # where it came from, quieter than what it is
-        self._source_label = ElidedLabel()
-        set_secondary(self._source_label)
-
-        # how far reading the list again, or what is added, has got
-        self._progress_label = ElidedLabel()
-        self._progress_bar = QProgressBar()
-        self._progress_bar.setTextVisible(False)
-        self._progress_bar.setFixedHeight(PROGRESS_BAR_HEIGHT_PX)
-
-        self._progress_box = QWidget()
-        progress = QVBoxLayout(self._progress_box)
-        progress.setContentsMargins(0, 4, 0, 0)
-        progress.setSpacing(4)
-        progress.addWidget(self._progress_label)
-        progress.addWidget(self._progress_bar)
-
-        self._show_progress(None)
-
-        # what it could not be read for, in the same place
-        self._error_box = self._read_error_setup()
-
-        head = QHBoxLayout()
-        head.setSpacing(6)
-        head.addWidget(self._source_icon)
-        head.addWidget(self._source_title)
-        head.addWidget(self._linked_tag)
-        head.addStretch(1)
-        head.addWidget(self._updated_button)
-        head.addWidget(self._source_copy_button)
-        head.addWidget(self._source_button)
-
-        self._source_panel = QFrame()
-        self._source_panel.setObjectName("sourcePanel")
-        self._source_panel.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self._source_panel.setStyleSheet(
-            "#sourcePanel { border: 1px solid palette(mid); border-radius: 6px;"
-            " background: palette(base); }"
-        )
-
-        panel = QVBoxLayout(self._source_panel)
-        panel.setContentsMargins(12, 6, 6, 10)
-        panel.setSpacing(4)
-        panel.addLayout(head)
-        panel.addWidget(self._source_label)
-        panel.addWidget(self._progress_box)
-        panel.addWidget(self._error_box)
-
-        return self._source_panel
-
-    def _read_error_setup(self) -> QWidget:
-        """What the list could not be read for: the sign, a few words in
-        bold and a quieter line under them, and Try Again and ✕ after."""
-
-        self._error_icon = QLabel()
-        self._error_icon.setAlignment(Qt.AlignmentFlag.AlignTop)
-        # level with the words' first line
-        self._error_icon.setContentsMargins(0, 2, 0, 0)
-
-        self._error_title = QLabel()
-        font = self._error_title.font()
-        font.setBold(True)
-        self._error_title.setFont(font)
-
-        # where it broke and its code
-        self._error_tag = ErrorTag()
-
-        self._error_about = QLabel()
-        self._error_about.setWordWrap(True)
-        set_secondary(self._error_about)
-
-        self._error_again_button = dialog_button(
-            "reload", translate("Dialog - List", "Try Again")
-        )
-        self._error_again_button.clicked.connect(self._try_again)
-
-        self._error_details_button = dialog_button(
-            None,
-            #: button on the box saying the list could not be read: shows the full error
-            translate("Dialog - List", "Details"),
-        )
-        self._error_details_button.clicked.connect(self._show_read_error_details)
-
-        self._error_hide_button = self._corner_button()
-        self._error_hide_button.setIcon(QIcon.fromTheme("cross"))
-        self._error_hide_button.setIconSize(
-            QSize(HIDE_ERROR_ICON_PX, HIDE_ERROR_ICON_PX)
-        )
-        #: tooltip of the cross button that hides the box saying the list could not be read
-        self._error_hide_button.setToolTip(translate("Dialog - List", "Hide"))
-        self._error_hide_button.clicked.connect(self._hide_read_error)
-
-        title_row = QHBoxLayout()
-        title_row.setSpacing(8)
-        title_row.addWidget(self._error_title)
-        title_row.addWidget(self._error_tag, 0, Qt.AlignmentFlag.AlignVCenter)
-        title_row.addStretch(1)
-
-        words = QVBoxLayout()
-        words.setSpacing(2)
-        words.addLayout(title_row)
-        words.addWidget(self._error_about)
-
-        box = QWidget()
-        layout = QHBoxLayout(box)
-        layout.setContentsMargins(0, 6, 0, 0)
-        layout.setSpacing(8)
-        layout.addWidget(self._error_icon)
-        layout.addLayout(words, 1)
-        layout.addWidget(self._error_details_button, 0, Qt.AlignmentFlag.AlignVCenter)
-        layout.addWidget(self._error_again_button, 0, Qt.AlignmentFlag.AlignVCenter)
-        layout.addWidget(self._error_hide_button, 0, Qt.AlignmentFlag.AlignVCenter)
-
-        box.hide()
-
-        return box
-
-    def _linked_tag_setup(self) -> QFrame:
-        tag = QFrame()
-        tag.setObjectName("linkedTag")
-        tag.setStyleSheet(
-            "#linkedTag { border: 1px solid palette(mid); border-radius: 4px; }"
-            " #unlinkButton { border: none; border-radius: 3px; padding: 1px; }"
-            " #unlinkButton:hover { background: palette(highlight); }"
-        )
-
-        self._linked_label = QLabel(translate("Dialog - List", "Linked"))
-        set_secondary(self._linked_label)
-
-        self._unlink_button = TagButton()
-        self._unlink_button.setObjectName("unlinkButton")
-        self._unlink_button.setIcon(QIcon.fromTheme("cross"))
-        self._unlink_button.setToolTip(translate("Dialog - List", "Unlink"))
-        self._unlink_button.setAccessibleName(translate("Dialog - List", "Unlink"))
-
-        layout = QHBoxLayout(tag)
-        layout.setContentsMargins(5, 1, 1, 1)
-        layout.setSpacing(3)
-        layout.addWidget(self._linked_label)
-        layout.addWidget(self._unlink_button)
-
-        return tag
-
-    def _corner_button(self) -> QToolButton:
-        # flat, the frame only under the pointer, as the panel's own
-        button = QToolButton()
-        button.setAutoRaise(True)
-        button.setIconSize(QSize(SOURCE_ICON_PX, SOURCE_ICON_PX))
-        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-
-        return button
-
     def _ui_connect(self):
-        self._reading_progress.connect(self._on_reading_progress)
-
         # the registry's, the cell's and the lookups', let go of once the
         # dialog is done: they go on after it
         self._outside_connections = [
             (self._registry.changed, self._on_list_changed),
             (self._registry.replaced, self.accept),
-            (self._registry.reading_changed, self._on_reading_changed),
-            (self._registry.reading_progress, self._on_reading_elsewhere),
+            (self._registry.reading_changed, self._reader.on_read_elsewhere),
+            (self._registry.reading_progress, self._reader.on_progress_elsewhere),
         ]
         if self._block is not None:
             self._outside_connections += [
@@ -703,10 +392,7 @@ class MediaListDialog(QDialog):
             signal.connect(slot)
 
         self._name_edit.textEdited.connect(self._rename_list)
-        self._source_button.clicked.connect(self._on_source_button)
-        self._source_copy_button.clicked.connect(self._copy_source)
-        self._unlink_button.clicked.connect(self._unlink)
-        self._source_panel.customContextMenuRequested.connect(self._show_source_menu)
+        self._reader.changed.connect(self._on_reading)
 
         self._filter_edit.textChanged.connect(self._find)
         self._group_combo.currentIndexChanged.connect(self._apply_filter)
@@ -754,17 +440,12 @@ class MediaListDialog(QDialog):
         super().reject()
 
     def done(self, result):
-        self._is_done = True
-
-        # a read still going is stopped: what it finds has nowhere to go
-        if self._read_stop is not None:
-            self._read_stop.set()
-
+        self._reader.close()
         self._checks.stop()
 
         if self._thumbnails is not None:
             self._thumbnails.stop()
-        self._updated_timer.stop()
+        self._source_panel.stop()
 
         # a lookup goes on, with nothing here to show it
         for signal, slot in self._outside_connections:
@@ -819,7 +500,7 @@ class MediaListDialog(QDialog):
         # name or how it is kept: a channel list's took a tenth of a second
         # at each key typed in its name
         if media_list.items is not self._model.items or base != self._model.base:
-            picked = self._picked_keys()
+            picked = self.picked_keys()
             current = self._current_key()
 
             self._model.set_items(media_list.items, base)
@@ -933,7 +614,7 @@ class MediaListDialog(QDialog):
             return
 
         self._reload()
-        self._show_source()
+        self._source_panel.show_state()
         self._show_count_unless_saying()
 
     def _on_checked(self, key: str, is_there: bool):
@@ -1006,7 +687,7 @@ class MediaListDialog(QDialog):
             self._apply_filter()
 
     def _apply_filter(self, *_):
-        picked = self._picked_keys()
+        picked = self.picked_keys()
         current = self._current_key()
 
         group = (
@@ -1021,233 +702,6 @@ class MediaListDialog(QDialog):
         self._pick_keys(picked, current_key=current)
         self._update_buttons()
         self._show_count()
-
-    def _show_source(self):
-        """Where the list was read from; for one read from nowhere, the
-        panel only while what is added is read, to say how far it has got."""
-
-        source = self.media_list.source
-
-        self._source_panel.setVisible(source is not None or self._is_reading_shown)
-        self._source_label.setVisible(source is not None)
-
-        if source is None:
-            icon = "add-files"
-            #: heading of the List window for a list with no source, made by hand
-            title = translate("Dialog - List", "Adding to the list")
-        else:
-            icon, title = source_kind(source)
-            self._source_label.setText(str(source.location))
-
-        self._source_icon.setPixmap(
-            QIcon.fromTheme(icon).pixmap(SOURCE_ICON_PX, SOURCE_ICON_PX)
-        )
-        self._source_title.setText(title)
-        self._show_updated()
-        self._linked_tag.setVisible(source is not None and self.media_list.is_linked)
-
-        self._source_copy_button.setVisible(source is not None)
-        if source is not None:
-            self._source_copy_button.setToolTip(copy_source_txt(source))
-
-        self._show_source_button(source is not None)
-
-    def _show_updated(self):
-        """When the list was last read from its source, how long ago, and
-        under the pointer the date and time of it and when it is read
-        next; for a linked list, a button to pick how often it is read
-        again."""
-
-        media_list = self.media_list
-        button = self._updated_button
-        source = media_list.source
-        read_at = media_list.read_at if source is not None else None
-
-        is_choosable = source is not None and media_list.is_linked
-        button.set_choosable(is_choosable)
-        button.setMenu(self._update_menu if is_choosable else None)
-
-        if read_at is None:
-            # not known when it was read: still how often it is to be
-            update_txt = translate("Dialog - List", "Update")
-            button.set_texts(*([update_txt] if is_choosable else []))
-            button.setToolTip("")
-            return
-
-        if time.time() - read_at < 60:
-            #: on the Refresh button: when the list was last read from its source
-            text = translate("Dialog - List", "Updated just now")
-            #: the same, short, where the Refresh button has no room for more
-            short = translate("Dialog - List", "just now")
-        else:
-            short = published_txt(read_at)
-            #: on the Refresh button; WHEN is as "3 days ago"
-            text = translate("Dialog - List", "Updated {WHEN}").format(WHEN=short)
-
-        when = QLocale().toString(
-            QDateTime.fromSecsSinceEpoch(read_at), QLocale.FormatType.ShortFormat
-        )
-        lines = [translate("Dialog - List", "Last updated: {DATE}").format(DATE=when)]
-
-        if is_choosable:
-            lines.append(self._next_update_txt(media_list))
-
-        # how long ago alone where there is no room for more
-        button.set_texts(text, short)
-        button.setToolTip("\n".join(lines))
-
-    def _next_update_txt(self, media_list: MediaList) -> str:
-        playlist_update = PlaylistSettings().get("playlist/list_update")
-        update = update_of(media_list, playlist_update)
-
-        if update == ListUpdate.MANUAL:
-            #: tooltip of the Refresh button: the list is read again only when it is
-            #: pressed
-            return translate("Dialog - List", "Updates only on Refresh")
-
-        next_at = next_update_at(media_list, playlist_update)
-
-        if next_at is None:
-            #: tooltip of the Refresh button
-            return translate("Dialog - List", "Next update: when the playlist opens")
-
-        #: tooltip of the Refresh button; WHEN is as "in 5 minutes", or "soon"
-        return translate("Dialog - List", "Next update: {WHEN}").format(
-            WHEN=in_txt(next_at - time.time())
-        )
-
-    def _fill_update_menu(self, menu):
-        """How often the list is read again, as the playlist says or its
-        own: the one it is checked; those more often than a site may like,
-        for a list from a link, with the warning sign."""
-
-        menu.clear()
-
-        media_list = self.media_list
-        source = media_list.source
-        playlist_update = PlaylistSettings().get("playlist/list_update")
-        names = list_update_txts()
-        is_free = not self.is_reading
-
-        blank = QIcon.fromTheme("empty")
-        choice = checked_icon(blank, is_choice=True)
-        warned = checked_icon(QIcon.fromTheme("warning"), is_choice=True)
-
-        def add(title, interval_s, is_checked, slot):
-            icon = warned if is_short(interval_s, source) else choice
-            action = menu.addAction(icon, title, slot)
-            action.setCheckable(True)
-            action.setChecked(is_checked)
-            action.setEnabled(is_free)
-
-        add(
-            translate("Dialog - List", "Playlist default ({UPDATE})").format(
-                UPDATE=names[playlist_update]
-            ),
-            INTERVALS_S.get(playlist_update),
-            media_list.update is None,
-            lambda: self._set_update(None),
-        )
-
-        menu.addSeparator()
-
-        for update in (
-            ListUpdate.ON_LOAD,
-            ListUpdate.FIVE_MINUTES,
-            ListUpdate.FIFTEEN_MINUTES,
-            ListUpdate.HOURLY,
-            ListUpdate.SIX_HOURS,
-            ListUpdate.DAILY,
-        ):
-            add(
-                names[update],
-                INTERVALS_S.get(update),
-                media_list.update == update,
-                lambda update=update: self._set_update(update),
-            )
-
-        # one of the viewer's own, said as it is, and Custom… to set another
-        if media_list.update == ListUpdate.CUSTOM and media_list.update_every_s:
-            add(
-                every_txt(media_list.update_every_s),
-                media_list.update_every_s,
-                True,
-                lambda: None,
-            )
-
-        menu.addAction(
-            blank, translate("Dialog - List", "Custom…"), self._choose_update
-        ).setEnabled(is_free)
-
-        menu.addSeparator()
-
-        add(
-            names[ListUpdate.MANUAL],
-            None,
-            media_list.update == ListUpdate.MANUAL,
-            lambda: self._set_update(ListUpdate.MANUAL),
-        )
-
-    def _set_update(self, update: ListUpdate | None, every_s: int | None = None):
-        """How often the list is read again from now on: its own, or as
-        the playlist says for None."""
-
-        if self.is_reading:
-            return
-
-        self._apply(
-            self.media_list.model_copy(
-                update={"update": update, "update_every_s": every_s}
-            )
-        )
-        self._show_updated()
-
-    def _choose_update(self):
-        """How often, as the viewer says: every so many minutes, hours or
-        days."""
-
-        media_list = self.media_list
-        playlist_update = PlaylistSettings().get("playlist/list_update")
-
-        every_s = self._ask_update_every(
-            interval_of(media_list, playlist_update) or DEFAULT_CUSTOM_UPDATE_S,
-            media_list.source is not None
-            and media_list.source.kind == ListSourceKind.URL,
-        )
-
-        if every_s is not None:
-            self._set_update(ListUpdate.CUSTOM, every_s)
-
-    def _ask_update_every(self, every_s: int, is_from_site: bool) -> int | None:
-        return UpdateEveryDialog.ask(every_s, is_from_site, parent=self)
-
-    def _show_source_button(self, has_source: bool):
-        """To read the list again; to stop reading, while it reads."""
-
-        button = self._source_button
-
-        if self._is_reading_shown:
-            button.setIcon(QIcon.fromTheme("close"))
-            button.setText(translate("Dialog - List", "Stop"))
-            button.setToolTip(translate("Dialog - List", "Stop"))
-            button.show()
-            return
-
-        button.setIcon(QIcon.fromTheme("reload"))
-        button.setText(translate("Dialog - List", "Refresh"))
-        button.setToolTip(
-            translate(
-                "Dialog - List",
-                "Update from the source. Your changes are kept.",
-            )
-        )
-        button.setVisible(has_source)
-
-    def _on_source_button(self):
-        if self._is_reading_shown:
-            self._stop_reading()
-        else:
-            self._refresh()
 
     def _show_shared(self):
         numbers = [
@@ -1319,20 +773,24 @@ class MediaListDialog(QDialog):
         if not self._status_timer.isActive():
             self._show_count()
 
-    def _say(self, text: str):
+    def say(self, text: str):
         self._hint.setText(text)
         self._status_timer.start()
+
+    def _on_reading(self) -> None:
+        """Nothing on the list changed by hand while it is read."""
+
+        self._model.set_locked(self._reader.is_reading)
+        self._update_buttons()
 
     def _update_buttons(self):
         count = len(self.media_list.items)
 
         # what they do waits for reading as soon as it starts
-        is_free = not self._is_reading_shown
+        is_free = not self._reader.is_reading_shown
 
         self._name_edit.setEnabled(is_free)
         self._sort_button.setEnabled(count > 1 and is_free)
-        self._unlink_button.setEnabled(is_free)
-        self._updated_button.setEnabled(is_free)
 
         # a linked list has what its source has, and nothing else
         is_linked = self.media_list.is_linked
@@ -1362,7 +820,7 @@ class MediaListDialog(QDialog):
 
         return [self._model.item_at(row) for row in rows]
 
-    def _picked_keys(self) -> list[int]:
+    def picked_keys(self) -> list[int]:
         return [item.key for item in self.picked_items()]
 
     def _current_key(self) -> int | None:
@@ -1409,7 +867,7 @@ class MediaListDialog(QDialog):
 
     # edits
 
-    def _apply(self, media_list: MediaList, picked=None):
+    def apply(self, media_list: MediaList, picked=None):
         """The list as it is to be now: the registry tells the cells and
         this window alike."""
 
@@ -1429,7 +887,7 @@ class MediaListDialog(QDialog):
         if self.is_reading:
             return
 
-        self._apply(self.media_list.model_copy(update={"name": name.strip()}))
+        self.apply(self.media_list.model_copy(update={"name": name.strip()}))
         self._update_title()
 
     def edit_name(self):
@@ -1482,12 +940,12 @@ class MediaListDialog(QDialog):
 
         kept = tuple(item for item in media_list.items if item.key not in gone)
 
-        self._apply(
+        self.apply(
             with_removed(media_list, picked).model_copy(update={"items": kept}),
             picked=[] if next_key is None else [next_key],
         )
 
-        self._say(
+        self.say(
             #: status line at the bottom of the List window: how many items were taken
             #: off the list
             translate("Dialog - List", "Removed: {COUNT}").format(
@@ -1512,7 +970,7 @@ class MediaListDialog(QDialog):
             *(item for item in after if item.key not in keys),
         )
 
-        self._apply(
+        self.apply(
             media_list.model_copy(
                 update={"items": items, "sort": None, "is_reversed": False}
             ),
@@ -1520,10 +978,10 @@ class MediaListDialog(QDialog):
         )
 
     def move_to_top(self):
-        self._move(tuple(self._picked_keys()), 0)
+        self._move(tuple(self.picked_keys()), 0)
 
     def move_to_bottom(self):
-        self._move(tuple(self._picked_keys()), len(self.media_list.items))
+        self._move(tuple(self.picked_keys()), len(self.media_list.items))
 
     def sort(self, how: str):
         if self.is_reading:
@@ -1552,7 +1010,7 @@ class MediaListDialog(QDialog):
                 "is_reversed": is_reversed,
             }
 
-        self._apply(media_list.model_copy(update=changes), picked=self._picked_keys())
+        self.apply(media_list.model_copy(update=changes), picked=self.picked_keys())
 
     # adding
 
@@ -1564,7 +1022,7 @@ class MediaListDialog(QDialog):
             return True
 
         if self.media_list.is_linked:
-            self._say(unlink_to_add_txt())
+            self.say(unlink_to_add_txt())
             return True
 
         return False
@@ -1619,7 +1077,7 @@ class MediaListDialog(QDialog):
         if not uris:
             #: status line at the bottom of the List window: the clipboard has no files
             #: or links in it
-            self._say(translate("Dialog - List", "Nothing to paste"))
+            self.say(translate("Dialog - List", "Nothing to paste"))
             return
 
         self._add_uris(uris)
@@ -1631,116 +1089,9 @@ class MediaListDialog(QDialog):
         if self._is_adding_refused():
             return
 
-        tell = self._start_reading()
-        self._background.run(
-            self._reading_name("add"),
-            self._expand_at,
-            list(map(str, uris)),
-            place,
-            tell,
-        )
-
-    def _expand_at(self, uris, place, tell):
-        items, failed = self._reading.expand(uris, tell)
-
-        return items, failed, place
-
-    def _added(self, result):
-        items, failed, place = result
-
-        media_list = self.media_list
-
-        if items:
-            media_list, added = with_added(media_list, items, place)
-
-            self._apply(media_list, picked=[item.key for item in added])
-            self._registry.tell_added(self._list_id, [item.key for item in added])
-
-        if failed:
-            self._say(
-                #: status line at the bottom of the List window; WHAT is the files or
-                #: links that failed, or the error
-                translate("Dialog - List", "Could not be read: {WHAT}").format(
-                    WHAT=", ".join(where for where, _why in failed)
-                )
-            )
-        elif items:
-            self._say(
-                #: status line at the bottom of the List window: how many items were put
-                #: on the list
-                translate("Dialog - List", "Added: {COUNT}").format(
-                    COUNT=count_txt(len(items))
-                )
-            )
-        else:
-            #: status line at the bottom of the List window: nothing given could be put
-            #: on the list
-            self._say(translate("Dialog - List", "Nothing to add"))
+        self._reader.add(uris, place)
 
     # reading the list again
-
-    def _refresh(self):
-        self._read_source_again("refresh")
-
-    def _link(self):
-        """Read again from its source each time the playlist opens, from
-        now on: read again now, for the playlist to keep only what was
-        done to it."""
-
-        added = sum(item.is_added for item in self.media_list.items)
-
-        if self.is_reading or (added and not self._is_link_confirmed(added)):
-            return
-
-        self._read_source_again("link")
-
-    def _is_unlink_confirmed(self, media_list: MediaList) -> bool:
-        return UnlinkListDialog.ask(
-            media_list.name, saved_list_bytes(media_list), parent=self
-        )
-
-    def _is_link_confirmed(self, added: int) -> bool:
-        box = QCustomMessageBox(
-            QMessageBox.Icon.Warning,
-            translate("Dialog - List", "Link to Source"),
-            translate("Dialog - List", "Link the list to its source?"),
-            parent=self,
-        )
-        box.setInformativeText(
-            translate(
-                "Dialog - List",
-                "Items you added ({COUNT}) will be removed. A linked list only has"
-                " what its source has.",
-            ).format(COUNT=count_txt(added))
-        )
-
-        link_button = box.addButton(
-            translate("Dialog - List", "Link"), QMessageBox.ButtonRole.DestructiveRole
-        )
-        box.setDefaultButton(box.addButton(QMessageBox.StandardButton.Cancel))
-
-        box.exec()
-
-        return box.clickedButton() is link_button
-
-    def _unlink(self):
-        """Kept in the playlist whole from now on, as it is, once the
-        viewer says so: told first how much bigger that makes the
-        playlist's file, for a long list."""
-
-        media_list = self.media_list
-
-        if self.is_reading or not media_list.is_linked:
-            return
-
-        if not self._is_unlink_confirmed(media_list):
-            return
-
-        self._apply(self.media_list.model_copy(update={"is_linked": False}))
-        self._show_source()
-        #: status line at the bottom of the List window: the list no longer follows its
-        #: source, and stays as it is
-        self._say(translate("Dialog - List", "Unlinked"))
 
     def put_in_source_order(self):
         """The items in the order their source has them now, after an
@@ -1752,411 +1103,14 @@ class MediaListDialog(QDialog):
         if media_list.is_linked and media_list.sort is None:
             return
 
-        self._read_source_again("order")
+        self._reader.read_again("order")
 
-    def _reload_from_source(self):
-        """The list as its source has it now, everything done to it here
-        undone, once the viewer says so."""
-
-        if self.media_list.source is None or self.is_reading:
-            return
-
-        if self._is_reload_confirmed():
-            self._read_source_again("reload")
-
-    def _is_reload_confirmed(self) -> bool:
-        box = QCustomMessageBox(
-            QMessageBox.Icon.Warning,
-            translate("Dialog - List", "Reload and Discard Changes"),
-            translate(
-                "Dialog - List",
-                "Reload the list and discard your changes?",
-            ),
-            parent=self,
-        )
-        box.setInformativeText(
-            translate(
-                "Dialog - List",
-                "Items you added, removed or renamed and your order are reset to"
-                " match the source.",
-            )
-        )
-
-        reload_button = box.addButton(
-            translate("Dialog - List", "Reload"), QMessageBox.ButtonRole.DestructiveRole
-        )
-        box.setDefaultButton(box.addButton(QMessageBox.StandardButton.Cancel))
-
-        box.exec()
-
-        return box.clickedButton() is reload_button
-
-    def _read_source_again(self, how: str, source: ListSource | None = None):
-        """Refreshed, the viewer's changes kept; reloaded, undone; or put in
-        the source's order. From source where given rather than the list's
-        own, the list's from then on once it is read."""
-
-        media_list = self.media_list
-        read_from = media_list.source if source is None else source
-
-        if read_from is None or self.is_reading:
-            return
-
-        self._show_read_error(None)
-        self._last_read = (how, source)
-
-        tell = self._start_reading()
-        self._background.run(
-            self._reading_name(how),
-            self._read_again,
-            read_from,
-            media_list,
-            tell,
-            how,
-        )
-
-    def _toggle_subfolders(self):
-        """A folder's list with the files of its subfolders, or without
-        them: read again so, the viewer's changes kept."""
-
-        source = self.media_list.source
-
-        if source is None or source.kind != ListSourceKind.FOLDER:
-            return
-
-        self._read_source_again(
-            "subfolders",
-            source.model_copy(update={"is_recursive": not source.is_recursive}),
-        )
-
-    def _read_again(self, source, media_list, tell, how):
-        """What is where the list came from, as it is now, and the list with
-        it: told apart off the interface thread too, a channel list taking
-        a second or so."""
-
-        fresh = None
-
-        # the order it had then is the order it has: a site's list of
-        # thousands takes a minute to read again
-        if how == "order" and self._reading.kept_source is not None:
-            fresh = self._reading.kept_source(source)
-
-        # when it was read, for the list to say; not where nothing was
-        read_at = None
-
-        if fresh is None:
-            fresh = self._reading.read_source(source, tell)
-            read_at = int(time.time())
-
-        return (*self._compared(media_list, source, fresh, tell, how), read_at)
-
-    def _compared_again(self, media_list, source, fresh, read_at, how):
-        return (
-            *self._compared(media_list, source, fresh, lambda *_: None, how),
-            read_at,
-        )
-
-    def _compared(self, media_list, source, fresh, tell, how):
-        tell("comparing", 0)
-
-        merge = _MERGES[how]
-
-        # read from a source other than its own, it has that one now
-        read_from = (
-            media_list
-            if source == media_list.source
-            else media_list.model_copy(update={"source": source})
-        )
-
-        return media_list, source, fresh, merge(read_from, fresh)
-
-    def _refreshed(self, result):
-        self._apply(result.media_list, picked=self._picked_keys())
-
-        if result.added or result.gone:
-            self._say(
-                #: status line at the bottom of the List window, after the list is read
-                #: again from its source: items new to it, and items no longer in it
-                translate("Dialog - List", "New: {ADDED} · Gone: {GONE}").format(
-                    ADDED=count_txt(result.added), GONE=count_txt(result.gone)
-                )
-            )
-        else:
-            #: status line at the bottom of the List window: the list was read again and
-            #: nothing had changed
-            self._say(translate("Dialog - List", "Nothing new"))
-
-    def _reloaded(self, media_list: MediaList):
-        self._apply(media_list, picked=self._picked_keys())
-
-        self._say(
-            #: status line at the bottom of the List window: the list was put back to
-            #: what its source has; COUNT is how many items
-            translate("Dialog - List", "Reloaded: {COUNT}").format(
-                COUNT=count_txt(len(media_list.items))
-            )
-        )
-
-    @property
-    def is_reading(self) -> bool:
-        return self._read_stop is not None
-
-    def _start_reading(self) -> Throttled:
-        """The list left as it is while it is read again, or added to: how
-        far reading has got shown instead, once it has taken a while. What
-        is to be told it."""
-
-        self._read_serial += 1
-        self._read_stop = threading.Event()
-
-        self._model.set_locked(True)
-        #: while the list is read from its source
-        self._show_progress(translate("Dialog - List", "Reading…"))
-        self._show_read_error_box()
-        self._reading_timer.start()
-
-        serial = self._read_serial
-
-        return Throttled(
-            lambda what, count, of=None: self._reading_progress.emit(
-                serial, what, count, of
-            ),
-            stop=self._read_stop,
-        )
-
-    def _reading_name(self, what: str) -> str:
-        return f"{what}:{self._read_serial}"
-
-    def _show_reading(self):
-        """Reading going on, the editing waiting for it: the panel says how
-        far it has got, with Stop in Refresh's place."""
-
-        self._is_reading_shown = True
-
-        self._progress_box.show()
-        self._show_source()
-        self._update_buttons()
-
-    def _finish_reading(self):
-        self._reading_timer.stop()
-        self._is_reading_shown = False
-        self._read_stop = None
-
-        self._model.set_locked(False)
-        self._show_progress(None)
-        self._show_read_error_box()
-        self._show_source()
-        self._update_buttons()
-
-    def _stop_reading(self):
-        if not self.is_reading:
-            return
-
-        if self._is_read_elsewhere:
-            self._is_read_elsewhere = False
-            self._registry.stop_reading(self._list_id)
-            self._take_as_it_was()
-
-        self._read_stop.set()
-
-        # what it finds yet is let go of
-        self._read_serial += 1
-
-        self._finish_reading()
-        self._say(translate("Dialog - List", "Stopped"))
-
-    def _on_reading_changed(self, list_id):
-        """The list read again from its source as the playlist opens:
-        waited for as for a reading of the window's own, Stop stopping it;
-        and what it could not be read for, once it is over."""
-
-        if list_id != self._list_id or self._is_done:
-            return
-
-        is_read = self._registry.is_being_read(list_id)
-
-        if is_read and not self.is_reading:
-            self._is_read_elsewhere = True
-            self._start_reading()
-            return
-
-        if is_read or not self._is_read_elsewhere:
-            return
-
-        self._is_read_elsewhere = False
-        self._take_as_it_was()
-        self._finish_reading()
-        self._say_read_error()
-
-    def _take_as_it_was(self):
+    def take_as_it_was(self) -> None:
         """The list read again, rather than edited here, is the one
         Cancel puts back: nothing was done to it here meanwhile."""
 
         if not self._is_edited:
             self._original = self._registry.get(self._list_id)
-
-    def _say_read_error(self):
-        """Why the list could not be read again the last time, as the
-        playlist opened or from this window: Try Again reads it again."""
-
-        error = self._registry.read_error(self._list_id)
-
-        if error is not None:
-            self._last_read = ("refresh", None)
-
-        self._show_read_error(error)
-
-    def _show_read_error(self, error: ReadError | None):
-        """What the list could not be read from its source for, in the
-        Source panel where reading shows, until it is read or put away."""
-
-        self._read_error = error
-        self._show_read_error_box()
-
-    def _show_read_error_box(self):
-        error = self._read_error
-        is_shown = error is not None and not self.is_reading
-
-        self._error_box.setVisible(is_shown)
-
-        if not is_shown:
-            return
-
-        title, about = read_error_txts(error)
-
-        self._error_icon.setPixmap(
-            QIcon.fromTheme(error.icon).pixmap(
-                QSize(READ_ERROR_ICON_PX, READ_ERROR_ICON_PX)
-            )
-        )
-        self._error_title.setText(title)
-        self._error_tag.set_tag(*error_tag(error))
-        self._error_about.setText(about)
-
-    def _show_read_error_details(self):
-        """All that is known of why the list could not be read, the error
-        as it was raised among it, in a window of its own."""
-
-        error = self._read_error
-
-        if error is None:
-            return
-
-        shown = shown_read_error(error, is_video=False)
-
-        dialog = ErrorDetailsDialog(
-            shown, list_error_rows(shown, self.media_list), parent=self
-        )
-        dialog.try_again.connect(self._try_again)
-        dialog.exec()
-        dialog.deleteLater()
-
-    def _hide_read_error(self):
-        self._registry.forget_read_error(self._list_id)
-        self._show_read_error(None)
-
-    def _try_again(self):
-        self._read_source_again(*self._last_read)
-
-    def _on_reading_elsewhere(self, list_id, what, count, of):
-        if list_id == self._list_id and self._is_read_elsewhere:
-            self._show_progress(*reading_txt(what, count, of))
-
-    def _on_reading_progress(self, serial, what, count, of):
-        if serial != self._read_serial or not self.is_reading:
-            return
-
-        if what == "comparing":
-            self._show_progress(
-                #: while what was read is compared with the items already on the list
-                translate("Dialog - List", "Comparing with the list…"),
-                0,
-            )
-            return
-
-        self._show_progress(*reading_txt(what, count, of))
-
-    def _show_progress(self, text: str | None, percent: int = 0):
-        """How far reading has got: in percent where that is known, or
-        under way where it is not; nothing, for no reading. Said once it has
-        gone on for a while."""
-
-        self._progress_box.setVisible(text is not None and self._is_reading_shown)
-
-        if text is None:
-            return
-
-        self._progress_label.setText(text)
-
-        if percent:
-            self._progress_bar.setRange(0, 100)
-            self._progress_bar.setValue(percent)
-        else:
-            self._progress_bar.setRange(0, 0)
-
-    def _on_read(self, name, result, error):
-        what, _, serial = name.partition(":")
-
-        if self._is_done or not self.is_reading or int(serial) != self._read_serial:
-            return
-
-        if what in _MERGES and error is None:
-            media_list, source, fresh, compared, read_at = result
-
-            # changed meanwhile, a cell learning how long an item is: told
-            # apart again from the list as it is now
-            if self.media_list is not media_list:
-                self._background.run(
-                    name,
-                    self._compared_again,
-                    self.media_list,
-                    source,
-                    fresh,
-                    read_at,
-                    what,
-                )
-                return
-
-            result = _read_when(compared, read_at)
-
-        self._finish_reading()
-
-        if error is not None:
-            if what in _MERGES:
-                read_error = read_error_of(error, self.media_list.source)
-                self._registry.remember_read_error(self._list_id, read_error)
-                self._show_read_error(read_error)
-            else:
-                self._say(
-                    #: status line at the bottom of the List window; WHAT is the files
-                    #: or links that failed, or the error
-                    translate("Dialog - List", "Could not be read: {WHAT}").format(
-                        WHAT=str(error)
-                    )
-                )
-            return
-
-        if what in _MERGES:
-            self._registry.forget_read_error(self._list_id)
-
-        if what == "refresh":
-            self._refreshed(result)
-        elif what == "subfolders":
-            self._refreshed(result)
-            self._show_source()
-        elif what == "link":
-            self._apply(result.media_list, picked=self._picked_keys())
-            self._show_source()
-            self._say(translate("Dialog - List", "Linked"))
-        elif what == "reload":
-            self._reloaded(result)
-        elif what == "order":
-            self._apply(result, picked=self._picked_keys())
-            #: status line at the bottom of the List window: the items were put back in
-            #: the order their source has them
-            self._say(translate("Dialog - List", "In the source's order"))
-        else:
-            self._added(result)
 
     # what is known of the items, looked up
 
@@ -2236,7 +1190,7 @@ class MediaListDialog(QDialog):
 
         self._open_in_new_cell(media_list.id, 0)
 
-        self._say(
+        self.say(
             #: status line at the bottom of the List window: the items picked were
             #: opened in a new cell, as a list of their own
             translate("Dialog - List", "Opened as a new list: {COUNT}").format(
@@ -2258,7 +1212,7 @@ class MediaListDialog(QDialog):
 
         QApplication.clipboard().setText("\n".join(lines))
 
-        self._say(
+        self.say(
             #: status line at the bottom of the List window: how many paths and links
             #: were copied
             translate("Dialog - List", "Copied: {COUNT}").format(
@@ -2266,45 +1220,30 @@ class MediaListDialog(QDialog):
             )
         )
 
-    def _copy_source(self):
-        source = self.media_list.source
-
-        if source is None:
-            return
-
-        QApplication.clipboard().setText(str(source.location))
-
-        #: status line at the bottom of the List window: the path or link the list comes
-        #: from was copied
-        self._say(translate("Dialog - List", "Source copied"))
-
-    def _show_source_in_folder(self):
-        source = self.media_list.source
-
-        if source is not None and source.kind != ListSourceKind.URL:
-            self._revealer.show(Path(source.location))
-
     def copy_all(self):
         self._copy_lines([str(item.uri) for item in self.media_list.items])
+
+    def reveal(self, path: Path) -> None:
+        self._revealer.show(path)
 
     def show_in_folder(self):
         picked = self.picked_items()
 
         if len(picked) == 1 and isinstance(picked[0].uri, Path):
-            self._revealer.show(picked[0].uri)
+            self.reveal(picked[0].uri)
 
     def _export(self):
         exported, error = export_m3u(self, self.media_list)
 
         if error is not None:
-            self._say(
+            self.say(
                 #: status line; WHAT is the system's error
                 translate("Dialog - List", "Could not be exported: {WHAT}").format(
                     WHAT=error
                 )
             )
         elif exported is not None:
-            self._say(
+            self.say(
                 #: status line; FILE is the file written
                 translate("Dialog - List", "Exported: {FILE}").format(
                     FILE=exported.name
@@ -2312,96 +1251,3 @@ class MediaListDialog(QDialog):
             )
 
     # menus
-
-    def _show_source_menu(self, pos):
-        source = self.media_list.source
-
-        if source is None:
-            return
-
-        menu = CustomMenu(parent=self)
-
-        menu.addAction(
-            QIcon.fromTheme("copy"), copy_source_txt(source), self._copy_source
-        )
-
-        if source.kind != ListSourceKind.URL:
-            menu.addAction(
-                QIcon.fromTheme("show-in-folder"),
-                translate("Dialog - List", "Show in Folder"),
-                self._show_source_in_folder,
-            )
-
-        if source.kind == ListSourceKind.FOLDER:
-            subfolders = menu.addAction(
-                checked_icon(QIcon.fromTheme("folder-tree"), is_choice=False),
-                translate("Dialog - List", "Include Subfolders"),
-                self._toggle_subfolders,
-            )
-            subfolders.setCheckable(True)
-            subfolders.setChecked(source.is_recursive)
-            subfolders.setEnabled(not self.is_reading)
-
-        menu.addSeparator()
-
-        menu.addAction(
-            QIcon.fromTheme("reload"),
-            translate("Dialog - List", "Refresh"),
-            self._refresh,
-        ).setEnabled(not self.is_reading)
-        menu.addAction(
-            QIcon.fromTheme("empty"),
-            translate("Dialog - List", "Reload and Discard Changes…"),
-            self._reload_from_source,
-        ).setEnabled(not self.is_reading)
-
-        menu.addSeparator()
-
-        if self.media_list.is_linked:
-            update_menu = CustomMenu(parent=menu)
-            update_menu.setTitle(translate("Dialog - List", "Update"))
-            update_menu.setIcon(QIcon.fromTheme("empty"))
-            self._fill_update_menu(update_menu)
-            menu.addMenu(update_menu)
-
-            menu.addAction(
-                QIcon.fromTheme("empty"),
-                translate("Dialog - List", "Unlink"),
-                self._unlink,
-            ).setEnabled(not self.is_reading)
-        else:
-            menu.addAction(
-                QIcon.fromTheme("empty"),
-                translate("Dialog - List", "Link to Source"),
-                self._link,
-            ).setEnabled(not self.is_reading)
-
-        menu.exec(self._source_panel.mapToGlobal(pos))
-        menu.deleteLater()
-
-
-def _read_when(result, read_at: int | None):
-    """The list read again, saying when; as it was, where nothing was read
-    for it: put in its source's order from what was kept."""
-
-    if read_at is None:
-        return result
-
-    if isinstance(result, Refreshed):
-        return dataclasses.replace(
-            result,
-            media_list=result.media_list.model_copy(update={"read_at": read_at}),
-        )
-
-    return result.model_copy(update={"read_at": read_at})
-
-
-# how the list is told apart from what its source has now, by how it is
-# read again
-_MERGES = {
-    "refresh": refreshed,
-    "subfolders": refreshed,
-    "reload": reloaded,
-    "order": in_source_order,
-    "link": linked,
-}

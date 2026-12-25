@@ -8,7 +8,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from gridplayer.dialogs import media_list_menus
+from gridplayer.dialogs import (
+    media_list_menus,
+    media_list_reading,
+    media_list_source,
+    media_list_update_button,
+)
 from gridplayer.params.static import SeekAim
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_guards import VideoBlockPart
@@ -37,8 +42,12 @@ def test_a_part_uses_no_private_name_but_its_own(name):
     assert private_names_of_others(inspect.getsource(module)) == []
 
 
-def test_nor_does_a_part_of_the_list_window():
-    assert private_names_of_others(inspect.getsource(media_list_menus)) == []
+@pytest.mark.parametrize(
+    "module",
+    [media_list_menus, media_list_reading, media_list_source, media_list_update_button],
+)
+def test_nor_does_a_part_of_the_list_window(module):
+    assert private_names_of_others(inspect.getsource(module)) == []
 
 
 @pytest.mark.parametrize(

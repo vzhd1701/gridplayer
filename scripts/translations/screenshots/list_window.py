@@ -85,8 +85,8 @@ def list_states(d, window, capture, tips, menus_in, item_tip, block, base):
     """Every state below; block a cell for the Playlist window to be
     opened from, base the run's own served address (for the pictures of
     the site's videos, asked of no one else)."""
-    from gridplayer.dialogs import media_list as media_list_module
     from gridplayer.dialogs import media_list_txts as txts_module
+    from gridplayer.dialogs import media_list_update_button as update_module
 
     lists = d.player._managers_inst["lists"]
     registry = lists._registry
@@ -99,7 +99,7 @@ def list_states(d, window, capture, tips, menus_in, item_tip, block, base):
     made = _made_up_lists(registry, now, base)
     try:
         with (
-            _set(media_list_module, "time", clock),
+            _set(update_module, "time", clock),
             _set(txts_module, "time", clock),
         ):
             _site(d, window, capture, tips, menus_in, lists, made["site"], now)
@@ -257,7 +257,7 @@ def _site(d, window, capture, tips, menus_in, lists, media_list, now):
 
         # how often it is read again, and when next
         for name, every_s, left_s in UPDATES:
-            dialog._apply(
+            dialog.apply(
                 dialog.media_list.model_copy(
                     update={
                         "update": ListUpdate.CUSTOM,
@@ -266,7 +266,7 @@ def _site(d, window, capture, tips, menus_in, lists, media_list, now):
                     }
                 )
             )
-            dialog._show_updated()
+            dialog._source_panel._update_button.show_state()
             tips(f"list-site-update-{name}", dialog)
             if not name.endswith("-left"):
                 menus_in(f"list-site-update-{name}", dialog)
@@ -296,7 +296,7 @@ def _site(d, window, capture, tips, menus_in, lists, media_list, now):
             said(f"looked-up-{name}")
 
         # the site not found
-        dialog._show_read_error(
+        dialog._reader.show_error(
             ReadError(
                 kind=ReadErrorKind.DNS,
                 raw="",
@@ -306,7 +306,7 @@ def _site(d, window, capture, tips, menus_in, lists, media_list, now):
         )
         said("not-found")
         tips("list-site-not-found", dialog)
-        dialog._show_read_error(None)
+        dialog._reader.show_error(None)
 
         # asked as the window is closed from its cell, edited
         window("list-keep-changes", lambda: lists._ask_keep_changes(dialog))
@@ -326,8 +326,10 @@ def _site(d, window, capture, tips, menus_in, lists, media_list, now):
             "list-unlink-big",
             lambda: UnlinkListDialog.ask("", BIG_LIST_BYTES, dialog),
         )
-        with _set(dialog, "_is_unlink_confirmed", lambda _media_list: True):
-            dialog._unlink()
+        with _set(
+            dialog._source_panel, "_is_unlink_confirmed", lambda _media_list: True
+        ):
+            dialog._source_panel.unlink()
         said("unlinked")
 
     window("list-site", _opened(lists, media_list), inspect=look)
@@ -385,12 +387,15 @@ def _tv(d, window, capture, menus_in, lists, media_list):
         dialog._pick_keys(picked, current_key=picked[0])
         clipboard = QApplication.clipboard()
         steps = (
-            ("refreshed", lambda: dialog._refreshed(_refreshed(dialog, 3, 1))),
-            ("nothing-new", lambda: dialog._refreshed(_refreshed(dialog, 0, 0))),
-            ("reloaded", lambda: dialog._reloaded(dialog.media_list)),
+            ("refreshed", lambda: dialog._reader._refreshed(_refreshed(dialog, 3, 1))),
+            (
+                "nothing-new",
+                lambda: dialog._reader._refreshed(_refreshed(dialog, 0, 0)),
+            ),
+            ("reloaded", lambda: dialog._reader._reloaded(dialog.media_list)),
             (
                 "added",
-                lambda: dialog._added(
+                lambda: dialog._reader._added(
                     (
                         [
                             ListItem(
@@ -403,9 +408,9 @@ def _tv(d, window, capture, menus_in, lists, media_list):
                     )
                 ),
             ),
-            ("not-read", lambda: dialog._added(([], [("clip.xyz", "")], None))),
+            ("not-read", lambda: dialog._reader._added(([], [("clip.xyz", "")], None))),
             ("copied", dialog.copy),
-            ("source-copied", dialog._copy_source),
+            ("source-copied", dialog._source_panel.copy_source),
             ("opened-as-list", lambda: _open_as_new_list(dialog)),
             ("removed", dialog.remove),
         )
@@ -414,10 +419,10 @@ def _tv(d, window, capture, menus_in, lists, media_list):
             said(name)
 
         # put back in the order its source has them, read again for it
-        with _set(dialog, "_read_stop", threading.Event()):
+        with _set(dialog._reader, "_read_stop", threading.Event()):
             again = dialog.media_list
-            dialog._on_read(
-                f"order:{dialog._read_serial}",
+            dialog._reader._on_read(
+                f"order:{dialog._reader._read_serial}",
                 (again, again.source, None, again, NOW),
                 None,
             )
@@ -476,9 +481,9 @@ def _folder(window, capture, menus_in, lists, media_list):
         menus_in("list-folder", dialog)
 
         source = dialog.media_list.source.model_copy(update={"is_recursive": False})
-        dialog._apply(dialog.media_list.model_copy(update={"source": source}))
-        dialog._show_source()
-        dialog._show_read_error(
+        dialog.apply(dialog.media_list.model_copy(update={"source": source}))
+        dialog._source_panel.show_state()
+        dialog._reader.show_error(
             ReadError(
                 kind=ReadErrorKind.MISSING,
                 raw="",
@@ -486,7 +491,7 @@ def _folder(window, capture, menus_in, lists, media_list):
             )
         )
         said("gone")
-        dialog._show_read_error(None)
+        dialog._reader.show_error(None)
 
     window("list-folder", _opened(lists, media_list), inspect=look)
 
@@ -500,14 +505,13 @@ def _empty(window, capture, lists, made):
 
         # files being added and gone through
         with (
-            _set(dialog, "_read_stop", threading.Event()),
-            _set(dialog, "_is_reading_shown", True),
+            _set(dialog._reader, "_read_stop", threading.Event()),
+            _set(dialog._reader, "_is_shown", True),
         ):
-            dialog._show_source()
-            dialog._on_reading_progress(dialog._read_serial, "comparing", 0, 0)
+            dialog._source_panel.show_state()
+            dialog._reader._on_told(dialog._reader._read_serial, "comparing", 0, 0)
             said("adding")
-        dialog._show_progress(None)
-        dialog._show_source()
+        dialog._source_panel.show_state()
 
         window("list-keep-changes-unnamed", lambda: lists._ask_keep_changes(dialog))
 

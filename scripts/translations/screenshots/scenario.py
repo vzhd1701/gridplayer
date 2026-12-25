@@ -1877,9 +1877,12 @@ def _edit_grid_kinds(d, block, capture_layers, tips):
 def _list_questions(window, dialog):
     """What the List window asks before it unlinks, links or reloads a
     list, each answered no."""
-    window("list-unlink", lambda: dialog._is_unlink_confirmed(dialog._media_list))
-    window("list-link", lambda: dialog._is_link_confirmed(2))
-    window("list-reload", dialog._is_reload_confirmed)
+    window(
+        "list-unlink",
+        lambda: dialog._source_panel._is_unlink_confirmed(dialog.media_list),
+    )
+    window("list-link", lambda: dialog._source_panel._is_link_confirmed(2))
+    window("list-reload", dialog._source_panel._is_reload_confirmed)
 
 
 def _help_boxes(window, dialog):
