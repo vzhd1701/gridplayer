@@ -288,7 +288,7 @@ class YoutubeDLResolver(ResolverBase):
             try:
                 return _video_of(ydl, ydl.extract_info(self.url, download=False))
             except DownloadError as e:
-                if e.exc_info[0] is UnsupportedError:
+                if e.exc_info and e.exc_info[0] is UnsupportedError:
                     raise NoResolverPlugin
 
                 if "offline" in str(e):
@@ -707,11 +707,9 @@ def _unique_name(streams: Streams, fmt_name: str) -> str:
     if fmt_name not in streams:
         return fmt_name
 
-    for counter in itertools.count(2):
-        candidate = f"{fmt_name} #{counter}"
+    numbered = (f"{fmt_name} #{counter}" for counter in itertools.count(2))
 
-        if candidate not in streams:
-            return candidate
+    return next(name for name in numbered if name not in streams)
 
 
 def _collapse_manifest_rungs(streams: Streams) -> Streams:
@@ -928,14 +926,15 @@ def _get_video_codec(stream: dict[str, Any]) -> str | None:
 def _get_codec_info(stream: dict[str, Any]) -> str:
     codec = ""
 
-    if stream.get("vcodec") not in {None, "none"}:
-        codec = _get_video_codec(stream)
-    elif stream.get("acodec") not in {None, "none"}:
-        codec = stream.get("acodec").split(".")[0]
+    acodec = stream.get("acodec")
 
-    if stream.get("tbr") not in {None, 0}:
-        tbr = int(stream.get("tbr"))
-        codec += f" {tbr}kbps"
+    if vcodec := _get_video_codec(stream):
+        codec = vcodec
+    elif acodec is not None and acodec != "none":
+        codec = acodec.split(".")[0]
+
+    if tbr := stream.get("tbr"):
+        codec += f" {int(tbr)}kbps"
 
     return codec.strip()
 

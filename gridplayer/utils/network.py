@@ -412,8 +412,8 @@ def _expected_bytes(response: "Response") -> int | None:
     sent compressed. None where it does not say."""
 
     try:
-        expected = int(response.headers.get("Content-Length"))
-    except (TypeError, ValueError):
+        expected = int(response.headers.get("Content-Length", ""))
+    except ValueError:
         return None
 
     return expected if expected > 0 else None

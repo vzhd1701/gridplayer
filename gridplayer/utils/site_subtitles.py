@@ -274,7 +274,7 @@ def _looked_up_again(
     # a .strm file's link, read again: the library may have put another in it
     url = read_strm(Path(page_url)) if is_strm_path(page_url) else page_url
 
-    return YoutubeDLResolver(url, headers=headers).subtitles
+    return YoutubeDLResolver(str(url), headers=headers).subtitles
 
 
 def in_two_line_blocks(data: bytes) -> bytes:

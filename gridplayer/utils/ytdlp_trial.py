@@ -294,7 +294,7 @@ def _check_solver(folder: Path) -> None:
 
 
 def _check_from(module: ModuleType, folder: Path) -> None:
-    if not Path(module.__file__).resolve().is_relative_to(folder.resolve()):
+    if not Path(module.__file__ or "").resolve().is_relative_to(folder.resolve()):
         raise ImportError(f"{module.__name__} came from {module.__file__}")
 
 

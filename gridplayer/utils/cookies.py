@@ -24,8 +24,9 @@ from collections.abc import Callable, Generator, Iterable, Iterator
 from dataclasses import dataclass
 from functools import lru_cache
 from http.cookiejar import (
-    HTTPONLY_ATTR,
-    HTTPONLY_PREFIX,
+    # (there, but not in the types Python's library comes with)
+    HTTPONLY_ATTR,  # ty: ignore[missing-module-member]
+    HTTPONLY_PREFIX,  # ty: ignore[missing-module-member]
     Cookie,
     MozillaCookieJar,
 )
@@ -144,7 +145,8 @@ class CookieJar(MozillaCookieJar):
 
         readable = io.StringIO("".join(_usable_lines(text)))
 
-        self._really_load(
+        # (its own, which its types leave out)
+        self._really_load(  # ty: ignore[missing-attribute]
             readable,
             TEXT_SOURCE_NAME,
             ignore_discard=True,

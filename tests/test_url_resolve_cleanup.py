@@ -80,14 +80,14 @@ def test_a_resolved_url_is_handed_over(mocker):
 
     resolver.cleanup()
 
-    assert resolver.thread.isFinished()
+    assert resolver._thread.isFinished()
 
 
 def test_cleanup_does_not_wait_for_a_resolve_in_progress(slow_resolve):
     started, release = slow_resolve
 
     resolver, events = _resolver()
-    thread = resolver.thread
+    thread = resolver._thread
 
     resolver.resolve("http://page")
     assert started.wait(TIMEOUT_SEC)

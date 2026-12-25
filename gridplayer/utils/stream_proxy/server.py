@@ -128,8 +128,7 @@ class StreamProxyServer(LocalHTTPServer):
 
     @property
     def base_url(self) -> str:
-        address, port = self.server_address
-        return f"http://{address}:{port}"
+        return f"http://{self.server_name}:{self.server_port}"
 
     def generate_id(self, token: Hashable) -> str:
         return str(uuid3(self._ns_uuid, str(hash(token))))
@@ -336,6 +335,9 @@ class StreamProxyServer(LocalHTTPServer):
         return {**params, "owner": owner} if owner else params
 
     def _add_session(self, stream_session: StreamSessionOpts | None) -> str:
+        if stream_session is None:
+            raise ValueError("A stream to be served needs what to fetch it with")
+
         session_id = self.generate_id(stream_session)
 
         with self._sessions_lock:
@@ -375,6 +377,9 @@ class StreamProxyServer(LocalHTTPServer):
     def _resolve_streams(self, origin: StreamOrigin) -> Streams | None:
         self._log.debug(f"Resolving {origin.url} again to renew expired stream URLs")
 
+        if self._resolve_source is None:
+            return None
+
         headers = dict(origin.headers) if origin.headers else None
 
         try:
@@ -402,6 +407,9 @@ class StreamProxyServer(LocalHTTPServer):
 
         session = self.get_session(self._add_session(fresh.session))
 
+        if session is None:
+            return None
+
         try:
             init_fragment, fragments = session.playlist_segments(fresh)
         except Exception as e:
@@ -414,7 +422,7 @@ class StreamProxyServer(LocalHTTPServer):
 
         return dataclasses.replace(
             fresh,
-            fragments=_realign(stream.fragments, fragments),
+            fragments=_realign(stream.fragments or (), fragments),
             init_fragment=init_fragment,
         )
 
@@ -486,7 +494,7 @@ def _pick_stream(streams: Streams, stream: Stream) -> Stream | None:
 def _pick_same_half(streams: Streams, stream: Stream) -> Stream | None:
     origin = stream.origin
 
-    if not streams:
+    if not streams or origin is None:
         return None
 
     _, fresh_stream = streams.by_quality(origin.quality)
@@ -500,13 +508,15 @@ def _pick_same_half(streams: Streams, stream: Stream) -> Stream | None:
     if stream.audio_tracks and fresh_stream.audio_tracks:
         return dataclasses.replace(
             fresh_stream,
-            audio_tracks=_same_audio_languages(stream, fresh_stream),
+            audio_tracks=_same_audio_languages(
+                stream.audio_tracks, fresh_stream.audio_tracks
+            ),
         )
 
     return fresh_stream
 
 
-def _same_audio_languages(stream: Stream, fresh_stream: Stream) -> Streams:
+def _same_audio_languages(serving: Streams, fresh: Streams) -> Streams:
     """Keep serving the languages we were serving before the renewal.
 
     What we were handed had already been narrowed to the one the viewer
@@ -514,15 +524,11 @@ def _same_audio_languages(stream: Stream, fresh_stream: Stream) -> Streams:
     them over.
     """
 
-    languages = {track.language for _, track in stream.audio_tracks.items()}
+    languages = {track.language for _, track in serving.items()}
 
-    kept = {
-        name: track
-        for name, track in fresh_stream.audio_tracks.items()
-        if track.language in languages
-    }
+    kept = {name: track for name, track in fresh.items() if track.language in languages}
 
-    return Streams(kept) if kept else fresh_stream.audio_tracks
+    return Streams(kept) if kept else fresh
 
 
 def _pick_audio_track(stream: Stream, name: str) -> Stream | None:
@@ -538,7 +544,8 @@ def _pick_audio_track(stream: Stream, name: str) -> Stream | None:
 
 
 class ProxyRequestHandler(BaseHTTPRequestHandler):
-    server: StreamProxyServer
+    # the one server there is that makes these
+    server: StreamProxyServer  # ty: ignore[incompatible-mutable-override]
 
     protocol_version = "HTTP/1.1"
 

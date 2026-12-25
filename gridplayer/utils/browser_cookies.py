@@ -451,8 +451,9 @@ def _ask_keyrings_our_way() -> None:
 
     import yt_dlp.cookies
 
-    yt_dlp.cookies._get_gnome_keyring_password = _gnome_keyring_password
-    yt_dlp.cookies._get_mac_keyring_password = _keychain_password
+    # ours in the place of its own
+    yt_dlp.cookies._get_gnome_keyring_password = _gnome_keyring_password  # ty: ignore[invalid-assignment]
+    yt_dlp.cookies._get_mac_keyring_password = _keychain_password  # ty: ignore[invalid-assignment]
 
     yt_dlp_programs_in_host_environment()
 

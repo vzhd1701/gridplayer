@@ -109,7 +109,7 @@ def loaded_version() -> str | None:
     if not is_loaded():
         return None
 
-    if is_from_download():
+    if _inserted is not None and is_from_download():
         return _inserted.name
 
     from gridplayer.utils.ytdlp_update import bundled_version

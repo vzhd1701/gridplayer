@@ -723,7 +723,7 @@ def _try_again(
 
     folder = root / version
     unusable = None
-    tried = None
+    failed = None
 
     try:
         check_requirements(
@@ -740,6 +740,7 @@ def _try_again(
         if unusable is None:
             compile_folder(folder)
             tried = (trial or _run_trial)(folder)
+            failed = None if tried.ok else tried.details
     except OSError as e:
         _log.warning(f"yt-dlp {version} couldn't be tried again: {e}")
         return None
@@ -750,9 +751,11 @@ def _try_again(
             clean_up(root, state)
             return None
 
-        if unusable is not None or not tried.ok:
-            details = unusable if unusable is not None else tried.details
-            _log.info(f"yt-dlp {version} doesn't run with this GridPlayer: {details}")
+        if unusable is not None or failed is not None:
+            _log.info(
+                f"yt-dlp {version} doesn't run with this GridPlayer:"
+                f" {failed if unusable is None else unusable}"
+            )
 
             if unusable is None:
                 state.broken[version] = _here()
@@ -793,12 +796,18 @@ def _current_version(
     known = [
         v
         for v in (bundled, loaded, downloaded)
-        if v
-        and version_key(v) is not None
-        and (include_nightly or not is_pre_release(v))
+        if v and (include_nightly or not is_pre_release(v))
     ]
 
-    return max(known, key=version_key) if known else None
+    return _newest_of(known)
+
+
+def _newest_of(versions: list[str]) -> str | None:
+    """The newest of those that are versions at all."""
+
+    keyed = [(key, v) for v in versions if (key := version_key(v)) is not None]
+
+    return max(keyed, key=lambda pair: pair[0])[1] if keyed else None
 
 
 def _back_to_stable(root: Path, bundled: str | None) -> Result:
@@ -844,13 +853,7 @@ def _newest_version(project: dict, include_nightly: bool) -> str | None:
 
     releases = project.get("releases") or {}
 
-    versions = [
-        version
-        for version, files in releases.items()
-        if version_key(version) is not None and _has_wheel(files)
-    ]
-
-    return max(versions, key=version_key) if versions else None
+    return _newest_of([v for v, files in releases.items() if _has_wheel(files)])
 
 
 def _has_wheel(files: list[dict] | None) -> bool:

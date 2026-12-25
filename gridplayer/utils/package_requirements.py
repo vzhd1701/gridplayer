@@ -196,12 +196,14 @@ def _clause_satisfied(version: str, op: str, wanted: str) -> bool:
         return False
 
     if op == "~=":
-        prefix = release(wanted)[:-1]
+        prefix = (release(wanted) or ())[:-1]
 
         if not prefix:
             return False
 
-        return ours >= theirs and release(version)[: len(prefix)] == prefix
+        numbers = release(version) or ()
+
+        return ours >= theirs and numbers[: len(prefix)] == prefix
 
     return {
         "==": ours == theirs,

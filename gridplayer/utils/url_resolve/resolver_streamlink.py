@@ -1,6 +1,6 @@
 import logging
 from functools import cached_property
-from typing import Any
+from typing import Any, cast
 
 from streamlink import NoPluginError, PluginError, Streamlink
 from streamlink.plugin import Plugin
@@ -105,7 +105,8 @@ class StreamlinkResolver(ResolverBase):
         streams.pop("best", None)
         streams.pop("worst", None)
 
-        return streams
+        # the only kinds asked for, see _stream_types
+        return cast("dict[str, HTTPStream | MuxedHLSStream]", streams)
 
     @cached_property
     def _raw_streams_with_video(self) -> dict[str, HTTPStream | MuxedHLSStream]:

@@ -170,7 +170,7 @@ def parse_release(answer: dict, is_dev: bool) -> Release | None:
         return None
 
     # a development build's tag stays put, its name says which build it is
-    version = parse_version(answer.get("name" if is_dev else "tag_name"))
+    version = parse_version(answer.get("name" if is_dev else "tag_name") or "")
 
     if version is None or version.is_dev != is_dev:
         return None

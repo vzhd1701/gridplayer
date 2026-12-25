@@ -51,7 +51,7 @@ def error_tag(error: ReadError) -> tuple[str, str]:
 
     kind = error.kind
 
-    if kind is ReadErrorKind.HTTP:
+    if kind is ReadErrorKind.HTTP and error.status is not None:
         return where_server_txt(), http_code_txt(error.status)
 
     network_codes = {
@@ -103,7 +103,7 @@ def read_error_txts(error: ReadError, is_video: bool = False) -> tuple[str, str]
     kind = error.kind
     host = error.host
 
-    if kind is ReadErrorKind.HTTP:
+    if kind is ReadErrorKind.HTTP and error.status is not None:
         return http_error_txts(error.status)
 
     if kind is ReadErrorKind.PROXY:

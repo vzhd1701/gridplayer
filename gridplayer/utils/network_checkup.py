@@ -263,9 +263,9 @@ class NetworkCheckup(Checkup):
 
         started = time.monotonic()
 
-        family, address, error = self._connect()
-
-        if error is not None:
+        try:
+            family, address = self._connect()
+        except OSError as error:
             return CheckResult(
                 CheckStatus.FAILED,
                 #: WHAT is a host name, or "the proxy at …"; ERROR is the system's error
@@ -499,10 +499,9 @@ class NetworkCheckup(Checkup):
 
         return "\n".join(lines)
 
-    def _connect(
-        self,
-    ) -> tuple[socket.AddressFamily | None, tuple[Any, ...] | None, OSError | None]:
-        """Open a socket to the first of the addresses that takes one.
+    def _connect(self) -> tuple[socket.AddressFamily, tuple[Any, ...]]:
+        """Open a socket to the first of the addresses that takes one, and
+        say which. Raises what the last one said where none does.
 
         Every one of them is tried, the way anything else connecting to a
         name would, so a host with a dead address alongside a live one is
@@ -512,14 +511,12 @@ class NetworkCheckup(Checkup):
         error = None
 
         for family, address in self._addresses:
-            reached = self._try_address(family, address)
+            error = self._try_address(family, address)
 
-            if reached is None:
-                return family, address, None
+            if error is None:
+                return family, address
 
-            error = reached
-
-        return None, None, error
+        raise error or OSError("No address to connect to")
 
     def _try_address(
         self, family: socket.AddressFamily, address: tuple[Any, ...]

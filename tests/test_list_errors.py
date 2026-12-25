@@ -348,3 +348,11 @@ class TestTexts:
             "Couldn't download the list",
             "Not an XSPF list: junk",
         )
+
+
+def test_an_http_error_of_no_known_status_is_told_as_any_other():
+    error = ReadError(ReadErrorKind.HTTP, raw="something")
+    other = ReadError(ReadErrorKind.OTHER, raw="something")
+
+    assert error_tag(error) == error_tag(other)
+    assert read_error_txts(error) == read_error_txts(other)

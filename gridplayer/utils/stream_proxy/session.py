@@ -95,7 +95,8 @@ class StreamSession:
 
         configure_session(self._session)
 
-        self._session.http.headers.update(self._stream_session.session_headers)
+        if self._stream_session.session_headers:
+            self._session.http.headers.update(self._stream_session.session_headers)
 
     def _get_solo_stream(self, stream: Stream) -> ServedStream:
         wrapper = self._solo_wrapper(stream)

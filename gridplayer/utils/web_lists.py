@@ -449,11 +449,10 @@ def _place_of(items: Sequence[ListItem], video_id: str | None) -> int:
         return 0
 
     for index, item in enumerate(items):
-        query = urllib.parse.parse_qs(urllib.parse.urlparse(item.uri).query)
+        link = str(item.uri)
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(link).query)
 
-        if video_id in query.get("v", ()) or item.uri.rstrip("/").endswith(
-            f"/{video_id}"
-        ):
+        if video_id in query.get("v", ()) or link.rstrip("/").endswith(f"/{video_id}"):
             return index
 
     return 0

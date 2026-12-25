@@ -8,7 +8,6 @@ from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from functools import partial
-from io import IOBase
 from itertools import chain
 from types import TracebackType
 from typing import TYPE_CHECKING, Any, Protocol
@@ -114,12 +113,18 @@ class HTTPStreamProxy(HTTPStream):
 
     @property
     def response(self) -> Response:
+        if self._res is None:
+            raise RuntimeError("Not opened yet")
+
         return self._res
 
     def set_request_headers(self, headers: dict[str, str]) -> None:
         self.args["headers"] = headers
 
-    def open(self) -> StreamBody | None:
+    # (streamlink always gives a body; of these some have it all in the response)
+    def open(  # ty: ignore[incompatible-method-override]
+        self,
+    ) -> StreamBody | None:
         body = self._open_in_pieces()
 
         if body is None:
@@ -155,7 +160,7 @@ class HTTPStreamProxy(HTTPStream):
                 return None
             start = int(match[1])
 
-        self._res = self._fetch_piece(start)
+        self._res = self._fetch_piece(start, self._piece_size)
 
         whole = _whole_size(self._res)
 
@@ -165,10 +170,12 @@ class HTTPStreamProxy(HTTPStream):
 
         _answer_to_the_end(self._res, start, whole, is_ranged=asked is not None)
 
-        return self._read_pieces(start, whole)
+        return self._read_pieces(self._res, start, whole, self._piece_size)
 
-    def _read_pieces(self, start: int, whole: int) -> Iterator[bytes]:
-        response, at = self._res, start
+    def _read_pieces(
+        self, response: Response, start: int, whole: int, piece_size: int
+    ) -> Iterator[bytes]:
+        at = start
 
         while True:
             for data in response.iter_content(CHUNK_SIZE):
@@ -182,7 +189,7 @@ class HTTPStreamProxy(HTTPStream):
 
             # read on a thread of its own, which stops on an OSError only
             try:
-                response = self._fetch_piece(at)
+                response = self._fetch_piece(at, piece_size)
             except StreamError as err:
                 raise OSError(f"Next piece at {at}: {failure_txt(err)}") from err
 
@@ -190,13 +197,13 @@ class HTTPStreamProxy(HTTPStream):
                 response.close()
                 raise OSError(f"Asked for a piece at {at}, given another")
 
-    def _fetch_piece(self, start: int) -> Response:
+    def _fetch_piece(self, start: int, size: int) -> Response:
         headers = {
             name: value
             for name, value in (self.args.get("headers") or {}).items()
             if name.lower() != "range"
         }
-        headers["Range"] = f"bytes={start}-{start + self._piece_size - 1}"
+        headers["Range"] = f"bytes={start}-{start + size - 1}"
 
         return self._fetch(stream=True, headers=headers)
 
@@ -249,7 +256,7 @@ class HTTPStreamProxy(HTTPStream):
         another host takes its segments with it.
         """
 
-        return self._res.url
+        return self.response.url
 
     @property
     def _timeout(self) -> float:
@@ -267,7 +274,7 @@ class HLSProxy(HTTPStreamProxy):
     up again in the playlist of the source resolved anew; a URL cannot.
     """
 
-    def __init__(self, *args: Any, stream: Stream | None = None, **kwargs: Any) -> None:
+    def __init__(self, *args: Any, stream: Stream, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
 
         self.stream = stream
@@ -318,7 +325,7 @@ class HLSProxy(HTTPStreamProxy):
         old one by position, and there is no position for a second one.
         """
 
-        if self.stream is None or not self.stream.is_refreshable:
+        if not self.stream.is_refreshable:
             return False
 
         is_finished = hls_playlist.is_endlist or hls_playlist.playlist_type == "VOD"
@@ -370,7 +377,10 @@ class HLSProxy(HTTPStreamProxy):
         is not something the proxy could fetch.
         """
 
-        if key is None or urlparse(key.uri or "").scheme not in {"http", "https"}:
+        if key is None or not key.uri:
+            return key
+
+        if urlparse(key.uri).scheme not in {"http", "https"}:
             return key
 
         return dataclasses.replace(key, uri=self._proxify_url(key.uri))
@@ -445,7 +455,7 @@ class DASHLiveHLS(HTTPStreamProxy):
             if self.stream.rendition is None:
                 playlist = self._master_playlist(manifest)
             else:
-                playlist = self._media_playlist(manifest)
+                playlist = self._media_playlist(manifest, self.stream.rendition)
         except (
             ET.ParseError,
             LookupError,
@@ -511,7 +521,7 @@ class DASHLiveHLS(HTTPStreamProxy):
                 (
                     self._playlist_of(sound.rendition),
                     sound.language,
-                    sound.language == chosen.language,
+                    chosen is not None and sound.language == chosen.language,
                 )
                 for sound in manifest.sounds()
             ],
@@ -522,10 +532,8 @@ class DASHLiveHLS(HTTPStreamProxy):
             dataclasses.replace(self.stream, rendition=rendition)
         )
 
-    def _media_playlist(self, manifest: LiveManifest) -> str:
-        window = manifest.window(
-            self.stream.rendition, max_height=self.stream.max_height
-        )
+    def _media_playlist(self, manifest: LiveManifest, rendition: str) -> str:
+        window = manifest.window(rendition, max_height=self.stream.max_height)
 
         return build_live_media_playlist(
             entries=[
@@ -603,6 +611,9 @@ class GeneratedPlaylistStream:
 
     @property
     def response(self) -> Response:
+        if self._playlist is None:
+            raise RuntimeError("Not opened yet")
+
         res = Response()
 
         res.status_code = 200
@@ -756,7 +767,6 @@ class StreamReader:
         self._log = logging.getLogger(self.__class__.__name__)
 
         self._stream_fd: StreamBody | None = None
-        self._prebuffer: bytes | None = None
 
         self.stream = stream
         self.stream.set_request_headers(request_headers)
@@ -764,8 +774,8 @@ class StreamReader:
     def __enter__(self) -> tuple[Response, Iterator[bytes] | None]:
         self._stream_fd = self.stream.open()
 
-        if isinstance(self._stream_fd, IOBase):
-            return self.stream.response, self.iter_chunks()
+        if self._stream_fd is not None:
+            return self.stream.response, self.iter_chunks(self._stream_fd)
 
         return self.stream.response, None
 
@@ -778,26 +788,26 @@ class StreamReader:
         if self._stream_fd:
             self._stream_fd.close()
 
-    def iter_chunks(self) -> Iterator[bytes]:
+    def iter_chunks(self, body: StreamBody) -> Iterator[bytes]:
         # Read 8192 bytes before proceeding to check for errors.
         # This is to avoid opening the output unnecessarily.
 
         self._log.debug(f"Pre-buffering {CHUNK_SIZE} bytes")
 
         try:
-            self._prebuffer = self._stream_fd.read(CHUNK_SIZE)
+            first = body.read(CHUNK_SIZE)
         except OSError as err:
-            self._stream_fd.close()
+            body.close()
             raise StreamError(f"Failed to read data from stream: {err}")
 
-        if not self._prebuffer:
-            self._stream_fd.close()
+        if not first:
+            body.close()
             raise StreamError("No data returned from stream")
 
         try:
             yield from chain(
-                [self._prebuffer],
-                iter(partial(self._stream_fd.read, CHUNK_SIZE), b""),
+                [first],
+                iter(partial(body.read, CHUNK_SIZE), b""),
             )
         except OSError as err:
             self._log.error(

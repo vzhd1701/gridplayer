@@ -526,7 +526,7 @@ class _Template:
         ]
         self._templates = [t for t in templates if t is not None]
 
-        self.media = self._get("media")
+        self.media = self._get("media") or ""
         self.initialization = self._get("initialization")
         self.timescale = _int(self._get("timescale")) or 1
         self.duration = _int(self._get("duration"))
@@ -591,15 +591,16 @@ def _timeline(
     timescale, from a little before since_t: those long over, as a timeline
     repeated from hours ago has, are counted past, not gone through."""
 
-    entries = template.timeline.findall("mpd:S", _NS)
+    timeline = template.timeline
+    entries = timeline.findall("mpd:S", _NS) if timeline is not None else []
     time = template.presentation_offset
     index = 0
 
     for position, entry in enumerate(entries):
-        if entry.get("t") is not None:
-            time = int(entry.get("t"))
+        if (starts_at := entry.get("t")) is not None:
+            time = int(starts_at)
 
-        duration = int(entry.get("d"))
+        duration = int(entry.get("d", ""))
         repeat = int(entry.get("r", "0"))
 
         if duration <= 0:
@@ -607,10 +608,10 @@ def _timeline(
 
         if repeat < 0:
             # up to the next one, or to now
-            if position + 1 < len(entries) and entries[position + 1].get("t"):
-                until = int(entries[position + 1].get("t"))
-            else:
-                until = now_t
+            next_at = None
+            if position + 1 < len(entries):
+                next_at = entries[position + 1].get("t")
+            until = int(next_at) if next_at else now_t
             repeat = max(math.ceil((until - time) / duration) - 1, 0)
 
         passed = math.floor((since_t - time) / duration) - 1
@@ -719,10 +720,10 @@ def _base_of(element: ET.Element, base: str) -> str:
 
     found = element.find("mpd:BaseURL", _NS)
 
-    if found is None or not (found.text or "").strip():
-        return base
+    text = (found.text or "").strip() if found is not None else ""
 
-    return urljoin(base, found.text.strip())
+    # (joined with nothing, it stays as it is)
+    return urljoin(base, text) if text else base
 
 
 def _kind_of(adaptation_set: ET.Element, representation: ET.Element) -> str:
@@ -744,8 +745,8 @@ def _is_main(adaptation_set: ET.Element) -> bool:
 
 def _int(value: str | None, default: int = 0) -> int:
     try:
-        return int(value)
-    except (TypeError, ValueError):
+        return int(value or "")
+    except ValueError:
         return default
 
 

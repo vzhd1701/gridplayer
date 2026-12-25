@@ -64,10 +64,12 @@ def resolve_url(
     """
 
     if is_strm_path(url):
-        url = read_strm(Path(url))
+        link = read_strm(Path(url))
 
-        if not is_http_url(url):
+        if not is_http_url(link):
             return None
+
+        url = link
 
     failure = None
 
@@ -126,7 +128,7 @@ class VideoURLResolverWorker(QObject):
             strm = Path(url)
 
             try:
-                url = read_strm(strm)
+                link = read_strm(strm)
             except Exception as e:
                 error = strm_error(e, strm)
 
@@ -135,10 +137,12 @@ class VideoURLResolverWorker(QObject):
 
                 return self._unplayable(error)
 
-            self.link_read.emit(url)
+            self.link_read.emit(link)
 
-            if not is_http_url(url):
+            if not is_http_url(link):
                 return None
+
+            url = link
 
         progress = Throttled(self._tell_reading, stop=self.stop)
 
@@ -225,10 +229,10 @@ class VideoURLResolver(QObject):
         self._is_busy = False
         self._is_closed = False
 
-        self.thread = QThread()
+        self._thread = QThread()
 
         self.worker = VideoURLResolverWorker()
-        self.worker.moveToThread(self.thread)
+        self.worker.moveToThread(self._thread)
 
         self.worker.url_resolved.connect(self._on_resolved)
         self.worker.list_resolved.connect(self._on_list)
@@ -241,7 +245,7 @@ class VideoURLResolver(QObject):
 
         self._resolve_url.connect(self.worker.resolve)
 
-        self.thread.start()
+        self._thread.start()
 
     def cleanup(self) -> None:
         if self._is_closed:
@@ -259,14 +263,14 @@ class VideoURLResolver(QObject):
         self.worker.reading.disconnect()
         self.worker.failed.disconnect()
 
-        self.thread.quit()
+        self._thread.quit()
 
         # a resolver can't be interrupted, and yt-dlp on a slow host can
         # take its time, so waiting for it here freezes whoever is closing
         if self._is_busy:
-            _abandon(self.thread, self.worker)
+            _abandon(self._thread, self.worker)
         else:
-            self.thread.wait()
+            self._thread.wait()
 
     @property
     def is_busy(self) -> bool:
