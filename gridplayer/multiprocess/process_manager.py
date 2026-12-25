@@ -122,7 +122,9 @@ class ProcessManager(CommandLoopThreaded, QObject):
             # A crash in the sliver between the start and here would leave the
             # child out of the job, but the child's own watchdog covers that:
             # it reports a parent that is already gone.
-            self._job.assign(instance.process.pid)
+            pid = instance.process.pid
+            if pid is not None:
+                self._job.assign(pid)
 
             # only once started: the loop waits on every process listed here
             with self.instances_lock:
@@ -214,7 +216,9 @@ class ProcessManager(CommandLoopThreaded, QObject):
                     )
                 }
 
-            ready = connection.wait([self._pipe, *watched])
+            # the pipe is one of either system's kind, as wait wants it
+            waited = [self._pipe, *watched]
+            ready = connection.wait(waited)  # ty: ignore[invalid-argument-type]
 
             # all of it before the exits: what an instance sent on its way
             # out says whether it was meant to go

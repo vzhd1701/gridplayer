@@ -329,7 +329,8 @@ class InstanceVLC:
 class ProcessManagerVLC(ProcessManager):
     def set_log_level_vlc(self, log_level):
         for a in self.active_instances:
-            a.request_set_log_level_vlc(log_level)
+            if isinstance(a, InstanceProcessVLC):
+                a.request_set_log_level_vlc(log_level)
 
     def create_instance(self, options):
         log_level_vlc = Settings().get("logging/log_level_vlc")

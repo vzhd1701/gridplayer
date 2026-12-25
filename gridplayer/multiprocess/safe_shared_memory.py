@@ -116,8 +116,14 @@ class SafeSharedMemory:
     @property
     def ptr(self) -> ctypes.c_void_p:
         if self._ptr is None:
+            memory, size = self.memory, self._buf_size
+            if size is None:
+                raise RuntimeError("Memory not allocated")
+
+            # the standard library keeps the mapping to itself
             # https://stackoverflow.com/questions/32364876/how-to-get-the-address-of-mmap-ed-memory-in-python
-            ptr = (ctypes.c_char * self._buf_size).from_buffer(self.memory._mmap)
+            mapping = memory._mmap  # ty: ignore[missing-attribute]
+            ptr = (ctypes.c_char * size).from_buffer(mapping)
             self._ptr = ctypes.cast(ptr, ctypes.c_void_p)
 
         return self._ptr

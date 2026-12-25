@@ -1,6 +1,6 @@
 from abc import ABCMeta
 from collections.abc import Callable, Iterable
-from typing import TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 from PyQt6.QtCore import QCoreApplication, QLocale, QObject, Qt, QTimer, pyqtBoundSignal
 from PyQt6.QtGui import QGuiApplication, QScreen, QWindow
@@ -37,9 +37,13 @@ CAPTION_AS_BACKGROUND = "caption_as_background"
 AnyWidget = TypeVar("AnyWidget", bound=QWidget)
 
 
-# ty takes QObject's own meta class for plain `type`
-class QABC(type(QObject), ABCMeta):  # ty: ignore[inconsistent-mro]
-    """Meta for abstract classes derived from QObject"""
+if TYPE_CHECKING:
+    # PyQt's types say nothing of QObject having a meta class of its own
+    QABC = ABCMeta
+else:
+
+    class QABC(type(QObject), ABCMeta):
+        """Meta for abstract classes derived from QObject"""
 
 
 def running_app() -> QApplication:

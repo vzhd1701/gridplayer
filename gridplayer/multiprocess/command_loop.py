@@ -2,7 +2,7 @@ import logging
 import traceback
 from collections.abc import Callable
 from multiprocessing import Pipe, connection
-from threading import Lock, Thread, get_ident
+from threading import Lock, Thread, current_thread, get_ident
 from typing import Any, Protocol
 
 
@@ -46,7 +46,8 @@ class CommandLoop:
         self._self_pipe_lock = Lock()
 
     def cmd_loop_run(self) -> None:
-        while connection.wait([self._pipe]):
+        # one of either system's kind, as wait wants it
+        while connection.wait([self._pipe]):  # ty: ignore[invalid-argument-type]
             if not self._pipe.poll():
                 continue
 
@@ -106,7 +107,9 @@ class CommandLoopThreaded(CommandLoop):
             self.cmd_loop_thread_body()
         except Exception:
             traceback_txt = traceback.format_exc()
-            exception_txt = f"Exception in thread\n{self._thread.name}\n{traceback_txt}"
+            exception_txt = (
+                f"Exception in thread\n{current_thread().name}\n{traceback_txt}"
+            )
 
             logging.getLogger(self.__class__.__name__).critical(exception_txt)
 

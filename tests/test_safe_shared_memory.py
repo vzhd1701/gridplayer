@@ -142,3 +142,8 @@ def test_writer_lets_go_after_the_reader_took_the_name_down(mocker, caplog):
 
     assert closes.spy_return_list == [True, True]
     assert _warnings(caplog) == []
+
+
+def test_a_pointer_into_no_memory_is_an_error():
+    with pytest.raises(RuntimeError, match="not allocated"):
+        _ = SafeSharedMemory(_name(), Lock()).ptr
