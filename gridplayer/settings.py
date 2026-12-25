@@ -92,7 +92,7 @@ from gridplayer.params.static import (
 from gridplayer.params.subtitle_encodings import DEFAULT_ENCODING
 from gridplayer.setting_types import SettingReader
 
-SETTINGS = None
+SETTINGS: "_Settings | None" = None
 
 
 _default_settings: dict[str, Any] = {
@@ -456,7 +456,7 @@ class _Settings(SettingReader):
     _lock = threading.RLock()
 
     @classmethod
-    def hold_for_fork(cls):
+    def hold_for_fork(cls) -> None:
         """Linux: a process forked while another thread held the lock would
         wait for it for good, that thread not being there to let it go. Taken
         by the one that forks, no other has it then."""
@@ -464,18 +464,18 @@ class _Settings(SettingReader):
         cls._lock.acquire()
 
     @classmethod
-    def forked(cls):
+    def forked(cls) -> None:
         cls._lock.release()
 
     @classmethod
-    def forked_in_child(cls):
+    def forked_in_child(cls) -> None:
         cls._lock = threading.RLock()
 
         # the player's, as they were at this moment
         if SETTINGS is not None:
             SETTINGS._held = None
 
-    def __init__(self):
+    def __init__(self) -> None:
         settings_path = get_app_data_dir() / "settings.ini"
 
         self.settings = QSettings(str(settings_path), QSettings.Format.IniFormat)
@@ -484,7 +484,7 @@ class _Settings(SettingReader):
 
         self._migrate_legacy_keys()
 
-    def _migrate_legacy_keys(self):
+    def _migrate_legacy_keys(self) -> None:
         """Rename obsolete setting keys once; write only new names."""
         renames = {
             "playlist/disable_click_pause": "playlist/disable_mouse_click_events",
@@ -528,7 +528,7 @@ class _Settings(SettingReader):
         self._migrate_action_names()
         self._migrate_resolver_patterns()
 
-    def _migrate_resolver_patterns(self):
+    def _migrate_resolver_patterns(self) -> None:
         """URL Regex patterns were matched from the start of the link, and
         are now matched anywhere in it: those saved before get a ^, so they
         go on picking the links they did. The key is new so that this is
@@ -557,7 +557,7 @@ class _Settings(SettingReader):
 
         self.settings.remove(old_key)
 
-    def _migrate_overlay_show(self):
+    def _migrate_overlay_show(self) -> None:
         """Disable overlay and Hide overlay after timeout, now Show
         overlay's Never and Always. One that had it disabled keeps the
         cells as clean: no border either, unless set."""
@@ -578,7 +578,7 @@ class _Settings(SettingReader):
         for key in old_keys:
             self.settings.remove(key)
 
-    def _migrate_track_changes_flag(self):
+    def _migrate_track_changes_flag(self) -> None:
         """Legacy bool "warn about unsaved changes" flag → close mode enum."""
         old_key = "playlist/track_changes"
         new_key = "playlist/unsaved_changes"
@@ -593,7 +593,7 @@ class _Settings(SettingReader):
 
         self.settings.remove(old_key)
 
-    def _migrate_paused_to_initial_state(self):
+    def _migrate_paused_to_initial_state(self) -> None:
         """Legacy bool paused default → Playing / Paused initial state."""
         old_key = "video_defaults/paused"
         new_key = "video_defaults/initial_state"
@@ -608,7 +608,7 @@ class _Settings(SettingReader):
 
         self.settings.remove(old_key)
 
-    def _migrate_repeat_to_end_action(self):
+    def _migrate_repeat_to_end_action(self) -> None:
         """Legacy Repeat enum + key → When finished / end_action."""
         old_key = "video_defaults/repeat"
         new_key = "video_defaults/end_action"
@@ -633,7 +633,7 @@ class _Settings(SettingReader):
         if isinstance(current, str) and current in aliases:
             self.settings.setValue(new_key, aliases[current])
 
-    def _migrate_aspect_to_cell_view_mode(self):
+    def _migrate_aspect_to_cell_view_mode(self) -> None:
         """The Aspect, now the View Mode, under its new names: the old
         "fit" covered the cell, which is Fill now, and "none" showed the
         whole picture, which is Fit."""
@@ -646,7 +646,7 @@ class _Settings(SettingReader):
                 self.settings.setValue(new_key, LEGACY_VIEW_MODES[value].value)
             self.settings.remove(old_key)
 
-    def _migrate_action_names(self):
+    def _migrate_action_names(self) -> None:
         """Shortcuts saved by the actions' old names, up to 0.7, to their ids.
 
         One saved by both keeps the id's, and one saved by two old names the
@@ -669,7 +669,7 @@ class _Settings(SettingReader):
 
         self.set("player/keymap", KeymapOverrides(overrides))
 
-    def _migrate_mouse_triggers(self):
+    def _migrate_mouse_triggers(self) -> None:
         """The drags once picked from lists, and the key held to switch a
         drop, into the keymap, where they are set alongside the shortcuts.
 
@@ -705,7 +705,7 @@ class _Settings(SettingReader):
 
         self.set("player/keymap", KeymapOverrides(overrides))
 
-    def hold(self):
+    def hold(self) -> None:
         """Keep them as they are from now on, whatever another player saves,
         all but the shared ones."""
 
@@ -723,7 +723,7 @@ class _Settings(SettingReader):
 
             return self._read(setting)
 
-    def _read(self, setting):
+    def _read(self, setting: str) -> Any:
         setting_type = type(_default_settings[setting])
 
         if issubclass(setting_type, Enum):
@@ -746,17 +746,17 @@ class _Settings(SettingReader):
             # not a number, where one is due
             return _default_settings[setting]
 
-    def set(self, setting_name, setting_value):
+    def set(self, setting_name: str, setting_value: object) -> None:
         with self._lock:
             self._save(setting_name, setting_value)
             self._changed_here(setting_name)
 
-    def _changed_here(self, setting_name):
+    def _changed_here(self, setting_name: str) -> None:
         # read back at once, before the file is: it is this player's value yet
         if self._held is not None and setting_name in self._held:
             self._held[setting_name] = self._read(setting_name)
 
-    def _save(self, setting_name, setting_value):
+    def _save(self, setting_name: str, setting_value: object) -> None:
         setting_type = type(_default_settings[setting_name])
 
         if setting_type is not type(setting_value):
@@ -773,7 +773,7 @@ class _Settings(SettingReader):
 
         self.settings.setValue(setting_name, setting_value)
 
-    def reset(self, setting_name):
+    def reset(self, setting_name: str) -> None:
         """Back to the default by forgetting it, so that a default changed
         in a later version reaches it too."""
 
@@ -781,7 +781,7 @@ class _Settings(SettingReader):
             self.settings.remove(setting_name)
             self._changed_here(setting_name)
 
-    def forget_default(self, setting_name):
+    def forget_default(self, setting_name: str) -> None:
         """Taken out of the file where that has it at its default, as older
         versions wrote it. Another player's own value stays."""
 
@@ -792,14 +792,14 @@ class _Settings(SettingReader):
             ):
                 self.settings.remove(setting_name)
 
-    def saved(self, setting):
+    def saved(self, setting: str) -> Any:
         """As the file has it now, another player's change with it."""
 
         with self._lock:
             self.settings.sync()
             return self._read(setting)
 
-    def take_on(self, setting, value):
+    def take_on(self, setting: str, value: object) -> None:
         """This player's from now on, the file left as it is: a value read
         there (`saved`)."""
 
@@ -807,22 +807,22 @@ class _Settings(SettingReader):
             if self._held is not None and setting in self._held:
                 self._held[setting] = value
 
-    def get_all(self):
+    def get_all(self) -> dict[str, Any]:
         return {k: self.get(k) for k in _default_settings}
 
-    def sync(self):
+    def sync(self) -> None:
         with self._lock:
             self.settings.sync()
 
-    def sync_get(self, setting):
+    def sync_get(self, setting: str) -> Any:
         self.sync()
         return self.get(setting)
 
     @property
-    def filename(self):
+    def filename(self) -> str:
         return self.settings.fileName()
 
-    def _parse_enum(self, setting_type, setting):
+    def _parse_enum(self, setting_type: type[Enum], setting: str) -> Any:
         setting_value = self.settings.value(setting)
 
         if isinstance(setting_value, str):
@@ -831,7 +831,7 @@ class _Settings(SettingReader):
 
         return _default_settings[setting]
 
-    def _parse_pydantic(self, setting_type, setting):
+    def _parse_pydantic(self, setting_type: type[BaseModel], setting: str) -> Any:
         setting_value = self.settings.value(setting)
 
         if isinstance(setting_value, str):
@@ -842,7 +842,9 @@ class _Settings(SettingReader):
 
         return _default_settings[setting]
 
-    def _parse_list(self, setting_type, setting):
+    def _parse_list(
+        self, setting_type: Callable[[list], RecentList], setting: str
+    ) -> RecentList:
         res_list = []
 
         self.settings.beginGroup(setting)
@@ -851,7 +853,7 @@ class _Settings(SettingReader):
 
         return setting_type(res_list)
 
-    def _parse_named_tuple(self, setting_type, setting):
+    def _parse_named_tuple(self, setting_type: Any, setting: str) -> Any:
         setting_value = self.settings.value(setting)
 
         if isinstance(setting_value, str):
@@ -862,7 +864,7 @@ class _Settings(SettingReader):
 
         return _default_settings[setting]
 
-    def _save_list(self, setting_name, setting_value):
+    def _save_list(self, setting_name: str, setting_value: RecentList) -> None:
         self.settings.remove(setting_name)
 
         if not setting_value:
@@ -873,7 +875,7 @@ class _Settings(SettingReader):
             self.settings.setValue(str(i), self._get_storage_value(item))
         self.settings.endGroup()
 
-    def _get_storage_value(self, setting_value):
+    def _get_storage_value(self, setting_value: object) -> Any:
         if isinstance(setting_value, Enum):
             return setting_value.value
 
@@ -917,20 +919,20 @@ def register(defaults: Mapping[str, Any]) -> Callable[[], None]:
 
     _default_settings.update(defaults)
 
-    def undo():
+    def undo() -> None:
         for key in defaults:
             del _default_settings[key]
 
     return undo
 
 
-def default_value(setting_name):
+def default_value(setting_name: str) -> Any:
     """What a setting is out of the box, on this system."""
 
     return _default_settings[setting_name]
 
 
-def has_default(setting_name) -> bool:
+def has_default(setting_name: str) -> bool:
     return setting_name in _default_settings
 
 

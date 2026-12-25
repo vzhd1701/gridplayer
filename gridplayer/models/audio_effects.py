@@ -15,7 +15,7 @@ and a preset (Video's new_video_effects); the bands are a video's own.
 """
 
 from enum import Enum
-from typing import Annotated
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -122,7 +122,7 @@ class AudioEffects(BaseModel):
             update={"eq_preset": EQ_CUSTOM, "eq_bands": tuple(bands)}
         )
 
-    def with_setting(self, name: str, value) -> "AudioEffects":
+    def with_setting(self, name: str, value: Any) -> "AudioEffects":
         """One of what a default for new videos sets, by its name here: a
         preset with its values."""
 

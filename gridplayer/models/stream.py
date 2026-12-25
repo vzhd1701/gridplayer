@@ -1,5 +1,5 @@
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from typing import Optional
 
@@ -7,7 +7,7 @@ from gridplayer.models.track_language import parse_preferences, pick_by_language
 
 
 class HashableDict(dict):
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash(frozenset(self.items()))
 
 
@@ -158,31 +158,31 @@ class Stream:
 
 
 class Streams:
-    def __init__(self, streams: dict[str, Stream] | None = None):
+    def __init__(self, streams: dict[str, Stream] | None = None) -> None:
         if streams:
             self.streams = HashableDict(streams)
         else:
             self.streams = HashableDict()
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash(self.streams)
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> Stream:
         return self.streams[key]
 
-    def __setitem__(self, key, value):
+    def __setitem__(self, key: str, value: Stream) -> None:
         self.streams[key] = value
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.streams)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         return iter(self.streams)
 
-    def __contains__(self, key):
+    def __contains__(self, key: object) -> bool:
         return key in self.streams
 
-    def __reversed__(self):
+    def __reversed__(self) -> Iterator[str]:
         return reversed(self.streams)
 
     def items(self) -> Iterable[tuple[str, Stream]]:

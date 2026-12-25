@@ -3,6 +3,7 @@ import math
 from abc import abstractmethod
 from contextlib import suppress
 from pathlib import Path
+from typing import cast
 
 from PyQt6.QtCore import (
     QElapsedTimer,
@@ -1602,7 +1603,8 @@ class VideoFrameBase(QWidget, metaclass=QABC):
             self._frame_size(),
             self._transform,
             self._view.aspect_ratio,
-            track.pixel_aspect if track is not None else 1,
+            # a Fraction, which counts like any float
+            cast("float", track.pixel_aspect) if track is not None else 1,
         )
 
     def _frame_size(self) -> tuple[int, int]:

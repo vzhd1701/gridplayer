@@ -1,7 +1,7 @@
 import logging
 from enum import Enum, auto
 from types import MappingProxyType
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from gridplayer.params import env
 
@@ -58,7 +58,9 @@ SUBTITLE_DELAY_STEP_MS = 100
 
 
 class AutoName(Enum):
-    def _generate_next_value_(name, start, count, last_values):
+    def _generate_next_value_(
+        name: str, start: int, count: int, last_values: list[Any]
+    ) -> str:
         return name.lower()
 
 
@@ -335,7 +337,7 @@ CROP_RATIO_PRESETS = (
 )
 
 
-def is_crop_unpicked(crop_ratio: str, crop) -> bool:
+def is_crop_unpicked(crop_ratio: str, crop: "VideoCrop") -> bool:
     """Cut to no shape picked and by no margins: to its list's shape,
     where it says one."""
 

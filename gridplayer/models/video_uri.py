@@ -14,7 +14,7 @@ def must_be_absolute(p: Path) -> Path:
     return p
 
 
-def parse_uri(uri: str, base_dir: Path | None = None):
+def parse_uri(uri: str, base_dir: Path | None = None) -> Path | str:
     if "://" in uri:
         return uri
 

@@ -10,7 +10,7 @@ IN_PATH = str | Path
 
 
 class RecentList(Generic[T]):
-    def __init__(self):
+    def __init__(self) -> None:
         self._list: list[T] = []
 
     def __bool__(self) -> bool:
@@ -19,7 +19,7 @@ class RecentList(Generic[T]):
     def __iter__(self) -> Iterator[T]:
         return iter(self._list)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self._list)
 
     def add(self, items: list[T]) -> None:
@@ -34,7 +34,7 @@ class RecentList(Generic[T]):
 
 
 class RecentListVideos(RecentList[VideoURI]):
-    def __init__(self, uris: list[VideoURI] | None = None):
+    def __init__(self, uris: list[VideoURI] | None = None) -> None:
         super().__init__()
 
         if not uris:
@@ -45,7 +45,7 @@ class RecentListVideos(RecentList[VideoURI]):
 
 
 class RecentListPlaylists(RecentList[Path]):
-    def __init__(self, paths: list[IN_PATH] | None = None):
+    def __init__(self, paths: list[IN_PATH] | None = None) -> None:
         super().__init__()
 
         if not paths:

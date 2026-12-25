@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+
 from pydantic import BaseModel, RootModel
 
 from gridplayer.params.static import GridTemplate
@@ -22,10 +24,10 @@ class OwnGridTemplates(RootModel):
 
     root: tuple[OwnGridTemplate, ...] = ()
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[OwnGridTemplate]:
         return iter(self.root)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.root)
 
     def __getitem__(self, index: int) -> OwnGridTemplate:

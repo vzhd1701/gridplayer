@@ -1,5 +1,5 @@
 from collections.abc import Callable, Iterable, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from gridplayer.models import setting_defaults
 from gridplayer.models.grid_state import GridState
@@ -11,7 +11,10 @@ from gridplayer.params.settings_bindings import (
 from gridplayer.setting_types import SettingReader
 from gridplayer.settings import Settings
 
-_INSTANCE = None
+if TYPE_CHECKING:
+    from gridplayer.models.playlist import Playlist
+
+_INSTANCE: "_PlaylistSettings | None" = None
 
 SAVE_ALL_KEY = "playlist/save_all_settings"
 
@@ -24,7 +27,7 @@ class _PlaylistSettings(SettingReader):
     and Settings() for the rest. Who listens is told when a value in effect
     has changed, not when it was only set again."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._overrides: dict = {}
         self._listeners: tuple[Listener, ...] = ()
         # each setting listened to, as it was when last told
@@ -38,11 +41,11 @@ class _PlaylistSettings(SettingReader):
     def is_overridden(self, key: str) -> bool:
         return key in self._overrides
 
-    def set(self, key: str, value) -> None:
+    def set(self, key: str, value: object) -> None:
         self._overrides[key] = value
         self.tell_changes([key])
 
-    def set_from_now_on(self, key: str, value) -> None:
+    def set_from_now_on(self, key: str, value: object) -> None:
         """For this playlist and those after it, as "Don't ask again" says:
         the setting, and the playlist's own value, if it has one."""
 
@@ -103,7 +106,7 @@ class _PlaylistSettings(SettingReader):
 
         return {key: self.get(key) for key in (*PLAYLIST_ATTRS, *VIDEO_DEFAULT_ATTRS)}
 
-    def keep_all(self, live) -> None:
+    def keep_all(self, live: GridState) -> None:
         """Every value the playlist's own, as it is now, the grid's as the
         grid is: what it saved, so that a change of a default reaches it no
         more than it reaches the file."""
@@ -117,7 +120,7 @@ class _PlaylistSettings(SettingReader):
     def playlist_kwargs(self) -> dict:
         return playlist_kwargs_from_overrides(self.kept())
 
-    def applied_grid_state(self, live):
+    def applied_grid_state(self, live: GridState) -> GridState:
         """Live values for overridden grid keys, Settings for the rest."""
         update = {}
         for key, attr in GRID_STATE_ATTR.items():
@@ -140,7 +143,7 @@ def PlaylistSettings() -> _PlaylistSettings:
 setting_defaults.read_in_effect_by(lambda name: PlaylistSettings().get(name))
 
 
-def overrides_from_playlist(playlist) -> dict:
+def overrides_from_playlist(playlist: "Playlist") -> dict:
     result = {}
     for key, attr in PLAYLIST_ATTRS.items():
         value = getattr(playlist, attr)
@@ -170,7 +173,7 @@ def playlist_kwargs_from_overrides(overrides: dict) -> dict:
     return kwargs
 
 
-def grid_values_from_state(grid_state) -> dict:
+def grid_values_from_state(grid_state: GridState) -> dict:
     return {key: getattr(grid_state, attr) for key, attr in GRID_STATE_ATTR.items()}
 
 
@@ -178,14 +181,14 @@ def grid_defaults() -> dict:
     return {key: Settings().get(key) for key in GRID_STATE_ATTR}
 
 
-def grid_overrides_from_state(grid_state) -> dict:
+def grid_overrides_from_state(grid_state: GridState) -> dict:
     """Keys the file actually stored, even when they match today's Settings."""
     live = grid_values_from_state(grid_state)
     explicit = grid_state.model_fields_set
     return {key: live[key] for key, attr in GRID_STATE_ATTR.items() if attr in explicit}
 
 
-def grid_state_for_dump(live) -> GridState:
+def grid_state_for_dump(live: GridState) -> GridState:
     """GridState for the playlist file dump.
 
     Only session-overridden grid attrs are explicit; inherited attrs are left

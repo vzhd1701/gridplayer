@@ -147,10 +147,10 @@ ignore = [
 "tests/*" = ["ANN"]
 # the layers whose types are not all written yet: one done is taken out, and
 # none is put back
-"gridplayer/params/*" = ["ANN"]
-"gridplayer/models/*" = ["ANN"]
-"gridplayer/settings.py" = ["ANN"]
-"gridplayer/playlist_settings.py" = ["ANN"]
+"gridplayer/params/actions/*" = ["ANN"]
+"gridplayer/params/settings_fields/*" = ["ANN"]
+"gridplayer/params/keymap.py" = ["ANN"]
+"gridplayer/params/theme.py" = ["ANN"]
 "gridplayer/utils/*" = ["ANN"]
 "gridplayer/multiprocess/*" = ["ANN"]
 "gridplayer/drivers/*" = ["ANN"]

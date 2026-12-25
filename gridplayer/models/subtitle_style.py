@@ -9,7 +9,7 @@ them.
 The defaults are VLC's own look (params/subtitle_style.py).
 """
 
-from typing import Annotated
+from typing import Annotated, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
@@ -59,14 +59,14 @@ class SubtitleStyle(BaseModel):
 
     @field_validator("size", "margin", mode="before")
     @classmethod
-    def _held_to_range(cls, value, info: ValidationInfo):
+    def _held_to_range(cls, value: object, info: ValidationInfo) -> object:
         if not isinstance(value, int) or isinstance(value, bool):
             return value
 
         least, most = {
             "size": (SIZE_MIN, SIZE_MAX),
             "margin": (MARGIN_MIN, MARGIN_MAX),
-        }[info.field_name]
+        }[cast("str", info.field_name)]  # None only outside of a field
 
         return min(max(value, least), most)
 
@@ -74,11 +74,12 @@ class SubtitleStyle(BaseModel):
         "color", "outline_color", "shadow_color", "background_color", mode="before"
     )
     @classmethod
-    def _known_color(cls, value, info: ValidationInfo) -> str:
+    def _known_color(cls, value: object, info: ValidationInfo) -> str:
         digits = hex_digits(value) if isinstance(value, str) else None
 
         if digits is None:
-            return cls.model_fields[info.field_name].default
+            # (its name is None only outside of a field)
+            return cls.model_fields[cast("str", info.field_name)].default
 
         return f"#{digits.lower()}"
 
@@ -87,7 +88,7 @@ class SubtitleStyle(BaseModel):
 STYLE_FIELDS = {name: f"subtitle_{name}" for name in SubtitleStyle.model_fields}
 
 
-def style_of(video) -> SubtitleStyle:
+def style_of(video: object) -> SubtitleStyle:
     """A video's style, from its fields."""
 
     return SubtitleStyle(
@@ -101,7 +102,7 @@ def style_fields(style: SubtitleStyle) -> dict:
     return {field: getattr(style, name) for name, field in STYLE_FIELDS.items()}
 
 
-def put_style(video, style: SubtitleStyle):
+def put_style(video: object, style: SubtitleStyle) -> None:
     """A style into a video's fields."""
 
     for field, value in style_fields(style).items():

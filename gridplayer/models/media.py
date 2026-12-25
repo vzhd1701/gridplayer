@@ -28,7 +28,7 @@ class MediaTrack:
     description: str | None
 
     @property
-    def codec_info(self):
+    def codec_info(self) -> str:
         info = [self.codec]
 
         if self.bitrate:
@@ -37,7 +37,7 @@ class MediaTrack:
         return ", ".join(info)
 
     @property
-    def info(self):
+    def info(self) -> str:
         info = [self.codec_info]
 
         if self.language and self.description:
@@ -99,7 +99,7 @@ class VideoTrack(MediaTrack):
         return self.orientation != VideoTransform.NONE
 
     @property
-    def codec_info(self):
+    def codec_info(self) -> str:
         info = [self.codec]
 
         if all(self.video_dimensions):
@@ -120,7 +120,7 @@ class AudioTrack(MediaTrack):
     rate: int
 
     @property
-    def codec_info(self):
+    def codec_info(self) -> str:
         info = [self.codec]
 
         if self.channels:
@@ -149,7 +149,7 @@ class SubtitleTrack(MediaTrack):
     file: Path | None = None
 
     @property
-    def codec_info(self):
+    def codec_info(self) -> str:
         info = [self.codec]
 
         if self.encoding:
@@ -213,19 +213,19 @@ class Media:
         return not self.video_tracks or self.cur_video_track_id == DISABLED_TRACK
 
     @property
-    def cur_video_track(self):
+    def cur_video_track(self) -> VideoTrack | None:
         if self.cur_video_track_id in NO_TRACK:
             return None
         return self.video_tracks[self.cur_video_track_id]
 
     @property
-    def cur_audio_track(self):
+    def cur_audio_track(self) -> AudioTrack | None:
         if self.cur_audio_track_id in NO_TRACK:
             return None
         return self.audio_tracks[self.cur_audio_track_id]
 
     @property
-    def cur_subtitle_track(self):
+    def cur_subtitle_track(self) -> SubtitleTrack | None:
         if self.cur_subtitle_track_id in NO_TRACK:
             return None
         return self.subtitle_tracks.get(self.cur_subtitle_track_id)
@@ -329,7 +329,7 @@ class MediaInput:
         return self._initial_seek_ms
 
     @initial_time.setter
-    def initial_time(self, initial_seek_ms: int):
+    def initial_time(self, initial_seek_ms: int) -> None:
         self._initial_seek_ms = initial_seek_ms
 
     def _get_random_position(self) -> int:

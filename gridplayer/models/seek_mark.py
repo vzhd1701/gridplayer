@@ -7,6 +7,7 @@ look of its own.
 """
 
 from bisect import bisect_right
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum, auto
 
@@ -33,7 +34,9 @@ class SeekMark:
     color: str | None = None
 
 
-def chapter_at(marks, time_ms: int, length: int) -> tuple[SeekMark, int, int] | None:
+def chapter_at(
+    marks: Iterable[SeekMark], time_ms: int, length: int
+) -> tuple[SeekMark, int, int] | None:
     """The chapter a time falls in, with where it starts and ends.
 
     None before the first chapter starts, which is no chapter's.
@@ -53,7 +56,9 @@ def chapter_at(marks, time_ms: int, length: int) -> tuple[SeekMark, int, int] | 
     return chapters[index], starts[index], end_ms
 
 
-def segments_at(marks, time_ms: int, near_ms: int = 0) -> list[SeekMark]:
+def segments_at(
+    marks: Iterable[SeekMark], time_ms: int, near_ms: int = 0
+) -> list[SeekMark]:
     """The segments a time falls in, and the highlights within near_ms of it.
 
     First to start first. A highlight has no length for a time to fall in,

@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+
 from pydantic import RootModel, field_serializer
 
 from gridplayer.params.static import OverlayPart
@@ -12,7 +14,7 @@ class OverlayParts(RootModel):
     def __contains__(self, part: OverlayPart) -> bool:
         return part in self.root
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[OverlayPart]:
         # those on, as a settings form takes them (see FlagsField)
         return iter(self.root)
 

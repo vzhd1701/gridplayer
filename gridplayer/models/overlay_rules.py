@@ -5,6 +5,7 @@ from the playlist's settings, see VideoBlocksManager.apply_overlay_settings.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from gridplayer.params.static import OverlayMark, OverlayPart, OverlayShow
 
@@ -53,7 +54,7 @@ class OverlayRules:
     is_border: bool = True
 
     @classmethod
-    def from_settings(cls, get: Callable[[str], object]) -> "OverlayRules":
+    def from_settings(cls, get: Callable[[str], Any]) -> "OverlayRules":
         return cls(
             show=get("playlist/overlay_show"),
             delay_ms=(

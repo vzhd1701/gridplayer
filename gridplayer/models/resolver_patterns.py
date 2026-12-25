@@ -1,5 +1,6 @@
 import logging
 import re
+from collections.abc import Iterator
 from enum import auto
 from fnmatch import fnmatchcase
 from urllib.parse import urlparse
@@ -87,7 +88,7 @@ class ResolverPattern(BaseModel):
     # a resolver's id, as utils/url_resolve/resolvers.py has them
     resolver: str
 
-    def is_match(self, url: str):
+    def is_match(self, url: str) -> bool:
         if self.pattern.strip() == "":
             return False
 
@@ -146,10 +147,10 @@ class ResolverPattern(BaseModel):
 class ResolverPatterns(RootModel):
     root: list[ResolverPattern]
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[ResolverPattern]:
         return iter(self.root)
 
-    def __getitem__(self, item):
+    def __getitem__(self, item: int) -> ResolverPattern:
         return self.root[item]
 
     def get_resolver(self, url: str) -> str | None:

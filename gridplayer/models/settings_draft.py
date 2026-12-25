@@ -49,13 +49,15 @@ class FieldDraft:
             self.intent is EditIntent.UNCHANGED and self.original_override
         )
 
-    def edit(self):
+    def edit(self) -> None:
         self.intent = EditIntent.SET
 
-    def reset(self, displayed):
+    def reset(self, displayed: object) -> None:
         self.intent = ResetIntent(displayed)
 
-    def value_for_save(self, displayed, default, *, preserve_original: bool = True):
+    def value_for_save(
+        self, displayed: object, default: object, *, preserve_original: bool = True
+    ) -> object:
         if isinstance(self.intent, ResetIntent) and displayed == self.intent.displayed:
             return default
         if (
@@ -68,8 +70,8 @@ class FieldDraft:
 
     def result(
         self,
-        value,
-        default,
+        value: object,
+        default: object,
         mode: SettingsMode,
     ) -> SetValue | ResetValue:
         if mode is SettingsMode.OVERRIDES:

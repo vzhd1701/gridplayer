@@ -8,8 +8,18 @@ compared until it has all been reduced to one form.
 """
 
 import re
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any, Protocol, TypeVar
 
 from pycountry import languages
+
+T = TypeVar("T")
+
+
+class _Spoken(Protocol):
+    @property
+    def language(self) -> str | None: ...
+
 
 # what a source says when it has no language to report, which must never
 # satisfy a preference: an untagged track is not a track in any language
@@ -78,8 +88,8 @@ def language_name(tag: str | None) -> str | None:
 
 
 def pick_by_language(
-    preferences: tuple[str, ...], candidates: list[tuple[object, str | None]]
-) -> object | None:
+    preferences: tuple[str, ...], candidates: Iterable[tuple[T, str | None]]
+) -> T | None:
     """Choose the candidate the user would have picked themselves.
 
     Candidates are (key, language tag) pairs in the order the source
@@ -103,7 +113,7 @@ def pick_by_language(
     return None
 
 
-def pick_track(preferences: str, tracks: dict) -> object | None:
+def pick_track(preferences: str, tracks: Mapping[T, _Spoken]) -> T | None:
     """Choose a track out of a map of them, by the languages asked for.
 
     Tracks are anything with a ``language``: the ones libVLC found in a
@@ -116,10 +126,13 @@ def pick_track(preferences: str, tracks: dict) -> object | None:
     )
 
 
-def _index(candidates, key) -> dict:
+def _index(
+    candidates: Iterable[tuple[T, str | None]],
+    key: Callable[[str | None], str | None],
+) -> dict[str, T]:
     """Map each spelling to the first candidate that answers to it."""
 
-    index = {}
+    index: dict[str, T] = {}
 
     for candidate_key, tag in candidates:
         tag_key = key(tag)
@@ -130,7 +143,7 @@ def _index(candidates, key) -> dict:
     return index
 
 
-def _lookup(code: str):
+def _lookup(code: str) -> Any:
     """Find a language by any of the codes it is known by.
 
     pycountry's own ``lookup`` searches names as well, which makes it

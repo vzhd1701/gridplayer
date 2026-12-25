@@ -1,5 +1,8 @@
 """A track picked by its number, where nothing steadier names it."""
 
+from collections.abc import Iterable
+from typing import Self
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -15,7 +18,7 @@ class TrackNumber(BaseModel):
     position: int | None = None
 
     @classmethod
-    def of(cls, track_id: int, tracks):
+    def of(cls, track_id: int, tracks: Iterable[int]) -> Self:
         """For this one of these tracks, which may not be listed yet."""
 
         track_ids = list(tracks)
@@ -25,7 +28,7 @@ class TrackNumber(BaseModel):
             position=track_ids.index(track_id) if track_id in track_ids else None,
         )
 
-    def track_in(self, tracks) -> int | None:
+    def track_in(self, tracks: Iterable[int]) -> int | None:
         """Which of these tracks this names, None if it's not one of them."""
 
         track_ids = list(tracks)

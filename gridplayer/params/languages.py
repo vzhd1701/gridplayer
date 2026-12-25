@@ -20,11 +20,11 @@ class Language(NamedTuple):
     ai: int = 0
 
     @property
-    def author_names(self):
+    def author_names(self) -> list[str]:
         return [author.name for author in self.authors]
 
     @property
-    def author_links(self):
+    def author_links(self) -> list[str]:
         return [f'<a href="{a.url}">{a.name}</a>' for a in self.authors]
 
     @property
@@ -36,7 +36,7 @@ class Language(NamedTuple):
         return QLocale(self.code).nativeCountryName().title()
 
     @property
-    def icon_path(self):
+    def icon_path(self) -> str:
         icons_dir = env.RESOURCES_DIR / "icons"
         return str(icons_dir / f"flag_{self.code}.svg")
 

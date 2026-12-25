@@ -8,6 +8,7 @@ a reload -- a stream renumbers its tracks, a file keeps its name -- so which
 key it is says what was meant.
 """
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -84,7 +85,7 @@ AudioSelection = Annotated[
 ]
 
 
-def track_of_file(selection: AudioExternal, from_file) -> int | None:
+def track_of_file(selection: AudioExternal, from_file: Sequence[int]) -> int | None:
     """Which of the tracks a file brought this choice names.
 
     The first of them where it names one that is not there: a file holding

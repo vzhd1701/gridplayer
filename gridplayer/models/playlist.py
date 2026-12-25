@@ -1,7 +1,9 @@
 import json
 import logging
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Annotated, Any, NoReturn
+from uuid import UUID
 
 from pydantic import (
     BaseModel,
@@ -655,7 +657,7 @@ def saved_list_bytes(media_list: MediaList, sample: int = 200) -> int:
 
     picked = items[:: max(1, len(items) // sample)][:sample]
 
-    def written(some) -> int:
+    def written(some: Sequence[ListItem]) -> int:
         kept = media_list.model_copy(update={"is_linked": False, "items": some})
         return len(Playlist(lists=[kept]).dumps().encode("utf-8"))
 
@@ -664,7 +666,7 @@ def saved_list_bytes(media_list: MediaList, sample: int = 200) -> int:
     return int(per_item * len(items))
 
 
-def _playing_on_lists(videos) -> dict:
+def _playing_on_lists(videos: Iterable[Video]) -> dict[UUID, set[str]]:
     """The files and links the cells play, by uri_key, by the lists they
     play them from."""
 
@@ -677,7 +679,7 @@ def _playing_on_lists(videos) -> dict:
     return playing
 
 
-def _parsed_video_uri(video_args: dict, base_dir: Path | None):
+def _parsed_video_uri(video_args: dict, base_dir: Path | None) -> Path | str:
     """A video's file or link; for a cell waiting for a folder to be read,
     the folder by its path as text, as it waits for it."""
 
@@ -835,7 +837,7 @@ def _item_data(
     return data
 
 
-def _without_defaults(data: dict, **defaults) -> dict:
+def _without_defaults(data: dict, **defaults: object) -> dict:
     """What is said only where it is not the usual, as most items are."""
 
     return {
@@ -958,7 +960,11 @@ def _bookmarks(bookmarks_in: list, left_out: LeftOut, name: str) -> list[Bookmar
 
 
 def _dump_external_files(
-    video_data: dict, key: str, files, relative: bool, base_dir: Path | None
+    video_data: dict,
+    key: str,
+    files: Sequence[Path],
+    relative: bool,
+    base_dir: Path | None,
 ) -> None:
     """Write files kept beside a video the way the video itself is written.
 

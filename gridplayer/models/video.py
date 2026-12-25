@@ -67,7 +67,7 @@ _LEGACY_END_ACTION = {
 }
 
 
-def migrate_end_action(value):
+def migrate_end_action(value: Any) -> Any:
     if isinstance(value, str):
         return _LEGACY_END_ACTION.get(value, value)
     return value
@@ -159,7 +159,7 @@ def _audio_selection_from_legacy(data: dict) -> dict | None:
     return {"kind": "preferred"}
 
 
-def _playback_state_from_legacy(data: dict):
+def _playback_state_from_legacy(data: dict) -> VideoInitialState | None:
     if data.get("is_stopped"):
         return VideoInitialState.STOPPED
     if "is_paused" in data:
@@ -461,15 +461,15 @@ class Video(BaseModel):
         return str(self.uri)
 
     @property
-    def is_local_file(self):
+    def is_local_file(self) -> bool:
         return isinstance(self.uri, Path) and self.uri.is_absolute()
 
     @property
-    def is_http_url(self):
+    def is_http_url(self) -> bool:
         return is_http_url(self.uri)
 
 
-def is_http_url(uri) -> bool:
+def is_http_url(uri: object) -> bool:
     """A link to resolve: one of the web, not a file or a stream such as
     RTSP that the player opens itself."""
 

@@ -62,7 +62,9 @@ def resolve_device_id(
     return _found_by_name(device, available)
 
 
-def _found_by_name(device: AudioDevice, available: tuple[AudioDevice, ...]):
+def _found_by_name(
+    device: AudioDevice, available: tuple[AudioDevice, ...]
+) -> str | None:
     """The same device under an id it did not have the last time.
 
     Which is what changing the output module does to every id at once,

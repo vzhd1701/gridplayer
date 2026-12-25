@@ -11,6 +11,7 @@ to begin; subtitles are off until someone asks for them, and every video
 begins on ``SubtitleDisabled``.
 """
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -110,7 +111,7 @@ SubtitleSelection = Annotated[
 ]
 
 
-def track_of_file(selection: SubtitleExternal, from_file) -> int | None:
+def track_of_file(selection: SubtitleExternal, from_file: Sequence[int]) -> int | None:
     """Which of the tracks a file brought this choice names.
 
     The first of them where it names one that is not there: a file holding

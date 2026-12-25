@@ -281,7 +281,7 @@ class VideoDriverMpv(VideoDriverBase):
         self._is_load_reported = False
         # what the decoder says of the picture, which can come before the load
         # has been reported, when the frame has no tracks to put it on yet
-        self._video_size: tuple[int, int, object] | None = None
+        self._video_size: tuple[int, int, tuple[int, int] | None] | None = None
         # where it is, or where it was last sent: what mpv counts a seek by so
         # much from
         self._time_ms: int | None = None
@@ -449,7 +449,9 @@ class VideoDriverMpv(VideoDriverBase):
         self._rejoin_timeout.stop()
         self._report_load()
 
-    def _on_video_size(self, width: int, height: int, sar) -> None:
+    def _on_video_size(
+        self, width: int, height: int, sar: tuple[int, int] | None
+    ) -> None:
         self._video_size = (width, height, sar)
 
         if self._is_load_reported:

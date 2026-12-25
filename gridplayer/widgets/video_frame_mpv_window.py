@@ -89,7 +89,9 @@ class VideoDriverMpvWindow(VideoDriverMpv):
         # nothing on a render thread to let go of first
         player.on_render_context_gone()
 
-    def _on_video_size(self, width: int, height: int, sar) -> None:
+    def _on_video_size(
+        self, width: int, height: int, sar: tuple[int, int] | None
+    ) -> None:
         super()._on_video_size(width, height, sar)
 
         # what it draws once it knows the picture: Stage 14.3 waits for it

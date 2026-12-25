@@ -1,3 +1,5 @@
+from collections.abc import Iterator
+
 from pydantic import RootModel, field_serializer
 
 from gridplayer.params.static import TileSnap
@@ -12,7 +14,7 @@ class TileSnaps(RootModel):
     def __contains__(self, snap: TileSnap) -> bool:
         return snap in self.root
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[TileSnap]:
         # those on, as a settings form takes them (see FlagsField)
         return iter(self.root)
 

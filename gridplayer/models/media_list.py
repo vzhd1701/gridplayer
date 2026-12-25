@@ -11,7 +11,7 @@ import logging
 import threading
 import weakref
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from pydantic import (
@@ -32,6 +32,9 @@ from gridplayer.params.static import (
     ListUpdate,
     VideoEndAction,
 )
+
+if TYPE_CHECKING:
+    from gridplayer.models.video import Video
 
 
 def uri_key(uri: Path | str) -> str:
@@ -352,7 +355,7 @@ def file_name_of(path: Path) -> str:
     return path.name
 
 
-def item_of_video(video) -> ListItem:
+def item_of_video(video: "Video") -> ListItem:
     """A cell's video as an item of a list: what it is called, and what
     it is fetched with."""
 
