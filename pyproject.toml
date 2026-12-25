@@ -94,6 +94,7 @@ select = [
     #"PL",   # pylint
     #"C90",  # maccabe
 
+    "ANN",  # flake8-annotations: each function has its types written
     "B",    # flake8-bugbear
     "C4",   # flake8-comprehensions
     ##"COM",  # flake8-commas
@@ -133,6 +134,7 @@ select = [
     "YTT",  # flake8-2020
 ]
 ignore = [
+    "ANN401",   # `Any`, where anything really is taken
     "B904",     # raise from
     "B905",     # `zip()` without an explicit `strict=` parameter
     "E501",     # Line too long
@@ -142,6 +144,25 @@ ignore = [
 
 [tool.ruff.lint.extend-per-file-ignores]
 "__main__.py" = ["E402"]
+"tests/*" = ["ANN"]
+# the layers whose types are not all written yet: one done is taken out, and
+# none is put back
+"gridplayer/params/*" = ["ANN"]
+"gridplayer/models/*" = ["ANN"]
+"gridplayer/settings.py" = ["ANN"]
+"gridplayer/playlist_settings.py" = ["ANN"]
+"gridplayer/utils/*" = ["ANN"]
+"gridplayer/multiprocess/*" = ["ANN"]
+"gridplayer/drivers/*" = ["ANN"]
+"gridplayer/mpv_player/*" = ["ANN"]
+"gridplayer/vlc_player/*" = ["ANN"]
+"gridplayer/video_libs/*" = ["ANN"]
+"gridplayer/widgets/*" = ["ANN"]
+"gridplayer/dialogs/*" = ["ANN"]
+"gridplayer/player/*" = ["ANN"]
+"gridplayer/plugin_api.py" = ["ANN"]
+"gridplayer/plugins/*" = ["ANN"]
+"gridplayer/main/*" = ["ANN"]
 "tests/real_app/bench/*" = ["PTH", "PERF"]
 
 [tool.ty]
@@ -153,18 +174,20 @@ baseline = "ty-baseline.json"
 # the same diagnostics on every system: no platform assumed, and the
 # packages installed on one system only taken as Any
 python-platform = "all"
+# PyQt6's types with their mistakes put right, made on each machine: just typing-qt
+extra-paths = ["typings"]
 
 [tool.ty.analysis]
 replace-imports-with-any = ["objc", "Foundation", "AppKit", "jeepney.**", "winrt.**"]
 
-[tool.ty.rules]
-# PyQt6 6.12's stubs give pyqtSignal's `arguments` no default, so each
-# signal declared would be one
-missing-argument = "ignore"
-
 [tool.ty.src]
-# vlc.py and mpv.py are vendored
-exclude = ["tests", "gridplayer/vlc_player/vlc.py", "gridplayer/mpv_player/mpv.py"]
+# vlc.py and mpv.py are vendored, typings are others' files
+exclude = [
+    "tests",
+    "typings",
+    "gridplayer/vlc_player/vlc.py",
+    "gridplayer/mpv_player/mpv.py",
+]
 
 [tool.rumdl]
 # MD076: a list may be tight with a spaced item in it, as the docs have them

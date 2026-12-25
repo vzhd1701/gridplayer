@@ -24,6 +24,7 @@ GridPlayer is a cross-platform PyQt6 desktop app for playing multiple videos sid
 
 ```bash
 uv sync
+just typing-qt  # once, for ty
 uv run gridplayer
 uv run pytest
 uv run ruff check .
@@ -36,6 +37,25 @@ ty checks against `ty-baseline.json`, what was wrong already: only a
 diagnostic not in it fails. It is kept out of git; without one, ty shows
 every diagnostic. Don't regenerate it to let a new one in; after fixing some,
 regenerate it with `uv run ty check --update-baseline`.
+
+Types are being written layer by layer, from the bottom, until every function
+has them and ty needs no baseline. ruff refuses a function without them (`ANN`),
+but in the layers listed in `pyproject.toml`: one that is done is taken off the
+list, and none is put back.
+
+* `typings/` has PyQt6's types with their mistakes put right, made by
+  `just typing-qt` on each machine, again after PyQt6 is updated. Where it says
+  that Qt may give None and it never does, a line in
+  `scripts/type_safety/qt_typings.py` is the answer, not a check in the app; and
+  only where Qt's documentation or source says so.
+* `gridplayer/setting_types.py` gives `Settings().get("...")` its type by the
+  name: made by `just typing-settings`, after adding, removing or renaming a
+  setting. A name put together at run time gives `Any`.
+* Writing types is a commit of its own, that changes nothing else:
+  `just typing-same-code` says whether it does. What ty then finds wrong is fixed in the
+  next one.
+* `Any` only where anything really is taken; a `cast` or a `ty: ignore` says why
+  beside it.
 
 `importlinter.toml` sets the app's layers, top to bottom: a module imports
 only from its own layer and those under it. None is let off: never add an

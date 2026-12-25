@@ -90,11 +90,12 @@ from gridplayer.params.static import (
     YtdlpChannel,
 )
 from gridplayer.params.subtitle_encodings import DEFAULT_ENCODING
+from gridplayer.setting_types import SettingReader
 
 SETTINGS = None
 
 
-_default_settings = {
+_default_settings: dict[str, Any] = {
     "player/video_driver": VideoDriver.MPV_HW,
     "player/video_driver_players": 4,
     "player/mpv_skip_frames": False,
@@ -437,7 +438,7 @@ SHARED_SETTINGS = frozenset(
 )
 
 
-class _Settings:
+class _Settings(SettingReader):
     """The settings, saved in a file all the players open at once share.
 
     QSettings reads the file again whenever it saves to it, and so has what
@@ -715,7 +716,7 @@ class _Settings:
                 if key not in SHARED_SETTINGS
             }
 
-    def get(self, setting):
+    def _value(self, setting: str) -> Any:
         with self._lock:
             if self._held is not None and setting in self._held:
                 return self._held[setting]
@@ -896,7 +897,7 @@ if hasattr(os, "register_at_fork"):
     )
 
 
-def Settings():
+def Settings() -> _Settings:
     global SETTINGS
 
     if not SETTINGS:

@@ -31,6 +31,7 @@ layers = [
     "gridplayer.utils",
     "gridplayer.playlist_settings",
     "gridplayer.settings",
+    "gridplayer.setting_types",
     "gridplayer.models",
     # plain constants
     "gridplayer.params.static : gridplayer.params.action_ids : gridplayer.params.app_dir : gridplayer.params.env : gridplayer.params.extensions : gridplayer.params.languages : gridplayer.params.languages_contrib : gridplayer.params.languages_progress : gridplayer.params.subtitle_encodings : gridplayer.params.settings_bindings : gridplayer.params.subtitle_style",

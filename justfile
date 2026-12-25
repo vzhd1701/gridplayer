@@ -81,6 +81,18 @@ test-real-app:
 wiring:
     uv run python scripts/wiring.py
 
+# PyQt6's types put right for ty: once on each machine, and after PyQt6 is updated
+typing-qt:
+    uv run python scripts/type_safety/qt_typings.py
+
+# the type of each setting by its name, after adding or renaming one
+typing-settings:
+    uv run python scripts/type_safety/setting_types.py
+
+# whether only types were written since a commit, the last one if none is given
+typing-same-code commit="HEAD":
+    uv run python scripts/type_safety/same_code.py {{commit}}
+
 # the clips the screenshots show, into build/screenshot-media
 screenshots-clips:
     ./scripts/screenshots/get_clips.sh

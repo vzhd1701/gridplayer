@@ -3,10 +3,8 @@ it, and the waiting for it, are dealt with here."""
 
 import time
 from collections.abc import Callable
-from typing import cast
 
 from PyQt6.QtCore import QMimeData, QObject, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QClipboard
 from PyQt6.QtWidgets import QApplication
 
 # some programs copy in a few goes, and are told of at each
@@ -38,7 +36,7 @@ class CopiedReader(QObject):
         super().__init__(parent)
 
         self._is_wanted = is_wanted
-        self._clipboard = cast("QClipboard", QApplication.clipboard())
+        self._clipboard = QApplication.clipboard()
         self._came_back_at = 0.0
         self._heard_at = 0.0
 

@@ -14,3 +14,6 @@ dist/
 
 # ty's baseline, kept on this machine only (uv run ty check --update-baseline)
 ty-baseline.json
+
+# PyQt6's types put right for ty, made on each machine (just typing-qt)
+typings/

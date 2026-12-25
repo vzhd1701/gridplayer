@@ -1,4 +1,5 @@
 from collections.abc import Callable, Iterable, Sequence
+from typing import Any
 
 from gridplayer.models import setting_defaults
 from gridplayer.models.grid_state import GridState
@@ -7,6 +8,7 @@ from gridplayer.params.settings_bindings import (
     PLAYLIST_ATTRS,
     VIDEO_DEFAULT_ATTRS,
 )
+from gridplayer.setting_types import SettingReader
 from gridplayer.settings import Settings
 
 _INSTANCE = None
@@ -17,7 +19,7 @@ SAVE_ALL_KEY = "playlist/save_all_settings"
 Listener = tuple[frozenset[str], Callable[[], object]]
 
 
-class _PlaylistSettings:
+class _PlaylistSettings(SettingReader):
     """The settings as they are in effect: the open playlist's own values,
     and Settings() for the rest. Who listens is told when a value in effect
     has changed, not when it was only set again."""
@@ -28,10 +30,10 @@ class _PlaylistSettings:
         # each setting listened to, as it was when last told
         self._told: dict[str, object] = {}
 
-    def get(self, key: str):
-        if key in self._overrides:
-            return self._overrides[key]
-        return Settings().get(key)
+    def _value(self, setting: str) -> Any:
+        if setting in self._overrides:
+            return self._overrides[setting]
+        return Settings().get(setting)
 
     def is_overridden(self, key: str) -> bool:
         return key in self._overrides

@@ -18,7 +18,7 @@ from gridplayer.utils.single_instance import is_delegated_to_primary
 from gridplayer.utils.ytdlp_runtime import install_hook as install_ytdlp_hook
 
 
-def main():
+def main() -> None:
     # before any thread
     if env.IS_LINUX:
         limit_malloc_arenas()
@@ -63,7 +63,7 @@ def main():
     sys.exit(ret)
 
 
-def exit_if_delegated():
+def exit_if_delegated() -> None:
     if Settings().get("player/one_instance") and is_delegated_to_primary(sys.argv):
         sys.exit(0)
 
