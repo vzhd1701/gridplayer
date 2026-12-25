@@ -69,26 +69,25 @@ def map_boxes(
     width, height = window
     aspect = height / width if width > 0 and height > 0 else 9 / 16
 
-    shown = [place for place in places if place.rect is not None]
+    rects = [place.rect for place in places if place.rect is not None]
 
     if not places:
         return [], aspect
 
-    if len(shown) < len(places):
+    if len(rects) < len(places):
+        shown = [place for place in places if place.rect is not None]
         return _even_grid(places, shown), aspect
 
     boxes = []
-    for index, place in enumerate(places):
-        x, y, w, h = place.rect
+    for index, (place, (x, y, w, h)) in enumerate(zip(places, rects, strict=True)):
         rect = _at_least((x / width, y / height, w / width, h / height))
-        above = [other.rect for other in places[index + 1 :]]
 
         boxes.append(
             MapBox(
                 place.video_id,
                 place.number,
                 rect,
-                is_under=_is_covered(place.rect, above),
+                is_under=_is_covered((x, y, w, h), rects[index + 1 :]),
             )
         )
 

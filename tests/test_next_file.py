@@ -520,6 +520,17 @@ class TestShuffleBag:
         assert bag.previous(exists=_exists) == played[0]
         assert bag.previous(exists=_exists) == files[2]
 
+    def test_one_taken_off_the_list_is_no_more_to_come(self):
+        bag = _bag()
+        bag.sync(1, [10, 20], 10)
+        assert bag.next(exists=_exists) == 20
+
+        # the one playing is on the list no more
+        bag.sync(1, [10, 20], None)
+
+        assert bag.previous(exists=_exists) == 20
+        assert bag.is_round_over
+
     def test_another_folder_starts_a_new_order(self):
         files = _files(3)
         bag = _bag()

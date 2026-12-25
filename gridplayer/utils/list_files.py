@@ -603,8 +603,8 @@ def _seconds_ms(seconds_txt: str | None) -> int | None:
     """A length in seconds as lists write it, -1 for none or for live."""
 
     try:
-        seconds = float(seconds_txt)
-    except (TypeError, ValueError):
+        seconds = float(seconds_txt or "")
+    except ValueError:
         return None
 
     if seconds <= 0:
@@ -615,8 +615,8 @@ def _seconds_ms(seconds_txt: str | None) -> int | None:
 
 def _int_or_none(value_txt: str | None) -> int | None:
     try:
-        value = int(value_txt.strip())
-    except (AttributeError, ValueError):
+        value = int(value_txt or "")
+    except ValueError:
         return None
 
     return value if value > 0 else None

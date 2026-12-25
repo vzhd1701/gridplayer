@@ -51,6 +51,9 @@ def is_due(
     and nothing kept of it.
     """
 
+    if media_list.source is None:
+        return False
+
     if is_loading and (not has_copy or media_list.source.kind != ListSourceKind.URL):
         return True
 

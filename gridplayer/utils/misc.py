@@ -18,8 +18,11 @@ def force_terminate_resource_tracker() -> None:
     # kill resource_tracker first so it won't complain about leaked resources
     from multiprocessing.resource_tracker import _resource_tracker
 
-    if _resource_tracker._pid is not None:
-        os.kill(_resource_tracker._pid, signal.SIGKILL)
+    # (its own, which its types leave out)
+    pid = _resource_tracker._pid  # ty: ignore[missing-attribute]
+
+    if pid is not None:
+        os.kill(pid, signal.SIGKILL)
 
 
 def force_terminate_children() -> None:

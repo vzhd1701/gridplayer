@@ -625,6 +625,10 @@ def calc_selection_zoom(
 
     zoomed = view._replace(scale=scale)
     zoomed_fit = _Fit.of(frame_size, pane_size, zoomed, transform, pixel_aspect)
+
+    if zoomed_fit is None:
+        return None
+
     anchor_x, anchor_y = _ANCHOR_POSITIONS[view.anchor]
 
     # the selection's middle, kept at the pane's: the point is in frame

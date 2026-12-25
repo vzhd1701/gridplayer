@@ -1510,6 +1510,10 @@ class TestWhenDue:
 
         return is_due(media_list, has_copy, is_loading, mode, NOW)
 
+    def test_never_with_nothing_to_read_it_from(self):
+        assert not self._due(ListUpdate.ON_LOAD, source=None)
+        assert not self._due(ListUpdate.HOURLY, has_copy=False, source=None)
+
     def test_on_load_each_time_it_is_loaded(self):
         assert self._due(ListUpdate.ON_LOAD, read_ago=60)
 

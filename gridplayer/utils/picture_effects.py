@@ -357,7 +357,10 @@ def _grey_16(
     data[0::2] = values.translate(bytes(level & 0xFF for level in levels))
     data[1::2] = values.translate(bytes(level >> 8 for level in levels))
 
-    return QImage(data, width, height, width * 2, _GREY_16_FORMAT).copy()
+    # (it takes a bytearray too, whatever its types say)
+    image = QImage(data, width, height, width * 2, _GREY_16_FORMAT)  # ty: ignore[no-matching-overload]
+
+    return image.copy()
 
 
 def _table(made: Callable[[float], float]) -> bytes:
@@ -380,14 +383,20 @@ def _bytes(image: QImage) -> bytes:
     """Its pixels, 4 bytes each, no gap at the rows' ends for this format."""
 
     bits = image.constBits()
-    bits.setsize(image.sizeInBytes())
 
-    return bytes(bits)
+    # an image of nothing
+    if bits is None:
+        return b""
+
+    return bits.asstring(image.sizeInBytes())
 
 
 def _image(data: bytes | bytearray, width: int, height: int) -> QImage:
+    # (it takes a bytearray too, whatever its types say)
+    image = QImage(data, width, height, width * 4, _FORMAT)  # ty: ignore[no-matching-overload]
+
     # its own copy: the data goes once this returns
-    return QImage(data, width, height, width * 4, _FORMAT).copy()
+    return image.copy()
 
 
 # hue and saturation as Qt converts colours
@@ -509,11 +518,13 @@ def _space(matrix: Sequence[Sequence[float]]) -> QColorSpace:
         whole = sum(xyz)
         return QPointF(xyz[0] / whole, xyz[1] / whole)
 
-    columns = [tuple(row[column] for row in matrix) for column in range(3)]
+    red, green, blue = (tuple(row[column] for row in matrix) for column in range(3))
     white = tuple(sum(row) for row in matrix)
 
     return QColorSpace(
         point(white),
-        *(point(column) for column in columns),
+        point(red),
+        point(green),
+        point(blue),
         QColorSpace.TransferFunction.Linear,
     )

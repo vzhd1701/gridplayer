@@ -42,8 +42,9 @@ class Throttled:
         enough: threading.Event | None = None,
     ) -> None:
         self._tell = tell
-        self._last = None
-        self._last_what = None
+        # (when it last told, and what: nothing yet)
+        self._last = 0.0
+        self._last_what: str | None = None
 
         # set, for the reading to stop the next time it says how far it is
         self._stop = stop

@@ -89,7 +89,7 @@ class FolderNavigator:
         self._open_elsewhere = open_elsewhere
 
         # the order random files are played in
-        self._shuffle_bag = ShuffleBag()
+        self._shuffle_bag = ShuffleBag[Path]()
         self._pending: _PendingStep | None = None
         # the last tree said to have more files than are looked at
         self._truncation_told: ScanKey | None = None
@@ -103,7 +103,8 @@ class FolderNavigator:
     def step(
         self, step: FolderStep, is_end: bool = False, is_retry: bool = False
     ) -> None:
-        key = self._scan_key()
+        video, file = self._playing()
+        key = self._scan_key(video, file)
 
         self._pending = None
 
@@ -115,9 +116,7 @@ class FolderNavigator:
         scan = folder_index().lookup(key)
 
         if scan is None:
-            self._pending = _PendingStep(
-                key=key, step=step, uri=self._video().uri, is_end=is_end
-            )
+            self._pending = _PendingStep(key=key, step=step, uri=file, is_end=is_end)
             self._tell(translate("Folder Navigation", "Scanning folders…"))
             return
 
@@ -136,22 +135,31 @@ class FolderNavigator:
         with contextlib.suppress(TypeError):
             folder_index().scanned.disconnect(self._scanned)
 
-    def _scan_key(self) -> ScanKey:
+    def _playing(self) -> tuple[Video, Path]:
+        """The video playing, and the file it is: a step is asked for in a
+        cell playing one."""
+
         video = self._video()
 
+        if video is None or not isinstance(video.uri, Path):
+            raise RuntimeError("No file playing to step from")
+
+        return video, video.uri
+
+    def _scan_key(self, video: Video, file: Path) -> ScanKey:
         if not video.is_dir_recursive:
             is_skip_hidden = PlaylistSettings().get("playlist/folder_skip_hidden")
 
             return ScanKey(
-                root=video.uri.parent,
+                root=file.parent,
                 is_recursive=False,
                 rules=ScanRules(is_skip_hidden=is_skip_hidden),
             )
 
         # from a playlist saved before there was a root to keep, or with the
         # file moved out from under it
-        if video.dir_root is None or not video.uri.is_relative_to(video.dir_root):
-            video.dir_root = video.uri.parent
+        if video.dir_root is None or not file.is_relative_to(video.dir_root):
+            video.dir_root = file.parent
 
         # every kind, whatever a folder read as a list keeps: see of_kinds
         rules = dataclasses.replace(scan_rules(), kinds=FolderKinds.SAME)
@@ -204,8 +212,7 @@ class FolderNavigator:
                 ).format(COUNT=key.rules.max_entries)
             )
 
-        video = self._video()
-        current = video.uri
+        video, current = self._playing()
         kinds = cell_kinds(video.folder_kinds, current)
         scan = scan.of_kinds(kinds)
 
@@ -215,10 +222,12 @@ class FolderNavigator:
             )
 
         if step == FolderStep.RANDOM:
-            new_video = self._shuffle_bag.next(avoid=self._files_to_avoid())
+            new_video = self._shuffle_bag.next(
+                Path.is_file, avoid=self._files_to_avoid()
+            )
         elif step == FolderStep.BACK:
             # with none played before, the one playing starts over
-            new_video = self._shuffle_bag.previous() or current
+            new_video = self._shuffle_bag.previous(Path.is_file) or current
         else:
             new_video = scan.existing_neighbour(
                 current, 1 if step == FolderStep.NEXT else -1

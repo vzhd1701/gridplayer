@@ -47,4 +47,5 @@ def untangle_percent_re() -> None:
     try:
         urllib3.util.url._PERCENT_RE.sub  # noqa: B018
     except (AttributeError, TypeError):
-        urllib3.util.url._PERCENT_RE = _KeepPercentCase()
+        # (all that urllib3 asks of it)
+        urllib3.util.url._PERCENT_RE = _KeepPercentCase()  # ty: ignore[invalid-assignment]

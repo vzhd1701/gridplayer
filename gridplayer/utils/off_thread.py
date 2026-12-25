@@ -51,7 +51,7 @@ READING_SWITCH_INTERVAL_S = 0.0005
 
 _readers = 0
 _readers_lock = threading.Lock()
-_kept_switch_interval = None
+_kept_switch_interval = sys.getswitchinterval()
 
 
 @contextlib.contextmanager

@@ -124,7 +124,12 @@ class Query:
 
         In HTML, only the words are marked: never a tag or an entity."""
 
-        close = "</" + re.match(r"<(\w+)", mark).group(1) + ">"
+        tag = re.match(r"<(\w+)", mark)
+
+        if tag is None:
+            raise ValueError(f"Not a tag to mark with: {mark}")
+
+        close = f"</{tag.group(1)}>"
 
         def mark_plain(plain: str) -> str:
             out, at = [], 0

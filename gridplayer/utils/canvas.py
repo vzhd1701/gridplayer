@@ -44,10 +44,10 @@ def _luminance(color: QColor) -> float:
     """As WCAG has it: how light it looks, 0 to 1."""
 
     def channel(value: int) -> float:
-        value /= 255
-        if value <= 0.03928:
-            return value / 12.92
-        return ((value + 0.055) / 1.055) ** 2.4
+        share = value / 255
+        if share <= 0.03928:
+            return share / 12.92
+        return ((share + 0.055) / 1.055) ** 2.4
 
     return (
         0.2126 * channel(color.red())

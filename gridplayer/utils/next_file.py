@@ -20,6 +20,7 @@ from bisect import bisect_left
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Generic, TypeVar
 
 from gridplayer.models.media_list import is_strm_file_name
 from gridplayer.params.extensions import (
@@ -415,8 +416,12 @@ def _is_hidden(entry: os.DirEntry) -> bool:
     return bool(attributes & _WINDOWS_HIDDEN)
 
 
+# what one plays: files, or a list's items by their keys
+Played = TypeVar("Played", Path, int)
+
+
 @dataclass
-class ShuffleBag:
+class ShuffleBag(Generic[Played]):
     """Every file once, in an order of its own, before any comes round again.
 
     What was played is kept, so Previous goes back through it and Next comes
@@ -426,17 +431,20 @@ class ShuffleBag:
 
     rng: random.Random = field(default_factory=random.Random)
 
-    # the files played, the one playing last
-    _played: list[Path] = field(default_factory=list, init=False)
+    # the files played, the one playing last; None for one that isn't among
+    # them, as a video taken off its list
+    _played: list[Played | None] = field(default_factory=list, init=False)
     # the ones still to come before the order starts over
-    _pending: list[Path] = field(default_factory=list, init=False)
+    _pending: list[Played] = field(default_factory=list, init=False)
     # the files there were, to tell those added and those gone from
-    _known: frozenset[Path] = field(default=frozenset(), init=False)
+    _known: frozenset[Played] = field(default=frozenset(), init=False)
     # the root and whether subfolders are included, which a change in
     # starts the order over
     _scope: object = field(default=None, init=False)
 
-    def sync(self, scope: object, files: Sequence[Path], current: Path) -> None:
+    def sync(
+        self, scope: object, files: Sequence[Played], current: Played | None
+    ) -> None:
         """Bring the order up to date with the files there are now, and with
         the one playing, which may have come some other way."""
 
@@ -479,9 +487,9 @@ class ShuffleBag:
 
     def next(
         self,
-        avoid: Iterable[Path] = (),
-        exists: Callable[[Path], bool] = Path.is_file,
-    ) -> Path | None:
+        exists: Callable[[Played], bool],
+        avoid: Iterable[Played] = (),
+    ) -> Played | None:
         """The next one in the order, starting a new order once every file
         has been played.
 
@@ -508,7 +516,7 @@ class ShuffleBag:
                 self._start_over(current, owed=owed)
                 self._pending = owed + self._pending
 
-                pick = self._first_free(avoid | {current})
+                pick = self._first_free(avoid if current is None else avoid | {current})
 
                 if pick is None:
                     pick = self._first_free(avoid) or 0
@@ -521,7 +529,7 @@ class ShuffleBag:
 
             self._known = self._known - {file_path}
 
-    def previous(self, exists: Callable[[Path], bool] = Path.is_file) -> Path | None:
+    def previous(self, exists: Callable[[Played], bool]) -> Played | None:
         """The one played before this one that is still there, None where
         there was none.
 
@@ -534,21 +542,25 @@ class ShuffleBag:
 
         current = self._played.pop()
 
-        while self._played and not exists(self._played[-1]):
-            self._known = self._known - {self._played.pop()}
+        while self._played:
+            before = self._played[-1]
 
-        if not self._played:
-            self._played.append(current)
-            return None
+            if before is not None and exists(before):
+                if current is not None:
+                    self._pending.insert(0, current)
 
-        self._pending.insert(0, current)
+                return before
 
-        return self._played[-1]
+            self._played.pop()
+            self._known = self._known - {before}
 
-    def _first_free(self, avoid: frozenset[Path]) -> int | None:
+        self._played.append(current)
+        return None
+
+    def _first_free(self, avoid: frozenset[Played]) -> int | None:
         return next((i for i, f in enumerate(self._pending) if f not in avoid), None)
 
-    def _start_over(self, current: Path | None, owed: Sequence[Path] = ()) -> None:
+    def _start_over(self, current: Played | None, owed: Sequence[Played] = ()) -> None:
         order = self._shuffled(self._known.difference(owed))
 
         # not the one that just played first, where there is any other
@@ -558,17 +570,17 @@ class ShuffleBag:
 
         self._pending = order
 
-    def _shuffled(self, files: Iterable[Path]) -> list[Path]:
+    def _shuffled(self, files: Iterable[Played]) -> list[Played]:
         # sorted first, so the order depends on nothing but the rng
         order = sorted(files)
         self.rng.shuffle(order)
 
         return order
 
-    def _remove_pending(self, file_path: Path) -> None:
+    def _remove_pending(self, file_path: Played | None) -> None:
         self._pending = [f for f in self._pending if f != file_path]
 
-    def _push_played(self, file_path: Path) -> None:
+    def _push_played(self, file_path: Played | None) -> None:
         self._played.append(file_path)
 
         del self._played[:-SHUFFLE_HISTORY_LENGTH]

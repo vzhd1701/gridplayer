@@ -149,7 +149,7 @@ class ListNavigator:
         self._open_elsewhere = open_elsewhere
 
         # the order random items are played in
-        self._shuffle_bag = ShuffleBag()
+        self._shuffle_bag = ShuffleBag[int]()
 
         # the place last found, and what it was found from: asked for again
         # and again by the menu and the overlay, and a video taken off a
@@ -221,7 +221,9 @@ class ListNavigator:
             if is_end and self._shuffle_bag.is_round_over and self._is_list_over(video):
                 return
 
-            key = self._shuffle_bag.next(avoid=self._keys_to_avoid(), exists=exists)
+            key = self._shuffle_bag.next(
+                avoid=self._keys_to_avoid(media_list), exists=exists
+            )
         else:
             # with none played before, the one playing starts over
             key = self._shuffle_bag.previous(exists=exists) or current
@@ -239,11 +241,10 @@ class ListNavigator:
 
         return True
 
-    def _keys_to_avoid(self) -> set[int]:
+    def _keys_to_avoid(self, media_list: MediaList) -> set[int]:
         if not PlaylistSettings().get("playlist/shuffle_avoid_open"):
             return set()
 
-        media_list = self._media_list()
         open_elsewhere = {file_key(uri) for uri in self._open_elsewhere()}
 
         return {
