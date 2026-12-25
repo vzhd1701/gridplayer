@@ -73,19 +73,18 @@ To think about first:
   work when the item is off or moved.
 - An item that is off keeps its shortcut. Settings can't be switched off, or there is no way back.
 
-## Architecture refactor
+## After the architecture refactor
 
-Kept until the move to Qt 6 was done (said 2026-11-18), so the big diff of each wasn't fought twice. What and in
-what order is in `docs/reviews/ARCHITECTURE_REVIEW.md`, a read of the whole app done 2026-11-16. In short: the
-managers, connections, commands, actions, menu, block parts, drivers, resolvers and settings are each a closed list
-written out by hand in one file, so a feature means editing five to thirteen files, and a plugin could edit none of
-them. Each list becomes a registry that things add themselves to.
+The refactor that `docs/reviews/ARCHITECTURE_REVIEW.md` asked for was done from 2026-12-21 to 2026-12-25: what the app
+is made of is declared and mapped (`docs/wiring/`), its layers are kept, the biggest classes are split, and a feature can be
+a plugin. Next is type safety: every function's types written, and `ty check` clean without a baseline. Left for when
+its area is worked on, by the review's numbers:
 
-- If only five are done: `Player`'s hand wiring (1), the flat commands and context (2), the frozen actions and menu
-  (3), the settings singletons (7) and the block parts (5); the cheap ones on the way, `[ALL]` as a loop (4),
-  resolver and list-format registries (10) and a lifecycle with teardown (16).
-- Its "A possible order" goes in steps that each leave the app working, from guard rails and quick registries to a
-  plugin loader with one of the app's own features moved onto it.
+- **Drivers (6):** a registry of the video drivers, and one package for each.
+- **Platforms (14):** what each system does its own way behind one interface.
+- **Models (7):** what a playlist holds that this version doesn't know is lost as it is saved: kept, once a plugin saves
+  something of its own there.
+- **Plugins (8):** only the app's own are loaded. Installed ones wait until those have shown what a plugin needs.
 
 ## Maybe some day
 
