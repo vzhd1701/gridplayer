@@ -96,7 +96,7 @@ def test_apply_grid_config_shrink_cancel_keeps_videos(mocker):
 
 def test_apply_grid_config_auto_to_fixed_overflow(mocker):
     manager = _make_grid_manager(["A", "B"])
-    manager._flow.ids = ["A", "B"]
+    manager._flow.layout.ids = ["A", "B"]
     mocker.patch.object(manager.fixed, "_confirm_overflow", return_value=True)
     remove = mocker.patch.object(manager._app.video_blocks, "remove_videos")
 
@@ -134,7 +134,7 @@ def test_apply_grid_config_leave_fixed_with_holes(mocker):
     assert ok is True
     question.assert_called_once()
     assert manager._mode is GridMode.AUTO_ROWS
-    assert manager._flow.ids == ["A", "B"]
+    assert manager._flow.layout.ids == ["A", "B"]
 
 
 class _NativeCell(QWidget):
@@ -328,7 +328,7 @@ def test_match_shapes_off_keeps_the_square_grid():
     assert grid.grid_dimensions == (2, 2)
     assert grid.grid_state().is_match_shapes is False
 
-    grid.cmd_switch_is_grid_match_shapes()
+    grid._flow.toggle_match_shapes()
 
     assert grid.grid_dimensions == (3, 1)
     assert cells[2].geometry().getRect() == (800, 0, 400, 600)
@@ -403,7 +403,7 @@ def test_fit_shapes_crops_as_much_as_allowed():
     assert rects() == [(62, 0, 338, 600), (400, 0, 338, 600), (738, 0, 600, 600)]
 
     # the space left at the sides is under 10% of the pictures: all gone
-    grid.cmd_set_grid_crop(10)
+    grid._flow.set_crop(10)
     QApplication.processEvents()
     assert grid.grid_state().crop == 10
     assert rects() == [(0, 0, 371, 600), (371, 0, 370, 600), (741, 0, 659, 600)]
@@ -501,7 +501,7 @@ def test_no_lines_to_move_in_fit_shapes():
 def test_unlinked_rows_move_their_lines_alone():
     window, grid, cells = _two_cells_grid((16 / 9,) * 4, width=1000)
 
-    grid.cmd_switch_is_grid_link()
+    grid._flow.toggle_link()
     QApplication.processEvents()
     assert grid.grid_state().is_linked is False
 
@@ -514,7 +514,7 @@ def test_unlinked_rows_move_their_lines_alone():
     assert grid.grid_state().line_weights == [[0.3, 0.7], [0.5, 0.5]]
 
     # linked again, where the rows are on average
-    grid.cmd_switch_is_grid_link()
+    grid._flow.toggle_link()
     QApplication.processEvents()
 
     assert [c.geometry().width() for c in cells] == [400, 600, 400, 600]
@@ -528,7 +528,7 @@ def test_unlinked_fit_fits_each_row():
     # a phone video then a wide one, over a wide one then a phone video:
     # no room for both whole in a row
     window, grid, cells = _two_cells_grid((9 / 16, 16 / 9, 16 / 9, 9 / 16), width=600)
-    grid.cmd_switch_is_grid_link()
+    grid._flow.toggle_link()
     QApplication.processEvents()
 
     grid.cmd_fit_grid_lines()
@@ -584,7 +584,7 @@ def _cell_spans(manager):
 
 def test_template_from_auto_and_undo(mocker):
     manager = _make_grid_manager(list("ABCDEFG"))
-    manager._flow.ids = list("ABCDEFG")
+    manager._flow.layout.ids = list("ABCDEFG")
     mocker.patch.object(manager.fixed, "_confirm_overflow", return_value=True)
     remove = mocker.patch.object(manager._app.video_blocks, "remove_videos")
 
@@ -604,7 +604,7 @@ def test_template_from_auto_and_undo(mocker):
 def test_a_change_that_closes_videos_is_not_undone(mocker):
     # closing them forgets the changes, as the player has it, in the middle
     manager = _make_grid_manager(list("ABCDEFG"))
-    manager._flow.ids = list("ABCDEFG")
+    manager._flow.layout.ids = list("ABCDEFG")
     manager.cmd_shuffle_layout()
     mocker.patch.object(manager.fixed, "_confirm_overflow", return_value=True)
     mocker.patch.object(
@@ -636,7 +636,7 @@ def test_a_line_dragged_is_one_change_to_undo():
 
 def test_template_cancelled_changes_nothing(mocker):
     manager = _make_grid_manager(list("ABCDEFG"))
-    manager._flow.ids = list("ABCDEFG")
+    manager._flow.layout.ids = list("ABCDEFG")
     mocker.patch.object(manager.fixed, "_confirm_overflow", return_value=False)
 
     manager.fixed.set_template("1 + 5")
@@ -721,9 +721,9 @@ def test_cells_are_sized_only_in_a_fixed_grid_shown_whole():
 
 def test_undo_takes_back_the_grid_options_too():
     manager = _make_grid_manager(list("AB"))
-    manager._flow.ids = list("AB")
+    manager._flow.layout.ids = list("AB")
 
-    manager.cmd_switch_is_grid_fit()
+    manager._flow.toggle_fit()
     manager.cmd_set_grid_mode(GridMode.AUTO_COLS)
     assert manager.grid_state().is_fit is not GridState().is_fit
 
@@ -740,23 +740,23 @@ def test_undo_takes_back_the_grid_options_too():
 def test_a_new_grid_state_or_other_videos_forget_the_changes(mocker):
     manager = _make_grid_manager(list("AB"))
     mocker.patch.object(manager, "_render_video_grid")
-    manager._flow.ids = list("AB")
+    manager._flow.layout.ids = list("AB")
 
-    manager.cmd_switch_is_grid_fit()
+    manager._flow.toggle_fit()
     manager.cmd_undo_grid()
     assert manager.asks["can_redo"]()
 
     manager.set_grid_state(GridState(video_order=list("AB")))
     assert not manager.asks["can_redo"]()
 
-    manager.cmd_switch_is_grid_fit()
+    manager._flow.toggle_fit()
     manager.forget_grid_changes()
     assert not manager.asks["can_undo"]()
 
 
 def test_editing_cells_from_auto(mocker):
     manager = _make_grid_manager(list("ABCD"))
-    manager._flow.ids = list("ABCD")
+    manager._flow.layout.ids = list("ABCD")
     layout_changed = mocker.Mock()
     manager.layout_changed.connect(layout_changed)
 
@@ -782,9 +782,9 @@ def test_editing_cells_from_auto(mocker):
 def test_sizes_reset_at_once_and_undone():
     manager = _make_grid_manager(list("ABCD"))
     manager._mode = GridMode.AUTO_SHAPES
-    manager._flow.mode = FlowMode.SHAPES
-    manager._flow.ids = list("ABCD")
-    manager._flow.sizes = {"A": 2, "C": -1}
+    manager._flow.layout.mode = FlowMode.SHAPES
+    manager._flow.layout.ids = list("ABCD")
+    manager._flow.layout.sizes = {"A": 2, "C": -1}
 
     assert manager.is_grid_sized()
     manager.cmd_reset_grid_sizes()
@@ -824,9 +824,9 @@ def test_reset_size_of_a_cell_and_of_the_grid_in_a_fixed_grid():
 def test_reset_size_of_a_video_in_fit_shapes():
     manager = _make_grid_manager(list("ABCD"))
     manager._mode = GridMode.AUTO_SHAPES
-    manager._flow.mode = FlowMode.SHAPES
-    manager._flow.ids = list("ABCD")
-    manager._flow.sizes = {"A": 2, "C": -1}
+    manager._flow.layout.mode = FlowMode.SHAPES
+    manager._flow.layout.ids = list("ABCD")
+    manager._flow.layout.sizes = {"A": 2, "C": -1}
 
     manager.cmd_reset_grid_cell_size("A")
 
@@ -855,9 +855,9 @@ def test_undo_told_once_it_can_be_undone():
 def test_bigger_in_fit_shapes_is_kept_in_the_grid_state_and_undone():
     manager = _make_grid_manager(list("ABCDEFGH"))
     manager._mode = GridMode.AUTO_SHAPES
-    manager._flow.mode = FlowMode.SHAPES
-    manager._flow.ids = list("ABCDEFGH")
-    manager._flow.fit_to(1600, 900, {})
+    manager._flow.layout.mode = FlowMode.SHAPES
+    manager._flow.layout.ids = list("ABCDEFGH")
+    manager._flow.layout.fit_to(1600, 900, {})
     manager._app.active_block.block = SimpleNamespace(video_id="B")
 
     assert manager.is_grid_cell_sizable()
@@ -876,11 +876,11 @@ def test_a_drop_turns_reorder_to_fit_off_and_stays():
     ids = list("ABCDEF")
     manager = _make_grid_manager(ids)
     manager._mode = GridMode.AUTO_SHAPES
-    manager._flow.mode = FlowMode.SHAPES
-    manager._flow.ids = list(ids)
-    manager._flow.is_reordered = True
-    manager._flow.fit_to(1920, 1080, dict(zip(ids, [16 / 9, 9 / 16] * 3)))
-    shown = [video_id for video_id, _box in manager._flow.boxes()]
+    manager._flow.layout.mode = FlowMode.SHAPES
+    manager._flow.layout.ids = list(ids)
+    manager._flow.layout.is_reordered = True
+    manager._flow.layout.fit_to(1920, 1080, dict(zip(ids, [16 / 9, 9 / 16] * 3)))
+    shown = [video_id for video_id, _box in manager._flow.layout.boxes()]
     assert shown != ids
 
     manager.cmd_layout_drop(
@@ -895,16 +895,16 @@ def test_a_drop_turns_reorder_to_fit_off_and_stays():
     assert not PlaylistSettings().get("playlist/grid_reorder")
     moved = [i for i in shown if i != "A"]
     moved.insert(moved.index("F") + 1, "A")
-    assert manager._flow.ids == moved
+    assert manager._flow.layout.ids == moved
 
 
 def _reordered(ids):
     manager = _make_grid_manager(ids)
     manager._mode = GridMode.AUTO_SHAPES
-    manager._flow.mode = FlowMode.SHAPES
-    manager._flow.ids = list(ids)
-    manager._flow.is_reordered = True
-    manager._flow.fit_to(1920, 1080, dict(zip(ids, [16 / 9, 9 / 16] * 3)))
+    manager._flow.layout.mode = FlowMode.SHAPES
+    manager._flow.layout.ids = list(ids)
+    manager._flow.layout.is_reordered = True
+    manager._flow.layout.fit_to(1920, 1080, dict(zip(ids, [16 / 9, 9 / 16] * 3)))
     return manager
 
 
@@ -922,7 +922,7 @@ def test_a_video_added_after_another_keeps_reorder_to_fit():
     manager.add_video_after("G", SimpleNamespace(video_id="C"))
 
     assert manager.grid_state().is_reordered
-    assert manager._flow.ids == list("ABCGDEF")
+    assert manager._flow.layout.ids == list("ABCGDEF")
 
 
 def test_a_video_added_after_another_in_a_fixed_grid():
@@ -946,7 +946,7 @@ def test_a_video_dropped_back_on_itself_keeps_reorder_to_fit():
 
 def test_edited_as_a_fixed_grid_the_videos_stay_where_they_are_shown():
     manager = _reordered(list("ABCDEF"))
-    shown = manager._flow.order()
+    shown = manager._flow.layout.order()
     assert shown != list("ABCDEF")
     PlaylistSettings().set("playlist/grid_preallocate", True)
 
@@ -1008,7 +1008,7 @@ def test_reorder_to_fit_is_a_grid_option():
 def test_only_so_many_changes_can_be_undone():
     manager = _make_grid_manager(["A", "B"])
     for _ in range(UNDO_LIMIT + 5):
-        manager.cmd_switch_is_grid_fit()
+        manager._flow.toggle_fit()
 
     undone = 0
     while manager.can_undo():

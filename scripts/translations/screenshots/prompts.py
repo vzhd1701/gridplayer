@@ -313,8 +313,8 @@ def _grid(d, window, block, managers):
     for mode, name in ((FlowMode.COLS, "column"), (FlowMode.ROWS, "row")):
 
         def ask_size(mode=mode):
-            with _set(grid._flow, "mode", mode):
-                grid.cmd_ask_grid_size()
+            with _set(grid._flow.layout, "mode", mode):
+                grid._flow.ask_size()
 
         window(f"grid-videos-per-{name}", ask_size)
 

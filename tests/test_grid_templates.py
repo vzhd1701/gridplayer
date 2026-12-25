@@ -68,7 +68,7 @@ def managers():
     )
     app = app_closing_quietly()
     grid = app.grid = GridManager(context=ctx, app=app, parent=parent)
-    grid._flow.ids = ids
+    grid._flow.layout.ids = ids
     templates = GridTemplatesManager(context=ctx, app=app, parent=parent)
     for manager in (grid, templates):
         for name, command in named_commands(manager).items():

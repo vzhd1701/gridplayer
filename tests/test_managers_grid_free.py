@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from gridplayer.models.grid_state import GridCell, GridState
 from gridplayer.params.static import GridMode, TileOverlap, TilePull, TileResize
 from gridplayer.player.managers import fixed_grid as fixed_module
+from gridplayer.player.managers import flow_grid as flow_module
 from gridplayer.player.managers import grid_history as history_module
 from gridplayer.player.managers import tile_arranger as arranger_module
 from gridplayer.player.managers.grid import GridManager
@@ -130,9 +131,9 @@ def _overlapping(rects) -> bool:
 
 def test_free_tiles_keep_each_video_where_its_cell_was():
     manager = _manager({"A": 16 / 9, "B": 16 / 9, "C": 16 / 9})
-    manager._flow.ids = ["A", "B", "C"]
-    manager._flow.fit_to(1000, 500, {})
-    cells = dict(manager._flow.boxes())
+    manager._flow.layout.ids = ["A", "B", "C"]
+    manager._flow.layout.fit_to(1000, 500, {})
+    cells = dict(manager._flow.layout.boxes())
 
     manager.cmd_set_grid_mode(GridMode.FREE)
 
@@ -172,7 +173,7 @@ def test_leaving_free_tiles_the_videos_go_in_the_order_the_tiles_are_read():
 
     manager.cmd_set_grid_mode(GridMode.AUTO_ROWS)
 
-    assert manager._flow.ids == ["B", "A"]
+    assert manager._flow.layout.ids == ["B", "A"]
     assert not manager._free.tiles
 
 
@@ -783,7 +784,7 @@ def test_settings_applied_in_free_tiles_keep_the_tiles():
 
     assert manager._free.tiles == before
     # for when Free Tiles is left
-    assert manager._flow.is_fit is False
+    assert manager._flow.layout.is_fit is False
 
 
 def _adding(manager):
@@ -1165,7 +1166,7 @@ def test_reorder_to_fit_arranges_again_tiles_as_arrange_left_them():
 
     manager.cmd_switch_is_grid_reorder()
 
-    assert manager._flow.is_reordered
+    assert manager._flow.layout.is_reordered
     reordered = _rects(manager)
     assert reordered != kept
     _approx(reordered["A"], (300, 0, 700, 500))
@@ -1175,7 +1176,7 @@ def test_reorder_to_fit_arranges_again_tiles_as_arrange_left_them():
     assert _rects(manager) == reordered
 
     manager.cmd_undo_grid()
-    assert not manager._flow.is_reordered
+    assert not manager._flow.layout.is_reordered
     assert _rects(manager) == kept
 
 
@@ -1212,7 +1213,7 @@ def test_both_arrange_settings_from_the_settings_arrange_again_once(mocker):
         manager.grid_state().model_copy(update={"tile_crop": 0, "is_reordered": True})
     )
 
-    assert (manager._tile_crop, manager._flow.is_reordered) == (0, True)
+    assert (manager._tile_crop, manager._flow.layout.is_reordered) == (0, True)
     arrange.assert_called_once()
     # the editor shown where the tiles went
     changed.assert_called()
@@ -1309,7 +1310,7 @@ def test_free_tiles_from_mosaic_leaves_them_where_they_are():
 
 def test_mosaic_from_rows_arranges_the_cells_made_tiles():
     manager = _manager(ROW)
-    manager._flow.ids = ["A", "B", "C"]
+    manager._flow.layout.ids = ["A", "B", "C"]
 
     manager.cmd_set_grid_mode(GridMode.MOSAIC)
 
@@ -1342,7 +1343,7 @@ def test_in_mosaic_a_tile_moved_turns_reorder_to_fit_off():
 
     _by_hand(manager, "A", (500, 250, 900, 475))
 
-    assert not manager._flow.is_reordered
+    assert not manager._flow.layout.is_reordered
 
 
 def test_in_mosaic_a_tile_sized_is_locked_as_made():
@@ -1677,7 +1678,7 @@ def test_with_no_room_left_the_others_stay_as_last_shown():
 def test_in_mosaic_there_are_no_size_steps():
     manager = _mosaic(ROW, **SMALL)
     # made bigger in Fit Shapes, say
-    manager._flow.sizes = {"A": 2}
+    manager._flow.layout.sizes = {"A": 2}
 
     assert not manager.is_grid_cell_sizable()
     assert not manager.is_grid_sized()
@@ -1694,7 +1695,7 @@ def test_tiles_from_the_settings_are_where_the_cells_were_by_the_old_options():
     shapes = {"A": 16 / 9, "B": 9 / 16, "C": 16 / 9, "D": 9 / 16}
     manager = _manager(shapes)
     manager.cmd_set_grid_mode(GridMode.AUTO_SHAPES)
-    manager._flow.ids = list(shapes)
+    manager._flow.layout.ids = list(shapes)
     cells = dict(manager._cells_now(1000, 500))
     # which would lay them out in another order
     config = manager.grid_state().model_copy(
@@ -1705,7 +1706,7 @@ def test_tiles_from_the_settings_are_where_the_cells_were_by_the_old_options():
 
     assert manager._free.tiles == cells
     # for when Free Tiles is left
-    assert manager._flow.is_reordered
+    assert manager._flow.layout.is_reordered
 
 
 def test_mosaic_from_the_settings_with_a_new_crop_limit_arranges_once(mocker):
@@ -1726,7 +1727,7 @@ def test_mosaic_from_the_settings_with_a_new_crop_limit_arranges_once(mocker):
 
 def test_mosaic_from_rows_tells_of_the_new_layout_once():
     manager = _manager(ROW)
-    manager._flow.ids = ["A", "B", "C"]
+    manager._flow.layout.ids = ["A", "B", "C"]
     changed = Mock()
     manager.layout_changed.connect(changed)
 
@@ -1769,7 +1770,7 @@ def test_in_mosaic_a_locked_video_reopened_goes_back_the_others_around_it():
 def test_in_mosaic_shuffled_they_are_arranged_in_the_new_order(mocker):
     shapes = {"A": 16 / 9, "B": 9 / 16, "C": 16 / 9}
     manager = _mosaic(shapes, **SMALL)
-    manager._flow.is_reordered = True
+    manager._flow.layout.is_reordered = True
     mocker.patch(
         "gridplayer.utils.layout.free_tiles.random.shuffle",
         side_effect=lambda ids: ids.reverse(),
@@ -1783,7 +1784,7 @@ def test_in_mosaic_shuffled_they_are_arranged_in_the_new_order(mocker):
     for video_id, rect in rects.items():
         assert _cut(rect, shapes[video_id]) <= 0.2 + 1e-6
     # kept in the order shuffled
-    assert not manager._flow.is_reordered
+    assert not manager._flow.layout.is_reordered
 
 
 def test_in_mosaic_a_video_put_in_anothers_tile_is_arranged_for_its_shape():
@@ -1853,7 +1854,7 @@ def test_in_mosaic_a_tile_let_go_of_is_not_arranged_again_after():
 
 def test_in_mosaic_a_tile_sized_keeps_the_others_order_and_reorder_goes_off(mocker):
     manager = _mosaic(ROW, **SMALL)
-    manager._flow.is_reordered = True
+    manager._flow.layout.is_reordered = True
     arrange = mocker.spy(arranger_module, "arrange_around")
     a = _rects(manager)["A"]
 
@@ -1864,7 +1865,7 @@ def test_in_mosaic_a_tile_sized_keeps_the_others_order_and_reorder_goes_off(mock
     assert arrange.call_args.args[7] is False
     manager.end_grid_change()
     # and so after: as moved
-    assert not manager._flow.is_reordered
+    assert not manager._flow.layout.is_reordered
 
 
 def test_in_mosaic_with_no_room_for_the_others_no_landing_is_shown():
@@ -2121,7 +2122,9 @@ def test_in_mosaic_a_tile_moved_keeps_its_size_if_locked_once_let_go(
         assert (moved.top, moved.bottom) == pytest.approx((0, a.bottom + 60))
 
 
-@pytest.mark.parametrize("part", [arranger_module, fixed_module, history_module])
+@pytest.mark.parametrize(
+    "part", [arranger_module, fixed_module, flow_module, history_module]
+)
 def test_a_part_of_the_grid_uses_no_private_name_but_its_own(part):
     """As a part of a video block."""
 
