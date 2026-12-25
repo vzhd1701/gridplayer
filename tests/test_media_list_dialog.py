@@ -23,19 +23,26 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractItemView, QApplication, QLineEdit
 
 from gridplayer.dialogs import media_list as dialog_module
+from gridplayer.dialogs import media_list_rows as rows_module
+from gridplayer.dialogs import media_list_table as table_module
 from gridplayer.dialogs.bookmarks import ROW_HEIGHT
-from gridplayer.dialogs.media_list import (
+from gridplayer.dialogs.media_list import ListReading, MediaListDialog
+from gridplayer.dialogs.media_list_model import (
     DETAILS_ROLE,
-    DRAG_IMAGE_MAX_PX,
     KEYS_MIME,
     LOCATION_ROLE,
+    THUMBNAIL_ROLE,
+    Column,
+)
+from gridplayer.dialogs.media_list_rows import (
     SECOND_LINE_PX,
     THUMBNAIL_ROW_HEIGHT,
     THUMBNAIL_SIZE,
     TWO_LINE_ROW_HEIGHT,
-    Column,
-    ListReading,
-    MediaListDialog,
+)
+from gridplayer.dialogs.media_list_table import DRAG_IMAGE_MAX_PX
+from gridplayer.dialogs.media_list_txts import (
+    copy_txt,
     published_txt,
     short_count_txt,
     views_txt,
@@ -705,7 +712,7 @@ class TestDraggingRows:
 
         _Drag.view = dialog._list
         _Drag.made = []
-        mocker.patch.object(dialog_module, "QDrag", _Drag)
+        mocker.patch.object(table_module, "QDrag", _Drag)
 
         return dialog
 
@@ -1482,7 +1489,7 @@ class TestCopyingAndSaving:
     def test_copy_says_what_it_copies(self, uris, expected):
         items = [ListItem(uri=uri) for uri in uris]
 
-        assert dialog_module._copy_txt(items) == expected
+        assert copy_txt(items) == expected
 
     def test_the_link_copied_from_where_it_was_read(self, make_dialog, channels):
         dialog = make_dialog(channels)
@@ -1824,13 +1831,13 @@ def _lines_drawn(dialog, mocker) -> dict:
     there to look for: the offscreen platform draws none."""
 
     drawn = {}
-    paint_line = dialog_module._paint_line
+    paint_line = rows_module._paint_line
 
     def recorded(style, option, rect, color, painter):
         drawn[option.text] = (rect.top() - option.rect.top(), rect.height())
         paint_line(style, option, rect, color, painter)
 
-    mocker.patch.object(dialog_module, "_paint_line", side_effect=recorded)
+    mocker.patch.object(rows_module, "_paint_line", side_effect=recorded)
 
     dialog.show()
     dialog._list.viewport().grab()
@@ -2254,13 +2261,13 @@ class TestThumbnails:
     def test_the_lines_after_the_picture(self, make_dialog, videos, mocker):
         dialog = make_dialog(videos)
         lefts = {}
-        paint_line = dialog_module._paint_line
+        paint_line = rows_module._paint_line
 
         def recorded(style, option, rect, color, painter):
             lefts[option.text] = rect.left()
             paint_line(style, option, rect, color, painter)
 
-        mocker.patch.object(dialog_module, "_paint_line", side_effect=recorded)
+        mocker.patch.object(rows_module, "_paint_line", side_effect=recorded)
         dialog.show()
         dialog._list.viewport().grab()
 
@@ -2476,7 +2483,7 @@ def _pictures_painted(dialog, mocker) -> list:
     paint = delegate._paint_thumbnail
 
     def recorded(painter, rect, index, palette):
-        url = index.data(dialog_module.THUMBNAIL_ROLE)
+        url = index.data(THUMBNAIL_ROLE)
         painted.append((url, dialog._thumbnails.picture(url) is not None))
         paint(painter, rect, index, palette)
 

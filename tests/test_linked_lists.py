@@ -1456,7 +1456,7 @@ class TestTheTagsCross:
 
 class TestFittedButton:
     def _label(self, width, *texts):
-        from gridplayer.dialogs.media_list import FittedButton
+        from gridplayer.dialogs.media_list_buttons import FittedButton
 
         label = FittedButton()
         label.set_texts(*texts)

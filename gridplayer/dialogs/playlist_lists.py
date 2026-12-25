@@ -34,7 +34,7 @@ from gridplayer.dialogs.bookmarks import (
     dialog_button,
     paint_empty_txt,
 )
-from gridplayer.dialogs.media_list import export_m3u
+from gridplayer.dialogs.media_list_export import export_m3u
 from gridplayer.models.media_list import MediaList
 from gridplayer.params.static import ListSourceKind
 from gridplayer.params.theme import secondary_text_color

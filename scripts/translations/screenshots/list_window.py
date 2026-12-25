@@ -86,6 +86,7 @@ def list_states(d, window, capture, tips, menus_in, item_tip, block, base):
     opened from, base the run's own served address (for the pictures of
     the site's videos, asked of no one else)."""
     from gridplayer.dialogs import media_list as media_list_module
+    from gridplayer.dialogs import media_list_txts as txts_module
 
     lists = d.player._managers_inst["lists"]
     registry = lists._registry
@@ -97,7 +98,10 @@ def list_states(d, window, capture, tips, menus_in, item_tip, block, base):
     _thumbnails(d)
     made = _made_up_lists(registry, now, base)
     try:
-        with _set(media_list_module, "time", clock):
+        with (
+            _set(media_list_module, "time", clock),
+            _set(txts_module, "time", clock),
+        ):
             _site(d, window, capture, tips, menus_in, lists, made["site"], now)
             _tv(d, window, capture, menus_in, lists, made["tv"])
             _folder(window, capture, menus_in, lists, made["folder"])

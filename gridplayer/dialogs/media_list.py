@@ -9,49 +9,24 @@ while doing something else.
 
 import contextlib
 import dataclasses
-import html
 import threading
 import time
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from enum import IntEnum
 from pathlib import Path
 
 from PyQt6.QtCore import (
-    QAbstractTableModel,
     QDateTime,
     QItemSelection,
     QLocale,
-    QMimeData,
-    QModelIndex,
-    QPoint,
-    QPointF,
-    QRect,
-    QRectF,
     QSize,
     Qt,
     QTimer,
     pyqtSignal,
 )
-from PyQt6.QtGui import (
-    QBrush,
-    QColor,
-    QContextMenuEvent,
-    QDrag,
-    QDragLeaveEvent,
-    QFont,
-    QFontMetrics,
-    QIcon,
-    QKeySequence,
-    QPainter,
-    QPainterPath,
-    QPalette,
-    QPen,
-    QPixmap,
-)
+from PyQt6.QtGui import QIcon, QKeySequence
 from PyQt6.QtWidgets import (
-    QAbstractItemView,
     QApplication,
     QDialog,
     QDialogButtonBox,
@@ -63,32 +38,39 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QProgressBar,
-    QSizePolicy,
-    QStyle,
-    QStyledItemDelegate,
-    QStyleOptionViewItem,
-    QTableView,
     QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
 from gridplayer.dialogs.add_urls import QAddURLsDialog
-from gridplayer.dialogs.bookmarks import (
-    ROW_HEIGHT,
-    STATUS_MS,
-    blank_icon,
-    dialog_button,
-    here_icon,
-    paint_empty_txt,
-    with_key_txt,
-)
+from gridplayer.dialogs.bookmarks import STATUS_MS, dialog_button, with_key_txt
 from gridplayer.dialogs.error_details import ErrorDetailsDialog
-from gridplayer.dialogs.excepthook import dragging
+from gridplayer.dialogs.media_list_buttons import FittedButton, TagButton
+from gridplayer.dialogs.media_list_export import export_m3u
+from gridplayer.dialogs.media_list_model import THUMBNAIL_ROLE, Column, ListItemsModel
+from gridplayer.dialogs.media_list_rows import THUMBNAIL_SIZE
+from gridplayer.dialogs.media_list_table import (
+    ADD_KEY,
+    HERE_ICON_PX,
+    REMOVE_KEY,
+    RENAME_KEY,
+    ItemList,
+)
+from gridplayer.dialogs.media_list_txts import (
+    copy_source_txt,
+    copy_txt,
+    empty_txt,
+    have_thumbnails,
+    list_error_rows,
+    published_txt,
+    source_kind,
+    unlink_to_add_txt,
+    view_txts,
+)
 from gridplayer.dialogs.unlink_list import UnlinkListDialog
 from gridplayer.dialogs.update_every import UpdateEveryDialog, every_txt, in_txt
 from gridplayer.models.media_list import (
-    ItemDetails,
     ListItem,
     ListSource,
     MediaList,
@@ -98,23 +80,14 @@ from gridplayer.models.media_list import (
 from gridplayer.models.playlist import saved_list_bytes
 from gridplayer.models.video_uri import URL_ALLOWED_SCHEMES
 from gridplayer.params.settings_fields.choices import list_update_txts
-from gridplayer.params.static import (
-    ListSort,
-    ListSourceKind,
-    ListUpdate,
-    ListView,
-)
-from gridplayer.params.theme import secondary_text_color, set_secondary
+from gridplayer.params.static import ListSort, ListSourceKind, ListUpdate, ListView
+from gridplayer.params.theme import set_secondary
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.error_txts import error_tag, read_error_txts
 from gridplayer.utils.file_checks import FileChecks
 from gridplayer.utils.files import extract_mime_uris
 from gridplayer.utils.item_info import may_be_looked_up
-from gridplayer.utils.list_errors import (
-    ReadError,
-    read_error_of,
-)
-from gridplayer.utils.list_files import m3u_text
+from gridplayer.utils.list_errors import ReadError, read_error_of
 from gridplayer.utils.list_order import (
     item_name,
     list_base,
@@ -143,17 +116,11 @@ from gridplayer.utils.misc import is_url
 from gridplayer.utils.next_file import natural_key
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import count_txt, detach_modal_dialog, translate
-from gridplayer.utils.screenshots import sanitize_filename
 from gridplayer.utils.show_in_folder import FolderRevealer
-from gridplayer.utils.thumbnails import ThumbnailLoader, local_thumbnail
+from gridplayer.utils.thumbnails import ThumbnailLoader
 from gridplayer.utils.time_txt import get_time_txt
 from gridplayer.utils.url_resolve.static import PLUGIN_URLS
-from gridplayer.utils.video_errors import (
-    DetailRows,
-    ShownError,
-    code_rows,
-    shown_read_error,
-)
+from gridplayer.utils.video_errors import shown_read_error
 from gridplayer.widgets.combo_box import ElidedComboBox, cap_popup_height
 from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 from gridplayer.widgets.elided_label import ElidedLabel
@@ -162,24 +129,7 @@ from gridplayer.widgets.messagebox import QCustomMessageBox
 
 DIALOG_SIZE = QSize(600, 560)
 DIALOG_MIN_SIZE = QSize(460, 380)
-
-HERE_ICON_PX = 12
 LENGTH_COLUMN_PX = 84
-
-# a row with where its item is under its name: the name's line where it is
-# in a row of one line, and the other this much further down
-SECOND_LINE_PX = 18
-TWO_LINE_ROW_HEIGHT = ROW_HEIGHT + SECOND_LINE_PX
-
-# where an item is, under its name in a row picked
-PICKED_LOCATION_ALPHA = 0.72
-
-# a row with the video's picture: the picture before its two lines, and the
-# number beside it in the middle
-THUMBNAIL_SIZE = QSize(80, 45)
-THUMBNAIL_ROW_HEIGHT = 55
-THUMBNAIL_GAP_PX = 10
-THUMBNAIL_RADIUS_PX = 4
 
 # A row's picture is fetched once the row has been near this long: in sight,
 # or this many views of rows above or below them, to be there by the time
@@ -190,9 +140,6 @@ THUMBNAIL_SETTLE_MS = 1000
 THUMBNAIL_CHECK_MS = 250
 THUMBNAIL_AHEAD_VIEWS = 2
 
-# the room the rows' style leaves before what is in a cell
-ITEM_PADDING_PX = 4
-
 # a list longer than this is looked through once typing stops for a moment,
 # rather than at every key: a channel list takes a noticeable while each time
 FIND_AT_ONCE_ITEMS = 20000
@@ -200,27 +147,19 @@ FIND_PAUSE_MS = 250
 
 # the most of the row the group box takes from the box to find with
 GROUP_COMBO_SHARE = 0.5
-
 PROGRESS_BAR_HEIGHT_PX = 8
 
 # Reading the list again, or what is added, is shown going on only once it
 # has taken this long. A folder on the disk is read again sooner than that,
 # and the buttons and the panel would blink.
 READING_SHOWN_AFTER_MS = 500
-
 SOURCE_ICON_PX = 16
 
 # how often how long ago the list was read is said again
 UPDATED_REFRESH_MS = 30_000
 
-# the room round the words of a quiet button, on each side
-FITTED_PADDING_PX = 4
-
 # what Custom… starts from, for a list read only as the playlist loads
 DEFAULT_CUSTOM_UPDATE_S = 3600
-
-# the sign of the button in the Linked tag, small for the tag to stay so
-UNLINK_ICON_PX = 12
 
 # the sign before what the list could not be read for, and the ✕ putting
 # that away
@@ -229,33 +168,6 @@ HIDE_ERROR_ICON_PX = 12
 
 # the sign on the button stopping a lookup, in the line under the list
 LOOKUP_ICON_PX = 14
-
-# items dragged about the list, by their keys
-KEYS_MIME = "application/x-gridplayer-list-keys"
-
-# what is dragged, said on a card beside the pointer
-DRAG_IMAGE_MAX_PX = 240
-DRAG_IMAGE_PADDING_PX = 8
-DRAG_IMAGE_SHIFT_PX = 14
-
-# the line between the rows a drop goes to
-DROP_LINE_PX = 2
-DROP_RING_RADIUS_PX = 3
-
-RENAME_KEY = Qt.Key.Key_F2
-REMOVE_KEY = Qt.Key.Key_Delete
-ADD_KEY = Qt.Key.Key_Insert
-
-KEY_ROLE = Qt.ItemDataRole.UserRole
-LOCATION_ROLE = Qt.ItemDataRole.UserRole + 1
-THUMBNAIL_ROLE = Qt.ItemDataRole.UserRole + 2
-DETAILS_ROLE = Qt.ItemDataRole.UserRole + 3
-
-
-class Column(IntEnum):
-    NUMBER = 0
-    TITLE = 1
-    LENGTH = 2
 
 
 @dataclass
@@ -292,1151 +204,6 @@ def _is_there(path: Path) -> bool:
         return path.exists()
     except (OSError, ValueError):
         return False
-
-
-def _source_kind(source) -> tuple[str, str]:
-    """What a list was read from, as an icon's name and a title."""
-
-    if source.kind == ListSourceKind.URL:
-        #: where the list comes from, shown at the top of the List window
-        return "add-url", translate("Dialog - List", "Source: Link")
-
-    if source.kind == ListSourceKind.FILE:
-        #: where the list comes from, shown at the top of the List window
-        return "add-files", translate("Dialog - List", "Source: Playlist file")
-
-    if source.is_recursive:
-        #: where the list comes from, shown at the top of the List window
-        return "add-folder", translate(
-            "Dialog - List", "Source: Folder, with subfolders"
-        )
-
-    #: where the list comes from, shown at the top of the List window
-    return "add-folder", translate("Dialog - List", "Source: Folder")
-
-
-def _length_txt(item: ListItem) -> str:
-    if item.duration_ms is None:
-        return ""
-
-    return get_time_txt(item.duration_ms // 1000, strip=True)
-
-
-def _item_tooltip(name: str, where: str) -> str:
-    """An item's name whole, a long one being cut short in its row, and under
-    it where it is; that alone where it is all the name there is."""
-
-    lines = [] if name == where else [f"<b>{html.escape(name)}</b>"]
-    lines.append(html.escape(where))
-
-    # on a line each; a long link, with no spaces to wrap at, wraps
-    # anywhere in the tip (see widgets.tooltip)
-    return f"<p>{'<br>'.join(lines)}</p>"
-
-
-class ListItemsModel(QAbstractTableModel):
-    """The items of the list, those the filter lets through."""
-
-    # an item named in its row: its key, and the name
-    renamed = pyqtSignal(int, str)
-
-    # items dragged to another place: their keys, and the place on the whole
-    # list they go before
-    moved = pyqtSignal(tuple, int)
-
-    # files or links dropped in: what, and the place they go before
-    dropped = pyqtSignal(list, int)
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-        self._items: tuple[ListItem, ...] = ()
-        self._shown: list[int] = []
-        self._rows_by_key: dict[int, int] | None = None
-
-        # the folder the list was read from, for files under it to be named
-        # from there
-        self._base: Path | None = None
-
-        self._here_key: int | None = None
-        self._missing: set[str] = set()
-
-        self._filter_txt = ""
-        self._group: str | None = None
-
-        # what each item is shown by: its name, where it is, or both
-        self._view = ListView.TITLES
-
-        # while the list is read again or added to, it stays as it is
-        self._is_locked = False
-
-        # a linked list's: in the order of its source, or the one it was
-        # sorted in, not the viewer's to give; and with what its source
-        # has, nothing dropped in
-        self._is_linked = False
-
-        self._here_icon = QIcon()
-        self._blank_icon = blank_icon()
-        self._colors = {}
-        self._here_font = QFont()
-        self._missing_font = QFont()
-
-    def set_look(self, palette: QPalette, font: QFont):
-        self._colors = {
-            "dim": secondary_text_color(),
-        }
-
-        self._here_icon = here_icon(palette.color(QPalette.ColorRole.Text))
-
-        self._here_font = QFont(font)
-        self._here_font.setBold(True)
-
-        self._missing_font = QFont(font)
-        self._missing_font.setItalic(True)
-
-        self._refresh_all()
-
-    def set_items(self, items: tuple[ListItem, ...], base: Path | None):
-        self.beginResetModel()
-        self._items = items
-        self._base = base
-        self._shown = self._filtered()
-        self._rows_by_key = None
-        self.endResetModel()
-
-    def set_here(self, key: int | None):
-        self._here_key = key
-        self._refresh_all()
-
-    def set_missing(self, key: str, is_missing: bool):
-        if is_missing == (key in self._missing):
-            return
-
-        if is_missing:
-            self._missing.add(key)
-        else:
-            self._missing.discard(key)
-
-        self._refresh_all()
-
-    def set_filter(self, text: str, group: str | None):
-        self.beginResetModel()
-        self._filter_txt = text.casefold().strip()
-        self._group = group
-        self._shown = self._filtered()
-        self._rows_by_key = None
-        self.endResetModel()
-
-    @property
-    def is_filtered(self) -> bool:
-        return bool(self._filter_txt) or self._group is not None
-
-    def set_view(self, view: ListView):
-        """Found by what it is shown by as well, the next time it is
-        looked through."""
-
-        self._view = view
-        self._refresh_all()
-
-    def set_locked(self, is_locked: bool):
-        """No renaming, dragging about or dropping in, while it is."""
-
-        self._is_locked = is_locked
-
-    def set_linked(self, is_linked: bool):
-        """No dragging rows about, nor dropping in, while it is."""
-
-        self._is_linked = is_linked
-
-    @property
-    def is_linked(self) -> bool:
-        return self._is_linked
-
-    @property
-    def items(self) -> tuple[ListItem, ...]:
-        return self._items
-
-    @property
-    def base(self) -> Path | None:
-        return self._base
-
-    @property
-    def here_key(self) -> int | None:
-        return self._here_key
-
-    def item_at(self, row: int) -> ListItem:
-        return self._items[self._shown[row]]
-
-    def place_at(self, row: int) -> int:
-        """Where the item of a row is on the whole list."""
-
-        return self._shown[row]
-
-    def place_before_row(self, row: int) -> int:
-        """Where on the whole list something put before a row goes."""
-
-        if row < 0 or row >= len(self._shown):
-            return len(self._items)
-
-        return self._shown[row]
-
-    def row_of_key(self, key: int | None) -> int | None:
-        if key is None:
-            return None
-
-        # found by key, of the rows shown: made once they change, a list
-        # running to a few hundred thousand
-        if self._rows_by_key is None:
-            self._rows_by_key = {
-                self._items[place].key: row for row, place in enumerate(self._shown)
-            }
-
-        return self._rows_by_key.get(key)
-
-    def name_of(self, item: ListItem) -> str:
-        return item_name(item, self._base)
-
-    def is_missing(self, item: ListItem) -> bool:
-        return isinstance(item.uri, Path) and uri_key(item.uri) in self._missing
-
-    def _filtered(self) -> list[int]:
-        if not self.is_filtered:
-            return list(range(len(self._items)))
-
-        return [place for place, item in enumerate(self._items) if self._is_shown(item)]
-
-    def _is_shown(self, item: ListItem) -> bool:
-        if self._group is not None and (item.group or "") != self._group:
-            return False
-
-        if not self._filter_txt:
-            return True
-
-        if self._filter_txt in self.name_of(item).casefold():
-            return True
-
-        # and by what is under it, where that is shown: the channel of a
-        # video a site says it of, or else where it is
-        if self._view == ListView.TITLES:
-            return False
-
-        if self._view == ListView.THUMBNAILS and item.details is not None:
-            return self._filter_txt in (item.details.channel or "").casefold()
-
-        return self._filter_txt in str(item.uri).casefold()
-
-    def _refresh_all(self):
-        if self.rowCount():
-            self.dataChanged.emit(
-                self.index(0, 0), self.index(self.rowCount() - 1, len(Column) - 1)
-            )
-
-    def rowCount(self, parent=QModelIndex()):  # noqa: B008
-        if parent.isValid():
-            return 0
-
-        return len(self._shown)
-
-    def columnCount(self, parent=QModelIndex()):  # noqa: B008
-        if parent.isValid():
-            return 0
-
-        return len(Column)
-
-    def flags(self, index):
-        flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
-
-        if self._is_locked:
-            return flags if index.isValid() else Qt.ItemFlag.NoItemFlags
-
-        if not index.isValid():
-            return Qt.ItemFlag.ItemIsDropEnabled
-
-        if index.column() == Column.TITLE:
-            flags |= Qt.ItemFlag.ItemIsEditable
-
-        if not self.is_filtered and not self._is_linked:
-            flags |= Qt.ItemFlag.ItemIsDragEnabled
-
-        return flags | Qt.ItemFlag.ItemIsDropEnabled
-
-    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
-        if not index.isValid():
-            return None
-
-        item = self.item_at(index.row())
-        column = index.column()
-        is_here = item.key == self._here_key
-        is_missing = self.is_missing(item)
-
-        if role == Qt.ItemDataRole.DisplayRole:
-            if column == Column.NUMBER:
-                return str(self.place_at(index.row()) + 1)
-            if column == Column.TITLE:
-                if self._view == ListView.LOCATIONS:
-                    return str(item.uri)
-                return self.name_of(item)
-            if is_missing:
-                return translate("Dialog - List", "missing")
-            return _length_txt(item)
-
-        if role == Qt.ItemDataRole.EditRole and column == Column.TITLE:
-            return self.name_of(item)
-
-        if role == Qt.ItemDataRole.DecorationRole and column == Column.NUMBER:
-            return self._here_icon if is_here else self._blank_icon
-
-        if role == Qt.ItemDataRole.ForegroundRole:
-            if is_missing or (column == Column.NUMBER and not is_here):
-                return self._colors.get("dim")
-            return None
-
-        if role == Qt.ItemDataRole.FontRole:
-            if is_here:
-                return self._here_font
-            if is_missing:
-                return self._missing_font
-            return None
-
-        if role == Qt.ItemDataRole.TextAlignmentRole and column != Column.TITLE:
-            return (Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter).value
-
-        if role == Qt.ItemDataRole.ToolTipRole and column == Column.TITLE:
-            return _item_tooltip(self.name_of(item), str(item.uri))
-
-        if role == KEY_ROLE:
-            return item.key
-
-        if role == LOCATION_ROLE:
-            return str(item.uri)
-
-        if role == THUMBNAIL_ROLE:
-            return _thumbnail_of(item)
-
-        if role == DETAILS_ROLE:
-            return None if item.details is None else details_txt(item.details) or None
-
-        return None
-
-    def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
-        if role != Qt.ItemDataRole.EditRole or index.column() != Column.TITLE:
-            return False
-
-        self.renamed.emit(self.item_at(index.row()).key, str(value))
-
-        return False
-
-    # dragging about, and dropping in
-
-    def supportedDropActions(self):
-        return Qt.DropAction.MoveAction | Qt.DropAction.CopyAction
-
-    def supportedDragActions(self):
-        return Qt.DropAction.MoveAction
-
-    def mimeTypes(self):
-        return [KEYS_MIME, "text/uri-list", "text/plain"]
-
-    def mimeData(self, indexes):
-        rows = sorted({index.row() for index in indexes})
-        keys = ",".join(str(self.item_at(row).key) for row in rows)
-
-        data = QMimeData()
-        data.setData(KEYS_MIME, keys.encode())
-
-        return data
-
-    def canDropMimeData(self, data, action, row, column, parent):
-        if self._is_locked or self._is_linked:
-            return False
-
-        if data.hasFormat(KEYS_MIME):
-            return not self.is_filtered
-
-        return bool(extract_mime_uris(data))
-
-    def dropMimeData(self, data, action, row, column, parent):
-        if parent.isValid():
-            row = parent.row()
-
-        place = self.place_before_row(row)
-
-        if data.hasFormat(KEYS_MIME):
-            keys = tuple(
-                int(key) for key in bytes(data.data(KEYS_MIME)).decode().split(",")
-            )
-            self.moved.emit(keys, place)
-            return True
-
-        uris = extract_mime_uris(data)
-
-        if uris:
-            self.dropped.emit(uris, place)
-            return True
-
-        return False
-
-
-class _RowDelegate(QStyledItemDelegate):
-    """A row drawn whole, with no box round the one cell of it that has the
-    focus; renamed in a line to type in, as a bookmark is.
-
-    In two lines, where its item is goes under its name, and the rest of the
-    row keeps to the name's line: the number, the mark of the one playing
-    and the length. With the video's picture, the picture goes before the
-    two lines, what the site says of the video under its name, and the
-    number stays in the middle beside it.
-    """
-
-    # a row in sight with its picture still to be fetched
-    picture_wanted = pyqtSignal()
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-        self.view = ListView.TITLES
-
-        # where the pictures come from; None for none to come
-        self.thumbnails: ThumbnailLoader | None = None
-
-    def initStyleOption(self, option, index):
-        super().initStyleOption(option, index)
-
-        option.state &= ~QStyle.StateFlag.State_HasFocus
-
-    def paint(self, painter, option, index):
-        if self.view == ListView.TITLES_AND_LOCATIONS:
-            option = self._paint_ground(painter, option, index)
-            self._paint_lines(painter, option, index, option.rect)
-        elif self.view == ListView.THUMBNAILS and index.column() != Column.NUMBER:
-            option = self._paint_ground(painter, option, index)
-            lines = _thumbnail_lines(option.rect)
-
-            if index.column() == Column.TITLE:
-                picture = _thumbnail_rect(option.rect)
-                self._paint_thumbnail(painter, picture, index, option.palette)
-
-                # the lines after the picture, the style's own room before
-                # them taken into account
-                lines.setLeft(picture.right() + 1 + THUMBNAIL_GAP_PX - ITEM_PADDING_PX)
-
-            self._paint_lines(painter, option, index, lines)
-        else:
-            super().paint(painter, option, index)
-
-    def _paint_ground(self, painter, option, index) -> QStyleOptionViewItem:
-        """The row's ground, under all of its lines; the cell as the style
-        has it, for what is in it to go on."""
-
-        option = QStyleOptionViewItem(option)
-        self.initStyleOption(option, index)
-
-        widget = option.widget
-        style = widget.style() if widget is not None else QApplication.style()
-
-        ground = QStyleOptionViewItem(option)
-        ground.text = ""
-        ground.icon = QIcon()
-        ground.features &= ~(
-            QStyleOptionViewItem.ViewItemFeature.HasDisplay
-            | QStyleOptionViewItem.ViewItemFeature.HasDecoration
-        )
-        style.drawControl(
-            QStyle.ControlElement.CE_ItemViewItem, ground, painter, widget
-        )
-
-        return option
-
-    def _paint_lines(self, painter, option, index, lines: QRect):
-        """What is in the cell, on two lines: the first one where lines
-        says, and the rest of the row keeping to it."""
-
-        widget = option.widget
-        style = widget.style() if widget is not None else QApplication.style()
-        is_picked = bool(option.state & QStyle.StateFlag.State_Selected)
-
-        palette = option.palette
-        color = palette.color(
-            QPalette.ColorRole.HighlightedText if is_picked else QPalette.ColorRole.Text
-        )
-        _paint_line(style, option, _first_line(lines), color, painter)
-
-        if index.column() != Column.TITLE:
-            return
-
-        details = index.data(DETAILS_ROLE)
-
-        under = QStyleOptionViewItem(option)
-        under.icon = QIcon()
-        under.features &= ~QStyleOptionViewItem.ViewItemFeature.HasDecoration
-
-        if details is not None and self.view == ListView.THUMBNAILS:
-            under.text = details
-        else:
-            under.text = index.data(LOCATION_ROLE) or ""
-            # the start of it, and the file's name or what tells a link apart
-            under.textElideMode = Qt.TextElideMode.ElideMiddle
-
-        font = QFont(option.font)
-        font.setBold(False)
-        under.font = font
-
-        if is_picked:
-            color = QColor(color)
-            color.setAlphaF(PICKED_LOCATION_ALPHA)
-        else:
-            color = secondary_text_color()
-
-        _paint_line(style, under, _second_line(lines), color, painter)
-
-    def _paint_thumbnail(self, painter, rect: QRect, index, palette: QPalette):
-        url = index.data(THUMBNAIL_ROLE)
-        loader = self.thumbnails
-        picture = None if url is None or loader is None else loader.picture(url)
-
-        painter.save()
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-
-        shape = QPainterPath()
-        shape.addRoundedRect(QRectF(rect), THUMBNAIL_RADIUS_PX, THUMBNAIL_RADIUS_PX)
-
-        if picture is not None:
-            painter.setClipPath(shape)
-            painter.drawImage(QRectF(rect), picture)
-        else:
-            painter.fillPath(shape, _no_picture_color(palette))
-
-            sign = palette.color(QPalette.ColorRole.PlaceholderText)
-
-            if url is not None and loader is not None and not loader.is_missing(url):
-                _paint_coming(painter, rect, sign)
-
-                if loader.is_to_fetch(url):
-                    self.picture_wanted.emit()
-            else:
-                _paint_no_picture(painter, rect, sign)
-
-        painter.restore()
-
-    def createEditor(self, parent, option, index):
-        # framed, where Qt's own has none and a background of its own the
-        # width of the text: a box laid over the row rather than a line in it
-        return QLineEdit(parent)
-
-    def updateEditorGeometry(self, editor, option, index):
-        rect = option.rect
-
-        if self.view == ListView.TITLES_AND_LOCATIONS:
-            rect = _first_line(rect)
-        elif self.view == ListView.THUMBNAILS:
-            rect = _first_line(_thumbnail_lines(rect))
-            rect.setLeft(
-                _thumbnail_rect(option.rect).right()
-                + 1
-                + THUMBNAIL_GAP_PX
-                - ITEM_PADDING_PX
-            )
-
-        # the whole of the cell across, or the row's highlight shows in the
-        # padding beside it; its own margin keeps the text where it was
-        editor.setGeometry(rect.adjusted(0, 1, 0, -1))
-
-
-def _first_line(rect: QRect) -> QRect:
-    return QRect(rect.left(), rect.top(), rect.width(), ROW_HEIGHT)
-
-
-def _second_line(rect: QRect) -> QRect:
-    return QRect(rect.left(), rect.top() + SECOND_LINE_PX, rect.width(), ROW_HEIGHT)
-
-
-def _thumbnail_rect(rect: QRect) -> QRect:
-    """Where a row's picture goes: first in it, in the middle of its height."""
-
-    return QRect(
-        QPoint(
-            rect.left() + ITEM_PADDING_PX,
-            rect.top() + (rect.height() - THUMBNAIL_SIZE.height()) // 2,
-        ),
-        THUMBNAIL_SIZE,
-    )
-
-
-def _thumbnail_lines(rect: QRect) -> QRect:
-    """Where the two lines of a row with a picture go: in the middle of it."""
-
-    top = rect.top() + (rect.height() - TWO_LINE_ROW_HEIGHT) // 2
-
-    return QRect(rect.left(), top, rect.width(), TWO_LINE_ROW_HEIGHT)
-
-
-def _no_picture_color(palette: QPalette) -> QColor:
-    """A box a shade off the list's own ground, the way it goes: darker on
-    a light one, lighter on a dark one."""
-
-    base = palette.color(QPalette.ColorRole.Base)
-
-    return base.darker(108) if base.lightness() >= 128 else base.lighter(135)
-
-
-def _paint_coming(painter, rect: QRect, color: QColor):
-    """Three dots: the picture is on its way."""
-
-    radius = rect.height() * 0.035
-    step = rect.height() * 0.16
-    center = QRectF(rect).center()
-
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(color)
-
-    for n in (-1, 0, 1):
-        painter.drawEllipse(center + QPointF(n * step, 0), radius, radius)
-
-
-def _paint_no_picture(painter, rect: QRect, color: QColor):
-    """A frame with a play sign in it: a video with no picture to show."""
-
-    side = rect.height() * 0.28
-    center = QRectF(rect).center()
-
-    frame = QRectF(0, 0, side * 1.5, side * 1.1)
-    frame.moveCenter(center)
-
-    pen = QPen(color, max(1.2, rect.height() / 40))
-    painter.setPen(pen)
-    painter.setBrush(Qt.BrushStyle.NoBrush)
-    painter.drawRoundedRect(frame, 2, 2)
-
-    play = QPainterPath()
-    play.moveTo(center + QPointF(-side * 0.22, -side * 0.28))
-    play.lineTo(center + QPointF(side * 0.3, 0))
-    play.lineTo(center + QPointF(-side * 0.22, side * 0.28))
-    play.closeSubpath()
-
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(color)
-    painter.drawPath(play)
-
-
-def _paint_line(style, option, rect, color, painter):
-    """What is in a cell, laid out by the style as in a row of one line, on
-    a line of a taller one: the row's ground is drawn under it already."""
-
-    line = QStyleOptionViewItem(option)
-    line.rect = rect
-    line.state &= ~QStyle.StateFlag.State_Selected
-    line.backgroundBrush = QBrush()
-
-    palette = QPalette(option.palette)
-    palette.setColor(QPalette.ColorRole.Text, color)
-    line.palette = palette
-
-    style.drawControl(
-        QStyle.ControlElement.CE_ItemViewItem, line, painter, option.widget
-    )
-
-
-_ROW_HEIGHTS = {
-    ListView.TITLES_AND_LOCATIONS: TWO_LINE_ROW_HEIGHT,
-    ListView.THUMBNAILS: THUMBNAIL_ROW_HEIGHT,
-}
-
-
-class _TagButton(QToolButton):
-    """A button in a tag, as tall as the tag has room for and as wide,
-    its sign an odd number of pixels where that is and an even one where
-    not: in the very middle, rather than half a pixel above it."""
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
-        self.setIconSize(QSize(UNLINK_ICON_PX, UNLINK_ICON_PX))
-
-    def sizeHint(self):
-        size = super().sizeHint()
-        return QSize(max(size.width(), self.height()), size.height())
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-
-        height = self.height()
-        icon_px = UNLINK_ICON_PX + (height - UNLINK_ICON_PX) % 2
-
-        if self.iconSize().width() != icon_px:
-            self.setIconSize(QSize(icon_px, icon_px))
-
-        if self.width() != height:
-            self.setFixedWidth(height)
-
-
-class FittedButton(QToolButton):
-    """Something said one of a few ways, the longest there is room for;
-    nothing at all where there is room for none, rather than cut short.
-    Quiet, as words beside what they are about; and where it opens a
-    menu, a ▾ after it, a ground under the pointer and the words up."""
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-        self._texts: tuple[str, ...] = ()
-        self._is_choosable = False
-        self._is_restyling = False
-
-        self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-
-        self._restyle()
-
-    def set_texts(self, *texts: str):
-        self._texts = texts
-
-        self.updateGeometry()
-        self._fit()
-
-    def set_choosable(self, is_choosable: bool):
-        if is_choosable == self._is_choosable:
-            return
-
-        self._is_choosable = is_choosable
-
-        self._restyle()
-        self.updateGeometry()
-        self._fit()
-
-    @property
-    def is_choosable(self) -> bool:
-        return self._is_choosable
-
-    @property
-    def texts(self) -> tuple[str, ...]:
-        """The ways it is said, longest first, whatever there is room for."""
-
-        return self._texts
-
-    def sizeHint(self):
-        longest = max((self._width_of(text) for text in self._texts), default=0)
-
-        return QSize(longest + 2 * FITTED_PADDING_PX, super().sizeHint().height())
-
-    def minimumSizeHint(self):
-        return QSize(0, super().minimumSizeHint().height())
-
-    def shown_text(self) -> str:
-        """What there is room to say now."""
-
-        room = self.width() - 2 * FITTED_PADDING_PX
-
-        return next(
-            (self._said(text) for text in self._texts if self._width_of(text) <= room),
-            "",
-        )
-
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
-
-        self._fit()
-
-    def changeEvent(self, event):
-        super().changeEvent(event)
-
-        # the theme's changed; not its own style sheet's doing
-        if event.type() == event.Type.PaletteChange and not self._is_restyling:
-            self._restyle()
-
-    def _said(self, text: str) -> str:
-        return f"{text} ▾" if self._is_choosable else text
-
-    def _width_of(self, text: str) -> int:
-        return self.fontMetrics().horizontalAdvance(self._said(text))
-
-    def _fit(self):
-        text = self.shown_text()
-
-        if text != self.text():
-            self.setText(text)
-
-    def _restyle(self):
-        # the theme's colours, not its own: its style sheet changes those
-        palette = QApplication.palette()
-        dim = palette.color(QPalette.ColorRole.PlaceholderText).name()
-        text = palette.color(QPalette.ColorRole.Text).name()
-
-        style = (
-            f"QToolButton {{ color: {dim}; border: none; border-radius: 3px;"
-            f" padding: 1px {FITTED_PADDING_PX}px; }}"
-            " QToolButton::menu-indicator { image: none; width: 0px; }"
-        )
-
-        if self._is_choosable:
-            style += (
-                " QToolButton:hover, QToolButton:pressed"
-                f" {{ background: palette(window); color: {text}; }}"
-            )
-
-        if style == self.styleSheet():
-            return
-
-        self._is_restyling = True
-        try:
-            self.setStyleSheet(style)
-        finally:
-            self._is_restyling = False
-
-
-class ItemList(QTableView):
-    """The rows of the list, with keys of their own for what their menus
-    offer, the player's being its own window's.
-
-    A table rather than a tree: a tree lays out every row before it shows
-    any, which for a channel list of a few hundred thousand is a second.
-    """
-
-    play_requested = pyqtSignal()
-    rename_requested = pyqtSignal()
-    remove_requested = pyqtSignal()
-    add_requested = pyqtSignal()
-    copy_requested = pyqtSignal()
-    paste_requested = pyqtSignal()
-
-    # for a row, and for the list itself, from the space under the rows
-    menu_requested = pyqtSignal(QPoint)
-    list_menu_requested = pyqtSignal(QPoint)
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-        self.setShowGrid(False)
-        self.setWordWrap(False)
-        self.setTabKeyNavigation(False)
-        self.horizontalHeader().hide()
-        self.verticalHeader().hide()
-        self.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
-        # rows as tall as they are told: Qt holds them to what the hidden
-        # header's text would need, more than a row in a big system font
-        self.verticalHeader().setMinimumSectionSize(ROW_HEIGHT)
-        self.verticalHeader().setDefaultSectionSize(ROW_HEIGHT)
-        self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.setIconSize(QSize(HERE_ICON_PX, HERE_ICON_PX))
-        self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setItemDelegate(_RowDelegate(self))
-
-        # where a drop goes is marked by a line between the rows, see
-        # paintEvent: Qt's own marks one cell of the row
-        self.setDragEnabled(True)
-        self.setAcceptDrops(True)
-        self.setDropIndicatorShown(False)
-        self.setDragDropMode(QAbstractItemView.DragDropMode.DragDrop)
-        self.setDefaultDropAction(Qt.DropAction.MoveAction)
-        self.setDragDropOverwriteMode(False)
-
-        # where the pointer is in a drag over the list it can be dropped in
-        self._drop_pos: QPoint | None = None
-        # rows of its own being dragged, the only ones it moves
-        self._is_dragging_rows = False
-
-        self.setStyleSheet(
-            """
-            QTableView::item {
-                padding-left: 4px;
-                padding-right: 8px;
-            }
-            """
-        )
-
-        # what the list says with nothing in it: a line, and a hint under it
-        self.empty_txt = ("", "")
-
-    def header(self):
-        return self.horizontalHeader()
-
-    def show_rows_for(self, view: ListView):
-        """The rows drawn for what each item is shown by, as tall as that
-        takes."""
-
-        self.itemDelegate().view = view
-        self.verticalHeader().setDefaultSectionSize(_ROW_HEIGHTS.get(view, ROW_HEIGHT))
-        self.viewport().update()
-
-    def keyPressEvent(self, event):
-        if self.state() == QAbstractItemView.State.EditingState:
-            super().keyPressEvent(event)
-            return
-
-        signal = self._signal_for_key(event)
-
-        if signal is None:
-            super().keyPressEvent(event)
-            return
-
-        signal.emit()
-        event.accept()
-
-    def _signal_for_key(self, event):
-        if event.matches(QKeySequence.StandardKey.Copy):
-            return self.copy_requested
-
-        if event.matches(QKeySequence.StandardKey.Paste):
-            return self.paste_requested
-
-        modifiers = (event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier).value
-
-        if event.key() in {Qt.Key.Key_Return, Qt.Key.Key_Enter} and not modifiers:
-            return self.play_requested
-
-        return {
-            RENAME_KEY: self.rename_requested,
-            REMOVE_KEY: self.remove_requested,
-            ADD_KEY: self.add_requested,
-        }.get(modifiers | event.key())
-
-    def contextMenuEvent(self, event):
-        # from the keyboard, for the current row, under it
-        if event.reason() == QContextMenuEvent.Reason.Keyboard:
-            index = self.currentIndex()
-            pos = self.visualRect(index).bottomLeft() if index.isValid() else QPoint()
-        else:
-            index = self.indexAt(event.pos())
-            pos = event.pos()
-
-        global_pos = self.viewport().mapToGlobal(pos)
-
-        if index.isValid():
-            if not self.selectionModel().isSelected(index):
-                self.setCurrentIndex(index)
-            self.menu_requested.emit(global_pos)
-        else:
-            self.list_menu_requested.emit(global_pos)
-
-        event.accept()
-
-    # dragging rows about, and dropping in
-
-    def startDrag(self, supported_actions):
-        """The rows picked, dragged by their keys, and beside the pointer a
-        card of what they are rather than Qt's picture of them, the rows as
-        wide as the list, made a part of the pointer on Windows: that came
-        out as black boxes."""
-
-        model = self.model()
-        rows = [
-            index
-            for index in self.selectionModel().selectedRows()
-            if model.flags(index) & Qt.ItemFlag.ItemIsDragEnabled
-        ]
-
-        if not rows:
-            return
-
-        drag = QDrag(self)
-        drag.setMimeData(model.mimeData(rows))
-        drag.setPixmap(self._drag_image(rows))
-        # beside the pointer, below it to the right
-        drag.setHotSpot(QPoint(-DRAG_IMAGE_SHIFT_PX, -DRAG_IMAGE_SHIFT_PX))
-
-        # what goes wrong as the rows are dropped said once the drag is
-        # over, as for a cell's: a dialog under a drag cannot be clicked
-        self._is_dragging_rows = True
-        try:
-            with dragging():
-                drag.exec(supported_actions, Qt.DropAction.MoveAction)
-        finally:
-            self._is_dragging_rows = False
-
-    def _drag_image(self, rows) -> QPixmap:
-        """A card saying what is dragged: the item, or how many."""
-
-        if len(rows) == 1:
-            index = rows[0].siblingAtColumn(Column.TITLE)
-            text = str(self.model().data(index))
-        else:
-            #: on the card dragged with several items of the list
-            text = translate("Dialog - List", "{COUNT} items").format(
-                COUNT=count_txt(len(rows))
-            )
-
-        metrics = QFontMetrics(self.font())
-        text = metrics.elidedText(
-            text,
-            Qt.TextElideMode.ElideRight,
-            DRAG_IMAGE_MAX_PX - 2 * DRAG_IMAGE_PADDING_PX,
-        )
-        size = QSize(
-            metrics.horizontalAdvance(text) + 2 * DRAG_IMAGE_PADDING_PX,
-            metrics.height() + DRAG_IMAGE_PADDING_PX,
-        )
-
-        ratio = self.devicePixelRatioF()
-        pixmap = QPixmap(size * ratio)
-        pixmap.setDevicePixelRatio(ratio)
-
-        palette = self.palette()
-        pixmap.fill(palette.color(QPalette.ColorRole.Base))
-
-        painter = QPainter(pixmap)
-        painter.setPen(palette.color(QPalette.ColorRole.Mid))
-        painter.drawRect(0, 0, size.width() - 1, size.height() - 1)
-        painter.setFont(self.font())
-        painter.setPen(palette.color(QPalette.ColorRole.Text))
-        painter.drawText(QRect(QPoint(0, 0), size), Qt.AlignmentFlag.AlignCenter, text)
-        painter.end()
-
-        return pixmap
-
-    def dragEnterEvent(self, event):
-        super().dragEnterEvent(event)
-
-        self._take_drag(event)
-
-    def dragMoveEvent(self, event):
-        # scrolls the list, near its top or bottom
-        super().dragMoveEvent(event)
-
-        self._take_drag(event)
-
-    def dragLeaveEvent(self, event):
-        super().dragLeaveEvent(event)
-
-        self._mark_drop(None)
-
-    def dropEvent(self, event):
-        # as Qt's own drop ends: no more scrolling, nor dragging over it
-        self.dragLeaveEvent(QDragLeaveEvent())
-
-        action = self._drop_action(event)
-
-        if action == Qt.DropAction.IgnoreAction:
-            event.ignore()
-            return
-
-        row = self.drop_row_at(event.position().toPoint())
-
-        if not self.model().dropMimeData(
-            event.mimeData(), action, row, Column.NUMBER, QModelIndex()
-        ):
-            event.ignore()
-            return
-
-        event.setDropAction(action)
-        event.accept()
-
-    def drop_row_at(self, pos: QPoint) -> int:
-        """The row a drop at a point goes before: the nearer edge of the row
-        it is over, past the last one the end."""
-
-        row = self.rowAt(pos.y())
-
-        if row < 0:
-            return self.model().rowCount()
-
-        if pos.y() - self.rowViewportPosition(row) >= self.rowHeight(row) / 2:
-            return row + 1
-
-        return row
-
-    def _take_drag(self, event):
-        action = self._drop_action(event)
-
-        if action == Qt.DropAction.IgnoreAction:
-            event.ignore()
-            self._mark_drop(None)
-            return
-
-        event.setDropAction(action)
-        event.accept()
-        self._mark_drop(event.position().toPoint())
-
-    def _drop_action(self, event):
-        """Rows of its own are moved, not another list's; what comes from
-        elsewhere is added, never moved: a file taken by a move would be
-        gone from its folder."""
-
-        data = event.mimeData()
-        is_own = data.hasFormat(KEYS_MIME)
-
-        if is_own and not self._is_dragging_rows:
-            return Qt.DropAction.IgnoreAction
-
-        if not self.model().canDropMimeData(
-            data, event.proposedAction(), -1, -1, QModelIndex()
-        ):
-            return Qt.DropAction.IgnoreAction
-
-        if is_own:
-            return Qt.DropAction.MoveAction
-
-        for action in (Qt.DropAction.CopyAction, Qt.DropAction.LinkAction):
-            if event.possibleActions() & action:
-                return action
-
-        return Qt.DropAction.IgnoreAction
-
-    def _mark_drop(self, pos: QPoint | None):
-        if pos == self._drop_pos:
-            return
-
-        self._drop_pos = pos
-        self.viewport().update()
-
-    def _drop_line_y(self) -> int:
-        """Where between the rows a drop goes, in the list as it is scrolled
-        now: it scrolls under the pointer, near the top or bottom."""
-
-        row = self.drop_row_at(self._drop_pos)
-        count = self.model().rowCount()
-
-        if row < count:
-            y = self.rowViewportPosition(row)
-        elif count:
-            y = self.rowViewportPosition(count - 1) + self.rowHeight(count - 1)
-        else:
-            y = 0
-
-        # on show at the very top and bottom
-        half = DROP_LINE_PX // 2 + 1
-
-        return max(half, min(y, self.viewport().height() - half))
-
-    def _paint_drop_line(self, painter):
-        y = self._drop_line_y()
-        right = self.viewport().width() - DROP_LINE_PX
-
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        pen = QPen(self.palette().color(QPalette.ColorRole.Text), DROP_LINE_PX)
-        pen.setCapStyle(Qt.PenCapStyle.FlatCap)
-        painter.setPen(pen)
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-
-        # a ring at its start, the line from it across the row
-        radius = DROP_RING_RADIUS_PX
-        center = QPoint(radius + DROP_LINE_PX, y)
-        painter.drawEllipse(center, radius, radius)
-        painter.drawLine(center.x() + radius, y, right, y)
-
-    def paintEvent(self, event):
-        super().paintEvent(event)
-
-        if self.model() is None:
-            return
-
-        is_empty = not self.model().rowCount()
-
-        if not is_empty and self._drop_pos is None:
-            return
-
-        painter = QPainter(self.viewport())
-
-        if is_empty:
-            paint_empty_txt(self, painter, *self.empty_txt)
-
-        if self._drop_pos is not None:
-            self._paint_drop_line(painter)
-
-        painter.end()
 
 
 class MediaListDialog(QDialog):
@@ -1932,7 +699,7 @@ class MediaListDialog(QDialog):
         self._linked_label = QLabel(translate("Dialog - List", "Linked"))
         set_secondary(self._linked_label)
 
-        self._unlink_button = _TagButton()
+        self._unlink_button = TagButton()
         self._unlink_button.setObjectName("unlinkButton")
         self._unlink_button.setIcon(QIcon.fromTheme("cross"))
         self._unlink_button.setToolTip(translate("Dialog - List", "Unlink"))
@@ -2107,7 +874,7 @@ class MediaListDialog(QDialog):
             self._pick_keys(picked, current_key=current)
 
         self._model.set_linked(media_list.is_linked)
-        self._list.empty_txt = _empty_txt(media_list)
+        self._list.empty_txt = empty_txt(media_list)
         self._model.set_here(self._here_key())
         self._fit_number_column(len(media_list.items))
 
@@ -2118,7 +885,7 @@ class MediaListDialog(QDialog):
         its pictures, where it has them and the playlist says so."""
 
         view = self._registry.remembered_view(self._list_id)
-        has_thumbnails = _has_thumbnails(self._media_list.items)
+        has_thumbnails = have_thumbnails(self._media_list.items)
 
         if view == ListView.THUMBNAILS and not has_thumbnails:
             view = None
@@ -2410,7 +1177,7 @@ class MediaListDialog(QDialog):
             #: heading of the List window for a list with no source, made by hand
             title = translate("Dialog - List", "Adding to the list")
         else:
-            icon, title = _source_kind(source)
+            icon, title = source_kind(source)
             self._source_label.setText(str(source.location))
 
         self._source_icon.setPixmap(
@@ -2422,7 +1189,7 @@ class MediaListDialog(QDialog):
 
         self._source_copy_button.setVisible(source is not None)
         if source is not None:
-            self._source_copy_button.setToolTip(_copy_source_txt(source))
+            self._source_copy_button.setToolTip(copy_source_txt(source))
 
         self._show_source_button(source is not None)
 
@@ -2717,7 +1484,7 @@ class MediaListDialog(QDialog):
             self._add_links_button,
         ):
             button.setEnabled(is_free and not is_linked)
-            button.setToolTip(_unlink_to_add_txt() if is_linked else "")
+            button.setToolTip(unlink_to_add_txt() if is_linked else "")
 
     # picking rows
 
@@ -2934,7 +1701,7 @@ class MediaListDialog(QDialog):
 
         icon = checked_icon(QIcon.fromTheme("empty"), is_choice=True)
 
-        for view, title in _view_txts(self._media_list.items).items():
+        for view, title in view_txts(self._media_list.items).items():
             action = menu.addAction(icon, title, lambda view=view: self._set_view(view))
             action.setCheckable(True)
             action.setChecked(view == self._view)
@@ -3060,7 +1827,7 @@ class MediaListDialog(QDialog):
             return True
 
         if self._media_list.is_linked:
-            self._say(_unlink_to_add_txt())
+            self._say(unlink_to_add_txt())
             return True
 
         return False
@@ -3984,7 +2751,7 @@ class MediaListDialog(QDialog):
 
         menu.addAction(
             QIcon.fromTheme("copy"),
-            with_key_txt(_copy_txt(picked), QKeySequence.StandardKey.Copy),
+            with_key_txt(copy_txt(picked), QKeySequence.StandardKey.Copy),
             self._copy,
         )
         menu.addAction(
@@ -4035,7 +2802,7 @@ class MediaListDialog(QDialog):
         menu = CustomMenu(parent=self)
 
         menu.addAction(
-            QIcon.fromTheme("copy"), _copy_source_txt(source), self._copy_source
+            QIcon.fromTheme("copy"), copy_source_txt(source), self._copy_source
         )
 
         if source.kind != ListSourceKind.URL:
@@ -4140,25 +2907,6 @@ class MediaListDialog(QDialog):
         menu.deleteLater()
 
 
-def _empty_txt(media_list: MediaList) -> tuple[str, str]:
-    """What the list says with nothing on it, and how to put something on
-    it."""
-
-    #: shown in place of the items, on an empty list
-    nothing = translate("Dialog - List", "Nothing on the list")
-
-    if media_list.is_linked:
-        return nothing, translate("Dialog - List", "Press Refresh to load it.")
-
-    return nothing, translate(
-        "Dialog - List", "Add files, a folder or links, or drop them here."
-    )
-
-
-def _unlink_to_add_txt() -> str:
-    return translate("Dialog - List", "Unlink the list to add to it")
-
-
 def _read_when(result, read_at: int | None):
     """The list read again, saying when; as it was, where nothing was read
     for it: put in its source's order from what was kept."""
@@ -4175,214 +2923,6 @@ def _read_when(result, read_at: int | None):
     return result.model_copy(update={"read_at": read_at})
 
 
-def _copy_source_txt(source: ListSource) -> str:
-    if source.kind == ListSourceKind.URL:
-        return translate("Dialog - List", "Copy Link")
-
-    #: menu item: copies the file's path
-    return translate("Dialog - List", "Copy Path")
-
-
-def _view_txts(items) -> dict[ListView, str]:
-    """The views offered, named after what the list has: files, links, or
-    both; and its videos' pictures, where it has them."""
-
-    views = _location_view_txts(items)
-
-    if _has_thumbnails(items):
-        #: a way to show the list: pictures of the videos
-        views[ListView.THUMBNAILS] = translate("Dialog - List", "Thumbnails")
-
-    return views
-
-
-def _location_view_txts(items) -> dict[ListView, str]:
-    are_files = set()
-    for item in items:
-        are_files.add(isinstance(item.uri, Path))
-        if len(are_files) > 1:
-            break
-
-    if are_files == {True}:
-        return {
-            ListView.TITLES: translate("Dialog - List", "Titles"),
-            ListView.TITLES_AND_LOCATIONS: translate(
-                "Dialog - List", "Titles and Paths"
-            ),
-            ListView.LOCATIONS: translate("Dialog - List", "Paths"),
-        }
-
-    if are_files == {False}:
-        return {
-            ListView.TITLES: translate("Dialog - List", "Titles"),
-            ListView.TITLES_AND_LOCATIONS: translate(
-                "Dialog - List", "Titles and Links"
-            ),
-            ListView.LOCATIONS: translate("Dialog - List", "Links"),
-        }
-
-    return {
-        ListView.TITLES: translate("Dialog - List", "Titles"),
-        #: a way to show the list: each item's title, and its path or link
-        ListView.TITLES_AND_LOCATIONS: translate(
-            "Dialog - List", "Titles, Paths and Links"
-        ),
-        #: a way to show the list: each item's path or link
-        ListView.LOCATIONS: translate("Dialog - List", "Paths and Links"),
-    }
-
-
-def _has_thumbnails(items) -> bool:
-    return any(_thumbnail_of(item) for item in items)
-
-
-def _thumbnail_of(item) -> str | None:
-    """What an item's thumbnail is asked for by: what a site said, or a
-    picture file's own."""
-
-    if item.details is not None and item.details.thumbnail:
-        return item.details.thumbnail
-
-    if isinstance(item.uri, Path):
-        return local_thumbnail(item.uri)
-
-    return None
-
-
-def details_txt(details: ItemDetails, now: float | None = None) -> str:
-    """What a site says of a video, the way it says it: its channel, its
-    views and how long ago it was put up, "Channel · 1.2K views · 3 years
-    ago"; as much of it as it said."""
-
-    parts = []
-
-    if details.channel:
-        parts.append(details.channel)
-
-    if details.view_count is not None:
-        parts.append(views_txt(details.view_count))
-
-    if details.published is not None:
-        parts.append(published_txt(details.published, now))
-
-    return " · ".join(parts)
-
-
-def views_txt(count: int) -> str:
-    if count == 0:
-        #: how many times a video was watched, as a site shows it
-        return translate("Dialog - List", "No views")
-
-    if count == 1:
-        #: how many times a video was watched, as a site shows it
-        return translate("Dialog - List", "1 view")
-
-    #: how many times a video was watched, as a site shows it
-    return translate("Dialog - List", "{COUNT} views").format(
-        COUNT=short_count_txt(count)
-    )
-
-
-def short_count_txt(count: int) -> str:
-    """A count the way a site says it: 999, 1.2K, 12K, 1.2M, cut down to
-    the figures shown rather than rounded up."""
-
-    units = (
-        #: a number of views, short: COUNT is as "1.2"
-        (1_000_000_000, translate("Dialog - List", "{COUNT}B", "billions")),
-        #: a number of views, short: COUNT is as "1.2"
-        (1_000_000, translate("Dialog - List", "{COUNT}M", "millions")),
-        #: a number of views, short: COUNT is as "1.2"
-        (1_000, translate("Dialog - List", "{COUNT}K", "thousands")),
-    )
-
-    locale = QLocale()
-
-    for unit, unit_txt in units:
-        if count < unit:
-            continue
-
-        tenths = count * 10 // unit
-
-        if tenths >= 100 or tenths % 10 == 0:
-            number = locale.toString(tenths // 10)
-        else:
-            number = locale.toString(tenths / 10, "f", 1)
-
-        return unit_txt.format(COUNT=number)
-
-    return locale.toString(count)
-
-
-def published_txt(published: int, now: float | None = None) -> str:
-    """How long ago something was put up, the way a site says it: "3 years
-    ago", "2 weeks ago"."""
-
-    if now is None:
-        now = time.time()
-
-    minutes = max(0, int(now - published)) // 60
-    hours = minutes // 60
-    days = hours // 24
-
-    if days >= 365:
-        count = days // 365
-        if count == 1:
-            #: how long ago, as a site says it: when a video was put up, or when the
-            #: list was last read
-            return translate("Dialog - List", "1 year ago")
-        #: how long ago, as a site says it: when a video was put up, or when the list
-        #: was last read
-        return translate("Dialog - List", "{COUNT} years ago").format(COUNT=count)
-
-    if days >= 30:
-        count = days // 30
-        if count == 1:
-            #: how long ago, as a site says it: when a video was put up, or when the
-            #: list was last read
-            return translate("Dialog - List", "1 month ago")
-        #: how long ago, as a site says it: when a video was put up, or when the list
-        #: was last read
-        return translate("Dialog - List", "{COUNT} months ago").format(COUNT=count)
-
-    if days >= 7:
-        count = days // 7
-        if count == 1:
-            #: how long ago, as a site says it: when a video was put up, or when the
-            #: list was last read
-            return translate("Dialog - List", "1 week ago")
-        #: how long ago, as a site says it: when a video was put up, or when the list
-        #: was last read
-        return translate("Dialog - List", "{COUNT} weeks ago").format(COUNT=count)
-
-    if days >= 1:
-        if days == 1:
-            #: how long ago, as a site says it: when a video was put up, or when the
-            #: list was last read
-            return translate("Dialog - List", "1 day ago")
-        #: how long ago, as a site says it: when a video was put up, or when the list
-        #: was last read
-        return translate("Dialog - List", "{COUNT} days ago").format(COUNT=days)
-
-    if hours >= 1:
-        if hours == 1:
-            #: how long ago, as a site says it: when a video was put up, or when the
-            #: list was last read
-            return translate("Dialog - List", "1 hour ago")
-        #: how long ago, as a site says it: when a video was put up, or when the list
-        #: was last read
-        return translate("Dialog - List", "{COUNT} hours ago").format(COUNT=hours)
-
-    if minutes <= 1:
-        #: how long ago, as a site says it: when a video was put up, or when the list
-        #: was last read
-        return translate("Dialog - List", "1 minute ago")
-
-    #: how long ago, as a site says it: when a video was put up, or when the list was
-    #: last read
-    return translate("Dialog - List", "{COUNT} minutes ago").format(COUNT=minutes)
-
-
 # how the list is told apart from what its source has now, by how it is
 # read again
 _MERGES = {
@@ -4392,76 +2932,3 @@ _MERGES = {
     "order": in_source_order,
     "link": linked,
 }
-
-
-def _copy_txt(items) -> str:
-    """What Copy copies: files' paths, links, or both."""
-
-    are_files = {isinstance(item.uri, Path) for item in items}
-
-    if are_files == {True}:
-        #: menu item: copies the file's path
-        return translate("Dialog - List", "Copy Path")
-
-    if are_files == {False}:
-        return translate("Dialog - List", "Copy Link")
-
-    return translate("Dialog - List", "Copy Paths and Links")
-
-
-def export_m3u(parent, media_list: MediaList) -> tuple[Path | None, str | None]:
-    """The list written to an M3U file the viewer picks, for other players:
-    where to, or None for nowhere; and why not, where it could not be."""
-
-    name = media_list.name or translate("Dialog - List", "List")
-
-    file_path, chosen_filter = QFileDialog.getSaveFileName(
-        parent,
-        #: title of the window for saving the list as a file
-        translate("Dialog - List", "Export List"),
-        str(Path.home() / f"{_file_name(name)}.m3u8"),
-        "M3U8 (*.m3u8);;M3U (*.m3u)",
-    )
-
-    if not file_path:
-        return None, None
-
-    path = Path(file_path)
-
-    if path.suffix.lower() not in {".m3u8", ".m3u"}:
-        path = path.with_suffix(".m3u" if "(*.m3u)" in chosen_filter else ".m3u8")
-
-    text = m3u_text(media_list.name, media_list.items, base_dir=path.parent)
-
-    try:
-        path.write_text(text, encoding="utf-8")
-    except OSError as e:
-        return None, str(e)
-
-    return path, None
-
-
-def _file_name(name: str) -> str:
-    """A name fit to be a file's: a list called nothing is a list."""
-
-    return sanitize_filename(name) if name.strip(" .") else "list"
-
-
-def list_error_rows(error: ShownError, media_list) -> DetailRows:
-    """What the Details window says of the list it could not read."""
-
-    rows = [(translate("Error Details", "List"), media_list.name)]
-
-    source = media_list.source
-
-    if source is not None:
-        if source.kind == ListSourceKind.URL:
-            label = translate("Error Details", "Link")
-        elif source.kind == ListSourceKind.FOLDER:
-            label = translate("Error Details", "Folder")
-        else:
-            label = translate("Error Details", "File")
-
-        rows.append((label, str(source.location)))
-
-    return (*rows, *code_rows(error))
