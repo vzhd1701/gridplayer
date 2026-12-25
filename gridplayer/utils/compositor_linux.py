@@ -69,14 +69,14 @@ def _x11_compositing_manager_running() -> bool:
         return True
 
 
-def _cdll_or_none(name: str):
+def _cdll_or_none(name: str) -> ctypes.CDLL | None:
     try:
         return ctypes.CDLL(name)
     except OSError:
         return None
 
 
-def _load_libx11():
+def _load_libx11() -> ctypes.CDLL | None:
     name = ctypes.util.find_library("X11")
     if name:
         lib = _cdll_or_none(name)

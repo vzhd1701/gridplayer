@@ -116,8 +116,8 @@ def best_splits(
 def split_score(
     split: Split,
     weights: Sequence[float],
-    width: int,
-    height: int,
+    width: float,
+    height: float,
     crop: float = 0.0,
     worth: Sequence[float] | None = None,
 ) -> float:
@@ -129,8 +129,8 @@ def split_score(
 
 def split_scorer(
     weights: Sequence[float],
-    width: int,
-    height: int,
+    width: float,
+    height: float,
     crop: float = 0.0,
     worth: Sequence[float] | None = None,
 ) -> Callable[[Split], float]:
@@ -168,8 +168,8 @@ def justified_boxes(
     shapes: Sequence[float],
     lines: Sequence[int],
     is_columns: bool,
-    width: int,
-    height: int,
+    width: float,
+    height: float,
     crop: float = 0.0,
 ) -> list[Box]:
     """Tiles of these shapes (width for height), in lines that end flush:
@@ -194,8 +194,8 @@ def justified_boxes(
 def _justified_rows(
     shapes: Sequence[float],
     lines: Sequence[int],
-    width: int,
-    height: int,
+    width: float,
+    height: float,
     crop: float,
 ) -> list[Box]:
     lines_height = measure_split(shapes, lines).height

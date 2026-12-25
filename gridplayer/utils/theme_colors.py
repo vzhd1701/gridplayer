@@ -56,5 +56,5 @@ THEME_DARK = MappingProxyType(
 )
 
 
-def current_colors():
+def current_colors() -> MappingProxyType[str, str]:
     return THEME_DARK if is_dark_mode() else THEME_LIGHT

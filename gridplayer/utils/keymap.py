@@ -4,9 +4,10 @@ What each action is set to is in params/keymap.py."""
 from __future__ import annotations
 
 from enum import Enum, auto
+from typing import Self
 
 from PyQt6.QtCore import QEvent, Qt
-from PyQt6.QtGui import QKeySequence, QWheelEvent
+from PyQt6.QtGui import QKeyEvent, QKeySequence, QWheelEvent
 
 
 class WheelDirection(Enum):
@@ -36,12 +37,12 @@ class WheelNotches:
     or with other keys held, it starts over.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._rest = 0
         self._turned = None
         self._last_ms = None
 
-    def notches(self, event) -> int:
+    def notches(self, event: QWheelEvent) -> int:
         """How many notches the wheel has come to with this turn."""
 
         delta = event.angleDelta()
@@ -136,7 +137,7 @@ class MouseButtonSequence:
         button: name.replace("Click", "Drag") for button, name in click_map.items()
     }
 
-    def __init__(self, sequence: str):
+    def __init__(self, sequence: str) -> None:
         *modifiers, button = sequence.split("+")
         if set(modifiers) - set(self.modifier_map.values()):
             raise ValueError("Bad mouse sequence")
@@ -149,15 +150,15 @@ class MouseButtonSequence:
         # the keys always in the same order, the one a press writes them in
         self.sequence = "+".join([*self.modifiers, button])
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, MouseButtonSequence):
             return NotImplemented
         return self.sequence == other.sequence
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash(self.sequence)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.sequence
 
     @property
@@ -201,7 +202,7 @@ class MouseButtonSequence:
         return True
 
     @classmethod
-    def from_event(cls, event):
+    def from_event(cls, event: QEvent) -> Self:
         # Press (capture UI) and Release (video actions) both map to Click
         if event.type() in (
             QEvent.Type.MouseButtonPress,
@@ -245,7 +246,9 @@ class MouseButtonSequence:
         raise ValueError("Unsupported event")
 
     @classmethod
-    def from_drag_press(cls, button, modifiers):
+    def from_drag_press(
+        cls, button: Qt.MouseButton, modifiers: Qt.KeyboardModifier
+    ) -> Self:
         """The drag a press starts, with the keys held as it went down."""
 
         return cls._convert_button(
@@ -258,8 +261,13 @@ class MouseButtonSequence:
 
     @classmethod
     def _convert_button(
-        cls, button, is_double, wheel_direction, modifiers, is_drag=False
-    ):
+        cls,
+        button: Qt.MouseButton | None,
+        is_double: bool,
+        wheel_direction: WheelDirection | None,
+        modifiers: Qt.KeyboardModifier,
+        is_drag: bool = False,
+    ) -> Self:
         if button is not None and is_drag:
             key_name = cls.drag_map.get(button)
         elif button is not None:
@@ -391,7 +399,7 @@ KEY_MODIFIERS = {
 }
 
 
-def modifiers_after(event) -> Qt.KeyboardModifier:
+def modifiers_after(event: QKeyEvent) -> Qt.KeyboardModifier:
     """The modifiers held once a key is pressed or let go of: the event of
     a modifier's own key may still have them as they were before it."""
 
@@ -414,7 +422,7 @@ def normalize_key_sequence(seq: QKeySequence) -> str:
     return text.replace("Return", "Enter")
 
 
-def key_sequence_from_event(event) -> str | None:
+def key_sequence_from_event(event: QKeyEvent) -> str | None:
     """Build a single portable shortcut string from a key event, or None if incomplete."""
     key = event.key()
     if key in (

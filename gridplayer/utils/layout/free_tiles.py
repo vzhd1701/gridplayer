@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Container, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from itertools import product, takewhile
@@ -261,12 +261,12 @@ class FreeTiles:
     def __init__(
         self,
         tiles: dict[str, Box] | None = None,
-        page_shape=DEFAULT_SHAPE,
-        locked=(),
+        page_shape: float = DEFAULT_SHAPE,
+        locked: Iterable[str] = (),
         page_height: float | None = None,
         resize: TileResize = TileResize.FIT,
         is_as_placed: bool = False,
-    ):
+    ) -> None:
         self.tiles: dict[str, Box] = dict(tiles or {})
         # the page's width over its height
         self.page_shape = page_shape
@@ -355,7 +355,7 @@ class FreeTiles:
             abs(width - page_width) < _NEAR and abs(height - self.page_height) < _NEAR
         )
 
-    def boxes(self, width: int, height: int) -> list[tuple[str, Box]]:
+    def boxes(self, width: float, height: float) -> list[tuple[str, Box]]:
         """The tiles as shares of an area of this size.
 
         As they were placed, in an area the page's size not resized since.
@@ -778,7 +778,7 @@ class FreeTiles:
             **{i: box for i, box in self.tiles.items() if i in self.locked},
         }
 
-    def is_under(self, video_id: str, apart_from=frozenset()) -> bool:
+    def is_under(self, video_id: str, apart_from: Container[str] = frozenset()) -> bool:
         """Whether another tile, not one of those apart, is over this one,
         which it can be put in front of (see stack)."""
 
@@ -786,7 +786,7 @@ class FreeTiles:
         in_front = ids[ids.index(video_id) + 1 :]
         return self._overlaps_any(video_id, self._alike(video_id, in_front))
 
-    def is_over(self, video_id: str, apart_from=frozenset()) -> bool:
+    def is_over(self, video_id: str, apart_from: Container[str] = frozenset()) -> bool:
         """Whether this tile is over another, not one of those apart, which
         it can be put behind."""
 
@@ -956,7 +956,7 @@ def kept_in_place(
     )
     tile_width, tile_height = rect.width * scale, rect.height * scale
 
-    def start(low: float, high: float, page: float, new: float, size: float):
+    def start(low: float, high: float, page: float, new: float, size: float) -> float:
         if low < _NEAR:
             return 0.0
         if high > page - _NEAR:
@@ -1491,7 +1491,7 @@ class TileDrag:
         snaps: Collection[TileSnap],
         is_over: bool = False,
         is_pushing: bool = False,
-    ):
+    ) -> None:
         rects = tiles.rects(page_width, page_height)
 
         self.video_id = video_id
@@ -1558,11 +1558,14 @@ class TileDrag:
         return self.handle == MOVE
 
     def moved(
-        self, pointer: tuple[float, float], is_snapping=True, keeps_shape=True
+        self,
+        pointer: tuple[float, float],
+        is_snapping: bool = True,
+        keeps_shape: bool = True,
     ) -> Rect:
         """Where the tile goes for the pointer there."""
 
-        def place(at):
+        def place(at: tuple[float, float]) -> Rect:
             return self._place(at, is_snapping, keeps_shape)
 
         rect = place(pointer)
@@ -1607,7 +1610,9 @@ class TileDrag:
         page = self.page
         guides = []
 
-        def lines(is_column: bool, own: tuple[float, float, float]):
+        def lines(
+            is_column: bool, own: tuple[float, float, float]
+        ) -> Iterator[tuple[Rect, float, GuideKind]]:
             """Each line one of the tile's own is at, with what it is: its
             edges and middle in turn, then those of the page or the other."""
 
@@ -1753,7 +1758,9 @@ class TileDrag:
 
     # --- inside ---
 
-    def _place(self, pointer, is_snapping: bool, keeps_shape: bool) -> Rect:
+    def _place(
+        self, pointer: tuple[float, float], is_snapping: bool, keeps_shape: bool
+    ) -> Rect:
         dx = pointer[0] - self._press[0]
         dy = pointer[1] - self._press[1]
         if abs(dx) > SNAP_REACH:
@@ -1786,7 +1793,9 @@ class TileDrag:
 
         return self._sized(dx, dy, is_snapping, keeps_shape)
 
-    def _sized(self, dx, dy, is_snapping, keeps_shape) -> Rect:
+    def _sized(
+        self, dx: float, dy: float, is_snapping: bool, keeps_shape: bool
+    ) -> Rect:
         side_x, side_y = self.handle
         left, top, right, bottom = self.start
 
@@ -1849,7 +1858,7 @@ class TileDrag:
     def _is_fit(self, width: float, height: float) -> bool:
         return bool(self.video_shape) and abs(width - height * self.video_shape) < 1
 
-    def _fitted(self, left, top, right, bottom) -> Rect:
+    def _fitted(self, left: float, top: float, right: float, bottom: float) -> Rect:
         """Sized to any shape, the edges held snapped to where the tile is
         its video's shape, if near enough: by a corner, across first."""
 
@@ -1871,7 +1880,7 @@ class TileDrag:
 
         return Rect(left, top, right, bottom)
 
-    def _shaped(self, left, top, right, bottom) -> Rect:
+    def _shaped(self, left: float, top: float, right: float, bottom: float) -> Rect:
         """Sized by a side, the edges made the tile's shape: the other two
         each give half, or all of it away from the end held (see
         _end_against). Where that takes it into a tile, or off the page, it
@@ -2214,7 +2223,12 @@ class TileDrag:
         self.pushed = {**{i: self._spots[i] for i in self.pushed}, **pushed}
         self._now = None
 
-    def _furthest(self, start, end, place):
+    def _furthest(
+        self,
+        start: tuple[float, float],
+        end: tuple[float, float],
+        place: Callable[[tuple[float, float]], Rect],
+    ) -> tuple[float, float]:
         """The point furthest along from start to end the tile can go to,
         start being one it can."""
 

@@ -49,7 +49,7 @@ def compositor_draws_frames() -> bool:
 
     answer = []
 
-    def ask():
+    def ask() -> None:
         try:
             answer.append(_wayland_globals())
         except Exception:
@@ -88,7 +88,9 @@ def _wayland_globals() -> set[bytes] | None:
 
     offered = set()
 
-    def on_global(_data, _registry, _name, interface, _version):
+    def on_global(
+        _data: object, _registry: object, _name: int, interface: bytes, _version: int
+    ) -> None:
         offered.add(interface)
 
     # kept alive for as long as libwayland may call them
@@ -108,7 +110,7 @@ def _wayland_globals() -> set[bytes] | None:
     return offered
 
 
-def _get_registry(lib, display) -> int | None:
+def _get_registry(lib: ctypes.CDLL, display: int) -> int | None:
     """wl_display_get_registry, which is inline in libwayland's header: what
     it compiles to, with no new id's argument filled in."""
 

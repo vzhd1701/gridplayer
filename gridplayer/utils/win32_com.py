@@ -72,7 +72,9 @@ class GUID(ctypes.Structure):
         return cls.from_buffer_copy(uuid.UUID(text).bytes_le)
 
 
-def com_call(obj: ctypes.c_void_p, index: int, argtypes: tuple = (), *args) -> int:
+def com_call(
+    obj: ctypes.c_void_p, index: int, argtypes: tuple = (), *args: object
+) -> int:
     """A method of a COM object, by its place, as an HRESULT."""
 
     table = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]

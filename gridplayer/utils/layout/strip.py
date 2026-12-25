@@ -146,7 +146,13 @@ def _thickness_for_length(shape: float, is_side: bool) -> float:
     return shape if is_side else 1 / shape
 
 
-def _share(share, count, along, across, thickness_for_length) -> float:
+def _share(
+    share: float | None,
+    count: int,
+    along: float,
+    across: float,
+    thickness_for_length: float,
+) -> float:
     # the share given, else as it is at first, from STRIP_LEAST to STRIP_MOST
     if share is None:
         share = default_share(count, along, across, thickness_for_length)
@@ -165,7 +171,9 @@ def default_share(
     return min(max(thickness / across, STRIP_LEAST), STRIP_MOST)
 
 
-def _line_count(count, thickness, along, thickness_for_length) -> int:
+def _line_count(
+    count: int, thickness: float, along: float, thickness_for_length: float
+) -> int:
     # the fewest lines its videos fit along the strip in, at their shape
     for lines in range(1, max(count, 1) + 1):
         length = math.ceil(count / lines) * thickness / lines / thickness_for_length
@@ -174,7 +182,14 @@ def _line_count(count, thickness, along, thickness_for_length) -> int:
     return max(count, 1)
 
 
-def _box(is_side, is_before, along_low, along_high, across_low, across_high):
+def _box(
+    is_side: bool,
+    is_before: bool,
+    along_low: float,
+    along_high: float,
+    across_low: float,
+    across_high: float,
+) -> Box:
     # laid out with the strip after the big one, turned round for one before
     if is_before:
         across_low, across_high = 1 - across_high, 1 - across_low
@@ -199,7 +214,7 @@ class StripLines:
         main_shape: float | None,
         share: float | None = None,
         side: StripSide = StripSide.AUTO,
-    ):
+    ) -> None:
         self.width = width
         self.height = height
         self._count = count

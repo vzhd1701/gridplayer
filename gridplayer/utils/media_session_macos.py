@@ -12,6 +12,7 @@ folder).
 """
 
 import functools
+from collections.abc import Callable
 from types import SimpleNamespace
 
 import objc
@@ -104,7 +105,7 @@ _UNUSED_COMMANDS = (
 class NowPlayingSession(QObject):
     command = pyqtSignal(str)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         self._media_player = _media_player()
@@ -130,7 +131,7 @@ class NowPlayingSession(QObject):
 
         self.update(None)
 
-    def update(self, state: MediaState | None):
+    def update(self, state: MediaState | None) -> None:
         media_player = self._media_player
         info_center = media_player.info_center.defaultCenter()
 
@@ -151,7 +152,7 @@ class NowPlayingSession(QObject):
         )
         info_center.setPlaybackState_(_STATUS[state.status])
 
-    def close(self):
+    def close(self) -> None:
         self.update(None)
 
         for key, target in self._targets.items():
@@ -159,9 +160,9 @@ class NowPlayingSession(QObject):
 
         self._targets = {}
 
-    def _handler(self, key):
+    def _handler(self, key: str) -> Callable[[object], int]:
         # called on the main thread, from Qt's own event loop
-        def handle(_event):
+        def handle(_event: object) -> int:
             self.command.emit(key)
             return _HANDLED
 

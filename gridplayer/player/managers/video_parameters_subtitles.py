@@ -235,7 +235,7 @@ def _track_choices(block, offered: list[Path]) -> list[tuple]:
 
     subtitles = block.subtitles
 
-    choices = [(OFF_TRACK, translate("Subtitle Track", "Off"))]
+    choices: list[tuple] = [(OFF_TRACK, translate("Subtitle Track", "Off"))]
 
     if subtitles.default_track_id is not None:
         choices.append((DEFAULT_TRACK, translate("Subtitle Track", "Default")))

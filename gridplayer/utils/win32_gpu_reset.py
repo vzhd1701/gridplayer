@@ -20,6 +20,7 @@ import ctypes
 import logging
 import struct
 import threading
+from collections.abc import Callable, Iterator
 from ctypes import wintypes
 
 from gridplayer.utils.win32_com import GUID, com_call
@@ -93,7 +94,9 @@ _kernel32.WaitForMultipleObjects.argtypes = [
 class _Watched:
     """A device of our own on one GPU, and the event Windows sets when it's lost."""
 
-    def __init__(self, name: str, device: ctypes.c_void_p, device4: ctypes.c_void_p):
+    def __init__(
+        self, name: str, device: ctypes.c_void_p, device4: ctypes.c_void_p
+    ) -> None:
         self.name = name
         self._device = device
         self._device4 = device4
@@ -138,7 +141,7 @@ class GpuResetWatch:
     driver resets; then it's done, and a new one is needed to watch again,
     the devices it had being lost."""
 
-    def __init__(self, on_reset):
+    def __init__(self, on_reset: Callable[[str], object]) -> None:
         self._on_reset = on_reset
         self._watched = _watch_gpus_in_use()
 
@@ -215,7 +218,7 @@ def _watch_gpus_in_use() -> list[_Watched]:
     return watched
 
 
-def _adapters():
+def _adapters() -> Iterator[tuple[str, ctypes.c_void_p]]:
     """Each hardware GPU in use, as (its name, its IDXGIAdapter1) to release:
     the first, the app's own, and those with a screen."""
 

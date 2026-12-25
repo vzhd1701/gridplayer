@@ -20,7 +20,7 @@ import ctypes
 from ctypes import wintypes
 
 from PyQt6 import sip
-from PyQt6.QtCore import QAbstractNativeEventFilter, QRect, QSize, QTimer
+from PyQt6.QtCore import QAbstractNativeEventFilter, QByteArray, QRect, QSize, QTimer
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import QWidget
 
@@ -38,7 +38,7 @@ _user32.GetAncestor.argtypes = (wintypes.HWND, wintypes.UINT)
 _FILTER: list = []
 
 
-def _native_size(hwnd) -> tuple[int, int]:
+def _native_size(hwnd: int) -> tuple[int, int]:
     rect = wintypes.RECT()
     _user32.GetWindowRect(hwnd, ctypes.byref(rect))
     return rect.right - rect.left, rect.bottom - rect.top
@@ -56,14 +56,18 @@ def is_laid_out_for(native: tuple[int, int], logical: QRect, ratio: float) -> bo
 
 
 class _ChildDpiFilter(QAbstractNativeEventFilter):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         # the children to lay out again, by window: each with its place, and
         # its parent's size, as they were before Qt scaled it
         self._places: dict[int, tuple[QWidget, QRect, QSize]] = {}
 
-    def nativeEventFilter(self, eventType, message):
+    def nativeEventFilter(
+        self,
+        eventType: QByteArray | bytes | bytearray | memoryview,
+        message: sip.voidptr,
+    ) -> tuple[bool, int]:
         # every message the app gets comes here: its number read alone first
         address = int(message)
         if (
@@ -75,7 +79,7 @@ class _ChildDpiFilter(QAbstractNativeEventFilter):
         # PyQt requires (filter, result)
         return False, 0
 
-    def _note(self, hwnd) -> None:
+    def _note(self, hwnd: int) -> None:
         child = QWidget.find(sip.voidptr(hwnd))
         root = QWidget.find(sip.voidptr(_user32.GetAncestor(hwnd, _GA_ROOT)))
         if child is None or root is None or root.windowHandle() is None:

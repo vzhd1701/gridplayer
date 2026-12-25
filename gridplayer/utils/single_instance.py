@@ -27,7 +27,7 @@ if env.IS_MACOS:
 
     from gridplayer.version import __app_id__
 
-    def is_the_only_instance():
+    def is_the_only_instance() -> bool:
         instances_count = sum(
             app.bundleIdentifier() == __app_id__
             for app in NSWorkspace.sharedWorkspace().runningApplications()
@@ -38,7 +38,7 @@ if env.IS_MACOS:
 
 else:
 
-    def is_the_only_instance():
+    def is_the_only_instance() -> None:
         """Dummy"""
 
 
@@ -62,14 +62,14 @@ class Listener(QObject):
     # started again, with files or without: the window is to be shown
     activate = pyqtSignal()
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         self._log = logging.getLogger(self.__class__.__name__)
 
         self._thread = None
 
-    def start(self):
+    def start(self) -> None:
         if LISTENER is None:
             self._log.warning("Couldn't start single instance listener")
             return
@@ -77,7 +77,7 @@ class Listener(QObject):
         self._thread = Thread(target=self._listen, args=(LISTENER,), daemon=True)
         self._thread.start()
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         if self._thread is None or not self._thread.is_alive():
             return
 
@@ -86,14 +86,14 @@ class Listener(QObject):
         _send_data(None)
         self._thread.join()
 
-    def _listen(self, listener):
+    def _listen(self, listener: connection.Listener) -> None:
         self._log.debug(f"Instance socket listening at {S_NAME}")
 
         self._listening_loop(listener)
 
         listener.close()
 
-    def _listening_loop(self, listener):
+    def _listening_loop(self, listener: connection.Listener) -> None:
         while True:
             client = listener.accept()
 
@@ -108,7 +108,7 @@ class Listener(QObject):
 
             self._handle_input_data(input_data)
 
-    def _handle_input_data(self, input_data):
+    def _handle_input_data(self, input_data: object) -> None:
         if input_data == "ping":
             self._log.debug("Received ping from another instance")
 
@@ -121,7 +121,7 @@ class Listener(QObject):
             self.open_files.emit(input_data)
 
 
-def _send_data(output_data):
+def _send_data(output_data: object) -> None:
     logging.getLogger(__name__).debug(
         f"Sending data to running instance: {output_data}"
     )
@@ -131,7 +131,7 @@ def _send_data(output_data):
     client.send(output_data)
 
 
-def _is_socket_working():
+def _is_socket_working() -> bool:
     s_path = Path(S_NAME)
     s_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -152,7 +152,7 @@ def _is_socket_working():
     return False
 
 
-def is_other_instance_running():
+def is_other_instance_running() -> bool:
     global LISTENER
 
     if env.IS_LINUX and _is_socket_working():
@@ -163,7 +163,7 @@ def is_other_instance_running():
     return LISTENER is None
 
 
-def is_delegated_to_primary(argv):
+def is_delegated_to_primary(argv: list[str]) -> bool:
     if not is_other_instance_running():
         return False
 
@@ -179,7 +179,7 @@ def is_delegated_to_primary(argv):
     return True
 
 
-def _allow_foreground():
+def _allow_foreground() -> None:
     if not env.IS_WINDOWS:
         return
 

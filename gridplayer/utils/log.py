@@ -13,7 +13,7 @@ from gridplayer.params import env
 from gridplayer.version import __display_name__, __version__
 
 
-def log_environment():
+def log_environment() -> None:
     log = logging.getLogger("ENV")
 
     log.info(f"{__display_name__} v.{__version__} starting")

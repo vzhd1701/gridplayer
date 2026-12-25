@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterable
 
 from PyQt6 import sip
 from PyQt6.QtCore import QEasingCurve, QRect, QSize, QVariantAnimation, pyqtSignal
-from PyQt6.QtWidgets import QLayout, QWidget, QWidgetItem
+from PyQt6.QtWidgets import QLayout, QLayoutItem, QWidget
 
 from gridplayer.utils.layout.boxes import Box, box_rect
 
@@ -43,13 +43,13 @@ class CellLayout(QLayout):
     # each time the cells have been put in their places
     laid_out = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setContentsMargins(0, 0, 0, 0)
         self.setSpacing(0)
 
-        self._items: list[QWidgetItem] = []
+        self._items: list[QLayoutItem] = []
         self._place: Place = _place_nothing
 
         # where the cells went the last time the area was laid out
@@ -107,29 +107,29 @@ class CellLayout(QLayout):
 
     # --- QLayout ---
 
-    def addItem(self, item):
+    def addItem(self, item: QLayoutItem | None) -> None:
         self._items.append(item)
 
-    def count(self):
+    def count(self) -> int:
         return len(self._items)
 
-    def itemAt(self, index):
+    def itemAt(self, index: int) -> QLayoutItem | None:
         if 0 <= index < len(self._items):
             return self._items[index]
         return None
 
-    def takeAt(self, index):
+    def takeAt(self, index: int) -> QLayoutItem | None:
         if 0 <= index < len(self._items):
             return self._items.pop(index)
         return None
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         return QSize(0, 0)
 
-    def minimumSize(self):
+    def minimumSize(self) -> QSize:
         return QSize(0, 0)
 
-    def setGeometry(self, rect):
+    def setGeometry(self, rect: QRect) -> None:
         super().setGeometry(rect)
 
         # a widget deleted since is out of the items, still in the place

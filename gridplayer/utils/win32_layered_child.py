@@ -57,11 +57,11 @@ _user32.GetWindowLongPtrW.argtypes = (wintypes.HWND, ctypes.c_int)
 _original = None
 
 
-def _is_child(hwnd) -> bool:
+def _is_child(hwnd: int) -> bool:
     return bool(_user32.GetWindowLongPtrW(hwnd, _GWL_STYLE) & _WS_CHILD)
 
 
-def _update(hwnd, info):
+def _update(hwnd: int, info: "ctypes._Pointer[_UpdateInfo]") -> int:
     if info and _is_child(hwnd):
         staying = _UpdateInfo.from_buffer_copy(info.contents)
         staying.pptDst = None
@@ -133,7 +133,7 @@ def import_slot(base: int, dll: bytes, function: bytes) -> int:
     """Where the loaded 64-bit module keeps the address of a function it
     imports by name, read from its import table in memory."""
 
-    def read(rva, fmt):
+    def read(rva: int, fmt: str) -> int:
         return struct.unpack_from(fmt, ctypes.string_at(base + rva, 8))[0]
 
     pe = read(0x3C, "<I")

@@ -152,7 +152,7 @@ class _Guid(ctypes.Structure):
 class _TaskbarList:
     """The taskbar's ITaskbarList, called through its table by hand."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         ole32 = ctypes.oledll.ole32
 
         # Qt has the GUI thread in a single-threaded apartment already; one
@@ -181,7 +181,7 @@ class _TaskbarList:
         finally:
             self._release()
 
-    def _call(self, index, *hwnds):
+    def _call(self, index: int, *hwnds: int) -> int:
         from ctypes import wintypes
 
         table = ctypes.cast(
@@ -194,7 +194,7 @@ class _TaskbarList:
 
         return prototype(table[index])(self._ptr, *hwnds)
 
-    def _release(self):
+    def _release(self) -> None:
         table = ctypes.cast(
             self._ptr, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))
         ).contents
@@ -287,7 +287,7 @@ def _read_x11_wm_name() -> str:
     if not dpy:
         return ""
 
-    def read(window, name, kind):
+    def read(window: int, name: bytes, kind: int) -> int | str | None:
         actual_type = ctypes.c_ulong()
         actual_format = ctypes.c_int()
         count = ctypes.c_ulong()

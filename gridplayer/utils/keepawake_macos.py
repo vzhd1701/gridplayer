@@ -29,7 +29,9 @@ ASSERTION_NO_DISPLAY_SLEEP = "NoDisplaySleepAssertion"
 ASSERTION_NO_IDLE_SLEEP = "NoIdleSleepAssertion"
 
 
-def assertNoIdleSleep(reason=None, assertion_type=ASSERTION_NO_IDLE_SLEEP):
+def assertNoIdleSleep(
+    reason: str | None = None, assertion_type: str = ASSERTION_NO_IDLE_SLEEP
+) -> int | None:
     """Uses IOKit functions to prevent idle sleep."""
     kIOPMAssertionLevelOn = 255
 
@@ -43,7 +45,7 @@ def assertNoIdleSleep(reason=None, assertion_type=ASSERTION_NO_IDLE_SLEEP):
     return assertID
 
 
-def removeNoIdleSleepAssertion(assertion_id):
+def removeNoIdleSleepAssertion(assertion_id: int | None) -> None:
     """Uses IOKit functions to remove a "no idle sleep" assertion."""
     if assertion_id:
         IOPMAssertionRelease(assertion_id)  # noqa: F821

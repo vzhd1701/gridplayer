@@ -39,7 +39,7 @@ def transform_filter(transform: VideoTransform) -> str | None:
     return f"transform{{type='{TransformMap[transform]}'}}"
 
 
-def get_vlc_options(video_params: Video | None):
+def get_vlc_options(video_params: Video | None) -> list[str]:
     vlc_options = []
 
     if video_params is None:

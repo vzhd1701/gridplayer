@@ -12,10 +12,12 @@ read LD_LIBRARY_PATH once, as the process started.
 """
 
 import os
+from collections.abc import Generator, MutableMapping
 from contextlib import contextmanager
 
 from PyQt6.QtCore import QObject, QUrl, pyqtSlot
 from PyQt6.QtGui import QDesktopServices
+from PyQt6.QtWidgets import QApplication
 
 HOST_VARS = "GRIDPLAYER_HOST_VARS"
 HOST_VALUE = "GRIDPLAYER_HOST_{}"
@@ -62,7 +64,7 @@ def yt_dlp_programs_in_host_environment() -> None:
     if getattr(fix, "is_for_host", False):
         return
 
-    def fix_for_host(environ):
+    def fix_for_host(environ: MutableMapping[str, str]) -> None:
         fix(environ)
         _set(host_values(), environ)
 
@@ -71,7 +73,7 @@ def yt_dlp_programs_in_host_environment() -> None:
 
 
 @contextmanager
-def host_environment():
+def host_environment() -> Generator[None]:
     """The system's values of what AppRun changed, while inside."""
 
     host = host_values()
@@ -84,7 +86,9 @@ def host_environment():
         _set(ours)
 
 
-def _set(values: dict[str, str | None], environ=os.environ) -> None:
+def _set(
+    values: dict[str, str | None], environ: MutableMapping[str, str] = os.environ
+) -> None:
     for name, value in values.items():
         if value is None:
             environ.pop(name, None)
@@ -116,7 +120,7 @@ def _unset_handlers() -> None:
         QDesktopServices.unsetUrlHandler(scheme)
 
 
-def open_urls_in_host_environment(app) -> None:
+def open_urls_in_host_environment(app: QApplication) -> None:
     """Every URL the app opens (links, Open URL, a folder) opened with the
     system's environment, where AppRun changed it."""
 

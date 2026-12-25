@@ -1,12 +1,17 @@
 import functools
 import logging
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QObject, Qt
 from PyQt6.QtGui import QGuiApplication
 
 from gridplayer.params import env
 from gridplayer.params.static import ColorScheme
 from gridplayer.settings import Settings
+
+if TYPE_CHECKING:
+    from gridplayer.utils.darkmode_linux import LinuxThemeWatcher
 
 
 def app_color_scheme() -> ColorScheme | None:
@@ -46,7 +51,9 @@ def is_system_dark_mode() -> bool:
     return linux_is_dark()
 
 
-def watch_system_theme(callback, parent=None):
+def watch_system_theme(
+    callback: Callable[[], object], parent: QObject | None = None
+) -> "LinuxThemeWatcher | None":
     """Call *callback* when the OS color scheme changes, on Linux.
 
     Qt 6.12 doesn't know it on every Linux desktop: Unknown on sway and other

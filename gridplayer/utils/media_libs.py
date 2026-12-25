@@ -14,6 +14,7 @@ import os
 import shutil
 import sys
 import sysconfig
+from collections.abc import Collection, Iterable
 from enum import Enum, auto
 from functools import cache
 from pathlib import Path
@@ -187,7 +188,7 @@ def _find_libvlc_windows() -> str | None:
 def _vlc_registry_dir() -> Path | None:
     import winreg
 
-    def install_dir(root) -> Path | None:
+    def install_dir(root: int) -> Path | None:
         try:
             with winreg.OpenKey(root, "Software\\VideoLAN\\VLC") as key:
                 return Path(winreg.QueryValueEx(key, "InstallDir")[0])
@@ -300,7 +301,7 @@ def _linux_lib_dirs() -> list[Path]:
     return [Path(d) for d in dirs if d]
 
 
-def _first_file(places, names) -> str | None:
+def _first_file(places: Iterable[Path], names: Collection[str]) -> str | None:
     for place in places:
         for name in names:
             path = place / name

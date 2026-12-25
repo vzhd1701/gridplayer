@@ -11,7 +11,7 @@ from gridplayer.version import (
 )
 
 
-def init_app_env_id():
+def init_app_env_id() -> None:
     QApplication.setApplicationName(__app_name__)
     QApplication.setApplicationDisplayName(__display_name__)
     QApplication.setOrganizationName(__author_name__)

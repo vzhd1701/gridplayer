@@ -27,6 +27,7 @@ import ctypes
 import logging
 import re
 import struct
+from collections.abc import Iterator, Sequence
 from typing import NamedTuple
 
 _log = logging.getLogger(__name__)
@@ -113,7 +114,7 @@ def _imported_names(base: int) -> set[bytes]:
     """The functions the loaded 64-bit module imports by name, read from
     its import table in memory."""
 
-    def read(rva, size):
+    def read(rva: int, size: int) -> bytes:
         return ctypes.string_at(base + rva, size)
 
     pe = struct.unpack_from("<I", read(0x3C, 4))[0]
@@ -223,7 +224,13 @@ _X64_CALL = re.compile(rb"\x41?\xff[\xd0-\xd7]|\xff\x15.{4}", re.DOTALL)
 _X64_SKIP = (b"\x48\x85\xc0",)
 
 
-def _store_after_call(data, start, call, skip, store) -> int | None:
+def _store_after_call(
+    data: bytes,
+    start: int,
+    call: re.Pattern[bytes],
+    skip: Sequence[bytes],
+    store: bytes,
+) -> int | None:
     """Where the result of the first call after start is stored, if only
     the instructions in skip come between them."""
 
@@ -243,7 +250,7 @@ def _store_after_call(data, start, call, skip, store) -> int | None:
     return None
 
 
-def _find_all(data: bytes, needle: bytes):
+def _find_all(data: bytes, needle: bytes) -> Iterator[int]:
     i = data.find(needle)
     while i != -1:
         yield i

@@ -1,8 +1,10 @@
 import ctypes
 from ctypes import wintypes
 
-from PyQt6.QtCore import QAbstractNativeEventFilter, Qt
+from PyQt6 import sip
+from PyQt6.QtCore import QAbstractNativeEventFilter, QByteArray, Qt
 from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtWidgets import QApplication
 
 _WM_MOUSEMOVE = 0x0200
 
@@ -50,7 +52,11 @@ class _HeldButtonsFilter(QAbstractNativeEventFilter):
     Qt takes a button to be held is it asked which are: a move with none
     is otherwise the pointer going over, as it says."""
 
-    def nativeEventFilter(self, eventType, message):
+    def nativeEventFilter(
+        self,
+        eventType: QByteArray | bytes | bytearray | memoryview,
+        message: sip.voidptr,
+    ) -> tuple[bool, int]:
         if (
             QGuiApplication.mouseButtons() != Qt.MouseButton.NoButton
             and bytes(eventType) == b"windows_generic_MSG"
@@ -62,7 +68,7 @@ class _HeldButtonsFilter(QAbstractNativeEventFilter):
         return False, 0
 
 
-def keep_held_buttons(app) -> None:
+def keep_held_buttons(app: QApplication) -> None:
     """Every mouse move on Windows saying the buttons held as they are."""
 
     if QGuiApplication.platformName() != "windows":

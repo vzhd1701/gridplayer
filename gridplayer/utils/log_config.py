@@ -3,17 +3,21 @@ import sys
 from logging.config import dictConfig
 from logging.handlers import QueueHandler, QueueListener
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from PyQt6 import QtCore
 
 from gridplayer.utils.qt import is_qt_log_ignored
 
+if TYPE_CHECKING:
+    from multiprocessing.queues import Queue
+
 
 class QueueListenerRoot(QueueListener):
-    def __init__(self, queue):
+    def __init__(self, queue: "Queue[Any]") -> None:
         super().__init__(queue, *logging.root.handlers, respect_handler_level=True)
 
-    def handle(self, record):
+    def handle(self, record: logging.LogRecord) -> None:
         if record.levelno < logging.root.level:
             return
 
@@ -25,19 +29,19 @@ class StreamToLogger:
     Fake file-like stream object that redirects writes to a logger instance.
     """
 
-    def __init__(self, logger, log_level=logging.INFO):
+    def __init__(self, logger: logging.Logger, log_level: int = logging.INFO) -> None:
         self.logger = logger
         self.log_level = log_level
         self.linebuf = ""
 
-    def write(self, buf):
+    def write(self, buf: str) -> None:
         for line in buf.rstrip().splitlines():
             self.logger.log(self.log_level, line.rstrip())
 
-    def flush(self):
+    def flush(self) -> None:
         """Not used"""
 
-    def isatty(self):
+    def isatty(self) -> bool:
         return False
 
 
@@ -50,10 +54,15 @@ class QtLogHandler:
         QtCore.QtMsgType.QtFatalMsg: logging.CRITICAL,
     }
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._log = logging.getLogger("QT")
 
-    def handle(self, mode, context, message):
+    def handle(
+        self,
+        mode: QtCore.QtMsgType,
+        context: QtCore.QMessageLogContext,
+        message: str | None,
+    ) -> None:
         if is_qt_log_ignored(message):
             return
 
@@ -76,8 +85,8 @@ def config_log(
     log_level: int,
     max_log_size: int | None = None,
     max_log_backups: int | None = None,
-):
-    config = {
+) -> None:
+    config: dict[str, Any] = {
         "version": 1,
         # a module's logger made as it was imported, before this, logs too
         "disable_existing_loggers": False,
@@ -121,11 +130,11 @@ def config_log(
     dictConfig(config)
 
 
-def set_root_level(log_level):
+def set_root_level(log_level: int) -> None:
     logging.root.setLevel(log_level)
 
 
-def child_process_config(queue, log_level):
+def child_process_config(queue: "Queue[Any]", log_level: int) -> None:
     h = QueueHandler(queue)
 
     root = logging.getLogger()

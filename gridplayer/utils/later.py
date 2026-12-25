@@ -6,7 +6,7 @@ pylupdate6 goes by the name of a call, so it takes the text out of
 out whole there too, with a note above it where it needs one.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Hashable, Mapping
 from functools import partial
 
 from gridplayer.utils import qt
@@ -21,7 +21,7 @@ def translate(
     return partial(qt.translate, context, text, disambiguation)
 
 
-def choice(names: Callable[[], Mapping], key) -> Callable[[], str]:
+def choice(names: Callable[[], Mapping], key: Hashable) -> Callable[[], str]:
     """The name of one of a setting's choices, as `names` gives them."""
 
     return lambda: names()[key]

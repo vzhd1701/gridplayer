@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+from collections.abc import Callable, Iterator
 from enum import Enum, auto
 from typing import NamedTuple
 
@@ -60,7 +61,7 @@ class GridLayout:
         max_cols: int = 1,
         preallocate: bool = False,
         cells: list[GridCell] | None = None,
-    ):
+    ) -> None:
         self.max_rows = max(1, max_rows)
         self.max_cols = max(1, max_cols)
         self.preallocate = preallocate
@@ -159,7 +160,7 @@ class GridLayout:
             if cell.video_id
         ]
 
-    def free_capacity(self) -> int | None:
+    def free_capacity(self) -> int:
         occupied = sum(
             cell.rowspan * cell.colspan for cell in self.cells if cell.video_id
         )
@@ -261,7 +262,12 @@ class GridLayout:
     def _others(self, big: GridCell) -> list[GridCell]:
         return [c for c in self.cells if c.video_id and c.video_id != big.video_id]
 
-    def _resettled(self, big: GridCell, moving: list[GridCell], find_spot):
+    def _resettled(
+        self,
+        big: GridCell,
+        moving: list[GridCell],
+        find_spot: Callable[[set[tuple[int, int]], GridCell], tuple[int, int] | None],
+    ) -> list[GridCell] | None:
         """The cells with big in, those moving each put, in their order,
         where find_spot(occupied, cell) finds; None where it finds none."""
 
@@ -907,7 +913,9 @@ class GridLayout:
     def _find_cell(self, video_id: str) -> GridCell | None:
         return next((c for c in self.cells if c.video_id == video_id), None)
 
-    def _iter_fill_positions(self, rows_first: bool = True):
+    def _iter_fill_positions(
+        self, rows_first: bool = True
+    ) -> Iterator[tuple[int, int]]:
         if rows_first:
             for row in range(self.max_rows):
                 for col in range(self.max_cols):
@@ -928,7 +936,7 @@ class GridLayout:
         self,
         occ: dict[tuple[int, int], GridCell],
         along: Direction | None = None,
-    ):
+    ) -> Iterator[tuple[int, int]]:
         """Interior holes of the current canvas, then unused max-grid cells."""
         rows_first = self._rows_first_for(along)
         disp_cols, disp_rows = self.displayed_size()

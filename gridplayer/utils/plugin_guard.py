@@ -20,6 +20,7 @@ import sys
 import traceback
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from functools import partial, wraps
+from types import FrameType, TracebackType
 from typing import Any, TypeVar, cast
 
 from PyQt6.QtCore import QObject, pyqtSignal
@@ -36,7 +37,7 @@ class Failures(QObject):
     # said from any thread, about one more in `untold`
     failed = pyqtSignal()
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         # the plugins the viewer is still to be told of
@@ -61,7 +62,7 @@ def failed() -> list["Guard"]:
     return [guard for guard in _guards if guard.is_off]
 
 
-def blame(error: BaseException, tb) -> bool:
+def blame(error: BaseException, tb: TracebackType | None) -> bool:
     """Whether a plugin had a hand in what was raised, by its traceback: it
     is off then, if it wasn't."""
 
@@ -83,7 +84,7 @@ def is_failed(obj: object) -> bool:
 
 
 class Guard:
-    def __init__(self, plugin_id: str, title: later.Text, package: str):
+    def __init__(self, plugin_id: str, title: later.Text, package: str) -> None:
         self.id = plugin_id
         self._title = title
         # its code is this module and those under it
@@ -99,7 +100,7 @@ class Guard:
     def title(self) -> str:
         return later.shown(self._title)
 
-    def is_own(self, frame) -> bool:
+    def is_own(self, frame: FrameType) -> bool:
         """Whether code running is the plugin's."""
 
         module = frame.f_globals.get("__name__", "")
@@ -109,7 +110,7 @@ class Guard:
             self._is_own[module] = is_own
         return is_own
 
-    def is_calling(self, frame) -> bool:
+    def is_calling(self, frame: FrameType) -> bool:
         """Whether code running is this guard's, with a method of the plugin's:
         one given fewer than it takes fails before any code of its own."""
 
@@ -143,7 +144,7 @@ class Guard:
 
         most = _positional_count(func)
 
-        def guarded(*args, **kwargs):
+        def guarded(*args: Any, **kwargs: Any) -> Any:
             # Qt gives a slot only as many as it takes, which it can't tell of
             # this one; the plugin's own signals come as if called by it
             args = args[:most]
@@ -171,7 +172,7 @@ class Guard:
 
         return wraps(func)(guarded) if inspect.isfunction(func) else guarded
 
-    def _call_last(self, func: Callable, *args, **kwargs) -> None:
+    def _call_last(self, func: Callable, *args: Any, **kwargs: Any) -> None:
         try:
             func(*args, **kwargs)
         except Exception:
@@ -255,7 +256,7 @@ class Guard:
                     yield name, attr
 
     def _init(self, init: Callable, base: type) -> Callable:
-        def otherwise(obj, *args, **kwargs):
+        def otherwise(obj: object, *args: Any, **kwargs: Any) -> None:
             # a manager that got as far as the app's own part needs no more,
             # and Qt's objects can't be made twice
             if "_app" not in vars(obj):
@@ -270,10 +271,10 @@ class Guard:
         nothing: Callable | None,
         check: Callable[[Any, Any], Any] | None,
     ) -> property:
-        def off(*_args, **_kwargs):
+        def off(*_args: Any, **_kwargs: Any) -> Any:
             return None if nothing is None else nothing()
 
-        def checked(table):
+        def checked(table: Mapping[str, object]) -> Mapping[str, object]:
             wrong = [name for name in names if not callable(table.get(name))]
             if wrong:
                 raise TypeError(f"No function given for {', '.join(wrong)}")

@@ -34,6 +34,7 @@ import functools
 import logging
 import math
 import time
+from collections.abc import Callable, Generator
 from pathlib import Path
 
 from PyQt6.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer
@@ -83,7 +84,7 @@ def _qt_gui_macos() -> str:
 
 
 @functools.cache
-def _qt_flush():
+def _qt_flush() -> Callable[[int], bool] | None:
     if env.IS_WINDOWS:
         library, name = _FLUSH_WINDOWS
     elif env.IS_MACOS:
@@ -129,7 +130,7 @@ class _X11Sizes:
     """A window's size as X11 has it now, asked over a connection of our own:
     Qt's isn't to be had from Python. A round trip, a tenth of a millisecond."""
 
-    def __init__(self, xcb, libc, connection):
+    def __init__(self, xcb: ctypes.CDLL, libc: ctypes.CDLL, connection: int) -> None:
         self._xcb = xcb
         self._libc = libc
         self._connection = connection
@@ -188,7 +189,7 @@ def _x11_sizes() -> _X11Sizes | None:
 
 
 class _GLWindowPaints(QObject):
-    def __init__(self, widget: QWidget, flush):
+    def __init__(self, widget: QWidget, flush: Callable[[int], bool] | None) -> None:
         super().__init__(widget)
 
         self._widget = widget
@@ -211,7 +212,7 @@ class _GLWindowPaints(QObject):
         widget.installEventFilter(self)
         self._follow_window()
 
-    def eventFilter(self, watched, event):
+    def eventFilter(self, watched: QObject | None, event: QEvent) -> bool:
         kind = event.type()
 
         # Qt's own paint when the window shrinks reaches the window, not the
@@ -304,7 +305,7 @@ class _GLWindowPaints(QObject):
         )
 
     @contextlib.contextmanager
-    def now(self):
+    def now(self) -> Generator[None]:
         self._is_now = True
         try:
             yield

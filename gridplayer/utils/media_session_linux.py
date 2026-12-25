@@ -100,45 +100,45 @@ _ROOT_INTROSPECTION = f"""
 @pyqtClassInfo("D-Bus Interface", ROOT_INTERFACE)
 @pyqtClassInfo("D-Bus Introspection", _ROOT_INTROSPECTION)
 class _RootAdaptor(QDBusAbstractAdaptor):
-    def __init__(self, session):
+    def __init__(self, session: "MprisSession") -> None:
         super().__init__(session)
 
         self._session = session
 
     @pyqtSlot()
-    def Raise(self):
+    def Raise(self) -> None:
         self._session.raise_requested.emit()
 
     @pyqtSlot()
-    def Quit(self):
+    def Quit(self) -> None:
         """Not offered: CanQuit is false."""
 
     @pyqtProperty(bool)
-    def CanQuit(self):
+    def CanQuit(self) -> bool:
         return False
 
     @pyqtProperty(bool)
-    def CanRaise(self):
+    def CanRaise(self) -> bool:
         return True
 
     @pyqtProperty(bool)
-    def HasTrackList(self):
+    def HasTrackList(self) -> bool:
         return False
 
     @pyqtProperty(str)
-    def Identity(self):
+    def Identity(self) -> str:
         return __app_name__
 
     @pyqtProperty(str)
-    def DesktopEntry(self):
+    def DesktopEntry(self) -> str:
         return __app_id__
 
     @pyqtProperty("QStringList")
-    def SupportedUriSchemes(self):
+    def SupportedUriSchemes(self) -> list[str]:
         return []
 
     @pyqtProperty("QStringList")
-    def SupportedMimeTypes(self):
+    def SupportedMimeTypes(self) -> list[str]:
         return []
 
 
@@ -181,95 +181,95 @@ _PLAYER_INTROSPECTION = f"""
 @pyqtClassInfo("D-Bus Interface", PLAYER_INTERFACE)
 @pyqtClassInfo("D-Bus Introspection", _PLAYER_INTROSPECTION)
 class _PlayerAdaptor(QDBusAbstractAdaptor):
-    def __init__(self, session):
+    def __init__(self, session: "MprisSession") -> None:
         super().__init__(session)
 
         self._session = session
 
     @pyqtSlot()
-    def Next(self):
+    def Next(self) -> None:
         self._session.command.emit(KEY_NEXT)
 
     @pyqtSlot()
-    def Previous(self):
+    def Previous(self) -> None:
         self._session.command.emit(KEY_PREVIOUS)
 
     @pyqtSlot()
-    def Pause(self):
+    def Pause(self) -> None:
         self._session.command.emit(KEY_PAUSE)
 
     @pyqtSlot()
-    def PlayPause(self):
+    def PlayPause(self) -> None:
         self._session.command.emit(KEY_PLAY_PAUSE)
 
     @pyqtSlot()
-    def Stop(self):
+    def Stop(self) -> None:
         self._session.command.emit(KEY_STOP)
 
     @pyqtSlot()
-    def Play(self):
+    def Play(self) -> None:
         self._session.command.emit(KEY_PLAY)
 
     # no seeking: a grid has no one place in time to seek in, CanSeek is false
 
     @pyqtSlot("qlonglong")
-    def Seek(self, offset):
+    def Seek(self, offset: int) -> None:
         """Not offered: CanSeek is false."""
 
     @pyqtSlot(QDBusObjectPath, "qlonglong")
-    def SetPosition(self, track_id, position):
+    def SetPosition(self, track_id: QDBusObjectPath, position: int) -> None:
         """Not offered: CanSeek is false."""
 
     @pyqtProperty(str)
-    def PlaybackStatus(self):
+    def PlaybackStatus(self) -> str:
         return self._session.properties()["PlaybackStatus"]
 
-    def _get_rate(self):
+    def _get_rate(self) -> float:
         return 1.0
 
-    def _set_rate(self, rate):
+    def _set_rate(self, rate: float) -> None:
         """The rate stays as it is: MinimumRate and MaximumRate are both 1."""
 
     Rate = pyqtProperty(float, fget=_get_rate, fset=_set_rate)
 
     @pyqtProperty("QVariantMap")
-    def Metadata(self):
+    def Metadata(self) -> dict:
         return self._session.properties()["Metadata"]
 
     @pyqtProperty("qlonglong")
-    def Position(self):
+    def Position(self) -> int:
         return 0
 
     @pyqtProperty(float)
-    def MinimumRate(self):
+    def MinimumRate(self) -> float:
         return 1.0
 
     @pyqtProperty(float)
-    def MaximumRate(self):
+    def MaximumRate(self) -> float:
         return 1.0
 
     @pyqtProperty(bool)
-    def CanGoNext(self):
+    def CanGoNext(self) -> bool:
         return self._session.properties()["CanGoNext"]
 
     @pyqtProperty(bool)
-    def CanGoPrevious(self):
+    def CanGoPrevious(self) -> bool:
         return self._session.properties()["CanGoPrevious"]
 
     @pyqtProperty(bool)
-    def CanPlay(self):
+    def CanPlay(self) -> bool:
         return self._session.properties()["CanPlay"]
 
     @pyqtProperty(bool)
-    def CanPause(self):
+    def CanPause(self) -> bool:
         return self._session.properties()["CanPause"]
 
     @pyqtProperty(bool)
-    def CanSeek(self):
+    def CanSeek(self) -> bool:
         return False
 
     @pyqtProperty(bool)
-    def CanControl(self):
+    def CanControl(self) -> bool:
         return True
 
 
@@ -277,7 +277,7 @@ class MprisSession(QObject):
     command = pyqtSignal(str)
     raise_requested = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         self._state = None
@@ -293,7 +293,7 @@ class MprisSession(QObject):
         if not self._bus.registerObject(OBJECT_PATH, self):
             raise RuntimeError(f"Cannot register {OBJECT_PATH} on D-Bus")
 
-    def update(self, state: MediaState | None):
+    def update(self, state: MediaState | None) -> None:
         if state is None:
             self._state = None
             self._set_named(False)
@@ -308,7 +308,7 @@ class MprisSession(QObject):
         elif changed:
             self._send_properties_changed(changed)
 
-    def close(self):
+    def close(self) -> None:
         self._set_named(False)
         self._bus.unregisterObject(OBJECT_PATH)
 
@@ -334,7 +334,7 @@ class MprisSession(QObject):
             "CanPause": bool(keys & {KEY_PAUSE, KEY_PLAY_PAUSE}),
         }
 
-    def _changed_properties(self, old, new) -> dict:
+    def _changed_properties(self, old: MediaState | None, new: MediaState) -> dict:
         old_properties = self._properties(old)
         new_properties = self._properties(new)
 
@@ -350,7 +350,7 @@ class MprisSession(QObject):
 
         return changed
 
-    def _send_properties_changed(self, changed: dict):
+    def _send_properties_changed(self, changed: dict) -> None:
         message = QDBusMessage.createSignal(
             OBJECT_PATH, "org.freedesktop.DBus.Properties", "PropertiesChanged"
         )
@@ -364,7 +364,7 @@ class MprisSession(QObject):
         )
         self._bus.send(message)
 
-    def _set_named(self, is_named: bool):
+    def _set_named(self, is_named: bool) -> None:
         if is_named == self._is_named:
             return
 

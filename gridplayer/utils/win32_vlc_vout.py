@@ -202,7 +202,7 @@ def _mapped(rect: Rect, was_shown: Area, shown: Area) -> Rect:
     return left, top, right - left, bottom - top
 
 
-def _load_user32():
+def _load_user32() -> ctypes.WinDLL:
     global _user32
     if _user32 is not None:
         return _user32

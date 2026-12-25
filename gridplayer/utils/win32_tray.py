@@ -19,14 +19,19 @@ import re
 import sys
 import uuid
 import weakref
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import QObject, QPoint, QRect, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QCursor, QGuiApplication, QIcon
 from PyQt6.QtWidgets import QMenu, QSystemTrayIcon
 
 from gridplayer.params import env
+
+if TYPE_CHECKING:
+    from gridplayer.utils.win32_tray_api import NOTIFYICONDATAW, Api
+
 
 _log = logging.getLogger(__name__)
 
@@ -115,7 +120,7 @@ class WindowsTrayIcon(QObject):
     activated = pyqtSignal(QSystemTrayIcon.ActivationReason)
     messageClicked = pyqtSignal()
 
-    def __init__(self, icon: QIcon, parent=None):
+    def __init__(self, icon: QIcon, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         self._guid = icon_guid(process_path())
@@ -173,13 +178,13 @@ class WindowsTrayIcon(QObject):
         self,
         title: str,
         text: str,
-        icon=QSystemTrayIcon.MessageIcon.Information,
+        icon: QSystemTrayIcon.MessageIcon = QSystemTrayIcon.MessageIcon.Information,
         msecs: int = 10000,
     ) -> None:
         if not self._is_added:
             return
 
-        def fill(data):
+        def fill(data: "NOTIFYICONDATAW") -> None:
             data.szInfoTitle = title[:63]
             data.szInfo = text[:255]
             data.dwInfoFlags = _NOTE_ICONS.get(icon, 0)
@@ -239,13 +244,18 @@ class WindowsTrayIcon(QObject):
             _log.info("Tray icon %s refused", self._guid)
             return False
 
-        def version(data):
+        def version(data: "NOTIFYICONDATAW") -> None:
             data.uVersion = NOTIFYICON_VERSION_4
 
         self._notify(NIM_SETVERSION, 0, version)
         return True
 
-    def _notify(self, message: int, flags: int, fill=None) -> bool:
+    def _notify(
+        self,
+        message: int,
+        flags: int,
+        fill: "Callable[[NOTIFYICONDATAW], None] | None" = None,
+    ) -> bool:
         win32 = _win32()
 
         if message in {NIM_ADD, NIM_MODIFY}:
@@ -331,7 +341,7 @@ def _hicon(icon: QIcon) -> int | None:
 
 
 @functools.cache
-def _win32():
+def _win32() -> "Api":
     """The Windows calls, made on first use: the module is imported on
     every system."""
 
@@ -342,7 +352,7 @@ def _win32():
 
 def _on_window_message(
     hwnd: int, message: int, wparam: int, lparam: int, taskbar_created: int
-):
+) -> bool:
     """A message to an icon's window: True if it was one of the icon's."""
 
     icon = _icons.get(hwnd)

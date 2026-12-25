@@ -1,6 +1,8 @@
 from abc import ABCMeta
+from collections.abc import Callable, Iterable
+from typing import TypeVar
 
-from PyQt6.QtCore import QCoreApplication, QLocale, QObject, Qt, QTimer
+from PyQt6.QtCore import QCoreApplication, QLocale, QObject, Qt, QTimer, pyqtBoundSignal
 from PyQt6.QtGui import QGuiApplication, QScreen
 from PyQt6.QtWidgets import QApplication, QWidget
 
@@ -31,15 +33,19 @@ XCB_WM_WINDOW_TYPE_NORMAL = 0x000001
 CAPTION_AS_BACKGROUND = "caption_as_background"
 
 
+# the widgets given, of whatever class they are
+AnyWidget = TypeVar("AnyWidget", bound=QWidget)
+
+
 class QABC(type(QObject), ABCMeta):
     """Meta for abstract classes derived from QObject"""
 
 
-def is_modal_open():
+def is_modal_open() -> bool:
     return bool(QApplication.activeModalWidget() or QApplication.activePopupWidget())
 
 
-def when_no_modal(show) -> None:
+def when_no_modal(show: Callable[[], object]) -> None:
     """show() now, or once no dialog or popup is in the way: a notice
     nobody asked for doesn't come up over one."""
 
@@ -50,7 +56,7 @@ def when_no_modal(show) -> None:
     show()
 
 
-def detach_modal_dialog(dialog: QWidget):
+def detach_modal_dialog(dialog: QWidget) -> None:
     """Let a modal dialog be moved apart from the window it belongs to.
 
     GNOME attaches a modal dialog to its window: it is pinned under that
@@ -79,16 +85,18 @@ def detach_modal_dialog(dialog: QWidget):
     window.setFlags(flags)
 
 
-def qt_connect(*connections):
+def qt_connect(
+    *connections: tuple[pyqtBoundSignal, Callable[..., object] | pyqtBoundSignal],
+) -> None:
     for c_sig, c_slot in connections:
         c_sig.connect(c_slot)
 
 
-def tr(text):
+def tr(text: str) -> str:
     return QCoreApplication.translate("@default", text)
 
 
-def translate(context, text, disambiguation=None):
+def translate(context: str, text: str, disambiguation: str | None = None) -> str:
     return QCoreApplication.translate(context, text, disambiguation)
 
 
@@ -117,7 +125,7 @@ def bold(widget: QWidget) -> None:
     widget.setFont(font)
 
 
-def stacking_order(widgets) -> list[QWidget]:
+def stacking_order(widgets: Iterable[AnyWidget]) -> list[AnyWidget]:
     """These widgets, all of one parent, back to front: in the order of
     their parent's children, which raise_() puts last."""
 
@@ -130,7 +138,7 @@ def stacking_order(widgets) -> list[QWidget]:
     return sorted(widgets, key=lambda widget: order.get(id(widget), -1))
 
 
-def topmost(widgets) -> QWidget | None:
+def topmost(widgets: Iterable[AnyWidget]) -> AnyWidget | None:
     """Of these widgets, all of one parent, the one in front of the
     others."""
 
@@ -155,7 +163,7 @@ def paint_interval_s(screen: QScreen | None) -> float:
     return refresh_interval_s(screen) - PAINT_SLACK_S
 
 
-def is_qt_log_ignored(message):
+def is_qt_log_ignored(message: str) -> bool:
     for ignored in QT_LOG_IGNORED:
         if ignored in message:
             return True

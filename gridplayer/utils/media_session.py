@@ -11,6 +11,9 @@ them to.
 import logging
 from dataclasses import dataclass
 from enum import Enum, auto
+from typing import Protocol
+
+from PyQt6.QtCore import QObject, pyqtBoundSignal
 
 from gridplayer.params import env
 
@@ -43,7 +46,16 @@ class MediaState:
     keys: frozenset[str]
 
 
-def make_media_session(parent):
+class MediaSession(Protocol):
+    # the media key a button stands for
+    @property
+    def command(self) -> pyqtBoundSignal: ...
+    def update(self, state: MediaState | None) -> None: ...
+    def close(self) -> None: ...
+    def deleteLater(self) -> None: ...
+
+
+def make_media_session(parent: QObject) -> MediaSession | None:
     """This system's media session, None where there is none to be had.
 
     It has a ``command`` signal with the media key a button stands for,

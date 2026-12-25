@@ -109,7 +109,7 @@ def box_rect(box: Box, width: int, height: int) -> tuple[int, int, int, int]:
 
 
 def picture_score(
-    placed: Iterable[tuple[Box, float]], width: int, height: int
+    placed: Iterable[tuple[Box, float]], width: float, height: float
 ) -> float:
     """How well pictures of these shapes (width for height) show in their
     boxes, in an area of this size.

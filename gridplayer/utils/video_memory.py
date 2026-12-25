@@ -18,7 +18,9 @@ import ctypes
 import logging
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from gridplayer.params import env
 from gridplayer.utils.win32_com import GUID, com_call
@@ -53,7 +55,7 @@ PENDING_S = 5.0
 _log = logging.getLogger(__name__)
 
 # what's read when not told, see VideoMemoryRoom
-_PLATFORM = object()
+_PLATFORM: Any = object()
 
 
 @dataclass(frozen=True)
@@ -66,7 +68,11 @@ class VideoMemory:
 class VideoMemoryRoom:
     """Whether a new video fits on the GPU, one at a time, from any thread."""
 
-    def __init__(self, read=_PLATFORM, clock=time.monotonic):
+    def __init__(
+        self,
+        read: Callable[[], VideoMemory | None] | None = _PLATFORM,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         """`read`: what's left now, or None for nothing to read. This platform's
         if not given."""
 
@@ -167,7 +173,7 @@ def room() -> VideoMemoryRoom:
         return _room
 
 
-def _platform_reader():
+def _platform_reader() -> Callable[[], VideoMemory | None] | None:
     if env.IS_WINDOWS:
         return _DxgiReader().read
 
@@ -207,7 +213,7 @@ class _DxgiReader:
     decoded on: with two, the one GL draws with, which mpv decodes on. The
     first one, the system's pick, until there's anything on one."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._adapters: list[ctypes.c_void_p] | None = None
 
     def read(self) -> VideoMemory | None:
@@ -293,7 +299,7 @@ class _NvmlMemory(ctypes.Structure):
 
 
 class _NvmlReader:
-    def __init__(self, lib):
+    def __init__(self, lib: ctypes.CDLL) -> None:
         self._lib = lib
         self._device = ctypes.c_void_p()
 
@@ -304,7 +310,7 @@ class _NvmlReader:
         )
 
     @classmethod
-    def reader(cls):
+    def reader(cls) -> Callable[[], VideoMemory | None] | None:
         """None with no NVIDIA driver, or none working."""
 
         try:

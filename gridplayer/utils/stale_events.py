@@ -158,7 +158,7 @@ KIND_OF_TYPE = {
 }
 
 
-def own_object(event, event_type: QEvent.Type):
+def own_object(event: QEvent, event_type: QEvent.Type) -> QEvent:
     """The event's own object. One left over from an old event is let go of,
     for the address to be looked up anew for every other given the event.
     Whatever holds the old one gets an error using it, rather than reading
@@ -174,7 +174,7 @@ def own_object(event, event_type: QEvent.Type):
     return sip.wrapinstance(address, QEvent)
 
 
-def filter_first(app, event_filter: QObject) -> None:
+def filter_first(app: QApplication, event_filter: QObject) -> None:
     """The app's first event filter, which gives each event its own object
     (`own_object`) before any other is given it: put in after all those of
     the start, and again after one put in later (`filter_app_events`).

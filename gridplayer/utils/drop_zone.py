@@ -82,7 +82,7 @@ def insert_index(dst_index: int, zone: DropZone) -> int:
     return dst_index
 
 
-def adds_to_list(cell, zone: DropZone | None, is_replace: bool) -> bool:
+def adds_to_list(cell: object, zone: DropZone | None, is_replace: bool) -> bool:
     """Whether files dropped on a cell go on the list it plays, rather than
     into cells of their own: dropped in its middle, not to replace its
     video, on a cell playing a list that takes more. A list linked to its

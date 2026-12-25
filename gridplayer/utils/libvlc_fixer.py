@@ -2,14 +2,16 @@ import ctypes
 import logging
 import os
 import sys
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 from gridplayer.params import env
 
 
 @contextmanager
-def importing_embed_vlc():
+def importing_embed_vlc() -> Generator[None]:
     if "vlc" in sys.modules:
         yield
         return
@@ -32,7 +34,7 @@ def importing_embed_vlc():
         _use_system_waits()
 
 
-def _use_system_waits():
+def _use_system_waits() -> None:
     from gridplayer.utils.libvlc_waits import use_system_waits
 
     vlc_module = sys.modules["gridplayer.vlc_player.vlc"]
@@ -48,8 +50,8 @@ def _use_system_waits():
     use_system_waits(vlc_version)
 
 
-def _fix_plugins_path():
-    vlc_module = sys.modules["gridplayer.vlc_player.vlc"]
+def _fix_plugins_path() -> None:
+    vlc_module: Any = sys.modules["gridplayer.vlc_player.vlc"]
 
     if vlc_module.plugin_path is not None:
         if Path(vlc_module.plugin_path).name == "plugins":

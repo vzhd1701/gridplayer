@@ -2,6 +2,7 @@
 
 import ctypes
 import logging
+from collections.abc import Callable
 from ctypes import wintypes
 
 _log = logging.getLogger(__name__)
@@ -81,7 +82,7 @@ class Api:
     GUID = GUID
     NOTIFYICONDATAW = NOTIFYICONDATAW
 
-    def __init__(self, on_message):
+    def __init__(self, on_message: Callable[[int, int, int, int, int], bool]) -> None:
         self._user32 = ctypes.WinDLL("user32", use_last_error=True)
         self._shell32 = ctypes.WinDLL("shell32", use_last_error=True)
         self._kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -144,7 +145,7 @@ class Api:
         )
         return found == _S_OK
 
-    def _window_proc(self, hwnd, message, wparam, lparam):
+    def _window_proc(self, hwnd: int, message: int, wparam: int, lparam: int) -> int:
         try:
             if self._on_message(hwnd, message, wparam, lparam, self.taskbar_created):
                 return 0

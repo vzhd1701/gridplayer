@@ -1645,7 +1645,7 @@ def _state_line(blocks: list) -> list[tuple[str | None, str]]:
             line.append((None, translate("Video Parameters", "Audio only")))
         return line
 
-    line = [
+    line: list[tuple[str | None, str]] = [
         (state, _state_count(state, states.count(state)))
         for state in (PLAYING, PAUSED, STOPPED, LOADING, FAILED)
         if state in states

@@ -65,7 +65,7 @@ def show_note(
 _waiting: set = set()
 
 
-def _portal_answered(watcher) -> None:
+def _portal_answered(watcher: QDBusPendingCallWatcher) -> None:
     _waiting.discard(watcher)
     watcher.deleteLater()
 
@@ -79,13 +79,15 @@ def _portal_answered(watcher) -> None:
 class _ClickListener(QObject):
     """Hears the portal say a note was clicked."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         self._is_connected = False
         self._on_clicked: dict[str, Callable[[], None]] = {}
 
-    def wait_for(self, bus, note_id: str, on_clicked: Callable[[], None]) -> None:
+    def wait_for(
+        self, bus: QDBusConnection, note_id: str, on_clicked: Callable[[], None]
+    ) -> None:
         self._on_clicked[note_id] = on_clicked
 
         if not self._is_connected:

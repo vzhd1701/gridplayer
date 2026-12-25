@@ -346,7 +346,9 @@ class KeymapEditor(QWidget):
     def _add_hold_choices(self, menu, action_id: str, current: list[str]):
         """One key or none, picked from the few there are."""
 
-        choices = [(key, key.removeprefix("Hold ")) for key in HOLD_KEYS]
+        choices: list[tuple[str | None, str]] = [
+            (key, key.removeprefix("Hold ")) for key in HOLD_KEYS
+        ]
         choices.append((None, translate("Keymap", "None")))
 
         for key, label in choices:

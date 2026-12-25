@@ -1,5 +1,7 @@
 import logging
+from collections.abc import Callable
 from enum import Enum, auto
+from typing import Any
 
 from gridplayer.params import env
 from gridplayer.version import __app_name__
@@ -37,10 +39,10 @@ if env.IS_WINDOWS:
     }
 
     class KeepAwake:
-        def __init__(self):
+        def __init__(self) -> None:
             self.mode = KeepAwakeMode.NONE
 
-        def set_mode(self, mode: KeepAwakeMode):
+        def set_mode(self, mode: KeepAwakeMode) -> None:
             if mode == self.mode:
                 return
 
@@ -54,7 +56,7 @@ if env.IS_WINDOWS:
 
             self.mode = mode
 
-        def _set_screensaver_active(self, is_active):
+        def _set_screensaver_active(self, is_active: bool) -> None:
             res = SystemParametersInfo(SPI_SETSCREENSAVEACTIVE, int(is_active), None, 0)
 
             if res != 1:
@@ -74,12 +76,12 @@ elif env.IS_LINUX:
     # org.gnome.SessionManager
     _INHIBIT_SUSPEND = 4
 
-    def _uint(value):
+    def _uint(value: int) -> QDBusArgument:
         argument = QDBusArgument()
         argument.add(value, QMetaType.Type.UInt.value)
         return argument
 
-    def _dbus_call(interface, *args):
+    def _dbus_call(interface: QDBusInterface, *args: Any) -> Any:
         reply = interface.call(*args)
 
         if reply.errorName():
@@ -91,7 +93,7 @@ elif env.IS_LINUX:
 
         return arguments[0] if arguments else None
 
-    def _session_bus():
+    def _session_bus() -> QDBusConnection | None:
         bus = QDBusConnection.sessionBus()
 
         if not bus.isConnected():
@@ -113,7 +115,7 @@ elif env.IS_LINUX:
             ("org.gnome.SessionManager", "/org/gnome/SessionManager"),
         )
 
-        def __init__(self):
+        def __init__(self) -> None:
             self._interface = None
             self._cookie = None
 
@@ -131,7 +133,7 @@ elif env.IS_LINUX:
                 self._interface = interface
                 return
 
-        def acquire(self):
+        def acquire(self) -> None:
             if self._interface is None:
                 logger.warning("DBus interface is not initialized")
                 return
@@ -141,7 +143,7 @@ elif env.IS_LINUX:
             )
             logger.debug(f"New DBus Cookie: {self._cookie}")
 
-        def release(self):
+        def release(self) -> None:
             if self._interface is None or self._cookie is None:
                 return
 
@@ -157,10 +159,10 @@ elif env.IS_LINUX:
         rest, and in a Flatpak, which has no way to the other two.
         """
 
-        def __init__(self):
+        def __init__(self) -> None:
             self._release = None
 
-        def acquire(self):
+        def acquire(self) -> None:
             bus = _session_bus()
             if bus is None:
                 return
@@ -172,12 +174,12 @@ elif env.IS_LINUX:
 
             logger.warning("Nothing to keep the system awake with")
 
-        def release(self):
+        def release(self) -> None:
             if self._release is not None:
                 self._release()
                 self._release = None
 
-        def _portal(self, bus):
+        def _portal(self, bus: QDBusConnection) -> Callable[[], object] | None:
             interface = QDBusInterface(
                 "org.freedesktop.portal.Desktop",
                 "/org/freedesktop/portal/desktop",
@@ -200,7 +202,7 @@ elif env.IS_LINUX:
             if isinstance(handle, QDBusObjectPath):
                 handle = handle.path()
 
-            def release():
+            def release() -> None:
                 request = QDBusInterface(
                     "org.freedesktop.portal.Desktop",
                     handle,
@@ -211,7 +213,7 @@ elif env.IS_LINUX:
 
             return release
 
-        def _kde(self, bus):
+        def _kde(self, bus: QDBusConnection) -> Callable[[], object] | None:
             interface = QDBusInterface(
                 "org.freedesktop.PowerManagement.Inhibit",
                 "/org/freedesktop/PowerManagement/Inhibit",
@@ -227,7 +229,7 @@ elif env.IS_LINUX:
 
             return lambda: _dbus_call(interface, "UnInhibit", _uint(cookie))
 
-        def _gnome(self, bus):
+        def _gnome(self, bus: QDBusConnection) -> Callable[[], object] | None:
             interface = QDBusInterface(
                 "org.gnome.SessionManager",
                 "/org/gnome/SessionManager",
@@ -251,7 +253,7 @@ elif env.IS_LINUX:
             return lambda: _dbus_call(interface, "Uninhibit", _uint(cookie))
 
     class KeepAwake:
-        def __init__(self):
+        def __init__(self) -> None:
             self.mode = KeepAwakeMode.NONE
 
             self._inhibitors = {
@@ -259,7 +261,7 @@ elif env.IS_LINUX:
                 KeepAwakeMode.SCREEN: _ScreenInhibitor(),
             }
 
-        def set_mode(self, mode: KeepAwakeMode):
+        def set_mode(self, mode: KeepAwakeMode) -> None:
             if mode == self.mode:
                 return
 
@@ -289,12 +291,12 @@ elif env.IS_MACOS:
     }
 
     class KeepAwake:
-        def __init__(self):
+        def __init__(self) -> None:
             self.mode = KeepAwakeMode.NONE
 
             self._assertion_id = None
 
-        def set_mode(self, mode: KeepAwakeMode):
+        def set_mode(self, mode: KeepAwakeMode) -> None:
             if mode == self.mode:
                 return
 
@@ -317,10 +319,10 @@ elif env.IS_MACOS:
 else:
 
     class KeepAwake:
-        def __init__(self):
+        def __init__(self) -> None:
             self.mode = KeepAwakeMode.NONE
 
-        def set_mode(self, mode: KeepAwakeMode):
+        def set_mode(self, mode: KeepAwakeMode) -> None:
             if mode != self.mode:
                 logger.debug("Keeping awake not supported")
 

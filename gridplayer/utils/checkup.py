@@ -14,7 +14,7 @@ failing.
 
 import dataclasses
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from enum import Enum
 
@@ -68,7 +68,7 @@ class Checkup(ABC):
         """The steps, in the order they build up."""
 
 
-def report_text(title: str, rows) -> str:
+def report_text(title: str, rows: Iterable[tuple[str, CheckResult | None]]) -> str:
     """The whole run as plain text, for pasting where it can be read.
 
     Rows are (title, result), with a result of None for a check that
@@ -94,7 +94,7 @@ def report_text(title: str, rows) -> str:
     return "\n".join(lines)
 
 
-def _status_tag(check_result) -> str:
+def _status_tag(check_result: CheckResult | None) -> str:
     if check_result is None:
         return "[ -- ]"
 
@@ -108,7 +108,7 @@ def _status_tag(check_result) -> str:
     return tags[check_result.status]
 
 
-def _summary_of(check_result) -> str:
+def _summary_of(check_result: CheckResult | None) -> str:
     return (
         check_result.summary
         if check_result is not None

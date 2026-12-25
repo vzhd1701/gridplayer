@@ -108,7 +108,7 @@ class ArrangeCache:
     while a tile is held, the others arranged around it as it goes, and
     as the window is resized."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.find_splits: SplitFinder = functools.lru_cache(maxsize=SPLITS_KEPT)(
             best_splits.__wrapped__
         )
@@ -447,7 +447,7 @@ class _Sharing:
         crops: Sequence[int],
         find_splits: SplitFinder,
         laid: dict[tuple, _Laid],
-    ):
+    ) -> None:
         self.pieces = pieces
         self._area = area
         self._shapes = shapes
@@ -729,7 +729,9 @@ def arrange_giving(
     laid: dict[tuple, _Laid] = {}
     arranged: dict[tuple, tuple[dict[str, Box] | None, ArrangeCache | None]] = {}
 
-    def arranged_around(trial: Mapping[str, Rect]):
+    def arranged_around(
+        trial: Mapping[str, Rect],
+    ) -> tuple[dict[str, Box] | None, ArrangeCache | None]:
         key = tuple(trial.items())
         if key not in arranged:
             # from the plan of the last time, whichever is tried first

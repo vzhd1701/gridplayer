@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from enum import Enum, auto
 from typing import NamedTuple, Protocol
 
@@ -80,7 +80,7 @@ class GridLines:
         height: int,
         own: Mapping[int, int] | None = None,
         is_columns: bool = False,
-    ):
+    ) -> None:
         self.cols = max(cols, 1)
         self.rows = max(rows, 1)
         self.own = dict(own or {})
@@ -335,7 +335,7 @@ class Snap:
     enough, and from it only once far enough (see SNAP_REACH, SNAP_HOLD).
     """
 
-    def __init__(self, reach: float = SNAP_REACH, hold: float = SNAP_HOLD):
+    def __init__(self, reach: float = SNAP_REACH, hold: float = SNAP_HOLD) -> None:
         self.reach = reach
         self.hold = hold
         self.target: Target | None = None
@@ -378,7 +378,7 @@ class MovableLines(Protocol):
     def snaps(self, line: Line) -> list[Target]: ...
 
 
-def merged_targets(places) -> list[Target]:
+def merged_targets(places: Iterable[tuple[float, SnapKind, int]]) -> list[Target]:
     """Targets of these places, (position, kind, side) in order, the first
     kept of those at the same place; but where videos either side fit
     there, one FITS on both sides (side 0)."""
@@ -404,7 +404,7 @@ class LineDrag:
     """A line between the cells being moved: the lines as they were when it
     was taken, and the places it snaps to (see GridLines.snaps)."""
 
-    def __init__(self, line: Line, lines: MovableLines):
+    def __init__(self, line: Line, lines: MovableLines) -> None:
         self.line = line
         self.lines = lines
         self.before = lines.weights()
@@ -452,7 +452,9 @@ class FitCell(NamedTuple):
     shape: float
 
     @classmethod
-    def at(cls, row, col, shape, rowspan=1, colspan=1) -> FitCell:
+    def at(
+        cls, row: int, col: int, shape: float, rowspan: int = 1, colspan: int = 1
+    ) -> FitCell:
         """A cell of the grid, its width and height between its lines."""
 
         return cls(Span("cols", col, colspan), Span("rows", row, rowspan), shape)
@@ -536,7 +538,7 @@ def fit_weights(
     # its own, are left out
     used = {span.lines for cell in cells for span in (cell.width, cell.height)}
 
-    def rounded(name):
+    def rounded(name: LineSet) -> tuple[float, ...]:
         if name not in used:
             return ()
         return tuple(round(share, 5) for share in fitted[name])
@@ -558,7 +560,9 @@ def _from_params(params: Sequence[float]) -> tuple[float, ...]:
     return tuple(least + (1 - count * least) * p / total for p in powers)
 
 
-def _span_share(shares, span: Span) -> tuple[range, float]:
+def _span_share(
+    shares: Mapping[LineSet, Sequence[float]], span: Span
+) -> tuple[range, float]:
     """The lines a span goes over, and its share of the area."""
 
     lines = shares[span.lines]
@@ -566,7 +570,12 @@ def _span_share(shares, span: Span) -> tuple[range, float]:
     return indexes, sum(lines[i] for i in indexes)
 
 
-def _fit_score(cells, shares, width, height) -> float:
+def _fit_score(
+    cells: Sequence[FitCell],
+    shares: Mapping[LineSet, Sequence[float]],
+    width: float,
+    height: float,
+) -> float:
     # picture_score's, the cells' sizes from the shares
     score = 0.0
     for cell in cells:
@@ -577,7 +586,13 @@ def _fit_score(cells, shares, width, height) -> float:
     return score
 
 
-def _fit_slopes(cells, params, width, height, softness):
+def _fit_slopes(
+    cells: Sequence[FitCell],
+    params: Mapping[LineSet, Sequence[float]],
+    width: float,
+    height: float,
+    softness: float,
+) -> tuple[float, dict[LineSet, list[float]]]:
     """The rounded score of fit_weights with the lines where these numbers
     put them, and how fast it goes up with each number."""
 
@@ -616,7 +631,7 @@ def _fit_slopes(cells, params, width, height, softness):
     return value, {name: _param_slopes(shares[name], slopes[name]) for name in shares}
 
 
-def _param_slopes(shares, slopes) -> list[float]:
+def _param_slopes(shares: Sequence[float], slopes: Sequence[float]) -> list[float]:
     # through _from_params: a share's free part goes up with its number,
     # and every other's down
     least = _FIT_LEAST / len(shares)

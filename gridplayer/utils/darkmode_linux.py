@@ -1,5 +1,7 @@
 import logging
 import os
+from collections.abc import Callable
+from typing import Any
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSlot
 from PyQt6.QtDBus import QDBus, QDBusConnection, QDBusMessage, QDBusVariant
@@ -65,13 +67,13 @@ def linux_is_dark() -> bool:
     return False
 
 
-def _unwrap_dbus(value):
+def _unwrap_dbus(value: object) -> Any:
     while isinstance(value, QDBusVariant):
         value = value.variant()
     return value
 
 
-def portal_read(namespace: str, key: str):
+def portal_read(namespace: str, key: str) -> Any:
     global _portal_is_silent
 
     if _portal_is_silent:
@@ -122,7 +124,7 @@ def _portal_color_scheme() -> "int | None":
 # crash the process at import (see older PyQt SLOT/"QDBusVariant").
 class _PortalSink(QObject):
     @pyqtSlot(str, str, QDBusVariant)
-    def setting_changed(self, namespace, key, value):
+    def setting_changed(self, namespace: str, key: str, value: QDBusVariant) -> None:
         global _portal_is_silent
 
         # a portal that sends signals answers too, whatever it did before
@@ -157,7 +159,9 @@ class _PortalSink(QObject):
 
 
 class LinuxThemeWatcher(QObject):
-    def __init__(self, callback, parent=None):
+    def __init__(
+        self, callback: Callable[[], object], parent: QObject | None = None
+    ) -> None:
         super().__init__(parent)
 
         self._callback = callback
@@ -177,14 +181,14 @@ class LinuxThemeWatcher(QObject):
         self._applied_dark = dark
         self._callback()
 
-    def _on_ambiguous_signal(self):
+    def _on_ambiguous_signal(self) -> None:
         # Used only when the signal payload didn't tell us the new
         # scheme directly (e.g. gtk-theme changed) -- poll briefly
         # since the underlying setting may not have committed yet.
         self._retries_left = _RETRY_MAX
         self._try_apply()
 
-    def _try_apply(self):
+    def _try_apply(self) -> None:
         dark = linux_is_dark()
         if dark != self._applied_dark:
             self._applied_dark = dark
@@ -195,7 +199,7 @@ class LinuxThemeWatcher(QObject):
             self._retries_left -= 1
             self._retry.start()
 
-    def _connect_dbus(self):
+    def _connect_dbus(self) -> None:
         bus = QDBusConnection.sessionBus()
         if not bus.isConnected():
             return

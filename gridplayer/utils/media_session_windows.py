@@ -8,6 +8,8 @@ off: the window's own are only to be had through a COM call pywinrt does
 not offer.
 """
 
+from typing import Any
+
 from PyQt6.QtCore import QObject, pyqtSignal
 from winrt.windows.media import (
     MediaPlaybackStatus,
@@ -49,7 +51,7 @@ class SmtcSession(QObject):
     # sent from a thread of Windows' own, and so queued to the player's
     command = pyqtSignal(str)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         # the buttons come on threads of the multithreaded apartment, which
@@ -64,7 +66,7 @@ class SmtcSession(QObject):
 
         self._button_token = self._controls.add_button_pressed(self._on_button)
 
-    def update(self, state: MediaState | None):
+    def update(self, state: MediaState | None) -> None:
         controls = self._controls
         display = controls.display_updater
 
@@ -89,13 +91,13 @@ class SmtcSession(QObject):
         display.video_properties.title = state.title
         display.update()
 
-    def close(self):
+    def close(self) -> None:
         self.update(None)
 
         self._controls.remove_button_pressed(self._button_token)
         self._player.close()
 
-    def _on_button(self, _controls, event):
+    def _on_button(self, _controls: Any, event: Any) -> None:
         key = _BUTTON_KEYS.get(event.button)
 
         if key is not None:

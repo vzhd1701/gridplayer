@@ -14,7 +14,7 @@ import ctypes
 from ctypes import wintypes
 
 from PyQt6.QtCore import QEvent, QObject, Qt
-from PyQt6.QtGui import QColor, QGuiApplication
+from PyQt6.QtGui import QColor, QGuiApplication, QPalette
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.params import env
@@ -43,7 +43,7 @@ def _colorref(color: QColor) -> int:
     return int(color.red()) | (int(color.green()) << 8) | (int(color.blue()) << 16)
 
 
-def _load_dwmapi():
+def _load_dwmapi() -> None:
     global _dwmapi
     if _dwmapi is not None:
         return
@@ -57,14 +57,14 @@ def _load_dwmapi():
     _dwmapi.DwmSetWindowAttribute.restype = ctypes.c_long
 
 
-def _dwm_set(hwnd, attribute, value: int) -> None:
+def _dwm_set(hwnd: wintypes.HWND, attribute: int, value: int) -> None:
     data = ctypes.c_int(value)
     _dwmapi.DwmSetWindowAttribute(
         hwnd, attribute, ctypes.byref(data), ctypes.sizeof(data)
     )
 
 
-def _palette(widget: QWidget):
+def _palette(widget: QWidget) -> QPalette:
     """The one it is drawn with once the theme has changed. A window that
     hasn't its own takes the application's in an event yet to come, while
     apply_theme asks: a dialog's would still be the old theme's."""
@@ -114,7 +114,7 @@ def apply_native_background(widget: QWidget, *, create: bool = True) -> None:
 class _TitleBars(QObject):
     """Each window coloured as it is shown, before it is on the screen."""
 
-    def eventFilter(self, watched, event) -> bool:
+    def eventFilter(self, watched: QObject | None, event: QEvent) -> bool:
         if (
             event.type() == QEvent.Type.Show
             and isinstance(watched, QWidget)
@@ -124,7 +124,7 @@ class _TitleBars(QObject):
         return False
 
 
-def color_title_bars(app) -> None:
+def color_title_bars(app: QApplication) -> None:
     """Every window's title bar in the theme's colours, on Windows 11; again
     as the theme changes (theme._apply_native_window_chrome)."""
 

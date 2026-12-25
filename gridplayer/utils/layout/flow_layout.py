@@ -3,7 +3,7 @@ from __future__ import annotations
 import itertools
 import math
 import random
-from collections.abc import Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from enum import Enum, auto
 from typing import NamedTuple
 
@@ -16,6 +16,7 @@ from gridplayer.utils.layout.boxes import (
     picture_score,
 )
 from gridplayer.utils.layout.justified import (
+    Split,
     best_splits,
     justified_boxes,
     measure_split,
@@ -86,7 +87,7 @@ class FlowLayout:
         is_linked: bool = True,
         is_reordered: bool = False,
         column_ids: list[str] | None = None,
-    ):
+    ) -> None:
         self.mode = mode
         self.size = size
         self.is_fit = is_fit
@@ -113,7 +114,7 @@ class FlowLayout:
         # in Fit Shapes, the lines fit_to chose and for which videos, and
         # the area's size it was given
         self._fitted_lines: _Fitted | None = None
-        self._area = (16, 9)
+        self._area: tuple[float, float] = (16, 9)
         self._shapes: dict[str, float] = {}
         # the sizes size_step found, by video and way, and for what layout
         self._size_steps: dict[tuple[str, int], int | None] = {}
@@ -144,10 +145,12 @@ class FlowLayout:
 
     def fit_to(
         self,
-        width: int,
-        height: int,
+        width: float,
+        height: float,
         shapes: Mapping[str, float],
-        find_splits=best_splits,
+        find_splits: Callable[
+            [tuple[float, ...], tuple[float, ...] | None], Sequence[Split]
+        ] = best_splits,
     ) -> None:
         """On Auto with is_match_shapes, choose the line size that shows
         the videos best in an area of this size (see picture_score).
@@ -191,11 +194,13 @@ class FlowLayout:
 
     def _fit_lines(
         self,
-        width: int,
-        height: int,
+        width: float,
+        height: float,
         shapes: Mapping[str, float],
-        find_splits=best_splits,
-    ):
+        find_splits: Callable[
+            [tuple[float, ...], tuple[float, ...] | None], Sequence[Split]
+        ] = best_splits,
+    ) -> None:
         """Fit Shapes: choose the rows or columns that show the videos best
         (see best_splits). The lines there are now are kept unless others
         show the pictures SWITCH_GAIN times bigger.
@@ -213,16 +218,20 @@ class FlowLayout:
         if not self.ids:
             return
 
-        def shape_of(video_id):
+        def shape_of(video_id: str) -> float:
             return shapes.get(video_id) or DEFAULT_SHAPE
 
-        def orders_of(ids):
+        def orders_of(ids: list[str]) -> list[list[str]]:
             return reorder_candidates(ids, shape_of) if self.is_reordered else [ids]
 
         row_orders = orders_of(self.ids)
         column_orders = orders_of(self.column_ids or self.ids)
 
-        def scorer(weights, worth, is_columns):
+        def scorer(
+            weights: tuple[float, ...],
+            worth: tuple[float, ...] | None,
+            is_columns: bool,
+        ) -> Callable[[Split], float]:
             area = (height, width) if is_columns else (width, height)
             return split_scorer(weights, *area, self._crop_share(), worth)
 
@@ -259,7 +268,7 @@ class FlowLayout:
 
         return {i: size for i, size in self.sizes.items() if size and i in self.ids}
 
-    def _worth(self, ids) -> tuple[float, ...] | None:
+    def _worth(self, ids: Iterable[str]) -> tuple[float, ...] | None:
         """How much each video's picture counts, by its size; None where
         none is made bigger or smaller."""
 
@@ -298,7 +307,7 @@ class FlowLayout:
         step = self.sizes.get(video_id, 0)
         saved = dict(self.sizes), self._fitted_lines
 
-        def area_at(size):
+        def area_at(size: int) -> float:
             self.sizes[video_id] = size
             # not cached: each size is tried once, and would push out the
             # splits the layout itself has to find again
@@ -622,7 +631,9 @@ class FlowLayout:
         return []
 
 
-def reorder_candidates(ids, shape_of) -> list[list[str]]:
+def reorder_candidates(
+    ids: Iterable[str], shape_of: Callable[[str], float]
+) -> list[list[str]]:
     """Reorder to Fit's orders of the videos to try: their own, by shape,
     and the widest in the middle, the narrowest out to the ends."""
 
@@ -634,7 +645,7 @@ def reorder_candidates(ids, shape_of) -> list[list[str]]:
     return [ids, by_shape, by_shape[::2] + by_shape[1::2][::-1]]
 
 
-def _line_weights(shapes, is_columns: bool) -> tuple[float, ...]:
+def _line_weights(shapes: Iterable[float], is_columns: bool) -> tuple[float, ...]:
     # a row is as long as its tiles' shapes add up to, a column as tall as
     # their heights for their widths do
     if is_columns:

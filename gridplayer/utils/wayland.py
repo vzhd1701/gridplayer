@@ -3,7 +3,7 @@ import os
 
 from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
-from PyQt6.QtGui import QColor, QGuiApplication, QPainter
+from PyQt6.QtGui import QColor, QGuiApplication, QPainter, QPaintEvent, QWindow
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.utils.theme_colors import current_colors
@@ -53,14 +53,14 @@ class _HeaderLine(QWidget):
     (the adwaita plugin's, after GNOME's light or dark, not the app's) and
     puts no line between the header and the content."""
 
-    def __init__(self, window: QWidget):
+    def __init__(self, window: QWidget) -> None:
         super().__init__(window)
 
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.hide()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.fillRect(self.rect(), QColor(current_colors()["border"]))
 
@@ -69,7 +69,7 @@ class _HeaderLines(QObject):
     """Gives each window with a header Qt draws a line under it, kept over
     the window's other children."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         # The header is there only once the window is on screen: looked at
@@ -83,13 +83,13 @@ class _HeaderLines(QObject):
         self._place.setInterval(0)
         self._place.timeout.connect(self._place_due)
 
-    def _place_due(self):
+    def _place_due(self) -> None:
         due, self._due = self._due, set()
         for window in QApplication.topLevelWidgets():
             if sip.unwrapinstance(window) in due:
                 _place_header_line(window)
 
-    def eventFilter(self, watched, event):
+    def eventFilter(self, watched: QObject | None, event: QEvent) -> bool:
         kind = event.type()
 
         if kind in _WINDOW_CHANGES:
@@ -113,7 +113,7 @@ _WINDOW_CHANGES = frozenset(
 )
 
 
-def draw_header_lines(app) -> None:
+def draw_header_lines(app: QApplication) -> None:
     """On Wayland, where the compositor leaves the window's header to Qt
     (GNOME), a line between it and each window's content."""
 
@@ -129,7 +129,7 @@ def draw_header_lines(app) -> None:
     app.installEventFilter(app._header_lines)
 
 
-def _parent_window(widget) -> QWidget | None:
+def _parent_window(widget: QObject | None) -> QWidget | None:
     if not isinstance(widget, QWidget) or widget.isWindow():
         return None
 
@@ -138,7 +138,7 @@ def _parent_window(widget) -> QWidget | None:
     return parent if parent is not None and parent.isWindow() else None
 
 
-def _header_line(window) -> "_HeaderLine | None":
+def _header_line(window: QObject | None) -> "_HeaderLine | None":
     if not isinstance(window, QWidget):
         return None
 
@@ -147,7 +147,7 @@ def _header_line(window) -> "_HeaderLine | None":
     return window.__dict__.get("_header_line")
 
 
-def _raise_line_over(window, child) -> None:
+def _raise_line_over(window: QObject | None, child: QObject | None) -> None:
     line = _header_line(window)
 
     if line is not None and child is not line and line.isVisible():
@@ -201,7 +201,7 @@ def refresh_window_frames() -> None:
             line.update()
 
 
-def _has_client_frame(window) -> bool:
+def _has_client_frame(window: QWindow) -> bool:
     if not window.isVisible():
         return False
 
