@@ -4,7 +4,8 @@ own at the bottom of the tree."""
 import pytest
 from PyQt6.QtWidgets import QApplication
 
-import gridplayer.widgets.keymap_tree_view as tree_module
+import gridplayer.widgets.keymap_add_dialogs as dialogs_module
+import gridplayer.widgets.keymap_editor as editor_module
 from gridplayer.params.action_ids import (
     GESTURE_DROP_SWITCH,
     GESTURE_MOVE_VIDEO,
@@ -13,14 +14,16 @@ from gridplayer.params.action_ids import (
 )
 from gridplayer.params.gestures import GestureKind
 from gridplayer.widgets.custom_menu import CustomMenu
-from gridplayer.widgets.keymap_tree_view import (
+from gridplayer.widgets.keymap_add_dialogs import (
+    AddDragShortcutDialog,
+    AddMouseShortcutDialog,
+)
+from gridplayer.widgets.keymap_editor import KeymapEditor
+from gridplayer.widgets.keymap_model import (
     DATA_ACTION_ID,
     DATA_KIND,
     DATA_SHORTCUTS,
     GESTURES_TITLE,
-    AddDragShortcutDialog,
-    AddMouseShortcutDialog,
-    KeymapEditor,
 )
 
 
@@ -67,7 +70,7 @@ def test_they_are_in_a_folder_at_the_bottom(editor):
 
 def test_moving_a_video_is_only_shown(editor, mocker):
     row = _rows(_gestures_folder(editor))[0]
-    menu = mocker.patch.object(tree_module, "CustomMenu")
+    menu = mocker.patch.object(editor_module, "CustomMenu")
 
     assert row.data(DATA_KIND) is GestureKind.FIXED
     assert GESTURE_MOVE_VIDEO not in editor.get_bindings()
@@ -157,7 +160,7 @@ def test_a_drag_with_the_drop_key_alone_is_told_of():
 )
 @pytest.mark.parametrize("is_linux", [True, False])
 def test_alt_is_told_of_on_linux(mocker, dialog_class, is_linux):
-    mocker.patch.object(tree_module.env, "IS_LINUX", is_linux)
+    mocker.patch.object(dialogs_module.env, "IS_LINUX", is_linux)
     dialog = dialog_class(
         action_title="x", path=[], existing_shortcuts=[], conflict_map={}
     )

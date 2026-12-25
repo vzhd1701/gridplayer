@@ -6,7 +6,7 @@ from PyQt6.QtCore import QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from gridplayer.dialogs.bookmarks import dialog_button
+from gridplayer.dialogs.list_common import dialog_button
 from gridplayer.dialogs.media_list_buttons import corner_button
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.error_txts import error_tag, read_error_txts

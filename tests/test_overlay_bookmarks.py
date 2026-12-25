@@ -8,22 +8,22 @@ from PyQt6.QtGui import QColor, QContextMenuEvent, QMouseEvent
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
-from gridplayer.widgets import video_overlay_elements
-from gridplayer.widgets.video_overlay import (
-    OverlayBlock,
-    OverlayMode,
-)
-from gridplayer.widgets.video_overlay_elements import (
+from gridplayer.widgets import video_overlay_bars
+from gridplayer.widgets.bookmark_markers import (
     BOOKMARK_COLOR,
     BOOKMARK_HOVER_PX,
     BOOKMARK_MARKER,
     BOOKMARK_STRIP_HEIGHT,
     BOOKMARK_TAIL,
-    HOVER_POINTER_HEIGHT,
     bookmark_markers,
     marker_colors,
     marker_under,
 )
+from gridplayer.widgets.video_overlay import (
+    OverlayBlock,
+    OverlayMode,
+)
+from gridplayer.widgets.video_overlay_hover_label import HOVER_POINTER_HEIGHT
 
 LENGTH = 60000
 
@@ -64,9 +64,7 @@ def cursor(mocker):
     off, unless a test puts it somewhere."""
 
     at = [QPoint(-10000, -10000)]
-    mocker.patch.object(
-        video_overlay_elements.QCursor, "pos", side_effect=lambda: at[0]
-    )
+    mocker.patch.object(video_overlay_bars.QCursor, "pos", side_effect=lambda: at[0])
 
     return at
 

@@ -8,7 +8,7 @@ from PyQt6.QtCore import QRect, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QPainter, QPen
 from PyQt6.QtWidgets import QWidget
 
-from gridplayer.widgets.video_overlay_elements import DISC_OPACITY
+from gridplayer.widgets.video_overlay_hints import DISC_OPACITY
 
 # the disc's width, of the cell's shorter side, and within these
 SPINNER_SHARE = 0.22

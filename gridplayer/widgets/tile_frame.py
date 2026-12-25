@@ -19,12 +19,12 @@ from gridplayer.widgets.grid_line_mark import (
     FloatingMark,
     show_pooled,
 )
-from gridplayer.widgets.video_overlay_elements import (
+from gridplayer.widgets.video_overlay_base import paint_faded
+from gridplayer.widgets.video_overlay_hints import (
     DISC_LEAST,
     DISC_OPACITY,
     DISC_SHARE,
     disc_line,
-    paint_faded,
 )
 
 # how thick each kind of line is: the outline and where the tile started a

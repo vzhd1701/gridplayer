@@ -22,11 +22,8 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.dialogs import bookmarks as dialog_module
 from gridplayer.dialogs.block_dialogs import BlockDialogs
-from gridplayer.dialogs.bookmarks import (
-    DEFAULT_NAME_ROLE,
-    BookmarksDialog,
-    Column,
-)
+from gridplayer.dialogs.bookmarks import BookmarksDialog
+from gridplayer.dialogs.bookmarks_table import DEFAULT_NAME_ROLE, Column
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.seek_mark import SeekMarkKind
@@ -37,7 +34,7 @@ from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.settings import Settings
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
-from gridplayer.widgets.video_overlay_elements import OverlayProgressBar
+from gridplayer.widgets.video_overlay_bars import OverlayProgressBar
 
 LENGTH = 60000
 

@@ -28,7 +28,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from gridplayer.dialogs.bookmarks import (
+from gridplayer.dialogs.list_common import (
     ROW_HEIGHT,
     STATUS_MS,
     dialog_button,

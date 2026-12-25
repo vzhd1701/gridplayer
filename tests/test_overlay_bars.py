@@ -4,11 +4,8 @@ import pytest
 from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtGui import QColor, QImage, QPainter
 
-from gridplayer.widgets.video_overlay_elements import (
-    BOX_RADIUS,
-    OverlayProgressBar,
-    OverlayVolumeBar,
-)
+from gridplayer.widgets.video_overlay_bars import OverlayProgressBar, OverlayVolumeBar
+from gridplayer.widgets.video_overlay_base import BOX_RADIUS
 
 DARK_PICTURE = QColor("#101010")
 

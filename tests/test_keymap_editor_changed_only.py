@@ -3,7 +3,7 @@ from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.widgets.keymap_tree_view import KeymapEditor
+from gridplayer.widgets.keymap_editor import KeymapEditor
 from gridplayer.widgets.settings_controls import Switch, ToggleLabel
 
 

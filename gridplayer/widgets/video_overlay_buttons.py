@@ -1,19 +1,12 @@
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 
-from PyQt6.QtCore import (
-    QEvent,
-    QPropertyAnimation,
-    QRect,
-    Qt,
-    pyqtProperty,
-    pyqtSignal,
-)
+from PyQt6.QtCore import QEvent, QPropertyAnimation, QRect, Qt, pyqtProperty, pyqtSignal
 from PyQt6.QtGui import QColor, QCursor, QFontMetrics, QPainter
 from PyQt6.QtWidgets import QWIDGETSIZE_MAX
 
 from gridplayer.utils.qt import QABC
-from gridplayer.widgets.video_overlay_elements import OverlayWidget, mixed_color
+from gridplayer.widgets.video_overlay_base import OverlayWidget, mixed_color
 from gridplayer.widgets.video_overlay_icons import (
     draw_cell_size,
     draw_cross,

@@ -27,7 +27,7 @@ from gridplayer.dialogs import media_list_rows as rows_module
 from gridplayer.dialogs import media_list_source as source_module
 from gridplayer.dialogs import media_list_table as table_module
 from gridplayer.dialogs import media_list_thumbnails as thumbnails_module
-from gridplayer.dialogs.bookmarks import ROW_HEIGHT
+from gridplayer.dialogs.list_common import ROW_HEIGHT
 from gridplayer.dialogs.media_list import MediaListDialog
 from gridplayer.dialogs.media_list_model import (
     DETAILS_ROLE,

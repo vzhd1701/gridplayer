@@ -9,7 +9,7 @@ from gridplayer.params.menu import SECTIONS
 from gridplayer.player.managers.actions import QDynamicAction
 from gridplayer.player.managers.menu import MenuManager, _add_inline_actions
 from gridplayer.widgets.custom_menu import CustomMenu
-from gridplayer.widgets.keymap_tree_view import DATA_ACTION_ID, fill_keymap_model
+from gridplayer.widgets.keymap_model import DATA_ACTION_ID, fill_keymap_model
 from tests.conftest import app_of, is_block_command
 
 CHAPTER_ACTIONS = (

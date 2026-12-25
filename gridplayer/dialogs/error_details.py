@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from gridplayer.dialogs.bookmarks import dialog_button
+from gridplayer.dialogs.list_common import dialog_button
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_errors import DetailRows, ShownError

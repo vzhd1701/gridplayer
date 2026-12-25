@@ -6,7 +6,7 @@ from PyQt6.QtGui import QColor
 
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind, segments_at
 from gridplayer.widgets.video_overlay import OverlayBlock
-from gridplayer.widgets.video_overlay_elements import HIGHLIGHT_HOVER_PX
+from gridplayer.widgets.video_overlay_hover_label import HIGHLIGHT_HOVER_PX
 
 LENGTH = 60000
 

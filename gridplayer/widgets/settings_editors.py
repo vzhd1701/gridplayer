@@ -49,7 +49,7 @@ from gridplayer.widgets.combo_box import (
     combo_index,
 )
 from gridplayer.widgets.crop_picker import QCompactCropPicker
-from gridplayer.widgets.keymap_tree_view import KeymapEditor
+from gridplayer.widgets.keymap_editor import KeymapEditor
 from gridplayer.widgets.language_list import LanguageList
 from gridplayer.widgets.resolver_patterns_list import ResolverPatternsList
 from gridplayer.widgets.settings_controls import (

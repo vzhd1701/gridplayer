@@ -15,7 +15,7 @@ from gridplayer.player.managers.locations import LocationsManager
 from gridplayer.utils import show_in_folder
 from gridplayer.utils.show_in_folder import FolderRevealer, existing_place
 from gridplayer.utils.url_at_time import url_at_time
-from gridplayer.widgets.keymap_tree_view import DATA_ACTION_ID, fill_keymap_model
+from gridplayer.widgets.keymap_model import DATA_ACTION_ID, fill_keymap_model
 from tests.conftest import app_of
 
 FILE_ACTIONS = ("video.copy_file_name", "video.copy_file_path", "video.show_in_folder")

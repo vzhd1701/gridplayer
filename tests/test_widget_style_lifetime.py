@@ -41,7 +41,7 @@ print("survived")
     ("module", "widget"),
     [
         ("gridplayer.widgets.keymap_tree_view", "KeymapTreeView"),
-        ("gridplayer.widgets.keymap_tree_view", "KeymapEditor"),
+        ("gridplayer.widgets.keymap_editor", "KeymapEditor"),
         ("gridplayer.widgets.resolver_patterns_list", "ResolverPatternsList"),
     ],
 )

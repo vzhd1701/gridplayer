@@ -12,7 +12,7 @@ from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params.action_ids import GESTURE_PAN
 from gridplayer.params.static import VideoShift
 from gridplayer.player.managers.pan import PanManager
-from gridplayer.widgets.video_overlay_elements import OverlayBar
+from gridplayer.widgets.video_overlay_bars import OverlayBar
 from tests.conftest import app_of
 
 

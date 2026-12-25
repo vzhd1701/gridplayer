@@ -16,7 +16,7 @@ from gridplayer.widgets.cell_chrome import (
     dashed_frame,
     paint_dashed_outline,
 )
-from gridplayer.widgets.video_overlay_elements import OverlayDropIndicator
+from gridplayer.widgets.video_overlay_hints import OverlayDropIndicator
 
 # the plus's bars, thicker in a larger cell, thicker than the frame's line
 PLUS_BAR_SHARE = 96

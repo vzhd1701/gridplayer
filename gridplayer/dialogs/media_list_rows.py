@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import (
     QStyleOptionViewItem,
 )
 
-from gridplayer.dialogs.bookmarks import ROW_HEIGHT
+from gridplayer.dialogs.list_common import ROW_HEIGHT
 from gridplayer.dialogs.media_list_model import (
     DETAILS_ROLE,
     LOCATION_ROLE,

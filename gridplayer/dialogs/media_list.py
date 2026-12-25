@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.dialogs.add_urls import QAddURLsDialog
-from gridplayer.dialogs.bookmarks import STATUS_MS, dialog_button
+from gridplayer.dialogs.list_common import STATUS_MS, dialog_button
 from gridplayer.dialogs.media_list_export import export_m3u
 from gridplayer.dialogs.media_list_lookups import LookupLine
 from gridplayer.dialogs.media_list_menus import ListMenus

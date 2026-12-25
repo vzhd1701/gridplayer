@@ -8,56 +8,43 @@ bookmarks the video had.
 
 import html
 import math
-from enum import IntEnum
 from time import monotonic
 
-from PyQt6.QtCore import (
-    QAbstractTableModel,
-    QEvent,
-    QModelIndex,
-    QPoint,
-    QPointF,
-    QRectF,
-    QSize,
-    Qt,
-    QTimer,
-    pyqtSignal,
-)
-from PyQt6.QtGui import (
-    QColor,
-    QContextMenuEvent,
-    QCursor,
-    QFont,
-    QIcon,
-    QKeySequence,
-    QPainter,
-    QPalette,
-    QPixmap,
-    QPolygonF,
-)
+from PyQt6.QtCore import QEvent, QPoint, QSize, Qt, QTimer
+from PyQt6.QtGui import QColor, QCursor, QIcon, QKeySequence, QPalette
 from PyQt6.QtWidgets import (
-    QAbstractItemView,
     QApplication,
     QDialog,
     QDialogButtonBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QLineEdit,
-    QPushButton,
-    QStyledItemDelegate,
-    QTreeView,
     QVBoxLayout,
-    QWidget,
 )
 
+from gridplayer.dialogs.bookmarks_player_row import HoverTip, PlayerRow
+from gridplayer.dialogs.bookmarks_table import (
+    ADD_KEY,
+    EDIT_TIME_KEY,
+    MOVE_HERE_KEY,
+    REMOVE_KEY,
+    RENAME_KEY,
+    BookmarkList,
+    BookmarksModel,
+    Column,
+)
+from gridplayer.dialogs.list_common import (
+    HERE_ICON_PX,
+    STATUS_MS,
+    dialog_button,
+    with_key_txt,
+)
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.seek_mark import SeekMarkKind, chapter_at
-from gridplayer.params.theme import secondary_text_color, set_secondary
+from gridplayer.params.theme import set_secondary
 from gridplayer.utils.bookmarks import (
     bookmark_on,
     bookmarks_txt,
-    default_bookmark_name,
     held_end_action_txt,
     is_bookmarked,
     new_in_txt,
@@ -65,54 +52,24 @@ from gridplayer.utils.bookmarks import (
     with_bookmark,
 )
 from gridplayer.utils.qt import detach_modal_dialog, translate
-from gridplayer.utils.time_txt import (
-    get_time_txt,
-    ms_time_txt,
-    parse_time_txt,
-)
+from gridplayer.utils.time_txt import get_time_txt, ms_time_txt, parse_time_txt
 from gridplayer.widgets.bookmark_colors import (
-    LIST_ICON_SHARE,
     bookmark_color_menu,
-    bookmark_icon,
     color_picked_by_hand,
     text_marker_html,
 )
+from gridplayer.widgets.bookmark_markers import BOOKMARK_STRIP_HEIGHT
 from gridplayer.widgets.custom_menu import CustomMenu
-from gridplayer.widgets.tooltip import TipWindow
-from gridplayer.widgets.video_overlay_buttons import OverlayPlayPauseButton
-from gridplayer.widgets.video_overlay_elements import (
-    BOOKMARK_MARKER,
-    BOOKMARK_STRIP_HEIGHT,
-    BOOKMARK_TAIL,
-    OverlayBookmarkMarkers,
-    OverlayProgressBar,
-    OverlayShortLabel,
-    mixed_color,
-)
+from gridplayer.widgets.video_overlay_base import mixed_color
 
 # The bar is the overlay's, in a grey of the dialog's own: this much of the
-# text's colour in the window's. The times step back behind the names, this
-# much of the list's background in the text's colour, mixed rather than
-# see-through, which fringes text in colour.
+# text's colour in the window's.
 BAR_TINT = 0.13
-TIME_FADE = 0.38
-
-# the play button, the time and the bar, each a box of its own
-PLAYER_ROW_SPACING = 6
-
-# how far under the bar the time under the mouse is shown
-HOVER_TIP_GAP = 4
 
 # the loop's edges drawn across the list, in the green of its marks on the
 # bar, darker where the list is light for the words on them to read
 LOOP_EDGE_COLOR_LIGHT = "#1e9e3a"
 LOOP_EDGE_COLOR_DARK = "#5ad06a"
-
-ROW_HEIGHT = 26
-HERE_ICON_PX = 12
-
-# how long something said in place of the hint under the list stays
-STATUS_MS = 4000
 
 # VLC tells the time four times a second, every so often only twice, and the
 # bar and the time to the millisecond would go in jumps of that: in between,
@@ -127,570 +84,9 @@ GLIDE_SLACK_MS = 150
 DIALOG_SIZE = QSize(560, 470)
 DIALOG_MIN_SIZE = QSize(460, 360)
 
-# the name a bookmark goes by without one of its own, shown in the editor
-# for a name to be typed over
-DEFAULT_NAME_ROLE = Qt.ItemDataRole.UserRole
-
-# The list's keys, said in its menus; Enter goes to the current bookmark,
-# and Copy and Paste are the system's.
-RENAME_KEY = Qt.Key.Key_F2
-EDIT_TIME_KEY = Qt.Modifier.SHIFT.value | Qt.Key.Key_F2
-MOVE_HERE_KEY = Qt.Modifier.CTRL.value | Qt.Key.Key_M
-REMOVE_KEY = Qt.Key.Key_Delete
-ADD_KEY = Qt.Key.Key_Insert
-
-
-class Column(IntEnum):
-    TIME = 0
-    NAME = 1
-
-
-def here_icon(color: QColor) -> QIcon:
-    """A small play mark: the bookmark the video is at."""
-
-    pixmap = QPixmap(24, 24)
-    pixmap.fill(Qt.GlobalColor.transparent)
-
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(color)
-    painter.drawPolygon(QPolygonF([QPointF(6, 3), QPointF(20, 12), QPointF(6, 21)]))
-    painter.end()
-
-    return QIcon(pixmap)
-
-
-def blank_icon() -> QIcon:
-    """The room the play mark takes, kept in every row to line the times up."""
-
-    pixmap = QPixmap(24, 24)
-    pixmap.fill(Qt.GlobalColor.transparent)
-
-    return QIcon(pixmap)
-
 
 def _video_title(block) -> str | None:
     return block.title or None
-
-
-def with_key_txt(item_txt: str, key) -> str:
-    """A menu item's text, the key for it to the right."""
-
-    key_txt = QKeySequence(key).toString(QKeySequence.SequenceFormat.NativeText)
-
-    return f"{item_txt}\t{key_txt}"
-
-
-def dialog_button(icon: str | None, text: str, tooltip=None) -> QPushButton:
-    """A button of a dialog's row of them, with its theme icon, if any."""
-
-    button = QPushButton(QIcon.fromTheme(icon) if icon else QIcon(), text)
-    button.setIconSize(QSize(16, 16))
-    button.setAutoDefault(False)
-
-    if tooltip:
-        button.setToolTip(tooltip)
-
-    return button
-
-
-def paint_empty_txt(view, painter, line_txt, hint_txt):
-    """What a list says with nothing in it: a line in the middle, and a hint
-    under it."""
-
-    rect = QRectF(view.viewport().rect())
-
-    line_font = QFont(view.font())
-    line_font.setPointSizeF(line_font.pointSizeF() * 1.15)
-
-    line_rect = rect.adjusted(24, 0, -24, 0)
-    line_rect.setBottom(rect.center().y() - 2)
-
-    painter.setFont(line_font)
-    painter.setPen(view.palette().color(QPalette.ColorRole.Text))
-    painter.drawText(
-        line_rect,
-        Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom,
-        line_txt,
-    )
-
-    hint_rect = rect.adjusted(40, 0, -40, 0)
-    hint_rect.setTop(rect.center().y() + 4)
-
-    painter.setFont(view.font())
-    painter.setPen(secondary_text_color())
-    painter.drawText(
-        hint_rect,
-        Qt.AlignmentFlag.AlignHCenter
-        | Qt.AlignmentFlag.AlignTop
-        | Qt.TextFlag.TextWordWrap,
-        hint_txt,
-    )
-
-
-class BookmarksModel(QAbstractTableModel):
-    """The video's bookmarks, a row each: where it is, and what it is called.
-
-    Read from the video, and edited by the dialog on the video: an edit
-    typed in a row is handed on, to be made once its editor is gone.
-    """
-
-    renamed = pyqtSignal(int, str)
-    retimed = pyqtSignal(int, str)
-
-    def __init__(self, block, parent=None):
-        super().__init__(parent)
-
-        self._block = block
-        self._here = None
-
-        # the video's length, as the dialog knows it: kept while the video
-        # has no player, for the times to read as they did
-        self.length = 0
-
-        self._here_icon = QIcon()
-        self._blank_icon = blank_icon()
-        self._colors = {}
-        self._unnamed_font = QFont()
-
-        # a bookmark's marker in its colour, by the colour
-        self._marker_icons = {}
-        self._marker_rim = QColor()
-
-    def set_look(self, palette: QPalette, font: QFont):
-        text = palette.color(QPalette.ColorRole.Text)
-
-        self._colors = {
-            "time": mixed_color(
-                text, palette.color(QPalette.ColorRole.Base), TIME_FADE
-            ),
-            "unnamed": palette.color(QPalette.ColorRole.PlaceholderText),
-            "out_of_reach": palette.color(
-                QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text
-            ),
-        }
-
-        self._here_icon = here_icon(text)
-
-        self._marker_icons = {}
-        self._marker_rim = text
-
-        self._unnamed_font = QFont(font)
-        self._unnamed_font.setItalic(True)
-
-        if self.rowCount():
-            self.dataChanged.emit(
-                self.index(0, 0), self.index(self.rowCount() - 1, len(Column) - 1)
-            )
-
-    def reload(self):
-        self.beginResetModel()
-        self._here = self._block.bookmarker.here
-        self.endResetModel()
-
-    def set_here(self, here: int | None):
-        """Move the play mark to the bookmark the video is at now."""
-
-        if here == self._here:
-            return
-
-        rows = [row for row in (self._here, here) if row is not None]
-
-        self._here = here
-
-        for row in rows:
-            if row < self.rowCount():
-                index = self.index(row, Column.TIME)
-                self.dataChanged.emit(index, index, [Qt.ItemDataRole.DecorationRole])
-
-    def rowCount(self, parent=QModelIndex()):  # noqa: B008
-        if parent.isValid():
-            return 0
-
-        return len(self._block.bookmarks)
-
-    def columnCount(self, parent=QModelIndex()):  # noqa: B008
-        if parent.isValid():
-            return 0
-
-        return len(Column)
-
-    def flags(self, index):
-        return (
-            Qt.ItemFlag.ItemIsEnabled
-            | Qt.ItemFlag.ItemIsSelectable
-            | Qt.ItemFlag.ItemIsEditable
-        )
-
-    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
-        bookmarks = self._block.bookmarks
-
-        if not index.isValid() or index.row() >= len(bookmarks):
-            return None
-
-        row = index.row()
-        bookmark = bookmarks[row]
-        is_time = index.column() == Column.TIME
-
-        if role in {Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole} and is_time:
-            return ms_time_txt(bookmark.time_ms, self.length)
-
-        if role == Qt.ItemDataRole.DisplayRole:
-            return bookmark.name or default_bookmark_name(row)
-
-        if role == Qt.ItemDataRole.EditRole:
-            return bookmark.name or ""
-
-        if role == DEFAULT_NAME_ROLE:
-            return default_bookmark_name(row)
-
-        if role == Qt.ItemDataRole.DecorationRole and is_time:
-            return self._here_icon if row == self._here else self._blank_icon
-
-        if role == Qt.ItemDataRole.DecorationRole:
-            return self._marker_icon(bookmark.color)
-
-        if role == Qt.ItemDataRole.ForegroundRole:
-            return self._foreground(row, bookmark, is_time)
-
-        if role == Qt.ItemDataRole.FontRole and not is_time and not bookmark.name:
-            return self._unnamed_font
-
-        if role == Qt.ItemDataRole.ToolTipRole:
-            return self._out_of_reach_txt(row, bookmark)
-
-        return None
-
-    def _marker_icon(self, color: str | None) -> QIcon:
-        """Its marker in its colour, as the bar above draws it."""
-
-        if color not in self._marker_icons:
-            self._marker_icons[color] = bookmark_icon(
-                [color], self._marker_rim, LIST_ICON_SHARE
-            )
-
-        return self._marker_icons[color]
-
-    def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
-        if role != Qt.ItemDataRole.EditRole or not index.isValid():
-            return False
-
-        if index.column() == Column.NAME:
-            self.renamed.emit(index.row(), value)
-        else:
-            self.retimed.emit(index.row(), value)
-
-        return True
-
-    def _foreground(self, row, bookmark, is_time):
-        block = self._block
-
-        # with nothing playing none is in reach, nor out of it: the list
-        # reads as it did, but for the play mark
-        if block.is_video_initialized and not block.bookmarker.is_reachable(bookmark):
-            return self._colors.get("out_of_reach")
-
-        if is_time:
-            return self._colors.get("time")
-
-        if not bookmark.name:
-            return self._colors.get("unnamed")
-
-        return None
-
-    def _out_of_reach_txt(self, row, bookmark) -> str | None:
-        if not self._block.is_video_initialized:
-            return None
-
-        if self._block.bookmarker.is_reachable(bookmark):
-            return None
-
-        if bookmark.time_ms >= self.length:
-            #: said of a bookmark's time: it is after the video ends
-            return translate("Dialog - Bookmarks", "Past the end of the video")
-
-        #: said of a bookmark's time: it is outside the loop being played
-        return translate("Dialog - Bookmarks", "Outside the loop")
-
-
-class _EditDelegate(QStyledItemDelegate):
-    """A line to type in, over the name or the time; the name's shows what
-    the bookmark goes by without one."""
-
-    def createEditor(self, parent, option, index):
-        editor = QLineEdit(parent)
-
-        if index.column() == Column.NAME:
-            editor.setPlaceholderText(index.data(DEFAULT_NAME_ROLE))
-
-        return editor
-
-    def updateEditorGeometry(self, editor, option, index):
-        # the whole of the cell across, or the row's highlight shows in the
-        # padding beside it; its own margin keeps the text where it was
-        editor.setGeometry(option.rect.adjusted(0, 1, 0, -1))
-
-
-class BookmarkList(QTreeView):
-    """The rows of bookmarks, the loop's edges drawn across them.
-
-    It has keys of its own for what its menus offer, and Space plays or
-    pauses, the player's own keys being out of reach while the dialog is up.
-    """
-
-    jump_requested = pyqtSignal()
-    rename_requested = pyqtSignal()
-    edit_time_requested = pyqtSignal()
-    move_here_requested = pyqtSignal()
-    remove_requested = pyqtSignal()
-    add_requested = pyqtSignal()
-    copy_requested = pyqtSignal()
-    paste_requested = pyqtSignal()
-    play_pause_requested = pyqtSignal()
-
-    # for a row, and for the list itself, from the space under the rows
-    menu_requested = pyqtSignal(QPoint)
-    list_menu_requested = pyqtSignal(QPoint)
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-        self.setRootIsDecorated(False)
-        self.setUniformRowHeights(True)
-        self.setHeaderHidden(True)
-        self.setAllColumnsShowFocus(True)
-        self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.setEditTriggers(QAbstractItemView.EditTrigger.SelectedClicked)
-        self.setIconSize(QSize(HERE_ICON_PX, HERE_ICON_PX))
-        self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-        self.setItemDelegate(_EditDelegate(self))
-
-        self.setStyleSheet(
-            f"""
-            QTreeView::item {{
-                height: {ROW_HEIGHT}px;
-                padding-left: 4px;
-                padding-right: 8px;
-            }}
-            """
-        )
-
-        # what the list says with nothing in it: a line, and a hint under it
-        self.empty_txt = ("", "")
-
-        # lines across the list: (the row each is drawn above, what it says,
-        # its colour), a row past the last for one under them all
-        self.edges = ()
-
-    def keyPressEvent(self, event):
-        if self.state() == QAbstractItemView.State.EditingState:
-            super().keyPressEvent(event)
-            return
-
-        signal = self._signal_for_key(event)
-
-        if signal is None:
-            super().keyPressEvent(event)
-            return
-
-        signal.emit()
-        event.accept()
-
-    def _signal_for_key(self, event):
-        # (the view's own copies the current cell's text)
-        if event.matches(QKeySequence.StandardKey.Copy):
-            return self.copy_requested
-
-        if event.matches(QKeySequence.StandardKey.Paste):
-            return self.paste_requested
-
-        modifiers = (event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier).value
-
-        if event.key() in {Qt.Key.Key_Return, Qt.Key.Key_Enter} and not modifiers:
-            return self.jump_requested
-
-        return {
-            RENAME_KEY: self.rename_requested,
-            EDIT_TIME_KEY: self.edit_time_requested,
-            MOVE_HERE_KEY: self.move_here_requested,
-            REMOVE_KEY: self.remove_requested,
-            ADD_KEY: self.add_requested,
-            Qt.Key.Key_Space: self.play_pause_requested,
-        }.get(modifiers | event.key())
-
-    def contextMenuEvent(self, event):
-        # from the keyboard, for the current row, under it
-        if event.reason() == QContextMenuEvent.Reason.Keyboard:
-            index = self.currentIndex()
-            pos = self.visualRect(index).bottomLeft() if index.isValid() else QPoint()
-        else:
-            index = self.indexAt(event.pos())
-            pos = event.pos()
-
-        global_pos = self.viewport().mapToGlobal(pos)
-
-        if index.isValid():
-            self.menu_requested.emit(global_pos)
-        else:
-            self.list_menu_requested.emit(global_pos)
-
-        event.accept()
-
-    def paintEvent(self, event):
-        super().paintEvent(event)
-
-        if self.model() is None:
-            return
-
-        painter = QPainter(self.viewport())
-
-        if self.model().rowCount():
-            self._paint_edges(painter)
-        else:
-            self._paint_empty(painter)
-
-        painter.end()
-
-    def _paint_empty(self, painter):
-        paint_empty_txt(self, painter, *self.empty_txt)
-
-    def _paint_edges(self, painter):
-        rows = self.model().rowCount()
-        width = self.viewport().width()
-
-        font = QFont(self.font())
-        font.setPointSizeF(font.pointSizeF() * 0.85)
-        painter.setFont(font)
-        metrics = painter.fontMetrics()
-
-        for row, edge_txt, color in self.edges:
-            if row < rows:
-                y = self.visualRect(self.model().index(row, 0)).top()
-            else:
-                y = self.visualRect(self.model().index(rows - 1, 0)).bottom() + 1
-
-            tag_width = metrics.horizontalAdvance(edge_txt) + 12
-            # one above the first row hangs below the line, out of the way of
-            # the list's edge
-            tag_top = max(y - metrics.height() / 2, 0)
-            tag = QRectF(width - tag_width - 6, tag_top, tag_width, metrics.height())
-
-            painter.fillRect(QRectF(0, y - 0.5, width, 1), color)
-            painter.fillRect(tag, self.palette().color(QPalette.ColorRole.Base))
-            painter.setPen(color)
-            painter.drawText(tag, Qt.AlignmentFlag.AlignCenter, edge_txt)
-
-
-class _Markers(OverlayBookmarkMarkers):
-    """The markers above the bar as they are over the video, but for those
-    of the bookmarks picked out in the list, drawn grown. With no hover
-    label here to take the one under the mouse for its pointer, it stays."""
-
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self._picked = frozenset()
-
-    def set_picked(self, times):
-        self._picked = frozenset(times)
-        self.update()
-
-    def _paint_markers(self, painter):
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-
-        picked = []
-
-        for x, marks in self.markers:
-            if self._picked.intersection(mark.time_ms for mark in marks):
-                picked.append((x, marks))
-            else:
-                self._draw_marker(painter, x, BOOKMARK_MARKER, marks)
-
-        for x, marks in picked:
-            self._draw_marker(painter, x, BOOKMARK_TAIL, marks)
-
-
-class HoverTip(TipWindow):
-    """A tooltip that keeps up with the mouse along the bar.
-
-    The app's other tips stay put under what they are about, so along the
-    bar one would hop from place to place; this one moves with every move
-    of the mouse, at a height of its own, and stays up while the mouse is
-    there. It looks as the others do.
-    """
-
-    def show_at(self, text, x, top, bottom):
-        """Show the text centred on x, under bottom, or over top where the
-        screen ends below it; all on the screen's own coordinates."""
-
-        screen = QApplication.screenAt(QPoint(x, bottom))
-        if screen is None:
-            screen = QApplication.primaryScreen()
-        area = screen.availableGeometry()
-
-        if text != self.text():
-            self.set_text(text, area.width())
-
-        box = self.box_size()
-
-        left = x - box.width() // 2
-        left = max(area.left(), min(left, area.right() + 1 - box.width()))
-
-        y = bottom + HOVER_TIP_GAP
-        if y + box.height() > area.bottom() + 1:
-            y = top - HOVER_TIP_GAP - box.height()
-
-        self.move_box(QPoint(left, y))
-        self.show_now()
-
-
-class PlayerRow(QWidget):
-    """The video as its overlay shows it at the foot of its cell: play and
-    pause, the time, the bar and the bookmarks' markers above it, the same
-    widgets in a grey of the dialog's, set apart."""
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-        self.play_pause = OverlayPlayPauseButton(parent=self)
-        self.time_label = OverlayShortLabel(parent=self)
-        self.bar = OverlayProgressBar(parent=self)
-        self.markers = _Markers(bar=self.bar, parent=self)
-
-        # solid: the dialog is not to show through them, nor are their
-        # corners to be rounded off it
-        for widget in (self.play_pause, self.time_label, self.bar):
-            widget.set_solid(True)
-
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, BOOKMARK_STRIP_HEIGHT, 0, 0)
-        layout.setSpacing(PLAYER_ROW_SPACING)
-        layout.addWidget(self.play_pause)
-        layout.addWidget(self.time_label)
-        layout.addWidget(self.bar, 1)
-
-    def set_color(self, color: QColor):
-        for widget in (self.play_pause, self.time_label, self.bar, self.markers):
-            widget.color = color
-
-    def set_position(self, position_ms: int, length_ms: int):
-        position_ms = max(position_ms, 0)
-
-        position_txt = ms_time_txt(position_ms, length_ms)
-        length_txt = get_time_txt(length_ms // 1000, length_ms // 1000)
-
-        self.time_label.text = f"{position_txt} / {length_txt}"
-        self.time_label.update_visuals()
-
-        self.bar.length = length_ms
-        self.bar.position = position_ms / length_ms if length_ms > 0 else 0
-        self.markers.set_length(length_ms)
-
-    def set_marks(self, marks):
-        self.bar.marks = marks
-        self.markers.set_marks(marks)
 
 
 class BookmarksDialog(QDialog):

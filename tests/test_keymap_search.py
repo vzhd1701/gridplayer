@@ -4,11 +4,9 @@ import pytest
 from PyQt6.QtCore import QEvent
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.widgets.keymap_tree_view import (
-    FILTER_SCOPE_NAME,
-    KeymapEditor,
-    _find_action_items,
-)
+from gridplayer.widgets.keymap_editor import KeymapEditor
+from gridplayer.widgets.keymap_model import find_action_items
+from gridplayer.widgets.keymap_tree_view import FILTER_SCOPE_NAME
 
 
 @pytest.fixture
@@ -25,7 +23,7 @@ def _haystacks(editor, action_id):
     """What each scope with names in it looks for a text in."""
 
     proxy = editor.tree.proxy_model
-    item = _find_action_items(proxy.sourceModel(), action_id)[0]
+    item = find_action_items(proxy.sourceModel(), action_id)[0]
     idx = item.index()
 
     everything = proxy._search_haystack(idx)

@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from gridplayer.models.seek_mark import SeekMark, chapter_at
 from gridplayer.utils.time_txt import ms_time_txt
 from gridplayer.widgets.video_overlay import OverlayBlock
-from gridplayer.widgets.video_overlay_elements import chapter_notch_half_width
+from gridplayer.widgets.video_overlay_bars import chapter_notch_half_width
 
 LENGTH = 60000
 

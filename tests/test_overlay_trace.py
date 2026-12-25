@@ -11,14 +11,14 @@ from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.params.static import OverlayMark
 from gridplayer.settings import default_value
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
-from gridplayer.widgets.video_overlay_elements import (
+from gridplayer.widgets.video_overlay_icons import draw_pause, draw_volume_on
+from gridplayer.widgets.video_overlay_marks import (
     STATUS_MARKS_SMALL_CELL,
     OverlayStatusMarks,
     StatusMark,
     draw_effects_mark,
     draw_offset_mark,
 )
-from gridplayer.widgets.video_overlay_icons import draw_pause, draw_volume_on
 
 
 @pytest.fixture

@@ -15,8 +15,8 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
-from gridplayer.dialogs.bookmarks import ROW_HEIGHT, paint_empty_txt
 from gridplayer.dialogs.excepthook import dragging
+from gridplayer.dialogs.list_common import ROW_HEIGHT, paint_empty_txt
 from gridplayer.dialogs.media_list_model import KEYS_MIME, Column
 from gridplayer.dialogs.media_list_rows import ROW_HEIGHTS, RowDelegate
 from gridplayer.params.static import ListView

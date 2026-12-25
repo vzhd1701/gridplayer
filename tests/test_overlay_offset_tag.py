@@ -6,8 +6,8 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
+from gridplayer.widgets.bookmark_markers import BOOKMARK_STRIP_HEIGHT
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
-from gridplayer.widgets.video_overlay_elements import BOOKMARK_STRIP_HEIGHT
 
 LENGTH = 60000
 

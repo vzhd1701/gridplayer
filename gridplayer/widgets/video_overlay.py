@@ -31,6 +31,15 @@ from gridplayer.utils.drop_zone import DropIndicator
 from gridplayer.utils.macos_window import without_window_animation
 from gridplayer.utils.qt import MILLISECONDS, qt_connect, translate
 from gridplayer.utils.time_txt import get_time_txt, is_short_video, tenths_time_txt
+from gridplayer.widgets.video_overlay_bars import (
+    OverlayBar,
+    OverlayBookmarkMarkers,
+    OverlayProgressBar,
+    OverlaySeekLine,
+    OverlayTraceLine,
+    OverlayVolumeBar,
+)
+from gridplayer.widgets.video_overlay_base import BOX_SHADOW_MARGIN, OverlayWidget
 from gridplayer.widgets.video_overlay_buttons import (
     OverlayButton,
     OverlayCellBiggerButton,
@@ -48,37 +57,33 @@ from gridplayer.widgets.video_overlay_buttons import (
     OverlayTextButton,
     OverlayVolumeButton,
 )
-from gridplayer.widgets.video_overlay_elements import (
-    BOX_SHADOW_MARGIN,
+from gridplayer.widgets.video_overlay_hints import (
     DISC_OPACITY,
-    OverlayBar,
-    OverlayBookmarkMarkers,
     OverlayBorder,
-    OverlayCellMarks,
-    OverlayCellTag,
     OverlayDropIndicator,
-    OverlayLabel,
-    OverlayListWindowTag,
-    OverlayOffsetTag,
-    OverlayProgressBar,
-    OverlaySeekLine,
-    OverlayShortLabel,
-    OverlayShortLabelFloating,
-    OverlayStatusMarks,
-    OverlayTraceLine,
-    OverlayVolumeBar,
-    OverlayWidget,
     OverlayZoomHint,
     OverlayZoomSelection,
-    StatusMark,
-    draw_effects_mark,
-    draw_offset_mark,
 )
+from gridplayer.widgets.video_overlay_hover_label import OverlayShortLabelFloating
 from gridplayer.widgets.video_overlay_icons import (
     draw_pause,
     draw_play,
     draw_stop,
     draw_volume_on,
+)
+from gridplayer.widgets.video_overlay_labels import (
+    OverlayLabel,
+    OverlayListWindowTag,
+    OverlayShortLabel,
+)
+from gridplayer.widgets.video_overlay_marks import (
+    OverlayCellMarks,
+    OverlayCellTag,
+    OverlayOffsetTag,
+    OverlayStatusMarks,
+    StatusMark,
+    draw_effects_mark,
+    draw_offset_mark,
 )
 from gridplayer.widgets.video_overlay_spinner import OverlaySpinner
 

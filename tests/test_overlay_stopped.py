@@ -22,10 +22,7 @@ from gridplayer.widgets.video_overlay import (
     OverlayBlockFloating,
     OverlayMode,
 )
-from gridplayer.widgets.video_overlay_elements import (
-    DISC_OPACITY,
-    OverlayDropIndicator,
-)
+from gridplayer.widgets.video_overlay_hints import DISC_OPACITY, OverlayDropIndicator
 from tests.conftest import mark_for_loading
 
 

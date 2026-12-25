@@ -1494,11 +1494,12 @@ def _shortcut_editor(d, dialog, window, capture, capture_layers, seen):
 
     from gridplayer.params.gestures import GestureKind
     from gridplayer.utils.keymap import HOLD_KEYS, MouseButtonSequence
-    from gridplayer.widgets import keymap_tree_view as kv
+    from gridplayer.widgets import keymap_model as kv
+    from gridplayer.widgets.keymap_editor import KeymapEditor
 
     dialog.show_page("shortcuts")
     d.pump(0.3)
-    editor = dialog.findChild(kv.KeymapEditor)
+    editor = dialog.findChild(KeymapEditor)
     if editor is None:
         d.note("no shortcut editor")
         return
@@ -1510,7 +1511,7 @@ def _shortcut_editor(d, dialog, window, capture, capture_layers, seen):
         return text not in before
 
     def items():
-        return list(kv._iter_action_items(model))
+        return list(kv.iter_action_items(model))
 
     def first(kind, with_keys=False):
         for item in items():
@@ -1541,7 +1542,7 @@ def _shortcut_editor(d, dialog, window, capture, capture_layers, seen):
         index = tree._proxy_index_for_item(item)
         _item_tip(d, dialog, tree, index, name, capture_layers)
 
-    tip_of(kv._find_action_item(model, action_id), "settings-shortcuts-row-tip-1")
+    tip_of(kv.find_action_item(model, action_id), "settings-shortcuts-row-tip-1")
     for n, kind in enumerate(
         (GestureKind.DRAG, GestureKind.HOLD, GestureKind.FIXED), 2
     ):
@@ -1560,7 +1561,7 @@ def _shortcut_editor(d, dialog, window, capture, capture_layers, seen):
 
         _popup_from(d, lambda: editor._show_action_menu(item_id, at), look)
 
-    action = kv._find_action_item(model, action_id)
+    action = kv.find_action_item(model, action_id)
     action_menu(action, "settings-shortcuts-action-menu")
     action_menu(drag, "settings-shortcuts-drag-menu")
 
@@ -1926,7 +1927,7 @@ def _help_boxes(window, dialog):
 def _reset_questions(window, dialog):
     """What resetting every shortcut asks, answered no: asked only with
     one changed, so it is taken that one is."""
-    from gridplayer.widgets.keymap_tree_view import KeymapEditor
+    from gridplayer.widgets.keymap_editor import KeymapEditor
 
     for editor in dialog.findChildren(KeymapEditor):
         tree = editor.tree
@@ -2309,9 +2310,9 @@ def _recovery_texts(block) -> dict[str, str]:
     return said
 
 
-def _painted_texts(widget, module=None, grabbed=None) -> list[tuple[str, object]]:
+def _painted_texts(widget, *modules, grabbed=None) -> list[tuple[str, object]]:
     """The texts a widget paints itself (a cell's status), each with where:
-    the painter of the module that paints it (video_status's by default)
+    the painter of the modules that paint it (video_status's by default)
     recorded while it, or grabbed, is grabbed. A line wrapped in two is
     given as a whole and in parts too (texts_in splits those joined by
     " · ")."""
@@ -2320,8 +2321,10 @@ def _painted_texts(widget, module=None, grabbed=None) -> list[tuple[str, object]
     from PyQt6.QtCore import QRect, QRectF
     from PyQt6.QtGui import QPainter
 
-    if module is None:
-        from gridplayer.widgets import video_status as module
+    if not modules:
+        from gridplayer.widgets import video_status
+
+        modules = (video_status,)
 
     drawn = []
 
@@ -2338,12 +2341,14 @@ def _painted_texts(widget, module=None, grabbed=None) -> list[tuple[str, object]
                 drawn.append((args[2], QRect(rect)))
             super().drawText(*args)
 
-    painter_class = module.QPainter
-    module.QPainter = Recording
+    painter_classes = [module.QPainter for module in modules]
+    for module in modules:
+        module.QPainter = Recording
     try:
         (grabbed or widget).grab()
     finally:
-        module.QPainter = painter_class
+        for module, painter_class in zip(modules, painter_classes, strict=True):
+            module.QPainter = painter_class
 
     texts = list(drawn)
     for (first, first_at), (second, second_at) in pairwise(drawn):
@@ -2417,10 +2422,9 @@ def texts_in(root) -> list[dict]:
     )
 
     from gridplayer.dialogs import video_parameters_head
-    from gridplayer.widgets import video_overlay_elements
     from gridplayer.dialogs.video_parameters import VideoParametersWindow
     from gridplayer.widgets.settings_controls import SegmentedChoice
-    from gridplayer.widgets.video_overlay_elements import OverlayWidget
+    from gridplayer.widgets.video_overlay_base import OverlayWidget
     from gridplayer.widgets.video_status import VideoStatus
 
     found = []
@@ -2502,11 +2506,14 @@ def texts_in(root) -> list[dict]:
                 add(text, rect, w)
         elif isinstance(w, OverlayWidget):
             # a cell's overlay paints its words: a note, the time, a button,
-            # each with the painter of its own module
-            module = sys.modules.get(type(w).__module__)
-            if module is None or not hasattr(module, "QPainter"):
-                module = video_overlay_elements
-            for text, rect in _painted_texts(w, module):
+            # each with the painter of its own module, or of the one its
+            # class comes from
+            modules = {
+                kind.__module__: sys.modules[kind.__module__]
+                for kind in type(w).__mro__
+                if hasattr(sys.modules[kind.__module__], "QPainter")
+            }
+            for text, rect in _painted_texts(w, *modules.values()):
                 add(text, rect, w)
         elif isinstance(w, video_parameters_head.StateLine):
             # "Paused · Muted": each part painted on its own
@@ -2567,7 +2574,7 @@ def texts_in(root) -> list[dict]:
             # across its rows
             module = sys.modules.get(type(w).__module__)
             if module is not None and hasattr(module, "QPainter"):
-                for text, rect in _painted_texts(w, module, viewport):
+                for text, rect in _painted_texts(w, module, grabbed=viewport):
                     add(text, rect, viewport)
 
             # what a row says under its title, drawn by the style: a

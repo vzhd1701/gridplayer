@@ -40,9 +40,7 @@ from PyQt6.QtWidgets import QColorDialog, QHBoxLayout, QWidget
 
 from gridplayer.utils.qt import translate
 from gridplayer.utils.theme_colors import current_colors
-from gridplayer.widgets.color_palette import QColorCircle
-from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
-from gridplayer.widgets.video_overlay_elements import (
+from gridplayer.widgets.bookmark_markers import (
     BOOKMARK_COLOR,
     BOOKMARK_MARKER,
     MarkerSize,
@@ -51,6 +49,8 @@ from gridplayer.widgets.video_overlay_elements import (
     marker_colors,
     marker_shape,
 )
+from gridplayer.widgets.color_palette import QColorCircle
+from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 
 # How much of an icon's height its marker takes: in a menu, as much as the
 # outline of the bookmark icons beside it takes of theirs (512 of 532); in a

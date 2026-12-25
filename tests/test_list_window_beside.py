@@ -13,7 +13,7 @@ from gridplayer.models.media_list import ListItem, MediaList
 from gridplayer.player.managers.lists import ListsManager
 from gridplayer.settings import Settings
 from gridplayer.widgets.video_overlay import OverlayBlock
-from gridplayer.widgets.video_overlay_elements import OverlayListWindowTag
+from gridplayer.widgets.video_overlay_labels import OverlayListWindowTag
 from tests.conftest import app_of
 
 

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon, QKeySequence
 
-from gridplayer.dialogs.bookmarks import with_key_txt
+from gridplayer.dialogs.list_common import with_key_txt
 from gridplayer.dialogs.media_list_table import ADD_KEY, REMOVE_KEY, RENAME_KEY
 from gridplayer.dialogs.media_list_txts import copy_txt, view_txts
 from gridplayer.params.static import ListSort

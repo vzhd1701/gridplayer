@@ -47,14 +47,12 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from gridplayer.dialogs.bookmarks import (
-    LOOP_EDGE_COLOR_DARK,
-    LOOP_EDGE_COLOR_LIGHT,
+from gridplayer.dialogs.bookmarks import LOOP_EDGE_COLOR_DARK, LOOP_EDGE_COLOR_LIGHT
+from gridplayer.dialogs.list_common import (
     ROW_HEIGHT,
     STATUS_MS,
     TIME_FADE,
     dialog_button,
-    mixed_color,
     paint_empty_txt,
     with_key_txt,
 )
@@ -79,6 +77,7 @@ from gridplayer.widgets.settings_controls import (
     RoundedBox,
     icon_button,
 )
+from gridplayer.widgets.video_overlay_base import mixed_color
 
 # what nothing can reach any more, in the orange of a warning, darker where
 # the list is light for the words to read

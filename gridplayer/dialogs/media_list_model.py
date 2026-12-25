@@ -7,7 +7,7 @@ from pathlib import Path
 from PyQt6.QtCore import QAbstractTableModel, QMimeData, QModelIndex, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon, QPalette
 
-from gridplayer.dialogs.bookmarks import blank_icon, here_icon
+from gridplayer.dialogs.list_common import blank_icon, here_icon
 from gridplayer.dialogs.media_list_txts import details_txt, thumbnail_of
 from gridplayer.models.media_list import ListItem, uri_key
 from gridplayer.params.static import ListView
