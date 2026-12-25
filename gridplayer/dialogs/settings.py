@@ -1,9 +1,8 @@
-import contextlib
 import html
-import threading
+import logging
 from functools import cached_property, partial
 
-from PyQt6.QtCore import QLocale, QUrl, pyqtSignal
+from PyQt6.QtCore import QLocale, QUrl
 from PyQt6.QtGui import QDesktopServices, QIcon
 from PyQt6.QtWidgets import (
     QHBoxLayout,
@@ -58,6 +57,8 @@ from gridplayer.widgets.settings_controls import Icon, icon_button
 from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.ytdlp_in_use import YtdlpBundled, YtdlpInUse
 
+_log = logging.getLogger(__name__)
+
 COOKIES_FAQ_URL = (
     "https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp"
 )
@@ -111,9 +112,6 @@ class SettingsDialog(PagedDialog):
     that aren't settings (the Slots), and the few settings that lean on each
     other in a way a rule can't put.
     """
-
-    # what the cache comes to, worked out on a thread of its own
-    cache_measured = pyqtSignal(object)
 
     def __init__(self, parent):
         super().__init__(parent)
@@ -433,7 +431,8 @@ class SettingsDialog(PagedDialog):
 
         self.dataDirOpen.clicked.connect(self.open_data_dir)
 
-        self.cache_measured.connect(self.show_cache_size)
+        self._cache_size = OffThread(self, mostly_waits=True)
+        self._cache_size.done.connect(self.cache_measured)
 
         self.form_of("cache/mode").values_changed.connect(self.cache_mode_selected)
         self.form_of("player/mpv_conf").values_changed.connect(self.mpv_conf_switched)
@@ -1078,13 +1077,16 @@ class SettingsDialog(PagedDialog):
             if first is not None:
                 first()
 
-            size = cache.kept_bytes()
+            return cache.kept_bytes()
 
-            # the dialog may have gone meanwhile
-            with contextlib.suppress(RuntimeError):
-                self.cache_measured.emit(size)
+        self._cache_size.run("cache_size", work)
 
-        threading.Thread(target=work, name="cache size", daemon=True).start()
+    def cache_measured(self, _what: str, size: int | None, error):
+        if error is not None:
+            _log.error("Could not measure the cache", exc_info=error)
+            return
+
+        self.show_cache_size(size)
 
     def clear_cache(self):
         """Cleared at once rather than on OK: nothing is lost but what

@@ -54,11 +54,15 @@ def _isolated_settings(tmp_path):
     PlaylistSettings().clear()
 
 
+def _scan_now(index, key):
+    index._on_scanned("", index._scan(key), None)
+
+
 @pytest.fixture
 def scans_at_once(mocker):
     """Folder trees looked through there and then, not on a thread."""
 
-    mocker.patch.object(FolderIndex, "_start_scan", lambda self, key: self._scan(key))
+    mocker.patch.object(FolderIndex, "_start_scan", _scan_now)
 
 
 def _context(blocks=()):
@@ -287,7 +291,7 @@ class _HeldScans:
         index = folder_index()
 
         for key in self.keys:
-            index._scan(key)
+            _scan_now(index, key)
 
         self.keys.clear()
 

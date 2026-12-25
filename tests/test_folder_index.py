@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.utils import folder_index as folder_index_module
 from gridplayer.utils.folder_index import FolderIndex, ScanKey
 from gridplayer.utils.next_file import ScanRules
+from tests.conftest import AtOnce
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -16,13 +17,12 @@ def _qapp():
 
 
 @pytest.fixture
-def index(mocker):
+def index(monkeypatch):
     """An index of its own, looking through folders there and then."""
 
-    index = FolderIndex()
-    mocker.patch.object(index, "_start_scan", index._scan)
+    monkeypatch.setattr(folder_index_module, "OffThread", AtOnce)
 
-    return index
+    return FolderIndex()
 
 
 def _key(root: Path) -> ScanKey:
@@ -75,15 +75,13 @@ def test_only_the_trees_looked_up_last_are_kept(index, tmp_path, monkeypatch):
     assert set(index._scans) == {first, third, fourth}
 
 
-def test_a_tree_looked_through_lately_is_not_looked_through_again(tmp_path, mocker):
-    index = FolderIndex()
-    start = mocker.patch.object(index, "_start_scan", side_effect=index._scan)
+def test_a_tree_looked_through_lately_is_not_looked_through_again(index, tmp_path):
     (key,) = _tree(tmp_path, 1)
 
     index.lookup(key)
     index.lookup(key)
 
-    start.assert_called_once_with(key)
+    assert index._off_thread.ran == [(key,)]
 
 
 def test_a_look_that_is_stuck_lets_another_start(tmp_path, mocker, monkeypatch):

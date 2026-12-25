@@ -10,13 +10,13 @@ keep a question about a file on it waiting for many seconds.
 import ctypes
 import logging
 import os
-import threading
 from pathlib import Path
 
-from PyQt6.QtCore import QMetaType, QObject, QProcess, QUrl, pyqtSignal
+from PyQt6.QtCore import QMetaType, QObject, QProcess, QUrl
 from PyQt6.QtGui import QDesktopServices
 
 from gridplayer.params import env
+from gridplayer.utils.off_thread import OffThread
 
 COINIT_APARTMENTTHREADED = 0x2
 
@@ -40,38 +40,39 @@ def existing_place(path: Path) -> Path | None:
 
 
 class FolderRevealer(QObject):
-    _found = pyqtSignal(object, bool)
-
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        # emitted from the thread that looked, so it lands on this one
-        self._found.connect(self._show)
+        self._off_thread = OffThread(self, mostly_waits=True)
+        self._off_thread.done.connect(self._on_looked)
 
     def show(self, path: Path) -> None:
-        threading.Thread(
-            target=self._look, args=(path,), daemon=True, name="show_in_folder"
-        ).start()
+        self._off_thread.run("show_in_folder", self._look, path)
 
-    def _look(self, path: Path) -> None:
+    def _look(self, path: Path) -> tuple[Path, bool] | None:
+        """What to show, and whether it is the file itself; None where
+        there is nothing, or where it has been shown already."""
+
         place = existing_place(path)
 
         if place is None:
             _log.warning(f"Nothing left of {path} to show")
-            return
+            return None
 
         is_file = place == path
 
         if env.IS_WINDOWS:
             # the shell may go to the disk again, so it stays off the GUI too
             _show_windows(place, is_file=is_file)
-            return
+            return None
 
-        try:
-            self._found.emit(place, is_file)
-        except RuntimeError:
-            # the player closed while this was looking
-            return
+        return place, is_file
+
+    def _on_looked(self, _what: str, found: tuple[Path, bool] | None, error) -> None:
+        if error is not None:
+            _log.error("Could not show a file in its folder", exc_info=error)
+        elif found is not None:
+            self._show(*found)
 
     def _show(self, place: Path, is_file: bool) -> None:
         if env.IS_MACOS:

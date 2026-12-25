@@ -4,6 +4,7 @@ and Clear, which empties it at once and says what is left."""
 
 import time
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from PyQt6.QtCore import QEvent, QSettings, Qt
@@ -17,7 +18,7 @@ from gridplayer.params.static import CacheMode
 from gridplayer.player.managers import settings as settings_manager
 from gridplayer.settings import _default_settings, _Settings
 from gridplayer.utils import cache
-from tests.conftest import app_of, tell_of_settings
+from tests.conftest import AtOnce, app_of, tell_of_settings
 
 
 @pytest.fixture
@@ -170,6 +171,19 @@ class TestClear:
         assert _said(dialog, "Nothing")
         assert not path.exists()
         assert not dialog.cacheClear.isEnabled()
+
+    def test_one_that_cannot_be_measured_is_logged(
+        self, make_dialog, monkeypatch, caplog
+    ):
+        monkeypatch.setattr(settings_dialog, "OffThread", AtOnce)
+        monkeypatch.setattr(
+            settings_dialog.cache, "kept_bytes", Mock(side_effect=ValueError)
+        )
+
+        dialog = make_dialog()
+
+        assert "Could not measure the cache" in caplog.text
+        assert not dialog.cacheSize.text()
 
     def test_says_where_it_is(self, root, make_dialog):
         dialog = make_dialog()

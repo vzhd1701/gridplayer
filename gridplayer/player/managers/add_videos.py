@@ -74,7 +74,7 @@ from gridplayer.utils.media_import import (
 from gridplayer.utils.misc import is_url
 from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.next_file import MAX_MISSING_FILES, ScanRules
-from gridplayer.utils.off_thread import interface_first
+from gridplayer.utils.off_thread import OffThread, interface_first
 from gridplayer.utils.qt import count_txt, translate
 from gridplayer.utils.url_resolve.static import PLUGIN_URLS
 from gridplayer.utils.web_lists import (
@@ -186,18 +186,21 @@ class _Reader(QObject):
 
     done = pyqtSignal(object, object)
 
-    def read(self, reading: _Reading, rules: ScanRules, max_list_bytes: int) -> None:
-        threading.Thread(
-            target=self._read,
-            args=(reading, rules, max_list_bytes),
-            daemon=True,
-            name="add-media",
-        ).start()
+    def __init__(self, parent: QObject):
+        super().__init__(parent)
 
-    def _read(self, reading, rules, max_list_bytes):
+        self._off_thread = OffThread(self)
+        self._off_thread.done.connect(self._on_read)
+
+    def read(self, reading: _Reading, rules: ScanRules, max_list_bytes: int) -> None:
+        self._off_thread.run("add-media", self._read, reading, rules, max_list_bytes)
+
+    def _on_read(self, _what: str, read: tuple[_Reading, Expanded], _error) -> None:
+        self.done.emit(*read)
+
+    def _read(self, reading, rules, max_list_bytes) -> tuple[_Reading, Expanded]:
         try:
-            with interface_first():
-                expanded = self._read_each(reading, rules, max_list_bytes)
+            expanded = self._read_each(reading, rules, max_list_bytes)
         except ReadingStopped:
             expanded = Expanded()
         except Exception as e:
@@ -206,9 +209,7 @@ class _Reader(QObject):
                 failed=tuple((uri, str(e)) for uri in reading.request.uris)
             )
 
-        # (the player may be gone by the time a slow one is done)
-        with contextlib.suppress(RuntimeError):
-            self.done.emit(reading, expanded)
+        return reading, expanded
 
     def _read_each(self, reading, rules, max_list_bytes) -> Expanded:
         found = 0

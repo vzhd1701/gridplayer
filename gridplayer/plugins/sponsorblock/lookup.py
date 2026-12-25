@@ -14,7 +14,6 @@ video's ID rather than by the ID itself, as SponsorBlock would have it.
 
 import logging
 import math
-import threading
 import time
 from dataclasses import dataclass, replace
 
@@ -31,6 +30,7 @@ from gridplayer.plugins.sponsorblock.categories import (
 from gridplayer.plugins.sponsorblock.segment import SponsorSegment
 from gridplayer.settings import Settings
 from gridplayer.utils.network_errors import failure_txt
+from gridplayer.utils.off_thread import OffThread
 
 _log = logging.getLogger(__name__)
 
@@ -221,16 +221,14 @@ class SponsorBlockFetcher(QObject):
     # SponsorBlock could not be asked
     fetched = pyqtSignal(str, tuple)
 
-    # from the lookup's thread back to this one; None where it failed
-    _looked_up = pyqtSignal(str, object)
-
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
         self._found: dict[str, tuple[float, tuple[SponsorSegment, ...]]] = {}
         self._in_flight: set[str] = set()
 
-        self._looked_up.connect(self._on_looked_up)
+        self._off_thread = OffThread(self, mostly_waits=True)
+        self._off_thread.done.connect(self._on_looked_up)
 
     def fetch(self, video_id: str, duration_ms: int):
         """The segments at once where they are known, None where they are on
@@ -247,25 +245,26 @@ class SponsorBlockFetcher(QObject):
         if video_id not in self._in_flight:
             self._in_flight.add(video_id)
 
-            threading.Thread(
-                target=self._look_up,
-                args=(video_id, duration_ms),
-                name="sponsorblock",
-                daemon=True,
-            ).start()
+            self._off_thread.run("sponsorblock", self._look_up, video_id, duration_ms)
 
         return None
 
-    def _look_up(self, video_id: str, duration_ms: int) -> None:
+    def _look_up(
+        self, video_id: str, duration_ms: int
+    ) -> tuple[str, tuple[SponsorSegment, ...] | None]:
+        """The video's ID and its segments, None where it failed."""
+
         try:
             segments = fetch_segments(video_id, duration_ms)
         except Exception as e:
             _log.warning(f"SponsorBlock lookup of {video_id} failed: {failure_txt(e)}")
             segments = None
 
-        self._looked_up.emit(video_id, segments)
+        return video_id, segments
 
-    def _on_looked_up(self, video_id: str, segments) -> None:
+    def _on_looked_up(self, _what: str, found, _error) -> None:
+        video_id, segments = found
+
         self._in_flight.discard(video_id)
 
         # a failure is not remembered, the next play of it asks again

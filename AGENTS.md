@@ -106,6 +106,9 @@ order holds where no `after` says otherwise. Managers are made, started
 and connected in that order, so it is also the order of a signal's slots:
 where one must come before another, say so with `after`, not by its
 place in the list.
+Something slow with one answer runs on `OffThread` (`utils/off_thread.py`),
+not on a thread started by hand: it answers on the GUI thread, with the error
+where it raised one. `mostly_waits=True` for what waits on a disk or a server.
 A manager never connects to another manager's signal in its own code: it
 declares the connection, or the map would miss it. The real-app scenario
 `wiring` fails on a public signal holding a slot not declared

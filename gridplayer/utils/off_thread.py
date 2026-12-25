@@ -10,14 +10,24 @@ from PyQt6.QtCore import QObject, pyqtSignal
 class OffThread(QObject):
     """Runs a function on a thread of its own, and says what came of it:
     what was asked for, by a word of the caller's, and the result, or the
-    error it raised."""
+    error it raised. One still at it doesn't keep the app from closing, as on
+    a drive that stopped answering.
+
+    The interface goes first while it runs, but for what mostly waits, on a
+    disk or a server: that has little to give way with, and one stuck would
+    keep every thread on short turns."""
 
     done = pyqtSignal(str, object, object)
+
+    def __init__(self, parent: QObject, mostly_waits: bool = False):
+        super().__init__(parent)
+
+        self._turns = contextlib.nullcontext if mostly_waits else interface_first
 
     def run(self, what: str, function, *args) -> None:
         def work():
             try:
-                with interface_first():
+                with self._turns():
                     result, error = function(*args), None
             except Exception as e:  # what went wrong is for the caller to say
                 result, error = None, e

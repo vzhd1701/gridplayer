@@ -270,7 +270,7 @@ class AtOnce:
     """OffThread, done at once rather than on a thread: patched in as the
     class. What it was asked to run with is in ran."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, mostly_waits=False):
         self.done = _Signal()
         self.ran = []
 

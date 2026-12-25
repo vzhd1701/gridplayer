@@ -7,7 +7,6 @@ from them while they are looked for again for the next time.
 """
 
 import logging
-import threading
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -16,6 +15,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from gridplayer.utils.next_file import FolderScan, ScanRules, scan_folder
+from gridplayer.utils.off_thread import OffThread
 
 _log = logging.getLogger(__name__)
 
@@ -44,9 +44,6 @@ class FolderIndex(QObject):
     # the key of a scan just finished, its files to be had from lookup
     scanned = pyqtSignal(object)
 
-    # from the scan's thread back to this one
-    _found = pyqtSignal(object, object)
-
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
@@ -54,7 +51,8 @@ class FolderIndex(QObject):
         # the looks going on, and when each started
         self._in_flight: dict[ScanKey, float] = {}
 
-        self._found.connect(self._on_found)
+        self._off_thread = OffThread(self, mostly_waits=True)
+        self._off_thread.done.connect(self._on_scanned)
 
     def lookup(self, key: ScanKey) -> FolderScan | None:
         """The files last found, however old, None where there are none yet.
@@ -97,22 +95,22 @@ class FolderIndex(QObject):
         self._start_scan(key)
 
     def _start_scan(self, key: ScanKey) -> None:
-        # a daemon: a drive that stopped answering is no reason to keep
-        # the app from closing
-        threading.Thread(
-            target=self._scan, args=(key,), name="folder-scan", daemon=True
-        ).start()
+        self._off_thread.run("folder-scan", self._scan, key)
 
-    def _scan(self, key: ScanKey) -> None:
+    def _scan(self, key: ScanKey) -> tuple[ScanKey, FolderScan]:
         try:
             scan = scan_folder(key.root, key.is_recursive, key.rules)
         except Exception:
             _log.exception(f"Looking through {key.root} failed")
             scan = FolderScan(root=key.root)
 
-        self._found.emit(key, scan)
+        return key, scan
 
-    def _on_found(self, key: ScanKey, scan: FolderScan) -> None:
+    def _on_scanned(
+        self, _what: str, found: tuple[ScanKey, FolderScan], _error
+    ) -> None:
+        key, scan = found
+
         self._in_flight.pop(key, None)
         self._scans[key] = (time.monotonic(), scan)
         self._scans.move_to_end(key)

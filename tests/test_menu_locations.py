@@ -16,7 +16,7 @@ from gridplayer.utils import show_in_folder
 from gridplayer.utils.show_in_folder import FolderRevealer, existing_place
 from gridplayer.utils.url_at_time import url_at_time
 from gridplayer.widgets.keymap_model import DATA_ACTION_ID, fill_keymap_model
-from tests.conftest import app_of
+from tests.conftest import AtOnce, app_of
 
 FILE_ACTIONS = ("video.copy_file_name", "video.copy_file_path", "video.show_in_folder")
 URL_ACTIONS = (
@@ -314,15 +314,22 @@ class TestShowInFolder:
         video.touch()
 
         mocker.patch.object(show_in_folder.env, "IS_WINDOWS", False)
+        mocker.patch.object(show_in_folder, "OffThread", AtOnce)
+        shown = mocker.patch.object(FolderRevealer, "_show")
 
-        revealer = FolderRevealer()
-        shown = mocker.patch.object(revealer, "_show")
-        revealer._found.disconnect()
-        revealer._found.connect(shown)
-
-        revealer._look(video)
+        FolderRevealer().show(video)
 
         shown.assert_called_once_with(video, True)
+
+    def test_what_fails_is_logged(self, mocker, caplog):
+        mocker.patch.object(show_in_folder, "OffThread", AtOnce)
+        mocker.patch.object(show_in_folder, "existing_place", side_effect=ValueError)
+        shown = mocker.patch.object(FolderRevealer, "_show")
+
+        FolderRevealer().show(FILE)
+
+        assert "Could not show a file in its folder" in caplog.text
+        shown.assert_not_called()
 
     def test_nothing_left_shows_nothing(self, mocker):
         mocker.patch.object(show_in_folder, "existing_place", return_value=None)

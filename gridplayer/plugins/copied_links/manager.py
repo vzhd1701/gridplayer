@@ -48,7 +48,7 @@ class CopiedLinksManager(ManagerBase):
 
         # the path copied last, while it is looked for
         self._looked_for: Path | None = None
-        self._off_thread = OffThread(self)
+        self._off_thread = OffThread(self, mostly_waits=True)
         self._off_thread.done.connect(self._open_found)
 
     @property
