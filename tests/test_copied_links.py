@@ -192,6 +192,9 @@ class TestWhichPlayerTakesIt:
         """Held by the other for that moment, and then taken away."""
 
         monkeypatch.setattr(last_used_module, "HOLD_TIMEOUT_S", 0.3)
+        # (made in the same instant as its file, they'd be as late as it)
+        for player in players:
+            self._used_at(player, 100)
         first, _second = players
         late = LastUsed(tmp_path / "players")
         looking = HeldFile(late._file.path)
