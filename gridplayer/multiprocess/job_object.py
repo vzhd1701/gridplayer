@@ -19,8 +19,18 @@ as one, which would then be killed along with the player.
 
 import ctypes
 import logging
+from typing import Protocol
 
 from gridplayer.params import env
+
+
+class KillOnCloseJob(Protocol):
+    """What the decoder processes are put under."""
+
+    is_active: bool
+
+    def assign(self, pid: int) -> None: ...
+    def close(self) -> None: ...
 
 
 class _NoJob:
@@ -101,7 +111,7 @@ if env.IS_WINDOWS:
     class _WindowsKillOnCloseJob:
         is_active = True
 
-        def __init__(self):
+        def __init__(self) -> None:
             self._log = logging.getLogger(self.__class__.__name__)
             self._handle = self._create()
 
@@ -128,7 +138,7 @@ if env.IS_WINDOWS:
             _kernel32.CloseHandle(self._handle)
             self._handle = None
 
-        def _create(self):
+        def _create(self) -> int:
             handle = _kernel32.CreateJobObjectW(None, None)
             if not handle:
                 raise ctypes.WinError(ctypes.get_last_error())
@@ -165,7 +175,7 @@ if env.IS_WINDOWS:
                 _kernel32.CloseHandle(process)
 
 
-def create_kill_on_close_job():
+def create_kill_on_close_job() -> KillOnCloseJob:
     """Make a job that terminates its members once this process is gone."""
     if not env.IS_WINDOWS:
         return _NoJob()

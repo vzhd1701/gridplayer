@@ -1,5 +1,7 @@
 """Which of a video's tracks its settings call for."""
 
+from collections.abc import Sequence
+
 from gridplayer.models.audio_selection import (
     AudioDefault,
     AudioDisabled,
@@ -8,7 +10,7 @@ from gridplayer.models.audio_selection import (
     AudioTrackId,
     track_of_file,
 )
-from gridplayer.models.media import DISABLED_TRACK
+from gridplayer.models.media import DISABLED_TRACK, AudioTrack, SubtitleTrack
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
     SubtitleDisabled,
@@ -17,9 +19,12 @@ from gridplayer.models.subtitle_selection import (
     SubtitleTrackId,
 )
 from gridplayer.models.track_language import pick_track
+from gridplayer.models.video import Video
 
 
-def wanted_audio_track_id(video, tracks: dict, external_ids=()):
+def wanted_audio_track_id(
+    video: Video, tracks: dict[int, AudioTrack], external_ids: Sequence[int] = ()
+) -> int | None:
     """Which of these tracks a video's settings call for, None for any.
 
     Both the load and a switch made while playing have to answer this the
@@ -63,7 +68,9 @@ def wanted_audio_track_id(video, tracks: dict, external_ids=()):
     return pick_track(video.audio_languages, tracks)
 
 
-def wanted_subtitle_track_id(video, tracks: dict, external_ids=()):
+def wanted_subtitle_track_id(
+    video: Video, tracks: dict[int, SubtitleTrack], external_ids: Sequence[int] = ()
+) -> int | None:
     """Which of these tracks a video's settings call for, None to leave be.
 
     Where the sound gives up and takes whatever it can get, this gives up

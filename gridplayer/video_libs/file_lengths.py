@@ -6,6 +6,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
+from typing import Any
 
 from gridplayer.utils.libvlc import set_embed_vlc_env
 from gridplayer.utils.media_libs import MediaLib, lib_problem
@@ -28,7 +29,7 @@ class FileLengths:
     of its own, for a file that chokes it to take that down rather than the player.
     Started when first asked, and let go of once there is nothing more to ask."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._pool: ProcessPoolExecutor | None = None
         self._lock = threading.Lock()
 
@@ -57,7 +58,7 @@ class FileLengths:
             self.release()
             return [None] * len(paths)
 
-    def release(self):
+    def release(self) -> None:
         with self._lock:
             pool, self._pool = self._pool, None
 
@@ -97,7 +98,7 @@ def lengths_in_process(paths: list[str]) -> list[int | None]:
     return [_length_of(vlc, _vlc_instance, path) for path in paths]
 
 
-def _length_of(vlc, instance, path: str) -> int | None:
+def _length_of(vlc: Any, instance: Any, path: str) -> int | None:
     media = instance.media_new_path(path)
 
     try:
@@ -132,7 +133,7 @@ def lengths_by_mpv_in_process(paths: list[str]) -> list[int | None]:
 class _MpvLengthReader:
     """An mpv that opens a file as far as to tell how long it is, and goes no further."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         from gridplayer.mpv_player.libmpv import load_mpv
 
         self._mpv_module = load_mpv()
@@ -157,7 +158,7 @@ class _MpvLengthReader:
         )
         self._mpv.register_event_callback(self._on_event)
 
-    def _on_event(self, event) -> None:
+    def _on_event(self, event: Any) -> None:
         ids = self._mpv_module.MpvEventID
         event_id = event.event_id.value
 
@@ -191,7 +192,7 @@ class _MpvLengthReader:
         return round(length * 1000) if length and length > 0 else None
 
 
-def _parse_status(media) -> int:
+def _parse_status(media: Any) -> int:
     status = media.get_parsed_status()
 
     return getattr(status, "value", status)

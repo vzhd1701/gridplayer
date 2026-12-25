@@ -5,6 +5,7 @@ import logging
 import os
 import time
 from multiprocessing.shared_memory import SharedMemory
+from typing import Protocol
 
 from gridplayer.params import env
 
@@ -27,14 +28,21 @@ def segment_prefix() -> str:
     return f"snap.{snap}."
 
 
+class AnyLock(Protocol):
+    """A thread's lock, or one shared by processes."""
+
+    def acquire(self, block: bool = ..., timeout: float = ..., /) -> bool: ...
+    def release(self) -> None: ...
+
+
 class releasing:
-    def __init__(self, thing):
+    def __init__(self, thing: AnyLock) -> None:
         self.thing = thing
 
-    def __enter__(self):
+    def __enter__(self) -> AnyLock:
         return self.thing
 
-    def __exit__(self, *exc_info):
+    def __exit__(self, *exc_info: object) -> None:
         with contextlib.suppress(ValueError, RuntimeError):
             self.thing.release()
 
@@ -57,35 +65,35 @@ class SafeSharedMemory:
     segment would then stay in /dev/shm until reboot.
     """
 
-    def __init__(self, name, lock):
+    def __init__(self, name: str, lock: AnyLock) -> None:
         self.name = name
         self.lock = lock
 
-        self._memory = None
-        self._segment_name = None
-        self._retired = None
+        self._memory: SharedMemory | None = None
+        self._segment_name: str | None = None
+        self._retired: SharedMemory | None = None
 
-        self._buf_size = None
-        self._ptr = None
+        self._buf_size: int | None = None
+        self._ptr: ctypes.c_void_p | None = None
 
         self._is_allocator = False
 
         self._log = logging.getLogger(self.__class__.__name__)
 
     @property
-    def memory(self):
+    def memory(self) -> SharedMemory:
         if self._memory is None:
             raise RuntimeError("Memory not allocated")
 
         return self._memory
 
     @property
-    def size(self):
+    def size(self) -> int | None:
         """How much the buffer holds, which is what names its segment."""
 
         return self._buf_size
 
-    def allocate(self, size):
+    def allocate(self, size: int) -> None:
         """Make sure the buffer holds at least ``size`` bytes.
 
         It is never made smaller. A video output on its way out still copies
@@ -100,13 +108,13 @@ class SafeSharedMemory:
 
         self._use_segment(size, is_creating=True)
 
-    def attach(self, size):
+    def attach(self, size: int) -> None:
         """Follow the allocator onto the segment holding ``size`` bytes."""
 
         self._use_segment(size, is_creating=False)
 
     @property
-    def ptr(self):
+    def ptr(self) -> ctypes.c_void_p:
         if self._ptr is None:
             # https://stackoverflow.com/questions/32364876/how-to-get-the-address-of-mmap-ed-memory-in-python
             ptr = (ctypes.c_char * self._buf_size).from_buffer(self.memory._mmap)
@@ -114,13 +122,13 @@ class SafeSharedMemory:
 
         return self._ptr
 
-    def __enter__(self):
+    def __enter__(self) -> bool:
         return self.lock.acquire()
 
-    def __exit__(self, *args):
+    def __exit__(self, *args: object) -> None:
         return self.lock.release()
 
-    def close(self):
+    def close(self) -> None:
         memory = self._memory
 
         self._memory = None
@@ -133,7 +141,7 @@ class SafeSharedMemory:
 
         self._release(memory)
 
-    def _use_segment(self, size, is_creating):
+    def _use_segment(self, size: int, is_creating: bool) -> None:
         segment_name = f"{segment_prefix()}{self.name}-{size}"
 
         if self._segment_name == segment_name:
@@ -161,7 +169,9 @@ class SafeSharedMemory:
         self._release(self._retired)
         self._retired = previous
 
-    def _open_segment(self, segment_name, size, is_creating):
+    def _open_segment(
+        self, segment_name: str, size: int, is_creating: bool
+    ) -> SharedMemory:
         if not is_creating:
             try:
                 return SharedMemory(name=segment_name)
@@ -173,7 +183,7 @@ class SafeSharedMemory:
         except FileExistsError:
             return self._reclaim_segment(segment_name, size)
 
-    def _reclaim_segment(self, segment_name, size):
+    def _reclaim_segment(self, segment_name: str, size: int) -> SharedMemory:
         """Take over a segment of ours that outlived the attempt to close it."""
 
         self._log.debug(f"Reclaiming leftover segment {segment_name}")
@@ -188,7 +198,7 @@ class SafeSharedMemory:
 
         return memory
 
-    def _release(self, memory):
+    def _release(self, memory: SharedMemory | None) -> None:
         if memory is None:
             return
 
@@ -201,7 +211,7 @@ class SafeSharedMemory:
             with contextlib.suppress(FileNotFoundError):
                 memory.unlink()
 
-    def _close_memory(self, memory) -> bool:
+    def _close_memory(self, memory: SharedMemory) -> bool:
         try:
             memory.close()
         except BufferError:

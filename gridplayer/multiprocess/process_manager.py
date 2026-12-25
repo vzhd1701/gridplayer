@@ -1,11 +1,14 @@
 import logging
 import os
+from collections.abc import Callable
 from multiprocessing import Queue, active_children, connection, get_start_method
 from threading import Condition, Lock
+from typing import Any
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from gridplayer.multiprocess.command_loop import CommandLoopThreaded
+from gridplayer.multiprocess.command_loop import CommandLoopThreaded, PipeEnd
+from gridplayer.multiprocess.instance_process import InstanceProcess
 from gridplayer.multiprocess.job_object import create_kill_on_close_job
 from gridplayer.settings import Settings
 from gridplayer.utils.log_config import QueueListenerRoot
@@ -13,21 +16,23 @@ from gridplayer.utils.misc import force_terminate_children, force_terminate_chil
 
 
 class PlayerInstance:
-    def __init__(self, instance, player_id, manager):
+    def __init__(
+        self, instance: InstanceProcess, player_id: str, manager: "ProcessManager"
+    ) -> None:
         self._instance = instance
         self._player_id = player_id
         self._manager = manager
 
-    def get_player_shared_data(self):
+    def get_player_shared_data(self) -> Any:
         return self._instance.get_player_shared_data(self._player_id)
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         self._instance.cleanup_player_shared_data(self._player_id)
 
         self._manager.forget_player(self._instance.id, self._player_id)
 
 
-def describe_exit_code(exit_code) -> str:
+def describe_exit_code(exit_code: int | None) -> str:
     if exit_code is None:
         return "unknown"
 
@@ -45,20 +50,22 @@ def describe_exit_code(exit_code) -> str:
 class ProcessManager(CommandLoopThreaded, QObject):
     crash = pyqtSignal(str)
 
-    def __init__(self, instance_class, **kwargs):
+    def __init__(
+        self, instance_class: Callable[..., InstanceProcess], **kwargs: Any
+    ) -> None:
         super().__init__(**kwargs)
 
         self.crash_func = self.crash_all
 
         self.instances_lock = Lock()
-        self.instances = {}
+        self.instances: dict[str, InstanceProcess] = {}
 
         # instances that said they are done, until their process is gone
-        self._exiting_instances = {}
+        self._exiting_instances: dict[str, InstanceProcess] = {}
 
         # who to tell when an instance dies under its players, by instance
         # and then by player; see init_player
-        self._crash_listeners = {}
+        self._crash_listeners: dict[str, dict[str, Callable[[int | None], object]]] = {}
 
         # processes going down because we are taking them down
         self._is_shutting_down = False
@@ -94,7 +101,7 @@ class ProcessManager(CommandLoopThreaded, QObject):
         self._log = logging.getLogger(self.__class__.__name__)
 
     @property
-    def active_instances(self):
+    def active_instances(self) -> list[InstanceProcess]:
         with self.instances_lock:
             return [
                 instance
@@ -102,7 +109,7 @@ class ProcessManager(CommandLoopThreaded, QObject):
                 if self._is_instance_alive(instance)
             ]
 
-    def get_instance(self, options):
+    def get_instance(self, options: list[str]) -> InstanceProcess:
         instance = self._get_available_instance(options)
 
         if instance is None:
@@ -126,7 +133,7 @@ class ProcessManager(CommandLoopThreaded, QObject):
 
         return instance
 
-    def create_instance(self, options):
+    def create_instance(self, options: list[str]) -> InstanceProcess:
         instance = self._instance_class(
             players_per_instance=self._limit,
             pm_callback_pipe=self._self_pipe,
@@ -139,7 +146,13 @@ class ProcessManager(CommandLoopThreaded, QObject):
 
         return instance
 
-    def init_player(self, init_data, pipe, options, on_crash=None):
+    def init_player(
+        self,
+        init_data: dict[str, Any],
+        pipe: tuple[PipeEnd, PipeEnd],
+        options: list[str],
+        on_crash: Callable[[int | None], object] | None = None,
+    ) -> PlayerInstance:
         """Start a player in a process, and say if that process dies.
 
         on_crash is called with the exit code when the process dies before
@@ -162,11 +175,11 @@ class ProcessManager(CommandLoopThreaded, QObject):
 
         return PlayerInstance(instance, player_id, self)
 
-    def forget_player(self, inst_id, player_id):
+    def forget_player(self, inst_id: str, player_id: str) -> None:
         with self.instances_lock:
             self._crash_listeners.get(inst_id, {}).pop(player_id, None)
 
-    def cleanup_instance(self, inst_id):
+    def cleanup_instance(self, inst_id: str) -> None:
         with self.instances_lock:
             instance = self.instances.pop(inst_id, None)
 
@@ -180,10 +193,10 @@ class ProcessManager(CommandLoopThreaded, QObject):
             # let go of once it exits; see cmd_loop_run.
             self._exiting_instances[inst_id] = instance
 
-    def watch_processes(self):
+    def watch_processes(self) -> None:
         """Nothing to do: getting here has the loop wait on new processes."""
 
-    def cmd_loop_run(self):
+    def cmd_loop_run(self) -> None:
         """Wait for news from the processes, and for the processes to exit.
 
         A process that dies of an access violation says nothing on its way
@@ -217,7 +230,7 @@ class ProcessManager(CommandLoopThreaded, QObject):
                 if sentinel in watched:
                     self._process_exited(watched[sentinel])
 
-    def _process_exited(self, instance):
+    def _process_exited(self, instance: InstanceProcess) -> None:
         with self.instances_lock:
             is_expected = self._exiting_instances.pop(instance.id, None) is not None
             if not is_expected:
@@ -247,21 +260,23 @@ class ProcessManager(CommandLoopThreaded, QObject):
             if not self.instances and not self._exiting_instances:
                 self._instances_killed.notify()
 
-    def _report_crash(self, on_crash, exit_code):
+    def _report_crash(
+        self, on_crash: Callable[[int | None], object], exit_code: int | None
+    ) -> None:
         # one player failing to hear of it must not keep it from the others
         try:
             on_crash(exit_code)
         except Exception:
             self._log.warning("Failed to report a crash", exc_info=True)
 
-    def crash_all(self, traceback_txt):
+    def crash_all(self, traceback_txt: str) -> None:
         self._is_shutting_down = True
 
         force_terminate_children_all()
 
         self.crash.emit(traceback_txt)
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         self._log.debug("Waiting for processes to shut down...")
 
         # Until each has released VLC; what is left of them after that is
@@ -286,11 +301,11 @@ class ProcessManager(CommandLoopThreaded, QObject):
             self._log.debug("Terminating log listener...")
             self._log_listener.stop()
 
-    def set_log_level(self, log_level):
+    def set_log_level(self, log_level: int) -> None:
         for a in self.active_instances:
             a.request_set_log_level(log_level)
 
-    def _get_available_instance(self, options):
+    def _get_available_instance(self, options: list[str]) -> InstanceProcess | None:
         for instance in self.active_instances:
             with instance.player_count.get_lock():
                 if (
@@ -301,7 +316,7 @@ class ProcessManager(CommandLoopThreaded, QObject):
 
         return None
 
-    def _is_instance_alive(self, instance) -> bool:
+    def _is_instance_alive(self, instance: InstanceProcess) -> bool:
         with instance.is_dead.get_lock():
             if instance.is_dead.value:
                 return False

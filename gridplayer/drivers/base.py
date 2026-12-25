@@ -1,10 +1,22 @@
 import logging
 from abc import abstractmethod
+from collections.abc import Iterable
+from typing import Any
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from gridplayer.models.audio_device import AudioDevice
+from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.models.media import Media, MediaInput
-from gridplayer.params.static import SeekAim
+from gridplayer.models.subtitle_style import SubtitleStyle
+from gridplayer.models.video_picture import VideoPicture
+from gridplayer.params.static import (
+    AudioChannelMode,
+    SeekAim,
+    VideoDeinterlace,
+    VideoDeinterlaceMode,
+    VideoTransform,
+)
 from gridplayer.utils.qt import MILLISECONDS, QABC
 
 
@@ -32,7 +44,7 @@ class VideoDriverBase(QObject, metaclass=QABC):
     crash = pyqtSignal(str)
     update_status = pyqtSignal(str, int)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._log = logging.getLogger(self.__class__.__name__)
@@ -58,50 +70,52 @@ class VideoDriverBase(QObject, metaclass=QABC):
         Called once per cleanup_start, and safe to call again after that.
         """
 
-    def time_changed_emit(self, new_time):
+    def time_changed_emit(self, new_time: int) -> None:
         self.time_changed.emit(new_time)
 
-    def playback_status_changed_emit(self, status):
+    def playback_status_changed_emit(self, status: int) -> None:
         self.playback_status_changed.emit(status)
 
     @abstractmethod
-    def load_video(self, media_input: MediaInput): ...
+    def load_video(self, media_input: MediaInput) -> None: ...
 
-    def load_video_done(self, media_track: Media):
+    def load_video_done(self, media_track: Media) -> None:
         self.load_finished.emit(media_track)
 
-    def tracks_changed_emit(self, media_track: Media):
+    def tracks_changed_emit(self, media_track: Media) -> None:
         self.tracks_changed.emit(media_track)
 
-    def chapters_changed_emit(self, chapters: tuple):
+    def chapters_changed_emit(self, chapters: tuple) -> None:
         self.chapters_changed.emit(chapters)
 
     @abstractmethod
-    def snapshot(self): ...
+    def snapshot(self) -> None: ...
 
-    def snapshot_taken_emit(self, snapshot_path):
+    def snapshot_taken_emit(self, snapshot_path: str) -> None:
         self.snapshot_taken.emit(snapshot_path)
 
     @abstractmethod
-    def screenshot(self): ...
+    def screenshot(self) -> None: ...
 
-    def screenshot_taken_emit(self, frame_path):
+    def screenshot_taken_emit(self, frame_path: str) -> None:
         self.screenshot_taken.emit(frame_path)
 
-    def set_video_dimensions(self, width, height, sar):
+    def set_video_dimensions(
+        self, width: int, height: int, sar: tuple[int, int] | None
+    ) -> None:
         self.video_dimensions_changed.emit(width, height, sar)
 
-    def playback_started_emit(self):
+    def playback_started_emit(self) -> None:
         self.playback_started.emit()
 
     @abstractmethod
-    def play(self): ...
+    def play(self) -> None: ...
 
     @abstractmethod
-    def set_pause(self, is_paused): ...
+    def set_pause(self, is_paused: bool) -> None: ...
 
     @abstractmethod
-    def set_time(self, seek_ms, aim=SeekAim.EXACT):
+    def set_time(self, seek_ms: int, aim: SeekAim = SeekAim.EXACT) -> None:
         """Go to a time, as exactly as what the seek is for needs where the driver
         has a choice: see SeekPrecision. VLC has none."""
 
@@ -123,58 +137,60 @@ class VideoDriverBase(QObject, metaclass=QABC):
         return True
 
     @abstractmethod
-    def set_playback_rate(self, rate): ...
+    def set_playback_rate(self, rate: float) -> None: ...
 
     @abstractmethod
-    def audio_set_mute(self, is_muted): ...
+    def audio_set_mute(self, is_muted: bool) -> None: ...
 
     @abstractmethod
-    def audio_set_volume(self, volume): ...
+    def audio_set_volume(self, volume: float) -> None: ...
 
     @abstractmethod
-    def set_audio_track(self, track_id): ...
+    def set_audio_track(self, track_id: int | None) -> None: ...
 
     @abstractmethod
-    def set_audio_device(self, device): ...
+    def set_audio_device(self, device: AudioDevice | None) -> None: ...
 
     @abstractmethod
-    def add_audio_slave(self, uri): ...
+    def add_audio_slave(self, uri: str) -> None: ...
 
     @abstractmethod
-    def set_video_track(self, track_id): ...
+    def set_video_track(self, track_id: int | None) -> None: ...
 
     @abstractmethod
-    def set_subtitle_track(self, track_id): ...
+    def set_subtitle_track(self, track_id: int | None) -> None: ...
 
     @abstractmethod
-    def add_subtitle_slave(self, uri): ...
+    def add_subtitle_slave(self, uri: str) -> None: ...
 
     @abstractmethod
-    def set_audio_channel_mode(self, mode): ...
+    def set_audio_channel_mode(self, mode: AudioChannelMode) -> None: ...
 
     @abstractmethod
-    def set_deinterlace(self, deinterlace, mode): ...
+    def set_deinterlace(
+        self, deinterlace: VideoDeinterlace, mode: VideoDeinterlaceMode
+    ) -> None: ...
 
     @abstractmethod
-    def set_picture(self, picture): ...
+    def set_picture(self, picture: VideoPicture) -> None: ...
 
     @abstractmethod
-    def set_transform(self, transform): ...
+    def set_transform(self, transform: VideoTransform) -> None: ...
 
     @abstractmethod
-    def set_audio_delay(self, delay_ms): ...
+    def set_audio_delay(self, delay_ms: int) -> None: ...
 
     @abstractmethod
-    def set_subtitle_delay(self, delay_ms): ...
+    def set_subtitle_delay(self, delay_ms: int) -> None: ...
 
     @abstractmethod
-    def set_subtitle_style(self, style): ...
+    def set_subtitle_style(self, style: SubtitleStyle) -> None: ...
 
     @abstractmethod
-    def set_audio_effects(self, effects): ...
+    def set_audio_effects(self, effects: AudioEffects) -> None: ...
 
-    def error_state(self, error, vlc_lines=()):
+    def error_state(self, error: str, vlc_lines: Iterable[str] = ()) -> None:
         self.error.emit(error, tuple(vlc_lines))
 
-    def update_status_emit(self, status, percent):
+    def update_status_emit(self, status: str, percent: int) -> None:
         self.update_status.emit(status, percent)
