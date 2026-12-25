@@ -3,19 +3,21 @@ order, a line after another, as many lines as they take."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.dialogs.input_dialog import QCustomSpinboxInput
 from gridplayer.models.grid_state import GridState
 from gridplayer.params.settings_bindings import GRID_STATE_ATTR
 from gridplayer.params.static import GridMode
+from gridplayer.player.managers.grid_kind import GridKind
 from gridplayer.settings import Settings
 from gridplayer.utils.layout import Box, FlowLayout, FlowMode
 from gridplayer.utils.layout.lines import FitCell, Span
 from gridplayer.utils.qt import translate
-from gridplayer.widgets.video_block import VideoBlock
 
 if TYPE_CHECKING:
     from gridplayer.player.managers.grid import GridManager
@@ -33,13 +35,11 @@ def _flow_mode(mode: GridMode) -> FlowMode:
     return FlowMode.ROWS
 
 
-class FlowGrid:
-    """A part of the grid's manager, which it reaches by its public names
-    only (`self._grid`)."""
+class FlowGrid(GridKind[FlowLayout]):
+    """The Auto modes (see GridKind)."""
 
     def __init__(self, grid: GridManager, context):
-        self._grid = grid
-        self._ctx = context
+        super().__init__(grid, context)
 
         self.layout = FlowLayout(
             mode=_flow_mode(Settings().get("playlist/grid_mode")),
@@ -50,6 +50,24 @@ class FlowGrid:
             is_linked=Settings().get("playlist/grid_link"),
             is_reordered=Settings().get("playlist/grid_reorder"),
         )
+
+    @property
+    def _is_shapes(self) -> bool:
+        return self._grid.is_mode(GridMode.AUTO_SHAPES)
+
+    # --- its state ---
+
+    def state(self) -> dict[str, Any]:
+        return {
+            "is_fit": self.layout.is_fit,
+            "is_match_shapes": self.layout.is_match_shapes,
+            "crop": self.layout.crop,
+            "is_reordered": self.layout.is_reordered,
+            "is_linked": self.layout.is_linked,
+            "size": self.layout.size,
+            "video_order": list(self.layout.ids),
+            "sizes": self.layout.sized(),
+        }
 
     def load(self, state: GridState) -> None:
         self.set_mode(state.mode)
@@ -141,11 +159,14 @@ class FlowGrid:
 
     # --- in Fit Shapes, the videos made bigger and smaller ---
 
+    def can_size_cells(self) -> bool:
+        return self._is_shapes and len(self.layout.ids) > 1
+
     def is_any_sized(self) -> bool:
-        return bool(self.layout.sized())
+        return self._is_shapes and bool(self.layout.sized())
 
     def is_sized(self, video_id: str) -> bool:
-        return bool(self.layout.sizes.get(video_id))
+        return self._is_shapes and bool(self.layout.sizes.get(video_id))
 
     def reset_sizes(self) -> None:
         self.layout.sizes = {}
@@ -181,13 +202,17 @@ class FlowGrid:
             self.layout.sizes = sizes
             self._grid.layout_changed.emit()
 
-    # --- the videos' order ---
+    # --- videos that come, go and move ---
 
-    def keep_order_shown(self) -> None:
-        """The order the videos are shown in taken for their own, for
-        Reorder to Fit to be turned off."""
+    def drop_mode(self) -> GridMode:
+        return GridMode.AUTO_COLS if self.is_columns() else GridMode.AUTO_ROWS
+
+    def keep_order_shown(self) -> bool:
+        if not self._is_shapes:
+            return False
 
         self.layout.ids = self.layout.order()
+        return True
 
     def place_of(self, video_id: str) -> int | None:
         if video_id not in self.layout.ids:
@@ -195,9 +220,6 @@ class FlowGrid:
         return self.layout.ids.index(video_id)
 
     def put_back(self, video_id: str, place) -> None:
-        """A video opened again, at its place in the order (see place_of),
-        else where a new one goes."""
-
         if isinstance(place, int):
             self.layout.ids.insert(min(place, len(self.layout.ids)), video_id)
             return
@@ -205,31 +227,26 @@ class FlowGrid:
 
     # --- what is shown ---
 
-    def goes_by_shapes(self) -> bool:
-        """Whether the videos' shapes change how they are laid out."""
-
-        return self.layout.mode == FlowMode.SHAPES or (
-            self.layout.is_match_shapes and not self.layout.size
-        )
+    def fit_to_shapes(self) -> None:
+        # on Auto, and in Fit Shapes, the lines go by them
+        if self._is_shapes or (self.layout.is_match_shapes and not self.layout.size):
+            self._grid.lay_out_again()
 
     def boxes_in(self, width: int, height: int) -> list[tuple[str, Box]]:
-        """Where each video goes in an area of this size."""
-
         self._fit_to(width, height)
         return self.layout.boxes(self._grid.weights)
 
-    def place(self, width: int, height: int) -> list[tuple[VideoBlock, Box]]:
-        """The videos, each with where it goes in an area of this size: on
-        Auto, the lines go by the area too, so they are chosen anew each time
-        it is laid out, as the window is resized among them."""
+    def widgets(self) -> list[QWidget]:
+        return [vb for vb, _box in self._cells()]
 
+    def cells_in(self, width: int, height: int) -> list[tuple[QWidget, Box]]:
+        # on Auto, the lines go by the area too, so they are chosen anew
+        # each time it is laid out: as the window is resized among them
         self._fit_to(width, height)
-        return self.cells()
+        return self._cells()
 
-    def cells(self) -> list[tuple[VideoBlock, Box]]:
-        """The videos, each with where it goes, as they were last placed."""
-
-        cells = []
+    def _cells(self) -> list[tuple[QWidget, Box]]:
+        cells: list[tuple[QWidget, Box]] = []
         for video_id, box in self.layout.boxes(self._grid.weights):
             vb = self._ctx.video_blocks.by_video_id(video_id)
             if vb is not None:
@@ -240,9 +257,19 @@ class FlowGrid:
         shapes = {vb.video_id: vb.picture_shape for vb in self._ctx.video_blocks}
         self.layout.fit_to(width, height, shapes)
 
+    def has_lines(self) -> bool:
+        # in Fit Shapes, they go by the videos' shapes
+        return not self._is_shapes
+
+    def own_lines(self) -> Mapping[int, int]:
+        return self.layout.own_lines()
+
+    def is_columns(self) -> bool:
+        return self.layout.is_columns()
+
     def fit_cells(self) -> list[FitCell]:
-        """The cells for fit_weights, where they are in the grid: those of a
-        line with lines of its own go between them, along it."""
+        """Those of a line with lines of its own go between them, along
+        it."""
 
         own = self.layout.own_lines()
         is_columns = self.layout.is_columns()

@@ -10,7 +10,7 @@ from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtGui import QDrag
 
 from gridplayer.params.menu import SUBMENUS
-from gridplayer.params.static import TilePull
+from gridplayer.params.static import GridMode, TilePull
 from tests.real_app.scenarios.free_tiles import (
     HEIGHT,
     WIDTH,
@@ -35,7 +35,7 @@ def _in_place(d) -> bool:
     page = d.managers.grid.free_page()
     grid = d.player._managers_inst["grid"]
     # held still, the others are arranged in a moment, then slide
-    if grid._arranger._rest_timer.isActive() or grid._grid.is_gliding():
+    if grid._tiled.arranger._rest_timer.isActive() or grid._grid.is_gliding():
         return False
     for video_id, rect in page.tiles.rects(
         page.rect.width(), page.rect.height()
@@ -106,7 +106,7 @@ def scenario(d):
     d.act(d.cells[0], "grid.mode.mosaic")
     d.pump(0.3)
     grid = d.player._managers_inst["grid"]
-    d.check("Mosaic", grid._is_mosaic)
+    d.check("Mosaic", grid.is_mode(GridMode.MOSAIC))
 
     # its menu: what is Free Tiles' alone not there
     actions = d.managers.actions.by_id
@@ -228,8 +228,9 @@ def scenario(d):
     width = d.managers.grid.free_page().rect.width()
     d.check(
         "resized: arranged at once",
-        grid._arranger._arranged_at == grid.area_size() and not _overlapping(rects),
-        (grid._arranger._arranged_at, grid.area_size(), rects),
+        grid._tiled.arranger._arranged_at == grid.area_size()
+        and not _overlapping(rects),
+        (grid._tiled.arranger._arranged_at, grid.area_size(), rects),
     )
     d.check(
         "resized: all in the window",
@@ -250,7 +251,9 @@ def scenario(d):
     for width in (WIDTH - 100, WIDTH - 200, WIDTH - 100, WIDTH):
         d.player.resize(width, HEIGHT)
         d.pump(0.05)
-    d.wait_until(lambda: not grid._arranger._arrange_timer.isActive(), "resize done")
+    d.wait_until(
+        lambda: not grid._tiled.arranger._arrange_timer.isActive(), "resize done"
+    )
     d.wait_until(lambda: _in_place(d), "resized with a lock, all in their places")
     rects = _rects(d)
     page = d.managers.grid.free_page().rect

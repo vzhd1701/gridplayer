@@ -4,7 +4,7 @@ covering more than one."""
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtWidgets import QMessageBox, QWidget
 
@@ -16,6 +16,7 @@ from gridplayer.params.static import (
     GridMode,
     GridTemplate,
 )
+from gridplayer.player.managers.grid_kind import GridKind
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.layout import EVEN, Box, GridLayout, grid_box
@@ -39,13 +40,11 @@ CELL_STEPS = {
 }
 
 
-class FixedGrid:
-    """A part of the grid's manager, which it reaches by its public names
-    only (`self._grid`)."""
+class FixedGrid(GridKind[GridLayout]):
+    """So many rows and columns (see GridKind)."""
 
     def __init__(self, grid: GridManager, context):
-        self._grid = grid
-        self._ctx = context
+        super().__init__(grid, context)
 
         self.layout = GridLayout(
             max_rows=Settings().get("playlist/grid_rows"),
@@ -54,6 +53,16 @@ class FixedGrid:
         )
         # those shown for the cells no video covers, and where each is
         self._empty_cells: dict[EmptyCell, tuple[int, int]] = {}
+
+    # --- its state ---
+
+    def state(self) -> dict[str, Any]:
+        return {
+            "rows": self.layout.max_rows,
+            "cols": self.layout.max_cols,
+            "preallocate": self.layout.preallocate,
+            "cells": list(self.layout.cells),
+        }
 
     def load(self, state: GridState) -> None:
         self.layout.max_rows = max(1, state.rows)
@@ -165,8 +174,7 @@ class FixedGrid:
         return True
 
     def leave(self) -> bool:
-        """Its videos let go of, for a mode that keeps them in their order.
-        False if removing its empty cells was cancelled."""
+        """Removing its empty cells is asked about first."""
 
         holes = self.layout.empty_positions(preallocate=False)
         if holes and self._ctx.video_blocks:
@@ -180,9 +188,12 @@ class FixedGrid:
             if not is_removed:
                 return False
 
+        self.let_go()
+        return True
+
+    def let_go(self) -> None:
         self._grid.keep_order(self.layout.order())
         self.layout.cells = []
-        return True
 
     def toggle_preallocate(self) -> None:
         if not self._grid.is_fixed():
@@ -286,6 +297,12 @@ class FixedGrid:
         if not self._set_span(video_id, rowspan, colspan):
             self._warn_no_room()
 
+    def can_size_cells(self) -> bool:
+        return self.layout.max_rows * self.layout.max_cols > 1
+
+    def can_shape_cells(self) -> bool:
+        return True
+
     def can_step(self, step: str, video_id: str) -> bool:
         """Whether there is room to make a video's cell a step bigger or
         smaller."""
@@ -317,6 +334,9 @@ class FixedGrid:
 
         for cell in self.layout.big_cells():
             self.layout.set_span(cell.video_id, 1, 1)
+
+    def reset_size(self, video_id: str) -> None:
+        self.set_span(video_id, 1, 1)
 
     def _set_span(self, video_id: str, rowspan: int, colspan: int) -> bool:
         with self._grid.undoable():
@@ -388,7 +408,15 @@ class FixedGrid:
             self._grid.layout_changed.emit()
         return True
 
-    # --- a video put back ---
+    # --- videos that come, go and move ---
+
+    def drop_mode(self) -> GridMode:
+        return GridMode.FIXED
+
+    def add(self, video_ids: list[str], is_any_gone: bool) -> list[str]:
+        leftover = super().add(video_ids, is_any_gone)
+        self.layout.compact_edges()
+        return leftover
 
     def place_of(self, video_id: str) -> GridCell | None:
         return next((c for c in self.layout.cells if c.video_id == video_id), None)
@@ -405,6 +433,21 @@ class FixedGrid:
 
     # --- what is shown ---
 
+    def shows_empty_cells(self) -> bool:
+        return self.layout.shows_every_cell
+
+    def boxes_in(self, width: int, height: int) -> list[tuple[str, Box]]:
+        weights = self._grid.weights
+        return [(cell.video_id, box) for cell, box in self.layout.boxes(weights)]
+
+    def widgets(self) -> list[QWidget]:
+        self._add_empty_cells()
+        return [widget for widget, _box in self._cells()]
+
+    def cells_in(self, width: int, height: int) -> list[tuple[QWidget, Box]]:
+        # the lines between the cells go where they are moved to, as they are
+        return self._cells()
+
     @property
     def empty_cells(self) -> Sequence[EmptyCell]:
         return tuple(self._empty_cells)
@@ -416,7 +459,7 @@ class FixedGrid:
             return None
         return self._empty_cells.get(widget)
 
-    def add_empty_cells(self) -> None:
+    def _add_empty_cells(self) -> None:
         """An empty cell for each place in the grid no video covers."""
 
         for position in self.layout.empty_positions():
@@ -428,7 +471,7 @@ class FixedGrid:
             empty.deleteLater()
         self._empty_cells = {}
 
-    def cells(self) -> list[tuple[QWidget, Box]]:
+    def _cells(self) -> list[tuple[QWidget, Box]]:
         """The videos and the empty cells, each with where it goes."""
 
         cols, rows = self.layout.displayed_size()
@@ -445,8 +488,11 @@ class FixedGrid:
 
         return cells
 
+    def has_lines(self) -> bool:
+        return True
+
     def fit_cells(self) -> list[FitCell]:
-        """The cells for fit_weights, the empty ones DEFAULT_SHAPE."""
+        """The empty ones are taken to be DEFAULT_SHAPE."""
 
         cells = [
             FitCell.at(

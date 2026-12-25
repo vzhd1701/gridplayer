@@ -84,6 +84,10 @@ nothing new in the context (`self._ctx`) but what video blocks read.
 A video block and its parts have no `_app`: what they call of a manager is in
 its `commands`, by a bare name (`ctx.commands.lock_tile(...)`), and nothing
 else is.
+What a grid mode does in its own way is a method of its kind of grid
+(`GridKind`, `player/managers/grid_kind.py`: Fixed Grid, the Auto modes, the
+tiles), which `GridManager` calls of the kind it is in: add no `if` on the mode there,
+but where one mode turns into another.
 What it connects to each video block goes in its `block_connections`, made as
 the block is: `("block.sync_view", "sync_view(block)")`, the `(block)` for a
 slot told which one. A test fails on one connected in code.

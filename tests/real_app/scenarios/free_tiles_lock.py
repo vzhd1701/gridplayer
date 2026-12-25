@@ -51,8 +51,8 @@ def scenario(d):
 
     d.act(b, "tiles.lock")
     d.pump(0.2)
-    d.check("b locked", grid._free.locked == {b.video_id}, grid._free.locked)
-    d.check("b in front", list(grid._free.tiles)[-1] == b.video_id, None)
+    d.check("b locked", grid.tiles.locked == {b.video_id}, grid.tiles.locked)
+    d.check("b in front", list(grid.tiles.tiles)[-1] == b.video_id, None)
 
     # its edge: no resize pointer
     _mouse(d, "move", _at(d, 459, 70))
@@ -110,4 +110,4 @@ def scenario(d):
 
     d.act(b, "tiles.lock")
     d.pump(0.2)
-    d.check("b let go of", grid._free.locked == set(), grid._free.locked)
+    d.check("b let go of", grid.tiles.locked == set(), grid.tiles.locked)

@@ -27,7 +27,7 @@ from tests.real_app.scenarios.free_tiles import (
 
 
 def _order(d) -> list[str]:
-    tiles = d.player._managers_inst["grid"]._free.tiles
+    tiles = d.player._managers_inst["grid"].tiles.tiles
     return [d.ctx.video_blocks.by_video_id(i).video_params.uri.name for i in tiles]
 
 

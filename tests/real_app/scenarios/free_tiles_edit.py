@@ -204,9 +204,9 @@ def scenario(d):
     lock = editor._label_of(b).tools["lock"].center().toPoint()
     d.shot("2_picked", widget=editor)
     _click(d, lock)
-    d.check("b locked", grid._free.locked == {b}, grid._free.locked)
+    d.check("b locked", grid.tiles.locked == {b}, grid.tiles.locked)
     _click(d, lock)
-    d.check("b let go of", not grid._free.locked, grid._free.locked)
+    d.check("b let go of", not grid.tiles.locked, grid.tiles.locked)
 
     # Tile Overlap on, from the bar
     editor._overlap.click()
@@ -309,7 +309,7 @@ def scenario(d):
 
     # c over a: in front of it
     _drag(d, QPoint(120, 270), QPoint(150, 120))
-    order = list(grid._free.tiles)
+    order = list(grid.tiles.tiles)
     d.check("c in front of a", order.index(c) > order.index(a), order)
     d.shot("4_over", widget=editor)
 

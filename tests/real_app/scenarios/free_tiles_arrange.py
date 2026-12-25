@@ -37,7 +37,7 @@ def scenario(d):
     d.act(d.cells[0], "grid.mode.free_tiles")
     d.pump(0.3)
     grid = d.player._managers_inst["grid"]
-    d.check("crop limit 20% by default", grid._tile_crop == 20, grid._tile_crop)
+    d.check("crop limit 20% by default", grid._tiled.crop == 20, grid._tiled.crop)
 
     a, b = _by_name(d, "a.mp4"), _by_name(d, "b.mp4")
     _set(d, "a.mp4", MIDDLE)
@@ -79,4 +79,4 @@ def scenario(d):
 
     d.act(b, "grid.undo")
     d.pump(0.3)
-    d.check("undone to 20%", grid._tile_crop == 20, grid._tile_crop)
+    d.check("undone to 20%", grid._tiled.crop == 20, grid._tiled.crop)

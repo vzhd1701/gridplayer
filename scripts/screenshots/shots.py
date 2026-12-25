@@ -130,16 +130,16 @@ def _place_tiles(d, cells) -> None:
     width, height = grid.area_size()
 
     # the page the window's area, as after a tile is moved
-    grid._free.fill(width, height)
+    grid.tiles.fill(width, height)
     for block, (left, top, share) in zip(cells, FREE_TILES):
         x, y, w = left * width, top * height, share * width
         h = w / block.picture_shape
-        grid._free.set_rect(block.video_id, Rect(x, y, x + w, y + h), width, height)
+        grid.tiles.set_rect(block.video_id, Rect(x, y, x + w, y + h), width, height)
         # the last in front
-        grid._free.stack(block.video_id, True)
+        grid.tiles.stack(block.video_id, True)
 
-    grid._arranger.is_arranged = False
-    grid._grid.invalidate()
+    grid.tiles_placed()
+    grid.lay_out_again()
     grid.layout_changed.emit()
     d.pump(1.5)
 

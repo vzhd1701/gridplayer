@@ -328,7 +328,7 @@ def scenario(d):
 
     # the window made wider, Scale to Fit: the tiles scaled together to fill
     # it, from top to bottom; made back, as they are kept, fitted
-    free = d.player._managers_inst["grid"]._free
+    free = d.player._managers_inst["grid"].tiles
     stored = dict(free.tiles)
     page_shape = free.page_shape
     d.player.resize(WIDTH + 300, HEIGHT)
