@@ -258,7 +258,7 @@ def _site(d, window, capture, tips, menus_in, lists, media_list, now):
         # how often it is read again, and when next
         for name, every_s, left_s in UPDATES:
             dialog._apply(
-                dialog._media_list.model_copy(
+                dialog.media_list.model_copy(
                     update={
                         "update": ListUpdate.CUSTOM,
                         "update_every_s": every_s,
@@ -281,18 +281,18 @@ def _site(d, window, capture, tips, menus_in, lists, media_list, now):
             ("refused", _lookup(LOOKUP_DONE, count, refused="YouTube")),
         ):
             stand_in = SimpleNamespace(state=lambda _list_id, state=state: state)
-            with _set(dialog, "_lookups", stand_in):
-                dialog._show_lookup()
+            with _set(dialog._lookup_line, "_lookups", stand_in):
+                dialog._lookup_line.show_state()
                 said(f"lookup-{name}")
                 tips(f"list-site-lookup-{name}", dialog)
-        dialog._show_lookup()
+        dialog._lookup_line.show_state()
 
         for name, found, not_found, without in (
             ("found", count, 0, 0),
             ("not-found", count - 3, 3, 2),
             ("nothing", 0, 0, 0),
         ):
-            dialog._on_lookup_finished(media_list.id, found, not_found, without)
+            dialog._lookup_line.on_finished(media_list.id, found, not_found, without)
             said(f"looked-up-{name}")
 
         # the site not found
@@ -387,7 +387,7 @@ def _tv(d, window, capture, menus_in, lists, media_list):
         steps = (
             ("refreshed", lambda: dialog._refreshed(_refreshed(dialog, 3, 1))),
             ("nothing-new", lambda: dialog._refreshed(_refreshed(dialog, 0, 0))),
-            ("reloaded", lambda: dialog._reloaded(dialog._media_list)),
+            ("reloaded", lambda: dialog._reloaded(dialog.media_list)),
             (
                 "added",
                 lambda: dialog._added(
@@ -404,10 +404,10 @@ def _tv(d, window, capture, menus_in, lists, media_list):
                 ),
             ),
             ("not-read", lambda: dialog._added(([], [("clip.xyz", "")], None))),
-            ("copied", dialog._copy),
+            ("copied", dialog.copy),
             ("source-copied", dialog._copy_source),
             ("opened-as-list", lambda: _open_as_new_list(dialog)),
-            ("removed", dialog._remove),
+            ("removed", dialog.remove),
         )
         for name, do in steps:
             do()
@@ -415,7 +415,7 @@ def _tv(d, window, capture, menus_in, lists, media_list):
 
         # put back in the order its source has them, read again for it
         with _set(dialog, "_read_stop", threading.Event()):
-            again = dialog._media_list
+            again = dialog.media_list
             dialog._on_read(
                 f"order:{dialog._read_serial}",
                 (again, again.source, None, again, NOW),
@@ -425,7 +425,7 @@ def _tv(d, window, capture, menus_in, lists, media_list):
 
         # nothing on the clipboard to paste
         clipboard.setText(" ")
-        dialog._paste()
+        dialog.paste()
         said("nothing-to-paste")
         clipboard.setText("GridPlayer")
 
@@ -449,7 +449,7 @@ def _playing(media_list):
 
 def _refreshed(dialog, added, gone):
     """The list read again, so many items new and gone."""
-    return SimpleNamespace(media_list=dialog._media_list, added=added, gone=gone)
+    return SimpleNamespace(media_list=dialog.media_list, added=added, gone=gone)
 
 
 def _open_as_new_list(dialog):
@@ -458,7 +458,7 @@ def _open_as_new_list(dialog):
     registry = dialog._registry
     before = {media_list.id for media_list in registry.lists()}
     with _set(dialog, "_open_in_new_cell", lambda *_: None):
-        dialog._open_as_new_list()
+        dialog.open_as_new_list()
     for media_list in registry.lists():
         if media_list.id not in before:
             registry.remove(media_list.id)
@@ -475,8 +475,8 @@ def _folder(window, capture, menus_in, lists, media_list):
         dialog._pick_keys(keys[:1], current_key=keys[0])
         menus_in("list-folder", dialog)
 
-        source = dialog._media_list.source.model_copy(update={"is_recursive": False})
-        dialog._apply(dialog._media_list.model_copy(update={"source": source}))
+        source = dialog.media_list.source.model_copy(update={"is_recursive": False})
+        dialog._apply(dialog.media_list.model_copy(update={"source": source}))
         dialog._show_source()
         dialog._show_read_error(
             ReadError(

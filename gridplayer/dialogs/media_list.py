@@ -25,7 +25,7 @@ from PyQt6.QtCore import (
     QTimer,
     pyqtSignal,
 )
-from PyQt6.QtGui import QIcon, QKeySequence
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
@@ -44,29 +44,26 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.dialogs.add_urls import QAddURLsDialog
-from gridplayer.dialogs.bookmarks import STATUS_MS, dialog_button, with_key_txt
+from gridplayer.dialogs.bookmarks import STATUS_MS, dialog_button
 from gridplayer.dialogs.error_details import ErrorDetailsDialog
 from gridplayer.dialogs.media_list_buttons import FittedButton, TagButton
 from gridplayer.dialogs.media_list_export import export_m3u
-from gridplayer.dialogs.media_list_model import THUMBNAIL_ROLE, Column, ListItemsModel
-from gridplayer.dialogs.media_list_rows import THUMBNAIL_SIZE
+from gridplayer.dialogs.media_list_lookups import PROGRESS_BAR_HEIGHT_PX, LookupLine
+from gridplayer.dialogs.media_list_menus import ListMenus
+from gridplayer.dialogs.media_list_model import Column, ListItemsModel
 from gridplayer.dialogs.media_list_table import (
-    ADD_KEY,
     HERE_ICON_PX,
-    REMOVE_KEY,
-    RENAME_KEY,
     ItemList,
 )
+from gridplayer.dialogs.media_list_thumbnails import ListThumbnails
 from gridplayer.dialogs.media_list_txts import (
     copy_source_txt,
-    copy_txt,
     empty_txt,
     have_thumbnails,
     list_error_rows,
     published_txt,
     source_kind,
     unlink_to_add_txt,
-    view_txts,
 )
 from gridplayer.dialogs.unlink_list import UnlinkListDialog
 from gridplayer.dialogs.update_every import UpdateEveryDialog, every_txt, in_txt
@@ -86,14 +83,11 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.error_txts import error_tag, read_error_txts
 from gridplayer.utils.file_checks import FileChecks
 from gridplayer.utils.files import extract_mime_uris
-from gridplayer.utils.item_info import may_be_looked_up
 from gridplayer.utils.list_errors import ReadError, read_error_of
 from gridplayer.utils.list_order import (
     item_name,
     list_base,
-    published_of,
     sorted_items,
-    view_count_of,
 )
 from gridplayer.utils.list_progress import Throttled, reading_txt
 from gridplayer.utils.list_refresh import (
@@ -117,7 +111,6 @@ from gridplayer.utils.next_file import natural_key
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import count_txt, detach_modal_dialog, translate
 from gridplayer.utils.show_in_folder import FolderRevealer
-from gridplayer.utils.thumbnails import ThumbnailLoader
 from gridplayer.utils.time_txt import get_time_txt
 from gridplayer.utils.url_resolve.static import PLUGIN_URLS
 from gridplayer.utils.video_errors import shown_read_error
@@ -131,15 +124,6 @@ DIALOG_SIZE = QSize(600, 560)
 DIALOG_MIN_SIZE = QSize(460, 380)
 LENGTH_COLUMN_PX = 84
 
-# A row's picture is fetched once the row has been near this long: in sight,
-# or this many views of rows above or below them, to be there by the time
-# they are scrolled to. A list scrolled through quickly fetches none of the
-# pictures that went by. Which rows are near is looked at every so often
-# while any wait for theirs.
-THUMBNAIL_SETTLE_MS = 1000
-THUMBNAIL_CHECK_MS = 250
-THUMBNAIL_AHEAD_VIEWS = 2
-
 # a list longer than this is looked through once typing stops for a moment,
 # rather than at every key: a channel list takes a noticeable while each time
 FIND_AT_ONCE_ITEMS = 20000
@@ -147,7 +131,6 @@ FIND_PAUSE_MS = 250
 
 # the most of the row the group box takes from the box to find with
 GROUP_COMBO_SHARE = 0.5
-PROGRESS_BAR_HEIGHT_PX = 8
 
 # Reading the list again, or what is added, is shown going on only once it
 # has taken this long. A folder on the disk is read again sooner than that,
@@ -165,9 +148,6 @@ DEFAULT_CUSTOM_UPDATE_S = 3600
 # that away
 READ_ERROR_ICON_PX = 16
 HIDE_ERROR_ICON_PX = 12
-
-# the sign on the button stopping a lookup, in the line under the list
-LOOKUP_ICON_PX = 14
 
 
 @dataclass
@@ -279,33 +259,12 @@ class MediaListDialog(QDialog):
         self._files_asked = set()
         self._checks.checked.connect(self._on_checked)
 
-        # the videos' pictures, fetched as their rows come to be shown
-        self._thumbnails = None
-        if reading.fetch_thumbnail is not None:
-            self._thumbnails = ThumbnailLoader(
-                reading.fetch_thumbnail, THUMBNAIL_SIZE * 2, self
-            )
-            self._thumbnails.loaded.connect(self._on_thumbnail)
-
-        # the rows near with their pictures still to be fetched, since when;
-        # looked at every so often while there are any. The ones near as the
-        # pictures are first shown are fetched at once: nothing was scrolled
-        # past to get there
-        self._near_since: dict[str, float] = {}
-        self._is_first_sight = True
-        self._sight_timer = QTimer(self)
-        self._sight_timer.setInterval(THUMBNAIL_CHECK_MS)
-        self._sight_timer.timeout.connect(self._fetch_thumbnails_near)
-        self._first_sight_timer = QTimer(self)
-        self._first_sight_timer.setSingleShot(True)
-        self._first_sight_timer.setInterval(0)
-        self._first_sight_timer.timeout.connect(self._fetch_thumbnails_near)
-
         # what is known of the items, looked up for as long as it takes,
         # the window closed meanwhile or not
         self._lookups = reading.lookups
 
         self._revealer = FolderRevealer(self)
+        self._menus = ListMenus(self)
 
         self._find_timer = QTimer(self)
         self._find_timer.setSingleShot(True)
@@ -338,14 +297,14 @@ class MediaListDialog(QDialog):
         if not self._group_combo.isHidden() and self._group_combo.currentData():
             self._apply_filter()
         self._show_shared()
-        self._name_edit.setText(self._media_list.name)
+        self._name_edit.setText(self.media_list.name)
         self._update_title()
 
         here = self._here_key()
         self._pick_keys([] if here is None else [here], current_key=here)
 
         self._show_count()
-        self._show_lookup()
+        self._lookup_line.show_state()
 
         # still being read again as the playlist opened, or not read
         if self._registry.is_being_read(self._list_id):
@@ -375,7 +334,23 @@ class MediaListDialog(QDialog):
         return self._is_edited
 
     @property
-    def _media_list(self) -> MediaList:
+    def can_open_new(self) -> bool:
+        """Whether items can be played in a new cell."""
+
+        return self._open_in_new_cell is not None
+
+    @property
+    def can_look_up(self) -> bool:
+        return self._lookups is not None
+
+    @property
+    def can_move(self) -> bool:
+        """Whether the items can be put in another order by hand."""
+
+        return not self._model.is_filtered and not self._model.is_linked
+
+    @property
+    def media_list(self) -> MediaList:
         media_list = self._registry.get(self._list_id)
 
         return media_list if media_list is not None else MediaList(id=self._list_id)
@@ -430,13 +405,12 @@ class MediaListDialog(QDialog):
 
         self._list = ItemList()
         self._list.setModel(self._model)
-        self._list.itemDelegate().thumbnails = self._thumbnails
-        # what is near changes as the list is scrolled, resized, found in
-        self._list.itemDelegate().picture_wanted.connect(self._watch_near)
-        self._list.verticalScrollBar().valueChanged.connect(self._watch_near)
-        self._list.verticalScrollBar().rangeChanged.connect(self._watch_near)
-        self._model.modelReset.connect(self._watch_near)
-        self._model.layoutChanged.connect(self._watch_near)
+        # the videos' pictures, fetched as their rows come to be shown
+        self._thumbnails = None
+        if self._reading.fetch_thumbnail is not None:
+            self._thumbnails = ListThumbnails(
+                self._list, self._model, self._reading.fetch_thumbnail, self
+            )
 
         header = self._list.header()
         header.setStretchLastSection(False)
@@ -453,28 +427,9 @@ class MediaListDialog(QDialog):
 
         # how far looking up what is known of the items has got, in the
         # count's place while it goes on
-        self._lookup_label = QLabel()
-        self._lookup_bar = QProgressBar()
-        self._lookup_bar.setTextVisible(False)
-        self._lookup_bar.setFixedHeight(PROGRESS_BAR_HEIGHT_PX)
-        # what a site that turned lookups away says, in the bar's place
-        self._lookup_refused = ElidedLabel()
-        self._lookup_button = QToolButton()
-        self._lookup_button.setAutoRaise(True)
-        self._lookup_button.setIconSize(QSize(LOOKUP_ICON_PX, LOOKUP_ICON_PX))
-        self._lookup_button.setToolButtonStyle(
-            Qt.ToolButtonStyle.ToolButtonTextBesideIcon
-        )
-
-        self._lookup_line = QWidget()
-        lookup = QHBoxLayout(self._lookup_line)
-        lookup.setContentsMargins(0, 0, 0, 0)
-        lookup.setSpacing(8)
-        lookup.addWidget(self._lookup_label)
-        lookup.addWidget(self._lookup_bar, 1)
-        lookup.addWidget(self._lookup_refused, 1)
-        lookup.addWidget(self._lookup_button)
-        self._lookup_line.hide()
+        self._lookup_line = LookupLine(self._lookups, self._list_id)
+        self._lookup_line.shown.connect(self._hint.setHidden)
+        self._lookup_line.said.connect(self._say)
 
         self._add_files_button = dialog_button(
             "add-files", translate("Dialog - List", "Add Files…")
@@ -740,8 +695,8 @@ class MediaListDialog(QDialog):
             ]
         if self._lookups is not None:
             self._outside_connections += [
-                (self._lookups.changed, self._on_lookup_changed),
-                (self._lookups.finished, self._on_lookup_finished),
+                (self._lookups.changed, self._lookup_line.on_changed),
+                (self._lookups.finished, self._lookup_line.on_finished),
                 (self._lookups.learned, self._on_learned),
             ]
         for signal, slot in self._outside_connections:
@@ -762,27 +717,29 @@ class MediaListDialog(QDialog):
         self._model.moved.connect(self._move, Qt.ConnectionType.QueuedConnection)
         self._model.dropped.connect(self._add_uris, Qt.ConnectionType.QueuedConnection)
 
-        self._list.doubleClicked.connect(lambda _index: self._play())
-        self._list.play_requested.connect(self._play)
-        self._list.rename_requested.connect(self._edit_name)
-        self._list.remove_requested.connect(self._remove)
-        self._list.add_requested.connect(self._add_files)
-        self._list.copy_requested.connect(self._copy)
-        self._list.paste_requested.connect(self._paste)
-        self._list.menu_requested.connect(self._show_row_menu)
-        self._list.list_menu_requested.connect(self._show_list_menu)
+        self._list.doubleClicked.connect(lambda _index: self.play())
+        self._list.play_requested.connect(self.play)
+        self._list.rename_requested.connect(self.edit_name)
+        self._list.remove_requested.connect(self.remove)
+        self._list.add_requested.connect(self.add_files)
+        self._list.copy_requested.connect(self.copy)
+        self._list.paste_requested.connect(self.paste)
+        self._list.menu_requested.connect(self._menus.show_row)
+        self._list.list_menu_requested.connect(self._menus.show_list)
 
-        self._add_files_button.clicked.connect(self._add_files)
-        self._add_folder_button.clicked.connect(self._add_folder)
-        self._add_links_button.clicked.connect(self._add_links)
-        self._view_menu.aboutToShow.connect(self._fill_view_menu)
-        self._sort_menu.aboutToShow.connect(self._fill_sort_menu)
+        self._add_files_button.clicked.connect(self.add_files)
+        self._add_folder_button.clicked.connect(self.add_folder)
+        self._add_links_button.clicked.connect(self.add_links)
+        self._view_menu.aboutToShow.connect(
+            lambda: self._menus.fill_view(self._view_menu)
+        )
+        self._sort_menu.aboutToShow.connect(
+            lambda: self._menus.fill_sort(self._sort_menu)
+        )
         self._export_button.clicked.connect(self._export)
 
         self._buttons.accepted.connect(self.accept)
         self._buttons.rejected.connect(self.reject)
-
-        self._lookup_button.clicked.connect(self._on_lookup_button)
 
     def reject(self):
         # the list as it was, where it still is and was edited here; not
@@ -807,8 +764,6 @@ class MediaListDialog(QDialog):
 
         if self._thumbnails is not None:
             self._thumbnails.stop()
-        self._sight_timer.stop()
-        self._first_sight_timer.stop()
         self._updated_timer.stop()
 
         # a lookup goes on, with nothing here to show it
@@ -857,7 +812,7 @@ class MediaListDialog(QDialog):
     # showing the list
 
     def _reload(self):
-        media_list = self._media_list
+        media_list = self.media_list
         base = list_base(media_list)
 
         # gone through again only where the items changed, not the list's
@@ -885,7 +840,7 @@ class MediaListDialog(QDialog):
         its pictures, where it has them and the playlist says so."""
 
         view = self._registry.remembered_view(self._list_id)
-        has_thumbnails = have_thumbnails(self._media_list.items)
+        has_thumbnails = have_thumbnails(self.media_list.items)
 
         if view == ListView.THUMBNAILS and not has_thumbnails:
             view = None
@@ -899,13 +854,12 @@ class MediaListDialog(QDialog):
         return PlaylistSettings().get("playlist/list_view")
 
     def _show_view(self, view: ListView):
-        self._view = view
+        self.view = view
 
+        if self._thumbnails is not None:
+            self._thumbnails.set_shown(view == ListView.THUMBNAILS)
         self._model.set_view(view)
         self._list.show_rows_for(view)
-
-        if view == ListView.THUMBNAILS:
-            self._is_first_sight = True
 
         # a path or a link alone: its start, and the file's name or what
         # tells a link apart
@@ -915,7 +869,7 @@ class MediaListDialog(QDialog):
             else Qt.TextElideMode.ElideRight
         )
 
-    def _set_view(self, view: ListView):
+    def set_view(self, view: ListView):
         self._show_view(view)
         self._registry.remember_view(self._list_id, view)
 
@@ -926,101 +880,6 @@ class MediaListDialog(QDialog):
         current = self._list.currentIndex()
         if current.isValid():
             self._list.scrollTo(current)
-
-    def _on_thumbnail(self, _url: str):
-        """A picture came, or will not: its row drawn again, where it is."""
-
-        self._list.viewport().update()
-
-    def _watch_near(self, *_):
-        """The rows near looked at every so often, while their pictures are
-        to be shown."""
-
-        if self._thumbnails is None or self._view != ListView.THUMBNAILS:
-            return
-
-        if not self._sight_timer.isActive():
-            self._sight_timer.start()
-
-        if self._is_first_sight:
-            self._first_sight_timer.start()
-
-    def _fetch_thumbnails_near(self):
-        """The pictures of the rows near for long enough fetched, the ones
-        in sight first; the rest waited for while they stay near, and
-        forgotten once they are not."""
-
-        loader = self._thumbnails
-
-        if loader is None or self._is_done or self._view != ListView.THUMBNAILS:
-            self._sight_timer.stop()
-            return
-
-        # not laid out yet, to tell what is in sight
-        if not self._list.isVisible():
-            return
-
-        near = self._thumbnails_near()
-
-        loader.let_go_except(near)
-
-        now = time.monotonic()
-        settle = THUMBNAIL_SETTLE_MS / 1000
-
-        waiting = {}
-
-        for url in near:
-            if not loader.is_to_fetch(url):
-                continue
-
-            since = self._near_since.get(url, now)
-
-            if self._is_first_sight or now - since >= settle:
-                loader.fetch(url)
-            else:
-                waiting[url] = since
-
-        self._is_first_sight = False
-        self._near_since = waiting
-
-        if not waiting:
-            self._sight_timer.stop()
-
-    def _thumbnails_near(self) -> list[str]:
-        """The pictures of the rows near: the ones in sight, then the views
-        of rows below them, then above, the nearest first."""
-
-        count = self._model.rowCount()
-
-        if not count:
-            return []
-
-        table = self._list
-        first = table.rowAt(0)
-        last = table.rowAt(table.viewport().height() - 1)
-
-        if first < 0:
-            return []
-
-        if last < 0:
-            last = count - 1
-
-        ahead = (last - first + 1) * THUMBNAIL_AHEAD_VIEWS
-
-        rows = [
-            *range(first, last + 1),
-            *range(last + 1, min(count, last + 1 + ahead)),
-            *range(first - 1, max(-1, first - 1 - ahead), -1),
-        ]
-
-        urls = []
-        for row in rows:
-            url = self._model.data(self._model.index(row, Column.TITLE), THUMBNAIL_ROLE)
-
-            if url is not None:
-                urls.append(url)
-
-        return urls
 
     def _fit_number_column(self, count: int):
         digits = self._list.fontMetrics().horizontalAdvance("8" * len(str(count)))
@@ -1167,7 +1026,7 @@ class MediaListDialog(QDialog):
         """Where the list was read from; for one read from nowhere, the
         panel only while what is added is read, to say how far it has got."""
 
-        source = self._media_list.source
+        source = self.media_list.source
 
         self._source_panel.setVisible(source is not None or self._is_reading_shown)
         self._source_label.setVisible(source is not None)
@@ -1185,7 +1044,7 @@ class MediaListDialog(QDialog):
         )
         self._source_title.setText(title)
         self._show_updated()
-        self._linked_tag.setVisible(source is not None and self._media_list.is_linked)
+        self._linked_tag.setVisible(source is not None and self.media_list.is_linked)
 
         self._source_copy_button.setVisible(source is not None)
         if source is not None:
@@ -1199,7 +1058,7 @@ class MediaListDialog(QDialog):
         next; for a linked list, a button to pick how often it is read
         again."""
 
-        media_list = self._media_list
+        media_list = self.media_list
         button = self._updated_button
         source = media_list.source
         read_at = media_list.read_at if source is not None else None
@@ -1264,11 +1123,11 @@ class MediaListDialog(QDialog):
 
         menu.clear()
 
-        media_list = self._media_list
+        media_list = self.media_list
         source = media_list.source
         playlist_update = PlaylistSettings().get("playlist/list_update")
         names = list_update_txts()
-        is_free = not self._is_reading
+        is_free = not self.is_reading
 
         blank = QIcon.fromTheme("empty")
         choice = checked_icon(blank, is_choice=True)
@@ -1333,11 +1192,11 @@ class MediaListDialog(QDialog):
         """How often the list is read again from now on: its own, or as
         the playlist says for None."""
 
-        if self._is_reading:
+        if self.is_reading:
             return
 
         self._apply(
-            self._media_list.model_copy(
+            self.media_list.model_copy(
                 update={"update": update, "update_every_s": every_s}
             )
         )
@@ -1347,7 +1206,7 @@ class MediaListDialog(QDialog):
         """How often, as the viewer says: every so many minutes, hours or
         days."""
 
-        media_list = self._media_list
+        media_list = self.media_list
         playlist_update = PlaylistSettings().get("playlist/list_update")
 
         every_s = self._ask_update_every(
@@ -1427,7 +1286,7 @@ class MediaListDialog(QDialog):
         self._shared_label.setText(txt)
 
     def _update_title(self):
-        name = self._media_list.name
+        name = self.media_list.name
 
         if name:
             self.setWindowTitle(
@@ -1437,7 +1296,7 @@ class MediaListDialog(QDialog):
             self.setWindowTitle(translate("Dialog - List", "List"))
 
     def _show_count(self):
-        items = self._media_list.items
+        items = self.media_list.items
 
         if self._model.is_filtered:
             #: items left by the filter, of all the items on the list
@@ -1465,7 +1324,7 @@ class MediaListDialog(QDialog):
         self._status_timer.start()
 
     def _update_buttons(self):
-        count = len(self._media_list.items)
+        count = len(self.media_list.items)
 
         # what they do waits for reading as soon as it starts
         is_free = not self._is_reading_shown
@@ -1476,7 +1335,7 @@ class MediaListDialog(QDialog):
         self._updated_button.setEnabled(is_free)
 
         # a linked list has what its source has, and nothing else
-        is_linked = self._media_list.is_linked
+        is_linked = self.media_list.is_linked
 
         for button in (
             self._add_files_button,
@@ -1498,13 +1357,13 @@ class MediaListDialog(QDialog):
 
         return sorted(rows)
 
-    def _picked_items(self, rows=None) -> list[ListItem]:
+    def picked_items(self, rows=None) -> list[ListItem]:
         rows = self._picked_rows() if rows is None else rows
 
         return [self._model.item_at(row) for row in rows]
 
     def _picked_keys(self) -> list[int]:
-        return [item.key for item in self._picked_items()]
+        return [item.key for item in self.picked_items()]
 
     def _current_key(self) -> int | None:
         index = self._list.currentIndex()
@@ -1555,7 +1414,7 @@ class MediaListDialog(QDialog):
         this window alike."""
 
         # read again with nothing new is the same list, only read later
-        current = self._media_list
+        current = self.media_list
         if media_list.model_copy(update={"read_at": current.read_at}) != current:
             self._is_edited = True
 
@@ -1567,25 +1426,25 @@ class MediaListDialog(QDialog):
         self._update_buttons()
 
     def _rename_list(self, name: str):
-        if self._is_reading:
+        if self.is_reading:
             return
 
-        self._apply(self._media_list.model_copy(update={"name": name.strip()}))
+        self._apply(self.media_list.model_copy(update={"name": name.strip()}))
         self._update_title()
 
-    def _edit_name(self):
+    def edit_name(self):
         index = self._list.currentIndex()
 
-        if not index.isValid() or self._is_reading:
+        if not index.isValid() or self.is_reading:
             return
 
         self._list.edit(self._model.index(index.row(), Column.TITLE))
 
     def _rename(self, key: int, name: str):
-        media_list = self._media_list
+        media_list = self.media_list
         item = media_list.item_by_key(key)
 
-        if item is None or self._is_reading:
+        if item is None or self.is_reading:
             return
 
         name = name.strip()
@@ -1602,15 +1461,15 @@ class MediaListDialog(QDialog):
         self._is_edited = True
         self._registry.rename_item(self._list_id, key, title)
 
-    def _remove(self):
+    def remove(self):
         rows = self._picked_rows()
 
-        if not rows or self._is_reading:
+        if not rows or self.is_reading:
             return
 
-        picked = self._picked_items(rows)
+        picked = self.picked_items(rows)
 
-        media_list = self._media_list
+        media_list = self.media_list
         gone = {item.key for item in picked}
 
         # the one after the last taken off to go on from
@@ -1637,11 +1496,11 @@ class MediaListDialog(QDialog):
         )
 
     def _move(self, keys: tuple, place: int):
-        media_list = self._media_list
+        media_list = self.media_list
         keys = set(keys)
         moving = [item for item in media_list.items if item.key in keys]
 
-        if not moving or self._is_reading:
+        if not moving or self.is_reading:
             return
 
         before = media_list.items[:place]
@@ -1660,17 +1519,17 @@ class MediaListDialog(QDialog):
             picked=[item.key for item in moving],
         )
 
-    def _move_to_top(self):
+    def move_to_top(self):
         self._move(tuple(self._picked_keys()), 0)
 
-    def _move_to_bottom(self):
-        self._move(tuple(self._picked_keys()), len(self._media_list.items))
+    def move_to_bottom(self):
+        self._move(tuple(self._picked_keys()), len(self.media_list.items))
 
-    def _sort(self, how: str):
-        if self._is_reading:
+    def sort(self, how: str):
+        if self.is_reading:
             return
 
-        media_list = self._media_list
+        media_list = self.media_list
 
         # kept, as is turning it round, for a list read again to be put in
         # the same order
@@ -1695,144 +1554,22 @@ class MediaListDialog(QDialog):
 
         self._apply(media_list.model_copy(update=changes), picked=self._picked_keys())
 
-    def _fill_view_menu(self):
-        menu = self._view_menu
-        menu.clear()
-
-        icon = checked_icon(QIcon.fromTheme("empty"), is_choice=True)
-
-        for view, title in view_txts(self._media_list.items).items():
-            action = menu.addAction(icon, title, lambda view=view: self._set_view(view))
-            action.setCheckable(True)
-            action.setChecked(view == self._view)
-
-    def _fill_sort_menu(self):
-        menu = self._sort_menu
-        menu.clear()
-
-        media_list = self._media_list
-        items = media_list.items
-
-        entries = [
-            ("name", translate("Dialog - List", "By Name")),
-            ("length", translate("Dialog - List", "By Length")),
-        ]
-
-        # what it is sorted by offered, whatever its items say now
-        if media_list.sort == ListSort.VIEWS or any(
-            view_count_of(item) is not None for item in items
-        ):
-            #: sort order of the list, most watched first
-            entries.append(("views", translate("Dialog - List", "By Views")))
-
-        if media_list.sort == ListSort.PUBLISHED or any(
-            published_of(item) is not None for item in items
-        ):
-            entries.append(
-                #: sort order of the list, by when each video was put up
-                ("published", translate("Dialog - List", "By Date Published"))
-            )
-
-        if media_list.sort == ListSort.GROUP or any(item.group for item in items):
-            #: sort order of the list, by the group each item is in
-            entries.append(("group", translate("Dialog - List", "By Group")))
-
-        # a blank icon for the rows with none: sized as though no row had
-        # one, their names would run off the menu's edge
-        blank = QIcon.fromTheme("empty")
-
-        if media_list.is_linked:
-            self._fill_kept_sort_menu(entries)
-            return
-
-        for how, title in entries:
-            menu.addAction(blank, title, lambda how=how: self._sort(how))
-
-        menu.addSeparator()
-
-        if self._media_list.source is not None:
-            menu.addAction(
-                blank,
-                translate("Dialog - List", "Source Order"),
-                self._put_in_source_order,
-            )
-
-        menu.addAction(
-            blank,
-            translate("Dialog - List", "Reverse"),
-            lambda: self._sort("reverse"),
-        )
-        menu.addAction(
-            QIcon.fromTheme("loop-dir-shuffle"),
-            translate("Dialog - List", "Shuffle"),
-            lambda: self._sort("shuffle"),
-        )
-
-    def _fill_kept_sort_menu(self, entries):
-        """A linked list's: the order it is kept in, put in again each
-        time it is read, rather than one it is put in once: checked, as
-        the View menu's is, its source's order among them; and turned back
-        to front or not, a setting of its own."""
-
-        menu = self._sort_menu
-        media_list = self._media_list
-
-        choice = checked_icon(QIcon.fromTheme("empty"), is_choice=True)
-
-        def add_choice(icon, title, is_checked, slot):
-            action = menu.addAction(icon, title, slot)
-            action.setCheckable(True)
-            action.setChecked(is_checked)
-
-        add_choice(
-            choice,
-            translate("Dialog - List", "Source Order"),
-            media_list.sort is None,
-            self._put_in_source_order,
-        )
-
-        menu.addSeparator()
-
-        for how, title in entries:
-            add_choice(
-                choice,
-                title,
-                media_list.sort == ListSort(how),
-                lambda how=how: self._sort(how),
-            )
-
-        add_choice(
-            checked_icon(QIcon.fromTheme("loop-dir-shuffle"), is_choice=True),
-            translate("Dialog - List", "Shuffle"),
-            media_list.sort == ListSort.SHUFFLE,
-            lambda: self._sort("shuffle"),
-        )
-
-        menu.addSeparator()
-
-        add_choice(
-            checked_icon(QIcon.fromTheme("empty"), is_choice=False),
-            translate("Dialog - List", "Reverse"),
-            media_list.is_reversed,
-            lambda: self._sort("reverse"),
-        )
-
     # adding
 
     def _is_adding_refused(self) -> bool:
         """Nothing added while it is read, nor to a linked list ever: that
         is said."""
 
-        if self._is_reading:
+        if self.is_reading:
             return True
 
-        if self._media_list.is_linked:
+        if self.media_list.is_linked:
             self._say(unlink_to_add_txt())
             return True
 
         return False
 
-    def _add_files(self):
+    def add_files(self):
         if self._is_adding_refused():
             return
 
@@ -1846,7 +1583,7 @@ class MediaListDialog(QDialog):
         if files:
             self._add_uris(files)
 
-    def _add_folder(self):
+    def add_folder(self):
         if self._is_adding_refused():
             return
 
@@ -1857,7 +1594,7 @@ class MediaListDialog(QDialog):
         if folder:
             self._add_uris([folder])
 
-    def _add_links(self):
+    def add_links(self):
         if self._is_adding_refused():
             return
 
@@ -1873,7 +1610,7 @@ class MediaListDialog(QDialog):
         if urls:
             self._add_uris(urls)
 
-    def _paste(self):
+    def paste(self):
         if self._is_adding_refused():
             return
 
@@ -1911,7 +1648,7 @@ class MediaListDialog(QDialog):
     def _added(self, result):
         items, failed, place = result
 
-        media_list = self._media_list
+        media_list = self.media_list
 
         if items:
             media_list, added = with_added(media_list, items, place)
@@ -1950,9 +1687,9 @@ class MediaListDialog(QDialog):
         now on: read again now, for the playlist to keep only what was
         done to it."""
 
-        added = sum(item.is_added for item in self._media_list.items)
+        added = sum(item.is_added for item in self.media_list.items)
 
-        if self._is_reading or (added and not self._is_link_confirmed(added)):
+        if self.is_reading or (added and not self._is_link_confirmed(added)):
             return
 
         self._read_source_again("link")
@@ -1991,26 +1728,26 @@ class MediaListDialog(QDialog):
         viewer says so: told first how much bigger that makes the
         playlist's file, for a long list."""
 
-        media_list = self._media_list
+        media_list = self.media_list
 
-        if self._is_reading or not media_list.is_linked:
+        if self.is_reading or not media_list.is_linked:
             return
 
         if not self._is_unlink_confirmed(media_list):
             return
 
-        self._apply(self._media_list.model_copy(update={"is_linked": False}))
+        self._apply(self.media_list.model_copy(update={"is_linked": False}))
         self._show_source()
         #: status line at the bottom of the List window: the list no longer follows its
         #: source, and stays as it is
         self._say(translate("Dialog - List", "Unlinked"))
 
-    def _put_in_source_order(self):
+    def put_in_source_order(self):
         """The items in the order their source has them now, after an
         order of the viewer's: read again for it, nothing added or taken
         off. A linked list in it already is left be."""
 
-        media_list = self._media_list
+        media_list = self.media_list
 
         if media_list.is_linked and media_list.sort is None:
             return
@@ -2021,7 +1758,7 @@ class MediaListDialog(QDialog):
         """The list as its source has it now, everything done to it here
         undone, once the viewer says so."""
 
-        if self._media_list.source is None or self._is_reading:
+        if self.media_list.source is None or self.is_reading:
             return
 
         if self._is_reload_confirmed():
@@ -2059,10 +1796,10 @@ class MediaListDialog(QDialog):
         the source's order. From source where given rather than the list's
         own, the list's from then on once it is read."""
 
-        media_list = self._media_list
+        media_list = self.media_list
         read_from = media_list.source if source is None else source
 
-        if read_from is None or self._is_reading:
+        if read_from is None or self.is_reading:
             return
 
         self._show_read_error(None)
@@ -2082,7 +1819,7 @@ class MediaListDialog(QDialog):
         """A folder's list with the files of its subfolders, or without
         them: read again so, the viewer's changes kept."""
 
-        source = self._media_list.source
+        source = self.media_list.source
 
         if source is None or source.kind != ListSourceKind.FOLDER:
             return
@@ -2161,7 +1898,7 @@ class MediaListDialog(QDialog):
         )
 
     @property
-    def _is_reading(self) -> bool:
+    def is_reading(self) -> bool:
         return self._read_stop is not None
 
     def _start_reading(self) -> Throttled:
@@ -2212,7 +1949,7 @@ class MediaListDialog(QDialog):
         self._update_buttons()
 
     def _stop_reading(self):
-        if not self._is_reading:
+        if not self.is_reading:
             return
 
         if self._is_read_elsewhere:
@@ -2238,7 +1975,7 @@ class MediaListDialog(QDialog):
 
         is_read = self._registry.is_being_read(list_id)
 
-        if is_read and not self._is_reading:
+        if is_read and not self.is_reading:
             self._is_read_elsewhere = True
             self._start_reading()
             return
@@ -2278,7 +2015,7 @@ class MediaListDialog(QDialog):
 
     def _show_read_error_box(self):
         error = self._read_error
-        is_shown = error is not None and not self._is_reading
+        is_shown = error is not None and not self.is_reading
 
         self._error_box.setVisible(is_shown)
 
@@ -2308,7 +2045,7 @@ class MediaListDialog(QDialog):
         shown = shown_read_error(error, is_video=False)
 
         dialog = ErrorDetailsDialog(
-            shown, list_error_rows(shown, self._media_list), parent=self
+            shown, list_error_rows(shown, self.media_list), parent=self
         )
         dialog.try_again.connect(self._try_again)
         dialog.exec()
@@ -2326,7 +2063,7 @@ class MediaListDialog(QDialog):
             self._show_progress(*reading_txt(what, count, of))
 
     def _on_reading_progress(self, serial, what, count, of):
-        if serial != self._read_serial or not self._is_reading:
+        if serial != self._read_serial or not self.is_reading:
             return
 
         if what == "comparing":
@@ -2360,7 +2097,7 @@ class MediaListDialog(QDialog):
     def _on_read(self, name, result, error):
         what, _, serial = name.partition(":")
 
-        if self._is_done or not self._is_reading or int(serial) != self._read_serial:
+        if self._is_done or not self.is_reading or int(serial) != self._read_serial:
             return
 
         if what in _MERGES and error is None:
@@ -2368,11 +2105,11 @@ class MediaListDialog(QDialog):
 
             # changed meanwhile, a cell learning how long an item is: told
             # apart again from the list as it is now
-            if self._media_list is not media_list:
+            if self.media_list is not media_list:
                 self._background.run(
                     name,
                     self._compared_again,
-                    self._media_list,
+                    self.media_list,
                     source,
                     fresh,
                     read_at,
@@ -2386,7 +2123,7 @@ class MediaListDialog(QDialog):
 
         if error is not None:
             if what in _MERGES:
-                read_error = read_error_of(error, self._media_list.source)
+                read_error = read_error_of(error, self.media_list.source)
                 self._registry.remember_read_error(self._list_id, read_error)
                 self._show_read_error(read_error)
             else:
@@ -2423,66 +2160,22 @@ class MediaListDialog(QDialog):
 
     # what is known of the items, looked up
 
-    def _get_info(self):
+    def get_info(self):
         """The items picked looked up, whatever is known of them already:
         their views as they are now."""
 
-        picked = self._picked_items()
+        picked = self.picked_items()
 
         if picked and self._lookups is not None:
             self._lookups.look_up(self._list_id, picked, is_missing_only=False)
 
-    def _get_missing_info(self):
+    def get_missing_info(self):
         """The items with nothing known of them yet looked up."""
 
         if self._lookups is not None:
             self._lookups.look_up(
-                self._list_id, self._media_list.items, is_missing_only=True
+                self._list_id, self.media_list.items, is_missing_only=True
             )
-
-    def _on_lookup_changed(self, list_id):
-        if list_id == self._list_id:
-            self._show_lookup()
-
-    def _on_lookup_finished(
-        self, list_id, found: int, not_found: int, without_details: int
-    ):
-        if list_id != self._list_id:
-            return
-
-        self._show_lookup()
-
-        if not found and not not_found:
-            #: status line at the bottom of the List window, after Get Info: every item
-            #: already has its titles and details
-            self._say(translate("Dialog - List", "Nothing to look up"))
-            return
-
-        if not_found:
-            #: status line at the bottom of the List window, after Get Info: items whose
-            #: details were found, and items that were not
-            txt = translate(
-                "Dialog - List", "Looked up: {FOUND} · Not found: {MISSING}"
-            ).format(FOUND=count_txt(found), MISSING=count_txt(not_found))
-        else:
-            #: status line at the bottom of the List window, after Get Info: items whose
-            #: details were found
-            txt = translate("Dialog - List", "Looked up: {COUNT}").format(
-                COUNT=count_txt(found)
-            )
-
-        # the rest of them known, from YouTube's list of them
-        if without_details:
-            txt = "{} · {}".format(
-                txt,
-                #: added to the line above: items found without a view count or a date
-                #: put up
-                translate("Dialog - List", "No views or dates: {COUNT}").format(
-                    COUNT=count_txt(without_details)
-                ),
-            )
-
-        self._say(txt)
 
     def _on_learned(self, list_id, fields_by_key: dict):
         """What was learned of items, kept should the window be cancelled:
@@ -2495,91 +2188,9 @@ class MediaListDialog(QDialog):
 
         self._original = original.with_fields(fields_by_key)
 
-    def _show_lookup(self):
-        """How far looking up the items has got, in the line under the list
-        in place of the count; what a site that turned it away says, with
-        the button to try again."""
-
-        state = None if self._lookups is None else self._lookups.state(self._list_id)
-
-        self._lookup_line.setVisible(state is not None)
-        self._hint.setVisible(state is None)
-
-        if state is None:
-            return
-
-        button = self._lookup_button
-        is_refused = state.refused is not None
-
-        self._lookup_label.setVisible(not is_refused)
-        self._lookup_bar.setVisible(not is_refused)
-        self._lookup_refused.setVisible(is_refused)
-
-        if is_refused:
-            self._lookup_refused.setText(
-                #: Get Info was stopped by the site; SITE is as "YouTube"
-                translate(
-                    "Dialog - List",
-                    "{SITE} is blocking requests. Stopped at {DONE} of {COUNT}.",
-                ).format(
-                    SITE=state.refused,
-                    DONE=count_txt(state.done),
-                    COUNT=count_txt(state.count),
-                )
-            )
-
-            button.setIcon(QIcon.fromTheme("reload"))
-            button.setText(translate("Dialog - List", "Try Again"))
-            button.setToolTip(
-                translate(
-                    "Dialog - List",
-                    "Try again. Sites usually allow it after a while.",
-                )
-            )
-            return
-
-        if state.is_details:
-            #: progress of Get Info
-            text = translate(
-                "Dialog - List", "Getting views and dates: {DONE} of {COUNT}"
-            )
-        elif state.count:
-            #: progress of Get Info
-            text = translate("Dialog - List", "Getting info: {DONE} of {COUNT}")
-        else:
-            #: progress of Get Info, before it knows how many
-            text = translate("Dialog - List", "Getting info…")
-
-        self._lookup_label.setText(
-            text.format(DONE=count_txt(state.done), COUNT=count_txt(state.count))
-        )
-
-        if state.count:
-            self._lookup_bar.setRange(0, state.count)
-            self._lookup_bar.setValue(state.done)
-        else:
-            self._lookup_bar.setRange(0, 0)
-
-        button.setIcon(QIcon.fromTheme("close"))
-        button.setText(translate("Dialog - List", "Stop"))
-        button.setToolTip(translate("Dialog - List", "Stop and keep what was found"))
-
-    def _on_lookup_button(self):
-        state = None if self._lookups is None else self._lookups.state(self._list_id)
-
-        if state is None:
-            return
-
-        if state.refused is not None:
-            self._lookups.try_again(self._list_id)
-            return
-
-        self._lookups.stop(self._list_id)
-        self._say(translate("Dialog - List", "Stopped"))
-
     # playing
 
-    def _play(self):
+    def play(self):
         index = self._list.currentIndex()
 
         if not index.isValid():
@@ -2592,7 +2203,7 @@ class MediaListDialog(QDialog):
         elif self._open_in_new_cell is not None:
             self._open_in_new_cell(self._list_id, place)
 
-    def _open_new(self):
+    def open_new(self):
         index = self._list.currentIndex()
 
         if index.isValid() and self._open_in_new_cell is not None:
@@ -2601,11 +2212,11 @@ class MediaListDialog(QDialog):
         # the new cell plays the list too
         QTimer.singleShot(0, self._show_shared)
 
-    def _open_as_new_list(self):
+    def open_as_new_list(self):
         """The items picked made a list of their own, played from the first
         in a new cell: some channels of a provider's thousands."""
 
-        picked = self._picked_items()
+        picked = self.picked_items()
 
         if not picked or self._open_in_new_cell is None:
             return
@@ -2616,7 +2227,7 @@ class MediaListDialog(QDialog):
 
         media_list = self._registry.add(
             MediaList(
-                name=group or self._media_list.name,
+                name=group or self.media_list.name,
                 items=tuple(
                     item.model_copy(update={"key": new_item_key()}) for item in picked
                 ),
@@ -2635,11 +2246,11 @@ class MediaListDialog(QDialog):
 
     # copying, showing, saving
 
-    def _copy(self):
-        self._copy_lines([str(item.uri) for item in self._picked_items()])
+    def copy(self):
+        self._copy_lines([str(item.uri) for item in self.picked_items()])
 
-    def _copy_titles(self):
-        self._copy_lines([self._model.name_of(item) for item in self._picked_items()])
+    def copy_titles(self):
+        self._copy_lines([self._model.name_of(item) for item in self.picked_items()])
 
     def _copy_lines(self, lines: list[str]):
         if not lines:
@@ -2656,7 +2267,7 @@ class MediaListDialog(QDialog):
         )
 
     def _copy_source(self):
-        source = self._media_list.source
+        source = self.media_list.source
 
         if source is None:
             return
@@ -2668,22 +2279,22 @@ class MediaListDialog(QDialog):
         self._say(translate("Dialog - List", "Source copied"))
 
     def _show_source_in_folder(self):
-        source = self._media_list.source
+        source = self.media_list.source
 
         if source is not None and source.kind != ListSourceKind.URL:
             self._revealer.show(Path(source.location))
 
-    def _copy_all(self):
-        self._copy_lines([str(item.uri) for item in self._media_list.items])
+    def copy_all(self):
+        self._copy_lines([str(item.uri) for item in self.media_list.items])
 
-    def _show_in_folder(self):
-        picked = self._picked_items()
+    def show_in_folder(self):
+        picked = self.picked_items()
 
         if len(picked) == 1 and isinstance(picked[0].uri, Path):
             self._revealer.show(picked[0].uri)
 
     def _export(self):
-        exported, error = export_m3u(self, self._media_list)
+        exported, error = export_m3u(self, self.media_list)
 
         if error is not None:
             self._say(
@@ -2702,99 +2313,8 @@ class MediaListDialog(QDialog):
 
     # menus
 
-    def _show_row_menu(self, global_pos):
-        picked = self._picked_items()
-
-        if not picked:
-            return
-
-        menu = CustomMenu(parent=self)
-
-        if self._block is not None:
-            menu.addAction(
-                QIcon.fromTheme("play"),
-                with_key_txt(
-                    translate("Dialog - List", "Play in This Cell"), Qt.Key.Key_Enter
-                ),
-                self._play,
-            ).setEnabled(len(picked) == 1)
-
-        if self._open_in_new_cell is not None and len(picked) == 1:
-            menu.addAction(
-                QIcon.fromTheme("add"),
-                translate("Dialog - List", "Open in a New Cell"),
-                self._open_new,
-            )
-        elif self._open_in_new_cell is not None:
-            menu.addAction(
-                QIcon.fromTheme("add"),
-                translate("Dialog - List", "Open in a New Cell as a New List"),
-                self._open_as_new_list,
-            )
-
-        menu.addSeparator()
-
-        is_free = not self._is_reading
-
-        menu.addAction(
-            QIcon.fromTheme("rename"),
-            with_key_txt(translate("Dialog - List", "Rename"), RENAME_KEY),
-            self._edit_name,
-        ).setEnabled(len(picked) == 1 and is_free)
-
-        if self._lookups is not None:
-            menu.addAction(
-                QIcon.fromTheme("information"),
-                translate("Dialog - List", "Get Info"),
-                self._get_info,
-            ).setEnabled(any(may_be_looked_up(item) for item in picked))
-
-        menu.addAction(
-            QIcon.fromTheme("copy"),
-            with_key_txt(copy_txt(picked), QKeySequence.StandardKey.Copy),
-            self._copy,
-        )
-        menu.addAction(
-            QIcon.fromTheme("empty"),
-            translate("Dialog - List", "Copy Title"),
-            self._copy_titles,
-        )
-
-        if len(picked) == 1 and isinstance(picked[0].uri, Path):
-            menu.addAction(
-                QIcon.fromTheme("show-in-folder"),
-                translate("Dialog - List", "Show in Folder"),
-                self._show_in_folder,
-            )
-
-        if not self._model.is_filtered and not self._model.is_linked:
-            menu.addSeparator()
-            menu.addAction(
-                QIcon.fromTheme("empty"),
-                #: menu item: moves the items picked to the top of the list
-                translate("Dialog - List", "Move to Top"),
-                self._move_to_top,
-            ).setEnabled(is_free)
-            menu.addAction(
-                QIcon.fromTheme("empty"),
-                #: menu item: moves the items picked to the end of the list
-                translate("Dialog - List", "Move to Bottom"),
-                self._move_to_bottom,
-            ).setEnabled(is_free)
-
-        menu.addSeparator()
-
-        menu.addAction(
-            QIcon.fromTheme("close"),
-            with_key_txt(translate("Dialog - List", "Remove"), REMOVE_KEY),
-            self._remove,
-        ).setEnabled(is_free)
-
-        menu.exec(global_pos)
-        menu.deleteLater()
-
     def _show_source_menu(self, pos):
-        source = self._media_list.source
+        source = self.media_list.source
 
         if source is None:
             return
@@ -2820,7 +2340,7 @@ class MediaListDialog(QDialog):
             )
             subfolders.setCheckable(True)
             subfolders.setChecked(source.is_recursive)
-            subfolders.setEnabled(not self._is_reading)
+            subfolders.setEnabled(not self.is_reading)
 
         menu.addSeparator()
 
@@ -2828,16 +2348,16 @@ class MediaListDialog(QDialog):
             QIcon.fromTheme("reload"),
             translate("Dialog - List", "Refresh"),
             self._refresh,
-        ).setEnabled(not self._is_reading)
+        ).setEnabled(not self.is_reading)
         menu.addAction(
             QIcon.fromTheme("empty"),
             translate("Dialog - List", "Reload and Discard Changes…"),
             self._reload_from_source,
-        ).setEnabled(not self._is_reading)
+        ).setEnabled(not self.is_reading)
 
         menu.addSeparator()
 
-        if self._media_list.is_linked:
+        if self.media_list.is_linked:
             update_menu = CustomMenu(parent=menu)
             update_menu.setTitle(translate("Dialog - List", "Update"))
             update_menu.setIcon(QIcon.fromTheme("empty"))
@@ -2848,62 +2368,15 @@ class MediaListDialog(QDialog):
                 QIcon.fromTheme("empty"),
                 translate("Dialog - List", "Unlink"),
                 self._unlink,
-            ).setEnabled(not self._is_reading)
+            ).setEnabled(not self.is_reading)
         else:
             menu.addAction(
                 QIcon.fromTheme("empty"),
                 translate("Dialog - List", "Link to Source"),
                 self._link,
-            ).setEnabled(not self._is_reading)
+            ).setEnabled(not self.is_reading)
 
         menu.exec(self._source_panel.mapToGlobal(pos))
-        menu.deleteLater()
-
-    def _show_list_menu(self, global_pos):
-        menu = CustomMenu(parent=self)
-
-        is_free = not self._is_reading and not self._media_list.is_linked
-
-        menu.addAction(
-            QIcon.fromTheme("add-files"),
-            with_key_txt(translate("Dialog - List", "Add Files…"), ADD_KEY),
-            self._add_files,
-        ).setEnabled(is_free)
-        menu.addAction(
-            QIcon.fromTheme("add-folder"),
-            translate("Dialog - List", "Add Folder…"),
-            self._add_folder,
-        ).setEnabled(is_free)
-        menu.addAction(
-            QIcon.fromTheme("add-url"),
-            translate("Dialog - List", "Add Links…"),
-            self._add_links,
-        ).setEnabled(is_free)
-        menu.addAction(
-            QIcon.fromTheme("paste"),
-            with_key_txt(
-                translate("Dialog - List", "Paste"), QKeySequence.StandardKey.Paste
-            ),
-            self._paste,
-        ).setEnabled(is_free)
-
-        menu.addSeparator()
-
-        menu.addAction(
-            QIcon.fromTheme("copy"),
-            translate("Dialog - List", "Copy All"),
-            self._copy_all,
-        ).setEnabled(bool(self._media_list.items))
-
-        if self._lookups is not None:
-            menu.addSeparator()
-            menu.addAction(
-                QIcon.fromTheme("information"),
-                translate("Dialog - List", "Get Missing Info"),
-                self._get_missing_info,
-            ).setEnabled(bool(self._media_list.items))
-
-        menu.exec(global_pos)
         menu.deleteLater()
 
 

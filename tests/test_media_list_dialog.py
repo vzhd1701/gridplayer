@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import QAbstractItemView, QApplication, QLineEdit
 from gridplayer.dialogs import media_list as dialog_module
 from gridplayer.dialogs import media_list_rows as rows_module
 from gridplayer.dialogs import media_list_table as table_module
+from gridplayer.dialogs import media_list_thumbnails as thumbnails_module
 from gridplayer.dialogs.bookmarks import ROW_HEIGHT
 from gridplayer.dialogs.media_list import ListReading, MediaListDialog
 from gridplayer.dialogs.media_list_model import (
@@ -305,7 +306,7 @@ class TestShowing:
         dialog = make_dialog(channels)
 
         try:
-            dialog._fill_sort_menu()
+            dialog._menus.fill_sort(dialog._sort_menu)
             actions = [a for a in dialog._sort_menu.actions() if not a.isSeparator()]
             # looked up in the theme as they are asked for
             has_icons = [not action.icon().isNull() for action in actions]
@@ -482,7 +483,7 @@ class TestEditing:
         dialog.show()
         _pick(dialog, 1)
 
-        dialog._edit_name()
+        dialog.edit_name()
         QApplication.processEvents()
 
         editor = dialog._list.viewport().findChild(QLineEdit)
@@ -521,7 +522,7 @@ class TestEditing:
         dialog = make_dialog(season)
         _pick(dialog, 0, 2)
 
-        dialog._remove()
+        dialog.remove()
 
         assert _titles(registry, season) == ["Crossing"]
         assert dialog._hint.text() == "Removed: 2"
@@ -532,7 +533,7 @@ class TestEditing:
         dialog = make_dialog(season)
         _pick(dialog, 0)
 
-        dialog._remove()
+        dialog.remove()
 
         assert registry.get(season.id).removed == (_file("01.mkv"),)
 
@@ -540,15 +541,15 @@ class TestEditing:
         dialog = make_dialog(season)
         _pick(dialog, 0)
 
-        dialog._remove()
+        dialog.remove()
 
-        assert [item.title for item in dialog._picked_items()] == ["Crossing"]
+        assert [item.title for item in dialog.picked_items()] == ["Crossing"]
 
     def test_moved_to_the_top(self, make_dialog, registry, season):
         dialog = make_dialog(season)
         _pick(dialog, 2)
 
-        dialog._move_to_top()
+        dialog.move_to_top()
 
         assert _titles(registry, season) == ["03.mkv", "01.mkv", "Crossing"]
 
@@ -556,7 +557,7 @@ class TestEditing:
         dialog = make_dialog(season)
         _pick(dialog, 0)
 
-        dialog._move_to_bottom()
+        dialog.move_to_bottom()
 
         assert _titles(registry, season) == ["Crossing", "03.mkv", "01.mkv"]
 
@@ -592,14 +593,14 @@ class TestEditing:
     def test_sorted(self, make_dialog, registry, season, how, expected):
         dialog = make_dialog(season)
 
-        dialog._sort(how)
+        dialog.sort(how)
 
         assert _titles(registry, season) == expected
 
     def test_kept_with_ok(self, make_dialog, registry, season):
         dialog = make_dialog(season)
         _pick(dialog, 0)
-        dialog._remove()
+        dialog.remove()
 
         dialog.accept()
 
@@ -608,7 +609,7 @@ class TestEditing:
     def test_put_back_with_cancel(self, make_dialog, registry, season):
         dialog = make_dialog(season)
         _pick(dialog, 0)
-        dialog._remove()
+        dialog.remove()
         dialog._name_edit.textEdited.emit("Other")
 
         dialog.reject()
@@ -618,7 +619,7 @@ class TestEditing:
     def test_kept_when_the_cell_closes(self, make_dialog, registry, season):
         dialog = make_dialog(season, cell_at=0)
         _pick(dialog, 1)
-        dialog._remove()
+        dialog.remove()
 
         dialog.cell.closing.emit()
 
@@ -874,7 +875,7 @@ class TestStayingScrolled:
     def test_after_one_taken_off(self, dialog):
         self._picked_in_view(dialog)
 
-        dialog._remove()
+        dialog.remove()
         QApplication.processEvents()
 
         assert dialog._list.verticalScrollBar().value() == 2000
@@ -943,7 +944,7 @@ class TestAdding:
     ):
         dialog = make_dialog(season)
         _pick(dialog, 0)
-        dialog._remove()
+        dialog.remove()
 
         dialog._add_uris([str(_file("01.mkv"))])
 
@@ -954,14 +955,14 @@ class TestAdding:
         QApplication.clipboard().setText("http://tv/1\nhttp://tv/2")
         dialog = make_dialog(season)
 
-        dialog._paste()
+        dialog.paste()
 
         assert _wait_until(lambda: len(registry.get(season.id).items) == 5)
 
     def test_nothing_to_paste_said(self, make_dialog, season):
         dialog = make_dialog(season)
 
-        dialog._paste()
+        dialog.paste()
 
         assert dialog._hint.text() == "Nothing to paste"
 
@@ -1075,7 +1076,7 @@ class TestReadingAgain:
 
         assert dialog._error_box.isHidden()
         reading.gate.set()
-        assert _wait_until(lambda: not dialog._is_reading)
+        assert _wait_until(lambda: not dialog.is_reading)
         assert not dialog._error_box.isHidden()
 
     def test_full_error_in_the_details(self, make_dialog, season, reading, mocker):
@@ -1105,8 +1106,8 @@ class TestReadingAgain:
         dialog = make_dialog(season)
         mocker.patch.object(dialog, "_is_reload_confirmed", return_value=True)
         _pick(dialog, 0)
-        dialog._remove()
-        dialog._sort("reverse")
+        dialog.remove()
+        dialog.sort("reverse")
         dialog._add_uris(["http://tv/1"])
         assert _wait_until(lambda: len(registry.get(season.id).items) == 3)
 
@@ -1130,7 +1131,7 @@ class TestReadingAgain:
         dialog._reload_from_source()
         QTest.qWait(50)
 
-        assert not dialog._is_reading
+        assert not dialog.is_reading
         assert registry.get(season.id) == season
 
     def test_the_cell_stays_on_its_item(
@@ -1255,7 +1256,7 @@ class TestGettingInfo:
         dialog._pick_keys(keys)
         shown = _menu_actions(mocker)
 
-        dialog._show_row_menu(QPoint())
+        dialog._menus.show_row(QPoint())
         shown["Get Info"].trigger()
 
         assert lookups.asked == [(season.id, keys, False)]
@@ -1265,7 +1266,7 @@ class TestGettingInfo:
         dialog._pick_keys([season.items[0].key])
         names = _menu_names(mocker)
 
-        dialog._show_row_menu(QPoint())
+        dialog._menus.show_row(QPoint())
 
         assert names[names.index("Rename\tF2") + 1] == "Get Info"
 
@@ -1277,7 +1278,7 @@ class TestGettingInfo:
         dialog._pick_keys([cameras.items[0].key])
         shown = _menu_actions(mocker)
 
-        dialog._show_row_menu(QPoint())
+        dialog._menus.show_row(QPoint())
 
         assert not shown["Get Info"].isEnabled()
 
@@ -1286,8 +1287,8 @@ class TestGettingInfo:
         dialog._pick_keys([season.items[0].key])
         names = _menu_names(mocker)
 
-        dialog._show_row_menu(QPoint())
-        dialog._show_list_menu(QPoint())
+        dialog._menus.show_row(QPoint())
+        dialog._menus.show_list(QPoint())
 
         assert "Get Info" not in names
         assert "Get Missing Info" not in names
@@ -1297,11 +1298,11 @@ class TestGettingInfo:
     ):
         dialog = make_dialog(season)
         names = _menu_names(mocker)
-        dialog._show_list_menu(QPoint())
+        dialog._menus.show_list(QPoint())
         assert names[-1] == "Get Missing Info"
 
         shown = _menu_actions(mocker)
-        dialog._show_list_menu(QPoint())
+        dialog._menus.show_list(QPoint())
         shown["Get Missing Info"].trigger()
 
         assert lookups.asked == [(season.id, [item.key for item in season.items], True)]
@@ -1315,9 +1316,12 @@ class TestHowFarItHasGot:
 
         assert not dialog._lookup_line.isHidden()
         assert dialog._hint.isHidden()
-        assert dialog._lookup_label.text() == "Getting info: 5 of 14"
-        assert (dialog._lookup_bar.maximum(), dialog._lookup_bar.value()) == (14, 5)
-        assert dialog._lookup_button.text() == "Stop"
+        assert dialog._lookup_line._label.text() == "Getting info: 5 of 14"
+        assert (
+            dialog._lookup_line._bar.maximum(),
+            dialog._lookup_line._bar.value(),
+        ) == (14, 5)
+        assert dialog._lookup_line._button.text() == "Stop"
 
     def test_views_and_dates_once_the_rest_is_known(self, make_dialog, season, lookups):
         dialog = make_dialog(season)
@@ -1327,7 +1331,7 @@ class TestHowFarItHasGot:
             LookupState(count=3, done=1, found=3, not_found=0, is_details=True),
         )
 
-        assert dialog._lookup_label.text() == "Getting views and dates: 1 of 3"
+        assert dialog._lookup_line._label.text() == "Getting views and dates: 1 of 3"
 
     def test_not_another_lists(self, make_dialog, season, lookups):
         dialog = make_dialog(season)
@@ -1343,13 +1347,13 @@ class TestHowFarItHasGot:
         dialog = make_dialog(season)
 
         assert not dialog._lookup_line.isHidden()
-        assert dialog._lookup_label.text() == "Getting info: 1 of 2"
+        assert dialog._lookup_line._label.text() == "Getting info: 1 of 2"
 
     def test_stopped(self, make_dialog, season, lookups):
         dialog = make_dialog(season)
         lookups.tell(season.id, LookupState(count=14, done=5, found=5, not_found=0))
 
-        dialog._lookup_button.click()
+        dialog._lookup_line._button.click()
 
         assert lookups.stopped == [season.id]
         assert dialog._lookup_line.isHidden()
@@ -1362,13 +1366,13 @@ class TestHowFarItHasGot:
             LookupState(count=14, done=5, found=5, not_found=0, refused="YouTube"),
         )
 
-        assert dialog._lookup_refused.text() == (
+        assert dialog._lookup_line._refused.text() == (
             "YouTube is blocking requests. Stopped at 5 of 14."
         )
-        assert dialog._lookup_bar.isHidden()
-        assert dialog._lookup_button.text() == "Try Again"
+        assert dialog._lookup_line._bar.isHidden()
+        assert dialog._lookup_line._button.text() == "Try Again"
 
-        dialog._lookup_button.click()
+        dialog._lookup_line._button.click()
 
         assert lookups.tried == [season.id]
         assert lookups.stopped == []
@@ -1426,7 +1430,7 @@ class TestPlaying:
         dialog = make_dialog(season, cell_at=0)
         dialog._list.setCurrentIndex(dialog._model.index(2, 0))
 
-        dialog._play()
+        dialog.play()
 
         assert dialog.cell.played == [2]
 
@@ -1435,7 +1439,7 @@ class TestPlaying:
         dialog._filter_edit.setText("03")
         dialog._list.setCurrentIndex(dialog._model.index(0, 0))
 
-        dialog._play()
+        dialog.play()
 
         assert dialog.cell.played == [2]
 
@@ -1444,7 +1448,7 @@ class TestPlaying:
         dialog = make_dialog(season, open_in_new_cell=lambda *args: opened.append(args))
         dialog._list.setCurrentIndex(dialog._model.index(1, 0))
 
-        dialog._play()
+        dialog.play()
 
         assert opened == [(season.id, 1)]
 
@@ -1463,7 +1467,7 @@ class TestCopyingAndSaving:
         dialog = make_dialog(season)
         _pick(dialog, 0, 1)
 
-        dialog._copy()
+        dialog.copy()
 
         assert QApplication.clipboard().text() == "\n".join(
             [str(_file("01.mkv")), str(_file("02.mkv"))]
@@ -1473,7 +1477,7 @@ class TestCopyingAndSaving:
         dialog = make_dialog(season)
         _pick(dialog, 0, 1)
 
-        dialog._copy_titles()
+        dialog.copy_titles()
 
         assert QApplication.clipboard().text() == "01.mkv\nCrossing"
         assert dialog._hint.text() == "Copied: 2"
@@ -1607,7 +1611,7 @@ class TestWhileReading:
         dialog = make_dialog(season)
         dialog._refresh()
 
-        assert _wait_until(lambda: not dialog._is_reading)
+        assert _wait_until(lambda: not dialog.is_reading)
 
         assert not dialog._reading_timer.isActive()
         assert not dialog._progress_box.isVisibleTo(dialog)
@@ -1633,12 +1637,12 @@ class TestWhileReading:
     ):
         dialog = make_dialog(season)
         dialog._source_button.click()
-        assert dialog._is_reading
+        assert dialog.is_reading
         _taking_a_while(dialog)
 
         dialog._source_button.click()
 
-        assert not dialog._is_reading
+        assert not dialog.is_reading
         assert dialog._hint.text() == "Stopped"
 
     def test_clicked_again_before_it_says_stop_it_reads_on(
@@ -1649,7 +1653,7 @@ class TestWhileReading:
 
         dialog._source_button.click()
 
-        assert dialog._is_reading
+        assert dialog.is_reading
         assert dialog._reading_timer.isActive()
 
     def test_what_is_added_to_a_list_from_nowhere_said_in_a_panel_of_its_own(
@@ -1672,7 +1676,7 @@ class TestWhileReading:
 
         gate.set()
 
-        assert _wait_until(lambda: not dialog._is_reading)
+        assert _wait_until(lambda: not dialog.is_reading)
         assert dialog._source_panel.isHidden()
 
     def test_the_list_left_as_it_is_meanwhile(
@@ -1683,8 +1687,8 @@ class TestWhileReading:
         _taking_a_while(dialog)
 
         _pick(dialog, 0)
-        dialog._remove()
-        dialog._sort("reverse")
+        dialog.remove()
+        dialog.sort("reverse")
         dialog._name_edit.textEdited.emit("Other")
         dialog._add_uris(["http://tv/1"])
 
@@ -1702,8 +1706,8 @@ class TestWhileReading:
         dialog._refresh()
 
         _pick(dialog, 0)
-        dialog._remove()
-        dialog._sort("reverse")
+        dialog.remove()
+        dialog.sort("reverse")
         dialog._name_edit.textEdited.emit("Other")
 
         assert registry.get(season.id) == season
@@ -1713,7 +1717,7 @@ class TestWhileReading:
         dialog._refresh()
         dialog._list.setCurrentIndex(dialog._model.index(2, 0))
 
-        dialog._play()
+        dialog.play()
         dialog._filter_edit.setText("Cross")
 
         assert dialog.cell.played == [2]
@@ -1849,7 +1853,7 @@ class TestView:
     def test_by_their_titles_at_first(self, make_dialog, season):
         dialog = make_dialog(season)
 
-        assert dialog._view == ListView.TITLES
+        assert dialog.view == ListView.TITLES
         assert _rows(dialog) == ["01.mkv", "Crossing", str(Path("Extras/03.mkv"))]
         assert dialog._list.rowHeight(0) == ROW_HEIGHT
 
@@ -1864,7 +1868,7 @@ class TestView:
         dialog = make_dialog(season)
         model = dialog._model
 
-        dialog._set_view(ListView.TITLES_AND_LOCATIONS)
+        dialog.set_view(ListView.TITLES_AND_LOCATIONS)
 
         index = model.index(1, Column.TITLE)
         assert model.data(index) == "Crossing"
@@ -1874,8 +1878,8 @@ class TestView:
     def test_back_to_rows_of_one_line(self, make_dialog, season):
         dialog = make_dialog(season)
 
-        dialog._set_view(ListView.TITLES_AND_LOCATIONS)
-        dialog._set_view(ListView.TITLES)
+        dialog.set_view(ListView.TITLES_AND_LOCATIONS)
+        dialog.set_view(ListView.TITLES)
 
         assert dialog._list.rowHeight(0) == ROW_HEIGHT
 
@@ -1883,7 +1887,7 @@ class TestView:
         self, make_dialog, season, mocker
     ):
         dialog = make_dialog(season)
-        dialog._set_view(ListView.TITLES_AND_LOCATIONS)
+        dialog.set_view(ListView.TITLES_AND_LOCATIONS)
 
         drawn = _lines_drawn(dialog, mocker)
 
@@ -1895,11 +1899,11 @@ class TestView:
 
     def test_renamed_on_the_title_s_line(self, make_dialog, season):
         dialog = make_dialog(season)
-        dialog._set_view(ListView.TITLES_AND_LOCATIONS)
+        dialog.set_view(ListView.TITLES_AND_LOCATIONS)
         dialog.show()
         _pick(dialog, 1)
 
-        dialog._edit_name()
+        dialog.edit_name()
         QApplication.processEvents()
 
         editor = dialog._list.viewport().findChild(QLineEdit)
@@ -1913,7 +1917,7 @@ class TestView:
         dialog = make_dialog(season)
         model = dialog._model
 
-        dialog._set_view(ListView.LOCATIONS)
+        dialog.set_view(ListView.LOCATIONS)
 
         index = model.index(1, Column.TITLE)
         assert model.data(index) == str(season.items[1].uri)
@@ -1925,15 +1929,15 @@ class TestView:
         dialog._filter_edit.setText("tv/3")
         assert _rows(dialog) == []
 
-        dialog._set_view(ListView.TITLES_AND_LOCATIONS)
+        dialog.set_view(ListView.TITLES_AND_LOCATIONS)
         assert _rows(dialog) == ["Three"]
 
-        dialog._set_view(ListView.LOCATIONS)
+        dialog.set_view(ListView.LOCATIONS)
         assert _rows(dialog) == ["http://tv/3"]
 
     def test_found_by_title_whatever_is_shown(self, make_dialog, channels):
         dialog = make_dialog(channels)
-        dialog._set_view(ListView.LOCATIONS)
+        dialog.set_view(ListView.LOCATIONS)
 
         dialog._filter_edit.setText("three")
 
@@ -1964,7 +1968,7 @@ class TestView:
         )
         dialog = make_dialog(media_list)
 
-        dialog._fill_view_menu()
+        dialog._menus.fill_view(dialog._view_menu)
 
         actions = dialog._view_menu.actions()
         assert [action.text() for action in actions] == offered
@@ -1972,28 +1976,28 @@ class TestView:
 
     def test_picked_in_its_menu(self, make_dialog, season):
         dialog = make_dialog(season)
-        dialog._fill_view_menu()
+        dialog._menus.fill_view(dialog._view_menu)
 
         dialog._view_menu.actions()[2].trigger()
 
-        assert dialog._view == ListView.LOCATIONS
+        assert dialog.view == ListView.LOCATIONS
         assert _rows(dialog)[0] == str(season.items[0].uri)
 
     def test_kept_for_the_list_while_the_playlist_is_open(
         self, make_dialog, season, channels
     ):
         first = make_dialog(season)
-        first._set_view(ListView.TITLES_AND_LOCATIONS)
+        first.set_view(ListView.TITLES_AND_LOCATIONS)
         first.accept()
 
-        assert make_dialog(season)._view == ListView.TITLES_AND_LOCATIONS
-        assert make_dialog(channels)._view == ListView.TITLES
+        assert make_dialog(season).view == ListView.TITLES_AND_LOCATIONS
+        assert make_dialog(channels).view == ListView.TITLES
 
     def test_kept_over_the_playlist_s(self, make_dialog, registry, season):
         PlaylistSettings().set("playlist/list_view", ListView.LOCATIONS)
         registry.remember_view(season.id, ListView.TITLES)
 
-        assert make_dialog(season)._view == ListView.TITLES
+        assert make_dialog(season).view == ListView.TITLES
 
     def test_forgotten_with_another_playlist(self, registry, season):
         registry.remember_view(season.id, ListView.LOCATIONS)
@@ -2011,7 +2015,7 @@ class TestOpeningAsANewList:
         dialog = make_dialog(channels, open_in_new_cell=lambda *a: opened.append(a))
         _pick(dialog, 1, 3)
 
-        dialog._open_as_new_list()
+        dialog.open_as_new_list()
 
         ((list_id, place),) = opened
         made = registry.get(list_id)
@@ -2027,7 +2031,7 @@ class TestOpeningAsANewList:
         dialog = make_dialog(channels, open_in_new_cell=lambda *a: opened.append(a))
         _pick(dialog, 1, 2)
 
-        dialog._open_as_new_list()
+        dialog.open_as_new_list()
 
         assert registry.get(opened[0][0]).name == "Sport"
 
@@ -2036,7 +2040,7 @@ class TestOpeningAsANewList:
         dialog = make_dialog(channels, open_in_new_cell=lambda *a: opened.append(a))
         _pick(dialog, 1, 2)
 
-        dialog._open_as_new_list()
+        dialog.open_as_new_list()
 
         made = registry.get(opened[0][0])
         assert {item.key for item in made.items}.isdisjoint(
@@ -2067,7 +2071,7 @@ class TestWhetherAnythingWasDone:
         dialog = make_dialog(season)
         _pick(dialog, 0)
 
-        dialog._remove()
+        dialog.remove()
 
         assert dialog.is_edited
 
@@ -2185,12 +2189,12 @@ def videos(registry):
 
 
 def _view_titles(dialog):
-    dialog._fill_view_menu()
+    dialog._menus.fill_view(dialog._view_menu)
     return [action.text() for action in dialog._view_menu.actions()]
 
 
 def _sort_titles(dialog):
-    dialog._fill_sort_menu()
+    dialog._menus.fill_sort(dialog._sort_menu)
     return [
         action.text()
         for action in dialog._sort_menu.actions()
@@ -2202,7 +2206,7 @@ class TestThumbnails:
     def test_a_list_with_pictures_opens_by_them(self, make_dialog, videos):
         dialog = make_dialog(videos)
 
-        assert dialog._view == ListView.THUMBNAILS
+        assert dialog.view == ListView.THUMBNAILS
         assert dialog._list.rowHeight(0) == THUMBNAIL_ROW_HEIGHT
 
     def test_not_where_the_playlist_says_not(self, make_dialog, videos):
@@ -2211,18 +2215,18 @@ class TestThumbnails:
 
         dialog = make_dialog(videos)
 
-        assert dialog._view == ListView.LOCATIONS
+        assert dialog.view == ListView.LOCATIONS
         assert "Thumbnails" in _view_titles(dialog)
 
     def test_as_it_was_looked_at_last(self, make_dialog, registry, videos):
         registry.remember_view(videos.id, ListView.TITLES)
 
-        assert make_dialog(videos)._view == ListView.TITLES
+        assert make_dialog(videos).view == ListView.TITLES
 
     def test_a_list_without_any_is_not_offered_them(self, make_dialog, season):
         dialog = make_dialog(season)
 
-        assert dialog._view == ListView.TITLES
+        assert dialog.view == ListView.TITLES
         assert "Thumbnails" not in _view_titles(dialog)
 
     def test_nor_opens_by_them_though_it_was_looked_at_so(
@@ -2230,7 +2234,7 @@ class TestThumbnails:
     ):
         registry.remember_view(season.id, ListView.THUMBNAILS)
 
-        assert make_dialog(season)._view == ListView.TITLES
+        assert make_dialog(season).view == ListView.TITLES
 
     def test_what_the_site_says_under_each_title(self, make_dialog, videos):
         dialog = make_dialog(videos)
@@ -2282,7 +2286,7 @@ class TestThumbnails:
         dialog.resize(600, 560)
         dialog.show()
 
-        loader = dialog._thumbnails
+        loader = dialog._thumbnails.loader
 
         def came():
             dialog._list.viewport().grab()
@@ -2332,7 +2336,7 @@ class TestThumbnails:
 
     def test_but_not_where_only_titles_are_shown(self, make_dialog, videos):
         dialog = make_dialog(videos)
-        dialog._set_view(ListView.TITLES)
+        dialog.set_view(ListView.TITLES)
 
         dialog._filter_edit.setText("worksh")
         dialog._apply_filter()
@@ -2345,7 +2349,7 @@ class TestThumbnails:
         dialog.show()
         _pick(dialog, 0)
 
-        dialog._edit_name()
+        dialog.edit_name()
         QApplication.processEvents()
 
         editor = dialog._list.findChild(QLineEdit)
@@ -2370,7 +2374,7 @@ class TestSortedBySite:
     def test_by_views_most_first(self, make_dialog, registry, videos):
         dialog = make_dialog(videos)
 
-        dialog._sort("views")
+        dialog.sort("views")
 
         assert _titles(registry, videos) == [
             "Video b",
@@ -2382,7 +2386,7 @@ class TestSortedBySite:
     def test_by_date_newest_first(self, make_dialog, registry, videos):
         dialog = make_dialog(videos)
 
-        dialog._sort("published")
+        dialog.sort("published")
 
         assert _titles(registry, videos)[:2] == ["Video b", "Video a"]
 
@@ -2398,12 +2402,12 @@ class TestSortedBySite:
         self, make_dialog, reading, registry, videos
     ):
         dialog = make_dialog(videos)
-        dialog._sort("views")
+        dialog.sort("views")
         reading.fresh = tuple(_video(video_id, 5, 1) for video_id in ("a", "b", "c"))
 
-        dialog._put_in_source_order()
+        dialog.put_in_source_order()
 
-        assert _wait_until(lambda: not dialog._is_reading)
+        assert _wait_until(lambda: not dialog.is_reading)
         assert _titles(registry, videos) == [
             "Video a",
             "Video b",
@@ -2484,7 +2488,7 @@ def _pictures_painted(dialog, mocker) -> list:
 
     def recorded(painter, rect, index, palette):
         url = index.data(THUMBNAIL_ROLE)
-        painted.append((url, dialog._thumbnails.picture(url) is not None))
+        painted.append((url, dialog._thumbnails.loader.picture(url) is not None))
         paint(painter, rect, index, palette)
 
     mocker.patch.object(delegate, "_paint_thumbnail", side_effect=recorded)
@@ -2506,7 +2510,7 @@ def _near(dialog) -> list:
     table = dialog._list
     first = table.rowAt(0)
     last = table.rowAt(table.viewport().height() - 1)
-    ahead = (last - first + 1) * dialog_module.THUMBNAIL_AHEAD_VIEWS
+    ahead = (last - first + 1) * thumbnails_module.THUMBNAIL_AHEAD_VIEWS
     count = dialog._model.rowCount()
 
     rows = range(max(0, first - ahead), min(count, last + 1 + ahead))
@@ -2523,8 +2527,8 @@ def _scrolled_to(dialog, row):
 
 @pytest.fixture
 def quick_settle(mocker):
-    mocker.patch.object(dialog_module, "THUMBNAIL_SETTLE_MS", 300)
-    mocker.patch.object(dialog_module, "THUMBNAIL_CHECK_MS", 50)
+    mocker.patch.object(thumbnails_module, "THUMBNAIL_SETTLE_MS", 300)
+    mocker.patch.object(thumbnails_module, "THUMBNAIL_CHECK_MS", 50)
 
 
 class TestPicturesAsTheyCome:
@@ -2546,7 +2550,7 @@ class TestPicturesAsTheyCome:
         reading.pictures = {}
         dialog = make_dialog(many_videos)
         dialog.resize(600, 560)
-        fetched = mocker.spy(dialog._thumbnails, "fetch")
+        fetched = mocker.spy(dialog._thumbnails.loader, "fetch")
 
         dialog.show()
 
@@ -2558,7 +2562,9 @@ class TestPicturesAsTheyCome:
         assert set(asked) == set(_near(dialog))
         assert asked[: len(in_sight)] == in_sight
         # the views of rows below, none above the first
-        assert len(asked) == len(in_sight) * (1 + dialog_module.THUMBNAIL_AHEAD_VIEWS)
+        assert len(asked) == len(in_sight) * (
+            1 + thumbnails_module.THUMBNAIL_AHEAD_VIEWS
+        )
 
     def test_the_next_view_is_there_before_it_is_scrolled_to(
         self, make_dialog, reading, many_videos
@@ -2569,7 +2575,7 @@ class TestPicturesAsTheyCome:
         dialog = make_dialog(many_videos)
         dialog.resize(600, 560)
         dialog.show()
-        loader = dialog._thumbnails
+        loader = dialog._thumbnails.loader
 
         def near_came():
             return all(loader.picture(url) is not None for url in _near(dialog))
@@ -2659,7 +2665,7 @@ class TestPicturesAsTheyCome:
         _scrolled_to(dialog, 100)
         QApplication.processEvents()
 
-        dialog._set_view(ListView.THUMBNAILS)
+        dialog.set_view(ListView.THUMBNAILS)
 
         assert _wait_until(lambda: reading.pictures_asked, timeout=0.5)
         QTest.qWait(50)
@@ -2779,4 +2785,4 @@ class TestSubfolders:
 
         assert not shown["Include Subfolders"].isEnabled()
         reading.gate.set()
-        assert _wait_until(lambda: not dialog._is_reading)
+        assert _wait_until(lambda: not dialog.is_reading)

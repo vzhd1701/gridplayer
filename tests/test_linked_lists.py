@@ -714,7 +714,7 @@ class TestTheWindow:
         media_list = registry.add(_linked(*_channels(2, 1)))
         dialog = window(registry, media_list)
 
-        dialog._sort("name")
+        dialog.sort("name")
 
         assert registry.get(media_list.id).sort == ListSort.NAME
 
@@ -723,7 +723,7 @@ class TestTheWindow:
         media_list = registry.add(_linked(*_channels(2, 1), sort=ListSort.NAME))
         dialog = window(registry, media_list)
 
-        dialog._sort("reverse")
+        dialog.sort("reverse")
 
         changed = registry.get(media_list.id)
         assert changed.sort == ListSort.NAME
@@ -770,13 +770,13 @@ class TestTheWindow:
 
         dialog = window(registry, media_list)
 
-        assert dialog._is_reading
+        assert dialog.is_reading
         assert dialog._model._is_locked
 
         registry.put(media_list.model_copy(update={"items": _channels(1, 2, 3)}))
         registry.finish_reading(media_list.id)
 
-        assert not dialog._is_reading
+        assert not dialog.is_reading
         assert not dialog._model._is_locked
 
     def test_stops_it(self, window):
@@ -790,7 +790,7 @@ class TestTheWindow:
 
         assert stop.is_set()
         assert not registry.is_being_read(media_list.id)
-        assert not dialog._is_reading
+        assert not dialog.is_reading
 
     def test_says_what_it_could_not_be_read_for(self, window):
         registry = MediaListsRegistry()
@@ -926,7 +926,7 @@ class _MenuReading(_Reading):
 
 
 def _sort_menu(dialog):
-    dialog._fill_sort_menu()
+    dialog._menus.fill_sort(dialog._sort_menu)
     return {
         action.text(): action
         for action in dialog._sort_menu.actions()
@@ -984,7 +984,7 @@ class TestTheSortMenu:
         media_list = registry.add(_linked(*items, is_reversed=True))
         dialog = window(registry, media_list)
 
-        dialog._sort("name")
+        dialog.sort("name")
 
         changed = registry.get(media_list.id)
         assert changed.is_reversed
@@ -1001,7 +1001,7 @@ class TestTheSortMenu:
         )
         dialog = window(registry, media_list)
 
-        dialog._sort("name")
+        dialog.sort("name")
 
         assert [item.title for item in registry.get(media_list.id).items] == [
             "Alpha",
@@ -1014,7 +1014,7 @@ class TestTheSortMenu:
         reading = _MenuReading(kept=_channels(1, 2, 3))
         dialog = window(registry, media_list, reading)
 
-        dialog._put_in_source_order()
+        dialog.put_in_source_order()
 
         assert _wait_until(lambda: registry.get(media_list.id).sort is None)
         assert _numbers(registry.get(media_list.id)) == ["1", "2", "3"]
@@ -1026,7 +1026,7 @@ class TestTheSortMenu:
         reading = _MenuReading(fresh=_channels(1, 2, 3))
         dialog = window(registry, media_list, reading)
 
-        dialog._put_in_source_order()
+        dialog.put_in_source_order()
 
         assert _wait_until(lambda: registry.get(media_list.id).sort is None)
         assert reading.read == 1
@@ -1037,11 +1037,11 @@ class TestTheSortMenu:
         reading = _MenuReading(fresh=_channels(1, 2))
         dialog = window(registry, media_list, reading)
 
-        dialog._put_in_source_order()
+        dialog.put_in_source_order()
         QTest.qWait(50)
 
         assert reading.read == 0
-        assert not dialog._is_reading
+        assert not dialog.is_reading
 
 
 def _uris_mime(*uris):
@@ -1092,7 +1092,7 @@ class TestNothingAdded:
 
         dialog._add_uris(["http://mine/1"])
 
-        assert not dialog._is_reading
+        assert not dialog.is_reading
         assert registry.get(media_list.id) is media_list
         assert "Unlink" in dialog._hint.text()
 
@@ -1175,7 +1175,7 @@ class TestLinkingInTheWindow:
 
         dialog._link()
 
-        assert not dialog._is_reading
+        assert not dialog.is_reading
         assert registry.get(media_list.id) is media_list
 
     def test_nothing_asked_with_nothing_added(self, window, monkeypatch):
@@ -1363,7 +1363,7 @@ class TestWhenRead:
         )
         dialog = window(registry, media_list, _MenuReading(kept=_channels(1, 2)))
 
-        dialog._put_in_source_order()
+        dialog.put_in_source_order()
 
         assert _wait_until(lambda: registry.get(media_list.id).sort is None)
         assert registry.get(media_list.id).read_at == 1_700_000_000
