@@ -10,11 +10,13 @@ from email.utils import parsedate_to_datetime
 from functools import partial
 from io import IOBase
 from itertools import chain
+from types import TracebackType
+from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import urljoin, urlparse
 from xml.etree import ElementTree as ET
 
 from requests import Response
-from streamlink import StreamError
+from streamlink import StreamError, Streamlink
 from streamlink.stream.hls import M3U8, HLSStream, Key, parse_m3u8
 from streamlink.stream.http import HTTPStream
 from streamlink.stream.wrappers import StreamIOIterWrapper, StreamIOThreadWrapper
@@ -36,9 +38,14 @@ from gridplayer.utils.stream_proxy.m3u8 import (
 from gridplayer.utils.stream_proxy.mp4 import (
     INDEX_PROBE_SIZE,
     INDEX_PROBE_SIZE_MAX,
+    SegmentIndex,
     parse_segment_index,
 )
 from gridplayer.utils.stream_proxy.mpd import rewrite_manifest
+
+if TYPE_CHECKING:
+    from gridplayer.utils.stream_proxy.server import StreamProxyServer
+
 
 CHUNK_SIZE = 8192
 
@@ -64,22 +71,40 @@ _live_manifests: dict = {}
 allow_http_in_playlists()
 
 
+class StreamBody(Protocol):
+    def read(self, size: int = -1, /) -> bytes: ...
+    def close(self) -> None: ...
+
+
+class ServedStream(Protocol):
+    """What the proxy answers a request with."""
+
+    @property
+    def response(self) -> Response: ...
+
+    def set_request_headers(self, headers: dict[str, str]) -> None: ...
+
+    def open(self) -> StreamBody | None:
+        """Gives what the body is read from, None where the response has it."""
+        ...
+
+
 class HTTPStreamProxy(HTTPStream):
     def __init__(
         self,
-        server,
+        server: "StreamProxyServer",
         session_opts: StreamSessionOpts,
-        session_,
+        session_: Streamlink,
         url: str,
         buffered: bool = True,
         piece_size: int | None = None,
-        **args,
-    ):
+        **args: Any,
+    ) -> None:
         super().__init__(session_, url, buffered, **args)
 
         self._log = logging.getLogger(self.__class__.__name__)
 
-        self._res = None
+        self._res: Response | None = None
 
         self.server = server
         self.session_opts = session_opts
@@ -91,10 +116,10 @@ class HTTPStreamProxy(HTTPStream):
     def response(self) -> Response:
         return self._res
 
-    def set_request_headers(self, headers: dict[str, str]):
+    def set_request_headers(self, headers: dict[str, str]) -> None:
         self.args["headers"] = headers
 
-    def open(self):
+    def open(self) -> StreamBody | None:
         body = self._open_in_pieces()
 
         if body is None:
@@ -175,7 +200,9 @@ class HTTPStreamProxy(HTTPStream):
 
         return self._fetch(stream=True, headers=headers)
 
-    def _fetch(self, stream: bool = False, headers=None) -> Response:
+    def _fetch(
+        self, stream: bool = False, headers: dict[str, str] | None = None
+    ) -> Response:
         """Ask the host for this URL, with the session's cookies and headers."""
 
         args = self.args if headers is None else {**self.args, "headers": headers}
@@ -225,7 +252,7 @@ class HTTPStreamProxy(HTTPStream):
         return self._res.url
 
     @property
-    def _timeout(self):
+    def _timeout(self) -> float:
         return self.session.options.get("stream-timeout")
 
 
@@ -240,12 +267,12 @@ class HLSProxy(HTTPStreamProxy):
     up again in the playlist of the source resolved anew; a URL cannot.
     """
 
-    def __init__(self, *args, stream: Stream | None = None, **kwargs):
+    def __init__(self, *args: Any, stream: Stream | None = None, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
 
         self.stream = stream
 
-    def open(self):
+    def open(self) -> None:
         hls_playlist = self._fetch_playlist()
 
         self._replace_body(self._proxify_hls_playlist(hls_playlist), M3U8_CONTENT_TYPE)
@@ -380,7 +407,7 @@ class DASHManifestProxy(HTTPStreamProxy):
     the manifest tells it to, and each refetch is rewritten again.
     """
 
-    def open(self):
+    def open(self) -> None:
         self._res = self._fetch()
 
         manifest = rewrite_manifest(
@@ -403,12 +430,12 @@ class DASHLiveHLS(HTTPStreamProxy):
     of the manifest as it is now each time the player asks again.
     """
 
-    def __init__(self, *args, stream: Stream, **kwargs):
+    def __init__(self, *args: Any, stream: Stream, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
 
         self.stream = stream
 
-    def open(self):
+    def open(self) -> None:
         text, url, now = self._manifest()
 
         # what a host sends that isn't a manifest, or one this can't read
@@ -544,7 +571,7 @@ def _server_time(response: Response) -> datetime:
 
 class HLSProxyLive(HLSStream):
     @property
-    def response(self):
+    def response(self) -> Response:
         res = Response()
         res.status_code = 200
         res.reason = "OK"
@@ -552,7 +579,7 @@ class HLSProxyLive(HLSStream):
 
         return res
 
-    def set_request_headers(self, headers: dict[str, str]): ...
+    def set_request_headers(self, headers: dict[str, str]) -> None: ...
 
 
 class GeneratedPlaylistStream:
@@ -563,19 +590,19 @@ class GeneratedPlaylistStream:
     an HLS playlist whose entries point back at this proxy.
     """
 
-    def __init__(self, server, stream: Stream):
+    def __init__(self, server: "StreamProxyServer", stream: Stream) -> None:
         self._log = logging.getLogger(self.__class__.__name__)
 
         self.server = server
         self.stream = stream
 
-        self._playlist = None
+        self._playlist: str | None = None
 
-    def open(self):
+    def open(self) -> None:
         self._playlist = self._generate_playlist()
 
     @property
-    def response(self):
+    def response(self) -> Response:
         res = Response()
 
         res.status_code = 200
@@ -588,7 +615,7 @@ class GeneratedPlaylistStream:
 
         return res
 
-    def set_request_headers(self, headers: dict[str, str]): ...
+    def set_request_headers(self, headers: dict[str, str]) -> None: ...
 
     def _generate_playlist(self) -> str:
         raise NotImplementedError
@@ -655,7 +682,9 @@ class DASHPlaylistStream(GeneratedPlaylistStream):
 class HTTPPlaylistStream(GeneratedPlaylistStream):
     """Turns a single fragmented MP4 file into an HLS media playlist."""
 
-    def __init__(self, server, session_, stream):
+    def __init__(
+        self, server: "StreamProxyServer", session_: Streamlink, stream: Stream
+    ) -> None:
         super().__init__(server=server, stream=stream)
 
         self.session = session_
@@ -685,7 +714,7 @@ class HTTPPlaylistStream(GeneratedPlaylistStream):
         # guess here would misplace the whole seek bar
         return self.stream.duration or SINGLE_SEGMENT_DURATION
 
-    def _read_segment_index(self):
+    def _read_segment_index(self) -> SegmentIndex | None:
         for probe_size in (INDEX_PROBE_SIZE, INDEX_PROBE_SIZE_MAX):
             head = self._read_head(probe_size)
 
@@ -723,16 +752,16 @@ class HTTPPlaylistStream(GeneratedPlaylistStream):
 
 
 class StreamReader:
-    def __init__(self, stream: HTTPStreamProxy, request_headers: dict[str, str]):
+    def __init__(self, stream: ServedStream, request_headers: dict[str, str]) -> None:
         self._log = logging.getLogger(self.__class__.__name__)
 
-        self._stream_fd = None
-        self._prebuffer = None
+        self._stream_fd: StreamBody | None = None
+        self._prebuffer: bytes | None = None
 
         self.stream = stream
         self.stream.set_request_headers(request_headers)
 
-    def __enter__(self):
+    def __enter__(self) -> tuple[Response, Iterator[bytes] | None]:
         self._stream_fd = self.stream.open()
 
         if isinstance(self._stream_fd, IOBase):
@@ -740,11 +769,16 @@ class StreamReader:
 
         return self.stream.response, None
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
         if self._stream_fd:
             self._stream_fd.close()
 
-    def iter_chunks(self):
+    def iter_chunks(self) -> Iterator[bytes]:
         # Read 8192 bytes before proceeding to check for errors.
         # This is to avoid opening the output unnecessarily.
 
@@ -805,7 +839,9 @@ def _piece_start(response: Response) -> int | None:
     return int(match[1]) if match else None
 
 
-def _answer_to_the_end(response: Response, start: int, whole: int, is_ranged: bool):
+def _answer_to_the_end(
+    response: Response, start: int, whole: int, is_ranged: bool
+) -> None:
     """The first piece's answer, made the answer for the rest of the file from
     `start`: as asked for to its end, or for all of it where no range was."""
 

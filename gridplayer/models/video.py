@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, TypeGuard
 from uuid import UUID, uuid4
 
 from pydantic import UUID4, BaseModel, Field, field_validator, model_validator
@@ -469,7 +469,7 @@ class Video(BaseModel):
         return is_http_url(self.uri)
 
 
-def is_http_url(uri: object) -> bool:
+def is_http_url(uri: object) -> TypeGuard[str]:
     """A link to resolve: one of the web, not a file or a stream such as
     RTSP that the player opens itself."""
 

@@ -13,12 +13,20 @@ import contextlib
 import logging
 import time
 import urllib.parse
+from collections.abc import Callable, Generator, Iterator, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from gridplayer.models.media_list import ItemDetails, ListItem, ListSource
 from gridplayer.params.static import ListSourceKind
 from gridplayer.utils.list_progress import ReadingEnough
 from gridplayer.utils.misc import is_url
+
+if TYPE_CHECKING:
+    from yt_dlp import YoutubeDL
+
+    from gridplayer.utils.media_import import ListInput
+
 
 _log = logging.getLogger(__name__)
 
@@ -132,7 +140,11 @@ def without_list(url: str) -> str:
     return urllib.parse.urlunparse(parsed._replace(query=urllib.parse.urlencode(query)))
 
 
-def read_web_list(url: str, max_items: int = MAX_WEB_LIST_ITEMS, progress=None):
+def read_web_list(
+    url: str,
+    max_items: int = MAX_WEB_LIST_ITEMS,
+    progress: Callable[..., None] | None = None,
+) -> "ListInput | ListItem":
     """The list behind a link, as yt-dlp reads it: its name and the videos
     on it, in order, as many as there may be; or the one video it turns
     out to be.
@@ -184,7 +196,7 @@ def read_web_list(url: str, max_items: int = MAX_WEB_LIST_ITEMS, progress=None):
 
 
 @contextlib.contextmanager
-def ytdl(log: logging.Logger, opts: dict):
+def ytdl(log: logging.Logger, opts: dict) -> "Generator[YoutubeDL]":
     """A yt-dlp to look things up with, reaching out the way the rest of
     the app does: with the cookies, the script runtimes and the network
     settings asked for; and these options of the caller's."""
@@ -227,7 +239,7 @@ def duration_ms_of(info: dict) -> int | None:
     return None
 
 
-def _list_info(ydl, url: str) -> dict:
+def _list_info(ydl: "YoutubeDL", url: str) -> dict:
     """What a link leads to, as its site says it, the list's videos yet to
     be read from it; followed on where it leads to another link."""
 
@@ -244,7 +256,7 @@ def _list_info(ydl, url: str) -> dict:
     return info
 
 
-def counted_entries(info: dict, progress) -> dict:
+def counted_entries(info: dict, progress: Callable[..., None] | None) -> dict:
     """A list whose videos tell progress how many have been read, as yt-dlp
     reads them a page at a time, and end where it says it is enough."""
 
@@ -257,7 +269,7 @@ def counted_entries(info: dict, progress) -> dict:
     if progress is None or entries is None or isinstance(entries, PagedList):
         return info
 
-    def told():
+    def told() -> Iterator[dict]:
         count = 0
 
         try:
@@ -432,7 +444,7 @@ def _is_unplayable(entry: dict) -> bool:
     )
 
 
-def _place_of(items, video_id: str | None) -> int:
+def _place_of(items: Sequence[ListItem], video_id: str | None) -> int:
     if video_id is None:
         return 0
 

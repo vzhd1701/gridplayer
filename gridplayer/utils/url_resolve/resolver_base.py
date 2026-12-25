@@ -1,5 +1,6 @@
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 
 from streamlink import PluginError
 
@@ -26,7 +27,12 @@ DIRECT_SERVICE = "direct"
 
 
 class ResolverBase(ABC):
-    def __init__(self, url: str, headers: dict[str, str] | None = None, progress=None):
+    def __init__(
+        self,
+        url: str,
+        headers: dict[str, str] | None = None,
+        progress: Callable[..., None] | None = None,
+    ) -> None:
         self._log = logging.getLogger(self.__class__.__name__)
 
         self.url = url
@@ -84,7 +90,7 @@ class ResolverBase(ABC):
 
     @staticmethod
     @abstractmethod
-    def is_able_to_handle(url) -> bool: ...
+    def is_able_to_handle(url: str) -> bool: ...
 
     @staticmethod
     def is_only_one_for(url: str) -> bool:
@@ -149,5 +155,5 @@ class DirectResolver(ResolverBase):
         )
 
     @staticmethod
-    def is_able_to_handle(url: str):
+    def is_able_to_handle(url: str) -> bool:
         return True

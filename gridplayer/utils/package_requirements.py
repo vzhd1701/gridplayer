@@ -231,7 +231,9 @@ def _marker_tokens(marker: str) -> list[str]:
     return tokens
 
 
-def _or_expression(tokens, at, environment):
+def _or_expression(
+    tokens: list[str], at: int, environment: dict[str, str]
+) -> tuple[bool, int]:
     value, at = _and_expression(tokens, at, environment)
 
     while at < len(tokens) and tokens[at] == "or":
@@ -241,7 +243,9 @@ def _or_expression(tokens, at, environment):
     return value, at
 
 
-def _and_expression(tokens, at, environment):
+def _and_expression(
+    tokens: list[str], at: int, environment: dict[str, str]
+) -> tuple[bool, int]:
     value, at = _atom(tokens, at, environment)
 
     while at < len(tokens) and tokens[at] == "and":
@@ -251,7 +255,7 @@ def _and_expression(tokens, at, environment):
     return value, at
 
 
-def _atom(tokens, at, environment):
+def _atom(tokens: list[str], at: int, environment: dict[str, str]) -> tuple[bool, int]:
     if at >= len(tokens):
         raise MarkerError("Marker ends too soon")
 
@@ -274,7 +278,7 @@ def _atom(tokens, at, environment):
     return _compare(left, op, right, environment), at + 3
 
 
-def _compare(left: str, op: str, right: str, environment) -> bool:
+def _compare(left: str, op: str, right: str, environment: dict[str, str]) -> bool:
     is_version = left in VERSION_MARKERS or right in VERSION_MARKERS
 
     left_value = _marker_value(left, environment)
@@ -302,7 +306,7 @@ def _compare(left: str, op: str, right: str, environment) -> bool:
     raise MarkerError(f"{op} needs versions, not {left} and {right}")
 
 
-def _marker_value(token: str, environment) -> str:
+def _marker_value(token: str, environment: dict[str, str]) -> str:
     if token[:1] in {'"', "'"}:
         return token[1:-1]
 

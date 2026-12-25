@@ -1,8 +1,8 @@
 import logging
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import QObject, QThread, pyqtSignal
 
@@ -44,8 +44,8 @@ _log = logging.getLogger(__name__)
 def resolve_url(
     url: str,
     headers: dict[str, str] | None = None,
-    progress=None,
-    on_resolver=None,
+    progress: Callable[..., None] | None = None,
+    on_resolver: Callable[[str], object] | None = None,
 ) -> ResolvedVideo | None:
     """Resolve a page URL into playable streams, fetched with these headers
     on top of the settings. progress is told how many videos are read of a
@@ -111,7 +111,7 @@ class VideoURLResolverWorker(QObject):
     reading = pyqtSignal(str)
     failed = pyqtSignal(object)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._log = logging.getLogger(self.__class__.__name__)
 
@@ -119,7 +119,7 @@ class VideoURLResolverWorker(QObject):
         # still being read, is read no further than its next video
         self.stop = threading.Event()
 
-    def resolve(self, url, headers=None):
+    def resolve(self, url: str, headers: dict[str, str] | None = None) -> None:
         strm = None
 
         if is_strm_path(url):
@@ -219,7 +219,7 @@ class VideoURLResolver(QObject):
 
     _resolve_url = pyqtSignal(str, object)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._is_busy = False
@@ -243,7 +243,7 @@ class VideoURLResolver(QObject):
 
         self.thread.start()
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         if self._is_closed:
             return
 
@@ -272,7 +272,7 @@ class VideoURLResolver(QObject):
     def is_busy(self) -> bool:
         return self._is_busy
 
-    def resolve(self, url, headers=None):
+    def resolve(self, url: str, headers: dict[str, str] | None = None) -> None:
         if self._is_closed:
             return
 
@@ -280,22 +280,22 @@ class VideoURLResolver(QObject):
         self._resolve_url.emit(url, headers)
 
     # results posted just before cleanup still arrive after it
-    def _on_resolved(self, video: ResolvedVideo):
+    def _on_resolved(self, video: ResolvedVideo) -> None:
         self._is_busy = False
         if not self._is_closed:
             self.url_resolved.emit(video)
 
-    def _on_list(self, resolved_list: ResolvedList):
+    def _on_list(self, resolved_list: ResolvedList) -> None:
         self._is_busy = False
         if not self._is_closed:
             self.list_resolved.emit(resolved_list)
 
-    def _on_error(self):
+    def _on_error(self) -> None:
         self._is_busy = False
         if not self._is_closed:
             self.error.emit()
 
-    def _on_link_read(self, link):
+    def _on_link_read(self, link: Path | str) -> None:
         # a file, or a stream the player opens itself: done here
         if not is_http_url(link):
             self._is_busy = False
@@ -303,20 +303,20 @@ class VideoURLResolver(QObject):
         if not self._is_closed:
             self.link_read.emit(link)
 
-    def _on_unplayable(self):
+    def _on_unplayable(self) -> None:
         self._is_busy = False
         if not self._is_closed:
             self.unplayable.emit()
 
-    def _on_resolving(self, name: str):
+    def _on_resolving(self, name: str) -> None:
         if not self._is_closed:
             self.resolving.emit(name)
 
-    def _on_reading(self, said: str):
+    def _on_reading(self, said: str) -> None:
         if not self._is_closed:
             self.reading.emit(said)
 
-    def _on_failed(self, error: ShownError):
+    def _on_failed(self, error: ShownError) -> None:
         if not self._is_closed:
             self.failed.emit(error)
 
@@ -333,7 +333,7 @@ def _abandon(thread: QThread, worker: QObject) -> None:
     entry = (thread, worker)
     _abandoned.add(entry)
 
-    def release():
+    def release() -> None:
         thread.wait()
         _abandoned.discard(entry)
 
@@ -344,7 +344,7 @@ def _abandon(thread: QThread, worker: QObject) -> None:
         release()
 
 
-def _pick_resolvers(url) -> Iterator[tuple[str, type["ResolverBase"]]]:
+def _pick_resolvers(url: str) -> Iterator[tuple[str, type["ResolverBase"]]]:
     """The resolvers that take the link, in the order to try them. Each is
     asked only once those before it could not read it: yt-dlp, asked first
     by many links at once, compiles all its sites' patterns for each of them

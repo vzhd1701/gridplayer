@@ -23,6 +23,7 @@ import math
 import re
 import threading
 from collections import Counter, OrderedDict
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from urllib.parse import urljoin, urlsplit
@@ -129,7 +130,7 @@ class _Numbers:
 
 
 class LiveManifest:
-    def __init__(self, text: str, url: str, now: datetime):
+    def __init__(self, text: str, url: str, now: datetime) -> None:
         """`url` where it was served from, `now` the server's time."""
 
         self._root = ET.fromstring(text)
@@ -280,7 +281,9 @@ class LiveManifest:
 
         return min(window, MAX_WINDOW_S)
 
-    def _find(self, period: _Period, rendition: str, max_height: int):
+    def _find(
+        self, period: _Period, rendition: str, max_height: int
+    ) -> tuple[ET.Element, ET.Element] | None:
         """The adaptation set and representation of a period served as this."""
 
         found = list(_sets_of(period))
@@ -297,7 +300,15 @@ class LiveManifest:
 
         return found[offered.index(picked)]
 
-    def _segments_of(self, period, part, adaptation_set, representation, now, since):
+    def _segments_of(
+        self,
+        period: _Period,
+        part: int,
+        adaptation_set: ET.Element,
+        representation: ET.Element,
+        now: float,
+        since: float,
+    ) -> list[_Timed]:
         base = _base_of(representation, _base_of(adaptation_set, period.base))
         levels = (representation, adaptation_set, period.element)
 
@@ -320,7 +331,15 @@ class LiveManifest:
 
         return self._numbered_segments(period, part, template, base, now, since)
 
-    def _numbered_segments(self, period, part, template, base, now, since):
+    def _numbered_segments(
+        self,
+        period: _Period,
+        part: int,
+        template: "_Template",
+        base: str,
+        now: float,
+        since: float,
+    ) -> list[_Timed]:
         if not template.duration:
             raise LookupError("A template with neither a duration nor a timeline")
 
@@ -358,12 +377,20 @@ class LiveManifest:
 
         return segments
 
-    def _timeline_segments(self, period, part, template, base, now, since):
+    def _timeline_segments(
+        self,
+        period: _Period,
+        part: int,
+        template: "_Template",
+        base: str,
+        now: float,
+        since: float,
+    ) -> list[_Timed]:
         scale = template.timescale
         offset = template.presentation_offset
         ends = period.end if period.end is not None else math.inf
 
-        def on_stream(time):
+        def on_stream(time: float) -> float:
             return period.start + (time - offset) / scale
 
         out_by = min(now + template.availability_offset, ends)
@@ -398,7 +425,14 @@ class LiveManifest:
 
         return segments
 
-    def _list_segments(self, period, part, segment_list, base, now):
+    def _list_segments(
+        self,
+        period: _Period,
+        part: int,
+        segment_list: ET.Element,
+        base: str,
+        now: float,
+    ) -> list[_Timed]:
         timescale = _int(segment_list.get("timescale")) or 1
         length = _int(segment_list.get("duration")) / timescale
         start_number = _int(segment_list.get("startNumber"), 1)
@@ -481,7 +515,7 @@ class _Template:
     """A segment template, its attributes looked up from the representation
     out: one set on the adaptation set or the period holds for those under it."""
 
-    def __init__(self, *levels):
+    def __init__(self, *levels: ET.Element) -> None:
         self._representation_id = levels[0].get("id", "")
         self._bandwidth = levels[0].get("bandwidth", "")
 
@@ -533,7 +567,7 @@ class _Template:
             "Time": time,
         }
 
-        def value(match):
+        def value(match: re.Match[str]) -> str:
             name, width = match[1], match[2]
 
             if not name:
@@ -550,7 +584,9 @@ class _Template:
         return _TEMPLATE_KEY.sub(value, text)
 
 
-def _timeline(template: _Template, now_t: float, since_t: float):
+def _timeline(
+    template: _Template, now_t: float, since_t: float
+) -> Iterator[tuple[int, int, int]]:
     """(index, time, duration) of the segments the timeline lists, in its
     timescale, from a little before since_t: those long over, as a timeline
     repeated from hours ago has, are counted past, not gone through."""
@@ -589,13 +625,15 @@ def _timeline(template: _Template, now_t: float, since_t: float):
             time += duration
 
 
-def _sets_of(period: _Period):
+def _sets_of(period: _Period) -> Iterator[tuple[ET.Element, ET.Element]]:
     for adaptation_set in period.element.findall("mpd:AdaptationSet", _NS):
         for representation in adaptation_set.findall("mpd:Representation", _NS):
             yield adaptation_set, representation
 
 
-def _representation(adaptation_set, representation) -> Representation:
+def _representation(
+    adaptation_set: ET.Element, representation: ET.Element
+) -> Representation:
     return Representation(
         id=representation.get("id", ""),
         kind=_kind_of(adaptation_set, representation),
@@ -676,7 +714,7 @@ def _byterange(text: str | None) -> str | None:
     return f"{int(last) - int(first) + 1}@{int(first)}"
 
 
-def _base_of(element, base: str) -> str:
+def _base_of(element: ET.Element, base: str) -> str:
     """Where what's under this element is, by its first BaseURL."""
 
     found = element.find("mpd:BaseURL", _NS)
@@ -687,7 +725,7 @@ def _base_of(element, base: str) -> str:
     return urljoin(base, found.text.strip())
 
 
-def _kind_of(adaptation_set, representation) -> str:
+def _kind_of(adaptation_set: ET.Element, representation: ET.Element) -> str:
     content = adaptation_set.get("contentType")
 
     if content:
@@ -698,13 +736,13 @@ def _kind_of(adaptation_set, representation) -> str:
     return mime.partition("/")[0] or "video"
 
 
-def _is_main(adaptation_set) -> bool:
+def _is_main(adaptation_set: ET.Element) -> bool:
     return any(
         role.get("value") == "main" for role in adaptation_set.findall("mpd:Role", _NS)
     )
 
 
-def _int(value, default: int = 0) -> int:
+def _int(value: str | None, default: int = 0) -> int:
     try:
         return int(value)
     except (TypeError, ValueError):

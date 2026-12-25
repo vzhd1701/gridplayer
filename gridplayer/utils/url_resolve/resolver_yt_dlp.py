@@ -6,8 +6,10 @@ import re
 import threading
 import time
 from collections import Counter
+from collections.abc import Callable, Iterator
 from functools import cached_property
 from types import MappingProxyType
+from typing import Any
 from urllib.parse import parse_qs, urljoin, urlparse
 
 from yt_dlp import DownloadError, YoutubeDL
@@ -232,7 +234,7 @@ class YoutubeDLResolver(ResolverBase):
             return any(ie.suitable(url) for ie in ies.values())
 
     @cached_property
-    def _video_info(self):
+    def _video_info(self) -> dict[str, Any]:
         started = time.monotonic()
 
         try:
@@ -247,7 +249,7 @@ class YoutubeDLResolver(ResolverBase):
 
             return self._read_info()
 
-    def _read_info(self):
+    def _read_info(self) -> dict[str, Any]:
         network_opts = ytdl_network_opts()
 
         # on top of the settings' user agent: the formats carry them on into
@@ -297,7 +299,7 @@ class YoutubeDLResolver(ResolverBase):
                 raise ResolverFailed from e
 
     @cached_property
-    def _raw_streams(self):
+    def _raw_streams(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         if self._video_info.get("direct"):
             self._log.debug("yt-dlp reports direct link, passing it to DirectResolver")
             raise NoResolverPlugin
@@ -361,12 +363,12 @@ class YoutubeDLResolver(ResolverBase):
         return streams_main, audio_streams
 
     @cached_property
-    def _raw_streams_main(self):
+    def _raw_streams_main(self) -> list[dict[str, Any]]:
         streams, _ = self._raw_streams
         return streams
 
     @cached_property
-    def _raw_streams_audio(self):
+    def _raw_streams_audio(self) -> list[dict[str, Any]]:
         _, streams = self._raw_streams
         return streams
 
@@ -374,7 +376,12 @@ class YoutubeDLResolver(ResolverBase):
     def _service_id(self) -> str:
         return f"yt_dlp-{self._video_info['extractor']}"
 
-    def _get_streams(self, raw_streams_main, raw_streams_audio, is_live) -> Streams:
+    def _get_streams(
+        self,
+        raw_streams_main: list[dict[str, Any]],
+        raw_streams_audio: list[dict[str, Any]],
+        is_live: bool,
+    ) -> Streams:
         streams = Streams()
 
         unknown_counter = itertools.count(1)
@@ -400,7 +407,9 @@ class YoutubeDLResolver(ResolverBase):
 
         return _collapse_manifest_rungs(streams)
 
-    def _get_audio_tracks(self, raw_streams_audio, is_live) -> Streams | None:
+    def _get_audio_tracks(
+        self, raw_streams_audio: list[dict[str, Any]], is_live: bool
+    ) -> Streams | None:
         """Audio tracks that can be attached to a video-only stream.
 
         They are served as HLS renditions, so anything that cannot be
@@ -429,7 +438,7 @@ class YoutubeDLResolver(ResolverBase):
         return audio_tracks or None
 
     def _get_stream(
-        self, stream, audio_tracks: Streams | None, is_live: bool
+        self, stream: dict[str, Any], audio_tracks: Streams | None, is_live: bool
     ) -> Stream:
         protocol = _get_stream_protocol(stream, is_live)
 
@@ -476,7 +485,7 @@ class YoutubeDLResolver(ResolverBase):
 
         return float(self._video_info.get("duration") or 0)
 
-    def _playlist_protocol(self, stream, protocol: str) -> str | None:
+    def _playlist_protocol(self, stream: dict[str, Any], protocol: str) -> str | None:
         """Protocol to use when this stream has to be served as an HLS playlist."""
 
         if protocol == "http" and not self._is_segmentable_file(stream):
@@ -484,12 +493,12 @@ class YoutubeDLResolver(ResolverBase):
 
         return PLAYLIST_PROTOCOLS.get(protocol)
 
-    def _is_playlist_capable(self, stream) -> bool:
+    def _is_playlist_capable(self, stream: dict[str, Any]) -> bool:
         protocol = _get_stream_protocol(stream, is_live=False)
 
         return bool(self._playlist_protocol(stream, protocol))
 
-    def _is_segmentable_file(self, stream) -> bool:
+    def _is_segmentable_file(self, stream: dict[str, Any]) -> bool:
         if not _is_hls_segmentable(stream):
             return False
 
@@ -547,7 +556,7 @@ def ytdl_client_opts(has_cookies: bool) -> dict:
     }
 
 
-def _count_list_entries(ydl, progress) -> None:
+def _count_list_entries(ydl: YoutubeDL, progress: Callable[..., None]) -> None:
     """Have yt-dlp tell progress how many videos of a list it has read, as
     each page of them comes: a link is only found to be a list once it is
     read, and a channel's can take a minute.
@@ -558,7 +567,9 @@ def _count_list_entries(ydl, progress) -> None:
 
     process = ydl.process_ie_result
 
-    def process_counted(ie_result, *args, **kwargs):
+    def process_counted(
+        ie_result: dict[str, Any], *args: Any, **kwargs: Any
+    ) -> dict[str, Any]:
         if ie_result.get("_type") in LIST_RESULT_TYPES:
             ie_result = counted_entries(ie_result, progress)
 
@@ -567,7 +578,7 @@ def _count_list_entries(ydl, progress) -> None:
     ydl.process_ie_result = process_counted
 
 
-def _video_of(ydl, info, depth=0):
+def _video_of(ydl: YoutubeDL, info: dict[str, Any], depth: int = 0) -> dict[str, Any]:
     """The one video a result stands for.
 
     A list of one is that one: some sites put a single video in a list of
@@ -593,7 +604,7 @@ def _video_of(ydl, info, depth=0):
     return _video_of(ydl, entry, depth + 1)
 
 
-def _get_stream_protocol(stream, is_live) -> str:
+def _get_stream_protocol(stream: dict[str, Any], is_live: bool) -> str:
     protocol = stream.get("protocol", "")
 
     if protocol in {"m3u8", "m3u8_native"}:
@@ -616,7 +627,7 @@ def _get_stream_protocol(stream, is_live) -> str:
     return protocol
 
 
-def _manifest_protocol(stream) -> str:
+def _manifest_protocol(stream: dict[str, Any]) -> str:
     """Who fetches a manifest that VLC has to follow for itself.
 
     VLC cannot be told a cookie, nor a proxy it will honour for every
@@ -629,7 +640,7 @@ def _manifest_protocol(stream) -> str:
     return "dash_proxy" if needs_relay(stream.get("url", "")) else "direct"
 
 
-def _needs_impersonation(stream) -> bool:
+def _needs_impersonation(stream: dict[str, Any]) -> bool:
     """Whether yt-dlp would only fetch this stream posing as a browser.
 
     Read the way yt-dlp reads it: True or an empty string takes any
@@ -642,11 +653,11 @@ def _needs_impersonation(stream) -> bool:
     return impersonate == "" or bool(impersonate)
 
 
-def _is_dash_container(stream) -> bool:
+def _is_dash_container(stream: dict[str, Any]) -> bool:
     return str(stream.get("container") or "").endswith("_dash")
 
 
-def _is_hls_segmentable(stream) -> bool:
+def _is_hls_segmentable(stream: dict[str, Any]) -> bool:
     extensions = {
         str(stream.get("ext") or "").lower(),
         str(stream.get("container") or "").lower().removesuffix("_dash"),
@@ -656,7 +667,7 @@ def _is_hls_segmentable(stream) -> bool:
 
 
 def _get_fragments(
-    stream, protocol: str
+    stream: dict[str, Any], protocol: str
 ) -> tuple[StreamFragment | None, tuple[StreamFragment, ...]]:
     """Expand yt-dlp fragment references into absolute segment URLs."""
 
@@ -682,7 +693,7 @@ def _get_fragments(
     return init_fragment, tuple(fragments)
 
 
-def _is_multilingual(raw_streams) -> bool:
+def _is_multilingual(raw_streams: list[dict[str, Any]]) -> bool:
     """Whether these streams are the same video in more than one language."""
 
     languages = {_get_language(stream) for stream in raw_streams}
@@ -762,7 +773,7 @@ def _manifest_key(stream: Stream) -> tuple | None:
     return stream.url, stream.is_audio_only
 
 
-def _is_audio_only(stream) -> bool:
+def _is_audio_only(stream: dict[str, Any]) -> bool:
     return stream.get("vcodec") == "none" or (
         stream.get("video_ext") in {"none", None}
         and stream.get("resolution") in {"none", None}
@@ -770,7 +781,12 @@ def _is_audio_only(stream) -> bool:
     )
 
 
-def _get_fmt_name(stream, unknown_counter, is_muxed=False, is_multilingual=False):
+def _get_fmt_name(
+    stream: dict[str, Any],
+    unknown_counter: Iterator[int],
+    is_muxed: bool = False,
+    is_multilingual: bool = False,
+) -> str:
     if _is_audio_only(stream):
         return _get_audio_fmt_name(stream)
 
@@ -796,7 +812,7 @@ def _get_fmt_name(stream, unknown_counter, is_muxed=False, is_multilingual=False
     return fmt_name
 
 
-def _get_video_fmt_name(stream, unknown_counter) -> str:
+def _get_video_fmt_name(stream: dict[str, Any], unknown_counter: Iterator[int]) -> str:
     """Name a video stream by its size, however the site chose to state it."""
 
     fmt_name = stream.get("format_note") or stream.get("format_id") or ""
@@ -810,7 +826,7 @@ def _get_video_fmt_name(stream, unknown_counter) -> str:
     return stream.get("format") or f"Unknown {next(unknown_counter)}"
 
 
-def _get_language(stream) -> str | None:
+def _get_language(stream: dict[str, Any]) -> str | None:
     """The language of this stream's audio, where the site names one.
 
     A silent stream has no language of its own, whatever the site says:
@@ -825,7 +841,7 @@ def _get_language(stream) -> str | None:
     return language if language and language != "none" else None
 
 
-def _is_original_language(stream) -> bool:
+def _is_original_language(stream: dict[str, Any]) -> bool:
     """Whether this is the language the video was made in.
 
     yt-dlp scores a dub below the sound it was dubbed from, and reserves
@@ -835,7 +851,7 @@ def _is_original_language(stream) -> bool:
     return stream.get("language_preference") == ORIGINAL_LANGUAGE_PREFERENCE
 
 
-def _get_audio_fmt_name(stream) -> str:
+def _get_audio_fmt_name(stream: dict[str, Any]) -> str:
     """Name an audio-only stream by what tells it apart from the others.
 
     The format id yt-dlp falls back to is an internal number that means
@@ -855,7 +871,7 @@ def _get_audio_fmt_name(stream) -> str:
     return fmt_name
 
 
-def _fix_bitrate_units(streams) -> None:
+def _fix_bitrate_units(streams: list[dict[str, Any]]) -> None:
     """Bring a ladder's bitrates back to the kbit/s that yt-dlp promises.
 
     Rewrites the format dicts in place, since every consumer shares them.
@@ -870,7 +886,7 @@ def _fix_bitrate_units(streams) -> None:
                 fmt[key] = fmt[key] / 1000
 
 
-def _is_bitrate_in_bits(streams) -> bool:
+def _is_bitrate_in_bits(streams: list[dict[str, Any]]) -> bool:
     """Whether a ladder states its bitrates in bits/s instead of kbit/s.
 
     A known file size pins the bitrate against the duration it implies. No
@@ -890,7 +906,7 @@ def _is_bitrate_in_bits(streams) -> bool:
     return all(duration < MIN_PLAUSIBLE_DURATION for duration in implied_durations)
 
 
-def _piece_size(stream) -> int | None:
+def _piece_size(stream: dict[str, Any]) -> int | None:
     """What yt-dlp downloads the file in pieces of, see Stream.piece_size."""
 
     size = (stream.get("downloader_options") or {}).get("http_chunk_size")
@@ -898,7 +914,7 @@ def _piece_size(stream) -> int | None:
     return int(size) if size else None
 
 
-def _get_video_codec(stream) -> str | None:
+def _get_video_codec(stream: dict[str, Any]) -> str | None:
     """The codec family, as both yt-dlp and VLC spell it (avc1, av01, vp09)."""
 
     vcodec = stream.get("vcodec")
@@ -909,7 +925,7 @@ def _get_video_codec(stream) -> str | None:
     return vcodec.split(".")[0]
 
 
-def _get_codec_info(stream):
+def _get_codec_info(stream: dict[str, Any]) -> str:
     codec = ""
 
     if stream.get("vcodec") not in {None, "none"}:
@@ -924,7 +940,7 @@ def _get_codec_info(stream):
     return codec.strip()
 
 
-def _get_chapters(raw_chapters) -> tuple[Chapter, ...]:
+def _get_chapters(raw_chapters: list[dict[str, Any]] | None) -> tuple[Chapter, ...]:
     """The chapters the site lists, less the one yt-dlp makes up.
 
     A list that starts past the beginning gets an untitled chapter put in
@@ -954,7 +970,7 @@ def _get_chapters(raw_chapters) -> tuple[Chapter, ...]:
     return tuple(chapters)
 
 
-def _chapter_name(title) -> str | None:
+def _chapter_name(title: object) -> str | None:
     """What the site calls a chapter, None where yt-dlp named it instead."""
 
     if not isinstance(title, str) or UNTITLED_CHAPTER.fullmatch(title.strip()):
@@ -963,7 +979,9 @@ def _chapter_name(title) -> str | None:
     return title
 
 
-def _get_subtitles(own, automatic) -> tuple[SiteSubtitle, ...]:
+def _get_subtitles(
+    own: dict[str, Any] | None, automatic: dict[str, Any] | None
+) -> tuple[SiteSubtitle, ...]:
     """The subtitles the site has, each in the one format to fetch it in.
 
     YouTube writes out the speech of most of its videos, keys that by the
@@ -1006,14 +1024,16 @@ def _get_subtitles(own, automatic) -> tuple[SiteSubtitle, ...]:
     return tuple(subtitles)
 
 
-def _site_subtitle(language: str, formats, kind) -> SiteSubtitle | None:
+def _site_subtitle(
+    language: str, formats: list[dict[str, Any]] | None, kind: SiteSubtitleKind
+) -> SiteSubtitle | None:
     """The language in the best format of it the players read, if any.
 
     One served as a playlist of pieces (HLS) is left out: it is no file to
     fetch and hand over.
     """
 
-    by_ext = {}
+    by_ext: dict[str, dict[str, Any]] = {}
 
     for fmt in formats or ():
         url = fmt.get("url") or ""

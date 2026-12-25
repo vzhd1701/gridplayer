@@ -19,6 +19,7 @@ uses: nothing about the user or their videos.
 
 import json
 import re
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
@@ -122,7 +123,11 @@ def is_due(last_check: float, interval: UpdateInterval, now: datetime) -> bool:
     return now < last or now - last >= INTERVALS[interval]
 
 
-def is_newer(release: Release, current: str = __version__, compare=None) -> bool:
+def is_newer(
+    release: Release,
+    current: str = __version__,
+    compare: Callable[[str, str], str | None] | None = None,
+) -> bool:
     """Whether a release is one to tell the user about, against what runs.
 
     A development build of the version that runs is newer if its commit
@@ -147,7 +152,7 @@ def is_newer(release: Release, current: str = __version__, compare=None) -> bool
     return compare(ours.git_ref, theirs.git_ref) == "ahead"
 
 
-def newest(releases) -> Release | None:
+def newest(releases: Iterable[Release | None]) -> Release | None:
     """The newest of the releases, by their versions."""
 
     known = [r for r in releases if r is not None]

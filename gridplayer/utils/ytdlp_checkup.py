@@ -21,8 +21,10 @@ import logging
 import re
 import shutil
 import urllib.request
+from collections.abc import Iterable
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 from streamlink import Streamlink
 from yt_dlp import DownloadError, YoutubeDL
@@ -30,9 +32,10 @@ from yt_dlp.globals import supported_js_runtimes
 from yt_dlp.version import __version__ as YT_DLP_VERSION
 
 from gridplayer.utils.checkup import Check, CheckResult, CheckStatus, Checkup
-from gridplayer.utils.cookies import RewindingBuffer, is_of_site, merged_with
+from gridplayer.utils.cookies import CookieJar, RewindingBuffer, is_of_site, merged_with
 from gridplayer.utils.js_runtime import configured_dir, ytdl_js_runtimes
 from gridplayer.utils.network import (
+    NetworkOpts,
     apply_to_streamlink,
     fetch_capped,
     ytdl_network_opts,
@@ -120,11 +123,11 @@ class YouTubeCheckup(Checkup):
 
     def __init__(
         self,
-        jar=None,
+        jar: CookieJar | None = None,
         are_cookies_enabled: bool = True,
         js_runtime_path: str | None = None,
-        net_opts=None,
-    ):
+        net_opts: NetworkOpts | None = None,
+    ) -> None:
         self._log = logging.getLogger(self.__class__.__name__)
 
         # a copy, because asking a jar what it would send clears what has
@@ -288,7 +291,7 @@ class YouTubeCheckup(Checkup):
 
         return CheckResult(CheckStatus.PASSED, f"{info.name} {info.version}", hint)
 
-    def _chosen_js_runtime(self):
+    def _chosen_js_runtime(self) -> tuple[str, Any] | None:
         """The engine yt-dlp would reach for, asked of yt-dlp itself.
 
         The order they are ranked in is yt-dlp's business and has
@@ -523,7 +526,7 @@ class YouTubeCheckup(Checkup):
         )
 
     @property
-    def _jar_in_use(self):
+    def _jar_in_use(self) -> CookieJar | None:
         """The jar as the rest of the checkup sees it, the setting applied."""
 
         return self._jar if self._are_cookies_enabled else None
@@ -547,7 +550,7 @@ class YouTubeCheckup(Checkup):
 
         return request.get_header("Cookie")
 
-    def _extract_info(self, logger):
+    def _extract_info(self, logger: "_CollectingLogger") -> dict[str, Any]:
         """Resolve the test link the way the resolver would.
 
         yt-dlp saves its jar back on the way out, so it is handed a buffer
@@ -582,7 +585,7 @@ class YouTubeCheckup(Checkup):
 
         return page.decode("utf-8", errors="replace")
 
-    def _fetch_sample(self, sample_format) -> tuple[int, int]:
+    def _fetch_sample(self, sample_format: dict[str, Any]) -> tuple[int, int]:
         headers = {
             **(sample_format.get("http_headers") or {}),
             "Range": f"bytes=0-{SAMPLE_BYTES - 1}",
@@ -594,7 +597,9 @@ class YouTubeCheckup(Checkup):
 
         return status, len(sample)
 
-    def _fetch(self, url: str, limit: int, headers=None) -> tuple[int, bytes]:
+    def _fetch(
+        self, url: str, limit: int, headers: dict[str, str] | None = None
+    ) -> tuple[int, bytes]:
         return fetch_capped(self._session(), url, limit, headers=headers)
 
     def _session(self) -> Streamlink:
@@ -629,21 +634,21 @@ class _CollectingLogger:
     on, which is exactly the half-failure this checkup exists to surface.
     """
 
-    def __init__(self, log):
+    def __init__(self, log: logging.Logger) -> None:
         self._log = log
         self.warnings = []
 
-    def debug(self, message):
+    def debug(self, message: str) -> None:
         self._log.debug(message)
 
-    def info(self, message):
+    def info(self, message: str) -> None:
         self._log.debug(message)
 
-    def warning(self, message):
+    def warning(self, message: str) -> None:
         self.warnings.append(_clean_message(message))
         self._log.warning(message)
 
-    def error(self, message):
+    def error(self, message: str) -> None:
         self._log.error(message)
 
 
@@ -668,7 +673,7 @@ def _stale_hint() -> str:
     )
 
 
-def _release_date(version: str):
+def _release_date(version: str) -> date | None:
     """When this yt-dlp was cut, which is what its version number is."""
 
     dated = VERSION_DATE_PATTERN.match(version)
@@ -707,7 +712,7 @@ def _installed_js_runtimes(js_runtime_path: str | None = None) -> dict:
 class _QuietLogger:
     """Somewhere for yt-dlp to talk that is not the console."""
 
-    def debug(self, message):
+    def debug(self, message: str) -> None:
         """Nothing here is worth a line of its own."""
 
     info = warning = error = debug
@@ -761,7 +766,7 @@ def _barren_folder_note(js_runtime_path: str | None = None) -> str:
     ).format(FOLDER=named)
 
 
-def _runtime_path(info) -> str:
+def _runtime_path(info: Any) -> str:
     """Where the engine actually is, spelled out.
 
     Off Windows, yt-dlp leaves a runtime it expects to find on PATH as
@@ -779,7 +784,7 @@ def _runtime_path(info) -> str:
     return shutil.which(path) or path
 
 
-def _runtime_list(infos) -> str:
+def _runtime_list(infos: Iterable[Any]) -> str:
     return ", ".join(f"{info.name} {info.version}" for info in infos)
 
 
@@ -794,11 +799,11 @@ def _minimum_version_hint(too_old: dict) -> str:
     )
 
 
-def _version_text(runtime_class) -> str:
+def _version_text(runtime_class: Any) -> str:
     return ".".join(str(part) for part in runtime_class.MIN_SUPPORTED_VERSION)
 
 
-def _youtube_domains(jar) -> list[tuple[str, int]]:
+def _youtube_domains(jar: CookieJar | None) -> list[tuple[str, int]]:
     """The hosts in the jar that belong to YouTube, and how many each has."""
 
     counts = {}
@@ -814,7 +819,7 @@ def _is_youtube_domain(domain: str) -> bool:
     return any(is_of_site(domain, site) for site in YOUTUBE_COOKIE_SITES)
 
 
-def _sample_format(video_info):
+def _sample_format(video_info: dict[str, Any]) -> dict[str, Any] | None:
     """The cheapest format worth proving the site will serve.
 
     A plain file is what the fetch is meant to test; a playlist address
@@ -834,7 +839,7 @@ def _sample_format(video_info):
     return min(candidates, key=lambda fmt: fmt.get("tbr") or float("inf"))
 
 
-def _format_name(sample_format) -> str:
+def _format_name(sample_format: dict[str, Any]) -> str:
     return sample_format.get("format_id") or sample_format.get("ext") or "?"
 
 
@@ -868,7 +873,7 @@ def _resolve_failure(message: str) -> CheckResult:
     return CheckResult(CheckStatus.FAILED, message)
 
 
-def _fetch_failure(status: int, sample_format) -> CheckResult:
+def _fetch_failure(status: int, sample_format: dict[str, Any]) -> CheckResult:
     #: FORMAT is the format, as yt-dlp names it ("18")
     summary = translate(
         "yt-dlp Checkup", "The stream answered HTTP {STATUS} for {FORMAT}"

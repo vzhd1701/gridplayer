@@ -38,7 +38,7 @@ class StreamOfflineError(Exception):
 class PlaylistURLError(Exception):
     """A link to a list of videos rather than to one"""
 
-    def __init__(self, info: dict | None = None):
+    def __init__(self, info: dict | None = None) -> None:
         super().__init__("Link to a list of videos")
 
         # what yt-dlp read of the list, for what is on it

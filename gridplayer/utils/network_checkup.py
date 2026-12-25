@@ -21,7 +21,9 @@ import socket
 import time
 import urllib.parse
 import urllib.request
+from collections.abc import Sequence
 from types import MappingProxyType
+from typing import Any
 
 import requests
 from streamlink import Streamlink
@@ -97,10 +99,10 @@ class NetworkCheckup(Checkup):
     ones, so the settings page can try what it is showing.
     """
 
-    def __init__(self, opts: NetworkOpts | None = None):
+    def __init__(self, opts: NetworkOpts | None = None) -> None:
         self._opts = opts if opts is not None else network_opts()
 
-        self._addresses = ()
+        self._addresses: tuple[tuple[socket.AddressFamily, tuple[Any, ...]], ...] = ()
 
         # what the proxy address check made of it, where there was one
         # to make anything of: nothing after it is worth trying against
@@ -497,7 +499,9 @@ class NetworkCheckup(Checkup):
 
         return "\n".join(lines)
 
-    def _connect(self):
+    def _connect(
+        self,
+    ) -> tuple[socket.AddressFamily | None, tuple[Any, ...] | None, OSError | None]:
         """Open a socket to the first of the addresses that takes one.
 
         Every one of them is tried, the way anything else connecting to a
@@ -517,7 +521,9 @@ class NetworkCheckup(Checkup):
 
         return None, None, error
 
-    def _try_address(self, family, address) -> OSError | None:
+    def _try_address(
+        self, family: socket.AddressFamily, address: tuple[Any, ...]
+    ) -> OSError | None:
         """Nothing where the address took a connection, the reason where not."""
 
         try:
@@ -552,7 +558,7 @@ class NetworkCheckup(Checkup):
         return status, len(page)
 
 
-def _proxy_address_result(parsed) -> CheckResult:
+def _proxy_address_result(parsed: urllib.parse.SplitResult) -> CheckResult:
     """What a well-formed proxy address is still worth saying about."""
 
     port = _port_of(parsed)
@@ -588,7 +594,7 @@ def _proxy_address_result(parsed) -> CheckResult:
     return CheckResult(CheckStatus.WARNING, summary, "\n".join(hints))
 
 
-def _split(url: str):
+def _split(url: str) -> urllib.parse.SplitResult | None:
     """A proxy address taken apart, or nothing if it will not come apart.
 
     An address with a bad port in it raises on the way out of urlsplit
@@ -610,7 +616,7 @@ def _split(url: str):
     return parsed
 
 
-def _port_of(parsed) -> int:
+def _port_of(parsed: urllib.parse.SplitResult) -> int:
     if parsed.port is not None:
         return parsed.port
 
@@ -705,7 +711,9 @@ def _yes_or_no(flag: bool) -> str:
     )
 
 
-def _addresses_summary(host: str, addresses) -> str:
+def _addresses_summary(
+    host: str, addresses: Sequence[tuple[socket.AddressFamily, tuple[Any, ...]]]
+) -> str:
     shown = ", ".join(
         _address_text(address) for _, address in addresses[:ADDRESSES_SHOWN]
     )
@@ -726,11 +734,11 @@ def _addresses_summary(host: str, addresses) -> str:
     )
 
 
-def _address_text(address) -> str:
+def _address_text(address: tuple[Any, ...]) -> str:
     return str(address[0])
 
 
-def _reached_text(name: str, address) -> str:
+def _reached_text(name: str, address: tuple[Any, ...]) -> str:
     """What was connected to, without saying an IP address twice.
 
     The name is the proxy's or the site's, and for a proxy typed in as
@@ -747,7 +755,7 @@ def _reached_text(name: str, address) -> str:
     )
 
 
-def _family_name(family) -> str:
+def _family_name(family: socket.AddressFamily) -> str:
     return FAMILY_NAMES.get(family, str(family))
 
 
@@ -819,7 +827,7 @@ def _proxy_error_hint() -> str:
     )
 
 
-def _clipped(error) -> str:
+def _clipped(error: object) -> str:
     """One line of what went wrong, out of however many it came with."""
 
     said = " ".join(str(error).split())

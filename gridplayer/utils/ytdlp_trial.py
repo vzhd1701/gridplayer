@@ -22,6 +22,8 @@ import sys
 import tempfile
 import traceback
 from pathlib import Path
+from types import ModuleType
+from typing import Any
 
 from gridplayer.params import env
 from gridplayer.utils.ytdlp_update import TrialResult
@@ -291,12 +293,12 @@ def _check_solver(folder: Path) -> None:
         raise ImportError(f"yt-dlp-ejs {yt_dlp_ejs.version}, yt-dlp takes {wanted}")
 
 
-def _check_from(module, folder: Path) -> None:
+def _check_from(module: ModuleType, folder: Path) -> None:
     if not Path(module.__file__).resolve().is_relative_to(folder.resolve()):
         raise ImportError(f"{module.__name__} came from {module.__file__}")
 
 
-def _attribute(module, path: str):
+def _attribute(module: ModuleType, path: str) -> Any:
     value = module
 
     for name in path.split("."):

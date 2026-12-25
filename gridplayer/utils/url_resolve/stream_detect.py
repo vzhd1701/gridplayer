@@ -1,6 +1,7 @@
 import contextlib
 import itertools
 import re
+from collections.abc import Iterable
 
 from streamlink import Streamlink
 from streamlink.stream.http import HTTPStream
@@ -72,7 +73,7 @@ def is_hls_live_stream(
         return not _has_endlist(itertools.chain(playlist_header.splitlines(), lines))
 
 
-def _has_endlist(lines) -> bool:
+def _has_endlist(lines: Iterable[str]) -> bool:
     return any(line.strip() == "#EXT-X-ENDLIST" for line in lines)
 
 

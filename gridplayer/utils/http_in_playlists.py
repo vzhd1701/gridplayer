@@ -27,7 +27,7 @@ def allow_http_in_playlists() -> None:
     M3U8Parser.uri = _uri
 
 
-def _uri(self, uri: str) -> str:
+def _uri(self: M3U8Parser, uri: str) -> str:
     # the setting is read only when it matters, and afresh each time, so
     # a change on the settings page holds for the next playlist fetched
     if (

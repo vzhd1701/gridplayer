@@ -1,5 +1,6 @@
 import logging
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 
 from streamlink import Streamlink
 
@@ -14,7 +15,12 @@ from gridplayer.utils.stream_proxy.wrappers import (
     HLSProxyLive,
     HTTPPlaylistStream,
     HTTPStreamProxy,
+    ServedStream,
 )
+
+if TYPE_CHECKING:
+    from gridplayer.utils.stream_proxy.server import StreamProxyServer
+
 
 # wrappers that fetch their URL from the host themselves, and so are all
 # built out of the same session, headers and cookies
@@ -27,7 +33,9 @@ RELAYED_PROTOCOLS = MappingProxyType(
 
 
 class StreamSession:
-    def __init__(self, stream_session: StreamSessionOpts, server):
+    def __init__(
+        self, stream_session: StreamSessionOpts, server: "StreamProxyServer"
+    ) -> None:
         self._log = logging.getLogger(self.__class__.__name__)
 
         self._stream_session = stream_session
@@ -39,7 +47,7 @@ class StreamSession:
 
         self._apply_settings()
 
-    def get_stream(self, stream: Stream):
+    def get_stream(self, stream: Stream) -> ServedStream:
         self._sync_settings()
 
         if stream.audio_tracks:
@@ -89,14 +97,14 @@ class StreamSession:
 
         self._session.http.headers.update(self._stream_session.session_headers)
 
-    def _get_solo_stream(self, stream: Stream):
+    def _get_solo_stream(self, stream: Stream) -> ServedStream:
         wrapper = self._solo_wrapper(stream)
 
         self._log.debug(f"Stream is {stream.protocol}, using {type(wrapper).__name__}")
 
         return wrapper
 
-    def _solo_wrapper(self, stream: Stream):
+    def _solo_wrapper(self, stream: Stream) -> ServedStream:
         protocol = stream.protocol
 
         if protocol == "hls_proxy":

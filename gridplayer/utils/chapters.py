@@ -6,6 +6,7 @@ and a chapter that starts outside of it has nowhere to be jumped to.
 """
 
 from bisect import bisect_right
+from collections.abc import Iterable, Sequence
 
 from gridplayer.models.chapter import Chapter
 
@@ -28,7 +29,7 @@ SITE_LENGTH_SLACK_MS = 5000
 SITE_LENGTH_SLACK_RATIO = 0.02
 
 
-def clean_chapters(chapters, length: int) -> tuple[Chapter, ...]:
+def clean_chapters(chapters: Iterable[Chapter], length: int) -> tuple[Chapter, ...]:
     """The chapters worth offering, in order and each only once.
 
     Files get this wrong in every way there is: out of order, twice over,
@@ -80,7 +81,7 @@ def is_site_length_playing(length: int, site_length_ms: int) -> bool:
     return abs(length - site_length_ms) <= slack_ms
 
 
-def chapter_index_at(chapters, time_ms: int) -> int | None:
+def chapter_index_at(chapters: Sequence[Chapter], time_ms: int) -> int | None:
     """Which chapter the video is in, None before the first one starts."""
 
     starts = [chapter.start_ms for chapter in chapters]
@@ -90,7 +91,9 @@ def chapter_index_at(chapters, time_ms: int) -> int | None:
     return index if index >= 0 else None
 
 
-def chapter_span(chapters, index: int, length: int) -> tuple[int, int]:
+def chapter_span(
+    chapters: Sequence[Chapter], index: int, length: int
+) -> tuple[int, int]:
     """Where a chapter starts and where the next one takes over."""
 
     start_ms = chapters[index].start_ms
@@ -101,7 +104,7 @@ def chapter_span(chapters, index: int, length: int) -> tuple[int, int]:
     return start_ms, length
 
 
-def span_at(chapters, time_ms: int, length: int) -> tuple[int, int]:
+def span_at(chapters: Sequence[Chapter], time_ms: int, length: int) -> tuple[int, int]:
     """The stretch between chapter starts that the video is in.
 
     Before the first chapter that is the stretch leading up to it, which
@@ -122,7 +125,7 @@ def is_span_reachable(span: tuple[int, int], start_ms: int, end_ms: int) -> bool
     return span[0] < end_ms and span[1] > start_ms
 
 
-def chapter_stops(chapters, start_ms: int, end_ms: int) -> list[int]:
+def chapter_stops(chapters: Sequence[Chapter], start_ms: int, end_ms: int) -> list[int]:
     """Where a jump can land, between start_ms and end_ms."""
 
     inside = {c.start_ms for c in chapters if start_ms < c.start_ms < end_ms}
@@ -130,7 +133,9 @@ def chapter_stops(chapters, start_ms: int, end_ms: int) -> list[int]:
     return sorted({start_ms, *inside})
 
 
-def next_stop(chapters, time_ms: int, start_ms: int, end_ms: int) -> int | None:
+def next_stop(
+    chapters: Sequence[Chapter], time_ms: int, start_ms: int, end_ms: int
+) -> int | None:
     """Where the next chapter starts, None where the last one is playing."""
 
     for stop in chapter_stops(chapters, start_ms, end_ms):
@@ -140,7 +145,9 @@ def next_stop(chapters, time_ms: int, start_ms: int, end_ms: int) -> int | None:
     return None
 
 
-def previous_stop(chapters, time_ms: int, start_ms: int, end_ms: int) -> int:
+def previous_stop(
+    chapters: Sequence[Chapter], time_ms: int, start_ms: int, end_ms: int
+) -> int:
     """Where going back a chapter lands: this one's start, or the one before."""
 
     stops = chapter_stops(chapters, start_ms, end_ms)

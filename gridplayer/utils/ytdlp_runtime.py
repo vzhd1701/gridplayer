@@ -16,7 +16,14 @@ import importlib.abc
 import logging
 import sys
 import threading
+from collections.abc import Sequence
 from pathlib import Path
+from types import ModuleType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from gridplayer.utils.held_file import HeldFile
+
 
 # what the first import of decides; yt_dlp imports yt_dlp_ejs itself
 WATCHED = frozenset({"yt_dlp", "yt_dlp_ejs"})
@@ -32,7 +39,12 @@ _in_use = None
 
 
 class _FirstImport(importlib.abc.MetaPathFinder):
-    def find_spec(self, fullname, path=None, target=None):
+    def find_spec(
+        self,
+        fullname: str,
+        path: Sequence[str] | None = None,
+        target: ModuleType | None = None,
+    ) -> None:
         if fullname in WATCHED and not _is_decided:
             choose()
 
@@ -137,7 +149,7 @@ def _folder_to_use() -> Path | None:
     return None
 
 
-def _hold_in_use(folder: Path):
+def _hold_in_use(folder: Path) -> "HeldFile":
     from gridplayer.utils.ytdlp_update import hold_in_use
 
     return hold_in_use(folder)

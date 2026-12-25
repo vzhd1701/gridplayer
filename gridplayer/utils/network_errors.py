@@ -65,7 +65,7 @@ def failure_txt(error: BaseException) -> str:
 
 
 def log_failure(
-    log: logging.Logger, what: str, error: BaseException, level=logging.ERROR
+    log: logging.Logger, what: str, error: BaseException, level: int = logging.ERROR
 ) -> None:
     """Log what failed: a network failure in one line, at most a warning,
     anything else at this level with its traceback."""

@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from PyQt6.QtCore import QThread
 
@@ -8,7 +9,7 @@ from gridplayer.utils.url_resolve.url_resolve import resolve_url
 
 
 class StreamProxy(QThread):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._log = logging.getLogger(self.__class__.__name__)

@@ -20,12 +20,19 @@ import socket
 import tempfile
 import threading
 import urllib.parse
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any
 
 from gridplayer.params.static import ProxyMode
 from gridplayer.settings import Settings
 from gridplayer.utils.cookies import apply_to_streamlink as apply_cookies
 from gridplayer.utils.cookies import cookies_stamp, has_cookies_for
+
+if TYPE_CHECKING:
+    from requests import Response
+    from streamlink import Streamlink
+
 
 # What anything here calls itself where the user has not said otherwise:
 # a browser, because a bare Python user agent is turned away by enough
@@ -65,7 +72,7 @@ _ORIGINAL_TIMEOUT = "_gp_network_timeout"
 class HTTPStatusError(OSError):
     """A host that answered, and answered no: its HTTP status."""
 
-    def __init__(self, status: int):
+    def __init__(self, status: int) -> None:
         super().__init__(f"HTTP {status}")
 
         self.status = status
@@ -195,7 +202,7 @@ def session_stamp() -> tuple:
     return cookies_stamp(), network_opts()
 
 
-def configure_session(session, opts: NetworkOpts | None = None) -> None:
+def configure_session(session: "Streamlink", opts: NetworkOpts | None = None) -> None:
     """Everything a Streamlink session needs before anything is fetched with it.
 
     Two pages of settings and one session, and every place that makes one
@@ -210,7 +217,7 @@ def configure_session(session, opts: NetworkOpts | None = None) -> None:
     apply_to_streamlink(session, opts)
 
 
-def apply_to_streamlink(session, opts: NetworkOpts | None = None) -> None:
+def apply_to_streamlink(session: "Streamlink", opts: NetworkOpts | None = None) -> None:
     """Give a Streamlink session the network settings, and only those.
 
     Safe to call again on a session that is already running: the headers
@@ -254,7 +261,7 @@ def apply_to_streamlink(session, opts: NetworkOpts | None = None) -> None:
 _session_local = threading.local()
 
 
-def thread_session():
+def thread_session() -> "Streamlink":
     """A streamlink session for each thread fetching, made again when the
     network settings or the cookies have changed since."""
 
@@ -273,7 +280,12 @@ def thread_session():
 
 
 def fetch_capped(
-    session, url: str, limit: int, on_read=None, keep_reading=None, **kwargs
+    session: "Streamlink",
+    url: str,
+    limit: int,
+    on_read: Callable[[int, int | None], object] | None = None,
+    keep_reading: Callable[[bytearray], bool] | None = None,
+    **kwargs: Any,
 ) -> tuple[int, bytes]:
     """Fetch as much of something as is worth looking at, and no more.
 
@@ -356,7 +368,12 @@ def vlc_user_agent() -> str:
     return network_opts().user_agent or DEFAULT_USER_AGENT
 
 
-def _read_capped(response, limit: int, on_read=None, keep_reading=None) -> bytes:
+def _read_capped(
+    response: "Response",
+    limit: int,
+    on_read: Callable[[int, int | None], object] | None = None,
+    keep_reading: Callable[[bytearray], bool] | None = None,
+) -> bytes:
     """As much of a response as was asked for, taken a chunk at a time.
 
     A checkup only ever wants the first slice of what it fetched -- a
@@ -390,7 +407,7 @@ def _read_capped(response, limit: int, on_read=None, keep_reading=None) -> bytes
     return bytes(read)
 
 
-def _expected_bytes(response) -> int | None:
+def _expected_bytes(response: "Response") -> int | None:
     """How large the response says it is, as sent: compressed, where it is
     sent compressed. None where it does not say."""
 
@@ -402,7 +419,7 @@ def _expected_bytes(response) -> int | None:
     return expected if expected > 0 else None
 
 
-def _received_bytes(response, decoded: int) -> int:
+def _received_bytes(response: "Response", decoded: int) -> int:
     """How much of the response has come, as sent, to go with what it said
     it would be: what it was read into is larger, where it came compressed."""
 
@@ -412,13 +429,13 @@ def _received_bytes(response, decoded: int) -> int:
         return decoded
 
 
-def _apply_timeout(session, timeout: int) -> None:
+def _apply_timeout(session: "Streamlink", timeout: int) -> None:
     original = _original(session, _ORIGINAL_TIMEOUT, session.http.timeout)
 
     session.http.timeout = float(timeout) if timeout else original
 
 
-def _apply_user_agent(session, user_agent: str) -> None:
+def _apply_user_agent(session: "Streamlink", user_agent: str) -> None:
     headers = session.http.headers
 
     original = _original(session, _ORIGINAL_USER_AGENT, headers.get("User-Agent"))
@@ -431,7 +448,7 @@ def _apply_user_agent(session, user_agent: str) -> None:
         headers["User-Agent"] = wanted
 
 
-def _original(session, name: str, current):
+def _original(session: object, name: str, current: Any) -> Any:
     """What the session held before this module first wrote to it.
 
     Kept on the session itself, because a setting cleared again has to

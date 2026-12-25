@@ -9,7 +9,7 @@ from gridplayer.models.stream import StreamFragment
 LIVESTREAM_EDGE = 16
 
 
-def m3u8_to_str(hls_playlist: M3U8):
+def m3u8_to_str(hls_playlist: M3U8) -> str:
     # grab only the edge if it's a livestream
     if _is_live_window(hls_playlist):
         segments = hls_playlist.segments[-LIVESTREAM_EDGE:]

@@ -6,7 +6,8 @@ as it was given, down to how it was escaped: it is the viewer's own.
 """
 
 import re
-from urllib.parse import urlsplit, urlunsplit
+from collections.abc import Iterable
+from urllib.parse import SplitResult, urlsplit, urlunsplit
 
 YOUTUBE_HOSTS = frozenset(
     {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"}
@@ -60,7 +61,9 @@ def _twitch_time(seconds: int) -> str:
     return f"{hours:02d}h{minutes:02d}m{seconds:02d}s"
 
 
-def _with_time(parts, time_txt: str, also_drop=frozenset()) -> str:
+def _with_time(
+    parts: SplitResult, time_txt: str, also_drop: Iterable[str] = frozenset()
+) -> str:
     dropped = {"t", *also_drop}
 
     query = [

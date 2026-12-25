@@ -222,14 +222,14 @@ class State:
         write_whole(root / STATE_FILE, data)
 
 
-def _texts(value) -> list[str]:
+def _texts(value: object) -> list[str]:
     if not isinstance(value, list):
         return []
 
     return [v for v in value if isinstance(v, str)]
 
 
-def _records(value) -> dict[str, dict]:
+def _records(value: object) -> dict[str, dict]:
     if not isinstance(value, dict):
         return {}
 
@@ -713,7 +713,9 @@ def compile_folder(folder: Path) -> None:
     compileall.compile_dir(str(folder), quiet=1, workers=1)
 
 
-def _try_again(root: Path, version: str, record: dict, trial) -> str | None:
+def _try_again(
+    root: Path, version: str, record: dict, trial: Callable[[Path], TrialResult] | None
+) -> str | None:
     """The one in use, tried under another GridPlayer or Python, tried
     under this one. One that can't be (asking for more than this one ships,
     or gone) is set aside, one failing its trial marked broken; one whose
@@ -851,7 +853,7 @@ def _newest_version(project: dict, include_nightly: bool) -> str | None:
     return max(versions, key=version_key) if versions else None
 
 
-def _has_wheel(files) -> bool:
+def _has_wheel(files: list[dict] | None) -> bool:
     return any(
         f.get("packagetype") == "bdist_wheel" and not f.get("yanked")
         for f in files or ()
@@ -1082,5 +1084,5 @@ def _modified(path: Path) -> float:
         return 0.0
 
 
-def _text_or_none(value) -> str | None:
+def _text_or_none(value: object) -> str | None:
     return value if isinstance(value, str) and value else None

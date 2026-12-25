@@ -2,26 +2,37 @@ import dataclasses
 import logging
 import time
 from bisect import bisect_right
-from collections.abc import Iterable
+from collections.abc import Callable, Generator, Hashable, Iterable
 from contextlib import contextmanager
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler
 from itertools import accumulate
 from threading import Lock, local
+from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qsl, urlencode, urljoin, urlparse
 from uuid import uuid3, uuid4
 
 from requests import HTTPError, Response
 from streamlink import StreamError
 
-from gridplayer.models.stream import Stream, StreamFragment, StreamOrigin, Streams
+from gridplayer.models.stream import (
+    Stream,
+    StreamFragment,
+    StreamOrigin,
+    Streams,
+    StreamSessionOpts,
+)
 from gridplayer.utils.list_errors import read_error_of
 from gridplayer.utils.local_server import LocalHTTPServer
 from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.stream_proxy.fragments import fragment_stream
 from gridplayer.utils.stream_proxy.session import StreamSession
-from gridplayer.utils.stream_proxy.wrappers import HTTPStreamProxy, StreamReader
+from gridplayer.utils.stream_proxy.wrappers import ServedStream, StreamReader
 from gridplayer.utils.video_errors import ProxyFailure, chain_txt
+
+if TYPE_CHECKING:
+    from gridplayer.utils.url_resolve.static import ResolvedVideo
+
 
 # a signed URL that has run out answers like this, on every request, forever
 EXPIRED_STATUSES = frozenset(
@@ -77,7 +88,12 @@ class RelayFailure:
 
 
 class StreamProxyServer(LocalHTTPServer):
-    def __init__(self, *args, resolve_source=None, **kwargs):
+    def __init__(
+        self,
+        *args: Any,
+        resolve_source: "Callable[..., ResolvedVideo | None] | None" = None,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(*args, **kwargs)
 
         self._log = logging.getLogger(self.__class__.__name__)
@@ -89,7 +105,7 @@ class StreamProxyServer(LocalHTTPServer):
         self._streams: dict[str, Stream] = {}
 
         self._bases_lock = Lock()
-        self._bases: dict[str, tuple[str, str]] = {}
+        self._bases: dict[str, tuple[str, str, str]] = {}
 
         # what each stream a video was handed last could not be fetched for,
         # for the video that failed on it to say why. Not by session: one
@@ -111,11 +127,11 @@ class StreamProxyServer(LocalHTTPServer):
         self._ns_uuid = uuid4()
 
     @property
-    def base_url(self):
+    def base_url(self) -> str:
         address, port = self.server_address
         return f"http://{address}:{port}"
 
-    def generate_id(self, token):
+    def generate_id(self, token: Hashable) -> str:
         return str(uuid3(self._ns_uuid, str(hash(token))))
 
     def add_stream(self, stream: Stream, fragment: str | None = None) -> str:
@@ -163,7 +179,7 @@ class StreamProxyServer(LocalHTTPServer):
             for fragment in fragments
         ]
 
-    def add_base(self, base_url: str, stream_session) -> str:
+    def add_base(self, base_url: str, stream_session: StreamSessionOpts | None) -> str:
         """A URL of ours that anything under `base_url` can be asked for.
 
         DASH names its segments with a template that only the player can
@@ -213,7 +229,7 @@ class StreamProxyServer(LocalHTTPServer):
             "owner": owner,
         }
 
-    def get_session(self, session_id: str) -> StreamSession:
+    def get_session(self, session_id: str) -> StreamSession | None:
         with self._sessions_lock:
             return self._sessions.get(session_id)
 
@@ -222,7 +238,7 @@ class StreamProxyServer(LocalHTTPServer):
             return self._streams.get(stream_id)
 
     @contextmanager
-    def serving(self, query: dict[str, str]):
+    def serving(self, query: dict[str, str]) -> Generator[None]:
         """While a request is served, for what it hands out to be its own."""
 
         self._serving.owner = _owner_of(query)
@@ -298,12 +314,12 @@ class StreamProxyServer(LocalHTTPServer):
 
         return fresh_stream
 
-    def serve_forever(self, *args, **kwargs):
+    def serve_forever(self, *args: Any, **kwargs: Any) -> None:
         self._log.info("Starting stream proxy server")
 
         super().serve_forever(*args, **kwargs)
 
-    def shutdown(self):
+    def shutdown(self) -> None:
         self._log.info("Shutting down stream proxy server")
 
         super().shutdown()
@@ -319,7 +335,7 @@ class StreamProxyServer(LocalHTTPServer):
 
         return {**params, "owner": owner} if owner else params
 
-    def _add_session(self, stream_session) -> str:
+    def _add_session(self, stream_session: StreamSessionOpts | None) -> str:
         session_id = self.generate_id(stream_session)
 
         with self._sessions_lock:
@@ -522,9 +538,11 @@ def _pick_audio_track(stream: Stream, name: str) -> Stream | None:
 
 
 class ProxyRequestHandler(BaseHTTPRequestHandler):
+    server: StreamProxyServer
+
     protocol_version = "HTTP/1.1"
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         self._log = logging.getLogger(self.__class__.__name__)
 
         self._is_response_started = False
@@ -533,11 +551,11 @@ class ProxyRequestHandler(BaseHTTPRequestHandler):
 
         super().__init__(*args, **kwargs)
 
-    def log_message(self, format, *args):
+    def log_message(self, format: str, *args: Any) -> None:
         message = f"{self.address_string()} - {format % args}"
         self._log.debug(message)
 
-    def handle_one_request(self):
+    def handle_one_request(self) -> None:
         self._is_response_started = False
         self._transient_retries = TRANSIENT_RETRIES
         self._is_refresh_allowed = True
@@ -547,7 +565,7 @@ class ProxyRequestHandler(BaseHTTPRequestHandler):
         except (ConnectionResetError, ConnectionAbortedError):
             self.close_connection = True
 
-    def do_GET(self):
+    def do_GET(self) -> None:
         req = self
 
         request_headers = _filter_request_headers(dict(req.headers))
@@ -577,7 +595,12 @@ class ProxyRequestHandler(BaseHTTPRequestHandler):
         with self.server.serving(query):
             self._serve_stream(stream_session, query, request_headers)
 
-    def _serve_stream(self, stream_session, query, request_headers):
+    def _serve_stream(
+        self,
+        stream_session: StreamSession,
+        query: dict[str, str],
+        request_headers: dict[str, str],
+    ) -> None:
         stream_id = query.get("stream_id", "")
 
         while True:
@@ -673,7 +696,7 @@ class ProxyRequestHandler(BaseHTTPRequestHandler):
         self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _relay_stream(
-        self, stream: HTTPStreamProxy, request_headers: dict[str, str]
+        self, stream: ServedStream, request_headers: dict[str, str]
     ) -> RelayFailure | None:
         """Relay a stream, or report why it could not be relayed.
 
@@ -705,7 +728,7 @@ class ProxyRequestHandler(BaseHTTPRequestHandler):
 
     def _safe_relay_response(
         self, response: Response, chunks: Iterable[bytes] | None = None
-    ):
+    ) -> None:
         try:
             self._relay_response(response, chunks)
         except OSError:
@@ -713,7 +736,7 @@ class ProxyRequestHandler(BaseHTTPRequestHandler):
 
     def _relay_response(
         self, response: Response, chunks: Iterable[bytes] | None = None
-    ):
+    ) -> None:
         self.send_response(response.status_code, response.reason)
 
         self._is_response_started = True
@@ -744,7 +767,7 @@ class ProxyRequestHandler(BaseHTTPRequestHandler):
         self.wfile.flush()
 
 
-def _parse_request(path: str):
+def _parse_request(path: str) -> dict[str, str]:
     url = urlparse(path)
     return dict(parse_qsl(url.query))
 
@@ -759,7 +782,7 @@ def _owner_of(query: dict[str, str]) -> str:
     return query.get("owner") or query.get("stream_id") or query.get("url", "")
 
 
-def _filter_request_headers(headers: dict[str, str]):
+def _filter_request_headers(headers: dict[str, str]) -> dict[str, str]:
     filtered_headers = {
         "host",
         "accept",
@@ -771,7 +794,7 @@ def _filter_request_headers(headers: dict[str, str]):
     return {k: v for k, v in headers.items() if k.lower() not in filtered_headers}
 
 
-def _filter_response_headers(headers: dict[str, str]):
+def _filter_response_headers(headers: dict[str, str]) -> dict[str, str]:
     filtered_headers = {
         "server",
         "date",

@@ -25,6 +25,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
@@ -95,7 +96,7 @@ class SiteSubtitleFetcher(QObject):
     # from the fetching thread back to this one
     _done = pyqtSignal(str, object)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._queue: queue.Queue[SubtitleRequest] = queue.Queue()
@@ -168,7 +169,7 @@ class SiteSubtitleFetcher(QObject):
 
             self._done.emit(request.key, path)
 
-    def _on_done(self, key: str, path) -> None:
+    def _on_done(self, key: str, path: Path | None) -> None:
         self._in_flight.discard(key)
 
         if path is None:
@@ -260,7 +261,9 @@ def _renewed(request: SubtitleRequest) -> SiteSubtitle:
     raise SubtitleFetchError("the site has them no longer")
 
 
-def _looked_up_again(page_url: str, headers) -> tuple[SiteSubtitle, ...]:
+def _looked_up_again(
+    page_url: str, headers: dict[str, str] | None
+) -> tuple[SiteSubtitle, ...]:
     """The subtitles the video has, as yt-dlp finds them now: the only
     resolver that lists any, whichever is asked first for the video."""
 
@@ -312,7 +315,7 @@ def in_two_line_blocks(data: bytes) -> bytes:
     return _write_srt(blocks).encode("utf-8")
 
 
-def _is_rolling(cues) -> bool:
+def _is_rolling(cues: list[tuple[float, float, str]]) -> bool:
     overlaps = sum(1 for a, b in itertools.pairwise(cues) if a[1] > b[0])
 
     return len(cues) > 1 and overlaps * 2 >= len(cues) - 1
@@ -340,7 +343,7 @@ def _read_srt(text: str) -> list[tuple[float, float, str]]:
     return sorted(cues, key=lambda cue: cue[0])
 
 
-def _write_srt(cues) -> str:
+def _write_srt(cues: list[tuple[float, float, str]]) -> str:
     return "".join(
         f"{n}\n{_srt_time(start)} --> {_srt_time(end)}\n{text}\n\n"
         for n, (start, end, text) in enumerate(cues, start=1)

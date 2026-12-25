@@ -1,9 +1,11 @@
 import logging
 from functools import cached_property
+from typing import Any
 
 from streamlink import NoPluginError, PluginError, Streamlink
 from streamlink.plugin import Plugin
 from streamlink.stream.hls import HLSStream, MuxedHLSStream
+from streamlink.stream.http import HTTPStream
 
 from gridplayer.models.stream import HashableDict, Stream, Streams, StreamSessionOpts
 from gridplayer.settings import Settings
@@ -19,11 +21,11 @@ from gridplayer.utils.url_resolve.stream_detect import (
 
 class StreamlinkResolver(ResolverBase):
     @property
-    def title(self):
+    def title(self) -> str:
         return self._plugin.get_title() or self.url
 
     @cached_property
-    def is_live(self):
+    def is_live(self) -> bool:
         best_stream = list(self._raw_streams.values())[-1]
 
         if isinstance(best_stream, MuxedHLSStream):
@@ -35,7 +37,7 @@ class StreamlinkResolver(ResolverBase):
         return is_http_live_stream(best_stream.url, self._session)
 
     @property
-    def streams(self):
+    def streams(self) -> Streams:
         video_streams = {
             resolution: self._convert_stream(src_stream=stream, is_live=self.is_live)
             for resolution, stream in self._raw_streams_with_video.items()
@@ -51,7 +53,7 @@ class StreamlinkResolver(ResolverBase):
         return Streams({**video_streams, **audio_only_streams})
 
     @staticmethod
-    def is_able_to_handle(url: str):
+    def is_able_to_handle(url: str) -> bool:
         try:
             return bool(Streamlink().resolve_url(url))
         except NoPluginError:
@@ -79,7 +81,7 @@ class StreamlinkResolver(ResolverBase):
         return plugin_class(self._session, resolved_url)
 
     @property
-    def _stream_types(self):
+    def _stream_types(self) -> list[str]:
         # vimeo's muxed hls streams are a mess, half of them return 404
         if self._plugin.module == "vimeo":
             return ["hls", "http"]
@@ -87,7 +89,7 @@ class StreamlinkResolver(ResolverBase):
         return ["hls", "http", "hls-multi"]
 
     @cached_property
-    def _raw_streams(self):
+    def _raw_streams(self) -> dict[str, HTTPStream | MuxedHLSStream]:
         try:
             streams = self._plugin.streams(stream_types=self._stream_types)
         except PluginError as e:
@@ -106,7 +108,7 @@ class StreamlinkResolver(ResolverBase):
         return streams
 
     @cached_property
-    def _raw_streams_with_video(self):
+    def _raw_streams_with_video(self) -> dict[str, HTTPStream | MuxedHLSStream]:
         return {
             resolution: stream
             for resolution, stream in self._raw_streams.items()
@@ -114,7 +116,7 @@ class StreamlinkResolver(ResolverBase):
         }
 
     @cached_property
-    def _raw_streams_audio_only(self):
+    def _raw_streams_audio_only(self) -> dict[str, HTTPStream | MuxedHLSStream]:
         audio_streams = {
             resolution: stream
             for resolution, stream in self._raw_streams.items()
@@ -126,7 +128,7 @@ class StreamlinkResolver(ResolverBase):
         return audio_streams
 
     @cached_property
-    def _raw_streams_audio_only_muxed(self):
+    def _raw_streams_audio_only_muxed(self) -> dict[str, HTTPStream]:
         muxed_streams = [
             stream
             for stream in self._raw_streams.values()
@@ -145,10 +147,15 @@ class StreamlinkResolver(ResolverBase):
         }
 
     @property
-    def _service_id(self):
+    def _service_id(self) -> str:
         return f"streamlink-{self._plugin.module}"
 
-    def _convert_stream(self, src_stream, is_live: bool, is_audio_only: bool = False):
+    def _convert_stream(
+        self,
+        src_stream: HTTPStream | MuxedHLSStream,
+        is_live: bool,
+        is_audio_only: bool = False,
+    ) -> Stream:
         if isinstance(src_stream, MuxedHLSStream):
             audio_tracks = Streams(
                 {
@@ -189,7 +196,7 @@ class StreamlinkResolver(ResolverBase):
         )
 
 
-def _stream_media(src_stream, attribute: str):
+def _stream_media(src_stream: HTTPStream, attribute: str) -> Any:
     """What the master playlist said about this rendition, if anything.
 
     A substream keeps a reference to the playlist it was listed in, which

@@ -29,8 +29,11 @@ import sqlite3
 import tempfile
 import threading
 import time
+from collections.abc import Generator, Iterable
 from dataclasses import dataclass
+from http.cookiejar import Cookie
 from pathlib import Path
+from typing import Any
 
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
 from gridplayer.params import env
@@ -180,7 +183,7 @@ class BrowserProfile:
     # the profile's folder (Safari: its cookie file)
     path: Path
 
-    def source(self, sites) -> BrowserCookieSource:
+    def source(self, sites: Iterable[str]) -> BrowserCookieSource:
         return BrowserCookieSource(
             browser=self.browser,
             path=str(self.path),
@@ -357,7 +360,7 @@ def read_cookies(browser: str, path: Path) -> CookieJar:
 
 
 @contextlib.contextmanager
-def _with_recent_changes(browser: str, path: Path):
+def _with_recent_changes(browser: str, path: Path) -> Generator[Path]:
     """The profile to read, with what Firefox wrote last taken in.
 
     Firefox keeps a cookie database in WAL mode: what it set lately is in
@@ -454,7 +457,7 @@ def _ask_keyrings_our_way() -> None:
     yt_dlp_programs_in_host_environment()
 
 
-def _keychain_password(browser_keyring_name, logger) -> bytes | None:
+def _keychain_password(browser_keyring_name: str, logger: Any) -> bytes | None:
     """The browser's key out of the user's keychain, None where there's
     none to be had (refused, or no such item): as yt-dlp's own, what it says
     then is what read_cookies knows the failure by (NO_KEY).
@@ -529,7 +532,7 @@ def _generic_password(service: str, account: str) -> bytes | None:
         free(None, data)
 
 
-def _gnome_keyring_password(browser_keyring_name, logger) -> bytes:
+def _gnome_keyring_password(browser_keyring_name: str, logger: Any) -> bytes:
     """The browser's key out of the default keyring, over D-Bus, b"" where
     there's none to be had: as yt-dlp's own, what it says then is what
     read_cookies knows the failure by (NO_KEY)."""
@@ -561,7 +564,7 @@ def _secret_labelled(label: str) -> bytes | None:
 
     with open_dbus_connection(bus="SESSION") as connection:
 
-        def ask(message):
+        def ask(message: Any) -> Any:
             return unwrap_msg(connection.send_and_get_reply(message))
 
         service = DBusAddress(
@@ -672,7 +675,7 @@ def read_again_on_start() -> None:
     held = contextlib.ExitStack()
     held.enter_context(cookies.held_for_reading())
 
-    def work():
+    def work() -> None:
         with held, interface_first():
             _read_again_quietly(source)
 
@@ -716,7 +719,7 @@ def _read_again_on_lost_login() -> bool:
         return is_read
 
 
-def _read_again_quietly(source) -> bool:
+def _read_again_quietly(source: BrowserCookieSource) -> bool:
     try:
         read_again(source)
     except BrowserCookiesError as e:
@@ -749,7 +752,7 @@ class _Logger:
     None of it is a cookie: paths, counts and why a cookie couldn't be read.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._said = []
 
     @property
@@ -764,30 +767,30 @@ class _Logger:
     def has_said(self, text: str) -> bool:
         return any(text in message for message in self._said)
 
-    def debug(self, message):
+    def debug(self, message: str) -> None:
         _log.debug(message)
 
-    def info(self, message):
+    def info(self, message: str) -> None:
         self._keep(message)
 
-    def warning(self, message, only_once=False):
+    def warning(self, message: str, only_once: bool = False) -> None:
         self._keep(message)
 
-    def error(self, message, *, is_error=True):
+    def error(self, message: str, *, is_error: bool = True) -> None:
         self._keep(message)
 
-    def stdout(self, message):
+    def stdout(self, message: str) -> None:
         _log.debug(message)
 
-    def stderr(self, message):
+    def stderr(self, message: str) -> None:
         _log.debug(message)
 
-    def _keep(self, message):
+    def _keep(self, message: str) -> None:
         self._said.append(message)
         _log.debug(message)
 
 
-def _tidied(cookie):
+def _tidied(cookie: Cookie) -> Cookie:
     """A cookie as the jar keeps it: a whole second for its expiry (Firefox
     gives a fraction now), none for a session cookie."""
 
@@ -963,7 +966,9 @@ def _safari_profiles() -> list[BrowserProfile]:
     return [BrowserProfile(SAFARI, "Safari", home / SAFARI_COOKIES[0])]
 
 
-def _titled(browser, title, profiles) -> list[BrowserProfile]:
+def _titled(
+    browser: str, title: str, profiles: list[tuple[str, Path]]
+) -> list[BrowserProfile]:
     if len(profiles) == 1:
         return [BrowserProfile(browser, title, profiles[0][1])]
 
@@ -1039,14 +1044,14 @@ def _subfolders(folder: Path) -> list[Path]:
         return []
 
 
-def _is_dir(entry) -> bool:
+def _is_dir(entry: os.DirEntry[str]) -> bool:
     try:
         return entry.is_dir(follow_symlinks=False)
     except OSError:
         return False
 
 
-def _newest(paths) -> Path | None:
+def _newest(paths: Iterable[Path]) -> Path | None:
     stamped = []
 
     for path in paths:
@@ -1098,7 +1103,7 @@ def _locked_away_text() -> str:
     )
 
 
-def failed_text(error) -> str:
+def failed_text(error: object) -> str:
     #: ERROR is the reason, in English, as "database disk image is malformed"
     return translate(
         "SettingsDialog - Cookies", "Couldn't read the browser's cookies: {ERROR}"

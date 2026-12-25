@@ -9,6 +9,7 @@ the host directly, without the cookies the manifest itself needed.
 
 import logging
 import xml.etree.ElementTree as ET
+from collections.abc import Callable
 from types import MappingProxyType
 from urllib.parse import urljoin, urlsplit
 
@@ -34,7 +35,9 @@ URL_ATTRIBUTES = MappingProxyType(
 _log = logging.getLogger(__name__)
 
 
-def rewrite_manifest(manifest: str, manifest_url: str, proxify) -> str:
+def rewrite_manifest(
+    manifest: str, manifest_url: str, proxify: Callable[[str], str]
+) -> str:
     """Hand back the manifest with every URL in it pointing at the proxy.
 
     `proxify` is given an absolute URL to serve as a base and answers
@@ -54,7 +57,9 @@ def rewrite_manifest(manifest: str, manifest_url: str, proxify) -> str:
     return ET.tostring(root, encoding="unicode", xml_declaration=True)
 
 
-def _rewrite_element(element, base: str, proxify) -> None:
+def _rewrite_element(
+    element: ET.Element, base: str, proxify: Callable[[str], str]
+) -> None:
     """Rewrite one element of the manifest, then everything under it."""
 
     for attribute in URL_ATTRIBUTES.get(_tag_of(element), ()):
@@ -68,7 +73,9 @@ def _rewrite_element(element, base: str, proxify) -> None:
         _rewrite_element(child, base, proxify)
 
 
-def _rewrite_bases(element, base: str, proxify) -> str:
+def _rewrite_bases(
+    element: ET.Element, base: str, proxify: Callable[[str], str]
+) -> str:
     """Point this level's bases at the proxy, and say what they resolve to.
 
     Several of them are alternatives for the same content, so they all
@@ -89,7 +96,9 @@ def _rewrite_bases(element, base: str, proxify) -> str:
     return resolved
 
 
-def _rewrite_attribute(element, attribute: str, proxify) -> None:
+def _rewrite_attribute(
+    element: ET.Element, attribute: str, proxify: Callable[[str], str]
+) -> None:
     url = element.get(attribute)
 
     if url is None or not _is_absolute(url):
@@ -98,7 +107,7 @@ def _rewrite_attribute(element, attribute: str, proxify) -> None:
     element.set(attribute, _proxify_template(url, proxify))
 
 
-def _proxify_template(template: str, proxify) -> str:
+def _proxify_template(template: str, proxify: Callable[[str], str]) -> str:
     """Replace the part of a template that is a URL, keeping the rest.
 
     What the player fills in is its business, so the proxy takes only the
@@ -122,7 +131,9 @@ def _split_at_placeholder(template: str) -> tuple[str, str]:
     return template[: cut + 1], template[cut + 1 :]
 
 
-def _adopt_manifest_base(root, base: str, proxify) -> None:
+def _adopt_manifest_base(
+    root: ET.Element, base: str, proxify: Callable[[str], str]
+) -> None:
     """Give a manifest with no base of its own the one it was fetched from.
 
     Without a BaseURL the player resolves against the URL the manifest
@@ -138,7 +149,7 @@ def _adopt_manifest_base(root, base: str, proxify) -> None:
     root.insert(_where_a_base_goes(root), base_url)
 
 
-def _where_a_base_goes(root) -> int:
+def _where_a_base_goes(root: ET.Element) -> int:
     """After the program information, which the schema puts first."""
 
     for position, child in enumerate(root):
@@ -148,7 +159,7 @@ def _where_a_base_goes(root) -> int:
     return len(root)
 
 
-def _drop_locations(root) -> None:
+def _drop_locations(root: ET.Element) -> None:
     """Take away the manifest's offer of somewhere else to be fetched from.
 
     A player that takes the offer would ask the host for the updates,
@@ -178,7 +189,7 @@ def _is_absolute(url: str) -> bool:
     return bool(split.scheme or split.netloc)
 
 
-def _tag_of(element) -> str:
+def _tag_of(element: ET.Element) -> str:
     """The element's name without the namespace it is spelled in."""
 
     tag = element.tag

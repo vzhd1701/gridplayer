@@ -20,6 +20,7 @@ import threading
 import time
 import urllib.request
 from collections import Counter
+from collections.abc import Callable, Generator, Iterable, Iterator
 from dataclasses import dataclass
 from functools import lru_cache
 from http.cookiejar import (
@@ -29,9 +30,14 @@ from http.cookiejar import (
     MozillaCookieJar,
 )
 from pathlib import Path
+from typing import IO, TYPE_CHECKING, Any
 
 from gridplayer.params.app_dir import get_app_data_dir
 from gridplayer.settings import Settings
+
+if TYPE_CHECKING:
+    from streamlink import Streamlink
+
 
 COOKIE_FILE_NAME = "cookies.txt"
 
@@ -108,7 +114,7 @@ class RewindingBuffer(io.StringIO):
     for any buffer handed to a YoutubeDL as its cookiefile.
     """
 
-    def truncate(self, size=None):
+    def truncate(self, size: int | None = None) -> int:
         if size == 0:
             self.seek(0)
 
@@ -183,7 +189,7 @@ class CookieJar(MozillaCookieJar):
         with os.fdopen(opened, "w", encoding="utf-8") as jar_file:
             self._write_to(jar_file)
 
-    def _write_to(self, jar_file) -> None:
+    def _write_to(self, jar_file: IO[str]) -> None:
         jar_file.write(NETSCAPE_HEADER)
 
         for cookie in self:
@@ -193,7 +199,7 @@ class CookieJar(MozillaCookieJar):
 class CookieStore:
     """The jar on disk, and the only thing allowed to write to it."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path) -> None:
         self._path = path
         self._lock = threading.RLock()
         self._jar = None
@@ -269,7 +275,7 @@ class CookieStore:
         with self._lock:
             self._write(jar)
 
-    def replace_sites(self, jar, sites) -> None:
+    def replace_sites(self, jar: Iterable[Cookie] | None, sites: Iterable[str]) -> None:
         """Put this jar in place of what is stored for these sites, the rest
         left as it is: a cookie the browser no longer has goes too."""
 
@@ -335,7 +341,7 @@ def cookie_store() -> CookieStore:
     return _STORE
 
 
-def jar_or_none(jar) -> CookieJar | None:
+def jar_or_none(jar: CookieJar | None) -> CookieJar | None:
     """An empty jar and no jar at all come to the same thing."""
 
     return jar if jar is not None and len(jar) else None
@@ -363,7 +369,7 @@ def has_cookies_for(url: str) -> bool:
 
 
 @lru_cache(maxsize=CACHED_COOKIE_ANSWERS)
-def _has_cookies_for(stamp, url: str) -> bool:
+def _has_cookies_for(stamp: object, url: str) -> bool:
     """Whether a jar in this state would send anything to this URL.
 
     The stamp is what the answer is good for rather than anything this
@@ -383,7 +389,7 @@ def _has_cookies_for(stamp, url: str) -> bool:
     return request.get_header("Cookie") is not None
 
 
-def apply_to_streamlink(session) -> None:
+def apply_to_streamlink(session: "Streamlink") -> None:
     """Give a Streamlink session the stored cookies, and only those.
 
     What the session held is cleared first, so applying this again once
@@ -426,7 +432,7 @@ def cookies_stamp() -> tuple | None:
 
 
 @contextlib.contextmanager
-def ytdl_cookies():
+def ytdl_cookies() -> Generator[dict[str, Any]]:
     """Cookie options for a YoutubeDL, keeping what it refreshes.
 
     yt-dlp saves its jar back on close, so it is handed a buffer rather than
@@ -459,7 +465,7 @@ def ytdl_cookies():
 
 
 @contextlib.contextmanager
-def held_for_reading():
+def held_for_reading() -> Generator[None]:
     """While the cookies are being taken from the browser again, yt-dlp
     waits for them, READ_WAIT_S at most: a video opened as the app starts
     is opened with the fresh ones."""
@@ -472,7 +478,7 @@ def held_for_reading():
         _reads_done.set()
 
 
-def on_login_lost(handler) -> None:
+def on_login_lost(handler: Callable[[], object]) -> None:
     """Call handler when YouTube's login goes from the cookies handed to
     yt-dlp: the browser rotated them, and the copy here is no longer
     good. It calls note_login_renewed if it got fresh ones (see
@@ -512,7 +518,7 @@ def _login_lost() -> None:
         _log.exception("Could not take the cookies again")
 
 
-def _has_youtube_login(cookies) -> bool:
+def _has_youtube_login(cookies: Iterable[Cookie] | None) -> bool:
     # what yt-dlp itself goes by: YouTube clears it from rotated cookies
     return any(
         cookie.name == YOUTUBE_LOGIN_COOKIE and is_of_site(cookie.domain, YOUTUBE_SITE)
@@ -520,7 +526,9 @@ def _has_youtube_login(cookies) -> bool:
     )
 
 
-def domain_summary(jar, now: float | None = None) -> list[DomainRow]:
+def domain_summary(
+    jar: Iterable[Cookie] | None, now: float | None = None
+) -> list[DomainRow]:
     """The jar as one row per host, in an order that keeps kin together.
 
     Sorting on the labels backwards puts google.com next to
@@ -563,7 +571,7 @@ def parse_cookies(text: str) -> CookieJar:
     return jar
 
 
-def same_cookies(jar, other) -> bool:
+def same_cookies(jar: Iterable[Cookie] | None, other: Iterable[Cookie] | None) -> bool:
     """Whether two jars hold the same cookies, values and all.
 
     Saving is skipped when they do, so that closing the settings dialog
@@ -573,7 +581,9 @@ def same_cookies(jar, other) -> bool:
     return _fingerprint(jar) == _fingerprint(other)
 
 
-def merged_with(jar, incoming) -> CookieJar:
+def merged_with(
+    jar: Iterable[Cookie] | None, incoming: Iterable[Cookie] | None
+) -> CookieJar:
     """Add one jar to another, so several sites can be built up over time."""
 
     merged = CookieJar()
@@ -587,7 +597,7 @@ def merged_with(jar, incoming) -> CookieJar:
     return merged
 
 
-def without_domains(jar, domains) -> CookieJar:
+def without_domains(jar: Iterable[Cookie] | None, domains: Iterable[str]) -> CookieJar:
     """The jar with these hosts taken out of it."""
 
     unwanted = set(domains)
@@ -600,20 +610,24 @@ def without_domains(jar, domains) -> CookieJar:
     return kept
 
 
-def of_sites(jar, sites) -> CookieJar:
+def of_sites(jar: Iterable[Cookie] | None, sites: Iterable[str]) -> CookieJar:
     """Only the cookies of these sites, as "google.com": the site and every
     host under it."""
 
     return _filtered(jar, sites, keep_of_sites=True)
 
 
-def without_sites(jar, sites) -> CookieJar:
+def without_sites(jar: Iterable[Cookie] | None, sites: Iterable[str]) -> CookieJar:
     """The jar with these sites taken out of it, every host under them too."""
 
     return _filtered(jar, sites, keep_of_sites=False)
 
 
-def replaced_sites(jar, sites, incoming) -> CookieJar:
+def replaced_sites(
+    jar: Iterable[Cookie] | None,
+    sites: Iterable[str],
+    incoming: Iterable[Cookie] | None,
+) -> CookieJar:
     """The jar with what it has of these sites replaced by incoming: a
     cookie incoming lacks goes too."""
 
@@ -657,7 +671,7 @@ def _is_address(host: str) -> bool:
     return True
 
 
-def site_counts(jar) -> list[tuple[str, int]]:
+def site_counts(jar: Iterable[Cookie] | None) -> list[tuple[str, int]]:
     """How many cookies each site has, by site."""
 
     # the site worked out once a host, not once a cookie
@@ -674,7 +688,9 @@ def _is_second_level(label: str) -> bool:
     return label in {"co", "com", "net", "org", "gov", "edu", "ac", "ne", "or", "go"}
 
 
-def _filtered(jar, sites, keep_of_sites: bool) -> CookieJar:
+def _filtered(
+    jar: Iterable[Cookie] | None, sites: Iterable[str], keep_of_sites: bool
+) -> CookieJar:
     sites = tuple(sites)
     kept = CookieJar()
 
@@ -716,7 +732,7 @@ def _cookies_from_dump(dumped: str) -> tuple:
     return tuple(jar)
 
 
-def _refresh_cookie(cookie, incoming: dict) -> bool:
+def _refresh_cookie(cookie: Cookie, incoming: dict) -> bool:
     """Bring one cookie up to date, saying whether that changed anything."""
 
     fresh = incoming.get(_cookie_key(cookie))
@@ -772,7 +788,7 @@ def _parse_json(text: str) -> CookieJar:
     return jar
 
 
-def _cookie_from_mapping(entry) -> Cookie | None:
+def _cookie_from_mapping(entry: object) -> Cookie | None:
     """One cookie out of what a browser extension exports, where it has one."""
 
     if not isinstance(entry, dict):
@@ -807,7 +823,7 @@ def _cookie_from_mapping(entry) -> Cookie | None:
     )
 
 
-def _expiry_of(entry) -> int | None:
+def _expiry_of(entry: dict) -> int | None:
     for key in EXPIRY_KEYS:
         with contextlib.suppress(TypeError, ValueError):
             if entry.get(key):
@@ -816,7 +832,7 @@ def _expiry_of(entry) -> int | None:
     return None
 
 
-def _domain_row(domain: str, cookies, now: float) -> DomainRow:
+def _domain_row(domain: str, cookies: list[Cookie], now: float) -> DomainRow:
     """Sum up one host's cookies by when the good ones run out.
 
     Only the ones still standing are counted. A browser export routinely
@@ -846,11 +862,11 @@ def _domain_sort_key(domain: str) -> tuple:
     return tuple(reversed(domain.lstrip(".").split(".")))
 
 
-def _fingerprint(jar) -> set:
+def _fingerprint(jar: Iterable[Cookie] | None) -> set:
     return {(*_cookie_key(c), c.value, c.expires) for c in jar or ()}
 
 
-def _usable_lines(text: str):
+def _usable_lines(text: str) -> Iterator[str]:
     """The lines of a cookie file that stand a chance of parsing.
 
     The stdlib parser gives up on the whole file at the first line it
@@ -882,7 +898,7 @@ def _is_usable_line(line: str) -> bool:
     return not expires or bool(EXPIRY_PATTERN.fullmatch(expires))
 
 
-def _netscape_line(cookie) -> str:
+def _netscape_line(cookie: Cookie) -> str:
     """One cookie as the seven tab-separated fields the format asks for."""
 
     domain = cookie.domain
@@ -910,15 +926,15 @@ def _netscape_line(cookie) -> str:
     return "\t".join(fields) + "\n"
 
 
-def _true_or_false(flag) -> str:
+def _true_or_false(flag: bool) -> str:
     return "TRUE" if flag else "FALSE"
 
 
-def _cookie_key(cookie) -> tuple:
+def _cookie_key(cookie: Cookie) -> tuple:
     return cookie.domain, cookie.path, cookie.name
 
 
-def _domains(cookies) -> set:
+def _domains(cookies: Iterable[Cookie]) -> set:
     return {cookie.domain for cookie in cookies}
 
 
