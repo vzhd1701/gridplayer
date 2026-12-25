@@ -147,7 +147,8 @@ class ResolverPattern(BaseModel):
 class ResolverPatterns(RootModel):
     root: list[ResolverPattern]
 
-    def __iter__(self) -> Iterator[ResolverPattern]:
+    # a setting's own way through its items, not a model's through its fields
+    def __iter__(self) -> Iterator[ResolverPattern]:  # ty: ignore[incompatible-method-override]
         return iter(self.root)
 
     def __getitem__(self, item: int) -> ResolverPattern:

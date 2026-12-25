@@ -69,7 +69,7 @@ def segments_at(
 
     for mark in marks:
         if mark.kind == SeekMarkKind.SEGMENT:
-            if mark.time_ms <= time_ms < mark.end_ms:
+            if mark.end_ms is not None and mark.time_ms <= time_ms < mark.end_ms:
                 found.append(mark)
 
         elif mark.kind == SeekMarkKind.HIGHLIGHT:

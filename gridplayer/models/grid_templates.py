@@ -24,7 +24,8 @@ class OwnGridTemplates(RootModel):
 
     root: tuple[OwnGridTemplate, ...] = ()
 
-    def __iter__(self) -> Iterator[OwnGridTemplate]:
+    # a setting's own way through its items, not a model's through its fields
+    def __iter__(self) -> Iterator[OwnGridTemplate]:  # ty: ignore[incompatible-method-override]
         return iter(self.root)
 
     def __len__(self) -> int:

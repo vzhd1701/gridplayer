@@ -333,9 +333,9 @@ class SubtitleControl(VideoBlockPart):
                 quick.append(picked)
 
         selection = self._block.video_params.subtitle_selection
-        picked = self.picked_translation and self._site_offer(selection)
+        picked = self._site_offer(selection) if self.picked_translation else None
 
-        if picked and picked not in quick:
+        if picked is not None and picked not in quick:
             quick.append(picked)
 
         return quick

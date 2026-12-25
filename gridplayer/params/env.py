@@ -59,7 +59,12 @@ QT_PLATFORM: str | None = None
 # picked from the settings, not given: changing them can call for another
 IS_QT_PLATFORM_PICKED = False
 
-PYINSTALLER_LIB_ROOT = Path(sys._MEIPASS) if IS_PYINSTALLER else Path.cwd()
+PYINSTALLER_LIB_ROOT = (
+    # PyInstaller's own, there only in an app it made
+    Path(sys._MEIPASS)  # ty: ignore[missing-attribute]
+    if IS_PYINSTALLER
+    else Path.cwd()
+)
 
 
 def _resolve_resources_dir() -> Path:

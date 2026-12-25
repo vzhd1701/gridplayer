@@ -470,12 +470,10 @@ def _pick_stream(streams: Streams, stream: Stream) -> Stream | None:
 def _pick_same_half(streams: Streams, stream: Stream) -> Stream | None:
     origin = stream.origin
 
-    quality = streams.by_quality(origin.quality)
-
-    if quality is None:
+    if not streams:
         return None
 
-    _, fresh_stream = quality
+    _, fresh_stream = streams.by_quality(origin.quality)
 
     if origin.audio_track is not None:
         return _pick_audio_track(fresh_stream, origin.audio_track)
@@ -518,9 +516,9 @@ def _pick_audio_track(stream: Stream, name: str) -> Stream | None:
     if name in stream.audio_tracks:
         return stream.audio_tracks[name]
 
-    best_audio = stream.audio_tracks.best
+    _, best_audio = stream.audio_tracks.best
 
-    return best_audio[1] if best_audio else None
+    return best_audio
 
 
 class ProxyRequestHandler(BaseHTTPRequestHandler):

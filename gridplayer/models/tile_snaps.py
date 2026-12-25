@@ -14,7 +14,8 @@ class TileSnaps(RootModel):
     def __contains__(self, snap: TileSnap) -> bool:
         return snap in self.root
 
-    def __iter__(self) -> Iterator[TileSnap]:
+    # a setting's own way through its items, not a model's through its fields
+    def __iter__(self) -> Iterator[TileSnap]:  # ty: ignore[incompatible-method-override]
         # those on, as a settings form takes them (see FlagsField)
         return iter(self.root)
 

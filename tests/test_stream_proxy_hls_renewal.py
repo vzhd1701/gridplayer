@@ -20,7 +20,11 @@ from gridplayer.models.stream import (
     Streams,
     StreamSessionOpts,
 )
-from gridplayer.utils.stream_proxy.server import ProxyRequestHandler, StreamProxyServer
+from gridplayer.utils.stream_proxy.server import (
+    ProxyRequestHandler,
+    StreamProxyServer,
+    _pick_stream,
+)
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 
 SESSION = StreamSessionOpts(service="test", session_headers=HashableDict({}))
@@ -287,3 +291,11 @@ def test_a_stream_renewed_meanwhile_is_not_resolved_again(upstream, proxy, resol
     assert renewed is proxy.get_stream(stream_id)
     assert renewed.fragments[0].url.endswith("/new/0.ts")
     assert resolved == [PAGE_URL]
+
+
+def test_a_page_that_gives_nothing_any_more_renews_nothing():
+    stream = Stream(
+        url="http://a", protocol="http", origin=StreamOrigin("page", "best")
+    )
+
+    assert _pick_stream(Streams(), stream) is None

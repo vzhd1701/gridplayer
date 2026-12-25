@@ -14,7 +14,8 @@ class OverlayParts(RootModel):
     def __contains__(self, part: OverlayPart) -> bool:
         return part in self.root
 
-    def __iter__(self) -> Iterator[OverlayPart]:
+    # a setting's own way through its items, not a model's through its fields
+    def __iter__(self) -> Iterator[OverlayPart]:  # ty: ignore[incompatible-method-override]
         # those on, as a settings form takes them (see FlagsField)
         return iter(self.root)
 

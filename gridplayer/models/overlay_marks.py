@@ -14,7 +14,8 @@ class OverlayMarks(RootModel):
     def __contains__(self, mark: OverlayMark) -> bool:
         return mark in self.root
 
-    def __iter__(self) -> Iterator[OverlayMark]:
+    # a setting's own way through its items, not a model's through its fields
+    def __iter__(self) -> Iterator[OverlayMark]:  # ty: ignore[incompatible-method-override]
         # those on, as a settings form takes them (see FlagsField)
         return iter(self.root)
 

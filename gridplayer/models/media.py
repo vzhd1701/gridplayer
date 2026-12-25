@@ -214,13 +214,13 @@ class Media:
 
     @property
     def cur_video_track(self) -> VideoTrack | None:
-        if self.cur_video_track_id in NO_TRACK:
+        if self.cur_video_track_id is None or self.cur_video_track_id == DISABLED_TRACK:
             return None
         return self.video_tracks[self.cur_video_track_id]
 
     @property
     def cur_audio_track(self) -> AudioTrack | None:
-        if self.cur_audio_track_id in NO_TRACK:
+        if self.cur_audio_track_id is None or self.cur_audio_track_id == DISABLED_TRACK:
             return None
         return self.audio_tracks[self.cur_audio_track_id]
 

@@ -13,7 +13,8 @@ class KeymapOverrides(RootModel):
 
     root: dict[str, list[str]] = {}
 
-    def __iter__(self) -> Iterator[str]:
+    # a setting's own way through its items, not a model's through its fields
+    def __iter__(self) -> Iterator[str]:  # ty: ignore[incompatible-method-override]
         return iter(self.root)
 
     def __getitem__(self, item: str) -> list[str]:

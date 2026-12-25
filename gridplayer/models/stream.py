@@ -147,6 +147,9 @@ class Stream:
         renewed.
         """
 
+        if not self.audio_tracks:
+            raise ValueError("No separate audio tracks")
+
         name, audio_track = self.audio_tracks.best
 
         if self.origin is not None:
@@ -212,17 +215,19 @@ class Streams:
 
     @property
     def best(self) -> tuple[str, Stream]:
-        if self.video_streams:
-            return list(self.video_streams.items())[-1]
+        """Raises LookupError where there are no streams at all, as worst does."""
 
-        return self.best_audio_only
+        if not self.streams:
+            raise LookupError("No streams to pick from")
+
+        return list((self.video_streams or self.streams).items())[-1]
 
     @property
     def worst(self) -> tuple[str, Stream]:
-        if self.video_streams:
-            return next(iter(self.video_streams.items()))
+        if not self.streams:
+            raise LookupError("No streams to pick from")
 
-        return self.worst_audio_only
+        return next(iter((self.video_streams or self.streams).items()))
 
     @property
     def languages(self) -> tuple[str, ...]:
@@ -327,8 +332,8 @@ class Streams:
             "worst_audio_only": self.worst_audio_only,
         }
 
-        if standard_quality_map.get(quality):
-            return standard_quality_map[quality]
+        if standard := standard_quality_map.get(quality):
+            return standard
 
         if self.streams.get(quality):
             return quality, self.streams[quality]

@@ -119,3 +119,22 @@ def test_a_stored_choice_is_still_understood_after_it_stopped_being_offered(
     quality, _ = streams.by_quality(wanted)
 
     assert quality == expected
+
+
+def test_a_ladder_with_nothing_in_it_says_so():
+    empty = Streams()
+
+    for pick in (
+        lambda: empty.best,
+        lambda: empty.worst,
+        lambda: empty.fit_to_height(480),
+        lambda: empty.by_quality("best"),
+    ):
+        with pytest.raises(LookupError, match="No streams"):
+            pick()
+
+
+def test_the_best_of_sound_alone_is_the_last_of_it():
+    ladder = _streams("low", "high", audio_only=("low", "high"))
+
+    assert (ladder.best[0], ladder.worst[0]) == ("high", "low")

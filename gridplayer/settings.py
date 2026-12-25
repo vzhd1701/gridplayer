@@ -765,7 +765,7 @@ class _Settings(SettingReader):
                 f" but value is of type {type(setting_value)}"
             )
 
-        if issubclass(setting_type, RecentList):
+        if isinstance(setting_value, RecentList):
             self._save_list(setting_name, setting_value)
             return
 
