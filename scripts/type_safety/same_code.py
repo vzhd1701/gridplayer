@@ -113,7 +113,11 @@ def _statements(tree: ast.Module) -> Iterator[Statement]:
 def _without_types(code: str) -> ast.Module:
     tree = ast.parse(code)
     # told of apart; one anywhere else is code as any other
-    tree.body = [node for node in tree.body if not _is_import(node)]
+    tree.body = [
+        node
+        for node in tree.body
+        if not _is_import(node) and not _is_only_for_types(node)
+    ]
 
     return ast.fix_missing_locations(_WithoutTypes().visit(tree))
 
@@ -125,12 +129,26 @@ def _is_import(node: ast.stmt) -> TypeGuard[ast.Import | ast.ImportFrom]:
     return isinstance(node, ast.Import)
 
 
+def _is_only_for_types(node: ast.stmt) -> bool:
+    """A type variable, or a protocol that nothing asks about as the app runs."""
+
+    if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
+        return ast.unparse(node.value.func) in {"TypeVar", "ParamSpec"}
+    return (
+        isinstance(node, ast.ClassDef)
+        and [ast.unparse(base) for base in node.bases] == ["Protocol"]
+        and not node.decorator_list
+    )
+
+
 class _WithoutTypes(ast.NodeTransformer):
     def visit_arg(self, node: ast.arg) -> ast.arg:
         node.annotation = None
         return node
 
-    def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.FunctionDef:
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.FunctionDef | None:
+        if [ast.unparse(one) for one in node.decorator_list] == ["overload"]:
+            return None
         node.returns = None
         self.generic_visit(node)
         return node

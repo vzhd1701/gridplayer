@@ -175,6 +175,15 @@ class Cell:
                 "import os\n",
                 "import os\nif TYPE_CHECKING:\n    from a import B\n",
             ),
+            ("class Cell:\n", 'T = TypeVar("T")\nclass Cell:\n'),
+            (
+                "class Cell:\n",
+                "class Named(Protocol):\n    def name(self): ...\nclass Cell:\n",
+            ),
+            (
+                "    def place",
+                "    @overload\n    def place(self, x: int) -> int: ...\n    def place",
+            ),
         ],
     )
     def test_only_types(self, was, now):
@@ -192,6 +201,12 @@ class Cell:
             ("        return found\n", "", "no longer has return found"),
             ("return found\n", "return found\n        stop()\n", "line 17"),
             ("import os\n", "from __future__ import annotations\n", "line 1"),
+            # one the app can ask about
+            (
+                "class Cell:\n",
+                "@runtime_checkable\nclass Named(Protocol): ...\nclass Cell:\n",
+                "line 9",
+            ),
             # what runs where types aren't checked
             ("slow = 1", "slow = 2", "line 6"),
             # imported as a module is, or no longer
