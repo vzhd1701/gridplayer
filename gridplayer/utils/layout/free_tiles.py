@@ -1862,17 +1862,21 @@ class TileDrag:
         """Sized to any shape, the edges held snapped to where the tile is
         its video's shape, if near enough: by a corner, across first."""
 
+        shape = self.video_shape
+        if not shape:
+            return Rect(left, top, right, bottom)
+
         side_x, side_y = self.handle
         width, height = right - left, bottom - top
 
-        if side_x and abs(width - height * self.video_shape) <= SNAP_REACH:
-            width = height * self.video_shape
+        if side_x and abs(width - height * shape) <= SNAP_REACH:
+            width = height * shape
             if side_x < 0:
                 left = right - width
             else:
                 right = left + width
-        elif side_y and abs(height - width / self.video_shape) <= SNAP_REACH:
-            height = width / self.video_shape
+        elif side_y and abs(height - width / shape) <= SNAP_REACH:
+            height = width / shape
             if side_y < 0:
                 top = bottom - height
             else:

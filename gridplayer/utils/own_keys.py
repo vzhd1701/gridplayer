@@ -27,7 +27,11 @@ def claims_own_key(event: QEvent, is_own: Callable[[QKeyEvent], bool]) -> bool:
     """Whether the event asks for a key that is its own, now claimed: the
     player's shortcut on it doesn't fire, the key comes as a key press."""
 
-    if event.type() == QEvent.Type.ShortcutOverride and is_own(event):
+    if (
+        isinstance(event, QKeyEvent)
+        and event.type() == QEvent.Type.ShortcutOverride
+        and is_own(event)
+    ):
         event.accept()
         return True
     return False

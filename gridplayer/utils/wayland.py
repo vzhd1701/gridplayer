@@ -2,7 +2,7 @@ import logging
 import os
 
 from PyQt6 import sip
-from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
+from PyQt6.QtCore import QChildEvent, QEvent, QObject, Qt, QTimer
 from PyQt6.QtGui import QColor, QGuiApplication, QPainter, QPaintEvent, QWindow
 from PyQt6.QtWidgets import QApplication, QWidget
 
@@ -102,7 +102,7 @@ class _HeaderLines(QObject):
         elif kind == QEvent.Type.ZOrderChange:
             _raise_line_over(_parent_window(watched), watched)
 
-        elif kind == QEvent.Type.ChildAdded:
+        elif isinstance(event, QChildEvent) and kind == QEvent.Type.ChildAdded:
             _raise_line_over(watched, event.child())
 
         return False
@@ -125,8 +125,8 @@ def draw_header_lines(app: QApplication) -> None:
     if compositor_draws_frames():
         return
 
-    app._header_lines = _HeaderLines(app)
-    app.installEventFilter(app._header_lines)
+    # kept by the app, its parent
+    app.installEventFilter(_HeaderLines(app))
 
 
 def _parent_window(widget: QObject | None) -> QWidget | None:
@@ -166,7 +166,9 @@ def _place_header_line(window: QWidget) -> None:
         return
 
     if line is None:
-        line = window._header_line = _HeaderLine(window)
+        # kept on the window, for _header_line to find
+        line = _HeaderLine(window)
+        window._header_line = line  # ty: ignore[missing-attribute]
 
     line.setGeometry(0, 0, window.width(), 1)
     line.show()

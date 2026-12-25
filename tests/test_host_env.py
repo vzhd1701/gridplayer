@@ -4,6 +4,7 @@ taken back while inside, ours after, and every URL opened that way."""
 import os
 
 import pytest
+from PyQt6 import sip
 from PyQt6.QtCore import QUrl
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QApplication
@@ -98,7 +99,7 @@ def test_urls_opened_in_the_system_s_environment(apprun, monkeypatch):
         assert qt_open(QUrl("file:///tmp"))
     finally:
         host_env._unset_handlers()
-        del app._host_opener
+        sip.delete(app.findChild(host_env._HostOpener))
 
     assert seen == [("https://example.com", None), ("file:///tmp", None)]
     assert os.environ["LD_LIBRARY_PATH"] == "/app/usr/lib"
@@ -110,4 +111,4 @@ def test_no_handler_outside_the_appimage(monkeypatch):
 
     host_env.open_urls_in_host_environment(app)
 
-    assert not hasattr(app, "_host_opener")
+    assert app.findChild(host_env._HostOpener) is None

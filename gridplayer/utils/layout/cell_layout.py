@@ -108,7 +108,8 @@ class CellLayout(QLayout):
     # --- QLayout ---
 
     def addItem(self, item: QLayoutItem | None) -> None:
-        self._items.append(item)
+        if item is not None:
+            self._items.append(item)
 
     def count(self) -> int:
         return len(self._items)

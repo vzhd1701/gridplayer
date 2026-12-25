@@ -800,7 +800,7 @@ def arrange_giving(
     boxes, tried_cache = arranged_around(given)
     if boxes is None:
         return None
-    if cache is not None:
+    if cache is not None and tried_cache is not None:
         cache.plan = tried_cache.plan
     return boxes, given, scales
 

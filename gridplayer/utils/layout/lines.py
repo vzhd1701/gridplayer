@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from enum import Enum, auto
 from typing import NamedTuple, Protocol
 
-from gridplayer.utils.layout.boxes import Box, Weights, line_edges
+from gridplayer.utils.layout.boxes import Box, LineSet, Weights, line_edges
 
 # a cell is never made narrower or shorter than this by a line moved, in
 # pixels, unless the cells next to the line have not that much between them
@@ -55,10 +55,6 @@ class Target(NamedTuple):
     side: int = 0
 
 
-# the name of a set of lines: "cols", "rows", or a row's own by its index
-LineSet = str | int
-
-
 class GridLines:
     """The lines between the cells of a grid laid out in an area, as they
     are and as they can be moved.
@@ -97,7 +93,8 @@ class GridLines:
         if set(range(self._counts[self._across])) <= set(self.own):
             # every row's are its own: the grid has none along them
             del self._counts[self._along]
-        self._counts.update(self.own)
+        for row, places in self.own.items():
+            self._counts[row] = places
 
         self._edges = self._edges_for(weights)
 
@@ -124,7 +121,7 @@ class GridLines:
         weights = self._weights
         for name in ("cols", "rows"):
             if name in self._edges:
-                weights = weights._replace(**{name: _shares(self._edges[name])})
+                weights = weights.with_set(name, _shares(self._edges[name]))
         for row in self.own:
             weights = weights.with_line(row, _shares(self._edges[row]))
         return weights
@@ -149,10 +146,11 @@ class GridLines:
         or of the row whose own it is."""
 
         name = self._set_of(line)
+        even: tuple[float, ...] = ()
         if line.own is not None:
             count = self._counts[name]
-            return self.weights().with_line(name, (1 / count,) * count)
-        return self.weights()._replace(**{name: ()})
+            even = (1 / count,) * count
+        return self.weights().with_set(name, even)
 
     def position(self, line: Line, weights: Weights | None = None) -> int:
         """Where the line is, in pixels from the area's left (top), as the
@@ -214,9 +212,7 @@ class GridLines:
         low, high = self._room(line)
         edges[line.index + 1] = min(max(position / self._size(line), low), high)
 
-        if line.own is not None:
-            return self.weights().with_line(name, _shares(edges))
-        return self.weights()._replace(**{name: _shares(edges)})
+        return self.weights().with_set(name, _shares(edges))
 
     def snaps(self, line: Line) -> list[Target]:
         """Where the line snaps to: where a video next to it just fits its

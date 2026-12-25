@@ -20,6 +20,7 @@ functions = [
     ("IOPSGetProvidingPowerSourceType", b"@@"),
 ]
 
+# puts them here by name, which a type checker cannot see
 objc.loadBundleFunctions(IOKit, globals(), functions)
 
 
@@ -37,7 +38,7 @@ def assertNoIdleSleep(
 
     if not reason:
         reason = "Some reason"
-    errcode, assertID = IOPMAssertionCreateWithName(  # noqa: F821
+    errcode, assertID = IOPMAssertionCreateWithName(  # noqa: F821  # ty: ignore[unresolved-reference]
         assertion_type, kIOPMAssertionLevelOn, reason, None
     )
     if errcode:
@@ -48,4 +49,4 @@ def assertNoIdleSleep(
 def removeNoIdleSleepAssertion(assertion_id: int | None) -> None:
     """Uses IOKit functions to remove a "no idle sleep" assertion."""
     if assertion_id:
-        IOPMAssertionRelease(assertion_id)  # noqa: F821
+        IOPMAssertionRelease(assertion_id)  # noqa: F821  # ty: ignore[unresolved-reference]

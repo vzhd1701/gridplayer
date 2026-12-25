@@ -68,8 +68,10 @@ def yt_dlp_programs_in_host_environment() -> None:
         fix(environ)
         _set(host_values(), environ)
 
-    fix_for_host.is_for_host = True
-    Popen._fix_pyinstaller_issues = staticmethod(fix_for_host)
+    # marked as ours, and put in the place of yt-dlp's own
+    fix_for_host.is_for_host = True  # ty: ignore[missing-attribute]
+    ours = staticmethod(fix_for_host)
+    Popen._fix_pyinstaller_issues = ours  # ty: ignore[invalid-assignment]
 
 
 @contextmanager
@@ -127,5 +129,5 @@ def open_urls_in_host_environment(app: QApplication) -> None:
     if not host_values():
         return
 
-    app._host_opener = _HostOpener(app)
-    _set_handlers(app._host_opener)
+    # kept by the app, its parent
+    _set_handlers(_HostOpener(app))

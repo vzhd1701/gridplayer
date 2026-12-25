@@ -40,7 +40,7 @@ class InstanceProcess(CommandLoop, ABC):
         self.is_dead = Value("i", 0)
 
         self._log_queue = None
-        self._log_level = None
+        self._log_level = logging.NOTSET
 
         # process variables
         self._players = {}

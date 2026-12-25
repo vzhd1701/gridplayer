@@ -131,7 +131,7 @@ class _PortalSink(QObject):
         _portal_is_silent = False
 
         watcher = self.parent()
-        if watcher is None:
+        if not isinstance(watcher, LinuxThemeWatcher):
             return
 
         if namespace == _PORTAL_NS and key == _PORTAL_KEY:

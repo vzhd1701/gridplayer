@@ -34,7 +34,10 @@ def log_environment() -> None:
         f"Qt platform: {env.QT_PLATFORM}" if env.QT_PLATFORM else "",
         f"MP Start method: {multiprocessing.get_start_method()}",
         f"is_pyinstaller_frozen: {env.IS_PYINSTALLER}",
-        f"_MEIPASS: {sys._MEIPASS}" if env.IS_PYINSTALLER else "",
+        # PyInstaller's own, there only in an app it made
+        f"_MEIPASS: {sys._MEIPASS}"  # ty: ignore[missing-attribute]
+        if env.IS_PYINSTALLER
+        else "",
         f"is_flatpak: {env.IS_FLATPAK}",
         f"is_snap: {env.IS_SNAP}",
         f"is_appimage: {env.IS_APPIMAGE}",

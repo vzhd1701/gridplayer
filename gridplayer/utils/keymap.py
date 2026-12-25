@@ -7,7 +7,7 @@ from enum import Enum, auto
 from typing import Self
 
 from PyQt6.QtCore import QEvent, Qt
-from PyQt6.QtGui import QKeyEvent, QKeySequence, QWheelEvent
+from PyQt6.QtGui import QKeyEvent, QKeySequence, QMouseEvent, QWheelEvent
 
 
 class WheelDirection(Enum):
@@ -204,7 +204,7 @@ class MouseButtonSequence:
     @classmethod
     def from_event(cls, event: QEvent) -> Self:
         # Press (capture UI) and Release (video actions) both map to Click
-        if event.type() in (
+        if isinstance(event, QMouseEvent) and event.type() in (
             QEvent.Type.MouseButtonPress,
             QEvent.Type.MouseButtonRelease,
         ):
@@ -215,7 +215,10 @@ class MouseButtonSequence:
                 modifiers=event.modifiers(),
             )
 
-        if event.type() == QEvent.Type.MouseButtonDblClick:
+        if (
+            isinstance(event, QMouseEvent)
+            and event.type() == QEvent.Type.MouseButtonDblClick
+        ):
             return cls._convert_button(
                 button=event.button(),
                 is_double=True,
@@ -223,7 +226,7 @@ class MouseButtonSequence:
                 modifiers=event.modifiers(),
             )
 
-        if isinstance(event, QWheelEvent) or event.type() == QEvent.Type.Wheel:
+        if isinstance(event, QWheelEvent):
             delta = event.angleDelta()
             if delta.y() > 0:
                 wheel_direction = WheelDirection.UP

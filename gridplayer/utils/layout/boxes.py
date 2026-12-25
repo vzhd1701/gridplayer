@@ -22,6 +22,10 @@ class Box(NamedTuple):
 FULL_BOX = Box(0.0, 0.0, 1.0, 1.0)
 
 
+# the name of a set of lines: "cols", "rows", or a row's own by its index
+LineSet = str | int
+
+
 class Weights(NamedTuple):
     """How much of the area's width each column takes, and of its height
     each row, the lines between them moved by hand (see GridLines).
@@ -56,6 +60,15 @@ class Weights(NamedTuple):
         while lines and not lines[-1]:
             lines.pop()
         return self._replace(lines=tuple(lines))
+
+    def with_set(self, name: LineSet, weights: tuple[float, ...]) -> Weights:
+        """These, with one set of lines' own set."""
+
+        if isinstance(name, int):
+            return self.with_line(name, weights)
+        if name == "cols":
+            return self._replace(cols=weights)
+        return self._replace(rows=weights)
 
 
 EVEN = Weights()

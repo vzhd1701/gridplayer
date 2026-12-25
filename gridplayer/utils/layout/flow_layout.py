@@ -461,7 +461,7 @@ class FlowLayout:
 
         linked = weights._replace(lines=())
         if full:
-            linked = linked._replace(**{field: tuple(total / full for total in totals)})
+            linked = linked.with_set(field, tuple(total / full for total in totals))
         if rest and self.is_fit:
             linked = linked.with_line(full, weights.line_weights(full, rest, ()))
         return linked

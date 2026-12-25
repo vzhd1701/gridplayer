@@ -1,7 +1,7 @@
 import contextlib
 import random
 from collections.abc import Callable, Iterable
-from typing import NamedTuple
+from typing import NamedTuple, cast
 
 from PyQt6 import sip
 from PyQt6.QtCore import QPoint, QRect, pyqtSignal
@@ -112,7 +112,8 @@ class GridManager(ManagerBase):
         self._add_anchor = None
         self._reloading = False
 
-        self._grid = CellLayout(self.parent())
+        # the player, which is a widget
+        self._grid = CellLayout(cast(QWidget, self.parent()))
         self._grid.laid_out.connect(self._stack_tiles)
         self._grid.laid_out.connect(self._forget_cell_steps)
         # the videos one over another as the tiles were the last time, and

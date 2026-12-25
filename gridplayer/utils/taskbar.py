@@ -26,6 +26,7 @@ from PyQt6.QtGui import QGuiApplication, QWindow
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.params import env
+from gridplayer.utils.qt import window_of
 
 _log = logging.getLogger(__name__)
 
@@ -101,7 +102,7 @@ def _set_hidden_windows(widget: QWidget, is_hidden: bool) -> None:
     global _owner
 
     hwnd = int(widget.winId())
-    window = widget.windowHandle()
+    window = window_of(widget)
 
     if is_hidden and _owner is None:
         _owner = QWindow()
@@ -323,12 +324,13 @@ def _read_x11_wm_name() -> str:
         check = read(
             x11.XDefaultRootWindow(dpy), b"_NET_SUPPORTING_WM_CHECK", _XA_WINDOW
         )
-        if not check:
+        if not isinstance(check, int) or not check:
             return ""
 
         utf8 = x11.XInternAtom(dpy, b"UTF8_STRING", 0)
 
-        return read(check, b"_NET_WM_NAME", utf8) or ""
+        name = read(check, b"_NET_WM_NAME", utf8)
+        return name if isinstance(name, str) else ""
     finally:
         x11.XCloseDisplay(dpy)
 

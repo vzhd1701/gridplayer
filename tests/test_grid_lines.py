@@ -168,6 +168,14 @@ def test_columns_first_unlinked_columns_have_their_own():
     assert dict(layout.boxes(weights))["A"] == Box(0, 0, 0.5, 0.5)
 
 
+def test_one_set_of_lines_set_by_its_name():
+    weights = Weights(cols=(0.5, 0.5), rows=(0.2, 0.8))
+
+    assert weights.with_set("cols", (0.3, 0.7)) == Weights((0.3, 0.7), (0.2, 0.8))
+    assert weights.with_set("rows", ()) == Weights((0.5, 0.5), ())
+    assert weights.with_set(1, (0.4, 0.6)) == weights.with_line(1, (0.4, 0.6))
+
+
 def test_linked_again_where_the_rows_are_on_average():
     layout = FlowLayout(ids=list("ABCDEFG"), size=3, is_fit=True, is_linked=False)
     weights = (

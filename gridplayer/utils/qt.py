@@ -3,7 +3,7 @@ from collections.abc import Callable, Iterable
 from typing import TypeVar
 
 from PyQt6.QtCore import QCoreApplication, QLocale, QObject, Qt, QTimer, pyqtBoundSignal
-from PyQt6.QtGui import QGuiApplication, QScreen
+from PyQt6.QtGui import QGuiApplication, QScreen, QWindow
 from PyQt6.QtWidgets import QApplication, QWidget
 
 # what a screen saying nothing of its refresh, or too little, is taken to do
@@ -37,8 +37,27 @@ CAPTION_AS_BACKGROUND = "caption_as_background"
 AnyWidget = TypeVar("AnyWidget", bound=QWidget)
 
 
-class QABC(type(QObject), ABCMeta):
+# ty takes QObject's own meta class for plain `type`
+class QABC(type(QObject), ABCMeta):  # ty: ignore[inconsistent-mro]
     """Meta for abstract classes derived from QObject"""
+
+
+def running_app() -> QApplication:
+    """The app, once it has been made."""
+
+    app = QApplication.instance()
+    if isinstance(app, QApplication):
+        return app
+    raise RuntimeError("The app has not been made yet")
+
+
+def window_of(widget: QWidget) -> QWindow:
+    """The system's window of a widget that has one: created, or shown."""
+
+    window = widget.windowHandle()
+    if window is None:
+        raise RuntimeError(f"{type(widget).__name__} has no window of its own yet")
+    return window
 
 
 def is_modal_open() -> bool:
@@ -77,7 +96,7 @@ def detach_modal_dialog(dialog: QWidget) -> None:
     # make every other child of the dialog's parent native too.
     dialog.create()
 
-    window = dialog.windowHandle()
+    window = window_of(dialog)
     window.setProperty(XCB_WM_WINDOW_TYPE, XCB_WM_WINDOW_TYPE_NORMAL)
 
     flags = window.flags()

@@ -11,6 +11,7 @@ buttons go by that.
 from __future__ import annotations
 
 import ctypes
+import functools
 from ctypes import wintypes
 
 from PyQt6.QtCore import QEvent, QObject, Qt
@@ -32,8 +33,6 @@ _DWMSBT_NONE = 1
 # the kinds of window with a title bar, unless frameless
 _TITLED = frozenset({Qt.WindowType.Window, Qt.WindowType.Dialog, Qt.WindowType.Tool})
 
-_dwmapi = None
-
 
 def _is_windows_11() -> bool:
     return env.IS_WINDOWS_11
@@ -43,23 +42,22 @@ def _colorref(color: QColor) -> int:
     return int(color.red()) | (int(color.green()) << 8) | (int(color.blue()) << 16)
 
 
-def _load_dwmapi() -> None:
-    global _dwmapi
-    if _dwmapi is not None:
-        return
-    _dwmapi = ctypes.WinDLL("dwmapi", use_last_error=True)
-    _dwmapi.DwmSetWindowAttribute.argtypes = [
+@functools.cache
+def _load_dwmapi() -> ctypes.WinDLL:
+    dwmapi = ctypes.WinDLL("dwmapi", use_last_error=True)
+    dwmapi.DwmSetWindowAttribute.argtypes = [
         wintypes.HWND,
         ctypes.c_uint,
         ctypes.c_void_p,
         ctypes.c_uint,
     ]
-    _dwmapi.DwmSetWindowAttribute.restype = ctypes.c_long
+    dwmapi.DwmSetWindowAttribute.restype = ctypes.c_long
+    return dwmapi
 
 
 def _dwm_set(hwnd: wintypes.HWND, attribute: int, value: int) -> None:
     data = ctypes.c_int(value)
-    _dwmapi.DwmSetWindowAttribute(
+    _load_dwmapi().DwmSetWindowAttribute(
         hwnd, attribute, ctypes.byref(data), ctypes.sizeof(data)
     )
 
@@ -96,7 +94,6 @@ def apply_native_background(widget: QWidget, *, create: bool = True) -> None:
     if not create and widget.windowHandle() is None:
         return
 
-    _load_dwmapi()
     hwnd = wintypes.HWND(int(widget.winId()))
     _dwm_set(hwnd, _DWMWA_SYSTEMBACKDROP_TYPE, _DWMSBT_NONE)
     caption = _caption_color(widget)
@@ -131,5 +128,5 @@ def color_title_bars(app: QApplication) -> None:
     if QGuiApplication.platformName() != "windows" or not _is_windows_11():
         return
 
-    app._title_bars = _TitleBars(app)
-    app.installEventFilter(app._title_bars)
+    # kept by the app, its parent
+    app.installEventFilter(_TitleBars(app))

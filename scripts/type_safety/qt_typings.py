@@ -8,7 +8,8 @@ where it never is, and in places the class it means is wrong. Put right here:
 * Qt's events and painters are always there for the methods it calls with them;
 * `typing.Self` is the class it stands in, as Qt never gives one of a subclass
   made in Python: `QWidget(parent)` would ask for a parent of the class made;
-* a signal can be declared without naming its arguments.
+* a signal can be declared without naming its arguments;
+* what is written wrong in MISTAKES is as it says there.
 
 Nothing is changed in what runs, so a wrong line hides a None that the app then
 meets: a name goes into ALWAYS_THERE only where Qt's documentation or source
@@ -80,6 +81,34 @@ POINTERS = {
 
 SIGNAL_ARGUMENTS = "arguments: collections.abc.Sequence[str])"
 
+# by file: what is wrong, and what goes in its place wherever it is
+MISTAKES = {
+    "QtCore.pyi": {
+        # it is put over a class, which it gives back
+        "def pyqtClassInfo(a0: str | None, a1: str | None, /) -> None": (
+            "def pyqtClassInfo[C](a0: str | None, a1: str | None, /)"
+            " -> collections.abc.Callable[[type[C]], type[C]]"
+        ),
+    },
+    "sip.pyi": {
+        # an address, and an object of the class asked for
+        "def unwrapinstance(obj: simplewrapper) -> None": (
+            "def unwrapinstance(obj: simplewrapper) -> int"
+        ),
+        "def wrapinstance(addr: int, type: wrappertype) -> simplewrapper": (
+            "def wrapinstance[C](addr: int, type: type[C]) -> C"
+        ),
+    },
+}
+# the system's own message is always there, and the answer to it is a number
+for _name in ("QtCore.pyi", "QtGui.pyi", "QtWidgets.pyi"):
+    MISTAKES.setdefault(_name, {}).update(
+        {
+            "message: PyQt6.sip.voidptr | None": "message: PyQt6.sip.voidptr",
+            "tuple[bool, PyQt6.sip.voidptr]": "tuple[bool, PyQt6.sip.voidptr | int]",
+        }
+    )
+
 # the line, from and to where in it, and what goes there
 Edit = tuple[int, int, int, str]
 
@@ -126,7 +155,7 @@ def mended(files: dict[str, str]) -> dict[str, str]:
             for path, function in _methods(tree)
             for edit in _edits_of(path, function, pointers, used)
         ]
-        result[name] = _edited(files[name], edits)
+        result[name] = _without_mistakes(name, _edited(files[name], edits))
 
     listed = {(name, one) for name, those in ALWAYS_THERE.items() for one in those}
     if unused := listed - used:
@@ -140,6 +169,15 @@ def mended(files: dict[str, str]) -> dict[str, str]:
     )
 
     return result
+
+
+def _without_mistakes(name: str, text: str) -> str:
+    for wrong, right in MISTAKES.get(name, {}).items():
+        if wrong not in text:
+            raise SystemExit(f"PyQt6 no longer says in {name}: {wrong}")
+        text = text.replace(wrong, right)
+
+    return text
 
 
 def _with_subclasses(names: set[str], trees: Iterable[ast.Module]) -> set[str]:

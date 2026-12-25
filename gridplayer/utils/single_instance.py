@@ -11,7 +11,7 @@ from gridplayer.params import env
 
 if env.IS_WINDOWS:
     S_NAME, S_TYPE = r"\\.\pipe\gridplayer-fileopen", "AF_PIPE"
-elif env.IS_FLATPAK:
+elif env.FLATPAK_RUNTIME_DIR is not None:
     S_NAME, S_TYPE = (
         str(env.FLATPAK_RUNTIME_DIR / "gridplayer-fileopen.socket"),
         "AF_UNIX",

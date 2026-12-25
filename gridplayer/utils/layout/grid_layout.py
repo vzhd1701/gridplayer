@@ -355,12 +355,13 @@ class GridLayout:
         it near square: a cell made bigger grows as far as there is room."""
 
         first = self.stepped(video_id, rows, cols)
-        if first is None:
+        span = self.span_of(video_id)
+        if first is None or span is None:
             return []
 
         spans = [first]
         if rows and cols:
-            rowspan, colspan = self.span_of(video_id)
+            rowspan, colspan = span
             by_rows = self.stepped(video_id, rows, 0)
             by_cols = self.stepped(video_id, 0, cols)
             ways = (by_cols, by_rows) if colspan <= rowspan else (by_rows, by_cols)
@@ -588,6 +589,8 @@ class GridLayout:
         and nothing changed, where none of them can be."""
 
         big = self._find_cell(video_id)
+        if big is None:
+            return False
         rowspan, colspan = big.rowspan, big.colspan
 
         beside = self._occupied_map().get((row, col))
@@ -648,6 +651,8 @@ class GridLayout:
             return False
 
         big, beside = self._find_cell(drop.big.video_id), self._find_cell(drop.beside)
+        if big is None or beside is None:
+            return False
         return {
             Direction.UP: beside.row >= big.row + big.rowspan,
             Direction.DOWN: beside.row + beside.rowspan <= big.row,

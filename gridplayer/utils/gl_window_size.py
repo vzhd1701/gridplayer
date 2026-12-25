@@ -326,7 +326,9 @@ def set_up_gl_window(widget: QWidget) -> None:
     """This window, drawn with GL from now on: see above. Set up once."""
 
     if getattr(widget, "_gl_window_paints", None) is None:
-        widget._gl_window_paints = _GLWindowPaints(widget, _qt_flush())
+        # kept on the window, to be asked for by the window alone
+        paints = _GLWindowPaints(widget, _qt_flush())
+        widget._gl_window_paints = paints  # ty: ignore[missing-attribute]
 
 
 def repaint_now(widget: QWidget) -> None:

@@ -24,6 +24,8 @@ from PyQt6.QtCore import QAbstractNativeEventFilter, QByteArray, QRect, QSize, Q
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import QWidget
 
+from gridplayer.utils.qt import running_app
+
 _WM_DPICHANGED_AFTERPARENT = 0x02E3
 # where a MSG has its message, after the window's handle
 _MSG_MESSAGE_AT = wintypes.MSG.message.offset
@@ -75,18 +77,21 @@ class _ChildDpiFilter(QAbstractNativeEventFilter):
             == _WM_DPICHANGED_AFTERPARENT
             and bytes(eventType) == b"windows_generic_MSG"
         ):
-            self._note(wintypes.MSG.from_address(address).hWnd)
+            hwnd = wintypes.MSG.from_address(address).hWnd
+            if hwnd:
+                self._note(hwnd)
         # PyQt requires (filter, result)
         return False, 0
 
     def _note(self, hwnd: int) -> None:
         child = QWidget.find(sip.voidptr(hwnd))
         root = QWidget.find(sip.voidptr(_user32.GetAncestor(hwnd, _GA_ROOT)))
-        if child is None or root is None or root.windowHandle() is None:
+        window = root.windowHandle() if root is not None else None
+        if child is None or window is None:
             return
 
         # the window has its new screen by now; the child not yet
-        ratio = root.windowHandle().devicePixelRatio()
+        ratio = window.devicePixelRatio()
         place = child.geometry()
         if not is_laid_out_for(_native_size(hwnd), place, ratio):
             return
@@ -114,10 +119,10 @@ class _ChildDpiFilter(QAbstractNativeEventFilter):
         # outermost first: each one laid out may place those inside it anew
         for child, place, parent_size in noted:
             # one laid out may have done away with those inside it
-            if sip.isdeleted(child) or child.parentWidget() is None:
+            parent = None if sip.isdeleted(child) else child.parentWidget()
+            if parent is None:
                 continue
 
-            parent = child.parentWidget()
             layout = parent.layout()
 
             if layout is not None and layout.indexOf(child) >= 0:
@@ -150,4 +155,4 @@ def scale_children_once() -> None:
         return
 
     _FILTER.append(_ChildDpiFilter())
-    QGuiApplication.instance().installNativeEventFilter(_FILTER[-1])
+    running_app().installNativeEventFilter(_FILTER[-1])

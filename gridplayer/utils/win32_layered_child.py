@@ -16,6 +16,7 @@ import ctypes
 import functools
 import logging
 import struct
+from collections.abc import Callable
 from ctypes import wintypes
 
 _log = logging.getLogger(__name__)
@@ -54,7 +55,7 @@ _user32.GetWindowLongPtrW.restype = ctypes.c_ssize_t
 _user32.GetWindowLongPtrW.argtypes = (wintypes.HWND, ctypes.c_int)
 
 # Windows' own, called on from ours
-_original = None
+_original: Callable[..., int] | None = None
 
 
 def _is_child(hwnd: int) -> bool:
@@ -62,6 +63,10 @@ def _is_child(hwnd: int) -> bool:
 
 
 def _update(hwnd: int, info: "ctypes._Pointer[_UpdateInfo]") -> int:
+    if _original is None:
+        # not put in the table yet: never called
+        return 0
+
     if info and _is_child(hwnd):
         staying = _UpdateInfo.from_buffer_copy(info.contents)
         staying.pptDst = None

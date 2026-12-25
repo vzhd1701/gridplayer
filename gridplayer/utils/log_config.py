@@ -63,6 +63,7 @@ class QtLogHandler:
         context: QtCore.QMessageLogContext,
         message: str | None,
     ) -> None:
+        message = message or ""
         if is_qt_log_ignored(message):
             return
 
@@ -86,7 +87,21 @@ def config_log(
     max_log_size: int | None = None,
     max_log_backups: int | None = None,
 ) -> None:
-    config: dict[str, Any] = {
+    # Sends all log messages to a file
+    to_file: dict[str, object] = {
+        "class": "logging.FileHandler",
+        "level": "DEBUG",
+        "formatter": "my_formatter",
+        "filename": str(log_path),
+        "encoding": "utf8",
+    }
+
+    if max_log_size is not None and max_log_backups is not None:
+        to_file["class"] = "logging.handlers.RotatingFileHandler"
+        to_file["maxBytes"] = max_log_size
+        to_file["backupCount"] = max_log_backups
+
+    config: dict[str, object] = {
         "version": 1,
         # a module's logger made as it was imported, before this, logs too
         "disable_existing_loggers": False,
@@ -105,14 +120,7 @@ def config_log(
                 "formatter": "my_formatter",
                 "stream": sys.__stderr__,
             },
-            "file": {
-                # Sends all log messages to a file
-                "class": "logging.FileHandler",
-                "level": "DEBUG",
-                "formatter": "my_formatter",
-                "filename": str(log_path),
-                "encoding": "utf8",
-            },
+            "file": to_file,
         },
         "root": {
             # In general, this should be kept at 'NOTSET'.
@@ -121,11 +129,6 @@ def config_log(
             "handlers": ["console_stderr", "file"],
         },
     }
-
-    if max_log_size is not None and max_log_backups is not None:
-        config["handlers"]["file"]["class"] = "logging.handlers.RotatingFileHandler"
-        config["handlers"]["file"]["maxBytes"] = max_log_size
-        config["handlers"]["file"]["backupCount"] = max_log_backups
 
     dictConfig(config)
 

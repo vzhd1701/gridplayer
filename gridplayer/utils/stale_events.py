@@ -71,6 +71,8 @@ from PyQt6.QtWidgets import (
     QGraphicsSceneWheelEvent,
 )
 
+from gridplayer.utils.qt import running_app
+
 _T = QEvent.Type
 
 # The kind of object PyQt makes for an event of each type, of those it
@@ -182,7 +184,8 @@ def filter_first(app: QApplication, event_filter: QObject) -> None:
     It is one asked of every event already: one more filter in Python asked
     of each would make the Settings window open a sixth slower."""
 
-    app._first_event_filter = event_filter
+    # kept for filter_app_events, for as long as the app is there
+    app._first_event_filter = event_filter  # ty: ignore[missing-attribute]
     app.installEventFilter(event_filter)
 
 
@@ -190,7 +193,7 @@ def filter_app_events(event_filter: QObject) -> None:
     """An event filter for the whole app, put in once it is running. Qt asks
     the one put in last first: the first filter is put in again after it."""
 
-    app = QApplication.instance()
+    app = running_app()
     app.installEventFilter(event_filter)
 
     first = getattr(app, "_first_event_filter", None)

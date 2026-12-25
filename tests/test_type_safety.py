@@ -69,6 +69,12 @@ class TestSettingTypes:
 
 
 class TestQtTypings:
+    @pytest.fixture(autouse=True)
+    def _no_mistakes(self, monkeypatch):
+        """None looked for: the files here are made up."""
+
+        monkeypatch.setattr(qt_typings, "MISTAKES", {})
+
     def test_made_from_the_pyqt6_installed(self):
         """They are made on each machine, so not on every one: CI has none."""
 
@@ -111,6 +117,23 @@ class TestQtTypings:
         monkeypatch.setattr(qt_typings, "ALWAYS_THERE", {"QObject": ("gone",)})
 
         with pytest.raises(SystemExit, match="gone"):
+            qt_typings.mended({"QtCore.pyi": CORE})
+
+    def test_what_is_written_wrong_is_put_right(self, monkeypatch):
+        mistakes = {"QtCore.pyi": {"class QObject: ...": "class QObject(int): ..."}}
+        monkeypatch.setattr(qt_typings, "ALWAYS_THERE", {})
+        monkeypatch.setattr(qt_typings, "MISTAKES", mistakes)
+
+        made = qt_typings.mended({"QtCore.pyi": CORE})["QtCore.pyi"]
+
+        assert "class QObject(int): ..." in made
+
+    def test_a_mistake_no_longer_there_is_told_of(self, monkeypatch):
+        mistakes = {"QtCore.pyi": {"class QGone: ...": "class QHere: ..."}}
+        monkeypatch.setattr(qt_typings, "ALWAYS_THERE", {})
+        monkeypatch.setattr(qt_typings, "MISTAKES", mistakes)
+
+        with pytest.raises(SystemExit, match="QGone"):
             qt_typings.mended({"QtCore.pyi": CORE})
 
     def test_those_there_are_kept_if_it_fails(self, monkeypatch, tmp_path):

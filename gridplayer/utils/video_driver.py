@@ -136,8 +136,12 @@ def session_video_driver(driver: VideoDriver) -> VideoDriver:
         return driver
 
     stand_in = _stand_in_driver(picked)
+    stand_in_lib = lib_of_driver(stand_in)
 
-    return driver if lib_problem(lib_of_driver(stand_in)) else stand_in
+    if stand_in_lib is not None and lib_problem(stand_in_lib) is not None:
+        return driver
+
+    return stand_in
 
 
 def is_mpv_gl_output(output: MpvOutput, picked: VideoDriver) -> bool:
