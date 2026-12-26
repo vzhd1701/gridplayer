@@ -18,9 +18,11 @@ being there.
 import logging
 import re
 import threading
+from collections.abc import Iterable, Iterator
 from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
+from types import ModuleType
 
 from gridplayer.params import env
 
@@ -70,7 +72,7 @@ class Abilities:
     has_zimg: bool = True
     gpu_contexts: frozenset[str] = frozenset()
 
-    def has_filters(self, names) -> bool:
+    def has_filters(self, names: Iterable[str]) -> bool:
         return not self.filters or set(names) <= self.filters
 
     def draws_into_windows(self) -> bool:
@@ -97,7 +99,7 @@ def known() -> Abilities | None:
     return _known
 
 
-def ask(mpv_module) -> Abilities:
+def ask(mpv_module: ModuleType) -> Abilities:
     global _known
 
     with _asking:
@@ -107,11 +109,11 @@ def ask(mpv_module) -> Abilities:
     return _known
 
 
-def _ask(mpv_module) -> Abilities:
+def _ask(mpv_module: ModuleType) -> Abilities:
     listed: list[str] = []
     is_over = threading.Event()
 
-    def on_log(_level, _component, message):
+    def on_log(_level: str, _component: str, message: str) -> None:
         if message.startswith(_END_MARK):
             is_over.set()
         else:
@@ -166,7 +168,7 @@ def _ask(mpv_module) -> Abilities:
     return Abilities(filters, demuxers, has_zimg, gpu_contexts)
 
 
-def _names_under(heading: str | tuple[str, ...], lines: list[str]):
+def _names_under(heading: str | tuple[str, ...], lines: list[str]) -> Iterator[str]:
     """The names under each time a heading mpv printed, up to the first line
     that isn't one: after the filters, mpv's own lavfi options."""
 

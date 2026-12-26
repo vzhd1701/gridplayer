@@ -14,12 +14,14 @@ import re
 import threading
 import time
 from collections import defaultdict
+from collections.abc import Callable, Iterable
 from contextlib import suppress
 from ctypes import c_ulonglong
 from fractions import Fraction
 from functools import cache, partial
 from pathlib import Path
-from typing import NamedTuple
+from types import ModuleType
+from typing import Any, NamedTuple
 
 from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QImage
@@ -359,7 +361,7 @@ def _clear_old_effects_shaders(folder: Path) -> None:
                 path.unlink()
 
 
-def _screenshot_image(result) -> QImage | None:
+def _screenshot_image(result: Any) -> QImage | None:
     """screenshot-raw's picture, its own copy, as mpv gives it: blue, green, red and
     a byte left out, which is Qt's RGB32 on a little endian CPU."""
 
@@ -476,11 +478,11 @@ class _BuiltInScripts:
     asking one it lacks would stop it starting. Read once, from an mpv started
     for it, as nothing can be asked before one has."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._lock = threading.Lock()
         self._options: dict[str, bool] | None = None
 
-    def off(self, mpv_module) -> dict[str, bool]:
+    def off(self, mpv_module: ModuleType) -> dict[str, bool]:
         with self._lock:
             if self._options is None:
                 self._options = self._read(mpv_module)
@@ -488,7 +490,7 @@ class _BuiltInScripts:
             return self._options
 
     @staticmethod
-    def _read(mpv_module) -> dict[str, bool]:
+    def _read(mpv_module: ModuleType) -> dict[str, bool]:
         try:
             reader = mpv_module.MPV(vo="null", ao="null", load_scripts=False)
         # what a libmpv that won't take what it's asked can raise
@@ -525,15 +527,15 @@ class _AudioDevices:
     rest fell silent, and nothing else on the machine could connect either.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._read_at = None
+        self._read_at: float | None = None
         self._devices: tuple[AudioDevice, ...] = ()
         # mpv never came back with them: not asked again, there'd be a thread
         # stuck for each time
         self._is_stuck = False
 
-    def read(self, mpv_module) -> tuple[AudioDevice, ...]:
+    def read(self, mpv_module: ModuleType) -> tuple[AudioDevice, ...]:
         with self._lock:
             if self._is_stuck:
                 return ()
@@ -552,12 +554,12 @@ class _AudioDevices:
 
             return self._devices
 
-    def _read_in_time(self, mpv_module) -> tuple[AudioDevice, ...] | None:
+    def _read_in_time(self, mpv_module: ModuleType) -> tuple[AudioDevice, ...] | None:
         """None if mpv hasn't said in time, the thread asking left to it."""
 
         read = []
 
-        def _read():
+        def _read() -> None:
             try:
                 read.append(self._read_from_mpv(mpv_module))
             except Exception:
@@ -578,7 +580,7 @@ class _AudioDevices:
         return read[0]
 
     @staticmethod
-    def _read_from_mpv(mpv_module) -> tuple[AudioDevice, ...]:
+    def _read_from_mpv(mpv_module: ModuleType) -> tuple[AudioDevice, ...]:
         try:
             reader = mpv_module.MPV(
                 vo="null",
@@ -648,10 +650,10 @@ class MpvPlayer(QObject):
 
     def __init__(
         self,
-        mpv_module,
+        mpv_module: ModuleType,
         media_input: MediaInput,
-        hwdec,
-        wake_renderer,
+        hwdec: str,
+        wake_renderer: Callable[[], object],
         skip_frames: bool = False,
         picture_quality: MpvPictureQuality = MpvPictureQuality.FAST,
         direct_rendering: bool = True,
@@ -660,7 +662,7 @@ class MpvPlayer(QObject):
         log_level: int = LOG_DISABLED,
         wid: int | None = None,
         conf: list[ConfLine] | None = None,
-    ):
+    ) -> None:
         super().__init__()
 
         self._log = logging.getLogger(self.__class__.__name__)
@@ -754,7 +756,7 @@ class MpvPlayer(QObject):
         self.is_paused = media_input.video.is_paused
         # what it was last told, which it says it is only a moment later
         self.is_pause_asked = media_input.video.is_paused
-        self._last_time_sent = None
+        self._last_time_sent: int | None = None
         # mpv says the time as it changes only while paused: see _follow_time
         self._is_time_observed = False
         self._time_reads = QTimer(self)
@@ -1133,7 +1135,7 @@ class MpvPlayer(QObject):
         with self._telling:
             self.mpv.command_async("stop")
 
-    def command(self, *args, **kwargs) -> bool:
+    def command(self, *args: Any, **kwargs: Any) -> bool:
         """Whether it was sent: not closing, nor with mpv's queue full, which a
         flood of its own events can fill."""
 
@@ -1149,7 +1151,7 @@ class MpvPlayer(QObject):
 
             return True
 
-    def set_option(self, name: str, value) -> None:
+    def set_option(self, name: str, value: object) -> None:
         # mpv.conf's own, but for the decoder, which deinterlacing needs its way
         if name in self._conf_names and name != "hwdec":
             return
@@ -1251,7 +1253,9 @@ class MpvPlayer(QObject):
         else:
             self.command("frame-back-step", callback=taken)
 
-    def _on_step_taken(self, seek_no, error, _result) -> None:
+    def _on_step_taken(
+        self, seek_no: int, error: Exception | None, _result: object
+    ) -> None:
         with self._telling:
             if seek_no != self._step_seek:
                 return
@@ -1275,7 +1279,13 @@ class MpvPlayer(QObject):
         self._step_seek = None
         self._steps_due.clear()
 
-    def _on_forward_seek_taken(self, seek_no, forward_seek, error, _result) -> None:
+    def _on_forward_seek_taken(
+        self,
+        seek_no: int,
+        forward_seek: tuple[float, float],
+        error: Exception | None,
+        _result: object,
+    ) -> None:
         if error is None and seek_no == self._seeks_made:
             self._forward_seek = forward_seek
 
@@ -1446,7 +1456,7 @@ class MpvPlayer(QObject):
         for command in commands:
             self.command(*command, callback=self._on_eq_command)
 
-    def _on_eq_command(self, error, _result) -> None:
+    def _on_eq_command(self, error: Exception | None, _result: object) -> None:
         # a chain mpv hasn't made yet takes none: set anew, with them
         if error:
             self._apply_audio_chain()
@@ -1562,13 +1572,13 @@ class MpvPlayer(QObject):
             picture, found.has_filters if found is not None else lambda _names: True
         )
 
-    def take_screenshot(self, on_taken) -> None:
+    def take_screenshot(self, on_taken: Callable[[QImage | None], object]) -> None:
         """The picture mpv has on show, at its own size, turned and flipped as it's
         drawn, without subtitles: on_taken(QImage | None), on mpv's event thread.
         Asked for, not waited for. Commands go in the order they're sent, so it's
         the picture before any sent after it."""
 
-        def taken(error, result) -> None:
+        def taken(error: Exception | None, result: Any) -> None:
             on_taken(None if error else _screenshot_image(result))
 
         with self._telling:
@@ -1759,7 +1769,9 @@ class MpvPlayer(QObject):
             callback=partial(self._on_filter_told, mode) if is_deinterlacing else None,
         )
 
-    def _on_filter_told(self, mode: VideoDeinterlaceMode, error, _result) -> None:
+    def _on_filter_told(
+        self, mode: VideoDeinterlaceMode, error: Exception | None, _result: object
+    ) -> None:
         if error is None or self._is_closing:
             return
 
@@ -1788,14 +1800,19 @@ class MpvPlayer(QObject):
 
         self._frame_asks.ask()
 
-    def _ask_frame_interlaced(self, on_read) -> bool:
+    def _ask_frame_interlaced(self, on_read: Callable[[], object]) -> bool:
         return self.command(
             "expand-text",
             "${=video-frame-info/interlaced}",
             callback=partial(self._on_frame_read, on_read),
         )
 
-    def _on_frame_read(self, on_read, _error, frame_says) -> None:
+    def _on_frame_read(
+        self,
+        on_read: Callable[[], object],
+        _error: Exception | None,
+        frame_says: str | None,
+    ) -> None:
         on_read()
 
         if frame_says == "yes":
@@ -1898,7 +1915,7 @@ class MpvPlayer(QObject):
         if log_level >= self._log_level:
             self._log.log(log_level, line)
 
-    def _on_event(self, event) -> None:
+    def _on_event(self, event: Any) -> None:
         event_id = event.event_id.value
         ids = self._mpv_module.MpvEventID
 
@@ -2035,7 +2052,7 @@ class MpvPlayer(QObject):
     def _video_track(self, track_id: int) -> VideoTrack | None:
         return None if self._media is None else self._media.video_tracks.get(track_id)
 
-    def _on_vo_configured(self, _name, is_configured) -> None:
+    def _on_vo_configured(self, _name: str, is_configured: bool | None) -> None:
         self._is_output_up = is_configured
 
         # only the change its turn was for: a stop lets go of the output too
@@ -2175,7 +2192,7 @@ class MpvPlayer(QObject):
         if device_id is not None:
             self.mpv.audio_device = device_id
 
-    def _on_end_file(self, data) -> None:
+    def _on_end_file(self, data: Any) -> None:
         if data.reason != self._mpv_module.MpvEventEndFile.ERROR:
             return
 
@@ -2201,7 +2218,7 @@ class MpvPlayer(QObject):
         if not self._is_closing:
             self.failed.emit(message, tuple(self._log_lines))
 
-    def _on_video_params(self, _name, params) -> None:
+    def _on_video_params(self, _name: str, params: dict[str, Any] | None) -> None:
         if not params or not params.get("dw") or not params.get("dh"):
             return
 
@@ -2245,7 +2262,10 @@ class MpvPlayer(QObject):
             self._ask_time(is_seek_landed=False)
 
     def _ask_time(
-        self, is_seek_landed: bool = True, is_step: bool = False, on_read=None
+        self,
+        is_seek_landed: bool = True,
+        is_step: bool = False,
+        on_read: Callable[[], object] | None = None,
     ) -> bool:
         # the time, or nothing while there's none
         return self.command(
@@ -2255,7 +2275,12 @@ class MpvPlayer(QObject):
         )
 
     def _on_time_read(
-        self, is_seek_landed: bool, is_step: bool, on_read, error, text
+        self,
+        is_seek_landed: bool,
+        is_step: bool,
+        on_read: Callable[[], object] | None,
+        error: Exception | None,
+        text: str | None,
     ) -> None:
         if on_read is not None:
             on_read()
@@ -2274,7 +2299,13 @@ class MpvPlayer(QObject):
         if is_step:
             self.frame_stepped.emit()
 
-    def _on_time(self, _name, seconds, is_asked=False, is_seek_landed=False) -> None:
+    def _on_time(
+        self,
+        _name: str,
+        seconds: float | None,
+        is_asked: bool = False,
+        is_seek_landed: bool = False,
+    ) -> None:
         if seconds is None or not self._is_media_read:
             return
 
@@ -2312,14 +2343,14 @@ class MpvPlayer(QObject):
 
         self._check_frames_interlaced()
 
-    def _on_deinterlace_active(self, _name, is_active) -> None:
+    def _on_deinterlace_active(self, _name: str, is_active: bool | None) -> None:
         self._is_own_deinterlacing = None if is_active is None else bool(is_active)
 
-    def _on_eof(self, _name, is_at_end) -> None:
+    def _on_eof(self, _name: str, is_at_end: bool | None) -> None:
         if is_at_end and not self._is_closing:
             self.end_reached.emit()
 
-    def _on_pause(self, _name, is_paused) -> None:
+    def _on_pause(self, _name: str, is_paused: bool | None) -> None:
         if is_paused is None:
             return
 
@@ -2328,7 +2359,7 @@ class MpvPlayer(QObject):
 
         self.paused_changed.emit(self.is_paused)
 
-    def _on_hwdec(self, _name, value) -> None:
+    def _on_hwdec(self, _name: str, value: str | None) -> None:
         # None isn't sure to be followed by what it is now, with no hardware for the codec
         # above all, so waiting on the next would leave a filter out for good
         if value is not None:
@@ -2341,7 +2372,7 @@ class MpvPlayer(QObject):
 
                 self._apply_deinterlace()
 
-    def _on_chapter_list(self, _name, listed) -> None:
+    def _on_chapter_list(self, _name: str, listed: list[dict[str, Any]] | None) -> None:
         """Any that turn up or change once the load has read them."""
 
         if not self._is_media_read:
@@ -2380,7 +2411,9 @@ class MpvPlayer(QObject):
 
         self.media_loaded.emit(media)
 
-    def _tracks_with_file_added(self, error, kind: str) -> Media | None:
+    def _tracks_with_file_added(
+        self, error: Exception | None, kind: str
+    ) -> Media | None:
         """What's listed now, None if there's nothing more to do about it."""
 
         with self._telling:
@@ -2397,7 +2430,7 @@ class MpvPlayer(QObject):
             except self._mpv_module.ShutdownError:
                 return None
 
-    def _on_audio_file_added(self, error, _result) -> None:
+    def _on_audio_file_added(self, error: Exception | None, _result: object) -> None:
         tracks = self._tracks_with_file_added(error, "audio")
 
         if tracks is None:
@@ -2417,7 +2450,7 @@ class MpvPlayer(QObject):
 
         self.tracks_changed.emit(self._media)
 
-    def _on_subtitle_file_added(self, error, _result) -> None:
+    def _on_subtitle_file_added(self, error: Exception | None, _result: object) -> None:
         tracks = self._tracks_with_file_added(error, "subtitle")
 
         if tracks is None:
@@ -2485,7 +2518,7 @@ class MpvPlayer(QObject):
             ):
                 default_subtitle = track_id
 
-        def current(kind):
+        def current(kind: str) -> int | None:
             return _cur_track_id(selected.get(kind), tracks[kind])
 
         return Media(
@@ -2577,7 +2610,9 @@ class MpvPlayer(QObject):
         return device_id
 
 
-def devices_of_first_output(listed, outputs=None) -> tuple[AudioDevice, ...]:
+def devices_of_first_output(
+    listed: Iterable[dict[str, Any]], outputs: Iterable[str] | None = None
+) -> tuple[AudioDevice, ...]:
     """The ways out of the machine of the first output that has any, in the order
     these are tried. mpv lists every output it has, and which it will use is only
     known once the sound has started: too late to have the list with the media.
@@ -2614,7 +2649,7 @@ class _AskedOneAtATime:
     whether it was sent. Asked from mpv's event thread and the GUI's: sent
     outside the lock, as sending takes the player's own."""
 
-    def __init__(self, send) -> None:
+    def __init__(self, send: Callable[[Callable[[], None]], bool]) -> None:
         self._send = send
         self._lock = threading.Lock()
         self._is_out = False
@@ -2660,13 +2695,13 @@ def _track_option(track_id: int) -> str:
     return "no" if track_id == DISABLED_TRACK else str(track_id)
 
 
-def _track_channels(tracks: dict, track_id: int | None) -> int:
+def _track_channels(tracks: dict[int, AudioTrack], track_id: int | None) -> int:
     track = tracks.get(track_id)
 
     return track.channels if track is not None else 0
 
 
-def _cur_track_id(selected: int | None, tracks: dict) -> int | None:
+def _cur_track_id(selected: int | None, tracks: dict[int, Any]) -> int | None:
     """None where there's nothing of the kind, as opposed to it being switched off."""
 
     if selected is None and tracks:
@@ -2675,14 +2710,14 @@ def _cur_track_id(selected: int | None, tracks: dict) -> int | None:
     return selected
 
 
-def _chapters(listed: list | None) -> tuple[Chapter, ...]:
+def _chapters(listed: list[dict[str, Any]] | None) -> tuple[Chapter, ...]:
     return tuple(
         Chapter(start_ms=round(chapter["time"] * 1000), name=chapter.get("title"))
         for chapter in listed or ()
     )
 
 
-def _params_sar(params: dict) -> tuple[int, int] | None:
+def _params_sar(params: dict[str, Any]) -> tuple[int, int] | None:
     """How wide the pixels are for their height, as a fraction of the sizes."""
 
     stored_w, stored_h = params.get("w"), params.get("h")
@@ -2707,7 +2742,9 @@ def _track_sar(track: dict) -> tuple[int, int] | None:
     return sar.numerator, sar.denominator
 
 
-def _is_still(track_list, media: Media, uri: str, duration) -> bool:
+def _is_still(
+    track_list: list[dict[str, Any]], media: Media, uri: str, duration: float | None
+) -> bool:
     """A still picture, not a video: its one picture mpv marks an image (not a
     song's cover, which isn't listed), with no sound; a link only if named a
     picture, a camera's MJPEG feed not marked live being marked an image too.

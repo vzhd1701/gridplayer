@@ -23,6 +23,7 @@ from gridplayer.models.audio_effects import (
     AudioEffects,
     Levelling,
 )
+from gridplayer.mpv_player.abilities import Abilities
 
 # towards -20 dB RMS, about where VLC's ends up: up to 12 dB louder, slowly;
 # up to 20 dB, over a few seconds
@@ -46,7 +47,7 @@ NEEDED_FILTERS = {
 }
 
 
-def unavailable_effects(abilities) -> frozenset[str]:
+def unavailable_effects(abilities: Abilities | None) -> frozenset[str]:
     """The effects, by their names in AudioEffects, this libmpv can't do
     (its Abilities). None of them while that's not known."""
 
@@ -71,7 +72,7 @@ def _preamp(effects: AudioEffects) -> str:
     return f"{effects.eq_preamp:.1f}dB"
 
 
-def effect_filters(effects: AudioEffects, abilities) -> list[str]:
+def effect_filters(effects: AudioEffects, abilities: Abilities | None) -> list[str]:
     """The chain's entries, in VLC's order: equalizer, levelling, night;
     those this libmpv (its Abilities, None if not known) can do."""
 

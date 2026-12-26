@@ -10,6 +10,7 @@ Bob and Linear can't start on an odd height, and only a log line says so. Not se
 video that's really interlaced, so that's left: see docs/findings/MPV.md.
 """
 
+from gridplayer.mpv_player.abilities import Abilities
 from gridplayer.params.static import VideoDeinterlace, VideoDeinterlaceMode
 
 # A line goes half with itself and a quarter each with the ones above and below it
@@ -34,7 +35,7 @@ _MODE_FILTERS = {
 }
 
 
-def unavailable_modes(abilities) -> frozenset[VideoDeinterlaceMode]:
+def unavailable_modes(abilities: Abilities | None) -> frozenset[VideoDeinterlaceMode]:
     """The modes whose filters this libmpv's FFmpeg hasn't got: Discard, Blend,
     Bob, Linear and IVTC in MPVKit's. None of them while that's not known."""
 

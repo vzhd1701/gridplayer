@@ -9,6 +9,9 @@ cells of 1080p a sixth of their frames and 4 of 4K three quarters, and one 4K
 video shrunk into the whole window a tenth. Hence Auto.
 """
 
+from collections.abc import Callable
+from typing import Any
+
 from gridplayer.params.static import MpvPictureQuality
 
 # mpv's `fast` profile: bilinear both ways, nothing done in linear light, no dither
@@ -34,7 +37,7 @@ AUTO_HIGH_SHRUNK_UP_TO = 2.5
 AUTO_HIGH_HOLDS = 0.8
 
 
-def high_options(option_info) -> dict[str, str]:
+def high_options(option_info: Callable[[str], dict[str, Any] | None]) -> dict[str, str]:
     """mpv's own defaults of the options FAST sets, as this libmpv has them, and
     Fast's for any it doesn't say."""
 

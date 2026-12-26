@@ -4,8 +4,10 @@ mpv draws them into the frame, so what the view cuts off the picture would take 
 with it. As VLC Hardware does, they stay in the part on show, the same size on screen.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from math import inf
+from typing import Any
 
 from gridplayer.models.subtitle_style import SubtitleStyle
 from gridplayer.params.static import SubtitleOutline
@@ -63,7 +65,9 @@ class SubtitleLimits:
 _NO_LIMITS = SubtitleLimits()
 
 
-def subtitle_limits(option_info) -> SubtitleLimits:
+def subtitle_limits(
+    option_info: Callable[[str], dict[str, Any] | None],
+) -> SubtitleLimits:
     """Going by python-mpv's MPV.option_info, which says None for no such option."""
 
     side_margin = option_info("sub-margin-x") or {}
@@ -80,7 +84,7 @@ def subtitle_codepage(encoding: str) -> str:
 
 
 def subtitle_view(
-    source,
+    source: tuple[float, float, float, float],
     source_size: tuple[int, int],
     frame_size: tuple[int, int],
     full_height: int,

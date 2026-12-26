@@ -13,8 +13,13 @@ Everything here runs on the render thread.
 
 import ctypes
 import logging
+from typing import TYPE_CHECKING, Any, Protocol
 
 from gridplayer.params import env
+
+if TYPE_CHECKING:
+    from PyQt6.QtGui import QOffscreenSurface, QOpenGLContext, QSurfaceFormat
+
 
 _log = logging.getLogger(__name__)
 
@@ -36,6 +41,41 @@ _GL_VENDOR = 0x1F00
 
 class GLContextError(RuntimeError):
     """No GL context to be had; the message says what went wrong."""
+
+
+class GLContext(Protocol):
+    """What each system's context below gives the render thread."""
+
+    @property
+    def is_gles(self) -> bool: ...
+
+    def get_proc_address(self, name: bytes) -> int: ...
+
+    def native_params(self) -> dict[str, Any]: ...
+
+    def close(self) -> None: ...
+
+
+class QtGLFunctions(Protocol):
+    """The calls of `_QT_GL_CALLS`, as PyQt6 has them."""
+
+    def initializeOpenGLFunctions(self) -> bool: ...
+
+    def glViewport(self, x: int, y: int, width: int, height: int, /) -> None: ...
+
+    def glScissor(self, x: int, y: int, width: int, height: int, /) -> None: ...
+
+    def glClearColor(
+        self, red: float, green: float, blue: float, alpha: float, /
+    ) -> None: ...
+
+    def glClear(self, mask: int, /) -> None: ...
+
+    def glEnable(self, cap: int, /) -> None: ...
+
+    def glDisable(self, cap: int, /) -> None: ...
+
+    def glDeleteTextures(self, n: int, textures: list[int], /) -> None: ...
 
 
 class EGLContext:
@@ -68,17 +108,17 @@ class EGLContext:
     _PLATFORM_SURFACELESS = 0x31DD
     _EXTENSIONS = 0x3055
 
-    def __init__(self, platform: str, share=None):
+    def __init__(self, platform: str, share: "QtShareGroup | None" = None) -> None:
         self._platform = platform
         self._egl = self._load_egl()
-        self._libgl = None
-        self._native_display = None
-        self._native_param = None
-        self._native_close = None
-        self._display = None
-        self._surface = None
-        self._context = None
-        self._share_context = None
+        self._libgl: ctypes.CDLL | None = None
+        self._native_display: int | None = None
+        self._native_param: str | None = None
+        self._native_close: Any = None
+        self._display: int | None = None
+        self._surface: int | None = None
+        self._context: int | None = None
+        self._share_context: int | None = None
         self.is_gles = share is not None and share.is_gles
 
         # what's made so far goes again if it fails: it can be a try
@@ -88,7 +128,7 @@ class EGLContext:
             self.close()
             raise
 
-    def _open(self, share) -> None:
+    def _open(self, share: "QtShareGroup | None") -> None:
         if share is None:
             self._display = self._open_display()
         else:
@@ -129,7 +169,7 @@ class EGLContext:
         self._make_current()
 
     @staticmethod
-    def _load_egl():
+    def _load_egl() -> ctypes.CDLL:
         try:
             egl = ctypes.CDLL("libEGL.so.1")
         except OSError as e:
@@ -177,7 +217,7 @@ class EGLContext:
 
         return egl
 
-    def _open_display(self):
+    def _open_display(self) -> int:
         native = self._connect_to_display()
 
         if native is None:
@@ -189,7 +229,7 @@ class EGLContext:
 
         return display
 
-    def _connect_to_display(self):
+    def _connect_to_display(self) -> int | None:
         if self._platform not in _NATIVE_DISPLAYS:
             return None
 
@@ -213,7 +253,7 @@ class EGLContext:
 
         return self._native_display
 
-    def _no_display(self):
+    def _no_display(self) -> int:
         # Qt's offscreen platform, with no display to speak of
         if hasattr(self._egl, "eglGetPlatformDisplay"):
             display = self._egl.eglGetPlatformDisplay(
@@ -228,7 +268,7 @@ class EGLContext:
 
         return display
 
-    def _make_current(self):
+    def _make_current(self) -> None:
         # Mesa on Wayland has no pbuffer configs at all, and with this needs
         # none. Rendering only ever goes to our own framebuffers.
         extensions = self._egl.eglQueryString(self._display, self._EXTENSIONS) or b""
@@ -264,7 +304,7 @@ class EGLContext:
         ):
             raise GLContextError(f"eglMakeCurrent failed: {self._error()}")
 
-    def _choose_config(self, surface_type: int):
+    def _choose_config(self, surface_type: int) -> ctypes.c_void_p:
         attrs = (ctypes.c_int * 11)(
             self._SURFACE_TYPE,
             surface_type,
@@ -309,7 +349,7 @@ class EGLContext:
         function = getattr(self._libgl, name.decode(), None)
         return ctypes.cast(function, ctypes.c_void_p).value if function else 0
 
-    def native_params(self) -> dict:
+    def native_params(self) -> dict[str, Any]:
         if self._native_display:
             return {self._native_param: self._native_display}
         return {}
@@ -353,7 +393,7 @@ class WGLContext:
 
     is_gles = False
 
-    def __init__(self, share_with: int | None = None):
+    def __init__(self, share_with: int | None = None) -> None:
         from ctypes import wintypes
 
         self._wintypes = wintypes
@@ -363,9 +403,9 @@ class WGLContext:
         self._opengl32 = ctypes.WinDLL("opengl32", use_last_error=True)
         self._declare()
 
-        self._hwnd = None
-        self._hdc = None
-        self._context = None
+        self._hwnd: int | None = None
+        self._hdc: int | None = None
+        self._context: int | None = None
 
         # what's made so far goes again if it fails: it can be a try
         try:
@@ -394,7 +434,7 @@ class WGLContext:
         if not self._opengl32.wglMakeCurrent(self._hdc, self._context):
             raise GLContextError(f"wglMakeCurrent failed: {ctypes.get_last_error()}")
 
-    def _declare(self):
+    def _declare(self) -> None:
         w = self._wintypes
         c = ctypes
 
@@ -432,7 +472,7 @@ class WGLContext:
         self._opengl32.wglGetProcAddress.restype = c.c_void_p
         self._opengl32.wglGetProcAddress.argtypes = [c.c_char_p]
 
-    def _make_window(self):
+    def _make_window(self) -> None:
         from gridplayer.utils.win32_tray_api import WNDCLASSW, WNDPROC
 
         w = self._wintypes
@@ -467,7 +507,7 @@ class WGLContext:
         if not self._hwnd:
             raise GLContextError(f"CreateWindowExW failed: {ctypes.get_last_error()}")
 
-    def _set_pixel_format(self):
+    def _set_pixel_format(self) -> None:
         w = self._wintypes
 
         class PIXELFORMATDESCRIPTOR(ctypes.Structure):
@@ -532,7 +572,7 @@ class WGLContext:
 
         return address or 0
 
-    def native_params(self) -> dict:
+    def native_params(self) -> dict[str, Any]:
         return {}
 
     def close(self) -> None:
@@ -548,7 +588,7 @@ class WGLContext:
         self._context = self._hdc = self._hwnd = None
 
 
-def macos_gl_format():
+def macos_gl_format() -> "QSurfaceFormat":
     """OpenGL 3.2 Core, rather than Qt's default, the legacy 2.1: only in a
     Core context does mpv take VideoToolbox's frames on the GPU, as
     "videotoolbox" and not "videotoolbox-copy". On an Intel HD 4600, 9 cells
@@ -562,7 +602,7 @@ def macos_gl_format():
     return surface_format
 
 
-def _format_name(surface_format) -> str:
+def _format_name(surface_format: "QSurfaceFormat") -> str:
     from PyQt6.QtGui import QSurfaceFormat
 
     profile = {
@@ -577,7 +617,9 @@ class QtGLContext:
     """macOS: Qt's, which needs no trick there. In Qt's group with `share`,
     a QtShareGroup, for textures drawn by Qt."""
 
-    def __init__(self, surface, share=None):
+    def __init__(
+        self, surface: "QOffscreenSurface", share: "QtShareGroup | None" = None
+    ) -> None:
         from PyQt6.QtGui import QOpenGLContext, QSurfaceFormat
 
         self._surface = surface
@@ -618,7 +660,7 @@ class QtGLContext:
         address = self._context.getProcAddress(QByteArray(name))
         return int(address) if address else 0
 
-    def native_params(self) -> dict:
+    def native_params(self) -> dict[str, Any]:
         return {}
 
     def close(self) -> None:
@@ -643,7 +685,7 @@ class _QtGLCalls:
     of its own: OpenGL ES, or a version it has no class for. Taken as
     glDeleteTextures takes them in PyQt6's, a list for the textures."""
 
-    def __init__(self, context):
+    def __init__(self, context: "QOpenGLContext") -> None:
         from PyQt6.QtCore import QByteArray
 
         proto = ctypes.WINFUNCTYPE if env.IS_WINDOWS else ctypes.CFUNCTYPE
@@ -665,7 +707,7 @@ class _QtGLCalls:
         self._delete_textures(count, (ctypes.c_uint * count)(*textures))
 
 
-def qt_gl_functions(context):
+def qt_gl_functions(context: "QOpenGLContext") -> QtGLFunctions | None:
     """GL calls in a context of Qt's, current: OpenGL 2.0's, else what PyQt6
     has for it, else ctypes ones. None if it has none of them."""
 
@@ -707,7 +749,7 @@ class QtShareGroup:
     long as the render thread's context.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         from PyQt6.QtGui import QOffscreenSurface, QOpenGLContext
 
         group = QOpenGLContext.globalShareContext()
@@ -731,7 +773,7 @@ class QtShareGroup:
         self.is_gles = self._context.isOpenGLES()
 
         # EGL's display, on Linux
-        self.display = None
+        self.display: int | None = None
         # for deleting textures, once there are any; False for none to be had,
         # which is said once
         self._gl = None
@@ -754,11 +796,11 @@ class QtShareGroup:
             raise GLContextError("Qt's GL context isn't one this can share with")
 
     @property
-    def qt_context(self):
+    def qt_context(self) -> "QOpenGLContext":
         return self._context
 
     @property
-    def surface(self):
+    def surface(self) -> "QOffscreenSurface":
         return self._surface
 
     def delete_textures(self, textures: list[int]) -> None:
@@ -806,7 +848,11 @@ def wgl_vendor() -> str | None:
     return vendor.decode(errors="replace") if vendor else None
 
 
-def create_gl_context(qt_platform: str, qt_surface=None, share=None):
+def create_gl_context(
+    qt_platform: str,
+    qt_surface: "QOffscreenSurface | None" = None,
+    share: "QtShareGroup | None" = None,
+) -> GLContext:
     """A context current on this thread.
 
     `qt_surface` is a QOffscreenSurface made on the GUI thread, as Qt wants

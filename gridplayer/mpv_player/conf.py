@@ -13,7 +13,8 @@ import logging
 from collections.abc import Callable
 from enum import Enum, auto
 from pathlib import Path
-from typing import NamedTuple
+from types import ModuleType
+from typing import Any, NamedTuple
 
 from gridplayer.params.app_dir import get_app_data_dir
 
@@ -202,7 +203,9 @@ def resolve(
     return kept, skipped
 
 
-def check_conf(mpv_module, is_direct: bool) -> tuple[int, list[Skipped]] | None:
+def check_conf(
+    mpv_module: ModuleType, is_direct: bool
+) -> tuple[int, list[Skipped]] | None:
     """How many of the file's options a video opening now would take, and the
     lines it would skip, from an mpv started to ask. None if it won't start."""
 
@@ -231,7 +234,7 @@ def check_conf(mpv_module, is_direct: bool) -> tuple[int, list[Skipped]] | None:
     return taken, sorted(skipped)
 
 
-def is_taken(mpv, line: ConfLine) -> bool:
+def is_taken(mpv: Any, line: ConfLine) -> bool:
     """Set, if mpv takes the value."""
 
     try:

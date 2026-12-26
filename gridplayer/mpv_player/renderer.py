@@ -46,15 +46,27 @@ import re
 import sys
 import threading
 import time
+from collections.abc import Callable, Sequence
 from contextlib import suppress
 from functools import partial
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, Protocol
 
-from PyQt6.QtCore import QElapsedTimer, QObject, Qt, QThread, QTimer, pyqtSignal
+from PyQt6.QtCore import (
+    QElapsedTimer,
+    QObject,
+    Qt,
+    QThread,
+    QTimer,
+    pyqtBoundSignal,
+    pyqtSignal,
+)
 from PyQt6.QtGui import QGuiApplication, QOffscreenSurface
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.gl_context import (
+    GLContext,
     GLContextError,
     QtShareGroup,
     create_gl_context,
@@ -62,7 +74,12 @@ from gridplayer.mpv_player.gl_context import (
 )
 from gridplayer.mpv_player.libmpv import load_mpv
 from gridplayer.params import env
+from gridplayer.params.static import MpvPictureQuality
 from gridplayer.utils.qt import paint_interval_s
+
+if TYPE_CHECKING:
+    from gridplayer.mpv_player.player import MpvPlayer
+
 
 GL_TEXTURE_2D = 0x0DE1
 GL_TEXTURE_MIN_FILTER = 0x2801
@@ -78,7 +95,7 @@ GL_EXTENSIONS = 0x1F03
 GL_COLOR_ATTACHMENT0 = 0x8CE0
 
 _c = ctypes
-_GL_FUNCS = {
+_GL_FUNCS: dict[str, tuple[Any, ...]] = {
     "glGenTextures": (None, _c.c_int, _c.c_void_p),
     "glDeleteTextures": (None, _c.c_int, _c.c_void_p),
     "glBindTexture": (None, _c.c_uint, _c.c_uint),
@@ -147,7 +164,20 @@ _left_behind: list["VideoRenderer"] = []
 class _GLFunctions:
     """The GL calls used here. ctypes lets go of the GIL for each."""
 
-    def __init__(self, context):
+    glGenTextures: Callable[..., Any]
+    glDeleteTextures: Callable[..., Any]
+    glBindTexture: Callable[..., Any]
+    glTexParameteri: Callable[..., Any]
+    glTexImage2D: Callable[..., Any]
+    glGenFramebuffers: Callable[..., Any]
+    glDeleteFramebuffers: Callable[..., Any]
+    glBindFramebuffer: Callable[..., Any]
+    glFramebufferTexture2D: Callable[..., Any]
+    glFinish: Callable[..., Any]
+    glGetString: Callable[..., Any]
+    glReadPixels: Callable[..., Any]
+
+    def __init__(self, context: GLContext) -> None:
         for name, signature in _GL_FUNCS.items():
             address = context.get_proc_address(name.encode())
             if not address:
@@ -193,16 +223,16 @@ class FrameFences:
     Render thread only, as mpv's GL calls are.
     """
 
-    def __init__(self, fence_sync: int, delete_sync: int):
+    def __init__(self, fence_sync: int, delete_sync: int) -> None:
         self._fence_sync = _FENCE_SYNC_PROTO(fence_sync)
         self._delete_sync = _DELETE_SYNC_PROTO(delete_sync)
-        self._last = None
+        self._last: int | None = None
 
         # kept for as long as mpv may call it
         self._given = _FENCE_SYNC_PROTO(self._made)
         self.address = ctypes.cast(self._given, ctypes.c_void_p).value
 
-    def _made(self, condition, flags):
+    def _made(self, condition: int, flags: int) -> int | None:
         fence = self._fence_sync(condition, flags)
         self._last = fence
 
@@ -229,7 +259,7 @@ class RenderCalls:
     in place.
     """
 
-    def __init__(self, mpv_module, render_context, fbo: int):
+    def __init__(self, mpv_module: ModuleType, render_context: Any, fbo: int) -> None:
         self._render = mpv_module._mpv_render_context_render
         self._handle = render_context.handle
 
@@ -276,7 +306,7 @@ class SoftwareRenderCalls:
     _SW_STRIDE = 19
     _SW_POINTER = 20
 
-    def __init__(self, mpv_module, render_context):
+    def __init__(self, mpv_module: ModuleType, render_context: Any) -> None:
         self._render = mpv_module._mpv_render_context_render
         self._handle = render_context.handle
 
@@ -335,7 +365,9 @@ class SoftwareRenderCalls:
         self._render(self._handle, self._skip)
 
 
-def _param_array(param_type, params):
+def _param_array(
+    param_type: Any, params: Sequence[tuple[str, Any]]
+) -> "ctypes.Array[Any]":
     """Render parameters as libmpv takes them, ending with an empty one."""
 
     # made zeroed, which leaves the last one the end
@@ -354,16 +386,16 @@ class FrameSlot:
 
     __slots__ = ("_pixels_ctypes", "height", "is_rgba", "pixels", "texture", "width")
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.width = 0
         self.height = 0
-        self.pixels = None
+        self.pixels: bytearray | None = None
         # read from OpenGL ES that only gives RGBA
         self.is_rgba = False
-        self._pixels_ctypes = None
+        self._pixels_ctypes: ctypes.Array[ctypes.c_ubyte] | None = None
         self.texture = 0
 
-    def writable(self, width: int, height: int):
+    def writable(self, width: int, height: int) -> "ctypes.Array[ctypes.c_ubyte]":
         """A ctypes view of the pixels to write a frame this size into.
 
         A new buffer rather than one resized where the size changed: a
@@ -391,12 +423,13 @@ class RenderedVideo:
     MpvPlayer.
     """
 
-    def __init__(self, player, is_software=False):
+    def __init__(self, player: "MpvPlayer", is_software: bool = False) -> None:
         self.player = player
         # drawn by libmpv's software renderer, on a thread of its own
         self.is_software = is_software
 
-        self.render_context = None
+        # an MpvRenderContext of python-mpv's
+        self.render_context: Any = None
         self.render_calls: RenderCalls | None = None
         self.needs_update = False
         # when mpv first said there was an update, since it was last looked at
@@ -407,7 +440,7 @@ class RenderedVideo:
         self.is_frame_lost = False
         # frames were taken and not drawn while it was out of sight
         self.is_out_of_date = False
-        self.rendered_size = None
+        self.rendered_size: tuple[int, int] | None = None
         self.texture = 0
 
         self._lock = threading.Lock()
@@ -450,7 +483,13 @@ class VideoRenderer(QThread):
     # the render context failed to come up, for the one video or for all
     failed = pyqtSignal(object, str)
 
-    def __init__(self, mpv_module, gl_share=None, is_software=False, parent=None):
+    def __init__(
+        self,
+        mpv_module: ModuleType,
+        gl_share: QtShareGroup | None = None,
+        is_software: bool = False,
+        parent: QObject | None = None,
+    ) -> None:
         super().__init__(parent)
 
         self._mpv = mpv_module
@@ -467,16 +506,18 @@ class VideoRenderer(QThread):
         self._videos: list[RenderedVideo] = []
         # One queue for opening and closing: a video closed right after it was
         # added has to be seen in that order, whenever this thread gets to look.
-        self._jobs = collections.deque()
+        self._jobs: collections.deque[
+            tuple[Callable[[RenderedVideo], None], RenderedVideo]
+        ] = collections.deque()
 
-        self._gl = None
+        self._gl: _GLFunctions | None = None
         self._fbo = 0
         # what frames are read back as, and their textures made as: see
         # _pick_formats
         self._read_format = GL_BGRA
         self._texture_format = GL_RGBA8
-        self._context = None
-        self._context_error = None
+        self._context: GLContext | None = None
+        self._context_error: str | None = None
         self._platform = QGuiApplication.platformName()
         # for a libmpv that leaks them, once it asks for glFenceSync
         self._frame_fences: FrameFences | None = None
@@ -527,7 +568,7 @@ class VideoRenderer(QThread):
 
         return self.wait(STOP_WAIT_MS)
 
-    def run(self):
+    def run(self) -> None:
         if not self.is_software:
             self._start_gl()
 
@@ -577,7 +618,7 @@ class VideoRenderer(QThread):
             self._log.info("OpenGL ES reads frames back as RGBA")
             self._read_format = GL_RGBA
 
-    def _get_proc_address(self, _ctx, name) -> int:
+    def _get_proc_address(self, _ctx: object, name: bytes) -> int:
         if not self._context:
             return 0
 
@@ -607,7 +648,7 @@ class VideoRenderer(QThread):
 
         return self._frame_fences.address
 
-    def _new_render_context(self, player):
+    def _new_render_context(self, player: "MpvPlayer") -> Any:
         if self.is_software:
             return self._mpv.MpvRenderContext(player.mpv, "sw", advanced_control=True)
 
@@ -635,7 +676,7 @@ class VideoRenderer(QThread):
             self.failed.emit(video, str(e))
             return
 
-        def on_update():
+        def on_update() -> None:
             if not video.needs_update:
                 video.update_said_at = time.monotonic()
 
@@ -664,7 +705,7 @@ class VideoRenderer(QThread):
         else:
             video.texture = self._new_texture()
 
-    def _new_texture(self, scaling=GL_NEAREST) -> int:
+    def _new_texture(self, scaling: int = GL_NEAREST) -> int:
         gl = self._gl
 
         texture = ctypes.c_uint()
@@ -870,6 +911,14 @@ OWN_WINDOWS_START_IN_TURN = env.IS_WINDOWS
 OWN_WINDOW_GONE_WAIT_MS = 3000
 
 
+class RenderListener(Protocol):
+    """What is told of a video's frames, or that there will be none."""
+
+    def show_frame(self, slot: FrameSlot, /) -> None: ...
+
+    def render_failed(self, message: str, /) -> None: ...
+
+
 class MpvRenderService(QObject):
     """The render thread and when frames go up to the window: one per app.
 
@@ -880,7 +929,7 @@ class MpvRenderService(QObject):
     which cleans up first, so it's never wanted for both.
     """
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         self._log = logging.getLogger(self.__class__.__name__)
@@ -898,22 +947,22 @@ class MpvRenderService(QObject):
         self._last_present = 0.0
 
         # what is on the grid, each told when it has a frame to show
-        self._listeners: dict[RenderedVideo, object] = {}
+        self._listeners: dict[RenderedVideo, RenderListener] = {}
         # and what draws into a window of its own, with no render thread
-        self._own_window_players: set = set()
+        self._own_window_players: set[MpvPlayer] = set()
 
         # A QObject goes on the thread it belongs to, which isn't the one that
         # terminates it, so this holds on to them until that is done, and to
         # the window one draws into, which it can still be drawing into then.
-        self._players_alive: dict = {}
+        self._players_alive: dict[MpvPlayer, QWidget | None] = {}
 
         # Direct's players held before making their outputs, in turn, and the
         # one making its own: see add_own_window
-        self._starts_due: dict = {}
-        self._starting = None
+        self._starts_due: dict[MpvPlayer, None] = {}
+        self._starting: MpvPlayer | None = None
         # what tells of the one starting, let go of once its turn is over: mpv
         # says its playback restarted on every seek too
-        self._turn_signals: list = []
+        self._turn_signals: list[tuple[pyqtBoundSignal, Any]] = []
 
         self._start_turn = QTimer(self)
         self._start_turn.setSingleShot(True)
@@ -957,7 +1006,7 @@ class MpvRenderService(QObject):
 
         return renderer
 
-    def add(self, video: RenderedVideo, listener) -> None:
+    def add(self, video: RenderedVideo, listener: RenderListener) -> None:
         if (
             self._renderer is not None
             and self._renderer.is_software != video.is_software
@@ -974,7 +1023,7 @@ class MpvRenderService(QObject):
         self._listeners[video] = listener
         self._renderer.add(video)
 
-    def add_own_window(self, player) -> None:
+    def add_own_window(self, player: "MpvPlayer") -> None:
         """A player drawing into a window of its own: told of settings, kept
         alive until it's terminated, as one the render thread draws. It opens
         its file at once, and is held as it has, before it makes its output
@@ -1012,7 +1061,7 @@ class MpvRenderService(QObject):
             self._queue_output, Qt.ConnectionType.QueuedConnection
         )
 
-    def _queue_output(self, player) -> None:
+    def _queue_output(self, player: "MpvPlayer") -> None:
         # closed as it came
         if player not in self._own_window_players:
             return
@@ -1023,7 +1072,7 @@ class MpvRenderService(QObject):
         if self._starting is None and not self._start_turn.isActive():
             self._start_turn.start(0)
 
-    def remove_own_window(self, player, window: QWidget) -> None:
+    def remove_own_window(self, player: "MpvPlayer", window: QWidget) -> None:
         """Its window kept until mpv is done with it, then deleted."""
 
         self._own_window_players.discard(player)
@@ -1082,7 +1131,7 @@ class MpvRenderService(QObject):
             # stopped meanwhile, or nothing made: nothing to wait for
             self._end_turn()
 
-    def _next_due(self):
+    def _next_due(self) -> "MpvPlayer":
         player = next(iter(self._starts_due))
         del self._starts_due[player]
 
@@ -1114,7 +1163,7 @@ class MpvRenderService(QObject):
 
         return False
 
-    def _on_started(self, player, *_) -> None:
+    def _on_started(self, player: "MpvPlayer", *_: Any) -> None:
         if player is self._starting:
             self._start_next()
 
@@ -1129,13 +1178,13 @@ class MpvRenderService(QObject):
 
         self._turn_signals.clear()
 
-    def _keep_alive(self, player) -> None:
+    def _keep_alive(self, player: "MpvPlayer") -> None:
         self._players_alive[player] = None
         player.terminated.connect(
             self._forget_player, Qt.ConnectionType.QueuedConnection
         )
 
-    def _forget_player(self, player) -> None:
+    def _forget_player(self, player: "MpvPlayer") -> None:
         window = self._players_alive.pop(player, None)
 
         # gone already with what it was last put in
@@ -1157,7 +1206,7 @@ class MpvRenderService(QObject):
         if self._renderer is not None:
             self._renderer.wake()
 
-    def _players(self) -> list:
+    def _players(self) -> "list[MpvPlayer]":
         return [video.player for video in self._listeners] + list(
             self._own_window_players
         )
@@ -1170,7 +1219,7 @@ class MpvRenderService(QObject):
         for player in self._players():
             player.set_skip_frames(is_skipping)
 
-    def set_picture_quality(self, quality) -> None:
+    def set_picture_quality(self, quality: MpvPictureQuality) -> None:
         for player in self._players():
             player.set_picture_quality(quality)
 
@@ -1204,7 +1253,7 @@ class MpvRenderService(QObject):
         for video in renderer.videos_held():
             video.player.stop_playing()
 
-    def _on_failed(self, video, message: str) -> None:
+    def _on_failed(self, video: RenderedVideo, message: str) -> None:
         listener = self._listeners.get(video)
 
         if listener is not None:

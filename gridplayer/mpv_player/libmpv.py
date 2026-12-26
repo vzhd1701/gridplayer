@@ -9,9 +9,11 @@ import ctypes.util
 import locale
 import logging
 import os
+from collections.abc import Generator
 from contextlib import contextmanager
 from functools import cache
 from pathlib import Path
+from types import ModuleType
 
 from gridplayer.params import env
 from gridplayer.utils.media_libs import find_libmpv
@@ -37,7 +39,7 @@ class LibmpvTooOldError(OSError):
 
 
 @contextmanager
-def _answering_find_library(path: str):
+def _answering_find_library(path: str) -> Generator[None]:
     find_library = ctypes.util.find_library
     ctypes.util.find_library = lambda _name: path
 
@@ -83,7 +85,7 @@ def check_client_api(version: tuple[int, int]) -> None:
 
 
 @cache
-def load_mpv():
+def load_mpv() -> ModuleType:
     """The python-mpv module, with libmpv loaded on the first call.
 
     Raises OSError if there is no libmpv or it won't load, and LibmpvTooOldError,

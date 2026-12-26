@@ -151,7 +151,6 @@ ignore = [
 "gridplayer/params/settings_fields/*" = ["ANN"]
 "gridplayer/params/keymap.py" = ["ANN"]
 "gridplayer/params/theme.py" = ["ANN"]
-"gridplayer/mpv_player/*" = ["ANN"]
 "gridplayer/vlc_player/*" = ["ANN"]
 "gridplayer/widgets/*" = ["ANN"]
 "gridplayer/dialogs/*" = ["ANN"]
