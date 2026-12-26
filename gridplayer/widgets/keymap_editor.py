@@ -3,7 +3,7 @@ find with, and the buttons to add and reset."""
 
 from __future__ import annotations
 
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import QPoint, pyqtSignal
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QComboBox,
@@ -56,7 +56,7 @@ class KeymapEditor(QWidget):
 
     bindings_changed = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         # what was typed in the filter before the settings search took it,
@@ -72,7 +72,7 @@ class KeymapEditor(QWidget):
         self._connect_signals()
         self._update_status()
 
-    def _build_ui(self):
+    def _build_ui(self) -> None:
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(8)
@@ -143,7 +143,7 @@ class KeymapEditor(QWidget):
         self.status_label.setStyleSheet("color: #888;")
         root.addWidget(self.status_label)
 
-    def _update_filter_placeholder(self):
+    def _update_filter_placeholder(self) -> None:
         scope = self.filter_scope.currentData()
         if scope == FILTER_SCOPE_NAME:
             text = translate("Keymap", "Filter by action name…")
@@ -153,7 +153,7 @@ class KeymapEditor(QWidget):
             text = translate("Keymap", "Filter by name or shortcut…")
         self.filter_edit.setPlaceholderText(text)
 
-    def _connect_signals(self):
+    def _connect_signals(self) -> None:
         self.filter_edit.textChanged.connect(self.tree.filter_items)
         self.filter_scope.currentIndexChanged.connect(self._on_filter_scope_changed)
         self.modified_only_switch.toggled.connect(self.tree.set_modified_only)
@@ -163,7 +163,7 @@ class KeymapEditor(QWidget):
         self.tree.action_menu_requested.connect(self._show_action_menu)
         self.tree.bindings_changed.connect(self._on_bindings_changed)
 
-    def _on_filter_scope_changed(self, _index: int = 0):
+    def _on_filter_scope_changed(self, _index: int = 0) -> None:
         self._update_filter_placeholder()
         self.tree.set_filter_scope(self.filter_scope.currentData())
 
@@ -208,13 +208,13 @@ class KeymapEditor(QWidget):
 
         return self.tree.modified_count() + len(self._not_shown())
 
-    def set_overrides(self, overrides: KeymapOverrides):
+    def set_overrides(self, overrides: KeymapOverrides) -> None:
         """The table as ``player/keymap`` has it."""
 
         self._overrides = overrides
         self.set_bindings(merge_keymap(default_keymap(), overrides))
 
-    def set_bindings(self, bindings: dict[str, list[str]]):
+    def set_bindings(self, bindings: dict[str, list[str]]) -> None:
         self.tree.set_bindings(bindings)
         self._update_status()
 
@@ -223,7 +223,7 @@ class KeymapEditor(QWidget):
 
     # -- context menu -------------------------------------------------------
 
-    def _show_action_menu(self, action_id: str, global_pos):
+    def _show_action_menu(self, action_id: str, global_pos: QPoint) -> None:
         item = find_action_item(self.tree.source_model(), action_id)
         if item is None:
             return
@@ -281,7 +281,7 @@ class KeymapEditor(QWidget):
 
     def _add_keyboard(
         self, action_id: str, title: str, path: list[str], existing: list[str]
-    ):
+    ) -> None:
         dialog = AddKeyboardShortcutDialog(
             action_title=title,
             path=path,
@@ -301,7 +301,7 @@ class KeymapEditor(QWidget):
 
     def _add_mouse(
         self, action_id: str, title: str, path: list[str], existing: list[str]
-    ):
+    ) -> None:
         dialog = AddMouseShortcutDialog(
             action_title=title,
             path=path,
@@ -321,7 +321,7 @@ class KeymapEditor(QWidget):
 
     def _add_drag(
         self, action_id: str, title: str, path: list[str], existing: list[str]
-    ):
+    ) -> None:
         hold_item = find_action_item(self.tree.source_model(), GESTURE_DROP_SWITCH)
         hold_keys = list(hold_item.data(DATA_SHORTCUTS) or []) if hold_item else []
 
@@ -343,7 +343,9 @@ class KeymapEditor(QWidget):
             dialog.conflicts(),
         )
 
-    def _add_hold_choices(self, menu, action_id: str, current: list[str]):
+    def _add_hold_choices(
+        self, menu: CustomMenu, action_id: str, current: list[str]
+    ) -> None:
         """One key or none, picked from the few there are."""
 
         choices: list[tuple[str | None, str]] = [
@@ -369,7 +371,7 @@ class KeymapEditor(QWidget):
         existing: list[str],
         new_seq: str,
         conflicts: list[tuple[str, str]],
-    ):
+    ) -> None:
         new_seq = normalize_shortcut(new_seq) if new_seq else None
         if not new_seq:
             return
@@ -392,14 +394,16 @@ class KeymapEditor(QWidget):
 
         self.tree.set_action_shortcuts(action_id, new_list)
 
-    def _remove_shortcut(self, action_id: str, existing: list[str], shortcut: str):
+    def _remove_shortcut(
+        self, action_id: str, existing: list[str], shortcut: str
+    ) -> None:
         new_list = [s for s in existing if s != shortcut]
         self.tree.set_action_shortcuts(action_id, new_list)
 
-    def _reset_action(self, action_id: str, defaults: list[str]):
+    def _reset_action(self, action_id: str, defaults: list[str]) -> None:
         self.tree.set_action_shortcuts(action_id, list(defaults))
 
-    def _on_reset_all(self):
+    def _on_reset_all(self) -> None:
         if not self.is_modified():
             return
 
@@ -414,13 +418,13 @@ class KeymapEditor(QWidget):
         if is_reset:
             self.reset_all()
 
-    def reset_all(self):
+    def reset_all(self) -> None:
         """Every shortcut, those of actions not shown too."""
 
         self._overrides = KeymapOverrides({})
         self.tree.reset_all_to_defaults()
 
-    def _on_bindings_changed(self):
+    def _on_bindings_changed(self) -> None:
         self._update_status()
         self.bindings_changed.emit()
 
@@ -429,7 +433,7 @@ class KeymapEditor(QWidget):
 
         return self.tree.proxy_model.count_matching(text)
 
-    def search(self, text: str | None):
+    def search(self, text: str | None) -> None:
         """The filter set to what the settings search found, or back to
         what was typed in it before, for None: unless typed over since."""
 
@@ -445,7 +449,7 @@ class KeymapEditor(QWidget):
         self._filter_by_search = text
         self.filter_edit.setText(text)
 
-    def _update_status(self):
+    def _update_status(self) -> None:
         count = self._modified_count()
         if count:
             self.status_label.setText(

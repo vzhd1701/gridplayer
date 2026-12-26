@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
-from PyQt6.QtCore import QModelIndex, QSortFilterProxyModel, Qt, pyqtSignal
-from PyQt6.QtGui import QStandardItem, QStandardItemModel
+from PyQt6.QtCore import QModelIndex, QPoint, QSortFilterProxyModel, Qt, pyqtSignal
+from PyQt6.QtGui import QMouseEvent, QPainter, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
@@ -14,6 +14,8 @@ from PyQt6.QtWidgets import (
     QProxyStyle,
     QStyle,
     QStyledItemDelegate,
+    QStyleOption,
+    QStyleOptionViewItem,
     QTreeView,
     QWidget,
 )
@@ -55,12 +57,23 @@ FILTER_SCOPE_SHORTCUT = "shortcut"
 
 
 class NoFrameFocus(QProxyStyle):
-    def drawPrimitive(self, element, option, painter, widget=None):
+    def drawPrimitive(
+        self,
+        element: QStyle.PrimitiveElement,
+        option: QStyleOption,
+        painter: QPainter,
+        widget: QWidget | None = None,
+    ) -> None:
         if element == QStyle.PrimitiveElement.PE_FrameFocusRect:
             return
         super().drawPrimitive(element, option, painter, widget)
 
-    def pixelMetric(self, metric, option=None, widget=None):
+    def pixelMetric(
+        self,
+        metric: QStyle.PixelMetric,
+        option: QStyleOption | None = None,
+        widget: QWidget | None = None,
+    ) -> int:
         if metric == QStyle.PixelMetric.PM_SmallIconSize:
             return ICON_SIZE
         return super().pixelMetric(metric, option, widget)
@@ -89,7 +102,7 @@ class HotkeysWidget(QWidget):
         border: 1px solid #000;
         """
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.is_selected = False
@@ -101,19 +114,19 @@ class HotkeysWidget(QWidget):
         self._layout.setSpacing(4)
         self._layout.addStretch()
 
-    def set_selected(self, selected: bool):
+    def set_selected(self, selected: bool) -> None:
         if self.is_selected == selected:
             return
         self.is_selected = selected
         self._apply_styles()
 
-    def set_modified(self, modified: bool):
+    def set_modified(self, modified: bool) -> None:
         if self.is_modified == modified:
             return
         self.is_modified = modified
         self._apply_styles()
 
-    def set_keys(self, keys: list[str] | str | None):
+    def set_keys(self, keys: list[str] | str | None) -> None:
         if isinstance(keys, str):
             keys = [k.strip() for k in keys.split(",") if k.strip()] if keys else []
         keys = keys or []
@@ -132,7 +145,7 @@ class HotkeysWidget(QWidget):
         self._apply_styles()
         self.setVisible(bool(keys))
 
-    def _apply_styles(self):
+    def _apply_styles(self) -> None:
         style = self.style_base
         if self.is_modified:
             style += self.style_modified
@@ -153,15 +166,19 @@ class HotkeysWidget(QWidget):
 
 
 class TreeItemDelegate(QStyledItemDelegate):
-    def createEditor(self, parent, option, index):
+    def createEditor(
+        self, parent: QWidget | None, option: QStyleOptionViewItem, index: QModelIndex
+    ) -> HotkeysWidget:
         return HotkeysWidget(parent=parent)
 
-    def setEditorData(self, editor: HotkeysWidget, index):
+    def setEditorData(self, editor: HotkeysWidget, index: QModelIndex) -> None:
         shortcuts = index.data(DATA_SHORTCUTS) or []
         editor.set_keys(shortcuts)
         editor.set_modified(bool(index.data(DATA_IS_MODIFIED)))
 
-    def paint(self, painter, option, index):
+    def paint(
+        self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex
+    ) -> None:
         is_action = bool(index.data(DATA_IS_ACTION))
         view = self.parent()
 
@@ -207,18 +224,18 @@ class FilterProxyModel(QSortFilterProxyModel):
     fields are searched.
     """
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._modified_only = False
         self._matches: Callable[[str], bool] | None = None
         self._scope = FILTER_SCOPE_ALL
         self.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
 
-    def set_filter_text(self, text: str):
+    def set_filter_text(self, text: str) -> None:
         self._matches = _matcher(text)
         self.invalidateFilter()
 
-    def set_filter_scope(self, scope: str):
+    def set_filter_scope(self, scope: str) -> None:
         if scope not in (
             FILTER_SCOPE_ALL,
             FILTER_SCOPE_NAME,
@@ -230,11 +247,11 @@ class FilterProxyModel(QSortFilterProxyModel):
         self._scope = scope
         self.invalidateFilter()
 
-    def set_modified_only(self, enabled: bool):
+    def set_modified_only(self, enabled: bool) -> None:
         self._modified_only = enabled
         self.invalidateFilter()
 
-    def filterAcceptsRow(self, source_row, source_parent):
+    def filterAcceptsRow(self, source_row: int, source_parent: QModelIndex) -> bool:
         model = self.sourceModel()
         idx = model.index(source_row, 0, source_parent)
 
@@ -252,7 +269,9 @@ class FilterProxyModel(QSortFilterProxyModel):
     def _row_matches_filter(self, idx: QModelIndex) -> bool:
         return self._is_match(idx, self._matches)
 
-    def _is_match(self, idx: QModelIndex, matches) -> bool:
+    def _is_match(
+        self, idx: QModelIndex, matches: Callable[[str], bool] | None
+    ) -> bool:
         return matches is None or matches(self._search_haystack(idx))
 
     def count_matching(self, text: str) -> int:
@@ -261,7 +280,7 @@ class FilterProxyModel(QSortFilterProxyModel):
         matches = _matcher(text)
         model = self.sourceModel()
 
-        def count(parent):
+        def count(parent: QModelIndex) -> int:
             found = 0
             for row in range(model.rowCount(parent)):
                 idx = model.index(row, 0, parent)
@@ -314,7 +333,7 @@ class KeymapTreeView(QTreeView):
     action_menu_requested = pyqtSignal(str, object)  # action_id, global QPoint
     bindings_changed = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._source_model = QStandardItemModel(self)
@@ -373,12 +392,12 @@ class KeymapTreeView(QTreeView):
             for item in iter_bound_items(self._source_model)
         }
 
-    def set_bindings(self, bindings: dict[str, list[str]]):
+    def set_bindings(self, bindings: dict[str, list[str]]) -> None:
         fill_keymap_model(self._source_model, bindings)
         self._close_stale_editors()
         self.bindings_changed.emit()
 
-    def reset_all_to_defaults(self):
+    def reset_all_to_defaults(self) -> None:
         fill_keymap_model(self._source_model)
         self._close_stale_editors()
         self.bindings_changed.emit()
@@ -429,7 +448,7 @@ class KeymapTreeView(QTreeView):
                 result.setdefault(sc, []).append((action_id, display))
         return result
 
-    def set_action_shortcuts(self, action_id: str, shortcuts: list[str]):
+    def set_action_shortcuts(self, action_id: str, shortcuts: list[str]) -> None:
         items = find_action_items(self._source_model, action_id)
         if not items:
             return
@@ -474,7 +493,7 @@ class KeymapTreeView(QTreeView):
         refresh_modified_ancestors(self._source_model)
         self.bindings_changed.emit()
 
-    def filter_items(self, text: str):
+    def filter_items(self, text: str) -> None:
         text = text or ""
         self._filter_text = text
 
@@ -492,12 +511,12 @@ class KeymapTreeView(QTreeView):
                 self._filter_text = ""
                 self.expandAll()
 
-    def set_filter_scope(self, scope: str):
+    def set_filter_scope(self, scope: str) -> None:
         self.proxy_model.set_filter_scope(scope)
         if self._filter_text:
             self.expandAll()
 
-    def set_modified_only(self, enabled: bool):
+    def set_modified_only(self, enabled: bool) -> None:
         if enabled and not self._is_filter_set and not self._filter_text:
             self._is_filter_set = True
             self.save_expanded_state()
@@ -508,7 +527,7 @@ class KeymapTreeView(QTreeView):
         elif not self._filter_text:
             self.reset_filter()
 
-    def reset_filter(self):
+    def reset_filter(self) -> None:
         self.proxy_model.set_filter_text("")
         if self._is_filter_set and not self.proxy_model._modified_only:
             self._is_filter_set = False
@@ -516,15 +535,15 @@ class KeymapTreeView(QTreeView):
             self.restore_expanded_state()
         self._filter_text = ""
 
-    def expand_all_items(self):
+    def expand_all_items(self) -> None:
         self.expandAll()
 
-    def collapse_all_items(self):
+    def collapse_all_items(self) -> None:
         self.collapseAll()
 
     # -- expand state -------------------------------------------------------
 
-    def save_expanded_state(self, index: QModelIndex | None = None):
+    def save_expanded_state(self, index: QModelIndex | None = None) -> None:
         if index is None:
             for row in range(self.model().rowCount()):
                 self.save_expanded_state(self.model().index(row, 0))
@@ -536,7 +555,7 @@ class KeymapTreeView(QTreeView):
             for row in range(self.model().rowCount(index)):
                 self.save_expanded_state(self.model().index(row, 0, index))
 
-    def restore_expanded_state(self, index: QModelIndex | None = None):
+    def restore_expanded_state(self, index: QModelIndex | None = None) -> None:
         if index is None:
             for row in range(self.model().rowCount()):
                 self.restore_expanded_state(self.model().index(row, 0))
@@ -551,7 +570,7 @@ class KeymapTreeView(QTreeView):
 
     # -- events / menus -----------------------------------------------------
 
-    def mouseDoubleClickEvent(self, event):
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             index = self.indexAt(event.pos())
             if index.isValid() and index.data(DATA_IS_ACTION):
@@ -566,13 +585,15 @@ class KeymapTreeView(QTreeView):
                 return
         super().mouseDoubleClickEvent(event)
 
-    def _on_context_menu(self, pos):
+    def _on_context_menu(self, pos: QPoint) -> None:
         index = self.indexAt(pos)
         if not index.isValid() or not index.data(DATA_IS_ACTION):
             return
         self._emit_menu_for_index(index, self.viewport().mapToGlobal(pos))
 
-    def _emit_menu_for_index(self, proxy_index: QModelIndex, global_pos):
+    def _emit_menu_for_index(
+        self, proxy_index: QModelIndex, global_pos: QPoint
+    ) -> None:
         action_id = proxy_index.data(DATA_ACTION_ID)
         if action_id:
             self.action_menu_requested.emit(action_id, global_pos)
@@ -581,13 +602,15 @@ class KeymapTreeView(QTreeView):
         source_index = self._source_model.indexFromItem(item)
         return self.proxy_model.mapFromSource(source_index)
 
-    def _close_stale_editors(self):
+    def _close_stale_editors(self) -> None:
         # Persistent editors are recreated on paint for action rows
         for index in self._all_proxy_indexes():
             if self.isPersistentEditorOpen(index):
                 self.closePersistentEditor(index)
 
-    def _all_proxy_indexes(self, parent=None):
+    def _all_proxy_indexes(
+        self, parent: QModelIndex | None = None
+    ) -> Iterator[QModelIndex]:
         if parent is None:
             parent = QModelIndex()
         model = self.model()

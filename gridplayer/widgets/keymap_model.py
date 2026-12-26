@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator, Sequence
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon, QStandardItem, QStandardItemModel
 
@@ -87,7 +89,7 @@ def search_name(action_id: str) -> str:
 
 def _set_folder_item(
     item: QStandardItem, title: str, path: list[str], icon: str | None
-):
+) -> None:
     item.setText(title)
     item.setIcon(QIcon.fromTheme(icon or "empty"))
     item.setEditable(False)
@@ -104,7 +106,7 @@ def _set_action_item(
     action: dict,
     path: list[str],
     shortcuts: list[str] | None = None,
-):
+) -> None:
     _set_binding_item(
         item,
         action_id,
@@ -121,7 +123,7 @@ def _set_gesture_item(
     gesture_id: str,
     path: list[str],
     shortcuts: list[str] | None = None,
-):
+) -> None:
     gesture = GESTURES[gesture_id]
 
     _set_binding_item(
@@ -150,7 +152,7 @@ def _set_binding_item(
     path: list[str],
     shortcuts: list[str] | None,
     kind: GestureKind | None = None,
-):
+) -> None:
     current = list(defaults if shortcuts is None else shortcuts)
     is_modified = current != defaults
 
@@ -246,7 +248,7 @@ def _gesture_note(action_id: str | None) -> str | None:
     )
 
 
-def apply_modified_font(item: QStandardItem, modified: bool):
+def apply_modified_font(item: QStandardItem, modified: bool) -> None:
     font = item.font()
     font.setBold(modified)
     item.setFont(font)
@@ -256,7 +258,7 @@ def apply_modified_font(item: QStandardItem, modified: bool):
 def fill_keymap_model(
     model: QStandardItemModel,
     bindings: dict[str, list[str]] | None = None,
-):
+) -> None:
     """Populate model from SECTIONS / ACTIONS, and GESTURES after them.
 
     ``bindings`` maps action_id -> list of shortcut strings. When omitted,
@@ -293,10 +295,10 @@ def fill_keymap_model(
 
 def _add_tree_items(
     root: QStandardItem,
-    branch_items,
+    branch_items: Sequence,
     path: list[str],
     bindings: dict[str, list[str]],
-):
+) -> None:
     for m_item in branch_items:
         if isinstance(m_item, tuple):
             _add_subtree(m_item, root, path, bindings)
@@ -322,11 +324,11 @@ def _add_tree_items(
 
 
 def _add_subtree(
-    subtree,
+    subtree: tuple,
     root: QStandardItem,
     path: list[str],
     bindings: dict[str, list[str]],
-):
+) -> None:
     sub = SUBMENUS[subtree[0]]
     sub_items = subtree[1:]
     sub_title = later.shown(sub["title"])
@@ -338,7 +340,7 @@ def _add_subtree(
     _add_tree_items(sub_root, sub_items, sub_path, bindings)
 
 
-def refresh_modified_ancestors(model: QStandardItemModel):
+def refresh_modified_ancestors(model: QStandardItemModel) -> None:
     """Mark folders that contain modified actions; bold their labels."""
 
     def walk(item: QStandardItem) -> bool:
@@ -360,8 +362,8 @@ def refresh_modified_ancestors(model: QStandardItemModel):
         walk(root.child(row))
 
 
-def iter_action_items(model: QStandardItemModel):
-    def walk(item: QStandardItem):
+def iter_action_items(model: QStandardItemModel) -> Iterator[QStandardItem]:
+    def walk(item: QStandardItem) -> Iterator[QStandardItem]:
         if item.data(DATA_IS_ACTION):
             yield item
             return
@@ -373,7 +375,7 @@ def iter_action_items(model: QStandardItemModel):
         yield from walk(root.child(row))
 
 
-def iter_bound_items(model: QStandardItemModel):
+def iter_bound_items(model: QStandardItemModel) -> Iterator[QStandardItem]:
     """The rows that can be set, not one only shown for what it is."""
 
     for item in iter_action_items(model):

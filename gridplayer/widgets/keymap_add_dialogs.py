@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QShowEvent
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -102,8 +105,8 @@ class _AddShortcutDialogBase(QDialog):
         existing_shortcuts: list[str],
         conflict_map: dict[str, list[tuple[str, str]]],
         shared_map: dict[str, list[tuple[str, str]]] | None = None,
-        parent=None,
-    ):
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
 
         self._existing = list(existing_shortcuts)
@@ -196,7 +199,7 @@ class _AddShortcutDialogBase(QDialog):
     def _dialog_min_width(self) -> int:
         return 480
 
-    def showEvent(self, event):
+    def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         # Remember height without the conflict panel for reliable shrink-back
         if self._compact_height is None and not self._warning_frame.isVisibleTo(self):
@@ -212,7 +215,7 @@ class _AddShortcutDialogBase(QDialog):
     def _current_sequence(self) -> str:
         raise NotImplementedError
 
-    def _clear_sequence(self):
+    def _clear_sequence(self) -> None:
         raise NotImplementedError
 
     def _make_clear_button(self, parent: QWidget) -> QPushButton:
@@ -231,7 +234,7 @@ class _AddShortcutDialogBase(QDialog):
         """What to know about a shortcut that can be set, if anything."""
         return None
 
-    def _on_sequence_changed(self, _text: str = ""):
+    def _on_sequence_changed(self, _text: str = "") -> None:
         seq = self._current_sequence()
         has_seq = bool(seq)
         problem = self._problem_for(seq) if has_seq else None
@@ -265,7 +268,7 @@ class _AddShortcutDialogBase(QDialog):
             action=display
         )
 
-    def _update_note(self, note: str | None):
+    def _update_note(self, note: str | None) -> None:
         if (note or "") == self._note_label.text():
             return
 
@@ -279,7 +282,7 @@ class _AddShortcutDialogBase(QDialog):
         normalized = normalize_shortcut(seq) or seq
         return list(self._conflict_map.get(normalized, []))
 
-    def _set_warning_expanded(self, expanded: bool):
+    def _set_warning_expanded(self, expanded: bool) -> None:
         """Show/hide conflict panel and force zero height when collapsed."""
         if expanded:
             self._warning_frame.setMaximumHeight(16777215)
@@ -291,7 +294,7 @@ class _AddShortcutDialogBase(QDialog):
             self._warning_frame.setMaximumHeight(0)
             self._warning_frame.setMinimumHeight(0)
 
-    def _update_conflicts(self, seq: str):
+    def _update_conflicts(self, seq: str) -> None:
         conflicts = self._conflicts_for(seq)
         if not conflicts:
             if (
@@ -310,7 +313,7 @@ class _AddShortcutDialogBase(QDialog):
         self._set_warning_expanded(True)
         self._relayout_dialog(expanding=True)
 
-    def _relayout_dialog(self, *, expanding: bool):
+    def _relayout_dialog(self, *, expanding: bool) -> None:
         """Grow or shrink after the conflict panel toggles."""
         layout = self.layout()
         if layout is not None:
@@ -330,7 +333,7 @@ class _AddShortcutDialogBase(QDialog):
             height = self._compact_height
             self.resize(width, height)
 
-    def _on_accept(self):
+    def _on_accept(self) -> None:
         seq = normalize_shortcut(self._current_sequence())
         if not seq or self._problem_for(seq):
             return
@@ -397,13 +400,13 @@ class AddKeyboardShortcutDialog(_AddShortcutDialogBase):
 
         return row
 
-    def _set_special(self, key: str):
+    def _set_special(self, key: str) -> None:
         self._key_edit.set_sequence_text(key)
 
     def _current_sequence(self) -> str:
         return self._key_edit.sequence_text()
 
-    def _clear_sequence(self):
+    def _clear_sequence(self) -> None:
         self._key_edit.clear_sequence()
 
 
@@ -430,7 +433,7 @@ class AddMouseShortcutDialog(_AddShortcutDialogBase):
     def _current_sequence(self) -> str:
         return self._mouse_field.sequence()
 
-    def _clear_sequence(self):
+    def _clear_sequence(self) -> None:
         self._mouse_field.clear()
 
     def _note_for(self, seq: str) -> str | None:
@@ -440,7 +443,7 @@ class AddMouseShortcutDialog(_AddShortcutDialogBase):
 class AddDragShortcutDialog(AddMouseShortcutDialog):
     """A drag for a gesture: a button pressed with keys held, then moved."""
 
-    def __init__(self, *, hold_key: str | None = None, **kwargs):
+    def __init__(self, *, hold_key: str | None = None, **kwargs: Any) -> None:
         # the key held to switch a drop, which a drag with it alone takes
         # before the drop has it
         self._hold_key = hold_key

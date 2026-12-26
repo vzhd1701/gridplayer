@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import QFrame, QLabel, QLineEdit, QVBoxLayout
+from PyQt6.QtGui import QKeyEvent, QMouseEvent, QWheelEvent
+from PyQt6.QtWidgets import QFrame, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 from gridplayer.utils.keymap import MouseButtonSequence, key_sequence_from_event
 from gridplayer.utils.qt import translate
@@ -26,7 +27,7 @@ class KeySequenceCapture(QLineEdit):
 
     sequence_text_changed = pyqtSignal(str)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._sequence = ""
@@ -42,15 +43,15 @@ class KeySequenceCapture(QLineEdit):
     def sequence_text(self) -> str:
         return self._sequence
 
-    def set_sequence_text(self, text: str):
+    def set_sequence_text(self, text: str) -> None:
         self._sequence = text or ""
         self.setText(self._sequence)
         self.sequence_text_changed.emit(self._sequence)
 
-    def clear_sequence(self):
+    def clear_sequence(self) -> None:
         self.set_sequence_text("")
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         # Allow dialog Escape / default buttons only when field is empty? Still
         # capture Esc as a bindable key (also available via the + menu).
         text = key_sequence_from_event(event)
@@ -62,7 +63,7 @@ class KeySequenceCapture(QLineEdit):
         self.set_sequence_text(text)
         event.accept()
 
-    def keyReleaseEvent(self, event):
+    def keyReleaseEvent(self, event: QKeyEvent) -> None:
         event.accept()
 
 
@@ -73,7 +74,7 @@ class MouseShortcutField(QFrame):
 
     placeholder = MOUSE_PLACEHOLDER
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._sequence = ""
@@ -114,7 +115,7 @@ class MouseShortcutField(QFrame):
     def sequence(self) -> str:
         return self._sequence
 
-    def set_sequence(self, sequence: str):
+    def set_sequence(self, sequence: str) -> None:
         self._sequence = sequence or ""
         if self._sequence:
             self._label.setText(self._sequence)
@@ -126,10 +127,10 @@ class MouseShortcutField(QFrame):
             self._label.setStyleSheet("color: #ccc; font-style: italic;")
         self.sequence_changed.emit(self._sequence)
 
-    def clear(self):
+    def clear(self) -> None:
         self.set_sequence("")
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         try:
             seq = MouseButtonSequence.from_event(event)
         except ValueError:
@@ -138,7 +139,7 @@ class MouseShortcutField(QFrame):
         self.set_sequence(str(seq))
         event.accept()
 
-    def mouseDoubleClickEvent(self, event):
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         try:
             seq = MouseButtonSequence.from_event(event)
         except ValueError:
@@ -147,7 +148,7 @@ class MouseShortcutField(QFrame):
         self.set_sequence(str(seq))
         event.accept()
 
-    def wheelEvent(self, event):
+    def wheelEvent(self, event: QWheelEvent) -> None:
         try:
             seq = MouseButtonSequence.from_event(event)
         except ValueError:
@@ -165,7 +166,7 @@ class MouseDragField(MouseShortcutField):
 
     placeholder = DRAG_PLACEHOLDER
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         try:
             seq = MouseButtonSequence.from_drag_press(event.button(), event.modifiers())
         except ValueError:
@@ -174,8 +175,8 @@ class MouseDragField(MouseShortcutField):
         self.set_sequence(str(seq))
         event.accept()
 
-    def mouseDoubleClickEvent(self, event):
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         event.accept()
 
-    def wheelEvent(self, event):
+    def wheelEvent(self, event: QWheelEvent) -> None:
         event.accept()
