@@ -1,7 +1,7 @@
 """What of its picture a video block shows: zoomed, cropped, moved, and
 the same as another video shows of its own, where views are synced."""
 
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from PyQt6.QtCore import QRect, QRectF
 from PyQt6.QtGui import QCursor
@@ -31,6 +31,9 @@ from gridplayer.widgets.video_block_guards import (
     only_initialized,
     only_with_video_tacks,
 )
+
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
 
 
 class ViewState(NamedTuple):
@@ -75,7 +78,7 @@ def new_video_view() -> ViewState:
 
 
 class ViewControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         # the part of the picture being selected to zoom to, while it is
@@ -92,7 +95,7 @@ class ViewControl(VideoBlockPart):
         # how many times the view followed another's late (take_followed)
         self.late_follows = 0
 
-    def set_fill_limit(self, fill_limit: int):
+    def set_fill_limit(self, fill_limit: int) -> None:
         """Fill the cell only where it cuts no more of the picture than this,
         a percentage (see ViewParams.fill_limit). Kept for a video stopped
         or not loaded yet too, its driver made then loading with it."""
@@ -104,17 +107,17 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def scale_increase(self):
+    def scale_increase(self) -> None:
         self._zoom_to(zoom_stepped(self._block.video_params.scale, 1))
 
     @only_with_video_tacks
     @only_initialized
-    def scale_decrease(self):
+    def scale_decrease(self) -> None:
         self._zoom_to(zoom_stepped(self._block.video_params.scale, -1))
 
     @only_with_video_tacks
     @only_initialized
-    def scale_reset(self):
+    def scale_reset(self) -> None:
         """Back to the whole picture, and, zoomed about the pointer or to a
         selection, back in its place: where it stands then is the zooms'
         doing, not a move."""
@@ -128,7 +131,7 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def set_scale(self, scale, is_silent=False):
+    def set_scale(self, scale: float, is_silent: bool = False) -> None:
         self._block.video_params.scale = scale
 
         self._block.video_driver.set_scale(scale)
@@ -137,7 +140,7 @@ class ViewControl(VideoBlockPart):
         if not is_silent:
             self._block.info_change.emit(f"Zoom: {scale}")
 
-    def _zoom_to(self, scale):
+    def _zoom_to(self, scale: float) -> None:
         """Zoom about the pointer where this video zooms to it, else as usual."""
 
         focus = self._zoom_focus()
@@ -150,13 +153,15 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def place(self, scale, shift: VideoShift):
+    def place(self, scale: float, shift: VideoShift) -> None:
         """Zoom and move the picture in one: a zoom about a point of the
         cell worked out elsewhere, as the position preview's."""
 
         self._set_zoom(scale, shift, is_silent=True)
 
-    def _set_zoom(self, scale, shift: VideoShift, is_silent=False):
+    def _set_zoom(
+        self, scale: float, shift: VideoShift, is_silent: bool = False
+    ) -> None:
         self._block.video_params.scale = scale
         self._block.video_params.shift = shift
 
@@ -184,7 +189,7 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def take_state(self, state: ViewState):
+    def take_state(self, state: ViewState) -> None:
         """Shown just as it says, quietly: put back, or reset."""
 
         self.set_aspect_ratio(state.aspect_ratio, is_silent=True)
@@ -196,7 +201,7 @@ class ViewControl(VideoBlockPart):
         self.set_zoom_to_cursor(state.is_zoom_to_cursor)
         self._set_zoom(state.scale, state.shift, is_silent=True)
 
-    def _take_cell_view_mode(self, mode: VideoCellViewMode):
+    def _take_cell_view_mode(self, mode: VideoCellViewMode) -> None:
         if mode != self._block.video_params.cell_view_mode:
             self.set_cell_view_mode(mode)
 
@@ -204,7 +209,7 @@ class ViewControl(VideoBlockPart):
     @only_initialized
     def take_view_of(
         self, state: ViewState, synced: SyncedView | None, fields: frozenset
-    ):
+    ) -> None:
         """Shown as another video is, in these of its ViewState's fields: its
         shape, crop, turn and fit as they are, the crop's margins no bigger
         than this frame; zoomed and placed (any of ZOOM_FIELDS) to show the
@@ -246,7 +251,7 @@ class ViewControl(VideoBlockPart):
         else:
             self.follow(synced)
 
-    def _take_crop(self, state: ViewState):
+    def _take_crop(self, state: ViewState) -> None:
         if state.crop_ratio:
             self.set_crop_ratio(state.crop_ratio, is_silent=True)
         else:
@@ -313,7 +318,7 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def zoom_to_selection(self, selection: QRect):
+    def zoom_to_selection(self, selection: QRect) -> None:
         """Fit a part of the picture into the cell, in its middle.
 
         The part is in this cell's pixels, where it was selected over the
@@ -361,7 +366,7 @@ class ViewControl(VideoBlockPart):
             .intersected(block.rect())
         )
 
-    def show_zoom_selection(self, selection: QRect | None):
+    def show_zoom_selection(self, selection: QRect | None) -> None:
         """Mark the part of the picture being selected to zoom to.
 
         On the overlay, with its chrome out of the way, and shown even where
@@ -385,7 +390,7 @@ class ViewControl(VideoBlockPart):
 
         self._zoom_ui_changed(was_zoom_ui)
 
-    def show_zoom_hint(self, is_shown: bool):
+    def show_zoom_hint(self, is_shown: bool) -> None:
         """Say how to select a part of the picture to zoom to, or not.
 
         Once Zoom to Selection is picked, until the selecting starts, on
@@ -407,7 +412,7 @@ class ViewControl(VideoBlockPart):
 
         return self._zoom_selection is not None or self._is_zoom_hint_shown
 
-    def _zoom_ui_changed(self, was_zoom_ui: bool):
+    def _zoom_ui_changed(self, was_zoom_ui: bool) -> None:
         """The overlay shown for zooming to a selection, with that alone on
         it, or put back the way it would be once it is done with."""
 
@@ -429,7 +434,7 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def sync_others(self):
+    def sync_others(self) -> None:
         """Have the others show the part of their pictures this one shows."""
 
         synced = self.synced()
@@ -452,7 +457,7 @@ class ViewControl(VideoBlockPart):
 
         return SyncedView(shared, self._is_zoomed_to_selection)
 
-    def follow(self, synced: SyncedView):
+    def follow(self, synced: SyncedView) -> None:
         """Show the part of the picture another video shows of its own.
 
         Quietly, the other saying what it shows. One that is not playing yet
@@ -476,14 +481,14 @@ class ViewControl(VideoBlockPart):
         if view is not None:
             self.remember_followed(view)
 
-    def take_followed(self, view: ViewParams):
+    def take_followed(self, view: ViewParams) -> None:
         """The view another's was followed to late, once the frame's size
         was known (see follow_view): the app's doing."""
 
         self.late_follows += 1
         self.remember_followed(view)
 
-    def remember_followed(self, view: ViewParams):
+    def remember_followed(self, view: ViewParams) -> None:
         video_params = self._block.video_params
 
         video_params.scale = view.scale
@@ -492,7 +497,7 @@ class ViewControl(VideoBlockPart):
 
         self._block.sync_mark_state()
 
-    def follow_synced(self):
+    def follow_synced(self) -> None:
         """Show the view this one was to follow once playing, or else the
         one the videos are synced to, having just loaded."""
 
@@ -502,7 +507,7 @@ class ViewControl(VideoBlockPart):
         if synced is not None:
             self.follow(synced)
 
-    def forget_view_to_follow(self):
+    def forget_view_to_follow(self) -> None:
         """Let go of another video's view this one was to show once playing:
         one of its own is to be shown instead."""
 
@@ -510,10 +515,10 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def toggle_zoom_to_cursor(self):
+    def toggle_zoom_to_cursor(self) -> None:
         self.set_zoom_to_cursor(not self._block.video_params.is_zoom_to_cursor)
 
-    def set_zoom_to_cursor(self, is_zoom_to_cursor: bool):
+    def set_zoom_to_cursor(self, is_zoom_to_cursor: bool) -> None:
         """Zoom about the point under the pointer, or about the anchor's.
 
         Kept for a video stopped or still loading too: nothing but a zoom
@@ -522,7 +527,7 @@ class ViewControl(VideoBlockPart):
 
         self._block.video_params.is_zoom_to_cursor = is_zoom_to_cursor
 
-    def set_picture_scaling(self, scaling: PictureScaling):
+    def set_picture_scaling(self, scaling: PictureScaling) -> None:
         """How a picture Qt draws is drawn bigger than it is. Kept for any
         video, to be used once a picture is on show."""
 
@@ -532,13 +537,13 @@ class ViewControl(VideoBlockPart):
             self._block.video_driver.set_picture_scaling(scaling)
 
     @only_with_video_tacks
-    def set_cell_view_mode(self, mode: VideoCellViewMode):
+    def set_cell_view_mode(self, mode: VideoCellViewMode) -> None:
         self._block.video_params.cell_view_mode = mode
 
         self._block.video_driver.set_cell_view_mode(mode)
 
     @only_with_video_tacks
-    def set_aspect_ratio(self, aspect_ratio: str, is_silent=False):
+    def set_aspect_ratio(self, aspect_ratio: str, is_silent: bool = False) -> None:
         """Show the picture in this shape, as it is shown: "16:9", or
         empty for its list's, or else the video's own; OWN_ASPECT_RATIO for
         the video's own, whatever its list says."""
@@ -555,7 +560,7 @@ class ViewControl(VideoBlockPart):
 
             self._block.info_change.emit(f"Aspect Ratio: {shown}")
 
-    def set_aspect_ratio_own(self):
+    def set_aspect_ratio_own(self) -> None:
         """Show the picture in the video's own shape: over its list's where
         it says one, and so on the next videos of the list too; nothing
         picked where it says none, to be shown as the list says."""
@@ -566,7 +571,9 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def crop(self, left, top, right, bottom, is_silent=False):
+    def crop(
+        self, left: int, top: int, right: int, bottom: int, is_silent: bool = False
+    ) -> None:
         """Cut so many pixels more off each side, or fewer. One cut to a
         shape goes on from the margins that cut it so."""
 
@@ -598,7 +605,7 @@ class ViewControl(VideoBlockPart):
         return self._block.video_driver.shown_crop()
 
     @only_with_video_tacks
-    def set_crop_ratio(self, crop_ratio: str, is_silent=False):
+    def set_crop_ratio(self, crop_ratio: str, is_silent: bool = False) -> None:
         """Cut the picture to this shape, as it is shown: "2.35:1", or
         empty for its list's, or else none. Its margins go, one or the other
         being kept."""
@@ -620,14 +627,14 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def crop_reset(self, is_silent=False):
+    def crop_reset(self, is_silent: bool = False) -> None:
         """Cut by no margins and to no shape picked: to its list's, where it
         says one."""
 
         self.set_crop(VideoCrop(0, 0, 0, 0), is_silent)
 
     @only_with_video_tacks
-    def crop_off(self):
+    def crop_off(self) -> None:
         """Cut nothing: not to its list's shape either where it says one, and
         so on the next videos of the list too."""
 
@@ -638,7 +645,7 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def set_crop(self, crop: VideoCrop, is_silent=False):
+    def set_crop(self, crop: VideoCrop, is_silent: bool = False) -> None:
         video_params = self._block.video_params
 
         crop = VideoCrop(
@@ -664,7 +671,7 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def set_anchor(self, anchor: VideoAnchor):
+    def set_anchor(self, anchor: VideoAnchor) -> None:
         """Put the picture against a side or corner, or in the middle.
 
         Picking one is putting the picture there, so a move made from the
@@ -679,7 +686,7 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def set_shift(self, shift: VideoShift, is_silent=False):
+    def set_shift(self, shift: VideoShift, is_silent: bool = False) -> None:
         video_params = self._block.video_params
 
         if video_params.shift != shift:
@@ -691,7 +698,7 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def shift_by(self, steps_x: int, steps_y: int):
+    def shift_by(self, steps_x: int, steps_y: int) -> None:
         """Move so many steps right and down, left and up negative.
 
         Where the picture is bigger than the pane, that is looking further
@@ -718,16 +725,16 @@ class ViewControl(VideoBlockPart):
 
     @only_with_video_tacks
     @only_initialized
-    def shift_reset(self):
+    def shift_reset(self) -> None:
         self.set_shift(VideoShift(0, 0))
         self._is_zoomed_to_selection = False
 
     @only_with_video_tacks
     @only_initialized
-    def toggle_shift_past_edges(self):
+    def toggle_shift_past_edges(self) -> None:
         self.set_shift_past_edges(not self._block.video_params.is_shift_past_edges)
 
-    def set_shift_past_edges(self, is_shift_past_edges: bool):
+    def set_shift_past_edges(self, is_shift_past_edges: bool) -> None:
         """Let the picture be moved past the edges of the pane, or not.
 
         Kept within them again, it stays where they hold it, which is where

@@ -12,12 +12,18 @@ viewer asks for it.
 """
 
 from functools import partial
+from typing import TYPE_CHECKING
+
+from PyQt6.QtCore import QRect
 
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 class CellSizeControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         # whether the buttons are known to be had, for the grid as it is
@@ -31,7 +37,7 @@ class CellSizeControl(VideoBlockPart):
         is_shapable: bool,
         is_tile: bool,
         is_tile_fillable: bool = True,
-    ):
+    ) -> None:
         """Its overlay's buttons that make its cell bigger and smaller, and
         pick its size where it can be shaped too, or those of its tile in
         Free Tiles (is_tile; in Mosaic, not fillable, only its lock), the
@@ -44,7 +50,7 @@ class CellSizeControl(VideoBlockPart):
         )
         self.forget_steps()
 
-    def forget_steps(self):
+    def forget_steps(self) -> None:
         """The grid changed: whether there is room for its buttons is to be
         looked at again, at once for the one whose button was just clicked
         or under the pointer, the others once the pointer comes to them."""
@@ -56,7 +62,7 @@ class CellSizeControl(VideoBlockPart):
             self._is_stepped = False
             self.sync_steps()
 
-    def sync_steps(self):
+    def sync_steps(self) -> None:
         """Whether there is room for its cell a step bigger, and smaller, on
         its buttons, or for its tile, unless known already: as its overlay
         is shown, which the pointer moving over the cell does."""
@@ -83,31 +89,31 @@ class CellSizeControl(VideoBlockPart):
                 is_locked=commands.is_tile_locked(video_id),
             )
 
-    def step(self, step: str):
+    def step(self, step: str) -> None:
         self._is_stepped = True
         self._block.ctx.commands.step_grid_cell(step, self._block.video_id)
         # nothing changed, no room: nothing laid out to tell it
         self._is_stepped = False
 
-    def fill_tile(self):
+    def fill_tile(self) -> None:
         self._block.ctx.commands.fill_tile_space(self._block.video_id)
         self._refresh_buttons()
 
-    def fit_tile(self):
+    def fit_tile(self) -> None:
         self._block.ctx.commands.fit_tile_to_video(self._block.video_id)
         self._refresh_buttons()
 
-    def lock_tile(self):
+    def lock_tile(self) -> None:
         self._block.ctx.commands.lock_tile(self._block.video_id)
         self._refresh_buttons()
 
-    def _refresh_buttons(self):
+    def _refresh_buttons(self) -> None:
         """Its buttons as the tile is now, one of them having changed it."""
 
         self._are_steps_known = False
         self.sync_steps()
 
-    def pick(self, under):
+    def pick(self, under: QRect) -> None:
         block = self._block
         picker = block.ctx.commands.pick_grid_cell_span(block.video_id, under)
         if picker is None:

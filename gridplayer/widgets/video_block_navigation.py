@@ -9,6 +9,8 @@ them.
 
 import contextlib
 from pathlib import Path
+from typing import TYPE_CHECKING
+from uuid import UUID
 
 from PyQt6 import sip
 from PyQt6.QtCore import QTimer
@@ -21,6 +23,8 @@ from gridplayer.models.media_list import (
     list_step_action,
     merged_details,
 )
+from gridplayer.models.video import Video
+from gridplayer.models.video_uri import VideoURI
 from gridplayer.params.static import (
     FOLDER_KINDS,
     NO_CROP_RATIO,
@@ -36,7 +40,7 @@ from gridplayer.params.static import (
 from gridplayer.utils.bookmarks import file_key
 from gridplayer.utils.folder_navigator import FolderNavigator, FolderStep
 from gridplayer.utils.list_errors import ReadErrorKind
-from gridplayer.utils.list_navigator import ListNavigator
+from gridplayer.utils.list_navigator import ListNavigator, ListPlace
 from gridplayer.utils.next_file import cell_kinds
 from gridplayer.utils.qt import count_txt, translate
 from gridplayer.utils.url_resolve.static import ResolvedList
@@ -48,12 +52,16 @@ from gridplayer.widgets.video_block_guards import (
     while_loading,
 )
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
+
 # the place, over the video, of one taken off its list while it played
 NOT_ON_LIST_TXT = "\u2013"
 
 
 class NavigationControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         # the next, previous or a random file of the folder, to put in this
@@ -118,7 +126,7 @@ class NavigationControl(VideoBlockPart):
         with contextlib.suppress(TypeError):
             lists.reading_changed.disconnect(self._on_list_reading)
 
-    def place(self):
+    def place(self) -> ListPlace | None:
         """Where the video playing is on the cell's list, None where it
         plays none."""
 
@@ -132,7 +140,7 @@ class NavigationControl(VideoBlockPart):
 
         return notice
 
-    def set_list_end_action(self, list_end_action: ListEndAction):
+    def set_list_end_action(self, list_end_action: ListEndAction) -> None:
         """What to do once the list has been played through. Kept for a
         cell with no list too, for when it has one."""
 
@@ -150,7 +158,7 @@ class NavigationControl(VideoBlockPart):
 
     @while_loading
     @only_navigable
-    def previous(self, is_end=False):
+    def previous(self, is_end: bool = False) -> None:
         # where files come at random, the one before is the one played before
         if self._block.video_params.end_action == VideoEndAction.SHUFFLE_FILE:
             self._navigator.step(FolderStep.BACK, is_end=is_end)
@@ -159,7 +167,7 @@ class NavigationControl(VideoBlockPart):
 
     @while_loading
     @only_navigable
-    def next(self, is_end=False):
+    def next(self, is_end: bool = False) -> None:
         if self._block.video_params.end_action == VideoEndAction.SHUFFLE_FILE:
             self._navigator.step(FolderStep.RANDOM, is_end=is_end)
         else:
@@ -181,10 +189,10 @@ class NavigationControl(VideoBlockPart):
 
     @while_loading
     @only_navigable
-    def shuffle(self, is_end=False):
+    def shuffle(self, is_end: bool = False) -> None:
         self._navigator.step(FolderStep.RANDOM, is_end=is_end)
 
-    def go_on_from_deleted(self):
+    def go_on_from_deleted(self) -> None:
         """Its file deleted: the next one in its place, as Next would put
         it there; the cell closed where there is none."""
 
@@ -217,7 +225,7 @@ class NavigationControl(VideoBlockPart):
 
         block = self._block
 
-        def close():
+        def close() -> None:
             # gone meanwhile, with the playlist closed
             if not sip.isdeleted(block):
                 # nothing to open again either
@@ -227,7 +235,7 @@ class NavigationControl(VideoBlockPart):
 
         return True
 
-    def cancel_steps(self):
+    def cancel_steps(self) -> None:
         """Take no step for the end of the video still on its way: the
         viewer did something else with it meanwhile."""
 
@@ -235,7 +243,7 @@ class NavigationControl(VideoBlockPart):
         self._folder_navigator.cancel()
         self._block.recovery.stop_skip()
 
-    def link_was_a_list(self, resolved: ResolvedList):
+    def link_was_a_list(self, resolved: ResolvedList) -> None:
         """The link leads to a list of videos rather than to one: the cell
         plays the list from its first video, and an item of a list that is
         one has the list's videos take its place on it.
@@ -246,7 +254,7 @@ class NavigationControl(VideoBlockPart):
 
         QTimer.singleShot(0, lambda: self._play_link_as_list(resolved))
 
-    def _play_link_as_list(self, resolved: ResolvedList):
+    def _play_link_as_list(self, resolved: ResolvedList) -> None:
         if self._block.is_closing or self._block.video_params is None:
             return
 
@@ -289,7 +297,7 @@ class NavigationControl(VideoBlockPart):
 
         self.switch_to(uri)
 
-    def take_list(self, list_id, index: int):
+    def take_list(self, list_id: UUID, index: int) -> None:
         """Play from a list from now on, the video playing being the item
         at that place on it.
 
@@ -322,7 +330,7 @@ class NavigationControl(VideoBlockPart):
 
         self._show_list_state()
 
-    def play_list_item(self, index: int | None):
+    def play_list_item(self, index: int | None) -> None:
         """Put an item of the cell's list in the cell, by its place on it."""
 
         media_list = self._block.media_list
@@ -353,7 +361,7 @@ class NavigationControl(VideoBlockPart):
 
         self.switch_to(item.uri)
 
-    def show_list_window(self):
+    def show_list_window(self) -> None:
         """The List window on the cell's list, which item of it it plays
         clicked over the video."""
 
@@ -364,7 +372,7 @@ class NavigationControl(VideoBlockPart):
     def is_list_window_shown(self) -> bool:
         return self._is_list_window_shown
 
-    def set_list_window_shown(self, is_shown: bool):
+    def set_list_window_shown(self, is_shown: bool) -> None:
         """The List window open on the cell, beside the player, playing what
         is picked in it here: the overlay stays up while it is, saying so
         under the title, for the cell to be found among the others; unless
@@ -381,7 +389,7 @@ class NavigationControl(VideoBlockPart):
         # it is closed
         self._block.show_overlay()
 
-    def tell_added_to_list(self, count: int):
+    def tell_added_to_list(self, count: int) -> None:
         """Files dropped on the cell put on its list: said under its title
         for a moment, nothing else showing that they were."""
 
@@ -393,7 +401,7 @@ class NavigationControl(VideoBlockPart):
             )
         )
 
-    def leave_list(self):
+    def leave_list(self) -> None:
         """Play the item it is on as a video of its own from now on: Next
         goes through its folder again, as for any file.
 
@@ -425,7 +433,7 @@ class NavigationControl(VideoBlockPart):
 
         self._show_list_state()
 
-    def _keep_list_shape(self, params):
+    def _keep_list_shape(self, params: Video) -> None:
         """The aspect ratio and the crop shape the list says, where none is
         picked, picked: the picture stays as it is once off the list. Its
         own shape and no crop, picked over the list's, are nothing picked
@@ -472,7 +480,7 @@ class NavigationControl(VideoBlockPart):
             self._block.video_params.list_id, item.key, duration_ms=int(length)
         )
 
-    def learn_item_details(self, details: ItemDetails | None):
+    def learn_item_details(self, details: ItemDetails | None) -> None:
         """What the site said of the item as it was looked up to be played:
         its list says it from now on, when it was put up to the second
         rather than as near as the list page said it, and its views as
@@ -490,7 +498,7 @@ class NavigationControl(VideoBlockPart):
                 self._block.video_params.list_id, item.key, details=learned
             )
 
-    def show_list_place(self):
+    def show_list_place(self) -> None:
         """Say over the video which item of its list the cell plays."""
 
         self._block.list_place_change.emit(self.list_place_txt)
@@ -515,7 +523,7 @@ class NavigationControl(VideoBlockPart):
 
         return f"{place.index + 1}/{count}"
 
-    def _end_list(self, list_end_action: ListEndAction):
+    def _end_list(self, list_end_action: ListEndAction) -> None:
         """The list has been played through, and this is what is done."""
 
         if list_end_action == ListEndAction.PAUSE:
@@ -525,7 +533,7 @@ class NavigationControl(VideoBlockPart):
         elif list_end_action == ListEndAction.CLOSE:
             QTimer.singleShot(0, self._block.close)
 
-    def _list_changed(self, list_id):
+    def _list_changed(self, list_id: UUID) -> None:
         """The list edited, in this cell or another one playing from it."""
 
         if (
@@ -548,7 +556,7 @@ class NavigationControl(VideoBlockPart):
 
         self._show_list_state()
 
-    def _show_list_state(self):
+    def _show_list_state(self) -> None:
         """Where the cell is on its list, and its name as the item is now
         called: renamed on the list, maybe in another cell."""
 
@@ -570,7 +578,7 @@ class NavigationControl(VideoBlockPart):
         except OSError:
             return True
 
-    def go_on_from_gone_file(self):
+    def go_on_from_gone_file(self) -> None:
         """The file the cell is on gone, its drive not plugged in: the next
         item there is on its list in its place.
 
@@ -593,7 +601,7 @@ class NavigationControl(VideoBlockPart):
 
         self._list_navigator.step(FolderStep.NEXT)
 
-    def _on_list_reading(self, list_id):
+    def _on_list_reading(self, list_id: UUID) -> None:
         """Its list read again as the playlist opened, or not: the cell
         waiting for it goes on."""
 
@@ -607,7 +615,7 @@ class NavigationControl(VideoBlockPart):
 
         self._block.start_load()
 
-    def _follow_new_link(self):
+    def _follow_new_link(self) -> None:
         """Its item read again from the source with a new link, the same
         item still: a channel provider gives out new links each time, a new
         token in each. The stream playing goes on; a reload takes the new
@@ -630,7 +638,7 @@ class NavigationControl(VideoBlockPart):
         self._block.video_params.uri = item.uri
         self.held_item = item
 
-    def _uris_open_elsewhere(self) -> list:
+    def _uris_open_elsewhere(self) -> list[VideoURI]:
         return [
             block.video_params.uri
             for block in self._block.ctx.video_blocks
@@ -638,10 +646,10 @@ class NavigationControl(VideoBlockPart):
         ]
 
     @only_local_file
-    def toggle_dir_recursive(self):
+    def toggle_dir_recursive(self) -> None:
         self.set_dir_recursive(not self._block.video_params.is_dir_recursive)
 
-    def set_dir_recursive(self, is_dir_recursive: bool):
+    def set_dir_recursive(self, is_dir_recursive: bool) -> None:
         """Look for the next, previous or a random file in the subfolders as
         well, or only in the folder of the file playing.
 
@@ -665,13 +673,13 @@ class NavigationControl(VideoBlockPart):
         else:
             params.dir_root = None
 
-    def set_folder_kinds(self, kinds: FolderKinds):
+    def set_folder_kinds(self, kinds: FolderKinds) -> None:
         """Which files of the folder next, previous and random files are.
         Kept for a video stopped or still loading too, and for a URL."""
 
         self._block.video_params.folder_kinds = kinds
 
-    def toggle_folder_kind(self, kind: MediaKind):
+    def toggle_folder_kind(self, kind: MediaKind) -> None:
         """Files of this kind too, or not any more: the same kind as the
         file playing if none is left. Of the same kind, ticked as well as
         the kind playing."""
@@ -697,7 +705,7 @@ class NavigationControl(VideoBlockPart):
             self._block.video_params.folder_kinds, frozenset()
         )
 
-    def _tell_once_loaded(self, notice: str):
+    def _tell_once_loaded(self, notice: str) -> None:
         self._notice_once_loaded = notice
 
     def _files_open_elsewhere(self) -> list[Path]:
@@ -710,7 +718,7 @@ class NavigationControl(VideoBlockPart):
         ]
 
     @only_local_file
-    def switch_video(self, new_video: Path):
+    def switch_video(self, new_video: Path) -> None:
         # If single file in the dir and was removed, highly unlikely but still
         if new_video is None:
             if self._close_if_deleted():
@@ -724,7 +732,7 @@ class NavigationControl(VideoBlockPart):
 
         self.switch_to(new_video)
 
-    def switch_to(self, new_video: Path | str):
+    def switch_to(self, new_video: Path | str) -> None:
         """Put another file or link in the cell's place, the one after
         this one or before it, in the folder or on the list; the cell's
         settings stay as they are, but for what was set to fit the file
@@ -765,7 +773,7 @@ class NavigationControl(VideoBlockPart):
 
         self._block.set_video(self._block.video_params)
 
-    def _forget_files_of_previous_video(self):
+    def _forget_files_of_previous_video(self) -> None:
         """Leave the audio and subtitle files picked for the video that was
         here behind with it.
 

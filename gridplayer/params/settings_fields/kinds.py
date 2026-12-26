@@ -209,17 +209,17 @@ class ResolverPatternsField(SettingField):
 
 
 class _Node:
-    def __init__(self, *items):
+    def __init__(self, *items: object) -> None:
         self.items = items
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"{type(self).__name__}{self.items!r}"
 
 
 class Section(_Node):
     """Items under a heading."""
 
-    def __init__(self, title: str, *items):
+    def __init__(self, title: str, *items: object) -> None:
         super().__init__(*items)
         self.title = title
 
@@ -236,7 +236,7 @@ class Indented(_Node):
 class Note:
     """Something said on the page; links in it open."""
 
-    def __init__(self, text: str):
+    def __init__(self, text: str) -> None:
         self.text = text
 
 
@@ -252,7 +252,7 @@ class Slot:
         under_card: bool = False,
         before_field: bool = False,
         wide: bool = False,
-    ):
+    ) -> None:
         self.name = name
         # the row's width, ending where the fields do, rather than on the
         # left with the labels
@@ -272,7 +272,7 @@ class Info:
     """Something told on a row of its own: a name, and in grey, where a field
     would be, what there is to say of it."""
 
-    def __init__(self, label: str, text: str, icon: str | None = None):
+    def __init__(self, label: str, text: str, icon: str | None = None) -> None:
         self.label = label
         self.text = text
         # the theme's name for an icon at the left of the row
@@ -298,11 +298,11 @@ class Page(_Node):
         self,
         page_id: str,
         title: str,
-        *items,
+        *items: object,
         note: str | None = None,
         scroll: bool = True,
         icon: str | None = None,
-    ):
+    ) -> None:
         super().__init__(*items)
         self.id = page_id
         self.title = title
@@ -319,7 +319,7 @@ class Page(_Node):
         # opens: a plugin's switch
         self.in_menu: dict[str, Callable[[], Sequence[InMenu]]] = {}
 
-    def with_items(self, *more) -> "Page":
+    def with_items(self, *more: object) -> "Page":
         """One like it, with more under what it has."""
 
         page = copy(self)
@@ -330,6 +330,6 @@ class Page(_Node):
 class Group:
     """A heading in the settings index, and the pages under it."""
 
-    def __init__(self, title: str, *pages: Page):
+    def __init__(self, title: str, *pages: Page) -> None:
         self.title = title
         self.pages = pages

@@ -85,7 +85,7 @@ def register(name: str, part_class: type[VideoBlockPart]) -> Callable[[], None]:
 
     _registered[name] = part_class
 
-    def undo():
+    def undo() -> None:
         del _registered[name]
 
     return undo

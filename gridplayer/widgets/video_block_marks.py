@@ -10,11 +10,16 @@ when it would go, with its controls out of sight
 (VideoBlock.put_overlay_away).
 """
 
+from typing import TYPE_CHECKING
+
 from gridplayer.widgets.video_block_guards import VideoBlockPart
+
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
 
 
 class CellMarks(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         self._number: int | None = None
@@ -29,7 +34,9 @@ class CellMarks(VideoBlockPart):
     def is_picked(self) -> bool:
         return self._is_picked
 
-    def set_window_marks(self, number: int | None, is_picked: bool, is_pointed: bool):
+    def set_window_marks(
+        self, number: int | None, is_picked: bool, is_pointed: bool
+    ) -> None:
         """As the Video Parameters window has it: None and False for none."""
 
         marks = (number, is_picked, is_pointed)
@@ -39,7 +46,7 @@ class CellMarks(VideoBlockPart):
         self._number, self._is_picked, self._is_pointed = marks
         self.sync()
 
-    def clear_window_marks(self):
+    def clear_window_marks(self) -> None:
         self.set_window_marks(None, False, False)
 
     @property
@@ -55,7 +62,7 @@ class CellMarks(VideoBlockPart):
 
         return self._number is not None or self._is_picked or self._is_pointed
 
-    def sync(self):
+    def sync(self) -> None:
         """The marks on the overlay as they are now."""
 
         self._block.overlay.set_cell_marks(

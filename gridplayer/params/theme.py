@@ -1,11 +1,22 @@
+from collections.abc import Mapping
+
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette, QPixmap, QTextCursor
+from PyQt6.QtGui import (
+    QColor,
+    QIcon,
+    QPainter,
+    QPalette,
+    QPixmap,
+    QTextCursor,
+    QTextDocument,
+)
 from PyQt6.QtWidgets import (
     QApplication,
     QLabel,
     QProxyStyle,
     QStyle,
     QStyleFactory,
+    QStyleOption,
     QTextEdit,
     QWidget,
 )
@@ -46,13 +57,20 @@ class AppStyle(QProxyStyle):
     themes add blanked.
     """
 
-    def standardIcon(self, element, option=None, widget=None):
+    def standardIcon(
+        self,
+        element: QStyle.StandardPixmap,
+        option: QStyleOption | None = None,
+        widget: QWidget | None = None,
+    ) -> QIcon:
         if env.IS_LINUX and element in _DIALOG_ICON_ROLES:
             return QIcon()
 
         return super().standardIcon(element, option, widget)
 
-    def generatedIconPixmap(self, mode, pixmap, option):
+    def generatedIconPixmap(
+        self, mode: QIcon.Mode, pixmap: QPixmap, option: QStyleOption
+    ) -> QPixmap:
         if mode != QIcon.Mode.Disabled or pixmap.isNull():
             return super().generatedIconPixmap(mode, pixmap, option)
 
@@ -181,7 +199,7 @@ SCROLL_HANDLE_MIN_LENGTH = 24
 THIN_SCROLL_BARS = "thin_scroll_bars"
 
 
-def settings_scroll_bar_stylesheet(colors) -> str:
+def settings_scroll_bar_stylesheet(colors: Mapping[str, str]) -> str:
     """A thin rounded handle and nothing else, in the windows that have
     THIN_SCROLL_BARS (the settings dialogs, the Video Parameters window):
     Fusion's arrows and track sat square in the round corners of the
@@ -274,7 +292,7 @@ def tooltip_stylesheet() -> str:
     )
 
 
-def on_system_theme_changed(app=None) -> None:
+def on_system_theme_changed(app: QApplication | None = None) -> None:
     """Re-apply theme only when the user is following the OS."""
     if app_color_scheme() != ColorScheme.SYSTEM:
         return
@@ -282,7 +300,7 @@ def on_system_theme_changed(app=None) -> None:
     apply_theme(app)
 
 
-def _recolor_document_anchors(document, color: QColor) -> None:
+def _recolor_document_anchors(document: QTextDocument, color: QColor) -> None:
     block = document.begin()
     while block.isValid():
         iterator = block.begin()
@@ -344,7 +362,7 @@ def set_html_with_links(label: QLabel, html: str) -> None:
     label.setText(_html_with_link_color(html, QColor(current_colors()["link"])))
 
 
-def _refresh_html_links(app) -> None:
+def _refresh_html_links(app: QApplication) -> None:
     """HTML link color is baked into the document; palette Link is not enough."""
     link = QColor(current_colors()["link"])
     css = f"a {{ color: {link.name()}; }}"
@@ -359,14 +377,14 @@ def _refresh_html_links(app) -> None:
             _recolor_document_anchors(widget.document(), link)
 
 
-def switch_icon_theme():
+def switch_icon_theme() -> None:
     if is_dark_mode():
         QIcon.setThemeName("dark")
     else:
         QIcon.setThemeName("light")
 
 
-def apply_theme(app=None) -> None:
+def apply_theme(app: QApplication | None = None) -> None:
     """Apply Fusion palette, combo popup colors, and symbolic icon theme."""
     global _applying_theme
     if _applying_theme:
@@ -401,7 +419,7 @@ def apply_theme(app=None) -> None:
 _told_scheme: list = []
 
 
-def _tell_qt_the_scheme(app) -> None:
+def _tell_qt_the_scheme(app: QApplication) -> None:
     """Qt 6 draws some of Fusion by its colour scheme rather than by the
     palette (a check box's outline): the one the palette is of. Following the
     system on Windows and macOS, it's left to Qt, as Qt is how the system's is
@@ -425,7 +443,7 @@ def _tell_qt_the_scheme(app) -> None:
 _dialog_button_style_installed = False
 
 
-def _install_dialog_button_style(app) -> None:
+def _install_dialog_button_style(app: QApplication) -> None:
     """Wrap the app style so dialog buttons never get theme icons.
 
     The GNOME platform theme reports "buttons have icons"; QDialogButtonBox
@@ -445,7 +463,7 @@ def _install_dialog_button_style(app) -> None:
     _dialog_button_style_installed = True
 
 
-def _apply_native_window_chrome(app) -> None:
+def _apply_native_window_chrome(app: QApplication) -> None:
     if env.IS_LINUX:
         from gridplayer.utils.wayland import refresh_window_frames
 

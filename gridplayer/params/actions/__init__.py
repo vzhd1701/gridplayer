@@ -75,7 +75,7 @@ def register(actions: Mapping[str, dict[str, Any]]) -> Callable[[], None]:
 
     _actions.update(actions)
 
-    def undo():
+    def undo() -> None:
         for action_id in actions:
             del _actions[action_id]
 
@@ -95,7 +95,7 @@ def title_of(action: Mapping[str, Any]) -> str:
     return later.shown(title)
 
 
-def icon_of(action: Mapping[str, Any]):
+def icon_of(action: Mapping[str, Any]) -> str | None:
     icon = action.get("icon")
     # one for off and one for on
     return icon[0] if isinstance(icon, tuple) else icon

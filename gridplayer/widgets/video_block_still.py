@@ -12,6 +12,7 @@ and is not offered where nothing counts. It shows where a video's time is,
 """
 
 import math
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QElapsedTimer, QTimer
 
@@ -22,6 +23,10 @@ from gridplayer.params.static import (
 )
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.video_block_guards import VideoBlockPart
+
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 # the end actions that take a still out of its cell, the rest leaving it
 _STEPS = LIST_STEP_END_ACTIONS | {VideoEndAction.LOOP_FILE}
@@ -49,7 +54,7 @@ def still_txt(end_action: VideoEndAction, left_ms: int) -> str:
 
 
 class StillControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         # the time left, None while there is none counting: not a still, or

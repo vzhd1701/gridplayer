@@ -4,6 +4,7 @@ over them. How a key or a click is written is in utils/keymap.py."""
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QMouseEvent
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.keymap_overrides import KeymapOverrides
@@ -141,7 +142,7 @@ def gesture_shortcuts(
     return dedupe_keymap(gestures, defaults).get(gesture_id, [])
 
 
-def is_gesture_press(gesture_id: str, event) -> bool:
+def is_gesture_press(gesture_id: str, event: QMouseEvent) -> bool:
     """Whether a press starts a drag the gesture is set to.
 
     The keys held have to be the very ones of the drag, no more: with one

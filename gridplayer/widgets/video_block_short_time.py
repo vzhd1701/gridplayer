@@ -11,18 +11,24 @@ puts the bar where it says; a pause, a seek on its way or a report that is late
 (the video may have stopped to buffer) leaves it there.
 """
 
+from typing import TYPE_CHECKING
+
 from PyQt6.QtCore import QElapsedTimer, Qt, QTimer
 
 from gridplayer.utils.time_txt import is_short_video
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_block_time_ahead import REACH_MS
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
+
 # about a screen's frame
 _TICK_MS = 33
 
 
 class ShortTimeControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         self._reported_ms = 0

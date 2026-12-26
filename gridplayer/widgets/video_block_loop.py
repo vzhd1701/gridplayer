@@ -10,10 +10,10 @@ from gridplayer.widgets.video_block_guards import VideoBlockPart, only_seekable
 
 class LoopControl(VideoBlockPart):
     @only_seekable
-    def toggle_random(self):
+    def toggle_random(self) -> None:
         self.set_random(not self._block.video_params.is_start_random)
 
-    def set_random(self, is_start_random: bool):
+    def set_random(self, is_start_random: bool) -> None:
         """Start each pass somewhere at random, or where the loop starts.
 
         Kept for a video stopped or still loading too, which goes by it
@@ -23,11 +23,11 @@ class LoopControl(VideoBlockPart):
         self._block.video_params.is_start_random = is_start_random
 
     @only_seekable
-    def set_start(self):
+    def set_start(self) -> None:
         self.set_start_time(self._block.time)
 
     @only_seekable
-    def set_start_time(self, new_time):
+    def set_start_time(self, new_time: int | None) -> None:
         if None not in {self._block.video_params.loop_end, new_time}:
             if new_time >= self._block.video_params.loop_end:
                 return
@@ -40,11 +40,11 @@ class LoopControl(VideoBlockPart):
             self._block.loop_start_change.emit(self._share(new_time, 0))
 
     @only_seekable
-    def set_end(self):
+    def set_end(self) -> None:
         self.set_end_time(self._block.time)
 
     @only_seekable
-    def set_end_time(self, new_time):
+    def set_end_time(self, new_time: int | None) -> None:
         if None not in {self._block.video_params.loop_start, new_time}:
             if new_time <= self._block.video_params.loop_start:
                 return
@@ -64,6 +64,6 @@ class LoopControl(VideoBlockPart):
         return time_ms / length if length else unknown
 
     @only_seekable
-    def reset(self):
+    def reset(self) -> None:
         self.set_start_time(None)
         self.set_end_time(None)

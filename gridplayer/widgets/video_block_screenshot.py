@@ -3,12 +3,16 @@ it is saved into off the GUI thread."""
 
 from datetime import datetime
 from functools import partial
+from typing import TYPE_CHECKING
+
+from PyQt6.QtGui import QImage
 
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import qt_connect, translate
 from gridplayer.utils.screenshots import (
     ScreenshotJob,
     ScreenshotName,
+    ScreenshotView,
     remove_frame_file,
     screenshots_dir,
 )
@@ -18,9 +22,12 @@ from gridplayer.widgets.video_block_guards import (
     only_with_video_tacks,
 )
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 class ScreenshotControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         # held until they are done, the pool only has the C++ side of them
@@ -29,7 +36,7 @@ class ScreenshotControl(VideoBlockPart):
 
     @only_initialized
     @only_with_video_tacks
-    def take(self, is_quiet=False):
+    def take(self, is_quiet: bool = False) -> None:
         # Every video at once would be a warning box per video that fails,
         # one on top of the other, and all for the same reason more often
         # than not. Quiet says so on the video's overlay instead.
@@ -37,7 +44,7 @@ class ScreenshotControl(VideoBlockPart):
 
         self._block.video_driver.take_screenshot()
 
-    def taken(self, frame, view):
+    def taken(self, frame: str | QImage | None, view: ScreenshotView | None) -> None:
         if frame is None:
             self._report_failure(
                 translate("Warning", "There is no video frame to take a screenshot of")
@@ -75,16 +82,16 @@ class ScreenshotControl(VideoBlockPart):
         self._jobs.add(job)
         job.start()
 
-    def _saved(self, _path):
+    def _saved(self, _path: str) -> None:
         self._block.show_overlay()
         self._block.info_change.emit(translate("Screenshot", "Screenshot saved"))
 
-    def _failed(self, error):
+    def _failed(self, error: str) -> None:
         self._report_failure(
             translate("Warning", "Could not save the screenshot"), error
         )
 
-    def _report_failure(self, message, detail=""):
+    def _report_failure(self, message: str, detail: str = "") -> None:
         if self._is_quiet:
             self._block.show_overlay()
             self._block.info_change.emit(translate("Screenshot", "Screenshot failed"))

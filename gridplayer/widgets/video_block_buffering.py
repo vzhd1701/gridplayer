@@ -15,10 +15,16 @@ never moves (VLC says none of 0, as RTP's can stay) is left alone, as is a
 picture, read whole before it plays, its time said only as its frame changes.
 """
 
+from typing import TYPE_CHECKING
+
 from PyQt6.QtCore import QTimer
 
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_block_recovery import STALL_END_MARGIN_MS
+
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 # standing still this long of its own time, playing, is waiting
 WAIT_SHOWN_AFTER_MS = 1000
@@ -28,7 +34,7 @@ WAIT_FRAMES = 2.5
 
 
 class BufferingControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         self.is_waiting = False
@@ -52,7 +58,7 @@ class BufferingControl(VideoBlockPart):
         self._last_time_ms = None
         self.stop()
 
-    def watch(self):
+    def watch(self) -> None:
         """Playing from now, if it is: played again, its rate changed, or
         moved on."""
 
@@ -63,7 +69,7 @@ class BufferingControl(VideoBlockPart):
         else:
             self._timer.stop()
 
-    def stop(self):
+    def stop(self) -> None:
         """Its player let go of, or paused."""
 
         self._timer.stop()
@@ -72,7 +78,7 @@ class BufferingControl(VideoBlockPart):
     def player_gone(self) -> None:
         self.stop()
 
-    def _stood_still(self):
+    def _stood_still(self) -> None:
         if not self._is_watched():
             self.stop()
             return
@@ -114,7 +120,7 @@ class BufferingControl(VideoBlockPart):
             and not block.is_picture
         )
 
-    def _set_waiting(self, is_waiting: bool):
+    def _set_waiting(self, is_waiting: bool) -> None:
         if is_waiting == self.is_waiting:
             return
 

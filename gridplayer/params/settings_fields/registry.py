@@ -33,7 +33,7 @@ def register(fields: Iterable[SettingField]) -> Callable[[], None]:
 
     _fields.update(added)
 
-    def undo():
+    def undo() -> None:
         for key in added:
             del _fields[key]
 

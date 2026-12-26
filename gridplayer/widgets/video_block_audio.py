@@ -7,9 +7,14 @@ stream part's to follow (see StreamControl.follow_audio_language); everything th
 plays within what was loaded is here.
 """
 
+from collections.abc import Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.drivers.wanted_tracks import wanted_audio_track_id
+from gridplayer.models.audio_device import AudioDevice
 from gridplayer.models.audio_effects import AudioEffects, Levelling
 from gridplayer.models.audio_selection import (
     AudioDefault,
@@ -17,10 +22,11 @@ from gridplayer.models.audio_selection import (
     AudioExternal,
     AudioLanguage,
     AudioPreferred,
+    AudioSelection,
     AudioTrackId,
     track_of_file,
 )
-from gridplayer.models.media import DISABLED_TRACK, NO_TRACK
+from gridplayer.models.media import DISABLED_TRACK, NO_TRACK, AudioTrack
 from gridplayer.models.track_language import normalize, pick_track
 from gridplayer.models.video import default_audio_selection
 from gridplayer.params.extensions import SUPPORTED_AUDIO_EXT
@@ -28,6 +34,7 @@ from gridplayer.params.static import (
     AUDIO_DELAY_STEP_MS,
     MAX_AUDIO_DELAY_MS,
     MIN_AUDIO_DELAY_MS,
+    AudioChannelMode,
 )
 from gridplayer.utils.external_audio import (
     discover_audio_files,
@@ -43,11 +50,15 @@ from gridplayer.widgets.video_block_guards import (
     while_loading,
 )
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
+
 # a volume key's step, 1.0 for 100%
 VOLUME_KEY_STEP = 0.05
 
 
-def _file_names(file_paths) -> str:
+def _file_names(file_paths: Iterable[Path]) -> str:
     return ", ".join(file_path.name for file_path in file_paths)
 
 
@@ -61,7 +72,7 @@ def _files_filter() -> str:
 
 
 class AudioControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         # the audio file this load was opened with, which libVLC holds on to
@@ -77,13 +88,13 @@ class AudioControl(VideoBlockPart):
         self._attached_file = self._file_to_attach
 
     @property
-    def tracks(self):
+    def tracks(self) -> dict[int, AudioTrack]:
         if self._block.video_driver is None or not self._block.is_video_initialized:
             return {}
         return self._block.video_driver.audio_tracks
 
     @property
-    def devices(self):
+    def devices(self) -> tuple[AudioDevice, ...]:
         """Every way out of the machine the process playing this can reach.
 
         Nothing until it has loaded: the list is read where VLC lives,
@@ -96,7 +107,7 @@ class AudioControl(VideoBlockPart):
         return self._block.video_driver.audio_devices
 
     @while_loading
-    def set_track(self, track_id):
+    def set_track(self, track_id: int) -> None:
         self._block.log.debug(
             f"Set audio track {track_id},"
             f" initialized={self._block.is_video_initialized},"
@@ -118,7 +129,7 @@ class AudioControl(VideoBlockPart):
         if self._block.is_video_initialized:
             self._block.video_driver.set_audio_track(track_id)
 
-    def _selection_for(self, track_id):
+    def _selection_for(self, track_id: int) -> AudioSelection:
         """How to remember this track, by the steadiest name it answers to.
 
         A file of its own keeps its name whatever the tracks do, a language
@@ -145,7 +156,7 @@ class AudioControl(VideoBlockPart):
         return AudioTrackId.of(track_id, self.tracks)
 
     @while_loading
-    def set_device(self, device) -> None:
+    def set_device(self, device: AudioDevice | None) -> None:
         """Send this video's sound another way out of the machine.
 
         Remembered on the video rather than anywhere shared, which is the
@@ -172,7 +183,7 @@ class AudioControl(VideoBlockPart):
         if device is None and was_picked and driver.must_reload_for_system_device:
             self._block.reload()
 
-    def restore_selection(self, selection) -> None:
+    def restore_selection(self, selection: AudioSelection) -> None:
         """Put a remembered choice of sound back in force, as a snapshot does."""
 
         self._block.video_params.audio_selection = selection
@@ -194,7 +205,7 @@ class AudioControl(VideoBlockPart):
 
         return self._block.video_driver.cur_video_track_id == DISABLED_TRACK
 
-    def _language_key(self, track_id) -> str | None:
+    def _language_key(self, track_id: int) -> str | None:
         """The language to remember this track by, where one will do.
 
         An id is only as good as the media it was read from, and a stream
@@ -235,7 +246,7 @@ class AudioControl(VideoBlockPart):
         return pick_track(self._block.video_params.audio_languages, self.tracks)
 
     @while_loading
-    def apply_default(self):
+    def apply_default(self) -> None:
         """Leave the sound to the video's own file, preference and all.
 
         A dubbed video's own is the language it was made in, which may be
@@ -247,14 +258,14 @@ class AudioControl(VideoBlockPart):
         self._block.stream.follow_audio_language()
 
     @while_loading
-    def apply_preference(self):
+    def apply_preference(self) -> None:
         """Follow the preferred languages again, whichever way this video dubs."""
 
         self._block.video_params.audio_selection = AudioPreferred()
 
         self._block.stream.follow_audio_language()
 
-    def apply_wanted_track(self):
+    def apply_wanted_track(self) -> None:
         """Put the settings into effect on the video that is already playing."""
 
         if self._block.video_driver is None or not self._block.is_video_initialized:
@@ -302,7 +313,7 @@ class AudioControl(VideoBlockPart):
 
     @while_loading
     @only_initialized
-    def languages_dialog(self):
+    def languages_dialog(self) -> None:
         """Edit the languages this video would rather be heard in."""
 
         languages = self._block.ctx.dialogs.ask_text(
@@ -320,7 +331,7 @@ class AudioControl(VideoBlockPart):
         if languages is not None:
             self.set_languages(languages)
 
-    def set_languages(self, languages: str):
+    def set_languages(self, languages: str) -> None:
         if languages == self._block.video_params.audio_languages:
             return
 
@@ -473,7 +484,7 @@ class AudioControl(VideoBlockPart):
 
     @while_loading
     @only_local_file
-    def add_external_dialog(self, parent=None) -> None:
+    def add_external_dialog(self, parent: QWidget | None = None) -> None:
         """Pick audio files to play this video with, in a dialog over the
         parent: the player's window, else."""
 
@@ -487,7 +498,7 @@ class AudioControl(VideoBlockPart):
         if files is not None:
             self.add_external(files)
 
-    def add_external(self, file_paths) -> None:
+    def add_external(self, file_paths: Iterable[Path]) -> None:
         """Play these audio files with the video, starting on the first.
 
         One picked while the video is up goes on where it stands: VLC takes
@@ -565,7 +576,7 @@ class AudioControl(VideoBlockPart):
 
             self._block.video_driver.add_audio_slave(wanted.as_uri())
 
-    def _warn_about_awkward(self, file_paths) -> None:
+    def _warn_about_awkward(self, file_paths: Iterable[Path]) -> None:
         """Say so where libVLC will not make a sound of what was picked.
 
         The files are taken anyway: this is what one build of VLC does with
@@ -704,11 +715,11 @@ class AudioControl(VideoBlockPart):
 
         self.add_external(found)
 
-    def mute_unmute(self):
+    def mute_unmute(self) -> None:
         self.set_muted(not self._block.video_params.is_muted)
 
     @only_initialized
-    def set_muted(self, muted):
+    def set_muted(self, muted: bool) -> None:
         self._block.video_params.is_muted = muted
 
         self._block.video_driver.audio_set_mute(self._block.video_params.is_muted)
@@ -716,14 +727,14 @@ class AudioControl(VideoBlockPart):
         self._block.is_muted_change.emit(self._block.video_params.is_muted)
 
     @only_initialized
-    def set_volume(self, volume: float):
+    def set_volume(self, volume: float) -> None:
         """1.0 for 100%; past the video's maximum kept, played at it."""
 
         self._block.video_params.volume = round(volume, 2)
 
         self._send_volume()
 
-    def set_volume_max(self, percent: int):
+    def set_volume_max(self, percent: int) -> None:
         """How loud it may be set: one of VOLUME_MAXIMUMS. For a video not
         loaded too, which plays it once it is."""
 
@@ -732,7 +743,7 @@ class AudioControl(VideoBlockPart):
         if self._block.is_video_initialized:
             self._send_volume()
 
-    def _send_volume(self):
+    def _send_volume(self) -> None:
         params = self._block.video_params
 
         self._block.video_driver.audio_set_volume(params.played_volume)
@@ -740,14 +751,14 @@ class AudioControl(VideoBlockPart):
         self._block.volume_change.emit(params.played_volume, params.volume_limit)
 
     @only_initialized
-    def volume_increase(self):
+    def volume_increase(self) -> None:
         self._step_volume(VOLUME_KEY_STEP)
 
     @only_initialized
-    def volume_decrease(self):
+    def volume_decrease(self) -> None:
         self._step_volume(-VOLUME_KEY_STEP)
 
-    def _step_volume(self, step: float):
+    def _step_volume(self, step: float) -> None:
         """From the volume as it plays, up to its maximum at most."""
 
         self.set_muted(False)
@@ -760,7 +771,7 @@ class AudioControl(VideoBlockPart):
             self.set_volume(volume)
 
     @only_initialized
-    def set_channel_mode(self, mode):
+    def set_channel_mode(self, mode: AudioChannelMode) -> None:
         if not self.tracks:
             return
 
@@ -791,7 +802,7 @@ class AudioControl(VideoBlockPart):
     def set_eq_preset(self, preset: str) -> None:
         self._set_effect("eq_preset", preset)
 
-    def _set_effect(self, name: str, value) -> None:
+    def _set_effect(self, name: str, value: object) -> None:
         self.set_effects(
             self._block.video_params.audio_effects.with_setting(name, value)
         )
@@ -806,7 +817,7 @@ class AudioControl(VideoBlockPart):
             )
 
     @only_initialized
-    def set_delay(self, delay_ms, is_silent=False):
+    def set_delay(self, delay_ms: int, is_silent: bool = False) -> None:
         if not self.tracks:
             return
 
@@ -819,24 +830,24 @@ class AudioControl(VideoBlockPart):
             self._block.info_change.emit(f"Audio delay: {audio_delay_txt(delay_ms)}")
 
     @only_initialized
-    def delay_increase(self):
+    def delay_increase(self) -> None:
         self.set_delay(self._block.video_params.audio_delay_ms + AUDIO_DELAY_STEP_MS)
 
     @only_initialized
-    def delay_decrease(self):
+    def delay_decrease(self) -> None:
         self.set_delay(self._block.video_params.audio_delay_ms - AUDIO_DELAY_STEP_MS)
 
     @only_initialized
-    def delay_reset(self):
+    def delay_reset(self) -> None:
         self.set_delay(0)
 
     @only_initialized
-    def delay_dialog(self):
+    def delay_dialog(self) -> None:
         if not self.tracks:
             return
 
         self._block.ctx.dialogs.set_audio_delay(self._block.parent(), self._block)
 
     @only_initialized
-    def get_delay(self):
+    def get_delay(self) -> str:
         return audio_delay_txt(self._block.video_params.audio_delay_ms)

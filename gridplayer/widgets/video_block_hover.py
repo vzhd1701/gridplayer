@@ -15,11 +15,17 @@ while pointing at controls), until they are clicked: then it goes after
 its time as ever, until the pointer moves again.
 """
 
-from PyQt6.QtCore import Qt, QTimer
+from typing import TYPE_CHECKING
+
+from PyQt6.QtCore import QPoint, Qt, QTimer
 from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.widgets.video_block_guards import VideoBlockPart
+
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 # how long after the pointer is gone the overlay goes, and how often it is
 # looked for meanwhile
@@ -28,7 +34,7 @@ WATCH_MS = 100
 
 
 class OverlayHover(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         # how long it has been away, at the last look
@@ -36,7 +42,7 @@ class OverlayHover(VideoBlockPart):
 
         # where it was at its last move, and whether the controls were
         # clicked since it moved: what it rested on them for is done
-        self._last_pos = None
+        self._last_pos: QPoint | None = None
         self._is_rest_used = False
 
         self._rest_timer = QTimer(block)
@@ -53,7 +59,7 @@ class OverlayHover(VideoBlockPart):
 
         return self._rest_timer.isActive()
 
-    def pointer_moved(self):
+    def pointer_moved(self) -> None:
         """The pointer moved on the cell, or on its overlay."""
 
         block = self._block
@@ -76,7 +82,7 @@ class OverlayHover(VideoBlockPart):
         if not self._rest_timer.isActive():
             self._rest_timer.start(rules.delay_ms)
 
-    def _note_move(self):
+    def _note_move(self) -> None:
         # moved for real, not dragging: resting again. Qt says it moved
         # also as what is under it changes, the pointer still
         pos = QCursor.pos()
@@ -87,7 +93,7 @@ class OverlayHover(VideoBlockPart):
 
         self._last_pos = pos
 
-    def pressed(self):
+    def pressed(self) -> None:
         """A click on its controls, or on the cell (the title and the time
         let it through): done with them. The overlay goes after its time
         from now, the pointer on them or not."""
@@ -116,24 +122,24 @@ class OverlayHover(VideoBlockPart):
 
         return block.overlay.is_on_controls(pos)
 
-    def stop(self):
+    def stop(self) -> None:
         self._rest_timer.stop()
         self._watch_timer.stop()
 
     def cleaning_up(self) -> None:
         self.stop()
 
-    def _rested(self):
+    def _rested(self) -> None:
         if self._is_pointer_on():
             self._block.show_overlay()
 
-    def _follow(self):
+    def _follow(self) -> None:
         self._away_ms = 0
 
         if not self._watch_timer.isActive():
             self._watch_timer.start()
 
-    def _watch(self):
+    def _watch(self) -> None:
         is_on = self._is_pointer_on()
 
         # nothing to show nor take away: looked for again at its next move

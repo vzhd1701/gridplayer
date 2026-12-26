@@ -22,6 +22,7 @@ import math
 from enum import Enum, auto
 from statistics import median
 from time import monotonic
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QTimer
 
@@ -34,6 +35,10 @@ from gridplayer.widgets.video_block_guards import (
     only_initialized,
     only_seekable,
 )
+
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 # held on its last frame this far before its end: the end itself would be
 # its end action's
@@ -73,7 +78,7 @@ HOLD_OFF_MS = 500
 HOLD_SEEKS = 2
 
 
-def is_clock(block) -> bool:
+def is_clock(block: "VideoBlock") -> bool:
     """Whether it tells the shared time: playing in it, where it says."""
 
     return (
@@ -92,7 +97,7 @@ class SyncHold(Enum):
 
 
 class SyncControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         self._log = logging.getLogger(self.__class__.__name__)
@@ -106,7 +111,7 @@ class SyncControl(VideoBlockPart):
         self._start_timer = QTimer(block)
         self._start_timer.setSingleShot(True)
         self._start_timer.timeout.connect(self._start_on_time)
-        self._clock = None
+        self._clock: VideoBlock | None = None
 
         # to be caught up, and how: tries left, until when, how far ahead
         # the last try was aimed, until it is seen where it landed; how long
@@ -175,7 +180,7 @@ class SyncControl(VideoBlockPart):
 
     # the offset -----------------------------------------------------------
 
-    def set_offset(self, offset_ms: int):
+    def set_offset(self, offset_ms: int) -> None:
         """A new offset, this one moved by the difference while the others
         stay where they are: the step is seen as it is made.
 
@@ -200,7 +205,7 @@ class SyncControl(VideoBlockPart):
         if is_moved:
             self.go_to(shared_ms)
 
-    def take_offset(self, offset_ms: int, is_silent: bool = True):
+    def take_offset(self, offset_ms: int, is_silent: bool = True) -> None:
         """A new offset, where it is now: lined up where it is."""
 
         self._block.video_params.sync_offset_ms = offset_ms
@@ -211,18 +216,18 @@ class SyncControl(VideoBlockPart):
             text = translate("Video Status", "Sync offset: {OFFSET}")
             self._block.info_change.emit(text.format(OFFSET=offset_txt(offset_ms)))
 
-    def shift_offset(self, step_ms: int):
+    def shift_offset(self, step_ms: int) -> None:
         self.set_offset(self.offset + step_ms)
 
     @only_initialized
-    def shift_offset_frames(self, frames: int):
+    def shift_offset_frames(self, frames: int) -> None:
         ms_per_frame = self._block.video_driver.get_ms_per_frame()
         self.set_offset(self.offset + round(frames * ms_per_frame))
 
-    def reset_offset(self):
+    def reset_offset(self) -> None:
         self.set_offset(0)
 
-    def offset_dialog(self):
+    def offset_dialog(self) -> None:
         offset_ms = self._block.ctx.dialogs.ask_sync_offset(
             self._block.parent(), self.offset
         )
@@ -241,7 +246,7 @@ class SyncControl(VideoBlockPart):
     def _is_by_time(self) -> bool:
         return self.seek_mode() == SeekSyncMode.TIMECODE
 
-    def show_offset(self):
+    def show_offset(self) -> None:
         """The offset beside the time on the cell's bar, where seeks are
         synced by the time and it has one."""
 
@@ -254,7 +259,7 @@ class SyncControl(VideoBlockPart):
 
     @only_initialized
     @only_seekable
-    def go_to(self, shared_ms: int):
+    def go_to(self, shared_ms: int) -> None:
         """Where the shared time is, in this video: held at its start or its
         end where that is out of it.
 
@@ -311,10 +316,10 @@ class SyncControl(VideoBlockPart):
         self._tell(0)
         return True
 
-    def _others(self) -> list:
+    def _others(self) -> "list[VideoBlock]":
         return [vb for vb in self._block.ctx.video_blocks if vb is not self._block]
 
-    def follow_clock(self, clock, clock_ms: int):
+    def follow_clock(self, clock: "VideoBlock", clock_ms: int) -> None:
         """Another, playing, at a time of its own: held, this one goes back
         into the shared time once it is in its file, on the moment where it
         is waiting to start. Not while it loads again: held still, it has no
@@ -345,7 +350,7 @@ class SyncControl(VideoBlockPart):
             rate = clock.video_params.rate or 1
             self._start_timer.start(math.ceil(left_ms / rate))
 
-    def _start_on_time(self):
+    def _start_on_time(self) -> None:
         clock, self._clock = self._clock, None
 
         if self.hold != SyncHold.WAITING:
@@ -359,7 +364,7 @@ class SyncControl(VideoBlockPart):
 
     # catching up ------------------------------------------------------------
 
-    def _catch_up_from_here(self):
+    def _catch_up_from_here(self) -> None:
         """Just put into the shared time: measured once playing, to be
         caught up if it started late."""
 
@@ -371,12 +376,12 @@ class SyncControl(VideoBlockPart):
         self._clock_said = None
         self._try_again_soon()
 
-    def _try_again_soon(self):
+    def _try_again_soon(self) -> None:
         self._catch_up_until = monotonic() + CATCH_UP_WITHIN_MS / 1000
         self._gaps = []
         self._own_ms = None
 
-    def stop_catching_up(self):
+    def stop_catching_up(self) -> None:
         """Where it is now, kept: it leads the others, it is held."""
 
         self._catch_up_until = 0.0
@@ -386,20 +391,20 @@ class SyncControl(VideoBlockPart):
         self._catch_up_to_ms = None
         self._catch_up_timer.stop()
 
-    def _give_up_catching_up(self):
+    def _give_up_catching_up(self) -> None:
         """Left as it is, out of step: watched no more, no clock for others."""
 
         self.stop_catching_up()
         self._is_left_out_of_step = True
 
-    def note_clock(self, clock, clock_ms: int):
+    def note_clock(self, clock: "VideoBlock", clock_ms: int) -> None:
         """Another, playing, at a time of its own (a clock, not catching up
         itself): the shared time, for this one to be measured against."""
 
         rate = clock.video_params.rate or 1
         self._clock_said = (clock.sync.shared_time(clock_ms), monotonic(), rate)
 
-    def note_own_time(self, time_ms: int):
+    def note_own_time(self, time_ms: int) -> None:
         """A time of its own reported: just put into the shared time, it is
         measured against the last one playing said, and sent to where the
         time is by the time it gets there, if it is out of step.
@@ -482,7 +487,7 @@ class SyncControl(VideoBlockPart):
         self._catch_up_to_ms = target_ms
         self._catch_up_timer.start()
 
-    def _seek_to_catch_up(self):
+    def _seek_to_catch_up(self) -> None:
         target_ms, self._catch_up_to_ms = self._catch_up_to_ms, None
         block = self._block
 
@@ -510,7 +515,7 @@ class SyncControl(VideoBlockPart):
         self._try_again_soon()
         block.seek(target_ms, is_viewers=False)
 
-    def _tell(self, left_ms: int):
+    def _tell(self, left_ms: int) -> None:
         """How long until it starts, on the cell; or that it has ended."""
 
         if self.hold == SyncHold.WAITING:
@@ -523,7 +528,7 @@ class SyncControl(VideoBlockPart):
 
         self._block.info_change.emit(text)
 
-    def _hold_at(self, hold: SyncHold, time_ms: int):
+    def _hold_at(self, hold: SyncHold, time_ms: int) -> None:
         block = self._block
 
         # as it is about to be: played along with others a moment ago, it is
@@ -539,13 +544,13 @@ class SyncControl(VideoBlockPart):
         block.seek(time_ms)
         self._watch_hold(time_ms)
 
-    def _watch_hold(self, time_ms: int):
+    def _watch_hold(self, time_ms: int) -> None:
         self._hold_ms = time_ms
         self._hold_checks = HOLD_CHECKS
         self._hold_seeks = HOLD_SEEKS
         self._hold_timer.start()
 
-    def _check_hold(self):
+    def _check_hold(self) -> None:
         """Still where it was held, paused: else paused and sent there again.
         Not while it loads: seen again later. Its seek there may be on its
         way still, never to land: lost by mpv as it goes round on its own,
@@ -576,7 +581,7 @@ class SyncControl(VideoBlockPart):
 
         self._hold_timer.start()
 
-    def let_go(self):
+    def let_go(self) -> None:
         """Back in the shared time: playing again if it was, or if the
         others it follows were made to play meanwhile."""
 
@@ -588,7 +593,7 @@ class SyncControl(VideoBlockPart):
         if not self._is_paused_after:
             self._block.set_own_pause(False)
 
-    def drop(self):
+    def drop(self) -> None:
         """Not held any more, left as it is: played or paused by the viewer,
         loaded again."""
 
@@ -598,7 +603,7 @@ class SyncControl(VideoBlockPart):
         self._clock = None
         self.stop_catching_up()
 
-    def note_pause(self, is_paused: bool):
+    def note_pause(self, is_paused: bool) -> None:
         """Played or paused along with others while held: done once let go."""
 
         self._is_paused_after = is_paused
@@ -612,7 +617,7 @@ class SyncControl(VideoBlockPart):
 
         self.drop()
 
-    def reloaded(self):
+    def reloaded(self) -> None:
         """Loaded again where it was held: still held, for the others' time
         to let it go; paused again, loaded playing as the hold's pause was
         still on its way. Played or stopped by the viewer, it was let go."""
@@ -625,7 +630,7 @@ class SyncControl(VideoBlockPart):
         self._block.set_own_pause(True)
         self._watch_hold(self._hold_ms)
 
-    def forget_offset(self):
+    def forget_offset(self) -> None:
         """Another file in its cell: its moments are its own."""
 
         self.drop()

@@ -16,10 +16,15 @@ early.
 
 import collections
 import time
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import Qt, QTimer
 
 from gridplayer.widgets.video_block_guards import VideoBlockPart
+
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 # Farther off than this, a report comes before it does and aims again. VLC's
 # can be 500 ms apart.
@@ -38,7 +43,7 @@ _PAST_MS = 1
 
 
 class TimeAhead(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         self._timer = QTimer(block)
@@ -51,7 +56,7 @@ class TimeAhead(VideoBlockPart):
         self._aimed_at = None
 
         self._last_report_s: float | None = None
-        self._gaps_s = collections.deque(maxlen=_GAPS_KEPT)
+        self._gaps_s: collections.deque[float] = collections.deque(maxlen=_GAPS_KEPT)
 
     def time_reported(self, time_ms: int) -> None:
         """Said afresh what's coming, which puts off what was aimed for."""

@@ -9,6 +9,7 @@ a dub served as a ladder of its own is here, as it takes a reload.
 
 import dataclasses
 import time
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QTimer
 
@@ -22,6 +23,7 @@ from gridplayer.models.stream import (
     STANDING_QUALITIES,
     STREAM_QUALITY_AUTO,
     HashableDict,
+    Stream,
     StreamOrigin,
     Streams,
     short_quality_name,
@@ -36,6 +38,10 @@ from gridplayer.widgets.video_block_guards import (
     while_loading,
 )
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
+
 # a pane that has to sit still for an hour before following its size is
 # as good as one that never follows it at all
 MAX_QUALITY_ADAPT_DELAY_S = 3600
@@ -45,7 +51,7 @@ HIDDEN_PANE_HEIGHT_PX = 720
 
 
 class StreamControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         # the proxy's URLs of the stream, for what it was told fetching them,
@@ -57,8 +63,8 @@ class StreamControl(VideoBlockPart):
         self._sound_url: str | None = None
 
         # what was loaded, as opposed to what was asked for
-        self._quality_playing = None
-        self._audio_language_playing = None
+        self._quality_playing: str | None = None
+        self._audio_language_playing: str | None = None
 
         # whether what plays is opened by VLC's adaptive demuxer, the one
         # that turns seeks down; see SEEK_RETRIES in video_block
@@ -71,7 +77,7 @@ class StreamControl(VideoBlockPart):
         self._reload_timer = QTimer(block)
         self._reload_timer.timeout.connect(block.reload)
 
-    def stop_adapting(self):
+    def stop_adapting(self) -> None:
         """Fit the stream to the pane no more: it is about to be loaded
         afresh, or let go of."""
 
@@ -85,7 +91,7 @@ class StreamControl(VideoBlockPart):
     def cleaning_up(self) -> None:
         self.stop_adapting()
 
-    def stop_auto_reload(self):
+    def stop_auto_reload(self) -> None:
         """Not opened again by itself any more, until a live stream loads: see
         set_reload_timer. Its time stays set."""
 
@@ -134,7 +140,7 @@ class StreamControl(VideoBlockPart):
         return ""
 
     @only_streamable
-    def adapt_delay_dialog(self):
+    def adapt_delay_dialog(self) -> None:
         delay_sec = self._block.ctx.dialogs.ask_number(
             self._block.parent(),
             translate(
@@ -149,7 +155,7 @@ class StreamControl(VideoBlockPart):
             self.set_adapt_delay(delay_sec)
 
     @only_streamable
-    def set_adapt_delay(self, delay_sec):
+    def set_adapt_delay(self, delay_sec: int) -> None:
         self._block.video_params.quality_adapt_delay_sec = delay_sec
 
         # a pane already waiting was counting to the old delay
@@ -157,7 +163,7 @@ class StreamControl(VideoBlockPart):
             self._adapt_timer.start(self._adapt_delay_ms)
 
     @only_streamable
-    def get_adapt_delay(self):
+    def get_adapt_delay(self) -> str:
         return "{} {}".format(
             self._block.video_params.quality_adapt_delay_sec,
             #: word it so it fits any number: the app has no plural forms
@@ -166,7 +172,7 @@ class StreamControl(VideoBlockPart):
 
     @only_initialized
     @only_live
-    def reload_timer_dialog(self):
+    def reload_timer_dialog(self) -> None:
         time_min = self._block.ctx.dialogs.ask_auto_reload(
             self._block.parent(), self._block.video_params.auto_reload_timer_min
         )
@@ -176,7 +182,7 @@ class StreamControl(VideoBlockPart):
 
     @only_initialized
     @only_live
-    def set_reload_timer(self, time_min):
+    def set_reload_timer(self, time_min: int) -> None:
         self._block.video_params.auto_reload_timer_min = time_min
 
         time_ms = time_min * 60 * 1000
@@ -191,7 +197,7 @@ class StreamControl(VideoBlockPart):
 
     @only_initialized
     @only_live
-    def get_reload_timer(self):
+    def get_reload_timer(self) -> str:
         if self._block.video_params.auto_reload_timer_min == 0:
             return translate("Auto Reload Timer", "Disabled")
 
@@ -288,7 +294,7 @@ class StreamControl(VideoBlockPart):
 
     @while_loading
     @only_streamable
-    def set_audio_language(self, language: str | None):
+    def set_audio_language(self, language: str | None) -> None:
         """Play the same video in another one of the languages it is dubbed into.
 
         The ladder is a different one per language, so the rung has to be
@@ -307,7 +313,7 @@ class StreamControl(VideoBlockPart):
 
         self.follow_audio_language()
 
-    def follow_audio_language(self):
+    def follow_audio_language(self) -> None:
         """Put the sound asked for into effect, in whichever dub it calls for.
 
         A dubbed stream is served one language at a time, so another one
@@ -335,7 +341,7 @@ class StreamControl(VideoBlockPart):
 
     @while_loading
     @only_streamable
-    def switch_quality(self, quality: str):
+    def switch_quality(self, quality: str) -> None:
         if quality == self._block.video_params.stream_quality:
             return
 
@@ -352,7 +358,7 @@ class StreamControl(VideoBlockPart):
 
         return self._quality_playing
 
-    def load_quality(self, wanted_quality: str):
+    def load_quality(self, wanted_quality: str) -> None:
         is_auto = wanted_quality == STREAM_QUALITY_AUTO
 
         ladder = self.ladder
@@ -448,7 +454,7 @@ class StreamControl(VideoBlockPart):
 
         return self._block.video_params.audio_languages
 
-    def _add_to_proxy(self, stream) -> tuple[str, StreamAudio | None]:
+    def _add_to_proxy(self, stream: Stream) -> tuple[str, StreamAudio | None]:
         """The link to play, and the sound's where the driver opens it apart."""
 
         add_stream = self._block.ctx.commands.add_stream
@@ -490,7 +496,7 @@ class StreamControl(VideoBlockPart):
 
         return int(self._block.height() * self._block.devicePixelRatioF())
 
-    def schedule_adapt(self):
+    def schedule_adapt(self) -> None:
         if self._block.video_params is None or not self._block.streams:
             return
 
@@ -499,7 +505,7 @@ class StreamControl(VideoBlockPart):
 
         self._adapt_timer.start(self._adapt_delay_ms)
 
-    def _adapt(self):
+    def _adapt(self) -> None:
         """Fit the stream to the size the pane has settled on."""
 
         if (
@@ -534,7 +540,7 @@ class StreamControl(VideoBlockPart):
 
         self.load_quality(STREAM_QUALITY_AUTO)
 
-    def _with_audio_language(self, stream):
+    def _with_audio_language(self, stream: Stream) -> Stream:
         """Hand the proxy only the audio tracks in the language being played.
 
         VLC is served a playlist with one audio rendition in it, so which
@@ -554,7 +560,7 @@ class StreamControl(VideoBlockPart):
             stream, audio_tracks=stream.audio_tracks.for_language(language)
         )
 
-    def _with_origin(self, stream, quality: str):
+    def _with_origin(self, stream: Stream, quality: str) -> Stream:
         """Tell the proxy where this stream came from.
 
         Services sign the URLs they hand out and stop honouring them after a

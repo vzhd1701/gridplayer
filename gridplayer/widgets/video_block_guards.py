@@ -1,8 +1,18 @@
 """Commands of a VideoBlock that only make sense for some videos, left
 undone, quietly, for the rest; and those that work while one loads."""
 
+from collections.abc import Callable
 from functools import wraps
-from typing import ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, ParamSpec, TypeVar
+
+if TYPE_CHECKING:
+    from gridplayer.models.seek_mark import SeekMark
+    from gridplayer.widgets.video_block import VideoBlock
+
+
+P = ParamSpec("P")
+R = TypeVar("R")
+FuncT = TypeVar("FuncT", bound=Callable[..., object])
 
 
 class VideoBlockPart:
@@ -16,10 +26,10 @@ class VideoBlockPart:
     # `on_settings`: called on the part of every video open.
     on_settings: ClassVar[tuple[tuple[str | tuple[str, ...], str], ...]] = ()
 
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         self._block = block
 
-    def seek_marks(self) -> tuple:
+    def seek_marks(self) -> "tuple[SeekMark, ...]":
         """What the part marks on the seek bar, SeekMarks; nothing unless it
         says otherwise. Told again with the block's update_seek_marks."""
 
@@ -77,11 +87,11 @@ class VideoBlockPart:
         """The cell is closed for good; cleaning_up comes after."""
 
 
-def _block_of(obj):
+def _block_of(obj: Any) -> "VideoBlock":
     return obj._block if isinstance(obj, VideoBlockPart) else obj
 
 
-def while_loading(func):
+def while_loading(func: FuncT) -> FuncT:
     """A command that is there for the active video while it loads or shows a
     network error, not playable then: any other is dropped (see
     ActiveBlockManager.cmd_active). Choosing audio is one, as choosing it is
@@ -92,13 +102,13 @@ def while_loading(func):
     return func
 
 
-def works_while_loading(command) -> bool:
+def works_while_loading(command: object) -> bool:
     return getattr(command, "is_for_loading", False) is True
 
 
-def only_initialized(func):
+def only_initialized(func: Callable[P, R]) -> Callable[P, R | None]:
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R | None:
         block = _block_of(args[0])
         if not block.is_video_initialized:
             return None
@@ -107,9 +117,9 @@ def only_initialized(func):
     return wrapper
 
 
-def only_seekable(func):
+def only_seekable(func: Callable[P, R]) -> Callable[P, R | None]:
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R | None:
         block = _block_of(args[0])
         if not block.is_seekable:
             return None
@@ -118,9 +128,9 @@ def only_seekable(func):
     return wrapper
 
 
-def only_with_video_tacks(func):
+def only_with_video_tacks(func: Callable[P, R]) -> Callable[P, R | None]:
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R | None:
         block = _block_of(args[0])
         if not block.video_tracks:
             return None
@@ -129,9 +139,9 @@ def only_with_video_tacks(func):
     return wrapper
 
 
-def only_live(func):
+def only_live(func: Callable[P, R]) -> Callable[P, R | None]:
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R | None:
         block = _block_of(args[0])
         if not block.is_live:
             return None
@@ -140,9 +150,9 @@ def only_live(func):
     return wrapper
 
 
-def only_local_file(func):
+def only_local_file(func: Callable[P, R]) -> Callable[P, R | None]:
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R | None:
         block = _block_of(args[0])
         if not block.is_local_file:
             return None
@@ -151,12 +161,12 @@ def only_local_file(func):
     return wrapper
 
 
-def only_navigable(func):
+def only_navigable(func: Callable[P, R]) -> Callable[P, R | None]:
     """Only for a video with others to go on to: the files of its folder, or
     the items of its list, links among them."""
 
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R | None:
         block = _block_of(args[0])
         if not block.is_navigable:
             return None
@@ -165,9 +175,9 @@ def only_navigable(func):
     return wrapper
 
 
-def only_streamable(func):
+def only_streamable(func: Callable[P, R]) -> Callable[P, R | None]:
     @wraps(func)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R | None:
         block = _block_of(args[0])
         if not block.streams:
             return None

@@ -44,7 +44,7 @@ def signed(value: int) -> str:
 
 
 class PictureControl(VideoBlockPart):
-    def step(self, field: str, steps: int):
+    def step(self, field: str, steps: int) -> None:
         """field: brightness, contrast...; steps: how many, either way."""
 
         params = self._block.video_params
@@ -57,7 +57,7 @@ class PictureControl(VideoBlockPart):
         self._block.set_picture(params.picture.model_copy(update={field: value}))
         self._block.info_change.emit(f"{picture_field_name(field)} {signed(value)}")
 
-    def toggle(self, effect: str):
+    def toggle(self, effect: str) -> None:
         """effect: invert, grayscale..."""
 
         params = self._block.video_params
@@ -89,7 +89,7 @@ class PictureControl(VideoBlockPart):
 
         return driver.unavailable_picture_fields()
 
-    def reset(self):
+    def reset(self) -> None:
         params = self._block.video_params
         if params is None:
             return

@@ -5,6 +5,8 @@ built, not when this is imported.
 """
 
 import logging
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from PyQt6.QtGui import QFontDatabase
 
@@ -67,6 +69,9 @@ from gridplayer.params.static import (
 from gridplayer.params.subtitle_encodings import SUBTITLE_ENCODINGS
 from gridplayer.utils.qt import translate
 from gridplayer.utils.url_resolve import resolvers
+
+if TYPE_CHECKING:
+    from gridplayer.mpv_player.abilities import Abilities
 
 
 def grid_modes() -> dict:
@@ -236,7 +241,7 @@ def equalizer_presets() -> dict:
     return {key: name for key, name in eq_presets().items() if key != EQ_CUSTOM}
 
 
-def unavailable_audio_effect(name: str):
+def unavailable_audio_effect(name: str) -> Callable[[], str | None]:
     """A setting's reason to be greyed out where this MPV's FFmpeg hasn't
     the effect's filters (by its name in AudioEffects); VLC has them all."""
 
@@ -543,7 +548,7 @@ def unavailable_deinterlace_modes() -> dict:
     return dict.fromkeys(unavailable_modes(known), reason)
 
 
-def _mpv_abilities():
+def _mpv_abilities() -> "Abilities | None":
     """What this libmpv can do, None with MPV not playing. Asks it, loading
     it, if no video has yet: once a run."""
 

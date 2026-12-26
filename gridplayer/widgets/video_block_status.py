@@ -9,6 +9,8 @@ VideoBlock.error and RecoveryControl); this is how it is shown.
 import dataclasses
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
+from uuid import UUID
 
 from gridplayer.params.extensions import is_picture_vlc_cant_show
 from gridplayer.utils.gl_window_size import repaint_now
@@ -29,9 +31,12 @@ from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_overlay import OverlayMode
 from gridplayer.widgets.video_status import LoadStage, StepState, step_label
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 class StatusControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         # how far it got loading: the stage it is at, and the ones it goes
@@ -49,7 +54,7 @@ class StatusControl(VideoBlockPart):
         # picture of it on show, see VideoFrameBase.is_picture_pending
         self.is_kept_for_picture = False
 
-    def resolve_failed(self, error: ShownError):
+    def resolve_failed(self, error: ShownError) -> None:
         self.last_error = error
         self.set_text(error.title)
 
@@ -85,7 +90,7 @@ class StatusControl(VideoBlockPart):
 
         return player_error(message, vlc_lines, str(uri), media_lib)
 
-    def show_error_card(self, tries: int = 0):
+    def show_error_card(self, tries: int = 0) -> None:
         """Why it failed, on the cell: in a few words, what that means,
         the tag of where it broke, and what comes next; tries, the reloads
         made of it before it was left at that, for its Details."""
@@ -106,7 +111,7 @@ class StatusControl(VideoBlockPart):
         self._block.video_status.show_error(error, self._block.recovery.skip_note())
         self.sync_overlay_mode()
 
-    def show_error_details(self):
+    def show_error_details(self) -> None:
         """Everything known of why it failed, in a window of its own."""
 
         error = self.last_error
@@ -202,7 +207,7 @@ class StatusControl(VideoBlockPart):
 
         return tuple(rows)
 
-    def show(self, status):
+    def show(self, status: str) -> None:
         self.is_kept_for_picture = False
 
         self._block.hide_video_driver()
@@ -241,7 +246,7 @@ class StatusControl(VideoBlockPart):
 
         return OverlayMode.VIDEO
 
-    def sync_overlay_mode(self):
+    def sync_overlay_mode(self) -> None:
         mode = self._overlay_mode()
 
         if mode is OverlayMode.ERROR:
@@ -256,7 +261,7 @@ class StatusControl(VideoBlockPart):
             mode not in {OverlayMode.VIDEO, OverlayMode.HELD}
         )
 
-    def set_text(self, info_text):
+    def set_text(self, info_text: str) -> None:
         self._block.video_status.status_text = translate("Video Status", info_text)
         self._block.video_status.percent = 0
 
@@ -266,7 +271,7 @@ class StatusControl(VideoBlockPart):
         text: str,
         detail: str = "",
         percent: int | None = None,
-    ):
+    ) -> None:
         """Loading, at this stage of it, and where that is among the ones
         it goes through."""
 
@@ -298,23 +303,23 @@ class StatusControl(VideoBlockPart):
             for index, step in enumerate(steps)
         )
 
-    def on_resolving(self, name: str):
+    def on_resolving(self, name: str) -> None:
         self.show_resolving_link(name)
 
-    def show_resolving_link(self, resolver: str = ""):
+    def show_resolving_link(self, resolver: str = "") -> None:
         self.show_stage(
             LoadStage.LINK,
             translate("Video Status", "Resolving the link…"),
             resolver,
         )
 
-    def on_link_list_reading(self, said: str):
+    def on_link_list_reading(self, said: str) -> None:
         """The link turned out to be a list, read as it is."""
 
         self.load_steps = (LoadStage.LINK, LoadStage.LIST, LoadStage.VIDEO)
         self.show_stage(LoadStage.LIST, said)
 
-    def on_driver_status(self, status: str, percent: int = 0):
+    def on_driver_status(self, status: str, percent: int = 0) -> None:
         """What the player says as it opens the video, said plainly."""
 
         #: what the player says while it fills its buffer
@@ -331,14 +336,14 @@ class StatusControl(VideoBlockPart):
 
         self.show_opening()
 
-    def show_opening(self):
+    def show_opening(self) -> None:
         self.show_stage(
             LoadStage.VIDEO,
             translate("Video Status", "Opening…"),
             self._block.stream.quality_detail(),
         )
 
-    def show_load_start(self):
+    def show_load_start(self) -> None:
         """The first stage of a load begun afresh: its link, or its video."""
 
         is_link = self._block.is_resolved_first
@@ -349,7 +354,7 @@ class StatusControl(VideoBlockPart):
         else:
             self.show_opening()
 
-    def on_waiting_progress(self, video_id, text: str, percent: int = 0):
+    def on_waiting_progress(self, video_id: UUID, text: str, percent: int = 0) -> None:
         if (
             self._block.video_params is not None
             and self._block.video_params.id == video_id

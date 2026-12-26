@@ -13,10 +13,14 @@ file, though not kept among the viewer's: they last a run.
 
 import contextlib
 from collections import Counter
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.drivers.wanted_tracks import wanted_subtitle_track_id
-from gridplayer.models.media import DISABLED_TRACK
+from gridplayer.models.media import DISABLED_TRACK, SubtitleTrack
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
@@ -24,6 +28,7 @@ from gridplayer.models.subtitle_selection import (
     SubtitleExternal,
     SubtitleLanguage,
     SubtitlePreferred,
+    SubtitleSelection,
     SubtitleSite,
     SubtitleTrackId,
 )
@@ -60,8 +65,11 @@ from gridplayer.widgets.video_block_guards import (
     while_loading,
 )
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
 
-def _files_filter(is_readable) -> str:
+
+def _files_filter(is_readable: Callable[[Path], bool]) -> str:
     """The formats the player reads, and everything for whatever's left."""
 
     extensions = " ".join(
@@ -122,7 +130,7 @@ def preferred_site_subtitle(
     return pick_by_language(preferences, by_kind[SiteSubtitleKind.TRANSLATED])
 
 
-def _track_file_stem(track) -> str | None:
+def _track_file_stem(track: SubtitleTrack | None) -> str | None:
     """The file a subtitle track came from, as libVLC named it.
 
     libVLC puts the title it made for an attached file where an embedded
@@ -138,7 +146,7 @@ def _track_file_stem(track) -> str | None:
 
 
 class SubtitleControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         # the subtitle files libVLC has been handed so far, in the order it
@@ -163,7 +171,7 @@ class SubtitleControl(VideoBlockPart):
         self._is_listening = False
         self.listen()
 
-    def listen(self):
+    def listen(self) -> None:
         """Hear what the fetcher fetched: again on every load, after a failed
         one let go of it, and a cell is tried again."""
 
@@ -187,7 +195,7 @@ class SubtitleControl(VideoBlockPart):
         with contextlib.suppress(TypeError):
             site_subtitle_fetcher().fetched.disconnect(self._site_fetched)
 
-    def take_files_for_load(self):
+    def take_files_for_load(self) -> None:
         """The files the load about to start opens the video with: those
         picked that are still there, a pick of one gone let go of, and the
         site's subtitle picked, where it is fetched already."""
@@ -211,7 +219,7 @@ class SubtitleControl(VideoBlockPart):
 
         return self._site_offers
 
-    def set_site_offers(self, offers) -> None:
+    def set_site_offers(self, offers: Iterable[SiteSubtitle]) -> None:
         """What the site has, as the link resolved: the one picked, or the
         one the languages asked for call for, is fetched as the video loads."""
 
@@ -364,7 +372,7 @@ class SubtitleControl(VideoBlockPart):
         return sorted(choices, key=lambda choice: choice[1].casefold())
 
     @only_initialized
-    def translations_dialog(self, parent=None) -> None:
+    def translations_dialog(self, parent: QWidget | None = None) -> None:
         """Pick the language to have the automatic captions translated into,
         in a dialog over the parent: the player's window, else."""
 
@@ -500,7 +508,7 @@ class SubtitleControl(VideoBlockPart):
         # the track it brings comes later, see tracks_changed
         self._block.video_driver.add_subtitle_slave(path.as_uri())
 
-    def _site_fetched(self, key: str, path) -> None:
+    def _site_fetched(self, key: str, path: Path | None) -> None:
         site = self._wanted_site_offer()
 
         # another video's, or one no longer called for
@@ -528,7 +536,7 @@ class SubtitleControl(VideoBlockPart):
         ]
 
     @property
-    def tracks(self):
+    def tracks(self) -> dict[int, SubtitleTrack]:
         if self._block.video_driver is None or not self._block.is_video_initialized:
             return {}
 
@@ -563,7 +571,7 @@ class SubtitleControl(VideoBlockPart):
         return pick_track(self._block.video_params.subtitle_languages, self._own)
 
     @property
-    def _own(self) -> dict:
+    def _own(self) -> dict[int, SubtitleTrack]:
         """The subtitle tracks the video carried, without the attached files.
 
         libVLC writes an attached file's own name where an embedded track's
@@ -580,7 +588,7 @@ class SubtitleControl(VideoBlockPart):
         }
 
     @while_loading
-    def set_track(self, track_id):
+    def set_track(self, track_id: int) -> None:
         """Show this subtitle, or DISABLED_TRACK to show none at all."""
 
         self._block.log.debug(f"Set subtitle track {track_id}")
@@ -596,10 +604,10 @@ class SubtitleControl(VideoBlockPart):
             self._nudge_into_view()
 
     @while_loading
-    def disable(self):
+    def disable(self) -> None:
         self.set_track(DISABLED_TRACK)
 
-    def _selection_for(self, track_id):
+    def _selection_for(self, track_id: int) -> SubtitleSelection:
         """How to remember this subtitle, by the steadiest name it answers to.
 
         A file of its own keeps its name whatever the tracks do, a language
@@ -630,7 +638,7 @@ class SubtitleControl(VideoBlockPart):
 
         return SubtitleTrackId.of(track_id, self.tracks)
 
-    def number_in_file(self, track_id, file_path: Path) -> int:
+    def number_in_file(self, track_id: int, file_path: Path) -> int:
         """Which of the tracks that file brought this one is."""
 
         from_file = [
@@ -641,7 +649,7 @@ class SubtitleControl(VideoBlockPart):
 
         return from_file.index(track_id) if track_id in from_file else 0
 
-    def language_key(self, track_id) -> str | None:
+    def language_key(self, track_id: int) -> str | None:
         """The language to remember this subtitle by, where one will do.
 
         An id is only as good as the media it was read from, and a stream
@@ -672,7 +680,7 @@ class SubtitleControl(VideoBlockPart):
 
         return track.language if len(namesakes) == 1 else None
 
-    def restore_selection(self, selection) -> None:
+    def restore_selection(self, selection: SubtitleSelection) -> None:
         """Put a remembered choice back in force, as a snapshot does."""
 
         self._block.video_params.subtitle_selection = selection
@@ -680,7 +688,7 @@ class SubtitleControl(VideoBlockPart):
         self._apply_wanted_track()
 
     @while_loading
-    def apply_default(self):
+    def apply_default(self) -> None:
         """Show whichever subtitle the container marks, as VLC would alone."""
 
         self._block.video_params.subtitle_selection = SubtitleDefault()
@@ -688,14 +696,14 @@ class SubtitleControl(VideoBlockPart):
         self._apply_wanted_track()
 
     @while_loading
-    def apply_preference(self):
+    def apply_preference(self) -> None:
         """Follow the preferred languages again."""
 
         self._block.video_params.subtitle_selection = SubtitlePreferred()
 
         self._apply_wanted_track()
 
-    def _apply_wanted_track(self):
+    def _apply_wanted_track(self) -> None:
         """Put the settings into effect on the video that is already playing."""
 
         if self._block.video_driver is None or not self._block.is_video_initialized:
@@ -874,7 +882,7 @@ class SubtitleControl(VideoBlockPart):
 
         by_stem = {file_path.stem.casefold(): file_path for file_path in files}
 
-        def file_of(track):
+        def file_of(track: SubtitleTrack | None) -> Path | None:
             if track is not None and track.file in files:
                 return track.file
 
@@ -935,7 +943,7 @@ class SubtitleControl(VideoBlockPart):
 
         return subtitle_file_label(file_path, video_path)
 
-    def external_track_name(self, track_id) -> str | None:
+    def external_track_name(self, track_id: int) -> str | None:
         """What tells one track of a file apart from the next, where anything does.
 
         A file holding several says which is which: a VobSub index carries
@@ -961,7 +969,7 @@ class SubtitleControl(VideoBlockPart):
 
     @while_loading
     @only_local_file
-    def add_external_dialog(self, parent=None) -> None:
+    def add_external_dialog(self, parent: QWidget | None = None) -> None:
         """Pick subtitle files to show over this video, in a dialog over the
         parent: the player's window, else."""
 
@@ -1007,7 +1015,9 @@ class SubtitleControl(VideoBlockPart):
 
         return known is None or known.reads_subtitle_file(file_path)
 
-    def _tell_unreadable(self, file_paths, parent) -> None:
+    def _tell_unreadable(
+        self, file_paths: Iterable[Path], parent: QWidget | None
+    ) -> None:
         names = "\n".join(path.name for path in file_paths)
         info = translate(
             "Dialog - Add external subtitles",
@@ -1023,7 +1033,7 @@ class SubtitleControl(VideoBlockPart):
             info=f"{names}\n\n{info}",
         )
 
-    def add_external(self, file_paths) -> None:
+    def add_external(self, file_paths: Iterable[Path]) -> None:
         """Show these subtitle files with the video, starting on the first."""
 
         new_files = [
@@ -1155,7 +1165,7 @@ class SubtitleControl(VideoBlockPart):
 
     @while_loading
     @only_initialized
-    def languages_dialog(self):
+    def languages_dialog(self) -> None:
         """Edit the languages this video would rather be subtitled in."""
 
         languages = self._block.ctx.dialogs.ask_text(
@@ -1175,7 +1185,7 @@ class SubtitleControl(VideoBlockPart):
         if languages is not None:
             self.set_languages(languages)
 
-    def set_languages(self, languages: str):
+    def set_languages(self, languages: str) -> None:
         if languages == self._block.video_params.subtitle_languages:
             return
 
@@ -1213,7 +1223,7 @@ class SubtitleControl(VideoBlockPart):
 
     @while_loading
     @only_initialized
-    def encoding_dialog(self):
+    def encoding_dialog(self) -> None:
         """Pick what this video's subtitle files are read as."""
 
         encoding = self._block.ctx.dialogs.ask_subtitle_encoding(
@@ -1232,7 +1242,7 @@ class SubtitleControl(VideoBlockPart):
         )
 
     @only_initialized
-    def set_delay(self, delay_ms, is_silent=False):
+    def set_delay(self, delay_ms: int, is_silent: bool = False) -> None:
         if not self.tracks:
             return
 
@@ -1268,28 +1278,28 @@ class SubtitleControl(VideoBlockPart):
             self._block.video_driver.set_subtitle_style(self.style)
 
     @only_initialized
-    def delay_increase(self):
+    def delay_increase(self) -> None:
         self.set_delay(
             self._block.video_params.subtitle_delay_ms + SUBTITLE_DELAY_STEP_MS
         )
 
     @only_initialized
-    def delay_decrease(self):
+    def delay_decrease(self) -> None:
         self.set_delay(
             self._block.video_params.subtitle_delay_ms - SUBTITLE_DELAY_STEP_MS
         )
 
     @only_initialized
-    def delay_reset(self):
+    def delay_reset(self) -> None:
         self.set_delay(0)
 
     @only_initialized
-    def delay_dialog(self):
+    def delay_dialog(self) -> None:
         if not self.tracks:
             return
 
         self._block.ctx.dialogs.set_subtitle_delay(self._block.parent(), self._block)
 
     @only_initialized
-    def get_delay(self):
+    def get_delay(self) -> str:
         return subtitle_delay_txt(self._block.video_params.subtitle_delay_ms)

@@ -7,6 +7,8 @@ sets off the end action. A loop narrows everything down to itself, the
 same as it does for the seek bar.
 """
 
+from typing import TYPE_CHECKING
+
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.params.static import SeekAim
@@ -27,9 +29,12 @@ from gridplayer.widgets.video_block_guards import (
     only_seekable,
 )
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 class ChapterControl(VideoBlockPart):
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         # the file's chapters, or the site's where it has none, as far as
@@ -44,7 +49,7 @@ class ChapterControl(VideoBlockPart):
     def all(self) -> tuple[Chapter, ...]:
         return self._chapters
 
-    def set_site_chapters(self, chapters: tuple[Chapter, ...]):
+    def set_site_chapters(self, chapters: tuple[Chapter, ...]) -> None:
         """What the site lists, as the URL resolved; none for a video that
         may not be the one it was listed for."""
 
@@ -64,7 +69,7 @@ class ChapterControl(VideoBlockPart):
 
         self._chapters = ()
 
-    def update(self):
+    def update(self) -> None:
         block = self._block
 
         if not block.is_video_initialized or block.is_live:
@@ -96,7 +101,7 @@ class ChapterControl(VideoBlockPart):
 
         return self._site_chapters
 
-    def _set(self, chapters: tuple[Chapter, ...]):
+    def _set(self, chapters: tuple[Chapter, ...]) -> None:
         self._chapters = chapters
 
         self._block.update_seek_marks()
@@ -142,7 +147,7 @@ class ChapterControl(VideoBlockPart):
 
     @only_initialized
     @only_seekable
-    def next(self):
+    def next(self) -> None:
         block = self._block
 
         if not self._chapters:
@@ -161,7 +166,7 @@ class ChapterControl(VideoBlockPart):
 
     @only_initialized
     @only_seekable
-    def previous(self):
+    def previous(self) -> None:
         block = self._block
 
         if not self._chapters:
@@ -175,14 +180,14 @@ class ChapterControl(VideoBlockPart):
 
     @only_initialized
     @only_seekable
-    def seek(self, index: int):
+    def seek(self, index: int) -> None:
         if not self.is_reachable(index):
             return
 
         # a chapter the loop starts part way into is joined where it does
         self._seek_stop(max(self._chapters[index].start_ms, self._block.loop_start))
 
-    def _seek_stop(self, stop_ms: int):
+    def _seek_stop(self, stop_ms: int) -> None:
         self._block.seek(stop_ms, aim=SeekAim.MARK)
 
         index = chapter_index_at(self._chapters, stop_ms)
@@ -192,7 +197,7 @@ class ChapterControl(VideoBlockPart):
 
     @only_initialized
     @only_seekable
-    def loop(self):
+    def loop(self) -> None:
         """Loop the chapter the video is in, as a segment of its own."""
 
         block = self._block
