@@ -65,17 +65,23 @@ class VlcSubtitleStyle:
             for name, value in vlc_values(style).items()
             if name not in self._typed and self._told.get(name) != value
         }
-        took = {name for name, value in changed.items() if self._tell(name, value)}
+        took = {
+            name
+            for name, value in changed.items()
+            if self._tell(media_player, name, value)
+        }
 
         return bool(took & AT_OPEN)
 
-    def _tell(self, name: str, value: bool | int | str) -> bool:
-        if not core_vars.set_own(self._player, name, value):
+    def _tell(
+        self, media_player: "vlc.MediaPlayer", name: str, value: bool | int | str
+    ) -> bool:
+        if not core_vars.set_own(media_player, name, value):
             return False
 
         self._told[name] = value
 
         if name in _OUTPUTS_OWN:
-            core_vars.set_on_outputs(self._player, name, value)
+            core_vars.set_on_outputs(media_player, name, value)
 
         return True

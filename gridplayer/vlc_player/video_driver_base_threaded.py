@@ -10,6 +10,7 @@ from gridplayer.multiprocess.command_loop import CommandLoopThreaded
 from gridplayer.multiprocess.process_manager import describe_exit_code
 from gridplayer.params.static import (
     AudioChannelMode,
+    SeekAim,
     VideoDeinterlace,
     VideoDeinterlaceMode,
     VideoTransform,
@@ -73,7 +74,7 @@ class VLCVideoDriverThreaded(CommandLoopThreaded, VideoDriverBase):
     def set_pause(self, is_paused: bool) -> None:
         self.cmd_send("set_pause", is_paused)
 
-    def set_time(self, seek_ms: int) -> None:
+    def set_time(self, seek_ms: int, aim: SeekAim = SeekAim.EXACT) -> None:
         self.cmd_send("set_time", seek_ms)
 
     def set_playback_rate(self, rate: float) -> None:

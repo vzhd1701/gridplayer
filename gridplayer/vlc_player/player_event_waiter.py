@@ -112,6 +112,9 @@ class EventWaiter:
         if self._is_abort:
             return
 
+        if self._wait_event is None:
+            raise RuntimeError("No event to wait for")
+
         self._log.debug(f"Waiting for {self._wait_event}")
 
         res = self._events[self._wait_event].wait(self._wait_timeout)

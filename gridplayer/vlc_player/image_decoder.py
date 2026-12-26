@@ -216,6 +216,9 @@ class ImageDecoder:
 
     def _frame_digest(self) -> int:
         frame = self._shared_memory.memory.buf
+        if frame is None:
+            raise RuntimeError("The frame buffer is closed")
+
         frame_size = len(frame)
 
         if frame_size <= _FRAME_SAMPLE_STRIPES * _FRAME_SAMPLE_STRIPE_SIZE:

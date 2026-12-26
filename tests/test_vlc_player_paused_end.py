@@ -19,11 +19,11 @@ def _player(is_paused: bool):
     waiter.waiting_for.return_value = nullcontext()
 
     player = SimpleNamespace(
-        media_input=SimpleNamespace(is_live=False),
-        media=SimpleNamespace(length=LENGTH_MS, is_audio_only=False),
+        _input=SimpleNamespace(is_live=False),
+        _loaded=SimpleNamespace(length=LENGTH_MS, is_audio_only=False),
         init_time_left=120,
         _is_paused=is_paused,
-        _media_player=MagicMock(),
+        _vlc_player=MagicMock(),
         _event_waiter=waiter,
     )
     player._is_paused_at_the_end = lambda seek_ms: VlcPlayerBase._is_paused_at_the_end(
@@ -43,7 +43,7 @@ def test_paused_at_the_end_it_waits_for_no_buffering(left_ms):
 
     VlcPlayerBase._set_time_initial(player, LENGTH_MS - left_ms)
 
-    player._media_player.set_time.assert_called_once_with(LENGTH_MS - left_ms)
+    player._vlc_player.set_time.assert_called_once_with(LENGTH_MS - left_ms)
     player._event_waiter.waiting_for.assert_not_called()
 
 
@@ -63,4 +63,4 @@ def test_elsewhere_it_waits_for_its_buffering(is_paused, left_ms):
     VlcPlayerBase._set_time_initial(player, LENGTH_MS - left_ms)
 
     player._event_waiter.waiting_for.assert_called_once_with("buffering", 120)
-    player._media_player.set_time.assert_called_once_with(LENGTH_MS - left_ms)
+    player._vlc_player.set_time.assert_called_once_with(LENGTH_MS - left_ms)

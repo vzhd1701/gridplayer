@@ -4,6 +4,7 @@ from multiprocessing import Lock as MPLock
 from multiprocessing.shared_memory import SharedMemory
 from threading import Lock as ThreadLock
 from threading import Thread
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -330,3 +331,17 @@ def test_a_snap_names_its_segments_after_itself(monkeypatch):
     monkeypatch.setattr(safe_shared_memory.env, "IS_SNAP", False)
 
     assert safe_shared_memory.segment_prefix() == ""
+
+
+def test_a_paused_frame_in_a_buffer_closed_is_let_go():
+    """A segment closed has no buffer to compare."""
+
+    ready = []
+    closed = SimpleNamespace(lock=ThreadLock(), memory=SimpleNamespace(buf=None))
+    decoder = ImageDecoder(closed, frame_ready_cb=lambda: ready.append(True))
+    closed.lock.acquire()
+
+    decoder.unlock_cb(None, None, None)
+
+    assert not ready
+    assert not closed.lock.locked()

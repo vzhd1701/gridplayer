@@ -83,6 +83,8 @@ def released_lists(monkeypatch):
 class _Player:
     """The player's device methods, without the rest of the player behind them."""
 
+    _input = VlcPlayerBase._input
+    _vlc_player = VlcPlayerBase._vlc_player
     _audio_devices = VlcPlayerBase._audio_devices
     _apply_wanted_audio_device = VlcPlayerBase._apply_wanted_audio_device
     set_audio_device = VlcPlayerBase.set_audio_device

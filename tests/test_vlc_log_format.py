@@ -36,3 +36,22 @@ def test_windows_without_msvcrt_vsnprintf_takes_the_ucrt_one(mocker):
     mocker.patch.object(instance.ctypes, "cdll", SimpleNamespace(msvcrt=object()))
 
     assert instance._crt_vsnprintf() is ucrt.return_value
+
+
+def test_a_line_vlc_says_from_nowhere_is_logged_all_the_same(mocker):
+    """libvlc may name no module and no file. The line was lost: put together
+    in a callback of VLC's, where an error goes no further."""
+
+    mocker.patch.object(
+        instance.vlc, "libvlc_log_get_context", return_value=(None, None, 0)
+    )
+    mocker.patch.object(instance, "vsnprintf", return_value=0)
+
+    logged = instance.InstanceVLC(0, [])._format_log_msg(None, None, b"")
+
+    assert logged == (":0", ": ")
+
+
+def test_an_instance_not_made_yet_is_said_so():
+    with pytest.raises(RuntimeError, match="No VLC instance"):
+        _ = instance.InstanceVLC(0, []).vlc_instance

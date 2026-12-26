@@ -166,7 +166,7 @@ class PlayerProcessSingleVLCSWSP(QThread, VlcPlayerBase, metaclass=QABC):
             frame_ready_cb=self.ready_signal,
             size_ready_cb=self.size_ready,
         )
-        self.decoder.attach_media_player(self._media_player)
+        self.decoder.attach_media_player(self._vlc_player)
 
     def ready_signal(self):
         self.process_image_signal.emit()

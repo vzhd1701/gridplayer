@@ -92,6 +92,7 @@ def _media_input(is_live, is_adaptive=False):
 def _loaded_media(is_live, is_adaptive=False):
     media = _FakeMedia()
     player = _MinimalPlayer(vlc_instance=_FakeInstance(media))
+    player._media_player = _FakeMediaPlayer()
 
     player.load_video(_media_input(is_live, is_adaptive))
 
@@ -108,6 +109,14 @@ def _seeking_player(length, is_live=False, is_adaptive=False):
     player.media = Media(length=length, video_tracks={}, audio_tracks={})
 
     return player
+
+
+def test_what_a_player_has_not_got_yet_is_said_so():
+    player = _MinimalPlayer(vlc_instance=None)
+
+    for name in ("_vlc", "_vlc_player", "_vlc_media", "_input", "_loaded", "_tracks"):
+        with pytest.raises(RuntimeError, match="The VLC player has no "):
+            getattr(player, name)
 
 
 def test_seekable_media_loops_in_place():

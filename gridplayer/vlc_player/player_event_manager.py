@@ -2,6 +2,7 @@ import inspect
 import logging
 from collections.abc import Callable
 from functools import partial
+from typing import Any
 
 from gridplayer.vlc_player.libvlc import vlc
 
@@ -64,7 +65,8 @@ class EventManager:
         """
 
         for vlc_object in self._attached:
-            cached = inspect.getattr_static(type(vlc_object), "event_manager")
+            # a memoize_parameterless of vlc.py's
+            cached: Any = inspect.getattr_static(type(vlc_object), "event_manager")
             cached._cache.pop(vlc_object, None)
 
         self._attached.clear()

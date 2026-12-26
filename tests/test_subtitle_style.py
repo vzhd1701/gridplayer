@@ -383,7 +383,7 @@ def _player(*, is_due=True, has_vout=True, is_paused=False):
         vlc.State.Paused if is_paused else vlc.State.Playing
     )
     return SimpleNamespace(
-        _media_player=media_player,
+        _vlc_player=media_player,
         _subtitle_vars=Mock(apply=Mock(return_value=is_due)),
         _styled=SubtitleStyle,
         _restart_video_output=Mock(),

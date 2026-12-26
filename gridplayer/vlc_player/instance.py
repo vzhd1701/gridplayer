@@ -42,7 +42,7 @@ def _crt_vsnprintf() -> Callable[..., int]:
         if crt_vsnprintf is None:
             return _ucrt_vsnprintf()
     else:
-        libc = ctypes.cdll.LoadLibrary(ctypes.util.find_library("c"))
+        libc = ctypes.CDLL(ctypes.util.find_library("c"))
         crt_vsnprintf = libc.vsnprintf
 
     crt_vsnprintf.restype = ctypes.c_int
@@ -128,7 +128,7 @@ class InstanceProcessVLC(InstanceProcess):
         self._vlc = InstanceVLC(vlc_log_level, kwargs["options"])
 
     @property
-    def vlc_instance(self) -> "vlc.Instance | None":
+    def vlc_instance(self) -> vlc.Instance:
         return self._vlc.vlc_instance
 
     def init_instance(self) -> None:
@@ -167,16 +167,25 @@ class InstanceVLC:
     ) -> None:
         super().__init__(**kwargs)
 
-        self.vlc_instance: vlc.Instance | None = None
+        self._vlc_instance: vlc.Instance | None = None
         self.vlc_options = vlc_options.copy()
 
         self._vlc_log_level = vlc_log_level
         # whether VLC's messages come to Python at all: see VideoFrameVLCHWSP
         self._is_logged = is_logged
 
-        self._logger: logging.Logger | None = None
+        self._logger = logging.getLogger("VLC")
         self._logger_cb: ctypes._CFunctionType | None = None
         self._logger_buf_len = 1024
+
+    @property
+    def vlc_instance(self) -> vlc.Instance:
+        """There once init_instance has made it."""
+
+        if self._vlc_instance is None:
+            raise RuntimeError("No VLC instance is made yet")
+
+        return self._vlc_instance
 
     @property
     def init_options(self) -> list[str]:
@@ -235,19 +244,17 @@ class InstanceVLC:
 
     # process
     def init_instance(self) -> None:
-        self._logger = logging.getLogger("VLC")
-
         warnings.filterwarnings("ignore", category=DeprecationWarning)
 
         # before any video output can open a window
         keep_mta_alive()
 
-        self.vlc_instance = vlc.Instance(self.init_options)
+        self._vlc_instance = vlc.Instance(self.init_options)
 
-        if self.vlc_instance is None:
+        if self._vlc_instance is None:
             raise RuntimeError("VLC failed to initialize")
 
-        self.vlc_instance.set_user_agent(VLC_USER_AGENT_NAME, vlc_user_agent())
+        self._vlc_instance.set_user_agent(VLC_USER_AGENT_NAME, vlc_user_agent())
 
         if self._is_logged:
             self.init_logger()
@@ -340,8 +347,9 @@ class InstanceVLC:
             errors="ignore"
         )
 
-        log_head = f"{m_file.decode(errors='ignore')}:{m_line}"
-        log_msg = f"{m_name.decode(errors='ignore')}: {log_txt}"
+        # VLC may name neither
+        log_head = f"{(m_file or b'').decode(errors='ignore')}:{m_line}"
+        log_msg = f"{(m_name or b'').decode(errors='ignore')}: {log_txt}"
 
         return log_head, log_msg
 

@@ -988,6 +988,7 @@ def test_vlc_isnt_given_a_picture_it_cant_show(mocker, tmp_path):
     player = _Vlc(vlc_instance=None)
     mocker.patch.object(Settings(), "sync_get", return_value=10)
     player.instance = MagicMock()
+    player._media_player = MagicMock()
     errors = []
     player.notify_error = lambda error, vlc_lines: errors.append(error)
 
@@ -1009,6 +1010,7 @@ def _vlc_loading(mocker, uri):
     player = _Vlc(vlc_instance=None)
     mocker.patch.object(Settings(), "sync_get", return_value=10)
     player.instance = MagicMock()
+    player._media_player = MagicMock()
     errors = []
     player.notify_error = lambda error, vlc_lines: errors.append(error)
 

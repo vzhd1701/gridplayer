@@ -2,6 +2,7 @@ import logging
 import os
 import threading
 from datetime import UTC, datetime
+from typing import TypedDict, overload
 
 from gridplayer.models.media import (
     DISABLED_TRACK,
@@ -136,7 +137,7 @@ class TracksManager:
 
     @property
     def is_video_size_initialized(self) -> bool:
-        return self.video_tracks and all(self._media_player.video_get_size())
+        return bool(self.video_tracks) and all(self._media_player.video_get_size())
 
     @property
     def is_video_track_off(self) -> bool:
@@ -341,6 +342,34 @@ class TracksManager:
             return None
 
 
+class _TrackOf(TypedDict):
+    """Which track a field is of, for the log."""
+
+    media_uri: str | None
+    track_type: str
+    track_id: int
+
+
+@overload
+def _decode_track_field(
+    value: object,
+    *,
+    media_uri: str | None,
+    track_type: str,
+    track_id: int,
+    field_name: str,
+    default: str,
+) -> str: ...
+@overload
+def _decode_track_field(
+    value: object,
+    *,
+    media_uri: str | None,
+    track_type: str,
+    track_id: int,
+    field_name: str,
+    default: None = None,
+) -> str | None: ...
 def _decode_track_field(
     value: object,
     *,
@@ -433,7 +462,7 @@ def _convert_video_track(
     else:
         fps = None
 
-    track_kwargs = {
+    track_kwargs: _TrackOf = {
         "media_uri": media_uri,
         "track_type": "video",
         "track_id": video_track.id,
@@ -471,7 +500,7 @@ def _convert_audio_track(
 ) -> AudioTrack:
     at_content = audio_track.u.audio.contents
 
-    track_kwargs = {
+    track_kwargs: _TrackOf = {
         "media_uri": media_uri,
         "track_type": "audio",
         "track_id": audio_track.id,
@@ -501,7 +530,7 @@ def _convert_subtitle_track(
 ) -> SubtitleTrack:
     st_content = subtitle_track.u.subtitle.contents
 
-    track_kwargs = {
+    track_kwargs: _TrackOf = {
         "media_uri": media_uri,
         "track_type": "subtitle",
         "track_id": subtitle_track.id,

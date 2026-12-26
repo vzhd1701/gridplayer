@@ -15,6 +15,7 @@ import ctypes
 import logging
 import struct
 import sys
+from collections.abc import Callable
 from contextlib import suppress
 
 from gridplayer.utils.libvlc_fixer import get_libvlc_root_path
@@ -48,7 +49,17 @@ class _VlcList(ctypes.Structure):
 
 _VALUE_STRIDE = 8
 
-_core: ctypes.CDLL | None = None
+
+class _Core(ctypes.CDLL):
+    """libvlccore, with what is made of it here."""
+
+    # var_SetChecked, for a value of each kind
+    gp_var_set_float: Callable[[int, bytes, int, int], int]
+    gp_var_set_integer: Callable[[int, bytes, int, int], int]
+    gp_has_children: bool
+
+
+_core: _Core | None = None
 _is_core_looked_for = False
 
 
@@ -56,7 +67,7 @@ def _core_name() -> str:
     return _CORE_NAMES.get(sys.platform, _CORE_NAME_LINUX)
 
 
-def _load_core() -> ctypes.CDLL | None:
+def _load_core() -> _Core | None:
     candidates = []
     with suppress(KeyError, OSError):
         folder = get_libvlc_root_path()
@@ -67,7 +78,7 @@ def _load_core() -> ctypes.CDLL | None:
 
     for candidate in candidates:
         try:
-            core = ctypes.CDLL(candidate)
+            core = _Core(candidate)
             core.var_Create.argtypes = (ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int)
             core.var_Create.restype = ctypes.c_int
             core.var_SetChecked.argtypes = (
@@ -120,7 +131,7 @@ def _load_core() -> ctypes.CDLL | None:
     return None
 
 
-def _load_children_calls(core: ctypes.CDLL) -> None:
+def _load_children_calls(core: _Core) -> None:
     """For an output open: without them, a variable it has its own copy of
     changes only for the next."""
 
@@ -140,7 +151,7 @@ def _load_children_calls(core: ctypes.CDLL) -> None:
         core.gp_has_children = False
 
 
-def _get_core() -> ctypes.CDLL | None:
+def _get_core() -> _Core | None:
     global _core, _is_core_looked_for
 
     if not _is_core_looked_for:
@@ -294,7 +305,7 @@ def set_on_outputs(
 
 
 def _set_value(
-    core: ctypes.CDLL, address: int, name: bytes, value: int | float | str
+    core: _Core, address: int, name: bytes, value: int | float | str
 ) -> bool:
     if isinstance(value, str):
         return core.var_SetChecked(address, name, VLC_VAR_STRING, value.encode()) == 0
@@ -306,7 +317,7 @@ def _set_value(
     return core.gp_var_set_integer(address, name, VLC_VAR_INTEGER, value) == 0
 
 
-def _get_integer(core: ctypes.CDLL, address: int, name: str) -> int | None:
+def _get_integer(core: _Core, address: int, name: str) -> int | None:
     value = ctypes.c_int64()
     is_read = core.var_GetChecked(
         address, name.encode(), VLC_VAR_INTEGER, ctypes.addressof(value)
@@ -318,7 +329,7 @@ def _get_integer(core: ctypes.CDLL, address: int, name: str) -> int | None:
 
 
 def _set_integer(
-    core: ctypes.CDLL, address: int, name: str, value: int, kind: int = VLC_VAR_INTEGER
+    core: _Core, address: int, name: str, value: int, kind: int = VLC_VAR_INTEGER
 ) -> bool:
     return core.gp_var_set_integer(address, name.encode(), kind, value) == 0
 

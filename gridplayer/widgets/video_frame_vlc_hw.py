@@ -80,11 +80,11 @@ class PlayerProcessSingleVLCHW(VlcPlayerThreaded):
         super().init_player()
 
         if env.IS_LINUX:
-            self._media_player.set_xwindow(self.win_id)
+            self._vlc_player.set_xwindow(self.win_id)
         elif env.IS_WINDOWS:
-            self._media_player.set_hwnd(self.win_id)
+            self._vlc_player.set_hwnd(self.win_id)
         elif env.IS_MACOS:
-            self._media_player.set_nsobject(self.win_id)
+            self._vlc_player.set_nsobject(self.win_id)
 
     def notify_load_video_done(self, media_track: Media):
         if env.IS_LINUX:
