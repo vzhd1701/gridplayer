@@ -129,10 +129,11 @@ class ClosedVideosManager(ManagerBase):
         ]
 
     def _closed(self, block) -> ClosedVideo | None:
-        video = block.video_params
         # still waiting for its list to be read: nothing to open again
-        if video is None or video.read_as_list:
+        if not block.has_video or block.video_params.read_as_list:
             return None
+
+        video = block.video_params
 
         return ClosedVideo(
             video=video.model_copy(deep=True),

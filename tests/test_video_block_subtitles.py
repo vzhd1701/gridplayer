@@ -25,7 +25,7 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_mpv import VideoFrameMpv
-from tests.conftest import stand_in_dialogs
+from tests.conftest import StandInCell, stand_in_dialogs
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -90,7 +90,7 @@ class _Driver:
         pass
 
 
-class _Block:
+class _Block(StandInCell):
     """A block with its real subtitles part, and no player behind it."""
 
     is_local_file = VideoBlock.is_local_file
@@ -125,6 +125,9 @@ class _Block:
         self.reloads = 0
 
         self.subtitles = SubtitleControl(self)
+
+    def parentWidget(self):
+        return None
 
     def reload(self):
         self.reloads += 1

@@ -20,7 +20,7 @@ from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_vlc_sw import VideoFrameVLCSW
 from gridplayer.widgets.video_overlay import OverlayMode
 from gridplayer.widgets.video_status import LoadStage, StepState
-from tests.conftest import app_of
+from tests.conftest import StandInCell, app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -33,7 +33,7 @@ class _StubSWFrame(VideoFrameVLCSW):
         return MagicMock()
 
 
-class _StubBlock:
+class _StubBlock(StandInCell):
     def __init__(self, events, name):
         self._events = events
         self.id = name
@@ -330,11 +330,36 @@ def test_reloading_says_so_over_the_video_as_a_new_cell_does(
     assert block.video_status.status_text == said
     assert tuple(state for _, state in block.video_status.steps) == steps
     assert block.overlay.mode is OverlayMode.LOADING
-    assert block.video_driver is not None
+    assert block.has_driver
 
     block.release_player()
 
-    assert block.video_driver is None
+    assert not block.has_driver
+
+
+def test_a_video_or_a_player_that_is_not_there_is_asked_about_first(cell):
+    block, _ = cell
+
+    assert not block.has_video
+    assert not block.has_driver
+    with pytest.raises(RuntimeError, match="no video yet"):
+        _ = block.video_params
+    with pytest.raises(RuntimeError, match="no video opened"):
+        _ = block.video_driver
+
+    video = Video(uri="/video.mp4")
+    block.video_params = video
+
+    assert block.has_video
+    assert block.video_params is video
+
+
+def test_a_cell_closed_says_so_as_a_window_does(cell):
+    block, _ = cell
+
+    assert block.close() is True
+    # and again, with nothing left to do
+    assert block.close() is True
 
 
 def test_reloading_leaves_a_stopped_cell_stopped(cell, tmp_path):

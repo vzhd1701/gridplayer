@@ -89,7 +89,7 @@ class AudioControl(VideoBlockPart):
 
     @property
     def tracks(self) -> dict[int, AudioTrack]:
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             return {}
         return self._block.video_driver.audio_tracks
 
@@ -101,7 +101,7 @@ class AudioControl(VideoBlockPart):
         and comes back with the media.
         """
 
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             return ()
 
         return self._block.video_driver.audio_devices
@@ -199,7 +199,7 @@ class AudioControl(VideoBlockPart):
         the same thing and must not cost the sound.
         """
 
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             # part way through a load, where the player settles this itself
             return False
 
@@ -234,7 +234,7 @@ class AudioControl(VideoBlockPart):
         then this is the only place the answer it came to is written down.
         """
 
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             return None
 
         return self._block.video_driver.cur_audio_track_id
@@ -268,7 +268,7 @@ class AudioControl(VideoBlockPart):
     def apply_wanted_track(self) -> None:
         """Put the settings into effect on the video that is already playing."""
 
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             # part way through a reload, which will settle this on its own
             return
 
@@ -369,7 +369,7 @@ class AudioControl(VideoBlockPart):
 
         return [
             found
-            for found in discover_audio_files(self._block.video_params.uri)
+            for found in discover_audio_files(Path(self._block.video_params.uri))
             if found not in attached
         ]
 
@@ -382,7 +382,7 @@ class AudioControl(VideoBlockPart):
         video's own came out of it.
         """
 
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             return ()
 
         return self._block.video_driver.external_audio_ids
@@ -398,7 +398,7 @@ class AudioControl(VideoBlockPart):
         of its own tracks is as close as this gets to one.
         """
 
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             return None
 
         from_file = set(self.external_track_ids)
@@ -491,7 +491,7 @@ class AudioControl(VideoBlockPart):
         files = self._block.ctx.dialogs.ask_files(
             parent or self._block.parent(),
             translate("Dialog - Add external audio", "Add External Audio", "Header"),
-            self._block.video_params.uri.parent,
+            Path(self._block.video_params.uri).parent,
             _files_filter(),
         )
 

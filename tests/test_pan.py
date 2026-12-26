@@ -13,7 +13,7 @@ from gridplayer.params.action_ids import GESTURE_PAN
 from gridplayer.params.static import VideoShift
 from gridplayer.player.managers.pan import PanManager
 from gridplayer.widgets.video_overlay_bars import OverlayBar
-from tests.conftest import app_of
+from tests.conftest import StandInCell, app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -31,7 +31,7 @@ class _Cursor:
         return QPoint(cls.at)
 
 
-class _Block:
+class _Block(StandInCell):
     def __init__(self, left_over=(0.0, 0.0)):
         self.is_video_initialized = True
         self.video_tracks = {1: object()}

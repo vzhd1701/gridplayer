@@ -332,7 +332,7 @@ class Bookmarker(VideoBlockPart):
 
         return (
             block.is_closing
-            or block.video_params is None
+            or not block.has_video
             or block.video_params.uri != uri
             or block.bookmarks != bookmarks
         )

@@ -19,7 +19,7 @@ from gridplayer.player.managers import lists as lists_module
 from gridplayer.player.managers.lists import ListsManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from tests.conftest import app_of
+from tests.conftest import StandInCell, app_of
 
 
 @pytest.fixture(autouse=True)
@@ -76,7 +76,7 @@ class TestTheQuestion:
         assert dialog.choice() == MakeListChoice(MakeFrom.VIDEO)
 
 
-class _Cell:
+class _Cell(StandInCell):
     def __init__(self, uri, title=None):
         self.video_params = SimpleNamespace(
             id=uuid4(),

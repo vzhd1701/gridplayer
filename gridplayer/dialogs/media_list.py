@@ -572,7 +572,7 @@ class MediaListDialog(QDialog):
         self._list.header().resizeSection(Column.NUMBER, width)
 
     def _here_key(self) -> int | None:
-        if self._block is None or self._block.video_params is None:
+        if self._block is None or not self._block.has_video:
             return None
 
         if self._block.video_params.list_id != self._list_id:
@@ -583,10 +583,14 @@ class MediaListDialog(QDialog):
         return None if item is None else item.key
 
     def _on_place(self, _place_txt=None):
-        params = self._block.video_params if self._block is not None else None
+        block = self._block
 
         # the cell put on another list, or on none, meanwhile
-        if params is not None and params.list_id != self._list_id:
+        if (
+            block is not None
+            and block.has_video
+            and block.video_params.list_id != self._list_id
+        ):
             self.accept()
             return
 
@@ -708,7 +712,7 @@ class MediaListDialog(QDialog):
             number
             for number, block in enumerate(self._cells(), 1)
             if block is not self._block
-            and block.video_params is not None
+            and block.has_video
             and block.video_params.list_id == self._list_id
         ]
 

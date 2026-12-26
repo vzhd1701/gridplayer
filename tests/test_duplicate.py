@@ -95,7 +95,7 @@ def setup(media):
 
     def cell(**video_kwargs):
         video = Video(uri=media, **video_kwargs)
-        block = SimpleNamespace(video_params=video, bookmarks=())
+        block = SimpleNamespace(has_video=True, video_params=video, bookmarks=())
         cells.ids.append(video.id)
         app.active_block.block = block
         return block

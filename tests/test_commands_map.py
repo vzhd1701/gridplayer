@@ -9,6 +9,7 @@ from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.player import declared
 from gridplayer.player.wiring import PLATFORMS, Declarations
 from gridplayer.utils.command_helpers import AND, NOT, OR
+from gridplayer.widgets.video_block_context import BlockCommands
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 COMMANDS_FILE = DOCS / "wiring" / "COMMANDS.md"
@@ -44,6 +45,19 @@ def test_only_video_blocks_call_by_a_bare_name(sources):
 
     callers = {module for modules in uses.code.values() for module in modules}
     assert {c for c in callers if not c.startswith("widgets/video_block")} == set()
+
+
+def test_what_blocks_call_is_what_their_type_says(sources):
+    """The type of `ctx.commands` is written by hand: a name in it nobody calls,
+    or no manager gives, is one left behind."""
+
+    uses = commands_map.Uses()
+    for module, source in sources.items():
+        commands_map.uses_in_source(uses, module, source)
+
+    said = {name for name in vars(BlockCommands) if not name.startswith("_")}
+
+    assert said == set(uses.code)
 
 
 class _Giver(ManagerBase):

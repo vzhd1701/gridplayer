@@ -60,12 +60,12 @@ class VideoBlocks:
 
     def append(self, block):
         self._by_instance[block.id] = block
-        if block.video_params is not None:
+        if block.has_video:
             self._by_video_id[block.video_id] = block
 
     def remove(self, block):
         self._by_instance.pop(block.id, None)
-        if block.video_params is not None:
+        if block.has_video:
             vid = block.video_id
             if self._by_video_id.get(vid) is block:
                 del self._by_video_id[vid]
@@ -79,7 +79,7 @@ class VideoBlocks:
         stale = [vid for vid, vb in self._by_video_id.items() if vb is block]
         for vid in stale:
             del self._by_video_id[vid]
-        if block.video_params is not None:
+        if block.has_video:
             self._by_video_id[block.video_id] = block
 
     @property
@@ -315,7 +315,7 @@ class VideoBlocksManager(ManagerBase):
         """The window minimized, put in the tray or back: what's drawn goes by it."""
 
         for vb in self._ctx.video_blocks:
-            if vb.video_driver is not None:
+            if vb.has_driver:
                 vb.video_driver.update_on_show()
 
     def cmd_seek_timecode(self):
@@ -829,11 +829,7 @@ class VideoBlocksManager(ManagerBase):
         them as well. Neither choice is ticked while they differ.
         """
 
-        params = [
-            vb.video_params
-            for vb in self._ctx.video_blocks
-            if vb.video_params is not None
-        ]
+        params = [vb.video_params for vb in self._ctx.video_blocks if vb.has_video]
 
         # a part of one, as "audio_effects.levelling", by its dotted name
         value_of = attrgetter(param_name)

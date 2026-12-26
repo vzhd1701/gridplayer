@@ -123,6 +123,6 @@ class TestWhatItCanBeSentTo:
 
     def test_nor_where_there_is_no_player_yet(self):
         block = _block()
-        block.video_driver = None
+        block.has_driver = False
 
         assert block.audio.devices == ()

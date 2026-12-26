@@ -29,7 +29,9 @@ def _isolated_settings(tmp_path):
 
 
 def _cell(list_id):
-    return SimpleNamespace(video_params=SimpleNamespace(list_id=list_id))
+    return SimpleNamespace(
+        has_video=True, video_params=SimpleNamespace(list_id=list_id)
+    )
 
 
 @pytest.fixture

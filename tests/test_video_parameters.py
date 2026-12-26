@@ -62,7 +62,7 @@ from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_picture import PICTURE_STEP, PictureControl
 from gridplayer.widgets.video_block_view import new_video_view
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
-from tests.conftest import app_of, nothing_synced, wheel_over
+from tests.conftest import StandInCell, app_of, nothing_synced, wheel_over
 from tests.fake_playback import add_playback, grid_of, no_subtitles
 
 URI = "http://example.com/a.mp4"
@@ -507,7 +507,7 @@ class _View:
         )
 
 
-class _Block:
+class _Block(StandInCell):
     # as the block's, by its is_live and is_still
     is_seekable = VideoBlock.is_seekable
 
@@ -1092,7 +1092,7 @@ class TestStepsOnACell:
 
         assert PictureControl(block).unavailable() == {"hue"}
 
-        block.video_driver = None
+        block.has_driver = False
         assert PictureControl(block).unavailable() == frozenset()
 
 

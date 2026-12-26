@@ -86,7 +86,7 @@ def add_playback(
     block.streams = ()
     block.bookmarks = tuple(bookmarks)
     block.time = time_ms
-    if not hasattr(block, "video_driver"):
+    if getattr(block, "video_driver", None) is None:
         block.video_driver = SimpleNamespace()
     try:
         block.video_driver.length = LENGTH_MS

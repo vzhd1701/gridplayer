@@ -212,7 +212,7 @@ class TestInAFolder:
         released = []
 
         def _move(path, done):
-            released.append(cell.video_driver is None)
+            released.append(not cell.has_driver)
             path.unlink()
             done(True)
 
@@ -265,7 +265,7 @@ class TestInAFolder:
         released = []
 
         def _move(path, done):
-            released.append(by_strm.video_driver is None)
+            released.append(not by_strm.has_driver)
             path.unlink()
             done(True)
 
@@ -297,7 +297,7 @@ class TestAsked:
 
         trash.assert_not_called()
         assert _uri(cell) == folder / "b.mp4"
-        assert cell.video_driver is not None
+        assert cell.has_driver
 
     def test_not_asked_where_set_so(self, make_cell, manager, folder, trash, asked):
         Settings().set("player/ask_before_delete", False)
@@ -492,7 +492,7 @@ class TestNoTrash:
 
         assert (folder / "b.mp4").exists()
         assert _uri(cell) == folder / "b.mp4"
-        assert cell.video_driver is not None
+        assert cell.has_driver
 
     def test_one_that_cant_be_deleted_says_why(
         self, make_cell, manager, folder, no_trash, asked, mocker
@@ -507,7 +507,7 @@ class TestNoTrash:
 
         assert critical.call_args.kwargs["info"] == "Access is denied"
         assert _uri(cell) == folder / "b.mp4"
-        assert cell.video_driver is not None
+        assert cell.has_driver
 
 
 class TestOnAList:

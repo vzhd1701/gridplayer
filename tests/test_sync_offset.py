@@ -1154,6 +1154,7 @@ def test_an_offset_reads_signed(offset, text):
 )
 def test_paused_soon(is_paused, on_its_way, wanted, soon):
     block = SimpleNamespace(
+        has_video=True,
         video_params=SimpleNamespace(is_paused=is_paused),
         _pause_on_its_way=on_its_way,
         _wanted_pause=wanted,
@@ -1174,6 +1175,7 @@ def test_paused_soon(is_paused, on_its_way, wanted, soon):
 )
 def test_meant_to_play(is_held, is_paused_after, is_paused, meant):
     block = SimpleNamespace(
+        has_video=True,
         video_params=SimpleNamespace(is_paused=is_paused),
         sync=SimpleNamespace(is_held=is_held, is_paused_after=is_paused_after),
     )

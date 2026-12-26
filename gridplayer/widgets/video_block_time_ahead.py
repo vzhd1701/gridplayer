@@ -145,7 +145,7 @@ class TimeAhead(VideoBlockPart):
 
         block = self._block
 
-        if due is None or not block.is_video_initialized:
+        if due is None or aimed_at is None or not block.is_video_initialized:
             return
 
         params, driver = aimed_at

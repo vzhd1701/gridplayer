@@ -50,6 +50,7 @@ def _submenu(items, *path):
 
 def _block(uri, *, time_ms=0, is_initialized=True, is_live=False, youtube_id=None):
     return SimpleNamespace(
+        has_video=True,
         video_params=SimpleNamespace(uri=uri),
         is_video_initialized=is_initialized,
         is_live=is_live,

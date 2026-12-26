@@ -232,6 +232,22 @@ def stand_in_dialogs(**answers):
     return dialogs
 
 
+class StandInCell:
+    """What a stand-in for a VideoBlock says of the video and the player set on
+    it, as the block does."""
+
+    video_params = None
+    video_driver = None
+
+    @property
+    def has_video(self):
+        return self.video_params is not None
+
+    @property
+    def has_driver(self):
+        return self.video_driver is not None
+
+
 def mock_block_parts(block):
     """Give a stand-in for a VideoBlock, Mock(spec=VideoBlock), its parts:
     the spec has only what the class has, and the block makes its parts as

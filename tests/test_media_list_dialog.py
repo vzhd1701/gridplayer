@@ -58,6 +58,7 @@ from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.list_progress import ReadingStopped
+from tests.conftest import StandInCell
 
 ROOT = Path("/shows/season")
 
@@ -88,7 +89,7 @@ def _own_clipboard():
     clipboard.setText(kept)
 
 
-class _Cell(QObject):
+class _Cell(QObject, StandInCell):
     """The cell the window is opened from, playing an item of the list."""
 
     list_place_change = pyqtSignal(str)
@@ -405,8 +406,12 @@ class TestShowing:
         assert make_dialog(media_list)._source_panel.isHidden()
 
     def test_the_other_cells_playing_it_told(self, make_dialog, season):
-        other = SimpleNamespace(video_params=SimpleNamespace(list_id=season.id))
-        stranger = SimpleNamespace(video_params=SimpleNamespace(list_id=None))
+        other = SimpleNamespace(
+            has_video=True, video_params=SimpleNamespace(list_id=season.id)
+        )
+        stranger = SimpleNamespace(
+            has_video=True, video_params=SimpleNamespace(list_id=None)
+        )
 
         dialog = make_dialog(season, cell_at=0, cells=(stranger, other))
 

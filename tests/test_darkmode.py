@@ -69,7 +69,7 @@ def test_system_asked_once_until_the_theme_is_applied_again(monkeypatch):
         darkmode, "QGuiApplication", SimpleNamespace(styleHints=lambda: hints)
     )
     # nothing to put the theme on: only what it asks again
-    monkeypatch.setattr(theme, "QApplication", SimpleNamespace(instance=lambda: None))
+    monkeypatch.setattr(theme.QApplication, "instance", lambda: None)
     darkmode.is_system_dark_mode.cache_clear()
 
     try:

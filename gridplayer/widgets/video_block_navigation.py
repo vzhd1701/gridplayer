@@ -67,7 +67,7 @@ class NavigationControl(VideoBlockPart):
         # the next, previous or a random file of the folder, to put in this
         # one's place
         self._folder_navigator = FolderNavigator(
-            video=lambda: block.video_params,
+            video=lambda: block.video_params if block.has_video else None,
             switch=self.switch_video,
             tell=block.info_change.emit,
             tell_next=self._tell_once_loaded,
@@ -87,7 +87,7 @@ class NavigationControl(VideoBlockPart):
         # the next, previous or a random item of the list, for a cell that
         # plays one instead of going through its folder
         self._list_navigator = ListNavigator(
-            video=lambda: block.video_params,
+            video=lambda: block.video_params if block.has_video else None,
             media_list=lambda: block.media_list,
             item_key=lambda: None if self.held_item is None else self.held_item.key,
             switch=self.play_list_item,
@@ -179,7 +179,7 @@ class NavigationControl(VideoBlockPart):
         of its list; for a file, its folder, not looked into ahead of time
         (on a network share that may take a while)."""
 
-        if self._block.video_params is None:
+        if not self._block.has_video:
             return False
 
         if self._block.media_list is not None:
@@ -255,14 +255,14 @@ class NavigationControl(VideoBlockPart):
         QTimer.singleShot(0, lambda: self._play_link_as_list(resolved))
 
     def _play_link_as_list(self, resolved: ResolvedList) -> None:
-        if self._block.is_closing or self._block.video_params is None:
+        if self._block.is_closing or not self._block.has_video:
             return
 
         media_list = self._block.media_list
-        item = self._block.list_item
+        place = self.place()
 
-        if media_list is not None and item is not None:
-            index = media_list.index_of_key(item.key)
+        if media_list is not None and place is not None and place.is_found:
+            index = place.index
 
             self._block.ctx.lists.put(
                 media_list.model_copy(
@@ -410,10 +410,10 @@ class NavigationControl(VideoBlockPart):
         if none does.
         """
 
-        params = self._block.video_params
-
-        if params is None or params.list_id is None:
+        if not self._block.has_video or self._block.video_params.list_id is None:
             return
+
+        params = self._block.video_params
 
         item = self._block.list_item
 
@@ -459,16 +459,20 @@ class NavigationControl(VideoBlockPart):
             params.crop_ratio = crop_ratio
             picked.update(crop=VideoCrop(0, 0, 0, 0), crop_ratio=crop_ratio)
 
-        if self._block.video_driver is not None:
+        if self._block.has_driver:
             self._block.video_driver.forget_list_ratios(**picked)
 
     def loaded(self) -> None:
         """How long an item turned out to be, where its list did not say:
         the list says from now on, for its window to show."""
 
+        media_list = self._block.media_list
         item = self._block.list_item
 
-        if item is None or item.duration_ms is not None or self._block.is_live:
+        if media_list is None or item is None:
+            return
+
+        if item.duration_ms is not None or self._block.is_live:
             return
 
         length = self._block.video_driver.length
@@ -477,7 +481,7 @@ class NavigationControl(VideoBlockPart):
             return
 
         self._block.ctx.lists.update_item(
-            self._block.video_params.list_id, item.key, duration_ms=int(length)
+            media_list.id, item.key, duration_ms=int(length)
         )
 
     def learn_item_details(self, details: ItemDetails | None) -> None:
@@ -486,17 +490,16 @@ class NavigationControl(VideoBlockPart):
         rather than as near as the list page said it, and its views as
         they are now."""
 
+        media_list = self._block.media_list
         item = self._block.list_item
 
-        if item is None or details is None:
+        if media_list is None or item is None or details is None:
             return
 
         learned = merged_details(item.details, details)
 
         if learned != item.details:
-            self._block.ctx.lists.update_item(
-                self._block.video_params.list_id, item.key, details=learned
-            )
+            self._block.ctx.lists.update_item(media_list.id, item.key, details=learned)
 
     def show_list_place(self) -> None:
         """Say over the video which item of its list the cell plays."""
@@ -536,23 +539,21 @@ class NavigationControl(VideoBlockPart):
     def _list_changed(self, list_id: UUID) -> None:
         """The list edited, in this cell or another one playing from it."""
 
-        if (
-            self._block.video_params is None
-            or list_id != self._block.video_params.list_id
-        ):
+        if not self._block.has_video or list_id != self._block.video_params.list_id:
             return
 
         self._follow_new_link()
 
+        media_list = self._block.media_list
         place = self._list_navigator.place()
 
-        if place is None:
+        if media_list is None or place is None:
             return
 
         # where it is on the list now, for the playlist to say
         if place.is_found:
             self._block.video_params.list_index = place.index
-            self.held_item = self._block.media_list.items[place.index]
+            self.held_item = media_list.items[place.index]
 
         self._show_list_state()
 
@@ -590,6 +591,9 @@ class NavigationControl(VideoBlockPart):
 
         list_id = self._block.video_params.list_id
 
+        if list_id is None:
+            return
+
         if self._block.ctx.lists.is_read_expected(list_id):
             self.is_waiting_for_list_read = True
             self._block.present_waiting()
@@ -607,7 +611,7 @@ class NavigationControl(VideoBlockPart):
 
         if (
             not self.is_waiting_for_list_read
-            or self._block.video_params is None
+            or not self._block.has_video
             or list_id != self._block.video_params.list_id
             or self._block.ctx.lists.is_read_expected(list_id)
         ):
@@ -622,11 +626,12 @@ class NavigationControl(VideoBlockPart):
         link, and so does the playlist."""
 
         held = self.held_item
+        media_list = self._block.media_list
 
-        if held is None:
+        if held is None or media_list is None:
             return
 
-        item = self._block.media_list.item_by_key(held.key)
+        item = media_list.item_by_key(held.key)
 
         if item is None or item.uri == held.uri:
             return
@@ -642,7 +647,7 @@ class NavigationControl(VideoBlockPart):
         return [
             block.video_params.uri
             for block in self._block.ctx.video_blocks
-            if block is not self._block and block.video_params is not None
+            if block is not self._block and block.has_video
         ]
 
     @only_local_file
@@ -669,7 +674,7 @@ class NavigationControl(VideoBlockPart):
         params.is_dir_recursive = is_dir_recursive
 
         if is_dir_recursive and params.is_local_file:
-            params.dir_root = params.uri.parent
+            params.dir_root = Path(params.uri).parent
         else:
             params.dir_root = None
 
@@ -687,7 +692,7 @@ class NavigationControl(VideoBlockPart):
         params = self._block.video_params
 
         if params.folder_kinds == FolderKinds.SAME and params.is_local_file:
-            kinds = cell_kinds(FolderKinds.SAME, params.uri) | {kind}
+            kinds = cell_kinds(FolderKinds.SAME, Path(params.uri)) | {kind}
         else:
             kinds = FOLDER_KINDS.get(params.folder_kinds, frozenset()) ^ {kind}
 
@@ -713,12 +718,12 @@ class NavigationControl(VideoBlockPart):
             block.video_params.uri
             for block in self._block.ctx.video_blocks
             if block is not self._block
-            and block.video_params is not None
+            and block.has_video
             and block.video_params.is_local_file
         ]
 
     @only_local_file
-    def switch_video(self, new_video: Path) -> None:
+    def switch_video(self, new_video: Path | None) -> None:
         # If single file in the dir and was removed, highly unlikely but still
         if new_video is None:
             if self._close_if_deleted():

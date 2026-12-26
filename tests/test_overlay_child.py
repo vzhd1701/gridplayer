@@ -190,7 +190,7 @@ class TestChildWindow:
         block.set_video(Video(uri=video_file, playback_state=VideoInitialState.PAUSED))
 
         assert raised == [block.video_driver]
-        assert block.video_driver is not None
+        assert block.has_driver
 
 
 class _MouseMoves(QObject):

@@ -66,13 +66,15 @@ class StatusControl(VideoBlockPart):
         media_lib = self._block.driver_class.media_lib
 
         if self._block.is_playing_file:
-            if not uri.exists():
-                return file_error(ReadErrorKind.MISSING, uri)
+            file_path = Path(uri)
+
+            if not file_path.exists():
+                return file_error(ReadErrorKind.MISSING, file_path)
 
             if self._block.is_picture:
                 return picture_error(message)
 
-            if media_lib is MediaLib.VLC and is_picture_vlc_cant_show(uri.name):
+            if media_lib is MediaLib.VLC and is_picture_vlc_cant_show(file_path.name):
                 return unshown_picture_error(message)
 
             return player_error(message, vlc_lines, media_lib=media_lib)
@@ -355,8 +357,5 @@ class StatusControl(VideoBlockPart):
             self.show_opening()
 
     def on_waiting_progress(self, video_id: UUID, text: str, percent: int = 0) -> None:
-        if (
-            self._block.video_params is not None
-            and self._block.video_params.id == video_id
-        ):
+        if self._block.has_video and self._block.video_params.id == video_id:
             self.show_stage(LoadStage.LIST, text, percent=percent or None)

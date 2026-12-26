@@ -202,7 +202,7 @@ class SyncControl(VideoBlockPart):
 
         self.take_offset(offset_ms, is_silent=False)
 
-        if is_moved:
+        if shared_ms is not None:
             self.go_to(shared_ms)
 
     def take_offset(self, offset_ms: int, is_silent: bool = True) -> None:
@@ -353,7 +353,7 @@ class SyncControl(VideoBlockPart):
     def _start_on_time(self) -> None:
         clock, self._clock = self._clock, None
 
-        if self.hold != SyncHold.WAITING:
+        if clock is None or self.hold != SyncHold.WAITING:
             return
 
         # paused meanwhile, or gone: its next report says when

@@ -1,7 +1,7 @@
 """What of its picture a video block shows: zoomed, cropped, moved, and
 the same as another video shows of its own, where views are synced."""
 
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple, cast
 
 from PyQt6.QtCore import QRect, QRectF
 from PyQt6.QtGui import QCursor
@@ -34,6 +34,7 @@ from gridplayer.widgets.video_block_guards import (
 
 if TYPE_CHECKING:
     from gridplayer.widgets.video_block import VideoBlock
+    from gridplayer.widgets.video_frame_picture import VideoFramePicture
 
 
 class ViewState(NamedTuple):
@@ -102,7 +103,7 @@ class ViewControl(VideoBlockPart):
 
         self.fill_limit = fill_limit
 
-        if self._block.video_driver is not None:
+        if self._block.has_driver:
             self._block.video_driver.set_fill_limit(fill_limit)
 
     @only_with_video_tacks
@@ -286,7 +287,11 @@ class ViewControl(VideoBlockPart):
 
         transform = block.video_params.transform
         pixel_aspect = calc_shown_pixel_aspect(
-            dimensions, transform, block.shown_aspect_ratio, track.pixel_aspect
+            dimensions,
+            transform,
+            block.shown_aspect_ratio,
+            # a Fraction, which counts like any float
+            cast("float", track.pixel_aspect),
         )
 
         return dimensions, calc_frame_pixel_shape(dimensions, transform, pixel_aspect)
@@ -534,7 +539,9 @@ class ViewControl(VideoBlockPart):
         self._block.video_params.picture_scaling = scaling
 
         if self._block.is_picture:
-            self._block.video_driver.set_picture_scaling(scaling)
+            # what is_picture says it is
+            frame = cast("VideoFramePicture", self._block.video_driver)
+            frame.set_picture_scaling(scaling)
 
     @only_with_video_tacks
     def set_cell_view_mode(self, mode: VideoCellViewMode) -> None:
@@ -746,7 +753,7 @@ class ViewControl(VideoBlockPart):
 
         block.video_params.is_shift_past_edges = is_shift_past_edges
 
-        if block.video_driver is None:
+        if not block.has_driver:
             return
 
         # one loading already has its view: it goes by this one instead

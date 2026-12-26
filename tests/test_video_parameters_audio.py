@@ -39,7 +39,7 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
-from tests.conftest import app_of, nothing_synced
+from tests.conftest import StandInCell, app_of, nothing_synced
 from tests.fake_playback import add_playback, grid_of, no_subtitles
 
 URI = "http://example.com/a.mp4"
@@ -64,7 +64,7 @@ class _Marks:
         pass
 
 
-class _Block:
+class _Block(StandInCell):
     """A cell playing a video with two audio tracks, or with none."""
 
     # as the block's, by its is_live and is_still

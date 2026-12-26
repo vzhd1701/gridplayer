@@ -560,7 +560,7 @@ class TestOnOneVideo:
         """Set for every video at once: one stopped has no player to tell."""
 
         block = _block()
-        block.video_driver = None
+        block.has_driver = False
         block.is_video_initialized = False
         block.video_tracks = []
 
@@ -691,7 +691,7 @@ class TestZoomingToTheCursor:
 
     def test_a_stopped_video_keeps_it_for_when_it_plays(self):
         block = _zooming_block(is_zoom_to_cursor=False)
-        block.video_driver = None
+        block.has_driver = False
         block.is_video_initialized = False
         block.video_tracks = []
 
@@ -793,7 +793,10 @@ def _manager(*videos):
     context = SimpleNamespace()
     manager = VideoBlocksManager(context=context, parent=None)
     # in place of the empty one it starts with
-    context.video_blocks = [SimpleNamespace(video_params=video) for video in videos]
+    context.video_blocks = [
+        SimpleNamespace(has_video=video is not None, video_params=video)
+        for video in videos
+    ]
     return manager
 
 

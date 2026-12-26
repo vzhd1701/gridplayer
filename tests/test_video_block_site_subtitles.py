@@ -26,7 +26,7 @@ from gridplayer.widgets.video_block_subtitles import (
     preferred_site_subtitle,
 )
 from gridplayer.widgets.video_frame_base import VideoFrameBase
-from tests.conftest import stand_in_dialogs
+from tests.conftest import StandInCell, stand_in_dialogs
 
 OWN = SiteSubtitleKind.OWN
 AUTO = SiteSubtitleKind.AUTO
@@ -149,7 +149,7 @@ class _Info:
         self.said.append(text)
 
 
-class _Block:
+class _Block(StandInCell):
     is_local_file = VideoBlock.is_local_file
     driver_class = VideoFrameBase
 

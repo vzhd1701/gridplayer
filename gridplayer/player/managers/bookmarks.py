@@ -478,14 +478,12 @@ class BookmarksManager(ManagerBase):
         return [
             (block.video_params.uri, block.video_params.id)
             for block in self._cell_blocks()
-            if block.video_params is not None
+            if block.has_video
         ]
 
     def _cells_open(self) -> set[UUID]:
         return {
-            block.video_params.id
-            for block in self._ctx.video_blocks
-            if block.video_params is not None
+            block.video_params.id for block in self._ctx.video_blocks if block.has_video
         }
 
     def _open_files(self, videos) -> list:

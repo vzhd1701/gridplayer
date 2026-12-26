@@ -56,6 +56,7 @@ class TestTheMenu:
 
     def test_set_for_a_video_not_loaded_too(self):
         block = SimpleNamespace(
+            has_video=True,
             video_params=Video(uri=URI),
             is_video_initialized=False,
             video_driver=Mock(),

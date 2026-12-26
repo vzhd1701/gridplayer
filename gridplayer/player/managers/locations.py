@@ -51,7 +51,7 @@ class LocationsManager(ManagerBase):
     def _active_uri(self) -> Path | str | None:
         block = self._app.active_block.block
 
-        if block is None or block.video_params is None:
+        if block is None or not block.has_video:
             return None
 
         return block.video_params.uri
@@ -110,11 +110,7 @@ class LocationsManager(ManagerBase):
 
         blocks = self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
 
-        locations = [
-            str(block.video_params.uri)
-            for block in blocks
-            if block.video_params is not None
-        ]
+        locations = [str(block.video_params.uri) for block in blocks if block.has_video]
 
         if locations:
             _copy("\n".join(locations))

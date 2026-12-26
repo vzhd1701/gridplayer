@@ -449,7 +449,10 @@ def test_the_order_is_left_out_only_of_a_playlist_shuffled_by_its_own(mocker, wh
     has its next save lose the order."""
     ctx = _ctx_with_grid(GridState())
     b, a = _video("b"), _video("a")
-    blocks = [SimpleNamespace(video_params=b), SimpleNamespace(video_params=a)]
+    blocks = [
+        SimpleNamespace(has_video=True, video_params=b),
+        SimpleNamespace(has_video=True, video_params=a),
+    ]
     ctx.video_blocks = SimpleNamespace(
         videos=[b, a], blocks_for_ids=lambda _ids: blocks
     )

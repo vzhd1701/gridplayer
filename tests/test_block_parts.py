@@ -131,7 +131,7 @@ def test_a_part_does_nothing_of_its_own():
 
 
 def test_every_part_is_told_the_cell_closes():
-    block = Mock(spec=VideoBlock, _is_closing=False, video_params=None, id="1")
+    block = Mock(spec=VideoBlock, _is_closing=False, has_video=False, id="1")
     block.log = Mock()
     block._parts = [Mock(spec=VideoBlockPart) for _ in range(2)]
     block.isVisible.return_value = False

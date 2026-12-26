@@ -325,6 +325,7 @@ class TestOnTheCell:
 
 def _menu(list_aspect_ratio="", list_crop_ratio="", **picked):
     block = SimpleNamespace(
+        has_video=True,
         video_params=Video(uri=URI, **picked),
         list_aspect_ratio=list_aspect_ratio,
         list_crop_ratio=list_crop_ratio,

@@ -66,7 +66,7 @@ def is_direct(block) -> bool:
     """Whether a cell's video is on MPV's Direct output, mpv drawing into a
     window of its own: no frames here to count or to read."""
 
-    return block.video_driver is not None and has_own_window_video(block.video_driver)
+    return block.has_driver and has_own_window_video(block.video_driver)
 
 
 def has_direct_picture(block) -> bool:

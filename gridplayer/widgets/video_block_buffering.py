@@ -110,7 +110,7 @@ class BufferingControl(VideoBlockPart):
         block = self._block
 
         return (
-            block.video_driver is not None
+            block.has_driver
             and block.is_video_initialized
             and not block.is_error
             and not block.is_stopped

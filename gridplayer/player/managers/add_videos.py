@@ -1293,7 +1293,7 @@ def _cell_dropped_on(drop):
     if getattr(drop.dst, "is_empty_cell", False):
         return None
 
-    return drop.dst if getattr(drop.dst, "video_params", None) is not None else None
+    return drop.dst if getattr(drop.dst, "has_video", False) else None
 
 
 def _is_onto_list(drop) -> bool:

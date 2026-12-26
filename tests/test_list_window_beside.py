@@ -14,7 +14,7 @@ from gridplayer.player.managers.lists import ListsManager
 from gridplayer.settings import Settings
 from gridplayer.widgets.video_overlay import OverlayBlock
 from gridplayer.widgets.video_overlay_labels import OverlayListWindowTag
-from tests.conftest import app_of
+from tests.conftest import StandInCell, app_of
 
 
 @pytest.fixture(autouse=True)
@@ -31,7 +31,7 @@ def _isolated_settings(tmp_path):
     settings.settings = real_settings
 
 
-class _Cell(QObject):
+class _Cell(QObject, StandInCell):
     list_place_change = pyqtSignal(str)
     closing = pyqtSignal()
 

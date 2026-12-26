@@ -19,6 +19,7 @@ from gridplayer.settings import Settings
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
 from gridplayer.widgets.video_block_stream import StreamControl
+from tests.conftest import StandInCell
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -75,7 +76,7 @@ class _Driver:
         self.tracks_set.append(track_id)
 
 
-class _Block(QObject):
+class _Block(QObject, StandInCell):
     """A block with its real audio and stream parts, and no player behind it.
 
     A QObject, for the stream part's timers to belong to."""

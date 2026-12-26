@@ -63,7 +63,7 @@ from gridplayer.utils import theme_colors
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl, ViewState
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.conftest import app_of, nothing_synced, wheel_over
+from tests.conftest import StandInCell, app_of, nothing_synced, wheel_over
 from tests.fake_playback import add_playback, grid_of, no_subtitles
 
 URI = "http://example.com/a.mp4"
@@ -116,7 +116,7 @@ class _Marks:
         pass
 
 
-class _Block:
+class _Block(StandInCell):
     """A cell, its view part real, over a real frame of a video playing.
 
     In a 900x900 cell, the picture fitted: a 1920x1080 video is 900x506.25

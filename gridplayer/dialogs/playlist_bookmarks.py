@@ -662,7 +662,7 @@ class PlaylistBookmarksPage(QWidget):
         picked = self._picked_keys()
         current = self._current_key()
 
-        blocks = [block for block in self._cells() if block.video_params is not None]
+        blocks = [block for block in self._cells() if block.has_video]
 
         self._entries = {_entry_key(entry): entry for entry in self._registry.entries()}
         self._statuses = {

@@ -393,9 +393,11 @@ def apply_theme(app: QApplication | None = None) -> None:
     # the system may have switched since it was last asked
     is_system_dark_mode.cache_clear()
 
-    app = app or QApplication.instance()
     if app is None:
-        return
+        running = QApplication.instance()
+        if not isinstance(running, QApplication):
+            return
+        app = running
 
     _applying_theme = True
     try:

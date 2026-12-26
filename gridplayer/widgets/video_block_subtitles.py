@@ -207,9 +207,11 @@ class SubtitleControl(VideoBlockPart):
         self._is_shown_quietly = False
 
         site = self._wanted_site_offer()
-        path = site and site_subtitle_fetcher().path_of(self._request(site))
+        if site is None:
+            return
 
-        if path:
+        path = site_subtitle_fetcher().path_of(self._request(site))
+        if path is not None:
             self._attached_files.append(path)
             self._site_files[path] = site_choice(site)
 
@@ -341,10 +343,11 @@ class SubtitleControl(VideoBlockPart):
                 quick.append(picked)
 
         selection = self._block.video_params.subtitle_selection
-        picked = self._site_offer(selection) if self.picked_translation else None
+        if isinstance(selection, SubtitleSite) and self.picked_translation:
+            picked = self._site_offer(selection)
 
-        if picked is not None and picked not in quick:
-            quick.append(picked)
+            if picked is not None and picked not in quick:
+                quick.append(picked)
 
         return quick
 
@@ -537,7 +540,7 @@ class SubtitleControl(VideoBlockPart):
 
     @property
     def tracks(self) -> dict[int, SubtitleTrack]:
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             return {}
 
         return self._block.video_driver.subtitle_tracks
@@ -546,7 +549,7 @@ class SubtitleControl(VideoBlockPart):
     def has_any(self) -> bool:
         """Whether there is a subtitle to show and a picture to show it on."""
 
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             return False
 
         return self._block.video_driver.has_subtitles
@@ -559,7 +562,7 @@ class SubtitleControl(VideoBlockPart):
         then this is the only place the answer it came to is written down.
         """
 
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             return None
 
         return self._block.video_driver.cur_subtitle_track_id
@@ -706,7 +709,7 @@ class SubtitleControl(VideoBlockPart):
     def _apply_wanted_track(self) -> None:
         """Put the settings into effect on the video that is already playing."""
 
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             # part way through a reload, which will settle this on its own
             return
 
@@ -780,7 +783,10 @@ class SubtitleControl(VideoBlockPart):
             return own
 
         site = self._wanted_site_offer()
-        shown = site and self._site_track_ids(site_choice(site))
+        if site is None:
+            return DISABLED_TRACK
+
+        shown = self._site_track_ids(site_choice(site))
 
         return shown[0] if shown else DISABLED_TRACK
 
@@ -829,7 +835,7 @@ class SubtitleControl(VideoBlockPart):
 
         return [
             found
-            for found in discover_subtitle_files(self._block.video_params.uri)
+            for found in discover_subtitle_files(Path(self._block.video_params.uri))
             if found not in attached
         ]
 
@@ -837,7 +843,7 @@ class SubtitleControl(VideoBlockPart):
     def external_track_ids(self) -> tuple[int, ...]:
         """The tracks the attached files brought, as the player saw them arrive."""
 
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             return ()
 
         return self._block.video_driver.external_subtitle_ids
@@ -846,7 +852,7 @@ class SubtitleControl(VideoBlockPart):
     def default_track_id(self) -> int | None:
         """The subtitle the container marks default or forced, if any."""
 
-        if self._block.video_driver is None or not self._block.is_video_initialized:
+        if not self._block.has_driver or not self._block.is_video_initialized:
             return None
 
         return self._block.video_driver.default_subtitle_track_id
@@ -886,11 +892,16 @@ class SubtitleControl(VideoBlockPart):
             if track is not None and track.file in files:
                 return track.file
 
-            return by_stem.get(_track_file_stem(track))
+            stem = _track_file_stem(track)
+            return None if stem is None else by_stem.get(stem)
 
-        named = {track_id: file_of(self.tracks.get(track_id)) for track_id in track_ids}
+        named = {
+            track_id: file_path
+            for track_id in track_ids
+            if (file_path := file_of(self.tracks.get(track_id))) is not None
+        }
 
-        if all(named.values()):
+        if len(named) == len(track_ids):
             return named
 
         return {
@@ -939,7 +950,8 @@ class SubtitleControl(VideoBlockPart):
     def file_name(self, file_path: Path) -> str:
         """What to call a subtitle file in the menu."""
 
-        video_path = self._block.video_params.uri if self._block.is_local_file else None
+        uri = self._block.video_params.uri
+        video_path = uri if isinstance(uri, Path) else None
 
         return subtitle_file_label(file_path, video_path)
 
@@ -973,13 +985,13 @@ class SubtitleControl(VideoBlockPart):
         """Pick subtitle files to show over this video, in a dialog over the
         parent: the player's window, else."""
 
-        parent = parent or self._block.parent()
+        parent = parent or self._block.parentWidget()
         picked = self._block.ctx.dialogs.ask_files(
             parent,
             translate(
                 "Dialog - Add external subtitles", "Add External Subtitles", "Header"
             ),
-            self._block.video_params.uri.parent,
+            Path(self._block.video_params.uri).parent,
             _files_filter(self.is_readable),
         )
 
@@ -994,9 +1006,9 @@ class SubtitleControl(VideoBlockPart):
         self.add_external([path for path in picked if path not in unreadable])
 
     def _is_site_readable(self, offer: SiteSubtitle) -> bool:
-        driver = self._block.video_driver
+        block = self._block
 
-        if driver is None or driver.media_lib != MediaLib.MPV:
+        if not block.has_driver or block.video_driver.media_lib != MediaLib.MPV:
             return True
 
         if offer.ext in MPV_UNREADABLE_SITE_FORMATS:

@@ -177,9 +177,8 @@ class VideoDriverManager(ManagerBase):
         # and each VLC playing in the app's own process, whatever the setting
         # says now: a change of driver may be waiting for a restart
         for vb in self._ctx.video_blocks:
-            driver = vb.video_driver
-            if driver is not None and hasattr(driver, "set_log_level_vlc"):
-                driver.set_log_level_vlc(log_level)
+            if vb.has_driver and hasattr(vb.video_driver, "set_log_level_vlc"):
+                vb.video_driver.set_log_level_vlc(log_level)
 
     def apply_log_level_mpv(self):
         if self._mpv_render_service:

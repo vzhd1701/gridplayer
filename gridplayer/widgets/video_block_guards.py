@@ -97,7 +97,9 @@ def while_loading(func: FuncT) -> FuncT:
     ActiveBlockManager.cmd_active). Choosing audio is one, as choosing it is
     what started the reload that the next choice would otherwise land in."""
 
-    func.is_for_loading = True
+    # a function takes any attribute, which its type says nothing of
+    marked: Any = func
+    marked.is_for_loading = True
 
     return func
 

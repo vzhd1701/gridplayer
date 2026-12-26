@@ -40,18 +40,14 @@ class DuplicateManager(ManagerBase):
         # still waiting for its list to be read: nothing to copy yet
         return (
             block is not None
-            and block.video_params is not None
+            and block.has_video
             and not block.video_params.read_as_list
         )
 
     def cmd_duplicate_active(self):
         block = self._app.active_block.block
 
-        if (
-            block is None
-            or block.video_params is None
-            or not self.is_active_duplicable()
-        ):
+        if block is None or not block.has_video or not self.is_active_duplicable():
             return
 
         if self._app.grid.free_capacity() == 0:

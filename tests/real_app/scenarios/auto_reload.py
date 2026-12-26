@@ -61,4 +61,4 @@ def scenario(d):
     cell.title = "The site's title"
     d.pump(4)
     d.check("a stopped one keeps its title", cell.title == "The site's title")
-    d.check("and stays stopped", cell.is_stopped and cell.video_driver is None)
+    d.check("and stays stopped", cell.is_stopped and not cell.has_driver)

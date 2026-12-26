@@ -186,4 +186,4 @@ class TestAnythingToGoTo:
         assert navigation.has_others is can_skip
 
     def test_nothing_with_no_video(self):
-        assert not _navigation(video_params=None).has_others
+        assert not _navigation(has_video=False).has_others

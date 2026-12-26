@@ -47,10 +47,10 @@ class PictureControl(VideoBlockPart):
     def step(self, field: str, steps: int) -> None:
         """field: brightness, contrast...; steps: how many, either way."""
 
-        params = self._block.video_params
-        if params is None:
+        if not self._block.has_video:
             return
 
+        params = self._block.video_params
         value = getattr(params.picture, field) + steps * PICTURE_STEP
         value = min(max(value, PICTURE_MIN), PICTURE_MAX)
 
@@ -60,10 +60,10 @@ class PictureControl(VideoBlockPart):
     def toggle(self, effect: str) -> None:
         """effect: invert, grayscale..."""
 
-        params = self._block.video_params
-        if params is None:
+        if not self._block.has_video:
             return
 
+        params = self._block.video_params
         is_on = not getattr(params.picture, effect)
         self._block.set_picture(params.picture.model_copy(update={effect: is_on}))
 
@@ -77,21 +77,20 @@ class PictureControl(VideoBlockPart):
         self._block.info_change.emit(info)
 
     def is_effect_on(self, effect: str) -> bool:
-        params = self._block.video_params
-        return params is not None and getattr(params.picture, effect)
+        return self._block.has_video and getattr(
+            self._block.video_params.picture, effect
+        )
 
     def unavailable(self) -> frozenset[str]:
         """What of the picture this cell's player can't change."""
 
-        driver = self._block.video_driver
-        if driver is None:
+        if not self._block.has_driver:
             return frozenset()
 
-        return driver.unavailable_picture_fields()
+        return self._block.video_driver.unavailable_picture_fields()
 
     def reset(self) -> None:
-        params = self._block.video_params
-        if params is None:
+        if not self._block.has_video:
             return
 
         self._block.set_picture(VideoPicture())

@@ -383,7 +383,7 @@ def test_stop_in_the_menu_for_every_cell_not_stopped_yet(mocker):
 
     loading = mocker.Mock(is_video_initialized=False, is_stopped=False)
     stopped = mocker.Mock(is_video_initialized=False, is_stopped=True)
-    empty = mocker.Mock(is_stopped=False, video_params=None)
+    empty = mocker.Mock(is_stopped=False, has_video=False)
 
     assert VideoBlock.is_stoppable.fget(loading) is True
     assert VideoBlock.is_stoppable.fget(stopped) is False

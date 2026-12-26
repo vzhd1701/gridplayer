@@ -28,7 +28,7 @@ from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
 from gridplayer.widgets.video_block_stream import StreamControl
-from tests.conftest import app_of
+from tests.conftest import StandInCell, app_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -96,7 +96,7 @@ class _Driver:
         self.cur_audio_track_id = self.tracks_manager.audio_track
 
 
-class _Block(QObject):
+class _Block(QObject, StandInCell):
     """A block with its real audio and stream parts and the reload stubbed
     out; a QObject, for the stream part's timers to belong to."""
 

@@ -28,9 +28,10 @@ class LoopControl(VideoBlockPart):
 
     @only_seekable
     def set_start_time(self, new_time: int | None) -> None:
-        if None not in {self._block.video_params.loop_end, new_time}:
-            if new_time >= self._block.video_params.loop_end:
-                return
+        loop_end = self._block.video_params.loop_end
+
+        if new_time is not None and loop_end is not None and new_time >= loop_end:
+            return
 
         self._block.video_params.loop_start = new_time
 
@@ -45,9 +46,10 @@ class LoopControl(VideoBlockPart):
 
     @only_seekable
     def set_end_time(self, new_time: int | None) -> None:
-        if None not in {self._block.video_params.loop_start, new_time}:
-            if new_time <= self._block.video_params.loop_start:
-                return
+        loop_start = self._block.video_params.loop_start
+
+        if new_time is not None and loop_start is not None and new_time <= loop_start:
+            return
 
         self._block.video_params.loop_end = new_time
 

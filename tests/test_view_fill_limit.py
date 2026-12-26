@@ -30,7 +30,7 @@ def test_a_video_keeps_the_limit_and_shows_by_it():
 
 
 def test_a_video_with_no_driver_yet_keeps_the_limit_for_its_load():
-    block = Mock(video_driver=None)
+    block = Mock(has_driver=False)
     view = ViewControl(block)
 
     view.set_fill_limit(30)

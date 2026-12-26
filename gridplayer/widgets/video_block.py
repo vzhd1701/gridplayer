@@ -4,7 +4,7 @@ import secrets
 from functools import partial
 from operator import attrgetter
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Never
+from typing import TYPE_CHECKING, Any, Never, cast
 
 from pydantic_extra_types.color import Color
 from PyQt6.QtCore import QEvent, QSize, Qt, QTimer, pyqtSignal
@@ -284,7 +284,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.ctx = context
 
         # Static Params
-        self.video_params: Video | None = None
+        self._video_params: Video | None = None
 
         # Runtime Params
         self._is_error = False
@@ -385,7 +385,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         # follow once it lands
         self._is_step_sync_due = False
 
-        self.video_driver: VideoFrameBase | None = None
+        self._video_driver: VideoFrameBase | None = None
 
         # before the resolver, which is wired to them as it is made
         self._parts = self._make_parts()
@@ -410,12 +410,52 @@ class VideoBlock(QWidget, VideoBlockParts):
         self._is_overlay_trace = False
 
     @property
+    def has_video(self) -> bool:
+        """Given a video to play, playing or not; without one, asking for its
+        `video_params` is an error."""
+
+        return self._video_params is not None
+
+    @property
+    def video_params(self) -> Video:
+        if self._video_params is None:
+            raise RuntimeError("The cell has no video yet")
+
+        return self._video_params
+
+    @video_params.setter
+    def video_params(self, video_params: Video | None) -> None:
+        self._video_params = video_params
+
+    @property
+    def has_driver(self) -> bool:
+        """Its video opened, or on its way to: there is something that plays
+        it; without, asking for its `video_driver` is an error."""
+
+        return self._video_driver is not None
+
+    @property
+    def video_driver(self) -> VideoFrameBase:
+        if self._video_driver is None:
+            raise RuntimeError("The cell has no video opened")
+
+        return self._video_driver
+
+    @video_driver.setter
+    def video_driver(self, video_driver: VideoFrameBase | None) -> None:
+        self._video_driver = video_driver
+
+    @property
     def driver_class(self) -> type[VideoFrameBase]:
         """What it plays with, there being a driver at the moment or not."""
 
         cls = self.video_driver_cls
 
-        return cls.func if isinstance(cls, partial) else cls
+        if isinstance(cls, partial):
+            # what a partial keeps is any callable to its types: here, the class
+            return cast("type[VideoFrameBase]", cls.func)
+
+        return cls
 
     def has_native_surface(self) -> bool:
         """Its video is drawn by the player into a window of its own (VLC's
@@ -427,20 +467,24 @@ class VideoBlock(QWidget, VideoBlockParts):
         """Whether what is to be opened is shown by Qt, not by the player: a
         picture of a kind Qt reads (see utils/pictures.py)."""
 
-        return self.video_params is not None and is_qt_picture(self.video_params.uri)
+        return self.has_video and is_qt_picture(self.video_params.uri)
 
     @property
     def is_picture(self) -> bool:
         """Showing a picture drawn by Qt, with no player behind it."""
 
-        return isinstance(self.video_driver, VideoFramePicture)
+        return isinstance(self._video_driver, VideoFramePicture)
 
     @property
     def is_still(self) -> bool:
         """Showing a still picture, whatever draws it: no time to it,
         nothing to seek in (see StillControl)."""
 
-        return self.is_video_initialized and self.video_driver.media.is_still
+        if not self.is_video_initialized:
+            return False
+
+        media = self.video_driver.media
+        return media is not None and media.is_still
 
     @property
     def is_seekable(self) -> bool:
@@ -483,12 +527,10 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     def ensure_video_driver(self) -> VideoFrameBase:
         # a picture's frame is not a video's, nor the other way round
-        if self.video_driver is not None and (
-            self.is_picture != self._is_picture_wanted()
-        ):
+        if self.has_driver and (self.is_picture != self._is_picture_wanted()):
             self._destroy_video_driver()
 
-        if self.video_driver is not None:
+        if self.has_driver:
             return self.video_driver
 
         self.video_driver = self.init_video_driver()
@@ -507,7 +549,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         return self.video_driver
 
     def hide_video_driver(self) -> None:
-        if self.video_driver is None:
+        if not self.has_driver:
             return
 
         if self.video_driver.is_shown_while_loading:
@@ -540,7 +582,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.update_seek_marks()
 
     def _release_video_driver(self) -> None:
-        if self.video_driver is None:
+        if not self.has_driver:
             return
 
         self.status.is_kept_for_picture = False
@@ -715,7 +757,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         Closing a grid goes through here first so every pane starts releasing
         at once; the waiting happens later, in cleanup().
         """
-        if self.video_driver is not None:
+        if self.has_driver:
             self.video_driver.cleanup_start()
 
     def cleanup(self) -> None:
@@ -795,7 +837,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         does at first, its player about to be let go for all of them to be
         opened again (VideoBlocksManager.reload_videos)."""
 
-        if self.video_driver is None:
+        if not self.has_driver:
             return
 
         self._is_error = False
@@ -817,12 +859,12 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.ctx.commands.open_video_parameters_for(self.video_id)
 
     @while_loading
-    def close(self, notify: bool = True, can_reopen: bool = True) -> None:
+    def close(self, notify: bool = True, can_reopen: bool = True) -> bool:
         """Closed, and with notify, the player told: for Reopen Closed Video
         to open it again, unless it cannot be (see ClosedVideosManager)."""
 
         if self._is_closing:
-            return
+            return True
 
         self._is_closing = True
         self.can_reopen = can_reopen
@@ -835,7 +877,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         # what the cell looked like, for the bookmarks it leaves behind, if
         # each cell keeps its own, to be told apart by; and the list it
         # waited for no longer read for it
-        if self.video_params is not None:
+        if self.has_video:
             self.ctx.lists.stop_waiting(self.video_params.id)
             self.ctx.bookmarks.remember_cell(
                 self.video_params.id,
@@ -855,10 +897,11 @@ class VideoBlock(QWidget, VideoBlockParts):
         if self.isVisible():
             self.hide()
 
-            if self.parentWidget() is not None:
-                repaint_now(self.parentWidget())
+            window_part = self.parentWidget()
+            if window_part is not None:
+                repaint_now(window_part)
 
-        super().close()
+        return super().close()
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self.cleanup()
@@ -914,11 +957,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         event.ignore()
 
     def _dispatch_mouse_action(self, event: QMouseEvent | QWheelEvent) -> bool:
-        try:
-            actions_manager = self.ctx.actions_manager
-        except KeyError:
-            return False
-        return actions_manager.handle_mouse_event(event)
+        return self.ctx.actions_manager.handle_mouse_event(event)
 
     def sync_overlay_chrome(self) -> None:
         """The overlay's controls in sight, but while something else is
@@ -1151,7 +1190,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     @property
     def is_video_initialized(self) -> bool:
-        if self.video_driver is None:
+        if not self.has_driver:
             return False
 
         return self.video_driver.is_video_initialized
@@ -1194,7 +1233,7 @@ class VideoBlock(QWidget, VideoBlockParts):
     def media_list(self) -> MediaList | None:
         """The list the cell plays from, None where it has none."""
 
-        if self.video_params is None:
+        if not self.has_video:
             return None
 
         return self.ctx.lists.get(self.video_params.list_id)
@@ -1204,12 +1243,13 @@ class VideoBlock(QWidget, VideoBlockParts):
         """The item of its list the video playing is, None where it is not
         on it, or there is no list."""
 
+        media_list = self.media_list
         place = self.navigation.place()
 
-        if place is None or not place.is_found:
+        if media_list is None or place is None or not place.is_found:
             return None
 
-        return self.media_list.items[place.index]
+        return media_list.items[place.index]
 
     @property
     def is_error(self) -> bool:
@@ -1241,7 +1281,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         item = self.list_item
         shape = None if item is None else item.shape
 
-        return (shape and shape.aspect_ratio) or ""
+        return "" if shape is None else shape.aspect_ratio or ""
 
     @property
     def list_crop_ratio(self) -> str:
@@ -1252,7 +1292,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         item = self.list_item
         shape = None if item is None else item.shape
 
-        return (shape and shape.crop_ratio) or ""
+        return "" if shape is None else shape.crop_ratio or ""
 
     @property
     def shown_aspect_ratio(self) -> str:
@@ -1305,12 +1345,12 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     @property
     def video_tracks(self) -> dict[int, VideoTrack]:
-        if self.video_driver is None or not self.is_video_initialized:
+        if not self.has_driver or not self.is_video_initialized:
             return {}
         return self.video_driver.video_tracks
 
     @only_initialized
-    def set_video_track(self, track_id: int) -> None:
+    def set_video_track(self, track_id: int | None) -> None:
         # only -1 says the sound was switched off; None says it has not been
         # read back, which is no reason to keep the picture
         if track_id == DISABLED_TRACK and isinstance(
@@ -1439,7 +1479,7 @@ class VideoBlock(QWidget, VideoBlockParts):
     def loop_end(self) -> int:
         if self.video_params.loop_end is None:
             length = 0
-            if self.video_driver is not None:
+            if self.has_driver:
                 length = self.video_driver.length
             # No margin before the actual end: VLC wraps the input around on
             # its own, and a finished pass is caught after the fact
@@ -1518,7 +1558,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     @property
     def is_stopped(self) -> bool:
-        return bool(self.video_params and self.video_params.is_stopped)
+        return self.has_video and self.video_params.is_stopped
 
     def _sync_cell_background(self) -> None:
         # HW vout is a native child. Filling this widget on expose paints
@@ -1552,7 +1592,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         """Playing, or on its way to: loading, reconnecting, or failed and
         about to go on to the next item of its list."""
 
-        return self.video_params is not None and not self.is_stopped
+        return self.has_video and not self.is_stopped
 
     def show_overlay(self) -> bool:
         """Its overlay shown, unless it is not to be now. Returns whether it
@@ -1695,9 +1735,10 @@ class VideoBlock(QWidget, VideoBlockParts):
         """What its marks tell that the overlay hears of nowhere else: how
         far it is zoomed, and whether its picture or sound is changed."""
 
-        params = self.video_params
-        if params is None:
+        if not self.has_video:
             return
+
+        params = self.video_params
 
         self.overlay.set_mark_state(
             zoom=params.scale,
@@ -2095,7 +2136,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         # stopped by the viewer: out of the time it followed
         self.sync.drop()
 
-        if self.video_params is not None:
+        if self.has_video:
             self.ctx.lists.stop_waiting(self.video_params.id)
 
             self.video_params.current_position = 0
@@ -2112,7 +2153,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.offer_overlay()
 
     def _set_playback_state(self, state: VideoInitialState) -> None:
-        if self.video_params is None:
+        if not self.has_video:
             return
         if self.video_params.playback_state == state:
             # VLC's status may already match the model (the initial PLAYING
@@ -2318,8 +2359,8 @@ class VideoBlock(QWidget, VideoBlockParts):
         # what was coming was the old one's, even played anew
         self.time_ahead.forget_reports()
 
-        is_first_video = self.video_params is None
-        is_reopen = is_reopen_needed(self.video_params, video_params)
+        is_first_video = not self.has_video
+        is_reopen = is_reopen_needed(self._video_params, video_params)
 
         # another video in place of one waiting for its list: not read for it
         if not is_first_video and self.video_params.id != video_params.id:
@@ -2382,7 +2423,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         if not self.isVisible() or not self.video_status.isHidden():
             return
 
-        driver = self.video_driver
+        driver = self._video_driver
         picture = None
 
         if driver is not None and not driver.is_native_surface and driver.isVisible():
@@ -2789,7 +2830,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     @property
     def bookmarks(self) -> tuple[Bookmark, ...]:
-        if self.video_params is None:
+        if not self.has_video:
             return ()
 
         return self.ctx.bookmarks.get(self.video_params.uri, self.video_params.id)
@@ -3208,7 +3249,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             self._wanted_pause = paused
             return
 
-        if self.video_driver is not None and self.is_loading:
+        if self.has_driver and self.is_loading:
             self._pause_once_loaded(paused)
             return
 
@@ -3236,7 +3277,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         the player then, a load begun over it would lose it. Paused again
         meanwhile, it stays as opened; one opened playing plays."""
 
-        if self.video_params is None or paused == self.video_params.is_paused:
+        if not self.has_video or paused == self.video_params.is_paused:
             return
 
         if paused and self._wanted_pause is None:
@@ -3269,13 +3310,16 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.sync_pause.emit(is_paused)
 
     def rename(self) -> None:
-        cur_title = self.title
+        cur_title = self.title or ""
+        default_title = self._default_title or ""
+        color = self.video_params.color.as_rgb_tuple(alpha=False)
 
         new_data = self.ctx.dialogs.ask_video_name(
             self.parent(),
             cur_title,
-            default_name=self._default_title,
-            color=self.video_params.color.as_rgb_tuple(),
+            default_name=default_title,
+            # three without the alpha
+            color=cast("tuple[int, int, int]", color),
         )
 
         if new_data is None:
@@ -3285,18 +3329,17 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         self.video_params.color = Color(new_color)
 
-        custom_title = None if new_name == self._default_title else new_name
+        custom_title = None if new_name == default_title else new_name
 
+        media_list = self.media_list
         item = self.list_item
 
         # on a list, the item is what is named, for every cell playing it;
         # its name left be where only the color was changed, the name
         # the list gave it the list's still
-        if self.media_list is not None and item is not None:
+        if media_list is not None and item is not None:
             if new_name != cur_title:
-                self.ctx.lists.rename_item(
-                    self.video_params.list_id, item.key, custom_title
-                )
+                self.ctx.lists.rename_item(media_list.id, item.key, custom_title)
         else:
             self.video_params.title = custom_title
 

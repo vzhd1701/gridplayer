@@ -54,7 +54,7 @@ class _Blocks(list):
 
 
 def _cell(uri, title=None):
-    return SimpleNamespace(video_params=Video(uri=uri), title=title)
+    return SimpleNamespace(has_video=True, video_params=Video(uri=uri), title=title)
 
 
 @pytest.fixture

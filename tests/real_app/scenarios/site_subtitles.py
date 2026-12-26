@@ -74,7 +74,7 @@ def scenario(d):
 def _shows(d, b, what):
     d.wait_until(lambda: b.subtitles.site_showing == SubtitleSite(language="en"), what)
 
-    if b.video_driver is not None and b.video_driver.media_lib == MediaLib.MPV:
+    if b.has_driver and b.video_driver.media_lib == MediaLib.MPV:
         mpv = b.video_driver.video_driver._player.mpv
         d.wait_until(lambda: str(mpv.sub_text or "").startswith(LINE), f"{LINE} shows")
 

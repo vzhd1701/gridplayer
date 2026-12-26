@@ -190,7 +190,7 @@ def test_two_videos_can_disagree_about_retrying(mocker):
 def test_a_block_with_no_video_yet_has_nothing_to_retry(mocker):
     _set_retries(NetworkRetryMode.INFINITE)
     block = _block(mocker)
-    block.video_params = None
+    block.has_video = False
 
     assert block.recovery.retry_limit == 0
 

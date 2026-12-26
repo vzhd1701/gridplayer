@@ -30,7 +30,7 @@ from gridplayer.utils.drop_zone import DropZone
 from gridplayer.utils.list_progress import ReadingEnough
 from gridplayer.utils.media_import import Expanded, ListInput, expand_inputs
 from gridplayer.utils.next_file import MAX_MISSING_FILES
-from tests.conftest import app_of
+from tests.conftest import StandInCell, app_of
 
 
 @pytest.fixture(autouse=True)
@@ -67,7 +67,7 @@ _STEPPING = {
 }
 
 
-class _Cell:
+class _Cell(StandInCell):
     """A cell put in the grid: what the manager tells a cell waiting for its
     list is made on its video, as the cell would."""
 
@@ -773,7 +773,9 @@ class TestWhatTheViewerIsOffered:
         self, manager, tmp_path, asked
     ):
         a, b = _touch(tmp_path, "a.mp4", "b.mp4")
-        cell = SimpleNamespace(video_params=Video(uri=a), media_list=None)
+        cell = SimpleNamespace(
+            has_video=True, video_params=Video(uri=a), media_list=None
+        )
 
         _add(manager, [b], drop=(cell, DropZone.CENTER, False))
 
@@ -797,7 +799,9 @@ class TestWhatTheViewerIsOffered:
         self, manager, tmp_path, asked, zone, is_replace
     ):
         a, b = _touch(tmp_path, "a.mp4", "b.mp4")
-        cell = SimpleNamespace(video_params=Video(uri=a), media_list=None)
+        cell = SimpleNamespace(
+            has_video=True, video_params=Video(uri=a), media_list=None
+        )
 
         _add(manager, [b], drop=(cell, zone, is_replace))
 
@@ -859,7 +863,9 @@ class TestDropped:
             )
         )
         cell = SimpleNamespace(
-            video_params=Video(uri=a, list_id=media_list.id), media_list=media_list
+            has_video=True,
+            video_params=Video(uri=a, list_id=media_list.id),
+            media_list=media_list,
         )
 
         _add(manager, [b], drop=(cell, None, True))
@@ -885,7 +891,9 @@ class TestDropped:
             )
         )
         cell = SimpleNamespace(
-            video_params=Video(uri=a, list_id=media_list.id), media_list=media_list
+            has_video=True,
+            video_params=Video(uri=a, list_id=media_list.id),
+            media_list=media_list,
         )
 
         _add(manager, [b, c], drop=(cell, DropZone.CENTER, False))
@@ -900,7 +908,9 @@ class TestDropped:
         PlaylistSettings().set("playlist/add_mode", AddMode.ASK)
         asked = mocker.patch.object(manager, "_ask", return_value=None)
         (a,) = _touch(tmp_path, "a.mp4")
-        cell = SimpleNamespace(video_params=Video(uri=a), media_list=None)
+        cell = SimpleNamespace(
+            has_video=True, video_params=Video(uri=a), media_list=None
+        )
 
         _add(manager, [a], drop=(cell, DropZone.CENTER, False))
 
@@ -934,6 +944,7 @@ class TestToldAsAdded:
         a, b = _touch(tmp_path, "a.mp4", "b.mp4")
         media_list = manager._ctx.lists.add(MediaList(items=[ListItem(uri=a)]))
         cell = SimpleNamespace(
+            has_video=True,
             video_params=Video(uri=a, list_id=media_list.id),
             media_list=media_list,
             navigation=SimpleNamespace(tell_added_to_list=MagicMock()),
@@ -948,6 +959,7 @@ class TestToldAsAdded:
 class TestAddedToACell:
     def _cell(self, manager, video, media_list=None):
         cell = SimpleNamespace(
+            has_video=True,
             video_params=video,
             media_list=media_list,
             navigation=SimpleNamespace(
@@ -1631,6 +1643,7 @@ class TestDroppedInTheMiddleOfAList:
         media_list = manager._ctx.lists.add(MediaList(items=[ListItem(uri=a)]))
 
         return SimpleNamespace(
+            has_video=True,
             video_params=Video(uri=a, list_id=media_list.id),
             media_list=media_list,
             navigation=SimpleNamespace(tell_added_to_list=MagicMock()),

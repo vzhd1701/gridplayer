@@ -741,7 +741,7 @@ class ListsManager(ManagerBase):
 
         return (
             block is not None
-            and block.video_params is not None
+            and block.has_video
             and not self._registry.is_waiting(block.video_params.id)
         )
 
@@ -751,7 +751,7 @@ class ListsManager(ManagerBase):
 
         block = self._app.active_block.block
 
-        if block is None or block.video_params is None or self._reading_for:
+        if block is None or not block.has_video or self._reading_for:
             return
 
         if block.media_list is not None:
@@ -765,7 +765,7 @@ class ListsManager(ManagerBase):
         of its folder, as asked; over the window given, or the player."""
 
         if (
-            block.video_params is None
+            not block.has_video
             or block.media_list is not None
             or self._reading_for
             or self._registry.is_waiting(block.video_params.id)
@@ -810,7 +810,7 @@ class ListsManager(ManagerBase):
         if (
             block is None
             or block.is_closing
-            or block.video_params is None
+            or not block.has_video
             or block.media_list is not None
         ):
             return
@@ -912,9 +912,7 @@ class ListsManager(ManagerBase):
         if dialog is None or dialog.block is not block:
             return False
 
-        params = block.video_params
-
-        if params is None or params.list_id != dialog.list_id:
+        if not block.has_video or block.video_params.list_id != dialog.list_id:
             return False
 
         _bring_up(dialog)
@@ -1116,7 +1114,7 @@ class ListsManager(ManagerBase):
         return {
             block.video_params.list_id
             for block in self._ctx.video_blocks
-            if block.video_params is not None and block.video_params.list_id is not None
+            if block.has_video and block.video_params.list_id is not None
         }
 
 

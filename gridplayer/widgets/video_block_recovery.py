@@ -191,7 +191,7 @@ class RecoveryControl(VideoBlockPart):
         )
 
     def _tell_cut_short(self) -> None:
-        if not self._is_stall_watched():
+        if self._cut_short_at_ms is None or not self._is_stall_watched():
             return
 
         # loaded again from where it got to, not from where it started over
@@ -255,7 +255,7 @@ class RecoveryControl(VideoBlockPart):
         block = self._block
 
         return (
-            block.video_driver is not None
+            block.has_driver
             and block.is_video_initialized
             and not block.is_error
             and not block.is_stopped
@@ -270,7 +270,7 @@ class RecoveryControl(VideoBlockPart):
         block = self._block
 
         return (
-            block.video_driver is not None
+            block.has_driver
             and block.is_video_initialized
             and not block.is_error
             and not block.is_stopped
@@ -378,7 +378,7 @@ class RecoveryControl(VideoBlockPart):
 
         self._retry_timer.stop()
 
-        if self._block.is_closing or self._block.video_params is None:
+        if self._block.is_closing or not self._block.has_video:
             return
 
         self._block.reload()
@@ -419,7 +419,7 @@ class RecoveryControl(VideoBlockPart):
         # on to the item before, at the end of each: Next, and the count
         # down to it, go back
         return (
-            self._block.video_params is not None
+            self._block.has_video
             and self._block.video_params.end_action == VideoEndAction.PREVIOUS_FILE
         )
 
@@ -480,7 +480,7 @@ class RecoveryControl(VideoBlockPart):
     def retry_limit(self) -> int:
         """How many times this video may be reloaded, -1 for no limit."""
 
-        if self._block.video_params is None:
+        if not self._block.has_video:
             return 0
 
         mode = self._block.video_params.network_retry_mode
@@ -560,7 +560,7 @@ class RecoveryControl(VideoBlockPart):
 
         if (
             media_list is None
-            or self._block.video_params is None
+            or not self._block.has_video
             or self._block.video_params.list_fail_action != ListFailAction.PLAY_NEXT
         ):
             return ""

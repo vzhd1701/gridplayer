@@ -259,7 +259,8 @@ def test_set_playback_state_syncs_overlay_when_already_stopped(mocker):
 
 def test_set_video_stopped_defers_load(mocker):
     block = mocker.Mock()
-    block.video_params = None
+    block._video_params = None
+    block.has_video = False
     block.is_video_initialized = False
     video = Video(uri="http://example.com/a.mp4", is_paused=True, is_stopped=True)
 
@@ -304,7 +305,8 @@ def test_apply_snapshot_playing_on_stopped_starts_load(mocker):
 
 def test_set_video_playing_starts_load(mocker):
     block = mocker.Mock()
-    block.video_params = None
+    block._video_params = None
+    block.has_video = False
     block.is_video_initialized = False
     video = Video(uri="http://example.com/a.mp4", is_paused=False, is_stopped=False)
 
@@ -436,7 +438,7 @@ def test_loop_end_is_the_actual_end(mocker):
 
 def test_loop_end_without_driver(mocker):
     block = _block(mocker, loop_end=None)
-    block.video_driver = None
+    block.has_driver = False
 
     assert VideoBlock.loop_end.fget(block) == 0
 

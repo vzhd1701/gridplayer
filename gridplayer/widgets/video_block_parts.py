@@ -2,7 +2,7 @@
 
 import inspect
 from collections.abc import Callable
-from typing import get_type_hints
+from typing import TYPE_CHECKING, cast, get_type_hints
 
 from gridplayer.widgets.video_block_audio import AudioControl
 from gridplayer.widgets.video_block_bookmarker import Bookmarker
@@ -25,6 +25,9 @@ from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_time_ahead import TimeAhead
 from gridplayer.widgets.video_block_view import ViewControl
+
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
 
 
 class VideoBlockParts:
@@ -58,10 +61,12 @@ class VideoBlockParts:
     def _make_parts(self) -> tuple[VideoBlockPart, ...]:
         """Each made and kept under its name, before the next is."""
 
+        # what has these is a video block
+        block = cast("VideoBlock", self)
         parts = []
 
         for name, part_class in part_classes().items():
-            part = part_class(self)
+            part = part_class(block)
             setattr(self, name, part)
             parts.append(part)
 

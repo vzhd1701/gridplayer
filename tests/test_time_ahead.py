@@ -11,9 +11,10 @@ from gridplayer.plugins.sponsorblock.lookup import SkipSpan
 from gridplayer.plugins.sponsorblock.part import SponsorBlockControl
 from gridplayer.widgets import video_block_time_ahead
 from gridplayer.widgets.video_block_time_ahead import TimeAhead
+from tests.conftest import StandInCell
 
 
-class _Block(QObject):
+class _Block(QObject, StandInCell):
     """What TimeAhead reads of a block, as a QObject for its timer."""
 
     def __init__(self, time=0, loop_end=None, rate=1.0, skip_start=None):

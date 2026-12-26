@@ -265,10 +265,10 @@ class PlaylistListsPage(QWidget):
         numbers = {}
 
         for number, block in enumerate(self._cells(), 1):
-            params = block.video_params
+            list_id = block.video_params.list_id if block.has_video else None
 
-            if params is not None and params.list_id is not None:
-                numbers.setdefault(params.list_id, []).append(number)
+            if list_id is not None:
+                numbers.setdefault(list_id, []).append(number)
 
         return numbers
 

@@ -41,7 +41,7 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.step_sizes import seek_step_label
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_loop import LoopControl
-from tests.conftest import app_of, nothing_synced
+from tests.conftest import StandInCell, app_of, nothing_synced
 from tests.fake_playback import add_playback, grid_of, no_subtitles
 
 URI = "http://example.com/a.mp4"
@@ -57,7 +57,7 @@ class _Marks:
         pass
 
 
-class _Block:
+class _Block(StandInCell):
     """A cell playing a video: no picture, no sound, its playback parts
     fakes (tests/fake_playback.py)."""
 

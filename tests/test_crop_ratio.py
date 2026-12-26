@@ -138,6 +138,7 @@ class TestTheMenu:
 
 def _active(crop=NO_CROP, crop_ratio=""):
     block = SimpleNamespace(
+        has_video=True,
         video_params=SimpleNamespace(crop=crop, crop_ratio=crop_ratio),
         list_crop_ratio="",
         is_video_initialized=True,

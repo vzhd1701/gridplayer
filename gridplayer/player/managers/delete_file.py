@@ -60,7 +60,7 @@ class DeleteFileManager(ManagerBase):
 
         block = self._app.active_block.block
 
-        if block is None or block.video_params is None:
+        if block is None or not block.has_video:
             return None
 
         params = block.video_params
@@ -125,7 +125,7 @@ class DeleteFileManager(ManagerBase):
         return [
             block
             for block in self._ctx.video_blocks
-            if block.video_params is not None
+            if block.has_video
             and key
             in {
                 file_key(uri)

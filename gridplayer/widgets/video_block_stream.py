@@ -497,7 +497,7 @@ class StreamControl(VideoBlockPart):
         return int(self._block.height() * self._block.devicePixelRatioF())
 
     def schedule_adapt(self) -> None:
-        if self._block.video_params is None or not self._block.streams:
+        if not self._block.has_video or not self._block.streams:
             return
 
         if self._block.video_params.stream_quality != STREAM_QUALITY_AUTO:
@@ -510,7 +510,7 @@ class StreamControl(VideoBlockPart):
 
         if (
             self._block.is_closing
-            or self._block.video_params is None
+            or not self._block.has_video
             or not self._block.streams
         ):
             return

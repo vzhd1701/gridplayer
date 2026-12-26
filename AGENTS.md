@@ -219,6 +219,12 @@ a new part goes there, and nowhere else.
   a part, every `self.x` that is the block's must become `self._block.x`. A
   bare `self` passed on (to a dialog, a signal, `ctx.commands`) has to become
   `self._block` too; a test with a `Mock` block will not notice.
+* `block.video_params` and `block.video_driver` raise where the cell has no
+  video, or none opened: ask `has_video` / `has_driver` first, never
+  `is None`. A stand-in in tests has them from `StandInCell`
+  (`tests/conftest.py`).
+* What a block may use of `ctx`, and which commands, is typed in
+  `video_block_context.py`: one it starts to call goes in there.
 * The block tells every part of nine moments (`load_started`, `link_read`,
   `loaded`, `time_reported`, `played_to`, `seeking`, `player_gone`,
   `cleaning_up`, `closing`: see `VideoBlockPart`): what a part does then

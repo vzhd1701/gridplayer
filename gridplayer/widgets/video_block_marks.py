@@ -51,8 +51,7 @@ class CellMarks(VideoBlockPart):
 
     @property
     def is_picture_changed(self) -> bool:
-        params = self._block.video_params
-        return params is not None and params.picture.is_changed
+        return self._block.has_video and self._block.video_params.picture.is_changed
 
     @property
     def is_kept(self) -> bool:
