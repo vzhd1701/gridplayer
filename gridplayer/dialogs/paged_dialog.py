@@ -2,10 +2,10 @@
 and the Playlist window; with a search over the index, in the first."""
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 from PyQt6.QtCore import QEvent, QObject, QSize, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QKeySequence, QShortcut
+from PyQt6.QtGui import QFont, QIcon, QKeyEvent, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -24,6 +24,7 @@ from gridplayer.params.settings_fields.kinds import Page
 from gridplayer.params.theme import THIN_SCROLL_BARS, set_html_with_links, set_secondary
 from gridplayer.utils.qt import bold, translate
 from gridplayer.utils.text_search import Query
+from gridplayer.utils.there import there
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.section_links import SectionLinks
 from gridplayer.widgets.settings_controls import NOTE_ICON_PX, Icon
@@ -364,7 +365,9 @@ class PagedDialog(QDialog):
 
         if page.scroll:
             # clear of the scroll bar, and room under the end
-            content.layout().setContentsMargins(0, 0, SCROLL_BAR_GAP, PAGE_END_GAP)
+            there(content.layout(), "The page has no layout").setContentsMargins(
+                0, 0, SCROLL_BAR_GAP, PAGE_END_GAP
+            )
             scroll = PageScrollArea()
             layout.addWidget(scroll, 1)
             scroll.setWidget(content)
@@ -445,7 +448,8 @@ class PagedDialog(QDialog):
         at a time."""
 
         self.adjustSize()
-        room = self.screen().availableGeometry().height() * 2 // 3
+        screen = there(self.screen(), "There is no screen")
+        room = screen.availableGeometry().height() * 2 // 3
         self.resize(self.width(), max(self.height(), room))
 
     def fit_to_index(self) -> None:
@@ -565,14 +569,19 @@ class PagedDialog(QDialog):
 
     # searching
 
+    @property
+    def _searched_in(self) -> QLineEdit:
+        return there(self.search_box, "The window has no search box")
+
     def focus_search(self) -> None:
-        self.search_box.setFocus(Qt.FocusReason.ShortcutFocusReason)
-        self.search_box.selectAll()
+        box = self._searched_in
+        box.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        box.selectAll()
 
     def search(self, text: str) -> None:
         """The pages searched for the text at once, as if typed."""
 
-        self.search_box.setText(text)
+        self._searched_in.setText(text)
         self.search_now()
 
     def end_search(self) -> None:
@@ -589,7 +598,7 @@ class PagedDialog(QDialog):
     def search_now(self) -> None:
         self._search_timer.stop()
 
-        query = Query(self.search_box.text())
+        query = Query(self._searched_in.text())
         if not query:
             self.show_search(None)
             return
@@ -685,15 +694,18 @@ class PagedDialog(QDialog):
         """The first setting found on the page open, for Enter in the box."""
 
         form = self.current_form
-        key = None if form is None else form.found_key()
+        if form is None:
+            return
+
+        key = form.found_key()
         if key is not None:
             form.point_to(key)
 
     def eventFilter(self, obj: QObject | None, event: QEvent) -> bool:
         if obj is self.search_box and event.type() == QEvent.Type.KeyPress:
-            key = event.key()
+            key = cast("QKeyEvent", event).key()
             # Esc empties the box first, and closes the dialog only then
-            if key == Qt.Key.Key_Escape and self.search_box.text():
+            if key == Qt.Key.Key_Escape and self._searched_in.text():
                 self.end_search()
                 return True
             # not OK, as Enter is anywhere else in the dialog

@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.params.static import MAX_FIXED_SIZE
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 
 # a language list is short, but a one-word-wide box invites a one-word answer
 TEXT_INPUT_MIN_WIDTH = 260
@@ -124,7 +125,10 @@ class QCustomTextInput(QDialog):
         dialog.line_edit.setText(initial_value)
         dialog.line_edit.selectAll()
 
-        ok = dialog.buttons.button(QDialogButtonBox.StandardButton.Ok)
+        ok = there(
+            dialog.buttons.button(QDialogButtonBox.StandardButton.Ok),
+            "The window has no OK",
+        )
         ok.setEnabled(bool(initial_value.strip()))
         dialog.line_edit.textChanged.connect(
             lambda text: ok.setEnabled(bool(text.strip()))

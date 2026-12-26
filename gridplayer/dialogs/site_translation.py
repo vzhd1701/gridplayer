@@ -1,7 +1,8 @@
 from collections.abc import Iterable
+from typing import cast
 
 from PyQt6.QtCore import QEvent, QObject, Qt
-from PyQt6.QtGui import QShowEvent
+from PyQt6.QtGui import QKeyEvent, QShowEvent
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -15,6 +16,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.utils.qt import translate
 from gridplayer.utils.text_search import Query
+from gridplayer.utils.there import there
 
 # rows of the list shown at once, before it scrolls
 SHOWN_ROWS = 14
@@ -62,7 +64,7 @@ class PickTranslationDialog(QDialog):
 
         self.languages.itemActivated.connect(lambda _item: self.accept())
 
-        row_height = self.languages.sizeHintForRow(0) if languages else 20
+        row_height = self.languages.sizeHintForRow(0) if self.languages.count() else 20
         self.languages.setMinimumHeight(row_height * SHOWN_ROWS)
 
         hint = QLabel(
@@ -106,7 +108,7 @@ class PickTranslationDialog(QDialog):
 
     def eventFilter(self, watched: QObject | None, event: QEvent) -> bool:
         if watched is self.search and event.type() == event.Type.KeyPress:
-            if event.key() in {
+            if cast("QKeyEvent", event).key() in {
                 Qt.Key.Key_Up,
                 Qt.Key.Key_Down,
                 Qt.Key.Key_PageUp,
@@ -123,7 +125,7 @@ class PickTranslationDialog(QDialog):
         first_shown = None
 
         for row in range(self.languages.count()):
-            item = self.languages.item(row)
+            item = there(self.languages.item(row), "There is no such language")
             tag = item.data(Qt.ItemDataRole.UserRole)
             is_match = not query or query.is_in((item.text(), tag))
 

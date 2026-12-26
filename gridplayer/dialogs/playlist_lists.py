@@ -114,7 +114,8 @@ class _ListRows(QTreeView):
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
 
-        if self.model() is None or self.model().rowCount():
+        model = self.model()
+        if model is None or model.rowCount():
             return
 
         painter = QPainter(self.viewport())
@@ -360,9 +361,9 @@ class PlaylistListsPage(QWidget):
         if row is not None:
             self._list.setCurrentIndex(self._model.index(row, 0))
 
-    def _row_of(self, list_id: UUID) -> int | None:
+    def _row_of(self, list_id: UUID | None) -> int | None:
         for row in range(self._model.rowCount()):
-            if self._model.item(row, 0).data(LIST_ID_ROLE) == list_id:
+            if self._id_at(row) == list_id:
                 return row
 
         return None
@@ -373,7 +374,10 @@ class PlaylistListsPage(QWidget):
         if not index.isValid():
             return None
 
-        return self._model.item(index.row(), 0).data(LIST_ID_ROLE)
+        return self._id_at(index.row())
+
+    def _id_at(self, row: int) -> UUID:
+        return self._model.index(row, 0).data(LIST_ID_ROLE)
 
     def _current(self) -> MediaList | None:
         return self._registry.get(self._current_id())

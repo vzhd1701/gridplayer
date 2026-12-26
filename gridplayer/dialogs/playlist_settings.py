@@ -6,7 +6,7 @@ they always have, and Cancel puts them back.
 """
 
 from collections.abc import Callable, Iterable, Mapping
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from PyQt6.QtWidgets import QMessageBox, QVBoxLayout, QWidget
 
@@ -133,7 +133,10 @@ class PlaylistSettingsDialog(PagedDialog):
         self._parts[part_id] = part
 
         if part_id == "bookmarks":
-            part.sharing_asked.connect(self._show_sharing)
+            # (what makes the part by this name makes this page)
+            cast("PlaylistBookmarksPage", part).sharing_asked.connect(
+                self._show_sharing
+            )
             self._push_sharing()
 
         return part
@@ -214,7 +217,9 @@ class PlaylistSettingsDialog(PagedDialog):
 
         bookmarks = self._parts.get("bookmarks")
         if bookmarks is not None:
-            bookmarks.set_sharing_to_come(self._playlist_form.value(SHARING_KEY))
+            cast("PlaylistBookmarksPage", bookmarks).set_sharing_to_come(
+                self._playlist_form.value(SHARING_KEY)
+            )
 
     def _show_sharing(self) -> None:
         """The switch the bookmarks' sharing is set with, pointed out."""

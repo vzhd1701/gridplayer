@@ -5,6 +5,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.widgets.color_palette import QColorPalette
 
 
@@ -21,7 +22,7 @@ class QVideoRenameDialog(QtWidgets.QDialog):
         )
         self.title_reset_button.clicked.connect(self.reset_title)
 
-        self.palette = QColorPalette(parent=self)
+        self.colors = QColorPalette(parent=self)
 
         self.buttons = self.init_buttons()
 
@@ -48,7 +49,7 @@ class QVideoRenameDialog(QtWidgets.QDialog):
         input_line.addWidget(self.title_reset_button)
 
         main_layout.addLayout(input_line)
-        main_layout.addWidget(self.palette)
+        main_layout.addWidget(self.colors)
         main_layout.addWidget(self.buttons)
 
     def reset_title(self) -> None:
@@ -68,11 +69,12 @@ class QVideoRenameDialog(QtWidgets.QDialog):
 
         dialog.original_title = orig_title
         dialog.title.setText(cur_title)
-        dialog.palette.color = cur_color
+        dialog.colors.color = cur_color
 
         if dialog.exec():
             new_title = dialog.title.text().strip() or cur_title
-            new_color = dialog.palette.color.name(QColor.NameFormat.HexRgb)
+            color = there(dialog.colors.color, "No color is picked")
+            new_color = color.name(QColor.NameFormat.HexRgb)
             return new_title, new_color
 
         return None

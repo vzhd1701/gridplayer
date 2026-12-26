@@ -939,13 +939,13 @@ class BookmarksDialog(QDialog):
             return
 
         bookmark = bookmarks[row]
-        name = name.strip() or None
+        new_name = name.strip() or None
 
-        if name == bookmark.name:
+        if new_name == bookmark.name:
             return
 
         renamed = list(bookmarks)
-        renamed[row] = bookmark.model_copy(update={"name": name})
+        renamed[row] = bookmark.model_copy(update={"name": new_name})
 
         self._apply(renamed, [bookmark.time_ms])
 

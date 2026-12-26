@@ -8,6 +8,7 @@ from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QApplication, QHBoxLayout, QWidget
 
 from gridplayer.models.seek_mark import SeekMark
+from gridplayer.utils.there import there
 from gridplayer.utils.time_txt import get_time_txt, ms_time_txt
 from gridplayer.widgets.bookmark_markers import (
     BOOKMARK_MARKER,
@@ -71,9 +72,10 @@ class HoverTip(TipWindow):
         """Show the text centred on x, under bottom, or over top where the
         screen ends below it; all on the screen's own coordinates."""
 
-        screen = QApplication.screenAt(QPoint(x, bottom))
-        if screen is None:
-            screen = QApplication.primaryScreen()
+        screen = there(
+            QApplication.screenAt(QPoint(x, bottom)) or QApplication.primaryScreen(),
+            "There is no screen",
+        )
         area = screen.availableGeometry()
 
         if text != self.text():

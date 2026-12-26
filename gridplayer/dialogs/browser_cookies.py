@@ -34,6 +34,7 @@ from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.portal_folder import choose_folder
 from gridplayer.utils.qt import translate
 from gridplayer.utils.text_search import Query
+from gridplayer.utils.there import there
 from gridplayer.version import __app_url__
 from gridplayer.widgets.elided_label import ElidedLabel
 
@@ -308,7 +309,8 @@ class ImportBrowserCookiesDialog(QDialog):
             profile = self._pick_folder()
 
             if profile is None:
-                self._show_profile(self._profile)
+                if self._profile is not None:
+                    self._show_profile(self._profile)
                 return
 
         self._profile = profile
@@ -389,7 +391,7 @@ class ImportBrowserCookiesDialog(QDialog):
 
         self._fill_sites(site_counts(jar))
 
-        if not len(jar):
+        if jar is None or not len(jar):
             self._show_error(
                 translate(
                     "SettingsDialog - Cookies", "There are no cookies in this profile."
@@ -450,4 +452,4 @@ class ImportBrowserCookiesDialog(QDialog):
 
     def _site_items(self) -> Iterator[QTreeWidgetItem]:
         for index in range(self.sites.topLevelItemCount()):
-            yield self.sites.topLevelItem(index)
+            yield there(self.sites.topLevelItem(index), "There is no such row")

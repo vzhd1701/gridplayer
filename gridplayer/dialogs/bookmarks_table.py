@@ -5,6 +5,7 @@ from enum import IntEnum
 from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import (
+    QAbstractItemModel,
     QAbstractTableModel,
     QModelIndex,
     QObject,
@@ -281,7 +282,8 @@ class _EditDelegate(QStyledItemDelegate):
     ) -> None:
         # the whole of the cell across, or the row's highlight shows in the
         # padding beside it; its own margin keeps the text where it was
-        editor.setGeometry(option.rect.adjusted(0, 1, 0, -1))
+        if editor is not None:
+            editor.setGeometry(option.rect.adjusted(0, 1, 0, -1))
 
 
 class BookmarkList(QTreeView):
@@ -393,13 +395,14 @@ class BookmarkList(QTreeView):
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
 
-        if self.model() is None:
+        model = self.model()
+        if model is None:
             return
 
         painter = QPainter(self.viewport())
 
-        if self.model().rowCount():
-            self._paint_edges(painter)
+        if model.rowCount():
+            self._paint_edges(painter, model)
         else:
             self._paint_empty(painter)
 
@@ -408,8 +411,8 @@ class BookmarkList(QTreeView):
     def _paint_empty(self, painter: QPainter) -> None:
         paint_empty_txt(self, painter, *self.empty_txt)
 
-    def _paint_edges(self, painter: QPainter) -> None:
-        rows = self.model().rowCount()
+    def _paint_edges(self, painter: QPainter, model: QAbstractItemModel) -> None:
+        rows = model.rowCount()
         width = self.viewport().width()
 
         font = QFont(self.font())
@@ -419,9 +422,9 @@ class BookmarkList(QTreeView):
 
         for row, edge_txt, color in self.edges:
             if row < rows:
-                y = self.visualRect(self.model().index(row, 0)).top()
+                y = self.visualRect(model.index(row, 0)).top()
             else:
-                y = self.visualRect(self.model().index(rows - 1, 0)).bottom() + 1
+                y = self.visualRect(model.index(rows - 1, 0)).bottom() + 1
 
             tag_width = metrics.horizontalAdvance(edge_txt) + 12
             # one above the first row hangs below the line, out of the way of

@@ -356,7 +356,8 @@ class EntryList(QTreeView):
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
 
-        if self.model() is None or self.model().rowCount():
+        model = self.model()
+        if model is None or model.rowCount():
             return
 
         painter = QPainter(self.viewport())
@@ -1092,8 +1093,11 @@ class PlaylistBookmarksPage(QWidget):
 
             if time_ms is None:
                 picked[key] = None
-            elif picked.get(key, set()) is not None:
-                picked.setdefault(key, set()).add(time_ms)
+                continue
+
+            times = picked.setdefault(key, set())
+            if times is not None:
+                times.add(time_ms)
 
         return picked
 

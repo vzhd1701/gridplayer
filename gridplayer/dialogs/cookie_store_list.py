@@ -225,7 +225,8 @@ class CookieStoreList(QtWidgets.QWidget):
     def selected_domains(self) -> list[str]:
         rows = sorted({item.row() for item in self.table.selectedItems()})
 
-        return [self.table.item(row, DOMAIN_COLUMN).text() for row in rows]
+        cells = (self.table.item(row, DOMAIN_COLUMN) for row in rows)
+        return [cell.text() for cell in cells if cell is not None]
 
     def set_jar(self, jar: CookieJar | None) -> None:
         self._jar = jar_or_none(jar)
@@ -377,7 +378,7 @@ def _expiry_text(row: DomainRow) -> str:
     them is does the row say the whole host has gone off.
     """
 
-    if row.expires_from is None:
+    if row.expires_from is None or row.expires_to is None:
         if row.is_expired:
             #: in the Expires column: the cookie has run out
             return translate("SettingsDialog - Cookies", "expired")

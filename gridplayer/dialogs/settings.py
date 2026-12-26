@@ -51,6 +51,7 @@ from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import translate
 from gridplayer.utils.screenshots import unknown_specifiers
 from gridplayer.utils.show_in_folder import FolderRevealer, open_folder
+from gridplayer.utils.there import there
 from gridplayer.utils.update_check import newer_release
 from gridplayer.utils.video_driver import session_video_driver
 from gridplayer.version import __app_url__
@@ -321,7 +322,7 @@ class SettingsDialog(PagedDialog):
 
         row = _on_the_right(self.cacheSize, self.cacheClear, self.cacheOpen)
         # as far apart as fields in a row are
-        row.layout().setSpacing(8)
+        there(row.layout(), "The row has no layout").setSpacing(8)
         return row
 
     def _slot_screenshot_template_help(self) -> QPushButton:
@@ -570,9 +571,9 @@ class SettingsDialog(PagedDialog):
             store.save(jar)
 
     def is_screenshot_template_valid(self) -> bool:
-        template = self.widget("screenshots/filename_template")
+        template = self.value("screenshots/filename_template")
 
-        unknown = unknown_specifiers(template.text())
+        unknown = unknown_specifiers(template)
 
         if not unknown:
             return True
@@ -1109,7 +1110,7 @@ class SettingsDialog(PagedDialog):
             _log.error("Could not measure the cache", exc_info=error)
             return
 
-        self.show_cache_size(size)
+        self.show_cache_size(there(size, "Nothing was measured"))
 
     def clear_cache(self) -> None:
         """Cleared at once rather than on OK: nothing is lost but what
