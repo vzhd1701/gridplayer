@@ -12,12 +12,17 @@ of the picture, and letterboxing, zoom, pan and flips are all just how it's
 painted.
 """
 
+from collections.abc import Callable, Container
 from dataclasses import replace
+from typing import Any
 
 from PyQt6.QtCore import QRectF, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QImage
+from PyQt6.QtGui import QHideEvent, QImage, QPainter, QPixmap, QShowEvent
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.drivers.base import VideoDriverBase
+from gridplayer.models.audio_device import AudioDevice
+from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.models.media import (
     DISABLED_TRACK,
     NO_TRACK,
@@ -25,19 +30,24 @@ from gridplayer.models.media import (
     MediaInput,
 )
 from gridplayer.models.stream import Stream
+from gridplayer.models.subtitle_style import SubtitleStyle
+from gridplayer.models.video_picture import VideoPicture
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.conf import conf_lines
 from gridplayer.mpv_player.picture import unavailable_fields
 from gridplayer.mpv_player.player import MpvPlayer
-from gridplayer.mpv_player.renderer import MpvRenderService, RenderedVideo
+from gridplayer.mpv_player.renderer import FrameSlot, MpvRenderService, RenderedVideo
 from gridplayer.mpv_player.subtitles import (
     SubtitleView,
     subtitle_view,
 )
 from gridplayer.params.static import (
     ROTATION_TRANSFORMS,
+    AudioChannelMode,
     SeekAim,
     SeekPrecision,
+    VideoDeinterlace,
+    VideoDeinterlaceMode,
     VideoTransform,
 )
 from gridplayer.settings import Settings
@@ -106,7 +116,7 @@ class MpvSurfaceView:
     driver's, so its size says nothing about the picture's. Goes before the
     surface's class in its bases."""
 
-    def __init__(self, parent=None, **kwargs):
+    def __init__(self, parent: QWidget | None = None, **kwargs: Any) -> None:
         super().__init__(parent, **kwargs)
 
         self._is_file_on_its_side = False
@@ -179,7 +189,7 @@ class MpvSurfaceView:
             ),
         )
 
-    def frame_image(self):
+    def frame_image(self) -> QImage | None:
         image = super().frame_image()
         flip = self._painted_flip()
 
@@ -193,7 +203,7 @@ class MpvVideoSurface(MpvSurfaceView, SoftwareVideoSurface):
     def is_drawing(self) -> bool:
         return True
 
-    def present_frame(self, slot) -> None:
+    def present_frame(self, slot: FrameSlot) -> None:
         image_format = (
             QImage.Format.Format_RGBX8888
             if slot.is_rgba
@@ -201,13 +211,13 @@ class MpvVideoSurface(MpvSurfaceView, SoftwareVideoSurface):
         )
         self.present_rgb32(slot.pixels, slot.width, slot.height, image_format)
 
-    def keep_frame(self, rendered) -> None:
+    def keep_frame(self, rendered: RenderedVideo) -> None:
         """The frame on show stays as its video goes: its pixels already do."""
 
     def drop_frame(self) -> None:
         """Its pixels are its own, whatever became of the video's."""
 
-    def _draw_frame(self, painter, placement) -> None:
+    def _draw_frame(self, painter: QPainter, placement: ViewPlacement) -> None:
         flip = self._painted_flip()
 
         if flip is None:
@@ -228,15 +238,19 @@ class MpvVideoSurface(MpvSurfaceView, SoftwareVideoSurface):
 
 
 class MpvGLVideoSurface(MpvSurfaceView, GLVideoSurface):
-    def present_frame(self, slot) -> None:
+    def present_frame(self, slot: FrameSlot) -> None:
         self.present_texture(slot.texture, slot.width, slot.height)
 
-    def keep_frame(self, rendered) -> None:
+    def keep_frame(self, rendered: RenderedVideo) -> None:
         """The frame on show stays as its video goes, until the next one comes:
         a reload looks the same as it does painted."""
 
         if rendered.take_shown_texture(self._texture):
             self.own_texture()
+
+
+# what draws the frames, painted or with GL
+MpvSurface = MpvVideoSurface | MpvGLVideoSurface
 
 
 class VideoDriverMpv(VideoDriverBase):
@@ -246,13 +260,13 @@ class VideoDriverMpv(VideoDriverBase):
         hwdec: str,
         is_software: bool,
         cpu_when_low: bool,
-        surface,
-        pane_box,
-        full_size,
-        is_on_show,
-        on_scaling_changed=None,
-        **kwargs,
-    ):
+        surface: "MpvSurface | None",
+        pane_box: Callable[[], tuple[int, int]],
+        full_size: Callable[[], tuple[int, int]] | None,
+        is_on_show: Callable[[], bool],
+        on_scaling_changed: Callable[[], object] | None = None,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
 
         self._render_service = render_service
@@ -370,7 +384,7 @@ class VideoDriverMpv(VideoDriverBase):
         timeout_s = Settings().get("player/video_init_timeout")
         self._load_timeout.start(timeout_s * 1000)
 
-    def _new_player(self, media_input: MediaInput, **options) -> MpvPlayer:
+    def _new_player(self, media_input: MediaInput, **options: Any) -> MpvPlayer:
         return MpvPlayer(
             self._render_service.mpv,
             media_input,
@@ -403,7 +417,7 @@ class VideoDriverMpv(VideoDriverBase):
         self._surface.drop_frame()
         self.error_state(translate("Video Error", "Player error"), (message,))
 
-    def show_frame(self, slot) -> None:
+    def show_frame(self, slot: FrameSlot) -> None:
         self._surface.present_frame(slot)
 
         self._report_frame()
@@ -551,10 +565,10 @@ class VideoDriverMpv(VideoDriverBase):
         if self._player is not None:
             self._player.set_on_show(is_on_show)
 
-    def snapshot(self):
+    def snapshot(self) -> None:
         self.snapshot_taken_emit("")
 
-    def screenshot(self):
+    def screenshot(self) -> None:
         """The frame on show, once it's at a size worth saving, a small cell's
         being only as big as it has to be to fill the cell. It comes back with
         no file: see PaintedVideoFrame.shown_frame_image."""
@@ -590,10 +604,10 @@ class VideoDriverMpv(VideoDriverBase):
         for _ in range(due):
             self.screenshot_taken_emit("")
 
-    def play(self):
+    def play(self) -> None:
         self.set_pause(False)
 
-    def set_pause(self, is_paused):
+    def set_pause(self, is_paused: bool) -> None:
         if self._player is None:
             return
 
@@ -629,7 +643,7 @@ class VideoDriverMpv(VideoDriverBase):
         # mpv keeps only the newest of the seeks waiting, and makes it at once
         return False
 
-    def set_time(self, seek_ms, aim=SeekAim.EXACT):
+    def set_time(self, seek_ms: int, aim: SeekAim = SeekAim.EXACT) -> None:
         if self._player is None or self._player.media_input.is_live:
             return
 
@@ -659,17 +673,17 @@ class VideoDriverMpv(VideoDriverBase):
 
         return 500 / track.fps if track is not None and track.fps else 0
 
-    def set_playback_rate(self, rate):
+    def set_playback_rate(self, rate: float) -> None:
         if self._player is not None and not self._player.media_input.is_live:
             self._player.set_option("speed", str(rate))
 
-    def audio_set_mute(self, is_muted):
+    def audio_set_mute(self, is_muted: bool) -> None:
         self._set_option("mute", "yes" if is_muted else "no")
 
-    def audio_set_volume(self, volume):
+    def audio_set_volume(self, volume: float) -> None:
         self._set_option("volume", str(round(volume * 100)))
 
-    def set_audio_track(self, track_id):
+    def set_audio_track(self, track_id: int | None) -> None:
         if self._media is None:
             return
 
@@ -677,7 +691,7 @@ class VideoDriverMpv(VideoDriverBase):
 
         self._select_track("aid", track_id, media.audio_tracks, media.is_audio_only)
 
-    def set_video_track(self, track_id):
+    def set_video_track(self, track_id: int | None) -> None:
         if self._media is None:
             return
 
@@ -686,7 +700,13 @@ class VideoDriverMpv(VideoDriverBase):
 
         self._select_track("vid", track_id, media.video_tracks, is_sound_off)
 
-    def _select_track(self, option, track_id, tracks, is_other_off) -> None:
+    def _select_track(
+        self,
+        option: str,
+        track_id: int | None,
+        tracks: Container[int],
+        is_other_off: bool,
+    ) -> None:
         if self._player is None:
             return
 
@@ -701,19 +721,19 @@ class VideoDriverMpv(VideoDriverBase):
 
         self._player.select_track(option, track_id)
 
-    def set_audio_device(self, device):
+    def set_audio_device(self, device: AudioDevice | None) -> None:
         if self._player is not None:
             self._player.set_audio_device(device)
 
-    def add_audio_slave(self, uri):
+    def add_audio_slave(self, uri: str) -> None:
         if self._player is not None:
             self._player.add_audio_file(uri)
 
-    def set_audio_channel_mode(self, mode):
+    def set_audio_channel_mode(self, mode: AudioChannelMode) -> None:
         if self._player is not None:
             self._player.set_channel_mode(mode)
 
-    def set_audio_delay(self, delay_ms):
+    def set_audio_delay(self, delay_ms: int) -> None:
         self._set_option("audio-delay", str(delay_ms / 1000))
 
     def set_subtitle_view(self, view: SubtitleView) -> None:
@@ -723,34 +743,36 @@ class VideoDriverMpv(VideoDriverBase):
     def set_flip_in_mpv(self, flip: tuple[bool, bool] | None) -> bool:
         return self._player is not None and self._player.set_flip_in_mpv(flip)
 
-    def set_subtitle_track(self, track_id):
+    def set_subtitle_track(self, track_id: int | None) -> None:
         if self._media is not None:
             self._select_track("sid", track_id, self._media.subtitle_tracks, False)
 
-    def add_subtitle_slave(self, uri):
+    def add_subtitle_slave(self, uri: str) -> None:
         if self._player is not None:
             self._player.add_subtitle_file(uri)
 
-    def set_subtitle_delay(self, delay_ms):
+    def set_subtitle_delay(self, delay_ms: int) -> None:
         self._set_option("sub-delay", str(delay_ms / 1000))
 
-    def set_subtitle_style(self, style):
+    def set_subtitle_style(self, style: SubtitleStyle) -> None:
         if self._player is not None:
             self._player.set_subtitle_style(style)
 
-    def set_audio_effects(self, effects):
+    def set_audio_effects(self, effects: AudioEffects) -> None:
         if self._player is not None:
             self._player.set_audio_effects(effects)
 
-    def set_deinterlace(self, deinterlace, mode):
+    def set_deinterlace(
+        self, deinterlace: VideoDeinterlace, mode: VideoDeinterlaceMode
+    ) -> None:
         if self._player is not None:
             self._player.set_deinterlace(deinterlace, mode)
 
-    def set_picture(self, picture):
+    def set_picture(self, picture: VideoPicture) -> None:
         if self._player is not None:
             self._player.set_picture(picture)
 
-    def set_transform(self, transform):
+    def set_transform(self, transform: VideoTransform) -> None:
         if self._player is not None:
             self._player.set_transform(transform)
 
@@ -758,6 +780,8 @@ class VideoDriverMpv(VideoDriverBase):
 class MpvFrame:
     """What every frame playing with mpv has, however its frames reach the
     window. Goes before the VLC frame's class in the bases."""
+
+    video_driver: VideoDriverMpv
 
     is_picky_about_audio_files = False
     must_reload_for_system_device = False
@@ -813,17 +837,17 @@ class MpvFrame:
     # Shown again as its window comes back from being minimized, it can be before
     # the window says it no longer is: the window's own word comes as well, see
     # VideoBlocksManager.update_on_show.
-    def showEvent(self, event):
+    def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
 
         self.update_on_show()
 
-    def hideEvent(self, event):
+    def hideEvent(self, event: QHideEvent) -> None:
         super().hideEvent(event)
 
         self.update_on_show()
 
-    def set_time(self, seek_ms, aim=SeekAim.EXACT) -> None:
+    def set_time(self, seek_ms: int, aim: SeekAim = SeekAim.EXACT) -> None:
         # what it's for, which VLC's drivers have no use for
         self.video_driver.set_time(seek_ms, aim)
 
@@ -842,7 +866,7 @@ class MpvFrame:
             self._view_frame_size(), self._transform, self._pixel_aspect()
         )
 
-    def set_subtitle_track(self, track_id):
+    def set_subtitle_track(self, track_id: int | None) -> None:
         super().set_subtitle_track(track_id)
 
         self._push_subtitle_view()
@@ -875,14 +899,16 @@ class MpvFrame:
 
 
 class VideoFrameMpv(MpvFrame, PaintedVideoFrame, VideoFrameBase):
+    video_surface: MpvSurface
+
     def __init__(
         self,
         render_service: MpvRenderService,
         hwdec: str,
         is_software: bool = False,
         cpu_when_low: bool = False,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         self._render_service = render_service
         self._hwdec = hwdec
         # Decode on the CPU set to Auto
@@ -916,12 +942,12 @@ class VideoFrameMpv(MpvFrame, PaintedVideoFrame, VideoFrameBase):
 
         return frozenset() if known is None else unavailable_fields(known.has_filters)
 
-    def grab(self, *args):
+    def grab(self, *args: Any) -> QPixmap:
         # the picture, not the hole the window has for it
         with GLVideoSurface.grabbing():
             return super().grab(*args)
 
-    def ui_video_surface(self):
+    def ui_video_surface(self) -> "MpvSurface":
         if self._render_service.is_gl_output and not self._is_software:
             return MpvGLVideoSurface(
                 self, delete_textures=self._render_service.delete_textures
@@ -929,7 +955,7 @@ class VideoFrameMpv(MpvFrame, PaintedVideoFrame, VideoFrameBase):
 
         return MpvVideoSurface(self)
 
-    def driver_setup(self, vlc_options) -> VideoDriverMpv:
+    def driver_setup(self, vlc_options: list[str]) -> VideoDriverMpv:
         return VideoDriverMpv(
             render_service=self._render_service,
             hwdec=self._hwdec,
@@ -943,7 +969,7 @@ class VideoFrameMpv(MpvFrame, PaintedVideoFrame, VideoFrameBase):
             parent=self,
         )
 
-    def adjust_view(self):
+    def adjust_view(self) -> bool:
         self.video_surface.set_file_on_its_side(
             self._orientation() in ROTATION_TRANSFORMS
         )
@@ -973,7 +999,7 @@ class VideoFrameMpv(MpvFrame, PaintedVideoFrame, VideoFrameBase):
 
         super().cleanup_start()
 
-    def set_subtitle_track(self, track_id):
+    def set_subtitle_track(self, track_id: int | None) -> None:
         super().set_subtitle_track(track_id)
 
         self._push_render_size()

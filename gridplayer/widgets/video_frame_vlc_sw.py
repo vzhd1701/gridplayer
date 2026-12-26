@@ -1,9 +1,14 @@
+from collections.abc import Callable
 from multiprocessing import Array, Lock, Value
+from multiprocessing.synchronize import Lock as LockType
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from PyQt6.QtCore import QTimer, pyqtSignal
 
+from gridplayer.multiprocess.command_loop import PipeEnd
+from gridplayer.multiprocess.process_manager import ProcessManager
 from gridplayer.multiprocess.safe_shared_memory import SafeSharedMemory
-from gridplayer.params.static import PLAYER_ID_LENGTH
+from gridplayer.params.static import PLAYER_ID_LENGTH, ViewParams
 from gridplayer.utils.qt import qt_connect
 from gridplayer.vlc_player.image_decoder import ImageDecoder
 from gridplayer.vlc_player.instance import InstanceProcessVLC
@@ -12,15 +17,26 @@ from gridplayer.vlc_player.player_base_threaded import VlcPlayerThreaded
 from gridplayer.vlc_player.rgb_buffer import FrameReader, holding
 from gridplayer.vlc_player.video_driver_base_threaded import VLCVideoDriverThreaded
 from gridplayer.widgets.video_frame_vlc_process import VideoFrameVLCProcess
-from gridplayer.widgets.video_surface_sw import PaintedVideoFrame
+from gridplayer.widgets.video_surface_sw import PaintedVideoFrame, SoftwareVideoSurface
+
+if TYPE_CHECKING:
+    from multiprocessing.sharedctypes import Synchronized, SynchronizedString
+
+
+class _PlayerLock(TypedDict):
+    """The lock of one player's frames, made before there is a player to take it."""
+
+    lock: LockType
+    is_busy: "Synchronized[int]"
+    player_id: "SynchronizedString"
 
 
 class InstanceProcessVLCSW(InstanceProcessVLC):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         # shared data multiprocess
-        self._memory_locks = [
+        self._memory_locks: list[_PlayerLock] = [
             {
                 "lock": Lock(),
                 "is_busy": Value("i", 0),
@@ -31,7 +47,7 @@ class InstanceProcessVLCSW(InstanceProcessVLC):
 
         self._vlc.vlc_options.append("--vout=vdummy")
 
-    def init_player_shared_data(self, player_id):
+    def init_player_shared_data(self, player_id: str) -> None:
         available_locks = (ml for ml in self._memory_locks if ml["is_busy"].value == 0)
 
         player_lock = next(available_locks)
@@ -41,24 +57,26 @@ class InstanceProcessVLCSW(InstanceProcessVLC):
 
         self._players_shared_data[player_id] = self.get_player_shared_memory(player_id)
 
-    def release_player_shared_data(self, player_id):
+    def release_player_shared_data(self, player_id: str) -> None:
         player_lock = self.get_player_lock(player_id)
 
         player_lock["player_id"].value = b""
         player_lock["is_busy"].value = 0
 
-    def get_player_lock(self, player_id):
+    def get_player_lock(self, player_id: str) -> _PlayerLock:
         return next(
             ml
             for ml in self._memory_locks
             if ml["player_id"].value == player_id.encode()
         )
 
-    def get_player_shared_memory(self, player_id):
+    def get_player_shared_memory(self, player_id: str) -> SafeSharedMemory:
         player_lock = self.get_player_lock(player_id)
         return SafeSharedMemory(player_id, player_lock["lock"])
 
-    def new_player(self, player_id, init_data, pipe):
+    def new_player(
+        self, player_id: str, init_data: dict[str, Any], pipe: tuple[PipeEnd, PipeEnd]
+    ) -> None:
         init_data["shared_memory"] = self.get_player_shared_memory(player_id)
 
         player = PlayerProcessSingleVLCSW(
@@ -73,20 +91,26 @@ class InstanceProcessVLCSW(InstanceProcessVLC):
 
 
 class PlayerProcessSingleVLCSW(VlcPlayerThreaded):
-    def __init__(self, player_id, release_callback, init_data, **kwargs):
+    def __init__(
+        self,
+        player_id: str,
+        release_callback: Callable[[str], object],
+        init_data: dict[str, Any],
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
 
         self.id = player_id
         self.release_callback = release_callback
 
         self.shared_memory = init_data["shared_memory"]
-        self.decoder = None
+        self.decoder: ImageDecoder | None = None
 
         self._media_options.extend(software_decoding_options())
 
         self.start()
 
-    def init_player(self):
+    def init_player(self) -> None:
         super().init_player()
 
         self.decoder = ImageDecoder(
@@ -96,46 +120,46 @@ class PlayerProcessSingleVLCSW(VlcPlayerThreaded):
         )
         self.decoder.attach_media_player(self._vlc_player)
 
-    def ready_signal(self):
+    def ready_signal(self) -> None:
         self.cmd_send("process_image")
 
-    def size_ready(self, width, height, buffer_size):
+    def size_ready(self, width: int, height: int, buffer_size: int) -> None:
         self.cmd_send("init_frame", width, height, buffer_size)
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         super().cleanup()
 
         self.decoder.stop()
 
         self.release_callback(self.id)
 
-    def cleanup_final(self):
+    def cleanup_final(self) -> None:
         self.cmd_loop_terminate()
 
-    def load_video_st4_loaded(self):
+    def load_video_st4_loaded(self) -> None:
         self._tracks_manager.set_video_track_id(self.media_input.video.video_track_id)
         self._tracks_manager.set_audio_track_id(self._wanted_audio_track_id())
         self._apply_wanted_subtitle_track()
 
         super().load_video_st4_loaded()
 
-    def play(self):
+    def play(self) -> None:
         self.decoder.is_paused = False
 
         super().play()
 
-    def stop(self):
+    def stop(self) -> None:
         if self.decoder is not None:
             self.decoder.is_paused = True
 
         super().stop()
 
-    def set_pause(self, is_paused):
+    def set_pause(self, is_paused: bool) -> None:
         self.decoder.is_paused = is_paused
 
         super().set_pause(is_paused)
 
-    def _sync_decoder_pause(self, is_paused):
+    def _sync_decoder_pause(self, is_paused: bool) -> None:
         """Keep the decoder's paused flag on the real playback state.
 
         play()/stop()/set_pause() only cover explicit commands. Initial load
@@ -146,10 +170,10 @@ class PlayerProcessSingleVLCSW(VlcPlayerThreaded):
         if self.decoder is not None:
             self.decoder.is_paused = is_paused
 
-    def _apply_view(self, size, view):
+    def _apply_view(self, size: tuple[int, int], view: ViewParams) -> None:
         """Done by the widget"""
 
-    def notify_playback_status_changed(self, is_paused):
+    def notify_playback_status_changed(self, is_paused: bool) -> None:
         self._sync_decoder_pause(is_paused)
 
         super().notify_playback_status_changed(is_paused)
@@ -159,14 +183,20 @@ class VideoDriverVLCSW(VLCVideoDriverThreaded):
     set_dummy_frame_sig = pyqtSignal()
     image_ready_sig = pyqtSignal()
 
-    def __init__(self, image_dest, process_manager, vlc_options, **kwargs):
+    def __init__(
+        self,
+        image_dest: SoftwareVideoSurface,
+        process_manager: ProcessManager,
+        vlc_options: list[str],
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
 
-        self._width = None
-        self._height = None
+        self._width: int | None = None
+        self._height: int | None = None
 
         self._image_dest = image_dest
-        self._shared_memory = None
+        self._shared_memory: SafeSharedMemory | None = None
         self._frame_reader = FrameReader()
         self._show_scheduled = False
 
@@ -179,7 +209,7 @@ class VideoDriverVLCSW(VLCVideoDriverThreaded):
             {}, self.cmd_child_pipe(), vlc_options, on_crash=self.process_crashed
         )
 
-    def init_frame(self, width, height, buffer_size):
+    def init_frame(self, width: int, height: int, buffer_size: int) -> None:
         self._shared_memory = self.player.get_player_shared_data()
 
         # a bigger frame means a new segment, which the player process has
@@ -196,10 +226,10 @@ class VideoDriverVLCSW(VLCVideoDriverThreaded):
 
         self.set_dummy_frame_sig.emit()
 
-    def set_dummy_frame(self):
+    def set_dummy_frame(self) -> None:
         self._image_dest.present_black(self._width, self._height)
 
-    def process_image(self):
+    def process_image(self) -> None:
         # the frame is copied when it is about to be shown, so frames that
         # come faster than the window shows them are never copied at all
         if self._shared_memory is None or not self._width or not self._height:
@@ -207,16 +237,16 @@ class VideoDriverVLCSW(VLCVideoDriverThreaded):
 
         self.image_ready_sig.emit()
 
-    def image_ready(self):
+    def image_ready(self) -> None:
         self._schedule_show()
 
-    def _schedule_show(self):
+    def _schedule_show(self) -> None:
         if self._show_scheduled:
             return
         self._show_scheduled = True
         QTimer.singleShot(0, self._show_frame)
 
-    def _show_frame(self):
+    def _show_frame(self) -> None:
         self._show_scheduled = False
 
         # the pipe thread can move these on while we copy
@@ -233,7 +263,7 @@ class VideoDriverVLCSW(VLCVideoDriverThreaded):
         if frame is not None:
             self._image_dest.present_rgb32(frame, width, height)
 
-    def cleanup_start(self):
+    def cleanup_start(self) -> None:
         self._show_scheduled = False
         self._frame_reader.clear()
         if self._shared_memory is not None:
@@ -247,14 +277,14 @@ class VideoDriverVLCSW(VLCVideoDriverThreaded):
 
         super().cleanup_start()
 
-    def cleanup_wait(self):
+    def cleanup_wait(self) -> None:
         super().cleanup_wait()
 
         self.player.cleanup()
 
 
 class VideoFrameVLCSW(PaintedVideoFrame, VideoFrameVLCProcess):
-    def driver_setup(self, vlc_options) -> VideoDriverVLCSW:
+    def driver_setup(self, vlc_options: list[str]) -> VideoDriverVLCSW:
         return VideoDriverVLCSW(
             image_dest=self.video_surface,
             process_manager=self.process_manager,

@@ -23,17 +23,25 @@ import math
 from bisect import bisect_right
 from collections.abc import Callable
 from concurrent.futures import CancelledError, Future
+from typing import Any
 
 from PyQt6.QtCore import QElapsedTimer, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QImage, QTransform
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.drivers.base import VideoDriverBase
+from gridplayer.models.audio_device import AudioDevice
+from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.models.media import Media, MediaInput, VideoTrack
+from gridplayer.models.subtitle_style import SubtitleStyle
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.static import (
     ROTATION_TRANSFORMS,
+    AudioChannelMode,
     PictureScaling,
     SeekAim,
+    VideoDeinterlace,
+    VideoDeinterlaceMode,
     VideoTransform,
 )
 from gridplayer.utils.picture_effects import changed
@@ -80,11 +88,15 @@ _TURNS = {
 }
 
 
+# a read asked for: which picture loaded it is of, its kind and its number
+_Read = tuple[int, str | None, int]
+
+
 class PictureSurface(SoftwareVideoSurface):
     """The picture as read, which may be smaller than the picture is: the
     view is worked out in the picture's own pixels."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._picture_size: tuple[int, int] | None = None
@@ -147,7 +159,7 @@ class PictureDriver(VideoDriverBase):
     back saying so (see is_loop_wrapped).
     """
 
-    def __init__(self, show_frame: Callable[[QImage], None], **kwargs):
+    def __init__(self, show_frame: Callable[[QImage], None], **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._show_frame = show_frame
@@ -226,16 +238,16 @@ class PictureDriver(VideoDriverBase):
         self._frames = ()
         self._changed = {}
 
-    def load_video(self, media_input: MediaInput): ...
+    def load_video(self, media_input: MediaInput) -> None: ...
 
-    def snapshot(self): ...
+    def snapshot(self) -> None: ...
 
-    def screenshot(self): ...
+    def screenshot(self) -> None: ...
 
-    def play(self):
+    def play(self) -> None:
         self.set_pause(False)
 
-    def set_pause(self, is_paused):
+    def set_pause(self, is_paused: bool) -> None:
         if self._frames and is_paused != self._is_paused:
             if is_paused:
                 self._at_ms = self._played_ms()
@@ -248,7 +260,7 @@ class PictureDriver(VideoDriverBase):
 
         self.playback_status_changed_emit(is_paused)
 
-    def set_time(self, seek_ms, aim=SeekAim.EXACT):
+    def set_time(self, seek_ms: int, aim: SeekAim = SeekAim.EXACT) -> None:
         if not self._frames:
             return
 
@@ -273,7 +285,7 @@ class PictureDriver(VideoDriverBase):
     def steps_own_frames(self) -> bool:
         return bool(self._frames)
 
-    def set_playback_rate(self, rate):
+    def set_playback_rate(self, rate: float) -> None:
         if self._frames and not self._is_paused:
             self._at_ms = self._played_ms()
             self._clock.start()
@@ -356,25 +368,27 @@ class PictureDriver(VideoDriverBase):
             self._last_told_ms = told
             self.time_changed_emit(told)
 
-    def audio_set_mute(self, is_muted): ...
+    def audio_set_mute(self, is_muted: bool) -> None: ...
 
-    def audio_set_volume(self, volume): ...
+    def audio_set_volume(self, volume: float) -> None: ...
 
-    def set_audio_track(self, track_id): ...
+    def set_audio_track(self, track_id: int | None) -> None: ...
 
-    def set_audio_device(self, device): ...
+    def set_audio_device(self, device: AudioDevice | None) -> None: ...
 
-    def add_audio_slave(self, uri): ...
+    def add_audio_slave(self, uri: str) -> None: ...
 
-    def set_video_track(self, track_id): ...
+    def set_video_track(self, track_id: int | None) -> None: ...
 
-    def set_subtitle_track(self, track_id): ...
+    def set_subtitle_track(self, track_id: int | None) -> None: ...
 
-    def add_subtitle_slave(self, uri): ...
+    def add_subtitle_slave(self, uri: str) -> None: ...
 
-    def set_audio_channel_mode(self, mode): ...
+    def set_audio_channel_mode(self, mode: AudioChannelMode) -> None: ...
 
-    def set_deinterlace(self, deinterlace, mode): ...
+    def set_deinterlace(
+        self, deinterlace: VideoDeinterlace, mode: VideoDeinterlaceMode
+    ) -> None: ...
 
     def set_picture(self, picture: VideoPicture) -> None:
         if picture == self._picture:
@@ -386,18 +400,20 @@ class PictureDriver(VideoDriverBase):
         if self._shown is not None:
             self._show_frame(self._frame(self._shown))
 
-    def set_transform(self, transform): ...
+    def set_transform(self, transform: VideoTransform) -> None: ...
 
-    def set_audio_delay(self, delay_ms): ...
+    def set_audio_delay(self, delay_ms: int) -> None: ...
 
-    def set_subtitle_delay(self, delay_ms): ...
+    def set_subtitle_delay(self, delay_ms: int) -> None: ...
 
-    def set_subtitle_style(self, style): ...
+    def set_subtitle_style(self, style: SubtitleStyle) -> None: ...
 
-    def set_audio_effects(self, effects): ...
+    def set_audio_effects(self, effects: AudioEffects) -> None: ...
 
 
 class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
+    video_driver: PictureDriver
+    video_surface: PictureSurface
     surface_class = PictureSurface
 
     # not a player's: see VideoBlockStatus.player_error
@@ -406,7 +422,7 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
     # a read done, on a thread of its own: what to do with it here
     _came = pyqtSignal(object)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._media_input: MediaInput | None = None
@@ -439,7 +455,7 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
 
         self._came.connect(self._on_came, Qt.ConnectionType.QueuedConnection)
 
-    def driver_setup(self, vlc_options) -> VideoDriverBase:
+    def driver_setup(self, vlc_options: list[str]) -> VideoDriverBase:
         return PictureDriver(
             show_frame=lambda image: self.video_surface.present_frame(image),
             parent=self,
@@ -538,7 +554,12 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
         if (future := self._pending.pop(kind, None)) is not None:
             future.cancel()
 
-    def _on_came(self, came) -> None:
+    def _on_came(
+        self,
+        came: tuple[
+            _Read, Callable[[ReadPicture | ReadAnimation | None], None], Future
+        ],
+    ) -> None:
         (generation, kind, count), then, future = came
 
         if generation != self._generation or self._is_cleanup_requested:

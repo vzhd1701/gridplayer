@@ -1,11 +1,11 @@
 import math
 
 from PyQt6.QtCore import QRect, QRectF, Qt
-from PyQt6.QtGui import QImage, QPainter
+from PyQt6.QtGui import QImage, QPainter, QPaintEvent
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.params.static import VideoTransform, ViewParams
-from gridplayer.utils.aspect_calc import ViewPlacement, calc_view_placement
+from gridplayer.utils.aspect_calc import Rect, ViewPlacement, calc_view_placement
 from gridplayer.utils.screenshots import ScreenshotView
 
 # How much bigger than the picture VLC can make the frame it hands over. It
@@ -39,7 +39,7 @@ class VideoSurfaceView:
     """What a surface knows of its frame and the view, whatever draws it. Goes
     before the widget's class in its bases."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._view = ViewParams()
@@ -82,7 +82,7 @@ class VideoSurfaceView:
     def set_view(
         self,
         view: ViewParams,
-        transform: VideoTransform | None = VideoTransform.NONE,
+        transform: VideoTransform = VideoTransform.NONE,
         track_size: tuple[int, int] | None = None,
         pixel_aspect: float = 1.0,
     ) -> None:
@@ -117,7 +117,7 @@ class VideoSurfaceView:
             target=placement.target,
         )
 
-    def _bars(self, target) -> list[QRect]:
+    def _bars(self, target: Rect) -> list[QRect]:
         """Where the picture won't be, to fill black: all of it filled first costs
         nearly as much as drawing the picture.
 
@@ -169,11 +169,11 @@ class SoftwareVideoSurface(VideoSurfaceView, QWidget):
     # drawn bigger or smaller smoothly, not pixel by pixel
     is_smooth = True
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._image: QImage | None = None
-        self._rgb = None
+        self._rgb: bytearray | memoryview | None = None
         # the placeholder shown before the first frame, not one worth saving
         self._is_black = False
 
@@ -203,7 +203,11 @@ class SoftwareVideoSurface(VideoSurfaceView, QWidget):
         return self._image.copy()
 
     def present_rgb32(
-        self, buf, width, height, image_format=QImage.Format.Format_RGB32
+        self,
+        buf: bytearray | memoryview | None,
+        width: int,
+        height: int,
+        image_format: QImage.Format = QImage.Format.Format_RGB32,
     ) -> None:
         """A frame of 4 bytes a pixel, RGB32 as VLC's are and mostly MPV's, or
         RGBX8888 from OpenGL ES that only reads back RGBA: then so is the
@@ -226,7 +230,7 @@ class SoftwareVideoSurface(VideoSurfaceView, QWidget):
         self._is_black = False
         self.update()
 
-    def present_black(self, width, height) -> None:
+    def present_black(self, width: int, height: int) -> None:
         if not width or not height:
             return
         image = QImage(width, height, QImage.Format.Format_RGB32)
@@ -235,7 +239,7 @@ class SoftwareVideoSurface(VideoSurfaceView, QWidget):
         self._is_black = True
         self.update()
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, self.is_smooth)
 
@@ -260,19 +264,20 @@ class PaintedVideoFrame:
     """What a video frame painted on one of these has in common. Goes before the
     frame's class in its bases."""
 
-    surface_class = SoftwareVideoSurface
+    video_surface: SoftwareVideoSurface
+    surface_class: type[SoftwareVideoSurface] = SoftwareVideoSurface
 
-    def ui_video_surface(self):
+    def ui_video_surface(self) -> QWidget:
         return self.surface_class(self)
 
     def take_snapshot(self) -> None:
         # last frame stays painted on the surface
         self.video_driver.set_pause(True)
 
-    def shown_frame_image(self):
+    def shown_frame_image(self) -> QImage | None:
         return self.video_surface.frame_image()
 
-    def screenshot_view(self):
+    def screenshot_view(self) -> ScreenshotView:
         return ScreenshotView(
             self._pane_size(),
             self._view,
@@ -294,5 +299,5 @@ class PaintedVideoFrame:
 
         return False
 
-    def _view_frame_size(self):
+    def _view_frame_size(self) -> tuple[int, int]:
         return self.video_surface.picture_size()

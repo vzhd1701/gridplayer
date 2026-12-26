@@ -15,13 +15,13 @@ video goes and kept, hidden, until mpv is done with it.
 
 import math
 from contextlib import suppress
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from PyQt6.QtCore import QMargins, QRect, Qt, pyqtSignal
 from PyQt6.QtGui import QImage, QPixmap
 from PyQt6.QtWidgets import QWidget
 
-from gridplayer.models.media import MediaInput
+from gridplayer.models.media import Media, MediaInput
 from gridplayer.mpv_player.player import MpvPlayer, WindowPicture
 from gridplayer.mpv_player.renderer import MpvRenderService
 from gridplayer.mpv_player.subtitles import subtitle_view
@@ -32,6 +32,7 @@ from gridplayer.utils.screenshots import ScreenshotView
 from gridplayer.widgets.video_frame_base import (
     PICTURE_BLOCK_MAX_PAD,
     VLC_WINDOWS_PICTURE_ROW_BLOCK,
+    NativeLayout,
     VideoFrameBase,
     calc_vlc_hw_clip_rect,
     calc_vlc_hw_surface_rect,
@@ -52,7 +53,7 @@ class VideoDriverMpvWindow(VideoDriverMpv):
     # The picture a paused live stream stopped on, see snapshot
     snapshot_image = pyqtSignal(object)
 
-    def __init__(self, win_id: int, window: QWidget, **kwargs):
+    def __init__(self, win_id: int, window: QWidget, **kwargs: Any) -> None:
         super().__init__(surface=None, full_size=None, is_software=False, **kwargs)
 
         self._win_id = win_id
@@ -67,7 +68,7 @@ class VideoDriverMpvWindow(VideoDriverMpv):
             self._on_picture_taken, Qt.ConnectionType.QueuedConnection
         )
 
-    def _new_player(self, media_input: MediaInput, **options) -> MpvPlayer:
+    def _new_player(self, media_input: MediaInput, **options: Any) -> MpvPlayer:
         return super()._new_player(media_input, wid=self._win_id, **options)
 
     def _start_drawing(self, player: MpvPlayer) -> None:
@@ -99,10 +100,10 @@ class VideoDriverMpvWindow(VideoDriverMpv):
             self._has_frame = True
             self._report_load()
 
-    def screenshot(self):
+    def screenshot(self) -> None:
         self._take_picture(is_screenshot=True)
 
-    def snapshot(self):
+    def snapshot(self) -> None:
         """Before a live stream is let go of as it's paused: mpv's window shows
         nothing once it is."""
 
@@ -115,7 +116,7 @@ class VideoDriverMpvWindow(VideoDriverMpv):
             self._on_picture_taken(None, is_screenshot)
             return
 
-        def taken(image) -> None:
+        def taken(image: QImage | None) -> None:
             # gone with its video by then, or not
             with suppress(RuntimeError):
                 self._picture_taken.emit(image, is_screenshot)
@@ -129,7 +130,7 @@ class VideoDriverMpvWindow(VideoDriverMpv):
         self._is_pause_due = True
         self._take_picture(is_screenshot=False)
 
-    def _on_picture_taken(self, picture, is_screenshot: bool) -> None:
+    def _on_picture_taken(self, picture: QImage | None, is_screenshot: bool) -> None:
         if is_screenshot:
             self.taken_picture = picture
             self.screenshot_taken_emit("")
@@ -163,7 +164,7 @@ class VideoDriverMpvWindow(VideoDriverMpv):
     def set_on_show(self, is_on_show: bool) -> None:
         """Stage 14.5."""
 
-    def set_window_picture(self, picture) -> None:
+    def set_window_picture(self, picture: WindowPicture | None) -> None:
         """See MpvPlayer.set_window_picture."""
 
         if self._player is not None:
@@ -188,7 +189,7 @@ class _SurfaceView(NamedTuple):
     show. None for the surface over all of the picture. With the view's
     placement it's worked out from, None where there's none yet."""
 
-    layout: tuple[int, Rect | None, Rect | None, QMargins]
+    layout: NativeLayout
     window_picture: WindowPicture | None
     placement: ViewPlacement | None
 
@@ -287,6 +288,8 @@ def _paint_under_children(widget: QWidget) -> None:
 
 
 class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
+    video_driver: VideoDriverMpvWindow
+
     # Each step of a resize, unlike VLC's windows: mpv's own follows the surface by
     # itself within a millisecond, and moving the surface costs no call into mpv.
     resize_view_interval_ms = 0
@@ -303,8 +306,8 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
         render_service: MpvRenderService,
         hwdec: str,
         cpu_when_low: bool = False,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         self._render_service = render_service
         self._hwdec = hwdec
         self._cpu_when_low = cpu_when_low
@@ -325,7 +328,7 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
 
         return surface
 
-    def load_video_finish(self, media) -> None:
+    def load_video_finish(self, media: Media) -> None:
         super().load_video_finish(media)
 
         # Black wherever mpv's window isn't over it yet, as through a resize: the
@@ -342,7 +345,7 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
                 _paint_under_children(self.video_clip)
                 _paint_under_children(self.video_surface)
 
-    def driver_setup(self, vlc_options) -> VideoDriverMpvWindow:
+    def driver_setup(self, vlc_options: list[str]) -> VideoDriverMpvWindow:
         return VideoDriverMpvWindow(
             win_id=int(self.video_surface.winId()),
             window=self.video_clip,
@@ -354,7 +357,7 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
             parent=self,
         )
 
-    def adjust_view(self):
+    def adjust_view(self) -> None:
         if super().adjust_view():
             return
 
@@ -402,7 +405,7 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
             )
         )
 
-    def _native_surface_layout(self):
+    def _native_surface_layout(self) -> NativeLayout:
         return self._surface_view().layout
 
     def driver_connect(self) -> None:
@@ -432,7 +435,7 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
             self._pixel_aspect(),
         )
 
-    def _on_snapshot_image(self, picture) -> None:
+    def _on_snapshot_image(self, picture: QImage | None) -> None:
         """The picture a paused live stream stopped on, up over the video, cut to
         the view, as VLC's is; mpv's window hidden under it, black once mpv lets
         go of the stream. Then the stream is let go of.
@@ -586,7 +589,7 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
             (0, surface, shown, QMargins(0, 0, 0, grown)), window_picture, placement
         )
 
-    def _whole_rows(self, target, shown) -> int:
+    def _whole_rows(self, target: Rect | None, shown: Rect) -> int:
         """Rows to grow the surface by at the bottom for it to be a whole number
         of 4-row blocks tall in the window's own pixels.
 
@@ -622,7 +625,7 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
 
         return native_rect(0, top, 0, height, ratio)[3]
 
-    def _shown_picture_rect(self):
+    def _shown_picture_rect(self) -> Rect | None:
         placement = self.view_placement()
 
         return placement.target if placement is not None else None

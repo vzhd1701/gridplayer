@@ -22,11 +22,13 @@ in docs/archive/MPV_PLAN.md.
 import contextlib
 import functools
 import logging
+from collections.abc import Callable, Generator
 
 from PyQt6 import sip
 from PyQt6.QtCore import (
     QCoreApplication,
     QEvent,
+    QObject,
     QPoint,
     QRect,
     QRectF,
@@ -35,7 +37,7 @@ from PyQt6.QtCore import (
     QTimer,
     pyqtSignal,
 )
-from PyQt6.QtGui import QImage, QPainter
+from PyQt6.QtGui import QColor, QImage, QPainter, QPaintEvent
 from PyQt6.QtOpenGL import QOpenGLFramebufferObject, QOpenGLTextureBlitter
 from PyQt6.QtOpenGLWidgets import QOpenGLWidget
 from PyQt6.QtWidgets import QWidget
@@ -76,11 +78,11 @@ class _KeptTexture:
     as another comes or as the surface goes: through the share group, which
     needs no context of the surface's."""
 
-    def __init__(self, delete_textures):
+    def __init__(self, delete_textures: Callable[[list[int]], object] | None) -> None:
         self.texture = 0
         self._delete_textures = delete_textures
 
-    def let_go(self, *_args) -> None:
+    def let_go(self, *_args: object) -> None:
         texture, self.texture = self.texture, 0
 
         # with nothing to delete it, or the app going, it goes with the app
@@ -102,10 +104,10 @@ class _HeldTillContextGone:
     crash closing a cell.
     """
 
-    def __init__(self, blitter: QOpenGLTextureBlitter):
-        self.blitter = blitter
+    def __init__(self, blitter: QOpenGLTextureBlitter) -> None:
+        self.blitter: QOpenGLTextureBlitter | None = blitter
 
-    def let_go(self, *_args) -> None:
+    def let_go(self, *_args: object) -> None:
         self.blitter = None
 
 
@@ -170,7 +172,7 @@ class GLGridSurface(QOpenGLWidget):
 
         return grid if grid is not None else GLGridSurface(window)
 
-    def __init__(self, window: QWidget):
+    def __init__(self, window: QWidget) -> None:
         super().__init__(window)
 
         self._surfaces: list[GLVideoSurface] = []
@@ -178,7 +180,7 @@ class GLGridSurface(QOpenGLWidget):
         self._placed: list[tuple[GLVideoSurface, QPoint, QRect]] | None = None
 
         self._blitter: QOpenGLTextureBlitter | None = None
-        self._gl = None
+        self._gl: QtGLFunctions | None = None
 
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -217,7 +219,7 @@ class GLGridSurface(QOpenGLWidget):
         self._placed = None
         self.update()
 
-    def eventFilter(self, watched, event) -> bool:
+    def eventFilter(self, watched: QObject | None, event: QEvent | None) -> bool:
         kind = event.type()
 
         if watched is self.parentWidget():
@@ -307,7 +309,7 @@ class GLGridSurface(QOpenGLWidget):
         self._blitter.release()
         gl.glDisable(GL_SCISSOR_TEST)
 
-    def _background(self):
+    def _background(self) -> QColor:
         window = self.window()
         return window.palette().color(window.backgroundRole())
 
@@ -376,7 +378,7 @@ class GLVideoSurface(VideoSurfaceView, QWidget):
 
     @staticmethod
     @contextlib.contextmanager
-    def grabbing():
+    def grabbing() -> Generator[None]:
         """For a grab() or render(), which paint as the window is painted,
         with no telling them apart from inside a paint in PyQt."""
 
@@ -386,7 +388,11 @@ class GLVideoSurface(VideoSurfaceView, QWidget):
         finally:
             GLVideoSurface._grabs -= 1
 
-    def __init__(self, parent=None, delete_textures=None):
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        delete_textures: Callable[[list[int]], object] | None = None,
+    ) -> None:
         super().__init__(parent)
 
         self._texture = 0
@@ -459,11 +465,11 @@ class GLVideoSurface(VideoSurfaceView, QWidget):
 
     # Python's calls only: the surface itself is never painted anew for a
     # frame, only what the grid surface draws under it.
-    def update(self, *_args) -> None:
+    def update(self, *_args: object) -> None:
         if self._grid is not None and not sip.isdeleted(self._grid):
             self._grid.update()
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
 
         if GLVideoSurface._grabs:

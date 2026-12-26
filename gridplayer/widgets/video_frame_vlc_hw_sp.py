@@ -1,10 +1,16 @@
 from threading import Event
+from typing import Any
 
 from PyQt6.QtCore import Qt, QThread, pyqtSignal, pyqtSlot
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.drivers.base import VideoDriverBase
+from gridplayer.models.audio_device import AudioDevice
+from gridplayer.models.audio_effects import AudioEffects
+from gridplayer.models.chapter import Chapter
 from gridplayer.models.media import Media, MediaInput
+from gridplayer.models.subtitle_style import SubtitleStyle
+from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params import env
 from gridplayer.params.static import (
     AudioChannelMode,
@@ -52,10 +58,10 @@ class PlayerProcessSingleVLCHWSP(QThread, VlcPlayerBase, metaclass=QABC):
     _chapters_refresh = pyqtSignal()
     _time_checks = pyqtSignal()
 
-    def __init__(self, win_id, vlc_options, **kwargs):
+    def __init__(self, win_id: int, vlc_options: list[str], **kwargs: Any) -> None:
         super().__init__(vlc_instance=None, **kwargs)
 
-        self._instance = None
+        self._instance: InstanceVLC | None = None
 
         self._instance_ready_event = Event()
 
@@ -96,32 +102,32 @@ class PlayerProcessSingleVLCHWSP(QThread, VlcPlayerBase, metaclass=QABC):
         )
 
     @pyqtSlot()
-    def _on_vout_reapply(self):
+    def _on_vout_reapply(self) -> None:
         self._reapply_to_output()
 
     @pyqtSlot()
-    def _on_chapters_refresh(self):
+    def _on_chapters_refresh(self) -> None:
         self._refresh_chapters()
 
     @pyqtSlot()
-    def _on_time_checks(self):
+    def _on_time_checks(self) -> None:
         self._run_time_checks()
 
-    def _schedule_view_reapply(self):
+    def _schedule_view_reapply(self) -> None:
         # Emitted from libvlc's event thread; this player object's affinity is its
         # own thread, so Qt delivers via QueuedConnection onto its event loop —
         # off the libvlc callback thread. Avoids re-entering libvlc.
         self._vout_reapply.emit()
 
-    def _schedule_chapters_refresh(self):
+    def _schedule_chapters_refresh(self) -> None:
         # the same way off the libvlc callback thread as the view above
         self._chapters_refresh.emit()
 
-    def _schedule_time_checks(self):
+    def _schedule_time_checks(self) -> None:
         # and the same again
         self._time_checks.emit()
 
-    def run(self):
+    def run(self) -> None:
         # No VLC log on Windows. Each message VLC logs comes through a Python
         # callback and needs the GIL, on the thread that owns the window VLC
         # draws in too. The GUI thread keeps the GIL through Qt calls such as
@@ -159,7 +165,7 @@ class PlayerProcessSingleVLCHWSP(QThread, VlcPlayerBase, metaclass=QABC):
 
         self._log.debug("Terminating player thread")
 
-    def init_player(self):
+    def init_player(self) -> None:
         super().init_player()
 
         if env.IS_LINUX:
@@ -169,7 +175,7 @@ class PlayerProcessSingleVLCHWSP(QThread, VlcPlayerBase, metaclass=QABC):
         elif env.IS_MACOS:
             self._vlc_player.set_nsobject(self.win_id)
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         """Ask the player thread to release VLC. Returns immediately, from the
         GUI thread: a wait for VLC under way is let go of, not waited out, and
         nothing queued after it runs."""
@@ -178,52 +184,54 @@ class PlayerProcessSingleVLCHWSP(QThread, VlcPlayerBase, metaclass=QABC):
         self._event_waiter.abort()
         self.quit()
 
-    def notify_update_status(self, status, percent=0):
+    def notify_update_status(self, status: str, percent: int = 0) -> None:
         self.update_status_signal.emit(status, percent)
 
-    def notify_error(self, error, vlc_lines=()):
+    def notify_error(self, error: str, vlc_lines: tuple[str, ...] = ()) -> None:
         self.error_signal.emit(error, tuple(vlc_lines))
 
-    def notify_time_changed(self, new_time):
+    def notify_time_changed(self, new_time: int) -> None:
         self.time_changed.emit(new_time)
 
-    def notify_playback_status_changed(self, is_paused):
+    def notify_playback_status_changed(self, is_paused: bool) -> None:
         self.playback_status_changed.emit(is_paused)
 
-    def notify_load_video_done(self, media_track):
+    def notify_load_video_done(self, media_track: Media) -> None:
         self.load_video_done.emit(media_track)
 
-    def notify_tracks_changed(self, media_track):
+    def notify_tracks_changed(self, media_track: Media) -> None:
         self.tracks_changed.emit(media_track)
 
-    def notify_chapters_changed(self, chapters):
+    def notify_chapters_changed(self, chapters: tuple[Chapter, ...]) -> None:
         self.chapters_changed.emit(chapters)
 
-    def notify_snapshot_taken(self, snapshot_path):
+    def notify_snapshot_taken(self, snapshot_path: str) -> None:
         self.snapshot_taken.emit(snapshot_path)
 
-    def notify_screenshot_taken(self, frame_path):
+    def notify_screenshot_taken(self, frame_path: str) -> None:
         self.screenshot_taken.emit(frame_path)
 
-    def notify_video_dimensions(self, width, height, sar):
+    def notify_video_dimensions(
+        self, width: int, height: int, sar: tuple[int, int] | None
+    ) -> None:
         self.video_dimensions_changed.emit(width, height, sar)
 
-    def notify_playback_started(self):
+    def notify_playback_started(self) -> None:
         self.playback_started.emit()
 
-    def loopback_load_video_st2_set_media(self):
+    def loopback_load_video_st2_set_media(self) -> None:
         self.loop_load_video_st2_set_media.emit()
 
-    def loopback_load_video_st3_extract_media_track(self):
+    def loopback_load_video_st3_extract_media_track(self) -> None:
         self.loop_load_video_st3_extract_media_track.emit()
 
-    def loopback_load_video_st4_loaded(self):
+    def loopback_load_video_st4_loaded(self) -> None:
         self.loop_load_video_st4_loaded.emit()
 
-    def set_log_level_vlc(self, log_level):
+    def set_log_level_vlc(self, log_level: int) -> None:
         self._instance.set_log_level_vlc(log_level)
 
-    def wait_for_init(self):
+    def wait_for_init(self) -> None:
         self._instance_ready_event.wait()
 
 
@@ -257,7 +265,7 @@ class VideoDriverVLCHWSP(VideoDriverBase):
     cmd_init_player = pyqtSignal()
     cmd_cleanup = pyqtSignal()
 
-    def __init__(self, win_id, vlc_options, **kwargs):
+    def __init__(self, win_id: int, vlc_options: list[str], **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.player = PlayerProcessSingleVLCHWSP(win_id=win_id, vlc_options=vlc_options)
@@ -308,89 +316,93 @@ class VideoDriverVLCHWSP(VideoDriverBase):
         self.player.start()
         self.player.wait_for_init()
 
-    def cleanup_start(self):
+    def cleanup_start(self) -> None:
         self.cmd_cleanup.emit()
 
-    def cleanup_wait(self):
+    def cleanup_wait(self) -> None:
         self.player.wait()
 
-    def load_video(self, media_input: MediaInput):
+    def load_video(self, media_input: MediaInput) -> None:
         self.cmd_load_video.emit(media_input)
 
-    def snapshot(self):
+    def snapshot(self) -> None:
         self.cmd_snapshot.emit()
 
-    def screenshot(self):
+    def screenshot(self) -> None:
         self.cmd_screenshot.emit()
 
-    def play(self):
+    def play(self) -> None:
         self.cmd_play.emit()
 
-    def set_pause(self, is_paused):
+    def set_pause(self, is_paused: bool) -> None:
         self.cmd_set_pause.emit(is_paused)
 
-    def set_time(self, seek_ms, aim=SeekAim.EXACT):
+    def set_time(self, seek_ms: int, aim: SeekAim = SeekAim.EXACT) -> None:
         self.cmd_set_time.emit(seek_ms)
 
-    def set_playback_rate(self, rate):
+    def set_playback_rate(self, rate: float) -> None:
         self.cmd_set_playback_rate.emit(rate)
 
-    def audio_set_mute(self, is_muted):
+    def audio_set_mute(self, is_muted: bool) -> None:
         self.cmd_audio_set_mute.emit(is_muted)
 
-    def audio_set_volume(self, volume):
+    def audio_set_volume(self, volume: float) -> None:
         self.cmd_audio_set_volume.emit(volume)
 
-    def set_video_track(self, track_id):
+    def set_video_track(self, track_id: int | None) -> None:
         self.cmd_set_video_track.emit(track_id)
 
-    def set_audio_track(self, track_id):
+    def set_audio_track(self, track_id: int | None) -> None:
         self.cmd_set_audio_track.emit(track_id)
 
-    def set_audio_device(self, device):
+    def set_audio_device(self, device: AudioDevice | None) -> None:
         self.cmd_set_audio_device.emit(device)
 
-    def set_subtitle_track(self, track_id):
+    def set_subtitle_track(self, track_id: int | None) -> None:
         self.cmd_set_subtitle_track.emit(track_id)
 
-    def add_subtitle_slave(self, uri):
+    def add_subtitle_slave(self, uri: str) -> None:
         self.cmd_add_subtitle_slave.emit(uri)
 
-    def add_audio_slave(self, uri):
+    def add_audio_slave(self, uri: str) -> None:
         self.cmd_add_audio_slave.emit(uri)
 
-    def set_audio_channel_mode(self, mode):
+    def set_audio_channel_mode(self, mode: AudioChannelMode) -> None:
         self.cmd_set_audio_channel_mode.emit(mode)
 
-    def set_deinterlace(self, deinterlace, mode):
+    def set_deinterlace(
+        self, deinterlace: VideoDeinterlace, mode: VideoDeinterlaceMode
+    ) -> None:
         self.cmd_set_deinterlace.emit(deinterlace, mode)
 
-    def set_picture(self, picture):
+    def set_picture(self, picture: VideoPicture) -> None:
         self.cmd_set_picture.emit(picture)
 
-    def set_transform(self, transform):
+    def set_transform(self, transform: VideoTransform) -> None:
         self.cmd_set_transform.emit(transform)
 
-    def set_audio_delay(self, delay_ms):
+    def set_audio_delay(self, delay_ms: int) -> None:
         self.cmd_set_audio_delay.emit(delay_ms)
 
-    def set_subtitle_delay(self, delay_ms):
+    def set_subtitle_delay(self, delay_ms: int) -> None:
         self.cmd_set_subtitle_delay.emit(delay_ms)
 
-    def set_subtitle_style(self, style):
+    def set_subtitle_style(self, style: SubtitleStyle) -> None:
         self.cmd_set_subtitle_style.emit(style)
 
-    def set_audio_effects(self, effects):
+    def set_audio_effects(self, effects: AudioEffects) -> None:
         self.cmd_set_audio_effects.emit(effects)
 
-    def adjust_view(self, size, view):
+    def adjust_view(self, size: tuple[int, int], view: ViewParams) -> None:
         self.cmd_adjust_view.emit(size, view)
 
-    def set_log_level_vlc(self, log_level):
+    def set_log_level_vlc(self, log_level: int) -> None:
         self.cmd_set_log_level_vlc.emit(log_level)
 
 
 class VideoFrameVLCHWSP(VideoFrameBase):
+    video_driver: VideoDriverVLCHWSP
+
     resize_view_interval_ms = NATIVE_VIEW_RESIZE_INTERVAL_MS
     is_native_surface = True
     # Not hidden while loading on Windows: the first picture comes out glitchy and
@@ -399,14 +411,14 @@ class VideoFrameVLCHWSP(VideoFrameBase):
     # which happens on Linux too.
     is_shown_while_loading = env.IS_WINDOWS
 
-    def driver_setup(self, vlc_options) -> VideoDriverVLCHWSP:
+    def driver_setup(self, vlc_options: list[str]) -> VideoDriverVLCHWSP:
         return VideoDriverVLCHWSP(
             win_id=int(self.video_surface.winId()),
             vlc_options=vlc_options,
             parent=self,
         )
 
-    def ui_video_surface(self):
+    def ui_video_surface(self) -> QWidget:
         # a native widget: its winId() is the HWND, X11 window or NSView VLC
         # draws into
         video_surface = QWidget(self.video_clip)
@@ -417,7 +429,7 @@ class VideoFrameVLCHWSP(VideoFrameBase):
 
         return video_surface
 
-    def adjust_view(self):
+    def adjust_view(self) -> None:
         if super().adjust_view():
             return
 
@@ -427,7 +439,7 @@ class VideoFrameVLCHWSP(VideoFrameBase):
         size = (self.size().width(), self.size().height())
         self.video_driver.adjust_view(size, self._view)
 
-    def load_video_finish(self, media_track: Media):
+    def load_video_finish(self, media_track: Media) -> None:
         if env.IS_MACOS:
             # Need an explicit resize for adjustment to work on MacOS
             size = self.size()
@@ -437,5 +449,5 @@ class VideoFrameVLCHWSP(VideoFrameBase):
 
         super().load_video_finish(media_track)
 
-    def set_log_level_vlc(self, log_level):
+    def set_log_level_vlc(self, log_level: int) -> None:
         self.video_driver.set_log_level_vlc(log_level)

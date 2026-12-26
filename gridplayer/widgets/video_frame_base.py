@@ -1,9 +1,10 @@
 import logging
 import math
 from abc import abstractmethod
+from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from PyQt6.QtCore import (
     QElapsedTimer,
@@ -18,20 +19,33 @@ from PyQt6.QtCore import (
     QTimer,
     pyqtSignal,
 )
-from PyQt6.QtGui import QImage, QPainter, QPixmap
+from PyQt6.QtGui import QImage, QPainter, QPaintEvent, QPixmap, QResizeEvent
 from PyQt6.QtWidgets import QStackedLayout, QWidget
 
 from gridplayer.drivers.base import VideoDriverBase
+from gridplayer.models.audio_device import AudioDevice
+from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.models.chapter import Chapter
-from gridplayer.models.media import Media, MediaInput
+from gridplayer.models.media import (
+    AudioTrack,
+    Media,
+    MediaInput,
+    SubtitleTrack,
+    VideoTrack,
+)
 from gridplayer.models.stream import Stream
+from gridplayer.models.subtitle_style import SubtitleStyle
+from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params import env
 from gridplayer.params.static import (
+    AudioChannelMode,
     HWCropBorderOffset,
     SeekAim,
     VideoAnchor,
     VideoCellViewMode,
     VideoCrop,
+    VideoDeinterlace,
+    VideoDeinterlaceMode,
     VideoShift,
     VideoTransform,
     ViewParams,
@@ -67,6 +81,10 @@ from gridplayer.utils.win32_vlc_vout import (
 )
 from gridplayer.vlc_player.static import VLC_OUTPUT_DROPS_DEVICES
 from gridplayer.widgets.video_status import VideoStatus
+
+# where a native surface goes: apply_vlc_hw_surface_geometry's offset, target, part
+# on show and padding
+NativeLayout = tuple[int, Rect | None, Rect | None, QMargins]
 
 DEFAULT_FPS = 25.0
 
@@ -161,7 +179,7 @@ def vlc_hw_crop_border_offset(frame_size: QSize, window_size: QSize) -> int:
 
 
 def calc_picture_block_padding(
-    surface_size: QSize, ratio: float, picture_height
+    surface_size: QSize, ratio: float, picture_height: Callable[[int, int], int | None]
 ) -> QMargins:
     """What to grow a surface by for VLC's picture in it to be whole blocks.
 
@@ -392,7 +410,7 @@ def remove_snapshot_file(snapshot_file: str) -> None:
 class PauseSnapshot(QWidget):
     """The frame a paused live stream stopped on, up in place of the video."""
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
@@ -404,7 +422,7 @@ class PauseSnapshot(QWidget):
         self._picture: QPixmap | None = None
         self._picture_pos = QPointF()
 
-    def set_snapshot_file(self, snapshot_file: str):
+    def set_snapshot_file(self, snapshot_file: str) -> None:
         # failed snapshot
         if not snapshot_file:
             pixmap = QPixmap(1, 1)
@@ -415,7 +433,7 @@ class PauseSnapshot(QWidget):
 
         self.set_pixmap(QPixmap(snapshot_file))
 
-    def set_pixmap(self, pixmap: QPixmap | None):
+    def set_pixmap(self, pixmap: QPixmap | None) -> None:
         self._snapshot_pixmap = QPixmap(pixmap) if pixmap is not None else None
         self._is_blank = False
 
@@ -427,7 +445,7 @@ class PauseSnapshot(QWidget):
 
         return self._snapshot_pixmap.toImage()
 
-    def adjust_view(self, size: QSize, rect: Rect | None):
+    def adjust_view(self, size: QSize, rect: Rect | None) -> None:
         """Put the snapshot where the video was on show.
 
         VLC snapshots the frame already cut down to the view, zoom and all,
@@ -479,14 +497,14 @@ class PauseSnapshot(QWidget):
 
         return QRectF(self._picture_pos, size)
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.fillRect(self.rect(), Qt.GlobalColor.black)
 
         if self._picture is not None:
             painter.drawPixmap(self._picture_pos, self._picture)
 
-    def reset(self):
+    def reset(self) -> None:
         self._snapshot_pixmap = None
         self._picture = None
         self._is_blank = False
@@ -567,7 +585,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
     # not hidden while its video loads, see VideoBlock.hide_video_driver
     is_shown_while_loading = False
 
-    def __init__(self, vlc_options, **kwargs):
+    def __init__(self, vlc_options: list[str], **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._log = logging.getLogger(self.__class__.__name__)
@@ -596,7 +614,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         self._list_ratios = ("", "")
         # the frame points the last zoom about a point kept under it, and
         # what for: see zoomed_shift
-        self._zoom_kept = None
+        self._zoom_kept: tuple[tuple, tuple[float | None, float | None]] | None = None
         # another video's view, to follow once the frame's size is known
         self._shared_to_follow: SharedView | None = None
         # the picture's shape last said with picture_shape_changed
@@ -693,7 +711,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         return self._first_picture_timer.isActive()
 
     @property
-    def video_tracks(self):
+    def video_tracks(self) -> dict[int, VideoTrack]:
         return self.media.video_tracks
 
     @property
@@ -701,11 +719,11 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         return self.media.cur_video_track_id
 
     @property
-    def audio_tracks(self):
+    def audio_tracks(self) -> dict[int, AudioTrack]:
         return self.media.audio_tracks
 
     @property
-    def audio_devices(self):
+    def audio_devices(self) -> tuple[AudioDevice, ...]:
         return self.media.audio_devices
 
     @property
@@ -721,7 +739,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         return self.media.default_audio_track_id
 
     @property
-    def subtitle_tracks(self):
+    def subtitle_tracks(self) -> dict[int, SubtitleTrack]:
         return self.media.subtitle_tracks
 
     @property
@@ -745,7 +763,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         return self.media.chapters
 
     @abstractmethod
-    def driver_setup(self, vlc_options) -> VideoDriverBase: ...
+    def driver_setup(self, vlc_options: list[str]) -> VideoDriverBase: ...
 
     def update_on_show(self) -> None:
         """The window minimized, put in the tray or back: see VideoFrameMpv."""
@@ -767,7 +785,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         return video_clip
 
-    def _place_native_surface(self, layout=None) -> QMargins:
+    def _place_native_surface(self, layout: NativeLayout | None = None) -> QMargins:
         """Put the surface VLC presents into over the video, and say what it
         was grown by. By `layout` where it's worked out already, see
         _native_surface_layout.
@@ -810,7 +828,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
     def _native_surface_layout(
         self,
-    ) -> tuple[int, Rect | None, Rect | None, QMargins]:
+    ) -> NativeLayout:
         """Where the native surface goes: apply_vlc_hw_surface_geometry's
         offset, target, part on show and padding."""
 
@@ -945,7 +963,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         )
         self.pause_snapshot.hide()
 
-    def crash_emit(self, exception_txt) -> None:
+    def crash_emit(self, exception_txt: str) -> None:
         self.crash.emit(exception_txt)
 
     def error_emit(self, error: str, vlc_lines: tuple[str, ...]) -> None:
@@ -953,7 +971,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         self.error.emit(error, vlc_lines)
 
-    def update_status_emit(self, status: str, percent) -> None:
+    def update_status_emit(self, status: str, percent: int) -> None:
         self.update_status.emit(status, percent)
 
     def cleanup_start(self) -> None:
@@ -1000,7 +1018,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         if self.pause_snapshot.isVisible():
             self.pause_snapshot.adjust_view(self.size(), self._shown_picture_rect())
 
-    def resizeEvent(self, event) -> None:
+    def resizeEvent(self, event: QResizeEvent) -> None:
         self._adjust_view_on_resize()
 
     def _adjust_view_on_resize(self) -> None:
@@ -1031,7 +1049,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         self.adjust_view()
 
-    def playback_status_changed_emit(self, is_paused) -> None:
+    def playback_status_changed_emit(self, is_paused: bool) -> None:
         if not self.is_video_initialized:
             return
 
@@ -1050,7 +1068,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         # Live pause is stop/play, which rebuilds the vout.
         self.adjust_view()
 
-    def time_changed_emit(self, new_time) -> None:
+    def time_changed_emit(self, new_time: int) -> None:
         self.time_changed.emit(new_time)
 
     def load_video(self, media_input: MediaInput) -> None:
@@ -1182,7 +1200,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         self.video_driver.play()
 
-    def set_pause(self, is_paused) -> None:
+    def set_pause(self, is_paused: bool) -> None:
         if not self.is_video_initialized:
             return
 
@@ -1631,10 +1649,10 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         return self.pause_snapshot.frame_image()
 
-    def set_time(self, seek_ms, aim=SeekAim.EXACT) -> None:
+    def set_time(self, seek_ms: int, aim: SeekAim = SeekAim.EXACT) -> None:
         self.video_driver.set_time(seek_ms)
 
-    def set_playback_rate(self, rate) -> None:
+    def set_playback_rate(self, rate: float) -> None:
         self.video_driver.set_playback_rate(rate)
 
     def steps_own_frames(self) -> bool:
@@ -1658,10 +1676,10 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         return 1000 / (fps or DEFAULT_FPS)
 
-    def audio_set_mute(self, is_muted) -> None:
+    def audio_set_mute(self, is_muted: bool) -> None:
         self.video_driver.audio_set_mute(is_muted)
 
-    def audio_set_volume(self, volume) -> None:
+    def audio_set_volume(self, volume: float) -> None:
         self.video_driver.audio_set_volume(volume)
 
     def set_cell_view_mode(self, mode: VideoCellViewMode) -> None:
@@ -1683,7 +1701,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         self.adjust_view()
 
-    def forget_list_ratios(self, **picked) -> None:
+    def forget_list_ratios(self, **picked: Any) -> None:
         """The video is off its list: the shapes it said are shown no more,
         but where picked, these too."""
 
@@ -1692,19 +1710,19 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         self.adjust_view()
 
-    def _repick(self, **picked) -> None:
+    def _repick(self, **picked: Any) -> None:
         """The view with these picked, the list's shapes shown where none is."""
 
         self._view = (
             self._view.picked()._replace(**picked).with_list(*self._list_ratios)
         )
 
-    def set_scale(self, scale) -> None:
+    def set_scale(self, scale: float) -> None:
         self._view = self._view._replace(scale=scale)
 
         self.adjust_view()
 
-    def set_zoom(self, scale, shift: VideoShift) -> None:
+    def set_zoom(self, scale: float, shift: VideoShift) -> None:
         """Zoom and move the picture in one, for a zoom about a point.
 
         One after the other, the picture would be on show zoomed about the
@@ -1715,7 +1733,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         self.adjust_view()
 
-    def set_crop(self, crop) -> None:
+    def set_crop(self, crop: VideoCrop) -> None:
         """Cut the picture by these margins, and to no shape: none at all
         leaves it to the list."""
 
@@ -1822,18 +1840,18 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         self.chapters_changed.emit()
 
-    def set_audio_track(self, track_id):
+    def set_audio_track(self, track_id: int | None) -> None:
         self.media.cur_audio_track_id = track_id
 
         self.video_driver.set_audio_track(track_id)
 
-    def set_audio_device(self, device):
+    def set_audio_device(self, device: AudioDevice | None) -> None:
         self.video_driver.set_audio_device(device)
 
     def add_audio_slave(self, uri: str) -> None:
         self.video_driver.add_audio_slave(uri)
 
-    def set_video_track(self, track_id):
+    def set_video_track(self, track_id: int | None) -> None:
         self.media.cur_video_track_id = track_id
 
         if track_id == -1:
@@ -1848,7 +1866,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         self.adjust_view()
 
-    def set_subtitle_track(self, track_id):
+    def set_subtitle_track(self, track_id: int | None) -> None:
         self.media.cur_subtitle_track_id = track_id
 
         self.video_driver.set_subtitle_track(track_id)
@@ -1856,13 +1874,15 @@ class VideoFrameBase(QWidget, metaclass=QABC):
     def add_subtitle_slave(self, uri: str) -> None:
         self.video_driver.add_subtitle_slave(uri)
 
-    def set_audio_channel_mode(self, mode):
+    def set_audio_channel_mode(self, mode: AudioChannelMode) -> None:
         self.video_driver.set_audio_channel_mode(mode)
 
-    def set_deinterlace(self, deinterlace, mode):
+    def set_deinterlace(
+        self, deinterlace: VideoDeinterlace, mode: VideoDeinterlaceMode
+    ) -> None:
         self.video_driver.set_deinterlace(deinterlace, mode)
 
-    def set_picture(self, picture):
+    def set_picture(self, picture: VideoPicture) -> None:
         self.video_driver.set_picture(picture)
 
     def set_transform(self, transform: VideoTransform) -> None:
@@ -1880,14 +1900,14 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         return frozenset()
 
-    def set_audio_delay(self, delay_ms):
+    def set_audio_delay(self, delay_ms: int) -> None:
         self.video_driver.set_audio_delay(delay_ms)
 
-    def set_subtitle_delay(self, delay_ms):
+    def set_subtitle_delay(self, delay_ms: int) -> None:
         self.video_driver.set_subtitle_delay(delay_ms)
 
-    def set_subtitle_style(self, style):
+    def set_subtitle_style(self, style: SubtitleStyle) -> None:
         self.video_driver.set_subtitle_style(style)
 
-    def set_audio_effects(self, effects):
+    def set_audio_effects(self, effects: AudioEffects) -> None:
         self.video_driver.set_audio_effects(effects)
