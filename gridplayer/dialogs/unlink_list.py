@@ -75,7 +75,7 @@ class UnlinkListDialog(QDialog):
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
 
-        for button in buttons.buttons():
+        for button in (unlink_button, cancel_button):
             button.setAutoDefault(False)
 
         # what the warning is about not done by Enter alone

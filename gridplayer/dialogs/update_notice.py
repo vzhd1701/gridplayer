@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import QMessageBox, QWidget
 from gridplayer.settings import Settings
 from gridplayer.utils.network_errors import failure_txt
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.utils.update_check import Release
 from gridplayer.version import __app_name__, __version__
 from gridplayer.widgets.messagebox import QCustomMessageBox
@@ -111,6 +112,8 @@ def show_ytdlp_result(
             info=failure_txt(error),
         )
         return
+
+    result = there(result, "yt-dlp's update has come to nothing")
 
     if result.outcome is Outcome.UPDATED:
         # (back to the stable one this session runs: nothing to restart for)

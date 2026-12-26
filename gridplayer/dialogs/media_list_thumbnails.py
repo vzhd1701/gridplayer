@@ -56,9 +56,9 @@ class ListThumbnails(QObject):
         self._first_sight_timer.setInterval(0)
         self._first_sight_timer.timeout.connect(self._fetch_near)
 
-        table.itemDelegate().thumbnails = self.loader
+        table.row_delegate.thumbnails = self.loader
         # what is near changes as the list is scrolled, resized, found in
-        table.itemDelegate().picture_wanted.connect(self._watch)
+        table.row_delegate.picture_wanted.connect(self._watch)
         table.verticalScrollBar().valueChanged.connect(self._watch)
         table.verticalScrollBar().rangeChanged.connect(self._watch)
         model.modelReset.connect(self._watch)

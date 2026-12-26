@@ -116,13 +116,13 @@ class AddChoiceDialog(QDialog):
         self._add_button = buttons.addButton(
             translate("Adding", "Add"), QDialogButtonBox.ButtonRole.AcceptRole
         )
-        buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
+        cancel_button = buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
 
         # Enter adds once there is something to add, and never does
         # anything else: not Cancel or Stop, by having been tabbed to
-        for button in (*buttons.buttons(), self._reading.stop_button):
+        for button in (self._add_button, cancel_button, self._reading.stop_button):
             button.setAutoDefault(False)
         self._add_button.setDefault(True)
 

@@ -212,14 +212,15 @@ class LookupLine(QWidget):
         button.setToolTip(translate("Dialog - List", "Stop and keep what was found"))
 
     def _on_button(self) -> None:
-        state = None if self._lookups is None else self._lookups.state(self._list_id)
+        lookups = self._lookups
+        state = None if lookups is None else lookups.state(self._list_id)
 
-        if state is None:
+        if lookups is None or state is None:
             return
 
         if state.refused is not None:
-            self._lookups.try_again(self._list_id)
+            lookups.try_again(self._list_id)
             return
 
-        self._lookups.stop(self._list_id)
+        lookups.stop(self._list_id)
         self.said.emit(translate("Dialog - List", "Stopped"))

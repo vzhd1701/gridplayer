@@ -8,7 +8,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
@@ -499,7 +499,8 @@ class ListReader(QObject):
                 )
                 return
 
-            result = _read_when(compared, read_at)
+            # which of the two goes by how it was read, as what is done with it
+            result = cast("Any", _read_when(compared, read_at))
 
         self._finish()
 

@@ -1,8 +1,10 @@
 """The offset of a video in seeks synced by the time, typed in: how much
 later, or sooner, the same moment comes in its file (see SyncControl)."""
 
+from typing import cast
+
 from PyQt6.QtCore import QTime
-from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QWidget
+from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from gridplayer.dialogs.input_dialog import QCustomSpinboxTimeInput
 from gridplayer.params.static import MAX_OFFSET_MS
@@ -33,7 +35,8 @@ class SetSyncOffsetDialog(QCustomSpinboxTimeInput):
             self,
         )
 
-        layout = self.layout()
+        # laid out so by the window for a time, which this one adds to
+        layout = cast("QVBoxLayout", self.layout())
         layout.removeWidget(self.timebox)
         row = QHBoxLayout()
         row.addWidget(self.sign)

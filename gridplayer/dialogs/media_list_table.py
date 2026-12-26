@@ -4,6 +4,7 @@ its keys."""
 from collections.abc import Sequence
 
 from PyQt6.QtCore import (
+    QAbstractItemModel,
     QModelIndex,
     QPoint,
     QRect,
@@ -36,6 +37,7 @@ from gridplayer.dialogs.media_list_model import KEYS_MIME, Column
 from gridplayer.dialogs.media_list_rows import ROW_HEIGHTS, RowDelegate
 from gridplayer.params.static import ListView
 from gridplayer.utils.qt import count_txt, translate
+from gridplayer.utils.there import there
 
 HERE_ICON_PX = 12
 
@@ -91,7 +93,9 @@ class ItemList(QTableView):
         self.setIconSize(QSize(HERE_ICON_PX, HERE_ICON_PX))
         self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setItemDelegate(RowDelegate(self))
+        # draws the rows, by what each item is shown by
+        self.row_delegate = RowDelegate(self)
+        self.setItemDelegate(self.row_delegate)
 
         # where a drop goes is marked by a line between the rows, see
         # paintEvent: Qt's own marks one cell of the row
@@ -119,6 +123,9 @@ class ItemList(QTableView):
         # what the list says with nothing in it: a line, and a hint under it
         self.empty_txt = ("", "")
 
+    def _rows_model(self) -> QAbstractItemModel:
+        return there(self.model(), "The list has no items to show")
+
     def header(self) -> QHeaderView:
         return self.horizontalHeader()
 
@@ -126,7 +133,7 @@ class ItemList(QTableView):
         """The rows drawn for what each item is shown by, as tall as that
         takes."""
 
-        self.itemDelegate().view = view
+        self.row_delegate.view = view
         self.verticalHeader().setDefaultSectionSize(ROW_HEIGHTS.get(view, ROW_HEIGHT))
         self.viewport().update()
 
@@ -190,7 +197,7 @@ class ItemList(QTableView):
         wide as the list, made a part of the pointer on Windows: that came
         out as black boxes."""
 
-        model = self.model()
+        model = self._rows_model()
         rows = [
             index
             for index in self.selectionModel().selectedRows()
@@ -220,7 +227,7 @@ class ItemList(QTableView):
 
         if len(rows) == 1:
             index = rows[0].siblingAtColumn(Column.TITLE)
-            text = str(self.model().data(index))
+            text = str(self._rows_model().data(index))
         else:
             #: on the card dragged with several items of the list
             text = translate("Dialog - List", "{COUNT} items").format(
@@ -283,7 +290,7 @@ class ItemList(QTableView):
 
         row = self.drop_row_at(event.position().toPoint())
 
-        if not self.model().dropMimeData(
+        if not self._rows_model().dropMimeData(
             event.mimeData(), action, row, Column.NUMBER, QModelIndex()
         ):
             event.ignore()
@@ -299,7 +306,7 @@ class ItemList(QTableView):
         row = self.rowAt(pos.y())
 
         if row < 0:
-            return self.model().rowCount()
+            return self._rows_model().rowCount()
 
         if pos.y() - self.rowViewportPosition(row) >= self.rowHeight(row) / 2:
             return row + 1
@@ -329,7 +336,7 @@ class ItemList(QTableView):
         if is_own and not self._is_dragging_rows:
             return Qt.DropAction.IgnoreAction
 
-        if not self.model().canDropMimeData(
+        if not self._rows_model().canDropMimeData(
             data, event.proposedAction(), -1, -1, QModelIndex()
         ):
             return Qt.DropAction.IgnoreAction
@@ -354,8 +361,8 @@ class ItemList(QTableView):
         """Where between the rows a drop goes, in the list as it is scrolled
         now: it scrolls under the pointer, near the top or bottom."""
 
-        row = self.drop_row_at(self._drop_pos)
-        count = self.model().rowCount()
+        row = self.drop_row_at(there(self._drop_pos, "Nothing is dragged over it"))
+        count = self._rows_model().rowCount()
 
         if row < count:
             y = self.rowViewportPosition(row)
@@ -388,10 +395,11 @@ class ItemList(QTableView):
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
 
-        if self.model() is None:
+        model = self.model()
+        if model is None:
             return
 
-        is_empty = not self.model().rowCount()
+        is_empty = not model.rowCount()
 
         if not is_empty and self._drop_pos is None:
             return

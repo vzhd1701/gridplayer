@@ -240,7 +240,8 @@ class RowDelegate(QStyledItemDelegate):
 
         # the whole of the cell across, or the row's highlight shows in the
         # padding beside it; its own margin keeps the text where it was
-        editor.setGeometry(rect.adjusted(0, 1, 0, -1))
+        if editor is not None:
+            editor.setGeometry(rect.adjusted(0, 1, 0, -1))
 
 
 def _first_line(rect: QRect) -> QRect:

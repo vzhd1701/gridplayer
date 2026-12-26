@@ -382,7 +382,7 @@ class ListItemsModel(QAbstractTableModel):
         column: int,
         parent: QModelIndex,
     ) -> bool:
-        if self._is_locked or self._is_linked:
+        if self._is_locked or self._is_linked or data is None:
             return False
 
         if data.hasFormat(KEYS_MIME):
@@ -398,6 +398,9 @@ class ListItemsModel(QAbstractTableModel):
         column: int,
         parent: QModelIndex,
     ) -> bool:
+        if data is None:
+            return False
+
         if parent.isValid():
             row = parent.row()
 

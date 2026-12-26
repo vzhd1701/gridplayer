@@ -93,11 +93,11 @@ class MakeListDialog(QDialog):
             translate("Dialog - Make list", "Make List"),
             QDialogButtonBox.ButtonRole.AcceptRole,
         )
-        buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
+        cancel_button = buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
 
-        for button in buttons.buttons():
+        for button in (self._make_button, cancel_button):
             button.setAutoDefault(False)
         self._make_button.setDefault(True)
 

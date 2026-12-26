@@ -77,6 +77,7 @@ from gridplayer.utils.misc import is_url
 from gridplayer.utils.next_file import natural_key
 from gridplayer.utils.qt import count_txt, detach_modal_dialog, translate
 from gridplayer.utils.show_in_folder import FolderRevealer
+from gridplayer.utils.there import there
 from gridplayer.utils.time_txt import get_time_txt
 from gridplayer.utils.url_resolve.static import PLUGIN_URLS
 from gridplayer.widgets.combo_box import ElidedComboBox, cap_popup_height
@@ -523,7 +524,8 @@ class MediaListDialog(QDialog):
         """The group box no wider than its share of the row, however long
         the groups' names: the rest is for finding by name."""
 
-        margins = self.layout().contentsMargins()
+        layout = there(self.layout(), "The List window has no layout")
+        margins = layout.contentsMargins()
         row = self.width() - margins.left() - margins.right()
         share = int((row - self._filters.spacing()) * GROUP_COMBO_SHARE)
 
@@ -810,7 +812,7 @@ class MediaListDialog(QDialog):
 
             # the whole length, once every item's is known
             if items and all(item.duration_ms is not None for item in items):
-                total_ms = sum(item.duration_ms for item in items)
+                total_ms = sum(item.duration_ms or 0 for item in items)
                 txt = f"{txt} · {get_time_txt(total_ms // 1000, strip=True)}"
 
         self._hint.setText(txt)
@@ -1001,8 +1003,8 @@ class MediaListDialog(QDialog):
 
     def _move(self, keys: tuple[int, ...], place: int) -> None:
         media_list = self.media_list
-        keys = set(keys)
-        moving = [item for item in media_list.items if item.key in keys]
+        moved = set(keys)
+        moving = [item for item in media_list.items if item.key in moved]
 
         if not moving or self.is_reading:
             return
@@ -1011,9 +1013,9 @@ class MediaListDialog(QDialog):
         after = media_list.items[place:]
 
         items = (
-            *(item for item in before if item.key not in keys),
+            *(item for item in before if item.key not in moved),
             *moving,
-            *(item for item in after if item.key not in keys),
+            *(item for item in after if item.key not in moved),
         )
 
         self.apply(
