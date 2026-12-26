@@ -3,7 +3,7 @@ row of buttons for a choice short enough to show all of it, and buttons
 that stay pressed for some of a few."""
 
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import (
     QEvent,
@@ -42,6 +42,12 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+if TYPE_CHECKING:
+    _Card = QWidget
+else:
+    # put before the card's own class in the bases: a plain one as the app runs
+    _Card = object
 
 # the round corners of a card of settings, and of a list or a table's box
 CARD_RADIUS = 6
@@ -197,7 +203,7 @@ def fit_fields(card: QWidget) -> None:
         field.setPalette(palette)
 
 
-class FittedFields:
+class FittedFields(_Card):
     """For a card (a QWidget) whose fields fit_fields fills: again on each
     change of theme, and once more after it. The theme sets its style sheet
     after its palette, and the style sheet puts back the palette a field had
@@ -323,7 +329,8 @@ class FlowLayout(QLayout):
         self.setContentsMargins(0, 0, 0, 0)
 
     def addItem(self, item: QLayoutItem | None) -> None:
-        self._items.append(item)
+        if item is not None:
+            self._items.append(item)
 
     def count(self) -> int:
         return len(self._items)
@@ -681,7 +688,7 @@ class SegmentedChoice(QWidget):
         super().leaveEvent(event)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
-        steps = {Qt.Key.Key_Left: -1, Qt.Key.Key_Right: 1}
+        steps: dict[int, int] = {Qt.Key.Key_Left: -1, Qt.Key.Key_Right: 1}
         if event.key() in steps and self._items:
             index = self._current + steps[event.key()]
             self.setCurrentIndex(max(0, min(index, len(self._items) - 1)))

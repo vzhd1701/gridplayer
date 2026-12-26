@@ -197,7 +197,7 @@ class SettingsIndex(QListWidget):
         """The entries, leaving out the headings."""
 
         items = (self.item(row) for row in range(self.count()))
-        return [item for item in items if not _is_heading(item)]
+        return [item for item in items if item is not None and not _is_heading(item)]
 
     @staticmethod
     def can_pick(item: QListWidgetItem) -> bool:

@@ -34,16 +34,16 @@ class CurrentPageStackedWidget(QStackedWidget):
     def sizeHint(self) -> QSize:
         current = self.currentWidget()
         width = self._min_width
-        for i in range(self.count()):
-            width = max(width, self.widget(i).sizeHint().width())
+        for page in self._pages():
+            width = max(width, page.sizeHint().width())
         height = self._page_height(current)
         return QSize(width, height)
 
     def minimumSizeHint(self) -> QSize:
         current = self.currentWidget()
         width = self._min_width
-        for i in range(self.count()):
-            width = max(width, self.widget(i).minimumSizeHint().width())
+        for page in self._pages():
+            width = max(width, page.minimumSizeHint().width())
         height = current.minimumSizeHint().height() if current is not None else 0
         return QSize(width, height)
 
@@ -53,6 +53,10 @@ class CurrentPageStackedWidget(QStackedWidget):
         # it as the least the dialog can be, and pull it off the screen.
         # The hints above already size it to the page shown.
         return False
+
+    def _pages(self) -> list[QWidget]:
+        pages = (self.widget(i) for i in range(self.count()))
+        return [page for page in pages if page is not None]
 
     def _page_height(self, page: QWidget | None) -> int:
         """A page that scrolls can be any height, so it is made as tall as
@@ -67,9 +71,9 @@ class CurrentPageStackedWidget(QStackedWidget):
             return page.sizeHint().height()
 
         fixed = [
-            self.widget(i).minimumSizeHint().height()
-            for i in range(self.count())
-            if not _scrolls(self.widget(i))
+            other.minimumSizeHint().height()
+            for other in self._pages()
+            if not _scrolls(other)
         ]
 
         return max(fixed, default=page.sizeHint().height())

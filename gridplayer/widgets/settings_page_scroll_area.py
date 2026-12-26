@@ -1,4 +1,4 @@
-from PyQt6.QtCore import QEvent, QObject, QSize, Qt
+from PyQt6.QtCore import QChildEvent, QEvent, QObject, QSize, Qt
 from PyQt6.QtGui import QWheelEvent
 from PyQt6.QtWidgets import (
     QAbstractScrollArea,
@@ -27,7 +27,7 @@ def _scrollbar_extent(bar: QScrollBar) -> int:
     return bar.sizeHint().width()
 
 
-def _takes_wheel(widget: QObject) -> bool | None:
+def _takes_wheel(widget: QWidget) -> bool | None:
     """Whether a field under the pointer takes the wheel: True, False, or
     None for one the rule leaves alone.
 
@@ -78,7 +78,8 @@ class PageScrollArea(QScrollArea):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setContentsMargins(0, 1, 1, 1)
 
-    def setWidget(self, widget: QWidget) -> None:
+    # never given none, which Qt would take
+    def setWidget(self, widget: QWidget) -> None:  # ty: ignore[incompatible-method-override]
         super().setWidget(widget)
 
         self._watch(widget)
@@ -94,7 +95,7 @@ class PageScrollArea(QScrollArea):
         widget.installEventFilter(self)
         self._keep_wheel_focus(widget)
         for child in widget.children():
-            if child.isWidgetType():
+            if isinstance(child, QWidget):
                 self._watch(child)
 
     @staticmethod
@@ -113,13 +114,17 @@ class PageScrollArea(QScrollArea):
             # most of what comes: a paint, a move of the pointer
             return False
 
-        if kind == QEvent.Type.ChildAdded and event.child().isWidgetType():
+        if kind == QEvent.Type.ChildAdded and isinstance(event, QChildEvent):
             # one made later: a page's part shown once asked for
-            self._watch(event.child())
+            child = event.child()
+            if isinstance(child, QWidget):
+                self._watch(child)
+        elif not isinstance(obj, QWidget):
+            return False
         elif kind == QEvent.Type.Polish:
             # once made: its focus policy is its own by then
             self._keep_wheel_focus(obj)
-        elif kind == QEvent.Type.Wheel and _takes_wheel(obj) is False:
+        elif isinstance(event, QWheelEvent) and _takes_wheel(obj) is False:
             self._scroll_past(obj, event)
             return True
 

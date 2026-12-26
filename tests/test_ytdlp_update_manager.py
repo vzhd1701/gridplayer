@@ -260,9 +260,9 @@ class TestSettingsRow:
 
         form = dialog.forms["ytdlp"]
 
-        assert form.find(Query("reset")) == []
-        assert form.find(Query("restart")) == []
-        assert form.find(Query("update now"))
+        assert form.find_rows(Query("reset")) == []
+        assert form.find_rows(Query("restart")) == []
+        assert form.find_rows(Query("update now"))
 
     def test_says_what_a_restart_takes(self, dialog, monkeypatch):
         in_use = ytdlp_update.InUse(

@@ -97,7 +97,7 @@ class TestTheForm:
             )
         )
 
-        found = form.find(Query("thing"))
+        found = form.find_rows(Query("thing"))
 
         assert [f.row for f in found] == [form._rows["a/here"]]
 
@@ -109,14 +109,14 @@ class TestTheForm:
             ComboField(settings_key="a/few", label="Few", choices=lambda: few),
         )
 
-        assert form.find(Query("option 7")) == []
-        assert [f.option for f in form.find(Query("fancy"))] == ["Fancy"]
+        assert form.find_rows(Query("option 7")) == []
+        assert [f.option for f in form.find_rows(Query("fancy"))] == ["Fancy"]
 
     def test_the_option_picked_is_a_name_and_needs_no_hint(self):
         few = {"x": "Plain", "y": "Fancy"}
         form = _form(ComboField(settings_key="a/few", label="Few", choices=lambda: few))
 
-        found = form.find(Query("plain"))
+        found = form.find_rows(Query("plain"))
 
         assert len(found) == 1
         assert found[0].option is None
@@ -127,7 +127,7 @@ class TestTheForm:
             CheckboxField(settings_key="a/two", label="Two"),
         )
 
-        assert len(form.find(Query("network"), "Network")) == 2
+        assert len(form.find_rows(Query("network"), "Network")) == 2
 
     def test_a_found_sub_option_brings_what_it_belongs_to(self):
         form = _form(
@@ -144,7 +144,7 @@ class TestTheForm:
         form.set_values({"a/hide": False, "a/delay": False, "a/other": False})
 
         query = Query("delay")
-        form.show_found(query, form.find(query))
+        form.show_found(query, form.find_rows(query))
 
         assert _shown(form, "a/delay")
         assert not form.is_enabled("a/delay")
@@ -165,7 +165,7 @@ class TestTheForm:
         form.set_values({"a/hide": False, "a/delay": False})
 
         query = Query("hide")
-        form.show_found(query, form.find(query))
+        form.show_found(query, form.find_rows(query))
         assert not _shown(form, "a/delay")
 
         form.widget("a/hide").setChecked(True)
@@ -183,7 +183,7 @@ class TestTheForm:
         label = form.editor("a/one").marked
 
         query = Query("thing")
-        form.show_found(query, form.find(query))
+        form.show_found(query, form.find_rows(query))
         assert "<span" in label.text()
         assert not _shown(form, "a/two")
 

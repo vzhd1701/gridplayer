@@ -1,6 +1,6 @@
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, cast
 
 from PyQt6.QtCore import (
     QAbstractAnimation,
@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
     QAbstractButton,
     QApplication,
     QBoxLayout,
+    QComboBox,
     QHBoxLayout,
     QLabel,
     QScrollArea,
@@ -50,6 +51,7 @@ from gridplayer.params.settings_fields.registry import FIELDS
 from gridplayer.params.theme import set_html_with_links, set_secondary
 from gridplayer.utils.qt import bold, translate
 from gridplayer.utils.text_search import Query, plain_text
+from gridplayer.utils.there import there
 from gridplayer.widgets.settings_controls import (
     FittedFields,
     fit_fields,
@@ -184,12 +186,12 @@ class _FormRow(QWidget):
         left, top, right, bottom = margins
         if self.icon is not None:
             left += ROW_ICON_PX + ROW_ICON_GAP
-        self.layout().setContentsMargins(left, 0 if self.joined else top, right, bottom)
+        self.lines.setContentsMargins(left, 0 if self.joined else top, right, bottom)
 
     def put_above(self, label: QWidget) -> None:
         """The label on a line of its own, over the fields."""
 
-        self.layout().insertWidget(0, label)
+        self.lines.insertWidget(0, label)
         self._set_margins(STACKED_MARGINS)
 
     def set_icon(self, name: str) -> None:
@@ -199,7 +201,7 @@ class _FormRow(QWidget):
     def _grey_line(self, text: str = "") -> QLabel:
         line = QLabel(text)
         set_secondary(line)
-        self.layout().addWidget(line)
+        self.lines.addWidget(line)
         return line
 
     def set_hint(self, text: str | None) -> None:
@@ -280,7 +282,7 @@ class _FormRow(QWidget):
     def make_bare(self) -> None:
         """Out of the card: a list or a table has edges of its own."""
 
-        self.layout().setContentsMargins(0, 0, 0, 0)
+        self.lines.setContentsMargins(0, 0, 0, 0)
         self._height = 0
         self.updateGeometry()
 
@@ -305,7 +307,7 @@ class _FormRow(QWidget):
         than its bottom; half of it past the edge, for the round end to be
         only on the right."""
 
-        content = self.layout().contentsRect()
+        content = self.lines.contentsRect()
         return QRectF(-MARK_WIDTH, content.top(), 2 * MARK_WIDTH, content.height())
 
     def paintEvent(self, event: QPaintEvent) -> None:
@@ -337,13 +339,13 @@ class _Card(FittedFields, _Shown):
 
         self._rows: list[_FormRow] = []
 
-        lay = QVBoxLayout(self)
+        self._lay = lay = QVBoxLayout(self)
         lay.setContentsMargins(1, 1, 1, 1)
         lay.setSpacing(0)
 
     def add(self, row: _FormRow) -> None:
         self._rows.append(row)
-        self.layout().addWidget(row)
+        self._lay.addWidget(row)
         self.watch(row)
         fit_fields(self)
 
@@ -370,7 +372,7 @@ class _Section(_Shown):
         self.fills = False
         self.header: QLabel | None = None
 
-        lay = QVBoxLayout(self)
+        self._lay = lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(SECTION_SPACING)
 
@@ -382,7 +384,7 @@ class _Section(_Shown):
             lay.addWidget(self.header)
 
     def add(self, widget: QWidget, *, fills: bool = False) -> None:
-        self.layout().addWidget(widget, 1 if fills else 0)
+        self._lay.addWidget(widget, 1 if fills else 0)
         self.fills = self.fills or fills
         self.watch(widget)
 
@@ -397,7 +399,7 @@ class _Searched:
     names: list[str] = field(default_factory=list)
     # the options of its drop-downs, which aren't in sight but the one picked
     options: list[str] = field(default_factory=list)
-    drop_downs: list[QWidget] = field(default_factory=list)
+    drop_downs: list[QComboBox] = field(default_factory=list)
     tooltips: list[str] = field(default_factory=list)
     # what the dialog put in it, read as it is when searched
     slots: list[QWidget] = field(default_factory=list)
@@ -517,7 +519,7 @@ class SettingsForm(QWidget):
         self._before_search: tuple[int, QWidget | None] | None = None
         self._scroll_back: int | QWidget | None = None
 
-        root = QVBoxLayout(self)
+        self._root = root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(SECTIONS_SPACING)
 
@@ -568,7 +570,7 @@ class SettingsForm(QWidget):
         if self._section is None:
             return
 
-        self.layout().addWidget(self._section, 1 if self._section.fills else 0)
+        self._root.addWidget(self._section, 1 if self._section.fills else 0)
         self._section.follow()
         if self._section.title:
             self._titled.append((self._section.title, self._section))
@@ -689,7 +691,8 @@ class SettingsForm(QWidget):
         is_first: bool,
         before: Iterable[QWidget] = (),
     ) -> Editor:
-        spec = entry if isinstance(entry, SettingField) else FIELDS[entry]
+        # anything else a row has is a setting, by its key
+        spec = entry if isinstance(entry, SettingField) else FIELDS[cast("str", entry)]
         key = spec.settings_key
 
         editor = make_editor(spec)
@@ -732,7 +735,7 @@ class SettingsForm(QWidget):
             if self._reset_to is not None:
                 # no reset of its own, but its room, to end where the field does
                 self._add_reset(line, self._make_reset())
-            row.layout().addWidget(holder)
+            row.lines.addWidget(holder)
             lines.append(holder)
 
         if lines:
@@ -1084,7 +1087,7 @@ class SettingsForm(QWidget):
 
     # searching
 
-    def find(self, query: Query, page_title: str = "") -> list[Found]:
+    def find_rows(self, query: Query, page_title: str = "") -> list[Found]:
         """The rows the words are in, in order: in a row's names, its
         section's heading or the page's title, or in what can be picked in
         it; in its tooltips, failing that; or found by a list or a table in
@@ -1187,9 +1190,11 @@ class SettingsForm(QWidget):
 
             if searched.fill is not None:
                 is_by_content = row_found is not None and row_found.by_content
-                searched.fill.show_found(query.text if is_by_content else None)
+                searched.fill.show_found(
+                    query.text if query is not None and is_by_content else None
+                )
 
-            if row_found is not None:
+            if query is not None and row_found is not None:
                 self._mark(query, searched)
 
         for note in self._notes:
@@ -1247,8 +1252,8 @@ class SettingsForm(QWidget):
         self._settle()
         if isinstance(to, QWidget):
             self._into_view(to)
-        else:
-            self._scroll_area().verticalScrollBar().setValue(to)
+        elif (scroll := self._scroll_area()) is not None:
+            scroll.verticalScrollBar().setValue(to)
 
     def _belonged_to(self, rows: Collection[_FormRow]) -> set[_FormRow]:
         """The rows of the settings these rows' settings belong to, and theirs."""
@@ -1396,14 +1401,19 @@ class SettingsForm(QWidget):
     def is_default(self, key: str) -> bool:
         """Has the stored value a reset would give, before presentation loss."""
 
-        default = self._reset_to(key)
+        default = self._default_of(key)
         return self._value_for_save(key, default) == default
+
+    def _default_of(self, key: str) -> Any:
+        """What a reset gives."""
+
+        return there(self._reset_to, "The settings have no defaults")(key)
 
     def _value_for_save(self, key: str, default: object = _NOT_LOOKED_UP) -> Any:
         # what a reset gives, if already looked up: a lookup can be a read
         # of the stored settings
         if default is _NOT_LOOKED_UP:
-            default = self._reset_to(key)
+            default = self._default_of(key)
 
         editor = self._editors[key]
         if editor.means_default():
@@ -1478,7 +1488,7 @@ class SettingsForm(QWidget):
                 and not draft.is_reset
             ):
                 continue
-            default = self._reset_to(key)
+            default = self._default_of(key)
             result[key] = draft.result(
                 self._value_for_save(key, default), default, self._mode
             )

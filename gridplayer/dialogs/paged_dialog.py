@@ -590,7 +590,7 @@ class PagedDialog(QDialog):
             return
 
         found = {
-            page_id: form.find(query, self._title_of(page_id))
+            page_id: form.find_rows(query, self._title_of(page_id))
             for page_id, form in self.forms.items()
         }
 

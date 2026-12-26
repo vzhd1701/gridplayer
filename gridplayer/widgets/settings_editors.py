@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from PyQt6.QtCore import QObject, pyqtBoundSignal, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPixmap
@@ -114,8 +114,9 @@ class Editor:
 
     def __init__(self, spec: SettingField) -> None:
         self.spec = spec
-        self.tooltip: str | None = (
-            spec.tooltip() if callable(spec.tooltip) else spec.tooltip
+        tooltip = spec.tooltip
+        self.tooltip = (
+            tooltip if tooltip is None or isinstance(tooltip, str) else tooltip()
         )
         self.widget = self._make_widget()
         self.widget.setObjectName(spec.settings_key)
@@ -195,7 +196,7 @@ class Editor:
         return []
 
     @property
-    def drop_down(self) -> QWidget | None:
+    def drop_down(self) -> QComboBox | None:
         """What hides its options but the one picked, for one that does."""
 
         return None
@@ -255,7 +256,7 @@ class _ComboEditor(Editor):
         widget.setMinimumWidth(COMBO_MIN_WIDTH)
         _fill_combo(widget, choices)
         cap_popup_height(widget, len(choices))
-        if reasons is not None:
+        if reasons is not None and isinstance(widget, ReasonComboBox):
             widget.set_unavailable(reasons())
         return widget
 
@@ -277,9 +278,9 @@ class _ComboEditor(Editor):
         return [self.widget.itemText(at) for at in range(self.widget.count())]
 
     @property
-    def drop_down(self) -> QWidget | None:
+    def drop_down(self) -> QComboBox | None:
         # buttons show them all
-        return None if self.spec.buttons else self.widget
+        return self.widget if isinstance(self.widget, QComboBox) else None
 
 
 class _Changed(QObject):
@@ -291,7 +292,8 @@ class _VideoDriverEditor(_ComboEditor):
     decoder can't choose shows greyed out, and the choice comes back after.
     MPV, which never has more than the one, doesn't show it at all."""
 
-    spec: VideoDriverField
+    # only the base writes it
+    spec: VideoDriverField  # ty: ignore[incompatible-mutable-override]
 
     def __init__(self, spec: VideoDriverField) -> None:
         self._wants_single = False
@@ -459,7 +461,8 @@ class _TextEditor(Editor):
 
 
 class _PathEditor(_TextEditor):
-    spec: PathField
+    # only the base writes it
+    spec: PathField  # ty: ignore[incompatible-mutable-override]
 
     def __init__(self, spec: PathField) -> None:
         super().__init__(spec)
@@ -513,9 +516,10 @@ class _TextListEditor(Editor):
 
 class _SpinEditor(Editor):
     spec: SpinField | FloatSpinField
-    widget: QSpinBox | QDoubleSpinBox
+    # a QSpinBox answers the same, in whole numbers, as a SpinField's are
+    widget: QDoubleSpinBox
 
-    _spin_box = QSpinBox
+    _spin_box: type[QSpinBox | QDoubleSpinBox] = QSpinBox
     _number = int
 
     def __init__(self, spec: SpinField | FloatSpinField) -> None:
@@ -525,8 +529,8 @@ class _SpinEditor(Editor):
         if self.suffix is not None:
             set_secondary(self.suffix)
 
-    def _make_widget(self) -> QSpinBox | QDoubleSpinBox:
-        widget = self._spin_box()
+    def _make_widget(self) -> QDoubleSpinBox:
+        widget = cast("QDoubleSpinBox", self._spin_box())
         widget.setMinimumWidth(SPIN_MIN_WIDTH)
         widget.setRange(self.spec.minimum, self.spec.maximum)
         widget.setSingleStep(self.spec.step)
@@ -563,7 +567,8 @@ class _SpinEditor(Editor):
 
 
 class _FloatSpinEditor(_SpinEditor):
-    spec: FloatSpinField
+    # only the base writes it
+    spec: FloatSpinField  # ty: ignore[incompatible-mutable-override]
     _spin_box = QDoubleSpinBox
     _number = float
 

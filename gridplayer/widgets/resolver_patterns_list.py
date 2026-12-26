@@ -1,10 +1,17 @@
 import contextlib
 from collections.abc import Callable, Generator
 from html import escape
-from typing import Any
+from typing import Any, NamedTuple, cast
 
 from PyQt6 import QtWidgets
-from PyQt6.QtCore import QModelIndex, QPoint, QSignalBlocker, Qt, pyqtSignal
+from PyQt6.QtCore import (
+    QAbstractItemModel,
+    QModelIndex,
+    QPoint,
+    QSignalBlocker,
+    Qt,
+    pyqtSignal,
+)
 from PyQt6.QtGui import QDropEvent, QIcon, QPainter
 
 from gridplayer.models.resolver_patterns import (
@@ -13,6 +20,7 @@ from gridplayer.models.resolver_patterns import (
     ResolverPatternType,
 )
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.utils.url_resolve import resolvers
 from gridplayer.widgets.combo_box import combo_index
 from gridplayer.widgets.messagebox import QCustomMessageBox
@@ -146,6 +154,13 @@ class RowDropIndicatorStyle(QtWidgets.QProxyStyle):
         super().drawPrimitive(element, option, painter, widget)
 
 
+class _Cell(NamedTuple):
+    """What is in a cell of a row being moved."""
+
+    item: QtWidgets.QTableWidgetItem
+    widget: QtWidgets.QWidget | None
+
+
 class TableWidgetDragRows(QtWidgets.QTableWidget):
     is_something_selected = pyqtSignal(bool)
     # a row added, removed, moved or edited, once that is done
@@ -160,11 +175,18 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
 
         self.itemSelectionChanged.connect(self._on_selection_changed)
 
-        model = self.model()
+        model = self._rows_model
         model.rowsInserted.connect(self.note_edit)
         model.rowsRemoved.connect(self.note_edit)
         model.rowsMoved.connect(self.note_edit)
         self.itemChanged.connect(self.note_edit)
+
+    @property
+    def _rows_model(self) -> QAbstractItemModel:
+        return there(self.model(), "The table has no model")
+
+    def cell(self, row_idx: int, column_idx: int) -> QtWidgets.QTableWidgetItem:
+        return there(self.item(row_idx, column_idx), "The row has no such cell")
 
     def ui_init(self) -> None:
         # parented, so it is not freed before the list (see KeymapTreeView)
@@ -275,27 +297,28 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
 
             self._set_current_rows(rows_to_move)
 
-    def _take_selected_rows(self) -> list[list[dict[str, Any]]]:
+    def _take_selected_rows(self) -> list[list[_Cell]]:
         return [
             [
-                {
-                    "item": self.takeItem(row_index, column_index),
-                    "widget": self.cellWidget(row_index, column_index),
-                }
+                _Cell(
+                    there(
+                        self.takeItem(row_index, column_index),
+                        "The row has no such cell",
+                    ),
+                    self.cellWidget(row_index, column_index),
+                )
                 for column_index in range(self.columnCount())
             ]
             for row_index in self.selected_row_ids
         ]
 
-    def _insert_rows_after(
-        self, rows: list[list[dict[str, Any]]], dst_row_idx: int
-    ) -> None:
+    def _insert_rows_after(self, rows: list[list[_Cell]], dst_row_idx: int) -> None:
         for row_idx, row in enumerate(rows, dst_row_idx):
             self.insertRow(row_idx)
             for column_idx, column in enumerate(row):
-                self.setItem(row_idx, column_idx, column["item"])
-                if column["widget"]:
-                    self.setCellWidget(row_idx, column_idx, column["widget"])
+                self.setItem(row_idx, column_idx, column.item)
+                if column.widget:
+                    self.setCellWidget(row_idx, column_idx, column.widget)
 
     def _remove_empty_rows(self) -> None:
         empty_rows = [
@@ -304,13 +327,13 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
         for row_idx in reversed(empty_rows):
             self.removeRow(row_idx)
 
-    def _set_current_rows(self, rows: list[list[dict[str, Any]]]) -> None:
+    def _set_current_rows(self, rows: list[list[_Cell]]) -> None:
         for row_idx, row in enumerate(rows):
             if row_idx == 0:
-                self.setCurrentItem(row[0]["item"])
+                self.setCurrentItem(row[0].item)
 
             for col in row:
-                col["item"].setSelected(True)
+                col.item.setSelected(True)
 
     def _drop_on(self, event: QDropEvent) -> int:
         index = self.indexAt(event.position().toPoint())
@@ -332,7 +355,7 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
 
         return (
             rect.contains(pos, True)
-            and not (self.model().flags(index) & Qt.ItemFlag.ItemIsDropEnabled)
+            and not (self._rows_model.flags(index) & Qt.ItemFlag.ItemIsDropEnabled)
             and pos.y() >= rect.center().y()
         )
 
@@ -440,7 +463,7 @@ class ResolverPatternsList(QtWidgets.QWidget):
         # an icon set is an edit of the row, told back here again
         with QSignalBlocker(self.table):
             for row_idx, row in enumerate(self.rows_data()):
-                item = self.table.item(row_idx, 0)
+                item = self.table.cell(row_idx, 0)
                 if row.error is None:
                     item.setIcon(QIcon())
                     item.setToolTip("")
@@ -474,13 +497,17 @@ class ResolverPatternsList(QtWidgets.QWidget):
             None,
         )
 
+    def _combo(self, row_idx: int, col_idx: int) -> QtWidgets.QComboBox:
+        # what _init_row puts in all columns but the first
+        return cast("QtWidgets.QComboBox", self.table.cellWidget(row_idx, col_idx))
+
     def rows_data(self) -> ResolverPatterns:
         return ResolverPatterns(
             [
                 ResolverPattern(
-                    pattern=self.table.item(row_idx, 0).text(),
-                    pattern_type=self.table.cellWidget(row_idx, 1).currentData(),
-                    resolver=self.table.cellWidget(row_idx, 2).currentData(),
+                    pattern=self.table.cell(row_idx, 0).text(),
+                    pattern_type=self._combo(row_idx, 1).currentData(),
+                    resolver=self._combo(row_idx, 2).currentData(),
                 )
                 for row_idx in range(self.table.rowCount())
             ]
@@ -542,9 +569,9 @@ class ResolverPatternsList(QtWidgets.QWidget):
             self.table.setCellWidget(row_idx, col_idx, combo)
 
     def _set_row_data(self, row_idx: int, row_data: ResolverPattern) -> None:
-        self.table.item(row_idx, 0).setText(row_data.pattern)
+        self.table.cell(row_idx, 0).setText(row_data.pattern)
         for col_idx, value in ((1, row_data.pattern_type), (2, row_data.resolver)):
-            combo = self.table.cellWidget(row_idx, col_idx)
+            combo = self._combo(row_idx, col_idx)
             combo.setCurrentIndex(combo_index(combo, value))
 
     def _create_button(
