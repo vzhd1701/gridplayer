@@ -1,20 +1,22 @@
 """What the overlay says of the place on the seek bar under the mouse: its time,
 and the chapter, segments and bookmarks there."""
 
-from typing import NamedTuple
+from collections.abc import Sequence
+from typing import Any, NamedTuple
 
-from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
+from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import (
     QColor,
     QFont,
     QFontMetrics,
     QPainter,
     QPainterPath,
+    QPaintEvent,
     QPen,
     QPolygonF,
 )
 
-from gridplayer.models.seek_mark import chapter_at, segments_at
+from gridplayer.models.seek_mark import SeekMark, chapter_at, segments_at
 from gridplayer.utils.bookmarks import bookmark_on
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import ms_time_txt
@@ -118,11 +120,11 @@ def _swatch_width(line: _UnderLine) -> int:
 
 
 class OverlayShortLabelFloating(OverlayShortLabel):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
-        self.length = None
-        self.marks = ()
+        self.length: int | None = None
+        self.marks: tuple[SeekMark, ...] = ()
 
         # the bookmarks of the marker under the mouse, named below the time a
         # row each; none for none
@@ -133,22 +135,22 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
         # the marker under the mouse: where, its bookmarks, and how wide the
         # bar is; None while it is over none
-        self._marker = None
+        self._marker: tuple[QPoint, Sequence[SeekMark], int] | None = None
 
         # which of its bookmarks the video is on, where it stands for several
-        self._bookmark_on = None
+        self._bookmark_on: int | None = None
 
         # the segments under the mouse, named on a line of their own below
         # that: their names and the colour of the first; None for none
         self.segment_line: tuple[str, QColor] | None = None
 
         # where the pointer sits along the label, None for the middle
-        self._pointer_x = None
+        self._pointer_x: int | None = None
 
         # over a bookmark's marker, whose place the pointer takes
         self._is_on_marker = False
 
-    def on_mouse_over(self, pos, progress_pos, bar_width):
+    def on_mouse_over(self, pos: QPoint, progress_pos: float, bar_width: int) -> None:
         """The mouse over the bar: the time there, and what it is in.
 
         Bookmarks are named over their markers only, where a click goes to
@@ -164,7 +166,9 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
         self._show_at(pos, int(self.length * progress_pos), bar_width, ())
 
-    def on_marker_over(self, pos, bookmarks, bar_width):
+    def on_marker_over(
+        self, pos: QPoint, bookmarks: Sequence[SeekMark], bar_width: int
+    ) -> None:
         """The mouse over a bookmark's marker: where it is, and every bookmark
         it stands for, with the marker for the label's pointer.
 
@@ -183,7 +187,7 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
         self._show_marker()
 
-    def on_position(self, position):
+    def on_position(self, position: int) -> None:
         """The video somewhere else: over a marker standing for several,
         the one it is on may be another."""
 
@@ -203,7 +207,7 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
         return bookmark_on(bookmarks, self.position)
 
-    def _show_marker(self):
+    def _show_marker(self) -> None:
         pos, bookmarks, bar_width = self._marker
 
         self._bookmark_on = self._on_marker_bookmark()
@@ -211,7 +215,9 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
         self._show_at(pos, told.time_ms, bar_width, bookmarks)
 
-    def _show_at(self, pos, time_ms, bar_width, bookmarks):
+    def _show_at(
+        self, pos: QPoint, time_ms: int, bar_width: int, bookmarks: Sequence[SeekMark]
+    ) -> None:
         self.text = self._hover_text(time_ms)
 
         rows = BOOKMARK_ROWS_MAX
@@ -251,7 +257,9 @@ class OverlayShortLabelFloating(OverlayShortLabel):
         self.show()
         self.update()
 
-    def _bookmark_rows(self, bookmarks, most: int) -> tuple[_UnderLine, ...]:
+    def _bookmark_rows(
+        self, bookmarks: Sequence[SeekMark], most: int
+    ) -> tuple[_UnderLine, ...]:
         """The bookmarks of the marker under the mouse, in at most this many
         rows; none where even one has no room.
 
@@ -359,7 +367,9 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
         return f"{prefix}{name}"
 
-    def _hover_segment_line(self, time_ms: int, near_ms: float):
+    def _hover_segment_line(
+        self, time_ms: int, near_ms: float
+    ) -> tuple[str, QColor] | None:
         """The segments under the mouse, for the line below the time."""
 
         segments = segments_at(self.marks, time_ms, near_ms)
@@ -406,13 +416,13 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
         return lines
 
-    def on_mouse_left(self):
+    def on_mouse_left(self) -> None:
         self._marker = None
         self._bookmark_on = None
 
         self.hide()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
 
         if not self._is_visuals_updated:
@@ -494,7 +504,9 @@ class OverlayShortLabelFloating(OverlayShortLabel):
             ]
         )
 
-    def draw_lines(self, painter, text_box, under_lines: list[_UnderLine]):
+    def draw_lines(
+        self, painter: QPainter, text_box: QRect, under_lines: list[_UnderLine]
+    ) -> None:
         """The time, over what is under the mouse, each by its colour."""
 
         metrics = QFontMetrics(self.font())
@@ -572,7 +584,9 @@ class OverlayShortLabelFloating(OverlayShortLabel):
                 )
                 painter.restore()
 
-    def _draw_row_marker(self, painter, left, top, line_height, color: QColor):
+    def _draw_row_marker(
+        self, painter: QPainter, left: int, top: int, line_height: int, color: QColor
+    ) -> None:
         """A bookmark's marker in front of its name, as the bar draws it,
         its rim on the pixel grid."""
 
@@ -590,7 +604,9 @@ class OverlayShortLabelFloating(OverlayShortLabel):
         painter.restore()
 
     @staticmethod
-    def _draw_square_swatch(painter, left, top, line_height, color):
+    def _draw_square_swatch(
+        painter: QPainter, left: int, top: int, line_height: int, color: QColor
+    ) -> None:
         swatch = QRect(
             left,
             top + (line_height - SEGMENT_SWATCH_PX) // 2,
@@ -603,7 +619,7 @@ class OverlayShortLabelFloating(OverlayShortLabel):
         # rimmed in the colour of the text, or yellow on white is nowhere
         painter.drawRect(swatch.adjusted(0, 0, -1, -1))
 
-    def draw_pointer(self, painter):
+    def draw_pointer(self, painter: QPainter) -> None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
         pointer = self._pointer()
@@ -622,7 +638,7 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
         # else filled along with the box, see paintEvent
 
-    def update_visuals(self):
+    def update_visuals(self) -> None:
         padding = 10
 
         metrics = QFontMetrics(self.font())

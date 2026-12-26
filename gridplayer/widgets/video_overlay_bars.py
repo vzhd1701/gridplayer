@@ -2,19 +2,28 @@
 the lines along the edge of a small cell."""
 
 import math
+from collections.abc import Iterable
+from typing import Any
 
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import (
     QColor,
+    QContextMenuEvent,
     QCursor,
+    QEnterEvent,
     QGuiApplication,
+    QHideEvent,
+    QMouseEvent,
+    QMoveEvent,
     QPainter,
     QPainterPath,
+    QPaintEvent,
     QPolygonF,
+    QResizeEvent,
 )
 from PyQt6.QtWidgets import QSizePolicy
 
-from gridplayer.models.seek_mark import SeekMarkKind, chapter_at
+from gridplayer.models.seek_mark import SeekMark, SeekMarkKind, chapter_at
 from gridplayer.params.static import OVERLAY_ACTIVITY_EVENT
 from gridplayer.widgets.bookmark_markers import (
     BOOKMARK_MARKER,
@@ -80,7 +89,7 @@ def chapter_notch_half_width(bar_width: int) -> int:
 
 class OverlayBar(OverlayWidget):
     @property
-    def color_progress(self):
+    def color_progress(self) -> QColor:
         is_color_reddish = 0 <= self.color.hue() <= 50 or 310 <= self.color.hue() <= 360
 
         if is_color_reddish:
@@ -89,18 +98,20 @@ class OverlayBar(OverlayWidget):
         return QColor(BAR_PROGRESS_COLOR)
 
     @property
-    def color_select(self):
+    def color_select(self) -> QColor:
         """What has been played, while the mouse is over the bar."""
 
         return QColor(BAR_SELECT_COLOR)
 
     @property
-    def color_ahead(self):
+    def color_ahead(self) -> QColor:
         """What is ahead, up to the mouse, while it is over the bar."""
 
         return mixed_color(self.color_select, self.color, BAR_AHEAD_FADE)
 
-    def paint_bar(self, painter: QPainter, parts):
+    def paint_bar(
+        self, painter: QPainter, parts: Iterable[tuple[QRect, QColor]]
+    ) -> None:
         """Its box, filled part by part: (rect, colour) each, side by side,
         and the rest of it in its own fill.
 
@@ -142,33 +153,33 @@ class OverlayProgressBar(OverlayBar):
     # not: the bookmarks' markers above it follow it
     placed = pyqtSignal()
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.setMinimumWidth(self.minimumHeight())
         self.setMouseTracking(True)
 
-        self._position = 0
-        self._loop_start = 0
-        self._loop_end = 100
-        self._marks = ()
-        self.progress_select_x = None
+        self._position: float = 0
+        self._loop_start: float = 0
+        self._loop_end: float = 100
+        self._marks: tuple[SeekMark, ...] = ()
+        self.progress_select_x: int | None = None
 
         # the video's length in ms, which the marks are placed against;
         # kept up to date along with the position, and repainted with it
         self.length = 0
 
-    def moveEvent(self, event):
+    def moveEvent(self, event: QMoveEvent) -> None:
         super().moveEvent(event)
 
         self.placed.emit()
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
 
         self.placed.emit()
 
-    def setVisible(self, visible):
+    def setVisible(self, visible: bool) -> None:
         # shown again at every tick of the position, which is no news
         was_hidden = self.isHidden()
 
@@ -177,14 +188,14 @@ class OverlayProgressBar(OverlayBar):
         if self.isHidden() != was_hidden:
             self.placed.emit()
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event: QEvent) -> None:
         self.update()
 
         self.mouse_left.emit()
 
         event.ignore()
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         self.progress_select_x = self._get_x_within_bounds(event.pos().x())
 
         self.update()
@@ -203,7 +214,7 @@ class OverlayProgressBar(OverlayBar):
         else:
             event.ignore()
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         """Consume mouse release to avoid pausing from parent event"""
 
         if event.button() == Qt.MouseButton.LeftButton:
@@ -211,19 +222,19 @@ class OverlayProgressBar(OverlayBar):
         else:
             event.ignore()
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self._update_position(event.pos().x())
 
         event.ignore()
 
-    def mouseDoubleClickEvent(self, event):
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         """Consume to avoid parent event"""
         self.mousePressEvent(event)
 
         event.accept()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
 
         is_hovered = self.progress_select_x is not None and self.underMouse()
@@ -245,7 +256,7 @@ class OverlayProgressBar(OverlayBar):
         if self.loop_end < 100:
             self.draw_loop_mark(painter, self.rect(), self.loop_end)
 
-    def _filled_parts(self, is_hovered):
+    def _filled_parts(self, is_hovered: bool) -> list[tuple[QRect, QColor]]:
         """What is played from the left, and under the mouse up to it."""
 
         height = self.height()
@@ -267,7 +278,9 @@ class OverlayProgressBar(OverlayBar):
             (QRect(played, 0, mouse - played, height), self.color_ahead),
         ]
 
-    def draw_loop_mark(self, painter, rect, loop_mark_percent):
+    def draw_loop_mark(
+        self, painter: QPainter, rect: QRect, loop_mark_percent: float
+    ) -> None:
         cur_start_loop_rect = rect.translated(0, 0)
         cur_start_loop = math.ceil(rect.width() * loop_mark_percent)
 
@@ -276,7 +289,7 @@ class OverlayProgressBar(OverlayBar):
 
         painter.fillRect(cur_start_loop_rect, Qt.GlobalColor.green)
 
-    def draw_hovered_chapter(self, painter):
+    def draw_hovered_chapter(self, painter: QPainter) -> None:
         """Set the chapter under the mouse apart from the rest of the bar."""
 
         if not self.length:
@@ -299,7 +312,7 @@ class OverlayProgressBar(OverlayBar):
 
         painter.fillRect(QRect(left, 0, right - left, self.height()), highlight)
 
-    def draw_segments(self, painter):
+    def draw_segments(self, painter: QPainter) -> None:
         """Colour the segments in, and put a diamond on each highlight."""
 
         if not self.length:
@@ -355,7 +368,7 @@ class OverlayProgressBar(OverlayBar):
 
         painter.restore()
 
-    def draw_chapter_notches(self, painter):
+    def draw_chapter_notches(self, painter: QPainter) -> None:
         if not self.length:
             return
 
@@ -388,7 +401,7 @@ class OverlayProgressBar(OverlayBar):
 
         painter.restore()
 
-    def _draw_chapter_notch(self, painter, x, half_width):
+    def _draw_chapter_notch(self, painter: QPainter, x: int, half_width: int) -> None:
         depth = CHAPTER_NOTCH_DEPTH
         bottom = self.height()
 
@@ -410,51 +423,51 @@ class OverlayProgressBar(OverlayBar):
                 )
             )
 
-    def _x_at(self, time_ms) -> int:
+    def _x_at(self, time_ms: int) -> int:
         return math.ceil(self.width() * time_ms / self.length)
 
     @property
-    def position(self):
+    def position(self) -> float:
         return self._position
 
     @position.setter
-    def position(self, position):
+    def position(self, position: float) -> None:
         self._position = position
         self.update()
 
     @property
-    def marks(self):
+    def marks(self) -> tuple[SeekMark, ...]:
         return self._marks
 
     @marks.setter
-    def marks(self, marks):
+    def marks(self, marks: Iterable[SeekMark]) -> None:
         self._marks = tuple(marks)
         self.update()
 
     @property
-    def loop_start(self):
+    def loop_start(self) -> float:
         return self._loop_start
 
     @loop_start.setter
-    def loop_start(self, loop_start):
+    def loop_start(self, loop_start: float) -> None:
         self._loop_start = loop_start
         self.update()
 
     @property
-    def loop_end(self):
+    def loop_end(self) -> float:
         return self._loop_end
 
     @loop_end.setter
-    def loop_end(self, loop_end):
+    def loop_end(self, loop_end: float) -> None:
         self._loop_end = loop_end
         self.update()
 
-    def _update_position(self, x):
+    def _update_position(self, x: int) -> None:
         self.progress_select_x = x
         new_position = self.progress_select_x / self.width()
         self.position_changed.emit(new_position)
 
-    def _get_x_within_bounds(self, x):
+    def _get_x_within_bounds(self, x: int) -> int:
         if x < 0:
             return 0
         elif x > self.width():
@@ -489,17 +502,17 @@ class OverlayBookmarkMarkers(OverlayWidget):
     # the markers are rimmed, and the strip itself is no box
     casts_shadow = False
 
-    def __init__(self, bar: OverlayProgressBar, **kwargs):
+    def __init__(self, bar: OverlayProgressBar, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._bar = bar
 
-        self._bookmarks = ()
+        self._bookmarks: tuple[SeekMark, ...] = ()
         self._length = 0
 
         # (where along the bar, the bookmarks it stands for)
-        self._markers = []
-        self._hovered = None
+        self._markers: list[tuple[int, list[SeekMark]]] = []
+        self._hovered: int | None = None
 
         # a click taken on a marker, whose release is taken with it
         self._is_pressed = False
@@ -511,17 +524,17 @@ class OverlayBookmarkMarkers(OverlayWidget):
         bar.placed.connect(self._follow_bar)
 
     @property
-    def markers(self) -> list[tuple[int, list]]:
+    def markers(self) -> list[tuple[int, list[SeekMark]]]:
         return self._markers
 
-    def set_marks(self, marks):
+    def set_marks(self, marks: Iterable[SeekMark]) -> None:
         self._bookmarks = tuple(
             mark for mark in marks if mark.kind == SeekMarkKind.BOOKMARK
         )
 
         self._follow_bar()
 
-    def set_length(self, length):
+    def set_length(self, length: int) -> None:
         if length == self._length:
             return
 
@@ -529,7 +542,7 @@ class OverlayBookmarkMarkers(OverlayWidget):
 
         self._follow_bar()
 
-    def _follow_bar(self):
+    def _follow_bar(self) -> None:
         bar = self._bar
 
         self.setGeometry(bar.x(), bar.y() - self.height(), bar.width(), self.height())
@@ -541,7 +554,7 @@ class OverlayBookmarkMarkers(OverlayWidget):
         if self.isHidden() != was_hidden:
             self.shown_changed.emit()
 
-    def _update_markers(self):
+    def _update_markers(self) -> None:
         markers = bookmark_markers(self._bookmarks, self._length, self.width())
 
         if markers == self._markers:
@@ -567,7 +580,7 @@ class OverlayBookmarkMarkers(OverlayWidget):
 
         return self._marker_at(x) is not None
 
-    def _marker_at(self, x: int) -> tuple[int, list] | None:
+    def _marker_at(self, x: int) -> tuple[int, list[SeekMark]] | None:
         index = marker_under(self._markers, x)
 
         if index is None:
@@ -575,19 +588,19 @@ class OverlayBookmarkMarkers(OverlayWidget):
 
         return self._markers[index]
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         self._set_hovered(marker_under(self._markers, event.pos().x()))
 
         # the cell sees it all the same, which keeps the overlay up
         event.ignore()
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event: QEvent) -> None:
         self._set_hovered(None)
 
-    def hideEvent(self, event):
+    def hideEvent(self, event: QHideEvent) -> None:
         self._set_hovered(None)
 
-    def _set_hovered(self, index):
+    def _set_hovered(self, index: int | None) -> None:
         if index == self._hovered:
             return
 
@@ -607,7 +620,7 @@ class OverlayBookmarkMarkers(OverlayWidget):
     # A click on a marker is taken, the whole of it, or the video behind
     # would take it for its own; one beside the markers is left to the video.
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         marker = self._marker_at(event.pos().x())
 
         self._is_pressed = marker is not None
@@ -622,15 +635,15 @@ class OverlayBookmarkMarkers(OverlayWidget):
 
         event.accept()
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         event.setAccepted(self._is_pressed)
 
         self._is_pressed = False
 
-    def mouseDoubleClickEvent(self, event):
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         event.setAccepted(self._marker_at(event.pos().x()) is not None)
 
-    def contextMenuEvent(self, event):
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
         marker = self._marker_at(event.pos().x())
 
         if marker is None:
@@ -645,10 +658,10 @@ class OverlayBookmarkMarkers(OverlayWidget):
 
         event.accept()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         self._paint_markers(QPainter(self))
 
-    def _paint_markers(self, painter):
+    def _paint_markers(self, painter: QPainter) -> None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
         for index, (x, bookmarks) in enumerate(self._markers):
@@ -656,7 +669,9 @@ class OverlayBookmarkMarkers(OverlayWidget):
             if index != self._hovered:
                 self._draw_marker(painter, x, BOOKMARK_MARKER, bookmarks)
 
-    def _draw_marker(self, painter, x, size: MarkerSize, bookmarks):
+    def _draw_marker(
+        self, painter: QPainter, x: int, size: MarkerSize, bookmarks: Iterable[SeekMark]
+    ) -> None:
         # its point on the strip's last row, just above the bar, and its rim
         # a hairline on the pixel grid whatever the screen's scale
         top = self.height() - size.height - 0.5
@@ -676,7 +691,7 @@ class OverlayVolumeBar(OverlayBar):
     # the volume picked, 1.0 for 100%
     position_changed = pyqtSignal(float)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.setMinimumWidth(self.minimumHeight())
@@ -686,17 +701,17 @@ class OverlayVolumeBar(OverlayBar):
 
         self.setMouseTracking(True)
 
-        self._position = 0
+        self._position: float = 0
         # the most it may be set to, 1.0 for 100%
         self._maximum = 1.0
-        self.progress_select_y = None
+        self.progress_select_y: int | None = None
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event: QEvent) -> None:
         self.update()
 
         event.ignore()
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         self.progress_select_y = self._get_y_within_bounds(event.pos().y())
 
         self.update()
@@ -710,23 +725,23 @@ class OverlayVolumeBar(OverlayBar):
         else:
             event.ignore()
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         event.accept()
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self._update_position(event.pos().y())
             event.accept()
         else:
             event.ignore()
 
-    def mouseDoubleClickEvent(self, event):
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         """Consume to avoid parent event"""
         self.mousePressEvent(event)
 
         event.accept()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
 
         is_hovered = self.progress_select_y is not None and self.underMouse()
@@ -738,7 +753,7 @@ class OverlayVolumeBar(OverlayBar):
             painter.fillRect(QRect(0, full, self.width(), 1), self.color_full_mark)
 
     @property
-    def color_full_mark(self):
+    def color_full_mark(self) -> QColor:
         """The line at 100%, across whatever is under it."""
 
         return mixed_color(
@@ -753,7 +768,9 @@ class OverlayVolumeBar(OverlayBar):
 
         return self.height() - round(self.height() / self._maximum)
 
-    def _past_full(self, parts):
+    def _past_full(
+        self, parts: list[tuple[QRect, QColor]]
+    ) -> list[tuple[QRect, QColor]]:
         """The parts above 100% lighter: each cut in two there."""
 
         full = self._full_y()
@@ -777,7 +794,7 @@ class OverlayVolumeBar(OverlayBar):
             )
         ]
 
-    def _filled_parts(self, is_hovered):
+    def _filled_parts(self, is_hovered: bool) -> list[tuple[QRect, QColor]]:
         """The volume from the bottom, and under the mouse up to it."""
 
         width = self.width()
@@ -801,19 +818,19 @@ class OverlayVolumeBar(OverlayBar):
         ]
 
     @property
-    def position(self):
+    def position(self) -> float:
         """How far up the bar the volume is, 0 to 1."""
 
         return self._position
 
-    def set_volume(self, volume: float, maximum: float):
+    def set_volume(self, volume: float, maximum: float) -> None:
         """The volume as it plays, never past its maximum."""
 
         self._maximum = maximum
         self._position = volume / maximum
         self.update()
 
-    def _update_position(self, y):
+    def _update_position(self, y: int) -> None:
         self.progress_select_y = y
         volume = (1.0 - self.progress_select_y / self.height()) * self._maximum
 
@@ -824,7 +841,7 @@ class OverlayVolumeBar(OverlayBar):
 
         self.position_changed.emit(volume)
 
-    def _get_y_within_bounds(self, y):
+    def _get_y_within_bounds(self, y: int) -> int:
         if y < 0:
             return 0
         elif y > self.height():
@@ -845,7 +862,7 @@ class OverlayTraceLine(OverlayBar):
 
     casts_shadow = False
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._fraction = 0.0
@@ -858,12 +875,12 @@ class OverlayTraceLine(OverlayBar):
     def fraction(self) -> float:
         return self._fraction
 
-    def set_inset(self, inset: int):
+    def set_inset(self, inset: int) -> None:
         if inset != self._inset:
             self._inset = inset
             self.update()
 
-    def set_fraction(self, fraction: float):
+    def set_fraction(self, fraction: float) -> None:
         # told the time several times a second: painted again only once it
         # reaches another pixel, a whole window of its own over a hardware
         # video being sent again each time
@@ -889,7 +906,7 @@ class OverlayTraceLine(OverlayBar):
             self.line_px,
         )
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         line = self._line_rect()
 
@@ -915,7 +932,7 @@ class OverlaySeekLine(OverlayTraceLine):
 
     position_changed = pyqtSignal(float)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
@@ -930,24 +947,24 @@ class OverlaySeekLine(OverlayTraceLine):
     def line_px(self) -> int:
         return SEEK_LINE_HOVER_PX if self._is_hovered else SEEK_LINE_PX
 
-    def enterEvent(self, event):
+    def enterEvent(self, event: QEnterEvent) -> None:
         super().enterEvent(event)
         self._is_hovered = True
         self.update()
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event: QEvent) -> None:
         super().leaveEvent(event)
         self._is_hovered = False
         self.update()
 
-    def _seek_to(self, x: float):
+    def _seek_to(self, x: float) -> None:
         inset = self._inset
         width = max(self.width() - 2 * inset, 1)
         fraction = min(max((x - inset) / width, 0.0), 1.0)
 
         self.position_changed.emit(fraction)
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self._seek_to(event.position().x())
 
@@ -955,7 +972,7 @@ class OverlaySeekLine(OverlayTraceLine):
         # release still come here
         event.ignore()
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if event.buttons() & Qt.MouseButton.LeftButton:
             self._seek_to(event.position().x())
             event.accept()
@@ -965,9 +982,9 @@ class OverlaySeekLine(OverlayTraceLine):
         else:
             event.ignore()
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         # not a click on the cell, which would pause it
         event.accept()
 
-    def mouseDoubleClickEvent(self, event):
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         event.accept()

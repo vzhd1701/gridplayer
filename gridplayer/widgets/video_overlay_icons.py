@@ -1,10 +1,16 @@
 import math
+from collections.abc import Callable
 
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen
 
+# a sign drawn in a box: where, with what, in which colour and on which
+DrawSign = Callable[[QRect, QPainter, QColor, QColor], None]
 
-def draw_volume_on(rect, painter, color_fg, color_bg):
+
+def draw_volume_on(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     draw_volume_off(rect, painter, color_fg, color_bg)
 
     painter.fillRect(
@@ -12,7 +18,9 @@ def draw_volume_on(rect, painter, color_fg, color_bg):
     )
 
 
-def draw_volume_off(rect, painter, color_fg, color_bg):
+def draw_volume_off(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
     path = QPainterPath()
@@ -31,7 +39,9 @@ def draw_volume_off(rect, painter, color_fg, color_bg):
     painter.fillPath(path, QBrush(color_fg))
 
 
-def draw_play(rect, painter, color_fg, color_bg):
+def draw_play(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
     path = QPainterPath()
@@ -45,7 +55,9 @@ def draw_play(rect, painter, color_fg, color_bg):
     painter.fillPath(path, QBrush(color_fg))
 
 
-def _draw_skip(rect, painter, color_fg, is_forward: bool):
+def _draw_skip(
+    rect: QRect, painter: QPainter, color_fg: QColor, is_forward: bool
+) -> None:
     """Play's triangle, smaller, against a bar: on to the next, or back to
     the one before, pointing the other way."""
 
@@ -74,20 +86,28 @@ def _draw_skip(rect, painter, color_fg, is_forward: bool):
     _fill(painter, color_fg, QRectF(bar_left, top, bar, box.height()))
 
 
-def draw_next(rect, painter, color_fg, color_bg):
+def draw_next(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     _draw_skip(rect, painter, color_fg, is_forward=True)
 
 
-def draw_previous(rect, painter, color_fg, color_bg):
+def draw_previous(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     _draw_skip(rect, painter, color_fg, is_forward=False)
 
 
-def draw_pause(rect, painter, color_fg, color_bg):
+def draw_pause(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     painter.fillRect(rect.x() + 5, rect.y() + 4, 5, rect.height() - 8, color_fg)
     painter.fillRect(rect.width() - 5 - 5, rect.y() + 4, 5, rect.height() - 8, color_fg)
 
 
-def draw_stop(rect, painter, color_fg, color_bg):
+def draw_stop(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     """A square as wide as play and pause are, as heavy as pause looks."""
 
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
@@ -100,7 +120,9 @@ def draw_stop(rect, painter, color_fg, color_bg):
     painter.drawRoundedRect(square, 1.5, 1.5)
 
 
-def draw_cross(rect, painter, color_fg, color_bg):
+def draw_cross(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     painter.setPen(QPen(color_fg, 4))
 
@@ -120,7 +142,9 @@ def draw_cross(rect, painter, color_fg, color_bg):
     )
 
 
-def _draw_arrows(rect, painter, color_fg, is_out):
+def _draw_arrows(
+    rect: QRect, painter: QPainter, color_fg: QColor, is_out: bool
+) -> None:
     """Two arrows along the diagonal: out to the corners, or in from them
     to the middle.
 
@@ -158,15 +182,21 @@ def _draw_arrows(rect, painter, color_fg, is_out):
         painter.drawPath(path)
 
 
-def draw_grow(rect, painter, color_fg, color_bg):
+def draw_grow(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     _draw_arrows(rect, painter, color_fg, is_out=True)
 
 
-def draw_shrink(rect, painter, color_fg, color_bg):
+def draw_shrink(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     _draw_arrows(rect, painter, color_fg, is_out=False)
 
 
-def draw_cell_size(rect, painter, color_fg, color_bg):
+def draw_cell_size(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     """A grid of two by two, its first cell filled: a cell's size picked.
     Its lines on whole pixels, to be sharp."""
 
@@ -190,11 +220,11 @@ def draw_cell_size(rect, painter, color_fg, color_bg):
     )
 
 
-def _icon_box(rect) -> QRectF:
+def _icon_box(rect: QRect) -> QRectF:
     return QRectF(QRect(rect).adjusted(6, 6, -6, -6))
 
 
-def _line_pen(color_fg) -> QPen:
+def _line_pen(color_fg: QColor) -> QPen:
     return QPen(
         color_fg,
         2,
@@ -204,7 +234,7 @@ def _line_pen(color_fg) -> QPen:
     )
 
 
-def _part(box: QRectF, left, top, right, bottom) -> QRectF:
+def _part(box: QRectF, left: float, top: float, right: float, bottom: float) -> QRectF:
     # a part of the box, its edges as shares of the box's width and height
     return QRectF(
         box.left() + left * box.width(),
@@ -214,7 +244,7 @@ def _part(box: QRectF, left, top, right, bottom) -> QRectF:
     )
 
 
-def _draw_corners(painter, color_fg, box: QRectF, arm: float):
+def _draw_corners(painter: QPainter, color_fg: QColor, box: QRectF, arm: float) -> None:
     """The four corners of a box, each a line along either edge."""
 
     path = QPainterPath()
@@ -233,13 +263,15 @@ def _draw_corners(painter, color_fg, box: QRectF, arm: float):
     painter.drawPath(path)
 
 
-def _fill(painter, color_fg, box: QRectF):
+def _fill(painter: QPainter, color_fg: QColor, box: QRectF) -> None:
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(color_fg)
     painter.drawRect(box)
 
 
-def draw_fill_space(rect, painter, color_fg, color_bg):
+def draw_fill_space(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     """A tile in the middle and the corners of the room round it: the tile
     made as big as the room. As the icon grid-fill-space."""
 
@@ -250,7 +282,9 @@ def draw_fill_space(rect, painter, color_fg, color_bg):
     _fill(painter, color_fg, _part(box, 0.34, 0.34, 0.66, 0.66))
 
 
-def draw_fit_video(rect, painter, color_fg, color_bg):
+def draw_fit_video(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     """A picture and the corners of the tile close round it: the tile made
     the picture's shape. As the icon grid-fit-tile."""
 
@@ -262,7 +296,9 @@ def draw_fit_video(rect, painter, color_fg, color_bg):
     _fill(painter, color_fg, _part(box, 0.26, 0.38, 0.74, 0.62))
 
 
-def draw_lock(rect, painter, color_fg, color_bg):
+def draw_lock(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     """A padlock: the tile locked."""
 
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
@@ -288,7 +324,9 @@ def draw_lock(rect, painter, color_fg, color_bg):
     painter.drawRoundedRect(body, 1.5, 1.5)
 
 
-def draw_list(rect, painter, color_fg, color_bg):
+def draw_list(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     """Three lines, the list's sign."""
 
     thickness = max(2, round(rect.height() / 4.5))
@@ -300,7 +338,7 @@ def draw_list(rect, painter, color_fg, color_bg):
 
 def draw_spin_circle(
     rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor, spin: int
-):
+) -> None:
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
     rect_spin = rect.adjusted(5, 5, -5, -5)
@@ -311,7 +349,9 @@ def draw_spin_circle(
     painter.drawArc(rect_spin, (-spin + 90) * 16, 16 * 270)
 
 
-def draw_sliders(rect, painter, color_fg, color_bg):
+def draw_sliders(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     """Three sliders, each a line and its knob: the video's parameters, as
     the menu's icon has it."""
 
@@ -333,7 +373,7 @@ def draw_sliders(rect, painter, color_fg, color_bg):
         painter.drawEllipse(QPointF(box.left() + at * box.width(), y), knob, knob)
 
 
-def draw_offset(rect: QRectF, painter, color_fg):
+def draw_offset(rect: QRectF, painter: QPainter, color_fg: QColor) -> None:
     """The Offset sign, as the sync-offset icon is: two tracks, a marker
     above the one and below the other, apart. Drawn on a 24-unit square."""
 

@@ -2,6 +2,7 @@
 its border, zooming, and what a drop there does."""
 
 import math
+from typing import Any
 
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import (
@@ -10,9 +11,12 @@ from PyQt6.QtGui import (
     QFontMetrics,
     QPainter,
     QPainterPath,
+    QPaintEvent,
     QPen,
     QPolygonF,
     QRegion,
+    QResizeEvent,
+    QShowEvent,
 )
 
 from gridplayer.utils.drop_zone import DropIndicator
@@ -38,16 +42,16 @@ class OverlayBorder(OverlayWidget):
     # not a box: as easy to see whatever the boxes let through
     has_box_fill = False
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
-    def showEvent(self, event) -> None:
+    def showEvent(self, event: QShowEvent) -> None:
         self._apply_ring_mask()
         super().showEvent(event)
 
-    def resizeEvent(self, event) -> None:
+    def resizeEvent(self, event: QResizeEvent) -> None:
         self._apply_ring_mask()
 
     def box_path(self, inset: float = 0.0) -> QPainterPath:
@@ -55,13 +59,13 @@ class OverlayBorder(OverlayWidget):
 
         return self._ring_path()
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(self.fill_color))
         painter.drawRect(self.rect())
 
-    def _apply_ring_mask(self):
+    def _apply_ring_mask(self) -> None:
         self.setMask(self._ring_region())
 
     def _ring_path(self) -> QPainterPath:
@@ -109,7 +113,7 @@ class OverlayZoomSelection(OverlayWidget):
     # lined in the contrast colour already, which shows over any picture
     casts_shadow = False
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -136,7 +140,7 @@ class OverlayZoomSelection(OverlayWidget):
         self.update(old_selection.united(self._selection))
         self.show()
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         if self._selection.isEmpty():
             return
 
@@ -165,7 +169,7 @@ class OverlayZoomHint(OverlayWidget):
 
     line_gap = 4
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -179,7 +183,7 @@ class OverlayZoomHint(OverlayWidget):
         self._is_wanted = is_shown
         self._sync_shown()
 
-    def resizeEvent(self, event) -> None:
+    def resizeEvent(self, event: QResizeEvent) -> None:
         if self._is_wanted:
             self._sync_shown()
 
@@ -188,7 +192,7 @@ class OverlayZoomHint(OverlayWidget):
 
         return QRectF() if box is None else QRectF(box)
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         lines, box = self._layout()
 
         if box is None:
@@ -265,7 +269,7 @@ class OverlayDiscBadge(OverlayWidget):
 
     casts_shadow = False
 
-    def __init__(self, opacity: float = 1.0, **kwargs):
+    def __init__(self, opacity: float = 1.0, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -309,7 +313,7 @@ class OverlayDiscBadge(OverlayWidget):
     def glyph_color(self) -> QColor:
         return QColor((self._shown_chrome_colors or self._colors)[1])
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         if not self._is_badge_visible():
             return
 
@@ -324,7 +328,7 @@ class OverlayDiscBadge(OverlayWidget):
         area = self._glyph_rect().toAlignedRect().adjusted(-1, -1, 1, 1)
         paint_faded(painter, area, self.opacity, self._paint_disc)
 
-    def _paint_disc(self, painter: QPainter):
+    def _paint_disc(self, painter: QPainter) -> None:
         circle = self._glyph_rect()
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -335,7 +339,7 @@ class OverlayDiscBadge(OverlayWidget):
     def _is_badge_visible(self) -> bool:
         return self.isVisible()
 
-    def _draw_glyph(self, painter: QPainter, circle: QRectF):
+    def _draw_glyph(self, painter: QPainter, circle: QRectF) -> None:
         raise NotImplementedError
 
     def _glyph_rect(self) -> QRectF:
@@ -351,7 +355,7 @@ class OverlayDiscBadge(OverlayWidget):
 class OverlayDropIndicator(OverlayDiscBadge):
     """Full-block drag target glyph: arrows, swap, source asterisk, or dot."""
 
-    def __init__(self, opacity: float = 1.0, **kwargs):
+    def __init__(self, opacity: float = 1.0, **kwargs: Any) -> None:
         super().__init__(opacity=opacity, **kwargs)
 
         self._indicator = DropIndicator.NONE
@@ -360,7 +364,7 @@ class OverlayDropIndicator(OverlayDiscBadge):
     def indicator(self) -> DropIndicator:
         return self._indicator
 
-    def set_indicator(self, indicator: DropIndicator):
+    def set_indicator(self, indicator: DropIndicator) -> None:
         self._indicator = indicator
         self.setVisible(indicator != DropIndicator.NONE)
         self.update()
@@ -368,7 +372,7 @@ class OverlayDropIndicator(OverlayDiscBadge):
     def _is_badge_visible(self) -> bool:
         return self._indicator != DropIndicator.NONE
 
-    def _draw_glyph(self, painter: QPainter, circle: QRectF):
+    def _draw_glyph(self, painter: QPainter, circle: QRectF) -> None:
         painter.setBrush(QBrush(self.glyph_color))
         if self._indicator == DropIndicator.SWAP:
             self._draw_swap(painter, circle)
@@ -391,13 +395,13 @@ class OverlayDropIndicator(OverlayDiscBadge):
             DropIndicator.ARROW_DOWN: 270.0,
         }[self._indicator]
 
-    def _draw_dot(self, painter: QPainter, circle: QRectF):
+    def _draw_dot(self, painter: QPainter, circle: QRectF) -> None:
         cx, cy = circle.center().x(), circle.center().y()
         radius = circle.width() / 2 * 0.22
         painter.setPen(Qt.PenStyle.NoPen)
         painter.drawEllipse(QPointF(cx, cy), radius, radius)
 
-    def _draw_replace(self, painter: QPainter, circle: QRectF):
+    def _draw_replace(self, painter: QPainter, circle: QRectF) -> None:
         cx, cy = circle.center().x(), circle.center().y()
         arm = circle.width() / 2 * 0.38
         stroke = disc_line(circle.width() / 2)
@@ -409,7 +413,7 @@ class OverlayDropIndicator(OverlayDiscBadge):
         painter.drawLine(QPointF(cx - arm, cy - arm), QPointF(cx + arm, cy + arm))
         painter.drawLine(QPointF(cx + arm, cy - arm), QPointF(cx - arm, cy + arm))
 
-    def _draw_add_to_list(self, painter: QPainter, circle: QRectF):
+    def _draw_add_to_list(self, painter: QPainter, circle: QRectF) -> None:
         cx, cy = circle.center().x(), circle.center().y()
         arm = circle.width() / 2 * 0.5
         stroke = disc_line(circle.width() / 2)
@@ -421,7 +425,7 @@ class OverlayDropIndicator(OverlayDiscBadge):
         painter.drawLine(QPointF(cx - arm, cy), QPointF(cx + arm, cy))
         painter.drawLine(QPointF(cx, cy - arm), QPointF(cx, cy + arm))
 
-    def _draw_asterisk(self, painter: QPainter, circle: QRectF):
+    def _draw_asterisk(self, painter: QPainter, circle: QRectF) -> None:
         cx, cy = circle.center().x(), circle.center().y()
         radius = circle.width() / 2
         length = radius * 0.52
@@ -437,7 +441,7 @@ class OverlayDropIndicator(OverlayDiscBadge):
             dy = -math.sin(rad) * length
             painter.drawLine(QPointF(cx - dx, cy - dy), QPointF(cx + dx, cy + dy))
 
-    def _draw_arrow(self, painter: QPainter, circle: QRectF):
+    def _draw_arrow(self, painter: QPainter, circle: QRectF) -> None:
         # Head plus a short shaft so it reads as an arrow, not a play icon.
         cx, cy = circle.center().x(), circle.center().y()
         scale = circle.width() / 2
@@ -463,7 +467,7 @@ class OverlayDropIndicator(OverlayDiscBadge):
         ]
         painter.drawPolygon(QPolygonF(points))
 
-    def _draw_swap(self, painter: QPainter, circle: QRectF):
+    def _draw_swap(self, painter: QPainter, circle: QRectF) -> None:
         cx, cy = circle.center().x(), circle.center().y()
         radius = circle.width() / 2
         arc_r = radius * 0.44
@@ -499,7 +503,7 @@ class OverlayDropIndicator(OverlayDiscBadge):
         r: float,
         angle_deg: float,
         stroke: float,
-    ):
+    ) -> None:
         rad = math.radians(angle_deg)
         tx, ty = -math.sin(rad), -math.cos(rad)
         nx, ny = -ty, tx

@@ -1,6 +1,9 @@
 """What everything the overlay draws over a video is made of: its boxes, their
 shadow, and a widget of its own."""
 
+from collections.abc import Callable
+from typing import Any
+
 from PyQt6.QtCore import QPoint, QRect, QRectF, Qt
 from PyQt6.QtGui import (
     QColor,
@@ -45,7 +48,9 @@ def _theme_color(role: QPalette.ColorRole) -> QColor:
     return QApplication.palette().color(role)
 
 
-def paint_faded(painter: QPainter, area: QRect, opacity: float, paint) -> None:
+def paint_faded(
+    painter: QPainter, area: QRect, opacity: float, paint: Callable[[QPainter], None]
+) -> None:
     """What paint draws in area, let through as one, this much of it: drawn
     faded stroke by stroke, a glyph's strokes would come out darker where
     they cross, and a glyph solid on a faded disc reads as a dark disc on the
@@ -69,7 +74,7 @@ def paint_faded(painter: QPainter, area: QRect, opacity: float, paint) -> None:
     painter.drawImage(area.topLeft(), layer)
 
 
-def paint_box_shadow(painter: QPainter, path: QPainterPath, peak_alpha: float):
+def paint_box_shadow(painter: QPainter, path: QPainterPath, peak_alpha: float) -> None:
     """A soft shadow round a box, outside it only: strokes along its edge,
     fainter the wider, adding up to darkest at the edge, a pixel lower.
 
@@ -146,7 +151,7 @@ class OverlayWidget(QWidget):
     # says, see OverlayBlock.apply_rules
     has_box_fill = True
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._color = QColor(Qt.GlobalColor.white)
@@ -180,7 +185,7 @@ class OverlayWidget(QWidget):
 
         return self.font_height + self.padding
 
-    def set_solid(self, is_solid: bool):
+    def set_solid(self, is_solid: bool) -> None:
         """Solid, rather than see-through over a video: see _is_solid."""
 
         self._is_solid = is_solid
@@ -190,12 +195,12 @@ class OverlayWidget(QWidget):
     def fill_alpha(self) -> float:
         return self._fill_alpha
 
-    def set_fill_alpha(self, alpha: float):
+    def set_fill_alpha(self, alpha: float) -> None:
         if alpha != self._fill_alpha:
             self._fill_alpha = alpha
             self.update()
 
-    def set_on_chrome(self, is_on_chrome: bool):
+    def set_on_chrome(self, is_on_chrome: bool) -> None:
         if self._is_on_chrome == is_on_chrome:
             return
 
@@ -282,7 +287,7 @@ class OverlayWidget(QWidget):
 
         return QColor(self.color)
 
-    def paint_box(self, painter: QPainter, fill: QColor | None = None):
+    def paint_box(self, painter: QPainter, fill: QColor | None = None) -> None:
         """Its box, filled. Its edge is the shadow round it, the same over a
         cell with no picture as over a video, for the box to look as large:
         a line inside its edge makes it look smaller."""
@@ -294,22 +299,22 @@ class OverlayWidget(QWidget):
         painter.restore()
 
     @property
-    def color(self):
+    def color(self) -> QColor:
         return self._color
 
     @color.setter
-    def color(self, color):
+    def color(self, color: QColor | str) -> None:
         self._color = QColor(color)
         self.update()
 
     @property
-    def color_contrast(self):
+    def color_contrast(self) -> QColor:
         lightness = 0 if self.color.lightness() > 127 else 255
 
         return QColor.fromHsl(self.color.hue(), self.color.saturation(), lightness)
 
     @property
-    def color_contrast_mid(self):
+    def color_contrast_mid(self) -> QColor:
         if self.color.lightness() > 127:
             lightness = self.color.lightness() - 100
         else:

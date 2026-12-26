@@ -10,17 +10,22 @@ doing, a bar, and where it is in the steps it goes through.
 import dataclasses
 import math
 import time
+from collections.abc import Callable
 from enum import Enum, auto
+from typing import Any
 
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (
     QColor,
     QFont,
     QFontMetrics,
+    QHideEvent,
     QPainter,
     QPainterPath,
+    QPaintEvent,
     QPen,
     QPixmap,
+    QShowEvent,
 )
 from PyQt6.QtWidgets import QGraphicsOpacityEffect, QSizePolicy, QWidget
 
@@ -138,6 +143,11 @@ STEP_GAP = 6
 STEP_LABEL_GAP = 5
 
 
+# a row of what it says: how tall it is, what paints it in its place, and how
+# early it is left out where they don't all fit, the lowest first (100: never)
+Row = tuple[float, Callable[[QPainter, QRectF], None], int]
+
+
 class LoadStage(Enum):
     """What the cell is doing to get to its video."""
 
@@ -194,7 +204,9 @@ class VideoStatus(QWidget):
     # held a while: the next video is slow to come
     hold_is_slow = pyqtSignal()
 
-    def __init__(self, icon="processing", is_framed=False, **kwargs):
+    def __init__(
+        self, icon: str = "processing", is_framed: bool = False, **kwargs: Any
+    ) -> None:
         super().__init__(**kwargs)
 
         take_canvas_color(self)
@@ -220,7 +232,7 @@ class VideoStatus(QWidget):
         self._is_content_shown = True
 
         self._mode = StatusMode.LOADING
-        self._icon_name = None
+        self._icon_name: str | None = None
 
         self._stage = LoadStage.VIDEO
         self._text = ""
@@ -268,11 +280,11 @@ class VideoStatus(QWidget):
     # --- the old way of being told, kept for the audio-only placeholder
 
     @property
-    def icon(self):
+    def icon(self) -> str | None:
         return self._icon_name
 
     @icon.setter
-    def icon(self, icon):
+    def icon(self, icon: str | None) -> None:
         """processing: loading; error, network-error: failed; anything else
         a picture of its own."""
 
@@ -308,7 +320,7 @@ class VideoStatus(QWidget):
         return self._text
 
     @status_text.setter
-    def status_text(self, text: str):
+    def status_text(self, text: str) -> None:
         self._text = text
 
         if self._mode is StatusMode.ERROR:
@@ -321,7 +333,7 @@ class VideoStatus(QWidget):
         return self._percent
 
     @percent.setter
-    def percent(self, percent):
+    def percent(self, percent: float) -> None:
         self._percent = min(max(int(percent), 0), 100)
         self._is_progress_known = self._percent > 0
         self.update()
@@ -370,7 +382,7 @@ class VideoStatus(QWidget):
         detail: str = "",
         percent: int | None = None,
         steps: tuple[tuple[str, StepState], ...] = (),
-    ):
+    ) -> None:
         """Loading, at this stage; a bar for a percent, a sliding one for
         None. The time it has taken is said after the detail."""
 
@@ -393,7 +405,9 @@ class VideoStatus(QWidget):
         self._sync_ticker()
         self.update()
 
-    def show_reconnect(self, seconds_left: int, seconds_total: int, detail: str):
+    def show_reconnect(
+        self, seconds_left: int, seconds_total: int, detail: str
+    ) -> None:
         """Waiting to try again: a ring running down to it, the seconds
         left in it, said there only, the glyph being all of it a small
         cell shows."""
@@ -408,7 +422,7 @@ class VideoStatus(QWidget):
         self._countdown_total = max(seconds_total, 1)
         self._countdown_told_at = time.monotonic()
 
-    def show_error(self, error: ShownError, note: str = ""):
+    def show_error(self, error: ShownError, note: str = "") -> None:
         self.drop_held_picture()
 
         self._mode = StatusMode.ERROR
@@ -424,7 +438,7 @@ class VideoStatus(QWidget):
     def is_holding(self) -> bool:
         return self._is_holding
 
-    def hold_picture(self, picture: QPixmap | None):
+    def hold_picture(self, picture: QPixmap | None) -> None:
         """Another video on its way in place of the one shown: the picture
         it showed stays up while it loads, rather than the loading status,
         until it is hidden for the new one or HELD_PICTURE_MS have gone by
@@ -442,7 +456,7 @@ class VideoStatus(QWidget):
         self._sync_ticker()
         self.update()
 
-    def drop_held_picture(self):
+    def drop_held_picture(self) -> None:
         if not self._is_holding:
             return
 
@@ -456,7 +470,7 @@ class VideoStatus(QWidget):
 
         self.hold_ended.emit()
 
-    def _shorten_hold(self):
+    def _shorten_hold(self) -> None:
         """Before the video, a link to find or a list to read: held no
         longer than HELD_BEFORE_VIDEO_MS from the start."""
 
@@ -468,36 +482,36 @@ class VideoStatus(QWidget):
         elif left_ms < self._hold_timer.remainingTime():
             self._hold_timer.start(round(left_ms))
 
-    def _hold_ran_out(self):
+    def _hold_ran_out(self) -> None:
         self.drop_held_picture()
 
-    def set_is_active(self, is_active: bool):
+    def set_is_active(self, is_active: bool) -> None:
         if self._is_active != is_active:
             self._is_active = is_active
             self.update()
 
-    def set_is_content_shown(self, is_shown: bool):
+    def set_is_content_shown(self, is_shown: bool) -> None:
         if self._is_content_shown != is_shown:
             self._is_content_shown = is_shown
             self.update()
 
     # --- painting
 
-    def showEvent(self, event):
+    def showEvent(self, event: QShowEvent) -> None:
         self._sync_ticker()
 
-    def hideEvent(self, event):
+    def hideEvent(self, event: QHideEvent) -> None:
         self._ticker.stop()
 
         # the new video up in its place
         self.drop_held_picture()
 
-    def _tick(self):
+    def _tick(self) -> None:
         # what moves is inside the frame: the frame left be, and the overlay
         # over the cell painted again only where it is over what moves
         self.update(self.content_rect().toAlignedRect())
 
-    def _sync_ticker(self):
+    def _sync_ticker(self) -> None:
         is_moving = (
             self._mode is StatusMode.LOADING
             and self.isVisible()
@@ -509,7 +523,7 @@ class VideoStatus(QWidget):
         elif not is_moving:
             self._ticker.stop()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -530,7 +544,7 @@ class VideoStatus(QWidget):
         else:
             self._paint_rows(painter, self._loading_rows())
 
-    def _paint_held(self, painter):
+    def _paint_held(self, painter: QPainter) -> None:
         # as it was, without the frame of an empty cell
         if self._held_picture is not None:
             painter.drawPixmap(self.rect(), self._held_picture)
@@ -560,7 +574,7 @@ class VideoStatus(QWidget):
 
         return inner
 
-    def _paint_icon_only(self, painter):
+    def _paint_icon_only(self, painter: QPainter) -> None:
         if not self._icon_name:
             return
 
@@ -618,7 +632,7 @@ class VideoStatus(QWidget):
 
         return min(max(side, GLYPH_MIN), self._px(GLYPH_MAX))
 
-    def _loading_rows(self):
+    def _loading_rows(self) -> list[Row]:
         room = self.content_rect()
         bold, small = self._fonts()
         bold_height = QFontMetrics(bold).height()
@@ -643,7 +657,7 @@ class VideoStatus(QWidget):
 
         return rows
 
-    def _error_rows(self):
+    def _error_rows(self) -> list[Row]:
         error = self._error
 
         room = self.content_rect()
@@ -668,7 +682,7 @@ class VideoStatus(QWidget):
 
         return rows
 
-    def _paint_rows(self, painter, rows):
+    def _paint_rows(self, painter: QPainter, rows: list[Row]) -> None:
         room = self.content_rect()
 
         if self._is_tight(room):
@@ -676,7 +690,7 @@ class VideoStatus(QWidget):
 
         line_gap = self._px(LINE_GAP)
 
-        def total(rows):
+        def total(rows: list[Row]) -> float:
             return sum(row[0] for row in rows) + line_gap * max(len(rows) - 1, 0)
 
         while total(rows) > room.height():
@@ -712,7 +726,9 @@ class VideoStatus(QWidget):
 
         return self._colors_of[1]
 
-    def _draw_line(self, painter, rect, text, font, color):
+    def _draw_line(
+        self, painter: QPainter, rect: QRectF, text: str, font: QFont, color: QColor
+    ) -> None:
         metrics = QFontMetrics(font)
         shown = metrics.elidedText(
             text, Qt.TextElideMode.ElideMiddle, int(rect.width())
@@ -722,7 +738,7 @@ class VideoStatus(QWidget):
         painter.setPen(color)
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, shown)
 
-    def _row_status(self, painter, rect):
+    def _row_status(self, painter: QPainter, rect: QRectF) -> None:
         bold, _ = self._fonts()
         _, text, _, _ = self._colors()
         self._draw_line(painter, rect, self._text, bold, text)
@@ -737,12 +753,12 @@ class VideoStatus(QWidget):
 
         return " · ".join(parts)
 
-    def _row_detail(self, painter, rect):
+    def _row_detail(self, painter: QPainter, rect: QRectF) -> None:
         _, small = self._fonts()
         _, _, dim, _ = self._colors()
         self._draw_line(painter, rect, self._detail_line(), small, dim)
 
-    def _row_bar(self, painter, rect):
+    def _row_bar(self, painter: QPainter, rect: QRectF) -> None:
         _, text, _, track = self._colors()
 
         height = self._px(BAR_HEIGHT)
@@ -775,7 +791,7 @@ class VideoStatus(QWidget):
         moving.addRoundedRect(done, radius, radius)
         painter.fillPath(groove.intersected(moving), text)
 
-    def _row_steps(self, painter, rect):
+    def _row_steps(self, painter: QPainter, rect: QRectF) -> None:
         """Where it is in its steps: a dot each, joined by a line, named
         beside it. Filled for a step done, a ring for the one it is at, a
         faint ring for those to come; the line on from a step done drawn
@@ -856,7 +872,7 @@ class VideoStatus(QWidget):
 
         painter.restore()
 
-    def _row_glyph(self, painter, rect):
+    def _row_glyph(self, painter: QPainter, rect: QRectF) -> None:
         side = min(rect.height(), rect.width())
         box = QRectF(0, 0, side, side)
         box.moveCenter(rect.center())
@@ -872,7 +888,7 @@ class VideoStatus(QWidget):
         else:
             self._paint_bars_glyph(painter, box, chrome)
 
-    def _paint_bars_glyph(self, painter, box, color):
+    def _paint_bars_glyph(self, painter: QPainter, box: QRectF, color: QColor) -> None:
         count = len(BARS_OFFSETS_MS)
         width = box.width() * 1.1
         bar_width = max(width * 0.13, 2.0)
@@ -906,7 +922,7 @@ class VideoStatus(QWidget):
 
         painter.restore()
 
-    def _paint_list_glyph(self, painter, box, color):
+    def _paint_list_glyph(self, painter: QPainter, box: QRectF, color: QColor) -> None:
         row_height = max(box.height() * 0.16, 2.0)
         bullet = box.width() * 0.2
         gap = box.width() * 0.12
@@ -944,7 +960,7 @@ class VideoStatus(QWidget):
 
         painter.restore()
 
-    def _paint_chain_glyph(self, painter, box, color):
+    def _paint_chain_glyph(self, painter: QPainter, box: QRectF, color: QColor) -> None:
         side = box.width()
         stroke = max(side * 0.07, 1.5)
 
@@ -973,7 +989,14 @@ class VideoStatus(QWidget):
 
         painter.restore()
 
-    def _paint_countdown_glyph(self, painter, box, chrome, text, track):
+    def _paint_countdown_glyph(
+        self,
+        painter: QPainter,
+        box: QRectF,
+        chrome: QColor,
+        text: QColor,
+        track: QColor,
+    ) -> None:
         stroke = max(box.width() * 0.08, 2.0)
         ring = box.adjusted(stroke / 2, stroke / 2, -stroke / 2, -stroke / 2)
 
@@ -999,7 +1022,7 @@ class VideoStatus(QWidget):
         painter.drawText(ring, Qt.AlignmentFlag.AlignCenter, str(self._countdown_left))
         painter.restore()
 
-    def _row_error_icon(self, painter, rect):
+    def _row_error_icon(self, painter: QPainter, rect: QRectF) -> None:
         side = min(rect.height(), rect.width())
         box = QRect(0, 0, int(side), int(side))
         box.moveCenter(rect.center().toPoint())
@@ -1011,12 +1034,12 @@ class VideoStatus(QWidget):
         paint_theme_icon(painter, self, icon, box)
         painter.restore()
 
-    def _row_error_title(self, painter, rect):
+    def _row_error_title(self, painter: QPainter, rect: QRectF) -> None:
         bold, _ = self._fonts()
         _, text, _, _ = self._colors()
         self._draw_line(painter, rect, self._error.title, bold, text)
 
-    def _about_lines(self, about: str, width: float, font) -> list[str]:
+    def _about_lines(self, about: str, width: float, font: QFont) -> list[str]:
         """The line on what it means, wrapped in two at most."""
 
         metrics = QFontMetrics(font)
@@ -1042,7 +1065,7 @@ class VideoStatus(QWidget):
 
         return [metrics.elidedText(about, Qt.TextElideMode.ElideRight, width)]
 
-    def _row_about(self, painter, rect):
+    def _row_about(self, painter: QPainter, rect: QRectF) -> None:
         _, small = self._fonts()
         _, _, dim, _ = self._colors()
 
@@ -1058,7 +1081,7 @@ class VideoStatus(QWidget):
                 dim,
             )
 
-    def _row_tag(self, painter, rect):
+    def _row_tag(self, painter: QPainter, rect: QRectF) -> None:
         """Where it broke and its code, in a tag of two parts: the first
         filled in the frame's grey."""
 
@@ -1084,7 +1107,7 @@ class VideoStatus(QWidget):
         )
         painter.restore()
 
-    def _row_note(self, painter, rect):
+    def _row_note(self, painter: QPainter, rect: QRectF) -> None:
         _, small = self._fonts()
         _, _, dim, _ = self._colors()
         self._draw_line(painter, rect, self._note, small, dim)

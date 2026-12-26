@@ -1,5 +1,6 @@
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPen
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.utils.canvas import contrast_ratio
 
@@ -31,7 +32,7 @@ FRAME_DASH_MAX = 18.0
 FRAME_DASH_GAP = 0.6
 
 
-def dashed_frame(widget):
+def dashed_frame(widget: QWidget) -> tuple[QRectF, float, float]:
     """The frame's line, along its middle, how thick it is, and how round
     its corners are."""
 
@@ -43,7 +44,7 @@ def dashed_frame(widget):
     return rect, stroke, radius
 
 
-def _frame_dashes(widget, stroke: float) -> list[float]:
+def _frame_dashes(widget: QWidget, stroke: float) -> list[float]:
     """The dashes and gaps, in the pen's widths, as Qt has them; each dash
     drawn a pen's width longer for its round ends, taken off its gap."""
 
@@ -77,7 +78,7 @@ def readable_alpha(fg: QColor, bg: QColor, alpha: int) -> int:
     return alpha
 
 
-def chrome_color(widget, alpha=CHROME_ALPHA) -> QColor:
+def chrome_color(widget: QWidget, alpha: int = CHROME_ALPHA) -> QColor:
     palette = widget.palette()
     color = QColor(palette.color(widget.foregroundRole()))
     bg = palette.color(widget.backgroundRole())
@@ -85,14 +86,16 @@ def chrome_color(widget, alpha=CHROME_ALPHA) -> QColor:
     return color
 
 
-def chrome_color_on_cell(widget) -> QColor:
+def chrome_color_on_cell(widget: QWidget) -> QColor:
     """Opaque color matching dashed chrome composited on this cell."""
     color = chrome_color(widget)
     bg = widget.palette().color(widget.backgroundRole())
     return _blend(color, bg, color.alpha())
 
 
-def paint_theme_icon(painter: QPainter, widget, name: str, rect: QRect) -> None:
+def paint_theme_icon(
+    painter: QPainter, widget: QWidget, name: str, rect: QRect
+) -> None:
     """A theme icon, in the middle of rect, in the cell's text colour: the
     icon sets are drawn for the theme's background, and are lost on a
     background picked of the other kind (white on white)."""
@@ -115,7 +118,7 @@ def paint_theme_icon(painter: QPainter, widget, name: str, rect: QRect) -> None:
 
 
 def paint_outline(
-    widget,
+    widget: QWidget,
     painter: QPainter | None = None,
     *,
     dashed: bool = True,
@@ -142,17 +145,17 @@ def paint_outline(
         painter.end()
 
 
-def paint_dashed_outline(widget, painter: QPainter | None = None) -> None:
+def paint_dashed_outline(widget: QWidget, painter: QPainter | None = None) -> None:
     paint_outline(widget, painter, dashed=True)
 
 
 def paint_solid_outline(
-    widget, painter: QPainter | None = None, *, is_active: bool = False
+    widget: QWidget, painter: QPainter | None = None, *, is_active: bool = False
 ) -> None:
     paint_outline(widget, painter, dashed=False, is_active=is_active)
 
 
-def idle_disc_rect(widget) -> QRectF:
+def idle_disc_rect(widget: QWidget) -> QRectF:
     side = max(min(widget.width(), widget.height()) * 0.6, 24.0)
     return QRectF(
         (widget.width() - side) / 2,
@@ -162,7 +165,7 @@ def idle_disc_rect(widget) -> QRectF:
     )
 
 
-def paint_idle_disc(widget, painter: QPainter | None = None) -> None:
+def paint_idle_disc(widget: QWidget, painter: QPainter | None = None) -> None:
     """The stopped cell's disc, a square cut out of it."""
 
     own_painter = painter is None

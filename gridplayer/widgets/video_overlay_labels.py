@@ -1,13 +1,15 @@
 """The overlay's texts: the title, the time and the like."""
 
+from typing import Any
+
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QFontMetrics, QPainter, QPen
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPaintEvent, QPen
 
 from gridplayer.widgets.video_overlay_base import OverlayWidget
 
 
 class OverlayLabel(OverlayWidget):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._label = ""
@@ -16,7 +18,7 @@ class OverlayLabel(OverlayWidget):
 
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
 
         label = self.printable_label(self.width(), painter.font())
@@ -25,7 +27,7 @@ class OverlayLabel(OverlayWidget):
         painter.setPen(self.text_color)
         painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, label)
 
-    def printable_label(self, width, font):
+    def printable_label(self, width: int, font: QFont) -> str:
         label = self._notice or self.label
 
         max_width = width - self.padding * 2
@@ -39,11 +41,11 @@ class OverlayLabel(OverlayWidget):
         return label
 
     @property
-    def label(self):
+    def label(self) -> str:
         return self._label
 
     @label.setter
-    def label(self, label_txt):
+    def label(self, label_txt: str) -> None:
         self._label = label_txt
         self.update()
 
@@ -51,7 +53,7 @@ class OverlayLabel(OverlayWidget):
     def notice(self) -> str:
         return self._notice
 
-    def set_notice(self, notice: str):
+    def set_notice(self, notice: str) -> None:
         """A notice said in its place, where the cell has no room for one
         of its own: nothing, for its label again."""
 
@@ -61,7 +63,7 @@ class OverlayLabel(OverlayWidget):
 
 
 class OverlayShortLabel(OverlayWidget):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._text = ""
@@ -69,7 +71,7 @@ class OverlayShortLabel(OverlayWidget):
 
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
 
         if not self._is_visuals_updated:
@@ -79,7 +81,7 @@ class OverlayShortLabel(OverlayWidget):
         painter.setPen(self.text_color)
         painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.text)
 
-    def update_visuals(self):
+    def update_visuals(self) -> None:
         padding = 10
 
         metrics = QFontMetrics(self.font())
@@ -90,11 +92,11 @@ class OverlayShortLabel(OverlayWidget):
         self._is_visuals_updated = True
 
     @property
-    def text(self):
+    def text(self) -> str:
         return self._text
 
     @text.setter
-    def text(self, text):
+    def text(self, text: str) -> None:
         first_update = self._text == ""
 
         self._text = text
@@ -115,7 +117,7 @@ class OverlayListWindowTag(OverlayShortLabel):
 
     rim_width = 1.5
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         if not self._is_visuals_updated:
             self.update_visuals()
 

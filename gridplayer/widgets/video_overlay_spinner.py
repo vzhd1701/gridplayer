@@ -4,8 +4,10 @@ on a small dark disc, seen on snow as on a night scene; no cover over the
 rest of the picture. Shown with the overlay's controls out of sight too, as
 the line and the marks are."""
 
+from typing import Any
+
 from PyQt6.QtCore import QRect, QRectF, Qt, QTimer
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtGui import QColor, QHideEvent, QPainter, QPaintEvent, QPen, QShowEvent
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.widgets.video_overlay_hints import DISC_OPACITY
@@ -28,7 +30,7 @@ ARC_DEGREES = 100
 
 
 class OverlaySpinner(QWidget):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -39,11 +41,11 @@ class OverlaySpinner(QWidget):
         self._timer.setInterval(STEP_MS)
         self._timer.timeout.connect(self._step)
 
-    def showEvent(self, event):
+    def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         self._timer.start()
 
-    def hideEvent(self, event):
+    def hideEvent(self, event: QHideEvent) -> None:
         super().hideEvent(event)
         self._timer.stop()
 
@@ -55,12 +57,12 @@ class OverlaySpinner(QWidget):
         rect.moveCenter(self.rect().center())
         return rect
 
-    def _step(self):
+    def _step(self) -> None:
         self._angle = (self._angle + 360 * STEP_MS / TURN_MS) % 360
 
         self.update(self.spinner_rect())
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         disc = QRectF(self.spinner_rect())
         width = max(2.0, disc.width() / 14)
 

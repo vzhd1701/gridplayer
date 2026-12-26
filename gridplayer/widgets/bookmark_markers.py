@@ -2,12 +2,13 @@
 them are drawn as one."""
 
 import math
+from collections.abc import Iterable, Sequence
 from typing import NamedTuple
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QPainterPath, QPen, QPolygonF
+from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
 
-from gridplayer.models.seek_mark import SeekMarkKind
+from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 
 
 class MarkerSize(NamedTuple):
@@ -65,7 +66,7 @@ def marker_shape(middle_x: float, top: float, size: MarkerSize) -> QPolygonF:
     )
 
 
-def marker_colors(colors) -> list[QColor]:
+def marker_colors(colors: Iterable[str | None]) -> list[QColor]:
     """What a marker is drawn in, given the colours of the bookmarks it
     stands for: each once, first to last; the bookmarks' own for one given
     none."""
@@ -84,7 +85,7 @@ def marker_colors(colors) -> list[QColor]:
     return [QColor(color) for color in shown[:BOOKMARK_STRIPES_MAX]]
 
 
-def bookmark_colors(bookmarks) -> list[QColor]:
+def bookmark_colors(bookmarks: Iterable[SeekMark]) -> list[QColor]:
     """What the marker of these bookmarks is drawn in."""
 
     return marker_colors(bookmark.color for bookmark in bookmarks)
@@ -104,14 +105,16 @@ def _stripe_edges(left: float, right: float, count: int) -> list[float]:
     return [left - 1, *inner, right + 1]
 
 
-def _draw_shape(painter, shape: QPolygonF | QPainterPath):
+def _draw_shape(painter: QPainter, shape: QPolygonF | QPainterPath) -> None:
     if isinstance(shape, QPainterPath):
         painter.drawPath(shape)
     else:
         painter.drawPolygon(shape)
 
 
-def fill_bookmark_marker(painter, shape: QPolygonF | QPainterPath, colors):
+def fill_bookmark_marker(
+    painter: QPainter, shape: QPolygonF | QPainterPath, colors: Sequence[QColor]
+) -> None:
     """A marker's inside in its colours, striped where it has several.
 
     The stripes part on whole pixels, which keeps them sharp: a part across
@@ -143,7 +146,9 @@ def fill_bookmark_marker(painter, shape: QPolygonF | QPainterPath, colors):
     painter.restore()
 
 
-def draw_bookmark_marker(painter, shape: QPolygonF, colors, rim: QColor):
+def draw_bookmark_marker(
+    painter: QPainter, shape: QPolygonF, colors: Sequence[QColor], rim: QColor
+) -> None:
     """A marker in its colours, rimmed all round in a hairline, so that it
     reads over whatever is behind it."""
 
@@ -159,7 +164,9 @@ def draw_bookmark_marker(painter, shape: QPolygonF, colors, rim: QColor):
     painter.restore()
 
 
-def bookmark_markers(marks, length: int, bar_width: int) -> list[tuple[int, list]]:
+def bookmark_markers(
+    marks: Iterable[SeekMark], length: int, bar_width: int
+) -> list[tuple[int, list[SeekMark]]]:
     """Where along the bar each marker stands, and the bookmarks it stands for.
 
     Bookmarks nearer together than a marker is wide share one: stood over one
@@ -203,7 +210,9 @@ def bookmark_markers(marks, length: int, bar_width: int) -> list[tuple[int, list
     return markers
 
 
-def marker_under(markers, mouse_x: float) -> int | None:
+def marker_under(
+    markers: Sequence[tuple[int, list[SeekMark]]], mouse_x: float
+) -> int | None:
     """Which of the markers the mouse is over, the nearest, None for none."""
 
     near = [

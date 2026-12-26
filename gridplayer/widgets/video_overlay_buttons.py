@@ -1,13 +1,21 @@
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from typing import Any
 
 from PyQt6.QtCore import QEvent, QPropertyAnimation, QRect, Qt, pyqtProperty, pyqtSignal
-from PyQt6.QtGui import QColor, QCursor, QFontMetrics, QPainter
+from PyQt6.QtGui import (
+    QColor,
+    QCursor,
+    QFontMetrics,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+)
 from PyQt6.QtWidgets import QWIDGETSIZE_MAX
 
 from gridplayer.utils.qt import QABC
 from gridplayer.widgets.video_overlay_base import OverlayWidget, mixed_color
 from gridplayer.widgets.video_overlay_icons import (
+    DrawSign,
     draw_cell_size,
     draw_cross,
     draw_fill_space,
@@ -30,7 +38,7 @@ from gridplayer.widgets.video_overlay_icons import (
 class OverlayButton(OverlayWidget, metaclass=QABC):
     clicked = pyqtSignal()
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.setMouseTracking(True)
@@ -45,12 +53,16 @@ class OverlayButton(OverlayWidget, metaclass=QABC):
         self._is_down = False
 
     @abstractmethod
-    def icon(self, rect, painter, color_fg, color_bg): ...
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
     @abstractmethod
-    def icon_off(self, rect, painter, color_fg, color_bg): ...
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
 
         color_bg, color_fg = self.colors()
@@ -81,23 +93,23 @@ class OverlayButton(OverlayWidget, metaclass=QABC):
         # that moves with its cell, the pointer still, gets no leave
         return self.rect().contains(self.mapFromGlobal(QCursor.pos()))
 
-    def draw_icon(self, painter: QPainter, color_fg: QColor, color_bg: QColor):
+    def draw_icon(self, painter: QPainter, color_fg: QColor, color_bg: QColor) -> None:
         if self._is_off:
             self.icon_off(self.rect(), painter, color_fg, color_bg)
         else:
             self.icon(self.rect(), painter, color_fg, color_bg)
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event: QEvent) -> None:
         self.update()
 
         event.ignore()
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         self.update()
 
         event.ignore()
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         """Consume to avoid parent event"""
 
         if event.button() == Qt.MouseButton.LeftButton:
@@ -105,24 +117,24 @@ class OverlayButton(OverlayWidget, metaclass=QABC):
         else:
             event.ignore()
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton and self._is_available:
             self.clicked.emit()
 
         event.ignore()
 
-    def mouseDoubleClickEvent(self, event):
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         """Consume to avoid parent event"""
         self.mousePressEvent(event)
 
         event.accept()
 
     @property
-    def is_off(self):
+    def is_off(self) -> bool:
         return self._is_off
 
     @is_off.setter
-    def is_off(self, is_off):
+    def is_off(self, is_off: bool) -> None:
         self._is_off = is_off
         self.update()
 
@@ -131,7 +143,7 @@ class OverlayButton(OverlayWidget, metaclass=QABC):
         return self._is_down
 
     @is_down.setter
-    def is_down(self, is_down: bool):
+    def is_down(self, is_down: bool) -> None:
         if is_down != self._is_down:
             self._is_down = is_down
             self.update()
@@ -141,14 +153,14 @@ class OverlayButton(OverlayWidget, metaclass=QABC):
         return self._is_available
 
     @is_available.setter
-    def is_available(self, is_available: bool):
+    def is_available(self, is_available: bool) -> None:
         if is_available != self._is_available:
             self._is_available = is_available
             self.update()
 
 
 class OverlayButtonDynamic(OverlayButton, ABC):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._is_in_progress = False
@@ -161,26 +173,26 @@ class OverlayButtonDynamic(OverlayButton, ABC):
         self._animation.setLoopCount(-1)
 
     @pyqtProperty(int)
-    def icon_spin(self):
+    def icon_spin(self) -> int:
         return self._icon_spin
 
     @icon_spin.setter
-    def icon_spin(self, icon_spin):
+    def icon_spin(self, icon_spin: int) -> None:
         self._icon_spin = icon_spin
         self.update()
 
-    def draw_icon(self, painter, color_fg, color_bg):
+    def draw_icon(self, painter: QPainter, color_fg: QColor, color_bg: QColor) -> None:
         if self._is_in_progress:
             draw_spin_circle(self.rect(), painter, color_fg, color_bg, self._icon_spin)
         else:
             super().draw_icon(painter, color_fg, color_bg)
 
     @property
-    def is_in_progress(self):
+    def is_in_progress(self) -> bool:
         return self._is_in_progress
 
     @is_in_progress.setter
-    def is_in_progress(self, is_in_progress):
+    def is_in_progress(self, is_in_progress: bool) -> None:
         self._is_in_progress = is_in_progress
 
         if is_in_progress:
@@ -191,95 +203,143 @@ class OverlayButtonDynamic(OverlayButton, ABC):
         self.update()
 
     @OverlayButton.is_off.setter
-    def is_off(self, is_off):
+    def is_off(self, is_off: bool) -> None:
         self.is_in_progress = False
 
         OverlayButton.is_off.fset(self, is_off)
 
 
 class OverlayExitButton(OverlayButton):
-    def icon(self, rect, painter, color_fg, color_bg):
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_cross(rect, painter, color_fg, color_bg)
 
-    def icon_off(self, rect, painter, color_fg, color_bg): ...
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
 
 class OverlayParametersButton(OverlayButton):
-    def icon(self, rect, painter, color_fg, color_bg):
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_sliders(rect, painter, color_fg, color_bg)
 
-    def icon_off(self, rect, painter, color_fg, color_bg): ...
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
 
 class OverlayCellBiggerButton(OverlayButton):
-    def icon(self, rect, painter, color_fg, color_bg):
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_grow(rect, painter, color_fg, color_bg)
 
-    def icon_off(self, rect, painter, color_fg, color_bg): ...
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
 
 class OverlayCellSmallerButton(OverlayButton):
-    def icon(self, rect, painter, color_fg, color_bg):
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_shrink(rect, painter, color_fg, color_bg)
 
-    def icon_off(self, rect, painter, color_fg, color_bg): ...
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
 
 class OverlayCellSizeButton(OverlayButton):
-    def icon(self, rect, painter, color_fg, color_bg):
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_cell_size(rect, painter, color_fg, color_bg)
 
-    def icon_off(self, rect, painter, color_fg, color_bg): ...
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
 
 class OverlayFillSpaceButton(OverlayButton):
-    def icon(self, rect, painter, color_fg, color_bg):
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_fill_space(rect, painter, color_fg, color_bg)
 
-    def icon_off(self, rect, painter, color_fg, color_bg): ...
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
 
 class OverlayFitVideoButton(OverlayButton):
-    def icon(self, rect, painter, color_fg, color_bg):
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_fit_video(rect, painter, color_fg, color_bg)
 
-    def icon_off(self, rect, painter, color_fg, color_bg): ...
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
 
 class OverlayLockTileButton(OverlayButton):
-    def icon(self, rect, painter, color_fg, color_bg):
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_lock(rect, painter, color_fg, color_bg)
 
-    def icon_off(self, rect, painter, color_fg, color_bg): ...
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
 
 class OverlayPreviousButton(OverlayButton):
-    def icon(self, rect, painter, color_fg, color_bg):
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_previous(rect, painter, color_fg, color_bg)
 
-    def icon_off(self, rect, painter, color_fg, color_bg): ...
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
 
 class OverlayNextButton(OverlayButton):
-    def icon(self, rect, painter, color_fg, color_bg):
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_next(rect, painter, color_fg, color_bg)
 
-    def icon_off(self, rect, painter, color_fg, color_bg): ...
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
 
 class OverlayPlayPauseButton(OverlayButtonDynamic):
-    def icon(self, rect, painter, color_fg, color_bg):
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_play(rect, painter, color_fg, color_bg)
 
-    def icon_off(self, rect, painter, color_fg, color_bg):
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_pause(rect, painter, color_fg, color_bg)
 
 
 class OverlayVolumeButton(OverlayButton):
-    def icon(self, rect, painter, color_fg, color_bg):
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_volume_on(rect, painter, color_fg, color_bg)
 
-    def icon_off(self, rect, painter, color_fg, color_bg):
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None:
         return draw_volume_off(rect, painter, color_fg, color_bg)
 
 
@@ -297,7 +357,9 @@ class OverlayTextButton(OverlayButton):
     # how far in the icon buttons' icons end, from their right edge
     sign_inset = 5
 
-    def __init__(self, text: str = "", sign: Callable | None = None, **kwargs):
+    def __init__(
+        self, text: str = "", sign: DrawSign | None = None, **kwargs: Any
+    ) -> None:
         super().__init__(**kwargs)
 
         self._text = text
@@ -312,13 +374,13 @@ class OverlayTextButton(OverlayButton):
         return self._text
 
     @text.setter
-    def text(self, text: str):
+    def text(self, text: str) -> None:
         self._text = text
 
         self._fit()
         self.update()
 
-    def changeEvent(self, event):
+    def changeEvent(self, event: QEvent) -> None:
         if event.type() == QEvent.Type.FontChange:
             self._fit()
 
@@ -335,12 +397,12 @@ class OverlayTextButton(OverlayButton):
 
         return self.minimumHeight() - self.sign_inset + self.gap
 
-    def _fit(self):
+    def _fit(self) -> None:
         text_width = QFontMetrics(self.font()).horizontalAdvance(self._text)
 
         self.setFixedWidth(self._text_left() + text_width + self.margin)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
 
         color_bg, color_fg = self.colors()
@@ -359,9 +421,13 @@ class OverlayTextButton(OverlayButton):
             self._text,
         )
 
-    def icon(self, rect, painter, color_fg, color_bg): ...
+    def icon(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
-    def icon_off(self, rect, painter, color_fg, color_bg): ...
+    def icon_off(
+        self, rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+    ) -> None: ...
 
 
 class OverlayListPlaceButton(OverlayTextButton):
@@ -376,7 +442,7 @@ class OverlayListPlaceButton(OverlayTextButton):
     margin = 6
     gap = 5
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(sign=draw_list, **kwargs)
 
     def _sign_rect(self) -> QRect:
@@ -389,7 +455,7 @@ class OverlayListPlaceButton(OverlayTextButton):
     def _text_left(self) -> int:
         return self._sign_rect().right() + 1 + self.gap
 
-    def _fit(self):
+    def _fit(self) -> None:
         # the sign alone while the list is still being read
         if not self._text:
             self.setFixedWidth(self.margin + self._sign_rect().width() + self.margin)

@@ -2,7 +2,7 @@
 border grey, and its code after it, rimmed as one."""
 
 from PyQt6.QtCore import QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPaintEvent, QPen
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from gridplayer.utils.theme_colors import current_colors
@@ -33,7 +33,7 @@ def paint_tag(
     fill: QColor,
     where_color: QColor,
     code_color: QColor,
-):
+) -> None:
     """The tag in rect, in the painter's font: where it broke filled, and
     its code after it, rimmed as one in the fill's colour."""
 
@@ -69,7 +69,7 @@ def paint_tag(
 
 
 class ErrorTag(QWidget):
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._where = ""
@@ -77,7 +77,7 @@ class ErrorTag(QWidget):
 
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 
-    def set_tag(self, where: str, code: str):
+    def set_tag(self, where: str, code: str) -> None:
         self._where = where
         self._code = code
 
@@ -103,7 +103,7 @@ class ErrorTag(QWidget):
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         colors = current_colors()
         text = QColor(colors["text"])
 

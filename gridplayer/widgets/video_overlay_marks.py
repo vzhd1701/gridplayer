@@ -1,23 +1,33 @@
 """The small marks on a cell: its number, that it is picked, how far off its
 sync is, and what is unusual about its video."""
 
-from collections.abc import Callable
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPainterPath, QPen
+from PyQt6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetrics,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPen,
+)
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.bookmark_markers import BOOKMARK_STRIP_HEIGHT
-from gridplayer.widgets.video_overlay_bars import OverlayProgressBar
+from gridplayer.widgets.video_overlay_bars import (
+    OverlayBookmarkMarkers,
+    OverlayProgressBar,
+)
 from gridplayer.widgets.video_overlay_base import (
     BOX_RADIUS,
     OverlayWidget,
     rounded_rect_path,
     small_font,
 )
-from gridplayer.widgets.video_overlay_icons import draw_offset
+from gridplayer.widgets.video_overlay_icons import DrawSign, draw_offset
 from gridplayer.widgets.video_overlay_labels import OverlayShortLabel
 
 # the edge round a cell's ring and its corners, in a grey of its colour, that
@@ -42,9 +52,9 @@ class OverlayOffsetTag(OverlayWidget):
         self,
         bar: "OverlayProgressBar",
         time_label: QWidget,
-        strip: QWidget,
-        **kwargs,
-    ):
+        strip: OverlayBookmarkMarkers,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
 
         self._bar = bar
@@ -67,7 +77,7 @@ class OverlayOffsetTag(OverlayWidget):
         return self._text
 
     @text.setter
-    def text(self, text: str):
+    def text(self, text: str) -> None:
         if text == self._text:
             return
 
@@ -78,7 +88,7 @@ class OverlayOffsetTag(OverlayWidget):
     def _small_font(self) -> QFont:
         return small_font(self.parentWidget().font(), self.FONT_SCALE)
 
-    def _follow_bar(self):
+    def _follow_bar(self) -> None:
         bar = self._bar
 
         is_up = bool(self._text) and not bar.isHidden()
@@ -107,7 +117,7 @@ class OverlayOffsetTag(OverlayWidget):
         self.setGeometry(left, top, width, height)
         self.show()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
 
         self.paint_box(painter)
@@ -130,7 +140,9 @@ class OverlayOffsetTag(OverlayWidget):
         )
 
 
-def draw_picture_changed(painter: QPainter, center: QPointF, radius: float, color):
+def draw_picture_changed(
+    painter: QPainter, center: QPointF, radius: float, color: QColor
+) -> None:
     """The mark of a picture changed: a circle, half of it filled."""
 
     painter.save()
@@ -171,7 +183,7 @@ def _tag_width(metrics: QFontMetrics, label: str, is_changed: bool, height: int)
 
 def _paint_tag(
     painter: QPainter, rect: QRectF, label: str, is_changed: bool, color: QColor
-):
+) -> None:
     """The number in the middle, the mark of a picture changed at the end."""
 
     inside = rect.adjusted(5, 0, -5, 0)
@@ -212,7 +224,7 @@ class OverlayCellMarks(OverlayWidget):
     corner_arm_least = 10
     corner_arm_most = 32
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.number: int | None = None
@@ -225,14 +237,14 @@ class OverlayCellMarks(OverlayWidget):
 
     def set_marks(
         self, number: int | None, is_picked: bool, is_pointed: bool, is_changed: bool
-    ):
+    ) -> None:
         self.number = number
         self.is_picked = is_picked
         self.is_pointed = is_pointed
         self.is_changed = is_changed
         self.update()
 
-    def set_badges_shown(self, is_shown: bool):
+    def set_badges_shown(self, is_shown: bool) -> None:
         if is_shown != self.is_badges_shown:
             self.is_badges_shown = is_shown
             self.update()
@@ -260,7 +272,7 @@ class OverlayCellMarks(OverlayWidget):
 
         return QRect(self.badge_margin, self.badge_margin, width, height)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -273,14 +285,14 @@ class OverlayCellMarks(OverlayWidget):
         if badge is not None:
             self._paint_badge(painter, badge)
 
-    def _paint_badge(self, painter: QPainter, badge: QRect):
+    def _paint_badge(self, painter: QPainter, badge: QRect) -> None:
         painter.setPen(Qt.PenStyle.NoPen)
         painter.fillPath(rounded_rect_path(QRectF(badge), BOX_RADIUS), self.fill_color)
         _paint_tag(
             painter, QRectF(badge), self._label(), self.is_changed, self.text_color
         )
 
-    def _paint_ring(self, painter: QPainter):
+    def _paint_ring(self, painter: QPainter) -> None:
         ring = QRectF(self._ring_rect()).adjusted(
             self.ring_width / 2,
             self.ring_width / 2,
@@ -313,7 +325,7 @@ class OverlayCellMarks(OverlayWidget):
         arm = min(ring.width(), ring.height()) // 5
         return min(max(arm, self.corner_arm_least), self.corner_arm_most)
 
-    def _paint_corners(self, painter: QPainter):
+    def _paint_corners(self, painter: QPainter) -> None:
         """The ring's corners alone, as a viewfinder's."""
 
         half = self.corner_width / 2
@@ -342,13 +354,13 @@ class OverlayCellTag(OverlayShortLabel):
     the Video Parameters window is open, and the mark of a picture changed
     (see OverlayCellMarks)."""
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.number: int | None = None
         self.is_changed = False
 
-    def set_marks(self, number: int | None, is_changed: bool):
+    def set_marks(self, number: int | None, is_changed: bool) -> None:
         self.number = number
         self.is_changed = is_changed
         self.text = self._label()
@@ -360,7 +372,7 @@ class OverlayCellTag(OverlayShortLabel):
     def _label(self) -> str:
         return "" if self.number is None else str(self.number)
 
-    def update_visuals(self):
+    def update_visuals(self) -> None:
         self.setMinimumWidth(
             _tag_width(
                 self.fontMetrics(), self._label(), self.is_changed, self.box_height()
@@ -368,7 +380,7 @@ class OverlayCellTag(OverlayShortLabel):
         )
         self._is_visuals_updated = True
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         if not self._is_visuals_updated:
             self.update_visuals()
 
@@ -387,17 +399,21 @@ class StatusMark(NamedTuple):
     """A tag on a cell: a sign drawn, as the overlay's buttons draw theirs,
     a short text, or the two, the sign first."""
 
-    draw: Callable | None = None
+    draw: DrawSign | None = None
     text: str = ""
 
 
-def draw_offset_mark(rect, painter, color_fg, color_bg):
+def draw_offset_mark(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     """The sync offset's sign, as a mark draws its signs."""
 
     draw_offset(QRectF(rect).adjusted(4, 4, -4, -4), painter, color_fg)
 
 
-def draw_effects_mark(rect, painter, color_fg, color_bg):
+def draw_effects_mark(
+    rect: QRect, painter: QPainter, color_fg: QColor, color_bg: QColor
+) -> None:
     """The sign of a picture changed, for any effect on the picture or the
     sound."""
 
@@ -421,7 +437,7 @@ class OverlayStatusMarks(OverlayWidget):
     font_height = 11
     padding = 6
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._marks: tuple[StatusMark, ...] = ()
@@ -437,12 +453,12 @@ class OverlayStatusMarks(OverlayWidget):
     def marks(self) -> tuple[StatusMark, ...]:
         return self._marks
 
-    def set_marks(self, marks: tuple[StatusMark, ...]):
+    def set_marks(self, marks: tuple[StatusMark, ...]) -> None:
         if marks != self._marks:
             self._marks = marks
             self.update()
 
-    def set_inset(self, inset: int):
+    def set_inset(self, inset: int) -> None:
         if inset != self._inset:
             self._inset = inset
             self.update()
@@ -475,7 +491,7 @@ class OverlayStatusMarks(OverlayWidget):
         more = translate("Overlay", "+{COUNT}").format(COUNT=len(marks) - 1)
         return marks[0], StatusMark(text=more)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         shown = self.shown_marks()
         if not shown:
             return
