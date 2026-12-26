@@ -28,7 +28,7 @@ class ReadErrorBox(QWidget):
     again_wanted = pyqtSignal()
     hide_wanted = pyqtSignal()
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         self._icon = QLabel()

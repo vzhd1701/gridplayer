@@ -1,18 +1,19 @@
 """What the List window says of a list, its items and where it came from."""
 
 import time
+from collections.abc import Iterable
 from pathlib import Path
 
 from PyQt6.QtCore import QLocale
 
-from gridplayer.models.media_list import ItemDetails, ListSource, MediaList
+from gridplayer.models.media_list import ItemDetails, ListItem, ListSource, MediaList
 from gridplayer.params.static import ListSourceKind, ListView
 from gridplayer.utils.qt import translate
 from gridplayer.utils.thumbnails import local_thumbnail
 from gridplayer.utils.video_errors import DetailRows, ShownError, code_rows
 
 
-def source_kind(source) -> tuple[str, str]:
+def source_kind(source: ListSource) -> tuple[str, str]:
     """What a list was read from, as an icon's name and a title."""
 
     if source.kind == ListSourceKind.URL:
@@ -60,7 +61,7 @@ def copy_source_txt(source: ListSource) -> str:
     return translate("Dialog - List", "Copy Path")
 
 
-def copy_txt(items) -> str:
+def copy_txt(items: Iterable[ListItem]) -> str:
     """What Copy copies: files' paths, links, or both."""
 
     are_files = {isinstance(item.uri, Path) for item in items}
@@ -75,7 +76,7 @@ def copy_txt(items) -> str:
     return translate("Dialog - List", "Copy Paths and Links")
 
 
-def view_txts(items) -> dict[ListView, str]:
+def view_txts(items: Iterable[ListItem]) -> dict[ListView, str]:
     """The views offered, named after what the list has: files, links, or
     both; and its videos' pictures, where it has them."""
 
@@ -88,7 +89,7 @@ def view_txts(items) -> dict[ListView, str]:
     return views
 
 
-def _location_view_txts(items) -> dict[ListView, str]:
+def _location_view_txts(items: Iterable[ListItem]) -> dict[ListView, str]:
     are_files = set()
     for item in items:
         are_files.add(isinstance(item.uri, Path))
@@ -124,11 +125,11 @@ def _location_view_txts(items) -> dict[ListView, str]:
     }
 
 
-def have_thumbnails(items) -> bool:
+def have_thumbnails(items: Iterable[ListItem]) -> bool:
     return any(thumbnail_of(item) for item in items)
 
 
-def thumbnail_of(item) -> str | None:
+def thumbnail_of(item: ListItem) -> str | None:
     """What an item's thumbnail is asked for by: what a site said, or a
     picture file's own."""
 
@@ -275,7 +276,7 @@ def published_txt(published: int, now: float | None = None) -> str:
     return translate("Dialog - List", "{COUNT} minutes ago").format(COUNT=minutes)
 
 
-def list_error_rows(error: ShownError, media_list) -> DetailRows:
+def list_error_rows(error: ShownError, media_list: MediaList) -> DetailRows:
     """What the Details window says of the list it could not read."""
 
     rows = [(translate("Error Details", "List"), media_list.name)]

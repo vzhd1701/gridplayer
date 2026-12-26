@@ -2,7 +2,7 @@
 later, or sooner, the same moment comes in its file (see SyncControl)."""
 
 from PyQt6.QtCore import QTime
-from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel
+from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QWidget
 
 from gridplayer.dialogs.input_dialog import QCustomSpinboxTimeInput
 from gridplayer.params.static import MAX_OFFSET_MS
@@ -12,7 +12,7 @@ from gridplayer.utils.qt import translate
 class SetSyncOffsetDialog(QCustomSpinboxTimeInput):
     """The time to go to's dialog, with a sign before the time."""
 
-    def __init__(self, offset_ms: int = 0, parent=None):
+    def __init__(self, offset_ms: int = 0, parent: QWidget | None = None) -> None:
         super().__init__(parent=parent)
 
         self.setWindowTitle(
@@ -47,7 +47,9 @@ class SetSyncOffsetDialog(QCustomSpinboxTimeInput):
         return -whole_ms if self.sign.currentIndex() == 1 else whole_ms
 
     @classmethod
-    def get_offset_ms(cls, offset_ms: int = 0, parent=None) -> int | None:
+    def get_offset_ms(
+        cls, offset_ms: int = 0, parent: QWidget | None = None
+    ) -> int | None:
         """The offset typed in, or None on Cancel."""
 
         dialog = cls(offset_ms, parent=parent)

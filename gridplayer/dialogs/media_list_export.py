@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PyQt6.QtWidgets import QFileDialog
+from PyQt6.QtWidgets import QFileDialog, QWidget
 
 from gridplayer.models.media_list import MediaList
 from gridplayer.utils.list_files import m3u_text
@@ -10,7 +10,9 @@ from gridplayer.utils.qt import translate
 from gridplayer.utils.screenshots import sanitize_filename
 
 
-def export_m3u(parent, media_list: MediaList) -> tuple[Path | None, str | None]:
+def export_m3u(
+    parent: QWidget | None, media_list: MediaList
+) -> tuple[Path | None, str | None]:
     """The list written to an M3U file the viewer picks, for other players:
     where to, or None for nowhere; and why not, where it could not be."""
 

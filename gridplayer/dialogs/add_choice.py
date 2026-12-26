@@ -6,11 +6,13 @@ What has to be read first -- a folder, a list file, a link to a list -- may
 take a while: the dialog comes up as it is read, saying how far it has got,
 with Stop to go on with what is found by then, and asks once it is read."""
 
+from collections.abc import Sequence
 from typing import Any, NamedTuple
 
 from PyQt6.QtCore import QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QIcon, QPalette
+from PyQt6.QtGui import QIcon, QMouseEvent, QPalette, QShowEvent
 from PyQt6.QtWidgets import (
+    QAbstractButton,
     QButtonGroup,
     QCheckBox,
     QDialog,
@@ -78,10 +80,10 @@ class AddChoiceDialog(QDialog):
     def __init__(
         self,
         question: str,
-        what: list,
-        options: list,
-        parent=None,
-    ):
+        what: Sequence[AddedItem | str],
+        options: Sequence[AddOption | None],
+        parent: QWidget | None = None,
+    ) -> None:
         """what are the things being added, as AddedItem or by name alone;
         an option of None puts a line between the ones before it and after
         it. The first option is picked to start with."""
@@ -107,7 +109,7 @@ class AddChoiceDialog(QDialog):
         self._reading.stop_button.clicked.connect(self._stop)
 
         self._choices = QButtonGroup(self)
-        self._options: dict[QRadioButton, AddOption] = {}
+        self._options: dict[QAbstractButton, AddOption] = {}
         self._options_box = QWidget()
 
         buttons = QDialogButtonBox()
@@ -147,7 +149,12 @@ class AddChoiceDialog(QDialog):
     def is_reading(self) -> bool:
         return self._is_reading
 
-    def set_question(self, question: str, what: list, options: list) -> None:
+    def set_question(
+        self,
+        question: str,
+        what: Sequence[AddedItem | str],
+        options: Sequence[AddOption | None],
+    ) -> None:
         """What is asked, of what, and the ways to answer it, as when made:
         asked once what is being added is read. Stopped before it was all
         read, it says so."""
@@ -197,7 +204,13 @@ class AddChoiceDialog(QDialog):
         return None if button is None else self._options[button].data
 
     @classmethod
-    def ask(cls, question, what, options, parent=None) -> Any:
+    def ask(
+        cls,
+        question: str,
+        what: Sequence[AddedItem | str],
+        options: Sequence[AddOption | None],
+        parent: QWidget | None = None,
+    ) -> Any:
         """The data of the option picked; None for none, the viewer thinking
         better of it."""
 
@@ -211,7 +224,13 @@ class AddChoiceDialog(QDialog):
         return choice if is_picked else None
 
     @classmethod
-    def reading(cls, question, what, is_asked, parent=None) -> "AddChoiceDialog":
+    def reading(
+        cls,
+        question: str,
+        what: Sequence[AddedItem | str],
+        is_asked: bool,
+        parent: QWidget | None = None,
+    ) -> "AddChoiceDialog":
         """A dialog saying how far what is being added is read, as it is;
         set_question asks about it once it is."""
 
@@ -220,16 +239,16 @@ class AddChoiceDialog(QDialog):
 
         return dialog
 
-    def _stop(self):
+    def _stop(self) -> None:
         self._is_stopped = True
         self._reading.show_stopping()
         self.stop_asked.emit()
 
-    def _show_what(self, what: list) -> None:
+    def _show_what(self, what: Sequence[AddedItem | str]) -> None:
         self._what = self._replaced(self._what, _what_lines(what))
         self._what.setVisible(bool(what))
 
-    def _show_options(self, options: list) -> None:
+    def _show_options(self, options: Sequence[AddOption | None]) -> None:
         for button in self._choices.buttons():
             self._choices.removeButton(button)
         self._options = {}
@@ -268,7 +287,7 @@ class AddChoiceDialog(QDialog):
 
         return new
 
-    def showEvent(self, event):
+    def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         fit_height(self)
 
@@ -284,7 +303,9 @@ class _OptionCard(QFrame):
     radio button, how many cells it takes, what it does and what may go
     wrong. The one picked stands out in the colours of a field."""
 
-    def __init__(self, button: QRadioButton, option: AddOption, parent=None):
+    def __init__(
+        self, button: QRadioButton, option: AddOption, parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent)
 
         self._button = button
@@ -326,7 +347,7 @@ class _OptionCard(QFrame):
         button.toggled.connect(self._show_picked)
         self._show_picked(button.isChecked())
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self._button.setChecked(True)
             self._button.setFocus(Qt.FocusReason.MouseFocusReason)
@@ -346,7 +367,7 @@ class _ReadingLine(QWidget):
     """How far what is being added is read: what is being done, a bar and
     Stop; or that it was stopped."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._label = ElidedLabel()
@@ -372,26 +393,26 @@ class _ReadingLine(QWidget):
         layout.addWidget(self._label)
         layout.addLayout(bar_line)
 
-    def show_reading(self):
+    def show_reading(self) -> None:
         #: while the files, folders or links being added are read
         self.tell(translate("Adding", "Reading…"))
         self._bar.show()
         self.stop_button.show()
         self.stop_button.setEnabled(True)
 
-    def show_stopping(self):
+    def show_stopping(self) -> None:
         #: after Stop is pressed, while what is being added is read
         self._label.setText(translate("Adding", "Stopping…"))
         self.stop_button.setEnabled(False)
 
-    def show_stopped(self):
+    def show_stopped(self) -> None:
         self._label.setText(
             translate("Adding", "Stopped. Only what was found will be added.")
         )
         self._bar.hide()
         self.stop_button.hide()
 
-    def tell(self, text: str, percent: int = 0):
+    def tell(self, text: str, percent: int = 0) -> None:
         self._label.setText(text)
 
         if percent:
@@ -401,7 +422,7 @@ class _ReadingLine(QWidget):
             self._bar.setRange(0, 0)
 
 
-def _what_lines(what: list) -> QWidget:
+def _what_lines(what: Sequence[AddedItem | str]) -> QWidget:
     """The things being added, a line each in a box of the colours of a
     field: what kind of thing, its name, and how much is in it."""
 
@@ -432,7 +453,7 @@ def _what_lines(what: list) -> QWidget:
     return box
 
 
-def _as_item(item) -> AddedItem:
+def _as_item(item: AddedItem | str) -> AddedItem:
     return item if isinstance(item, AddedItem) else AddedItem(item)
 
 
@@ -507,7 +528,7 @@ class ManyCellsDialog(QCustomMessageBox):
     """A warning before adding many cells at once, where how is settled
     already: added, or not, and nothing else to pick."""
 
-    def __init__(self, count: int, parent=None):
+    def __init__(self, count: int, parent: QWidget | None = None) -> None:
         super().__init__(
             QMessageBox.Icon.Warning,
             translate("Adding", "Add", "Header"),
@@ -533,7 +554,7 @@ class ManyCellsDialog(QCustomMessageBox):
         return not self._again.isChecked()
 
     @classmethod
-    def ask(cls, count: int, parent=None) -> tuple[bool, bool]:
+    def ask(cls, count: int, parent: QWidget | None = None) -> tuple[bool, bool]:
         """Whether the cells are added, and whether to be warned again."""
 
         dialog = cls(count, parent)
@@ -546,7 +567,11 @@ class ManyCellsDialog(QCustomMessageBox):
         return is_added, is_warned_again
 
 
-def show_failed(failed, is_nothing_added: bool, parent=None) -> None:
+def show_failed(
+    failed: Sequence[tuple[str, str]],
+    is_nothing_added: bool,
+    parent: QWidget | None = None,
+) -> None:
     """What could not be added, and why, as (where, why): the first few of
     them listed, all of them to copy. None at all said, where nothing that
     was dropped or opened could be played."""

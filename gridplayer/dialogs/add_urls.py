@@ -1,7 +1,8 @@
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from itertools import starmap
+from typing import Any
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimerEvent
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
@@ -11,6 +12,7 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QTextEdit,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.utils.qt import translate
@@ -24,9 +26,9 @@ class QAddURLsDialog(QDialog):
     def __init__(
         self,
         supported_schemas: Iterable[str],
-        supported_urls: dict[str, str],
-        **kwargs,
-    ):
+        supported_urls: Mapping[str, str],
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
 
         self._input_single = QLineEdit(self)
@@ -53,7 +55,7 @@ class QAddURLsDialog(QDialog):
         self._ui_setup()
 
     @property
-    def urls(self):
+    def urls(self) -> list[str]:
         if self._is_expanded:
             return [
                 url.strip()
@@ -67,11 +69,11 @@ class QAddURLsDialog(QDialog):
     @classmethod
     def get_urls(
         cls,
-        parent,
+        parent: QWidget | None,
         title: str,
         supported_schemas: Iterable[str],
-        supported_urls: dict[str, str],
-    ):
+        supported_urls: Mapping[str, str],
+    ) -> list[str]:
         dialog = cls(
             parent=parent,
             supported_schemas=supported_schemas,
@@ -85,11 +87,13 @@ class QAddURLsDialog(QDialog):
 
         return []
 
-    def timerEvent(self, event) -> None:
+    def timerEvent(self, event: QTimerEvent) -> None:
         is_clipboard_empty = QApplication.clipboard().text().strip() == ""
         self._paste_button.setEnabled(not is_clipboard_empty)
 
-    def _init_info(self, schemas: Iterable[str], supported_urls: dict[str, str]):
+    def _init_info(
+        self, schemas: Iterable[str], supported_urls: Mapping[str, str]
+    ) -> QLabel:
         supported_info = QLabel(self)
 
         info_txt = _init_info_txt(schemas, supported_urls)
@@ -98,7 +102,7 @@ class QAddURLsDialog(QDialog):
 
         return supported_info
 
-    def _init_buttons(self):
+    def _init_buttons(self) -> QDialogButtonBox:
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
             Qt.Orientation.Horizontal,
@@ -110,7 +114,7 @@ class QAddURLsDialog(QDialog):
 
         return buttons
 
-    def _ui_setup(self):
+    def _ui_setup(self) -> None:
         main_layout = QVBoxLayout(self)
         main_layout.setSizeConstraint(QLayout.SizeConstraint.SetFixedSize)
 
@@ -133,7 +137,7 @@ class QAddURLsDialog(QDialog):
         for widget in main_layout_stack:
             main_layout.addWidget(widget)
 
-    def _switch_multiline(self):
+    def _switch_multiline(self) -> None:
         url = self.urls[0] if self.urls else ""
 
         if self._is_expanded:
@@ -151,7 +155,7 @@ class QAddURLsDialog(QDialog):
 
         self._is_expanded = not self._is_expanded
 
-    def _paste(self):
+    def _paste(self) -> None:
         paste_text = QApplication.clipboard().text().strip()
 
         is_multiline_paste = paste_text.count("\n") > 0
@@ -170,7 +174,7 @@ class QAddURLsDialog(QDialog):
             self._input_single.setText(paste_text)
 
 
-def _init_info_txt(schemas, supported_urls):
+def _init_info_txt(schemas: Iterable[str], supported_urls: Mapping[str, str]) -> str:
     supported_info_template = "<br>".join(
         (
             translate("Dialog - Add URLs", "Supported URL schemas: {SCHEMAS}"),
@@ -190,6 +194,6 @@ def _init_info_txt(schemas, supported_urls):
     return supported_info_template
 
 
-def _convert_urls(urls: dict[str, str]) -> Iterable[str]:
+def _convert_urls(urls: Mapping[str, str]) -> Iterable[str]:
     url_template = "<a href='{1}'>{0}</a>"
     return starmap(url_template.format, urls.items())

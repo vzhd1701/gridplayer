@@ -6,6 +6,7 @@ from enum import Enum, auto
 from pathlib import Path
 from typing import NamedTuple
 
+from PyQt6.QtGui import QShowEvent
 from PyQt6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -14,6 +15,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QRadioButton,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.dialogs.add_choice import indented
@@ -34,7 +36,9 @@ class MakeListChoice(NamedTuple):
 
 
 class MakeListDialog(QDialog):
-    def __init__(self, folder: Path | None, is_recursive: bool, parent=None):
+    def __init__(
+        self, folder: Path | None, is_recursive: bool, parent: QWidget | None = None
+    ) -> None:
         """folder is the one the video is in, None for a link, which has
         none to make a list of; is_recursive is how the box for its
         subfolders starts."""
@@ -129,7 +133,7 @@ class MakeListDialog(QDialog):
 
         self._make_button.setFocus()
 
-    def showEvent(self, event):
+    def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         fit_height(self)
 
@@ -140,7 +144,9 @@ class MakeListDialog(QDialog):
         return MakeListChoice(MakeFrom.VIDEO)
 
     @classmethod
-    def ask(cls, folder, is_recursive, parent=None) -> MakeListChoice | None:
+    def ask(
+        cls, folder: Path | None, is_recursive: bool, parent: QWidget | None = None
+    ) -> MakeListChoice | None:
         dialog = cls(folder, is_recursive, parent=parent)
 
         is_made = dialog.exec() == QDialog.DialogCode.Accepted

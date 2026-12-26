@@ -1,9 +1,14 @@
 """How far looking up what is known of a list's items has got, in the List window."""
 
-from PyQt6.QtCore import QSize, Qt, pyqtSignal
+from collections.abc import Iterable
+from typing import Protocol
+from uuid import UUID
+
+from PyQt6.QtCore import QSize, Qt, pyqtBoundSignal, pyqtSignal
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QToolButton, QWidget
 
+from gridplayer.models.media_list import ListItem
 from gridplayer.utils.qt import count_txt, translate
 from gridplayer.widgets.elided_label import ElidedLabel
 
@@ -12,6 +17,45 @@ PROGRESS_BAR_HEIGHT_PX = 8
 
 # the sign on the button stopping a lookup, in the line under the list
 LOOKUP_ICON_PX = 14
+
+
+class LookupState(Protocol):
+    """How far looking up a list's items has got."""
+
+    @property
+    def count(self) -> int: ...
+
+    @property
+    def done(self) -> int: ...
+
+    @property
+    def is_details(self) -> bool: ...
+
+    @property
+    def refused(self) -> str | None: ...
+
+
+class ItemLookups(Protocol):
+    """What the window needs of what looks up lists' items."""
+
+    @property
+    def changed(self) -> pyqtBoundSignal: ...
+
+    @property
+    def finished(self) -> pyqtBoundSignal: ...
+
+    @property
+    def learned(self) -> pyqtBoundSignal: ...
+
+    def look_up(
+        self, list_id: UUID, items: Iterable[ListItem], is_missing_only: bool
+    ) -> None: ...
+
+    def state(self, list_id: UUID) -> LookupState | None: ...
+
+    def try_again(self, list_id: UUID) -> None: ...
+
+    def stop(self, list_id: UUID) -> None: ...
 
 
 class LookupLine(QWidget):
@@ -24,7 +68,7 @@ class LookupLine(QWidget):
     # what is to be said once it is gone
     said = pyqtSignal(str)
 
-    def __init__(self, lookups, list_id):
+    def __init__(self, lookups: ItemLookups | None, list_id: UUID) -> None:
         """lookups: see ListReading.lookups."""
 
         super().__init__()
@@ -54,12 +98,12 @@ class LookupLine(QWidget):
 
         self._button.clicked.connect(self._on_button)
 
-    def on_changed(self, list_id) -> None:
+    def on_changed(self, list_id: UUID) -> None:
         if list_id == self._list_id:
             self.show_state()
 
     def on_finished(
-        self, list_id, found: int, not_found: int, without_details: int
+        self, list_id: UUID, found: int, not_found: int, without_details: int
     ) -> None:
         if list_id != self._list_id:
             return

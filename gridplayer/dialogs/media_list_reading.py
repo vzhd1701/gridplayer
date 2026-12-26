@@ -8,7 +8,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Protocol
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
@@ -27,7 +27,27 @@ from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import count_txt, translate
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+    from pathlib import Path
+    from uuid import UUID
+
     from gridplayer.dialogs.media_list import MediaListDialog
+    from gridplayer.dialogs.media_list_lookups import ItemLookups
+
+    # an item each of what was added, what could not be read as (where, why),
+    # and the place it goes
+    Added = tuple[tuple[ListItem, ...], tuple[tuple[str, str], ...], int | None]
+
+    # the list, what it was read from, what is there now, and the list with
+    # it; and when that was read, None where it was kept from before
+    Compared = tuple[MediaList, ListSource, tuple[ListItem, ...], Refreshed | MediaList]
+    ReadAgain = tuple[
+        MediaList,
+        ListSource,
+        tuple[ListItem, ...],
+        Refreshed | MediaList,
+        int | None,
+    ]
 
 # Reading the list again, or what is added, is shown going on only once it
 # has taken this long. A folder on the disk is read again sooner than that,
@@ -47,12 +67,17 @@ class ListReading:
 
     # the items of files, folders, list files and links, and what of them
     # could not be read, as (where, why)
-    expand: Callable[[list[str], Callable | None], tuple[tuple[ListItem, ...], tuple]]
+    expand: Callable[
+        [list[str], Callable[..., None] | None],
+        tuple[tuple[ListItem, ...], tuple[tuple[str, str], ...]],
+    ]
     # what is where a list was read from now; raises for what cannot be read
-    read_source: Callable[[object, Callable | None], tuple[ListItem, ...]]
+    read_source: Callable[
+        [ListSource, Callable[..., None] | None], tuple[ListItem, ...]
+    ]
     # what was there the last time it was read, if that is kept; for putting
     # a list back in its source's order without reading it again
-    kept_source: Callable[[object], tuple[ListItem, ...] | None] | None = None
+    kept_source: Callable[[ListSource], tuple[ListItem, ...] | None] | None = None
     # the kinds of files offered to add
     name_filters: list[str] = field(default_factory=list)
     # a video's picture, by its link; raises for what cannot be had. None
@@ -61,10 +86,12 @@ class ListReading:
     # what is known of items, looked up from their files and the sites they
     # are on, for as long as it takes: player/managers/list_info.py's
     # ItemLookups. None for nothing to be looked up
-    lookups: object | None = None
+    lookups: ItemLookups | None = None
 
 
-def _read_when(result, read_at: int | None):
+def _read_when(
+    result: Refreshed | MediaList, read_at: int | None
+) -> Refreshed | MediaList:
     """The list read again, saying when; as it was, where nothing was read
     for it: put in its source's order from what was kept."""
 
@@ -91,6 +118,22 @@ _MERGES = {
 }
 
 
+class ReadLists(Protocol):
+    """What the reader needs of the playlist's lists."""
+
+    def tell_added(self, list_id: UUID, keys: Iterable[int]) -> None: ...
+
+    def stop_reading(self, list_id: UUID) -> None: ...
+
+    def is_being_read(self, list_id: UUID) -> bool: ...
+
+    def read_error(self, list_id: UUID) -> ReadError | None: ...
+
+    def remember_read_error(self, list_id: UUID, error: ReadError) -> None: ...
+
+    def forget_read_error(self, list_id: UUID) -> None: ...
+
+
 class ListReader(QObject):
     """Reads what is added to the window's list, and the list again from
     where it came from, off the interface thread: one thing at a time, the
@@ -111,7 +154,9 @@ class ListReader(QObject):
     # is, and what it says; see list_progress.Throttled
     _told = pyqtSignal(int, str, object, object)
 
-    def __init__(self, window: MediaListDialog, registry, reading: ListReading):
+    def __init__(
+        self, window: MediaListDialog, registry: ReadLists, reading: ListReading
+    ) -> None:
         super().__init__(window)
 
         self._window = window
@@ -181,7 +226,7 @@ class ListReader(QObject):
         if self._read_stop is not None:
             self._read_stop.set()
 
-    def add(self, uris, place: int | None = None) -> None:
+    def add(self, uris: Iterable[str | Path], place: int | None = None) -> None:
         """Files, folders, list files and links put on the list: before
         that place on it, or after the rest."""
 
@@ -248,7 +293,7 @@ class ListReader(QObject):
         self._registry.forget_read_error(self._list_id)
         self.show_error(None)
 
-    def on_read_elsewhere(self, list_id) -> None:
+    def on_read_elsewhere(self, list_id: UUID) -> None:
         """The list read again from its source as the playlist opens:
         waited for as for a reading of the window's own, Stop stopping it;
         and what it could not be read for, once it is over."""
@@ -271,11 +316,13 @@ class ListReader(QObject):
         self._finish()
         self._show_kept_error()
 
-    def on_progress_elsewhere(self, list_id, what, count, of) -> None:
+    def on_progress_elsewhere(
+        self, list_id: UUID, what: str, count: int, of: int | None
+    ) -> None:
         if list_id == self._list_id and self._is_read_elsewhere:
             self.progressed.emit(*reading_txt(what, count, of))
 
-    def _show_kept_error(self):
+    def _show_kept_error(self) -> None:
         """Why the list could not be read again the last time, as the
         playlist opened or from this window: Try Again reads it again."""
 
@@ -320,7 +367,7 @@ class ListReader(QObject):
 
         self.changed.emit()
 
-    def _on_told(self, serial, what, count, of):
+    def _on_told(self, serial: int, what: str, count: int, of: int | None) -> None:
         if serial != self._read_serial or not self.is_reading:
             return
 
@@ -334,12 +381,20 @@ class ListReader(QObject):
 
         self.progressed.emit(*reading_txt(what, count, of))
 
-    def _expand_at(self, uris, place, tell):
+    def _expand_at(
+        self, uris: list[str], place: int | None, tell: Callable[..., None]
+    ) -> Added:
         items, failed = self._reading.expand(uris, tell)
 
         return items, failed, place
 
-    def _read_source(self, source, media_list, tell, how):
+    def _read_source(
+        self,
+        source: ListSource,
+        media_list: MediaList,
+        tell: Callable[..., None],
+        how: str,
+    ) -> ReadAgain:
         """What is where the list came from, as it is now, and the list with
         it: told apart off the interface thread too, a channel list taking
         a second or so."""
@@ -360,13 +415,27 @@ class ListReader(QObject):
 
         return (*self._compared(media_list, source, fresh, tell, how), read_at)
 
-    def _compared_again(self, media_list, source, fresh, read_at, how):
+    def _compared_again(
+        self,
+        media_list: MediaList,
+        source: ListSource,
+        fresh: tuple[ListItem, ...],
+        read_at: int | None,
+        how: str,
+    ) -> ReadAgain:
         return (
             *self._compared(media_list, source, fresh, lambda *_: None, how),
             read_at,
         )
 
-    def _compared(self, media_list, source, fresh, tell, how):
+    def _compared(
+        self,
+        media_list: MediaList,
+        source: ListSource,
+        fresh: tuple[ListItem, ...],
+        tell: Callable[..., None],
+        how: str,
+    ) -> Compared:
         tell("comparing", 0)
 
         merge = _MERGES[how]
@@ -380,7 +449,7 @@ class ListReader(QObject):
 
         return media_list, source, fresh, merge(read_from, fresh)
 
-    def _refreshed(self, result):
+    def _refreshed(self, result: Refreshed) -> None:
         self._window.apply(result.media_list, picked=self._window.picked_keys())
 
         if result.added or result.gone:
@@ -396,7 +465,7 @@ class ListReader(QObject):
             #: nothing had changed
             self._window.say(translate("Dialog - List", "Nothing new"))
 
-    def _reloaded(self, media_list: MediaList):
+    def _reloaded(self, media_list: MediaList) -> None:
         self._window.apply(media_list, picked=self._window.picked_keys())
 
         self._window.say(
@@ -407,7 +476,7 @@ class ListReader(QObject):
             )
         )
 
-    def _on_read(self, name, result, error):
+    def _on_read(self, name: str, result: Any, error: Exception | None) -> None:
         what, _, serial = name.partition(":")
 
         if self._is_closed or not self.is_reading or int(serial) != self._read_serial:
@@ -467,7 +536,7 @@ class ListReader(QObject):
         else:
             self._added(result)
 
-    def _added(self, result):
+    def _added(self, result: Added) -> None:
         items, failed, place = result
 
         media_list = self._window.media_list

@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QSpinBox,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.dialogs.add_choice import warning_box
@@ -23,7 +24,9 @@ MOST = 999
 
 
 class UpdateEveryDialog(QDialog):
-    def __init__(self, every_s: int, is_from_site: bool, parent=None):
+    def __init__(
+        self, every_s: int, is_from_site: bool, parent: QWidget | None = None
+    ) -> None:
         """every_s: how often it is read now, in seconds; is_from_site: it
         is read from a link, a site being asked each time."""
 
@@ -94,14 +97,16 @@ class UpdateEveryDialog(QDialog):
     def is_warned(self) -> bool:
         return not self._warning.isHidden()
 
-    def _show_warning(self, *_):
+    def _show_warning(self, *_: object) -> None:
         self._warning.setHidden(
             not self._is_from_site or self.every_s >= SHORT_UPDATE_S
         )
         self.adjustSize()
 
     @classmethod
-    def ask(cls, every_s: int, is_from_site: bool, parent=None) -> int | None:
+    def ask(
+        cls, every_s: int, is_from_site: bool, parent: QWidget | None = None
+    ) -> int | None:
         """How often it is to be read, in seconds; None for as it was."""
 
         dialog = cls(every_s, is_from_site, parent)

@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (
     QDialogButtonBox,
     QLabel,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.params.subtitle_encodings import DEFAULT_ENCODING, SUBTITLE_ENCODINGS
@@ -12,7 +13,7 @@ from gridplayer.utils.qt import translate
 from gridplayer.widgets.combo_box import cap_popup_height, combo_index
 
 
-def subtitle_encoding_choices() -> dict:
+def subtitle_encoding_choices() -> dict[str, str]:
     """Every set a subtitle file can be read as, leaving it alone first."""
 
     return {
@@ -31,7 +32,9 @@ class SetSubtitleEncodingDialog(QDialog):
     on the way out rather than on every step through the list.
     """
 
-    def __init__(self, encoding=DEFAULT_ENCODING, parent=None):
+    def __init__(
+        self, encoding: str = DEFAULT_ENCODING, parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent)
 
         self.setWindowTitle(
@@ -76,7 +79,9 @@ class SetSubtitleEncodingDialog(QDialog):
         self.setFixedSize(self.sizeHint())
 
     @classmethod
-    def get_encoding(cls, encoding=DEFAULT_ENCODING, parent=None) -> str | None:
+    def get_encoding(
+        cls, encoding: str = DEFAULT_ENCODING, parent: QWidget | None = None
+    ) -> str | None:
         """The set that was picked, or None where the dialog was dismissed."""
 
         dialog = cls(encoding=encoding, parent=parent)

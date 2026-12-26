@@ -1,8 +1,10 @@
 """What a check for updates found, told to the user."""
 
+from typing import TYPE_CHECKING
+
 from PyQt6.QtCore import QUrl
 from PyQt6.QtGui import QDesktopServices
-from PyQt6.QtWidgets import QMessageBox
+from PyQt6.QtWidgets import QMessageBox, QWidget
 
 from gridplayer.settings import Settings
 from gridplayer.utils.network_errors import failure_txt
@@ -11,8 +13,11 @@ from gridplayer.utils.update_check import Release
 from gridplayer.version import __app_name__, __version__
 from gridplayer.widgets.messagebox import QCustomMessageBox
 
+if TYPE_CHECKING:
+    from gridplayer.utils.ytdlp_update import Result
 
-def show_update(parent, release: Release) -> None:
+
+def show_update(parent: QWidget | None, release: Release) -> None:
     """A newer version: open its page, never tell of it again, or later."""
 
     if release.version.is_dev:
@@ -53,7 +58,7 @@ def show_update(parent, release: Release) -> None:
         Settings().set("player/update_skipped", str(release.version))
 
 
-def show_up_to_date(parent) -> None:
+def show_up_to_date(parent: QWidget | None) -> None:
     QCustomMessageBox.information(
         parent,
         __app_name__,
@@ -62,7 +67,7 @@ def show_up_to_date(parent) -> None:
     )
 
 
-def show_check_failed(parent, error: BaseException) -> None:
+def show_check_failed(parent: QWidget | None, error: BaseException) -> None:
     QCustomMessageBox.warning(
         parent,
         __app_name__,
@@ -71,7 +76,9 @@ def show_check_failed(parent, error: BaseException) -> None:
     )
 
 
-def show_ytdlp_ready(parent, version: str, needs_restart: bool = True) -> None:
+def show_ytdlp_ready(
+    parent: QWidget | None, version: str, needs_restart: bool = True
+) -> None:
     """A newer yt-dlp was downloaded: with the one loaded in use, it waits
     for a restart."""
 
@@ -88,7 +95,9 @@ def show_ytdlp_ready(parent, version: str, needs_restart: bool = True) -> None:
     )
 
 
-def show_ytdlp_result(parent, result, error: BaseException | None) -> None:
+def show_ytdlp_result(
+    parent: QWidget | None, result: "Result | None", error: BaseException | None
+) -> None:
     """What Update Now found."""
 
     from gridplayer.utils.ytdlp_runtime import is_loaded, loaded_version

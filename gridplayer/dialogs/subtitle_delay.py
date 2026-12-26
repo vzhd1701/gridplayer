@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING, Self
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog,
@@ -7,6 +9,7 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QSpinBox,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.params.static import (
@@ -15,6 +18,9 @@ from gridplayer.params.static import (
     SUBTITLE_DELAY_STEP_MS,
 )
 from gridplayer.utils.qt import translate
+
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
 
 
 class SetSubtitleDelayDialog(QDialog):
@@ -28,7 +34,12 @@ class SetSubtitleDelayDialog(QDialog):
       get_delay_ms(), for the videos that have no one pane to be seen in.
     """
 
-    def __init__(self, delay_ms=0, parent=None, live_block=None):
+    def __init__(
+        self,
+        delay_ms: int = 0,
+        parent: QWidget | None = None,
+        live_block: "VideoBlock | None" = None,
+    ) -> None:
         super().__init__(parent)
 
         self._block = live_block
@@ -76,7 +87,9 @@ class SetSubtitleDelayDialog(QDialog):
         self.setFixedSize(self.sizeHint())
 
     @classmethod
-    def for_video_block(cls, video_block, parent=None):
+    def for_video_block(
+        cls, video_block: "VideoBlock", parent: QWidget | None = None
+    ) -> Self:
         """Video mode: edits the block's delay, seen as it is edited."""
 
         return cls(
@@ -86,30 +99,32 @@ class SetSubtitleDelayDialog(QDialog):
         )
 
     @classmethod
-    def get_delay_ms(cls, delay_ms=0, parent=None) -> int | None:
+    def get_delay_ms(
+        cls, delay_ms: int = 0, parent: QWidget | None = None
+    ) -> int | None:
         """Value mode: returns the delay that was set, or None on cancel."""
 
         dialog = cls(delay_ms=delay_ms, parent=parent)
 
         return dialog.spinbox.value() if dialog.exec() else None
 
-    def accept(self):
+    def accept(self) -> None:
         if self._block is not None:
             # the same number over again, this time said out loud
             self._block.subtitles.set_delay(self.spinbox.value())
 
         super().accept()
 
-    def reject(self):
+    def reject(self) -> None:
         if self._block is not None:
             if self._block.video_params.subtitle_delay_ms != self._original_delay_ms:
                 self._block.subtitles.set_delay(self._original_delay_ms, is_silent=True)
 
         super().reject()
 
-    def _on_reset(self):
+    def _on_reset(self) -> None:
         self.spinbox.setValue(0)
 
-    def _on_value_changed(self, delay_ms):
+    def _on_value_changed(self, delay_ms: int) -> None:
         if self._block is not None:
             self._block.subtitles.set_delay(delay_ms, is_silent=True)

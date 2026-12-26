@@ -45,6 +45,8 @@ from gridplayer.widgets.elided_label import ElidedLabel
 from gridplayer.widgets.messagebox import QCustomMessageBox
 
 if TYPE_CHECKING:
+    from PyQt6.QtCore import QPoint
+
     from gridplayer.dialogs.media_list import MediaListDialog
 
 
@@ -56,7 +58,7 @@ class SourcePanel(QFrame):
     A part of the List window, which it reaches by its public names only
     (`self._window`)."""
 
-    def __init__(self, window: MediaListDialog, reader: ListReader):
+    def __init__(self, window: MediaListDialog, reader: ListReader) -> None:
         super().__init__()
 
         self._window = window
@@ -323,7 +325,7 @@ class SourcePanel(QFrame):
         if source is not None and source.kind != ListSourceKind.URL:
             self._window.reveal(Path(source.location))
 
-    def show_menu(self, pos) -> None:
+    def show_menu(self, pos: QPoint) -> None:
         source = self._window.media_list.source
 
         if source is None:
@@ -415,7 +417,7 @@ class SourcePanel(QFrame):
 
         return tag
 
-    def _show_source_button(self, has_source: bool):
+    def _show_source_button(self, has_source: bool) -> None:
         """To read the list again; to stop reading, while it reads."""
 
         button = self._source_button
@@ -437,7 +439,7 @@ class SourcePanel(QFrame):
         )
         button.setVisible(has_source)
 
-    def _on_source_button(self):
+    def _on_source_button(self) -> None:
         if self._reader.is_reading_shown:
             self._reader.stop()
         else:

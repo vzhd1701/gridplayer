@@ -1,3 +1,5 @@
+from typing import Any
+
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
@@ -16,7 +18,7 @@ from gridplayer.version import __app_bugtracker_url__
 
 
 class ExceptionDialog(QDialog):
-    def __init__(self, exc_txt, **kwargs):
+    def __init__(self, exc_txt: str, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.exc_txt = exc_txt
@@ -57,7 +59,7 @@ class ExceptionDialog(QDialog):
 
         self._ui_setup()
 
-    def _ui_setup(self):
+    def _ui_setup(self) -> None:
         error_row = QHBoxLayout()
         error_row.addWidget(self.error_icon)
         error_row.addWidget(self.error_label, 1)
@@ -73,5 +75,5 @@ class ExceptionDialog(QDialog):
         layout.addWidget(self.exception_box)
         layout.addLayout(buttons_row)
 
-    def copy_text(self):
+    def copy_text(self) -> None:
         QApplication.clipboard().setText(self.exc_txt)

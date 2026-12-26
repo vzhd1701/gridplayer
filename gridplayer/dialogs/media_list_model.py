@@ -1,11 +1,20 @@
 """What is on a list, as the rows of the List window's table."""
 
 import html
+from collections.abc import Iterable
 from enum import IntEnum
 from pathlib import Path
+from typing import Any
 
-from PyQt6.QtCore import QAbstractTableModel, QMimeData, QModelIndex, Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QPalette
+from PyQt6.QtCore import (
+    QAbstractTableModel,
+    QMimeData,
+    QModelIndex,
+    QObject,
+    Qt,
+    pyqtSignal,
+)
+from PyQt6.QtGui import QColor, QFont, QIcon, QPalette
 
 from gridplayer.dialogs.list_common import blank_icon, here_icon
 from gridplayer.dialogs.media_list_txts import details_txt, thumbnail_of
@@ -64,7 +73,7 @@ class ListItemsModel(QAbstractTableModel):
     # files or links dropped in: what, and the place they go before
     dropped = pyqtSignal(list, int)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         self._items: tuple[ListItem, ...] = ()
@@ -94,11 +103,11 @@ class ListItemsModel(QAbstractTableModel):
 
         self._here_icon = QIcon()
         self._blank_icon = blank_icon()
-        self._colors = {}
+        self._colors: dict[str, QColor] = {}
         self._here_font = QFont()
         self._missing_font = QFont()
 
-    def set_look(self, palette: QPalette, font: QFont):
+    def set_look(self, palette: QPalette, font: QFont) -> None:
         self._colors = {
             "dim": secondary_text_color(),
         }
@@ -113,7 +122,7 @@ class ListItemsModel(QAbstractTableModel):
 
         self._refresh_all()
 
-    def set_items(self, items: tuple[ListItem, ...], base: Path | None):
+    def set_items(self, items: tuple[ListItem, ...], base: Path | None) -> None:
         self.beginResetModel()
         self._items = items
         self._base = base
@@ -121,11 +130,11 @@ class ListItemsModel(QAbstractTableModel):
         self._rows_by_key = None
         self.endResetModel()
 
-    def set_here(self, key: int | None):
+    def set_here(self, key: int | None) -> None:
         self._here_key = key
         self._refresh_all()
 
-    def set_missing(self, key: str, is_missing: bool):
+    def set_missing(self, key: str, is_missing: bool) -> None:
         if is_missing == (key in self._missing):
             return
 
@@ -136,7 +145,7 @@ class ListItemsModel(QAbstractTableModel):
 
         self._refresh_all()
 
-    def set_filter(self, text: str, group: str | None):
+    def set_filter(self, text: str, group: str | None) -> None:
         self.beginResetModel()
         self._filter_txt = text.casefold().strip()
         self._group = group
@@ -148,19 +157,19 @@ class ListItemsModel(QAbstractTableModel):
     def is_filtered(self) -> bool:
         return bool(self._filter_txt) or self._group is not None
 
-    def set_view(self, view: ListView):
+    def set_view(self, view: ListView) -> None:
         """Found by what it is shown by as well, the next time it is
         looked through."""
 
         self._view = view
         self._refresh_all()
 
-    def set_locked(self, is_locked: bool):
+    def set_locked(self, is_locked: bool) -> None:
         """No renaming, dragging about or dropping in, while it is."""
 
         self._is_locked = is_locked
 
-    def set_linked(self, is_linked: bool):
+    def set_linked(self, is_linked: bool) -> None:
         """No dragging rows about, nor dropping in, while it is."""
 
         self._is_linked = is_linked
@@ -242,25 +251,25 @@ class ListItemsModel(QAbstractTableModel):
 
         return self._filter_txt in str(item.uri).casefold()
 
-    def _refresh_all(self):
+    def _refresh_all(self) -> None:
         if self.rowCount():
             self.dataChanged.emit(
                 self.index(0, 0), self.index(self.rowCount() - 1, len(Column) - 1)
             )
 
-    def rowCount(self, parent=QModelIndex()):  # noqa: B008
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:  # noqa: B008
         if parent.isValid():
             return 0
 
         return len(self._shown)
 
-    def columnCount(self, parent=QModelIndex()):  # noqa: B008
+    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:  # noqa: B008
         if parent.isValid():
             return 0
 
         return len(Column)
 
-    def flags(self, index):
+    def flags(self, index: QModelIndex) -> Qt.ItemFlag:
         flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 
         if self._is_locked:
@@ -277,7 +286,7 @@ class ListItemsModel(QAbstractTableModel):
 
         return flags | Qt.ItemFlag.ItemIsDropEnabled
 
-    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+    def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> Any:
         if not index.isValid():
             return None
 
@@ -335,7 +344,9 @@ class ListItemsModel(QAbstractTableModel):
 
         return None
 
-    def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
+    def setData(
+        self, index: QModelIndex, value: Any, role: int = Qt.ItemDataRole.EditRole
+    ) -> bool:
         if role != Qt.ItemDataRole.EditRole or index.column() != Column.TITLE:
             return False
 
@@ -345,16 +356,16 @@ class ListItemsModel(QAbstractTableModel):
 
     # dragging about, and dropping in
 
-    def supportedDropActions(self):
+    def supportedDropActions(self) -> Qt.DropAction:
         return Qt.DropAction.MoveAction | Qt.DropAction.CopyAction
 
-    def supportedDragActions(self):
+    def supportedDragActions(self) -> Qt.DropAction:
         return Qt.DropAction.MoveAction
 
-    def mimeTypes(self):
+    def mimeTypes(self) -> list[str]:
         return [KEYS_MIME, "text/uri-list", "text/plain"]
 
-    def mimeData(self, indexes):
+    def mimeData(self, indexes: Iterable[QModelIndex]) -> QMimeData:
         rows = sorted({index.row() for index in indexes})
         keys = ",".join(str(self.item_at(row).key) for row in rows)
 
@@ -363,7 +374,14 @@ class ListItemsModel(QAbstractTableModel):
 
         return data
 
-    def canDropMimeData(self, data, action, row, column, parent):
+    def canDropMimeData(
+        self,
+        data: QMimeData | None,
+        action: Qt.DropAction,
+        row: int,
+        column: int,
+        parent: QModelIndex,
+    ) -> bool:
         if self._is_locked or self._is_linked:
             return False
 
@@ -372,7 +390,14 @@ class ListItemsModel(QAbstractTableModel):
 
         return bool(extract_mime_uris(data))
 
-    def dropMimeData(self, data, action, row, column, parent):
+    def dropMimeData(
+        self,
+        data: QMimeData | None,
+        action: Qt.DropAction,
+        row: int,
+        column: int,
+        parent: QModelIndex,
+    ) -> bool:
         if parent.isValid():
             row = parent.row()
 

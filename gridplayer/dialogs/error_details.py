@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.dialogs.list_common import dialog_button
@@ -47,7 +48,9 @@ def details_txt(error: ShownError, rows: DetailRows) -> str:
 class ErrorDetailsDialog(QDialog):
     try_again = pyqtSignal()
 
-    def __init__(self, error: ShownError, rows: DetailRows = (), parent=None):
+    def __init__(
+        self, error: ShownError, rows: DetailRows = (), parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent)
 
         self._error = error
@@ -142,9 +145,9 @@ class ErrorDetailsDialog(QDialog):
 
         layout.addLayout(buttons)
 
-    def copy(self):
+    def copy(self) -> None:
         QApplication.clipboard().setText(details_txt(self._error, self._rows))
 
-    def _try_again(self):
+    def _try_again(self) -> None:
         self.try_again.emit()
         self.accept()

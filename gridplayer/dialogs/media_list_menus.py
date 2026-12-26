@@ -19,6 +19,11 @@ from gridplayer.utils.qt import translate
 from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
+
+    from PyQt6.QtCore import QPoint
+    from PyQt6.QtWidgets import QMenu
+
     from gridplayer.dialogs.media_list import MediaListDialog
 
 
@@ -26,10 +31,10 @@ class ListMenus:
     """A part of the List window, which it reaches by its public names only
     (`self._window`)."""
 
-    def __init__(self, window: MediaListDialog):
+    def __init__(self, window: MediaListDialog) -> None:
         self._window = window
 
-    def fill_view(self, menu) -> None:
+    def fill_view(self, menu: QMenu) -> None:
         menu.clear()
 
         icon = checked_icon(QIcon.fromTheme("empty"), is_choice=True)
@@ -41,7 +46,7 @@ class ListMenus:
             action.setCheckable(True)
             action.setChecked(view == self._window.view)
 
-    def fill_sort(self, menu) -> None:
+    def fill_sort(self, menu: QMenu) -> None:
         menu.clear()
 
         media_list = self._window.media_list
@@ -102,7 +107,7 @@ class ListMenus:
             lambda: self._window.sort("shuffle"),
         )
 
-    def _fill_kept_sort(self, menu, entries) -> None:
+    def _fill_kept_sort(self, menu: QMenu, entries: Iterable[tuple[str, str]]) -> None:
         """A linked list's: the order it is kept in, put in again each
         time it is read, rather than one it is put in once: checked, as
         the View menu's is, its source's order among them; and turned back
@@ -112,7 +117,9 @@ class ListMenus:
 
         choice = checked_icon(QIcon.fromTheme("empty"), is_choice=True)
 
-        def add_choice(icon, title, is_checked, slot):
+        def add_choice(
+            icon: QIcon, title: str, is_checked: bool, slot: Callable[[], object]
+        ) -> None:
             action = menu.addAction(icon, title, slot)
             action.setCheckable(True)
             action.setChecked(is_checked)
@@ -150,7 +157,7 @@ class ListMenus:
             lambda: self._window.sort("reverse"),
         )
 
-    def show_row(self, global_pos) -> None:
+    def show_row(self, global_pos: QPoint) -> None:
         picked = self._window.picked_items()
 
         if not picked:
@@ -241,7 +248,7 @@ class ListMenus:
         menu.exec(global_pos)
         menu.deleteLater()
 
-    def show_list(self, global_pos) -> None:
+    def show_list(self, global_pos: QPoint) -> None:
         menu = CustomMenu(parent=self._window)
 
         is_free = not self._window.is_reading and not self._window.media_list.is_linked

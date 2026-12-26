@@ -9,16 +9,20 @@ while doing something else.
 
 import contextlib
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Protocol
+from uuid import UUID
 
 from PyQt6.QtCore import (
+    QEvent,
     QItemSelection,
     QSize,
     Qt,
     QTimer,
+    pyqtBoundSignal,
 )
-from PyQt6.QtGui import QIcon
+from PyQt6.QtGui import QIcon, QResizeEvent
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
@@ -29,6 +33,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QLineEdit,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.dialogs.add_urls import QAddURLsDialog
@@ -37,7 +42,7 @@ from gridplayer.dialogs.media_list_export import export_m3u
 from gridplayer.dialogs.media_list_lookups import LookupLine
 from gridplayer.dialogs.media_list_menus import ListMenus
 from gridplayer.dialogs.media_list_model import Column, ListItemsModel
-from gridplayer.dialogs.media_list_reading import ListReader, ListReading
+from gridplayer.dialogs.media_list_reading import ListReader, ListReading, ReadLists
 from gridplayer.dialogs.media_list_source import SourcePanel
 from gridplayer.dialogs.media_list_table import (
     HERE_ICON_PX,
@@ -77,6 +82,41 @@ from gridplayer.utils.url_resolve.static import PLUGIN_URLS
 from gridplayer.widgets.combo_box import ElidedComboBox, cap_popup_height
 from gridplayer.widgets.custom_menu import CustomMenu
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
+    class WindowLists(ReadLists, Protocol):
+        """What the window needs of the playlist's lists."""
+
+        @property
+        def changed(self) -> pyqtBoundSignal: ...
+
+        @property
+        def replaced(self) -> pyqtBoundSignal: ...
+
+        @property
+        def reading_changed(self) -> pyqtBoundSignal: ...
+
+        @property
+        def reading_progress(self) -> pyqtBoundSignal: ...
+
+        def get(self, list_id: UUID | None) -> MediaList | None: ...
+
+        def add(self, media_list: MediaList) -> MediaList: ...
+
+        def put(self, media_list: MediaList) -> None: ...
+
+        def rename_item(self, list_id: UUID, key: int, title: str | None) -> None: ...
+
+        def remember_group(self, list_id: UUID, group: str | None) -> None: ...
+
+        def remembered_group(self, list_id: UUID) -> str | None: ...
+
+        def remember_view(self, list_id: UUID, view: ListView) -> None: ...
+
+        def remembered_view(self, list_id: UUID) -> ListView | None: ...
+
+
 DIALOG_SIZE = QSize(600, 560)
 DIALOG_MIN_SIZE = QSize(460, 380)
 LENGTH_COLUMN_PX = 84
@@ -100,14 +140,14 @@ def _is_there(path: Path) -> bool:
 class MediaListDialog(QDialog):
     def __init__(
         self,
-        registry,
-        list_id,
+        registry: "WindowLists",
+        list_id: UUID,
         reading: ListReading,
-        block=None,
-        cells: Callable[[], list] | None = None,
-        open_in_new_cell: Callable | None = None,
-        parent=None,
-    ):
+        block: "VideoBlock | None" = None,
+        cells: "Callable[[], list[VideoBlock]] | None" = None,
+        open_in_new_cell: Callable[[UUID, int], object] | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
         """The window on a list of the registry. With a cell, the one it was
         opened from: its item is marked, and items are played in it. cells
         tells the cells open, first to last in the grid, to number them;
@@ -135,7 +175,7 @@ class MediaListDialog(QDialog):
 
         self._checks = FileChecks(_is_there, self)
         # the files asked about, by uri_key: each asked once
-        self._files_asked = set()
+        self._files_asked: set[str] = set()
         self._checks.checked.connect(self._on_checked)
 
         # what is known of the items, looked up for as long as it takes,
@@ -188,13 +228,13 @@ class MediaListDialog(QDialog):
         self._is_set_up = True
 
     @property
-    def block(self):
+    def block(self) -> "VideoBlock | None":
         """The cell the window was opened on, None for none."""
 
         return self._block
 
     @property
-    def list_id(self):
+    def list_id(self) -> UUID:
         return self._list_id
 
     @property
@@ -233,7 +273,7 @@ class MediaListDialog(QDialog):
 
         return media_list if media_list is not None else MediaList(id=self._list_id)
 
-    def _ui_setup(self):
+    def _ui_setup(self) -> None:
         # what the box is said in it while it is empty, and over it
         name_txt = translate("Dialog - List", "Name of the list")
 
@@ -273,7 +313,7 @@ class MediaListDialog(QDialog):
         # shown once the list has groups: an empty list's is never filled
         self._group_combo.hide()
         # how many items each group had, the last time it was filled
-        self._group_counts = None
+        self._group_counts: Counter[str] | None = None
 
         filters = QHBoxLayout()
         filters.setSpacing(6)
@@ -286,7 +326,7 @@ class MediaListDialog(QDialog):
         self._list = ItemList()
         self._list.setModel(self._model)
         # the videos' pictures, fetched as their rows come to be shown
-        self._thumbnails = None
+        self._thumbnails: ListThumbnails | None = None
         if self._reading.fetch_thumbnail is not None:
             self._thumbnails = ListThumbnails(
                 self._list, self._model, self._reading.fetch_thumbnail, self
@@ -368,10 +408,12 @@ class MediaListDialog(QDialog):
         root.addSpacing(4)
         root.addLayout(bottom)
 
-    def _ui_connect(self):
+    def _ui_connect(self) -> None:
         # the registry's, the cell's and the lookups', let go of once the
         # dialog is done: they go on after it
-        self._outside_connections = [
+        self._outside_connections: list[
+            tuple[pyqtBoundSignal, Callable[..., object]]
+        ] = [
             (self._registry.changed, self._on_list_changed),
             (self._registry.replaced, self.accept),
             (self._registry.reading_changed, self._reader.on_read_elsewhere),
@@ -427,7 +469,7 @@ class MediaListDialog(QDialog):
         self._buttons.accepted.connect(self.accept)
         self._buttons.rejected.connect(self.reject)
 
-    def reject(self):
+    def reject(self) -> None:
         # the list as it was, where it still is and was edited here; not
         # as it was before it was read again meanwhile
         if (
@@ -439,7 +481,7 @@ class MediaListDialog(QDialog):
 
         super().reject()
 
-    def done(self, result):
+    def done(self, result: int) -> None:
         self._reader.close()
         self._checks.stop()
 
@@ -455,7 +497,7 @@ class MediaListDialog(QDialog):
 
         super().done(result)
 
-    def changeEvent(self, event):
+    def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
 
         if not self._is_set_up:
@@ -472,12 +514,12 @@ class MediaListDialog(QDialog):
         if event.type() == event.Type.ActivationChange and self.isActiveWindow():
             self._show_shared()
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
 
         self._fit_group_combo()
 
-    def _fit_group_combo(self):
+    def _fit_group_combo(self) -> None:
         """The group box no wider than its share of the row, however long
         the groups' names: the rest is for finding by name."""
 
@@ -487,12 +529,12 @@ class MediaListDialog(QDialog):
 
         self._group_combo.setMaximumWidth(max(self._group_combo.minimumWidth(), share))
 
-    def _update_look(self):
+    def _update_look(self) -> None:
         self._model.set_look(self._list.palette(), self._list.font())
 
     # showing the list
 
-    def _reload(self):
+    def _reload(self) -> None:
         media_list = self.media_list
         base = list_base(media_list)
 
@@ -534,7 +576,7 @@ class MediaListDialog(QDialog):
 
         return PlaylistSettings().get("playlist/list_view")
 
-    def _show_view(self, view: ListView):
+    def _show_view(self, view: ListView) -> None:
         self.view = view
 
         if self._thumbnails is not None:
@@ -550,7 +592,7 @@ class MediaListDialog(QDialog):
             else Qt.TextElideMode.ElideRight
         )
 
-    def set_view(self, view: ListView):
+    def set_view(self, view: ListView) -> None:
         self._show_view(view)
         self._registry.remember_view(self._list_id, view)
 
@@ -562,7 +604,7 @@ class MediaListDialog(QDialog):
         if current.isValid():
             self._list.scrollTo(current)
 
-    def _fit_number_column(self, count: int):
+    def _fit_number_column(self, count: int) -> None:
         digits = self._list.fontMetrics().horizontalAdvance("8" * len(str(count)))
 
         # the play mark, the room around it and the number, and the row's
@@ -582,7 +624,7 @@ class MediaListDialog(QDialog):
 
         return None if item is None else item.key
 
-    def _on_place(self, _place_txt=None):
+    def _on_place(self, _place_txt: str | None = None) -> None:
         block = self._block
 
         # the cell put on another list, or on none, meanwhile
@@ -608,7 +650,7 @@ class MediaListDialog(QDialog):
         if row is not None:
             self._list.scrollTo(self._model.index(row, 0))
 
-    def _on_list_changed(self, list_id):
+    def _on_list_changed(self, list_id: UUID) -> None:
         if list_id != self._list_id:
             return
 
@@ -621,10 +663,10 @@ class MediaListDialog(QDialog):
         self._source_panel.show_state()
         self._show_count_unless_saying()
 
-    def _on_checked(self, key: str, is_there: bool):
+    def _on_checked(self, key: str, is_there: bool) -> None:
         self._model.set_missing(key, not is_there)
 
-    def _check_files(self, media_list: MediaList):
+    def _check_files(self, media_list: MediaList) -> None:
         for item in media_list.items:
             if not isinstance(item.uri, Path):
                 continue
@@ -635,7 +677,7 @@ class MediaListDialog(QDialog):
                 self._files_asked.add(key)
                 self._checks.check(key, item.uri)
 
-    def _fill_groups(self, media_list: MediaList):
+    def _fill_groups(self, media_list: MediaList) -> None:
         counts = Counter(item.group or "" for item in media_list.items)
 
         # as they were: the thousands of a channel list's not put in again
@@ -684,13 +726,13 @@ class MediaListDialog(QDialog):
 
         cap_popup_height(self._group_combo, self._group_combo.count())
 
-    def _find(self, _text=None):
+    def _find(self, _text: str | None = None) -> None:
         if len(self._model.items) > FIND_AT_ONCE_ITEMS:
             self._find_timer.start()
         else:
             self._apply_filter()
 
-    def _apply_filter(self, *_):
+    def _apply_filter(self, *_: object) -> None:
         picked = self.picked_keys()
         current = self._current_key()
 
@@ -707,7 +749,7 @@ class MediaListDialog(QDialog):
         self._update_buttons()
         self._show_count()
 
-    def _show_shared(self):
+    def _show_shared(self) -> None:
         numbers = [
             number
             for number, block in enumerate(self._cells(), 1)
@@ -743,7 +785,7 @@ class MediaListDialog(QDialog):
 
         self._shared_label.setText(txt)
 
-    def _update_title(self):
+    def _update_title(self) -> None:
         name = self.media_list.name
 
         if name:
@@ -753,7 +795,7 @@ class MediaListDialog(QDialog):
         else:
             self.setWindowTitle(translate("Dialog - List", "List"))
 
-    def _show_count(self):
+    def _show_count(self) -> None:
         items = self.media_list.items
 
         if self._model.is_filtered:
@@ -773,11 +815,11 @@ class MediaListDialog(QDialog):
 
         self._hint.setText(txt)
 
-    def _show_count_unless_saying(self):
+    def _show_count_unless_saying(self) -> None:
         if not self._status_timer.isActive():
             self._show_count()
 
-    def say(self, text: str):
+    def say(self, text: str) -> None:
         self._hint.setText(text)
         self._status_timer.start()
 
@@ -787,7 +829,7 @@ class MediaListDialog(QDialog):
         self._model.set_locked(self._reader.is_reading)
         self._update_buttons()
 
-    def _update_buttons(self):
+    def _update_buttons(self) -> None:
         count = len(self.media_list.items)
 
         # what they do waits for reading as soon as it starts
@@ -819,7 +861,7 @@ class MediaListDialog(QDialog):
 
         return sorted(rows)
 
-    def picked_items(self, rows=None) -> list[ListItem]:
+    def picked_items(self, rows: Sequence[int] | None = None) -> list[ListItem]:
         rows = self._picked_rows() if rows is None else rows
 
         return [self._model.item_at(row) for row in rows]
@@ -835,7 +877,7 @@ class MediaListDialog(QDialog):
 
         return self._model.item_at(index.row()).key
 
-    def _pick_keys(self, keys, current_key=None):
+    def _pick_keys(self, keys: Iterable[int], current_key: int | None = None) -> None:
         selection = self._list.selectionModel()
 
         rows = [self._model.row_of_key(key) for key in keys]
@@ -871,7 +913,7 @@ class MediaListDialog(QDialog):
 
     # edits
 
-    def apply(self, media_list: MediaList, picked=None):
+    def apply(self, media_list: MediaList, picked: Iterable[int] | None = None) -> None:
         """The list as it is to be now: the registry tells the cells and
         this window alike."""
 
@@ -887,14 +929,14 @@ class MediaListDialog(QDialog):
 
         self._update_buttons()
 
-    def _rename_list(self, name: str):
+    def _rename_list(self, name: str) -> None:
         if self.is_reading:
             return
 
         self.apply(self.media_list.model_copy(update={"name": name.strip()}))
         self._update_title()
 
-    def edit_name(self):
+    def edit_name(self) -> None:
         index = self._list.currentIndex()
 
         if not index.isValid() or self.is_reading:
@@ -902,7 +944,7 @@ class MediaListDialog(QDialog):
 
         self._list.edit(self._model.index(index.row(), Column.TITLE))
 
-    def _rename(self, key: int, name: str):
+    def _rename(self, key: int, name: str) -> None:
         media_list = self.media_list
         item = media_list.item_by_key(key)
 
@@ -923,7 +965,7 @@ class MediaListDialog(QDialog):
         self._is_edited = True
         self._registry.rename_item(self._list_id, key, title)
 
-    def remove(self):
+    def remove(self) -> None:
         rows = self._picked_rows()
 
         if not rows or self.is_reading:
@@ -957,7 +999,7 @@ class MediaListDialog(QDialog):
             )
         )
 
-    def _move(self, keys: tuple, place: int):
+    def _move(self, keys: tuple[int, ...], place: int) -> None:
         media_list = self.media_list
         keys = set(keys)
         moving = [item for item in media_list.items if item.key in keys]
@@ -981,13 +1023,13 @@ class MediaListDialog(QDialog):
             picked=[item.key for item in moving],
         )
 
-    def move_to_top(self):
+    def move_to_top(self) -> None:
         self._move(tuple(self.picked_keys()), 0)
 
-    def move_to_bottom(self):
+    def move_to_bottom(self) -> None:
         self._move(tuple(self.picked_keys()), len(self.media_list.items))
 
-    def sort(self, how: str):
+    def sort(self, how: str) -> None:
         if self.is_reading:
             return
 
@@ -1031,7 +1073,7 @@ class MediaListDialog(QDialog):
 
         return False
 
-    def add_files(self):
+    def add_files(self) -> None:
         if self._is_adding_refused():
             return
 
@@ -1045,7 +1087,7 @@ class MediaListDialog(QDialog):
         if files:
             self._add_uris(files)
 
-    def add_folder(self):
+    def add_folder(self) -> None:
         if self._is_adding_refused():
             return
 
@@ -1056,7 +1098,7 @@ class MediaListDialog(QDialog):
         if folder:
             self._add_uris([folder])
 
-    def add_links(self):
+    def add_links(self) -> None:
         if self._is_adding_refused():
             return
 
@@ -1072,7 +1114,7 @@ class MediaListDialog(QDialog):
         if urls:
             self._add_uris(urls)
 
-    def paste(self):
+    def paste(self) -> None:
         if self._is_adding_refused():
             return
 
@@ -1086,7 +1128,7 @@ class MediaListDialog(QDialog):
 
         self._add_uris(uris)
 
-    def _add_uris(self, uris, place=None):
+    def _add_uris(self, uris: Iterable[str | Path], place: int | None = None) -> None:
         """Files, folders, list files and links put on the list, read off
         the interface thread: before that place on it, or after the rest."""
 
@@ -1097,7 +1139,7 @@ class MediaListDialog(QDialog):
 
     # reading the list again
 
-    def put_in_source_order(self):
+    def put_in_source_order(self) -> None:
         """The items in the order their source has them now, after an
         order of the viewer's: read again for it, nothing added or taken
         off. A linked list in it already is left be."""
@@ -1118,7 +1160,7 @@ class MediaListDialog(QDialog):
 
     # what is known of the items, looked up
 
-    def get_info(self):
+    def get_info(self) -> None:
         """The items picked looked up, whatever is known of them already:
         their views as they are now."""
 
@@ -1127,7 +1169,7 @@ class MediaListDialog(QDialog):
         if picked and self._lookups is not None:
             self._lookups.look_up(self._list_id, picked, is_missing_only=False)
 
-    def get_missing_info(self):
+    def get_missing_info(self) -> None:
         """The items with nothing known of them yet looked up."""
 
         if self._lookups is not None:
@@ -1135,7 +1177,9 @@ class MediaListDialog(QDialog):
                 self._list_id, self.media_list.items, is_missing_only=True
             )
 
-    def _on_learned(self, list_id, fields_by_key: dict):
+    def _on_learned(
+        self, list_id: UUID, fields_by_key: dict[int, dict[str, Any]]
+    ) -> None:
         """What was learned of items, kept should the window be cancelled:
         no edit made here, to be taken back with those."""
 
@@ -1148,7 +1192,7 @@ class MediaListDialog(QDialog):
 
     # playing
 
-    def play(self):
+    def play(self) -> None:
         index = self._list.currentIndex()
 
         if not index.isValid():
@@ -1161,7 +1205,7 @@ class MediaListDialog(QDialog):
         elif self._open_in_new_cell is not None:
             self._open_in_new_cell(self._list_id, place)
 
-    def open_new(self):
+    def open_new(self) -> None:
         index = self._list.currentIndex()
 
         if index.isValid() and self._open_in_new_cell is not None:
@@ -1170,7 +1214,7 @@ class MediaListDialog(QDialog):
         # the new cell plays the list too
         QTimer.singleShot(0, self._show_shared)
 
-    def open_as_new_list(self):
+    def open_as_new_list(self) -> None:
         """The items picked made a list of their own, played from the first
         in a new cell: some channels of a provider's thousands."""
 
@@ -1204,13 +1248,13 @@ class MediaListDialog(QDialog):
 
     # copying, showing, saving
 
-    def copy(self):
+    def copy(self) -> None:
         self._copy_lines([str(item.uri) for item in self.picked_items()])
 
-    def copy_titles(self):
+    def copy_titles(self) -> None:
         self._copy_lines([self._model.name_of(item) for item in self.picked_items()])
 
-    def _copy_lines(self, lines: list[str]):
+    def _copy_lines(self, lines: list[str]) -> None:
         if not lines:
             return
 
@@ -1224,19 +1268,19 @@ class MediaListDialog(QDialog):
             )
         )
 
-    def copy_all(self):
+    def copy_all(self) -> None:
         self._copy_lines([str(item.uri) for item in self.media_list.items])
 
     def reveal(self, path: Path) -> None:
         self._revealer.show(path)
 
-    def show_in_folder(self):
+    def show_in_folder(self) -> None:
         picked = self.picked_items()
 
         if len(picked) == 1 and isinstance(picked[0].uri, Path):
             self.reveal(picked[0].uri)
 
-    def _export(self):
+    def _export(self) -> None:
         exported, error = export_m3u(self, self.media_list)
 
         if error is not None:

@@ -266,6 +266,10 @@ class VideoBlock(QWidget, VideoBlockParts):
     # VideoStatus's, which is too
     is_on_canvas = True
 
+    if TYPE_CHECKING:
+        # a widget's is always a widget
+        def parent(self) -> QWidget | None: ...
+
     def __init__(
         self,
         video_driver: "type[VideoFrameBase] | partial[VideoFrameBase]",

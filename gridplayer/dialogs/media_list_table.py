@@ -1,19 +1,34 @@
 """The table of the List window: its rows picked, dragged about and dropped, and
 its keys."""
 
-from PyQt6.QtCore import QModelIndex, QPoint, QRect, QSize, Qt, pyqtSignal
+from collections.abc import Sequence
+
+from PyQt6.QtCore import (
+    QModelIndex,
+    QPoint,
+    QRect,
+    QSize,
+    Qt,
+    pyqtBoundSignal,
+    pyqtSignal,
+)
 from PyQt6.QtGui import (
     QContextMenuEvent,
     QDrag,
+    QDragEnterEvent,
     QDragLeaveEvent,
+    QDragMoveEvent,
+    QDropEvent,
     QFontMetrics,
+    QKeyEvent,
     QKeySequence,
     QPainter,
+    QPaintEvent,
     QPalette,
     QPen,
     QPixmap,
 )
-from PyQt6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
+from PyQt6.QtWidgets import QAbstractItemView, QHeaderView, QTableView, QWidget
 
 from gridplayer.dialogs.excepthook import dragging
 from gridplayer.dialogs.list_common import ROW_HEIGHT, paint_empty_txt
@@ -57,7 +72,7 @@ class ItemList(QTableView):
     menu_requested = pyqtSignal(QPoint)
     list_menu_requested = pyqtSignal(QPoint)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setShowGrid(False)
@@ -104,10 +119,10 @@ class ItemList(QTableView):
         # what the list says with nothing in it: a line, and a hint under it
         self.empty_txt = ("", "")
 
-    def header(self):
+    def header(self) -> QHeaderView:
         return self.horizontalHeader()
 
-    def show_rows_for(self, view: ListView):
+    def show_rows_for(self, view: ListView) -> None:
         """The rows drawn for what each item is shown by, as tall as that
         takes."""
 
@@ -115,7 +130,7 @@ class ItemList(QTableView):
         self.verticalHeader().setDefaultSectionSize(ROW_HEIGHTS.get(view, ROW_HEIGHT))
         self.viewport().update()
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         if self.state() == QAbstractItemView.State.EditingState:
             super().keyPressEvent(event)
             return
@@ -129,7 +144,7 @@ class ItemList(QTableView):
         signal.emit()
         event.accept()
 
-    def _signal_for_key(self, event):
+    def _signal_for_key(self, event: QKeyEvent) -> pyqtBoundSignal | None:
         if event.matches(QKeySequence.StandardKey.Copy):
             return self.copy_requested
 
@@ -147,7 +162,7 @@ class ItemList(QTableView):
             ADD_KEY: self.add_requested,
         }.get(modifiers | event.key())
 
-    def contextMenuEvent(self, event):
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
         # from the keyboard, for the current row, under it
         if event.reason() == QContextMenuEvent.Reason.Keyboard:
             index = self.currentIndex()
@@ -169,7 +184,7 @@ class ItemList(QTableView):
 
     # dragging rows about, and dropping in
 
-    def startDrag(self, supported_actions):
+    def startDrag(self, supported_actions: Qt.DropAction) -> None:
         """The rows picked, dragged by their keys, and beside the pointer a
         card of what they are rather than Qt's picture of them, the rows as
         wide as the list, made a part of the pointer on Windows: that came
@@ -200,7 +215,7 @@ class ItemList(QTableView):
         finally:
             self._is_dragging_rows = False
 
-    def _drag_image(self, rows) -> QPixmap:
+    def _drag_image(self, rows: Sequence[QModelIndex]) -> QPixmap:
         """A card saying what is dragged: the item, or how many."""
 
         if len(rows) == 1:
@@ -240,23 +255,23 @@ class ItemList(QTableView):
 
         return pixmap
 
-    def dragEnterEvent(self, event):
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         super().dragEnterEvent(event)
 
         self._take_drag(event)
 
-    def dragMoveEvent(self, event):
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:
         # scrolls the list, near its top or bottom
         super().dragMoveEvent(event)
 
         self._take_drag(event)
 
-    def dragLeaveEvent(self, event):
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:
         super().dragLeaveEvent(event)
 
         self._mark_drop(None)
 
-    def dropEvent(self, event):
+    def dropEvent(self, event: QDropEvent) -> None:
         # as Qt's own drop ends: no more scrolling, nor dragging over it
         self.dragLeaveEvent(QDragLeaveEvent())
 
@@ -291,7 +306,7 @@ class ItemList(QTableView):
 
         return row
 
-    def _take_drag(self, event):
+    def _take_drag(self, event: QDropEvent) -> None:
         action = self._drop_action(event)
 
         if action == Qt.DropAction.IgnoreAction:
@@ -303,7 +318,7 @@ class ItemList(QTableView):
         event.accept()
         self._mark_drop(event.position().toPoint())
 
-    def _drop_action(self, event):
+    def _drop_action(self, event: QDropEvent) -> Qt.DropAction:
         """Rows of its own are moved, not another list's; what comes from
         elsewhere is added, never moved: a file taken by a move would be
         gone from its folder."""
@@ -328,7 +343,7 @@ class ItemList(QTableView):
 
         return Qt.DropAction.IgnoreAction
 
-    def _mark_drop(self, pos: QPoint | None):
+    def _mark_drop(self, pos: QPoint | None) -> None:
         if pos == self._drop_pos:
             return
 
@@ -354,7 +369,7 @@ class ItemList(QTableView):
 
         return max(half, min(y, self.viewport().height() - half))
 
-    def _paint_drop_line(self, painter):
+    def _paint_drop_line(self, painter: QPainter) -> None:
         y = self._drop_line_y()
         right = self.viewport().width() - DROP_LINE_PX
 
@@ -370,7 +385,7 @@ class ItemList(QTableView):
         painter.drawEllipse(center, radius, radius)
         painter.drawLine(center.x() + radius, y, right, y)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
 
         if self.model() is None:

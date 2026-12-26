@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (
     QLayout,
     QTextBrowser,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.params import env
@@ -36,7 +37,7 @@ class Attribution(NamedTuple):
 
 
 class AboutDialog(QDialog):
-    def __init__(self, parent):
+    def __init__(self, parent: QWidget | None) -> None:
         # imported here and not at the top: streamlink and yt-dlp take a
         # good third of a second to import, which startup shouldn't wait on
         from streamlink import __version__ as STREAMLINK_VERSION
@@ -267,7 +268,7 @@ class AboutDialog(QDialog):
 
         self.attributions_box.setText("\n".join(attributions_txt))
 
-    def _ui_setup(self):
+    def _ui_setup(self) -> None:
         logo_row = QHBoxLayout()
         logo_row.addStretch()
         logo_row.addWidget(self.logo)
@@ -297,14 +298,14 @@ class AboutDialog(QDialog):
         return self.tr("{VERSION}, downloaded by GridPlayer").format(VERSION=version)
 
     @staticmethod
-    def _name_font():
+    def _name_font() -> QFont:
         font = QFont()
         font.setPointSize(16)
         font.setBold(True)
 
         return font
 
-    def generate_attributions(self, attributions: list[Attribution]):
+    def generate_attributions(self, attributions: list[Attribution]) -> str:
         attributions_txt = []
         for a in attributions:
             app_title = f"{a.title} {a.version or ''}".strip()
@@ -326,7 +327,7 @@ class AboutDialog(QDialog):
 
         return "\n".join(attributions_txt)
 
-    def generate_attributions_translations(self):
+    def generate_attributions_translations(self) -> str:
         attributions_txt = []
 
         for language in LANGUAGES:

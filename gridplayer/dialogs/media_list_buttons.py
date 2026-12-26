@@ -1,8 +1,8 @@
 """The List window's own kinds of button."""
 
-from PyQt6.QtCore import QSize, Qt
-from PyQt6.QtGui import QPalette
-from PyQt6.QtWidgets import QApplication, QSizePolicy, QToolButton
+from PyQt6.QtCore import QEvent, QSize, Qt
+from PyQt6.QtGui import QPalette, QResizeEvent
+from PyQt6.QtWidgets import QApplication, QSizePolicy, QToolButton, QWidget
 
 # the room round the words of a quiet button, on each side
 FITTED_PADDING_PX = 4
@@ -19,17 +19,17 @@ class TagButton(QToolButton):
     its sign an odd number of pixels where that is and an even one where
     not: in the very middle, rather than half a pixel above it."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
         self.setIconSize(QSize(UNLINK_ICON_PX, UNLINK_ICON_PX))
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         size = super().sizeHint()
         return QSize(max(size.width(), self.height()), size.height())
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
 
         height = self.height()
@@ -48,7 +48,7 @@ class FittedButton(QToolButton):
     Quiet, as words beside what they are about; and where it opens a
     menu, a ▾ after it, a ground under the pointer and the words up."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._texts: tuple[str, ...] = ()
@@ -60,13 +60,13 @@ class FittedButton(QToolButton):
 
         self._restyle()
 
-    def set_texts(self, *texts: str):
+    def set_texts(self, *texts: str) -> None:
         self._texts = texts
 
         self.updateGeometry()
         self._fit()
 
-    def set_choosable(self, is_choosable: bool):
+    def set_choosable(self, is_choosable: bool) -> None:
         if is_choosable == self._is_choosable:
             return
 
@@ -86,12 +86,12 @@ class FittedButton(QToolButton):
 
         return self._texts
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         longest = max((self._width_of(text) for text in self._texts), default=0)
 
         return QSize(longest + 2 * FITTED_PADDING_PX, super().sizeHint().height())
 
-    def minimumSizeHint(self):
+    def minimumSizeHint(self) -> QSize:
         return QSize(0, super().minimumSizeHint().height())
 
     def shown_text(self) -> str:
@@ -104,12 +104,12 @@ class FittedButton(QToolButton):
             "",
         )
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
 
         self._fit()
 
-    def changeEvent(self, event):
+    def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
 
         # the theme's changed; not its own style sheet's doing
@@ -122,13 +122,13 @@ class FittedButton(QToolButton):
     def _width_of(self, text: str) -> int:
         return self.fontMetrics().horizontalAdvance(self._said(text))
 
-    def _fit(self):
+    def _fit(self) -> None:
         text = self.shown_text()
 
         if text != self.text():
             self.setText(text)
 
-    def _restyle(self):
+    def _restyle(self) -> None:
         # the theme's colours, not its own: its style sheet changes those
         palette = QApplication.palette()
         dim = palette.color(QPalette.ColorRole.PlaceholderText).name()

@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.dialogs.add_choice import warning_box
@@ -22,7 +23,9 @@ ICON_PX = 32
 
 
 class UnlinkListDialog(QDialog):
-    def __init__(self, name: str, saved_bytes: int, parent=None):
+    def __init__(
+        self, name: str, saved_bytes: int, parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent)
 
         self.setWindowTitle(translate("Dialog - List", "Unlink", "Header"))
@@ -90,7 +93,7 @@ class UnlinkListDialog(QDialog):
         root.addWidget(buttons)
 
     @classmethod
-    def ask(cls, name: str, saved_bytes: int, parent=None) -> bool:
+    def ask(cls, name: str, saved_bytes: int, parent: QWidget | None = None) -> bool:
         """Whether the list is unlinked, saved_bytes being about how much it
         adds to the playlist's file then."""
 

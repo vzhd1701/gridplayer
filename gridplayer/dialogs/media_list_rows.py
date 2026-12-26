@@ -1,7 +1,17 @@
 """How a row of the List window's table is drawn: its item's name, where it is or
 what its site says of it under that, and its picture."""
 
-from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import (
+    QModelIndex,
+    QObject,
+    QPoint,
+    QPointF,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    pyqtSignal,
+)
 from PyQt6.QtGui import (
     QBrush,
     QColor,
@@ -18,6 +28,7 @@ from PyQt6.QtWidgets import (
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
+    QWidget,
 )
 
 from gridplayer.dialogs.list_common import ROW_HEIGHT
@@ -64,7 +75,7 @@ class RowDelegate(QStyledItemDelegate):
     # a row in sight with its picture still to be fetched
     picture_wanted = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         self.view = ListView.TITLES
@@ -72,12 +83,14 @@ class RowDelegate(QStyledItemDelegate):
         # where the pictures come from; None for none to come
         self.thumbnails: ThumbnailLoader | None = None
 
-    def initStyleOption(self, option, index):
+    def initStyleOption(self, option: QStyleOptionViewItem, index: QModelIndex) -> None:
         super().initStyleOption(option, index)
 
         option.state &= ~QStyle.StateFlag.State_HasFocus
 
-    def paint(self, painter, option, index):
+    def paint(
+        self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex
+    ) -> None:
         if self.view == ListView.TITLES_AND_LOCATIONS:
             option = self._paint_ground(painter, option, index)
             self._paint_lines(painter, option, index, option.rect)
@@ -97,7 +110,9 @@ class RowDelegate(QStyledItemDelegate):
         else:
             super().paint(painter, option, index)
 
-    def _paint_ground(self, painter, option, index) -> QStyleOptionViewItem:
+    def _paint_ground(
+        self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex
+    ) -> QStyleOptionViewItem:
         """The row's ground, under all of its lines; the cell as the style
         has it, for what is in it to go on."""
 
@@ -120,7 +135,13 @@ class RowDelegate(QStyledItemDelegate):
 
         return option
 
-    def _paint_lines(self, painter, option, index, lines: QRect):
+    def _paint_lines(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex,
+        lines: QRect,
+    ) -> None:
         """What is in the cell, on two lines: the first one where lines
         says, and the rest of the row keeping to it."""
 
@@ -162,7 +183,9 @@ class RowDelegate(QStyledItemDelegate):
 
         _paint_line(style, under, _second_line(lines), color, painter)
 
-    def _paint_thumbnail(self, painter, rect: QRect, index, palette: QPalette):
+    def _paint_thumbnail(
+        self, painter: QPainter, rect: QRect, index: QModelIndex, palette: QPalette
+    ) -> None:
         url = index.data(THUMBNAIL_ROLE)
         loader = self.thumbnails
         picture = None if url is None or loader is None else loader.picture(url)
@@ -192,12 +215,16 @@ class RowDelegate(QStyledItemDelegate):
 
         painter.restore()
 
-    def createEditor(self, parent, option, index):
+    def createEditor(
+        self, parent: QWidget | None, option: QStyleOptionViewItem, index: QModelIndex
+    ) -> QWidget:
         # framed, where Qt's own has none and a background of its own the
         # width of the text: a box laid over the row rather than a line in it
         return QLineEdit(parent)
 
-    def updateEditorGeometry(self, editor, option, index):
+    def updateEditorGeometry(
+        self, editor: QWidget | None, option: QStyleOptionViewItem, index: QModelIndex
+    ) -> None:
         rect = option.rect
 
         if self.view == ListView.TITLES_AND_LOCATIONS:
@@ -253,7 +280,7 @@ def _no_picture_color(palette: QPalette) -> QColor:
     return base.darker(108) if base.lightness() >= 128 else base.lighter(135)
 
 
-def _paint_coming(painter, rect: QRect, color: QColor):
+def _paint_coming(painter: QPainter, rect: QRect, color: QColor) -> None:
     """Three dots: the picture is on its way."""
 
     radius = rect.height() * 0.035
@@ -267,7 +294,7 @@ def _paint_coming(painter, rect: QRect, color: QColor):
         painter.drawEllipse(center + QPointF(n * step, 0), radius, radius)
 
 
-def _paint_no_picture(painter, rect: QRect, color: QColor):
+def _paint_no_picture(painter: QPainter, rect: QRect, color: QColor) -> None:
     """A frame with a play sign in it: a video with no picture to show."""
 
     side = rect.height() * 0.28
@@ -292,7 +319,13 @@ def _paint_no_picture(painter, rect: QRect, color: QColor):
     painter.drawPath(play)
 
 
-def _paint_line(style, option, rect, color, painter):
+def _paint_line(
+    style: QStyle,
+    option: QStyleOptionViewItem,
+    rect: QRect,
+    color: QColor,
+    painter: QPainter,
+) -> None:
     """What is in a cell, laid out by the style as in a row of one line, on
     a line of a taller one: the row's ground is drawn under it already."""
 

@@ -30,7 +30,7 @@ class ListThumbnails(QObject):
         model: ListItemsModel,
         fetch: Callable[[str], bytes],
         parent: QObject,
-    ):
+    ) -> None:
         super().__init__(parent)
 
         self._table = table
@@ -84,7 +84,7 @@ class ListThumbnails(QObject):
 
         self._table.viewport().update()
 
-    def _watch(self, *_) -> None:
+    def _watch(self, *_: object) -> None:
         """The rows near looked at every so often, while their pictures are
         to be shown."""
 

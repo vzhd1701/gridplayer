@@ -1,6 +1,8 @@
 import contextlib
 import logging
 import traceback
+from collections.abc import Generator
+from types import TracebackType
 
 from PyQt6.QtGui import QDrag
 from PyQt6.QtWidgets import QApplication
@@ -18,7 +20,7 @@ _untold: str | None = None
 
 
 @contextlib.contextmanager
-def dragging():
+def dragging() -> Generator[None]:
     """A drag under way, for what goes wrong meanwhile to be said once it
     is over: it is called off for that."""
 
@@ -41,7 +43,11 @@ def is_dragging() -> bool:
     return bool(_drags)
 
 
-def excepthook(exc_type, exc_value, exc_tb):
+def excepthook(
+    exc_type: type[BaseException],
+    exc_value: BaseException,
+    exc_tb: TracebackType | None,
+) -> None:
     global _untold
 
     if exc_type is KeyboardInterrupt:
@@ -74,7 +80,7 @@ def excepthook(exc_type, exc_value, exc_tb):
     _tell_and_quit(exception_txt)
 
 
-def _tell_and_quit(exception_txt: str):
+def _tell_and_quit(exception_txt: str) -> None:
     for w in QApplication.topLevelWidgets():
         w.hide()
     QApplication.restoreOverrideCursor()

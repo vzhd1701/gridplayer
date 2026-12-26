@@ -27,6 +27,10 @@ from gridplayer.utils.qt import translate
 from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from PyQt6.QtWidgets import QMenu
+
     from gridplayer.dialogs.media_list import MediaListDialog
 
 
@@ -41,7 +45,7 @@ class UpdateButton(FittedButton):
     """Says how long ago the list was read; for a linked list, how often it
     is read again is picked from it."""
 
-    def __init__(self, window: MediaListDialog):
+    def __init__(self, window: MediaListDialog) -> None:
         super().__init__()
 
         self._window = window
@@ -121,7 +125,7 @@ class UpdateButton(FittedButton):
             WHEN=in_txt(next_at - time.time())
         )
 
-    def fill_menu(self, menu) -> None:
+    def fill_menu(self, menu: QMenu) -> None:
         """How often the list is read again, as the playlist says or its
         own: the one it is checked; those more often than a site may like,
         for a list from a link, with the warning sign."""
@@ -138,7 +142,12 @@ class UpdateButton(FittedButton):
         choice = checked_icon(blank, is_choice=True)
         warned = checked_icon(QIcon.fromTheme("warning"), is_choice=True)
 
-        def add(title, interval_s, is_checked, slot):
+        def add(
+            title: str,
+            interval_s: int | None,
+            is_checked: bool,
+            slot: Callable[[], object],
+        ) -> None:
             icon = warned if is_short(interval_s, source) else choice
             action = menu.addAction(icon, title, slot)
             action.setCheckable(True)
@@ -193,7 +202,9 @@ class UpdateButton(FittedButton):
             lambda: self._set_update(ListUpdate.MANUAL),
         )
 
-    def _set_update(self, update: ListUpdate | None, every_s: int | None = None):
+    def _set_update(
+        self, update: ListUpdate | None, every_s: int | None = None
+    ) -> None:
         """How often the list is read again from now on: its own, or as
         the playlist says for None."""
 
@@ -207,7 +218,7 @@ class UpdateButton(FittedButton):
         )
         self.show_state()
 
-    def _choose_update(self):
+    def _choose_update(self) -> None:
         """How often, as the viewer says: every so many minutes, hours or
         days."""
 
