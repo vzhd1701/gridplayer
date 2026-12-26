@@ -35,7 +35,7 @@ class SeekMark:
 
 
 def chapter_at(
-    marks: Iterable[SeekMark], time_ms: int, length: int
+    marks: Iterable[SeekMark], time_ms: float, length: int
 ) -> tuple[SeekMark, int, int] | None:
     """The chapter a time falls in, with where it starts and ends.
 
@@ -57,7 +57,7 @@ def chapter_at(
 
 
 def segments_at(
-    marks: Iterable[SeekMark], time_ms: int, near_ms: int = 0
+    marks: Iterable[SeekMark], time_ms: int, near_ms: float = 0
 ) -> list[SeekMark]:
     """The segments a time falls in, and the highlights within near_ms of it.
 

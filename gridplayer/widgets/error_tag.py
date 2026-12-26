@@ -1,6 +1,8 @@
 """The tag of an error in a dialog: where it broke, filled in the theme's
 border grey, and its code after it, rimmed as one."""
 
+import math
+
 from PyQt6.QtCore import QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPaintEvent, QPen
 from PyQt6.QtWidgets import QSizePolicy, QWidget
@@ -98,7 +100,7 @@ class ErrorTag(QWidget):
         return tag_widths(QFontMetrics(self._font()), self._where, self._code, PADDING)
 
     def sizeHint(self) -> QSize:
-        return QSize(sum(self._widths()) + 1, HEIGHT)
+        return QSize(math.ceil(sum(self._widths())) + 1, HEIGHT)
 
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()

@@ -31,6 +31,7 @@ from PyQt6.QtWidgets import QGraphicsOpacityEffect, QSizePolicy, QWidget
 
 from gridplayer.utils.canvas import take_canvas_color
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.utils.video_errors import ShownError
 from gridplayer.widgets.cell_chrome import (
     CHROME_ALPHA,
@@ -315,7 +316,7 @@ class VideoStatus(QWidget):
     @property
     def status_text(self) -> str:
         if self._mode is StatusMode.ERROR:
-            return self._error.title
+            return self._shown_error.title
 
         return self._text
 
@@ -324,7 +325,7 @@ class VideoStatus(QWidget):
         self._text = text
 
         if self._mode is StatusMode.ERROR:
-            self._error = dataclasses.replace(self._error, title=text)
+            self._error = dataclasses.replace(self._shown_error, title=text)
 
         self.update()
 
@@ -368,6 +369,13 @@ class VideoStatus(QWidget):
     @property
     def error(self) -> ShownError | None:
         return self._error if self._mode is StatusMode.ERROR else None
+
+    @property
+    def _shown_error(self) -> ShownError:
+        """The error it shows, for what is asked and drawn of one only while
+        there is one."""
+
+        return there(self._error, "The cell shows no error")
 
     @property
     def note(self) -> str:
@@ -658,7 +666,7 @@ class VideoStatus(QWidget):
         return rows
 
     def _error_rows(self) -> list[Row]:
-        error = self._error
+        error = self._shown_error
 
         room = self.content_rect()
         bold, small = self._fonts()
@@ -1027,7 +1035,7 @@ class VideoStatus(QWidget):
         box = QRect(0, 0, int(side), int(side))
         box.moveCenter(rect.center().toPoint())
 
-        icon = self._error.icon
+        icon = self._shown_error.icon
 
         painter.save()
         painter.setOpacity(TEXT_ALPHA / 255)
@@ -1037,7 +1045,7 @@ class VideoStatus(QWidget):
     def _row_error_title(self, painter: QPainter, rect: QRectF) -> None:
         bold, _ = self._fonts()
         _, text, _, _ = self._colors()
-        self._draw_line(painter, rect, self._error.title, bold, text)
+        self._draw_line(painter, rect, self._shown_error.title, bold, text)
 
     def _about_lines(self, about: str, width: float, font: QFont) -> list[str]:
         """The line on what it means, wrapped in two at most."""
@@ -1069,7 +1077,7 @@ class VideoStatus(QWidget):
         _, small = self._fonts()
         _, _, dim, _ = self._colors()
 
-        lines = self._about_lines(self._error.about, rect.width(), small)
+        lines = self._about_lines(self._shown_error.about, rect.width(), small)
         height = rect.height() / len(lines)
 
         for index, line in enumerate(lines):
@@ -1089,7 +1097,8 @@ class VideoStatus(QWidget):
         chrome, text, _, _ = self._colors()
         background = self.palette().color(self.backgroundRole())
 
-        where, code = self._error.where, self._error.code
+        error = self._shown_error
+        where, code = error.where, error.code
         widths = tag_widths(QFontMetrics(small), where, code, self._px(TAG_PADDING))
         width = sum(widths)
 

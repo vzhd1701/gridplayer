@@ -10,6 +10,7 @@ import re
 from bisect import insort
 from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
+from typing import Protocol
 
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.params.static import VideoEndAction
@@ -272,8 +273,15 @@ def is_in_stretch(time_ms: int, start_ms: int, end_ms: int) -> bool:
     return start_ms <= time_ms < end_ms
 
 
+class _Placed(Protocol):
+    """A bookmark, or its mark on the seek bar."""
+
+    @property
+    def time_ms(self) -> int: ...
+
+
 def _passing(
-    bookmarks: Sequence[Bookmark], reachable: Iterable[int], time_ms: int
+    bookmarks: Sequence[_Placed], reachable: Iterable[int], time_ms: int
 ) -> int | None:
     """The bookmark the video is at, or has only just gone past, the nearest.
 
@@ -293,7 +301,7 @@ def _passing(
     return min(near)[1] if near else None
 
 
-def bookmark_on(bookmarks: Sequence[Bookmark], time_ms: int) -> int | None:
+def bookmark_on(bookmarks: Sequence[_Placed], time_ms: int) -> int | None:
     """Which of these bookmarks the video is on: at, or has only just gone
     past, the nearest, as Next and Previous see it; None for none of them."""
 

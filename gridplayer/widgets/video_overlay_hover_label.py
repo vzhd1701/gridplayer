@@ -18,7 +18,7 @@ from PyQt6.QtGui import (
 
 from gridplayer.models.seek_mark import SeekMark, chapter_at, segments_at
 from gridplayer.utils.bookmarks import bookmark_on
-from gridplayer.utils.qt import translate
+from gridplayer.utils.qt import parent_of, translate
 from gridplayer.utils.time_txt import ms_time_txt
 from gridplayer.widgets.bookmark_markers import (
     BOOKMARK_MARKER,
@@ -123,7 +123,8 @@ class OverlayShortLabelFloating(OverlayShortLabel):
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
-        self.length: int | None = None
+        # the video's length in ms, 0 while it has none
+        self.length = 0
         self.marks: tuple[SeekMark, ...] = ()
 
         # the bookmarks of the marker under the mouse, named below the time a
@@ -157,7 +158,7 @@ class OverlayShortLabelFloating(OverlayShortLabel):
         them; over the bar, one goes exactly where the mouse is.
         """
 
-        if self.length is None:
+        if not self.length:
             return
 
         self._is_on_marker = False
@@ -179,13 +180,13 @@ class OverlayShortLabelFloating(OverlayShortLabel):
         to the one after it.
         """
 
-        if self.length is None:
+        if not self.length:
             return
 
         self._is_on_marker = True
         self._marker = (pos, bookmarks, bar_width)
 
-        self._show_marker()
+        self._show_marker(*self._marker)
 
     def on_position(self, position: int) -> None:
         """The video somewhere else: over a marker standing for several,
@@ -196,21 +197,21 @@ class OverlayShortLabelFloating(OverlayShortLabel):
         if self._marker is None or not self.isVisible():
             return
 
-        if self._on_marker_bookmark() != self._bookmark_on:
-            self._show_marker()
-
-    def _on_marker_bookmark(self) -> int | None:
         _, bookmarks, _ = self._marker
 
+        if self._on_marker_bookmark(bookmarks) != self._bookmark_on:
+            self._show_marker(*self._marker)
+
+    def _on_marker_bookmark(self, bookmarks: Sequence[SeekMark]) -> int | None:
         if len(bookmarks) < 2:
             return None
 
         return bookmark_on(bookmarks, self.position)
 
-    def _show_marker(self) -> None:
-        pos, bookmarks, bar_width = self._marker
-
-        self._bookmark_on = self._on_marker_bookmark()
+    def _show_marker(
+        self, pos: QPoint, bookmarks: Sequence[SeekMark], bar_width: int
+    ) -> None:
+        self._bookmark_on = self._on_marker_bookmark(bookmarks)
         told = bookmarks[0 if self._bookmark_on is None else self._bookmark_on]
 
         self._show_at(pos, told.time_ms, bar_width, bookmarks)
@@ -244,7 +245,7 @@ class OverlayShortLabelFloating(OverlayShortLabel):
 
         # kept inside the overlay, with the pointer still under the mouse
         width = self.width()
-        overlay_width = self.parentWidget().width()
+        overlay_width = parent_of(self).width()
 
         left = min(max(pos.x() - width // 2, 0), max(overlay_width - width, 0))
 
@@ -325,7 +326,7 @@ class OverlayShortLabelFloating(OverlayShortLabel):
         font = _bold_font(self.font()) if is_bold else self.font()
 
         room = (
-            self.parentWidget().width()
+            parent_of(self).width()
             - OverlayWidget.padding * 2
             - BOOKMARK_ROW_MARKER_PX
             - BOOKMARK_ROW_MARKER_GAP_PX
@@ -355,7 +356,7 @@ class OverlayShortLabelFloating(OverlayShortLabel):
         metrics = QFontMetrics(self.font())
 
         room = (
-            self.parentWidget().width()
+            parent_of(self).width()
             - OverlayWidget.padding * 2
             - metrics.horizontalAdvance(prefix)
         )
@@ -392,7 +393,7 @@ class OverlayShortLabelFloating(OverlayShortLabel):
         do."""
 
         room = (
-            self.parentWidget().width()
+            parent_of(self).width()
             - OverlayWidget.padding * 2
             - SEGMENT_SWATCH_PX
             - SEGMENT_SWATCH_GAP_PX
@@ -634,7 +635,8 @@ class OverlayShortLabelFloating(OverlayShortLabel):
             rim.setCosmetic(True)
 
             painter.setPen(rim)
-            painter.drawPolyline(QPolygonF([*list(pointer)[1:], pointer[0]]))
+            around = (*range(1, pointer.count()), 0)
+            painter.drawPolyline(QPolygonF([pointer[at] for at in around]))
 
         # else filled along with the box, see paintEvent
 

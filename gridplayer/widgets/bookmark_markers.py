@@ -95,7 +95,7 @@ def _stripe_edges(left: float, right: float, count: int) -> list[float]:
     """Where stripes side by side across left to right part, on whole pixels;
     of three, the outer two as wide as each other."""
 
-    inner = [
+    inner: list[float] = [
         math.floor(left + (right - left) * i / count + 0.5) for i in range(1, count)
     ]
 

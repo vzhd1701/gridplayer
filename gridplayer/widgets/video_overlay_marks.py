@@ -15,7 +15,7 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QWidget
 
-from gridplayer.utils.qt import translate
+from gridplayer.utils.qt import parent_of, translate
 from gridplayer.widgets.bookmark_markers import BOOKMARK_STRIP_HEIGHT
 from gridplayer.widgets.video_overlay_bars import (
     OverlayBookmarkMarkers,
@@ -86,7 +86,7 @@ class OverlayOffsetTag(OverlayWidget):
         self.update()
 
     def _small_font(self) -> QFont:
-        return small_font(self.parentWidget().font(), self.FONT_SCALE)
+        return small_font(parent_of(self).font(), self.FONT_SCALE)
 
     def _follow_bar(self) -> None:
         bar = self._bar

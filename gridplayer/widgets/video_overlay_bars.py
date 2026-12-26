@@ -237,15 +237,15 @@ class OverlayProgressBar(OverlayBar):
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
 
-        is_hovered = self.progress_select_x is not None and self.underMouse()
+        mouse_x = self.progress_select_x if self.underMouse() else None
 
-        self.paint_bar(painter, self._filled_parts(is_hovered))
+        self.paint_bar(painter, self._filled_parts(mouse_x))
 
         # the rest within the box's rounded corners too
         painter.setClipPath(self.box_path())
 
-        if is_hovered:
-            self.draw_hovered_chapter(painter)
+        if mouse_x is not None:
+            self.draw_hovered_chapter(painter, mouse_x)
 
         self.draw_segments(painter)
         self.draw_chapter_notches(painter)
@@ -256,16 +256,14 @@ class OverlayProgressBar(OverlayBar):
         if self.loop_end < 100:
             self.draw_loop_mark(painter, self.rect(), self.loop_end)
 
-    def _filled_parts(self, is_hovered: bool) -> list[tuple[QRect, QColor]]:
+    def _filled_parts(self, mouse: int | None) -> list[tuple[QRect, QColor]]:
         """What is played from the left, and under the mouse up to it."""
 
         height = self.height()
         played = math.ceil(self.width() * self.position)
 
-        if not is_hovered:
+        if mouse is None:
             return [(QRect(0, 0, played, height), self.color_progress)]
-
-        mouse = self.progress_select_x
 
         if mouse <= played:
             return [
@@ -289,13 +287,13 @@ class OverlayProgressBar(OverlayBar):
 
         painter.fillRect(cur_start_loop_rect, Qt.GlobalColor.green)
 
-    def draw_hovered_chapter(self, painter: QPainter) -> None:
+    def draw_hovered_chapter(self, painter: QPainter, mouse_x: int) -> None:
         """Set the chapter under the mouse apart from the rest of the bar."""
 
         if not self.length:
             return
 
-        hover_ms = self.progress_select_x / self.width() * self.length
+        hover_ms = mouse_x / self.width() * self.length
 
         chapter = chapter_at(self._marks, hover_ms, self.length)
 
@@ -328,7 +326,7 @@ class OverlayProgressBar(OverlayBar):
                 highlights.append(mark)
                 continue
 
-            if mark.kind != SeekMarkKind.SEGMENT:
+            if mark.kind != SeekMarkKind.SEGMENT or mark.end_ms is None:
                 continue
 
             left = self._x_at(mark.time_ms)
@@ -744,9 +742,9 @@ class OverlayVolumeBar(OverlayBar):
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
 
-        is_hovered = self.progress_select_y is not None and self.underMouse()
+        mouse_y = self.progress_select_y if self.underMouse() else None
 
-        self.paint_bar(painter, self._past_full(self._filled_parts(is_hovered)))
+        self.paint_bar(painter, self._past_full(self._filled_parts(mouse_y)))
 
         full = self._full_y()
         if full is not None:
@@ -794,17 +792,15 @@ class OverlayVolumeBar(OverlayBar):
             )
         ]
 
-    def _filled_parts(self, is_hovered: bool) -> list[tuple[QRect, QColor]]:
+    def _filled_parts(self, mouse: int | None) -> list[tuple[QRect, QColor]]:
         """The volume from the bottom, and under the mouse up to it."""
 
         width = self.width()
         height = self.height()
         top = height - math.ceil(height * self.position)
 
-        if not is_hovered:
+        if mouse is None:
             return [(QRect(0, top, width, height - top), self.color_progress)]
-
-        mouse = self.progress_select_y
 
         if mouse >= top:
             return [

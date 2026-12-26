@@ -1,6 +1,7 @@
 import sys
 from collections.abc import Callable, Iterable
 from enum import Enum, auto
+from typing import Protocol, cast
 
 from PyQt6.QtCore import (
     QEvent,
@@ -41,7 +42,13 @@ from gridplayer.params.static import OVERLAY_ACTIVITY_EVENT, OverlayMark, Overla
 from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.drop_zone import DropIndicator
 from gridplayer.utils.macos_window import without_window_animation
-from gridplayer.utils.qt import MILLISECONDS, qt_connect, translate
+from gridplayer.utils.qt import (
+    MILLISECONDS,
+    parent_of,
+    qt_connect,
+    translate,
+    window_of,
+)
 from gridplayer.utils.time_txt import get_time_txt, is_short_video, tenths_time_txt
 from gridplayer.widgets.video_overlay_bars import (
     OverlayBar,
@@ -165,6 +172,13 @@ def layout_for(width: int, height: int, current: OverlayLayout | None) -> Overla
             return layout
 
     return OverlayLayout.MINI
+
+
+class _TakesDrags(Protocol):
+    """The player's window, for what is dragged over an overlay of a window
+    of its own."""
+
+    def filter_event(self, event: QEvent, source: QObject | None = None) -> bool: ...
 
 
 class OverlayMode(Enum):
@@ -407,13 +421,13 @@ class OverlayBlock(QWidget):
         )
 
     def ui_setup(self) -> None:
-        layout_main = QStackedLayout(self)
+        self.layout_main = QStackedLayout(self)
 
-        layout_main.setContentsMargins(0, 0, 0, 0)
-        layout_main.setStackingMode(QStackedLayout.StackingMode.StackAll)
+        self.layout_main.setContentsMargins(0, 0, 0, 0)
+        self.layout_main.setStackingMode(QStackedLayout.StackingMode.StackAll)
         # as small as its cell, a window of its own as well: the controls
         # with no room are left out, see _fit_controls
-        layout_main.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
+        self.layout_main.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
 
         self.control_widget = QWidget(self)
         self.control_widget.setMouseTracking(True)
@@ -439,8 +453,8 @@ class OverlayBlock(QWidget):
         self.seek_line = OverlaySeekLine(parent=self)
         self.seek_line.hide()
 
-        layout_control = QVBoxLayout(self.control_widget)
-        layout_control.setContentsMargins(
+        self.layout_control = QVBoxLayout(self.control_widget)
+        self.layout_control.setContentsMargins(
             CONTROL_MARGIN, CONTROL_MARGIN, CONTROL_MARGIN, CONTROL_MARGIN
         )
 
@@ -450,23 +464,23 @@ class OverlayBlock(QWidget):
         self.zoom_selection = OverlayZoomSelection(parent=self)
         self.zoom_hint = OverlayZoomHint(parent=self)
 
-        layout_main.addWidget(self.control_widget)
-        layout_main.addWidget(self.border_widget)
-        layout_main.addWidget(self.cell_marks)
-        layout_main.addWidget(self.trace_line)
-        layout_main.addWidget(self.status_marks)
-        layout_main.addWidget(self.spinner)
-        layout_main.addWidget(self.drop_indicator)
-        layout_main.addWidget(self.zoom_selection)
-        layout_main.addWidget(self.zoom_hint)
+        self.layout_main.addWidget(self.control_widget)
+        self.layout_main.addWidget(self.border_widget)
+        self.layout_main.addWidget(self.cell_marks)
+        self.layout_main.addWidget(self.trace_line)
+        self.layout_main.addWidget(self.status_marks)
+        self.layout_main.addWidget(self.spinner)
+        self.layout_main.addWidget(self.drop_indicator)
+        self.layout_main.addWidget(self.zoom_selection)
+        self.layout_main.addWidget(self.zoom_hint)
 
         self.top_bar = QVBoxLayout()
         self.middle = QHBoxLayout()
         self.bottom_bar = QHBoxLayout()
 
-        layout_control.addLayout(self.top_bar)
-        layout_control.addLayout(self.middle, 1)
-        layout_control.addLayout(self.bottom_bar)
+        self.layout_control.addLayout(self.top_bar)
+        self.layout_control.addLayout(self.middle, 1)
+        self.layout_control.addLayout(self.bottom_bar)
 
         self.label_text = OverlayLabel(parent=self)
         self.exit_button = OverlayExitButton(parent=self)
@@ -670,12 +684,13 @@ class OverlayBlock(QWidget):
 
         rects = [widget.geometry()]
 
-        if event.type() == QEvent.Type.Move:
+        # both asked: PyQt may give an event as the object of an old one (#349)
+        if event.type() == QEvent.Type.Move and isinstance(event, QMoveEvent):
             rects.append(QRect(event.oldPos(), widget.size()))
-        elif event.type() == QEvent.Type.Resize:
+        elif event.type() == QEvent.Type.Resize and isinstance(event, QResizeEvent):
             rects.append(QRect(widget.pos(), event.oldSize()))
 
-        parent = widget.parentWidget()
+        parent = parent_of(widget)
         reach = BOX_SHADOW_MARGIN
 
         for rect in rects:
@@ -1626,7 +1641,6 @@ class OverlayBlock(QWidget):
         title_row = () if is_one_row else self._title_row()
         exit_button = (self.exit_button,) if is_one_row else ()
 
-        controls = self.control_widget.layout()
         top = column(
             self.top_bar,
             (
@@ -1639,9 +1653,9 @@ class OverlayBlock(QWidget):
         is_bar_shown = self._is_shown(self.progress_bar, left_out)
         filler = () if is_bar_shown else (self.progress_bar_placeholder,)
         bottom = row(self.bottom_bar, (*self._bottom_row(), *filler, *exit_button))
-        needed = column(controls, (top, middle, bottom))
+        needed = column(self.layout_control, (top, middle, bottom))
 
-        margins = controls.contentsMargins()
+        margins = self.layout_control.contentsMargins()
         return QSize(
             needed.width() + margins.left() + margins.right(),
             needed.height() + margins.top() + margins.bottom(),
@@ -1710,7 +1724,7 @@ class OverlayBlock(QWidget):
                 self.control_widget.setGraphicsEffect(None)
         else:
             effect = self.control_widget.graphicsEffect()
-            if effect is None:
+            if not isinstance(effect, QGraphicsOpacityEffect):
                 effect = QGraphicsOpacityEffect(self.control_widget)
                 self.control_widget.setGraphicsEffect(effect)
             effect.setOpacity(opacity)
@@ -1722,8 +1736,8 @@ class OverlayBlock(QWidget):
         """Its controls where they go now, rather than once the event loop
         comes round, for it to be painted at once as it is now."""
 
-        self.layout().activate()
-        self.control_widget.layout().activate()
+        self.layout_main.activate()
+        self.layout_control.activate()
 
     def set_drop_indicator(self, indicator: DropIndicator) -> None:
         self.drop_indicator.set_indicator(indicator)
@@ -1821,7 +1835,7 @@ class OverlayBlockChild(OverlayBlock):
 
         parent.winId()
         self.winId()
-        self.windowHandle().setParent(parent.windowHandle())
+        window_of(self).setParent(parent.windowHandle())
 
     def event(self, event: QEvent) -> bool:
         # A window of its own, the mouse events nothing on it takes stop here
@@ -1838,7 +1852,7 @@ class OverlayBlockFloating(OverlayBlock):
     # cover it (see set_covered)
     _covered = QRegion()
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
 
         # see-through while a tile is dragged, and how see-through it was
@@ -1850,7 +1864,7 @@ class OverlayBlockFloating(OverlayBlock):
 
         self.init_flags()
 
-        self.parent().window().installEventFilter(self)
+        parent_of(self).window().installEventFilter(self)
 
     @property
     def is_shown(self) -> bool:
@@ -1950,8 +1964,9 @@ class OverlayBlockFloating(OverlayBlock):
         if env.IS_LINUX:
             self.setWindowOpacity(0.999)
 
-    def setGeometry(self, rect: QRect) -> None:
-        new_pos = self.parent().mapToGlobal(QPoint())
+    # only the cell's layout places it, with a rect (see QStackedLayoutFloating)
+    def setGeometry(self, rect: QRect) -> None:  # ty: ignore[incompatible-method-override]
+        new_pos = parent_of(self).mapToGlobal(QPoint())
         rect.moveTopLeft(new_pos)
 
         self.setFixedSize(rect.size())
@@ -1969,7 +1984,7 @@ class OverlayBlockFloating(OverlayBlock):
             self._apply_covered_mask()
 
     def move_to_parent(self) -> None:
-        new_pos = self.parent().mapToGlobal(QPoint())
+        new_pos = parent_of(self).mapToGlobal(QPoint())
 
         if new_pos != self.pos():
             self.move(new_pos)
@@ -1977,15 +1992,17 @@ class OverlayBlockFloating(OverlayBlock):
     def eventFilter(self, event_object: QObject | None, event: QEvent) -> bool:
         """Track parent window move events and follow it"""
 
-        if event_object == self.parent().window():
+        cell = parent_of(self)
+
+        if event_object == cell.window():
             if event.type() == QEvent.Type.Move:
                 QApplication.sendEvent(self, event)
             if event.type() == QEvent.Type.LayoutRequest:
                 self.move_to_parent()
-        if event_object == self.parent() and event.type() == QEvent.Type.Hide:
+        if event_object == cell and event.type() == QEvent.Type.Hide:
             self.hide()
         # a tile of Free Tiles moved, its size the same
-        if event_object == self.parent() and event.type() == QEvent.Type.Move:
+        if event_object == cell and event.type() == QEvent.Type.Move:
             self.move_to_parent()
 
         return super().eventFilter(event_object, event)
@@ -2002,15 +2019,17 @@ class OverlayBlockFloating(OverlayBlock):
         if event.type() in PROPAGATED_EVENTS:
             QApplication.sendEvent(self.parent(), event)
         elif event.type() in PROPAGATED_EVENTS_FILTERED:
+            # the player's window, which no widget knows the class of
+            window = cast("_TakesDrags", parent_of(self).window())
             # pos() is overlay-local; pass this widget so hit-testing can map it
-            self.parent().window().filter_event(event, source=self)
+            window.filter_event(event, source=self)
             return True
 
         return super().event(event)
 
 
 class OverlayFakeInvisible(OverlayBlockFloating):
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
 
         self._is_visible = False

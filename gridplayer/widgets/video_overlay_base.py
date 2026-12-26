@@ -17,6 +17,8 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from gridplayer.utils.there import there
+
 # The overlay's boxes over a video: the fill lets the picture through, what
 # is written and drawn on it does not, and a soft shadow round each box gives
 # it an edge over a picture as light as the fill itself.
@@ -56,7 +58,8 @@ def paint_faded(
     they cross, and a glyph solid on a faded disc reads as a dark disc on the
     picture. Made anew at every paint."""
 
-    ratio = painter.device().devicePixelRatioF()
+    device = there(painter.device(), "The painter has nothing to paint on")
+    ratio = device.devicePixelRatioF()
     layer = QImage(
         round(area.width() * ratio),
         round(area.height() * ratio),

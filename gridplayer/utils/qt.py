@@ -64,6 +64,15 @@ def window_of(widget: QWidget) -> QWindow:
     return window
 
 
+def parent_of(widget: QWidget) -> QWidget:
+    """The widget this one is in, for one that is always made in another."""
+
+    parent = widget.parentWidget()
+    if parent is None:
+        raise RuntimeError(f"{type(widget).__name__} is in no other widget")
+    return parent
+
+
 def is_modal_open() -> bool:
     return bool(QApplication.activeModalWidget() or QApplication.activePopupWidget())
 
