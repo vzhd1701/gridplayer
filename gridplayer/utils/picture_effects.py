@@ -357,8 +357,7 @@ def _grey_16(
     data[0::2] = values.translate(bytes(level & 0xFF for level in levels))
     data[1::2] = values.translate(bytes(level >> 8 for level in levels))
 
-    # (it takes a bytearray too, whatever its types say)
-    image = QImage(data, width, height, width * 2, _GREY_16_FORMAT)  # ty: ignore[no-matching-overload]
+    image = QImage(data, width, height, width * 2, _GREY_16_FORMAT)
 
     return image.copy()
 
@@ -392,8 +391,7 @@ def _bytes(image: QImage) -> bytes:
 
 
 def _image(data: bytes | bytearray, width: int, height: int) -> QImage:
-    # (it takes a bytearray too, whatever its types say)
-    image = QImage(data, width, height, width * 4, _FORMAT)  # ty: ignore[no-matching-overload]
+    image = QImage(data, width, height, width * 4, _FORMAT)
 
     # its own copy: the data goes once this returns
     return image.copy()

@@ -23,6 +23,7 @@ from gridplayer.params.static import (
 from gridplayer.settings import Settings
 from gridplayer.utils.glibc_malloc import give_back_freed_memory
 from gridplayer.utils.qt import MILLISECONDS, QABC, qt_connect
+from gridplayer.utils.there import there
 from gridplayer.vlc_player.instance import InstanceVLC
 from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.widgets.video_frame_base import (
@@ -59,7 +60,8 @@ class PlayerProcessSingleVLCHWSP(QThread, VlcPlayerBase, metaclass=QABC):
     _time_checks = pyqtSignal()
 
     def __init__(self, win_id: int, vlc_options: list[str], **kwargs: Any) -> None:
-        super().__init__(vlc_instance=None, **kwargs)
+        # QThread, first of its bases, passes on what is not its own
+        super().__init__(vlc_instance=None, **kwargs)  # ty: ignore[unknown-argument]
 
         self._instance: InstanceVLC | None = None
 
@@ -229,7 +231,9 @@ class PlayerProcessSingleVLCHWSP(QThread, VlcPlayerBase, metaclass=QABC):
         self.loop_load_video_st4_loaded.emit()
 
     def set_log_level_vlc(self, log_level: int) -> None:
-        self._instance.set_log_level_vlc(log_level)
+        there(self._instance, "The player has no VLC instance").set_log_level_vlc(
+            log_level
+        )
 
     def wait_for_init(self) -> None:
         self._instance_ready_event.wait()
@@ -401,7 +405,7 @@ class VideoDriverVLCHWSP(VideoDriverBase):
 
 
 class VideoFrameVLCHWSP(VideoFrameBase):
-    video_driver: VideoDriverVLCHWSP
+    video_driver: VideoDriverVLCHWSP  # ty: ignore[incompatible-mutable-override]
 
     resize_view_interval_ms = NATIVE_VIEW_RESIZE_INTERVAL_MS
     is_native_surface = True
@@ -439,7 +443,7 @@ class VideoFrameVLCHWSP(VideoFrameBase):
         size = (self.size().width(), self.size().height())
         self.video_driver.adjust_view(size, self._view)
 
-    def load_video_finish(self, media_track: Media) -> None:
+    def load_video_finish(self, media: Media) -> None:
         if env.IS_MACOS:
             # Need an explicit resize for adjustment to work on MacOS
             size = self.size()
@@ -447,7 +451,7 @@ class VideoFrameVLCHWSP(VideoFrameBase):
             size.setHeight(size.height() + 1)
             self.resize(size)
 
-        super().load_video_finish(media_track)
+        super().load_video_finish(media)
 
     def set_log_level_vlc(self, log_level: int) -> None:
         self.video_driver.set_log_level_vlc(log_level)

@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from ctypes import c_char
 from multiprocessing import Array, Lock, Value
 from multiprocessing.synchronize import Lock as LockType
 from typing import TYPE_CHECKING, Any, TypedDict
@@ -10,6 +11,7 @@ from gridplayer.multiprocess.process_manager import ProcessManager
 from gridplayer.multiprocess.safe_shared_memory import SafeSharedMemory
 from gridplayer.params.static import PLAYER_ID_LENGTH, ViewParams
 from gridplayer.utils.qt import qt_connect
+from gridplayer.utils.there import there
 from gridplayer.vlc_player.image_decoder import ImageDecoder
 from gridplayer.vlc_player.instance import InstanceProcessVLC
 from gridplayer.vlc_player.player_base import software_decoding_options
@@ -40,7 +42,7 @@ class InstanceProcessVLCSW(InstanceProcessVLC):
             {
                 "lock": Lock(),
                 "is_busy": Value("i", 0),
-                "player_id": Array("c", PLAYER_ID_LENGTH * 2),
+                "player_id": Array(c_char, PLAYER_ID_LENGTH * 2),
             }
             for _ in range(self.players_per_instance)
         ]
@@ -120,6 +122,10 @@ class PlayerProcessSingleVLCSW(VlcPlayerThreaded):
         )
         self.decoder.attach_media_player(self._vlc_player)
 
+    @property
+    def _decoding(self) -> ImageDecoder:
+        return there(self.decoder, "The player has no decoder")
+
     def ready_signal(self) -> None:
         self.cmd_send("process_image")
 
@@ -129,7 +135,7 @@ class PlayerProcessSingleVLCSW(VlcPlayerThreaded):
     def cleanup(self) -> None:
         super().cleanup()
 
-        self.decoder.stop()
+        self._decoding.stop()
 
         self.release_callback(self.id)
 
@@ -137,14 +143,14 @@ class PlayerProcessSingleVLCSW(VlcPlayerThreaded):
         self.cmd_loop_terminate()
 
     def load_video_st4_loaded(self) -> None:
-        self._tracks_manager.set_video_track_id(self.media_input.video.video_track_id)
-        self._tracks_manager.set_audio_track_id(self._wanted_audio_track_id())
+        self._tracks.set_video_track_id(self._input.video.video_track_id)
+        self._tracks.set_audio_track_id(self._wanted_audio_track_id())
         self._apply_wanted_subtitle_track()
 
         super().load_video_st4_loaded()
 
     def play(self) -> None:
-        self.decoder.is_paused = False
+        self._decoding.is_paused = False
 
         super().play()
 
@@ -155,7 +161,7 @@ class PlayerProcessSingleVLCSW(VlcPlayerThreaded):
         super().stop()
 
     def set_pause(self, is_paused: bool) -> None:
-        self.decoder.is_paused = is_paused
+        self._decoding.is_paused = is_paused
 
         super().set_pause(is_paused)
 
@@ -227,7 +233,8 @@ class VideoDriverVLCSW(VLCVideoDriverThreaded):
         self.set_dummy_frame_sig.emit()
 
     def set_dummy_frame(self) -> None:
-        self._image_dest.present_black(self._width, self._height)
+        if self._width is not None and self._height is not None:
+            self._image_dest.present_black(self._width, self._height)
 
     def process_image(self) -> None:
         # the frame is copied when it is about to be shown, so frames that
@@ -284,6 +291,8 @@ class VideoDriverVLCSW(VLCVideoDriverThreaded):
 
 
 class VideoFrameVLCSW(PaintedVideoFrame, VideoFrameVLCProcess):
+    video_surface: SoftwareVideoSurface  # ty: ignore[incompatible-mutable-override]
+
     def driver_setup(self, vlc_options: list[str]) -> VideoDriverVLCSW:
         return VideoDriverVLCSW(
             image_dest=self.video_surface,

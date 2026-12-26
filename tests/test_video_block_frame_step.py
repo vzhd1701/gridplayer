@@ -114,7 +114,7 @@ def test_stepping_back_undoes_stepping_forward(mocker):
 
 def test_frame_duration_is_not_rounded_to_whole_ms(mocker):
     frame = mocker.Mock()
-    frame.media.cur_video_track.fps = 23.976
+    frame._loaded_media.cur_video_track.fps = 23.976
 
     assert VideoFrameBase.get_ms_per_frame(frame) == pytest.approx(41.7, abs=0.05)
 
@@ -122,7 +122,7 @@ def test_frame_duration_is_not_rounded_to_whole_ms(mocker):
 def test_frame_duration_falls_back_without_a_frame_rate(mocker):
     """Some tracks come with no frame rate at all."""
     frame = mocker.Mock()
-    frame.media.cur_video_track.fps = None
+    frame._loaded_media.cur_video_track.fps = None
 
     assert VideoFrameBase.get_ms_per_frame(frame) == 1000 / DEFAULT_FPS
 

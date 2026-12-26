@@ -14,7 +14,7 @@ painted.
 
 from collections.abc import Callable, Container
 from dataclasses import replace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QHideEvent, QImage, QPainter, QPixmap, QShowEvent
@@ -58,6 +58,7 @@ from gridplayer.utils.aspect_calc import (
 )
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.widgets.video_frame_base import VideoFrameBase, native_px
 from gridplayer.widgets.video_surface_gl import GLVideoSurface
 from gridplayer.widgets.video_surface_sw import (
@@ -98,6 +99,15 @@ _FLIPS = {
 }
 
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_surface_sw import VideoSurfaceView as _SurfaceView
+
+    _Frame = VideoFrameBase
+else:
+    # plain classes as the app runs, see video_surface_sw
+    _SurfaceView = _Frame = object
+
+
 def shown_flip(
     transform: VideoTransform, is_file_on_its_side: bool
 ) -> tuple[bool, bool] | None:
@@ -111,7 +121,7 @@ def shown_flip(
     return flip
 
 
-class MpvSurfaceView:
+class MpvSurfaceView(_SurfaceView):
     """The frame comes at whatever size was last asked for, unlike a software
     driver's, so its size says nothing about the picture's. Goes before the
     surface's class in its bases."""
@@ -232,7 +242,7 @@ class MpvVideoSurface(MpvSurfaceView, SoftwareVideoSurface):
         painter.scale(-1 if is_across else 1, -1 if is_up_down else 1)
         painter.drawImage(
             QRectF(-width / 2, -height / 2, width, height),
-            self._image,
+            self._painted,
             QRectF(*source),
         )
 
@@ -276,7 +286,7 @@ class VideoDriverMpv(VideoDriverBase):
         self._surface = surface
         # a GL surface draws once its window's grid surface is up
         if surface is not None:
-            self._surface.drawing_started.connect(self._report_frame)
+            surface.drawing_started.connect(self._report_frame)
         self._pane_box = pane_box
         self._full_size = full_size
         self._is_on_show = is_on_show
@@ -318,6 +328,11 @@ class VideoDriverMpv(VideoDriverBase):
         self._screenshot_timeout.setInterval(SCREENSHOT_WAIT_MS)
         self._screenshot_timeout.timeout.connect(self._give_screenshots)
 
+    @property
+    def _drawn_on(self) -> MpvSurface:
+        # mpv drawing in a window of its own has none
+        return there(self._surface, "The driver has no surface")
+
     def cleanup_start(self) -> None:
         self._load_timeout.stop()
         self._rejoin_timeout.stop()
@@ -335,8 +350,9 @@ class VideoDriverMpv(VideoDriverBase):
     def _stop_drawing(self, player: MpvPlayer) -> None:
         # The GUI thread is the only one to touch what's on show, so here it
         # is still the one on show: the renderer frees the rest once removed.
-        self._surface.keep_frame(self._rendered)
-        self._render_service.remove(self._rendered)
+        rendered = there(self._rendered, "The render thread has no video")
+        self._drawn_on.keep_frame(rendered)
+        self._render_service.remove(rendered)
 
         self._rendered = None
 
@@ -414,11 +430,11 @@ class VideoDriverMpv(VideoDriverBase):
 
     def render_failed(self, message: str) -> None:
         # the renderer let go of the video's frames as it failed
-        self._surface.drop_frame()
+        self._drawn_on.drop_frame()
         self.error_state(translate("Video Error", "Player error"), (message,))
 
     def show_frame(self, slot: FrameSlot) -> None:
-        self._surface.present_frame(slot)
+        self._drawn_on.present_frame(slot)
 
         self._report_frame()
 
@@ -468,7 +484,7 @@ class VideoDriverMpv(VideoDriverBase):
     ) -> None:
         self._video_size = (width, height, sar)
 
-        if self._is_load_reported:
+        if self._is_load_reported and self._media is not None:
             self._put_video_size_on_track(self._media)
             self.set_video_dimensions(width, height, sar)
 
@@ -494,10 +510,10 @@ class VideoDriverMpv(VideoDriverBase):
         """A picture on show, once one has come and the surface can draw it:
         the cell is loading until then."""
 
-        if self._has_frame or not self._surface.has_frame():
+        if self._has_frame or not self._drawn_on.has_frame():
             return
 
-        if not self._surface.is_drawing():
+        if not self._drawn_on.is_drawing():
             return
 
         self._has_frame = True
@@ -573,7 +589,7 @@ class VideoDriverMpv(VideoDriverBase):
         being only as big as it has to be to fill the cell. It comes back with
         no file: see PaintedVideoFrame.shown_frame_image."""
 
-        size = self._full_size()
+        size = there(self._full_size, "The driver has no size to ask for")()
 
         # stopped, the frame on show is all there is
         if self._player is None or self._player.is_picture_held or not all(size):
@@ -591,7 +607,7 @@ class VideoDriverMpv(VideoDriverBase):
         self._screenshot_timeout.start()
 
     def _is_screenshot_size_shown(self) -> bool:
-        return self._surface.frame_size() == self._screenshot_size
+        return self._drawn_on.frame_size() == self._screenshot_size
 
     def _give_screenshots(self) -> None:
         self._screenshot_timeout.stop()
@@ -716,7 +732,7 @@ class VideoDriverMpv(VideoDriverBase):
             return
 
         # None is nothing read back yet, and an id can be from before a reload
-        if track_id != DISABLED_TRACK and track_id not in tracks:
+        if track_id is None or (track_id != DISABLED_TRACK and track_id not in tracks):
             return
 
         self._player.select_track(option, track_id)
@@ -777,11 +793,11 @@ class VideoDriverMpv(VideoDriverBase):
             self._player.set_transform(transform)
 
 
-class MpvFrame:
+class MpvFrame(_Frame):
     """What every frame playing with mpv has, however its frames reach the
-    window. Goes before the VLC frame's class in the bases."""
+    window. Goes before the frame's class in the bases."""
 
-    video_driver: VideoDriverMpv
+    video_driver: VideoDriverMpv  # ty: ignore[incompatible-mutable-override]
 
     is_picky_about_audio_files = False
     must_reload_for_system_device = False
@@ -899,7 +915,7 @@ class MpvFrame:
 
 
 class VideoFrameMpv(MpvFrame, PaintedVideoFrame, VideoFrameBase):
-    video_surface: MpvSurface
+    video_surface: MpvSurface  # ty: ignore[incompatible-mutable-override]
 
     def __init__(
         self,
@@ -942,10 +958,10 @@ class VideoFrameMpv(MpvFrame, PaintedVideoFrame, VideoFrameBase):
 
         return frozenset() if known is None else unavailable_fields(known.has_filters)
 
-    def grab(self, *args: Any) -> QPixmap:
+    def grab(self, *args: Any, **kwargs: Any) -> QPixmap:
         # the picture, not the hole the window has for it
         with GLVideoSurface.grabbing():
-            return super().grab(*args)
+            return super().grab(*args, **kwargs)
 
     def ui_video_surface(self) -> "MpvSurface":
         if self._render_service.is_gl_output and not self._is_software:

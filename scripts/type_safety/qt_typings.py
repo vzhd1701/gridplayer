@@ -90,6 +90,12 @@ MISTAKES = {
             " -> collections.abc.Callable[[type[C]], type[C]]"
         ),
     },
+    "QtGui.pyi": {
+        # any buffer will do
+        "def __init__(self, data: bytes | None, width: int": (
+            "def __init__(self, data: bytes | bytearray | memoryview | None, width: int"
+        ),
+    },
     "sip.pyi": {
         # an address, and an object of the class asked for
         "def unwrapinstance(obj: simplewrapper) -> None": (

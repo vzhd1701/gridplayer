@@ -54,6 +54,7 @@ from gridplayer.utils.pictures import (
     run_later,
 )
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_surface_sw import (
     PaintedVideoFrame,
@@ -412,8 +413,8 @@ class PictureDriver(VideoDriverBase):
 
 
 class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
-    video_driver: PictureDriver
-    video_surface: PictureSurface
+    video_driver: PictureDriver  # ty: ignore[incompatible-mutable-override]
+    video_surface: PictureSurface  # ty: ignore[incompatible-mutable-override]
     surface_class = PictureSurface
 
     # not a player's: see VideoBlockStatus.player_error
@@ -455,6 +456,10 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
 
         self._came.connect(self._on_came, Qt.ConnectionType.QueuedConnection)
 
+    @property
+    def _asked(self) -> MediaInput:
+        return there(self._media_input, "The frame has no picture to read")
+
     def driver_setup(self, vlc_options: list[str]) -> VideoDriverBase:
         return PictureDriver(
             show_frame=lambda image: self.video_surface.present_frame(image),
@@ -491,7 +496,7 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
         if self._is_cleanup_requested:
             return
 
-        media_input = self._media_input
+        media_input = self._asked
 
         # to cover the cell, zoomed as it is: Fill shows it that big, and
         # what Fit shows smaller is read again no smaller
@@ -516,7 +521,7 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
         is_animated: bool = False,
     ) -> None:
         work = functools.partial(
-            read_changed, self._media_input.uri, fit, is_animated, self._picture
+            read_changed, self._asked.uri, fit, is_animated, self._picture
         )
         self._start(kind, then, work)
 
@@ -576,13 +581,13 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
         except CancelledError:
             return
         except PictureError as e:
-            self._log.error(f"Cannot read {self._media_input.uri}: {e}")
+            self._log.error(f"Cannot read {self._asked.uri}: {e}")
             then(None)
             return
         except Exception:
             # anything else the read raised (out of memory, a file gone):
             # not read, rather than a cell loading for ever
-            self._log.exception(f"Cannot read {self._media_input.uri}")
+            self._log.exception(f"Cannot read {self._asked.uri}")
             then(None)
             return
 
@@ -596,13 +601,13 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
         self.video_driver.set_picture(picture)
 
         if self._still is not None:
-            self._change_shown()
+            self._change_shown(self._still)
 
-    def _change_shown(self) -> None:
+    def _change_shown(self, still: ReadPicture) -> None:
         """The still changed by the picture values as they are now, from
         what was read."""
 
-        work = functools.partial(self._still.changed_by, self._picture)
+        work = functools.partial(still.changed_by, self._picture)
         self._start("effects", self._read_again, work)
 
     def _show_still(self, still: ReadPicture) -> None:
@@ -620,7 +625,7 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
             self.video_surface.present_picture(still)
 
         if not is_current:
-            self._change_shown()
+            self._change_shown(still)
 
     def _loaded(self, picture: ReadPicture | ReadAnimation | None) -> None:
         if picture is None:
@@ -641,7 +646,7 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
             self.video_driver.animate(
                 picture,
                 self._is_paused_on_load,
-                self._media_input.video.current_position,
+                self._asked.video.current_position,
             )
         else:
             self.video_driver.stand(self._is_paused_on_load)
@@ -733,9 +738,7 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
         if wanted is None:
             return
 
-        self._log.debug(
-            f"Reading again at {wanted[0]}x{wanted[1]}: {self._media_input.uri}"
-        )
+        self._log.debug(f"Reading again at {wanted[0]}x{wanted[1]}: {self._asked.uri}")
 
         self._read(
             "sharper",
@@ -764,7 +767,7 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
 
         self._read(None, None, then=self._screenshot_read)
 
-    def _screenshot_read(self, picture: ReadPicture | None) -> None:
+    def _screenshot_read(self, picture: ReadPicture | ReadAnimation | None) -> None:
         image = picture.image if picture is not None else None
 
         self.screenshot_taken.emit(self._as_shown(image), self.screenshot_view())

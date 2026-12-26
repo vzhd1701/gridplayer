@@ -1,4 +1,5 @@
 import math
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QRect, QRectF, Qt
 from PyQt6.QtGui import QImage, QPainter, QPaintEvent
@@ -7,6 +8,14 @@ from PyQt6.QtWidgets import QWidget
 from gridplayer.params.static import VideoTransform, ViewParams
 from gridplayer.utils.aspect_calc import Rect, ViewPlacement, calc_view_placement
 from gridplayer.utils.screenshots import ScreenshotView
+from gridplayer.utils.there import there
+
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_frame_base import VideoFrameBase as _Frame
+else:
+    # A class put before another in the bases is a plain one as the app runs: Qt
+    # knows only the signals of the first base that is a QObject.
+    _Frame = object
 
 # How much bigger than the picture VLC can make the frame it hands over. It
 # asks for a size its decoder likes, 640x360 coming as 640x386 or 788x576 as
@@ -35,9 +44,8 @@ def unflipped_source(
     return x, y, width, height
 
 
-class VideoSurfaceView:
-    """What a surface knows of its frame and the view, whatever draws it. Goes
-    before the widget's class in its bases."""
+class VideoSurfaceView(QWidget):
+    """What a surface knows of its frame and the view, whatever draws it."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -49,6 +57,11 @@ class VideoSurfaceView:
         self._track_size: tuple[int, int] | None = None
 
     def has_frame(self) -> bool:
+        raise NotImplementedError
+
+    def frame_image(self) -> QImage | None:
+        """The frame on show, None where there is none worth saving."""
+
         raise NotImplementedError
 
     def frame_size(self) -> tuple[int, int]:
@@ -163,7 +176,7 @@ class VideoSurfaceView:
         return [bar for bar in bars if not bar.isEmpty()]
 
 
-class SoftwareVideoSurface(VideoSurfaceView, QWidget):
+class SoftwareVideoSurface(VideoSurfaceView):
     """Paints the latest frame, 4 bytes a pixel. Avoids QGraphicsView.setPixmap."""
 
     # drawn bigger or smaller smoothly, not pixel by pixel
@@ -187,9 +200,13 @@ class SoftwareVideoSurface(VideoSurfaceView, QWidget):
         return self._image is not None and not self._image.isNull()
 
     def frame_size(self) -> tuple[int, int]:
-        if not self.has_frame():
+        if self._image is None or self._image.isNull():
             return 0, 0
         return self._image.width(), self._image.height()
+
+    @property
+    def _painted(self) -> QImage:
+        return there(self._image, "The surface has no frame to paint")
 
     def frame_image(self) -> QImage | None:
         """A copy of the frame on show, as it came from the decoder.
@@ -197,7 +214,7 @@ class SoftwareVideoSurface(VideoSurfaceView, QWidget):
         At the size it came at, see picture_size for the size it is.
         """
 
-        if not self.has_frame() or self._is_black:
+        if self._image is None or self._image.isNull() or self._is_black:
             return None
 
         return self._image.copy()
@@ -256,15 +273,15 @@ class SoftwareVideoSurface(VideoSurfaceView, QWidget):
 
     def _draw_frame(self, painter: QPainter, placement: ViewPlacement) -> None:
         painter.drawImage(
-            QRectF(*placement.target), self._image, QRectF(*placement.source)
+            QRectF(*placement.target), self._painted, QRectF(*placement.source)
         )
 
 
-class PaintedVideoFrame:
+class PaintedVideoFrame(_Frame):
     """What a video frame painted on one of these has in common. Goes before the
     frame's class in its bases."""
 
-    video_surface: SoftwareVideoSurface
+    video_surface: VideoSurfaceView
     surface_class: type[SoftwareVideoSurface] = SoftwareVideoSurface
 
     def ui_video_surface(self) -> QWidget:

@@ -45,6 +45,7 @@ from PyQt6.QtWidgets import QWidget
 from gridplayer.mpv_player.gl_context import QtGLFunctions, qt_gl_functions
 from gridplayer.utils.aspect_calc import ViewPlacement
 from gridplayer.utils.gl_window_size import set_up_gl_window
+from gridplayer.utils.there import there
 from gridplayer.widgets.video_frame_base import native_px, native_rect
 from gridplayer.widgets.video_surface_sw import VideoSurfaceView, unflipped_source
 
@@ -190,6 +191,10 @@ class GLGridSurface(QOpenGLWidget):
         self.lower()
         self.show()
 
+    @property
+    def _drawer(self) -> QOpenGLTextureBlitter:
+        return there(self._blitter, "The surface has nothing to draw with")
+
     def is_ready(self) -> bool:
         return self._blitter is not None
 
@@ -219,12 +224,13 @@ class GLGridSurface(QOpenGLWidget):
         self._placed = None
         self.update()
 
-    def eventFilter(self, watched: QObject | None, event: QEvent | None) -> bool:
+    def eventFilter(self, watched: QObject | None, event: QEvent) -> bool:
         kind = event.type()
+        window = self.parentWidget()
 
-        if watched is self.parentWidget():
+        if window is not None and watched is window:
             if kind == QEvent.Type.Resize:
-                self.setGeometry(watched.rect())
+                self.setGeometry(window.rect())
         elif kind in _PLACE_EVENTS:
             self.surfaces_moved()
 
@@ -259,7 +265,7 @@ class GLGridSurface(QOpenGLWidget):
     def _on_context_going(self) -> None:
         # Not as the surface itself goes: PyQt has cut it off by then.
         self.makeCurrent()
-        self._blitter.destroy()
+        self._drawer.destroy()
         self.doneCurrent()
 
     def paintGL(self) -> None:
@@ -292,7 +298,8 @@ class GLGridSurface(QOpenGLWidget):
         # then the picture over it.
         gl.glClearColor(0, 0, 0, 1)
         gl.glEnable(GL_SCISSOR_TEST)
-        self._blitter.bind()
+        drawer = self._drawer
+        drawer.bind()
 
         for surface, origin, shown in self._placed:
             # gone since they were placed
@@ -304,9 +311,9 @@ class GLGridSurface(QOpenGLWidget):
 
             placement = surface.placement() if surface.has_frame() else None
             if placement is not None:
-                surface.blit(self._blitter, placement, origin, ratio, viewport)
+                surface.blit(drawer, placement, origin, ratio, viewport)
 
-        self._blitter.release()
+        drawer.release()
         gl.glDisable(GL_SCISSOR_TEST)
 
     def _background(self) -> QColor:
@@ -351,13 +358,13 @@ class GLGridSurface(QOpenGLWidget):
 
             whole = QRect(0, 0, width, height)
             self._gl.glViewport(0, 0, width, height)
-            self._blitter.bind()
-            self._blitter.blit(
+            self._drawer.bind()
+            self._drawer.blit(
                 texture,
                 QOpenGLTextureBlitter.targetTransform(QRectF(whole), whole),
                 QOpenGLTextureBlitter.Origin.OriginTopLeft,
             )
-            self._blitter.release()
+            self._drawer.release()
 
             framebuffer.release()
             image = framebuffer.toImage()
@@ -367,7 +374,7 @@ class GLGridSurface(QOpenGLWidget):
         return image.convertToFormat(QImage.Format.Format_RGB32)
 
 
-class GLVideoSurface(VideoSurfaceView, QWidget):
+class GLVideoSurface(VideoSurfaceView):
     """Where a cell's picture is, drawn by its window's grid surface."""
 
     # its picture can be drawn from now on
@@ -483,7 +490,7 @@ class GLVideoSurface(VideoSurfaceView, QWidget):
     def _paint_picture(self, painter: QPainter) -> None:
         placement = self.placement() if self.has_frame() else None
         image = self.frame_image() if placement is not None else None
-        if image is None:
+        if placement is None or image is None:
             painter.fillRect(self.rect(), Qt.GlobalColor.black)
             return
 

@@ -49,6 +49,7 @@ from gridplayer.utils.aspect_calc import (
 )
 from gridplayer.utils.libvlc_options_parser import DeinterlaceModeMap
 from gridplayer.utils.misc import is_url, name_of
+from gridplayer.utils.there import there
 from gridplayer.vlc_player import core_vars
 from gridplayer.vlc_player.audio_effects import VlcAudioEffects
 from gridplayer.vlc_player.instance import typed_option_names
@@ -231,7 +232,6 @@ PictureTold = tuple[tuple[str, ...], bool]
 
 P = ParamSpec("P")
 PlayerT = TypeVar("PlayerT", bound="VlcPlayerBase")
-ThingT = TypeVar("ThingT")
 
 
 def translate(context: str, text: str) -> str:
@@ -250,15 +250,6 @@ def only_initialized_player(
             func(self, *args, **kwargs)
 
     return wrapper
-
-
-def _there(thing: ThingT | None, name: str) -> ThingT:
-    """What is there by the time it's asked for, or an error that says it isn't."""
-
-    if thing is None:
-        raise RuntimeError(f"The VLC player has no {name}, not yet or no longer")
-
-    return thing
 
 
 class VlcPlayerBase(ABC):
@@ -392,27 +383,27 @@ class VlcPlayerBase(ABC):
 
     @property
     def _vlc(self) -> vlc.Instance:
-        return _there(self.instance, "VLC instance")
+        return there(self.instance, "The VLC player has no VLC instance")
 
     @property
     def _vlc_player(self) -> vlc.MediaPlayer:
-        return _there(self._media_player, "media player")
+        return there(self._media_player, "The VLC player has no media player")
 
     @property
     def _vlc_media(self) -> vlc.Media:
-        return _there(self._media_input_vlc, "media")
+        return there(self._media_input_vlc, "The VLC player has no media")
 
     @property
     def _input(self) -> MediaInput:
-        return _there(self.media_input, "video to open")
+        return there(self.media_input, "The VLC player has no video to open")
 
     @property
     def _loaded(self) -> Media:
-        return _there(self.media, "loaded video")
+        return there(self.media, "The VLC player has no loaded video")
 
     @property
     def _tracks(self) -> TracksManager:
-        return _there(self._tracks_manager, "tracks")
+        return there(self._tracks_manager, "The VLC player has no tracks")
 
     @property
     def init_time_left(self) -> int:

@@ -288,7 +288,7 @@ def _paint_under_children(widget: QWidget) -> None:
 
 
 class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
-    video_driver: VideoDriverMpvWindow
+    video_driver: VideoDriverMpvWindow  # ty: ignore[incompatible-mutable-override]
 
     # Each step of a resize, unlike VLC's windows: mpv's own follows the surface by
     # itself within a millisecond, and moving the surface costs no call into mpv.
@@ -338,17 +338,17 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
         # VideoBlock.hide_video_driver), and the surface can be there before the
         # cell has its size, a strip over it.
         if not media.is_audio_only:
-            fill_black(self.video_clip)
+            fill_black(self._clip)
             fill_black(self.video_surface)
 
             if env.IS_WINDOWS:
-                _paint_under_children(self.video_clip)
+                _paint_under_children(self._clip)
                 _paint_under_children(self.video_surface)
 
     def driver_setup(self, vlc_options: list[str]) -> VideoDriverMpvWindow:
         return VideoDriverMpvWindow(
             win_id=int(self.video_surface.winId()),
-            window=self.video_clip,
+            window=self._clip,
             render_service=self._render_service,
             hwdec=self._hwdec,
             cpu_when_low=self._cpu_when_low,
@@ -393,7 +393,10 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
         else:
             ratio = self.video_surface.devicePixelRatioF()
             # the surface over all of the picture
-            _, (_, _, surface_w, surface_h), _, _ = view.layout
+            _, surface, _, _ = view.layout
+            if surface is None:
+                return
+            _, _, surface_w, surface_h = surface
             width, height = round(surface_w * ratio), round(surface_h * ratio)
 
         self.video_driver.set_subtitle_view(
@@ -457,7 +460,7 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
 
         self.pause_snapshot.adjust_view(self.size(), self._shown_picture_rect())
         self.pause_snapshot.show()
-        self.video_clip.hide()
+        self._clip.hide()
 
         if self._is_status_change_in_progress:
             self.video_driver.set_pause(True)
@@ -492,7 +495,7 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
             return
 
         self._paused_picture = None
-        self.video_clip.show()
+        self._clip.show()
         self.pause_snapshot.hide()
         self.pause_snapshot.reset()
         self.adjust_view()

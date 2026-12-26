@@ -21,6 +21,7 @@ from gridplayer.params.static import (
 from gridplayer.settings import Settings
 from gridplayer.utils.glibc_malloc import give_back_freed_memory
 from gridplayer.utils.qt import MILLISECONDS, QABC, qt_connect
+from gridplayer.utils.there import there
 from gridplayer.vlc_player.image_decoder import ImageDecoder
 from gridplayer.vlc_player.instance import InstanceVLC
 from gridplayer.vlc_player.player_base import (
@@ -61,7 +62,8 @@ class PlayerProcessSingleVLCSWSP(QThread, VlcPlayerBase, metaclass=QABC):
     def __init__(
         self, vlc_options: list[str], shared_memory: InProcessRgbBuffer, **kwargs: Any
     ) -> None:
-        super().__init__(vlc_instance=None, **kwargs)
+        # QThread, first of its bases, passes on what is not its own
+        super().__init__(vlc_instance=None, **kwargs)  # ty: ignore[unknown-argument]
 
         self._instance: InstanceVLC | None = None
 
@@ -193,8 +195,8 @@ class PlayerProcessSingleVLCSWSP(QThread, VlcPlayerBase, metaclass=QABC):
         self.quit()
 
     def load_video_st4_loaded(self) -> None:
-        self._tracks_manager.set_video_track_id(self.media_input.video.video_track_id)
-        self._tracks_manager.set_audio_track_id(self._wanted_audio_track_id())
+        self._tracks.set_video_track_id(self._input.video.video_track_id)
+        self._tracks.set_audio_track_id(self._wanted_audio_track_id())
         self._apply_wanted_subtitle_track()
 
         super().load_video_st4_loaded()
@@ -278,7 +280,9 @@ class PlayerProcessSingleVLCSWSP(QThread, VlcPlayerBase, metaclass=QABC):
         self.loop_load_video_st4_loaded.emit()
 
     def set_log_level_vlc(self, log_level: int) -> None:
-        self._instance.set_log_level_vlc(log_level)
+        there(self._instance, "The player has no VLC instance").set_log_level_vlc(
+            log_level
+        )
 
     def wait_for_init(self) -> None:
         self._instance_ready_event.wait()
@@ -518,7 +522,8 @@ class VideoDriverVLCSWSP(VideoDriverBase):
 
 
 class VideoFrameVLCSWSP(PaintedVideoFrame, VideoFrameBase):
-    video_driver: VideoDriverVLCSWSP
+    video_driver: VideoDriverVLCSWSP  # ty: ignore[incompatible-mutable-override]
+    video_surface: SoftwareVideoSurface  # ty: ignore[incompatible-mutable-override]
 
     def driver_setup(self, vlc_options: list[str]) -> VideoDriverVLCSWSP:
         return VideoDriverVLCSWSP(

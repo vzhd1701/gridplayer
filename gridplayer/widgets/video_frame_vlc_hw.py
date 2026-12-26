@@ -167,7 +167,7 @@ class VideoDriverVLCHW(VLCVideoDriverThreaded):
 
 
 class VideoFrameVLCHW(VideoFrameVLCProcess):
-    video_driver: VideoDriverVLCHW
+    video_driver: VideoDriverVLCHW  # ty: ignore[incompatible-mutable-override]
 
     resize_view_interval_ms = NATIVE_VIEW_RESIZE_INTERVAL_MS
     is_native_surface = True

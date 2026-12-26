@@ -9,8 +9,8 @@ from gridplayer.widgets.video_frame_mpv import VideoDriverMpv
 def _driver(*, has_frame=True, is_drawing=True):
     driver = MagicMock()
     driver._has_frame = False
-    driver._surface.has_frame.return_value = has_frame
-    driver._surface.is_drawing.return_value = is_drawing
+    driver._drawn_on.has_frame.return_value = has_frame
+    driver._drawn_on.is_drawing.return_value = is_drawing
     return driver
 
 

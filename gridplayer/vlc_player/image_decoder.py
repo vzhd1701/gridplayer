@@ -41,7 +41,7 @@ class ImageDecoder:
         self,
         shared_memory: "FrameBuffer",
         frame_ready_cb: Callable[[], object] | None = None,
-        size_ready_cb: Callable[[int, int, int | None], object] | None = None,
+        size_ready_cb: Callable[[int, int, int], object] | None = None,
     ) -> None:
         super().__init__()
 
@@ -130,10 +130,11 @@ class ImageDecoder:
             if not self.set_frame(frame_w, frame_h):
                 return 0
 
-            if self._size_ready_cb is not None:
-                # the buffer size goes along, since it is what tells the reader
-                # which buffer this frame is in
-                self._size_ready_cb(frame_w, frame_h, self._shared_memory.size)
+            # the buffer size goes along, since it is what tells the reader
+            # which buffer this frame is in
+            buffer_size = self._shared_memory.size
+            if self._size_ready_cb is not None and buffer_size is not None:
+                self._size_ready_cb(frame_w, frame_h, buffer_size)
             # VLC's internal vout pool size; lock still uses one app buffer.
             return 3
 

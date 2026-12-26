@@ -74,6 +74,7 @@ from gridplayer.utils.aspect_calc import (
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import MILLISECONDS, QABC, qt_connect
 from gridplayer.utils.screenshots import ScreenshotView
+from gridplayer.utils.there import there
 from gridplayer.utils.win32_vlc_vout import (
     VlcPicture,
     fit_vlc_vout_windows,
@@ -625,6 +626,9 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         self.media: Media | None = None
 
+        # the snapshot, the placeholder and the surface over one another
+        self._stack = QStackedLayout(self)
+
         self.ui_setup()
 
         self.audio_only_placeholder = VideoStatus(parent=self, icon="audio-only")
@@ -639,34 +643,45 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         if self.is_native_surface:
             detach_native_surface_from_qt(self.video_surface)
-            self.video_clip.setGeometry(self.rect())
-            self.video_surface.setGeometry(self.video_clip.rect())
+            self._clip.setGeometry(self.rect())
+            self.video_surface.setGeometry(self._clip.rect())
         else:
-            self.layout().addWidget(self.video_surface)
+            self._stack.addWidget(self.video_surface)
 
-        self.layout().addWidget(self.pause_snapshot)
-        self.layout().addWidget(self.audio_only_placeholder)
+        self._stack.addWidget(self.pause_snapshot)
+        self._stack.addWidget(self.audio_only_placeholder)
 
         # The layout shows the first widget it is given, as its current one,
         # and a native surface is kept out of it: the snapshot, black over
         # the video until it played, which a video loaded paused never did.
         self.pause_snapshot.hide()
 
+        # A frame says again, for the types, what kind its driver and its surface
+        # are. Only this writes them, with what its own driver_setup and
+        # ui_video_surface give, so a narrower kind is no mistake there.
         self.video_driver: VideoDriverBase = self.driver_setup(vlc_options=vlc_options)
 
         self.driver_connect()
 
     @property
+    def _loaded_media(self) -> Media:
+        return there(self.media, "The frame has no video loaded")
+
+    @property
+    def _clip(self) -> QWidget:
+        return there(self.video_clip, "The frame has no window to cut its video by")
+
+    @property
     def length(self) -> int:
-        return self.media.length
+        return self._loaded_media.length
 
     @property
     def is_live(self) -> bool:
-        return self.media.is_live
+        return self._loaded_media.is_live
 
     @property
     def is_live_video(self) -> bool:
-        return not self.media.is_audio_only and self.media.is_live
+        return not self._loaded_media.is_audio_only and self._loaded_media.is_live
 
     @property
     def is_video_initialized(self) -> bool:
@@ -712,55 +727,55 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
     @property
     def video_tracks(self) -> dict[int, VideoTrack]:
-        return self.media.video_tracks
+        return self._loaded_media.video_tracks
 
     @property
     def cur_video_track_id(self) -> int | None:
-        return self.media.cur_video_track_id
+        return self._loaded_media.cur_video_track_id
 
     @property
     def audio_tracks(self) -> dict[int, AudioTrack]:
-        return self.media.audio_tracks
+        return self._loaded_media.audio_tracks
 
     @property
     def audio_devices(self) -> tuple[AudioDevice, ...]:
-        return self.media.audio_devices
+        return self._loaded_media.audio_devices
 
     @property
     def cur_audio_track_id(self) -> int | None:
-        return self.media.cur_audio_track_id
+        return self._loaded_media.cur_audio_track_id
 
     @property
     def external_audio_ids(self) -> tuple[int, ...]:
-        return self.media.external_audio_ids
+        return self._loaded_media.external_audio_ids
 
     @property
     def default_audio_track_id(self) -> int | None:
-        return self.media.default_audio_track_id
+        return self._loaded_media.default_audio_track_id
 
     @property
     def subtitle_tracks(self) -> dict[int, SubtitleTrack]:
-        return self.media.subtitle_tracks
+        return self._loaded_media.subtitle_tracks
 
     @property
     def cur_subtitle_track_id(self) -> int | None:
-        return self.media.cur_subtitle_track_id
+        return self._loaded_media.cur_subtitle_track_id
 
     @property
     def external_subtitle_ids(self) -> tuple[int, ...]:
-        return self.media.external_subtitle_ids
+        return self._loaded_media.external_subtitle_ids
 
     @property
     def default_subtitle_track_id(self) -> int | None:
-        return self.media.default_subtitle_track_id
+        return self._loaded_media.default_subtitle_track_id
 
     @property
     def has_subtitles(self) -> bool:
-        return self.media.has_subtitles
+        return self._loaded_media.has_subtitles
 
     @property
     def chapters(self) -> tuple[Chapter, ...]:
-        return self.media.chapters
+        return self._loaded_media.chapters
 
     @abstractmethod
     def driver_setup(self, vlc_options: list[str]) -> VideoDriverBase: ...
@@ -800,7 +815,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         apply_vlc_hw_surface_geometry(
             self,
-            self.video_clip,
+            self._clip,
             self.video_surface,
             offset,
             target,
@@ -820,7 +835,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
             f"HW surface: offset={offset}"
             f", frame={self.size().width()}x{self.size().height()}"
             f", window={window_size.width()}x{window_size.height()}"
-            f", clip={self.video_clip.geometry().getRect()}"
+            f", clip={self._clip.geometry().getRect()}"
             f", surface={self.video_surface.geometry().getRect()}"
         )
 
@@ -879,7 +894,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
     def native_surface_rect(self) -> QRect:
         """What of the frame the native surface covers, clip and all."""
 
-        clip_rect = self.video_clip.geometry()
+        clip_rect = self._clip.geometry()
         surface_rect = self.video_surface.geometry().translated(clip_rect.topLeft())
 
         return clip_rect & surface_rect
@@ -887,7 +902,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
     def _video_widget(self) -> QWidget:
         """What to hide for there to be no video on show."""
 
-        return self.video_clip if self.is_native_surface else self.video_surface
+        return self._clip if self.is_native_surface else self.video_surface
 
     def driver_connect(self) -> None:
         qt_connect(
@@ -915,10 +930,9 @@ class VideoFrameBase(QWidget, metaclass=QABC):
 
         self.setMouseTracking(True)
 
-        QStackedLayout(self)
-        self.layout().setSpacing(0)
-        self.layout().setContentsMargins(0, 0, 0, 0)
-        self.layout().setStackingMode(QStackedLayout.StackingMode.StackAll)
+        self._stack.setSpacing(0)
+        self._stack.setContentsMargins(0, 0, 0, 0)
+        self._stack.setStackingMode(QStackedLayout.StackingMode.StackAll)
 
     def _fill_uncovered_black(self, is_letterboxed: bool = False) -> None:
         """Paint whatever the native surface does not cover black.
@@ -1003,7 +1017,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         if not self.is_video_initialized:
             return False
 
-        if self.media.is_audio_only:
+        if self._loaded_media.is_audio_only:
             return True
 
         # the margins that cut it to a shape go by the frame, only known
@@ -1671,8 +1685,9 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         # enough that a press eventually shows the frame it started on.
         # A track can also come without a frame rate at all.
         fps = None
-        if self.media.cur_video_track:
-            fps = self.media.cur_video_track.fps
+        track = self._loaded_media.cur_video_track
+        if track:
+            fps = track.fps
 
         return 1000 / (fps or DEFAULT_FPS)
 
@@ -1841,7 +1856,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         self.chapters_changed.emit()
 
     def set_audio_track(self, track_id: int | None) -> None:
-        self.media.cur_audio_track_id = track_id
+        self._loaded_media.cur_audio_track_id = track_id
 
         self.video_driver.set_audio_track(track_id)
 
@@ -1852,7 +1867,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         self.video_driver.add_audio_slave(uri)
 
     def set_video_track(self, track_id: int | None) -> None:
-        self.media.cur_video_track_id = track_id
+        self._loaded_media.cur_video_track_id = track_id
 
         if track_id == -1:
             self._video_widget().hide()
@@ -1867,7 +1882,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         self.adjust_view()
 
     def set_subtitle_track(self, track_id: int | None) -> None:
-        self.media.cur_subtitle_track_id = track_id
+        self._loaded_media.cur_subtitle_track_id = track_id
 
         self.video_driver.set_subtitle_track(track_id)
 

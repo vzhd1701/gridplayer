@@ -381,6 +381,10 @@ use nothing newer than 6.11.
 * An app-wide event filter keeps no Python reference to a window Qt made
   itself (a combo box's list): it can go without Python knowing. Keep its
   address (`sip.unwrapinstance`) and look it up in `topLevelWidgets()`.
+* A class of two bases that are both `QObject`s has only the signals of the first:
+  connecting one of the other's fails. What goes before a widget's class in the
+  bases is a plain class, given the widget's types under `if TYPE_CHECKING:` (see
+  `widgets/video_surface_sw.py`).
 * macOS: hiding a `Qt.ToolTip` window (or a popup) blocks the GUI thread for
   hundreds of milliseconds while AppKit snapshots it for its fade. A window
   of ours shown over the player calls `without_window_animation`

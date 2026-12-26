@@ -2718,6 +2718,7 @@ def _driver_for_screenshots(shown=(320, 180), full=(1920, 1080)):
     driver = _driver(full_size=lambda: full)
     driver._player = _player()
     driver._player.hold_render_size = MagicMock()
+    driver._rendered = MagicMock()
     driver._surface.frame_size.return_value = shown
 
     driver.taken = []
@@ -2797,7 +2798,6 @@ def test_a_screenshot_with_no_picture_says_so_at_once():
 
 def test_closing_drops_the_screenshots_waiting():
     driver = _driver_for_screenshots()
-    driver._rendered = MagicMock()
 
     driver.screenshot()
     driver.cleanup_start()
