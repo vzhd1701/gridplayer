@@ -530,6 +530,23 @@ class TestTheManager:
         yield manager
         manager.stop()
 
+    def test_its_file_is_let_go_of_where_it_failed_as_it_started(
+        self, manager, monkeypatch
+    ):
+        ctx = SimpleNamespace(video_blocks=SimpleNamespace(videos=[]))
+        failed = CopiedLinksManager(context=ctx, app=app_of())
+        monkeypatch.setattr(failed._reader, "start", lambda: 1 / 0)
+        with pytest.raises(ZeroDivisionError):
+            failed.start()
+        assert failed._last_used._file.is_held
+
+        # the reader has nothing to disconnect; the plugin guard takes the error
+        with pytest.raises(TypeError):
+            failed.stop()
+
+        assert not failed._last_used._file.is_held
+        assert not failed._last_used._file.path.exists()
+
     @staticmethod
     def _copy(manager, text):
         """Copied, and the wait to read it over."""

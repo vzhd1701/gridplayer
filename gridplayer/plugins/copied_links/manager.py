@@ -66,9 +66,10 @@ class CopiedLinksManager(ManagerBase):
         QApplication.instance().applicationStateChanged.connect(self._state_changed)
 
     def stop(self):
+        # first: the others raise where it failed before they were connected
+        self._last_used.stop()
         self._reader.stop()
         QApplication.instance().applicationStateChanged.disconnect(self._state_changed)
-        self._last_used.stop()
 
     def is_watching(self) -> bool:
         return self._is_watching
