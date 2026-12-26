@@ -7,14 +7,17 @@ done in a list's own window is that window's, and stays.
 """
 
 import contextlib
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from enum import IntEnum
+from typing import TYPE_CHECKING, Protocol
 from uuid import UUID
 
 from PyQt6.QtCore import QPoint, Qt, QTimer
 from PyQt6.QtGui import (
     QContextMenuEvent,
+    QKeyEvent,
     QPainter,
+    QPaintEvent,
     QStandardItem,
     QStandardItemModel,
 )
@@ -49,6 +52,10 @@ from gridplayer.widgets.settings_controls import (
 LIST_ID_ROLE = Qt.ItemDataRole.UserRole
 
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
+
 class Column(IntEnum):
     NAME = 0
     ITEMS = 1
@@ -57,7 +64,7 @@ class Column(IntEnum):
 
 
 class _ListRows(QTreeView):
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setRootIsDecorated(False)
@@ -78,10 +85,10 @@ class _ListRows(QTreeView):
         )
 
         self.empty_txt = ("", "")
-        self.menu_handler = None
-        self.delete_handler = None
+        self.menu_handler: Callable[[QPoint], object] | None = None
+        self.delete_handler: Callable[[], object] | None = None
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() == Qt.Key.Key_Delete and self.delete_handler is not None:
             self.delete_handler()
             event.accept()
@@ -89,7 +96,7 @@ class _ListRows(QTreeView):
 
         super().keyPressEvent(event)
 
-    def contextMenuEvent(self, event):
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
         if event.reason() == QContextMenuEvent.Reason.Keyboard:
             index = self.currentIndex()
             pos = self.visualRect(index).bottomLeft() if index.isValid() else QPoint()
@@ -104,7 +111,7 @@ class _ListRows(QTreeView):
 
         event.accept()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
 
         if self.model() is None or self.model().rowCount():
@@ -115,15 +122,33 @@ class _ListRows(QTreeView):
         painter.end()
 
 
+class ListsRegistry(Protocol):
+    """What the page needs of the playlist's lists."""
+
+    def lists(self) -> list[MediaList]: ...
+
+    def get(self, list_id: UUID | None) -> MediaList | None: ...
+
+    def add(self, media_list: MediaList) -> MediaList: ...
+
+    def put(self, media_list: MediaList) -> None: ...
+
+    def remove(self, list_id: UUID) -> None: ...
+
+    def take_up(self, list_id: UUID) -> None: ...
+
+    def is_taken_up(self, list_id: UUID) -> bool: ...
+
+
 class PlaylistListsPage(QWidget):
     def __init__(
         self,
-        registry,
-        cells: Callable[[], list],
-        edit_list: Callable,
-        open_in_new_cell: Callable,
-        parent=None,
-    ):
+        registry: ListsRegistry,
+        cells: Callable[[], list["VideoBlock"]],
+        edit_list: Callable[[UUID], object],
+        open_in_new_cell: Callable[[UUID, int], object],
+        parent: QWidget | None = None,
+    ) -> None:
         """The registry's lists. cells tells the cells open, first to last
         in the grid; edit_list(list_id) opens a list's own window, and
         open_in_new_cell(list_id, place) plays it in a new cell."""
@@ -138,7 +163,7 @@ class PlaylistListsPage(QWidget):
         # what was removed here, for Cancel to put back as it was, with
         # whether a cell had played from it; and what was added
         self._removed: dict[UUID, tuple[MediaList, bool]] = {}
-        self._added: set = set()
+        self._added: set[UUID] = set()
 
         self._status_timer = QTimer(self)
         self._status_timer.setSingleShot(True)
@@ -153,7 +178,7 @@ class PlaylistListsPage(QWidget):
 
         self._list.setFocus()
 
-    def _ui_setup(self):
+    def _ui_setup(self) -> None:
         self._model = QStandardItemModel(self)
         self._model.setHorizontalHeaderLabels(
             [
@@ -228,7 +253,7 @@ class PlaylistListsPage(QWidget):
         root.addWidget(RoundedBox(self._list), 1)
         root.addWidget(self._hint)
 
-    def _ui_connect(self):
+    def _ui_connect(self) -> None:
         self._list.selectionModel().currentChanged.connect(self._update_buttons)
         self._list.doubleClicked.connect(lambda _index: self._edit())
 
@@ -239,7 +264,7 @@ class PlaylistListsPage(QWidget):
         self._remove_button.clicked.connect(self._remove)
         self._remove_unused_button.clicked.connect(self._remove_unused)
 
-    def cancel(self):
+    def cancel(self) -> None:
         """What was removed put back, and what was added taken away, for the
         window's Cancel."""
 
@@ -256,7 +281,7 @@ class PlaylistListsPage(QWidget):
             if is_taken_up:
                 self._registry.take_up(media_list.id)
 
-    def close_down(self):
+    def close_down(self) -> None:
         """Nothing to stop: it does no work of its own."""
 
     # showing the lists
@@ -272,7 +297,7 @@ class PlaylistListsPage(QWidget):
 
         return numbers
 
-    def _reload(self, current_id=None):
+    def _reload(self, current_id: UUID | None = None) -> None:
         if current_id is None:
             current_id = self._current_id()
 
@@ -326,7 +351,7 @@ class PlaylistListsPage(QWidget):
         self._pick(current_id)
         self._update_buttons()
 
-    def _pick(self, list_id):
+    def _pick(self, list_id: UUID | None) -> None:
         row = self._row_of(list_id)
 
         if row is None and self._model.rowCount():
@@ -335,14 +360,14 @@ class PlaylistListsPage(QWidget):
         if row is not None:
             self._list.setCurrentIndex(self._model.index(row, 0))
 
-    def _row_of(self, list_id):
+    def _row_of(self, list_id: UUID) -> int | None:
         for row in range(self._model.rowCount()):
             if self._model.item(row, 0).data(LIST_ID_ROLE) == list_id:
                 return row
 
         return None
 
-    def _current_id(self):
+    def _current_id(self) -> UUID | None:
         index = self._list.currentIndex()
 
         if not index.isValid():
@@ -356,7 +381,7 @@ class PlaylistListsPage(QWidget):
     def _in_use(self) -> set:
         return set(self._cell_numbers())
 
-    def _show_count(self):
+    def _show_count(self) -> None:
         lists = self._registry.lists()
 
         self._hint.setText(
@@ -368,11 +393,11 @@ class PlaylistListsPage(QWidget):
             )
         )
 
-    def _say(self, text: str):
+    def _say(self, text: str) -> None:
         self._hint.setText(text)
         self._status_timer.start()
 
-    def _update_buttons(self, *_):
+    def _update_buttons(self, *_: object) -> None:
         media_list = self._current()
         is_picked = media_list is not None
         is_in_use = is_picked and media_list.id in self._in_use()
@@ -398,7 +423,7 @@ class PlaylistListsPage(QWidget):
 
     # what is done
 
-    def _open(self):
+    def _open(self) -> None:
         media_list = self._current()
 
         if media_list is None or not media_list.items:
@@ -408,7 +433,7 @@ class PlaylistListsPage(QWidget):
 
         self._reload()
 
-    def _edit(self):
+    def _edit(self) -> None:
         media_list = self._current()
 
         if media_list is None:
@@ -419,7 +444,7 @@ class PlaylistListsPage(QWidget):
         self._reload(media_list.id)
         self._show_count()
 
-    def _duplicate(self):
+    def _duplicate(self) -> None:
         media_list = self._current()
 
         if media_list is None:
@@ -447,7 +472,7 @@ class PlaylistListsPage(QWidget):
         #: status line: the list was duplicated
         self._say(translate("Dialog - Playlist lists", "Duplicated"))
 
-    def _export(self):
+    def _export(self) -> None:
         media_list = self._current()
 
         if media_list is None:
@@ -470,7 +495,7 @@ class PlaylistListsPage(QWidget):
                 )
             )
 
-    def _remove(self):
+    def _remove(self) -> None:
         media_list = self._current()
 
         if media_list is None or media_list.id in self._in_use():
@@ -478,7 +503,7 @@ class PlaylistListsPage(QWidget):
 
         self._take_away([media_list])
 
-    def _remove_unused(self):
+    def _remove_unused(self) -> None:
         in_use = self._in_use()
 
         unused = [
@@ -490,7 +515,7 @@ class PlaylistListsPage(QWidget):
         if unused:
             self._take_away(unused)
 
-    def _take_away(self, lists):
+    def _take_away(self, lists: Sequence[MediaList]) -> None:
         for media_list in lists:
             is_taken_up = self._registry.is_taken_up(media_list.id)
 
@@ -508,7 +533,7 @@ class PlaylistListsPage(QWidget):
             )
         )
 
-    def _show_row_menu(self, global_pos):
+    def _show_row_menu(self, global_pos: QPoint) -> None:
         menu = CustomMenu(parent=self)
 
         for button in (

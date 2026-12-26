@@ -1,4 +1,7 @@
-from PyQt6.QtCore import Qt
+from collections.abc import Iterable
+
+from PyQt6.QtCore import QEvent, QObject, Qt
+from PyQt6.QtGui import QShowEvent
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -7,6 +10,7 @@ from PyQt6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.utils.qt import translate
@@ -23,7 +27,12 @@ class PickTranslationDialog(QDialog):
     they can be typed for, and the one picked is where the list opens.
     """
 
-    def __init__(self, languages, current=None, parent=None):
+    def __init__(
+        self,
+        languages: Iterable[tuple[str, str]],
+        current: str | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
 
         self.setWindowTitle(
@@ -86,7 +95,7 @@ class PickTranslationDialog(QDialog):
 
         self.resize(self.sizeHint().width() + 80, self.sizeHint().height())
 
-    def showEvent(self, event):
+    def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
 
         current = self.languages.currentItem()
@@ -95,7 +104,7 @@ class PickTranslationDialog(QDialog):
                 current, QListWidget.ScrollHint.PositionAtCenter
             )
 
-    def eventFilter(self, watched, event):
+    def eventFilter(self, watched: QObject | None, event: QEvent) -> bool:
         if watched is self.search and event.type() == event.Type.KeyPress:
             if event.key() in {
                 Qt.Key.Key_Up,
@@ -138,7 +147,12 @@ class PickTranslationDialog(QDialog):
         return item.data(Qt.ItemDataRole.UserRole)
 
     @classmethod
-    def get_language(cls, languages, current=None, parent=None) -> str | None:
+    def get_language(
+        cls,
+        languages: Iterable[tuple[str, str]],
+        current: str | None = None,
+        parent: QWidget | None = None,
+    ) -> str | None:
         """The tag of the language picked, or None where it was dismissed.
 
         languages: (tag, name) pairs, in the order to list them.

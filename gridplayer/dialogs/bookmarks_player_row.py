@@ -1,9 +1,13 @@
 """The video's own controls in the Bookmarks window: play, the time and the bar."""
 
+from collections.abc import Iterable, Sequence
+from typing import Any
+
 from PyQt6.QtCore import QPoint
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QApplication, QHBoxLayout, QWidget
 
+from gridplayer.models.seek_mark import SeekMark
 from gridplayer.utils.time_txt import get_time_txt, ms_time_txt
 from gridplayer.widgets.bookmark_markers import (
     BOOKMARK_MARKER,
@@ -30,16 +34,16 @@ class _Markers(OverlayBookmarkMarkers):
     of the bookmarks picked out in the list, drawn grown. With no hover
     label here to take the one under the mouse for its pointer, it stays."""
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
-        self._picked = frozenset()
+        self._picked: frozenset[int] = frozenset()
 
-    def set_picked(self, times):
+    def set_picked(self, times: Iterable[int]) -> None:
         self._picked = frozenset(times)
         self.update()
 
-    def _paint_markers(self, painter):
+    def _paint_markers(self, painter: QPainter) -> None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
         picked = []
@@ -63,7 +67,7 @@ class HoverTip(TipWindow):
     there. It looks as the others do.
     """
 
-    def show_at(self, text, x, top, bottom):
+    def show_at(self, text: str, x: int, top: int, bottom: int) -> None:
         """Show the text centred on x, under bottom, or over top where the
         screen ends below it; all on the screen's own coordinates."""
 
@@ -93,7 +97,7 @@ class PlayerRow(QWidget):
     pause, the time, the bar and the bookmarks' markers above it, the same
     widgets in a grey of the dialog's, set apart."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.play_pause = OverlayPlayPauseButton(parent=self)
@@ -113,11 +117,11 @@ class PlayerRow(QWidget):
         layout.addWidget(self.time_label)
         layout.addWidget(self.bar, 1)
 
-    def set_color(self, color: QColor):
+    def set_color(self, color: QColor) -> None:
         for widget in (self.play_pause, self.time_label, self.bar, self.markers):
             widget.color = color
 
-    def set_position(self, position_ms: int, length_ms: int):
+    def set_position(self, position_ms: int, length_ms: int) -> None:
         position_ms = max(position_ms, 0)
 
         position_txt = ms_time_txt(position_ms, length_ms)
@@ -130,6 +134,6 @@ class PlayerRow(QWidget):
         self.bar.position = position_ms / length_ms if length_ms > 0 else 0
         self.markers.set_length(length_ms)
 
-    def set_marks(self, marks):
+    def set_marks(self, marks: Sequence[SeekMark]) -> None:
         self.bar.marks = marks
         self.markers.set_marks(marks)

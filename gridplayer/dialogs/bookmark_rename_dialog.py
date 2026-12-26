@@ -1,3 +1,5 @@
+from typing import Any
+
 from PyQt6 import QtWidgets
 from PyQt6.QtCore import Qt
 
@@ -9,7 +11,7 @@ class QBookmarkRenameDialog(QtWidgets.QDialog):
     """A bookmark's name, and its colour, picked from circles as the video's
     own is."""
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.name = QtWidgets.QLineEdit(self)
@@ -35,7 +37,7 @@ class QBookmarkRenameDialog(QtWidgets.QDialog):
     @classmethod
     def get_edits(
         cls,
-        parent,
+        parent: QtWidgets.QWidget | None,
         title: str,
         name: str,
         placeholder: str,

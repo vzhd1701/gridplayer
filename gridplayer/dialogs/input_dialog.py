@@ -1,3 +1,5 @@
+from typing import Any
+
 from PyQt6.QtCore import Qt, QTime
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -9,6 +11,7 @@ from PyQt6.QtWidgets import (
     QSpinBox,
     QTimeEdit,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.params.static import MAX_FIXED_SIZE
@@ -19,7 +22,7 @@ TEXT_INPUT_MIN_WIDTH = 260
 
 
 class QCustomSpinboxInput(QDialog):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.spinbox = QSpinBox(self)
@@ -41,13 +44,13 @@ class QCustomSpinboxInput(QDialog):
     @classmethod
     def get_int(
         cls,
-        parent,
-        title,
-        special_text=None,
-        initial_value=0,
-        _min=-2147483647,
-        _max=2147483647,
-        step=1,
+        parent: QWidget | None,
+        title: str,
+        special_text: str | None = None,
+        initial_value: int = 0,
+        _min: int = -2147483647,
+        _max: int = 2147483647,
+        step: int = 1,
     ) -> int | None:
         """The number chosen, None on Cancel."""
 
@@ -67,7 +70,7 @@ class QCustomSpinboxInput(QDialog):
 
 
 class QCustomTextInput(QDialog):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.line_edit = QLineEdit(self)
@@ -87,7 +90,13 @@ class QCustomTextInput(QDialog):
         main_layout.addWidget(self.buttons)
 
     @classmethod
-    def get_text(cls, parent, title, initial_value="", placeholder=None) -> str | None:
+    def get_text(
+        cls,
+        parent: QWidget | None,
+        title: str,
+        initial_value: str = "",
+        placeholder: str | None = None,
+    ) -> str | None:
         """The text as typed, None on Cancel."""
 
         dialog = cls(parent=parent)
@@ -104,7 +113,9 @@ class QCustomTextInput(QDialog):
         return None
 
     @classmethod
-    def get_name(cls, parent, title, initial_value="") -> str | None:
+    def get_name(
+        cls, parent: QWidget | None, title: str, initial_value: str = ""
+    ) -> str | None:
         """A name typed in, without the spaces round it; None for Cancel.
         OK is grayed out while there is no name."""
 
@@ -126,7 +137,7 @@ class QCustomTextInput(QDialog):
 
 
 class QFixedGridSizeDialog(QDialog):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.setWindowTitle(
@@ -162,7 +173,7 @@ class QFixedGridSizeDialog(QDialog):
     @classmethod
     def get_size(
         cls,
-        parent,
+        parent: QWidget | None,
         rows: int,
         cols: int,
         preallocate: bool,
@@ -186,7 +197,7 @@ class QFixedGridSizeDialog(QDialog):
 
 
 class QCustomSpinboxTimeInput(QDialog):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.timebox = QTimeEdit(self)
@@ -206,7 +217,7 @@ class QCustomSpinboxTimeInput(QDialog):
         main_layout.addWidget(self.buttons)
 
     @classmethod
-    def get_time_ms_int(cls, parent, title) -> int | None:
+    def get_time_ms_int(cls, parent: QWidget | None, title: str) -> int | None:
         dialog = cls(parent=parent)
         dialog.setWindowTitle(title)
 

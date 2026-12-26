@@ -1,3 +1,5 @@
+from typing import Any
+
 from PyQt6 import QtWidgets
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
@@ -7,7 +9,7 @@ from gridplayer.widgets.color_palette import QColorPalette
 
 
 class QVideoRenameDialog(QtWidgets.QDialog):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.original_title = ""
@@ -25,7 +27,7 @@ class QVideoRenameDialog(QtWidgets.QDialog):
 
         self.ui_setup()
 
-    def init_buttons(self):
+    def init_buttons(self) -> QtWidgets.QDialogButtonBox:
         buttons = QtWidgets.QDialogButtonBox(
             QtWidgets.QDialogButtonBox.StandardButton.Ok
             | QtWidgets.QDialogButtonBox.StandardButton.Cancel,
@@ -37,7 +39,7 @@ class QVideoRenameDialog(QtWidgets.QDialog):
 
         return buttons
 
-    def ui_setup(self):
+    def ui_setup(self) -> None:
         main_layout = QtWidgets.QVBoxLayout(self)
         main_layout.setSizeConstraint(QtWidgets.QLayout.SizeConstraint.SetFixedSize)
 
@@ -49,18 +51,18 @@ class QVideoRenameDialog(QtWidgets.QDialog):
         main_layout.addWidget(self.palette)
         main_layout.addWidget(self.buttons)
 
-    def reset_title(self):
+    def reset_title(self) -> None:
         self.title.setText(self.original_title)
 
     @classmethod
     def get_edits(
         cls,
-        parent,
+        parent: QtWidgets.QWidget | None,
         title: str,
         orig_title: str,
         cur_title: str,
         cur_color: tuple[int, int, int],
-    ):
+    ) -> tuple[str, str] | None:
         dialog = cls(parent=parent)
         dialog.setWindowTitle(title)
 

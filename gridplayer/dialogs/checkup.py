@@ -15,6 +15,7 @@ import html
 import logging
 import re
 import threading
+from collections.abc import Iterable, Sequence
 
 from PyQt6 import QtWidgets
 from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
@@ -23,8 +24,10 @@ from PyQt6.QtWidgets import QApplication, QDialog, QDialogButtonBox
 
 from gridplayer.params.theme import set_html_with_links
 from gridplayer.utils.checkup import (
+    Check,
     CheckResult,
     CheckStatus,
+    Checkup,
     report_text,
 )
 from gridplayer.utils.qt import qt_connect, translate
@@ -73,7 +76,7 @@ class CheckRunner(QObject):
     check_finished = pyqtSignal(int, object)
     run_finished = pyqtSignal(bool)
 
-    def __init__(self, checks):
+    def __init__(self, checks: Sequence[Check]) -> None:
         super().__init__()
 
         self._log = logging.getLogger(self.__class__.__name__)
@@ -107,7 +110,7 @@ class CheckRunner(QObject):
 
         self.run_finished.emit(self.is_cancelled)
 
-    def _run_check(self, check):
+    def _run_check(self, check: Check) -> CheckResult:
         try:
             return check.run()
         except Exception as e:
@@ -119,7 +122,7 @@ class CheckRunner(QObject):
 class CheckRow(QtWidgets.QWidget):
     """One step, with room for what it found and what to do about it."""
 
-    def __init__(self, title: str, parent=None):
+    def __init__(self, title: str, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.icon = self._ui_icon()
@@ -154,7 +157,7 @@ class CheckRow(QtWidgets.QWidget):
         self.summary.setText(translate("Checkup", "Running..."))
         self.setEnabled(True)
 
-    def set_result(self, check_result) -> None:
+    def set_result(self, check_result: CheckResult) -> None:
         self.setEnabled(True)
 
         self._set_icon(STATUS_ICONS[check_result.status])
@@ -173,13 +176,13 @@ class CheckRow(QtWidgets.QWidget):
     def _set_icon(self, name: str) -> None:
         self.icon.setPixmap(QIcon.fromTheme(name).pixmap(ICON_SIZE, ICON_SIZE))
 
-    def _ui_icon(self):
+    def _ui_icon(self) -> QtWidgets.QLabel:
         icon = QtWidgets.QLabel(parent=self)
         icon.setFixedSize(ICON_SIZE, ICON_SIZE)
 
         return icon
 
-    def _ui_title(self, title: str):
+    def _ui_title(self, title: str) -> QtWidgets.QLabel:
         label = QtWidgets.QLabel(title, parent=self)
 
         font = label.font()
@@ -188,7 +191,7 @@ class CheckRow(QtWidgets.QWidget):
 
         return label
 
-    def _ui_hint(self):
+    def _ui_hint(self) -> QtWidgets.QLabel:
         hint = _wrapping_label("")
 
         font = hint.font()
@@ -210,13 +213,13 @@ class CheckupDialog(QDialog):
     steps, and the running and reporting are the same either way.
     """
 
-    def __init__(self, parent, checkup):
+    def __init__(self, parent: QtWidgets.QWidget | None, checkup: Checkup) -> None:
         super().__init__(parent)
 
         self._title = checkup.title
         self._intro = checkup.intro
         self._checks = checkup.checks
-        self._results = [None] * len(self._checks)
+        self._results: list[CheckResult | None] = [None] * len(self._checks)
 
         self._runner = CheckRunner(self._checks)
         self._elapsed = QTimer(self)
@@ -236,7 +239,7 @@ class CheckupDialog(QDialog):
 
         self._start()
 
-    def done(self, result):
+    def done(self, result: int) -> None:
         """Every way out of the dialog comes through here.
 
         A run still in flight is let go of rather than waited on: the
@@ -267,7 +270,7 @@ class CheckupDialog(QDialog):
             )
         )
 
-    def check_finished(self, index: int, check_result) -> None:
+    def check_finished(self, index: int, check_result: CheckResult) -> None:
         self._results[index] = check_result
 
         self.rows[index].set_result(check_result)
@@ -325,7 +328,7 @@ class CheckupDialog(QDialog):
         self.close_button.setVisible(True)
         self.close_button.setFocus()
 
-    def _ui_progress(self):
+    def _ui_progress(self) -> QtWidgets.QProgressBar:
         progress = QtWidgets.QProgressBar(parent=self)
         progress.setRange(0, len(self._checks))
         progress.setValue(0)
@@ -333,7 +336,7 @@ class CheckupDialog(QDialog):
 
         return progress
 
-    def _ui_buttons(self):
+    def _ui_buttons(self) -> QDialogButtonBox:
         buttons = QDialogButtonBox(parent=self)
 
         self.copy_button = buttons.addButton(
@@ -352,7 +355,7 @@ class CheckupDialog(QDialog):
 
         return buttons
 
-    def _ui_checks(self):
+    def _ui_checks(self) -> QtWidgets.QScrollArea:
         """The list, in a panel of its own.
 
         Loose on the dialog the rows read as stray labels. Sunk into a
@@ -402,7 +405,7 @@ class CheckupDialog(QDialog):
         )
 
 
-def _wrapping_label(text: str):
+def _wrapping_label(text: str) -> QtWidgets.QLabel:
     label = QtWidgets.QLabel(text)
     label.setWordWrap(True)
     label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -437,7 +440,7 @@ def _elapsed_text(seconds: int) -> str:
     return f"%v/%m - {minutes}:{seconds:02}"
 
 
-def _summary_line(results) -> str:
+def _summary_line(results: Iterable[CheckResult | None]) -> str:
     """How the run came out, in the one line under the list."""
 
     counted = [check_result for check_result in results if check_result is not None]

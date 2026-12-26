@@ -1,4 +1,5 @@
 import html
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
@@ -13,6 +14,7 @@ from PyQt6.QtWidgets import (
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
@@ -60,11 +62,11 @@ class ImportBrowserCookiesDialog(QDialog):
 
     def __init__(
         self,
-        stored_sites=(),
-        source=None,
-        profiles=None,
-        parent=None,
-    ):
+        stored_sites: Iterable[str] = (),
+        source: BrowserCookieSource | None = None,
+        profiles: Iterable[BrowserProfile] | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
 
         self.setWindowTitle(
@@ -74,8 +76,8 @@ class ImportBrowserCookiesDialog(QDialog):
 
         source = source or BrowserCookieSource()
 
-        self._jar = None
-        self._profile = None
+        self._jar: CookieJar | None = None
+        self._profile: BrowserProfile | None = None
         self._reads = 0
         self._wanted = {*stored_sites, *USUAL_SITES, *source.sites}
 
@@ -150,7 +152,10 @@ class ImportBrowserCookiesDialog(QDialog):
 
     @classmethod
     def get(
-        cls, stored_sites=(), source=None, parent=None
+        cls,
+        stored_sites: Iterable[str] = (),
+        source: BrowserCookieSource | None = None,
+        parent: QWidget | None = None,
     ) -> tuple[CookieJar, BrowserCookieSource] | None:
         """The cookies of the sites ticked, and where they came from, or None
         where the dialog was dismissed."""
@@ -263,7 +268,9 @@ class ImportBrowserCookiesDialog(QDialog):
             f"{html.escape(link)}</a>"
         )
 
-    def _fill_browsers(self, profiles, source) -> None:
+    def _fill_browsers(
+        self, profiles: Iterable[BrowserProfile], source: BrowserCookieSource
+    ) -> None:
         current = None
 
         for profile in profiles:
@@ -347,7 +354,7 @@ class ImportBrowserCookiesDialog(QDialog):
 
         return None
 
-    def _show_profile(self, profile) -> None:
+    def _show_profile(self, profile: BrowserProfile) -> None:
         for index in range(self.browsers.count()):
             if self.browsers.itemData(index) == profile:
                 self.browsers.setCurrentIndex(index)
@@ -365,7 +372,7 @@ class ImportBrowserCookiesDialog(QDialog):
 
         self._reader.run(str(self._reads), read_cookies, profile.browser, profile.path)
 
-    def _read(self, what: str, jar, error) -> None:
+    def _read(self, what: str, jar: CookieJar | None, error: Exception | None) -> None:
         # a profile picked since, or one read before it
         if what != str(self._reads):
             return
@@ -398,7 +405,7 @@ class ImportBrowserCookiesDialog(QDialog):
         self.status.show()
         self._refresh_import()
 
-    def _fill_sites(self, counts) -> None:
+    def _fill_sites(self, counts: Iterable[tuple[str, int]]) -> None:
         self.sites.blockSignals(True)
 
         # the ticked ones first in sight
@@ -418,7 +425,7 @@ class ImportBrowserCookiesDialog(QDialog):
 
         self._filter(self.search.text())
 
-    def _site_ticked(self, item, column) -> None:
+    def _site_ticked(self, item: QTreeWidgetItem, column: int) -> None:
         if column != SITE_COLUMN:
             return
 
@@ -441,6 +448,6 @@ class ImportBrowserCookiesDialog(QDialog):
         for item in self._site_items():
             item.setHidden(bool(query) and not query.is_in((item.text(SITE_COLUMN),)))
 
-    def _site_items(self):
+    def _site_items(self) -> Iterator[QTreeWidgetItem]:
         for index in range(self.sites.topLevelItemCount()):
             yield self.sites.topLevelItem(index)

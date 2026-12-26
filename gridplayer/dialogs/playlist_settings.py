@@ -5,7 +5,8 @@ The settings wait for OK. The bookmarks and the lists change as they go, as
 they always have, and Cancel puts them back.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
+from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtWidgets import QMessageBox, QVBoxLayout, QWidget
 
@@ -26,6 +27,13 @@ from gridplayer.utils.qt import translate
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.settings_form import SettingsForm
 
+if TYPE_CHECKING:
+    from gridplayer.dialogs.playlist_bookmarks import PlaylistBookmarksPage
+    from gridplayer.dialogs.playlist_lists import PlaylistListsPage
+
+    # a page of what the playlist holds
+    PlaylistPart = PlaylistBookmarksPage | PlaylistListsPage
+
 SHARING_KEY = "playlist/bookmarks_shared"
 
 # how a video added from now on starts, which means nothing to one open
@@ -35,14 +43,14 @@ NOT_FOR_VIDEOS_HERE = frozenset({"video_defaults/initial_state"})
 class PlaylistSettingsDialog(PagedDialog):
     def __init__(
         self,
-        overrides: dict,
+        overrides: dict[str, Any],
         grid_state: GridState,
-        parent=None,
+        parent: QWidget | None = None,
         *,
-        parts: dict[str, Callable[[QWidget], QWidget]] | None = None,
+        parts: "dict[str, Callable[[QWidget], PlaylistPart]] | None" = None,
         page: str = "playlist",
         has_videos: bool = False,
-    ):
+    ) -> None:
         """The playlist's own settings, and the grid as it is. parts make
         the pages of what the playlist holds, "bookmarks" and "lists", each
         given the window: a page with cancel() for Cancel, and close_down()
@@ -55,7 +63,7 @@ class PlaylistSettingsDialog(PagedDialog):
 
         self._has_videos = has_videos
         # the pages of what the playlist holds, once made, by their id
-        self._parts: dict[str, QWidget] = {}
+        self._parts: dict[str, PlaylistPart] = {}
         # whether the videos already here are to be changed too, as asked
         self.is_for_all_videos = False
 
@@ -83,7 +91,9 @@ class PlaylistSettingsDialog(PagedDialog):
         self.show_page(page)
         self.fit_to_screen()
 
-    def _build_pages(self, parts):
+    def _build_pages(
+        self, parts: "Mapping[str, Callable[[QWidget], PlaylistPart]]"
+    ) -> None:
         if parts:
             self.add_heading(translate("SettingsDialog", "Settings"))
 
@@ -118,7 +128,7 @@ class PlaylistSettingsDialog(PagedDialog):
                 lambda: self._made("lists", parts["lists"]),
             )
 
-    def _made(self, part_id, make) -> QWidget:
+    def _made(self, part_id: str, make: "Callable[[QWidget], PlaylistPart]") -> QWidget:
         part = make(self)
         self._parts[part_id] = part
 
@@ -128,7 +138,7 @@ class PlaylistSettingsDialog(PagedDialog):
 
         return part
 
-    def part(self, part_id) -> QWidget | None:
+    def part(self, part_id: str) -> "PlaylistPart | None":
         """The page of what the playlist holds, if made by now."""
 
         return self._parts.get(part_id)
@@ -146,7 +156,7 @@ class PlaylistSettingsDialog(PagedDialog):
 
     # the settings
 
-    def _load(self, overrides: dict, grid_state: GridState):
+    def _load(self, overrides: dict[str, Any], grid_state: GridState) -> None:
         playlist_values = {
             key: overrides.get(key, Settings().get(key)) for key in PLAYLIST_ATTRS
         }
@@ -169,7 +179,7 @@ class PlaylistSettingsDialog(PagedDialog):
             self._playlist_form.value(SAVE_ALL_KEY)
         )
 
-    def _follow_playlist(self):
+    def _follow_playlist(self) -> None:
         """What hangs on the playlist's own switches, as they are flipped:
         what is marked as changed, what the page says, and the sharing the
         bookmarks page says is to come."""
@@ -199,14 +209,14 @@ class PlaylistSettingsDialog(PagedDialog):
         self._push_sharing()
         self.update_reset_page()
 
-    def _push_sharing(self):
+    def _push_sharing(self) -> None:
         """The sharing the switch is at, to the bookmarks page, if made."""
 
         bookmarks = self._parts.get("bookmarks")
         if bookmarks is not None:
             bookmarks.set_sharing_to_come(self._playlist_form.value(SHARING_KEY))
 
-    def _show_sharing(self):
+    def _show_sharing(self) -> None:
         """The switch the bookmarks' sharing is set with, pointed out."""
 
         self.show_page_of(SHARING_KEY)
@@ -264,7 +274,7 @@ class PlaylistSettingsDialog(PagedDialog):
 
     # closing
 
-    def accept(self):
+    def accept(self) -> None:
         changes = self.video_changes()
 
         if changes and self._has_videos:
@@ -275,7 +285,7 @@ class PlaylistSettingsDialog(PagedDialog):
 
         super().accept()
 
-    def _ask_for_videos_here(self, changes) -> bool | None:
+    def _ask_for_videos_here(self, changes: Iterable[str]) -> bool | None:
         """Whether the videos already here are changed too, or None to go
         back to the window."""
 
@@ -320,13 +330,13 @@ class PlaylistSettingsDialog(PagedDialog):
             return False
         return None
 
-    def reject(self):
+    def reject(self) -> None:
         for part in self._parts.values():
             part.cancel()
 
         super().reject()
 
-    def done(self, result):
+    def done(self, result: int) -> None:
         for part in self._parts.values():
             part.close_down()
         self._parts = {}

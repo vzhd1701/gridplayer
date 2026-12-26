@@ -1,6 +1,8 @@
 """A row of links to the sections of a long settings page, over what
 scrolls: the one in view marked, and a click scrolls to the one clicked."""
 
+from collections.abc import Sequence
+
 from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
@@ -43,7 +45,7 @@ class SectionLinks(QWidget):
     def __init__(
         self,
         scroll: QScrollArea,
-        sections: list[tuple[str, QWidget | None]],
+        sections: Sequence[tuple[str, QWidget | None]],
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)

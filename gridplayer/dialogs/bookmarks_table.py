@@ -1,14 +1,18 @@
 """The table of the Bookmarks window."""
 
+from collections.abc import Sequence
 from enum import IntEnum
+from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import (
     QAbstractTableModel,
     QModelIndex,
+    QObject,
     QPoint,
     QRectF,
     QSize,
     Qt,
+    pyqtBoundSignal,
     pyqtSignal,
 )
 from PyQt6.QtGui import (
@@ -16,11 +20,20 @@ from PyQt6.QtGui import (
     QContextMenuEvent,
     QFont,
     QIcon,
+    QKeyEvent,
     QKeySequence,
     QPainter,
+    QPaintEvent,
     QPalette,
 )
-from PyQt6.QtWidgets import QAbstractItemView, QLineEdit, QStyledItemDelegate, QTreeView
+from PyQt6.QtWidgets import (
+    QAbstractItemView,
+    QLineEdit,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QTreeView,
+    QWidget,
+)
 
 from gridplayer.dialogs.list_common import (
     HERE_ICON_PX,
@@ -30,11 +43,19 @@ from gridplayer.dialogs.list_common import (
     here_icon,
     paint_empty_txt,
 )
+from gridplayer.models.bookmark import Bookmark
 from gridplayer.utils.bookmarks import default_bookmark_name
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import ms_time_txt
 from gridplayer.widgets.bookmark_colors import LIST_ICON_SHARE, bookmark_icon
 from gridplayer.widgets.video_overlay_base import mixed_color
+
+if TYPE_CHECKING:
+    # the row a line across the list is drawn above, what it says, its colour
+    Edge = tuple[int, str, QColor]
+
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 # the name a bookmark goes by without one of its own, shown in the editor
 # for a name to be typed over
@@ -64,11 +85,11 @@ class BookmarksModel(QAbstractTableModel):
     renamed = pyqtSignal(int, str)
     retimed = pyqtSignal(int, str)
 
-    def __init__(self, block, parent=None):
+    def __init__(self, block: "VideoBlock", parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         self._block = block
-        self._here = None
+        self._here: int | None = None
 
         # the video's length, as the dialog knows it: kept while the video
         # has no player, for the times to read as they did
@@ -76,14 +97,14 @@ class BookmarksModel(QAbstractTableModel):
 
         self._here_icon = QIcon()
         self._blank_icon = blank_icon()
-        self._colors = {}
+        self._colors: dict[str, QColor] = {}
         self._unnamed_font = QFont()
 
         # a bookmark's marker in its colour, by the colour
-        self._marker_icons = {}
+        self._marker_icons: dict[str | None, QIcon] = {}
         self._marker_rim = QColor()
 
-    def set_look(self, palette: QPalette, font: QFont):
+    def set_look(self, palette: QPalette, font: QFont) -> None:
         text = palette.color(QPalette.ColorRole.Text)
 
         self._colors = {
@@ -109,12 +130,12 @@ class BookmarksModel(QAbstractTableModel):
                 self.index(0, 0), self.index(self.rowCount() - 1, len(Column) - 1)
             )
 
-    def reload(self):
+    def reload(self) -> None:
         self.beginResetModel()
         self._here = self._block.bookmarker.here
         self.endResetModel()
 
-    def set_here(self, here: int | None):
+    def set_here(self, here: int | None) -> None:
         """Move the play mark to the bookmark the video is at now."""
 
         if here == self._here:
@@ -129,26 +150,26 @@ class BookmarksModel(QAbstractTableModel):
                 index = self.index(row, Column.TIME)
                 self.dataChanged.emit(index, index, [Qt.ItemDataRole.DecorationRole])
 
-    def rowCount(self, parent=QModelIndex()):  # noqa: B008
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:  # noqa: B008
         if parent.isValid():
             return 0
 
         return len(self._block.bookmarks)
 
-    def columnCount(self, parent=QModelIndex()):  # noqa: B008
+    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:  # noqa: B008
         if parent.isValid():
             return 0
 
         return len(Column)
 
-    def flags(self, index):
+    def flags(self, index: QModelIndex) -> Qt.ItemFlag:
         return (
             Qt.ItemFlag.ItemIsEnabled
             | Qt.ItemFlag.ItemIsSelectable
             | Qt.ItemFlag.ItemIsEditable
         )
 
-    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+    def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> Any:
         bookmarks = self._block.bookmarks
 
         if not index.isValid() or index.row() >= len(bookmarks):
@@ -197,7 +218,9 @@ class BookmarksModel(QAbstractTableModel):
 
         return self._marker_icons[color]
 
-    def setData(self, index, value, role=Qt.ItemDataRole.EditRole):
+    def setData(
+        self, index: QModelIndex, value: Any, role: int = Qt.ItemDataRole.EditRole
+    ) -> bool:
         if role != Qt.ItemDataRole.EditRole or not index.isValid():
             return False
 
@@ -208,7 +231,7 @@ class BookmarksModel(QAbstractTableModel):
 
         return True
 
-    def _foreground(self, row, bookmark, is_time):
+    def _foreground(self, row: int, bookmark: Bookmark, is_time: bool) -> QColor | None:
         block = self._block
 
         # with nothing playing none is in reach, nor out of it: the list
@@ -224,7 +247,7 @@ class BookmarksModel(QAbstractTableModel):
 
         return None
 
-    def _out_of_reach_txt(self, row, bookmark) -> str | None:
+    def _out_of_reach_txt(self, row: int, bookmark: Bookmark) -> str | None:
         if not self._block.is_video_initialized:
             return None
 
@@ -243,7 +266,9 @@ class _EditDelegate(QStyledItemDelegate):
     """A line to type in, over the name or the time; the name's shows what
     the bookmark goes by without one."""
 
-    def createEditor(self, parent, option, index):
+    def createEditor(
+        self, parent: QWidget | None, option: QStyleOptionViewItem, index: QModelIndex
+    ) -> QWidget:
         editor = QLineEdit(parent)
 
         if index.column() == Column.NAME:
@@ -251,7 +276,9 @@ class _EditDelegate(QStyledItemDelegate):
 
         return editor
 
-    def updateEditorGeometry(self, editor, option, index):
+    def updateEditorGeometry(
+        self, editor: QWidget | None, option: QStyleOptionViewItem, index: QModelIndex
+    ) -> None:
         # the whole of the cell across, or the row's highlight shows in the
         # padding beside it; its own margin keeps the text where it was
         editor.setGeometry(option.rect.adjusted(0, 1, 0, -1))
@@ -278,7 +305,7 @@ class BookmarkList(QTreeView):
     menu_requested = pyqtSignal(QPoint)
     list_menu_requested = pyqtSignal(QPoint)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setRootIsDecorated(False)
@@ -307,9 +334,9 @@ class BookmarkList(QTreeView):
 
         # lines across the list: (the row each is drawn above, what it says,
         # its colour), a row past the last for one under them all
-        self.edges = ()
+        self.edges: Sequence[Edge] = ()
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         if self.state() == QAbstractItemView.State.EditingState:
             super().keyPressEvent(event)
             return
@@ -323,7 +350,7 @@ class BookmarkList(QTreeView):
         signal.emit()
         event.accept()
 
-    def _signal_for_key(self, event):
+    def _signal_for_key(self, event: QKeyEvent) -> pyqtBoundSignal | None:
         # (the view's own copies the current cell's text)
         if event.matches(QKeySequence.StandardKey.Copy):
             return self.copy_requested
@@ -345,7 +372,7 @@ class BookmarkList(QTreeView):
             Qt.Key.Key_Space: self.play_pause_requested,
         }.get(modifiers | event.key())
 
-    def contextMenuEvent(self, event):
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
         # from the keyboard, for the current row, under it
         if event.reason() == QContextMenuEvent.Reason.Keyboard:
             index = self.currentIndex()
@@ -363,7 +390,7 @@ class BookmarkList(QTreeView):
 
         event.accept()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
 
         if self.model() is None:
@@ -378,10 +405,10 @@ class BookmarkList(QTreeView):
 
         painter.end()
 
-    def _paint_empty(self, painter):
+    def _paint_empty(self, painter: QPainter) -> None:
         paint_empty_txt(self, painter, *self.empty_txt)
 
-    def _paint_edges(self, painter):
+    def _paint_edges(self, painter: QPainter) -> None:
         rows = self.model().rowCount()
         width = self.viewport().width()
 

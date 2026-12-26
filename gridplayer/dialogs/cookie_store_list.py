@@ -1,6 +1,8 @@
 import time
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from PyQt6 import QtWidgets
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -18,6 +20,8 @@ from gridplayer.utils.browser_cookies import (
 )
 from gridplayer.utils.cookies import (
     CookieImportError,
+    CookieJar,
+    DomainRow,
     domain_summary,
     jar_or_none,
     merged_with,
@@ -60,10 +64,10 @@ class CookieStoreList(QtWidgets.QWidget):
 
     error = pyqtSignal(str)
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
 
-        self._jar = None
+        self._jar: CookieJar | None = None
         # where the cookies of some sites were taken from a browser, to take
         # them again on start; staged like the jar
         self._source = BrowserCookieSource()
@@ -100,7 +104,7 @@ class CookieStoreList(QtWidgets.QWidget):
 
         self.set_jar(None)
 
-    def ui_table(self):
+    def ui_table(self) -> QtWidgets.QTableWidget:
         table = QtWidgets.QTableWidget(parent=self)
         table.setColumnCount(3)
 
@@ -137,7 +141,7 @@ class CookieStoreList(QtWidgets.QWidget):
 
         return table
 
-    def ui_buttons(self):
+    def ui_buttons(self) -> QtWidgets.QHBoxLayout:
         buttons = QtWidgets.QHBoxLayout()
 
         # it opens a file, as the folder picker of a path field does
@@ -176,7 +180,7 @@ class CookieStoreList(QtWidgets.QWidget):
         return buttons
 
     @property
-    def jar(self):
+    def jar(self) -> CookieJar | None:
         """What the store would hold, were the dialog accepted now."""
 
         return self._jar
@@ -223,7 +227,7 @@ class CookieStoreList(QtWidgets.QWidget):
 
         return [self.table.item(row, DOMAIN_COLUMN).text() for row in rows]
 
-    def set_jar(self, jar) -> None:
+    def set_jar(self, jar: CookieJar | None) -> None:
         self._jar = jar_or_none(jar)
 
         self.refresh_table()
@@ -302,7 +306,9 @@ class CookieStoreList(QtWidgets.QWidget):
 
         self._reader.run("read", read_again, self._source)
 
-    def _read_now_done(self, _what: str, jar, error) -> None:
+    def _read_now_done(
+        self, _what: str, jar: CookieJar | None, error: Exception | None
+    ) -> None:
         source, self._reading = self._reading, None
 
         if error is None and source == self._source:
@@ -346,7 +352,7 @@ class CookieStoreList(QtWidgets.QWidget):
     def clear(self) -> None:
         self.set_jar(None)
 
-    def _fill_row(self, row_idx: int, row) -> None:
+    def _fill_row(self, row_idx: int, row: DomainRow) -> None:
         cells = (
             (DOMAIN_COLUMN, row.domain),
             (COUNT_COLUMN, str(row.count)),
@@ -363,7 +369,7 @@ def _read_text(file_name: str) -> str:
     return Path(file_name).read_text(encoding="utf-8-sig", errors="replace")
 
 
-def _expiry_text(row) -> str:
+def _expiry_text(row: DomainRow) -> str:
     """Over what span this host's good cookies run out.
 
     An export carries the odd cookie that lapsed on the way out of the
@@ -388,14 +394,14 @@ def _expiry_text(row) -> str:
     return f"{first} {EXPIRY_SPAN_DASH} {last}"
 
 
-def _date_text(expires) -> str:
+def _date_text(expires: int) -> str:
     # stored in UTC, read by somebody sitting in their own timezone
     lapses = datetime.fromtimestamp(expires, tz=UTC).astimezone()
 
     return lapses.strftime("%Y-%m-%d")
 
 
-def _summary_text(rows) -> str:
+def _summary_text(rows: Sequence[DomainRow]) -> str:
     if not rows:
         return translate("SettingsDialog - Cookies", "No cookies stored")
 

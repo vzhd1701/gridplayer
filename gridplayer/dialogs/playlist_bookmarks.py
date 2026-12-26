@@ -8,18 +8,24 @@ Cancel puts back what was removed.
 """
 
 import html
+from collections.abc import Callable, Iterable
 from enum import Enum, IntEnum, auto
 from pathlib import Path
+from typing import TYPE_CHECKING, Protocol
+from uuid import UUID
 
 from pydantic import ValidationError
 from PyQt6.QtCore import (
     QEvent,
+    QModelIndex,
+    QObject,
     QPoint,
     QRect,
     QRectF,
     QSize,
     Qt,
     QTimer,
+    pyqtBoundSignal,
     pyqtSignal,
 )
 from PyQt6.QtGui import (
@@ -27,8 +33,10 @@ from PyQt6.QtGui import (
     QContextMenuEvent,
     QFont,
     QIcon,
+    QKeyEvent,
     QKeySequence,
     QPainter,
+    QPaintEvent,
     QPalette,
     QPixmap,
     QStandardItem,
@@ -42,6 +50,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QStyle,
     QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTreeView,
     QVBoxLayout,
     QWidget,
@@ -56,6 +65,7 @@ from gridplayer.dialogs.list_common import (
     paint_empty_txt,
     with_key_txt,
 )
+from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.models.video import Video
 from gridplayer.params.theme import (
     secondary_text_color,
@@ -101,6 +111,17 @@ BOOKMARK_ROLE = Qt.ItemDataRole.UserRole + 1
 TIME_ROLE = Qt.ItemDataRole.UserRole + 2
 
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
+    # a file and the cell its bookmarks are of, or None
+    EntryKey = tuple[str, UUID | None]
+    # a row: its entry, and its bookmark's time, None for the file's own
+    RowKey = tuple[EntryKey, int | None]
+    # the bookmarks picked of each entry, None for all of them
+    PickedTimes = dict[EntryKey, set[int] | None]
+
+
 class Column(IntEnum):
     FILE = 0
     CELL = 1
@@ -136,11 +157,11 @@ class Found(Enum):
     NO_FOLDER = auto()
 
 
-def _entry_key(entry):
+def _entry_key(entry: FileBookmarks) -> "EntryKey":
     return file_key(entry.uri), entry.cell
 
 
-def _file_txt(uri) -> str:
+def _file_txt(uri: Path | str) -> str:
     if isinstance(uri, Path):
         return uri.name
 
@@ -183,15 +204,15 @@ class _BookmarkRowDelegate(QStyledItemDelegate):
     back, then its marker in its colour, then the name, or the number it goes
     by without one."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         self.time_color = QColor()
 
         # a bookmark's marker in its colour, by the colour
-        self._marker_icons = {}
+        self._marker_icons: dict[tuple[str | None, int], QIcon] = {}
 
-    def _marker_icon(self, color, rim) -> QIcon:
+    def _marker_icon(self, color: str | None, rim: QColor) -> QIcon:
         key = (color, rim.rgba())
 
         if key not in self._marker_icons:
@@ -199,7 +220,9 @@ class _BookmarkRowDelegate(QStyledItemDelegate):
 
         return self._marker_icons[key]
 
-    def paint(self, painter, option, index):
+    def paint(
+        self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex
+    ) -> None:
         bookmark = index.data(BOOKMARK_ROLE)
 
         if bookmark is None:
@@ -275,7 +298,7 @@ class EntryList(QTreeView):
     menu_requested = pyqtSignal(QPoint)
     list_menu_requested = pyqtSignal(QPoint)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setUniformRowHeights(True)
@@ -298,7 +321,7 @@ class EntryList(QTreeView):
 
         self.empty_txt = ("", "")
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         # (the view's own copies the current cell's text)
         if event.matches(QKeySequence.StandardKey.Copy):
             self.copy_requested.emit()
@@ -312,7 +335,7 @@ class EntryList(QTreeView):
 
         super().keyPressEvent(event)
 
-    def contextMenuEvent(self, event):
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
         # from the keyboard, for the current row, under it
         if event.reason() == QContextMenuEvent.Reason.Keyboard:
             index = self.currentIndex()
@@ -330,7 +353,7 @@ class EntryList(QTreeView):
 
         event.accept()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
 
         if self.model() is None or self.model().rowCount():
@@ -341,11 +364,38 @@ class EntryList(QTreeView):
         painter.end()
 
 
+class PlaylistBookmarks(Protocol):
+    """What the page needs of the playlist's bookmarks."""
+
+    @property
+    def changed(self) -> pyqtBoundSignal: ...
+
+    @property
+    def replaced(self) -> pyqtBoundSignal: ...
+
+    @property
+    def is_shared(self) -> bool: ...
+
+    def entries(self) -> list[FileBookmarks]: ...
+
+    def cell_look(self, cell: UUID) -> tuple[str, str] | None: ...
+
+    def put_entries(self, entries: Iterable[FileBookmarks]) -> None: ...
+
+    def remove_entries(self, entries: Iterable[FileBookmarks]) -> None: ...
+
+
 class PlaylistBookmarksPage(QWidget):
     # the link in what it says of the sharing, to the switch for it
     sharing_asked = pyqtSignal()
 
-    def __init__(self, registry, cells, open_files, parent=None):
+    def __init__(
+        self,
+        registry: PlaylistBookmarks,
+        cells: "Callable[[], list[VideoBlock]]",
+        open_files: Callable[[list[Video]], list[Video]],
+        parent: QWidget | None = None,
+    ) -> None:
         """The registry's bookmarks; the cells open, first to last in the
         grid, as a function to ask; and how to open files in new cells, which
         says which of them it did."""
@@ -359,19 +409,19 @@ class PlaylistBookmarksPage(QWidget):
         self._open_files = open_files
 
         # the sharing the window is to put them in on OK, while not theirs
-        self._sharing_to_come = None
+        self._sharing_to_come: bool | None = None
 
         # what was there before a removal, by file and cell, for Cancel
-        self._originals = {}
+        self._originals: dict[EntryKey, FileBookmarks] = {}
 
         # what was found of each file not open, by its key, once known
         self._found: dict[str, Found] = {}
         self._checks = FileChecks(_look_for, self)
         self._checks.checked.connect(self._on_checked)
 
-        self._statuses = {}
-        self._cell_numbers = {}
-        self._entries = {}
+        self._statuses: dict[EntryKey, Status] = {}
+        self._cell_numbers: dict[UUID, int] = {}
+        self._entries: dict[EntryKey, FileBookmarks] = {}
 
         self._status_timer = QTimer(self)
         self._status_timer.setSingleShot(True)
@@ -394,7 +444,7 @@ class PlaylistBookmarksPage(QWidget):
 
         self._is_set_up = True
 
-    def _ui_setup(self):
+    def _ui_setup(self) -> None:
         self._mode_icon = QLabel()
         self._mode_icon.setAlignment(Qt.AlignmentFlag.AlignTop)
 
@@ -473,7 +523,7 @@ class PlaylistBookmarksPage(QWidget):
         root.addWidget(RoundedBox(self._list), 1)
         root.addWidget(self._hint)
 
-    def _ui_connect(self):
+    def _ui_connect(self) -> None:
         self._registry.changed.connect(self._reload_timer.start)
         self._registry.replaced.connect(self._forget_originals)
 
@@ -490,13 +540,13 @@ class PlaylistBookmarksPage(QWidget):
 
         self._mode.linkActivated.connect(lambda _link: self.sharing_asked.emit())
 
-    def cancel(self):
+    def cancel(self) -> None:
         """What was removed put back, for the window's Cancel."""
 
         if self._originals:
             self._registry.put_entries(self._originals.values())
 
-    def close_down(self):
+    def close_down(self) -> None:
         """No more watching the registry or looking for files, as the
         window closes."""
 
@@ -505,7 +555,7 @@ class PlaylistBookmarksPage(QWidget):
         self._reload_timer.stop()
         self._checks.stop()
 
-    def set_sharing_to_come(self, is_shared: bool):
+    def set_sharing_to_come(self, is_shared: bool) -> None:
         """The sharing the switch on the Playlist page is at: what the
         bookmarks are put in on OK, said ahead of it."""
 
@@ -516,13 +566,13 @@ class PlaylistBookmarksPage(QWidget):
         self._sharing_to_come = is_shared
         self._show_mode()
 
-    def _forget_originals(self):
+    def _forget_originals(self) -> None:
         # Another playlist opened, or this one closed, while the dialog was
         # open: what was removed was of one that is gone, and Cancel would
         # put it into this one.
         self._originals = {}
 
-    def changeEvent(self, event):
+    def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
 
         if self._is_set_up and event.type() in {
@@ -532,7 +582,7 @@ class PlaylistBookmarksPage(QWidget):
             self._update_look()
             self._reload()
 
-    def _update_look(self):
+    def _update_look(self) -> None:
         palette = self.palette()
         is_dark = palette.color(QPalette.ColorRole.Base).lightness() < 128
 
@@ -561,7 +611,7 @@ class PlaylistBookmarksPage(QWidget):
 
     # What is shown
 
-    def _show_mode(self):
+    def _show_mode(self) -> None:
         is_shared = self._registry.is_shared
         is_to_come = (
             self._sharing_to_come is not None and self._sharing_to_come != is_shared
@@ -607,14 +657,14 @@ class PlaylistBookmarksPage(QWidget):
             f'{html.escape(mode_txt)} <a href="sharing">{html.escape(change_txt)}</a>',
         )
 
-    def _show_hint(self):
+    def _show_hint(self) -> None:
         """Back to the counts, from what was said."""
 
         self._status_timer.stop()
 
         self._show_counts()
 
-    def _show_counts(self):
+    def _show_counts(self) -> None:
         # not over what is being said
         if self._status_timer.isActive():
             return
@@ -647,13 +697,13 @@ class PlaylistBookmarksPage(QWidget):
         self._hint.setText(" · ".join(parts) if entries else "")
         set_secondary(self._hint)
 
-    def _say(self, text):
+    def _say(self, text: str) -> None:
         self._hint.setText(text)
         set_secondary(self._hint, False)
 
         self._status_timer.start()
 
-    def _reload(self):
+    def _reload(self) -> None:
         """Show the registry again, keeping what was open and picked."""
 
         self._reload_timer.stop()
@@ -710,7 +760,12 @@ class PlaylistBookmarksPage(QWidget):
 
         self._check_files()
 
-    def _entry_row(self, key, entry, cells_by_id):
+    def _entry_row(
+        self,
+        key: "EntryKey",
+        entry: FileBookmarks,
+        cells_by_id: "dict[UUID, VideoBlock]",
+    ) -> list[QStandardItem]:
         status = self._statuses[key]
 
         file_item = QStandardItem(
@@ -761,7 +816,9 @@ class PlaylistBookmarksPage(QWidget):
 
         return row
 
-    def _cell_item(self, entry, cells_by_id):
+    def _cell_item(
+        self, entry: FileBookmarks, cells_by_id: "dict[UUID, VideoBlock]"
+    ) -> QStandardItem:
         if entry.cell is None:
             item = QStandardItem("—")
             item.setForeground(self._colors["idle"])
@@ -789,7 +846,12 @@ class PlaylistBookmarksPage(QWidget):
 
         return QStandardItem(_swatch(color, self._colors["count"]), title)
 
-    def _status_item(self, entry, status, cells_by_id):
+    def _status_item(
+        self,
+        entry: FileBookmarks,
+        status: Status,
+        cells_by_id: "dict[UUID, VideoBlock]",
+    ) -> QStandardItem:
         playing = sum(
             1
             for block in cells_by_id.values()
@@ -834,7 +896,7 @@ class PlaylistBookmarksPage(QWidget):
 
         return item
 
-    def _status_tooltip(self, entry, status) -> str | None:
+    def _status_tooltip(self, entry: FileBookmarks, status: Status) -> str | None:
         if (
             status == Status.NOT_OPEN
             and entry.cell is None
@@ -873,7 +935,7 @@ class PlaylistBookmarksPage(QWidget):
 
         return tooltips.get(status)
 
-    def _status(self, entry, blocks) -> Status:
+    def _status(self, entry: FileBookmarks, blocks: "list[VideoBlock]") -> Status:
         key = file_key(entry.uri)
 
         if entry.cell is not None:
@@ -906,7 +968,7 @@ class PlaylistBookmarksPage(QWidget):
 
         return Status.NOT_PLAYING if entry.cell is not None else Status.NOT_OPEN
 
-    def _fit_columns(self):
+    def _fit_columns(self) -> None:
         header = self._list.header()
         header.setStretchLastSection(False)
         header.setSectionResizeMode(Column.FILE, QHeaderView.ResizeMode.Stretch)
@@ -921,7 +983,7 @@ class PlaylistBookmarksPage(QWidget):
 
         self._list.setColumnHidden(Column.CELL, self._registry.is_shared)
 
-    def _check_files(self):
+    def _check_files(self) -> None:
         """Ask whether the files not open are there, those not asked yet."""
 
         for key, entry in self._entries.items():
@@ -937,7 +999,7 @@ class PlaylistBookmarksPage(QWidget):
             self._found[path_key] = Found.FILE
             self._checks.check(path_key, entry.uri)
 
-    def _on_checked(self, path_key, found):
+    def _on_checked(self, path_key: str, found: Found) -> None:
         if self._found.get(path_key) == found:
             return
 
@@ -947,14 +1009,14 @@ class PlaylistBookmarksPage(QWidget):
 
     # What is picked
 
-    def _expanded_keys(self):
+    def _expanded_keys(self) -> "set[EntryKey]":
         return {
             self._model.index(row, 0).data(ENTRY_ROLE)
             for row in range(self._model.rowCount())
             if self._list.isExpanded(self._model.index(row, 0))
         }
 
-    def _picked_keys(self):
+    def _picked_keys(self) -> "set[RowKey]":
         """The picked rows, by file and cell, and by the bookmark's time for
         a bookmark's row."""
 
@@ -970,7 +1032,7 @@ class PlaylistBookmarksPage(QWidget):
 
         return picked
 
-    def _current_key(self):
+    def _current_key(self) -> "RowKey | None":
         index = self._list.currentIndex()
 
         if not index.isValid():
@@ -983,7 +1045,9 @@ class PlaylistBookmarksPage(QWidget):
 
         return index.data(ENTRY_ROLE), None
 
-    def _restore_view(self, expanded, picked, current):
+    def _restore_view(
+        self, expanded: "set[EntryKey]", picked: "set[RowKey]", current: "RowKey | None"
+    ) -> None:
         selection = self._list.selectionModel()
 
         for row in range(self._model.rowCount()):
@@ -1016,11 +1080,11 @@ class PlaylistBookmarksPage(QWidget):
                 self._model.index(0, 0), selection.SelectionFlag.NoUpdate
             )
 
-    def _picked_entries(self) -> dict:
+    def _picked_entries(self) -> "PickedTimes":
         """The picked bookmarks, by the entry they are in: None for the
         whole of it, picked by its file's row."""
 
-        picked: dict = {}
+        picked: PickedTimes = {}
 
         for key, time_ms in self._picked_keys():
             if key not in self._entries:
@@ -1033,7 +1097,7 @@ class PlaylistBookmarksPage(QWidget):
 
         return picked
 
-    def _update_buttons(self, *_):
+    def _update_buttons(self, *_: object) -> None:
         picked = self._picked_entries()
 
         self._open_button.setEnabled(self._is_openable(picked))
@@ -1043,7 +1107,7 @@ class PlaylistBookmarksPage(QWidget):
             any(status in UNREACHABLE for status in self._statuses.values())
         )
 
-    def _is_openable(self, picked) -> bool:
+    def _is_openable(self, picked: "PickedTimes") -> bool:
         return any(
             self._statuses.get(key) in OPENABLE
             for key, times in picked.items()
@@ -1052,7 +1116,7 @@ class PlaylistBookmarksPage(QWidget):
 
     # What the viewer does
 
-    def _remove(self):
+    def _remove(self) -> None:
         picked = self._picked_entries()
 
         if not picked:
@@ -1090,7 +1154,7 @@ class PlaylistBookmarksPage(QWidget):
 
         self._reload()
 
-    def _remove_unreachable(self):
+    def _remove_unreachable(self) -> None:
         unreachable = [
             entry
             for key, entry in self._entries.items()
@@ -1110,7 +1174,7 @@ class PlaylistBookmarksPage(QWidget):
             )
         )
 
-    def _open(self):
+    def _open(self) -> None:
         videos = []
         # the closed cells' entries, by the video opened for each
         closed = {}
@@ -1147,15 +1211,15 @@ class PlaylistBookmarksPage(QWidget):
 
         self._reload()
 
-    def _copy(self, is_precise=False):
+    def _copy(self, is_precise: bool = False) -> None:
         """Copy the picked bookmarks."""
 
         self._copy_entries(self._picked_entries(), is_precise)
 
-    def _copy_all(self, is_precise=False):
+    def _copy_all(self, is_precise: bool = False) -> None:
         self._copy_entries(dict.fromkeys(self._entries), is_precise)
 
-    def _copy_entries(self, picked, is_precise):
+    def _copy_entries(self, picked: "PickedTimes", is_precise: bool) -> None:
         """Copy these bookmarks, by entry (None for all of one's), as
         timestamps: those of one file as they are, to paste into its
         manager; those of several each under the name of its file, in the
@@ -1210,7 +1274,7 @@ class PlaylistBookmarksPage(QWidget):
             )
         )
 
-    def _entry_title(self, row, entry) -> str:
+    def _entry_title(self, row: int, entry: FileBookmarks) -> str:
         """The file's name, or the stream's address, over its bookmarks
         copied with others; and its cell, where they are kept by cell."""
 
@@ -1228,7 +1292,7 @@ class PlaylistBookmarksPage(QWidget):
             FILE=title, CELL=cell_txt
         )
 
-    def _show_row_menu(self, global_pos):
+    def _show_row_menu(self, global_pos: QPoint) -> None:
         picked = self._picked_entries()
 
         if not picked:
@@ -1273,7 +1337,7 @@ class PlaylistBookmarksPage(QWidget):
         menu.exec(global_pos)
         menu.deleteLater()
 
-    def _show_list_menu(self, global_pos):
+    def _show_list_menu(self, global_pos: QPoint) -> None:
         """What can be done with the list as a whole, from under its rows."""
 
         has_any = bool(self._entries)

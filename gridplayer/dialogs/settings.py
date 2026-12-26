@@ -1,6 +1,8 @@
 import html
 import logging
+from collections.abc import Callable, Mapping
 from functools import cached_property, partial
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QLocale, QUrl
 from PyQt6.QtGui import QDesktopServices, QIcon
@@ -57,6 +59,13 @@ from gridplayer.widgets.settings_controls import Icon, icon_button
 from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.ytdlp_in_use import YtdlpBundled, YtdlpInUse
 
+if TYPE_CHECKING:
+    from gridplayer.utils.network import NetworkOpts
+    from gridplayer.utils.update_check import Release
+    from gridplayer.utils.ytdlp_update import Result
+    from gridplayer.widgets.browser_cookie_card import BrowserCookieCard
+
+
 _log = logging.getLogger(__name__)
 
 COOKIES_FAQ_URL = (
@@ -91,7 +100,7 @@ def _told_of(item: InMenu) -> Info:
     return Info(item.path, text, icon=item.icon)
 
 
-def _on_the_right(*widgets):
+def _on_the_right(*widgets: QWidget) -> QWidget:
     """Widgets on a line, on the right of it."""
 
     row = QWidget()
@@ -113,7 +122,7 @@ class SettingsDialog(PagedDialog):
     other in a way a rule can't put.
     """
 
-    def __init__(self, parent):
+    def __init__(self, parent: QWidget | None) -> None:
         super().__init__(parent)
 
         self.ui_build()
@@ -129,7 +138,7 @@ class SettingsDialog(PagedDialog):
 
     # building
 
-    def ui_build(self):
+    def ui_build(self) -> None:
         self.setWindowTitle(translate("SettingsDialog", "Settings"))
 
         body = self.build_index(search=True)
@@ -160,7 +169,7 @@ class SettingsDialog(PagedDialog):
         # what the dialog has
         self._build_index()
 
-    def _build_index(self):
+    def _build_index(self) -> None:
         slots = self._slots()
 
         for group in PAGES:
@@ -171,7 +180,9 @@ class SettingsDialog(PagedDialog):
                 for key in page.inner | page.in_menu:
                     self._add_inner(page, key, slots)
 
-    def _add_inner(self, page: Page, key: str, slots):
+    def _add_inner(
+        self, page: Page, key: str, slots: Mapping[str, Callable[[], QWidget]]
+    ) -> None:
         """The page opened from a setting's row, and what the setting adds to
         the menu: said in the row, and listed on that page if it's long."""
 
@@ -209,7 +220,13 @@ class SettingsDialog(PagedDialog):
         if inner is not None:
             line.linkActivated.connect(lambda _: self.show_page(inner.id))
 
-    def _add_settings(self, page: Page, slots, *, opened_from=None):
+    def _add_settings(
+        self,
+        page: Page,
+        slots: Mapping[str, Callable[[], QWidget]],
+        *,
+        opened_from: tuple[Page, str] | None = None,
+    ) -> None:
         form = SettingsForm(
             page.items,
             reset_to=default_value,
@@ -249,7 +266,7 @@ class SettingsDialog(PagedDialog):
         )
 
     @staticmethod
-    def _own_value_mark(form: SettingsForm, key: str, value) -> QWidget:
+    def _own_value_mark(form: SettingsForm, key: str, value: object) -> QWidget:
         mark = Icon("page-playlist", MARK_ICON_PX)
 
         text = form.text_of(key, value)
@@ -269,7 +286,7 @@ class SettingsDialog(PagedDialog):
 
         return mark
 
-    def _slots(self):
+    def _slots(self) -> Mapping[str, Callable[[], QWidget]]:
         """What fills each Slot of the pages: _slot_<name>."""
 
         return {
@@ -278,11 +295,11 @@ class SettingsDialog(PagedDialog):
             if name.startswith("_slot_")
         }
 
-    def _slot_driver_notice(self):
+    def _slot_driver_notice(self) -> NoticeBubble:
         self.driverNotice = NoticeBubble()
         return self.driverNotice
 
-    def _slot_cache_clear(self):
+    def _slot_cache_clear(self) -> QWidget:
         self.cacheSize = QLabel()
         set_secondary(self.cacheSize)
 
@@ -307,7 +324,7 @@ class SettingsDialog(PagedDialog):
         row.layout().setSpacing(8)
         return row
 
-    def _slot_screenshot_template_help(self):
+    def _slot_screenshot_template_help(self) -> QPushButton:
         self.screenshotsFilenameTemplateHelpButton = icon_button(
             "question", translate("SettingsDialog", "Screenshot file name format")
         )
@@ -316,14 +333,14 @@ class SettingsDialog(PagedDialog):
         )
         return self.screenshotsFilenameTemplateHelpButton
 
-    def _slot_mpv_output_help(self):
+    def _slot_mpv_output_help(self) -> QPushButton:
         self.mpvOutputHelpButton = icon_button(
             "question", translate("SettingsDialog", "Which video output to pick")
         )
         self.mpvOutputHelpButton.clicked.connect(self.show_mpv_output_help)
         return self.mpvOutputHelpButton
 
-    def _slot_mpv_conf_open(self):
+    def _slot_mpv_conf_open(self) -> QPushButton:
         self.mpvConfOpenButton = QPushButton(translate("SettingsDialog", "Open"))
         self.mpvConfOpenButton.setToolTip(
             #: tooltip of the Open button; FILE is where mpv.conf is
@@ -335,7 +352,7 @@ class SettingsDialog(PagedDialog):
         self.mpvConfOpenButton.clicked.connect(self.open_mpv_conf)
         return self.mpvConfOpenButton
 
-    def _slot_mpv_conf_check(self):
+    def _slot_mpv_conf_check(self) -> QPushButton:
         #: button: checks mpv.conf for lines MPV can't use
         self.mpvConfCheckButton = QPushButton(translate("SettingsDialog", "Check"))
         self.mpvConfCheckButton.setToolTip(
@@ -345,7 +362,7 @@ class SettingsDialog(PagedDialog):
         self.mpvConfCheckButton.clicked.connect(self.check_mpv_conf)
         return self.mpvConfCheckButton
 
-    def _slot_youtube_test(self):
+    def _slot_youtube_test(self) -> QWidget:
         self.streamingTestButton = QPushButton(
             QIcon.fromTheme("checkup"),
             translate("SettingsDialog", "Test a YouTube link"),
@@ -359,7 +376,7 @@ class SettingsDialog(PagedDialog):
         self.streamingTestButton.clicked.connect(self.run_youtube_checkup)
         return _on_the_right(self.streamingTestButton)
 
-    def _slot_ytdlp_in_use(self):
+    def _slot_ytdlp_in_use(self) -> YtdlpInUse:
         """Which yt-dlp is in use, with Update Now. Where GridPlayer doesn't
         update it, only which."""
 
@@ -371,7 +388,7 @@ class SettingsDialog(PagedDialog):
 
         return self.ytdlpInUse
 
-    def _slot_ytdlp_bundled(self):
+    def _slot_ytdlp_bundled(self) -> YtdlpBundled:
         """The way back to the bundled yt-dlp: there only while one is
         downloaded."""
 
@@ -381,13 +398,13 @@ class SettingsDialog(PagedDialog):
 
         return self.ytdlpBundled
 
-    def _slot_browser_cookies(self):
+    def _slot_browser_cookies(self) -> "BrowserCookieCard":
         card = self.cookiesList.browser_card
         card.help_button.clicked.connect(self.show_browser_cookies_help)
 
         return card
 
-    def _slot_cookies_list(self):
+    def _slot_cookies_list(self) -> CookieStoreList:
         return self.cookiesList
 
     @cached_property
@@ -403,7 +420,7 @@ class SettingsDialog(PagedDialog):
 
         return cookies_list
 
-    def _slot_network_test(self):
+    def _slot_network_test(self) -> QWidget:
         self.networkTestButton = QPushButton(
             QIcon.fromTheme("checkup"), translate("SettingsDialog", "Test network")
         )
@@ -416,7 +433,7 @@ class SettingsDialog(PagedDialog):
         self.networkTestButton.clicked.connect(self.run_network_checkup)
         return _on_the_right(self.networkTestButton)
 
-    def _slot_update_check_now(self):
+    def _slot_update_check_now(self) -> QWidget:
         self.updateCheckButton = QPushButton()
         self.updateCheckButton.clicked.connect(self.check_for_updates)
         self._set_checking(False)
@@ -426,7 +443,7 @@ class SettingsDialog(PagedDialog):
 
         return _on_the_right(self.updateCheckButton)
 
-    def ui_connect(self):
+    def ui_connect(self) -> None:
         self.connect_pages()
 
         self.dataDirOpen.clicked.connect(self.open_data_dir)
@@ -442,7 +459,7 @@ class SettingsDialog(PagedDialog):
 
     # settings that lean on each other
 
-    def video_driver_selected(self, *_):
+    def video_driver_selected(self, *_: object) -> None:
         driver = self.value("player/video_driver")
 
         notice = driver_notice(Settings().get("player/video_driver"), driver)
@@ -455,19 +472,19 @@ class SettingsDialog(PagedDialog):
         for key, lib in _LOG_LEVEL_OF_LIB.items():
             self.form_of(key).hold_off(key, lib_of_driver(driver) != lib)
 
-    def mpv_conf_switched(self, *_):
+    def mpv_conf_switched(self, *_: object) -> None:
         is_on = bool(self.value("player/mpv_conf"))
 
         self.mpvConfOpenButton.setVisible(is_on)
         self.mpvConfCheckButton.setVisible(is_on)
 
-    def cache_mode_selected(self, *_):
+    def cache_mode_selected(self, *_: object) -> None:
         # nothing on disk to see, kept in memory
         self.cacheOpen.setEnabled(self.value("cache/mode") == CacheMode.DISK)
 
     # loading and saving
 
-    def load_settings(self):
+    def load_settings(self) -> None:
         self._as_loaded = Settings().get_all()
         self._as_loaded.update({key: Settings().saved(key) for key in _TABLES})
         for form in self.forms.values():
@@ -483,7 +500,7 @@ class SettingsDialog(PagedDialog):
         self.video_driver_selected()
         self.update_reset_page()
 
-    def save_settings(self):
+    def save_settings(self) -> None:
         """Only what was changed here: another player may have saved the rest
         otherwise since."""
 
@@ -503,7 +520,7 @@ class SettingsDialog(PagedDialog):
 
         self.save_cookies()
 
-    def save_cookies(self):
+    def save_cookies(self) -> None:
         """Put the jar the page is showing on the disk.
 
         Left until now on purpose: an import or a removal is staged in
@@ -552,7 +569,7 @@ class SettingsDialog(PagedDialog):
         if not same_cookies(jar, store.jar):
             store.save(jar)
 
-    def is_screenshot_template_valid(self):
+    def is_screenshot_template_valid(self) -> bool:
         template = self.widget("screenshots/filename_template")
 
         unknown = unknown_specifiers(template.text())
@@ -579,7 +596,7 @@ class SettingsDialog(PagedDialog):
 
         return False
 
-    def accept(self):
+    def accept(self) -> None:
         if not self.is_screenshot_template_valid():
             return
 
@@ -589,7 +606,7 @@ class SettingsDialog(PagedDialog):
 
     # what the buttons do
 
-    def run_youtube_checkup(self):
+    def run_youtube_checkup(self) -> None:
         """Resolve a real link the way playback would, step by step.
 
         It lives on this page rather than beside the cookies because
@@ -616,7 +633,7 @@ class SettingsDialog(PagedDialog):
 
         CheckupDialog(self, checkup).exec()
 
-    def run_network_checkup(self):
+    def run_network_checkup(self) -> None:
         """Try the network settings as the page has them now.
 
         Read off the widgets rather than out of the store, for the same
@@ -630,7 +647,7 @@ class SettingsDialog(PagedDialog):
         CheckupDialog(self, NetworkCheckup(self.network_opts_on_page)).exec()
 
     @property
-    def network_opts_on_page(self):
+    def network_opts_on_page(self) -> "NetworkOpts":
         """The Network page as the settings it would be saved as."""
 
         return opts_for(
@@ -642,7 +659,7 @@ class SettingsDialog(PagedDialog):
             verify_tls=self.value("network/verify_tls"),
         )
 
-    def check_for_updates(self):
+    def check_for_updates(self) -> None:
         """Asked at once, a development build too if the box is ticked now:
         not greyed out with the check off."""
 
@@ -654,7 +671,9 @@ class SettingsDialog(PagedDialog):
 
         self._update_check.run("update_check", newer_release, include_dev)
 
-    def update_checked(self, _what, release, error):
+    def update_checked(
+        self, _what: str, release: "Release | None", error: Exception | None
+    ) -> None:
         self._set_checking(False)
 
         if error is not None:
@@ -664,7 +683,7 @@ class SettingsDialog(PagedDialog):
         else:
             show_up_to_date(self)
 
-    def _set_checking(self, is_checking: bool):
+    def _set_checking(self, is_checking: bool) -> None:
         self.updateCheckButton.setEnabled(not is_checking)
 
         if is_checking:
@@ -673,7 +692,7 @@ class SettingsDialog(PagedDialog):
         else:
             self.updateCheckButton.setText(translate("SettingsDialog", "Check Now"))
 
-    def update_ytdlp(self):
+    def update_ytdlp(self) -> None:
         """Asked at once, for the builds chosen now, OK pressed or not."""
 
         from gridplayer.utils import ytdlp_update
@@ -686,7 +705,9 @@ class SettingsDialog(PagedDialog):
             "ytdlp_update", partial(ytdlp_update.update, by_hand=True), include_nightly
         )
 
-    def ytdlp_updated(self, what, result, error):
+    def ytdlp_updated(
+        self, what: str, result: "Result | None", error: Exception | None
+    ) -> None:
         self._show_ytdlp()
 
         if what == "ytdlp_reset":
@@ -694,7 +715,7 @@ class SettingsDialog(PagedDialog):
         else:
             show_ytdlp_result(self, result, error)
 
-    def reset_ytdlp(self):
+    def reset_ytdlp(self) -> None:
         """Off the interface thread: it waits for another GridPlayer, or
         this one's own update, changing what was downloaded."""
 
@@ -706,7 +727,7 @@ class SettingsDialog(PagedDialog):
 
         self._ytdlp_update.run("ytdlp_reset", ytdlp_update.reset_to_bundled)
 
-    def _ytdlp_reset(self, error):
+    def _ytdlp_reset(self, error: Exception | None) -> None:
         from gridplayer.utils import ytdlp_runtime
 
         if error is not None:
@@ -725,12 +746,12 @@ class SettingsDialog(PagedDialog):
                 ),
             )
 
-    def open_ytdlp_folder(self):
+    def open_ytdlp_folder(self) -> None:
         from gridplayer.utils.ytdlp_update import root_dir
 
         open_folder(root_dir())
 
-    def _show_ytdlp(self, is_updating: bool = False):
+    def _show_ytdlp(self, is_updating: bool = False) -> None:
         from gridplayer.utils.ytdlp_update import is_update_possible, which_in_use
 
         in_use = which_in_use()
@@ -742,10 +763,10 @@ class SettingsDialog(PagedDialog):
             "ytdlp_bundled", is_possible and in_use.has_downloads
         )
 
-    def cookie_import_failed(self, message):
+    def cookie_import_failed(self, message: str) -> None:
         QCustomMessageBox.critical(self, translate("Dialog", "Error"), message)
 
-    def show_cookies_howto(self):
+    def show_cookies_howto(self) -> None:
         """Explain the export in a box of its own.
 
         The Cookies page is mostly table, and the table stops being a
@@ -783,7 +804,7 @@ class SettingsDialog(PagedDialog):
             info=howto,
         )
 
-    def show_browser_cookies_help(self):
+    def show_browser_cookies_help(self) -> None:
         """When the cookies are taken from the browser again, which the
         card has no room to say."""
 
@@ -823,7 +844,7 @@ class SettingsDialog(PagedDialog):
             info=how,
         )
 
-    def show_mpv_output_help(self):
+    def show_mpv_output_help(self) -> None:
         """What each of MPV's outputs does and when to pick it, which a name
         can't say and a tooltip has no room for. One table for Windows, one for
         macOS, which has no Direct, one for Linux, where Direct takes X11."""
@@ -889,7 +910,7 @@ class SettingsDialog(PagedDialog):
             info=help_text,
         )
 
-    def show_screenshot_template_help(self):
+    def show_screenshot_template_help(self) -> None:
         """The specifiers, in a box of their own.
 
         Seven of them with what each gives is a table, and a table does not
@@ -943,7 +964,7 @@ class SettingsDialog(PagedDialog):
 
     # folders and the cache
 
-    def open_cache_dir(self):
+    def open_cache_dir(self) -> None:
         folder = cache.cache_root()
 
         # opened before anything was kept there, as an empty folder
@@ -951,7 +972,7 @@ class SettingsDialog(PagedDialog):
 
         open_folder(folder)
 
-    def open_mpv_conf(self):
+    def open_mpv_conf(self) -> None:
         path = conf.conf_path()
 
         try:
@@ -972,7 +993,7 @@ class SettingsDialog(PagedDialog):
             self._mpv_conf_revealer = FolderRevealer(self)
             self._mpv_conf_revealer.show(path)
 
-    def check_mpv_conf(self):
+    def check_mpv_conf(self) -> None:
         if not conf.conf_path().exists():
             QCustomMessageBox.information(
                 self,
@@ -1054,7 +1075,7 @@ class SettingsDialog(PagedDialog):
             info=lines,
         )
 
-    def open_data_dir(self):
+    def open_data_dir(self) -> None:
         """The folder rather than the log file that used to be opened.
 
         The log is in there and named for what it is, so nothing is lost
@@ -1066,14 +1087,14 @@ class SettingsDialog(PagedDialog):
 
         open_folder(get_app_data_dir())
 
-    def measure_cache(self, first=None):
+    def measure_cache(self, first: Callable[[], object] | None = None) -> None:
         """What the cache comes to, put beside Clear once it is known.
 
         On a thread of its own, after whatever is to be done first: a
         large cache is a lot of files to look over, or to delete.
         """
 
-        def work():
+        def work() -> int:
             if first is not None:
                 first()
 
@@ -1081,14 +1102,16 @@ class SettingsDialog(PagedDialog):
 
         self._cache_size.run("cache_size", work)
 
-    def cache_measured(self, _what: str, size: int | None, error):
+    def cache_measured(
+        self, _what: str, size: int | None, error: Exception | None
+    ) -> None:
         if error is not None:
             _log.error("Could not measure the cache", exc_info=error)
             return
 
         self.show_cache_size(size)
 
-    def clear_cache(self):
+    def clear_cache(self) -> None:
         """Cleared at once rather than on OK: nothing is lost but what
         would be downloaded again."""
 
@@ -1098,7 +1121,7 @@ class SettingsDialog(PagedDialog):
 
         self.measure_cache(first=cache.clear)
 
-    def show_cache_size(self, size):
+    def show_cache_size(self, size: int) -> None:
         self.cacheClear.setEnabled(size > 0)
 
         if size == 0:

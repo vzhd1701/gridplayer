@@ -1,6 +1,6 @@
 """What the windows with a list in them share."""
 
-from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
+from PyQt6.QtCore import QKeyCombination, QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import (
     QColor,
     QFont,
@@ -11,7 +11,7 @@ from PyQt6.QtGui import (
     QPixmap,
     QPolygonF,
 )
-from PyQt6.QtWidgets import QPushButton
+from PyQt6.QtWidgets import QAbstractItemView, QPushButton
 
 from gridplayer.params.theme import secondary_text_color
 
@@ -52,7 +52,9 @@ def blank_icon() -> QIcon:
     return QIcon(pixmap)
 
 
-def with_key_txt(item_txt: str, key) -> str:
+def with_key_txt(
+    item_txt: str, key: QKeySequence.StandardKey | QKeyCombination | int
+) -> str:
     """A menu item's text, the key for it to the right."""
 
     key_txt = QKeySequence(key).toString(QKeySequence.SequenceFormat.NativeText)
@@ -60,7 +62,9 @@ def with_key_txt(item_txt: str, key) -> str:
     return f"{item_txt}\t{key_txt}"
 
 
-def dialog_button(icon: str | None, text: str, tooltip=None) -> QPushButton:
+def dialog_button(
+    icon: str | None, text: str, tooltip: str | None = None
+) -> QPushButton:
     """A button of a dialog's row of them, with its theme icon, if any."""
 
     button = QPushButton(QIcon.fromTheme(icon) if icon else QIcon(), text)
@@ -73,7 +77,9 @@ def dialog_button(icon: str | None, text: str, tooltip=None) -> QPushButton:
     return button
 
 
-def paint_empty_txt(view, painter, line_txt, hint_txt):
+def paint_empty_txt(
+    view: QAbstractItemView, painter: QPainter, line_txt: str, hint_txt: str
+) -> None:
     """What a list says with nothing in it: a line in the middle, and a hint
     under it."""
 

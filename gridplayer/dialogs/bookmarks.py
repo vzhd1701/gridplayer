@@ -8,9 +8,11 @@ bookmarks the video had.
 
 import html
 import math
+from collections.abc import Callable, Iterable, Sequence
 from time import monotonic
+from typing import TYPE_CHECKING, Any
 
-from PyQt6.QtCore import QEvent, QPoint, QSize, Qt, QTimer
+from PyQt6.QtCore import QEvent, QModelIndex, QPoint, QSize, Qt, QTimer, pyqtBoundSignal
 from PyQt6.QtGui import QColor, QCursor, QIcon, QKeySequence, QPalette
 from PyQt6.QtWidgets import (
     QApplication,
@@ -20,6 +22,7 @@ from PyQt6.QtWidgets import (
     QHeaderView,
     QLabel,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.dialogs.bookmarks_player_row import HoverTip, PlayerRow
@@ -40,7 +43,8 @@ from gridplayer.dialogs.list_common import (
     with_key_txt,
 )
 from gridplayer.models.bookmark import Bookmark
-from gridplayer.models.seek_mark import SeekMarkKind, chapter_at
+from gridplayer.models.seek_mark import SeekMark, SeekMarkKind, chapter_at
+from gridplayer.params.static import VideoEndAction
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.bookmarks import (
     bookmark_on,
@@ -61,6 +65,11 @@ from gridplayer.widgets.bookmark_colors import (
 from gridplayer.widgets.bookmark_markers import BOOKMARK_STRIP_HEIGHT
 from gridplayer.widgets.custom_menu import CustomMenu
 from gridplayer.widgets.video_overlay_base import mixed_color
+
+if TYPE_CHECKING:
+    from gridplayer.dialogs.bookmarks_table import Edge
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 # The bar is the overlay's, in a grey of the dialog's own: this much of the
 # text's colour in the window's.
@@ -85,12 +94,17 @@ DIALOG_SIZE = QSize(560, 470)
 DIALOG_MIN_SIZE = QSize(460, 360)
 
 
-def _video_title(block) -> str | None:
+def _video_title(block: "VideoBlock") -> str | None:
     return block.title or None
 
 
 class BookmarksDialog(QDialog):
-    def __init__(self, block, selected=(), parent=None):
+    def __init__(
+        self,
+        block: "VideoBlock",
+        selected: Iterable[int] = (),
+        parent: QWidget | None = None,
+    ) -> None:
         self._is_set_up = False
 
         super().__init__(parent)
@@ -107,7 +121,7 @@ class BookmarksDialog(QDialog):
         self._length = block.video_driver.length
 
         # what the list shows, to tell a change of the video's from none
-        self._shown = None
+        self._shown: tuple[Any, ...] | None = None
 
         # closed, by the viewer or with the video: an edit still on its way
         # from the list then has nothing to be made on
@@ -161,12 +175,12 @@ class BookmarksDialog(QDialog):
 
         self._is_set_up = True
 
-    def _ui_setup(self):
+    def _ui_setup(self) -> None:
         self._player = PlayerRow()
         self._hover_tip = HoverTip(self)
 
         # the bookmarks of the marker the tip is over, none over the bar
-        self._tip_marks = ()
+        self._tip_marks: tuple[SeekMark, ...] = ()
 
         self._model = BookmarksModel(self._block, self)
 
@@ -245,11 +259,11 @@ class BookmarksDialog(QDialog):
         root.addSpacing(4)
         root.addLayout(bottom)
 
-    def _ui_connect(self):
+    def _ui_connect(self) -> None:
         block = self._block
 
         # the video's, let go of once the dialog is done
-        self._block_connections = [
+        self._block_connections: list[tuple[pyqtBoundSignal, Callable[..., object]]] = [
             (block.time_change, self._show_position),
             (block.is_paused_change, self._show_paused),
             (block.is_stopped_change, self._show_stopped),
@@ -305,13 +319,13 @@ class BookmarksDialog(QDialog):
         self._buttons.accepted.connect(self.accept)
         self._buttons.rejected.connect(self.reject)
 
-    def reject(self):
+    def reject(self) -> None:
         if self._block.bookmarks != self._original:
             self._block.bookmarker.replace(self._original)
 
         super().reject()
 
-    def done(self, result):
+    def done(self, result: int) -> None:
         self._is_done = True
 
         for signal, slot in self._block_connections:
@@ -325,7 +339,7 @@ class BookmarksDialog(QDialog):
 
         super().done(result)
 
-    def changeEvent(self, event):
+    def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
 
         # (one may come while the dialog is still being put together)
@@ -344,7 +358,7 @@ class BookmarksDialog(QDialog):
 
         return self._length
 
-    def _show_position(self, position_ms, length_ms):
+    def _show_position(self, position_ms: int, length_ms: int) -> None:
         if length_ms > 0:
             self._length = length_ms
 
@@ -364,7 +378,7 @@ class BookmarksDialog(QDialog):
         if self._tip_marks and self._hover_tip.isVisible():
             self._show_hover_tip(self._marker_tip_txt())
 
-    def _tell(self, position_ms):
+    def _tell(self, position_ms: int) -> None:
         """Show a time the video told, and go on from it while it plays."""
 
         is_hair_ahead = 0 < self._glided_to - position_ms <= GLIDE_SLACK_MS
@@ -394,7 +408,7 @@ class BookmarksDialog(QDialog):
         # from there once it lands; the times told meanwhile are not that.
         return self._is_playing and not self._block.is_seek_on_its_way
 
-    def _glide(self):
+    def _glide(self) -> None:
         position_ms, told_at = self._told
 
         if self._is_gliding:
@@ -416,7 +430,7 @@ class BookmarksDialog(QDialog):
         self._glided_to = position_ms
         self._player.set_position(position_ms, self._length)
 
-    def _show_paused(self, is_paused):
+    def _show_paused(self, is_paused: bool) -> None:
         self._player.play_pause.is_off = not is_paused
 
         # Paused, exactly where it was told to be, for a bookmark to be added
@@ -427,12 +441,12 @@ class BookmarksDialog(QDialog):
         if not is_paused and self._is_held:
             self._show_hint()
 
-    def _show_stopped(self, is_stopped):
+    def _show_stopped(self, is_stopped: bool) -> None:
         # back at the start, where it plays from again
         if is_stopped:
             self._show_position(0, self._length)
 
-    def _show_loop(self, _position=None):
+    def _show_loop(self, _position: object = None) -> None:
         block = self._block
 
         # with no player the loop's end is nowhere to be read, and the marks
@@ -443,12 +457,12 @@ class BookmarksDialog(QDialog):
 
         self._refresh()
 
-    def _on_marks_change(self, _marks):
+    def _on_marks_change(self, _marks: object) -> None:
         self._player.set_marks(self._bar_marks())
 
         self._refresh()
 
-    def _bar_marks(self):
+    def _bar_marks(self) -> Sequence[SeekMark]:
         """What the bar marks: what the bar over the video does, or while the
         video has no player, its bookmarks still, where they were."""
 
@@ -459,14 +473,14 @@ class BookmarksDialog(QDialog):
 
         return block.bookmarker.marks(self._length)
 
-    def _play_pause(self):
+    def _play_pause(self) -> None:
         # Stopped, it is played from the start. Loading, or reconnecting,
         # there is nothing to play or pause yet, and a start now would race
         # the one on its way.
         if self._block.is_playable:
             self._block.play_pause()
 
-    def _update_look(self):
+    def _update_look(self) -> None:
         palette = self.palette()
 
         self._player.set_color(
@@ -486,14 +500,14 @@ class BookmarksDialog(QDialog):
 
     # The list
 
-    def _refresh(self):
+    def _refresh(self) -> None:
         """Show the video's bookmarks again, if they read otherwise now: new
         ones, or ones come into reach or gone out of it."""
 
         if self._shown != self._shown_now():
             self._reload()
 
-    def _shown_now(self):
+    def _shown_now(self) -> tuple[Any, ...]:
         block = self._block
         bookmarks = block.bookmarks
 
@@ -506,7 +520,7 @@ class BookmarksDialog(QDialog):
             block.loop_end,
         )
 
-    def _reload(self):
+    def _reload(self) -> None:
         picked_times = self._picked_times()
         current_time = self._current_time()
 
@@ -524,18 +538,18 @@ class BookmarksDialog(QDialog):
             times.index(current_time) if current_time in times else None,
         )
 
-    def _fit_time_column(self):
+    def _fit_time_column(self) -> None:
         length = self._video_length
         widest = self._list.fontMetrics().horizontalAdvance(ms_time_txt(length, length))
 
         # the play mark and the room either side of it and the time
         self._list.header().resizeSection(Column.TIME, HERE_ICON_PX + widest + 32)
 
-    def _update_edges(self):
+    def _update_edges(self) -> None:
         self._list.edges = self._edges()
         self._list.viewport().update()
 
-    def _edges(self):
+    def _edges(self) -> "Sequence[Edge]":
         """Where the loop starts and ends among the bookmarks, and the video
         ends, each above the first row past it."""
 
@@ -563,7 +577,7 @@ class BookmarksDialog(QDialog):
             QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text
         )
 
-        def time_txt(time_ms):
+        def time_txt(time_ms: int) -> str:
             return get_time_txt(time_ms // 1000, length // 1000)
 
         edges = []
@@ -637,7 +651,7 @@ class BookmarksDialog(QDialog):
 
         return None if row is None else self._block.bookmarks[row].time_ms
 
-    def _pick_rows(self, rows, current=None):
+    def _pick_rows(self, rows: Iterable[int], current: int | None = None) -> None:
         """Pick these rows out, the current one the given one or the first."""
 
         selection = self._list.selectionModel()
@@ -666,7 +680,9 @@ class BookmarksDialog(QDialog):
 
         self._on_pick()
 
-    def _pick_times(self, times, current_time=None):
+    def _pick_times(
+        self, times: Sequence[int], current_time: int | None = None
+    ) -> None:
         bookmark_times = [bookmark.time_ms for bookmark in self._block.bookmarks]
 
         rows = [bookmark_times.index(t) for t in times if t in bookmark_times]
@@ -678,12 +694,12 @@ class BookmarksDialog(QDialog):
 
         self._pick_rows(rows, current)
 
-    def _on_pick(self, *_):
+    def _on_pick(self, *_: object) -> None:
         self._player.markers.set_picked(self._picked_times())
 
         self._update_buttons()
 
-    def _update_buttons(self):
+    def _update_buttons(self) -> None:
         has_any = bool(self._block.bookmarks)
         is_playing = self._block.is_video_initialized
 
@@ -693,7 +709,7 @@ class BookmarksDialog(QDialog):
         self._copy_button.setEnabled(has_any)
         self._remove_all_button.setEnabled(has_any)
 
-    def _update_paste(self):
+    def _update_paste(self) -> None:
         self._paste_button.setEnabled(bool(self._pasted()))
 
     def _pasted(self) -> list[Bookmark]:
@@ -701,7 +717,7 @@ class BookmarksDialog(QDialog):
 
     # What is said under the list
 
-    def _show_hint(self):
+    def _show_hint(self) -> None:
         """Back to the count, from what was said."""
 
         self._status_timer.stop()
@@ -709,7 +725,7 @@ class BookmarksDialog(QDialog):
 
         self._show_count()
 
-    def _show_count(self):
+    def _show_count(self) -> None:
         # not over what is being said
         if self._status_timer.isActive() or self._is_held:
             return
@@ -723,7 +739,7 @@ class BookmarksDialog(QDialog):
         )
         set_secondary(self._hint)
 
-    def _say(self, text, is_lasting=False):
+    def _say(self, text: str, is_lasting: bool = False) -> None:
         self._hint.setText(text)
         set_secondary(self._hint, False)
 
@@ -734,7 +750,7 @@ class BookmarksDialog(QDialog):
         else:
             self._status_timer.start()
 
-    def hold_end(self, end_action):
+    def hold_end(self, end_action: VideoEndAction) -> None:
         """Say the video is held at its start in place of its end action;
         said until it plays again, being easily missed.
 
@@ -753,7 +769,9 @@ class BookmarksDialog(QDialog):
 
     # Tooltips over the bar
 
-    def _show_bar_tooltip(self, _top_edge, position, _bar_width):
+    def _show_bar_tooltip(
+        self, _top_edge: QPoint, position: float, _bar_width: int
+    ) -> None:
         # no times to go to with nothing playing
         if not self._block.is_video_initialized:
             return
@@ -770,7 +788,9 @@ class BookmarksDialog(QDialog):
         self._tip_marks = ()
         self._show_hover_tip("\n".join(lines))
 
-    def _show_marker_tooltip(self, _top_edge, marks, _bar_width):
+    def _show_marker_tooltip(
+        self, _top_edge: QPoint, marks: Iterable[SeekMark], _bar_width: int
+    ) -> None:
         self._tip_marks = tuple(
             mark for mark in marks if mark.kind == SeekMarkKind.BOOKMARK
         )
@@ -813,11 +833,11 @@ class BookmarksDialog(QDialog):
             math.ceil(tip.devicePixelRatioF()),
         )
 
-    def _hide_hover_tip(self):
+    def _hide_hover_tip(self) -> None:
         self._tip_marks = ()
         self._hover_tip.hide()
 
-    def _show_hover_tip(self, text):
+    def _show_hover_tip(self, text: str) -> None:
         """Under the bar, where the mouse is along it."""
 
         bar = self._player.bar
@@ -828,7 +848,7 @@ class BookmarksDialog(QDialog):
 
     # What the viewer does
 
-    def _on_marker_clicked(self, times):
+    def _on_marker_clicked(self, times: Sequence[int]) -> None:
         # each of those it stands for in turn, as over the video
         row = self._block.bookmarker.marker_to_go(times)
 
@@ -839,15 +859,15 @@ class BookmarksDialog(QDialog):
         self._pick_rows([row])
         self._jump()
 
-    def _on_marker_menu(self, global_pos, times):
+    def _on_marker_menu(self, global_pos: QPoint, times: Sequence[int]) -> None:
         self._pick_times(times)
         self._show_row_menu(global_pos)
 
-    def _on_double_click(self, index):
+    def _on_double_click(self, index: QModelIndex) -> None:
         if index.isValid():
             self._jump()
 
-    def _jump(self):
+    def _jump(self) -> None:
         row = self._current_row()
 
         if (
@@ -859,19 +879,19 @@ class BookmarksDialog(QDialog):
 
         self._block.manual_seek("bookmarker.seek", row)
 
-    def _edit_name(self):
+    def _edit_name(self) -> None:
         self._edit(Column.NAME)
 
-    def _edit_time(self):
+    def _edit_time(self) -> None:
         self._edit(Column.TIME)
 
-    def _edit(self, column):
+    def _edit(self, column: int) -> None:
         row = self._current_row()
 
         if row is not None:
             self._list.edit(self._model.index(row, column))
 
-    def _add(self):
+    def _add(self) -> None:
         block = self._block
 
         if not block.is_video_initialized:
@@ -891,7 +911,7 @@ class BookmarksDialog(QDialog):
         # named straight away, or left to go by its number with Enter or Esc
         self._edit_name()
 
-    def _remove(self):
+    def _remove(self) -> None:
         rows = self._picked_rows()
 
         if not rows:
@@ -909,10 +929,10 @@ class BookmarksDialog(QDialog):
         if remaining:
             self._pick_rows([min(rows[0], len(remaining) - 1)])
 
-    def _remove_all(self):
+    def _remove_all(self) -> None:
         self._apply([], [])
 
-    def _rename(self, row, name):
+    def _rename(self, row: int, name: str) -> None:
         bookmarks = self._block.bookmarks
 
         if row >= len(bookmarks):
@@ -929,7 +949,7 @@ class BookmarksDialog(QDialog):
 
         self._apply(renamed, [bookmark.time_ms])
 
-    def _retime(self, row, time_txt):
+    def _retime(self, row: int, time_txt: str) -> None:
         bookmarks = self._block.bookmarks
 
         if row >= len(bookmarks):
@@ -954,7 +974,7 @@ class BookmarksDialog(QDialog):
 
         self._move(row, time_ms)
 
-    def _move_here(self):
+    def _move_here(self) -> None:
         row = self._current_row()
 
         if row is None or not self._block.is_video_initialized:
@@ -962,7 +982,7 @@ class BookmarksDialog(QDialog):
 
         self._move(row, self._block.bookmarker.time_to_add)
 
-    def _move(self, row, time_ms):
+    def _move(self, row: int, time_ms: int) -> None:
         bookmarks = self._block.bookmarks
         bookmark = bookmarks[row]
 
@@ -986,7 +1006,7 @@ class BookmarksDialog(QDialog):
 
         self._apply(with_bookmark(others, moved), [time_ms])
 
-    def _color(self, color: str | None):
+    def _color(self, color: str | None) -> None:
         """Colour the picked bookmarks, None giving them back the bookmarks'
         own."""
 
@@ -1007,7 +1027,7 @@ class BookmarksDialog(QDialog):
             self._current_time(),
         )
 
-    def _pick_color(self):
+    def _pick_color(self) -> None:
         """Colour the picked bookmarks in one picked by hand, starting from
         the current one's."""
 
@@ -1021,7 +1041,7 @@ class BookmarksDialog(QDialog):
         if color is not None and not self._is_done:
             self._color(color)
 
-    def _copy(self, is_precise=False):
+    def _copy(self, is_precise: bool = False) -> None:
         """Copy the picked bookmarks."""
 
         bookmarks = self._block.bookmarks
@@ -1031,10 +1051,10 @@ class BookmarksDialog(QDialog):
             [bookmarks[row] for row in picked if row < len(bookmarks)], is_precise
         )
 
-    def _copy_all(self, is_precise=False):
+    def _copy_all(self, is_precise: bool = False) -> None:
         self._copy_bookmarks(self._block.bookmarks, is_precise)
 
-    def _copy_bookmarks(self, bookmarks, is_precise):
+    def _copy_bookmarks(self, bookmarks: Sequence[Bookmark], is_precise: bool) -> None:
         if not bookmarks:
             return
 
@@ -1048,7 +1068,7 @@ class BookmarksDialog(QDialog):
             )
         )
 
-    def _paste(self):
+    def _paste(self) -> None:
         pasted = self._pasted()
 
         # (the button is grayed out then, but not the key)
@@ -1078,7 +1098,12 @@ class BookmarksDialog(QDialog):
             )
         )
 
-    def _apply(self, bookmarks, picked_times, current_time=None):
+    def _apply(
+        self,
+        bookmarks: Iterable[Bookmark],
+        picked_times: Sequence[int],
+        current_time: int | None = None,
+    ) -> None:
         """Give the video these bookmarks, and pick out those at these times,
         the one at current_time the current one, or the first."""
 
@@ -1094,13 +1119,13 @@ class BookmarksDialog(QDialog):
         self._reload()
         self._pick_times(picked_times, current_time)
 
-    def _nearest_time(self, time_ms) -> int:
+    def _nearest_time(self, time_ms: int) -> int:
         return min(
             (bookmark.time_ms for bookmark in self._block.bookmarks),
             key=lambda bookmark_ms: abs(bookmark_ms - time_ms),
         )
 
-    def _show_row_menu(self, global_pos):
+    def _show_row_menu(self, global_pos: QPoint) -> None:
         row = self._current_row()
 
         if row is None:
@@ -1181,7 +1206,7 @@ class BookmarksDialog(QDialog):
         menu.exec(global_pos)
         menu.deleteLater()
 
-    def _show_list_menu(self, global_pos):
+    def _show_list_menu(self, global_pos: QPoint) -> None:
         """What can be done with the list as a whole, from under its rows."""
 
         has_any = bool(self._block.bookmarks)
@@ -1234,7 +1259,7 @@ class BookmarksDialog(QDialog):
         menu.deleteLater()
 
 
-def _joined_edges(edges):
+def _joined_edges(edges: "Iterable[Edge]") -> "list[Edge]":
     """One line to a row: two falling on the same one say both on it."""
 
     joined = {}
