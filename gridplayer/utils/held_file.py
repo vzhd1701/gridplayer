@@ -44,14 +44,17 @@ class HeldFile:
     def is_held(self) -> bool:
         return self._fd is not None
 
-    def try_hold(self) -> bool:
-        """Held now, unless another holds it."""
+    def try_hold(self, is_made: bool = True) -> bool:
+        """Held now, unless another holds it. A missing one is made, or with
+        is_made off, a FileNotFoundError."""
 
         if self._fd is not None:
             return True
 
+        flags = os.O_RDWR | (os.O_CREAT if is_made else 0)
+
         for _ in range(_TRIES):
-            fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
+            fd = os.open(self.path, flags, 0o644)
 
             try:
                 is_locked = _lock(fd)
@@ -117,8 +120,14 @@ def is_held_elsewhere(path: Path) -> bool:
     holds, left by a run that didn't end as it should, is taken away."""
 
     file = HeldFile(path)
-    if not file.try_hold():
-        return True
+
+    # only looked at: one gone since it was listed isn't made again, to be left
+    # there on a disk that takes no locks
+    try:
+        if not file.try_hold(is_made=False):
+            return True
+    except FileNotFoundError:
+        return False
 
     file.let_go(remove=True)
     return False

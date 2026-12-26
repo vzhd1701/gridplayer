@@ -6,7 +6,7 @@ import sys
 import pytest
 
 from gridplayer.utils import held_file
-from gridplayer.utils.held_file import HeldFile
+from gridplayer.utils.held_file import HeldFile, is_held_elsewhere
 
 # holds the file named, says so and waits to be killed, or ends at once
 # without letting go with "end"
@@ -159,6 +159,36 @@ def test_not_left_open_on_a_disk_that_takes_no_locks(path, monkeypatch):
     assert len(opened) == 1
     with pytest.raises(OSError, match=r"descriptor|handle"):
         os.fstat(opened[0])
+
+
+class TestLookingAtOne:
+    def test_held_by_another(self, path):
+        theirs = HeldFile(path)
+        theirs.try_hold()
+
+        assert is_held_elsewhere(path)
+        assert path.exists()
+
+        theirs.let_go()
+
+    def test_one_left_behind_is_taken_away(self, path):
+        path.touch()
+
+        assert not is_held_elsewhere(path)
+        assert not path.exists()
+
+    @pytest.mark.parametrize("takes_locks", [True, False])
+    def test_one_gone_is_not_made_again(self, path, monkeypatch, takes_locks):
+        """Its player closed since the folder was listed."""
+
+        def lock(_fd):
+            raise OSError(errno.ENOLCK, "No locks available")
+
+        if not takes_locks:
+            monkeypatch.setattr(held_file, "_lock", lock)
+
+        assert not is_held_elsewhere(path)
+        assert not path.exists()
 
 
 class TestAnotherProcess:
