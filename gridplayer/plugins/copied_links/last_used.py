@@ -34,6 +34,10 @@ class LastUsed:
         self._is_on = False
         self._file.let_go(remove=True)
 
+        # one that couldn't be held is still there
+        with contextlib.suppress(OSError):
+            self._file.path.unlink()
+
     def used(self) -> None:
         # it couldn't be held before
         if self._is_on and not self._file.is_held:
@@ -51,7 +55,14 @@ class LastUsed:
         except OSError:
             return True
 
-        return all(_date(path) <= own for path in others if _is_held(path))
+        return all(
+            _date(path) <= own
+            for path in others
+            # where files can't be held, each is taken for another player's: one
+            # left by a crash is older than this once it's used. Not where this
+            # couldn't make its own, to be older than
+            if _is_held(path, if_not_told=own > 0)
+        )
 
 
 def _date(path: Path) -> int:
@@ -64,10 +75,10 @@ def _date(path: Path) -> int:
         return 0
 
 
-def _is_held(path: Path) -> bool:
+def _is_held(path: Path, if_not_told: bool) -> bool:
     """Whether its player still runs, and takes what is copied."""
 
     try:
         return is_held_elsewhere(path)
     except OSError:
-        return False
+        return if_not_told

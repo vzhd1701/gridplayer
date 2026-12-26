@@ -53,7 +53,14 @@ class HeldFile:
         for _ in range(_TRIES):
             fd = os.open(self.path, os.O_RDWR | os.O_CREAT, 0o644)
 
-            if not _lock(fd):
+            try:
+                is_locked = _lock(fd)
+            # a disk that takes no locks, say
+            except OSError:
+                os.close(fd)
+                raise
+
+            if not is_locked:
                 os.close(fd)
                 return False
 

@@ -1,3 +1,5 @@
+import errno
+import os
 import subprocess
 import sys
 
@@ -135,6 +137,28 @@ def test_one_removed_as_it_was_held_is_made_again(path, monkeypatch):
     assert not HeldFile(path).try_hold()
 
     held.let_go()
+
+
+def test_not_left_open_on_a_disk_that_takes_no_locks(path, monkeypatch):
+    opened = []
+    real_open = os.open
+
+    def open_it(*args):
+        opened.append(real_open(*args))
+        return opened[-1]
+
+    def lock(_fd):
+        raise OSError(errno.ENOLCK, "No locks available")
+
+    monkeypatch.setattr(held_file.os, "open", open_it)
+    monkeypatch.setattr(held_file, "_lock", lock)
+
+    with pytest.raises(OSError, match="No locks"):
+        HeldFile(path).try_hold()
+
+    assert len(opened) == 1
+    with pytest.raises(OSError, match=r"descriptor|handle"):
+        os.fstat(opened[0])
 
 
 class TestAnotherProcess:

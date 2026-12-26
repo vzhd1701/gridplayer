@@ -1,6 +1,7 @@
 """The copied links plugin: what is taken for a link to a video, which of the
 players open takes it, and when it's opened."""
 
+import errno
 import os
 import sys
 import threading
@@ -26,6 +27,7 @@ from gridplayer.plugins.copied_links.links import (
 from gridplayer.plugins.copied_links.manager import CopiedLinksManager
 from gridplayer.plugins.copied_links.paths import is_on_network, path_in
 from gridplayer.settings import Settings, default_value
+from gridplayer.utils import held_file
 from gridplayer.utils.held_file import HeldFile
 from tests.conftest import AtOnce, app_of
 
@@ -184,6 +186,30 @@ class TestWhichPlayerTakesIt:
 
         assert player.is_this()
         player.stop()
+
+    def test_the_one_used_last_on_a_disk_that_takes_no_locks(
+        self, tmp_path, monkeypatch
+    ):
+        def lock(_fd):
+            raise OSError(errno.ENOLCK, "No locks available")
+
+        monkeypatch.setattr(held_file, "_lock", lock)
+        folder = tmp_path / "players"
+        first, second = LastUsed(folder), LastUsed(folder)
+        first.start()
+        second.start()
+        self._used_at(first, 100)
+        self._used_at(second, 200)
+        assert (first.is_this(), second.is_this()) == (False, True)
+
+        first.used()
+        assert (first.is_this(), second.is_this()) == (True, False)
+
+        first.stop()
+        assert second.is_this()
+
+        second.stop()
+        assert not list(folder.iterdir())
 
     @pytest.mark.parametrize("is_let_go_in_time", [True, False])
     def test_another_looked_at_its_file_as_it_was_made(
