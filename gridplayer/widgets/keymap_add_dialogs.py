@@ -31,6 +31,7 @@ from gridplayer.utils.keymap import (
     normalize_shortcut,
 )
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.widgets.keymap_fields import (
     KeySequenceCapture,
     MouseDragField,
@@ -190,7 +191,10 @@ class _AddShortcutDialogBase(QDialog):
         self._buttons.accepted.connect(self._on_accept)
         self._buttons.rejected.connect(self.reject)
 
-        self._ok_button = self._buttons.button(QDialogButtonBox.StandardButton.Ok)
+        self._ok_button = there(
+            self._buttons.button(QDialogButtonBox.StandardButton.Ok),
+            "The window has no OK button",
+        )
         self._ok_button.setEnabled(False)
         layout.addWidget(self._buttons)
 
@@ -460,13 +464,13 @@ class AddDragShortcutDialog(AddMouseShortcutDialog):
         return None if problem is None else _drag_problem_text(problem)
 
     def _note_for(self, seq: str) -> str | None:
-        hold_key = HOLD_KEYS.get(self._hold_key)
+        hold_key = self._hold_key or ""
         drag = MouseButtonSequence(seq)
 
         is_hold_key_drag = (
-            hold_key is not None
+            hold_key in HOLD_KEYS
             and drag.drag_button == Qt.MouseButton.LeftButton
-            and drag.modifiers == [self._hold_key.removeprefix("Hold ")]
+            and drag.modifiers == [hold_key.removeprefix("Hold ")]
         )
 
         if not is_hold_key_drag:

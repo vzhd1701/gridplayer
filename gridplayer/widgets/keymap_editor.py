@@ -372,8 +372,8 @@ class KeymapEditor(QWidget):
         new_seq: str,
         conflicts: list[tuple[str, str]],
     ) -> None:
-        new_seq = normalize_shortcut(new_seq) if new_seq else None
-        if not new_seq:
+        shortcut = normalize_shortcut(new_seq) if new_seq else None
+        if not shortcut:
             return
 
         # One shortcut → one action: always clear the chord from others first
@@ -384,13 +384,13 @@ class KeymapEditor(QWidget):
             other_shortcuts = [
                 s
                 for s in normalize_shortcuts(other_item.data(DATA_SHORTCUTS) or [])
-                if s != new_seq
+                if s != shortcut
             ]
             self.tree.set_action_shortcuts(other_id, other_shortcuts)
 
         new_list = normalize_shortcuts(existing)
-        if new_seq not in new_list:
-            new_list.append(new_seq)
+        if shortcut not in new_list:
+            new_list.append(shortcut)
 
         self.tree.set_action_shortcuts(action_id, new_list)
 

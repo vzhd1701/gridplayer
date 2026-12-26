@@ -35,6 +35,7 @@ ALWAYS_THERE = {
     "QAbstractScrollArea": ("horizontalScrollBar", "verticalScrollBar", "viewport"),
     "QTableView": ("horizontalHeader", "verticalHeader"),
     "QTreeView": ("header",),
+    "QStandardItemModel": ("invisibleRootItem",),
     "QComboBox": ("model", "view"),
     "QTextEdit": ("document",),
     "QPlainTextEdit": ("document",),

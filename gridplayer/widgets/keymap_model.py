@@ -211,7 +211,7 @@ def action_tooltip(
 
 
 def _gesture_note(action_id: str | None) -> str | None:
-    gesture = GESTURES.get(action_id)
+    gesture = GESTURES.get(action_id) if action_id else None
 
     if gesture is None:
         return None
@@ -340,6 +340,11 @@ def _add_subtree(
     _add_tree_items(sub_root, sub_items, sub_path, bindings)
 
 
+def _children(item: QStandardItem) -> list[QStandardItem]:
+    rows = (item.child(row) for row in range(item.rowCount()))
+    return [child for child in rows if child is not None]
+
+
 def refresh_modified_ancestors(model: QStandardItemModel) -> None:
     """Mark folders that contain modified actions; bold their labels."""
 
@@ -348,8 +353,7 @@ def refresh_modified_ancestors(model: QStandardItemModel) -> None:
             return bool(item.data(DATA_IS_MODIFIED))
 
         has_modified = False
-        for row in range(item.rowCount()):
-            child = item.child(row)
+        for child in _children(item):
             if walk(child):
                 has_modified = True
 
@@ -357,9 +361,8 @@ def refresh_modified_ancestors(model: QStandardItemModel) -> None:
         apply_modified_font(item, has_modified)
         return has_modified
 
-    root = model.invisibleRootItem()
-    for row in range(root.rowCount()):
-        walk(root.child(row))
+    for section in _children(model.invisibleRootItem()):
+        walk(section)
 
 
 def iter_action_items(model: QStandardItemModel) -> Iterator[QStandardItem]:
@@ -367,12 +370,11 @@ def iter_action_items(model: QStandardItemModel) -> Iterator[QStandardItem]:
         if item.data(DATA_IS_ACTION):
             yield item
             return
-        for row in range(item.rowCount()):
-            yield from walk(item.child(row))
+        for child in _children(item):
+            yield from walk(child)
 
-    root = model.invisibleRootItem()
-    for row in range(root.rowCount()):
-        yield from walk(root.child(row))
+    for section in _children(model.invisibleRootItem()):
+        yield from walk(section)
 
 
 def iter_bound_items(model: QStandardItemModel) -> Iterator[QStandardItem]:

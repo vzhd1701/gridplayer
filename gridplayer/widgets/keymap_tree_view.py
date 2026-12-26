@@ -4,8 +4,16 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterator
+from typing import cast
 
-from PyQt6.QtCore import QModelIndex, QPoint, QSortFilterProxyModel, Qt, pyqtSignal
+from PyQt6.QtCore import (
+    QAbstractItemModel,
+    QModelIndex,
+    QPoint,
+    QSortFilterProxyModel,
+    Qt,
+    pyqtSignal,
+)
 from PyQt6.QtGui import QMouseEvent, QPainter, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import (
     QAbstractItemView,
@@ -23,6 +31,7 @@ from PyQt6.QtWidgets import (
 from gridplayer.params.keymap import shares_keys
 from gridplayer.utils.keymap import normalize_shortcuts
 from gridplayer.utils.text_search import Query
+from gridplayer.utils.there import there
 from gridplayer.widgets.custom_menu import ICON_SIZE
 from gridplayer.widgets.keymap_model import (
     DATA_ACTION_ID,
@@ -171,7 +180,16 @@ class TreeItemDelegate(QStyledItemDelegate):
     ) -> HotkeysWidget:
         return HotkeysWidget(parent=parent)
 
-    def setEditorData(self, editor: HotkeysWidget, index: QModelIndex) -> None:
+    @property
+    def _view(self) -> QTreeView:
+        # what it is made with: it draws for that one only
+        return cast("QTreeView", self.parent())
+
+    def setEditorData(self, editor: QWidget | None, index: QModelIndex) -> None:
+        # the one it made, see createEditor
+        if not isinstance(editor, HotkeysWidget):
+            return
+
         shortcuts = index.data(DATA_SHORTCUTS) or []
         editor.set_keys(shortcuts)
         editor.set_modified(bool(index.data(DATA_IS_MODIFIED)))
@@ -180,7 +198,7 @@ class TreeItemDelegate(QStyledItemDelegate):
         self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex
     ) -> None:
         is_action = bool(index.data(DATA_IS_ACTION))
-        view = self.parent()
+        view = self._view
 
         if is_action and not view.isPersistentEditorOpen(index):
             view.openPersistentEditor(index)
@@ -251,8 +269,12 @@ class FilterProxyModel(QSortFilterProxyModel):
         self._modified_only = enabled
         self.invalidateFilter()
 
+    @property
+    def _source(self) -> QAbstractItemModel:
+        return there(self.sourceModel(), "The filter has no actions")
+
     def filterAcceptsRow(self, source_row: int, source_parent: QModelIndex) -> bool:
-        model = self.sourceModel()
+        model = self._source
         idx = model.index(source_row, 0, source_parent)
 
         if model.hasChildren(idx):
@@ -278,7 +300,7 @@ class FilterProxyModel(QSortFilterProxyModel):
         """How many actions this filter would show for the text."""
 
         matches = _matcher(text)
-        model = self.sourceModel()
+        model = self._source
 
         def count(parent: QModelIndex) -> int:
             found = 0
@@ -545,28 +567,28 @@ class KeymapTreeView(QTreeView):
 
     def save_expanded_state(self, index: QModelIndex | None = None) -> None:
         if index is None:
-            for row in range(self.model().rowCount()):
-                self.save_expanded_state(self.model().index(row, 0))
+            for row in range(self.proxy_model.rowCount()):
+                self.save_expanded_state(self.proxy_model.index(row, 0))
             return
 
         source = self.proxy_model.mapToSource(index)
         if self.isExpanded(index):
             self._source_model.setData(source, True, DATA_EXPANDED)
-            for row in range(self.model().rowCount(index)):
-                self.save_expanded_state(self.model().index(row, 0, index))
+            for row in range(self.proxy_model.rowCount(index)):
+                self.save_expanded_state(self.proxy_model.index(row, 0, index))
 
     def restore_expanded_state(self, index: QModelIndex | None = None) -> None:
         if index is None:
-            for row in range(self.model().rowCount()):
-                self.restore_expanded_state(self.model().index(row, 0))
+            for row in range(self.proxy_model.rowCount()):
+                self.restore_expanded_state(self.proxy_model.index(row, 0))
             return
 
         source = self.proxy_model.mapToSource(index)
         if self._source_model.data(source, DATA_EXPANDED):
             self._source_model.setData(source, None, DATA_EXPANDED)
             self.expand(index)
-            for row in range(self.model().rowCount(index)):
-                self.restore_expanded_state(self.model().index(row, 0, index))
+            for row in range(self.proxy_model.rowCount(index)):
+                self.restore_expanded_state(self.proxy_model.index(row, 0, index))
 
     # -- events / menus -----------------------------------------------------
 
@@ -579,7 +601,7 @@ class KeymapTreeView(QTreeView):
                 return
             # Folders: toggle expand/collapse (ExpandsOnDoubleClick is off so
             # action rows can open the context menu instead)
-            if index.isValid() and self.model().hasChildren(index):
+            if index.isValid() and self.proxy_model.hasChildren(index):
                 self.setExpanded(index, not self.isExpanded(index))
                 event.accept()
                 return
@@ -613,7 +635,7 @@ class KeymapTreeView(QTreeView):
     ) -> Iterator[QModelIndex]:
         if parent is None:
             parent = QModelIndex()
-        model = self.model()
+        model = self.proxy_model
         for row in range(model.rowCount(parent)):
             idx = model.index(row, 0, parent)
             yield idx
