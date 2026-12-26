@@ -1,4 +1,5 @@
 from PyQt6.QtCore import QEvent, QObject, QSize, Qt
+from PyQt6.QtGui import QWheelEvent
 from PyQt6.QtWidgets import (
     QAbstractScrollArea,
     QAbstractSlider,
@@ -69,7 +70,7 @@ class PageScrollArea(QScrollArea):
     scroll area the field is on, and on to the one that is on, where that
     one is at its end."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
@@ -77,12 +78,12 @@ class PageScrollArea(QScrollArea):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setContentsMargins(0, 1, 1, 1)
 
-    def setWidget(self, widget):
+    def setWidget(self, widget: QWidget) -> None:
         super().setWidget(widget)
 
         self._watch(widget)
 
-    def _watch(self, widget: QWidget):
+    def _watch(self, widget: QWidget) -> None:
         """It and what is in it, one put in with its own parts; not a window
         of its own made from the page (a field's file dialog, a list's
         popup), nor what is in that."""
@@ -97,7 +98,7 @@ class PageScrollArea(QScrollArea):
                 self._watch(child)
 
     @staticmethod
-    def _keep_wheel_focus(widget: QWidget):
+    def _keep_wheel_focus(widget: QWidget) -> None:
         """A field given the focus by the wheel would take it from then."""
 
         if (
@@ -106,7 +107,7 @@ class PageScrollArea(QScrollArea):
         ):
             widget.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
-    def eventFilter(self, obj, event):
+    def eventFilter(self, obj: QObject | None, event: QEvent) -> bool:
         kind = event.type()
         if kind not in _WATCHED_EVENTS:
             # most of what comes: a paint, a move of the pointer
@@ -125,7 +126,7 @@ class PageScrollArea(QScrollArea):
         return super().eventFilter(obj, event)
 
     @staticmethod
-    def _scroll_past(field: QWidget, event):
+    def _scroll_past(field: QWidget, event: QWheelEvent) -> None:
         area = _scroll_area_of(field)
         while area is not None:
             event.ignore()
@@ -134,7 +135,7 @@ class PageScrollArea(QScrollArea):
                 return
             area = _scroll_area_of(area)
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         inner = self.widget()
         extra = _scrollbar_extent(self.verticalScrollBar())
         if inner is None:
@@ -142,7 +143,7 @@ class PageScrollArea(QScrollArea):
         hint = inner.sizeHint()
         return QSize(hint.width() + extra, hint.height())
 
-    def minimumSizeHint(self):
+    def minimumSizeHint(self) -> QSize:
         inner = self.widget()
         extra = _scrollbar_extent(self.verticalScrollBar())
         min_h = super().minimumSizeHint().height()

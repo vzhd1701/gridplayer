@@ -1,8 +1,10 @@
 """The widgets a setting is edited with, one kind of field each."""
 
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject, pyqtBoundSignal, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QComboBox,
@@ -16,6 +18,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from gridplayer.models.keymap_overrides import KeymapOverrides
+from gridplayer.models.resolver_patterns import ResolverPatterns
 from gridplayer.params.languages import LANGUAGES, get_system_language
 from gridplayer.params.settings_fields.kinds import (
     CheckboxField,
@@ -34,6 +38,7 @@ from gridplayer.params.settings_fields.kinds import (
     TextListField,
     VideoDriverField,
 )
+from gridplayer.params.static import VideoCrop, VideoDriver
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.media_libs import MPV_DRIVERS
 from gridplayer.utils.qt import translate
@@ -74,7 +79,7 @@ COMBO_MIN_WIDTH = 200
 SPIN_MIN_WIDTH = 100
 
 
-def _fill_combo(combo: QComboBox, values: dict) -> None:
+def _fill_combo(combo: QComboBox | SegmentedChoice, values: Mapping[Any, str]) -> None:
     combo.clear()
     for value, name in values.items():
         combo.addItem(name, value)
@@ -107,9 +112,11 @@ class Editor:
     # An unedited fallback or rounding does not replace the stored value.
     preserve_original = True
 
-    def __init__(self, spec: SettingField):
+    def __init__(self, spec: SettingField) -> None:
         self.spec = spec
-        self.tooltip = spec.tooltip() if callable(spec.tooltip) else spec.tooltip
+        self.tooltip: str | None = (
+            spec.tooltip() if callable(spec.tooltip) else spec.tooltip
+        )
         self.widget = self._make_widget()
         self.widget.setObjectName(spec.settings_key)
         # what greys out along with the field
@@ -120,7 +127,7 @@ class Editor:
     def _make_widget(self) -> QWidget:
         raise NotImplementedError
 
-    def _make_label(self) -> QWidget | None:
+    def _make_label(self) -> QLabel | None:
         if not self.spec.label:
             return None
         return QLabel(self.spec.label)
@@ -151,13 +158,13 @@ class Editor:
         that can be hidden."""
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         raise NotImplementedError
 
-    def set_value(self, value) -> None:
+    def set_value(self, value: Any) -> None:
         raise NotImplementedError
 
-    def value(self):
+    def value(self) -> Any:
         raise NotImplementedError
 
     def means_default(self) -> bool:
@@ -176,7 +183,7 @@ class Editor:
         for widget in self._all_widgets():
             widget.setToolTip(text)
 
-    def text_of(self, shown) -> str | None:
+    def text_of(self, shown: Any) -> str | None:
         """A value in words, as the field shows it; None for a field that
         doesn't show it in words (a colour, a crop)."""
 
@@ -204,25 +211,27 @@ class Editor:
 
 
 class _CheckboxEditor(Editor):
-    def _make_widget(self):
+    widget: Switch
+
+    def _make_widget(self) -> Switch:
         switch = Switch()
         switch.setAccessibleName(self.spec.label)
         return switch
 
-    def _make_label(self):
+    def _make_label(self) -> QLabel | None:
         return ToggleLabel(self.spec.label, self.widget)
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         return self.widget.stateChanged
 
-    def set_value(self, value):
+    def set_value(self, value: bool) -> None:
         self.widget.setChecked(bool(value))
 
-    def value(self):
+    def value(self) -> bool:
         return self.widget.isChecked()
 
-    def text_of(self, shown):
+    def text_of(self, shown: Any) -> str | None:
         if shown:
             return translate("SettingsDialog", "On")
         return translate("SettingsDialog", "Off")
@@ -230,8 +239,9 @@ class _CheckboxEditor(Editor):
 
 class _ComboEditor(Editor):
     spec: ComboField
+    widget: QComboBox | SegmentedChoice
 
-    def _make_widget(self):
+    def _make_widget(self) -> QComboBox | SegmentedChoice:
         choices = self.spec.choices()
 
         if self.spec.buttons:
@@ -250,24 +260,24 @@ class _ComboEditor(Editor):
         return widget
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         return self.widget.currentIndexChanged
 
-    def set_value(self, value):
+    def set_value(self, value: Any) -> None:
         self.widget.setCurrentIndex(combo_index(self.widget, value))
 
-    def value(self):
+    def value(self) -> Any:
         return self.widget.currentData()
 
-    def text_of(self, shown):
+    def text_of(self, shown: Any) -> str | None:
         at = self.widget.findData(shown)
         return self.widget.itemText(at) if at >= 0 else None
 
-    def options(self):
+    def options(self) -> list[str]:
         return [self.widget.itemText(at) for at in range(self.widget.count())]
 
     @property
-    def drop_down(self):
+    def drop_down(self) -> QWidget | None:
         # buttons show them all
         return None if self.spec.buttons else self.widget
 
@@ -283,7 +293,7 @@ class _VideoDriverEditor(_ComboEditor):
 
     spec: VideoDriverField
 
-    def __init__(self, spec):
+    def __init__(self, spec: VideoDriverField) -> None:
         self._wants_single = False
         self._signals = _Changed()
         self._processes_line: QWidget | None = None
@@ -300,17 +310,17 @@ class _VideoDriverEditor(_ComboEditor):
         self.processes.currentIndexChanged.connect(self._on_processes_changed)
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         return self._signals.changed
 
-    def lines_below(self):
+    def lines_below(self) -> list[tuple[QLabel, QWidget]]:
         return [(self.processes_label, self.processes)]
 
-    def lines_made(self, lines):
+    def lines_made(self, lines: list[QWidget]) -> None:
         (self._processes_line,) = lines
         self._show_processes()
 
-    def set_value(self, value):
+    def set_value(self, value: VideoDriver) -> None:
         decoder, is_single = driver_parts(value)
 
         self.widget.blockSignals(True)
@@ -322,32 +332,32 @@ class _VideoDriverEditor(_ComboEditor):
 
         self._show_processes()
 
-    def value(self):
+    def value(self) -> VideoDriver:
         return driver_of_parts(self.widget.currentData(), self.processes.currentData())
 
-    def set_enabled(self, enabled):
+    def set_enabled(self, enabled: bool) -> None:
         super().set_enabled(enabled)
 
         self._show_processes()
 
-    def text_of(self, shown):
+    def text_of(self, shown: Any) -> str | None:
         return super().text_of(driver_parts(shown)[0])
 
-    def options(self):
+    def options(self) -> list[str]:
         return [
             *super().options(),
             *(self.processes.itemText(at) for at in range(self.processes.count())),
         ]
 
-    def _on_decoder_changed(self):
+    def _on_decoder_changed(self) -> None:
         self._show_processes()
         self._signals.changed.emit()
 
-    def _on_processes_changed(self):
+    def _on_processes_changed(self) -> None:
         self._wants_single = self.processes.currentData()
         self._signals.changed.emit()
 
-    def _show_processes(self):
+    def _show_processes(self) -> None:
         is_only_single = is_single_process_only(self.widget.currentData())
         is_single = is_only_single or self._wants_single
 
@@ -368,26 +378,27 @@ class _VideoDriverEditor(_ComboEditor):
 
 class _FlagsEditor(Editor):
     spec: FlagsField
+    widget: ToggleChips
 
     stacked = True
     grows = True
 
-    def _make_widget(self):
+    def _make_widget(self) -> ToggleChips:
         widget = ToggleChips()
         widget.set_choices(self.spec.choices())
         return widget
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         return self.widget.changed
 
-    def set_value(self, value):
+    def set_value(self, value: Any) -> None:
         self.widget.set_picked(frozenset(value))
 
-    def value(self):
+    def value(self) -> Any:
         return self.spec.value_type(self.widget.picked())
 
-    def text_of(self, shown):
+    def text_of(self, shown: Any) -> str | None:
         # all, none, all but those off while most are on, else those on
         choices = self.spec.choices()
         on = [text for value, text in choices.items() if value in shown]
@@ -402,17 +413,18 @@ class _FlagsEditor(Editor):
             return translate("SettingsDialog", "All but {}").format(", ".join(off))
         return ", ".join(on)
 
-    def options(self):
+    def options(self) -> list[str]:
         return list(self.spec.choices().values())
 
 
 class _TextEditor(Editor):
     spec: TextField
+    widget: QLineEdit
 
     grows = True
     stacked = True
 
-    def _make_widget(self):
+    def _make_widget(self) -> QLineEdit:
         widget = QLineEdit()
         widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         widget.setMinimumWidth(TEXT_MIN_WIDTH)
@@ -421,23 +433,23 @@ class _TextEditor(Editor):
         return widget
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         return self.widget.textChanged
 
-    def set_value(self, value):
+    def set_value(self, value: str | None) -> None:
         self.widget.setText(str(value or ""))
 
-    def value(self):
+    def value(self) -> str:
         return self.widget.text()
 
-    def text_of(self, shown):
+    def text_of(self, shown: Any) -> str | None:
         return shown if isinstance(shown, str) and shown else None
 
-    def means_default(self):
+    def means_default(self) -> bool:
         # a file name has to come from somewhere, and the like
         return self.spec.blank_is_default and not self.widget.text().strip()
 
-    def set_enabled(self, enabled):
+    def set_enabled(self, enabled: bool) -> None:
         super().set_enabled(enabled)
 
         if self.spec.placeholder:
@@ -449,7 +461,7 @@ class _TextEditor(Editor):
 class _PathEditor(_TextEditor):
     spec: PathField
 
-    def __init__(self, spec):
+    def __init__(self, spec: PathField) -> None:
         super().__init__(spec)
 
         self.browse = icon_button(
@@ -457,10 +469,10 @@ class _PathEditor(_TextEditor):
         )
         self.browse.clicked.connect(self._browse)
 
-    def parts(self):
+    def parts(self) -> list[QWidget]:
         return [self.widget, self.browse]
 
-    def _browse(self):
+    def _browse(self) -> None:
         typed = self.widget.text()
 
         if self.spec.start_dir is not None:
@@ -485,34 +497,35 @@ class _TextListEditor(Editor):
     grows = True
     stacked = True
 
-    def _make_widget(self):
+    def _make_widget(self) -> TextList:
         return TextList(self.spec.clean, self.spec.is_right, self.spec.wrong)
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         return self.widget.changed
 
-    def set_value(self, value):
+    def set_value(self, value: str | None) -> None:
         self.widget.set_value(str(value or ""))
 
-    def value(self):
+    def value(self) -> str:
         return self.widget.value()
 
 
 class _SpinEditor(Editor):
     spec: SpinField | FloatSpinField
+    widget: QSpinBox | QDoubleSpinBox
 
     _spin_box = QSpinBox
     _number = int
 
-    def __init__(self, spec):
+    def __init__(self, spec: SpinField | FloatSpinField) -> None:
         super().__init__(spec)
 
         self.suffix = QLabel(spec.suffix) if spec.suffix else None
         if self.suffix is not None:
             set_secondary(self.suffix)
 
-    def _make_widget(self):
+    def _make_widget(self) -> QSpinBox | QDoubleSpinBox:
         widget = self._spin_box()
         widget.setMinimumWidth(SPIN_MIN_WIDTH)
         widget.setRange(self.spec.minimum, self.spec.maximum)
@@ -521,29 +534,29 @@ class _SpinEditor(Editor):
             widget.setSpecialValueText(self.spec.special_text)
         return widget
 
-    def parts(self):
+    def parts(self) -> list[QWidget]:
         return [self.widget, self.suffix] if self.suffix else [self.widget]
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         return self.widget.valueChanged
 
-    def set_value(self, value):
+    def set_value(self, value: float) -> None:
         self.widget.setValue(self._scaled(value))
 
-    def value(self):
+    def value(self) -> float:
         if self.spec.scale == 1:
             return self.widget.value()
         return self.widget.value() / self.spec.scale
 
-    def text_of(self, shown):
+    def text_of(self, shown: Any) -> str | None:
         shown = self._scaled(shown)
         if self.spec.special_text is not None and shown == self.spec.minimum:
             return self.spec.special_text
         number = self.widget.textFromValue(shown)
         return number if self.spec.suffix is None else f"{number} {self.spec.suffix}"
 
-    def _scaled(self, value):
+    def _scaled(self, value: float) -> float:
         """A stored value as the box shows it."""
 
         return self._number(round(value * self.spec.scale, 6))
@@ -554,72 +567,77 @@ class _FloatSpinEditor(_SpinEditor):
     _spin_box = QDoubleSpinBox
     _number = float
 
-    def _make_widget(self):
+    def _make_widget(self) -> QDoubleSpinBox:
         widget = super()._make_widget()
         widget.setDecimals(self.spec.decimals)
         return widget
 
 
 class _CropEditor(Editor):
-    def _make_widget(self):
+    widget: QCompactCropPicker
+
+    def _make_widget(self) -> QCompactCropPicker:
         return QCompactCropPicker()
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         return self.widget.value_changed
 
-    def set_value(self, value):
+    def set_value(self, value: VideoCrop) -> None:
         self.widget.value = value
 
-    def value(self):
+    def value(self) -> VideoCrop:
         return self.widget.value
 
 
 class _ColorEditor(Editor):
-    def _make_widget(self):
+    widget: QCompactColorPicker
+
+    def _make_widget(self) -> QCompactColorPicker:
         return QCompactColorPicker()
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         return self.widget.color_changed
 
-    def set_value(self, value):
+    def set_value(self, value: str) -> None:
         self.widget.color = QColor(str(value)).getRgb()[:3]
 
-    def value(self):
+    def value(self) -> str:
         return self.widget.color.name(QColor.NameFormat.HexRgb)
 
 
 class _LanguageEditor(Editor):
+    widget: LanguageList
     fills = True
     # Retired languages follow the current system default on save.
     preserve_original = False
 
-    _box = None
+    _box: RoundedBox | None = None
 
-    def _make_widget(self):
+    def _make_widget(self) -> LanguageList:
         widget = LanguageList()
         for language in LANGUAGES:
             widget.add_language_row(language)
         return widget
 
-    def parts(self):
+    def parts(self) -> list[QWidget]:
         # made once: the list goes with the box it was put in
         if self._box is None:
             self._box = RoundedBox(self.widget)
         return [self._box]
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         return self.widget.currentItemChanged
 
-    def set_value(self, value):
+    def set_value(self, value: str) -> None:
         self.widget.setValue(self.normalize(value))
 
-    def value(self):
+    def value(self) -> str:
         return self.widget.value()
 
-    def normalize(self, value):
+    def normalize(self, value: str) -> str:
         # one dropped in a later version, as a combo shows its first choice
         if any(language.code == value for language in LANGUAGES):
             return value
@@ -631,40 +649,41 @@ class _KeymapEditor(Editor):
 
     widget: KeymapEditor
 
-    def _make_widget(self):
+    def _make_widget(self) -> KeymapEditor:
         return KeymapEditor()
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         return self.widget.bindings_changed
 
-    def set_value(self, value):
+    def set_value(self, value: KeymapOverrides) -> None:
         self.widget.set_overrides(value)
 
-    def value(self):
+    def value(self) -> KeymapOverrides:
         return self.widget.get_sparse_bindings()
 
-    def count_found(self, text):
+    def count_found(self, text: str) -> int | None:
         return self.widget.count_matching(text)
 
-    def show_found(self, text):
+    def show_found(self, text: str | None) -> None:
         self.widget.search(text)
 
 
 class _ResolverPatternsEditor(Editor):
+    widget: ResolverPatternsList
     fills = True
 
-    def _make_widget(self):
+    def _make_widget(self) -> ResolverPatternsList:
         return ResolverPatternsList()
 
     @property
-    def changed(self):
+    def changed(self) -> pyqtBoundSignal:
         return self.widget.changed
 
-    def set_value(self, value):
+    def set_value(self, value: ResolverPatterns) -> None:
         self.widget.set_rows(value)
 
-    def value(self):
+    def value(self) -> ResolverPatterns:
         return self.widget.rows_data()
 
 

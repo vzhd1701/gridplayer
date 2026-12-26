@@ -1,10 +1,12 @@
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
+from typing import Any
 
 from PyQt6.QtCore import (
     QAbstractAnimation,
     QEasingCurve,
     QEvent,
+    QObject,
     QPoint,
     QRectF,
     QSize,
@@ -12,7 +14,7 @@ from PyQt6.QtCore import (
     QVariantAnimation,
     pyqtSignal,
 )
-from PyQt6.QtGui import QIcon, QPainter
+from PyQt6.QtGui import QIcon, QPainter, QPaintEvent, QShowEvent
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QApplication,
@@ -92,7 +94,7 @@ SEARCHED_OPTIONS_MAX = 20
 _NOT_LOOKED_UP = object()
 
 
-def _scroll_by(bar: QScrollBar, step: int):
+def _scroll_by(bar: QScrollBar, step: int) -> None:
     """Down a little, smoothly, for the eye to follow where it went."""
 
     animation = QVariantAnimation(bar)
@@ -117,20 +119,20 @@ class _Shown(QWidget):
     """Shown while anything it watches is, so that a card or a section with
     nothing left in it does not stay behind as an empty box."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self._watched: list[QWidget] = []
 
-    def watch(self, widget: QWidget):
+    def watch(self, widget: QWidget) -> None:
         self._watched.append(widget)
         widget.installEventFilter(self)
 
-    def eventFilter(self, obj, event):
+    def eventFilter(self, obj: QObject | None, event: QEvent) -> bool:
         if event.type() in {QEvent.Type.ShowToParent, QEvent.Type.HideToParent}:
             self.follow()
         return super().eventFilter(obj, event)
 
-    def follow(self):
+    def follow(self) -> None:
         # only once it is in the page: shown with no parent, it is a window,
         # and flashes up on the desktop; it follows when it is put in one
         if self.parentWidget() is None:
@@ -144,7 +146,7 @@ class _FormRow(QWidget):
     """A setting, or a few on one line: the label on the left, what edits it
     on the right, and a bar on the left edge while it is changed."""
 
-    def __init__(self, *, joined: bool):
+    def __init__(self, *, joined: bool) -> None:
         super().__init__()
 
         # a sub-option, read as one block with the row above it
@@ -178,29 +180,29 @@ class _FormRow(QWidget):
         # over the layout's and let a row of two lines be squeezed into one
         self._height = SUB_ROW_HEIGHT if joined else ROW_HEIGHT
 
-    def _set_margins(self, margins):
+    def _set_margins(self, margins: tuple[int, int, int, int]) -> None:
         left, top, right, bottom = margins
         if self.icon is not None:
             left += ROW_ICON_PX + ROW_ICON_GAP
         self.layout().setContentsMargins(left, 0 if self.joined else top, right, bottom)
 
-    def put_above(self, label: QWidget):
+    def put_above(self, label: QWidget) -> None:
         """The label on a line of its own, over the fields."""
 
         self.layout().insertWidget(0, label)
         self._set_margins(STACKED_MARGINS)
 
-    def set_icon(self, name: str):
+    def set_icon(self, name: str) -> None:
         self.icon = QIcon.fromTheme(name)
         self._set_margins(ICON_ROW_MARGINS)
 
-    def _grey_line(self, text="") -> QLabel:
+    def _grey_line(self, text: str = "") -> QLabel:
         line = QLabel(text)
         set_secondary(line)
         self.layout().addWidget(line)
         return line
 
-    def set_hint(self, text: str | None):
+    def set_hint(self, text: str | None) -> None:
         """A grey line under the row for a search, or none."""
 
         if text is None:
@@ -214,13 +216,13 @@ class _FormRow(QWidget):
         self.hint.setText(text)
         self.hint.show()
 
-    def add_note(self, text: str):
+    def add_note(self, text: str) -> None:
         """A grey line under the row for good."""
 
         self.note = self._grey_line(text)
         self.note.setWordWrap(True)
 
-    def add_byline(self, label: QWidget | None, html: str):
+    def add_byline(self, label: QWidget | None, html: str) -> None:
         """Grey words right after the label."""
 
         byline = QLabel()
@@ -231,7 +233,7 @@ class _FormRow(QWidget):
 
         self.put_after_label(label, byline)
 
-    def put_after_label(self, label: QWidget | None, widget: QWidget):
+    def put_after_label(self, label: QWidget | None, widget: QWidget) -> None:
         lay: QBoxLayout = self.line
 
         if label is None:
@@ -275,20 +277,20 @@ class _FormRow(QWidget):
 
         return says
 
-    def make_bare(self):
+    def make_bare(self) -> None:
         """Out of the card: a list or a table has edges of its own."""
 
         self.layout().setContentsMargins(0, 0, 0, 0)
         self._height = 0
         self.updateGeometry()
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         return super().sizeHint().expandedTo(QSize(0, self._height))
 
-    def minimumSizeHint(self):
+    def minimumSizeHint(self) -> QSize:
         return super().minimumSizeHint().expandedTo(QSize(0, self._height))
 
-    def set_marked(self, is_marked: bool):
+    def set_marked(self, is_marked: bool) -> None:
         # a list or a table says itself what is changed in it, and the bar
         # down the whole of its side would be a black stripe
         if self.fills:
@@ -306,7 +308,7 @@ class _FormRow(QWidget):
         content = self.layout().contentsRect()
         return QRectF(-MARK_WIDTH, content.top(), 2 * MARK_WIDTH, content.height())
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         if self.icon is None and not self.is_marked:
             return
 
@@ -330,7 +332,7 @@ class _Card(FittedFields, _Shown):
     """The rows of a section on the base colour, with a line between them
     and none above a sub-option."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         self._rows: list[_FormRow] = []
@@ -339,13 +341,13 @@ class _Card(FittedFields, _Shown):
         lay.setContentsMargins(1, 1, 1, 1)
         lay.setSpacing(0)
 
-    def add(self, row: _FormRow):
+    def add(self, row: _FormRow) -> None:
         self._rows.append(row)
         self.layout().addWidget(row)
         self.watch(row)
         fit_fields(self)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = paint_card(self)
 
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
@@ -360,7 +362,7 @@ class _Card(FittedFields, _Shown):
 class _Section(_Shown):
     """A heading, if it has one, and the cards, notes and lists under it."""
 
-    def __init__(self, title: str | None):
+    def __init__(self, title: str | None) -> None:
         super().__init__()
 
         self.title = title
@@ -379,7 +381,7 @@ class _Section(_Shown):
             bold(self.header)
             lay.addWidget(self.header)
 
-    def add(self, widget: QWidget, *, fills: bool = False):
+    def add(self, widget: QWidget, *, fills: bool = False) -> None:
         self.layout().addWidget(widget, 1 if fills else 0)
         self.fills = self.fills or fills
         self.watch(widget)
@@ -463,12 +465,12 @@ class SettingsForm(QWidget):
 
     def __init__(
         self,
-        items,
+        items: Iterable[object],
         *,
-        reset_to: Callable | None = None,
+        reset_to: Callable[[str], Any] | None = None,
         mode: SettingsMode = SettingsMode.OVERRIDES,
         slots: Mapping[str, Callable[[], QWidget]] | None = None,
-    ):
+    ) -> None:
         super().__init__()
 
         self._reset_to = reset_to
@@ -487,7 +489,7 @@ class SettingsForm(QWidget):
         # the fields another one can force, and the own value of those it
         # does now
         self._forceable: list[str] = []
-        self._forced: dict[str, object] = {}
+        self._forced: dict[str, Any] = {}
         self._drafts: dict[str, FieldDraft] = {}
         # as of the last sync: what can be changed, and what is changed
         self._enabled: dict[str, bool] = {}
@@ -529,7 +531,7 @@ class SettingsForm(QWidget):
         # what is modified waits for the values
         self._sync(keys=())
 
-    def showEvent(self, event):
+    def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
 
         # rows come back as the page is shown, before it is first painted:
@@ -538,7 +540,7 @@ class SettingsForm(QWidget):
 
     # building
 
-    def _add_items(self, items, joined):
+    def _add_items(self, items: Iterable[object], joined: bool) -> None:
         for item in items:
             if isinstance(item, Section):
                 self._close_section()
@@ -562,7 +564,7 @@ class SettingsForm(QWidget):
             else:
                 self._place(self._add_row((item,), joined))
 
-    def _close_section(self):
+    def _close_section(self) -> None:
         if self._section is None:
             return
 
@@ -580,7 +582,7 @@ class SettingsForm(QWidget):
             self._section = _Section(None)
         return self._section
 
-    def _place(self, row: _FormRow):
+    def _place(self, row: _FormRow) -> None:
         section = self._in_section()
 
         if row.fills:
@@ -597,7 +599,7 @@ class SettingsForm(QWidget):
             self._card.follow()
 
     @staticmethod
-    def _note(note: Note):
+    def _note(note: Note) -> QLabel:
         label = QLabel(note.text)
         label.setWordWrap(True)
         label.setOpenExternalLinks(True)
@@ -605,7 +607,7 @@ class SettingsForm(QWidget):
         set_secondary(label)
         return label
 
-    def _add_row(self, entries, joined) -> _FormRow:
+    def _add_row(self, entries: Iterable[object], joined: bool) -> _FormRow:
         row = _FormRow(joined=joined)
         lay = row.line
 
@@ -680,7 +682,13 @@ class SettingsForm(QWidget):
 
         return row
 
-    def _add_editor(self, entry, row, is_first, before=()) -> Editor:
+    def _add_editor(
+        self,
+        entry: object,
+        row: _FormRow,
+        is_first: bool,
+        before: Iterable[QWidget] = (),
+    ) -> Editor:
         spec = entry if isinstance(entry, SettingField) else FIELDS[entry]
         key = spec.settings_key
 
@@ -742,7 +750,7 @@ class SettingsForm(QWidget):
         return editor
 
     @staticmethod
-    def _note_searched(searched: _Searched, editor: Editor):
+    def _note_searched(searched: _Searched, editor: Editor) -> None:
         if editor.spec.label:
             searched.names.append(editor.spec.label)
         if editor.spec.byline:
@@ -764,11 +772,11 @@ class SettingsForm(QWidget):
                 searched.options.extend(options)
 
     @staticmethod
-    def _add_reset(lay, reset):
+    def _add_reset(lay: QBoxLayout, reset: QToolButton | None) -> None:
         if reset is not None:
             lay.addWidget(reset, alignment=Qt.AlignmentFlag.AlignVCenter)
 
-    def _reset_button(self, key):
+    def _reset_button(self, key: str) -> QToolButton:
         reset = self._make_reset()
         reset.clicked.connect(lambda _=False, key=key: self.reset(key))
 
@@ -776,7 +784,7 @@ class SettingsForm(QWidget):
         return reset
 
     @staticmethod
-    def _make_reset():
+    def _make_reset() -> QToolButton:
         reset = QToolButton()
         reset.setIcon(QIcon.fromTheme("reset"))
         reset.setIconSize(QSize(RESET_ICON_PX, RESET_ICON_PX))
@@ -792,7 +800,7 @@ class SettingsForm(QWidget):
 
         return reset
 
-    def _check_available(self, spec, row):
+    def _check_available(self, spec: SettingField, row: _FormRow) -> None:
         key = spec.settings_key
 
         if spec.shown_if is not None and not spec.shown_if():
@@ -815,13 +823,13 @@ class SettingsForm(QWidget):
 
     # what is on and what is shown
 
-    def _sync(self, keys=None, *, reveal=True):
+    def _sync(self, keys: Iterable[str] | None = None, *, reveal: bool = True) -> None:
         """What is on and shown, all of it; and what is modified, of these
         keys or all of them."""
 
         enabled = {}
 
-        def is_on(key):
+        def is_on(key: str) -> bool:
             if key not in enabled:
                 enabled[key] = False  # what names itself is off
                 enabled[key] = self._is_on(key, is_on)
@@ -856,7 +864,7 @@ class SettingsForm(QWidget):
             if reveal:
                 self._point_out(revealed)
 
-    def _is_shown(self, key, is_on) -> bool:
+    def _is_shown(self, key: str, is_on: Callable[[str], bool]) -> bool:
         if key in self._hidden:
             return False
 
@@ -886,7 +894,7 @@ class SettingsForm(QWidget):
             for one in rule.rules
         )
 
-    def _point_out(self, rows):
+    def _point_out(self, rows: list[_FormRow]) -> None:
         """Rows shown just now, scrolled to, so that they are not missed
         below the one that brought them."""
 
@@ -912,7 +920,7 @@ class SettingsForm(QWidget):
             scroll = scroll.parentWidget()
         return scroll
 
-    def point_to(self, key: str):
+    def point_to(self, key: str) -> None:
         """A setting's row scrolled into view, and its field given the focus,
         for one asked about elsewhere: on a page just shown too, which is
         laid out first for the row to be where it will be."""
@@ -922,7 +930,7 @@ class SettingsForm(QWidget):
         self._into_view(self._rows[key])
         self._editors[key].widget.setFocus(Qt.FocusReason.OtherFocusReason)
 
-    def _into_view(self, widget: QWidget):
+    def _into_view(self, widget: QWidget) -> None:
         scroll = self._scroll_area()
         if scroll is not None:
             # in the middle, where the eye is, rather than at an edge
@@ -930,7 +938,7 @@ class SettingsForm(QWidget):
             scroll.ensureWidgetVisible(widget, 0, max(middle, REVEAL_MARGIN))
 
     @staticmethod
-    def _settle():
+    def _settle() -> None:
         """The page at its new height before it is painted.
 
         A row shown lays out the page at once, but in the height it had: in
@@ -941,14 +949,14 @@ class SettingsForm(QWidget):
 
         QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
 
-    def _out_of_reach(self, key) -> bool:
+    def _out_of_reach(self, key: str) -> bool:
         return key in self._unavailable
 
-    def _is_forced(self, key, is_on) -> bool:
+    def _is_forced(self, key: str, is_on: Callable[[str], bool]) -> bool:
         rule = self._editors[key].spec.forced_when
         return rule is not None and self._is_met(rule, is_on)
 
-    def _follow_forced(self, is_on) -> list[str]:
+    def _follow_forced(self, is_on: Callable[[str], bool]) -> list[str]:
         """The forced value shown in a field another one forces, its own
         kept meanwhile and shown again once it isn't. The fields that went
         from one to the other."""
@@ -973,7 +981,7 @@ class SettingsForm(QWidget):
 
         return changed
 
-    def _own_value(self, key):
+    def _own_value(self, key: str) -> Any:
         """What a field has of its own: what its editor shows, unless
         another field forces it."""
 
@@ -981,7 +989,7 @@ class SettingsForm(QWidget):
             return self._forced[key]
         return self._editors[key].value()
 
-    def _is_on(self, key, is_on) -> bool:
+    def _is_on(self, key: str, is_on: Callable[[str], bool]) -> bool:
         if self._out_of_reach(key) or self._is_forced(key, is_on):
             return False
 
@@ -995,10 +1003,10 @@ class SettingsForm(QWidget):
 
         return True
 
-    def _is_met(self, rule: When | AnyOf, is_on) -> bool:
+    def _is_met(self, rule: When | AnyOf, is_on: Callable[[str], bool]) -> bool:
         return any(self._is_one_met(one, is_on) for one in rule.rules)
 
-    def _is_one_met(self, rule: When, is_on) -> bool:
+    def _is_one_met(self, rule: When, is_on: Callable[[str], bool]) -> bool:
         driver = self._editors.get(rule.key)
 
         # a form leaves a field alone when what it names isn't there
@@ -1007,7 +1015,7 @@ class SettingsForm(QWidget):
 
         return is_on(rule.key) and driver.value() in rule.values
 
-    def _sync_modified(self, keys=None):
+    def _sync_modified(self, keys: Iterable[str] | None = None) -> None:
         # worked out only where it may have changed, and kept: a value can be
         # slow to read (the keymap, the resolver patterns)
         for key in self._editors if keys is None else keys:
@@ -1027,31 +1035,31 @@ class SettingsForm(QWidget):
             if reset is not None:
                 reset.setVisible(is_modified)
 
-    def _refresh(self, keys=None):
+    def _refresh(self, keys: Iterable[str] | None = None) -> None:
         self._sync(keys)
         self.values_changed.emit()
 
-    def _on_edited(self, key):
+    def _on_edited(self, key: str) -> None:
         if self._updating:
             return
 
         self._drafts[key].edit()
         self._refresh((key,))
 
-    def _shown(self, key, value):
+    def _shown(self, key: str, value: Any) -> Any:
         """A stored value as its editor shows it."""
 
         to_editor = self._editors[key].spec.to_editor
         return value if to_editor is None else to_editor(value)
 
-    def _put(self, key, value):
+    def _put(self, key: str, value: Any) -> None:
         """A stored value into its editor."""
 
         self._editors[key].set_value(self._shown(key, value))
 
     # for the dialogs
 
-    def hold_off(self, key: str, is_off: bool):
+    def hold_off(self, key: str, is_off: bool) -> None:
         """Greyed out or not by what a rule can't see, being on another page."""
 
         if is_off == (key in self._held_off):
@@ -1139,13 +1147,15 @@ class SettingsForm(QWidget):
         )
 
     @staticmethod
-    def _found_option(query: Query, in_names, searched: _Searched) -> str | None:
+    def _found_option(
+        query: Query, in_names: set[str], searched: _Searched
+    ) -> str | None:
         for option in searched.options:
             if query.found_words(option) - in_names:
                 return option
         return None
 
-    def show_found(self, query: Query | None, found: Iterable[Found] = ()):
+    def show_found(self, query: Query | None, found: Iterable[Found] = ()) -> None:
         """Only the rows found, and what they belong to, with what was found
         in them marked; with no query, every row back as it was."""
 
@@ -1226,7 +1236,7 @@ class SettingsForm(QWidget):
             return value
         return next((row for row in self._rows.values() if row.isAncestorOf(now)), now)
 
-    def back_from_search(self):
+    def back_from_search(self) -> None:
         """Where the page was before a search, or at the field gone to in
         it, for a page shown: laid out only then."""
 
@@ -1240,7 +1250,7 @@ class SettingsForm(QWidget):
         else:
             self._scroll_area().verticalScrollBar().setValue(to)
 
-    def _belonged_to(self, rows) -> set[_FormRow]:
+    def _belonged_to(self, rows: Collection[_FormRow]) -> set[_FormRow]:
         """The rows of the settings these rows' settings belong to, and theirs."""
 
         belonged = set()
@@ -1255,7 +1265,7 @@ class SettingsForm(QWidget):
                         keys.append(one.key)
         return belonged
 
-    def _mark(self, query: Query, searched: _Searched):
+    def _mark(self, query: Query, searched: _Searched) -> None:
         labels = [self._editors[key].marked for key in searched.row.keys]
         if searched.section is not None:
             labels.append(searched.section.header)
@@ -1279,7 +1289,7 @@ class SettingsForm(QWidget):
                 )
             )
 
-    def _unmark(self):
+    def _unmark(self) -> None:
         for label, text, text_format in self._marked_labels:
             label.setTextFormat(text_format)
             label.setText(text)
@@ -1300,13 +1310,15 @@ class SettingsForm(QWidget):
     def widget(self, key: str) -> QWidget:
         return self._editors[key].widget
 
-    def value(self, key: str):
+    def value(self, key: str) -> Any:
         return self._editors[key].value()
 
-    def values(self) -> dict:
+    def values(self) -> dict[str, Any]:
         return {key: editor.value() for key, editor in self._editors.items()}
 
-    def set_values(self, values: dict, overridden: set[str] | None = None):
+    def set_values(
+        self, values: Mapping[str, Any], overridden: set[str] | None = None
+    ) -> None:
         # forced again by the sync below, if still so; one not given keeps
         # its own
         self._forced = {
@@ -1328,7 +1340,7 @@ class SettingsForm(QWidget):
             self._updating = False
         self._sync()
 
-    def set_mode(self, mode: SettingsMode):
+    def set_mode(self, mode: SettingsMode) -> None:
         """What counts as changed from now on: a value of the playlist's
         own, or one other than a reset gives."""
 
@@ -1338,13 +1350,13 @@ class SettingsForm(QWidget):
         self._mode = mode
         self._refresh()
 
-    def add_mark(self, key: str, mark: QWidget):
+    def add_mark(self, key: str, mark: QWidget) -> None:
         """Something right after a setting's label, as the playlist's own
         value is marked in the Settings dialog."""
 
         self._rows[key].put_after_label(self._editors[key].label, mark)
 
-    def put_before_field(self, key: str, widget: QWidget):
+    def put_before_field(self, key: str, widget: QWidget) -> None:
         """Something between a setting's label and what edits it."""
 
         line = self._rows[key].line
@@ -1375,7 +1387,7 @@ class SettingsForm(QWidget):
             and (self._search_shown is None or row in self._search_shown)
         )
 
-    def text_of(self, key: str, value) -> str | None:
+    def text_of(self, key: str, value: Any) -> str | None:
         """A value in words, as its field shows it; None for a field that
         doesn't show it in words (a colour, a crop)."""
 
@@ -1387,7 +1399,7 @@ class SettingsForm(QWidget):
         default = self._reset_to(key)
         return self._value_for_save(key, default) == default
 
-    def _value_for_save(self, key, default=_NOT_LOOKED_UP):
+    def _value_for_save(self, key: str, default: object = _NOT_LOOKED_UP) -> Any:
         # what a reset gives, if already looked up: a lookup can be a read
         # of the stored settings
         if default is _NOT_LOOKED_UP:
@@ -1400,7 +1412,7 @@ class SettingsForm(QWidget):
             self._own_value(key), default, preserve_original=editor.preserve_original
         )
 
-    def _is_modified(self, key):
+    def _is_modified(self, key: str) -> bool:
         # forced, it says nothing of its own
         if self._out_of_reach(key) or key in self._forced:
             return False
@@ -1421,11 +1433,11 @@ class SettingsForm(QWidget):
     def has_modified(self) -> bool:
         return bool(self._modified)
 
-    def reset(self, key: str):
+    def reset(self, key: str) -> None:
         self._reset_one(key)
         self._refresh((key,))
 
-    def reset_all(self):
+    def reset_all(self) -> None:
         """Every field that can be reset, as one change."""
 
         for key in self._editors:
@@ -1433,7 +1445,7 @@ class SettingsForm(QWidget):
                 self._reset_one(key)
         self._refresh()
 
-    def _reset_one(self, key):
+    def _reset_one(self, key: str) -> None:
         self._updating = True
         try:
             if self._reset_to is not None:
@@ -1472,7 +1484,7 @@ class SettingsForm(QWidget):
             )
         return result
 
-    def saved_values(self) -> dict:
+    def saved_values(self) -> dict[str, Any]:
         """Every value as it would be saved, changed or not."""
 
         return {

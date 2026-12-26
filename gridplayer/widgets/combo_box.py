@@ -1,6 +1,8 @@
 """What a combo does about a value it doesn't have, and about a list too long
 to draw in one column."""
 
+from typing import TYPE_CHECKING
+
 from PyQt6.QtCore import QModelIndex, Qt
 from PyQt6.QtGui import QPainter, QPalette, QStandardItemModel
 from PyQt6.QtWidgets import (
@@ -14,6 +16,9 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.params.theme import secondary_text_color
+
+if TYPE_CHECKING:
+    from gridplayer.widgets.settings_controls import SegmentedChoice
 
 # a list longer than this opens as one column the height of the screen
 MAX_VISIBLE_COMBO_ITEMS = 12
@@ -32,7 +37,7 @@ REASON_GAP_PX = 24
 GREYED_OPACITY = 0.47
 
 
-def combo_index(combo: QComboBox, value) -> int:
+def combo_index(combo: "QComboBox | SegmentedChoice", value: object) -> int:
     """The item that has the value, or the first one for a value none has."""
 
     return max(combo.findData(value), 0)

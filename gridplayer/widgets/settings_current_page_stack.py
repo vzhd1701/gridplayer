@@ -1,10 +1,10 @@
 from PyQt6.QtCore import QSize, Qt
-from PyQt6.QtWidgets import QSizePolicy, QStackedWidget
+from PyQt6.QtWidgets import QSizePolicy, QStackedWidget, QWidget
 
 from gridplayer.widgets.settings_page_scroll_area import PageScrollArea
 
 
-def _scrolls(page) -> bool:
+def _scrolls(page: QWidget) -> bool:
     """Is, or has under its title, a page that scrolls."""
 
     # right under the page, where the dialog puts it: asked on every layout,
@@ -26,12 +26,12 @@ class CurrentPageStackedWidget(QStackedWidget):
     larger font or a longer translation, would be cut off at the right.
     """
 
-    def __init__(self, parent=None, *, min_width: int = 0):
+    def __init__(self, parent: QWidget | None = None, *, min_width: int = 0) -> None:
         super().__init__(parent)
         self._min_width = min_width
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         current = self.currentWidget()
         width = self._min_width
         for i in range(self.count()):
@@ -39,7 +39,7 @@ class CurrentPageStackedWidget(QStackedWidget):
         height = self._page_height(current)
         return QSize(width, height)
 
-    def minimumSizeHint(self):
+    def minimumSizeHint(self) -> QSize:
         current = self.currentWidget()
         width = self._min_width
         for i in range(self.count()):
@@ -47,14 +47,14 @@ class CurrentPageStackedWidget(QStackedWidget):
         height = current.minimumSizeHint().height() if current is not None else 0
         return QSize(width, height)
 
-    def hasHeightForWidth(self):
+    def hasHeightForWidth(self) -> bool:
         # The stack's own would be the tallest of all the pages at a width,
         # a page that scrolls counted unscrolled: the size grip would take
         # it as the least the dialog can be, and pull it off the screen.
         # The hints above already size it to the page shown.
         return False
 
-    def _page_height(self, page) -> int:
+    def _page_height(self, page: QWidget | None) -> int:
         """A page that scrolls can be any height, so it is made as tall as
         the tallest page that cannot needs to be: those all fit, and the
         long ones scroll rather than make the dialog taller. Needs rather

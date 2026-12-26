@@ -1,9 +1,11 @@
 import contextlib
+from collections.abc import Callable, Generator
 from html import escape
+from typing import Any
 
 from PyQt6 import QtWidgets
-from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
-from PyQt6.QtGui import QDropEvent, QIcon
+from PyQt6.QtCore import QModelIndex, QPoint, QSignalBlocker, Qt, pyqtSignal
+from PyQt6.QtGui import QDropEvent, QIcon, QPainter
 
 from gridplayer.models.resolver_patterns import (
     ResolverPattern,
@@ -124,7 +126,13 @@ class RowDropIndicatorStyle(QtWidgets.QProxyStyle):
     Draws drop indicator for the whole row
     """
 
-    def drawPrimitive(self, element, option, painter, widget=None):
+    def drawPrimitive(
+        self,
+        element: QtWidgets.QStyle.PrimitiveElement,
+        option: QtWidgets.QStyleOption,
+        painter: QPainter,
+        widget: QtWidgets.QWidget | None = None,
+    ) -> None:
         is_indicator = (
             element == QtWidgets.QStyle.PrimitiveElement.PE_IndicatorItemViewItemDrop
         )
@@ -143,7 +151,7 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
     # a row added, removed, moved or edited, once that is done
     edited = pyqtSignal()
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._batch_depth = 0
@@ -158,7 +166,7 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
         model.rowsMoved.connect(self.note_edit)
         self.itemChanged.connect(self.note_edit)
 
-    def ui_init(self):
+    def ui_init(self) -> None:
         # parented, so it is not freed before the list (see KeymapTreeView)
         style = RowDropIndicatorStyle("Fusion")
         style.setParent(self)
@@ -180,12 +188,12 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
 
         self.verticalHeader().hide()
 
-    def note_edit(self, *_):
+    def note_edit(self, *_: object) -> None:
         if not self._batch_depth:
             self.edited.emit()
 
     @contextlib.contextmanager
-    def batch(self):
+    def batch(self) -> Generator[None]:
         """Changes told as one, once they are all made.
 
         A row goes in empty and is filled in after, and a moved one is taken
@@ -201,14 +209,14 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
         self.note_edit()
 
     @property
-    def selected_row_ids(self):
+    def selected_row_ids(self) -> list[int]:
         return sorted({t_item.row() for t_item in self.selectedItems()})
 
     @property
-    def header_view(self):
+    def header_view(self) -> QtWidgets.QHeaderView:
         return self.horizontalHeader()
 
-    def dropEvent(self, event: QDropEvent):
+    def dropEvent(self, event: QDropEvent) -> None:
         if event.isAccepted() or event.source() != self:
             return super().dropEvent(event)
 
@@ -218,15 +226,15 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
 
         event.accept()
 
-    def set_current_row_idx(self, row_idx):
+    def set_current_row_idx(self, row_idx: int) -> None:
         self.setCurrentItem(self.item(row_idx, 0))
 
-    def remove_selected(self):
+    def remove_selected(self) -> None:
         with self.batch():
             for row_index in reversed(self.selected_row_ids):
                 self.removeRow(row_index)
 
-    def move_selected_up(self):
+    def move_selected_up(self) -> None:
         if not self.selected_row_ids:
             return
 
@@ -238,7 +246,7 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
 
         self._move_selected_to(move_to_idx)
 
-    def move_selected_down(self):
+    def move_selected_down(self) -> None:
         if not self.selected_row_ids:
             return
 
@@ -254,10 +262,10 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
         self.insertRow(self.rowCount())
         return self.rowCount() - 1
 
-    def _on_selection_changed(self):
+    def _on_selection_changed(self) -> None:
         self.is_something_selected.emit(bool(self.selected_row_ids))
 
-    def _move_selected_to(self, dst_row_idx):
+    def _move_selected_to(self, dst_row_idx: int) -> None:
         with self.batch():
             rows_to_move = self._take_selected_rows()
 
@@ -267,7 +275,7 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
 
             self._set_current_rows(rows_to_move)
 
-    def _take_selected_rows(self):
+    def _take_selected_rows(self) -> list[list[dict[str, Any]]]:
         return [
             [
                 {
@@ -279,7 +287,9 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
             for row_index in self.selected_row_ids
         ]
 
-    def _insert_rows_after(self, rows, dst_row_idx):
+    def _insert_rows_after(
+        self, rows: list[list[dict[str, Any]]], dst_row_idx: int
+    ) -> None:
         for row_idx, row in enumerate(rows, dst_row_idx):
             self.insertRow(row_idx)
             for column_idx, column in enumerate(row):
@@ -287,14 +297,14 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
                 if column["widget"]:
                     self.setCellWidget(row_idx, column_idx, column["widget"])
 
-    def _remove_empty_rows(self):
+    def _remove_empty_rows(self) -> None:
         empty_rows = [
             row_idx for row_idx in range(self.rowCount()) if not self.item(row_idx, 0)
         ]
         for row_idx in reversed(empty_rows):
             self.removeRow(row_idx)
 
-    def _set_current_rows(self, rows):
+    def _set_current_rows(self, rows: list[list[dict[str, Any]]]) -> None:
         for row_idx, row in enumerate(rows):
             if row_idx == 0:
                 self.setCurrentItem(row[0]["item"])
@@ -302,7 +312,7 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
             for col in row:
                 col["item"].setSelected(True)
 
-    def _drop_on(self, event):
+    def _drop_on(self, event: QDropEvent) -> int:
         index = self.indexAt(event.position().toPoint())
         if not index.isValid():
             return self.rowCount()
@@ -312,7 +322,7 @@ class TableWidgetDragRows(QtWidgets.QTableWidget):
 
         return index.row()
 
-    def _is_below(self, pos, index):
+    def _is_below(self, pos: QPoint, index: QModelIndex) -> bool:
         rect = self.visualRect(index)
         margin = 2
         if pos.y() - rect.top() < margin:
@@ -331,7 +341,7 @@ class ResolverPatternsList(QtWidgets.QWidget):
     # a row added, removed, moved or edited
     changed = pyqtSignal()
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
 
         self.table = self.ui_table()
@@ -346,7 +356,7 @@ class ResolverPatternsList(QtWidgets.QWidget):
         layout.addLayout(self.buttons)
         layout.addWidget(RoundedBox(self.table))
 
-    def ui_table(self):
+    def ui_table(self) -> TableWidgetDragRows:
         table = TableWidgetDragRows(parent=self)
         table.setColumnCount(3)
 
@@ -370,7 +380,7 @@ class ResolverPatternsList(QtWidgets.QWidget):
 
         return table
 
-    def ui_buttons(self):
+    def ui_buttons(self) -> QtWidgets.QHBoxLayout:
         buttons = QtWidgets.QHBoxLayout()
 
         self.add_button = self._create_button(
@@ -412,7 +422,7 @@ class ResolverPatternsList(QtWidgets.QWidget):
 
         return buttons
 
-    def show_pattern_examples(self):
+    def show_pattern_examples(self) -> None:
         """Examples of each kind of pattern, in a box of its own rather than
         folded out under the table, where it took the room of the rows."""
 
@@ -423,7 +433,7 @@ class ResolverPatternsList(QtWidgets.QWidget):
             info=pattern_examples_html(),
         )
 
-    def mark_broken(self):
+    def mark_broken(self) -> None:
         """A pattern that can't be used, as a regex with a typo, marked with
         why in its tooltip; it is skipped when links are opened."""
 
@@ -443,7 +453,7 @@ class ResolverPatternsList(QtWidgets.QWidget):
                 # as rich text, or a message with "<a" in it is taken for a link
                 item.setToolTip(f"<p>{escape(tip.format(ERROR=row.error))}</p>")
 
-    def add_blank_row(self):
+    def add_blank_row(self) -> None:
         """A row to fill in.
 
         Its own slot because clicked() carries whether the button is
@@ -454,7 +464,7 @@ class ResolverPatternsList(QtWidgets.QWidget):
         self.add_row()
 
     @property
-    def empty_row_idx(self):
+    def empty_row_idx(self) -> int | None:
         return next(
             (
                 row_idx
@@ -476,18 +486,18 @@ class ResolverPatternsList(QtWidgets.QWidget):
             ]
         )
 
-    def setDataRows(self, data_rows: ResolverPatterns):
+    def setDataRows(self, data_rows: ResolverPatterns) -> None:
         for row in data_rows:
             self.add_row(row)
 
-    def set_rows(self, data_rows: ResolverPatterns):
+    def set_rows(self, data_rows: ResolverPatterns) -> None:
         """These rows in place of the ones there are."""
 
         with self.table.batch():
             self.table.setRowCount(0)
             self.setDataRows(data_rows)
 
-    def add_row(self, row_data: ResolverPattern | None = None):
+    def add_row(self, row_data: ResolverPattern | None = None) -> None:
         # a blank row to fill in goes to the one there is; a saved row is
         # loaded whatever is above it, a blank one too
         if row_data is None and self.empty_row_idx is not None:
@@ -507,7 +517,7 @@ class ResolverPatternsList(QtWidgets.QWidget):
         self.table.resizeColumnToContents(1)
         self.table.resizeColumnToContents(2)
 
-    def _init_row(self, row_idx: int):
+    def _init_row(self, row_idx: int) -> None:
         columns = [
             QtWidgets.QTableWidgetItem("") for _ in range(self.table.columnCount())
         ]
@@ -531,13 +541,19 @@ class ResolverPatternsList(QtWidgets.QWidget):
             combo.currentIndexChanged.connect(self.table.note_edit)
             self.table.setCellWidget(row_idx, col_idx, combo)
 
-    def _set_row_data(self, row_idx, row_data: ResolverPattern):
+    def _set_row_data(self, row_idx: int, row_data: ResolverPattern) -> None:
         self.table.item(row_idx, 0).setText(row_data.pattern)
         for col_idx, value in ((1, row_data.pattern_type), (2, row_data.resolver)):
             combo = self.table.cellWidget(row_idx, col_idx)
             combo.setCurrentIndex(combo_index(combo, value))
 
-    def _create_button(self, icon, tooltip, callback, is_selection_needed=True):
+    def _create_button(
+        self,
+        icon: str,
+        tooltip: str,
+        callback: Callable[[], None],
+        is_selection_needed: bool = True,
+    ) -> QtWidgets.QPushButton:
         button = icon_button(icon, tooltip)
         button.clicked.connect(callback)
         if is_selection_needed:
@@ -545,14 +561,14 @@ class ResolverPatternsList(QtWidgets.QWidget):
             self.table.is_something_selected.connect(button.setEnabled)
         return button
 
-    def _create_pattern_type_combo(self):
+    def _create_pattern_type_combo(self) -> QtWidgets.QComboBox:
         combo = QtWidgets.QComboBox(self)
         for pattern_id, pattern_name in pattern_type_names().items():
             combo.addItem(pattern_name, pattern_id)
 
         return combo
 
-    def _create_resolver_combo(self):
+    def _create_resolver_combo(self) -> QtWidgets.QComboBox:
         combo = QtWidgets.QComboBox(self)
         for resolver_id, resolver_name in resolvers.titles().items():
             combo.addItem(resolver_name, resolver_id)

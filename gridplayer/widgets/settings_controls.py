@@ -2,6 +2,9 @@
 row of buttons for a choice short enough to show all of it, and buttons
 that stay pressed for some of a few."""
 
+from collections.abc import Callable, Mapping
+from typing import Any
+
 from PyQt6.QtCore import (
     QEvent,
     QPoint,
@@ -13,7 +16,18 @@ from PyQt6.QtCore import (
     QTimer,
     pyqtSignal,
 )
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPalette, QPixmap
+from PyQt6.QtGui import (
+    QColor,
+    QEnterEvent,
+    QIcon,
+    QKeyEvent,
+    QMouseEvent,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPalette,
+    QPixmap,
+)
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QAbstractSpinBox,
@@ -21,6 +35,7 @@ from PyQt6.QtWidgets import (
     QFrame,
     QLabel,
     QLayout,
+    QLayoutItem,
     QLineEdit,
     QPushButton,
     QSizePolicy,
@@ -127,16 +142,16 @@ def tinted(widget: QWidget, icon: QIcon, size: int, color: QColor) -> QPixmap:
 class Icon(QWidget):
     """An icon of the theme, drawn as the theme is now, light or dark."""
 
-    def __init__(self, name: str, size: int):
+    def __init__(self, name: str, size: int) -> None:
         super().__init__()
         self._icon = QIcon.fromTheme(name)
         self.setFixedSize(size, size)
 
-    def set_icon(self, name: str):
+    def set_icon(self, name: str) -> None:
         self._icon = QIcon.fromTheme(name)
         self.update()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         self._icon.paint(QPainter(self), self.rect())
 
 
@@ -169,7 +184,7 @@ def paint_card(widget: QWidget) -> QPainter:
     return painter
 
 
-def fit_fields(card: QWidget):
+def fit_fields(card: QWidget) -> None:
     """The fields on a card a shade lighter than it in the dark theme,
     where they are filled with the card's own colour and their edge is
     barely darker than it. Again on each change of theme."""
@@ -188,13 +203,13 @@ class FittedFields:
     after its palette, and the style sheet puts back the palette a field had
     as it was last polished: the old theme's fill."""
 
-    def changeEvent(self, event):
+    def changeEvent(self, event: QEvent) -> None:
         if event.type() == QEvent.Type.PaletteChange:
             fit_fields(self)
             QTimer.singleShot(0, self._fit_fields)
         super().changeEvent(event)
 
-    def _fit_fields(self):
+    def _fit_fields(self) -> None:
         fit_fields(self)
 
 
@@ -202,7 +217,7 @@ class RoundedBox(QWidget):
     """A list or a table in a box with round corners, as a card of settings
     has, in place of its own square frame."""
 
-    def __init__(self, view: QFrame):
+    def __init__(self, view: QFrame) -> None:
         super().__init__()
 
         view.setFrameShape(QFrame.Shape.NoFrame)
@@ -215,7 +230,7 @@ class RoundedBox(QWidget):
         lay.setContentsMargins(BOX_PADDING, BOX_PADDING, BOX_PADDING, BOX_PADDING)
         lay.addWidget(view)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         paint_card(self)
 
 
@@ -225,23 +240,23 @@ class Switch(QCheckBox):
     Its label is a ToggleLabel of its own, to the left of the row.
     """
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         # by the keyboard, not by a click, so the ring shows only for keys
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         return SWITCH_SIZE + QSize(2 * FOCUS_MARGIN, 2 * FOCUS_MARGIN)
 
-    def minimumSizeHint(self):
+    def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
 
-    def hitButton(self, pos):
+    def hitButton(self, pos: QPoint) -> bool:
         return self.rect().contains(pos)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -284,11 +299,11 @@ class ToggleLabel(QLabel):
     """A switch's label: clicking it flips the switch, as a checkbox's own
     text would."""
 
-    def __init__(self, text: str, switch: Switch):
+    def __init__(self, text: str, switch: Switch) -> None:
         super().__init__(text)
         self._switch = switch
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if (
             event.button() == Qt.MouseButton.LeftButton
             and self.rect().contains(event.pos())
@@ -301,47 +316,47 @@ class ToggleLabel(QLabel):
 class FlowLayout(QLayout):
     """Left to right, onto the next line where the line is full."""
 
-    def __init__(self, parent=None, spacing: int = 0):
+    def __init__(self, parent: QWidget | None = None, spacing: int = 0) -> None:
         super().__init__(parent)
-        self._items = []
+        self._items: list[QLayoutItem] = []
         self._spacing = spacing
         self.setContentsMargins(0, 0, 0, 0)
 
-    def addItem(self, item):
+    def addItem(self, item: QLayoutItem | None) -> None:
         self._items.append(item)
 
-    def count(self):
+    def count(self) -> int:
         return len(self._items)
 
-    def itemAt(self, index):
+    def itemAt(self, index: int) -> QLayoutItem | None:
         return self._items[index] if 0 <= index < len(self._items) else None
 
-    def takeAt(self, index):
+    def takeAt(self, index: int) -> QLayoutItem | None:
         return self._items.pop(index) if 0 <= index < len(self._items) else None
 
-    def expandingDirections(self):
+    def expandingDirections(self) -> Qt.Orientation:
         return Qt.Orientation(0)
 
-    def hasHeightForWidth(self):
+    def hasHeightForWidth(self) -> bool:
         return True
 
-    def heightForWidth(self, width):
+    def heightForWidth(self, width: int) -> int:
         return self._lay_out(QRect(0, 0, width, 0), move=False)
 
-    def setGeometry(self, rect):
+    def setGeometry(self, rect: QRect) -> None:
         super().setGeometry(rect)
         self._lay_out(rect, move=True)
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         return self.minimumSize()
 
-    def minimumSize(self):
+    def minimumSize(self) -> QSize:
         size = QSize()
         for item in self._items:
             size = size.expandedTo(item.minimumSize())
         return size
 
-    def _lay_out(self, rect, move):
+    def _lay_out(self, rect: QRect, move: bool) -> int:
         x, y, line_height = rect.x(), rect.y(), 0
 
         for item in self._items:
@@ -375,7 +390,7 @@ class ToggleBox(QAbstractButton):
     icon_size = 12
     icon_gap = 5
 
-    def __init__(self, text: str, icon: QIcon | None = None):
+    def __init__(self, text: str, icon: QIcon | None = None) -> None:
         super().__init__()
         self.setText(text)
         self.setCheckable(True)
@@ -386,14 +401,14 @@ class ToggleBox(QAbstractButton):
     def _icon_width(self) -> int:
         return 0 if self._icon is None else self.icon_size + self.icon_gap
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         width = self.fontMetrics().horizontalAdvance(self.text())
         # a little less room before an icon than after the name: the icon's
         # own edge is blank
         padding = 2 * self.padding - (3 if self._icon is not None else 0)
         return QSize(width + self._icon_width() + padding, self.box_height)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -436,11 +451,11 @@ class ToggleBox(QAbstractButton):
             self.text(),
         )
 
-    def enterEvent(self, event):
+    def enterEvent(self, event: QEnterEvent) -> None:
         self.update()
         super().enterEvent(event)
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event: QEvent) -> None:
         self.update()
         super().leaveEvent(event)
 
@@ -451,15 +466,20 @@ class ToggleChips(QWidget):
 
     changed = pyqtSignal()
 
-    def __init__(self, parent=None, chip_class=None, spacing: int = CHIPS_SPACING):
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        chip_class: Callable[[str], ToggleBox] | None = None,
+        spacing: int = CHIPS_SPACING,
+    ) -> None:
         super().__init__(parent)
 
         # each chip, by its value
-        self.chips: dict = {}
+        self.chips: dict[Any, ToggleBox] = {}
         self._chip_class = ToggleBox if chip_class is None else chip_class
         self._flow = FlowLayout(self, spacing)
 
-    def set_choices(self, choices: dict) -> None:
+    def set_choices(self, choices: Mapping[Any, str]) -> None:
         """value -> text"""
 
         for value, text in choices.items():
@@ -488,10 +508,10 @@ class SegmentedChoice(QWidget):
 
     currentIndexChanged = pyqtSignal(int)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
-        self._items: list[tuple[str, object]] = []
+        self._items: list[tuple[str, Any]] = []
         self._icons: list[QIcon | None] = []
         self._current = -1
         self._hovered = -1
@@ -502,7 +522,9 @@ class SegmentedChoice(QWidget):
 
     # what a combo answers
 
-    def addItem(self, text: str, data=None, icon: QIcon | None = None):
+    def addItem(
+        self, text: str, data: object = None, icon: QIcon | None = None
+    ) -> None:
         self._items.append((text, data))
         self._icons.append(icon)
         if self._current < 0:
@@ -511,7 +533,7 @@ class SegmentedChoice(QWidget):
         self.updateGeometry()
         self.update()
 
-    def clear(self):
+    def clear(self) -> None:
         self._items = []
         self._icons = []
         self._current = -1
@@ -524,10 +546,10 @@ class SegmentedChoice(QWidget):
     def itemText(self, index: int) -> str:
         return self._items[index][0]
 
-    def itemData(self, index: int):
+    def itemData(self, index: int) -> Any:
         return self._items[index][1]
 
-    def findData(self, data) -> int:
+    def findData(self, data: object) -> int:
         for index, (_, item_data) in enumerate(self._items):
             if item_data == data:
                 return index
@@ -536,13 +558,13 @@ class SegmentedChoice(QWidget):
     def currentIndex(self) -> int:
         return self._current
 
-    def currentData(self):
+    def currentData(self) -> Any:
         return self._items[self._current][1] if self._current >= 0 else None
 
     def currentText(self) -> str:
         return self._items[self._current][0] if self._current >= 0 else ""
 
-    def setCurrentIndex(self, index: int):
+    def setCurrentIndex(self, index: int) -> None:
         if not -1 <= index < len(self._items) or index == self._current:
             return
         self._current = index
@@ -566,19 +588,19 @@ class SegmentedChoice(QWidget):
             left += width
         return segments
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         return QSize(sum(self._widths()) + 1, SEGMENTS_HEIGHT)
 
-    def minimumSizeHint(self):
+    def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
 
-    def _segment_at(self, pos) -> int:
+    def _segment_at(self, pos: QPoint) -> int:
         for index, segment in enumerate(self._segments()):
             if segment.left() <= pos.x() < segment.right():
                 return index
         return -1
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -636,14 +658,14 @@ class SegmentedChoice(QWidget):
 
     # picked
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             index = self._segment_at(event.pos())
             if index >= 0:
                 self.setCurrentIndex(index)
         super().mousePressEvent(event)
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         hovered = self._segment_at(event.pos())
         if hovered != self._hovered:
             self._hovered = hovered
@@ -653,12 +675,12 @@ class SegmentedChoice(QWidget):
             self.update()
         super().mouseMoveEvent(event)
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event: QEvent) -> None:
         self._hovered = -1
         self.update()
         super().leaveEvent(event)
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         steps = {Qt.Key.Key_Left: -1, Qt.Key.Key_Right: 1}
         if event.key() in steps and self._items:
             index = self._current + steps[event.key()]

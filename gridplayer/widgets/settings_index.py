@@ -5,14 +5,16 @@ soft round shade, straight on the dialog with no frame around it.
 While searching, a page says how much was found on it, and one with
 nothing found is greyed out and can't be picked."""
 
-from PyQt6.QtCore import QRect, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette
+from PyQt6.QtCore import QModelIndex, QRect, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QIcon, QMouseEvent, QPainter, QPalette
 from PyQt6.QtWidgets import (
     QFrame,
     QListWidget,
     QListWidgetItem,
     QStyle,
     QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QWidget,
 )
 
 from gridplayer.params.theme import secondary_text_color
@@ -47,16 +49,18 @@ FOUND_ROLE = Qt.ItemDataRole.UserRole + 1
 COUNT_INSET = 10
 
 
-def _is_heading(index) -> bool:
+def _is_heading(index: QModelIndex | QListWidgetItem) -> bool:
     return not index.flags() & Qt.ItemFlag.ItemIsSelectable
 
 
-def _is_missed(index) -> bool:
+def _is_missed(index: QModelIndex | QListWidgetItem) -> bool:
     return index.data(FOUND_ROLE) == 0
 
 
 class _IndexDelegate(QStyledItemDelegate):
-    def paint(self, painter, option, index):
+    def paint(
+        self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex
+    ) -> None:
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -139,7 +143,7 @@ class SettingsIndex(QListWidget):
     # the page open already clicked, which changes nothing in the list
     picked_again = pyqtSignal(QListWidgetItem)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         # by name in the theme's style sheet, which leaves it on the
@@ -161,7 +165,7 @@ class SettingsIndex(QListWidget):
         self._heading_font.setBold(True)
         self._heading_font.setPixelSize(HEADING_PX)
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         before = self.currentItem()
         super().mousePressEvent(event)
 
@@ -169,7 +173,7 @@ class SettingsIndex(QListWidget):
         if item is not None and item is before and self.can_pick(item):
             self.picked_again.emit(item)
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         """Tall enough for every entry, so none is behind a scroll."""
 
         rows = sum(self.sizeHintForRow(row) for row in range(self.count()))
@@ -201,7 +205,7 @@ class SettingsIndex(QListWidget):
 
         return not _is_heading(item) and not _is_missed(item)
 
-    def set_found(self, item: QListWidgetItem, found: int | None):
+    def set_found(self, item: QListWidgetItem, found: int | None) -> None:
         """How much a search found on a page, or None when not searching:
         a page with nothing found can't be picked."""
 
