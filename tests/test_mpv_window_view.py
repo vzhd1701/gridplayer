@@ -277,10 +277,13 @@ def test_no_screenshot_asked_of_an_mpv_going():
 def test_direct_where_mpv_can_have_a_window(
     monkeypatch, is_windows, is_linux, platform, is_direct
 ):
+    from gridplayer.mpv_player import abilities
     from gridplayer.mpv_player.window_output import is_mpv_window_output
     from gridplayer.params.static import MpvOutput
     from gridplayer.utils import video_driver
 
+    # another test may have asked the libmpv here, which can say no
+    monkeypatch.setattr(abilities, "known", lambda: None)
     monkeypatch.setattr(env, "IS_WINDOWS", is_windows)
     monkeypatch.setattr(env, "IS_LINUX", is_linux)
     monkeypatch.setattr(video_driver, "qt_platform_name", lambda: platform)
