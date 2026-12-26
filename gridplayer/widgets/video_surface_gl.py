@@ -40,7 +40,7 @@ from PyQt6.QtOpenGL import QOpenGLFramebufferObject, QOpenGLTextureBlitter
 from PyQt6.QtOpenGLWidgets import QOpenGLWidget
 from PyQt6.QtWidgets import QWidget
 
-from gridplayer.mpv_player.gl_context import qt_gl_functions
+from gridplayer.mpv_player.gl_context import QtGLFunctions, qt_gl_functions
 from gridplayer.utils.aspect_calc import ViewPlacement
 from gridplayer.utils.gl_window_size import set_up_gl_window
 from gridplayer.widgets.video_frame_base import native_px, native_rect
@@ -230,6 +230,9 @@ class GLGridSurface(QOpenGLWidget):
 
     def initializeGL(self) -> None:
         context = self.context()
+        if context is None:
+            # Qt has made it before it calls this
+            raise RuntimeError("The surface has no GL context")
 
         # before the blitter's own, so it needs no hidden window
         context.aboutToBeDestroyed.connect(self._on_context_going)
@@ -294,7 +297,7 @@ class GLGridSurface(QOpenGLWidget):
             if sip.isdeleted(surface):
                 continue
 
-            self._scissor(shown, ratio, viewport.height())
+            self._scissor(gl, shown, ratio, viewport.height())
             gl.glClear(GL_COLOR_BUFFER_BIT)
 
             placement = surface.placement() if surface.has_frame() else None
@@ -322,13 +325,15 @@ class GLGridSurface(QOpenGLWidget):
 
         return placed_surfaces(self._surfaces, window)
 
-    def _scissor(self, rect: QRect, ratio: float, framebuffer_h: int) -> None:
+    def _scissor(
+        self, gl: QtGLFunctions, rect: QRect, ratio: float, framebuffer_h: int
+    ) -> None:
         x, y, width, height = native_rect(
             rect.x(), rect.y(), rect.width(), rect.height(), ratio
         )
 
         # GL counts rows from the bottom
-        self._gl.glScissor(x, framebuffer_h - y - height, width, height)
+        gl.glScissor(x, framebuffer_h - y - height, width, height)
 
     def frame_image(self, texture: int, width: int, height: int) -> QImage | None:
         """A texture read at the size it is."""

@@ -70,9 +70,9 @@ class VideoDriverMpvWindow(VideoDriverMpv):
     def _new_player(self, media_input: MediaInput, **options) -> MpvPlayer:
         return super()._new_player(media_input, wid=self._win_id, **options)
 
-    def _start_drawing(self) -> None:
+    def _start_drawing(self, player: MpvPlayer) -> None:
         # it opens the file now, and makes its output in turn
-        self._render_service.add_own_window(self._player)
+        self._render_service.add_own_window(player)
         self._start_player()
 
     def _stop_drawing(self, player: MpvPlayer) -> None:

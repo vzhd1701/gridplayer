@@ -379,6 +379,14 @@ def test_opengl_es_where_desktop_opengl_is_taken_but_has_no_config():
     assert context._context == 5
 
 
+def test_qt_s_context_with_no_surface_to_make_it_current_on_is_refused(monkeypatch):
+    monkeypatch.setattr(gl_context.env, "IS_LINUX", False)
+    monkeypatch.setattr(gl_context.env, "IS_WINDOWS", False)
+
+    with pytest.raises(gl_context.GLContextError):
+        gl_context.create_gl_context("cocoa")
+
+
 def test_textures_with_no_gl_calls_to_be_had_are_given_up_on_once(monkeypatch):
     looked_up = []
     monkeypatch.setattr(

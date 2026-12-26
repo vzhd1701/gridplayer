@@ -230,7 +230,7 @@ class FrameFences:
 
         # kept for as long as mpv may call it
         self._given = _FENCE_SYNC_PROTO(self._made)
-        self.address = ctypes.cast(self._given, ctypes.c_void_p).value
+        self.address = ctypes.cast(self._given, ctypes.c_void_p).value or 0
 
     def _made(self, condition: int, flags: int) -> int | None:
         fence = self._fence_sync(condition, flags)
@@ -249,6 +249,14 @@ class FrameFences:
         if self._last:
             self._delete_sync(self._last)
             self._last = None
+
+
+class VideoRenderCalls(Protocol):
+    """A video's render() calls, whichever renderer of libmpv's makes them."""
+
+    def draw(self, width: int, height: int, pixels: int = 0, /) -> None: ...
+
+    def skip(self) -> None: ...
 
 
 class RenderCalls:
@@ -284,7 +292,7 @@ class RenderCalls:
             (("skip_rendering", self._on), ("block_for_target_time", self._off)),
         )
 
-    def draw(self, width: int, height: int) -> None:
+    def draw(self, width: int, height: int, _pixels: int = 0) -> None:
         """The next frame drawn into the framebuffer, at this size."""
 
         self._fbo.w, self._fbo.h = width, height
@@ -350,7 +358,7 @@ class SoftwareRenderCalls:
             (("skip_rendering", self._on), ("block_for_target_time", self._off)),
         )
 
-    def draw(self, width: int, height: int, pixels: int) -> None:
+    def draw(self, width: int, height: int, pixels: int = 0) -> None:
         """The next frame drawn into the pixels at this address, BGRA, rows
         one after the other."""
 
@@ -403,7 +411,7 @@ class FrameSlot:
         SoftwareVideoSurface.present_rgb32.
         """
 
-        if (self.width, self.height) != (width, height):
+        if self._pixels_ctypes is None or (self.width, self.height) != (width, height):
             byte_count = width * height * 4
             self.pixels = bytearray(byte_count)
             self._pixels_ctypes = (ctypes.c_ubyte * byte_count).from_buffer(self.pixels)
@@ -430,7 +438,7 @@ class RenderedVideo:
 
         # an MpvRenderContext of python-mpv's
         self.render_context: Any = None
-        self.render_calls: RenderCalls | None = None
+        self.render_calls: VideoRenderCalls | None = None
         self.needs_update = False
         # when mpv first said there was an update, since it was last looked at
         self.update_said_at = 0.0
@@ -446,6 +454,15 @@ class RenderedVideo:
         self._lock = threading.Lock()
         self.back, self._ready, self._front = FrameSlot(), FrameSlot(), FrameSlot()
         self.has_fresh_frame = False
+
+    @property
+    def calls(self) -> VideoRenderCalls:
+        """Its render() calls, there for as long as its render context is."""
+
+        if self.render_calls is None:
+            raise RuntimeError("The video has no render context")
+
+        return self.render_calls
 
     def slots(self) -> tuple[FrameSlot, FrameSlot, FrameSlot]:
         return self.back, self._ready, self._front
@@ -541,6 +558,25 @@ class VideoRenderer(QThread):
         # called by libmpv for GL functions, for as long as any video is open
         self._proc_address_fn = self._mpv.MpvGlGetProcAddressFn(self._get_proc_address)
 
+    @property
+    def gl(self) -> _GLFunctions:
+        """The GL calls, there once the thread has its context: not for
+        software videos."""
+
+        if self._gl is None:
+            raise GLContextError("The render thread has no GL calls")
+
+        return self._gl
+
+    @property
+    def gl_context(self) -> GLContext:
+        """As `gl`."""
+
+        if self._context is None:
+            raise GLContextError("The render thread has no GL context")
+
+        return self._context
+
     def add(self, video: RenderedVideo) -> None:
         self._jobs.append((self._init_video, video))
         self.wake()
@@ -600,7 +636,7 @@ class VideoRenderer(QThread):
             self._pick_formats()
 
             fbo = ctypes.c_uint()
-            self._gl.glGenFramebuffers(1, ctypes.byref(fbo))
+            self.gl.glGenFramebuffers(1, ctypes.byref(fbo))
             self._fbo = fbo.value
 
     def _pick_formats(self) -> None:
@@ -608,12 +644,12 @@ class VideoRenderer(QThread):
         reads back BGRA only by an extension, which Mesa's has. Without it,
         RGBA, which is slower to paint."""
 
-        if not self._context.is_gles:
+        if not self.gl_context.is_gles:
             return
 
         self._texture_format = GL_RGBA
 
-        extensions = (self._gl.glGetString(GL_EXTENSIONS) or b"").split()
+        extensions = (self.gl.glGetString(GL_EXTENSIONS) or b"").split()
         if b"GL_EXT_read_format_bgra" not in extensions:
             self._log.info("OpenGL ES reads frames back as RGBA")
             self._read_format = GL_RGBA
@@ -636,7 +672,7 @@ class VideoRenderer(QThread):
             if not leaks_frame_fences(env.MPV_VERSION):
                 return address
 
-            delete_sync = self._context.get_proc_address(b"glDeleteSync")
+            delete_sync = self.gl_context.get_proc_address(b"glDeleteSync")
             if not delete_sync:
                 return address
 
@@ -661,7 +697,7 @@ class VideoRenderer(QThread):
             # thread must never wait on the mpv core, which is why the
             # video isn't started here.
             advanced_control=True,
-            **self._context.native_params(),
+            **self.gl_context.native_params(),
         )
 
     def _init_video(self, video: RenderedVideo) -> None:
@@ -706,7 +742,7 @@ class VideoRenderer(QThread):
             video.texture = self._new_texture()
 
     def _new_texture(self, scaling: int = GL_NEAREST) -> int:
-        gl = self._gl
+        gl = self.gl
 
         texture = ctypes.c_uint()
         gl.glGenTextures(1, ctypes.byref(texture))
@@ -734,7 +770,7 @@ class VideoRenderer(QThread):
         # Drawn by other contexts, a texture has to be finished first, which GL
         # says takes a finish or a fence: one finish a round does them all.
         if rendered and self.is_gl_output:
-            self._gl.glFinish()
+            self.gl.glFinish()
 
         for video in rendered:
             video.publish()
@@ -764,7 +800,7 @@ class VideoRenderer(QThread):
         # and draws that when asked again, so it's back at once on show.
         if video.rendered_size is not None and not video.player.is_drawn():
             if video.has_new_frame:
-                video.render_calls.skip()
+                video.calls.skip()
                 video.has_new_frame = False
                 video.is_out_of_date = True
 
@@ -788,15 +824,15 @@ class VideoRenderer(QThread):
         return True
 
     def _render(self, video: RenderedVideo, size: tuple[int, int]) -> None:
-        gl = self._gl
         width, height = size
 
         if self.is_software:
             pixels = video.back.writable(width, height)
-            video.render_calls.draw(width, height, ctypes.addressof(pixels))
+            video.calls.draw(width, height, ctypes.addressof(pixels))
             video.rendered_size = size
             return
 
+        gl = self.gl
         gl.glBindFramebuffer(GL_FRAMEBUFFER, self._fbo)
 
         if self.is_gl_output:
@@ -832,7 +868,7 @@ class VideoRenderer(QThread):
         if fences is not None:
             fences.forget()
 
-        video.render_calls.draw(width, height)
+        video.calls.draw(width, height)
         video.rendered_size = size
 
         if fences is not None:
@@ -875,7 +911,7 @@ class VideoRenderer(QThread):
         for owner in (video, *video.slots()):
             if owner.texture:
                 texture = ctypes.c_uint(owner.texture)
-                self._gl.glDeleteTextures(1, ctypes.byref(texture))
+                self.gl.glDeleteTextures(1, ctypes.byref(texture))
                 owner.texture = 0
 
     def _cleanup(self) -> None:
@@ -894,7 +930,7 @@ class VideoRenderer(QThread):
 
         if self._fbo:
             fbo = ctypes.c_uint(self._fbo)
-            self._gl.glDeleteFramebuffers(1, ctypes.byref(fbo))
+            self.gl.glDeleteFramebuffers(1, ctypes.byref(fbo))
 
         if self._context is not None:
             self._context.close()
@@ -989,7 +1025,8 @@ class MpvRenderService(QObject):
     def delete_textures(self, textures: list[int]) -> None:
         """Frames drawn by GL that a cell kept on show, gone: GUI thread."""
 
-        self._share_group.delete_textures(textures)
+        if self._share_group is not None:
+            self._share_group.delete_textures(textures)
 
     def _start_renderer(self, is_software: bool) -> VideoRenderer:
         renderer = VideoRenderer(

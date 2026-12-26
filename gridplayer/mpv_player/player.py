@@ -1344,7 +1344,8 @@ class MpvPlayer(QObject):
 
     def select_track(self, option: str, track_id: int) -> None:
         if option == "aid":
-            self._heard_channels = _track_channels(self._media.audio_tracks, track_id)
+            tracks = {} if self._media is None else self._media.audio_tracks
+            self._heard_channels = _track_channels(tracks, track_id)
 
             self._apply_audio_chain()
 
@@ -2375,7 +2376,7 @@ class MpvPlayer(QObject):
     def _on_chapter_list(self, _name: str, listed: list[dict[str, Any]] | None) -> None:
         """Any that turn up or change once the load has read them."""
 
-        if not self._is_media_read:
+        if self._media is None:
             return
 
         chapters = _chapters(listed)
@@ -2433,7 +2434,7 @@ class MpvPlayer(QObject):
     def _on_audio_file_added(self, error: Exception | None, _result: object) -> None:
         tracks = self._tracks_with_file_added(error, "audio")
 
-        if tracks is None:
+        if tracks is None or self._media is None:
             return
 
         wanted = self._wanted_audio_track_id(tracks)
@@ -2453,7 +2454,7 @@ class MpvPlayer(QObject):
     def _on_subtitle_file_added(self, error: Exception | None, _result: object) -> None:
         tracks = self._tracks_with_file_added(error, "subtitle")
 
-        if tracks is None:
+        if tracks is None or self._media is None:
             return
 
         wanted = self._wanted_subtitle_track_id(tracks)

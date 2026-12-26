@@ -13,7 +13,8 @@ Everything here runs on the render thread.
 
 import ctypes
 import logging
-from typing import TYPE_CHECKING, Any, Protocol
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 
 from gridplayer.params import env
 
@@ -347,10 +348,13 @@ class EGLContext:
                 return 0
 
         function = getattr(self._libgl, name.decode(), None)
-        return ctypes.cast(function, ctypes.c_void_p).value if function else 0
+        if not function:
+            return 0
+
+        return ctypes.cast(function, ctypes.c_void_p).value or 0
 
     def native_params(self) -> dict[str, Any]:
-        if self._native_display:
+        if self._native_display and self._native_param:
             return {self._native_param: self._native_display}
         return {}
 
@@ -697,7 +701,7 @@ class _QtGLCalls:
 
             setattr(self, name, proto(None, *argtypes)(int(address)))
 
-        self._delete_textures = self.glDeleteTextures
+        self._delete_textures: Callable[..., Any] = self.glDeleteTextures
         self.glDeleteTextures = self._delete_textures_of
 
     def initializeOpenGLFunctions(self) -> bool:
@@ -720,9 +724,13 @@ def qt_gl_functions(context: "QOpenGLContext") -> QtGLFunctions | None:
 
         profile = QOpenGLVersionProfile()
         profile.setVersion(2, 0)
-        functions = QOpenGLVersionFunctionsFactory.get(
-            profile, context
-        ) or QOpenGLVersionFunctionsFactory.get(context=context)
+        # one of PyQt6's classes for a version, each with these, given as what
+        # they are all made from, which has none
+        functions = cast(
+            "QtGLFunctions | None",
+            QOpenGLVersionFunctionsFactory.get(profile, context)
+            or QOpenGLVersionFunctionsFactory.get(context=context),
+        )
     except (TypeError, RuntimeError, AttributeError, ImportError):
         # a version PyQt6 has no class for (it has 2.0, 2.1 and 4.1 Core's), as
         # 3.2 Core on macOS
@@ -730,7 +738,8 @@ def qt_gl_functions(context: "QOpenGLContext") -> QtGLFunctions | None:
 
     if functions is None:
         try:
-            functions = _QtGLCalls(context)
+            # each set by its name, which a type checker can't see
+            functions = cast("QtGLFunctions", _QtGLCalls(context))
         except GLContextError:
             _log.exception("No GL calls in Qt's context")
             return None
@@ -776,23 +785,24 @@ class QtShareGroup:
         self.display: int | None = None
         # for deleting textures, once there are any; False for none to be had,
         # which is said once
-        self._gl = None
+        self._gl: QtGLFunctions | Literal[False] | None = None
 
-        if env.IS_MACOS:
-            # Qt's own context is what the render thread's shares with there
-            self.handle = self._context
-        elif env.IS_WINDOWS:
+        # the context as WGL or EGL knows it. None on macOS, where the render
+        # thread's shares with Qt's own
+        self.handle: int | None = None
+
+        if env.IS_WINDOWS:
             opengl32 = ctypes.WinDLL("opengl32")
             opengl32.wglGetCurrentContext.restype = ctypes.c_void_p
             self.handle = opengl32.wglGetCurrentContext()
-        else:
+        elif env.IS_LINUX:
             egl = EGLContext._load_egl()
             self.handle = egl.eglGetCurrentContext()
             self.display = egl.eglGetCurrentDisplay()
 
         self._context.doneCurrent()
 
-        if not self.handle:
+        if not self.handle and not env.IS_MACOS:
             raise GLContextError("Qt's GL context isn't one this can share with")
 
     @property
@@ -869,5 +879,8 @@ def create_gl_context(
     if qt_surface is None and share is not None:
         # trying whether one can share, on the GUI thread
         qt_surface = share.surface
+
+    if qt_surface is None:
+        raise GLContextError("No surface to make Qt's GL context current on")
 
     return QtGLContext(qt_surface, share)

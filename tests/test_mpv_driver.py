@@ -41,6 +41,7 @@ from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player import player as player_module
 from gridplayer.mpv_player.conf import parse_conf
 from gridplayer.mpv_player.deinterlace import deinterlace_options
+from gridplayer.mpv_player.gl_context import GLContextError
 from gridplayer.mpv_player.player import (
     _REFUSED_MODES,
     _ROOM_FILTER_BROKE,
@@ -2840,6 +2841,19 @@ def renderer():
     made = VideoRenderer(MagicMock())
     made._gl = MagicMock()
     return made
+
+
+def test_a_renderer_with_no_gl_says_so():
+    """Rather than fail on a None somewhere in a frame."""
+
+    renderer = VideoRenderer(MagicMock())
+
+    with pytest.raises(GLContextError):
+        renderer.gl.glFinish()
+    with pytest.raises(GLContextError):
+        renderer.gl_context.native_params()
+    with pytest.raises(RuntimeError):
+        RenderedVideo(MagicMock()).calls.skip()
 
 
 def _round(renderer, video, *, is_frame, said_ago=0.0):
@@ -6217,6 +6231,16 @@ def _moved_band():
     player.set_audio_effects(rock.with_band(0, 2.0))
 
     return player
+
+
+def test_a_sound_track_picked_before_the_tracks_are_read_is_set_all_the_same():
+    player = _audio_player()
+    player._media = None
+
+    player.select_track("aid", 2)
+
+    assert ("aid", "2") in _option_sets(player)
+    assert player._heard_channels == 0
 
 
 def _af_set(player):

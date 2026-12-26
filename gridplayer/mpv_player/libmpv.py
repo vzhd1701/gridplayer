@@ -41,7 +41,8 @@ class LibmpvTooOldError(OSError):
 @contextmanager
 def _answering_find_library(path: str) -> Generator[None]:
     find_library = ctypes.util.find_library
-    ctypes.util.find_library = lambda _name: path
+    # answered here for as long as python-mpv looks for it, which it does no other way
+    ctypes.util.find_library = lambda _name: path  # ty: ignore[invalid-assignment]
 
     try:
         yield

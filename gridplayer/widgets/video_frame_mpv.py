@@ -365,7 +365,7 @@ class VideoDriverMpv(VideoDriverBase):
         ):
             signal.connect(slot, Qt.ConnectionType.QueuedConnection)
 
-        self._start_drawing()
+        self._start_drawing(self._player)
 
         timeout_s = Settings().get("player/video_init_timeout")
         self._load_timeout.start(timeout_s * 1000)
@@ -386,11 +386,11 @@ class VideoDriverMpv(VideoDriverBase):
             **options,
         )
 
-    def _start_drawing(self) -> None:
+    def _start_drawing(self, player: MpvPlayer) -> None:
         """Its frames to the render thread, which starts the player once its
         render context is up."""
 
-        self._rendered = RenderedVideo(self._player, is_software=self._is_software)
+        self._rendered = RenderedVideo(player, is_software=self._is_software)
         self._render_service.add(self._rendered, self)
 
     def _start_player(self) -> None:
