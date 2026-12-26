@@ -23,6 +23,8 @@ output's settings.
 What an option typed by hand in Settings names is left to it.
 """
 
+from typing import TYPE_CHECKING
+
 from gridplayer.models.audio_effects import (
     FLAT_BANDS,
     VLC_PREAMP_NONE,
@@ -30,6 +32,10 @@ from gridplayer.models.audio_effects import (
     Levelling,
 )
 from gridplayer.vlc_player import core_vars
+
+if TYPE_CHECKING:
+    from gridplayer.vlc_player.libvlc import vlc
+
 
 CHAIN = "equalizer:normvol:compressor"
 
@@ -87,13 +93,13 @@ def vlc_values(effects: AudioEffects) -> dict[str, float | str]:
 class VlcAudioEffects:
     """What one player was told."""
 
-    def __init__(self, typed: frozenset[str] = frozenset()):
+    def __init__(self, typed: frozenset[str] = frozenset()) -> None:
         # the variables options typed by hand name
         self._typed = typed
-        self._player = None
+        self._player: vlc.MediaPlayer | None = None
         self._told: dict[str, float | str] = {}
 
-    def start(self, media_player, effects: AudioEffects) -> None:
+    def start(self, media_player: "vlc.MediaPlayer", effects: AudioEffects) -> None:
         """A new player, before it plays: the chain, and the settings."""
 
         self._player = media_player
@@ -107,7 +113,9 @@ class VlcAudioEffects:
 
         self.apply(media_player, effects)
 
-    def apply(self, media_player, effects: AudioEffects) -> None:
+    def apply(
+        self, media_player: "vlc.MediaPlayer | None", effects: AudioEffects
+    ) -> None:
         """What changed, to the player and its sound output, open or not."""
 
         if media_player is None:

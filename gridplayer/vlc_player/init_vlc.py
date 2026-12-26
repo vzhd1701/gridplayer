@@ -6,7 +6,7 @@ from gridplayer.utils.libvlc import set_embed_vlc_env
 from gridplayer.utils.libvlc_fixer import importing_embed_vlc
 
 
-def init_vlc():
+def init_vlc() -> tuple[str, str]:
     log = logging.getLogger(__name__)
 
     set_embed_vlc_env()
@@ -19,7 +19,7 @@ def init_vlc():
     return vlc_version, vlc_python_version
 
 
-def _get_vlc_version():
+def _get_vlc_version() -> tuple[str, str]:
     log = logging.getLogger(__name__)
 
     try:

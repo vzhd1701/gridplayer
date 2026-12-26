@@ -120,7 +120,7 @@ def _load_core() -> ctypes.CDLL | None:
     return None
 
 
-def _load_children_calls(core: ctypes.CDLL):
+def _load_children_calls(core: ctypes.CDLL) -> None:
     """For an output open: without them, a variable it has its own copy of
     changes only for the next."""
 
@@ -150,7 +150,7 @@ def _get_core() -> ctypes.CDLL | None:
     return _core
 
 
-def _address_of(media_player) -> int | None:
+def _address_of(media_player: vlc.MediaPlayer) -> int | None:
     """The player's address, as python-vlc hands it to libvlc."""
 
     handle = getattr(media_player, "_as_parameter_", None)
@@ -159,7 +159,7 @@ def _address_of(media_player) -> int | None:
     return address if isinstance(address, int) else None
 
 
-def create_string(media_player, name: str) -> bool:
+def create_string(media_player: vlc.MediaPlayer, name: str) -> bool:
     """A variable of the player's own, for one that it doesn't have: its
     outputs only inherit what is there. Whether it is there now."""
 
@@ -175,7 +175,7 @@ def create_string(media_player, name: str) -> bool:
 _VALUE_SIZE = 16
 
 
-def get_string(media_player, name: str) -> str | None:
+def get_string(media_player: vlc.MediaPlayer, name: str) -> str | None:
     """None if it can't be read: no libvlccore, or no such variable."""
 
     core = _get_core()
@@ -198,7 +198,7 @@ def get_string(media_player, name: str) -> str | None:
     return text
 
 
-def set_string(media_player, name: str, value: str) -> bool:
+def set_string(media_player: vlc.MediaPlayer, name: str, value: str) -> bool:
     """Whether it took: a variable the player hasn't got is refused."""
 
     core = _get_core()
@@ -211,7 +211,7 @@ def set_string(media_player, name: str, value: str) -> bool:
     )
 
 
-def set_float(media_player, name: str, value: float) -> bool:
+def set_float(media_player: vlc.MediaPlayer, name: str, value: float) -> bool:
     """A variable of the player's own made for it, as a filter's setting its
     outputs inherit: one a filter reads only from VLC's options, not from
     its place in the chain. Whether it took."""
@@ -229,7 +229,7 @@ def set_float(media_player, name: str, value: float) -> bool:
     return core.gp_var_set_float(address, name.encode(), VLC_VAR_FLOAT, bits) == 0
 
 
-def set_own(media_player, name: str, value: bool | int | str) -> bool:
+def set_own(media_player: vlc.MediaPlayer, name: str, value: bool | int | str) -> bool:
     """A variable of the player's own, as its outputs inherit, made if it
     isn't there and set: a bool, an integer or a string. Whether it took."""
 
@@ -251,7 +251,7 @@ def set_own(media_player, name: str, value: bool | int | str) -> bool:
     return _set_integer(core, address, name, int(value), kind)
 
 
-def get_integer(media_player, name: str) -> int | None:
+def get_integer(media_player: vlc.MediaPlayer, name: str) -> int | None:
     """None if it can't be read: no libvlccore, or no such variable."""
 
     core = _get_core()
@@ -262,7 +262,9 @@ def get_integer(media_player, name: str) -> int | None:
     return _get_integer(core, address, name)
 
 
-def set_on_outputs(media_player, name: str, value: int | float | str) -> int:
+def set_on_outputs(
+    media_player: vlc.MediaPlayer, name: str, value: int | float | str
+) -> int:
     """On each of the player's children that has it, its outputs open: how
     many took it. An integer, a float or a string."""
 
@@ -291,7 +293,9 @@ def set_on_outputs(media_player, name: str, value: int | float | str) -> int:
     return took
 
 
-def _set_value(core, address: int, name: bytes, value: int | float | str) -> bool:
+def _set_value(
+    core: ctypes.CDLL, address: int, name: bytes, value: int | float | str
+) -> bool:
     if isinstance(value, str):
         return core.var_SetChecked(address, name, VLC_VAR_STRING, value.encode()) == 0
 
@@ -302,7 +306,7 @@ def _set_value(core, address: int, name: bytes, value: int | float | str) -> boo
     return core.gp_var_set_integer(address, name, VLC_VAR_INTEGER, value) == 0
 
 
-def _get_integer(core, address: int, name: str) -> int | None:
+def _get_integer(core: ctypes.CDLL, address: int, name: str) -> int | None:
     value = ctypes.c_int64()
     is_read = core.var_GetChecked(
         address, name.encode(), VLC_VAR_INTEGER, ctypes.addressof(value)
@@ -314,7 +318,7 @@ def _get_integer(core, address: int, name: str) -> int | None:
 
 
 def _set_integer(
-    core, address: int, name: str, value: int, kind: int = VLC_VAR_INTEGER
+    core: ctypes.CDLL, address: int, name: str, value: int, kind: int = VLC_VAR_INTEGER
 ) -> bool:
     return core.gp_var_set_integer(address, name.encode(), kind, value) == 0
 

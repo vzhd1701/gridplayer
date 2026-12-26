@@ -4,10 +4,12 @@ import logging
 import tempfile
 import threading
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from time import sleep, time
 from types import MappingProxyType
+from typing import Any, Concatenate, ParamSpec, TypeVar
 
 from gridplayer.drivers.seek_landing import is_loop_wrapped
 from gridplayer.drivers.wanted_tracks import (
@@ -21,7 +23,7 @@ from gridplayer.models.audio_device import (
 )
 from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.models.chapter import Chapter
-from gridplayer.models.media import Media, MediaInput
+from gridplayer.models.media import Media, MediaInput, VideoTrack
 from gridplayer.models.subtitle_selection import SubtitleExternal
 from gridplayer.models.subtitle_selection import track_of_file as subtitle_track_of_file
 from gridplayer.models.subtitle_style import SubtitleStyle, put_style, style_of
@@ -224,7 +226,11 @@ AUDIO_CHANNEL_MODE_MAP = MappingProxyType(
 )
 
 
-def translate(context, text):
+P = ParamSpec("P")
+PlayerT = TypeVar("PlayerT", bound="VlcPlayerBase")
+
+
+def translate(context: str, text: str) -> str:
     """
     This is just a dummy to make strings discoverable via pylupdate,
     actual translation takes place in Qt app
@@ -232,8 +238,10 @@ def translate(context, text):
     return text
 
 
-def only_initialized_player(func):
-    def wrapper(*args, **kwargs):
+def only_initialized_player(
+    func: Callable[Concatenate[PlayerT, P], None],
+) -> Callable[Concatenate[PlayerT, P], None]:
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> None:
         self = args[0]
         if self._media_player is not None:
             return func(*args, **kwargs)
@@ -260,7 +268,7 @@ class VlcPlayerBase(ABC):
     # see set_transform
     is_placed_by_vlc = False
 
-    def __init__(self, vlc_instance, **kwargs):
+    def __init__(self, vlc_instance: vlc.Instance | None, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.instance = vlc_instance
@@ -269,11 +277,11 @@ class VlcPlayerBase(ABC):
 
         self._is_paused = False
 
-        self._timeout_init_start = None
-        self._timeout_init = None
+        self._timeout_init_start: float | None = None
+        self._timeout_init: int | None = None
 
         # how long a live stream played again may take to go on
-        self._timeout_buffering = None
+        self._timeout_buffering: int | None = None
         self._get_time_retries = 0
 
         # the threads VLC opens, reads and decodes this load on, told by
@@ -281,17 +289,17 @@ class VlcPlayerBase(ABC):
         # apart from what it says of the other videos of the process
         self._vlc_threads: set[int] = set()
 
-        self._timer_unpause_failsafe = None
-        self._timer_extract_media_track = None
-        self._timer_audio_slave = None
-        self._timer_subtitle_slave = None
+        self._timer_unpause_failsafe: threading.Timer | None = None
+        self._timer_extract_media_track: threading.Timer | None = None
+        self._timer_audio_slave: threading.Timer | None = None
+        self._timer_subtitle_slave: threading.Timer | None = None
 
         # how many audio tracks the file has of its own, counted before any
         # external audio went on; None where it could not be counted
-        self._own_audio_count = None
+        self._own_audio_count: int | None = None
 
         # the same for subtitles, counted in the same pass
-        self._own_subtitle_count = None
+        self._own_subtitle_count: int | None = None
 
         self._is_parse_for_slaves = False
 
@@ -305,11 +313,11 @@ class VlcPlayerBase(ABC):
         self.media_input: MediaInput | None = None
         self.media: Media | None = None
 
-        self._playlist_player = None
-        self._media_player = None
-        self._media_input_vlc = None
-        self._media_list = None
-        self._media_options = []
+        self._playlist_player: vlc.MediaListPlayer | None = None
+        self._media_player: vlc.MediaPlayer | None = None
+        self._media_input_vlc: vlc.Media | None = None
+        self._media_list: vlc.MediaList | None = None
+        self._media_options: list[str] = []
         self._tracks_manager: TracksManager | None = None
         self._last_video_size = (0, 0)
 
@@ -333,7 +341,7 @@ class VlcPlayerBase(ABC):
         self._restart_reapply_tries = 0
 
         # last time update seen, to tell a finished pass from a running one
-        self._last_time = None
+        self._last_time: int | None = None
 
         # the filters in front of adjust and whether it's on, as last told to
         # the player, kept from one load to the next as the player keeps
@@ -374,7 +382,7 @@ class VlcPlayerBase(ABC):
 
         return max(int(self._timeout_init - (time() - self._timeout_init_start)), 0)
 
-    def init_player(self):
+    def init_player(self) -> None:
         self._playlist_player = self.instance.media_list_player_new()
 
         # backstop for whatever :input-repeat does not cover: restarting the
@@ -390,7 +398,7 @@ class VlcPlayerBase(ABC):
 
         self._event_manager.attach_to_media_player(self._media_player)
 
-    def init_event_manager(self):
+    def init_event_manager(self) -> None:
         # first, for the error event's thread to be known as it is told
         for event_name in VLC_THREAD_EVENTS:
             self._event_manager.subscribe(event_name, self._note_vlc_thread)
@@ -413,11 +421,11 @@ class VlcPlayerBase(ABC):
         for event_name, callback in callbacks.items():
             self._event_manager.subscribe(event_name, callback)
 
-    def _note_vlc_thread(self, event):
+    def _note_vlc_thread(self, event: vlc.Event) -> None:
         self._vlc_threads.add(threading.get_ident())
         note_video_thread()
 
-    def cb_buffering(self, event):
+    def cb_buffering(self, event: vlc.Event) -> None:
         # exactly zero, not rounded down to it: a slow host starts at a
         # fraction of a percent, which is buffering all the same
         if event.u.new_cache == 0:
@@ -438,7 +446,7 @@ class VlcPlayerBase(ABC):
             buffered_percent,
         )
 
-    def _on_dead_input(self):
+    def _on_dead_input(self) -> None:
         """VLC going round an input that plays nothing, see DEAD_INPUT_PASSES.
 
         Once the video is up this is left to run out of passes instead,
@@ -455,7 +463,7 @@ class VlcPlayerBase(ABC):
 
         self.error(translate("Video Error", "Video stopped before initialization"))
 
-    def cb_vout(self, event):
+    def cb_vout(self, event: vlc.Event) -> None:
         # macOS: _adjust_view_initial skips the synchronous vout wait, so
         # its initial crop/aspect calls run before the video output exists and
         # are dropped — the video renders uncropped until the next resize.
@@ -483,7 +491,7 @@ class VlcPlayerBase(ABC):
 
         self._reapply_tracks_after_restart()
 
-    def cb_title_changed(self, event):
+    def cb_title_changed(self, event: vlc.Event) -> None:
         # The input lists the chapters a file declares as it opens, before
         # the buffering the load waits on, so the load finds those itself.
         # This is for the ones listed later: a chained Ogg lists each link's
@@ -495,7 +503,7 @@ class VlcPlayerBase(ABC):
         # libvlc event callback and must not re-enter libvlc.
         self._schedule_chapters_refresh()
 
-    def cb_playing(self, event):
+    def cb_playing(self, event: vlc.Event) -> None:
         self._log.debug("Media playing")
 
         if not self.is_video_initialized:
@@ -516,7 +524,7 @@ class VlcPlayerBase(ABC):
                 timeout=self._timeout_buffering,
             )
 
-    def cb_paused(self, event):
+    def cb_paused(self, event: vlc.Event) -> None:
         self._log.debug("Media paused")
 
         if not self.is_video_initialized:
@@ -536,7 +544,7 @@ class VlcPlayerBase(ABC):
         self._is_paused = True
         self.notify_playback_status_changed(True)
 
-    def cb_stopped(self, event):
+    def cb_stopped(self, event: vlc.Event) -> None:
         self._log.debug("Media stopped")
 
         if not self.is_video_initialized:
@@ -550,7 +558,7 @@ class VlcPlayerBase(ABC):
         self._is_paused = True
         self.notify_playback_status_changed(True)
 
-    def cb_end_reached(self, event):
+    def cb_end_reached(self, event: vlc.Event) -> None:
         self._log.debug("Media end reached")
 
         if not self.is_video_initialized:
@@ -560,10 +568,10 @@ class VlcPlayerBase(ABC):
         # the player is set to repeat, so this is the start of a new pass
         self._arm_tracks_reapply()
 
-    def cb_error(self, event):
+    def cb_error(self, event: vlc.Event) -> None:
         self.error(translate("Video Error", "Player error"))
 
-    def cb_parse_changed(self, event):
+    def cb_parse_changed(self, event: vlc.Event) -> None:
         self._log.debug("Media parse changed")
 
         if self._is_parse_for_slaves:
@@ -585,7 +593,7 @@ class VlcPlayerBase(ABC):
         if self.is_preparse_required:
             self.loopback_load_video_st2_set_media()
 
-    def cb_time_changed(self, event):
+    def cb_time_changed(self, event: vlc.Event) -> None:
         # A stream can come with no frame size of its own, and VLC finds it
         # only a few tens of ms after the video output is up, which is when
         # the view is applied. Worked out without it, the view is the whole
@@ -627,7 +635,7 @@ class VlcPlayerBase(ABC):
 
         self._reapply_tracks_after_restart()
 
-    def unpause(self):
+    def unpause(self) -> None:
         if not self._is_paused:
             return
 
@@ -638,7 +646,7 @@ class VlcPlayerBase(ABC):
         self._is_paused = False
         self.notify_playback_status_changed(False)
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         self.is_video_initialized = False
 
         # Anything still queued for this player, such as the re-applies VLC's
@@ -688,7 +696,7 @@ class VlcPlayerBase(ABC):
         # all of it released: nothing left to call back
         self._event_manager.forget()
 
-    def _release_media(self):
+    def _release_media(self) -> None:
         """Let go of the video and its list. Each holds the VLC instance: kept,
         they kept it from being freed when released, with its threads and its
         memory, for every video ever opened."""
@@ -705,7 +713,7 @@ class VlcPlayerBase(ABC):
 
             media.release()
 
-    def error(self, message):
+    def error(self, message: str) -> None:
         self._log.error(message)
 
         self.notify_error(message, tuple(self._vlc_said()))
@@ -723,22 +731,22 @@ class VlcPlayerBase(ABC):
         return vlc_errors_since(since, self._vlc_threads, opened_at=opened_at)
 
     @abstractmethod
-    def notify_update_status(self, status, percent=0): ...
+    def notify_update_status(self, status: str, percent: int = 0) -> None: ...
 
     @abstractmethod
-    def notify_error(self, error, vlc_lines=()): ...
+    def notify_error(self, error: str, vlc_lines: tuple[str, ...] = ()) -> None: ...
 
     @abstractmethod
-    def notify_time_changed(self, new_time): ...
+    def notify_time_changed(self, new_time: int) -> None: ...
 
     @abstractmethod
-    def notify_playback_status_changed(self, new_status): ...
+    def notify_playback_status_changed(self, new_status: bool) -> None: ...
 
     @abstractmethod
-    def notify_load_video_done(self, media_track: Media): ...
+    def notify_load_video_done(self, media_track: Media) -> None: ...
 
     @abstractmethod
-    def notify_snapshot_taken(self, snapshot_path): ...
+    def notify_snapshot_taken(self, snapshot_path: str) -> None: ...
 
     def notify_screenshot_taken(self, frame_path: str) -> None:  # noqa: B027
         """Hand over the PNG a screenshot grabbed, empty if none. No-op by default."""
@@ -758,15 +766,15 @@ class VlcPlayerBase(ABC):
         """Tell the widget VLC is playing pictures. Default is a no-op."""
 
     @abstractmethod
-    def loopback_load_video_st2_set_media(self): ...
+    def loopback_load_video_st2_set_media(self) -> None: ...
 
     @abstractmethod
-    def loopback_load_video_st3_extract_media_track(self): ...
+    def loopback_load_video_st3_extract_media_track(self) -> None: ...
 
     @abstractmethod
-    def loopback_load_video_st4_loaded(self): ...
+    def loopback_load_video_st4_loaded(self) -> None: ...
 
-    def load_video(self, media_input: MediaInput):
+    def load_video(self, media_input: MediaInput) -> None:
         """Step 1. Load & parse video file"""
 
         self._timeout_init = Settings().sync_get("player/video_init_timeout")
@@ -868,7 +876,7 @@ class VlcPlayerBase(ABC):
         else:
             self.loopback_load_video_st2_set_media()
 
-    def _load_video_with_slaves(self, parse_status) -> None:
+    def _load_video_with_slaves(self, parse_status: int) -> None:
         """Step 1b. Count what the video has of its own, then add the files.
 
         A video that will not parse still plays: it only loses the ability
@@ -1081,7 +1089,7 @@ class VlcPlayerBase(ABC):
             wanted if wanted in external else external[0]
         )
 
-    def _read_media_tracks(self):
+    def _read_media_tracks(self) -> list[vlc.MediaTrack] | None:
         # the player is released before the media is, and a wait that
         # outlived it has nothing left to ask
         if self._media_input_vlc is None or self._media_player is None:
@@ -1091,7 +1099,7 @@ class VlcPlayerBase(ABC):
 
         return list(media_tracks) if media_tracks else None
 
-    def _refresh_media_tracks(self, media_tracks) -> None:
+    def _refresh_media_tracks(self, media_tracks: list[vlc.MediaTrack]) -> None:
         """Take the track list again, after something changed what is in it."""
 
         if self._tracks_manager is None or self.media is None:
@@ -1282,7 +1290,7 @@ class VlcPlayerBase(ABC):
 
         return SOFTWARE_DECODERS.get(self.media_input.video_codec)
 
-    def load_video_st2_set_media(self):
+    def load_video_st2_set_media(self) -> None:
         """Step 2. Start video player with parsed file"""
 
         # Can happen if spam reload
@@ -1315,7 +1323,7 @@ class VlcPlayerBase(ABC):
 
         self._playlist_player.play_item_at_index(0)
 
-    def load_video_st3_extract_media_track(self):
+    def load_video_st3_extract_media_track(self) -> None:
         """Step 3. Extract media track"""
 
         self.notify_update_status(translate("Video Status", "Preparing video output"))
@@ -1346,7 +1354,7 @@ class VlcPlayerBase(ABC):
 
         self.loopback_load_video_st4_loaded()
 
-    def load_video_st4_loaded(self):
+    def load_video_st4_loaded(self) -> None:
         """Step 4. Setting initial video params"""
 
         self._log.debug("Load finished")
@@ -1399,7 +1407,7 @@ class VlcPlayerBase(ABC):
         return file_path
 
     @only_initialized_player
-    def snapshot(self):
+    def snapshot(self) -> None:
         file_path = self._grab_frame()
 
         if file_path is None:
@@ -1409,7 +1417,7 @@ class VlcPlayerBase(ABC):
 
         self.notify_snapshot_taken(str(file_path))
 
-    def screenshot(self):
+    def screenshot(self) -> None:
         # answered even with no player to ask, so the side waiting on it
         # always hears back
         file_path = None
@@ -1424,15 +1432,15 @@ class VlcPlayerBase(ABC):
         self.notify_screenshot_taken(str(file_path))
 
     @only_initialized_player
-    def stop(self):
+    def stop(self) -> None:
         self._media_player.stop()
 
     @only_initialized_player
-    def play(self):
+    def play(self) -> None:
         self._media_player.play()
 
     @only_initialized_player
-    def set_pause(self, is_paused):
+    def set_pause(self, is_paused: bool) -> None:
         self._log.debug(f"Set pause {is_paused}")
 
         if self.media_input.is_live:
@@ -1448,7 +1456,7 @@ class VlcPlayerBase(ABC):
             self._restart_video_output()
 
     @only_initialized_player
-    def set_time(self, seek_ms):
+    def set_time(self, seek_ms: int) -> None:
         if self.media_input.is_live:
             return
 
@@ -1472,36 +1480,36 @@ class VlcPlayerBase(ABC):
         self._arm_tracks_reapply_if_renumbered()
 
     @only_initialized_player
-    def set_playback_rate(self, rate):
+    def set_playback_rate(self, rate: float) -> None:
         if self.media_input.is_live:
             return
 
         self._media_player.set_rate(rate)
 
     @only_initialized_player
-    def audio_set_mute(self, is_muted):
+    def audio_set_mute(self, is_muted: bool) -> None:
         self._media_player.audio_set_mute(is_muted)
 
     @only_initialized_player
-    def audio_set_volume(self, volume_percent: float):
+    def audio_set_volume(self, volume_percent: float) -> None:
         volume = round(volume_percent * 100)
 
         self._media_player.audio_set_volume(volume)
 
     @only_initialized_player
-    def set_audio_track(self, track_id):
+    def set_audio_track(self, track_id: int | None) -> None:
         self._tracks_manager.set_audio_track_id(track_id)
 
     @only_initialized_player
-    def set_video_track(self, track_id):
+    def set_video_track(self, track_id: int | None) -> None:
         self._tracks_manager.set_video_track_id(track_id)
 
     @only_initialized_player
-    def set_subtitle_track(self, track_id):
+    def set_subtitle_track(self, track_id: int | None) -> None:
         self._tracks_manager.set_subtitle_track_id(track_id)
 
     @only_initialized_player
-    def set_audio_device(self, device: AudioDevice | None):
+    def set_audio_device(self, device: AudioDevice | None) -> None:
         """Send this video's sound another way out, while it plays.
 
         It moves at once, which the track and the delay do not: passing no
@@ -1527,13 +1535,13 @@ class VlcPlayerBase(ABC):
         self._apply_wanted_audio_device(self._audio_devices)
 
     @only_initialized_player
-    def set_audio_channel_mode(self, mode: AudioChannelMode):
+    def set_audio_channel_mode(self, mode: AudioChannelMode) -> None:
         self._media_player.audio_set_channel(AUDIO_CHANNEL_MODE_MAP[mode])
 
     @only_initialized_player
     def set_deinterlace(
         self, deinterlace: VideoDeinterlace, mode: VideoDeinterlaceMode
-    ):
+    ) -> None:
         self.media_input.video.deinterlace = deinterlace
         self.media_input.video.deinterlace_mode = mode
 
@@ -1541,7 +1549,7 @@ class VlcPlayerBase(ABC):
 
     def _apply_deinterlace(
         self, deinterlace: VideoDeinterlace, mode: VideoDeinterlaceMode
-    ):
+    ) -> None:
         # Kept on the media player rather than on its video output, so it
         # holds for outputs made later too, such as the one a live stream
         # gets back after stop/play. Auto is where every player starts, and
@@ -1558,13 +1566,13 @@ class VlcPlayerBase(ABC):
             self._media_player.video_set_deinterlace(None)
 
     @only_initialized_player
-    def set_picture(self, picture: VideoPicture):
+    def set_picture(self, picture: VideoPicture) -> None:
         self.media_input.video.picture = picture
 
         self._apply_picture(is_loaded=True)
 
     @only_initialized_player
-    def set_transform(self, transform: VideoTransform):
+    def set_transform(self, transform: VideoTransform) -> None:
         """Turned or flipped as it plays: the transform is the first filter
         of the chain. The view after it, which the frame sends next, goes
         by the transform too (_apply_view)."""
@@ -1595,7 +1603,7 @@ class VlcPlayerBase(ABC):
         else:
             self._wait_for_pictures(counts=2)
 
-    def _apply_picture(self, is_loaded: bool):
+    def _apply_picture(self, is_loaded: bool) -> None:
         """Kept on the media player, as deinterlacing is, for the outputs it
         opens later too. VLC's own adjust calls put adjust on or take it off
         the chain, and send the chain to the outputs open; the filters in
@@ -1656,7 +1664,7 @@ class VlcPlayerBase(ABC):
 
         return () if listed is None else listed_filters(listed)
 
-    def _send_adjust_values(self):
+    def _send_adjust_values(self) -> None:
         for option, value in adjust_values(self.media_input.video.picture):
             self._media_player.video_set_adjust_float(option, value)
 
@@ -1665,7 +1673,7 @@ class VlcPlayerBase(ABC):
 
         return ":".join((*chain, ADJUST) if is_adjusted else chain)
 
-    def _send_filter_chain(self):
+    def _send_filter_chain(self) -> None:
         player = self._media_player
         chain, is_adjusted = self._picture_told
 
@@ -1675,7 +1683,7 @@ class VlcPlayerBase(ABC):
         core_vars.set_string(player, "video-filter", ":".join(listed))
         player.video_set_adjust_int(vlc.VideoAdjustOption.Enable, int(is_adjusted))
 
-    def _resend_picture(self):
+    def _resend_picture(self) -> None:
         """The picture again, to an output that came up. The one a video
         track turned off and on gets is the one VLC kept from before, with
         the chain it had: one sent with the track off never reached it."""
@@ -1688,7 +1696,7 @@ class VlcPlayerBase(ABC):
 
         self._send_filter_chain()
 
-    def _reapply_to_output(self):
+    def _reapply_to_output(self) -> None:
         """What the player sets on its output, again once one is up."""
 
         self._apply_media_input_view()
@@ -1716,7 +1724,7 @@ class VlcPlayerBase(ABC):
 
         return is_loaded and player.has_vout() > 0
 
-    def _restart_video_output(self):
+    def _restart_video_output(self) -> None:
         """The video track off and on, which opens its decoder and output
         anew, then a seek to where it was: the new decoder starting between
         key frames shows nothing until the next one.
@@ -1752,7 +1760,7 @@ class VlcPlayerBase(ABC):
 
             self._wait_for_pictures()
 
-    def _wait_for_pictures(self, counts: int = 1):
+    def _wait_for_pictures(self, counts: int = 1) -> None:
         """Until the output shows a couple more, or a while has gone. VLC
         counts them every quarter of a second, so the first count that goes
         up can be of pictures shown before the wait: `counts` is how many
@@ -1787,21 +1795,21 @@ class VlcPlayerBase(ABC):
         return stats.displayed_pictures
 
     @only_initialized_player
-    def set_audio_delay(self, delay_ms: int):
+    def set_audio_delay(self, delay_ms: int) -> None:
         self._tracks_manager.set_audio_delay_ms(delay_ms)
 
     @only_initialized_player
-    def set_subtitle_delay(self, delay_ms: int):
+    def set_subtitle_delay(self, delay_ms: int) -> None:
         self._tracks_manager.set_subtitle_delay_ms(delay_ms)
 
     @only_initialized_player
-    def set_subtitle_style(self, style: SubtitleStyle):
+    def set_subtitle_style(self, style: SubtitleStyle) -> None:
         put_style(self.media_input.video, style)
 
         self._show_subtitle_style()
 
     @only_initialized_player
-    def set_audio_effects(self, effects: AudioEffects):
+    def set_audio_effects(self, effects: AudioEffects) -> None:
         self.media_input.video.audio_effects = effects
 
         self._effect_vars.apply(self._media_player, effects)
@@ -1809,7 +1817,7 @@ class VlcPlayerBase(ABC):
     def _styled(self) -> SubtitleStyle:
         return style_of(self.media_input.video)
 
-    def _show_subtitle_style(self):
+    def _show_subtitle_style(self) -> None:
         """Told to the player; what shows only as an output opens, opened
         again at once, or once it plays, as a CPU filter is
         (_restart_video_output)."""
@@ -1825,7 +1833,7 @@ class VlcPlayerBase(ABC):
         else:
             self._restart_video_output()
 
-    def _shown_video_track(self):
+    def _shown_video_track(self) -> VideoTrack | None:
         """The video track on show, None where there is none."""
 
         if self.media is None or self._tracks_manager is None:
@@ -1836,7 +1844,7 @@ class VlcPlayerBase(ABC):
         return tracks.get(self._tracks_manager.current_video_track_id)
 
     @property
-    def frame_dimensions(self):
+    def frame_dimensions(self) -> tuple[int, int]:
         """The frame's size as the video output gets it.
 
         After the transform, which for the rotations is still the unrotated
@@ -1858,7 +1866,7 @@ class VlcPlayerBase(ABC):
         return video_size
 
     @only_initialized_player
-    def adjust_view(self, size, view: ViewParams):
+    def adjust_view(self, size: tuple[int, int], view: ViewParams) -> None:
         # Keep the pane size current on every call so the post-vout re-apply
         # (cb_vout) and _adjust_view_initial use the real laid-out size, not a
         # stale pre-layout value captured at load. Live streams stop/play on
@@ -1914,7 +1922,7 @@ class VlcPlayerBase(ABC):
 
         self._apply_view(size, view)
 
-    def _apply_view(self, size, view: ViewParams):
+    def _apply_view(self, size: tuple[int, int], view: ViewParams) -> None:
         transform = self.media_input.video.transform if self.media_input else None
 
         frame_size = self.frame_dimensions
@@ -1980,7 +1988,7 @@ class VlcPlayerBase(ABC):
         # and its snapshot would not see it. Leave it filling the window.
         self._media_player.video_set_scale(0)
 
-    def _try_set_initial_state(self):
+    def _try_set_initial_state(self) -> bool:
         try:
             self._set_initial_state()
         except TimeoutError:
@@ -1992,7 +2000,7 @@ class VlcPlayerBase(ABC):
 
         return True
 
-    def _set_initial_state(self):
+    def _set_initial_state(self) -> None:
         self._log.debug("Ensuring initial state")
 
         self._adjust_view_initial()
@@ -2010,7 +2018,7 @@ class VlcPlayerBase(ABC):
         if self.media_input.video.is_paused:
             self._set_time_initial(self.media_input.initial_time)
 
-    def _adjust_view_initial(self):
+    def _adjust_view_initial(self) -> None:
         if self.media.is_audio_only:
             return
 
@@ -2026,26 +2034,26 @@ class VlcPlayerBase(ABC):
         """Let go of the window VLC draws in, where a driver has to before
         VLC is released."""
 
-    def _schedule_view_reapply(self):
+    def _schedule_view_reapply(self) -> None:
         # Default: apply directly. Threaded subclasses override this to marshal
         # the call off the libvlc event thread onto their event loop, since
         # cb_vout runs inside a libvlc event callback and must not re-enter libvlc.
         self._reapply_to_output()
 
-    def _schedule_tracks_reapply(self):
+    def _schedule_tracks_reapply(self) -> None:
         # Deferred for the same reason as the view: cb_playing runs inside a
         # libvlc event callback and must not re-enter libvlc.
         self._reapply_tracks()
 
-    def _schedule_chapters_refresh(self):
+    def _schedule_chapters_refresh(self) -> None:
         # Deferred for the same reason as the view; see cb_title_changed.
         self._refresh_chapters()
 
-    def _schedule_time_checks(self):
+    def _schedule_time_checks(self) -> None:
         # Deferred for the same reason as the view; see cb_time_changed.
         self._run_time_checks()
 
-    def _run_time_checks(self):
+    def _run_time_checks(self) -> None:
         self._check_playback_started()
         self._check_audio_device()
 
@@ -2057,7 +2065,7 @@ class VlcPlayerBase(ABC):
             and not self.media.is_audio_only
         )
 
-    def _check_playback_started(self):
+    def _check_playback_started(self) -> None:
         """Say so once VLC is putting pictures on screen as it plays.
 
         VLC shows a stream's first picture the moment it is decoded, then
@@ -2084,7 +2092,7 @@ class VlcPlayerBase(ABC):
 
         self.notify_playback_started()
 
-    def _refresh_chapters(self):
+    def _refresh_chapters(self) -> None:
         """Send on chapters that turned up or changed after the load.
 
         Before the load is done there is nobody to tell yet, and the load
@@ -2149,7 +2157,7 @@ class VlcPlayerBase(ABC):
                 count,
             )
 
-    def _arm_tracks_reapply(self):
+    def _arm_tracks_reapply(self) -> None:
         """Put the chosen tracks back over the events that follow."""
 
         if not self.is_video_initialized:
@@ -2157,7 +2165,7 @@ class VlcPlayerBase(ABC):
 
         self._restart_reapply_tries = RESTART_REAPPLY_TRIES
 
-    def _arm_tracks_reapply_if_renumbered(self):
+    def _arm_tracks_reapply_if_renumbered(self) -> None:
         """The same, for streams restarted where the media never ended.
 
         Only the adaptive demuxer does that, and only it renumbers the
@@ -2170,7 +2178,7 @@ class VlcPlayerBase(ABC):
 
         self._arm_tracks_reapply()
 
-    def _reapply_tracks_after_restart(self):
+    def _reapply_tracks_after_restart(self) -> None:
         """Put the tracks back after a loop, once the new pass will take it.
 
         The events that say a restart is under way all arrive before the
@@ -2186,7 +2194,7 @@ class VlcPlayerBase(ABC):
 
         self._schedule_tracks_reapply()
 
-    def _reapply_tracks(self):
+    def _reapply_tracks(self) -> None:
         if self._tracks_manager is None or self._is_released:
             self._restart_reapply_tries = 0
             return
@@ -2195,10 +2203,10 @@ class VlcPlayerBase(ABC):
             self._log.debug("Media restarted, tracks re-applied")
             self._restart_reapply_tries = 0
 
-    def _apply_media_input_view(self):
+    def _apply_media_input_view(self) -> None:
         self.adjust_view(size=self.media_input.size, view=self.media_input.view)
 
-    def _set_pause_initial(self, is_paused):
+    def _set_pause_initial(self, is_paused: bool) -> None:
         if not self.media_input.is_live and is_paused:
             if self._media_player.get_state() != vlc.State.Paused:
                 with self._event_waiter.waiting_for("paused", self.init_time_left):
@@ -2214,7 +2222,7 @@ class VlcPlayerBase(ABC):
 
         self._is_paused = is_paused
 
-    def _set_time_initial(self, seek_ms):
+    def _set_time_initial(self, seek_ms: int) -> None:
         if self.media_input.is_live:
             return
 
@@ -2230,11 +2238,11 @@ class VlcPlayerBase(ABC):
                 if not self.media.is_audio_only:
                     self._event_waiter.wait_for("vout", self.init_time_left)
 
-    def _is_paused_at_the_end(self, seek_ms) -> bool:
+    def _is_paused_at_the_end(self, seek_ms: int) -> bool:
         length = self.media.length
         return self._is_paused and 0 < length - seek_ms < FILE_CACHING_MS
 
-    def _init_media_tracks(self):
+    def _init_media_tracks(self) -> None:
         if self.media is not None:
             return
 
@@ -2249,7 +2257,7 @@ class VlcPlayerBase(ABC):
 
         self.media_input.length = self.media.length
 
-    def _get_loaded_media(self):
+    def _get_loaded_media(self) -> Media | None:
         media_tracks = self._media_input_vlc.tracks_get()
 
         if not media_tracks:
@@ -2359,7 +2367,7 @@ class VlcPlayerBase(ABC):
 
         return is_sized or is_shaped
 
-    def _fill_missing_track_sizes(self, tracks: dict) -> bool:
+    def _fill_missing_track_sizes(self, tracks: dict[int, VideoTrack]) -> bool:
         width, height = self._media_player.video_get_size()
         if not width or not height:
             return False
@@ -2372,7 +2380,7 @@ class VlcPlayerBase(ABC):
 
         return updated
 
-    def _fill_missing_track_sars(self, tracks: dict) -> bool:
+    def _fill_missing_track_sars(self, tracks: dict[int, VideoTrack]) -> bool:
         if not self._is_pixel_shape_pending():
             return False
 
@@ -2418,7 +2426,7 @@ class VlcPlayerBase(ABC):
 
         return track is not None and track.sar is None
 
-    def _get_duration(self):
+    def _get_duration(self) -> int:
         if self.media_input.is_live:
             return -1
 
@@ -2431,7 +2439,7 @@ class VlcPlayerBase(ABC):
         return duration or -1
 
 
-def _decode_device_field(value) -> str:
+def _decode_device_field(value: bytes | None) -> str:
     """What libVLC wrote there, as text.
 
     The description is whatever the sound card's driver put in it, and a
@@ -2445,7 +2453,7 @@ def _decode_device_field(value) -> str:
     return value.decode(errors="replace")
 
 
-def _decode_chapter_name(value) -> str | None:
+def _decode_chapter_name(value: bytes | None) -> str | None:
     """A chapter's name as text, None where the file gave it none.
 
     Most containers keep UTF-8 there; one that does not still leaves a
@@ -2458,7 +2466,7 @@ def _decode_chapter_name(value) -> str | None:
     return value.decode(errors="replace")
 
 
-def _http_header_options(headers) -> list[str]:
+def _http_header_options(headers: dict[str, str]) -> list[str]:
     """Input options to fetch a link with these headers, the ones VLC knows.
 
     Options set on an input outrank the user agent the whole instance was

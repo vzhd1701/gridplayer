@@ -25,21 +25,21 @@ class EventManager:
         "media_parsed_changed": vlc.EventType.MediaParsedChanged,
     }
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._log = logging.getLogger(self.__class__.__name__)
 
-        self._subscriptions: dict[str, list[Callable]] = {
+        self._subscriptions: dict[str, list[Callable[[vlc.Event], object]]] = {
             event: [] for event in self.event_types
         }
 
         # what event_manager() was asked of, to be forgotten; see forget()
-        self._attached = []
+        self._attached: list[vlc.MediaPlayer | vlc.Media] = []
 
     @property
-    def event_types(self):
+    def event_types(self) -> set[str]:
         return {*self.player_events, *self.media_events}
 
-    def attach_to_media_player(self, media_player):
+    def attach_to_media_player(self, media_player: vlc.MediaPlayer) -> None:
         self._attached.append(media_player)
 
         for event_name, event_type in self.player_events.items():
@@ -47,7 +47,7 @@ class EventManager:
                 event_type, partial(self._notify_subscribers, event_name)
             )
 
-    def attach_to_media(self, media):
+    def attach_to_media(self, media: vlc.Media) -> None:
         self._attached.append(media)
 
         for event_name, event_type in self.media_events.items():
@@ -55,7 +55,7 @@ class EventManager:
                 event_type, partial(self._notify_subscribers, event_name)
             )
 
-    def forget(self):
+    def forget(self) -> None:
         """Let go of what was attached to, once libVLC has released it.
 
         vlc.py keeps the event manager of every object it was asked for in a
@@ -69,12 +69,14 @@ class EventManager:
 
         self._attached.clear()
 
-    def subscribe(self, event_name, callback):
+    def subscribe(
+        self, event_name: str, callback: Callable[[vlc.Event], object]
+    ) -> None:
         if event_name not in self.event_types:
             raise ValueError(f"Unknown event name: {event_name}")
 
         self._subscriptions[event_name].append(callback)
 
-    def _notify_subscribers(self, event_name, event):
+    def _notify_subscribers(self, event_name: str, event: vlc.Event) -> None:
         for callback in self._subscriptions[event_name]:
             callback(event)

@@ -1,9 +1,15 @@
 import ctypes
 import logging
 import zlib
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
 
 from gridplayer.multiprocess.safe_shared_memory import releasing
 from gridplayer.vlc_player.libvlc import vlc
+
+if TYPE_CHECKING:
+    from gridplayer.vlc_player.rgb_buffer import FrameBuffer
+
 
 # vendored VideoFormatCb uses c_char_p for chroma, which ctypes converts to
 # bytes so writes never reach VLC. Keep a raw pointer instead.
@@ -31,7 +37,12 @@ _STOP_LOCK_TIMEOUT = 1.0
 
 
 class ImageDecoder:
-    def __init__(self, shared_memory, frame_ready_cb=None, size_ready_cb=None):
+    def __init__(
+        self,
+        shared_memory: "FrameBuffer",
+        frame_ready_cb: Callable[[], object] | None = None,
+        size_ready_cb: Callable[[int, int, int | None], object] | None = None,
+    ) -> None:
         super().__init__()
 
         self._log = logging.getLogger(self.__class__.__name__)
@@ -45,17 +56,17 @@ class ImageDecoder:
 
         self._stopped = False
 
-        self._row_size = None
-        self._width = None
-        self._height = None
+        self._row_size: int | None = None
+        self._width: int | None = None
+        self._height: int | None = None
 
         self._shared_memory = shared_memory
         self._frame_ready_cb = frame_ready_cb
         self._size_ready_cb = size_ready_cb
 
-        self._prev_frame_digest = None
+        self._prev_frame_digest: int | None = None
 
-    def set_frame(self, width, height) -> bool:
+    def set_frame(self, width: int, height: int) -> bool:
         if width == self._width and height == self._height and self._row_size:
             return True
 
@@ -83,16 +94,23 @@ class ImageDecoder:
 
         return True
 
-    def attach_media_player(self, media_player):
+    def attach_media_player(self, media_player: vlc.MediaPlayer) -> None:
         # display=None: VLC 3 vmem copies into our buffer in Prepare (lock/
         # unlock). A Python display callback races that copy on live streams
         # (multiple pooled pictures, one app buffer) and can access-violate.
         media_player.video_set_callbacks(self.lock_cb, self.unlock_cb, None, None)
         media_player.video_set_format_callbacks(self.format_cb, self.cleanup_cb)
 
-    def libvlc_format_callback(self):
+    def libvlc_format_callback(self) -> "ctypes._CFunctionType":
         @_VideoFormatCb
-        def _cb(opaque, chroma, width, height, pitches, lines):
+        def _cb(
+            opaque: int | None,
+            chroma: Any,
+            width: Any,
+            height: Any,
+            pitches: Any,
+            lines: Any,
+        ) -> int:
             if chroma:
                 ctypes.memmove(chroma, b"RV32", 4)
 
@@ -121,16 +139,16 @@ class ImageDecoder:
 
         return _cb
 
-    def libvlc_cleanup_callback(self):
+    def libvlc_cleanup_callback(self) -> "ctypes._CFunctionType":
         @vlc.CallbackDecorators.VideoCleanupCb
-        def _cb(opaque):
+        def _cb(opaque: int | None) -> None:
             self._log.debug("vmem format cleanup")
 
         return _cb
 
-    def libvlc_lock_callback(self):
+    def libvlc_lock_callback(self) -> "ctypes._CFunctionType":
         @vlc.CallbackDecorators.VideoLockCb
-        def _cb(opaque, planes):
+        def _cb(opaque: int | None, planes: Any) -> None:
             self._shared_memory.lock.acquire()
             planes[0] = self._shared_memory.ptr
             for i in range(1, 5):
@@ -138,9 +156,9 @@ class ImageDecoder:
 
         return _cb
 
-    def libvlc_unlock_callback(self):
+    def libvlc_unlock_callback(self) -> "ctypes._CFunctionType":
         @vlc.CallbackDecorators.VideoUnlockCb
-        def _cb(opaque, picta, planes):
+        def _cb(opaque: int | None, picta: int | None, planes: Any) -> None:
             skip = True
             with releasing(self._shared_memory.lock):
                 if self._stopped:
@@ -154,14 +172,14 @@ class ImageDecoder:
 
         return _cb
 
-    def _on_unlock(self):
+    def _on_unlock(self) -> None:
         if self._stopped:
             return
 
         if self._frame_ready_cb is not None:
             self._frame_ready_cb()
 
-    def stop(self):
+    def stop(self) -> None:
         self._log.debug("Stopping image decoder")
 
         self._stopped = True
@@ -183,7 +201,7 @@ class ImageDecoder:
             if is_locked:
                 lock.release()
 
-    def _is_frame_changed(self):
+    def _is_frame_changed(self) -> bool:
         # Called from unlock while the memory lock is already held.
         try:
             new_frame_digest = self._frame_digest()
@@ -196,7 +214,7 @@ class ImageDecoder:
         self._prev_frame_digest = new_frame_digest
         return True
 
-    def _frame_digest(self):
+    def _frame_digest(self) -> int:
         frame = self._shared_memory.memory.buf
         frame_size = len(frame)
 

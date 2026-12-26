@@ -1,8 +1,13 @@
 import logging
 import threading
+from collections.abc import Callable
 from functools import partial
+from typing import TYPE_CHECKING, Self
 
 from gridplayer.vlc_player.player_event_manager import EventManager
+
+if TYPE_CHECKING:
+    from gridplayer.vlc_player.libvlc import vlc
 
 
 class EventWaiter:
@@ -18,28 +23,28 @@ class EventWaiter:
 
     default_timeout = 5
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._log = logging.getLogger(self.__class__.__name__)
 
         self._is_abort = False
 
-        self._wait_event = None
+        self._wait_event: str | None = None
         self._wait_timeout = self.default_timeout
 
         self._events = {state: threading.Event() for state in self.events}
-        self._async_wait_thread = None
+        self._async_wait_thread: threading.Thread | None = None
 
         # abort() comes from another thread than the waits do
         self._async_wait_lock = threading.Lock()
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         self._clear()
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
         self._wait()
 
-    def subscribe(self, event_manager: EventManager):
+    def subscribe(self, event_manager: EventManager) -> None:
         for event_name in self.events:
             callback = getattr(self, f"_cb_{event_name}", None)
             if callback is None:
@@ -47,7 +52,7 @@ class EventWaiter:
 
             event_manager.subscribe(event_name, callback)
 
-    def waiting_for(self, event: str, timeout: int | None = None):
+    def waiting_for(self, event: str, timeout: int | None = None) -> Self:
         """Context manager"""
 
         if event not in self.events:
@@ -58,14 +63,20 @@ class EventWaiter:
 
         return self
 
-    def wait_for(self, event: str, timeout: int | None = None):
+    def wait_for(self, event: str, timeout: int | None = None) -> None:
         self._clear()
 
         self.waiting_for(event, timeout)
 
         self._wait()
 
-    def async_wait_for(self, event, on_completed, on_timeout, timeout=None):
+    def async_wait_for(
+        self,
+        event: str,
+        on_completed: Callable[[], object],
+        on_timeout: Callable[[], object],
+        timeout: int | None = None,
+    ) -> None:
         self._clear()
 
         self.waiting_for(event, timeout)
@@ -82,7 +93,7 @@ class EventWaiter:
             thread.start()
             self._async_wait_thread = thread
 
-    def abort(self):
+    def abort(self) -> None:
         self._log.debug("Aborting waiter")
 
         with self._async_wait_lock:
@@ -95,7 +106,7 @@ class EventWaiter:
         if thread is not None:
             thread.join()
 
-    def _wait(self):
+    def _wait(self) -> None:
         # Let go of: the rest of a load waits for nothing on its way out, as the
         # player closing is waiting for it to finish.
         if self._is_abort:
@@ -111,7 +122,9 @@ class EventWaiter:
             )
             raise TimeoutError
 
-    def _async_wait(self, on_completed, on_timeout):
+    def _async_wait(
+        self, on_completed: Callable[[], object], on_timeout: Callable[[], object]
+    ) -> None:
         try:
             self._wait()
         except TimeoutError:
@@ -123,19 +136,19 @@ class EventWaiter:
 
         on_completed()
 
-    def _clear(self):
+    def _clear(self) -> None:
         for event_name, event in self._events.items():
             if event_name not in self.oneshot_events:
                 event.clear()
 
-    def _cb_generic(self, event_name, event):
+    def _cb_generic(self, event_name: str, event: "vlc.Event") -> None:
         if not self._events[event_name].is_set():
             if event_name == self._wait_event:
                 self._log.debug(f"Waiter event set: {event_name}")
 
             self._events[event_name].set()
 
-    def _cb_buffering(self, event):
+    def _cb_buffering(self, event: "vlc.Event") -> None:
         buffered_percent = int(event.u.new_cache)
 
         if buffered_percent == 100 and not self._events["buffering"].is_set():
@@ -143,7 +156,7 @@ class EventWaiter:
 
             self._events["buffering"].set()
 
-    def _cb_time_changed(self, event):
+    def _cb_time_changed(self, event: "vlc.Event") -> None:
         new_time = int(event.u.new_time)
 
         if new_time > 0 and not self._events["time_changed"].is_set():
@@ -152,11 +165,11 @@ class EventWaiter:
             self._events["time_changed"].set()
 
 
-def async_timer(time, callback):
+def async_timer(time: float, callback: Callable[[], object]) -> threading.Timer:
     return threading.Timer(time, callback)
 
 
-def async_wait(time, callback):
+def async_wait(time: float, callback: Callable[[], object]) -> threading.Timer:
     timer = threading.Timer(time, callback)
     timer.start()
     return timer

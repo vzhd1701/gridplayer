@@ -1,6 +1,10 @@
 import ctypes
+from collections.abc import Generator
 from contextlib import contextmanager
 from threading import Lock
+from typing import Protocol, Self
+
+from gridplayer.multiprocess.safe_shared_memory import AnyLock
 
 # A frame takes milliseconds to write. The writer can be another process,
 # though, and one that dies holding the lock never gives it back.
@@ -8,7 +12,7 @@ FRAME_LOCK_TIMEOUT_S = 1.0
 
 
 @contextmanager
-def holding(lock):
+def holding(lock: AnyLock) -> Generator[bool]:
     """Hold the lock if it comes within the timeout; says whether it did."""
 
     is_locked = lock.acquire(timeout=FRAME_LOCK_TIMEOUT_S)
@@ -19,21 +23,56 @@ def holding(lock):
             lock.release()
 
 
+class FrameMemory(Protocol):
+    """What the frames are in."""
+
+    @property
+    def buf(self) -> memoryview | None: ...
+
+
+class FrameBuffer(Protocol):
+    """A frame buffer, in this process or shared with another: SafeSharedMemory."""
+
+    @property
+    def lock(self) -> AnyLock: ...
+
+    @property
+    def size(self) -> int | None: ...
+
+    @property
+    def ptr(self) -> ctypes.c_void_p | None: ...
+
+    @property
+    def memory(self) -> FrameMemory: ...
+
+    def allocate(self, size: int) -> None: ...
+
+    def attach(self, size: int) -> None: ...
+
+    def close(self) -> None: ...
+
+    def __enter__(self) -> object: ...
+
+    def __exit__(self, *exc: object) -> None: ...
+
+
 class InProcessRgbBuffer:
     """RGB32 frame buffer in this process. Same duck type as SafeSharedMemory."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.lock = Lock()
         self._data = bytearray()
-        self._holder = None
-        self._retired = None
-        self._ptr = None
+        self._holder: ctypes.Array[ctypes.c_char] | None = None
+        self._retired: tuple[ctypes.Array[ctypes.c_char] | None, bytearray] | None = (
+            None
+        )
+        self._ptr: ctypes.c_void_p | None = None
 
     @property
-    def size(self):
+    def size(self) -> int:
         return len(self._data)
 
-    def allocate(self, size):
+    def allocate(self, size: int) -> None:
         """Make sure the buffer holds at least ``size`` bytes.
 
         It is never made smaller. A video output on its way out still copies
@@ -58,32 +97,32 @@ class InProcessRgbBuffer:
         # after. The holder above is what keeps the frame.
         self._ptr = ctypes.c_void_p(ctypes.addressof(holder))
 
-    def attach(self, size):
+    def attach(self, size: int) -> None:
         """Nothing to follow: reader and writer share this object itself."""
 
-    def close(self):
+    def close(self) -> None:
         self._ptr = None
         self._holder = None
         self._retired = None
         self._data = bytearray()
 
     @property
-    def ptr(self):
+    def ptr(self) -> ctypes.c_void_p | None:
         return self._ptr
 
     @property
-    def memory(self):
+    def memory(self) -> Self:
         return self
 
     @property
-    def buf(self):
+    def buf(self) -> memoryview:
         return memoryview(self._data)
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         self.lock.acquire()
         return self
 
-    def __exit__(self, *exc):
+    def __exit__(self, *exc: object) -> None:
         self.lock.release()
 
 
@@ -104,10 +143,12 @@ class FrameReader:
     rather than trusting the arithmetic.
     """
 
-    def __init__(self):
-        self._buf = None
+    def __init__(self) -> None:
+        self._buf: bytearray | None = None
 
-    def read(self, shared_memory, width, height):
+    def read(
+        self, shared_memory: FrameBuffer, width: int, height: int
+    ) -> bytearray | None:
         """Copy the frame out, or return None when the buffer can't hold it.
 
         Only ``width * height * 4`` bytes are taken, which is the frame as
@@ -132,5 +173,5 @@ class FrameReader:
 
         return self._buf
 
-    def clear(self):
+    def clear(self) -> None:
         self._buf = None

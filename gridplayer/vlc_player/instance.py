@@ -4,8 +4,9 @@ import logging
 import platform
 import shlex
 import warnings
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import certifi
 
@@ -29,7 +30,7 @@ from gridplayer.vlc_player.vlc_errors import (
 _CRT_INTERNAL_PRINTF_STANDARD_SNPRINTF_BEHAVIOR = 0x2
 
 
-def _crt_vsnprintf():
+def _crt_vsnprintf() -> Callable[..., int]:
     """The C library's vsnprintf, to put VLC's log lines together.
 
     Windows on arm64 has no vsnprintf in msvcrt, and its VLC is built on the
@@ -54,7 +55,7 @@ def _crt_vsnprintf():
     return crt_vsnprintf
 
 
-def _ucrt_vsnprintf():
+def _ucrt_vsnprintf() -> Callable[..., int]:
     common_vsprintf = ctypes.cdll.ucrtbase.__stdio_common_vsprintf
     common_vsprintf.restype = ctypes.c_int
     common_vsprintf.argtypes = (
@@ -66,7 +67,12 @@ def _ucrt_vsnprintf():
         ctypes.c_void_p,
     )
 
-    def ucrt_vsnprintf(buffer, size, fmt, args):
+    def ucrt_vsnprintf(
+        buffer: "ctypes.Array[ctypes.c_char]",
+        size: int,
+        fmt: bytes | None,
+        args: int | None,
+    ) -> int:
         written = common_vsprintf(
             _CRT_INTERNAL_PRINTF_STANDARD_SNPRINTF_BEHAVIOR,
             buffer,
@@ -94,7 +100,7 @@ _log_get_object = ctypes.CFUNCTYPE(
 )(("libvlc_log_get_object", vlc.dll))
 
 
-def _vlc_object_of(ctx) -> int:
+def _vlc_object_of(ctx: Any) -> int:
     """Which VLC object said it, as a number of its own; 0 for none."""
 
     vlc_object = ctypes.c_size_t()
@@ -103,7 +109,7 @@ def _vlc_object_of(ctx) -> int:
     return vlc_object.value
 
 
-def _vlc_object_type_of(ctx) -> bytes:
+def _vlc_object_type_of(ctx: Any) -> bytes:
     """What kind of VLC object said it: b"demux", b"stream", ..."""
 
     name = ctypes.c_char_p()
@@ -116,31 +122,31 @@ VLC_USER_AGENT_NAME = "Mozilla"
 
 
 class InstanceProcessVLC(InstanceProcess):
-    def __init__(self, vlc_log_level, **kwargs):
+    def __init__(self, vlc_log_level: int, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._vlc = InstanceVLC(vlc_log_level, kwargs["options"])
 
     @property
-    def vlc_instance(self):
+    def vlc_instance(self) -> "vlc.Instance | None":
         return self._vlc.vlc_instance
 
-    def init_instance(self):
+    def init_instance(self) -> None:
         self._vlc.init_instance()
 
-    def cleanup_instance(self):
+    def cleanup_instance(self) -> None:
         self._vlc.cleanup_instance()
 
-    def init_player_shared_data(self, player_id): ...
+    def init_player_shared_data(self, player_id: str) -> None: ...
 
-    def release_player_shared_data(self, player_id): ...
+    def release_player_shared_data(self, player_id: str) -> None: ...
 
     # outside
-    def request_set_log_level_vlc(self, log_level):
+    def request_set_log_level_vlc(self, log_level: int) -> None:
         self.cmd_send_self("set_log_level_vlc", log_level)
 
     # process
-    def set_log_level_vlc(self, log_level):
+    def set_log_level_vlc(self, log_level: int) -> None:
         self._vlc.set_log_level_vlc(log_level)
 
 
@@ -152,22 +158,28 @@ class InstanceVLC:
         vlc.LogLevel.WARNING: logging.WARNING,
     }
 
-    def __init__(self, vlc_log_level, vlc_options, is_logged=True, **kwargs):
+    def __init__(
+        self,
+        vlc_log_level: int,
+        vlc_options: list[str],
+        is_logged: bool = True,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
 
-        self.vlc_instance = None
+        self.vlc_instance: vlc.Instance | None = None
         self.vlc_options = vlc_options.copy()
 
         self._vlc_log_level = vlc_log_level
         # whether VLC's messages come to Python at all: see VideoFrameVLCHWSP
         self._is_logged = is_logged
 
-        self._logger = None
-        self._logger_cb = None
+        self._logger: logging.Logger | None = None
+        self._logger_cb: ctypes._CFunctionType | None = None
         self._logger_buf_len = 1024
 
     @property
-    def init_options(self):
+    def init_options(self) -> list[str]:
         options = [
             "--quiet",
             "--no-disable-screensaver",
@@ -222,7 +234,7 @@ class InstanceVLC:
         return options
 
     # process
-    def init_instance(self):
+    def init_instance(self) -> None:
         self._logger = logging.getLogger("VLC")
 
         warnings.filterwarnings("ignore", category=DeprecationWarning)
@@ -243,19 +255,25 @@ class InstanceVLC:
             self._logger.info("VLC's own log is off for this player")
 
     # process
-    def cleanup_instance(self):
+    def cleanup_instance(self) -> None:
         self.vlc_instance.release()
 
     # process
-    def init_logger(self):
+    def init_logger(self) -> None:
         self._logger_cb = self.libvlc_log_callback()
 
         self.vlc_instance.log_set(self._logger_cb, None)
 
     # process
-    def libvlc_log_callback(self):
+    def libvlc_log_callback(self) -> "ctypes._CFunctionType":
         @vlc.CallbackDecorators.LogCb
-        def _cb(ptr_data, level, ctx, fmt, args):
+        def _cb(
+            ptr_data: int | None,
+            level: int,
+            ctx: Any,
+            fmt: bytes | None,
+            args: int | None,
+        ) -> None:
             log_level = self.log_level_map[vlc.LogLevel(level)]
 
             # whatever is said, by whom: what a video's object says on a
@@ -306,10 +324,12 @@ class InstanceVLC:
         return _cb
 
     # process
-    def set_log_level_vlc(self, log_level):
+    def set_log_level_vlc(self, log_level: int) -> None:
         self._vlc_log_level = log_level
 
-    def _format_log_msg(self, args, ctx, fmt):
+    def _format_log_msg(
+        self, args: int | None, ctx: Any, fmt: bytes | None
+    ) -> tuple[str, str]:
         m_name, m_file, m_line = vlc.libvlc_log_get_context(ctx)
 
         # Format given fmt/args pair, in a buffer of its own: VLC logs from
@@ -327,12 +347,12 @@ class InstanceVLC:
 
 
 class ProcessManagerVLC(ProcessManager):
-    def set_log_level_vlc(self, log_level):
+    def set_log_level_vlc(self, log_level: int) -> None:
         for a in self.active_instances:
             if isinstance(a, InstanceProcessVLC):
                 a.request_set_log_level_vlc(log_level)
 
-    def create_instance(self, options):
+    def create_instance(self, options: list[str]) -> InstanceProcess:
         log_level_vlc = Settings().get("logging/log_level_vlc")
 
         instance = self._instance_class(

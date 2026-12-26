@@ -18,7 +18,13 @@ MICROSECONDS_IN_MS = 1000
 
 
 class TracksManager:
-    def __init__(self, media_player, media_tracks, is_audio_only, media_uri=None):
+    def __init__(
+        self,
+        media_player: vlc.MediaPlayer,
+        media_tracks: list[vlc.MediaTrack],
+        is_audio_only: bool,
+        media_uri: str | None = None,
+    ) -> None:
         self._media_player = media_player
         self._media_tracks = media_tracks
         self._is_audio_only = is_audio_only
@@ -28,13 +34,13 @@ class TracksManager:
 
         # the last track asked for, which is both what "switched off" means
         # here and what to ask for again after a loop; see is_video_track_off
-        self._wanted_video_track_id = None
-        self._wanted_audio_track_id = None
+        self._wanted_video_track_id: int | None = None
+        self._wanted_audio_track_id: int | None = None
 
         # the subtitle asked for, which a restart forgets like the rest. A
         # video that was never asked leaves this alone, so that a media with
         # no subtitles in it costs nothing on every loop.
-        self._wanted_subtitle_track_id = None
+        self._wanted_subtitle_track_id: int | None = None
 
         # the head start the sound was given over the picture, which the
         # player forgets every time it opens a media; see reapply
@@ -43,7 +49,7 @@ class TracksManager:
         # the same for the subtitles, forgotten just as readily
         self._wanted_subtitle_delay_ms = 0
 
-    def update_tracks(self, media_tracks) -> None:
+    def update_tracks(self, media_tracks: list[vlc.MediaTrack]) -> None:
         """Take the track list again, keeping what has been picked so far.
 
         An audio file attached while the video plays adds a track to a
@@ -152,7 +158,7 @@ class TracksManager:
 
         return self._wanted_audio_track_id == DISABLED_TRACK or not self.audio_tracks
 
-    def set_audio_track_id(self, track_id) -> None:
+    def set_audio_track_id(self, track_id: int | None) -> None:
         real_track_id = self._get_real_track_id(track_id)
 
         if real_track_id is None:
@@ -167,7 +173,7 @@ class TracksManager:
 
         self._wanted_audio_track_id = track_id
 
-    def set_video_track_id(self, track_id) -> None:
+    def set_video_track_id(self, track_id: int | None) -> None:
         real_track_id = self._get_real_track_id(track_id)
 
         if real_track_id is None:
@@ -182,7 +188,7 @@ class TracksManager:
 
         self._wanted_video_track_id = track_id
 
-    def set_subtitle_track_id(self, track_id) -> None:
+    def set_subtitle_track_id(self, track_id: int | None) -> None:
         """Show this subtitle, or DISABLED_TRACK to show none.
 
         Nothing is guarded against here the way the picture and the sound
@@ -321,7 +327,7 @@ class TracksManager:
             or self._media_player.video_get_track_description()[1:]
         )
 
-    def _get_real_track_id(self, track_id) -> int | None:
+    def _get_real_track_id(self, track_id: int | None) -> int | None:
         if track_id == -1:
             return -1
 
@@ -336,8 +342,14 @@ class TracksManager:
 
 
 def _decode_track_field(
-    value, *, media_uri, track_type, track_id, field_name, default=None
-):
+    value: object,
+    *,
+    media_uri: str | None,
+    track_type: str,
+    track_id: int,
+    field_name: str,
+    default: str | None = None,
+) -> str | None:
     """Decode a libVLC track metadata field (ctypes ``c_char_p``) into text.
 
     libVLC hands this back as raw bytes copied straight out of the
@@ -399,7 +411,7 @@ _ORIENTATION_TRANSFORMS = {
 }
 
 
-def track_sar(vt_content) -> tuple[int, int] | None:
+def track_sar(vt_content: vlc.VideoTrack) -> tuple[int, int] | None:
     """How wide a video track's pixels are for their height, None where VLC
     has not said: an MPEG-TS stream says only once it is decoded."""
 
@@ -409,7 +421,11 @@ def track_sar(vt_content) -> tuple[int, int] | None:
     return vt_content.sar_num, vt_content.sar_den
 
 
-def _convert_video_track(video_track, media_uri=None, fallback_size=(0, 0)):
+def _convert_video_track(
+    video_track: vlc.MediaTrack,
+    media_uri: str | None = None,
+    fallback_size: tuple[int, int] = (0, 0),
+) -> VideoTrack:
     vt_content = video_track.u.video.contents
 
     if all([vt_content.frame_rate_num, vt_content.frame_rate_den]):
@@ -450,7 +466,9 @@ def _convert_video_track(video_track, media_uri=None, fallback_size=(0, 0)):
     )
 
 
-def _convert_audio_track(audio_track, media_uri=None):
+def _convert_audio_track(
+    audio_track: vlc.MediaTrack, media_uri: str | None = None
+) -> AudioTrack:
     at_content = audio_track.u.audio.contents
 
     track_kwargs = {
@@ -478,7 +496,9 @@ def _convert_audio_track(audio_track, media_uri=None):
     )
 
 
-def _convert_subtitle_track(subtitle_track, media_uri=None):
+def _convert_subtitle_track(
+    subtitle_track: vlc.MediaTrack, media_uri: str | None = None
+) -> SubtitleTrack:
     st_content = subtitle_track.u.subtitle.contents
 
     track_kwargs = {
