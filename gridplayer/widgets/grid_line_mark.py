@@ -1,4 +1,5 @@
 from collections.abc import Callable, Sequence
+from typing import Any, TypeVar
 
 from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt
 from PyQt6.QtGui import (
@@ -8,6 +9,8 @@ from PyQt6.QtGui import (
     QGuiApplication,
     QPainter,
     QPainterPath,
+    QPaintEvent,
+    QShowEvent,
 )
 from PyQt6.QtWidgets import QWidget
 
@@ -16,6 +19,10 @@ from gridplayer.utils.layout.free_tiles import Gap, Guide, GuideKind
 from gridplayer.utils.layout.lines import SnapKind, Target
 from gridplayer.utils.macos_window import without_window_animation
 from gridplayer.utils.qt import translate
+
+# show_pooled's marks, and what each shows
+MarkT = TypeVar("MarkT", bound=QWidget)
+ItemT = TypeVar("ItemT")
 
 # a light line with a dark edge either side, to show over any picture
 LINE_COLOR = QColor("#eeeeee")
@@ -89,7 +96,7 @@ class FloatingMark(QWidget):
     # others
     shown_count = 0
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(
             parent,
             Qt.WindowType.ToolTip
@@ -101,7 +108,7 @@ class FloatingMark(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
-    def showEvent(self, event) -> None:
+    def showEvent(self, event: QShowEvent) -> None:
         without_window_animation(self)
         super().showEvent(event)
 
@@ -130,7 +137,12 @@ class FloatingMark(QWidget):
         put there once more."""
 
 
-def show_pooled(pool: list, make: Callable, items: Sequence, show: Callable) -> None:
+def show_pooled(
+    pool: list[MarkT],
+    make: Callable[[], MarkT],
+    items: Sequence[ItemT],
+    show: Callable[[MarkT, ItemT], object],
+) -> None:
     """Each of items shown by a mark of the pool, show(mark, item), more
     made as they are needed, make(); the rest hidden."""
 
@@ -155,7 +167,7 @@ class GridLineMark(FloatingMark):
     snapped_core = 4
     edge = 1
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._is_column = True
@@ -181,7 +193,7 @@ class GridLineMark(FloatingMark):
 
         self.show_at(rect)
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.fillRect(self.rect(), EDGE_COLOR)
 
@@ -271,7 +283,9 @@ def gap_paths(
     return dark, light
 
 
-def _with_chip(dark, light, chip: QRectF) -> tuple[QPainterPath, QPainterPath]:
+def _with_chip(
+    dark: QPainterPath, light: QPainterPath, chip: QRectF
+) -> tuple[QPainterPath, QPainterPath]:
     """The paths with the badge on top: dark inside, a light rim, = on it."""
 
     outer = QPainterPath()
@@ -296,7 +310,9 @@ def _with_chip(dark, light, chip: QRectF) -> tuple[QPainterPath, QPainterPath]:
     return dark, light
 
 
-def _bar(is_column, middle, start, end, core, edge) -> QRectF:
+def _bar(
+    is_column: bool, middle: float, start: float, end: float, core: float, edge: float
+) -> QRectF:
     """A line along a column's x = middle, or a row's y, core thick, with
     edge round it."""
 
@@ -306,7 +322,7 @@ def _bar(is_column, middle, start, end, core, edge) -> QRectF:
     return QRectF(start - edge, low, end - start + 2 * edge, core + 2 * edge)
 
 
-def _tick(is_column, middle, at) -> QRectF:
+def _tick(is_column: bool, middle: float, at: float) -> QRectF:
     """A tick across a gap's line, a column's at x = at."""
 
     low = middle - GAP_TICK / 2
@@ -315,7 +331,7 @@ def _tick(is_column, middle, at) -> QRectF:
     return QRectF(round(low), at, GAP_TICK, 1)
 
 
-def _at(is_column, middle, along) -> QPointF:
+def _at(is_column: bool, middle: float, along: float) -> QPointF:
     return QPointF(middle, along) if is_column else QPointF(along, middle)
 
 
@@ -331,7 +347,7 @@ class ShapedMark(FloatingMark):
     it, whole pixels in or out, and painted to the cut in its outer colour,
     or what the cut leaves of a pixel at the edge is the window's own."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._is_translucent = is_compositor_running()
@@ -369,18 +385,18 @@ class ShapeMark(ShapedMark):
     """A guide or a gap's mark (see guide_paths, gap_paths), light with a
     dark edge to show over any picture. Only the shapes are shown."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._dark = QPainterPath()
         self._light = QPainterPath()
 
-    def show_guide(self, *args) -> None:
+    def show_guide(self, *args: Any) -> None:
         """Show a guide on the screen, as guide_paths(*args) has it."""
 
         self.show_paths(*guide_paths(*args))
 
-    def show_gap(self, *args) -> None:
+    def show_gap(self, *args: Any) -> None:
         """Show a gap's mark on the screen, as gap_paths(*args) has it."""
 
         self.show_paths(*gap_paths(*args))
@@ -397,7 +413,7 @@ class ShapeMark(ShapedMark):
 
         self.show_at(rect)
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = self.begin_paint(EDGE_COLOR)
         painter.fillPath(self._dark, EDGE_COLOR)
         painter.fillPath(self._light, LINE_COLOR)
@@ -441,7 +457,7 @@ class GridLineTag(ShapedMark):
     padding = QSize(9, 3)
     gap = 8
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._text = ""
@@ -521,7 +537,7 @@ class GridLineTag(ShapedMark):
         else:
             self.raise_()
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = self.begin_paint(TAG_BORDER_COLOR)
         painter.fillPath(self._outline(), TAG_BORDER_COLOR)
         painter.fillPath(self._outline(inset=1), TAG_BACK_COLOR)

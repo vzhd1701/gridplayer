@@ -2,6 +2,8 @@
 Now; and, while one is downloaded, a row for the bundled one, with the way
 back to it and the downloads' folder."""
 
+from typing import TYPE_CHECKING
+
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QFrame,
@@ -16,6 +18,10 @@ from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.settings_controls import NOTE_ICON_PX, Icon, icon_button
 
+if TYPE_CHECKING:
+    from gridplayer.utils.ytdlp_update import InUse
+
+
 VERSION_PX = 16
 TAG_PX = 11
 
@@ -26,7 +32,7 @@ class YtdlpInUse(QWidget):
 
     update_requested = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.version = QLabel()
@@ -68,7 +74,9 @@ class YtdlpInUse(QWidget):
         layout.addLayout(top)
         layout.addWidget(self.restart)
 
-    def show_state(self, in_use, is_updating: bool, is_update_possible: bool):
+    def show_state(
+        self, in_use: "InUse", is_updating: bool, is_update_possible: bool
+    ) -> None:
         """in_use: an InUse of utils.ytdlp_update."""
 
         self.version.setText(f"yt-dlp {in_use.version}")
@@ -102,7 +110,7 @@ class YtdlpBundled(QWidget):
     reset_requested = pyqtSignal()
     folder_requested = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.version = QLabel()
@@ -130,7 +138,7 @@ class YtdlpBundled(QWidget):
         layout.addWidget(self.reset_button)
         layout.addWidget(self.folder_button)
 
-    def show_state(self, in_use, is_updating: bool):
+    def show_state(self, in_use: "InUse", is_updating: bool) -> None:
         #: VERSION is yt-dlp's, as "2026.12.20": the one GridPlayer came with
         text = translate("SettingsDialog", "Bundled: {VERSION}")
         self.version.setText(text.format(VERSION=in_use.bundled))
@@ -140,7 +148,7 @@ class YtdlpBundled(QWidget):
 class _RestartNote(QFrame):
     """A line on its own shade: what a restart would change."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
         self.setObjectName("ytdlp_restart")

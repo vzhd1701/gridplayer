@@ -1,7 +1,17 @@
 import html
+from typing import Any
 
-from PyQt6.QtCore import QEvent, QSize, Qt
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPixmap
+from PyQt6.QtCore import QEvent, QObject, QSize, Qt
+from PyQt6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetrics,
+    QIcon,
+    QPainter,
+    QPixmap,
+    QResizeEvent,
+    QShowEvent,
+)
 from PyQt6.QtSvgWidgets import QSvgWidget
 from PyQt6.QtWidgets import (
     QAbstractItemView,
@@ -16,7 +26,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from gridplayer.params.languages import Language
+from gridplayer.params.languages import Language, LanguageAuthor
 from gridplayer.params.theme import selection_fill
 from gridplayer.utils.qt import translate
 from gridplayer.utils.theme_colors import current_colors
@@ -88,7 +98,7 @@ def _language_title_html(language: Language) -> str:
     )
 
 
-def _author_tooltip(authors) -> str:
+def _author_tooltip(authors: list[LanguageAuthor]) -> str:
     return "\n".join(author.name for author in authors)
 
 
@@ -100,7 +110,7 @@ def _overflow_label(count: int) -> str:
     return translate("LanguageList", "+{count} others").format(count=count)
 
 
-def _author_plain(authors, shown_count: int) -> str:
+def _author_plain(authors: list[LanguageAuthor], shown_count: int) -> str:
     names = ", ".join(author.name for author in authors[:shown_count])
     hidden = len(authors) - shown_count
     if hidden:
@@ -108,7 +118,9 @@ def _author_plain(authors, shown_count: int) -> str:
     return names
 
 
-def _shown_author_count(authors, font: QFont, max_width: int) -> int:
+def _shown_author_count(
+    authors: list[LanguageAuthor], font: QFont, max_width: int
+) -> int:
     if not authors:
         return 0
 
@@ -124,7 +136,7 @@ def _shown_author_count(authors, font: QFont, max_width: int) -> int:
     return 1
 
 
-def _author_credit_html(authors, shown_count: int) -> str:
+def _author_credit_html(authors: list[LanguageAuthor], shown_count: int) -> str:
     if not authors or shown_count <= 0:
         return ""
 
@@ -145,7 +157,7 @@ class LanguageRowWidget(QWidget):
     author_font_size = 12
     spacing = 12
 
-    def __init__(self, language: Language, **kwargs):
+    def __init__(self, language: Language, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._selected = False
@@ -254,7 +266,7 @@ class LanguageRowWidget(QWidget):
             _colorized_theme_icon("checkmark", self.check_icon_size, color)
         )
 
-    def _ui_icon_flag(self, icon):
+    def _ui_icon_flag(self, icon: str) -> QWidget:
         icon_flag = QSvgWidget(icon, self)
         icon_flag.setFixedSize(self.flag_size)
 
@@ -269,7 +281,7 @@ class LanguageRowWidget(QWidget):
 
         return icon_flag_bg
 
-    def _ui_title(self, text):
+    def _ui_title(self, text: str) -> QLabel:
         text_label = QLabel(text, self)
         font = text_label.font()
         font.setPixelSize(self.font_size)
@@ -285,7 +297,7 @@ class LanguageRowWidget(QWidget):
 
         return text_label
 
-    def _ui_authors(self, language: Language):
+    def _ui_authors(self, language: Language) -> QLabel | None:
         if not language.authors:
             return None
 
@@ -308,7 +320,7 @@ class LanguageRowWidget(QWidget):
 
         return text_label
 
-    def eventFilter(self, watched, event):
+    def eventFilter(self, watched: QObject | None, event: QEvent) -> bool:
         authors = getattr(self, "authors", None)
         if (
             authors is not None
@@ -346,7 +358,7 @@ class LanguageRowWidget(QWidget):
         else:
             label.setToolTip("")
 
-    def _ui_checkmark(self):
+    def _ui_checkmark(self) -> QLabel:
         icon_checkmark = QLabel(self)
         icon_checkmark.setAlignment(Qt.AlignmentFlag.AlignCenter)
         icon_checkmark.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -357,7 +369,7 @@ class LanguageRowWidget(QWidget):
 
 
 class LanguageList(QListWidget):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
 
         self._last_viewport_width = 0
@@ -371,7 +383,7 @@ class LanguageList(QListWidget):
         self._apply_list_style()
         self.currentItemChanged.connect(self._on_current_item_changed)
 
-    def add_language_row(self, language: Language):
+    def add_language_row(self, language: Language) -> None:
         row_item_w = LanguageRowWidget(language)
 
         row_item = QListWidgetItem(self)
@@ -384,7 +396,7 @@ class LanguageList(QListWidget):
             row_item_w.adjust_width(viewport_width)
             row_item.setSizeHint(row_item_w.sizeHint())
 
-    def setValue(self, data_value):
+    def setValue(self, data_value: str) -> None:
         for i in range(self.count()):
             cur_item = self.item(i)
             if cur_item.data(Qt.ItemDataRole.UserRole) == data_value:
@@ -392,20 +404,20 @@ class LanguageList(QListWidget):
                 self.scrollToItem(cur_item)
                 break
 
-    def value(self):
+    def value(self) -> str | None:
         selected_item = self.currentItem()
         if selected_item:
             return selected_item.data(Qt.ItemDataRole.UserRole)
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         self._relayout_rows()
 
-    def showEvent(self, event):
+    def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         self._relayout_rows(force=True)
 
-    def changeEvent(self, event):
+    def changeEvent(self, event: QEvent) -> None:
         if event.type() == QEvent.Type.PaletteChange:
             self._apply_list_style()
             for i in range(self.count()):
@@ -439,7 +451,9 @@ class LanguageList(QListWidget):
             widget.adjust_width(width)
             item.setSizeHint(widget.sizeHint())
 
-    def _on_current_item_changed(self, cur, prev):
+    def _on_current_item_changed(
+        self, cur: QListWidgetItem | None, prev: QListWidgetItem | None
+    ) -> None:
         if prev:
             widget = self.itemWidget(prev)
             if widget:

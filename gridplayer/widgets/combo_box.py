@@ -1,11 +1,13 @@
 """What a combo does about a value it doesn't have, and about a list too long
 to draw in one column."""
 
-from typing import TYPE_CHECKING
+from collections.abc import Callable, Mapping
+from typing import TYPE_CHECKING, Any
 
-from PyQt6.QtCore import QModelIndex, Qt
-from PyQt6.QtGui import QPainter, QPalette, QStandardItemModel
+from PyQt6.QtCore import QModelIndex, QSize, Qt
+from PyQt6.QtGui import QPainter, QPaintEvent, QPalette, QStandardItemModel
 from PyQt6.QtWidgets import (
+    QAbstractItemDelegate,
     QApplication,
     QComboBox,
     QStyle,
@@ -13,6 +15,7 @@ from PyQt6.QtWidgets import (
     QStyleOptionComboBox,
     QStyleOptionViewItem,
     QStylePainter,
+    QWidget,
 )
 
 from gridplayer.params.theme import secondary_text_color
@@ -66,16 +69,16 @@ def cap_popup_height(combo: QComboBox, item_count: int) -> None:
 class _ReasonDelegate(QStyledItemDelegate):
     """The combo's own drawing of an item, with its reason on the right."""
 
-    def __init__(self, drawn_by, parent):
+    def __init__(self, drawn_by: QAbstractItemDelegate, parent: QWidget) -> None:
         super().__init__(parent)
         self._drawn_by = drawn_by
 
-    def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex):
+    def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:
         return self._drawn_by.sizeHint(option, index)
 
     def paint(
         self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex
-    ):
+    ) -> None:
         reason = index.data(REASON_ROLE)
         if not reason:
             self._drawn_by.paint(painter, option, index)
@@ -105,7 +108,7 @@ class _ReasonDelegate(QStyledItemDelegate):
         painter.restore()
 
 
-def _widen_popup(combo: QComboBox, width_of) -> None:
+def _widen_popup(combo: QComboBox, width_of: Callable[[int], int]) -> None:
     """A combo's list as wide as its widest item, by `width_of(index)`."""
 
     widest = max(map(width_of, range(combo.count())), default=0)
@@ -120,13 +123,13 @@ class ReasonComboBox(QComboBox):
     """A combo where some choices can't be picked: greyed out with the reason
     on the right, its list wide enough to read them whole."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         # through the view: the combo's own setter would delete the one it has
         self.view().setItemDelegate(_ReasonDelegate(self.itemDelegate(), self))
 
-    def set_unavailable(self, reasons: dict) -> None:
+    def set_unavailable(self, reasons: Mapping[Any, str]) -> None:
         """Value -> why it can't be picked."""
 
         model = self.model()
@@ -138,14 +141,14 @@ class ReasonComboBox(QComboBox):
                 model.item(at).setEnabled(False)
                 self.setItemData(at, reason, REASON_ROLE)
 
-    def reason_of(self, value) -> str | None:
+    def reason_of(self, value: object) -> str | None:
         at = self.findData(value)
         return self.itemData(at, REASON_ROLE) if at >= 0 else None
 
-    def showPopup(self):
+    def showPopup(self) -> None:
         metrics = self.view().fontMetrics()
 
-        def width_of(at):
+        def width_of(at: int) -> int:
             reason = self.itemData(at, REASON_ROLE)
             room = metrics.horizontalAdvance(reason) + REASON_GAP_PX if reason else 0
             return metrics.horizontalAdvance(self.itemText(at)) + room
@@ -160,7 +163,7 @@ class ElidedComboBox(QComboBox):
     the middle where it does not fit, rather than cut off, and its list as
     wide as the longest item in it opens to read them whole."""
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QStylePainter(self)
 
         option = QStyleOptionComboBox()
@@ -180,7 +183,7 @@ class ElidedComboBox(QComboBox):
 
         painter.drawControl(QStyle.ControlElement.CE_ComboBoxLabel, option)
 
-    def showPopup(self):
+    def showPopup(self) -> None:
         metrics = self.view().fontMetrics()
 
         _widen_popup(self, lambda at: metrics.horizontalAdvance(self.itemText(at)))

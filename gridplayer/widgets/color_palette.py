@@ -1,6 +1,18 @@
+from typing import Any
+
 from PyQt6 import QtWidgets
-from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QBrush, QColor, QConicalGradient, QPainter, QPen, QPolygonF
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtGui import (
+    QBrush,
+    QColor,
+    QConicalGradient,
+    QKeyEvent,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+    QPen,
+    QPolygonF,
+)
 
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.settings_controls import DISABLED_OPACITY, theme_color
@@ -9,7 +21,9 @@ from gridplayer.widgets.settings_controls import DISABLED_OPACITY, theme_color
 class QColorCircle(QtWidgets.QRadioButton):
     color_changed = pyqtSignal()
 
-    def __init__(self, color, is_custom=False, **kwargs):
+    def __init__(
+        self, color: QColor | None, is_custom: bool = False, **kwargs: Any
+    ) -> None:
         super().__init__(**kwargs)
 
         self.color = color
@@ -19,7 +33,7 @@ class QColorCircle(QtWidgets.QRadioButton):
 
         self.setFixedSize(circle_size, circle_size)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -27,7 +41,7 @@ class QColorCircle(QtWidgets.QRadioButton):
 
         self.draw_circle(painter)
 
-    def draw_selected_outline(self, painter):
+    def draw_selected_outline(self, painter: QPainter) -> None:
         if self.isChecked():
             color = QColor(self.palette().color(self.foregroundRole()))
             dot_line_pen = QPen(QBrush(color), 2, Qt.PenStyle.DotLine)
@@ -36,7 +50,7 @@ class QColorCircle(QtWidgets.QRadioButton):
             one_pixel_margin_circle = self.rect().adjusted(1, 1, -1, -1)
             painter.drawEllipse(one_pixel_margin_circle)
 
-    def draw_circle(self, painter):
+    def draw_circle(self, painter: QPainter) -> None:
         # Draw color circle
 
         outline_color = QColor(self.palette().color(self.foregroundRole()))
@@ -56,7 +70,7 @@ class QColorCircle(QtWidgets.QRadioButton):
 
         painter.drawEllipse(circle_rect)
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if self.is_custom:
             init_color = self.color or Qt.GlobalColor.white
             new_color = QtWidgets.QColorDialog.getColor(
@@ -97,7 +111,7 @@ class QColorPalette(QtWidgets.QWidget):
 
     color_changed = pyqtSignal()
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.setAutoFillBackground(True)
@@ -121,19 +135,19 @@ class QColorPalette(QtWidgets.QWidget):
         # A palette with nothing selected is not a valid state.
         self.color_widgets[(255, 255, 255)].setChecked(True)
 
-    def _on_circle_toggled(self, checked):
+    def _on_circle_toggled(self, checked: bool) -> None:
         if checked:
             self.color_changed.emit()
 
     @property
-    def color(self):
+    def color(self) -> QColor | None:
         for col_widget in self.color_widgets.values():
             if col_widget.isChecked():
                 return col_widget.color
         return self.custom_color_widget.color
 
     @color.setter
-    def color(self, color_rgb):
+    def color(self, color_rgb: tuple[int, int, int]) -> None:
         if self.color_widgets.get(color_rgb):
             self.color_widgets[color_rgb].setChecked(True)
         else:
@@ -156,7 +170,7 @@ SWATCH_COLUMNS = 6
 RING_ROOM = 4
 
 
-def _edge(widget) -> QColor:
+def _edge(widget: QtWidgets.QWidget) -> QColor:
     """A thin ring round a circle of colour, so that one the colour of what
     is behind it still shows."""
 
@@ -181,7 +195,9 @@ class _Swatches(QtWidgets.QWidget):
     picked = pyqtSignal(QColor)
     other_wanted = pyqtSignal()
 
-    def __init__(self, current: QColor, parent=None):
+    def __init__(
+        self, current: QColor, parent: QtWidgets.QWidget | None = None
+    ) -> None:
         super().__init__(parent)
 
         palette = [QColor(*rgb) for rgb in QColorPalette.color_palette]
@@ -203,29 +219,29 @@ class _Swatches(QtWidgets.QWidget):
     def _rows(self) -> int:
         return -(-len(self._colors) // SWATCH_COLUMNS)
 
-    def sizeHint(self):
-        def side(count):
+    def sizeHint(self) -> QSize:
+        def side(count: int) -> int:
             return 2 * RING_ROOM + count * SWATCH_PX + (count - 1) * SWATCH_GAP
 
         return QSize(side(SWATCH_COLUMNS), side(self._rows()))
 
-    def minimumSizeHint(self):
+    def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
 
-    def _circle(self, index) -> QRectF:
+    def _circle(self, index: int) -> QRectF:
         row, column = divmod(index, SWATCH_COLUMNS)
         step = SWATCH_PX + SWATCH_GAP
         return QRectF(
             RING_ROOM + column * step, RING_ROOM + row * step, SWATCH_PX, SWATCH_PX
         )
 
-    def _at(self, pos) -> int:
+    def _at(self, pos: QPoint) -> int:
         for index in range(len(self._colors)):
             if self._circle(index).contains(QPointF(pos)):
                 return index
         return -1
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -248,7 +264,7 @@ class _Swatches(QtWidgets.QWidget):
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.drawEllipse(circle.adjusted(-3, -3, 3, 3))
 
-    def choose(self, index: int):
+    def choose(self, index: int) -> None:
         color = self._colors[index]
         if color is None:
             # all colors: the system's own picker for one of them
@@ -256,23 +272,23 @@ class _Swatches(QtWidgets.QWidget):
         else:
             self.picked.emit(QColor(color))
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         hovered = self._at(event.pos())
         if hovered != self._hovered:
             self._hovered = hovered
             self.update()
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event: QEvent) -> None:
         self._hovered = -1
         self.update()
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         index = self._at(event.pos())
         if event.button() == Qt.MouseButton.LeftButton and index >= 0:
             self.choose(index)
 
-    def keyPressEvent(self, event):
-        steps = {
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        steps: dict[int, int] = {
             Qt.Key.Key_Left: -1,
             Qt.Key.Key_Right: 1,
             Qt.Key.Key_Up: -SWATCH_COLUMNS,
@@ -293,11 +309,11 @@ class _Swatches(QtWidgets.QWidget):
 class _Rule(QtWidgets.QWidget):
     """A line across, in the grey the cards are edged with."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.setFixedHeight(1)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         QPainter(self).fillRect(self.rect(), theme_color(self, "highlight"))
 
 
@@ -307,7 +323,9 @@ class _ColorPopup(QtWidgets.QFrame):
 
     picked = pyqtSignal(QColor)
 
-    def __init__(self, current: QColor, parent=None):
+    def __init__(
+        self, current: QColor, parent: QtWidgets.QWidget | None = None
+    ) -> None:
         super().__init__(parent, Qt.WindowType.Popup)
 
         self._current = QColor(current)
@@ -330,13 +348,13 @@ class _ColorPopup(QtWidgets.QFrame):
         layout.addWidget(_Rule())
         layout.addWidget(self.other, 0, Qt.AlignmentFlag.AlignLeft)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setPen(theme_color(self, "highlight"))
         painter.setBrush(theme_color(self, "base"))
         painter.drawRect(self.rect().adjusted(0, 0, -1, -1))
 
-    def show_under(self, field: QtWidgets.QWidget):
+    def show_under(self, field: QtWidgets.QWidget) -> None:
         """Under the field and lined up with it, or over it if there is
         no room below, and kept on the screen."""
 
@@ -356,11 +374,11 @@ class _ColorPopup(QtWidgets.QFrame):
         self.show()
         self.swatches.setFocus()
 
-    def _pick(self, color: QColor):
+    def _pick(self, color: QColor) -> None:
         self.hide()
         self.picked.emit(color)
 
-    def ask_other(self):
+    def ask_other(self) -> None:
         self.hide()
         color = QtWidgets.QColorDialog.getColor(
             self._current,
@@ -377,7 +395,7 @@ class QCompactColorPicker(QtWidgets.QAbstractButton):
 
     color_changed = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._color = QColor("#ffffff")
@@ -397,7 +415,7 @@ class QCompactColorPicker(QtWidgets.QAbstractButton):
         return self._color
 
     @color.setter
-    def color(self, color_rgb):
+    def color(self, color_rgb: tuple[int, ...]) -> None:
         """A colour set shows, in place of any text: the same one picked
         under the text is taken all the same."""
 
@@ -410,20 +428,20 @@ class QCompactColorPicker(QtWidgets.QAbstractButton):
         self.update()
         self.color_changed.emit()
 
-    def set_text_instead(self, text: str | None):
+    def set_text_instead(self, text: str | None) -> None:
         """Shown in place of the colour, with no dot; None for the colour."""
 
         if text != self._text_instead:
             self._text_instead = text
             self.update()
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         return FIELD_SIZE
 
-    def minimumSizeHint(self):
+    def minimumSizeHint(self) -> QSize:
         return FIELD_SIZE
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -465,7 +483,7 @@ class QCompactColorPicker(QtWidgets.QAbstractButton):
         painter.setBrush(theme_color(self, "text"))
         painter.drawPolygon(arrow)
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         # as a combo box opens its list
         if event.key() in {
             Qt.Key.Key_Down,
@@ -477,7 +495,7 @@ class QCompactColorPicker(QtWidgets.QAbstractButton):
             return
         super().keyPressEvent(event)
 
-    def _open_popup(self):
+    def _open_popup(self) -> None:
         # one at a time: hidden when done, the last one would stay till the
         # picker goes
         if self._popup is not None:
@@ -486,5 +504,5 @@ class QCompactColorPicker(QtWidgets.QAbstractButton):
         self._popup.picked.connect(self._take)
         self._popup.show_under(self)
 
-    def _take(self, color: QColor):
+    def _take(self, color: QColor) -> None:
         self.color = color.getRgb()[:3]

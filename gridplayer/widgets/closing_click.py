@@ -17,14 +17,14 @@ class EatenClick(QObject):
     rather than opening it again. Should none come at once, it was not
     closed by a click."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(QApplication.instance())
         filter_app_events(self)
         self._is_done = False
         self._is_pressed = False
         QTimer.singleShot(CLOSING_CLICK_MS, self._expire)
 
-    def eventFilter(self, obj, event) -> bool:
+    def eventFilter(self, obj: QObject | None, event: QEvent) -> bool:
         kind = event.type()
         if kind in {QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick}:
             self._is_pressed = True

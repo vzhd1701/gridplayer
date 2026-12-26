@@ -1,8 +1,12 @@
+from typing import Any
+
 from PyQt6.QtCore import QEvent, QRectF, QSize, Qt
 from PyQt6.QtGui import (
     QFont,
     QPainter,
     QPainterPath,
+    QPaintEvent,
+    QResizeEvent,
 )
 from PyQt6.QtWidgets import QLabel, QSizePolicy, QVBoxLayout, QWidget
 
@@ -29,7 +33,7 @@ class EmptyCell(QWidget):
     # in the colour picked for behind the videos, see utils/canvas.py
     is_on_canvas = True
 
-    def __init__(self, message=None, **kwargs):
+    def __init__(self, message: str | None = None, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._message = message
@@ -45,7 +49,7 @@ class EmptyCell(QWidget):
         self._drop_indicator = OverlayDropIndicator(parent=self)
         layout.addWidget(self._drop_indicator)
 
-        self._message_label = None
+        self._message_label: QLabel | None = None
 
         if self._message:
             self._message_label = QLabel(
@@ -63,14 +67,14 @@ class EmptyCell(QWidget):
         take_canvas_color(self)
         self._apply_colors()
 
-    def set_drop_indicator(self, indicator: DropIndicator):
+    def set_drop_indicator(self, indicator: DropIndicator) -> None:
         self._drop_indicator.set_indicator(indicator)
         self._sync_message_label()
         if indicator != DropIndicator.NONE:
             self._drop_indicator.raise_()
         self.update()
 
-    def _sync_message_label(self):
+    def _sync_message_label(self) -> None:
         if not self._message_label:
             return
 
@@ -82,15 +86,15 @@ class EmptyCell(QWidget):
             fits and self._drop_indicator.indicator == DropIndicator.NONE
         )
 
-    def minimumSizeHint(self):
+    def minimumSizeHint(self) -> QSize:
         return QSize(0, 0)
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         self._update_label_margins()
         self._sync_message_label()
 
-    def _update_label_margins(self):
+    def _update_label_margins(self) -> None:
         if not self._message_label:
             return
         rect, stroke, _ = dashed_frame(self)
@@ -98,12 +102,12 @@ class EmptyCell(QWidget):
         pad = round(rect.left() + inset)
         self.layout().setContentsMargins(pad, pad, pad, pad)
 
-    def changeEvent(self, event):
+    def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
         if event.type() == QEvent.Type.PaletteChange:
             self._apply_colors()
 
-    def _apply_colors(self):
+    def _apply_colors(self) -> None:
         self._drop_indicator.set_colors(
             chrome_color_on_cell(self),
             self.palette().color(self.backgroundRole()),
@@ -115,7 +119,7 @@ class EmptyCell(QWidget):
                 f"color: rgba({color.red()}, {color.green()}, {color.blue()}, {color.alpha()});"
             )
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
 
         painter = QPainter(self)
@@ -130,7 +134,7 @@ class EmptyCell(QWidget):
         rect, _, _ = dashed_frame(self)
         self._paint_plus(painter, rect)
 
-    def _paint_plus(self, painter, rect):
+    def _paint_plus(self, painter: QPainter, rect: QRectF) -> None:
         side = min(rect.width(), rect.height())
         plus = max(8.0, side / 4)
         bar = min(max(side / PLUS_BAR_SHARE, PLUS_BAR_MIN), PLUS_BAR_MAX)

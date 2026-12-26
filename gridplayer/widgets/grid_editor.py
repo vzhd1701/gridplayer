@@ -1,12 +1,27 @@
 from bisect import bisect_right
+from collections.abc import Callable, Iterable, Sequence
 from typing import NamedTuple
 
-from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QCursor, QPainter, QPen
-from PyQt6.QtWidgets import QLabel
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, Qt, pyqtSignal
+from PyQt6.QtGui import (
+    QColor,
+    QCursor,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+    QPen,
+    QResizeEvent,
+)
+from PyQt6.QtWidgets import QLabel, QPushButton, QWidget
 
 from gridplayer.utils.layout.boxes import line_edges
-from gridplayer.utils.layout.lines import LINE_REACH, GridLines, Line, LineDrag
+from gridplayer.utils.layout.lines import (
+    LINE_REACH,
+    GridLines,
+    Line,
+    LineDrag,
+    MovableLines,
+)
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.grid_line_mark import EDGE_COLOR, LINE_COLOR
 from gridplayer.widgets.layout_editor import (
@@ -49,7 +64,7 @@ class _Drag(NamedTuple):
     cell: EditCell
     # the sides it moves ("left", "top", "right", "bottom"), none to move
     # the whole cell, and where it was taken, in cells from its corner
-    sides: frozenset
+    sides: frozenset[str]
     grab: tuple[int, int]
 
 
@@ -88,17 +103,17 @@ class GridEditor(LayoutEditor):
 
     def __init__(
         self,
-        can_place,
-        can_resize,
-        lines,
-        is_snapping,
-        can_fit_lines,
-        can_reset_lines,
-        can_undo,
-        can_redo,
-        can_reopen,
-        parent=None,
-    ):
+        can_place: Callable[[str, int, int, int, int], bool],
+        can_resize: Callable[[int, int], bool],
+        lines: Callable[[], GridLines | None],
+        is_snapping: Callable[[], bool],
+        can_fit_lines: Callable[[], bool],
+        can_reset_lines: Callable[[], bool],
+        can_undo: Callable[[], bool],
+        can_redo: Callable[[], bool],
+        can_reopen: Callable[[], bool],
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(can_undo, can_redo, can_reopen, parent)
 
         self._can_place = can_place
@@ -110,11 +125,11 @@ class GridEditor(LayoutEditor):
 
         self._rows = 1
         self._cols = 1
-        self._col_weights = ()
-        self._row_weights = ()
+        self._col_weights: tuple[float, ...] = ()
+        self._row_weights: tuple[float, ...] = ()
         self._cells: list[EditCell] = []
         # where the lines between the cells are in the window, and for what
-        self._edges_found: tuple = ((), ())
+        self._edges_found: tuple[Sequence[int], Sequence[int]] = ((), ())
         self._edges_for: tuple | None = None
 
         self._hover: EditCell | None = None
@@ -141,7 +156,7 @@ class GridEditor(LayoutEditor):
     # --- the bar ---
 
     def _make_bar(self) -> None:
-        def stepper(text, rows, cols, tip):
+        def stepper(text: str, rows: int, cols: int, tip: str) -> QPushButton:
             return self._bar_button(
                 lambda: self.size_requested.emit(self._rows + rows, self._cols + cols),
                 tip,
@@ -244,13 +259,20 @@ class GridEditor(LayoutEditor):
         self._snap.setChecked(self._is_snapping())
         super().update_settings()
 
-    def resizeEvent(self, event) -> None:
+    def resizeEvent(self, event: QResizeEvent) -> None:
         self._forget_lines()
         super().resizeEvent(event)
 
     # --- the grid ---
 
-    def set_grid(self, rows, cols, col_weights, row_weights, cells) -> None:
+    def set_grid(
+        self,
+        rows: int,
+        cols: int,
+        col_weights: Sequence[float],
+        row_weights: Sequence[float],
+        cells: Iterable[EditCell],
+    ) -> None:
         """The grid as it is now: rows x cols, its lines as the weights
         have them (see Weights), and its videos' cells."""
 
@@ -298,7 +320,7 @@ class GridEditor(LayoutEditor):
         self.unsetCursor()
         self.update()
 
-    def _edges(self):
+    def _edges(self) -> tuple[Sequence[int], Sequence[int]]:
         found_for = (
             self.size(),
             self._cols,
@@ -315,7 +337,7 @@ class GridEditor(LayoutEditor):
             )
         return self._edges_found
 
-    def rect_of(self, row, col, rowspan, colspan) -> QRect:
+    def rect_of(self, row: int, col: int, rowspan: int, colspan: int) -> QRect:
         """Where cells are in the window: those from (row, col), rowspan x
         colspan of them."""
 
@@ -335,7 +357,7 @@ class GridEditor(LayoutEditor):
         row = min(max(bisect_right(rows, point.y()) - 1, 0), self._rows - 1)
         return row, col
 
-    def _nearest_line(self, edges, position) -> int:
+    def _nearest_line(self, edges: Sequence[int], position: int) -> int:
         return min(range(len(edges)), key=lambda index: abs(edges[index] - position))
 
     def _cell_at(self, point: QPoint) -> EditCell | None:
@@ -344,13 +366,13 @@ class GridEditor(LayoutEditor):
             None,
         )
 
-    def _sides_at(self, cell: EditCell, point: QPoint) -> frozenset:
+    def _sides_at(self, cell: EditCell, point: QPoint) -> frozenset[str]:
         """The sides of the cell the point takes: one near its edge, two
         near its corner, none in its middle, to move it."""
 
         rect = self._cell_rect(cell).adjusted(INSET, INSET, -INSET, -INSET)
 
-        def near(reach):
+        def near(reach: int) -> set[str]:
             sides = set()
             if abs(point.x() - rect.left()) <= reach:
                 sides.add("left")
@@ -417,7 +439,7 @@ class GridEditor(LayoutEditor):
         self._hint_done()
         self.line_started.emit()
 
-    def _move_line(self, point: QPoint, modifiers) -> None:
+    def _move_line(self, point: QPoint, modifiers: Qt.KeyboardModifier) -> None:
         drag = self._line_drag
         line = drag.line
 
@@ -490,7 +512,7 @@ class GridEditor(LayoutEditor):
         if (self._hover, self._hover_line, self._line_across) != shown:
             self.update()
 
-    def mousePressEvent(self, event) -> None:
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton:
             return
 
@@ -520,7 +542,7 @@ class GridEditor(LayoutEditor):
         self._set_cursor(self._drag.sides, is_dragging=True)
         self.update()
 
-    def mouseMoveEvent(self, event) -> None:
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self._line_drag is not None:
             self._move_line(event.pos(), event.modifiers())
             return
@@ -543,7 +565,7 @@ class GridEditor(LayoutEditor):
         #: tag by the pointer while dragging a cell: dropping it here swaps the two
         self._show_tag(translate("Edit Grid", "Swap") if is_swap else "", event.pos())
 
-    def _swapped_by(self, target) -> EditCell | None:
+    def _swapped_by(self, target: tuple[int, int, int, int]) -> EditCell | None:
         """The cell the one dragged swaps with, moved there: one of its size
         just there."""
 
@@ -559,7 +581,7 @@ class GridEditor(LayoutEditor):
             None,
         )
 
-    def mouseReleaseEvent(self, event) -> None:
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton:
             return
 
@@ -584,13 +606,15 @@ class GridEditor(LayoutEditor):
         if is_ok and target != cell.place:
             self.place_requested.emit(cell.video_id, *target)
 
-    def leaveEvent(self, event) -> None:
+    def leaveEvent(self, event: QEvent) -> None:
         if not self.is_dragging():
             self._hover = None
             self._hover_line = None
             self.update()
 
-    def _set_cursor(self, sides, is_dragging=False) -> None:
+    def _set_cursor(
+        self, sides: frozenset[str] | None, is_dragging: bool = False
+    ) -> None:
         if sides is None:
             self.unsetCursor()
         elif not sides:
@@ -610,7 +634,7 @@ class GridEditor(LayoutEditor):
 
     # --- drawing ---
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         self._paint_veil(painter)
@@ -683,7 +707,7 @@ class GridEditor(LayoutEditor):
             return None
         return cell
 
-    def _draw_target(self, painter) -> None:
+    def _draw_target(self, painter: QPainter) -> None:
         rect = self.rect_of(*self._target)
         style = Qt.PenStyle.SolidLine if self._is_target_ok else Qt.PenStyle.DashLine
         self._outline(painter, rect, QPen(LINE_COLOR, 3, style))
@@ -694,7 +718,9 @@ class GridEditor(LayoutEditor):
             name = translate("Edit Grid", "No room")
         self._name(painter, rect, name, color=EDGE_COLOR, back=LINE_COLOR)
 
-    def _draw_line(self, painter, line: Line, lines: GridLines | None) -> None:
+    def _draw_line(
+        self, painter: QPainter, line: Line, lines: MovableLines | None
+    ) -> None:
         """The line between the cells, lit, with a grip where the pointer is
         along it."""
 

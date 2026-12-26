@@ -15,8 +15,10 @@ the same way.
 """
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from time import monotonic
+from typing import Any
 
 from PyQt6 import sip
 from PyQt6.QtCore import (
@@ -37,9 +39,12 @@ from PyQt6.QtGui import (
     QCursor,
     QFontMetrics,
     QFontMetricsF,
+    QHelpEvent,
     QPainter,
+    QPaintEvent,
     QPalette,
     QPen,
+    QShowEvent,
     QTextDocument,
     QTextOption,
 )
@@ -218,7 +223,7 @@ class TipWindow(QWidget):
     plain square box that shows and goes at once.
     """
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(
             parent,
             Qt.WindowType.ToolTip
@@ -244,12 +249,12 @@ class TipWindow(QWidget):
         self._doc.setDefaultTextOption(option)
 
         self._opacity = 1.0
-        self._then = None
+        self._then: Callable[[], object] | None = None
         self._fade = QVariantAnimation(self)
         self._fade.valueChanged.connect(self._set_opacity)
         self._fade.finished.connect(self._on_fade_finished)
 
-    def showEvent(self, event) -> None:
+    def showEvent(self, event: QShowEvent) -> None:
         # its own fade, not AppKit's too, which stalls the videos as it hides
         without_window_animation(self)
         super().showEvent(event)
@@ -327,7 +332,9 @@ class TipWindow(QWidget):
 
         self._fade_to(1.0, duration_ms)
 
-    def fade_out(self, duration_ms: int = FADE_OUT_MS, then=None) -> None:
+    def fade_out(
+        self, duration_ms: int = FADE_OUT_MS, then: Callable[[], object] | None = None
+    ) -> None:
         """Fade out and hide, then call then, if given."""
 
         if not self.isVisible():
@@ -338,7 +345,7 @@ class TipWindow(QWidget):
 
         self._fade_to(0.0, duration_ms, then)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         colors = current_colors()
 
         painter = QPainter(self)
@@ -373,7 +380,7 @@ class TipWindow(QWidget):
 
         painter.end()
 
-    def _paint_shadow(self, painter, box: QRectF) -> None:
+    def _paint_shadow(self, painter: QPainter, box: QRectF) -> None:
         paint_shadow(painter, box, TIP_RADIUS)
 
     def _margins(self) -> QMargins:
@@ -387,7 +394,9 @@ class TipWindow(QWidget):
             TIP_SHADOW + TIP_SHADOW_DROP,
         )
 
-    def _fade_to(self, opacity: float, duration_ms: int, then=None) -> None:
+    def _fade_to(
+        self, opacity: float, duration_ms: int, then: Callable[[], object] | None = None
+    ) -> None:
         self._stop_fade()
         self._then = then
 
@@ -406,7 +415,7 @@ class TipWindow(QWidget):
         self._fade.stop()
         self._then = None
 
-    def _set_opacity(self, opacity) -> None:
+    def _set_opacity(self, opacity: float) -> None:
         self._opacity = float(opacity)
         self.update()
 
@@ -426,13 +435,13 @@ class _Target:
     the screen's coordinates, and the window it is in. The key tells one
     from another; the same widget with another text is another."""
 
-    key: tuple
+    key: tuple[Any, ...]
     text: str
     anchor: QRect
     window: QWidget
 
 
-def _view_of_viewport(widget):
+def _view_of_viewport(widget: QWidget) -> QAbstractItemView | None:
     parent = widget.parentWidget()
 
     if isinstance(parent, QAbstractItemView) and parent.viewport() is widget:
@@ -441,7 +450,7 @@ def _view_of_viewport(widget):
     return None
 
 
-def _target_of(widget, pos: QPoint) -> _Target | None:
+def _target_of(widget: QWidget, pos: QPoint) -> _Target | None:
     """The tip of this widget itself at pos, on the screen's coordinates,
     none of its parents'; for a list or tree, of its item there."""
 
@@ -481,15 +490,15 @@ class TooltipManager(QObject):
     the tip changes rows only once the mouse is at rest for SETTLE_MS.
     """
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
-        self._tip = None
+        self._tip: TipWindow | None = None
 
-        self._shown = None
-        self._suppressed = None
+        self._shown: _Target | None = None
+        self._suppressed: tuple[Any, ...] | None = None
 
-        self._grace_since = None
+        self._grace_since: float | None = None
         self._warm_until = 0.0
         self._pending_until = 0.0
         self._last_taken = -math.inf
@@ -505,7 +514,7 @@ class TooltipManager(QObject):
     def is_shown(self) -> bool:
         return self._shown is not None
 
-    def eventFilter(self, event_object, event):
+    def eventFilter(self, event_object: QObject | None, event: QEvent) -> bool:
         event_type = event.type()
 
         # the app's first filter, see install_tooltips
@@ -523,7 +532,7 @@ class TooltipManager(QObject):
 
         return False
 
-    def _on_tooltip_event(self, widget, event) -> bool:
+    def _on_tooltip_event(self, widget: QWidget, event: QHelpEvent) -> bool:
         target = _target_of(widget, event.globalPos())
         if target is None:
             return False
@@ -609,7 +618,7 @@ class TooltipManager(QObject):
 
         return None
 
-    def _widget_at(self, pos: QPoint):
+    def _widget_at(self, pos: QPoint) -> QWidget | None:
         """The widget under the mouse, in the active window only, as Qt
         shows tips there only.
 
@@ -635,18 +644,18 @@ class TooltipManager(QObject):
 
         return window.childAt(local) or window
 
-    def _is_tip(self, widget) -> bool:
+    def _is_tip(self, widget: QWidget) -> bool:
         tip = self._tip
         return tip is not None and not sip.isdeleted(tip) and widget.window() is tip
 
     @staticmethod
-    def _is_window_active(window) -> bool:
+    def _is_window_active(window: QWidget) -> bool:
         if sip.isdeleted(window):
             return False
 
         return window.isVisible() and window.isActiveWindow()
 
-    def _tip_for(self, window) -> TipWindow:
+    def _tip_for(self, window: QWidget) -> TipWindow:
         """The tip, in the window it is to show over, so that it stays over
         that window, and on Wayland can show at all."""
 
@@ -696,7 +705,7 @@ class TooltipManager(QObject):
         self._shown = target
         self._grace_since = None
 
-        def _show_next():
+        def _show_next() -> None:
             self._lay_out(tip, target)
             tip.fade_in()
 
@@ -734,7 +743,7 @@ class TooltipManager(QObject):
         self._pending_until = 0.0
 
 
-def install_tooltips(app) -> TooltipManager:
+def install_tooltips(app: QApplication) -> TooltipManager:
     """Put our tooltips in place of Qt's for the whole app. Asked of every
     event as it is, the manager is also the first filter, which gives each
     its own object (stale_events.py)."""

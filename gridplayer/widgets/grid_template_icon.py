@@ -6,7 +6,7 @@ big ones an outline 25 wide; corners rounded by 12.5. The gaps and the
 corners shrink for a grid of more than four cells a side, to keep cells to
 see."""
 
-from PyQt6.QtCore import QRectF, Qt
+from PyQt6.QtCore import QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QIcon, QIconEngine, QPainter, QPainterPath, QPixmap
 from PyQt6.QtWidgets import QApplication, QStyleOption
 
@@ -58,12 +58,14 @@ def _color() -> QColor:
 
 
 class _TemplateIconEngine(QIconEngine):
-    def __init__(self, template: GridTemplate):
+    def __init__(self, template: GridTemplate) -> None:
         super().__init__()
 
         self._template = template
 
-    def paint(self, painter, rect, mode, state):
+    def paint(
+        self, painter: QPainter, rect: QRect, mode: QIcon.Mode, state: QIcon.State
+    ) -> None:
         ratio = painter.device().devicePixelRatioF()
 
         pixmap = self.pixmap(rect.size() * ratio, mode, state)
@@ -71,7 +73,7 @@ class _TemplateIconEngine(QIconEngine):
 
         painter.drawPixmap(rect, pixmap)
 
-    def pixmap(self, size, mode, state):
+    def pixmap(self, size: QSize, mode: QIcon.Mode, state: QIcon.State) -> QPixmap:
         pixmap = QPixmap(size)
         pixmap.fill(Qt.GlobalColor.transparent)
 
@@ -106,5 +108,5 @@ class _TemplateIconEngine(QIconEngine):
 
         return path
 
-    def clone(self):
+    def clone(self) -> QIconEngine:
         return _TemplateIconEngine(self._template)

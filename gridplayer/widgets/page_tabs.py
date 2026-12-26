@@ -1,8 +1,17 @@
 """Tabs for a window's pages: a row of names with icons, the one shown
 underlined."""
 
-from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPen
+from PyQt6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtGui import (
+    QColor,
+    QEnterEvent,
+    QFont,
+    QFontMetrics,
+    QIcon,
+    QPainter,
+    QPaintEvent,
+    QPen,
+)
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QButtonGroup,
@@ -32,7 +41,7 @@ UNDERLINE = 2
 class _Tab(QAbstractButton):
     """A tab's icon and name, bold and underlined while it is shown."""
 
-    def __init__(self, text: str, icon: QIcon):
+    def __init__(self, text: str, icon: QIcon) -> None:
         super().__init__()
         self.setText(text)
         self.setCheckable(True)
@@ -46,12 +55,12 @@ class _Tab(QAbstractButton):
         font.setBold(is_bold)
         return font
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         # as wide as it is bold: the row doesn't move as the tab shown does
         text_width = QFontMetrics(self._font(True)).horizontalAdvance(self.text())
         return QSize(TAB_ICON + TAB_GAP + text_width + 2 * TAB_PADDING, TAB_HEIGHT)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -90,11 +99,11 @@ class _Tab(QAbstractButton):
                 QRectF(self.rect()).adjusted(0.5, 3.5, -0.5, -UNDERLINE - 1.5), 3, 3
             )
 
-    def enterEvent(self, event):
+    def enterEvent(self, event: QEnterEvent) -> None:
         self.update()
         super().enterEvent(event)
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event: QEvent) -> None:
         self.update()
         super().leaveEvent(event)
 
@@ -105,7 +114,7 @@ class UnderlineTabs(QWidget):
     # another tab shown: its index
     current_changed = pyqtSignal(int)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._group = QButtonGroup(self)
@@ -132,17 +141,17 @@ class UnderlineTabs(QWidget):
     def buttons(self) -> list[QAbstractButton]:
         return self._group.buttons()
 
-    def _on_toggled(self, index: int, is_on: bool):
+    def _on_toggled(self, index: int, is_on: bool) -> None:
         if is_on:
             self.current_changed.emit(index)
 
     def current_index(self) -> int:
         return self._group.checkedId()
 
-    def set_current(self, index: int):
+    def set_current(self, index: int) -> None:
         self._group.button(index).setChecked(True)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.fillRect(
             QRectF(0, self.height() - 1, self.width(), 1),

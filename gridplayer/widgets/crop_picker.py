@@ -26,7 +26,9 @@ class SetCropDialog(QDialog):
     settings. A video's own crop is set in the Parameters window's View tab
     (dialogs/video_parameters_view.py)."""
 
-    def __init__(self, crop=_ZERO_CROP, parent=None):
+    def __init__(
+        self, crop: VideoCrop = _ZERO_CROP, parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent)
 
         self.setWindowTitle(translate("Dialog - Set Crop", "Set Crop"))
@@ -36,7 +38,7 @@ class SetCropDialog(QDialog):
         crop_box = QGroupBox(translate("Dialog - Set Crop", "Crop Margins (px)"))
         grid = QGridLayout(crop_box)
 
-        self._spins = {}
+        self._spins: dict[str, QSpinBox] = {}
         for row, col, name, name_title in (
             (0, 0, "left", translate("Dialog - Set Crop", "Left")),
             (0, 1, "right", translate("Dialog - Set Crop", "Right")),
@@ -79,16 +81,18 @@ class SetCropDialog(QDialog):
         self.setFixedSize(self.sizeHint())
 
     @classmethod
-    def get_crop(cls, crop=_ZERO_CROP, parent=None):
+    def get_crop(
+        cls, crop: VideoCrop = _ZERO_CROP, parent: QWidget | None = None
+    ) -> VideoCrop | None:
         """The crop edited, or None on cancel."""
         dialog = cls(crop=crop, parent=parent)
         return dialog._spin_crop() if dialog.exec() else None
 
-    def _on_reset(self):
+    def _on_reset(self) -> None:
         for spin in self._spins.values():
             spin.setValue(0)
 
-    def _spin_crop(self):
+    def _spin_crop(self) -> VideoCrop:
         return VideoCrop(
             self._spins["left"].value(),
             self._spins["top"].value(),
@@ -102,7 +106,7 @@ class QCompactCropPicker(QWidget):
 
     value_changed = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._value = VideoCrop(0, 0, 0, 0)
 
@@ -110,8 +114,8 @@ class QCompactCropPicker(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
 
-        self._icon_labels = {}
-        self._readout_labels = {}
+        self._icon_labels: dict[str, QLabel] = {}
+        self._readout_labels: dict[str, QLabel] = {}
         for direction in ("left", "right", "up", "down"):
             icon_label = QLabel()
             icon_label.setFixedSize(QSize(10, 10))
@@ -132,12 +136,12 @@ class QCompactCropPicker(QWidget):
         self._update_arrow_icons()
         self._update_readout()
 
-    def changeEvent(self, event):
+    def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
         if event.type() == QEvent.Type.PaletteChange:
             self._update_arrow_icons()
 
-    def _update_arrow_icons(self):
+    def _update_arrow_icons(self) -> None:
         for direction, label in self._icon_labels.items():
             label.setPixmap(self._arrow_pixmap(direction))
 
@@ -186,20 +190,20 @@ class QCompactCropPicker(QWidget):
         return self._value
 
     @value.setter
-    def value(self, crop: VideoCrop):
+    def value(self, crop: VideoCrop) -> None:
         if crop == self._value:
             return
         self._value = crop
         self._update_readout()
         self.value_changed.emit()
 
-    def _update_readout(self):
+    def _update_readout(self) -> None:
         self._readout_labels["left"].setText(str(self._value.Left))
         self._readout_labels["right"].setText(str(self._value.Right))
         self._readout_labels["up"].setText(str(self._value.Top))
         self._readout_labels["down"].setText(str(self._value.Bottom))
 
-    def _open_dialog(self):
+    def _open_dialog(self) -> None:
         crop = SetCropDialog.get_crop(self._value, parent=self.window())
         if crop is not None:
             self.value = crop

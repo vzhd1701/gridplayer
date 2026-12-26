@@ -28,7 +28,7 @@ MARK_SIZE = 16
 class _Rows(QListWidget):
     removing = pyqtSignal()
 
-    def keyPressEvent(self, event: QKeyEvent | None):
+    def keyPressEvent(self, event: QKeyEvent | None) -> None:
         if event is None:
             return
 
@@ -57,7 +57,7 @@ class TextList(QWidget):
         clean: Callable[[str], str],
         is_right: Callable[[str], bool],
         wrong: str,
-    ):
+    ) -> None:
         """clean: what is typed, as it is to be kept. is_right: whether that is
         of any use; one that isn't stays, marked, with `wrong` for a tooltip."""
 
@@ -113,7 +113,7 @@ class TextList(QWidget):
         self._show(split_texts(value))
         self.changed.emit()
 
-    def changeEvent(self, event: QEvent | None):
+    def changeEvent(self, event: QEvent | None) -> None:
         super().changeEvent(event)
 
         if event is not None and event.type() in {

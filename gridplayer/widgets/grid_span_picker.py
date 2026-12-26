@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from PyQt6.QtCore import (
     QPoint,
     QRect,
@@ -6,7 +8,15 @@ from PyQt6.QtCore import (
     Qt,
     pyqtSignal,
 )
-from PyQt6.QtGui import QColor, QGuiApplication, QPainter, QPen
+from PyQt6.QtGui import (
+    QColor,
+    QGuiApplication,
+    QHideEvent,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+    QPen,
+)
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.utils.compositor_linux import is_compositor_running
@@ -43,7 +53,14 @@ class GridSpanPicker(QWidget):
     picked = pyqtSignal(int, int)
     closed = pyqtSignal()
 
-    def __init__(self, rows, cols, span, can_set, parent=None):
+    def __init__(
+        self,
+        rows: int,
+        cols: int,
+        span: tuple[int, int],
+        can_set: Callable[[int, int], bool],
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(
             parent, Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint
         )
@@ -75,7 +92,7 @@ class GridSpanPicker(QWidget):
             2 * PADDING + self._rows * (CELL + GAP) - GAP + LABEL_HEIGHT,
         )
 
-    def hideEvent(self, event) -> None:
+    def hideEvent(self, event: QHideEvent) -> None:
         super().hideEvent(event)
         # closed by a click outside it: that click does nothing else
         if not self._is_picked:
@@ -111,7 +128,7 @@ class GridSpanPicker(QWidget):
         row = (point.y() - PADDING) // (CELL + GAP)
         return min(max(row, 0), self._rows - 1), min(max(col, 0), self._cols - 1)
 
-    def mouseMoveEvent(self, event) -> None:
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         row, col = self._cell_at(event.pos())
         pick = (row + 1, col + 1)
         if pick != self._pick:
@@ -119,7 +136,7 @@ class GridSpanPicker(QWidget):
             self._is_pick_ok = pick == self._span or self._can_set(*pick)
             self.update()
 
-    def mouseReleaseEvent(self, event) -> None:
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton or not self.rect().contains(
             event.pos()
         ):
@@ -130,7 +147,7 @@ class GridSpanPicker(QWidget):
         self._is_picked = True
         self.close()
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 

@@ -1,3 +1,4 @@
+from PyQt6.QtCore import QRect
 from PyQt6.QtWidgets import QStackedLayout
 
 
@@ -8,7 +9,7 @@ class QStackedLayoutFloating(QStackedLayout):
     https://code.qt.io/cgit/qt/qtbase.git/tree/src/widgets/kernel/qstackedlayout.cpp#n474
     """
 
-    def setGeometry(self, rect):
+    def setGeometry(self, rect: QRect) -> None:
         if self.stackingMode() == QStackedLayout.StackingMode.StackOne:
             widget = self.currentWidget()
             if widget:

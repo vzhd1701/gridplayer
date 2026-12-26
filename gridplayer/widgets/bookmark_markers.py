@@ -6,7 +6,7 @@ from collections.abc import Iterable, Sequence
 from typing import NamedTuple
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
+from PyQt6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygonF
 
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 
@@ -113,7 +113,9 @@ def _draw_shape(painter: QPainter, shape: QPolygonF | QPainterPath) -> None:
 
 
 def fill_bookmark_marker(
-    painter: QPainter, shape: QPolygonF | QPainterPath, colors: Sequence[QColor]
+    painter: QPainter,
+    shape: QPolygonF | QPainterPath,
+    colors: Sequence[QColor | QBrush],
 ) -> None:
     """A marker's inside in its colours, striped where it has several.
 

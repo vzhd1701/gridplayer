@@ -1,14 +1,28 @@
+from typing import Any, TypeGuard
+
 from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import (
+    QAction,
     QColor,
+    QHideEvent,
     QIcon,
     QIconEngine,
+    QKeyEvent,
+    QMouseEvent,
     QPainter,
     QPainterPath,
     QPen,
     QPixmap,
 )
-from PyQt6.QtWidgets import QMenu, QProxyStyle, QStyle, QStyleOptionMenuItem
+from PyQt6.QtWidgets import (
+    QMenu,
+    QProxyStyle,
+    QStyle,
+    QStyleHintReturn,
+    QStyleOption,
+    QStyleOptionMenuItem,
+    QWidget,
+)
 
 from gridplayer.utils.theme_colors import current_colors
 
@@ -59,7 +73,7 @@ QMenu::item:disabled:selected { background-color: transparent; }
 
 
 class CustomMenu(QMenu):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         # Do not pass QApplication.style() into QProxyStyle — that transfers ownership of the
@@ -80,7 +94,7 @@ class CustomMenu(QMenu):
         # before its size is worked out, whoever shows it
         self.aboutToShow.connect(self._make_room_for_arrows)
 
-    def _make_room_for_arrows(self):
+    def _make_room_for_arrows(self) -> None:
         """Wide enough for a gap before each submenu's arrow.
 
         The items are all as wide as the widest, so only a submenu that is
@@ -106,7 +120,7 @@ class CustomMenu(QMenu):
         if needed > items_width:
             self.setMinimumWidth(menu_width + needed - items_width)
 
-    def _item_width(self, action) -> int:
+    def _item_width(self, action: QAction) -> int:
         """An item's width on its own, as the menu works it out."""
 
         option = QStyleOptionMenuItem()
@@ -134,14 +148,14 @@ class CustomMenu(QMenu):
             .width()
         )
 
-    def setActiveAction(self, act):
+    def setActiveAction(self, act: QAction | None) -> None:
         # QMenu stylesheets make SH_Menu_AllowActiveAndDisabled unreliable, so
         # disabled items stay highlightable/clickable unless we block them here.
         if act is not None and not act.isEnabled():
             act = None
         super().setActiveAction(act)
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         action = self.actionAt(event.pos())
         if action is not None and not action.isEnabled():
             event.accept()
@@ -150,12 +164,23 @@ class CustomMenu(QMenu):
 
 
 class BigMenuIcons(QProxyStyle):
-    def pixelMetric(self, metric, option=None, widget=None):
+    def pixelMetric(
+        self,
+        metric: QStyle.PixelMetric,
+        option: QStyleOption | None = None,
+        widget: QWidget | None = None,
+    ) -> int:
         if metric == QStyle.PixelMetric.PM_SmallIconSize:
             return ICON_SIZE
         return super().pixelMetric(metric, option, widget)
 
-    def styleHint(self, hint, option=None, widget=None, returnData=None):
+    def styleHint(
+        self,
+        hint: QStyle.StyleHint,
+        option: QStyleOption | None = None,
+        widget: QWidget | None = None,
+        returnData: QStyleHintReturn | None = None,
+    ) -> int:
         if hint == QStyle.StyleHint.SH_Menu_AllowActiveAndDisabled:
             return 0
         return super().styleHint(hint, option, widget, returnData)
@@ -183,14 +208,16 @@ class _CheckedIconEngine(QIconEngine):
     them is the row, as it is, hovered or not.
     """
 
-    def __init__(self, icon: QIcon, is_choice: bool, is_blank: bool):
+    def __init__(self, icon: QIcon, is_choice: bool, is_blank: bool) -> None:
         super().__init__()
 
         self._icon = QIcon(icon)
         self._is_choice = is_choice
         self._is_blank = is_blank
 
-    def paint(self, painter, rect, mode, state):
+    def paint(
+        self, painter: QPainter, rect: QRect, mode: QIcon.Mode, state: QIcon.State
+    ) -> None:
         # drawn apart first, or the holes would go through whatever the
         # painter already holds
         ratio = painter.device().devicePixelRatioF()
@@ -200,7 +227,7 @@ class _CheckedIconEngine(QIconEngine):
 
         painter.drawPixmap(rect, pixmap)
 
-    def pixmap(self, size, mode, state):
+    def pixmap(self, size: QSize, mode: QIcon.Mode, state: QIcon.State) -> QPixmap:
         pixmap = QPixmap(size)
         pixmap.fill(Qt.GlobalColor.transparent)
 
@@ -231,11 +258,13 @@ class _CheckedIconEngine(QIconEngine):
 
         return pixmap
 
-    def clone(self):
+    def clone(self) -> QIconEngine:
         return _CheckedIconEngine(self._icon, self._is_choice, self._is_blank)
 
 
-def _draw_mark_on_icon(painter, rect, scale, color, is_choice):
+def _draw_mark_on_icon(
+    painter: QPainter, rect: QRect, scale: float, color: QColor, is_choice: bool
+) -> None:
     radius = MARK_DISC / 2 * scale
     center = QPointF(
         rect.x() + rect.width() - radius, rect.y() + rect.height() - radius
@@ -262,7 +291,9 @@ def _draw_mark_on_icon(painter, rect, scale, color, is_choice):
     painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
 
 
-def _draw_mark_alone(painter, rect, scale, color, is_choice):
+def _draw_mark_alone(
+    painter: QPainter, rect: QRect, scale: float, color: QColor, is_choice: bool
+) -> None:
     center = QRectF(rect).center()
 
     if is_choice:
@@ -276,7 +307,7 @@ def _draw_mark_alone(painter, rect, scale, color, is_choice):
     _draw_tick(painter, center, MARK_TICK_ALONE * scale, _TICK_STROKE_ALONE, color)
 
 
-def _cut_circle(painter, center, radius):
+def _cut_circle(painter: QPainter, center: QPointF, radius: float) -> None:
     painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_DestinationOut)
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(Qt.GlobalColor.black)
@@ -284,7 +315,13 @@ def _cut_circle(painter, center, radius):
     painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
 
 
-def _draw_tick(painter, center, box, stroke, color):
+def _draw_tick(
+    painter: QPainter,
+    center: QPointF,
+    box: float,
+    stroke: float,
+    color: QColor | Qt.GlobalColor,
+) -> None:
     unit = box / 16
     left = center.x() - box / 2
     top = center.y() - box / 2
@@ -310,7 +347,7 @@ def _draw_tick(painter, center, box, stroke, color):
     painter.drawPath(path)
 
 
-def _get_theme_style():
+def _get_theme_style() -> str:
     colors = current_colors()
     style = MENU_STYLE
 
@@ -326,16 +363,16 @@ class KeptOpenMenu(CustomMenu):
     release on it: a release after a press elsewhere (dragged on from the
     button that opened it) goes as in any menu."""
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._is_pressed = False
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         self._is_pressed = self.rect().contains(event.position().toPoint())
         super().mousePressEvent(event)
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         is_click, self._is_pressed = self._is_pressed, False
         action = self.actionAt(event.position().toPoint())
         if is_click and _is_item(action):
@@ -344,11 +381,11 @@ class KeptOpenMenu(CustomMenu):
             return
         super().mouseReleaseEvent(event)
 
-    def hideEvent(self, event):
+    def hideEvent(self, event: QHideEvent) -> None:
         self._is_pressed = False
         super().hideEvent(event)
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         action = self.activeAction()
         is_enter = event.key() in {Qt.Key.Key_Return, Qt.Key.Key_Enter}
         if is_enter and _is_item(action):
@@ -358,7 +395,7 @@ class KeptOpenMenu(CustomMenu):
         super().keyPressEvent(event)
 
 
-def _is_item(action) -> bool:
+def _is_item(action: QAction | None) -> TypeGuard[QAction]:
     """An item to trigger: there, enabled, and no submenu."""
 
     return action is not None and action.isEnabled() and not action.menu()

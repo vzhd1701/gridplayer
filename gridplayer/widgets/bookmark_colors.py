@@ -13,6 +13,7 @@ box picks from circles, as the video's own Rename box does.
 import base64
 import functools
 import math
+from collections.abc import Callable, Iterable, Sequence
 
 from PyQt6.QtCore import (
     QBuffer,
@@ -22,6 +23,7 @@ from PyQt6.QtCore import (
     QPointF,
     QRect,
     QRectF,
+    QSize,
     Qt,
 )
 from PyQt6.QtGui import (
@@ -135,14 +137,16 @@ class _MarkerIconEngine(QIconEngine):
     icon, as big a share of its height as it is told, at whatever size and
     scale the icon is drawn. Without colours, in all of them: any colour."""
 
-    def __init__(self, colors, rim: QColor, share: float):
+    def __init__(self, colors: Sequence[QColor], rim: QColor, share: float) -> None:
         super().__init__()
 
         self._colors = colors
         self._rim = QColor(rim)
         self._share = share
 
-    def paint(self, painter, rect, mode, state):
+    def paint(
+        self, painter: QPainter, rect: QRect, mode: QIcon.Mode, state: QIcon.State
+    ) -> None:
         scale = rect.height() * self._share / BOOKMARK_MARKER.height
         size = MarkerSize(*(dimension * scale for dimension in BOOKMARK_MARKER))
 
@@ -161,7 +165,7 @@ class _MarkerIconEngine(QIconEngine):
 
         painter.restore()
 
-    def _fills(self, shape):
+    def _fills(self, shape: QPainterPath) -> Sequence[QColor | QBrush]:
         if self._colors:
             return self._colors
 
@@ -173,7 +177,7 @@ class _MarkerIconEngine(QIconEngine):
 
         return [QBrush(hues)]
 
-    def pixmap(self, size, mode, state):
+    def pixmap(self, size: QSize, mode: QIcon.Mode, state: QIcon.State) -> QPixmap:
         pixmap = QPixmap(size)
         pixmap.fill(Qt.GlobalColor.transparent)
 
@@ -183,7 +187,7 @@ class _MarkerIconEngine(QIconEngine):
 
         return pixmap
 
-    def clone(self):
+    def clone(self) -> QIconEngine:
         return _MarkerIconEngine(self._colors, self._rim, self._share)
 
 
@@ -191,7 +195,11 @@ def _menu_rim() -> QColor:
     return QColor(current_colors()["text"])
 
 
-def bookmark_icon(colors, rim: QColor | None = None, share=MENU_ICON_SHARE) -> QIcon:
+def bookmark_icon(
+    colors: Iterable[str | None],
+    rim: QColor | None = None,
+    share: float = MENU_ICON_SHARE,
+) -> QIcon:
     """A marker in the colours of these bookmarks, as the bar would draw
     theirs: None for one in the bookmarks' own. Rimmed in the menus' text
     colour unless told otherwise."""
@@ -266,7 +274,12 @@ def _any_color_icon(rim: QColor) -> QIcon:
     return QIcon(_MarkerIconEngine([], rim, MENU_ICON_SHARE))
 
 
-def bookmark_color_menu(parent, colors, slot_for, custom_slot) -> CustomMenu:
+def bookmark_color_menu(
+    parent: QWidget,
+    colors: Iterable[str | None],
+    slot_for: Callable[[str | None], Callable[..., object]],
+    custom_slot: Callable[..., object],
+) -> CustomMenu:
     """The Color menu of bookmarks with these colours: Default, the
     bookmarks' own, which is no colour; the bright ones; then any other,
     picked by hand.
@@ -285,7 +298,7 @@ def bookmark_color_menu(parent, colors, slot_for, custom_slot) -> CustomMenu:
     menu.setTitle(translate("Actions", "Color"))
     menu.setIcon(bookmark_icon(colors, rim))
 
-    def add(color, title):
+    def add(color: str | None, title: str) -> None:
         icon = checked_icon(bookmark_icon([color], rim), is_choice=True)
         action = menu.addAction(icon, title)
         action.setCheckable(True)
@@ -318,7 +331,7 @@ def bookmark_color_menu(parent, colors, slot_for, custom_slot) -> CustomMenu:
     return menu
 
 
-def color_picked_by_hand(parent, color: str | None) -> str | None:
+def color_picked_by_hand(parent: QWidget | None, color: str | None) -> str | None:
     """A colour picked by hand, starting from the one there is; None where
     the picking was given up."""
 
@@ -339,13 +352,13 @@ class BookmarkColorPalette(QWidget):
     video's own colour is picked: Default first, the bright ones, and one to
     pick by hand."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._default = QColorCircle(QColor(BOOKMARK_COLOR), parent=self)
         self._default.setToolTip(translate("Actions", "Default"))
 
-        self._presets = {}
+        self._presets: dict[str, QColorCircle] = {}
 
         for color, title in bookmark_color_presets():
             circle = QColorCircle(QColor(color), parent=self)
@@ -383,7 +396,7 @@ class BookmarkColorPalette(QWidget):
         return None
 
     @color.setter
-    def color(self, color: str | None):
+    def color(self, color: str | None) -> None:
         if color is None:
             self._default.setChecked(True)
         elif color in self._presets:

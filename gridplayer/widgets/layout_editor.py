@@ -3,19 +3,35 @@ Tiles' (TileEditor): a window over the grid, the videos dimmed under it,
 each outlined with its name, and a bar of buttons along the bottom."""
 
 import functools
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
-from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import (
+    QEvent,
+    QPoint,
+    QPointF,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    pyqtBoundSignal,
+    pyqtSignal,
+)
 from PyQt6.QtGui import (
     QColor,
+    QEnterEvent,
+    QHideEvent,
     QIcon,
+    QKeyEvent,
     QKeySequence,
+    QMouseEvent,
     QPainter,
     QPainterPath,
+    QPaintEvent,
     QPalette,
     QPen,
     QPixmap,
     QPolygonF,
+    QResizeEvent,
     QTransform,
 )
 from PyQt6.QtWidgets import (
@@ -363,7 +379,7 @@ class _BarButton(QPushButton):
     """A button of the bar; off, it lets the mouse through to the bar, to
     drag it by."""
 
-    def changeEvent(self, event) -> None:
+    def changeEvent(self, event: QEvent) -> None:
         if event.type() == QEvent.Type.EnabledChange:
             self.setAttribute(
                 Qt.WidgetAttribute.WA_TransparentForMouseEvents, not self.isEnabled()
@@ -374,12 +390,12 @@ class _BarButton(QPushButton):
 class _Grip(QWidget):
     """Dots at the bar's end: it is dragged by."""
 
-    def __init__(self, parent):
+    def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self.setFixedSize(10, 18)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(Qt.PenStyle.NoPen)
@@ -393,7 +409,7 @@ class _Bar(QFrame):
     """The editor's bar, moved out of the way by dragging it: where it is,
     what is under it cannot be taken."""
 
-    def __init__(self, parent):
+    def __init__(self, parent: "LayoutEditor") -> None:
         super().__init__(parent)
         self.setCursor(Qt.CursorShape.SizeAllCursor)
 
@@ -401,19 +417,19 @@ class _Bar(QFrame):
         # where it was put by hand, from the editor's bottom middle
         self.offset: QPoint | None = None
 
-    def enterEvent(self, event) -> None:
+    def enterEvent(self, event: QEnterEvent) -> None:
         # nothing under it is pointed at: the editor's own pointer, a hand
         # over a tile say, would show while a button of it is pressed
         self.parentWidget().leave_for_bar()
         super().enterEvent(event)
 
-    def mousePressEvent(self, event) -> None:
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         # not the switch's, which passes a press on on its own item
         is_switch = isinstance(self.childAt(event.pos()), SegmentedChoice)
         if event.button() == Qt.MouseButton.LeftButton and not is_switch:
             self._grab = event.pos()
 
-    def mouseMoveEvent(self, event) -> None:
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self._grab is None:
             return
         editor = self.parentWidget()
@@ -421,7 +437,7 @@ class _Bar(QFrame):
         self.offset = self.mapToParent(event.pos()) - self._grab - home
         editor.place_bar()
 
-    def mouseReleaseEvent(self, event) -> None:
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         self._grab = None
 
 
@@ -450,7 +466,13 @@ class LayoutEditor(QWidget):
     # which it is, of the two: the editor of Free Tiles, or of a Fixed Grid
     is_tiles = False
 
-    def __init__(self, can_undo, can_redo, can_reopen, parent=None):
+    def __init__(
+        self,
+        can_undo: Callable[[], bool],
+        can_redo: Callable[[], bool],
+        can_reopen: Callable[[], bool],
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(
             parent,
             Qt.WindowType.Tool
@@ -510,7 +532,13 @@ class LayoutEditor(QWidget):
 
     # --- the bar ---
 
-    def _bar_button(self, slot, tip=None, icon=None, text="") -> QPushButton:
+    def _bar_button(
+        self,
+        slot: Callable[..., object] | pyqtBoundSignal,
+        tip: str | None = None,
+        icon: str | None = None,
+        text: str = "",
+    ) -> QPushButton:
         button = _BarButton(text, self._bar)
         button.setCursor(Qt.CursorShape.ArrowCursor)
         button.setFixedSize(BAR_BUTTON, BAR_BUTTON)
@@ -522,13 +550,13 @@ class LayoutEditor(QWidget):
         button.clicked.connect(slot)
         return button
 
-    def _bar_label(self, icon, tip) -> QLabel:
+    def _bar_label(self, icon: str, tip: str) -> QLabel:
         label = QLabel(self._bar)
         label.setPixmap(bar_icon(icon, self.devicePixelRatioF()).pixmap(QSize(16, 16)))
         label.setToolTip(tip)
         return label
 
-    def _lay_out_bar(self, widgets) -> None:
+    def _lay_out_bar(self, widgets: Sequence[QWidget | None]) -> None:
         """The bar: its grip, the widgets, None for a line between groups of
         them, then Undo, Redo, Reopen and Done."""
 
@@ -665,7 +693,7 @@ class LayoutEditor(QWidget):
         # once something is taken, it is known
         self._hint.hide()
 
-    def resizeEvent(self, event) -> None:
+    def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         self._update_bar()
 
@@ -682,7 +710,12 @@ class LayoutEditor(QWidget):
     # --- the popups ---
 
     def _show_popup(
-        self, button: QPushButton, title: str, parts, width=0, refresh=None
+        self,
+        button: QPushButton,
+        title: str,
+        parts: Sequence[QWidget | QLayout],
+        width: int = 0,
+        refresh: Callable[[], None] | None = None,
     ) -> None:
         """Parts, widgets or layouts, under a title in a popup above the
         bar's button, which stays pressed while it is up; refresh shows the
@@ -766,18 +799,18 @@ class LayoutEditor(QWidget):
     def cancel_drag(self) -> None:
         raise NotImplementedError
 
-    def _is_own_key(self, event) -> bool:
+    def _is_own_key(self, event: QKeyEvent) -> bool:
         """Whether a key is the editor's, not the player's: Esc and Enter
         (Esc minimizes it)."""
 
         return event.key() in DONE_KEYS
 
-    def event(self, event) -> bool:
+    def event(self, event: QEvent) -> bool:
         if claims_own_key(event, self._is_own_key):
             return True
         return super().event(event)
 
-    def keyPressEvent(self, event) -> None:
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() == Qt.Key.Key_Escape and self.is_dragging():
             self.cancel_drag()
         elif event.key() in DONE_KEYS:
@@ -785,7 +818,7 @@ class LayoutEditor(QWidget):
         else:
             self.pass_key(event)
 
-    def pass_key(self, event) -> None:
+    def pass_key(self, event: QKeyEvent) -> None:
         """A key for the player's actions, from the editor or a popup of
         its bar."""
 
@@ -800,7 +833,7 @@ class LayoutEditor(QWidget):
         if self._popup_refresh is not None:
             self._popup_refresh()
 
-    def _request_action(self, name: str, *_) -> None:
+    def _request_action(self, name: str, *_: object) -> None:
         """Undo, Redo or Reopen, from the bar's buttons."""
 
         self._end_change()
@@ -820,7 +853,7 @@ class LayoutEditor(QWidget):
 
     # --- drawing ---
 
-    def _paint_veil(self, painter) -> None:
+    def _paint_veil(self, painter: QPainter) -> None:
         if self._is_translucent:
             painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
             painter.fillRect(self.rect(), VEIL_COLOR)
@@ -830,7 +863,9 @@ class LayoutEditor(QWidget):
         else:
             painter.fillRect(self.rect(), OPAQUE_COLOR)
 
-    def _outline(self, painter, rect: QRect, pen: QPen, inset: float = INSET) -> None:
+    def _outline(
+        self, painter: QPainter, rect: QRect | QRectF, pen: QPen, inset: float = INSET
+    ) -> None:
         inner = QRectF(rect).adjusted(inset, inset, -inset, -inset)
         painter.setBrush(Qt.BrushStyle.NoBrush)
 
@@ -848,7 +883,7 @@ class LayoutEditor(QWidget):
 
     def _name(
         self,
-        painter,
+        painter: QPainter,
         rect: QRect,
         name: str,
         *,
@@ -865,7 +900,7 @@ class LayoutEditor(QWidget):
 
     def _draw_name(
         self,
-        painter,
+        painter: QPainter,
         name: str,
         box: QRectF,
         close: QRectF | None,
@@ -894,7 +929,7 @@ class LayoutEditor(QWidget):
         if close is not None:
             self._close_button(painter, close)
 
-    def _close_button(self, painter, close: QRectF) -> None:
+    def _close_button(self, painter: QPainter, close: QRectF) -> None:
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(LINE_COLOR)
         painter.drawEllipse(close)
@@ -942,7 +977,9 @@ class LayoutEditor(QWidget):
         close.moveCenter(QPointF(box.right() - 3 - CLOSE_SIZE / 2, box.center().y()))
         return name, box, close
 
-    def _handles(self, painter, rect: QRect, inset: float = INSET) -> None:
+    def _handles(
+        self, painter: QPainter, rect: QRect | QRectF, inset: float = INSET
+    ) -> None:
         inner = QRectF(rect).adjusted(inset, inset, -inset, -inset)
         center = inner.center()
         xs = (inner.left(), center.x(), inner.right())
@@ -966,7 +1003,13 @@ class EditorPopup(QFrame):
 
     closed = pyqtSignal()
 
-    def __init__(self, title: str, parts, width: int, parent):
+    def __init__(
+        self,
+        title: str,
+        parts: Sequence[QWidget | QLayout],
+        width: int,
+        parent: LayoutEditor,
+    ) -> None:
         super().__init__(
             parent,
             Qt.WindowType.Popup
@@ -1007,7 +1050,7 @@ class EditorPopup(QFrame):
                 own.setColor(QPalette.ColorRole.WindowText, color)
             widget.setPalette(own)
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(POPUP_BORDER_COLOR)
@@ -1048,7 +1091,7 @@ class EditorPopup(QFrame):
         self._is_dismissed = True
         self.close()
 
-    def keyPressEvent(self, event) -> None:
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() == Qt.Key.Key_Escape:
             self.dismiss()
         else:
@@ -1056,7 +1099,7 @@ class EditorPopup(QFrame):
             # while it is up
             self.parentWidget().pass_key(event)
 
-    def hideEvent(self, event) -> None:
+    def hideEvent(self, event: QHideEvent) -> None:
         super().hideEvent(event)
         # closed by a click outside it: that click does nothing else
         if not self._is_dismissed:
@@ -1074,7 +1117,7 @@ def popup_palette(widget: QWidget) -> QPalette:
     return palette
 
 
-def modifier_name(modifier) -> str:
+def modifier_name(modifier: Qt.KeyboardModifier) -> str:
     """A modifier key as the system names it: "Shift", or "⇧" on macOS."""
 
     text = QKeySequence(modifier | Qt.Key.Key_A).toString(
@@ -1083,7 +1126,7 @@ def modifier_name(modifier) -> str:
     return text[:-1].rstrip("+")
 
 
-def keys_text(*keys) -> str:
+def keys_text(*keys: Qt.Key | QKeySequence) -> str:
     """Keys as the system names them, one or another."""
 
     return ", ".join(

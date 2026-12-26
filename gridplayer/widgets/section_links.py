@@ -27,7 +27,7 @@ class Pill(ToggleBox):
     radius = None
     off_color = "base"
 
-    def __init__(self, text: str, icon: QIcon | None = None):
+    def __init__(self, text: str, icon: QIcon | None = None) -> None:
         super().__init__(text, icon)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -44,19 +44,19 @@ class SectionLinks(QWidget):
         scroll: QScrollArea,
         sections: list[tuple[str, QWidget | None]],
         parent: QWidget | None = None,
-    ):
+    ) -> None:
         super().__init__(parent)
 
         self._scroll = scroll
         self._sections = [widget for _, widget in sections]
         # the one clicked last, for when the page can't scroll as far as it
-        self._picked = None
+        self._picked: int | None = None
         # the one marked: told apart from the button checked, which a click
         # checks before it is gone to
         self._current = -1
         # the one gone to for the viewer (hold), marked whatever else
         # scrolls the page until they scroll it themselves
-        self._held = None
+        self._held: int | None = None
 
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
 
@@ -90,7 +90,7 @@ class SectionLinks(QWidget):
     def current_index(self) -> int:
         return self._current
 
-    def go_to(self, index: int, is_held: bool = False):
+    def go_to(self, index: int, is_held: bool = False) -> None:
         # one held is marked whatever the end of the page: the viewer's
         # scrolling lets go of it, as of one clicked
         self._held = index if is_held else None
@@ -99,17 +99,17 @@ class SectionLinks(QWidget):
         bar.setValue(min(self._top_of(self._sections[index]), bar.maximum()))
         self._follow()
 
-    def hold(self, index: int):
+    def hold(self, index: int) -> None:
         """Gone to and kept marked, as the page is scrolled to show a part
         of it (the end of a section, short of the page's): till the viewer
         scrolls, or goes to another."""
 
         self.go_to(index, is_held=True)
 
-    def _let_go(self, *_):
+    def _let_go(self, *_: object) -> None:
         self._held = None
 
-    def _on_focus(self, _old, now: QWidget | None):
+    def _on_focus(self, _old: QWidget | None, now: QWidget | None) -> None:
         if self._held is None or now is None:
             return
 
@@ -120,13 +120,13 @@ class SectionLinks(QWidget):
             self._let_go()
             self._follow()
 
-    def set_sections(self, sections: list[QWidget]):
+    def set_sections(self, sections: list[QWidget]) -> None:
         """The sections, in the links' order, once made."""
 
         self._sections = list(sections)
         self.show_links()
 
-    def show_links(self):
+    def show_links(self) -> None:
         """A link for each section not hidden, one hidden or shown again
         since."""
 
@@ -137,7 +137,7 @@ class SectionLinks(QWidget):
             self._group.button(index).setHidden(section.isHidden())
         self._follow()
 
-    def _follow(self, *_):
+    def _follow(self, *_: object) -> None:
         if None in self._sections:
             return
 

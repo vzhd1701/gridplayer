@@ -4,6 +4,7 @@ do. Asked as QMessageBox is, so it takes its place wherever one was."""
 
 import math
 import re
+from collections.abc import Sequence
 
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QIcon, QTextDocument
@@ -19,6 +20,7 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QVBoxLayout,
+    QWidget,
 )
 
 from gridplayer.params.theme import set_html_with_links
@@ -47,19 +49,20 @@ _YES_ROLES = (QMessageBox.ButtonRole.AcceptRole, QMessageBox.ButtonRole.YesRole)
 class QCustomMessageBox(QDialog):
     def __init__(
         self,
-        icon,
-        title,
-        text,
-        buttons=QMessageBox.StandardButton.NoButton,
-        parent=None,
-        f=Qt.WindowType.Dialog | Qt.WindowType.MSWindowsFixedSizeDialogHint,
-    ):
+        icon: QMessageBox.Icon,
+        title: str,
+        text: str,
+        buttons: QMessageBox.StandardButton = QMessageBox.StandardButton.NoButton,
+        parent: QWidget | None = None,
+        f: Qt.WindowType = Qt.WindowType.Dialog
+        | Qt.WindowType.MSWindowsFixedSizeDialogHint,
+    ) -> None:
         super().__init__(parent, f)
 
         self.setWindowTitle(title)
 
         self._clicked: QAbstractButton | None = None
-        self._default: QAbstractButton | None = None
+        self._default: QPushButton | None = None
         self._copied = ""
 
         self._icon = QLabel()
@@ -139,7 +142,11 @@ class QCustomMessageBox(QDialog):
 
         self._bottom.insertWidget(0, box)
 
-    def addButton(self, button, role=None) -> QPushButton:
+    def addButton(
+        self,
+        button: str | QMessageBox.StandardButton,
+        role: QMessageBox.ButtonRole | None = None,
+    ) -> QPushButton:
         """A standard button by its value, or one named, in the role
         given."""
 
@@ -155,17 +162,17 @@ class QCustomMessageBox(QDialog):
 
         return added
 
-    def button(self, which) -> QPushButton | None:
+    def button(self, which: QMessageBox.StandardButton) -> QPushButton | None:
         return self._button_box.button(QDialogButtonBox.StandardButton(which))
 
     def buttons(self) -> list[QAbstractButton]:
         return self._button_box.buttons()
 
-    def buttonRole(self, button) -> QMessageBox.ButtonRole:
+    def buttonRole(self, button: QAbstractButton) -> QMessageBox.ButtonRole:
         # the box's own roles are another enum in PyQt6, never equal to these
         return QMessageBox.ButtonRole(self._button_box.buttonRole(button).value)
 
-    def standardButton(self, button) -> QMessageBox.StandardButton:
+    def standardButton(self, button: QAbstractButton) -> QMessageBox.StandardButton:
         return QMessageBox.StandardButton(self._button_box.standardButton(button).value)
 
     def defaultButton(self) -> QPushButton | None:
@@ -177,7 +184,9 @@ class QCustomMessageBox(QDialog):
             next(iter(self.buttons()), None),
         )
 
-    def setDefaultButton(self, button) -> None:
+    def setDefaultButton(
+        self, button: QPushButton | QMessageBox.StandardButton
+    ) -> None:
         if not isinstance(button, QAbstractButton):
             button = self.button(button)
 
@@ -197,7 +206,7 @@ class QCustomMessageBox(QDialog):
 
     # ---- of its own ----
 
-    def set_list(self, rows) -> None:
+    def set_list(self, rows: Sequence[tuple[str, str]]) -> None:
         """Things it is about, each by name with what became of it under
         it: (name, why), why empty for none. A row of a name alone, as
         "and 3 more", is said as it is."""
@@ -246,7 +255,7 @@ class QCustomMessageBox(QDialog):
         self._clicked = escape
         super().reject()
 
-    def _answered(self, button):
+    def _answered(self, button: QAbstractButton) -> None:
         self._clicked = button
 
         if self.buttonRole(button) in _YES_ROLES:
@@ -268,7 +277,7 @@ class QCustomMessageBox(QDialog):
 
         return buttons[0] if len(buttons) == 1 else None
 
-    def _show_default(self):
+    def _show_default(self) -> None:
         default = self.defaultButton()
 
         if default is None:
@@ -284,25 +293,25 @@ class QCustomMessageBox(QDialog):
     @classmethod
     def critical(
         cls,
-        parent,
-        title,
-        text,
-        buttons=QMessageBox.StandardButton.Ok,
-        defaultButton=QMessageBox.StandardButton.NoButton,
-        info="",
-    ):
+        parent: QWidget | None,
+        title: str,
+        text: str,
+        buttons: QMessageBox.StandardButton = QMessageBox.StandardButton.Ok,
+        defaultButton: QMessageBox.StandardButton = QMessageBox.StandardButton.NoButton,
+        info: str = "",
+    ) -> QMessageBox.StandardButton:
         return cls._asked(QMessageBox.Icon.Critical, parent, title, text, buttons, info)
 
     @classmethod
     def information(
         cls,
-        parent,
-        title,
-        text,
-        buttons=QMessageBox.StandardButton.Ok,
-        defaultButton=QMessageBox.StandardButton.NoButton,
-        info="",
-    ):
+        parent: QWidget | None,
+        title: str,
+        text: str,
+        buttons: QMessageBox.StandardButton = QMessageBox.StandardButton.Ok,
+        defaultButton: QMessageBox.StandardButton = QMessageBox.StandardButton.NoButton,
+        info: str = "",
+    ) -> QMessageBox.StandardButton:
         return cls._asked(
             QMessageBox.Icon.Information, parent, title, text, buttons, info
         )
@@ -310,51 +319,52 @@ class QCustomMessageBox(QDialog):
     @classmethod
     def question(
         cls,
-        parent,
-        title,
-        text,
-        buttons=QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-        defaultButton=QMessageBox.StandardButton.NoButton,
-        info="",
-    ):
+        parent: QWidget | None,
+        title: str,
+        text: str,
+        buttons: QMessageBox.StandardButton = QMessageBox.StandardButton.Yes
+        | QMessageBox.StandardButton.No,
+        defaultButton: QMessageBox.StandardButton = QMessageBox.StandardButton.NoButton,
+        info: str = "",
+    ) -> QMessageBox.StandardButton:
         return cls._asked(QMessageBox.Icon.Question, parent, title, text, buttons, info)
 
     @classmethod
     def cancellable_question(
         cls,
-        parent,
-        title,
-        text,
-        buttons=QMessageBox.StandardButton.Yes
+        parent: QWidget | None,
+        title: str,
+        text: str,
+        buttons: QMessageBox.StandardButton = QMessageBox.StandardButton.Yes
         | QMessageBox.StandardButton.No
         | QMessageBox.StandardButton.Cancel,
-        defaultButton=QMessageBox.StandardButton.NoButton,
-        info="",
-    ):
+        defaultButton: QMessageBox.StandardButton = QMessageBox.StandardButton.NoButton,
+        info: str = "",
+    ) -> QMessageBox.StandardButton:
         return cls._asked(QMessageBox.Icon.Question, parent, title, text, buttons, info)
 
     @classmethod
     def warning(
         cls,
-        parent,
-        title,
-        text,
-        buttons=QMessageBox.StandardButton.Ok,
-        defaultButton=QMessageBox.StandardButton.NoButton,
-        info="",
-    ):
+        parent: QWidget | None,
+        title: str,
+        text: str,
+        buttons: QMessageBox.StandardButton = QMessageBox.StandardButton.Ok,
+        defaultButton: QMessageBox.StandardButton = QMessageBox.StandardButton.NoButton,
+        info: str = "",
+    ) -> QMessageBox.StandardButton:
         return cls._asked(QMessageBox.Icon.Warning, parent, title, text, buttons, info)
 
     @classmethod
     def confirm(
         cls,
-        parent,
-        title,
-        text,
+        parent: QWidget | None,
+        title: str,
+        text: str,
         action: str,
         info: str = "",
         is_destructive: bool = False,
-        icon=QMessageBox.Icon.Question,
+        icon: QMessageBox.Icon = QMessageBox.Icon.Question,
     ) -> bool:
         """Whether the button named for what is asked was pressed, rather
         than Cancel. Where it loses something, Cancel is the default."""
@@ -367,13 +377,13 @@ class QCustomMessageBox(QDialog):
     @classmethod
     def confirm_with_check(
         cls,
-        parent,
-        title,
-        text,
+        parent: QWidget | None,
+        title: str,
+        text: str,
         action: str,
         info: str = "",
         is_destructive: bool = False,
-        icon=QMessageBox.Icon.Question,
+        icon: QMessageBox.Icon = QMessageBox.Icon.Question,
         check: str = "",
     ) -> tuple[bool, bool]:
         """As confirm, with a box to tick on the left where check says
@@ -408,7 +418,13 @@ class QCustomMessageBox(QDialog):
 
     @classmethod
     def _asked(
-        cls, icon, parent, title, text, buttons, info
+        cls,
+        icon: QMessageBox.Icon,
+        parent: QWidget | None,
+        title: str,
+        text: str,
+        buttons: QMessageBox.StandardButton,
+        info: str,
     ) -> QMessageBox.StandardButton:
         """The standard button the answer was given with."""
 
@@ -428,7 +444,9 @@ class QCustomMessageBox(QDialog):
         return answer
 
 
-def _standard_buttons(buttons) -> list[QMessageBox.StandardButton]:
+def _standard_buttons(
+    buttons: QMessageBox.StandardButton,
+) -> list[QMessageBox.StandardButton]:
     """The standard buttons of a set of their flags, one by one."""
 
     each = []

@@ -1,5 +1,7 @@
+from typing import TYPE_CHECKING, Any
+
 from PyQt6.QtCore import QSize, Qt
-from PyQt6.QtGui import QPainter
+from PyQt6.QtGui import QPainter, QPaintEvent
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from gridplayer.utils.canvas import take_canvas_color
@@ -11,6 +13,9 @@ from gridplayer.widgets.cell_chrome import (
     paint_solid_outline,
 )
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 class HeldPlace(QWidget):
     """In the Fixed Strip, the place of the video shown big, kept for it:
@@ -20,28 +25,28 @@ class HeldPlace(QWidget):
     # in the colour picked for behind the videos, see utils/canvas.py
     is_on_canvas = True
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         take_canvas_color(self)
 
-        self.video_block = None
+        self.video_block: VideoBlock | None = None
 
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setAutoFillBackground(True)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-    def set_video(self, video_block):
+    def set_video(self, video_block: "VideoBlock") -> None:
         if video_block is self.video_block:
             return
 
         self.video_block = video_block
         self.update()
 
-    def minimumSizeHint(self):
+    def minimumSizeHint(self) -> QSize:
         return QSize(0, 0)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
 
         painter = QPainter(self)

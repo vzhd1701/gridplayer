@@ -7,8 +7,10 @@ from PyQt6.QtGui import (
     QPainter,
     QPainterPath,
     QPainterPathStroker,
+    QPaintEvent,
     QPen,
     QRegion,
+    QResizeEvent,
 )
 from PyQt6.QtWidgets import QWidget
 
@@ -87,7 +89,7 @@ class _Piece(FloatingMark):
     See-through around the line, where something draws see-through
     windows; else on its shadow's dark."""
 
-    def __init__(self, parent):
+    def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
 
         self._is_translucent = is_compositor_running()
@@ -136,7 +138,7 @@ class _Piece(FloatingMark):
 
         self.show_at(rect)
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -172,7 +174,7 @@ def _strokes(
     ]
 
 
-def _line(x1, y1, x2, y2) -> QPainterPath:
+def _line(x1: float, y1: float, x2: float, y2: float) -> QPainterPath:
     path = QPainterPath(QPointF(x1, y1))
     path.lineTo(x2, y2)
     return path
@@ -252,7 +254,7 @@ def _lit(rect: QRect, handle: Handle) -> list[QPainterPath]:
     return [path]
 
 
-def _pen(color: QColor, width: float, dashes=None) -> QPen:
+def _pen(color: QColor, width: float, dashes: tuple[int, int] | None = None) -> QPen:
     pen = QPen(color, width)
     pen.setCapStyle(
         Qt.PenCapStyle.FlatCap if width == OUTLINE else Qt.PenCapStyle.RoundCap
@@ -275,7 +277,7 @@ class TileFrame:
     not one over the whole tile: with nothing to draw see-through
     windows, it would cover the picture."""
 
-    def __init__(self, parent: QWidget):
+    def __init__(self, parent: QWidget) -> None:
         self._parent = parent
 
         # made as they are first needed, the lit ones over the outline
@@ -292,7 +294,7 @@ class TileFrame:
         )
         self._landing_pen = _pen(LIT_COLOR, LANDING)
         # what is shown now, not to be made again for the same
-        self._shown = None
+        self._shown: tuple[QRect, Handle, QRect | None, QRect | None] | None = None
 
     def show(
         self,
@@ -325,7 +327,14 @@ class TileFrame:
             if piece.isVisible():
                 piece.hide()
 
-    def _show_lines(self, pool, paths, pen, shaded=None, under=None) -> None:
+    def _show_lines(
+        self,
+        pool: list[_Piece],
+        paths: list[_Line],
+        pen: QPen,
+        shaded: QRect | None = None,
+        under: QPen | None = None,
+    ) -> None:
         # a frame's sides share one path: drawn once for them all, by the
         # first piece it changed for
         drawn: dict[int, list[tuple[QPainterPath, QColor]]] = {}
@@ -383,18 +392,18 @@ class _LockBadge(FloatingMark):
     tile: let through as an overlay is, where something draws see-through
     windows; else solid, the window cut to the disc."""
 
-    def __init__(self, parent):
+    def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
 
         self._is_translucent = is_compositor_running()
         if self._is_translucent:
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
 
-    def resizeEvent(self, event) -> None:
+    def resizeEvent(self, event: QResizeEvent) -> None:
         if not self._is_translucent:
             self.setMask(QRegion(self.rect(), QRegion.RegionType.Ellipse))
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         if self._is_translucent:
             # let through as a drop's disc over a video is
@@ -415,14 +424,14 @@ class TileLocks:
     """The locked tiles, marked while another is moved or sized: those it
     stops at, or goes nowhere near."""
 
-    def __init__(self, parent: QWidget):
+    def __init__(self, parent: QWidget) -> None:
         self._parent = parent
         self._badges: list[_LockBadge] = []
 
     def show(self, rects: list[QRect]) -> None:
         """A mark in the middle of each tile at rects, on the screen."""
 
-        def show(badge, rect):
+        def show(badge: _LockBadge, rect: QRect) -> None:
             side = round(max(min(rect.width(), rect.height()) * DISC_SHARE, DISC_LEAST))
             box = QRect(0, 0, side, side)
             box.moveCenter(rect.center())

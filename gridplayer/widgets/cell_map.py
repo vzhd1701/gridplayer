@@ -15,8 +15,10 @@ narrow grid makes a narrow map, with no room either side. A video that
 failed has its box hatched, one still loading its box dashed.
 """
 
-from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QBrush, QColor, QPainter, QPen
+from typing import Any
+
+from PyQt6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtGui import QBrush, QColor, QMouseEvent, QPainter, QPaintEvent, QPen
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from gridplayer.params.theme import secondary_text_color
@@ -43,24 +45,24 @@ class CellMap(QWidget):
     # the video whose box the mouse is over, None for none
     pointed = pyqtSignal(object)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._boxes: list[MapBox] = []
         self._aspect = 9 / 16
-        self._names: dict = {}
-        self._picked: set = set()
+        self._names: dict[Any, str] = {}
+        self._picked: set[Any] = set()
         # the boxes of videos failed or loading: their states, by id
-        self._states: dict = {}
+        self._states: dict[Any, str] = {}
         # the tiles' bounds, as shares of the player's window; the map's
         # size for them; and where the window is on it: see _window_on_map
         self._bounds = (0.0, 0.0, 1.0, 1.0)
         self._area = self._map_rect()
         self._window = self._window_on_map()
 
-        self._pointed = None
+        self._pointed: object = None
         # a tile under others pointed at in the window's list of them
-        self._pointed_hidden = None
+        self._pointed_hidden: object = None
         # the last click: where, and the box it picked
         self._last_click: tuple[QPointF, object] | None = None
 
@@ -72,10 +74,10 @@ class CellMap(QWidget):
         self,
         boxes: list[MapBox],
         aspect: float,
-        names: dict,
-        picked: set,
-        states: dict | None = None,
-    ):
+        names: dict[Any, str],
+        picked: set[Any],
+        states: dict[Any, str] | None = None,
+    ) -> None:
         """names: what each video is called, by its id; states: FAILED or
         LOADING, by id, for those that are. Told again and again while the
         window is open: painted only when it changed."""
@@ -204,7 +206,7 @@ class CellMap(QWidget):
         under = self._boxes_under(pos)
         return under[0] if under else None
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton:
             return
 
@@ -220,11 +222,11 @@ class CellMap(QWidget):
         is_shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
         self.clicked.emit(box.video_id, is_shift)
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         box = self._top_box_at(event.position())
         self._point(box)
 
-    def leaveEvent(self, event):
+    def leaveEvent(self, event: QEvent) -> None:
         self._point(None)
         super().leaveEvent(event)
 
@@ -237,10 +239,10 @@ class CellMap(QWidget):
         )
         return [(box.video_id, self._label(box)) for box in under]
 
-    def is_picked(self, video_id) -> bool:
+    def is_picked(self, video_id: object) -> bool:
         return video_id in self._picked
 
-    def point_hidden(self, video_id):
+    def point_hidden(self, video_id: object) -> None:
         """A tile under others pointed at, where they are listed: outlined
         on the map; None for none."""
 
@@ -252,7 +254,7 @@ class CellMap(QWidget):
         name = self._names.get(box.video_id, "")
         return f"{box.number} · {name}" if name else str(box.number)
 
-    def _point(self, box: MapBox | None):
+    def _point(self, box: MapBox | None) -> None:
         video_id = None if box is None else box.video_id
 
         if video_id == self._pointed:
@@ -265,7 +267,7 @@ class CellMap(QWidget):
         self.update()
         self.pointed.emit(video_id)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -282,7 +284,9 @@ class CellMap(QWidget):
             ):
                 self._paint_outline(painter, box, colors)
 
-    def _paint_outline(self, painter: QPainter, box: MapBox, colors):
+    def _paint_outline(
+        self, painter: QPainter, box: MapBox, colors: dict[str, QColor]
+    ) -> None:
         rect = self._box_rect(box)
 
         pen = QPen(colors["text"])
@@ -307,7 +311,9 @@ class CellMap(QWidget):
             "edge": edge,
         }
 
-    def _paint_box(self, painter: QPainter, box: MapBox, rect: QRectF, colors):
+    def _paint_box(
+        self, painter: QPainter, box: MapBox, rect: QRectF, colors: dict[str, QColor]
+    ) -> None:
         is_picked = box.video_id in self._picked
         is_pointed = box.video_id == self._pointed
 
@@ -354,7 +360,14 @@ class CellMap(QWidget):
 
         painter.setOpacity(1)
 
-    def _paint_number(self, painter, box: MapBox, rect: QRectF, color, patch=None):
+    def _paint_number(
+        self,
+        painter: QPainter,
+        box: MapBox,
+        rect: QRectF,
+        color: QColor,
+        patch: QColor | None = None,
+    ) -> None:
         """In the middle of its box, a dot where there is no room; on a
         patch of that colour, if any."""
 

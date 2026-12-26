@@ -1,5 +1,7 @@
+from collections.abc import Sequence
+
 from PyQt6.QtCore import QDate, QDateTime, QLocale, pyqtSignal
-from PyQt6.QtGui import QIcon, QPainter
+from PyQt6.QtGui import QIcon, QPainter, QPaintEvent
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -41,7 +43,7 @@ class BrowserCookieCard(QWidget):
     read_clicked = pyqtSignal()
     stop_clicked = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._source = BrowserCookieSource()
@@ -69,7 +71,7 @@ class BrowserCookieCard(QWidget):
 
         self._render()
 
-    def _ui_head(self):
+    def _ui_head(self) -> QWidget:
         self.icon = QLabel()
         self.icon.setPixmap(QIcon.fromTheme("browser-window").pixmap(ICON_PX))
 
@@ -128,7 +130,7 @@ class BrowserCookieCard(QWidget):
             self.help_button,
         )
 
-    def _ui_sites_row(self):
+    def _ui_sites_row(self) -> QWidget:
         self.sites_name = QLabel(translate("SettingsDialog - Cookies", "Sites"))
         # the first few, the rest counted, and all of them in the tooltip
         self.sites = QLabel()
@@ -139,7 +141,7 @@ class BrowserCookieCard(QWidget):
 
         return _info_row(self.sites_name, self.sites, self.count)
 
-    def _ui_read_row(self):
+    def _ui_read_row(self) -> QWidget:
         self.read_name = QLabel(translate("SettingsDialog - Cookies", "Last read"))
         self.when = QLabel()
         self.error = QLabel()
@@ -242,7 +244,7 @@ class BrowserCookieCard(QWidget):
 
         return when
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = paint_card(self)
 
         # a line between the rows, as a card of settings has
@@ -254,11 +256,15 @@ class BrowserCookieCard(QWidget):
                 painter.drawLine(1, top, self.width() - 2, top)
 
 
-def _info_row(*widgets) -> QWidget:
+def _info_row(*widgets: QWidget | None) -> QWidget:
     return _row(*widgets, height=INFO_ROW_HEIGHT, margins=INFO_ROW_MARGINS)
 
 
-def _row(*widgets, height=ROW_HEIGHT, margins=ROW_MARGINS) -> QWidget:
+def _row(
+    *widgets: QWidget | None,
+    height: int = ROW_HEIGHT,
+    margins: tuple[int, int, int, int] = ROW_MARGINS,
+) -> QWidget:
     """A row of the card; None is the room that pushes the rest right."""
 
     row = QWidget()
@@ -277,7 +283,7 @@ def _row(*widgets, height=ROW_HEIGHT, margins=ROW_MARGINS) -> QWidget:
     return row
 
 
-def _sites_text(sites) -> str:
+def _sites_text(sites: Sequence[str]) -> str:
     shown = ", ".join(sites[:SITES_SHOWN])
     others = len(sites) - SITES_SHOWN
 

@@ -2,6 +2,7 @@ from collections.abc import Callable
 from typing import NamedTuple
 
 from PyQt6.QtCore import (
+    QEvent,
     QPoint,
     QPointF,
     QRect,
@@ -11,8 +12,24 @@ from PyQt6.QtCore import (
     QTimer,
     pyqtSignal,
 )
-from PyQt6.QtGui import QColor, QCursor, QPainter, QPen, QRegion
-from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QWidget
+from PyQt6.QtGui import (
+    QColor,
+    QCursor,
+    QKeyEvent,
+    QMouseEvent,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPen,
+    QRegion,
+)
+from PyQt6.QtWidgets import (
+    QApplication,
+    QHBoxLayout,
+    QLabel,
+    QLayout,
+    QWidget,
+)
 
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.static import GridMode, TileOverlap, TilePull, TileResize
@@ -81,7 +98,7 @@ BIG_NUDGE = 10
 # the arrows pressed one after another this soon are one change to undo
 NUDGE_MS = 800
 
-ARROWS = {
+ARROWS: dict[int, tuple[int, int]] = {
     Qt.Key.Key_Left: (-1, 0),
     Qt.Key.Key_Right: (1, 0),
     Qt.Key.Key_Up: (0, -1),
@@ -197,11 +214,11 @@ class TileEditor(LayoutEditor):
         drag_of: Callable[..., TileDrag],
         settings: TileSettings,
         swap_key: Callable[[], Qt.KeyboardModifier | None],
-        can_undo,
-        can_redo,
-        can_reopen,
-        parent=None,
-    ):
+        can_undo: Callable[[], bool],
+        can_redo: Callable[[], bool],
+        can_reopen: Callable[[], bool],
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(can_undo, can_redo, can_reopen, parent)
 
         # the drag of a tile: drag_of(tiles, video_id, handle, page width,
@@ -405,7 +422,7 @@ class TileEditor(LayoutEditor):
         self.change_started.emit()
         self._set_cursor(pending.drag.handle, is_dragging=True)
 
-    def _move_to(self, point: QPoint, modifiers) -> None:
+    def _move_to(self, point: QPoint, modifiers: Qt.KeyboardModifier) -> None:
         drag = self._drag
         is_snapping = (
             not modifiers & Qt.KeyboardModifier.AltModifier
@@ -446,7 +463,7 @@ class TileEditor(LayoutEditor):
         self._hover_at(self.mapFromGlobal(QCursor.pos()))
         self.update()
 
-    def _is_swap_held(self, modifiers) -> bool:
+    def _is_swap_held(self, modifiers: Qt.KeyboardModifier) -> bool:
         key = self._swap_key()
         return key is not None and bool(modifiers & key)
 
@@ -469,7 +486,9 @@ class TileEditor(LayoutEditor):
         self._clear_snapped()
         self._hover_at(self.mapFromGlobal(QCursor.pos()))
 
-    def _show_snapped(self, guides, gaps, words, point) -> None:
+    def _show_snapped(
+        self, guides: list[Guide], gaps: list[Gap], words: str, point: QPoint | None
+    ) -> None:
         self._guides = guides
         self._gaps = gaps
         self._show_tag(words, point)
@@ -486,23 +505,25 @@ class TileEditor(LayoutEditor):
         self._apply(drag, drag.stretched())
         self.change_finished.emit()
 
-    def _new_drag(self, video_id, handle, at) -> TileDrag:
+    def _new_drag(
+        self, video_id: str, handle: Handle, at: tuple[float, float]
+    ) -> TileDrag:
         return self._drag_of(
             self._tiles, video_id, handle, self.width(), self.height(), at
         )
 
     # --- the keys ---
 
-    def _is_own_key(self, event) -> bool:
+    def _is_own_key(self, event: QKeyEvent) -> bool:
         return super()._is_own_key(event) or (
             event.key() in OWN_KEYS and self._picked is not None
         )
 
-    def focusNextPrevChild(self, is_next) -> bool:
+    def focusNextPrevChild(self, is_next: bool) -> bool:
         # Tab picks the next tile (see keyPressEvent)
         return False
 
-    def keyPressEvent(self, event) -> None:
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
         if key in ARROWS and self._picked is not None and not self.is_dragging():
             self._nudge(key, event.modifiers())
@@ -519,7 +540,7 @@ class TileEditor(LayoutEditor):
         else:
             super().keyPressEvent(event)
 
-    def keyReleaseEvent(self, event) -> None:
+    def keyReleaseEvent(self, event: QKeyEvent) -> None:
         # held where it is, it snaps or stops snapping there
         if event.key() in KEY_MODIFIERS and self._drag is not None:
             self._move_to(self.mapFromGlobal(QCursor.pos()), modifiers_after(event))
@@ -534,7 +555,7 @@ class TileEditor(LayoutEditor):
             at = 0 if step > 0 else -1
         self.pick(order[at])
 
-    def _nudge(self, key, modifiers) -> None:
+    def _nudge(self, key: int, modifiers: Qt.KeyboardModifier) -> None:
         """The picked tile moved by an arrow key, or its right or bottom
         edge with Ctrl: one change with those pressed soon after."""
 
@@ -601,7 +622,7 @@ class TileEditor(LayoutEditor):
             "back": translate("Actions", "Send to Back"),
         }[button[1]]
 
-    def _set_cursor(self, handle: Handle, is_dragging=False) -> None:
+    def _set_cursor(self, handle: Handle, is_dragging: bool = False) -> None:
         if handle == MOVE:
             self.setCursor(
                 Qt.CursorShape.ClosedHandCursor
@@ -635,7 +656,7 @@ class TileEditor(LayoutEditor):
                     return video_id, tool
         return None
 
-    def mousePressEvent(self, event) -> None:
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton:
             if self.is_dragging():
                 self.cancel_drag()
@@ -661,7 +682,7 @@ class TileEditor(LayoutEditor):
             drag = self._new_drag(video_id, handle, (pos.x(), pos.y()))
         self._pending = _Pending(video_id, handle, drag, pos)
 
-    def mouseMoveEvent(self, event) -> None:
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self._drag is not None:
             self._move_to(event.pos(), event.modifiers())
             return
@@ -686,7 +707,7 @@ class TileEditor(LayoutEditor):
         if self._pressed_button is None:
             self._hover_at(event.pos())
 
-    def mouseReleaseEvent(self, event) -> None:
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton:
             return
 
@@ -705,7 +726,7 @@ class TileEditor(LayoutEditor):
             if other is not None:
                 self.swap_requested.emit(video_id, other)
 
-    def mouseDoubleClickEvent(self, event) -> None:
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton:
             return
 
@@ -718,7 +739,7 @@ class TileEditor(LayoutEditor):
         self._pending = None
         self._stretch(*found)
 
-    def leaveEvent(self, event) -> None:
+    def leaveEvent(self, event: QEvent) -> None:
         if not self.is_dragging():
             self._hover = None
             self._hover_button = None
@@ -746,7 +767,7 @@ class TileEditor(LayoutEditor):
         for overlap, text in choices.tile_overlap().items():
             choice.addItem(text, overlap)
 
-        def refresh():
+        def refresh() -> None:
             with QSignalBlocker(choice):
                 choice.setCurrentIndex(choice.findData(self._settings.overlap()))
 
@@ -785,7 +806,7 @@ class TileEditor(LayoutEditor):
         switch = Switch()
         switch_row = _switch_row(switch, translate("Reorder to Fit", "Reorder to Fit"))
 
-        def refresh_arrange():
+        def refresh_arrange() -> None:
             with QSignalBlocker(choice), QSignalBlocker(switch):
                 choice.setCurrentIndex(choice.findData(self._settings.crop()))
                 switch.setChecked(self._settings.is_reordered())
@@ -795,7 +816,7 @@ class TileEditor(LayoutEditor):
         )
         switch.toggled.connect(self._settings.set_reordered)
 
-        rows = [crop_label, choice, switch_row]
+        rows: list[QWidget | QLayout] = [crop_label, choice, switch_row]
         refreshes = [refresh_arrange]
         if self._settings.is_mosaic():
             # how a tile moved lands, and the others make room
@@ -803,7 +824,7 @@ class TileEditor(LayoutEditor):
             rows += mosaic_rows
             refreshes.append(refresh_mosaic)
 
-        def refresh():
+        def refresh() -> None:
             for one in refreshes:
                 one()
 
@@ -815,7 +836,7 @@ class TileEditor(LayoutEditor):
             refresh=refresh,
         )
 
-    def _mosaic_rows(self) -> tuple[list[QWidget], Callable[[], None]]:
+    def _mosaic_rows(self) -> tuple[list[QWidget | QLayout], Callable[[], None]]:
         """Arrange's rows in Mosaic alone: Pull to Edge, Animate Tiles and
         Lock Tiles You Move; and how to show them as the settings are."""
 
@@ -833,7 +854,7 @@ class TileEditor(LayoutEditor):
             auto_lock, translate("Lock Tiles You Move", "Lock tiles you move")
         )
 
-        def refresh():
+        def refresh() -> None:
             with (
                 QSignalBlocker(pull),
                 QSignalBlocker(animated),
@@ -855,7 +876,7 @@ class TileEditor(LayoutEditor):
         for resize, text in choices.tile_resize().items():
             choice.addItem(text, resize)
 
-        def refresh():
+        def refresh() -> None:
             with QSignalBlocker(choice):
                 choice.setCurrentIndex(choice.findData(self._settings.resize()))
 
@@ -877,7 +898,7 @@ class TileEditor(LayoutEditor):
         chips = ToggleChips()
         chips.set_choices(choices.tile_snaps())
 
-        def refresh():
+        def refresh() -> None:
             with QSignalBlocker(switch), QSignalBlocker(chips):
                 switch.setChecked(self._settings.is_snapping())
                 chips.set_picked(self._settings.snaps())
@@ -886,7 +907,7 @@ class TileEditor(LayoutEditor):
         refresh()
         chips.changed.connect(lambda: self._settings.set_snaps(chips.picked()))
 
-        def snapping(is_on):
+        def snapping(is_on: bool) -> None:
             self._settings.set_snapping(is_on)
             chips.setEnabled(is_on)
 
@@ -972,7 +993,7 @@ class TileEditor(LayoutEditor):
 
     # --- drawing ---
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         self._paint_veil(painter)
@@ -1085,7 +1106,7 @@ class TileEditor(LayoutEditor):
 
         return _Label(name, box, close, tools)
 
-    def _draw_label(self, painter, video_id: str, is_dim: bool) -> None:
+    def _draw_label(self, painter: QPainter, video_id: str, is_dim: bool) -> None:
         label = self._label_of(video_id)
         if label is None:
             return
@@ -1102,7 +1123,9 @@ class TileEditor(LayoutEditor):
         if label.tools:
             self._draw_tools(painter, video_id, label.tools)
 
-    def _draw_tools(self, painter, video_id: str, tools: dict[str, QRectF]) -> None:
+    def _draw_tools(
+        self, painter: QPainter, video_id: str, tools: dict[str, QRectF]
+    ) -> None:
         rects = list(tools.values())
         bubble = QRectF(rects[0].topLeft(), rects[-1].bottomRight()).adjusted(
             -TOOL_PADDING, -TOOL_PADDING, TOOL_PADDING, TOOL_PADDING
@@ -1130,7 +1153,7 @@ class TileEditor(LayoutEditor):
             icon.moveCenter(rect.center())
             paint_icon(painter, tool, icon, color)
 
-    def _draw_guide(self, painter, guide: Guide) -> None:
+    def _draw_guide(self, painter: QPainter, guide: Guide) -> None:
         """As ShapeMark shows it outside the editor."""
 
         self._draw_shapes(
@@ -1140,7 +1163,7 @@ class TileEditor(LayoutEditor):
             ),
         )
 
-    def _draw_gap(self, painter, gap: Gap) -> None:
+    def _draw_gap(self, painter: QPainter, gap: Gap) -> None:
         """As ShapeMark shows it outside the editor."""
 
         self._draw_shapes(
@@ -1148,7 +1171,9 @@ class TileEditor(LayoutEditor):
         )
 
     @staticmethod
-    def _draw_shapes(painter, paths) -> None:
+    def _draw_shapes(
+        painter: QPainter, paths: tuple[QPainterPath, QPainterPath]
+    ) -> None:
         dark, light = paths
         painter.fillPath(dark, EDGE_COLOR)
         painter.fillPath(light, LINE_COLOR)
@@ -1208,7 +1233,7 @@ def _handle_of(rect: Rect, x: float, y: float) -> Handle:
     """What of a tile is at a point: the edges near it, the corner where it
     is near two, none in the middle."""
 
-    def near(reach) -> Handle:
+    def near(reach: float) -> Handle:
         side_x = side_y = 0
         if abs(x - rect.left) <= reach:
             side_x = -1
