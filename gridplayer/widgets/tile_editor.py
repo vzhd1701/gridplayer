@@ -415,15 +415,16 @@ class TileEditor(LayoutEditor):
 
     # --- dragging ---
 
-    def _start(self, pending: _Pending) -> None:
+    def _start(self, drag: TileDrag) -> None:
         self._pending = None
-        self._drag = pending.drag
+        self._drag = drag
         self._hint_done()
         self.change_started.emit()
-        self._set_cursor(pending.drag.handle, is_dragging=True)
+        self._set_cursor(drag.handle, is_dragging=True)
 
-    def _move_to(self, point: QPoint, modifiers: Qt.KeyboardModifier) -> None:
-        drag = self._drag
+    def _move_to(
+        self, drag: TileDrag, point: QPoint, modifiers: Qt.KeyboardModifier
+    ) -> None:
         is_snapping = (
             not modifiers & Qt.KeyboardModifier.AltModifier
             and self._settings.is_snapping()
@@ -487,7 +488,7 @@ class TileEditor(LayoutEditor):
         self._hover_at(self.mapFromGlobal(QCursor.pos()))
 
     def _show_snapped(
-        self, guides: list[Guide], gaps: list[Gap], words: str, point: QPoint | None
+        self, guides: list[Guide], gaps: list[Gap], words: str, point: QPoint
     ) -> None:
         self._guides = guides
         self._gaps = gaps
@@ -495,7 +496,7 @@ class TileEditor(LayoutEditor):
         self.update()
 
     def _clear_snapped(self) -> None:
-        self._show_snapped([], [], "", None)
+        self._show_snapped([], [], "", QPoint())
 
     def _stretch(self, video_id: str, handle: Handle) -> None:
         """The tile's edges held stretched as far as they go."""
@@ -536,14 +537,18 @@ class TileEditor(LayoutEditor):
         elif key == Qt.Key.Key_Delete and self._picked is not None:
             self.close_requested.emit(self._picked)
         elif key in KEY_MODIFIERS and self._drag is not None:
-            self._move_to(self.mapFromGlobal(QCursor.pos()), modifiers_after(event))
+            self._move_to(
+                self._drag, self.mapFromGlobal(QCursor.pos()), modifiers_after(event)
+            )
         else:
             super().keyPressEvent(event)
 
     def keyReleaseEvent(self, event: QKeyEvent) -> None:
         # held where it is, it snaps or stops snapping there
         if event.key() in KEY_MODIFIERS and self._drag is not None:
-            self._move_to(self.mapFromGlobal(QCursor.pos()), modifiers_after(event))
+            self._move_to(
+                self._drag, self.mapFromGlobal(QCursor.pos()), modifiers_after(event)
+            )
         else:
             super().keyReleaseEvent(event)
 
@@ -559,7 +564,8 @@ class TileEditor(LayoutEditor):
         """The picked tile moved by an arrow key, or its right or bottom
         edge with Ctrl: one change with those pressed soon after."""
 
-        if self._is_fixed(self._picked):
+        video_id = self._picked
+        if video_id is None or self._is_fixed(video_id):
             return
 
         dx, dy = ARROWS[key]
@@ -574,7 +580,7 @@ class TileEditor(LayoutEditor):
             self.change_started.emit()
         self._nudge_timer.start()
 
-        drag = self._new_drag(self._picked, handle, (0, 0))
+        drag = self._new_drag(video_id, handle, (0, 0))
         self._apply(
             drag,
             drag.moved((dx * step, dy * step), is_snapping=False, keeps_shape=False),
@@ -684,7 +690,7 @@ class TileEditor(LayoutEditor):
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self._drag is not None:
-            self._move_to(event.pos(), event.modifiers())
+            self._move_to(self._drag, event.pos(), event.modifiers())
             return
 
         if self._swapping is not None:
@@ -700,8 +706,8 @@ class TileEditor(LayoutEditor):
             if pending.handle == MOVE and self._is_swap_held(event.modifiers()):
                 self._start_swap(pending.video_id, event.pos())
             elif pending.drag is not None:
-                self._start(pending)
-                self._move_to(event.pos(), event.modifiers())
+                self._start(pending.drag)
+                self._move_to(pending.drag, event.pos(), event.modifiers())
             return
 
         if self._pressed_button is None:

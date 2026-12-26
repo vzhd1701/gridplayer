@@ -7,6 +7,7 @@ from collections.abc import Callable, Sequence
 
 from PyQt6.QtCore import (
     QEvent,
+    QKeyCombination,
     QPoint,
     QPointF,
     QRect,
@@ -411,6 +412,7 @@ class _Bar(QFrame):
 
     def __init__(self, parent: "LayoutEditor") -> None:
         super().__init__(parent)
+        self._editor = parent
         self.setCursor(Qt.CursorShape.SizeAllCursor)
 
         self._grab: QPoint | None = None
@@ -420,7 +422,7 @@ class _Bar(QFrame):
     def enterEvent(self, event: QEnterEvent) -> None:
         # nothing under it is pointed at: the editor's own pointer, a hand
         # over a tile say, would show while a button of it is pressed
-        self.parentWidget().leave_for_bar()
+        self._editor.leave_for_bar()
         super().enterEvent(event)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
@@ -432,7 +434,7 @@ class _Bar(QFrame):
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self._grab is None:
             return
-        editor = self.parentWidget()
+        editor = self._editor
         home = QPoint(editor.width() // 2, editor.height())
         self.offset = self.mapToParent(event.pos()) - self._grab - home
         editor.place_bar()
@@ -1023,11 +1025,12 @@ class EditorPopup(QFrame):
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         # its own, not the editor's under it, which it has while it is up
         self.setCursor(Qt.CursorShape.ArrowCursor)
+        self._editor = parent
         self._width = width
         # closed by a key, or by the editor going (see dismiss)
         self._is_dismissed = False
 
-        layout = QVBoxLayout(self)
+        self._lay = layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 8, 10, 10)
         layout.setSpacing(8)
 
@@ -1062,8 +1065,8 @@ class EditorPopup(QFrame):
     def show_above(self, button: QPushButton) -> None:
         self.adjustSize()
         width = max(self.width(), self._width)
-        if self.layout().hasHeightForWidth():
-            self.resize(width, self.layout().heightForWidth(width))
+        if self._lay.hasHeightForWidth():
+            self.resize(width, self._lay.heightForWidth(width))
         else:
             self.resize(width, self.height())
 
@@ -1097,7 +1100,7 @@ class EditorPopup(QFrame):
         else:
             # the player's, as in the editor: the keys are the popup's
             # while it is up
-            self.parentWidget().pass_key(event)
+            self._editor.pass_key(event)
 
     def hideEvent(self, event: QHideEvent) -> None:
         super().hideEvent(event)
@@ -1120,7 +1123,7 @@ def popup_palette(widget: QWidget) -> QPalette:
 def modifier_name(modifier: Qt.KeyboardModifier) -> str:
     """A modifier key as the system names it: "Shift", or "⇧" on macOS."""
 
-    text = QKeySequence(modifier | Qt.Key.Key_A).toString(
+    text = QKeySequence(QKeyCombination(modifier, Qt.Key.Key_A)).toString(
         QKeySequence.SequenceFormat.NativeText
     )
     return text[:-1].rstrip("+")

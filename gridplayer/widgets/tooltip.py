@@ -18,7 +18,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from time import monotonic
-from typing import Any
+from typing import Any, cast
 
 from PyQt6 import sip
 from PyQt6.QtCore import (
@@ -55,6 +55,7 @@ from gridplayer.utils.darkmode import is_dark_mode
 from gridplayer.utils.macos_window import without_window_animation
 from gridplayer.utils.stale_events import filter_first, own_object
 from gridplayer.utils.theme_colors import current_colors
+from gridplayer.utils.there import there
 
 # how wide a tip gets before it wraps, in characters of its font
 TIP_MAX_CHARS = 72
@@ -271,7 +272,8 @@ class TipWindow(QWidget):
 
         doc = self._doc
         doc.setDefaultFont(self.font())
-        if Qt.mightBeRichText(text):
+        # one that PyQt6's types leave out
+        if Qt.mightBeRichText(text):  # ty: ignore[missing-attribute]
             doc.setHtml(text)
         else:
             doc.setPlainText(text)
@@ -522,7 +524,8 @@ class TooltipManager(QObject):
 
         if event_type == QEvent.Type.ToolTip:
             if isinstance(event_object, QWidget):
-                return self._on_tooltip_event(event_object, event)
+                # of the class its kind has, see own_object
+                return self._on_tooltip_event(event_object, cast("QHelpEvent", event))
             return False
 
         if event_type in _DISMISS_EVENTS and (
@@ -674,7 +677,10 @@ class TooltipManager(QObject):
     def _lay_out(self, tip: TipWindow, target: _Target) -> None:
         cursor = QCursor.pos()
 
-        screen = QApplication.screenAt(cursor) or target.window.screen()
+        screen = there(
+            QApplication.screenAt(cursor) or target.window.screen(),
+            "There is no screen",
+        )
         area = screen.availableGeometry()
 
         tip.set_text(target.text, area.width())

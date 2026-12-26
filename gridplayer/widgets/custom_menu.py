@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.utils.theme_colors import current_colors
+from gridplayer.utils.there import there
 
 ICON_SIZE = 24
 
@@ -220,7 +221,8 @@ class _CheckedIconEngine(QIconEngine):
     ) -> None:
         # drawn apart first, or the holes would go through whatever the
         # painter already holds
-        ratio = painter.device().devicePixelRatioF()
+        device = there(painter.device(), "The icon has nothing to be drawn on")
+        ratio = device.devicePixelRatioF()
 
         pixmap = self.pixmap(rect.size() * ratio, mode, state)
         pixmap.setDevicePixelRatio(ratio)

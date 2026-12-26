@@ -182,7 +182,7 @@ class LanguageRowWidget(QWidget):
         if self.authors is not None:
             text_col.addWidget(self.authors)
 
-        layout = QHBoxLayout(self)
+        self._lay = layout = QHBoxLayout(self)
         layout.setContentsMargins(8, 6, 8, 6)
         layout.setSpacing(self.spacing)
         layout.addWidget(self.icon_checkmark, 0, Qt.AlignmentFlag.AlignVCenter)
@@ -205,7 +205,7 @@ class LanguageRowWidget(QWidget):
         self._refresh_checkmark()
 
     def adjust_width(self, viewport_width: int) -> None:
-        layout = self.layout()
+        layout = self._lay
         margins = layout.contentsMargins()
         used = (
             margins.left()
@@ -218,10 +218,10 @@ class LanguageRowWidget(QWidget):
         self.title.setFixedWidth(text_width)
         if self.authors is not None:
             self.authors.setFixedWidth(text_width)
-            self._fit_authors(text_width)
+            self._fit_authors(self.authors, text_width)
 
     def sizeHint(self) -> QSize:
-        layout = self.layout()
+        layout = self._lay
         margins = layout.contentsMargins()
         text_width = max(self.title.width(), _MIN_TEXT_WIDTH)
         text_height = max(self.title.heightForWidth(text_width), self.font_size)
@@ -347,9 +347,9 @@ class LanguageRowWidget(QWidget):
                 parent.setCurrentItem(item)
                 return
 
-    def _fit_authors(self, text_width: int) -> None:
-        shown = _shown_author_count(self._authors, self.authors.font(), text_width - 4)
-        self._apply_author_credit(self.authors, shown)
+    def _fit_authors(self, label: QLabel, text_width: int) -> None:
+        shown = _shown_author_count(self._authors, label.font(), text_width - 4)
+        self._apply_author_credit(label, shown)
 
     def _apply_author_credit(self, label: QLabel, shown_count: int) -> None:
         label.setText(_author_credit_html(self._authors, shown_count))
@@ -397,8 +397,7 @@ class LanguageList(QListWidget):
             row_item.setSizeHint(row_item_w.sizeHint())
 
     def setValue(self, data_value: str) -> None:
-        for i in range(self.count()):
-            cur_item = self.item(i)
+        for cur_item in self._items():
             if cur_item.data(Qt.ItemDataRole.UserRole) == data_value:
                 self.setCurrentItem(cur_item)
                 self.scrollToItem(cur_item)
@@ -406,8 +405,17 @@ class LanguageList(QListWidget):
 
     def value(self) -> str | None:
         selected_item = self.currentItem()
-        if selected_item:
-            return selected_item.data(Qt.ItemDataRole.UserRole)
+        if selected_item is None:
+            return None
+        return selected_item.data(Qt.ItemDataRole.UserRole)
+
+    def _items(self) -> list[QListWidgetItem]:
+        items = (self.item(i) for i in range(self.count()))
+        return [item for item in items if item is not None]
+
+    def _row_of(self, item: QListWidgetItem) -> LanguageRowWidget | None:
+        row = self.itemWidget(item)
+        return row if isinstance(row, LanguageRowWidget) else None
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -420,10 +428,10 @@ class LanguageList(QListWidget):
     def changeEvent(self, event: QEvent) -> None:
         if event.type() == QEvent.Type.PaletteChange:
             self._apply_list_style()
-            for i in range(self.count()):
-                widget = self.itemWidget(self.item(i))
-                if widget:
-                    widget.refresh_theme()
+            for item in self._items():
+                row = self._row_of(item)
+                if row is not None:
+                    row.refresh_theme()
 
         super().changeEvent(event)
 
@@ -443,22 +451,17 @@ class LanguageList(QListWidget):
 
         self._last_viewport_width = width
 
-        for i in range(self.count()):
-            item = self.item(i)
-            widget = self.itemWidget(item)
-            if widget is None:
+        for item in self._items():
+            row = self._row_of(item)
+            if row is None:
                 continue
-            widget.adjust_width(width)
-            item.setSizeHint(widget.sizeHint())
+            row.adjust_width(width)
+            item.setSizeHint(row.sizeHint())
 
     def _on_current_item_changed(
         self, cur: QListWidgetItem | None, prev: QListWidgetItem | None
     ) -> None:
-        if prev:
-            widget = self.itemWidget(prev)
-            if widget:
-                widget.set_selected(False)
-        if cur:
-            widget = self.itemWidget(cur)
-            if widget:
-                widget.set_selected(True)
+        for item, is_selected in ((prev, False), (cur, True)):
+            row = None if item is None else self._row_of(item)
+            if row is not None:
+                row.set_selected(is_selected)

@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.params.theme import secondary_text_color
+from gridplayer.utils.there import there
 from gridplayer.widgets.settings_controls import (
     DISABLED_OPACITY,
     has_keyboard_focus,
@@ -149,7 +150,7 @@ class UnderlineTabs(QWidget):
         return self._group.checkedId()
 
     def set_current(self, index: int) -> None:
-        self._group.button(index).setChecked(True)
+        there(self._group.button(index), "There is no such tab").setChecked(True)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)

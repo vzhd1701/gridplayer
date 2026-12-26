@@ -1,6 +1,7 @@
 from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.utils.qt import running_app
 from gridplayer.utils.stale_events import filter_app_events
 
 # how soon after a popup closes, not by a pick, a click is taken for the one
@@ -47,5 +48,5 @@ class EatenClick(QObject):
         if self._is_done:
             return
         self._is_done = True
-        QApplication.instance().removeEventFilter(self)
+        running_app().removeEventFilter(self)
         self.deleteLater()

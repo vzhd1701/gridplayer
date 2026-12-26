@@ -42,6 +42,7 @@ from gridplayer.params.static import VideoCrop, VideoDriver
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.media_libs import MPV_DRIVERS
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.utils.video_driver import (
     driver_of_parts,
     driver_parts,
@@ -640,7 +641,7 @@ class _LanguageEditor(Editor):
         self.widget.setValue(self.normalize(value))
 
     def value(self) -> str:
-        return self.widget.value()
+        return there(self.widget.value(), "No language is picked")
 
     def normalize(self, value: str) -> str:
         # one dropped in a later version, as a combo shows its first choice

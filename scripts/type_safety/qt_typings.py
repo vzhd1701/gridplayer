@@ -36,7 +36,8 @@ ALWAYS_THERE = {
     "QTableView": ("horizontalHeader", "verticalHeader"),
     "QTreeView": ("header",),
     "QStandardItemModel": ("invisibleRootItem",),
-    "QComboBox": ("model", "view"),
+    "QComboBox": ("itemDelegate", "model", "view"),
+    "QTextDocument": ("documentLayout",),
     "QTextEdit": ("document",),
     "QPlainTextEdit": ("document",),
     # once it has a model, which each view of ours is given as it is made

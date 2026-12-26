@@ -11,6 +11,7 @@ from PyQt6.QtGui import QColor, QIcon, QIconEngine, QPainter, QPainterPath, QPix
 from PyQt6.QtWidgets import QApplication, QStyleOption
 
 from gridplayer.params.static import GridTemplate
+from gridplayer.utils.there import there
 
 _BOX = 600
 _MARGIN = 19
@@ -66,7 +67,8 @@ class _TemplateIconEngine(QIconEngine):
     def paint(
         self, painter: QPainter, rect: QRect, mode: QIcon.Mode, state: QIcon.State
     ) -> None:
-        ratio = painter.device().devicePixelRatioF()
+        device = there(painter.device(), "The icon has nothing to be drawn on")
+        ratio = device.devicePixelRatioF()
 
         pixmap = self.pixmap(rect.size() * ratio, mode, state)
         pixmap.setDevicePixelRatio(ratio)

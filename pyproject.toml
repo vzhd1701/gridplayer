@@ -147,7 +147,6 @@ ignore = [
 "tests/*" = ["ANN"]
 # the layers whose types are not all written yet: one done is taken out, and
 # none is put back
-"gridplayer/widgets/*" = ["ANN"]
 "gridplayer/dialogs/*" = ["ANN"]
 "gridplayer/player/*" = ["ANN"]
 "gridplayer/plugin_api.py" = ["ANN"]

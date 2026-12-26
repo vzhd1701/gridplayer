@@ -11,6 +11,7 @@ from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.media_libs import MediaLib, lib_of_driver, lib_problem_text
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.video_libs.loading import load_session_driver
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
@@ -70,7 +71,7 @@ class VideoDriverManager(ManagerBase):
 
         self._told_about.add(picked_lib)
 
-        text = lib_problem_text(picked_lib)
+        text = there(lib_problem_text(picked_lib), "The library has no problem")
 
         if stand_in_lib == MediaLib.VLC:
             info = translate("SettingsDialog", "Playing with VLC for now.")

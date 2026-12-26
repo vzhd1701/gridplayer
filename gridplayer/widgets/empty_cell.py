@@ -42,19 +42,19 @@ class EmptyCell(QWidget):
         self.setAutoFillBackground(True)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        self._lay = QVBoxLayout(self)
+        self._lay.setContentsMargins(0, 0, 0, 0)
+        self._lay.setSpacing(0)
 
         self._drop_indicator = OverlayDropIndicator(parent=self)
-        layout.addWidget(self._drop_indicator)
+        self._lay.addWidget(self._drop_indicator)
 
         self._message_label: QLabel | None = None
 
         if self._message:
             self._message_label = QLabel(
                 self._message,
-                parent=self.parent(),
+                parent=self.parentWidget(),
             )
             self._message_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self._message_label.setWordWrap(True)
@@ -62,7 +62,7 @@ class EmptyCell(QWidget):
             font = QFont("Hack", FONT_SIZE_BIG_INFO, QFont.Weight.Bold)
             self._message_label.setFont(font)
 
-            layout.addWidget(self._message_label)
+            self._lay.addWidget(self._message_label)
 
         take_canvas_color(self)
         self._apply_colors()
@@ -100,7 +100,7 @@ class EmptyCell(QWidget):
         rect, stroke, _ = dashed_frame(self)
         inset = stroke * 5
         pad = round(rect.left() + inset)
-        self.layout().setContentsMargins(pad, pad, pad, pad)
+        self._lay.setContentsMargins(pad, pad, pad, pad)
 
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)

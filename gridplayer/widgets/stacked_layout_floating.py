@@ -16,6 +16,7 @@ class QStackedLayoutFloating(QStackedLayout):
                 widget.setGeometry(rect)
         if self.stackingMode() == QStackedLayout.StackingMode.StackAll:
             for i in range(self.count()):
-                widget = self.itemAt(i).widget()
+                item = self.itemAt(i)
+                widget = item.widget() if item else None
                 if widget:
                     widget.setGeometry(rect)

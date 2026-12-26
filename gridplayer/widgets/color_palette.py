@@ -15,6 +15,7 @@ from PyQt6.QtGui import (
 )
 
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.widgets.settings_controls import DISABLED_OPACITY, theme_color
 
 
@@ -362,8 +363,12 @@ class _ColorPopup(QtWidgets.QFrame):
         size = self.sizeHint()
 
         below = field.mapToGlobal(QPoint(0, field.height() + 2))
-        screen = QtWidgets.QApplication.screenAt(below)
-        area = (screen or QtWidgets.QApplication.primaryScreen()).availableGeometry()
+        screen = there(
+            QtWidgets.QApplication.screenAt(below)
+            or QtWidgets.QApplication.primaryScreen(),
+            "There is no screen",
+        )
+        area = screen.availableGeometry()
 
         x = min(below.x(), area.right() - size.width())
         y = below.y()

@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.params.settings_fields.kinds import TEXTS_SEPARATOR, split_texts
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.widgets.settings_controls import RoundedBox, icon_button
 
 # as tall as what is in it, between these
@@ -28,10 +29,7 @@ MARK_SIZE = 16
 class _Rows(QListWidget):
     removing = pyqtSignal()
 
-    def keyPressEvent(self, event: QKeyEvent | None) -> None:
-        if event is None:
-            return
-
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.matches(QKeySequence.StandardKey.Delete) or (
             # the only such key on a Mac's keyboard
             event.key() == Qt.Key.Key_Backspace
@@ -88,8 +86,7 @@ class TextList(QWidget):
         self.remove_button.clicked.connect(self._remove_selected)
         self.rows.removing.connect(self._remove_selected)
         self.rows.itemSelectionChanged.connect(self._selection_changed)
-        delegate = self.rows.itemDelegate()
-        assert delegate is not None
+        delegate = there(self.rows.itemDelegate(), "The list has no delegate")
         delegate.closeEditor.connect(self._typed)
 
         buttons = QHBoxLayout()
@@ -113,10 +110,10 @@ class TextList(QWidget):
         self._show(split_texts(value))
         self.changed.emit()
 
-    def changeEvent(self, event: QEvent | None) -> None:
+    def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
 
-        if event is not None and event.type() in {
+        if event.type() in {
             QEvent.Type.FontChange,
             QEvent.Type.StyleChange,
         }:
@@ -133,9 +130,7 @@ class TextList(QWidget):
         return list(dict.fromkeys(text for text in typed if text))
 
     def _item(self, row: int) -> QListWidgetItem:
-        item = self.rows.item(row)
-        assert item is not None
-        return item
+        return there(self.rows.item(row), "The list has no such row")
 
     def _show(self, texts: list[str]) -> None:
         self.rows.clear()

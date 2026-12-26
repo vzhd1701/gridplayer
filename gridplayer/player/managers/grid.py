@@ -112,8 +112,7 @@ class GridManager(ManagerBase):
         self._add_anchor = None
         self._reloading = False
 
-        # the player, which is a widget
-        self._grid = CellLayout(cast(QWidget, self.parent()))
+        self._grid = CellLayout(self.parent())
         self._grid.laid_out.connect(self._stack_tiles)
         self._grid.laid_out.connect(self._forget_cell_steps)
         # the videos one over another as the tiles were the last time, and
@@ -1173,7 +1172,8 @@ class GridManager(ManagerBase):
 
         strip = self._strip_videos()
         if strip is not None:
-            self._held_place.set_video(strip.main)
+            # what the strip shows are the video blocks
+            self._held_place.set_video(cast("VideoBlock", strip.main))
 
         self._grid.set_widgets([*self._ctx.video_blocks, self._held_place])
         self._grid.set_place(self._place_single)

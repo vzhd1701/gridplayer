@@ -23,6 +23,7 @@ from gridplayer.utils.layout.lines import (
     MovableLines,
 )
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.widgets.grid_line_mark import EDGE_COLOR, LINE_COLOR
 from gridplayer.widgets.layout_editor import (
     CORNER_REACH,
@@ -389,16 +390,16 @@ class GridEditor(LayoutEditor):
             return frozenset(corner)
         return frozenset(near(EDGE_REACH))
 
-    def _target_for(self, point: QPoint) -> tuple[int, int, int, int]:
+    def _target_for(self, drag: _Drag, point: QPoint) -> tuple[int, int, int, int]:
         """Where the cell being dragged goes, for the pointer there: a whole
         cell at a time."""
 
-        cell, sides = self._drag.cell, self._drag.sides
+        cell, sides = drag.cell, drag.sides
 
         if not sides:
             row, col = self._position_at(point)
-            row = min(max(row - self._drag.grab[0], 0), self._rows - cell.rowspan)
-            col = min(max(col - self._drag.grab[1], 0), self._cols - cell.colspan)
+            row = min(max(row - drag.grab[0], 0), self._rows - cell.rowspan)
+            col = min(max(col - drag.grab[1], 0), self._cols - cell.colspan)
             return row, col, cell.rowspan, cell.colspan
 
         cols, rows = self._edges()
@@ -435,12 +436,14 @@ class GridEditor(LayoutEditor):
         return lines.line_at(point.x(), point.y(), LINE_REACH)
 
     def _start_line(self, line: Line) -> None:
-        self._line_drag = LineDrag(line, self._grid_lines())
+        lines = there(self._grid_lines(), "The grid has no lines to move")
+        self._line_drag = LineDrag(line, lines)
         self._hint_done()
         self.line_started.emit()
 
-    def _move_line(self, point: QPoint, modifiers: Qt.KeyboardModifier) -> None:
-        drag = self._line_drag
+    def _move_line(
+        self, drag: LineDrag, point: QPoint, modifiers: Qt.KeyboardModifier
+    ) -> None:
         line = drag.line
 
         position = point.x() if line.is_column else point.y()
@@ -544,7 +547,7 @@ class GridEditor(LayoutEditor):
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self._line_drag is not None:
-            self._move_line(event.pos(), event.modifiers())
+            self._move_line(self._line_drag, event.pos(), event.modifiers())
             return
 
         if self._drag is None:
@@ -552,25 +555,27 @@ class GridEditor(LayoutEditor):
                 self._hover_at(event.pos())
             return
 
-        target = self._target_for(event.pos())
+        target = self._target_for(self._drag, event.pos())
         if target != self._target:
             self._target = target
             cell = self._drag.cell
             self._is_target_ok = target == cell.place or self._can_place(
                 cell.video_id, *target
             )
-            self._swap_with = self._swapped_by(target)
+            self._swap_with = self._swapped_by(self._drag, target)
             self.update()
         is_swap = self._swap_with is not None
         #: tag by the pointer while dragging a cell: dropping it here swaps the two
         self._show_tag(translate("Edit Grid", "Swap") if is_swap else "", event.pos())
 
-    def _swapped_by(self, target: tuple[int, int, int, int]) -> EditCell | None:
+    def _swapped_by(
+        self, drag: _Drag, target: tuple[int, int, int, int]
+    ) -> EditCell | None:
         """The cell the one dragged swaps with, moved there: one of its size
         just there."""
 
-        dragged = self._drag.cell
-        if self._drag.sides or not self._is_target_ok:
+        dragged = drag.cell
+        if drag.sides or not self._is_target_ok:
             return None
         return next(
             (
@@ -596,7 +601,7 @@ class GridEditor(LayoutEditor):
             self._finish_line()
             return
 
-        if self._drag is None:
+        if self._drag is None or self._target is None:
             return
 
         cell, target, is_ok = self._drag.cell, self._target, self._is_target_ok
@@ -681,8 +686,8 @@ class GridEditor(LayoutEditor):
             has_close = cell == self._hover and self._line_drag is None
             self._name(painter, rect, cell.name, has_close=has_close)
 
-        if self._drag is not None:
-            self._draw_target(painter)
+        if self._drag is not None and self._target is not None:
+            self._draw_target(painter, self._drag, self._target)
         elif self._line_drag is not None:
             self._draw_line(painter, self._line_drag.line, self._line_drag.lines)
         elif self._hover_line is not None:
@@ -707,12 +712,14 @@ class GridEditor(LayoutEditor):
             return None
         return cell
 
-    def _draw_target(self, painter: QPainter) -> None:
-        rect = self.rect_of(*self._target)
+    def _draw_target(
+        self, painter: QPainter, drag: _Drag, target: tuple[int, int, int, int]
+    ) -> None:
+        rect = self.rect_of(*target)
         style = Qt.PenStyle.SolidLine if self._is_target_ok else Qt.PenStyle.DashLine
         self._outline(painter, rect, QPen(LINE_COLOR, 3, style))
 
-        name = self._drag.cell.name
+        name = drag.cell.name
         if not self._is_target_ok:
             #: tag while dragging or sizing a cell: it doesn't fit there
             name = translate("Edit Grid", "No room")

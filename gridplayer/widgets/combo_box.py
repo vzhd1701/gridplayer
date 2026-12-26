@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.params.theme import secondary_text_color
+from gridplayer.utils.there import there
 
 if TYPE_CHECKING:
     from gridplayer.widgets.settings_controls import SegmentedChoice
@@ -112,10 +113,11 @@ def _widen_popup(combo: QComboBox, width_of: Callable[[int], int]) -> None:
     """A combo's list as wide as its widest item, by `width_of(index)`."""
 
     widest = max(map(width_of, range(combo.count())), default=0)
-    screen = (combo.screen() or QApplication.primaryScreen()).availableGeometry()
+    screen = there(combo.screen() or QApplication.primaryScreen(), "There is no screen")
+    room = screen.availableGeometry()
 
     combo.view().setMinimumWidth(
-        min(widest + POPUP_ROOM_PX, int(screen.width() * POPUP_MAX_SCREEN_SHARE))
+        min(widest + POPUP_ROOM_PX, int(room.width() * POPUP_MAX_SCREEN_SHARE))
     )
 
 
@@ -138,7 +140,8 @@ class ReasonComboBox(QComboBox):
         for value, reason in reasons.items():
             at = self.findData(value)
             if at >= 0:
-                model.item(at).setEnabled(False)
+                item = there(model.item(at), "The list has no such choice")
+                item.setEnabled(False)
                 self.setItemData(at, reason, REASON_ROLE)
 
     def reason_of(self, value: object) -> str | None:

@@ -441,7 +441,9 @@ class Bookmarker(VideoBlockPart):
         self._is_editing_one = True
 
         try:
-            color = color_picked_by_hand(self._block.parent(), bookmarks[index].color)
+            color = color_picked_by_hand(
+                self._block.parentWidget(), bookmarks[index].color
+            )
         finally:
             self._is_editing_one = False
 

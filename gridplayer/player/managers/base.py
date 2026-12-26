@@ -3,7 +3,7 @@ import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from PyQt6.QtCore import QEvent, QObject, Qt
 from PyQt6.QtGui import QWindow
@@ -65,6 +65,10 @@ class ManagerBase(QObject):
     on_settings: ClassVar[tuple[tuple[str | tuple[str, ...], str], ...]] = ()
     # see EventFilter; shown in docs/wiring/MANAGERS.md
     event_filters: ClassVar[tuple[EventFilter, ...]] = ()
+
+    if TYPE_CHECKING:
+        # always the player's window, which makes them
+        def parent(self) -> QWidget: ...
 
     # What the actions and the menus may name, as "manager.name" (see
     # `Commands`): what it does, what it answers (a tick, whether an item is

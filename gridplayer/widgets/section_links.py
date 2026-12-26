@@ -5,13 +5,14 @@ from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
     QAbstractButton,
-    QApplication,
     QButtonGroup,
     QScrollArea,
     QSizePolicy,
     QWidget,
 )
 
+from gridplayer.utils.qt import running_app
+from gridplayer.utils.there import there
 from gridplayer.widgets.settings_controls import FlowLayout, ToggleBox
 
 LINK_PADDING = 9
@@ -73,7 +74,7 @@ class SectionLinks(QWidget):
         # by the wheel, the keys or the bar: not by the page itself
         scroll.verticalScrollBar().actionTriggered.connect(self._let_go)
         # nor by Tab, which scrolls to the box it reaches
-        QApplication.instance().focusChanged.connect(self._on_focus)
+        running_app().focusChanged.connect(self._on_focus)
         scroll.verticalScrollBar().valueChanged.connect(self._follow)
         # a section folded or unfolded, the page shorter or longer
         scroll.verticalScrollBar().rangeChanged.connect(self._follow)
@@ -95,8 +96,9 @@ class SectionLinks(QWidget):
         # scrolling lets go of it, as of one clicked
         self._held = index if is_held else None
         self._picked = None if is_held else index
+        section = there(self._sections[index], "The page has no sections")
         bar = self._scroll.verticalScrollBar()
-        bar.setValue(min(self._top_of(self._sections[index]), bar.maximum()))
+        bar.setValue(min(self._top_of(section), bar.maximum()))
         self._follow()
 
     def hold(self, index: int) -> None:
@@ -126,26 +128,37 @@ class SectionLinks(QWidget):
         self._sections = list(sections)
         self.show_links()
 
+    def _made(self) -> list[QWidget] | None:
+        """The sections, None until they are made."""
+
+        made = [section for section in self._sections if section is not None]
+        return made if len(made) == len(self._sections) else None
+
+    def _link(self, index: int) -> QAbstractButton:
+        return there(self._group.button(index), "The section has no link")
+
     def show_links(self) -> None:
         """A link for each section not hidden, one hidden or shown again
         since."""
 
-        if None in self._sections:
+        sections = self._made()
+        if sections is None:
             return
 
-        for index, section in enumerate(self._sections):
-            self._group.button(index).setHidden(section.isHidden())
+        for index, section in enumerate(sections):
+            self._link(index).setHidden(section.isHidden())
         self._follow()
 
     def _follow(self, *_: object) -> None:
-        if None in self._sections:
+        sections = self._made()
+        if sections is None:
             return
 
         bar = self._scroll.verticalScrollBar()
 
         shown = [
             index
-            for index, section in enumerate(self._sections)
+            for index, section in enumerate(sections)
             if section.isVisibleTo(self._scroll)
         ]
         is_at_end = bar.maximum() > 0 and bar.value() >= bar.maximum()
@@ -163,8 +176,8 @@ class SectionLinks(QWidget):
             self._picked = None
             current = shown[0] if shown else 0
             for index in shown:
-                if self._top_of(self._sections[index]) <= bar.value():
+                if self._top_of(sections[index]) <= bar.value():
                     current = index
 
-        self._group.button(current).setChecked(True)
+        self._link(current).setChecked(True)
         self._current = current

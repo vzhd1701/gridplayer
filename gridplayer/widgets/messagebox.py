@@ -5,6 +5,7 @@ do. Asked as QMessageBox is, so it takes its place wherever one was."""
 import math
 import re
 from collections.abc import Sequence
+from typing import cast
 
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QIcon, QTextDocument
@@ -25,6 +26,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.params.theme import set_html_with_links
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 
 ICON_PX = 32
 
@@ -151,6 +153,7 @@ class QCustomMessageBox(QDialog):
         given."""
 
         if isinstance(button, str):
+            role = there(role, "A named button needs a role")
             added = self._button_box.addButton(
                 button, QDialogButtonBox.ButtonRole(role.value)
             )
@@ -165,8 +168,9 @@ class QCustomMessageBox(QDialog):
     def button(self, which: QMessageBox.StandardButton) -> QPushButton | None:
         return self._button_box.button(QDialogButtonBox.StandardButton(which))
 
-    def buttons(self) -> list[QAbstractButton]:
-        return self._button_box.buttons()
+    def buttons(self) -> list[QPushButton]:
+        # all that addButton makes, and it has no others
+        return cast("list[QPushButton]", self._button_box.buttons())
 
     def buttonRole(self, button: QAbstractButton) -> QMessageBox.ButtonRole:
         # the box's own roles are another enum in PyQt6, never equal to these
@@ -187,8 +191,8 @@ class QCustomMessageBox(QDialog):
     def setDefaultButton(
         self, button: QPushButton | QMessageBox.StandardButton
     ) -> None:
-        if not isinstance(button, QAbstractButton):
-            button = self.button(button)
+        if not isinstance(button, QPushButton):
+            button = there(self.button(button), "The box has no such button")
 
         self._default = button
         button.setDefault(True)
