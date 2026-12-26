@@ -326,10 +326,10 @@ def instrument_mpv():
 
     on_time = player_module.MpvPlayer._on_time
 
-    def counted_time(self, name, seconds):
+    def counted_time(self, *args, **kwargs):
         if COUNT.gate:
             COUNT.time_events += 1
-        on_time(self, name, seconds)
+        on_time(self, *args, **kwargs)
 
     player_module.MpvPlayer._on_time = counted_time
 
