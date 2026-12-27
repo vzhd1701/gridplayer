@@ -4,7 +4,6 @@ written."""
 
 import subprocess
 import sys
-from importlib.metadata import version
 from typing import get_args, get_overloads, get_type_hints
 
 import pytest
@@ -28,6 +27,33 @@ def defaults():
         for name, default in _default_settings.items()
         if ids.isdisjoint(name.split("/"))
     }
+
+
+class TestQtTypingsAreOld:
+    @pytest.fixture(autouse=True)
+    def made(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(qt_typings, "TYPINGS", tmp_path)
+        (tmp_path / qt_typings.MADE_FROM_FILE).write_text(qt_typings.made_from())
+
+    def test_not_as_just_made(self):
+        assert not qt_typings.is_old()
+
+    def test_where_there_are_none(self, tmp_path):
+        (tmp_path / qt_typings.MADE_FROM_FILE).unlink()
+
+        assert qt_typings.is_old()
+
+    def test_once_pyqt_is_updated(self, monkeypatch):
+        monkeypatch.setattr(qt_typings, "version", lambda _name: "7.0.0")
+
+        assert qt_typings.is_old()
+
+    def test_once_the_script_is_changed(self, tmp_path, monkeypatch):
+        changed = tmp_path / "changed.py"
+        changed.write_text("# changed")
+        monkeypatch.setattr(qt_typings, "__file__", str(changed))
+
+        assert qt_typings.is_old()
 
 
 class TestSettingTypes:
@@ -75,14 +101,13 @@ class TestQtTypings:
 
         monkeypatch.setattr(qt_typings, "MISTAKES", {})
 
-    def test_made_from_the_pyqt6_installed(self):
+    def test_made_from_what_is_there_now(self):
         """They are made on each machine, so not on every one: CI has none."""
 
-        made_from = qt_typings.TYPINGS / qt_typings.VERSION_FILE
-        if not made_from.exists():
+        if not qt_typings.TYPINGS.exists():
             pytest.skip("no typings/ here")
 
-        assert made_from.read_text("utf-8") == version("PyQt6"), "just typing-qt"
+        assert not qt_typings.is_old(), "just typing-qt"
 
     @pytest.mark.parametrize(
         ("was", "now"),

@@ -147,11 +147,6 @@ ignore = [
 "tests/*" = ["ANN"]
 "tests/real_app/bench/*" = ["PTH", "PERF"]
 
-[tool.ty]
-# what was wrong already: only a diagnostic not in it fails. Regenerate it
-# (ty check --update-baseline) after fixing some, never to let a new one in
-baseline = "ty-baseline.json"
-
 [tool.ty.environment]
 # the same diagnostics on every system: no platform assumed, and the
 # packages installed on one system only taken as Any

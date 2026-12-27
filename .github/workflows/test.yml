@@ -24,6 +24,24 @@ jobs:
           uv run --locked --only-group dev ruff format --check .
           uv run --locked --only-group dev rumdl check .
 
+  # on one system: ty is told to assume none (pyproject.toml)
+  types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+
+      - name: Make PyQt6's types
+        run: uv run --locked python scripts/type_safety/qt_typings.py
+
+      - name: Check types
+        run: uv run --locked ty check
+
+      - name: Check layers
+        run: uv run --locked lint-imports
+
   test:
     strategy:
       fail-fast: false

@@ -42,3 +42,29 @@ repos:
         entry: uv run --frozen ruff check
         types: [ python ]
         pass_filenames: false
+
+      # what ty goes by, kept out of git: made only where missing or old
+      - id: typing-qt
+        name: PyQt6's types for ty
+        stages: [ pre-commit ]
+        language: system
+        entry: uv run --frozen python scripts/type_safety/qt_typings.py --if-old
+        files: &typed (\.py|^pyproject\.toml|^uv\.lock)$
+        pass_filenames: false
+
+      - id: ty
+        name: ty
+        stages: [ pre-commit ]
+        language: system
+        entry: uv run --frozen ty check
+        files: *typed
+        pass_filenames: false
+
+      # lint-imports, in UTF-8: its banner stops it on Windows otherwise
+      - id: import-linter
+        name: import-linter
+        stages: [ pre-commit ]
+        language: system
+        entry: uv run --frozen python -X utf8 -c "from importlinter.cli import lint_imports_command as lint; lint()"
+        files: (\.py|^pyproject\.toml|^importlinter\.toml)$
+        pass_filenames: false

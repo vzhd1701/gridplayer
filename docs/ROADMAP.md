@@ -77,8 +77,8 @@ To think about first:
 
 The refactor that `docs/reviews/ARCHITECTURE_REVIEW.md` asked for was done from 2026-12-21 to 2026-12-25: what the app
 is made of is declared and mapped (`docs/wiring/`), its layers are kept, the biggest classes are split, and a feature can be
-a plugin. Next is type safety: every function's types written, and `ty check` clean without a baseline. Left for when
-its area is worked on, by the review's numbers:
+a plugin. Type safety followed, done on 2026-12-27: every function of the app has its types, and `ty check` finds nothing.
+Left for when its area is worked on, by the review's numbers:
 
 - **Drivers (6):** a registry of the video drivers, and one package for each.
 - **Platforms (14):** what each system does its own way behind one interface.

@@ -24,7 +24,7 @@ GridPlayer is a cross-platform PyQt6 desktop app for playing multiple videos sid
 
 ```bash
 uv sync
-just typing-qt  # once, for ty
+just typing-qt  # once, for ty (the commit hook does it too)
 uv run gridplayer
 uv run pytest
 uv run ruff check .
@@ -33,15 +33,10 @@ uv run ty check
 uv run lint-imports
 ```
 
-ty checks against `ty-baseline.json`, what was wrong already: only a
-diagnostic not in it fails. It is kept out of git; without one, ty shows
-every diagnostic. Don't regenerate it to let a new one in; after fixing some,
-regenerate it with `uv run ty check --update-baseline`.
-
-Types are being written layer by layer, from the bottom, until every function
-has them and ty needs no baseline. ruff refuses a function without them (`ANN`),
-but in the layers listed in `pyproject.toml`: one that is done is taken off the
-list, and none is put back.
+Every function of the app has its types, and ty finds nothing wrong: keep it so,
+with no baseline and no layer let off. ruff refuses a function without them
+(`ANN`), but in `tests` and `scripts`. ty checks `scripts` too, not `tests`. The
+commit hook and CI (the `types` job) run ty and import-linter.
 
 * `typings/` has PyQt6's types with their mistakes put right, made by
   `just typing-qt` on each machine, again after PyQt6 is updated. Where it says
@@ -51,9 +46,9 @@ list, and none is put back.
 * `gridplayer/setting_types.py` gives `Settings().get("...")` its type by the
   name: made by `just typing-settings`, after adding, removing or renaming a
   setting. A name put together at run time gives `Any`.
-* Writing types is a commit of its own, that changes nothing else:
-  `just typing-same-code` says whether it does. What ty then finds wrong is fixed in the
-  next one.
+* Writing types for code that is there already is a commit of its own, that changes
+  nothing else: `just typing-same-code` says whether it does. What ty then finds wrong
+  is fixed in the next one: `SKIP=ty git commit` for the first.
 * `Any` only where anything really is taken; a `cast` or a `ty: ignore` says why
   beside it.
 

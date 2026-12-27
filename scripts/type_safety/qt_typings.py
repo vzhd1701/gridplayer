@@ -1,5 +1,6 @@
 """PyQt6's type files with their mistakes put right, into typings/ for ty:
-`just typing-qt`, once, and again after PyQt6 is updated.
+`just typing-qt`, once, and again after PyQt6 is updated. The commit hook makes
+them where they are missing or old (`--if-old`).
 
 PyQt6 6.12 says of nearly all Qt gives by pointer that it may be None, also
 where it never is, and in places the class it means is wrong. Put right here:
@@ -19,16 +20,18 @@ says so.
 import ast
 import re
 import shutil
+import sys
 from collections import defaultdict
 from collections.abc import Iterable, Iterator
+from hashlib import sha256
 from importlib.metadata import version
 from importlib.util import find_spec
 from pathlib import Path
 
 TYPINGS = Path(__file__).resolve().parents[2] / "typings"
 
-# which PyQt6 they were made from
-VERSION_FILE = "made_from.txt"
+# what they were made from: which PyQt6, and which text of this script
+MADE_FROM_FILE = "made_from.txt"
 
 ALWAYS_THERE = {
     # made with the widget, or as they are first asked for
@@ -130,6 +133,18 @@ for _name in ("QtCore.pyi", "QtGui.pyi", "QtWidgets.pyi"):
 Edit = tuple[int, int, int, str]
 
 
+def made_from() -> str:
+    script = sha256(Path(__file__).read_bytes()).hexdigest()
+    return f"{version('PyQt6')} {script}"
+
+
+def is_old() -> bool:
+    try:
+        return (TYPINGS / MADE_FROM_FILE).read_text("utf-8") != made_from()
+    except OSError:
+        return True
+
+
 def main() -> None:
     spec = find_spec("PyQt6")
     if spec is None or spec.origin is None:
@@ -152,7 +167,8 @@ def main() -> None:
     # the modules with no types of their own are looked for here too
     (package / "__init__.pyi").touch()
     (package / "py.typed").touch()
-    (TYPINGS / VERSION_FILE).write_bytes(version("PyQt6").encode("utf-8"))
+    # last: there only once all the rest is
+    (TYPINGS / MADE_FROM_FILE).write_bytes(made_from().encode("utf-8"))
 
     print(f"{len(files)} files into {TYPINGS}")
 
@@ -295,5 +311,5 @@ def _edited(text: str, edits: list[Edit]) -> str:
     return "\n".join(lines)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and ("--if-old" not in sys.argv[1:] or is_old()):
     main()
