@@ -1,6 +1,6 @@
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from PyQt6.QtCore import QEvent, QMimeData, QObject, QPoint, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import (
@@ -272,11 +272,12 @@ class DragNDropManager(ManagerBase):
         self._is_fake_drag_active = False
         self._end_drag_ui()
 
-    def handle_fake_drag_click(self, event: QMouseEvent) -> bool:
+    def handle_fake_drag_click(self, event: QEvent) -> bool:
         if not (
             self._is_swallow_click_after_fake_drag
             and event.type() == QEvent.Type.MouseButtonRelease
-            and event.button() == Qt.MouseButton.LeftButton
+            # by its type: PyQt may give it as the object of another (#349)
+            and cast("QMouseEvent", event).button() == Qt.MouseButton.LeftButton
         ):
             return False
 

@@ -30,7 +30,7 @@ from gridplayer.models.media_list import (
     uri_key,
 )
 from gridplayer.models.video import Video
-from gridplayer.params.static import AddMode, ListView
+from gridplayer.params.static import ListView
 from gridplayer.player.managers.add_videos import (
     list_end_action,
     list_read_limit,
@@ -50,12 +50,13 @@ from gridplayer.utils.media_import import (
     ListInput,
     expand_inputs,
     folder_list,
-    plan_cells,
+    items_of,
     read_source,
 )
 from gridplayer.utils.network_errors import failure_txt
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.utils.thumbnails import fetch_thumbnail
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
@@ -203,8 +204,10 @@ class MediaListsRegistry(QObject):
         came from: for what is known of them to be looked up, where the
         playlist says to."""
 
+        keys = list(keys)
+
         if keys:
-            self.items_added.emit(list_id, list(keys))
+            self.items_added.emit(list_id, keys)
 
     def remove(self, list_id: UUID) -> None:
         """A list gone, taken away by the viewer."""
@@ -616,7 +619,7 @@ class ListsManager(ManagerBase):
         self._read_next_linked()
 
     def _lists_shown(self) -> set[UUID]:
-        shown = {self._modal_list_id} - {None}
+        shown = set() if self._modal_list_id is None else {self._modal_list_id}
 
         if self._window is not None:
             shown.add(self._window.list_id)
@@ -890,7 +893,8 @@ class ListsManager(ManagerBase):
             return
 
         if not self.show_list_window(block):
-            self.open_list_window(block.video_params.list_id, block)
+            list_id = there(block.video_params.list_id, "The cell has no list")
+            self.open_list_window(list_id, block)
 
     def open_list_window(
         self,
@@ -1050,7 +1054,7 @@ class ListsManager(ManagerBase):
 
         block = dialog.block
 
-        if not block.is_closing:
+        if block is not None and not block.is_closing:
             block.navigation.set_list_window_shown(False)
 
         dialog.deleteLater()
@@ -1113,9 +1117,8 @@ class ListsManager(ManagerBase):
             uris: Iterable[str | Path], progress: Callable[..., None] | None = None
         ) -> tuple[tuple[ListItem, ...], tuple[tuple[str, str], ...]]:
             expanded = expand_inputs(uris, rules, **list_readers(progress, max_bytes))
-            items = plan_cells(expanded.groups, AddMode.CELL_PER_FILE)
 
-            return tuple(items), expanded.failed
+            return tuple(items_of(expanded.groups)), expanded.failed
 
         return ListReading(
             expand=expand,
@@ -1157,7 +1160,7 @@ def _merged_with_kept(media_list: MediaList) -> "_Merged | None":
     """The list with what its source had the last time it was read, kept
     in the cache; None where nothing is."""
 
-    kept = kept_read(media_list.source)
+    kept = None if media_list.source is None else kept_read(media_list.source)
 
     if kept is None:
         return None
@@ -1172,7 +1175,9 @@ def _merged_with_source(
     thread, a channel list taking seconds to read and one to tell apart
     from the list."""
 
-    return _merged(media_list, read(media_list.source, tell), int(time.time()))
+    source = there(media_list.source, "The list has no source")
+
+    return _merged(media_list, read(source, tell), int(time.time()))
 
 
 def _merged(

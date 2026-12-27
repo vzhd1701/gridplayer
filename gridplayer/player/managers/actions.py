@@ -1,8 +1,8 @@
 from collections.abc import Callable, Iterable, Mapping
-from typing import Any
+from typing import Any, cast
 
 from PyQt6.QtCore import QEvent, Qt
-from PyQt6.QtGui import QAction, QIcon, QKeySequence
+from PyQt6.QtGui import QAction, QIcon, QKeySequence, QShortcutEvent, QWheelEvent
 from PyQt6.QtWidgets import QApplication, QMenu
 
 from gridplayer.models.keymap_overrides import KeymapOverrides
@@ -57,7 +57,8 @@ class QDynamicAction(QAction):
         self.check_if: Callable[[], bool] | None = None
         self.show_if: Callable[[], bool] | None = None
         self.value_getter: Callable[[], object] | None = None
-        self.toggle: Callable[[], bool] | None = None
+        # which of its two titles and icons is shown, where it has two
+        self.toggled_if: Callable[[], bool] | None = None
 
         # checked, it is the one picked out of several, rather than a
         # setting that is on; the menu marks the two differently
@@ -79,7 +80,8 @@ class QDynamicAction(QAction):
         if (
             event.type() == QEvent.Type.Shortcut
             and self.is_key_taken is not None
-            and self.is_key_taken(event.key())
+            # by its type: PyQt may give it as the object of another (#349)
+            and self.is_key_taken(cast("QShortcutEvent", event).key())
         ):
             return True
 
@@ -102,7 +104,7 @@ class QDynamicAction(QAction):
 
         # made only to be counted, in a menu of their own to go with it
         counted = CustomMenu()
-        is_empty = not self.menu_generator(counted)
+        is_empty = not self.generated(counted)
         counted.deleteLater()
 
         return is_empty
@@ -115,8 +117,8 @@ class QDynamicAction(QAction):
 
     @property
     def title(self) -> str:
-        if self.toggle and isinstance(self._title, tuple):
-            return later.shown(self._title[self.toggle()])
+        if self.toggled_if and isinstance(self._title, tuple):
+            return later.shown(self._title[self.toggled_if()])
 
         if isinstance(self._title, tuple):
             raise TypeError("Title is tuple with no toggle function")
@@ -125,8 +127,8 @@ class QDynamicAction(QAction):
 
     @property
     def icon_id(self) -> QIcon | str | None:
-        if self.toggle and isinstance(self._icon_id, tuple):
-            return self._icon_id[self.toggle()]
+        if self.toggled_if and isinstance(self._icon_id, tuple):
+            return self._icon_id[self.toggled_if()]
 
         if isinstance(self._icon_id, tuple):
             raise TypeError("Icon ID is tuple with no toggle function")
@@ -180,14 +182,18 @@ class QDynamicAction(QAction):
 
         return proxy
 
+    def generated(self, menu: QMenu) -> "list[QDynamicAction | str]":
+        """What its generator makes to go in a menu, "---" for a divider."""
+
+        return [] if self.menu_generator is None else self.menu_generator(menu)
+
     def _generate_submenu(self, menu: QMenu | None = None) -> None:
         # owned by the menu it is shown in, and gone with it; the action's
         # own parent, the window, would keep one for every time it is shown
         generated_menu = CustomMenu(parent=menu if menu is not None else self.parent())
-        actions = self.menu_generator(generated_menu)
 
-        for a in actions:
-            if a == "---":
+        for a in self.generated(generated_menu):
+            if isinstance(a, str):  # "---"
                 generated_menu.addSeparator()
                 continue
 
@@ -393,7 +399,8 @@ class ActionsManager(ManagerBase):
         if seq.is_wheel:
             # Once for each whole notch, a turn short of one included: let
             # go, it would reach the player window and be counted again.
-            for _ in range(self._wheel_notches.notches(event)):
+            wheel_event = cast("QWheelEvent", event)
+            for _ in range(self._wheel_notches.notches(wheel_event)):
                 self.trigger(action_id)
             return True
 
@@ -432,9 +439,6 @@ class ActionsManager(ManagerBase):
     def _make_action(
         self, cmd: Mapping[str, Any], parent: QMenu | None = None
     ) -> QDynamicAction:
-        if cmd == "---":
-            return cmd
-
         action = QDynamicAction(
             title=cmd["title"],
             icon_id=cmd.get("icon"),
@@ -506,9 +510,11 @@ class ActionsManager(ManagerBase):
         for dynamic_func_name in dynamic_functions:
             if cmd.get(dynamic_func_name):
                 check_func = self._ctx.commands.resolve(cmd[dynamic_func_name])
+                # a QAction has a toggle() of its own
+                is_toggle = dynamic_func_name == "toggle"
                 setattr(
                     action,
-                    dynamic_func_name,
+                    "toggled_if" if is_toggle else dynamic_func_name,
                     check_func
                     if dynamic_func_name == "value_getter"
                     else _yes_or_no(check_func),
@@ -523,4 +529,7 @@ class ActionsManager(ManagerBase):
     def _generate_actions(
         self, templates: Iterable[Mapping[str, Any] | str], parent: QMenu | None = None
     ) -> list[QDynamicAction | str]:
-        return [self._make_action(cmd, parent=parent) for cmd in templates]
+        return [
+            cmd if isinstance(cmd, str) else self._make_action(cmd, parent=parent)
+            for cmd in templates
+        ]

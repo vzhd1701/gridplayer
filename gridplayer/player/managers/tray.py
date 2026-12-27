@@ -10,6 +10,7 @@ from gridplayer.params import env
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.utils.win32_tray import WindowsTrayIcon, is_own_icon_wanted
 from gridplayer.version import __app_name__
 from gridplayer.widgets.custom_menu import CustomMenu
@@ -91,8 +92,9 @@ class TrayManager(ManagerBase):
         self._icon.deleteLater()
         self._icon = None
 
-        self._menu.deleteLater()
-        self._menu = None
+        if self._menu is not None:
+            self._menu.deleteLater()
+            self._menu = None
 
     def show_note(self) -> None:
         """Say once that the player is still running, as it goes to the tray
@@ -186,30 +188,31 @@ class TrayManager(ManagerBase):
 
     def _set_up(self, icon: "_IconT") -> "_IconT":
         icon.setToolTip(__app_name__)
-        icon.setContextMenu(self._menu)
+        icon.setContextMenu(there(self._menu, "The tray icon has no menu"))
         icon.activated.connect(self._on_activated)
         icon.messageClicked.connect(self._app.window_state.activate_window)
         return icon
 
     def _update_menu(self) -> None:
+        show = there(self._show_action, "The tray icon has no menu")
+        leave = there(self._quit_action, "The tray icon has no menu")
+
         is_away = self._app.window_state.is_window_away()
         is_modal = QApplication.activeModalWidget() is not None
 
         if is_away:
             #: tray menu item: shows the player's window
-            self._show_action.setText(translate("Actions", "Show"))
+            show.setText(translate("Actions", "Show"))
         else:
             #: tray menu item: hides the player's window
-            self._show_action.setText(translate("Actions", "Hide"))
+            show.setText(translate("Actions", "Hide"))
 
         if _has_menu_icons():
-            self._show_action.setIcon(
-                QIcon.fromTheme("app-symbolic" if is_away else "minimize")
-            )
+            show.setIcon(QIcon.fromTheme("app-symbolic" if is_away else "minimize"))
 
         # a dialog waiting for an answer goes nowhere: shown, it comes along
-        self._show_action.setEnabled(is_away or not is_modal)
-        self._quit_action.setEnabled(not is_modal)
+        show.setEnabled(is_away or not is_modal)
+        leave.setEnabled(not is_modal)
 
     def _on_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         # macOS opens the menu on a click, which has Show in it

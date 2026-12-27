@@ -13,6 +13,7 @@ from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBas
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.misc import force_terminate
+from gridplayer.utils.qt import running_app
 from gridplayer.utils.taskbar import (
     is_taskbar_hiding_available,
     set_hidden_from_taskbar,
@@ -91,7 +92,7 @@ class WindowStateManager(ManagerBase):
             )
         )
 
-        app = QApplication.instance()
+        app = running_app()
 
         # In the tray the player is hidden, and closing any other window
         # would quit with it as the last one. Closing the player quits by

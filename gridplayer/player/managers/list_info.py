@@ -304,7 +304,7 @@ class ItemLookups(QObject):
         if run.halt.is_set():
             raise _Halted
 
-        lengths = self._file_lengths([item.uri for item in items])
+        lengths = self._file_lengths([Path(item.uri) for item in items])
 
         return [
             (item, None if length is None else Found(duration_ms=length))
@@ -317,13 +317,15 @@ class ItemLookups(QObject):
         if run.halt.is_set():
             raise _Halted
 
+        by_id = [(item, youtube_id(item.uri)) for item in items]
+
         try:
-            found = self._look_up_youtube([youtube_id(item.uri) for item in items])
+            found = self._look_up_youtube([i for _item, i in by_id if i is not None])
         except Refused:
             run.halt.set()
             raise
 
-        return [(item, found.get(youtube_id(item.uri))) for item in items]
+        return [(item, None if i is None else found.get(i)) for item, i in by_id]
 
     def _read_link(
         self, run: _Run, items: Sequence[ListItem]
@@ -334,7 +336,7 @@ class ItemLookups(QObject):
         (item,) = items
 
         try:
-            return [(item, self._look_up_link(item.uri))]
+            return [(item, self._look_up_link(str(item.uri)))]
         except Refused:
             run.halt.set()
             raise

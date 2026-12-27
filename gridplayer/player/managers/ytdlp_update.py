@@ -25,6 +25,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import when_no_modal
+from gridplayer.utils.there import there
 from gridplayer.utils.update_check import is_due
 
 if TYPE_CHECKING:
@@ -75,7 +76,7 @@ class YtdlpUpdateManager(ManagerBase):
 
         from gridplayer.utils.ytdlp_update import Outcome
 
-        made_ready, result = answer
+        made_ready, result = there(answer, "The yt-dlp update has no answer")
         ready = made_ready
 
         if result is not None:

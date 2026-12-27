@@ -98,10 +98,10 @@ class MenuManager(ManagerBase):
                 # its items in this menu, with no dividers of their own
                 self._add_items(menu, [i for i in m_item[1:] if i != "---"])
             elif isinstance(m_item, tuple):
-                self._add_submenu(m_item, menu)
+                sub_menu = self._add_submenu(m_item, menu)
 
-                if not menu.actions()[-1].menu().actions():
-                    menu.removeAction(menu.actions()[-1])
+                if not sub_menu.actions():
+                    menu.removeAction(sub_menu.menuAction())
             elif m_item == "---":
                 is_last_element = m_idx == len(menu_items) - 1
                 _add_separator(menu, is_last_element)
@@ -119,7 +119,7 @@ class MenuManager(ManagerBase):
         inline_if = SUBMENUS[submenu[0]].get("inline_if")
         return inline_if is not None and self._ctx.commands.resolve(inline_if)()
 
-    def _add_submenu(self, submenu: tuple[Any, ...], menu: QMenu) -> None:
+    def _add_submenu(self, submenu: tuple[Any, ...], menu: QMenu) -> QMenu:
         sub = SUBMENUS[submenu[0]]
         sub_items = submenu[1:]
 
@@ -144,6 +144,8 @@ class MenuManager(ManagerBase):
             sub_menu.setIcon(icon)
 
         self._add_menu_items(sub_menu, sub_items)
+
+        return sub_menu
 
 
 def _join_menu_sections(
@@ -197,8 +199,8 @@ def _add_inline_actions(action: QDynamicAction, menu: QMenu) -> None:
     if action.show_if and not action.show_if():
         return
 
-    for generated in action.menu_generator(menu):
-        if generated == "---":
+    for generated in action.generated(menu):
+        if isinstance(generated, str):  # "---"
             _add_separator(menu, is_last_element=False)
             continue
 

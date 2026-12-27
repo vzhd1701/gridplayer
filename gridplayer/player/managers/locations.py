@@ -58,35 +58,62 @@ class LocationsManager(ManagerBase):
 
         return block.video_params.uri
 
+    @property
+    def _active_file(self) -> Path | None:
+        uri = self._active_uri
+
+        return uri if isinstance(uri, Path) else None
+
+    @property
+    def _active_url(self) -> str | None:
+        uri = self._active_uri
+
+        return uri if isinstance(uri, str) else None
+
+    @property
+    def _active_web_url(self) -> str | None:
+        url = self._active_url
+
+        if url is None or not url.startswith(("http://", "https://")):
+            return None
+
+        return url
+
     def is_active_file(self) -> bool:
-        return isinstance(self._active_uri, Path)
+        return self._active_file is not None
 
     def is_active_url(self) -> bool:
-        return isinstance(self._active_uri, str)
+        return self._active_url is not None
 
     def is_active_web_url(self) -> bool:
-        return self.is_active_url() and self._active_uri.startswith(
-            ("http://", "https://")
-        )
+        return self._active_web_url is not None
 
     def is_active_url_at_time(self) -> bool:
         return self._active_url_at_time() is not None
 
     def cmd_copy_active_file_name(self) -> None:
-        if self.is_active_file():
-            _copy(self._active_uri.name)
+        path = self._active_file
+
+        if path is not None:
+            _copy(path.name)
 
     def cmd_copy_active_file_path(self) -> None:
-        if self.is_active_file():
-            _copy(str(self._active_uri))
+        path = self._active_file
+
+        if path is not None:
+            _copy(str(path))
 
     def cmd_show_active_in_folder(self) -> None:
-        if self.is_active_file():
-            self._revealer.show(self._active_uri)
+        path = self._active_file
+
+        if path is not None:
+            self._revealer.show(path)
 
     def cmd_copy_active_url(self) -> None:
-        if self.is_active_url():
-            _copy(self._active_uri)
+        url = self._active_url
+
+        if url is not None:
+            _copy(url)
 
     def cmd_copy_active_url_at_time(self) -> None:
         url = self._active_url_at_time()
@@ -95,14 +122,16 @@ class LocationsManager(ManagerBase):
             _copy(url)
 
     def cmd_open_active_url(self) -> None:
-        if not self.is_active_web_url():
+        url = self._active_web_url
+
+        if url is None:
             return
 
         if env.IS_SNAP:
             # https://forum.snapcraft.io/t/xdg-open-or-gvfs-open-qdesktopservices-openurl-file-somelocation-file-txt-wont-open-the-file/16824
-            QProcess.startDetached("xdg-open", [self._active_uri])
+            QProcess.startDetached("xdg-open", [url])
         else:
-            QDesktopServices.openUrl(QUrl(self._active_uri))
+            QDesktopServices.openUrl(QUrl(url))
 
     def cmd_copy_all_locations(self) -> None:
         """Every video's file or address, a line each, as the grid has them.
@@ -124,7 +153,9 @@ class LocationsManager(ManagerBase):
         not a live one, whose now is the only place it can be opened at.
         """
 
-        if not self.is_active_url():
+        url = self._active_url
+
+        if url is None:
             return None
 
         block = self._app.active_block.block
@@ -132,7 +163,7 @@ class LocationsManager(ManagerBase):
         if block is None or not block.is_video_initialized or block.is_live:
             return None
 
-        return url_at_time(self._active_uri, block.time, block.youtube_id)
+        return url_at_time(url, block.time, block.youtube_id)
 
 
 def _copy(text: str) -> None:

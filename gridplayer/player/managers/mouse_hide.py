@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import QApplication
 
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.settings import Settings
-from gridplayer.utils.qt import is_modal_open
+from gridplayer.utils.qt import is_modal_open, running_app
 
 
 class MouseHideManager(ManagerBase):
@@ -44,7 +44,7 @@ class MouseHideManager(ManagerBase):
         if Settings().get("misc/mouse_hide"):
             self.mouse_timer.start(1000 * Settings().get("misc/mouse_hide_timeout"))
 
-        QApplication.instance().focusObjectChanged.connect(self.show_cursor)
+        running_app().focusObjectChanged.connect(self.show_cursor)
 
     @property
     def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
