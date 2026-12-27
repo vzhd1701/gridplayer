@@ -43,9 +43,9 @@ from PyQt6.QtOpenGLWidgets import QOpenGLWidget
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.mpv_player.gl_context import QtGLFunctions, qt_gl_functions
-from gridplayer.utils.aspect_calc import ViewPlacement
 from gridplayer.utils.gl_window_size import set_up_gl_window
 from gridplayer.utils.there import there
+from gridplayer.utils.video.aspect_calc import ViewPlacement
 from gridplayer.widgets.video_frame_base import native_px, native_rect
 from gridplayer.widgets.video_surface_sw import VideoSurfaceView, unflipped_source
 

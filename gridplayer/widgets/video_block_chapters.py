@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.params.static import SeekAim
-from gridplayer.utils.chapters import (
+from gridplayer.utils.qt import translate
+from gridplayer.utils.video.chapters import (
     chapter_index_at,
     chapter_span,
     clean_chapters,
@@ -22,7 +23,6 @@ from gridplayer.utils.chapters import (
     previous_stop,
     span_at,
 )
-from gridplayer.utils.qt import translate
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,

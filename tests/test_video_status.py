@@ -3,7 +3,7 @@ from PyQt6.QtCore import QRectF
 from PyQt6.QtGui import QColor, QImage, QPainter, QPixmap
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.utils.video_errors import ShownError
+from gridplayer.utils.video.video_errors import ShownError
 from gridplayer.widgets import video_status as status_module
 from gridplayer.widgets.video_status import (
     LoadStage,

@@ -14,16 +14,6 @@ from pathlib import Path
 
 from gridplayer.models.media_list import ListSource
 from gridplayer.params.static import ListSourceKind
-from gridplayer.utils.error_txts import (
-    error_tag,
-    http_code_txt,
-    http_error_txts,
-    read_error_txts,
-    where_file_txt,
-    where_link_txt,
-    where_player_txt,
-    where_server_txt,
-)
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.media_lists.list_errors import (
     ReadError,
@@ -34,6 +24,16 @@ from gridplayer.utils.media_lists.list_errors import (
 )
 from gridplayer.utils.media_lists.strm import NoLinkError, UnplayableLinkError
 from gridplayer.utils.qt import translate
+from gridplayer.utils.video.error_txts import (
+    error_tag,
+    http_code_txt,
+    http_error_txts,
+    read_error_txts,
+    where_file_txt,
+    where_link_txt,
+    where_player_txt,
+    where_server_txt,
+)
 
 # an HTTP status in what VLC said, fetching a link itself: "HTTP 404",
 # "HTTP/1.1 403 Forbidden", "status 410"
@@ -314,7 +314,7 @@ def _vlc_said_lines(vlc_lines: tuple[str, ...], media_lib: MediaLib) -> list[str
 
 def picture_error(message: str) -> ShownError:
     """Qt could not read the picture, a player having nothing to do with it:
-    see utils/pictures.py."""
+    see utils/video/pictures.py."""
 
     return ShownError(
         title=message,

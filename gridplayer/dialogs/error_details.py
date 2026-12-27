@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
 from gridplayer.dialogs.list_common import dialog_button
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import translate
-from gridplayer.utils.video_errors import DetailRows, ShownError
+from gridplayer.utils.video.video_errors import DetailRows, ShownError
 from gridplayer.widgets.error_tag import ErrorTag
 
 ICON_PX = 32

@@ -10,8 +10,9 @@ from PyQt6.QtGui import QColor, QImage
 from PyQt6.QtTest import QTest
 
 from gridplayer.params.static import CacheMode
-from gridplayer.utils import cache, thumbnails
-from gridplayer.utils.thumbnails import (
+from gridplayer.utils import cache
+from gridplayer.utils.video import thumbnails
+from gridplayer.utils.video.thumbnails import (
     ThumbnailLoader,
     fetch_thumbnail,
     fitted,

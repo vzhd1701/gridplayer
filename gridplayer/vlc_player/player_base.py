@@ -41,15 +41,15 @@ from gridplayer.params.static import (
     is_crop_unpicked,
 )
 from gridplayer.settings import Settings
-from gridplayer.utils.aspect_calc import (
+from gridplayer.utils.libvlc_options_parser import DeinterlaceModeMap
+from gridplayer.utils.misc import is_url, name_of
+from gridplayer.utils.there import there
+from gridplayer.utils.video.aspect_calc import (
     calc_ratio_crop,
     calc_shown_pixel_aspect,
     calc_view_geometry,
     calc_whole_geometry,
 )
-from gridplayer.utils.libvlc_options_parser import DeinterlaceModeMap
-from gridplayer.utils.misc import is_url, name_of
-from gridplayer.utils.there import there
 from gridplayer.vlc_player import core_vars
 from gridplayer.vlc_player.audio_effects import VlcAudioEffects
 from gridplayer.vlc_player.instance import typed_option_names
@@ -852,7 +852,7 @@ class VlcPlayerBase(ABC):
             # let VLC wrap the input around on its own, seamlessly
             self._media_options.append(f":input-repeat={INPUT_REPEAT_PASSES}")
 
-        # A picture Qt left to it (see utils/pictures.py) stays, with no
+        # A picture Qt left to it (see utils/video/pictures.py) stays, with no
         # length: the cell says when to move on, see video_block_still.py.
         if is_picture_name(name_of(self.media_input.uri)):
             self._media_options.append(":image-duration=-1")

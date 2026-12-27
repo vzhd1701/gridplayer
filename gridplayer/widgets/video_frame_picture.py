@@ -1,6 +1,6 @@
 """A picture in a cell, drawn by Qt: no player behind it.
 
-See utils/pictures.py for why. The cell takes this frame in place of its
+See utils/video/pictures.py for why. The cell takes this frame in place of its
 player's for a picture Qt reads (OpeningControl._make_driver); everything
 else of the cell goes on as for a video, the view (zoom, crop, turn, aspect
 ratio) drawn by the software surface as for a frame VLC hands over.
@@ -13,7 +13,7 @@ An animated GIF or WebP is read whole, every frame, and played from memory
 by PictureDriver: it has a length, plays, pauses, seeks, steps a frame and
 goes faster or slower as a video does.
 
-Brightness, the effects and the rest (utils/picture_effects.py) are done
+Brightness, the effects and the rest (utils/video/picture_effects.py) are done
 on a still as it is read, and done again from what was read when they
 change; on an animation's frames as each is shown, kept once done.
 """
@@ -44,8 +44,10 @@ from gridplayer.params.static import (
     VideoDeinterlaceMode,
     VideoTransform,
 )
-from gridplayer.utils.picture_effects import changed
-from gridplayer.utils.pictures import (
+from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
+from gridplayer.utils.video.picture_effects import changed
+from gridplayer.utils.video.pictures import (
     PictureError,
     ReadAnimation,
     ReadPicture,
@@ -53,8 +55,6 @@ from gridplayer.utils.pictures import (
     read_changed,
     run_later,
 )
-from gridplayer.utils.qt import translate
-from gridplayer.utils.there import there
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_surface_sw import (
     PaintedVideoFrame,

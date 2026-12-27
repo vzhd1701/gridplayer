@@ -98,7 +98,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.player.managers.video_driver import VideoDriverManager
 from gridplayer.settings import Settings
-from gridplayer.utils.aspect_calc import (
+from gridplayer.utils.video.aspect_calc import (
     ViewPlacement,
     calc_full_size,
     calc_render_size,

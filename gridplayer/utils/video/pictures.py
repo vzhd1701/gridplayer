@@ -13,7 +13,7 @@ is then only another frame to show. Each cell's frames are kept to
 ANIMATION_BUDGET_BYTES, a long one read that much smaller.
 
 A cell's picture values (brightness, effects) are done on a still as it
-is read, here on the reader's thread (see utils/picture_effects.py), what
+is read, here on the reader's thread (see utils/video/picture_effects.py), what
 was read kept to do them again from; on an animation's frames as each is
 shown (PictureDriver).
 """
@@ -31,7 +31,7 @@ from PyQt6.QtGui import QImage, QImageIOHandler, QImageReader, QPainter
 
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.extensions import is_picture_name
-from gridplayer.utils.picture_effects import changed
+from gridplayer.utils.video.picture_effects import changed
 
 # one picture read while another one is: a folder stepped through, a grid
 # of them opened at once, each read on its own would hold the CPU only longer

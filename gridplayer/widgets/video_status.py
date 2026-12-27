@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import QGraphicsOpacityEffect, QSizePolicy, QWidget
 from gridplayer.utils.canvas import take_canvas_color
 from gridplayer.utils.qt import translate
 from gridplayer.utils.there import there
-from gridplayer.utils.video_errors import ShownError
+from gridplayer.utils.video.video_errors import ShownError
 from gridplayer.widgets.cell_chrome import (
     CHROME_ALPHA,
     DIM_ALPHA,

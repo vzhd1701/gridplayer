@@ -3,7 +3,7 @@
 import pytest
 
 from gridplayer.models.chapter import Chapter
-from gridplayer.utils.chapters import (
+from gridplayer.utils.video.chapters import (
     CHAPTER_RESTART_MS,
     CHAPTER_TOLERANCE_MS,
     chapter_index_at,

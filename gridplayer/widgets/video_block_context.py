@@ -8,7 +8,7 @@ from PyQt6.QtCore import QPoint, QRect
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.stream import Stream
 from gridplayer.models.video import Video
-from gridplayer.utils.aspect_calc import SyncedView
+from gridplayer.utils.video.aspect_calc import SyncedView
 
 if TYPE_CHECKING:
     from gridplayer.dialogs.block_dialogs import BlockDialogs

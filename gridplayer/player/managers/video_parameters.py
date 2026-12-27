@@ -175,7 +175,6 @@ from gridplayer.player.managers.video_parameters_subtitles import (
 from gridplayer.player.managers.video_parameters_subtitles import (
     set_track as set_subtitle_track,
 )
-from gridplayer.utils.aspect_calc import SyncedView
 from gridplayer.utils.cell_map import (
     FAILED,
     LOADING,
@@ -188,6 +187,7 @@ from gridplayer.utils.cell_map import (
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import stacking_order, translate
 from gridplayer.utils.there import there
+from gridplayer.utils.video.aspect_calc import SyncedView
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import (
     ZOOM_FIELDS,

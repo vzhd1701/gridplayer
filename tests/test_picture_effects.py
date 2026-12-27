@@ -15,8 +15,8 @@ from gridplayer.models.video_picture import (
     grain_share,
     sepia_share,
 )
-from gridplayer.utils import picture_effects
-from gridplayer.utils.picture_effects import changed
+from gridplayer.utils.video import picture_effects
+from gridplayer.utils.video.picture_effects import changed
 
 # how far from the shader's sums a colour may be, in levels of 255: each
 # step rounds to a level
@@ -273,7 +273,7 @@ def test_the_picture_given_is_left_as_it_is(values):
 
 def test_a_picture_that_cannot_be_changed_is_shown_as_it_is(mocker, caplog):
     mocker.patch(
-        "gridplayer.utils.picture_effects._changed_band", side_effect=MemoryError
+        "gridplayer.utils.video.picture_effects._changed_band", side_effect=MemoryError
     )
     image = _noise_picture()
 

@@ -27,8 +27,8 @@ from gridplayer.mpv_player.renderer import MpvRenderService
 from gridplayer.mpv_player.subtitles import subtitle_view
 from gridplayer.params import env
 from gridplayer.params.static import ROTATION_TRANSFORMS
-from gridplayer.utils.aspect_calc import Rect, ViewPlacement
-from gridplayer.utils.screenshots import ScreenshotView
+from gridplayer.utils.video.aspect_calc import Rect, ViewPlacement
+from gridplayer.utils.video.screenshots import ScreenshotView
 from gridplayer.widgets.video_frame_base import (
     PICTURE_BLOCK_MAX_PAD,
     VLC_WINDOWS_PICTURE_ROW_BLOCK,

@@ -11,7 +11,7 @@ from PyQt6.QtCore import QSettings
 from gridplayer.models.video import Video
 from gridplayer.params.static import VideoInitialState
 from gridplayer.settings import Settings
-from gridplayer.utils.video_errors import ProxyFailure
+from gridplayer.utils.video.video_errors import ProxyFailure
 from gridplayer.widgets import video_block_recovery
 from gridplayer.widgets.video_block_recovery import (
     STALLED_AFTER_FAILURE_S,

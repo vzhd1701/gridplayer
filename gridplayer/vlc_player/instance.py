@@ -194,7 +194,7 @@ class InstanceVLC:
             "--no-disable-screensaver",
             # subtitle files beside a video are found by us rather than by
             # VLC, so that a video opens with the one that was picked for it
-            # and nothing else; see gridplayer.utils.external_subtitles
+            # and nothing else; see gridplayer.utils.video.external_subtitles
             "--no-sub-autodetect-file",
             "--no-lua",
             "--no-osd",

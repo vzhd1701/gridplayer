@@ -6,7 +6,6 @@ import requests
 
 from gridplayer.models.media_list import ListSource
 from gridplayer.params.static import ListSourceKind
-from gridplayer.utils.error_txts import error_tag, read_error_txts
 from gridplayer.utils.media_lists.list_errors import (
     ReadError,
     ReadErrorKind,
@@ -20,6 +19,7 @@ from gridplayer.utils.media_lists.list_files import (
 )
 from gridplayer.utils.media_lists.web_lists import EmptyListError
 from gridplayer.utils.network import HTTPStatusError
+from gridplayer.utils.video.error_txts import error_tag, read_error_txts
 
 LINK = ListSource(
     kind=ListSourceKind.URL, location="http://provider.example:8080/get.php?u=1"

@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.params import env
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.utils.system.show_in_folder import FolderRevealer
-from gridplayer.utils.url_at_time import url_at_time
+from gridplayer.utils.video.url_at_time import url_at_time
 
 
 class LocationsManager(ManagerBase):

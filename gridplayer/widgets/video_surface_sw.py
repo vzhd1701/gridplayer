@@ -6,9 +6,9 @@ from PyQt6.QtGui import QImage, QPainter, QPaintEvent
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.params.static import VideoTransform, ViewParams
-from gridplayer.utils.aspect_calc import Rect, ViewPlacement, calc_view_placement
-from gridplayer.utils.screenshots import ScreenshotView
 from gridplayer.utils.there import there
+from gridplayer.utils.video.aspect_calc import Rect, ViewPlacement, calc_view_placement
+from gridplayer.utils.video.screenshots import ScreenshotView
 
 if TYPE_CHECKING:
     from gridplayer.widgets.video_frame_base import VideoFrameBase as _Frame

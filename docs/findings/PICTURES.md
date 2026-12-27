@@ -207,7 +207,7 @@ the Ubuntu and Mac VMs running the same `pictures` scenario.
 
 ## Picture effects (2026-12-13, step 6)
 
-A picture shown by Qt has no player to change it: `utils/picture_effects.py`
+A picture shown by Qt has no player to change it: `utils/video/picture_effects.py`
 does mpv's shader's sums (`mpv_player/picture.py`) with Qt on the CPU.
 Not with GL: Qt has none on X11 (`QT_XCB_GL_INTEGRATION=none`) nor on the
 offscreen platform.

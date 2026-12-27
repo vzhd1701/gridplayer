@@ -2,7 +2,7 @@
 
 import pytest
 
-from gridplayer.utils.external_subtitles import (
+from gridplayer.utils.video.external_subtitles import (
     MAX_DISCOVERED,
     discover_subtitle_files,
     subtitle_file_label,

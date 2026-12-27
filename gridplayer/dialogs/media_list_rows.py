@@ -40,7 +40,7 @@ from gridplayer.dialogs.media_list_model import (
 )
 from gridplayer.params.static import ListView
 from gridplayer.params.theme import secondary_text_color
-from gridplayer.utils.thumbnails import ThumbnailLoader
+from gridplayer.utils.video.thumbnails import ThumbnailLoader
 
 # a row with where its item is under its name: the name's line where it is
 # in a row of one line, and the other this much further down

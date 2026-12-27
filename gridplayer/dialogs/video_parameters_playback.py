@@ -72,13 +72,13 @@ from gridplayer.params.static import (
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.own_keys import claims_own_key
 from gridplayer.utils.qt import parent_of, translate
-from gridplayer.utils.step_sizes import seek_step_txt
 from gridplayer.utils.time_txt import (
     offset_txt,
     parse_offset_txt,
     parse_time_txt,
     timestamp_txt,
 )
+from gridplayer.utils.video.step_sizes import seek_step_txt
 
 # the speed as the tab has it: in hundredths, 20 is 0.2x, 1200 is 12x;
 # shown with two decimals

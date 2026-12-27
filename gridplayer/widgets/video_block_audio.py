@@ -35,13 +35,13 @@ from gridplayer.params.static import (
     MIN_AUDIO_DELAY_MS,
     AudioChannelMode,
 )
-from gridplayer.utils.external_audio import (
+from gridplayer.utils.qt import translate
+from gridplayer.utils.time_txt import audio_delay_txt
+from gridplayer.utils.video.external_audio import (
     discover_audio_files,
     silenced_by_seeking,
     unplayable_as_audio_slave,
 )
-from gridplayer.utils.qt import translate
-from gridplayer.utils.time_txt import audio_delay_txt
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,

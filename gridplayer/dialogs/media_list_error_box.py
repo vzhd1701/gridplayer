@@ -9,9 +9,9 @@ from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from gridplayer.dialogs.list_common import dialog_button
 from gridplayer.dialogs.media_list_buttons import corner_button
 from gridplayer.params.theme import set_secondary
-from gridplayer.utils.error_txts import error_tag, read_error_txts
 from gridplayer.utils.media_lists.list_errors import ReadError
 from gridplayer.utils.qt import translate
+from gridplayer.utils.video.error_txts import error_tag, read_error_txts
 from gridplayer.widgets.error_tag import ErrorTag
 
 # the sign before what the list could not be read for, and the ✕ putting

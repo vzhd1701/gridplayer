@@ -20,7 +20,7 @@ from gridplayer.drivers.seek_landing import (
     seek_landing,
 )
 from gridplayer.params.static import SeekAim
-from gridplayer.utils.step_sizes import seek_step_ms
+from gridplayer.utils.video.step_sizes import seek_step_ms
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,

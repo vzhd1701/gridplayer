@@ -31,7 +31,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.player.managers.active_block import stream_qualities
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.utils.step_sizes import seek_step_label
+from gridplayer.utils.video.step_sizes import seek_step_label
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_ending import end_actions_for
 

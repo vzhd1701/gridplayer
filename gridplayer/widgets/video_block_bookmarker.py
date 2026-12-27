@@ -25,7 +25,9 @@ from gridplayer.models.bookmark import Bookmark, bookmark_color
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.models.video_uri import VideoURI
 from gridplayer.params.static import SeekAim, VideoEndAction
-from gridplayer.utils.bookmarks import (
+from gridplayer.utils.qt import translate
+from gridplayer.utils.time_txt import timed_title
+from gridplayer.utils.video.bookmarks import (
     bookmark_at,
     default_bookmark_name,
     held_end_action_txt,
@@ -36,8 +38,6 @@ from gridplayer.utils.bookmarks import (
     previous_bookmark_index,
     with_bookmark,
 )
-from gridplayer.utils.qt import translate
-from gridplayer.utils.time_txt import timed_title
 from gridplayer.widgets.bookmark_colors import (
     bookmark_color_menu,
     bookmark_icon,

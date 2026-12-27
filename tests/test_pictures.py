@@ -23,7 +23,9 @@ from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.settings import Settings
 from gridplayer.utils.media_lists.files import _filter_uris
-from gridplayer.utils.pictures import (
+from gridplayer.utils.time_txt import is_short_video, tenths_time_txt
+from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
+from gridplayer.utils.video.pictures import (
     PictureError,
     ReadPicture,
     is_picture_name,
@@ -31,9 +33,7 @@ from gridplayer.utils.pictures import (
     read_picture,
     read_size,
 )
-from gridplayer.utils.time_txt import is_short_video, tenths_time_txt
-from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
-from gridplayer.utils.video_errors import unshown_picture_error
+from gridplayer.utils.video.video_errors import unshown_picture_error
 from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_ending import EndingControl
@@ -716,7 +716,7 @@ def test_mpv_takes_a_song_with_its_cover_for_no_still():
 def test_a_picture_on_a_list_is_its_own_thumbnail(tmp_path):
     from PyQt6.QtCore import QSize
 
-    from gridplayer.utils.thumbnails import ThumbnailLoader, local_thumbnail
+    from gridplayer.utils.video.thumbnails import ThumbnailLoader, local_thumbnail
 
     path = Path(_picture(tmp_path / "a.jpg", 1600, 900))
     url = local_thumbnail(path)
@@ -795,7 +795,7 @@ def _gif(path: Path, count=20, delay_cs=10, size=(320, 180)) -> Path:
 
 
 def test_an_animation_is_read_frame_by_frame(tmp_path):
-    from gridplayer.utils.pictures import ReadAnimation
+    from gridplayer.utils.video.pictures import ReadAnimation
 
     read = read_picture(str(_gif(tmp_path / "a.gif")), fit=(160, 90), is_animated=True)
 
@@ -813,7 +813,7 @@ def test_an_animation_read_as_a_picture_is_its_first_frame(tmp_path):
 
 
 def test_a_long_animation_is_read_smaller():
-    from gridplayer.utils.pictures import animation_size
+    from gridplayer.utils.video.pictures import animation_size
 
     # 1000 frames of 640x360 would be 880 MB
     assert animation_size((1280, 720), (640, 360), 1000, budget=64 * 2**20) == (

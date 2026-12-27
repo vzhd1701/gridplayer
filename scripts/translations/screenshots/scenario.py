@@ -2119,7 +2119,7 @@ def _error_details(cell, failure, window):
     tried a few times; and as the player said more of it, MPV's and VLC's
     words."""
     from gridplayer.utils.media_libs import MediaLib
-    from gridplayer.utils.video_errors import player_error
+    from gridplayer.utils.video.video_errors import player_error
     from gridplayer.widgets.video_status import LoadStage
 
     status = cell.status
@@ -2184,7 +2184,7 @@ def _status_states(block) -> list:
     from gridplayer.utils.media_lists.list_errors import ReadError, ReadErrorKind
     from gridplayer.utils.media_lists.list_progress import reading_txt
     from gridplayer.utils.media_lists.strm import NoLinkError, UnplayableLinkError
-    from gridplayer.utils.video_errors import (
+    from gridplayer.utils.video.video_errors import (
         empty_link_list_error,
         shown_read_error,
         stream_offline_error,

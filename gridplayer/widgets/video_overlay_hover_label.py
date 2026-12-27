@@ -17,9 +17,9 @@ from PyQt6.QtGui import (
 )
 
 from gridplayer.models.seek_mark import SeekMark, chapter_at, segments_at
-from gridplayer.utils.bookmarks import bookmark_on
 from gridplayer.utils.qt import parent_of, translate
 from gridplayer.utils.time_txt import ms_time_txt
+from gridplayer.utils.video.bookmarks import bookmark_on
 from gridplayer.widgets.bookmark_markers import (
     BOOKMARK_MARKER,
     BOOKMARK_STRIP_HEIGHT,

@@ -51,7 +51,15 @@ from gridplayer.params.static import (
     ViewParams,
 )
 from gridplayer.settings import Settings
-from gridplayer.utils.aspect_calc import (
+from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.qt import MILLISECONDS, QABC, qt_connect
+from gridplayer.utils.system.win32_vlc_vout import (
+    VlcPicture,
+    fit_vlc_vout_windows,
+    vlc_picture,
+)
+from gridplayer.utils.there import there
+from gridplayer.utils.video.aspect_calc import (
     Rect,
     SharedView,
     ViewPlacement,
@@ -71,15 +79,7 @@ from gridplayer.utils.aspect_calc import (
     calc_whole_placement,
     calc_zoomed_shift,
 )
-from gridplayer.utils.media_libs import MediaLib
-from gridplayer.utils.qt import MILLISECONDS, QABC, qt_connect
-from gridplayer.utils.screenshots import ScreenshotView
-from gridplayer.utils.system.win32_vlc_vout import (
-    VlcPicture,
-    fit_vlc_vout_windows,
-    vlc_picture,
-)
-from gridplayer.utils.there import there
+from gridplayer.utils.video.screenshots import ScreenshotView
 from gridplayer.vlc_player.static import VLC_OUTPUT_DROPS_DEVICES
 from gridplayer.widgets.video_status import VideoStatus
 
@@ -512,7 +512,7 @@ class PauseSnapshot(QWidget):
 
 
 class VideoFrameBase(QWidget, metaclass=QABC):
-    # some audio files play badly beside a video, see utils/external_audio.py
+    # some audio files play badly beside a video, see utils/video/external_audio.py
     is_picky_about_audio_files = True
 
     # It can't be moved to no device in particular, with no name to ask for the

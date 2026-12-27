@@ -46,7 +46,9 @@ from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind, chapter_at
 from gridplayer.params.static import VideoEndAction
 from gridplayer.params.theme import set_secondary
-from gridplayer.utils.bookmarks import (
+from gridplayer.utils.qt import detach_modal_dialog, translate
+from gridplayer.utils.time_txt import get_time_txt, ms_time_txt, parse_time_txt
+from gridplayer.utils.video.bookmarks import (
     bookmark_on,
     bookmarks_txt,
     held_end_action_txt,
@@ -55,8 +57,6 @@ from gridplayer.utils.bookmarks import (
     parse_bookmarks_txt,
     with_bookmark,
 )
-from gridplayer.utils.qt import detach_modal_dialog, translate
-from gridplayer.utils.time_txt import get_time_txt, ms_time_txt, parse_time_txt
 from gridplayer.widgets.bookmark_colors import (
     bookmark_color_menu,
     color_picked_by_hand,

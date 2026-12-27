@@ -29,7 +29,7 @@ from gridplayer.models.stream import (
     short_quality_name,
 )
 from gridplayer.utils.qt import translate
-from gridplayer.utils.video_errors import ProxyFailure
+from gridplayer.utils.video.video_errors import ProxyFailure
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,

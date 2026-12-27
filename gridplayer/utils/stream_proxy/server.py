@@ -28,7 +28,7 @@ from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.stream_proxy.fragments import fragment_stream
 from gridplayer.utils.stream_proxy.session import StreamSession
 from gridplayer.utils.stream_proxy.wrappers import ServedStream, StreamReader
-from gridplayer.utils.video_errors import ProxyFailure, chain_txt
+from gridplayer.utils.video.video_errors import ProxyFailure, chain_txt
 
 if TYPE_CHECKING:
     from gridplayer.utils.url_resolve.static import ResolvedVideo

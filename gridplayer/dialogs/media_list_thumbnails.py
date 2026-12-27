@@ -8,7 +8,7 @@ from PyQt6.QtCore import QObject, QTimer
 from gridplayer.dialogs.media_list_model import THUMBNAIL_ROLE, Column, ListItemsModel
 from gridplayer.dialogs.media_list_rows import THUMBNAIL_SIZE
 from gridplayer.dialogs.media_list_table import ItemList
-from gridplayer.utils.thumbnails import ThumbnailLoader
+from gridplayer.utils.video.thumbnails import ThumbnailLoader
 
 # A row's picture is fetched once the row has been near this long: in sight,
 # or this many views of rows above or below them, to be there by the time

@@ -8,7 +8,7 @@ import pytest
 
 from gridplayer.mpv_player.player import WindowPicture, _placing_options
 from gridplayer.params import env
-from gridplayer.utils.aspect_calc import ViewPlacement
+from gridplayer.utils.video.aspect_calc import ViewPlacement
 from gridplayer.widgets.video_frame_base import native_px
 from gridplayer.widgets.video_frame_mpv_window import (
     _covering,

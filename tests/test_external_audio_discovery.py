@@ -1,6 +1,6 @@
 """Finding the audio files someone left beside a video."""
 
-from gridplayer.utils.external_audio import (
+from gridplayer.utils.video.external_audio import (
     MAX_DISCOVERED,
     discover_audio_files,
     silenced_by_seeking,

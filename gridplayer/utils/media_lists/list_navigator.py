@@ -14,13 +14,13 @@ from gridplayer.models.media_list import ListItem, MediaList
 from gridplayer.models.video import Video
 from gridplayer.params.static import ListEndAction
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.utils.bookmarks import file_key
 from gridplayer.utils.media_lists.folder_navigator import FolderStep
 from gridplayer.utils.media_lists.next_file import (
     MAX_MISSING_FILES,
     ShuffleBag,
     neighbour_place,
 )
+from gridplayer.utils.video.bookmarks import file_key
 
 
 class ListPlace(NamedTuple):

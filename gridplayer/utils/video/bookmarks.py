@@ -14,9 +14,9 @@ from typing import Protocol
 
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.params.static import VideoEndAction
-from gridplayer.utils.chapters import CHAPTER_TOLERANCE_MS
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import parse_time_txt, timestamp_txt
+from gridplayer.utils.video.chapters import CHAPTER_TOLERANCE_MS
 
 # Two bookmarks this close are the same place, so a second press of the key
 # a moment after the first marks nothing new.

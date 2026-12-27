@@ -45,9 +45,9 @@ from gridplayer.dialogs.list_common import (
     paint_empty_txt,
 )
 from gridplayer.models.bookmark import Bookmark
-from gridplayer.utils.bookmarks import default_bookmark_name
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import ms_time_txt
+from gridplayer.utils.video.bookmarks import default_bookmark_name
 from gridplayer.widgets.bookmark_colors import LIST_ICON_SHARE, bookmark_icon
 from gridplayer.widgets.video_overlay_base import mixed_color
 

@@ -148,7 +148,7 @@ _default_settings: dict[str, Any] = {
     # empty means the screenshots folder in the app data folder, worked out
     # when a screenshot is taken so it follows a portable or moved data dir
     "screenshots/dir": "",
-    # in the style of mpv screenshot-template, see gridplayer.utils.screenshots
+    # in the style of mpv screenshot-template, see gridplayer.utils.video.screenshots
     "screenshots/filename_template": "%F_%P",
     "screenshots/format": ScreenshotFormat.PNG,
     "screenshots/jpg_quality": 90,

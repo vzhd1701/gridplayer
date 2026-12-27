@@ -42,7 +42,7 @@ from gridplayer.params.static import (
     VideoTransform,
     ViewParams,
 )
-from gridplayer.utils.aspect_calc import (
+from gridplayer.utils.video.aspect_calc import (
     calc_crop_region,
     calc_full_pixel_shape,
     calc_view_borders,

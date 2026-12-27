@@ -19,11 +19,11 @@ from gridplayer.params import env
 from gridplayer.params.static import DeleteMode
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
-from gridplayer.utils.bookmarks import file_key
 from gridplayer.utils.media_lists.list_files import is_list_path
 from gridplayer.utils.media_lists.list_refresh import with_removed
 from gridplayer.utils.qt import translate
 from gridplayer.utils.system.trash import move_to_trash
+from gridplayer.utils.video.bookmarks import file_key
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
 

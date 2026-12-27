@@ -137,7 +137,7 @@ SUPPORTED_VIDEO_EXT = frozenset(
 SUPPORTED_MEDIA_EXT = frozenset(SUPPORTED_AUDIO_EXT | SUPPORTED_VIDEO_EXT)
 
 # Pictures, shown by Qt where it reads them and by the player where it
-# doesn't (see utils/pictures.py): every kind any package opens, the usual
+# doesn't (see utils/video/pictures.py): every kind any package opens, the usual
 # error where neither does. Not in SUPPORTED_MEDIA_EXT: a folder of videos
 # isn't stepped into its pictures.
 SUPPORTED_IMAGE_EXT = frozenset(

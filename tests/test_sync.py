@@ -38,7 +38,7 @@ from gridplayer.player.managers.snapshots import SnapshotsManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, _default_settings
-from gridplayer.utils.aspect_calc import SyncedView, calc_shared_view
+from gridplayer.utils.video.aspect_calc import SyncedView, calc_shared_view
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_view import ViewControl

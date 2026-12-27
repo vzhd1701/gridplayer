@@ -30,7 +30,7 @@ from gridplayer.utils.url_resolve.static import (
     ResolverFailed,
     StreamOfflineError,
 )
-from gridplayer.utils.video_errors import (
+from gridplayer.utils.video.video_errors import (
     ShownError,
     empty_link_list_error,
     resolve_error,

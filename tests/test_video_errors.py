@@ -52,7 +52,7 @@ from gridplayer.utils.url_resolve.url_resolve import (
     VideoURLResolver,
     VideoURLResolverWorker,
 )
-from gridplayer.utils.video_errors import (
+from gridplayer.utils.video.video_errors import (
     ProxyFailure,
     ShownError,
     file_error,

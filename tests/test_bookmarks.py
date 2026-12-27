@@ -12,7 +12,7 @@ from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.models.grid_state import GridState
 from gridplayer.models.playlist import Playlist, Snapshot
 from gridplayer.models.video import Video
-from gridplayer.utils.bookmarks import (
+from gridplayer.utils.video.bookmarks import (
     BOOKMARK_AT_MS,
     BOOKMARK_BACK_MS,
     BOOKMARK_SAME_MS,

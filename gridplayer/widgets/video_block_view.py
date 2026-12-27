@@ -20,12 +20,12 @@ from gridplayer.params.static import (
     is_crop_unpicked,
 )
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.utils.aspect_calc import (
+from gridplayer.utils.video.aspect_calc import (
     SyncedView,
     calc_frame_pixel_shape,
     calc_shown_pixel_aspect,
 )
-from gridplayer.utils.step_sizes import zoom_stepped
+from gridplayer.utils.video.step_sizes import zoom_stepped
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,

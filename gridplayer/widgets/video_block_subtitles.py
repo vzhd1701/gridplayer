@@ -7,7 +7,7 @@ subtitle track after whatever brought it and none of them ever has to be
 told apart by counting.
 
 A video off a site can have the site's subtitles too. They are fetched into
-files once picked (utils/site_subtitles.py) and handed over like any other
+files once picked (utils/video/site_subtitles.py) and handed over like any other
 file, though not kept among the viewer's: they last a run.
 """
 
@@ -50,14 +50,14 @@ from gridplayer.params.static import (
     SUBTITLE_DELAY_STEP_MS,
 )
 from gridplayer.settings import Settings
-from gridplayer.utils.external_subtitles import (
+from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.qt import translate
+from gridplayer.utils.time_txt import subtitle_delay_txt
+from gridplayer.utils.video.external_subtitles import (
     discover_subtitle_files,
     subtitle_file_label,
 )
-from gridplayer.utils.media_libs import MediaLib
-from gridplayer.utils.qt import translate
-from gridplayer.utils.site_subtitles import SubtitleRequest, site_subtitle_fetcher
-from gridplayer.utils.time_txt import subtitle_delay_txt
+from gridplayer.utils.video.site_subtitles import SubtitleRequest, site_subtitle_fetcher
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,

@@ -57,7 +57,7 @@ from gridplayer.utils.network_errors import failure_txt
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import translate
 from gridplayer.utils.there import there
-from gridplayer.utils.thumbnails import fetch_thumbnail
+from gridplayer.utils.video.thumbnails import fetch_thumbnail
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
 

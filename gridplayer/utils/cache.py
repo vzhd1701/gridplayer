@@ -32,7 +32,7 @@ MAX_MEMORY_BYTES = 32 * MB
 
 # A folder under the cache that holds files of the run, the players reading
 # them: neither counted, nor cut, nor cleared with the cache. See
-# utils/site_subtitles.py
+# utils/video/site_subtitles.py
 SITE_SUBTITLES_DIR = "site-subtitles"
 
 # grown past its size, the cache is cut to this much of it, so that it is

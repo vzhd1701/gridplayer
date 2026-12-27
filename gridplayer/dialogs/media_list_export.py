@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import QFileDialog, QWidget
 from gridplayer.models.media_list import MediaList
 from gridplayer.utils.media_lists.list_files import m3u_text
 from gridplayer.utils.qt import translate
-from gridplayer.utils.screenshots import sanitize_filename
+from gridplayer.utils.video.screenshots import sanitize_filename
 
 
 def export_m3u(

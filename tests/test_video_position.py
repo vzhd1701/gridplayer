@@ -41,7 +41,7 @@ from gridplayer.player.managers.menu import MenuManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings, overrides_from_playlist
 from gridplayer.settings import Settings
-from gridplayer.utils.aspect_calc import calc_view_geometry, calc_vlc_picture
+from gridplayer.utils.video.aspect_calc import calc_view_geometry, calc_vlc_picture
 from gridplayer.widgets import video_block_view as video_block_view_module
 from gridplayer.widgets import video_frame_base as vlc_base
 from gridplayer.widgets.video_block import VideoBlock

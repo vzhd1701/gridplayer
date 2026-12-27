@@ -17,7 +17,7 @@ from gridplayer.utils.gl_window_size import repaint_now
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.media_lists.list_errors import ReadErrorKind
 from gridplayer.utils.qt import translate
-from gridplayer.utils.video_errors import (
+from gridplayer.utils.video.video_errors import (
     DetailRows,
     ShownError,
     code_rows,

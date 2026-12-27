@@ -72,14 +72,14 @@ from gridplayer.params.theme import (
     set_html_with_links,
     set_secondary,
 )
-from gridplayer.utils.bookmarks import (
+from gridplayer.utils.media_lists.file_checks import FileChecks
+from gridplayer.utils.qt import translate
+from gridplayer.utils.time_txt import ms_time_txt
+from gridplayer.utils.video.bookmarks import (
     bookmarks_txt,
     default_bookmark_name,
     file_key,
 )
-from gridplayer.utils.media_lists.file_checks import FileChecks
-from gridplayer.utils.qt import translate
-from gridplayer.utils.time_txt import ms_time_txt
 from gridplayer.widgets.bookmark_colors import LIST_ICON_SHARE, bookmark_icon
 from gridplayer.widgets.custom_menu import CustomMenu
 from gridplayer.widgets.settings_controls import (

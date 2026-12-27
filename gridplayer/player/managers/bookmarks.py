@@ -21,8 +21,8 @@ from gridplayer.models.video import Video
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.bookmarks import file_key, merged
 from gridplayer.utils.qt import translate
+from gridplayer.utils.video.bookmarks import file_key, merged
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
 

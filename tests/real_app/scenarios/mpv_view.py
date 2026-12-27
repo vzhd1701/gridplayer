@@ -10,7 +10,7 @@ from PyQt6.QtCore import QPoint, QRect
 from PyQt6.QtGui import QColor, QImage
 
 from gridplayer.params.static import VideoAnchor, VideoCellViewMode, VideoTransform
-from gridplayer.utils.screenshots import transformed_image
+from gridplayer.utils.video.screenshots import transformed_image
 from tests.real_app.composed import is_direct
 from tests.real_app.scenarios.pixel_shape import _grab
 

@@ -25,8 +25,8 @@ from gridplayer.plugins.sponsorblock.lookup import (
     sponsorblock_fetcher,
 )
 from gridplayer.plugins.sponsorblock.segment import SponsorSegment
-from gridplayer.utils.chapters import is_site_length_playing
 from gridplayer.utils.qt import translate
+from gridplayer.utils.video.chapters import is_site_length_playing
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 
 if TYPE_CHECKING:

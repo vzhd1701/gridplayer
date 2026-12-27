@@ -13,10 +13,10 @@ from gridplayer.models.video import is_http_url
 from gridplayer.utils.gl_window_size import repaint_now
 from gridplayer.utils.libvlc_options_parser import get_vlc_options
 from gridplayer.utils.media_lists.strm import is_strm_file
-from gridplayer.utils.pictures import is_qt_picture
 from gridplayer.utils.qt import qt_connect
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
+from gridplayer.utils.video.pictures import is_qt_picture
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_block_load import VideoLoad
 from gridplayer.widgets.video_frame_base import VideoFrameBase
@@ -322,7 +322,7 @@ class OpeningControl(VideoBlockPart):
 
     def _is_picture_wanted(self) -> bool:
         """Whether what is to be opened is shown by Qt, not by the player: a
-        picture of a kind Qt reads (see utils/pictures.py)."""
+        picture of a kind Qt reads (see utils/video/pictures.py)."""
 
         return self._block.has_video and is_qt_picture(self._block.video_params.uri)
 

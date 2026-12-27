@@ -16,8 +16,8 @@ from gridplayer.params.settings_fields.kinds import (
 )
 from gridplayer.params.static import CacheMode, ScreenshotFormat
 from gridplayer.utils.qt import translate
-from gridplayer.utils.screenshots import default_screenshots_dir, screenshots_dir
 from gridplayer.utils.system.taskbar import TaskbarHidingBlocker, taskbar_hiding_blocker
+from gridplayer.utils.video.screenshots import default_screenshots_dir, screenshots_dir
 
 _WITH_TRAY = When("player/tray_icon")
 

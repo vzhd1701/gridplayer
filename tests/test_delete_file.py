@@ -26,7 +26,7 @@ from gridplayer.player.managers.delete_file import DeleteFileManager
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.bookmarks import file_key
+from gridplayer.utils.video.bookmarks import file_key
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from tests.conftest import app_of

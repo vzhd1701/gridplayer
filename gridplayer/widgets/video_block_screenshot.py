@@ -9,7 +9,7 @@ from PyQt6.QtGui import QImage
 
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import qt_connect, translate
-from gridplayer.utils.screenshots import (
+from gridplayer.utils.video.screenshots import (
     ScreenshotJob,
     ScreenshotName,
     ScreenshotView,

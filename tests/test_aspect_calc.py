@@ -13,7 +13,7 @@ from gridplayer.params.static import (
     VideoTransform,
     ViewParams,
 )
-from gridplayer.utils.aspect_calc import (
+from gridplayer.utils.video.aspect_calc import (
     calc_crop_region,
     calc_dragged_shift,
     calc_followed_view,

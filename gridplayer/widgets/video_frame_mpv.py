@@ -51,14 +51,14 @@ from gridplayer.params.static import (
     VideoTransform,
 )
 from gridplayer.settings import Settings
-from gridplayer.utils.aspect_calc import (
+from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
+from gridplayer.utils.video.aspect_calc import (
     ViewPlacement,
     calc_full_size,
     calc_render_size,
 )
-from gridplayer.utils.media_libs import MediaLib
-from gridplayer.utils.qt import translate
-from gridplayer.utils.there import there
 from gridplayer.widgets.video_frame_base import VideoFrameBase, native_px
 from gridplayer.widgets.video_surface_gl import GLVideoSurface
 from gridplayer.widgets.video_surface_sw import (

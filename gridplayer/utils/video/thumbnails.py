@@ -3,7 +3,7 @@ shows them: fetched as they come to be shown, the way the rest of the app
 reaches out, and kept in the cache for the next time.
 
 A picture file on a list is its own thumbnail, read from the file, made
-small as it is read (see utils/pictures.py), and not kept.
+small as it is read (see utils/video/pictures.py), and not kept.
 """
 
 import contextlib
@@ -27,7 +27,7 @@ from PyQt6.QtGui import QImage, QImageReader
 from gridplayer.params.extensions import is_picture_name
 from gridplayer.utils import cache
 from gridplayer.utils.network_errors import failure_txt
-from gridplayer.utils.pictures import read_picture
+from gridplayer.utils.video.pictures import read_picture
 
 _log = logging.getLogger(__name__)
 

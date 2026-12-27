@@ -21,7 +21,7 @@ from gridplayer.params.static import MAX_SCALE, MIN_SCALE, SeekAim
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings, overrides_from_playlist
 from gridplayer.settings import Settings, _default_settings
-from gridplayer.utils.step_sizes import (
+from gridplayer.utils.video.step_sizes import (
     seek_step_label,
     seek_step_ms,
     seek_step_txt,

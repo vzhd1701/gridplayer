@@ -67,8 +67,8 @@ from gridplayer.params.static import (
 )
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import translate
-from gridplayer.utils.step_sizes import zoom_stepped
 from gridplayer.utils.there import there
+from gridplayer.utils.video.step_sizes import zoom_stepped
 from gridplayer.widgets.layout_editor import SIZE_CURSORS
 from gridplayer.widgets.settings_controls import SegmentedChoice
 
@@ -123,7 +123,7 @@ FLIP_ACROSS = "across"
 FLIP_UP_DOWN = "up_down"
 
 # each transform as a turn, then a flip of the picture so turned, as the
-# drivers make them (see utils/screenshots.py)
+# drivers make them (see utils/video/screenshots.py)
 TRANSFORM_PARTS: dict[VideoTransform, tuple[int, str | None]] = {
     VideoTransform.NONE: (0, None),
     VideoTransform.ROTATE_90: (90, None),
