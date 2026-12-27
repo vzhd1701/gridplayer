@@ -6,7 +6,7 @@ from PyQt6.QtCore import QChildEvent, QEvent, QObject, Qt, QTimer
 from PyQt6.QtGui import QColor, QGuiApplication, QPainter, QPaintEvent, QWindow
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from gridplayer.utils.theme_colors import current_colors
+from gridplayer.utils.theme.theme_colors import current_colors
 
 _GNOME_INTERFACE = "org.gnome.desktop.interface"
 
@@ -28,7 +28,7 @@ def follow_desktop_cursor() -> None:
     if QGuiApplication.platformName() != "wayland":
         return
 
-    from gridplayer.utils.system.darkmode_linux import portal_read
+    from gridplayer.utils.theme.darkmode_linux import portal_read
 
     if not os.environ.get("XCURSOR_THEME"):
         theme = portal_read(_GNOME_INTERFACE, "cursor-theme")

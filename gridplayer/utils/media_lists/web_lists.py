@@ -17,7 +17,12 @@ from collections.abc import Callable, Generator, Iterator, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from gridplayer.models.media_list import ItemDetails, ListItem, ListSource
+from gridplayer.models.media_list import (
+    YOUTUBE_HOSTS,
+    ItemDetails,
+    ListItem,
+    ListSource,
+)
 from gridplayer.params.static import ListSourceKind
 from gridplayer.utils.media_lists.list_progress import ReadingEnough
 from gridplayer.utils.misc import is_url
@@ -62,16 +67,6 @@ _UNPLAYABLE_LIVE_STATUS = frozenset(("is_upcoming",))
 class EmptyListError(ValueError):
     """A list read whole, with nothing on it that can be played."""
 
-
-YOUTUBE_HOSTS = frozenset(
-    (
-        "youtube.com",
-        "www.youtube.com",
-        "m.youtube.com",
-        "music.youtube.com",
-        "youtu.be",
-    )
-)
 
 # the pages of a YouTube channel, and of a playlist
 _YOUTUBE_LIST_PATHS = ("/playlist", "/@", "/c/", "/channel/", "/user/")
@@ -205,10 +200,10 @@ def ytdl(log: logging.Logger, opts: dict) -> "Generator[YoutubeDL]":
 
     from gridplayer.utils.net.cookies import ytdl_cookies
     from gridplayer.utils.net.network import ytdl_network_opts, ytdl_temp_opts
-    from gridplayer.utils.net.percent_re import untangle_percent_re
+    from gridplayer.utils.percent_re import untangle_percent_re
     from gridplayer.utils.ytdlp.js_runtime import ytdl_js_runtimes
 
-    # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
+    # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
     untangle_percent_re()
 
     with (

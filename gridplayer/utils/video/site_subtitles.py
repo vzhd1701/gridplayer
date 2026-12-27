@@ -31,9 +31,9 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.utils import cache
+from gridplayer.utils.errors.network_errors import failure_txt
 from gridplayer.utils.held_file import HeldFile
 from gridplayer.utils.net.network import HTTPStatusError
-from gridplayer.utils.net.network_errors import failure_txt
 from gridplayer.utils.time_txt import parse_time_txt
 
 _log = logging.getLogger(__name__)

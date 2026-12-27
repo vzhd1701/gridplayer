@@ -23,13 +23,13 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.params import env
 from gridplayer.params.static import ColorScheme
-from gridplayer.utils.canvas import repaint_canvas
-from gridplayer.utils.system.darkmode import (
+from gridplayer.utils.theme.canvas import repaint_canvas
+from gridplayer.utils.theme.darkmode import (
     app_color_scheme,
     is_dark_mode,
     is_system_dark_mode,
 )
-from gridplayer.utils.theme_colors import current_colors
+from gridplayer.utils.theme.theme_colors import current_colors
 
 _applying_theme = False
 
@@ -467,14 +467,14 @@ def _install_dialog_button_style(app: QApplication) -> None:
 
 def _apply_native_window_chrome(app: QApplication) -> None:
     if env.IS_LINUX:
-        from gridplayer.utils.system.wayland import refresh_window_frames
+        from gridplayer.utils.theme.wayland import refresh_window_frames
 
         refresh_window_frames()
         return
 
     if not env.IS_WINDOWS:
         return
-    from gridplayer.utils.system.win32_window import apply_native_background
+    from gridplayer.utils.theme.win32_window import apply_native_background
 
     for widget in app.topLevelWidgets():
         apply_native_background(widget, create=False)

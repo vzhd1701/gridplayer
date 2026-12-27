@@ -27,6 +27,7 @@ from gridplayer.models.stream import (
 )
 from gridplayer.models.track_language import language_name
 from gridplayer.settings import Settings
+from gridplayer.utils.errors.network_errors import failure_txt, log_failure
 from gridplayer.utils.media_lists.web_lists import (
     LINK_RESULT_TYPES,
     LIST_RESULT_TYPES,
@@ -40,8 +41,7 @@ from gridplayer.utils.net.network import (
     ytdl_network_opts,
     ytdl_temp_opts,
 )
-from gridplayer.utils.net.network_errors import failure_txt, log_failure
-from gridplayer.utils.net.percent_re import untangle_percent_re
+from gridplayer.utils.percent_re import untangle_percent_re
 from gridplayer.utils.url_resolve.resolver_base import ResolverBase
 from gridplayer.utils.url_resolve.static import (
     BadURLException,
@@ -57,8 +57,9 @@ from gridplayer.utils.url_resolve.stream_detect import (
     is_http_live_stream,
 )
 from gridplayer.utils.ytdlp.js_runtime import ytdl_js_runtimes
+from gridplayer.utils.ytdlp.youtube_clients import ytdl_client_opts
 
-# yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
+# yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
 untangle_percent_re()
 
 # VLC can only pair separate audio & video through HLS, so a stream that
@@ -76,13 +77,6 @@ PLAYLIST_PROTOCOLS = MappingProxyType(
 # a stream whose URL is a manifest that decides for itself what plays,
 # whether VLC opens it or the proxy hands it over rewritten
 MANIFEST_PROTOCOLS = frozenset({"direct", "dash_proxy"})
-
-# Signed in, yt-dlp asks YouTube as its embedded player first, and that one's links
-# to a format win over the TV app's. They now stop a minute in, refused past it, with
-# no PO token for the video along, which yt-dlp 2026.10.26 has no way to make: VLC
-# froze there and MPV, asking for the whole file, was refused at once. The TV app's
-# play through. Asked first, its links win; the rest are asked as yt-dlp would.
-YOUTUBE_CLIENTS_SIGNED_IN = ("tv_samsung", "default")
 
 # what the one rung is called when a whole ladder turns out to be the same
 # manifest; naming it after any one representation would promise a size
@@ -209,7 +203,7 @@ class YoutubeDLResolver(ResolverBase):
 
         from yt_dlp.extractor import youtube as yt_extractor
 
-        # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
+        # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
         untangle_percent_re()
 
         yt_extractors = (
@@ -540,20 +534,6 @@ class YoutubeDLResolver(ResolverBase):
         self._log.debug(f"yt-dlp - source is fragmented: {is_source_fragmented}")
 
         return is_source_fragmented
-
-
-def ytdl_client_opts(has_cookies: bool) -> dict:
-    """Which of YouTube's players a YoutubeDL is to ask as: see
-    YOUTUBE_CLIENTS_SIGNED_IN. With no cookies, yt-dlp's own choice."""
-
-    if not has_cookies:
-        return {}
-
-    return {
-        "extractor_args": {
-            "youtube": {"player_client": list(YOUTUBE_CLIENTS_SIGNED_IN)}
-        }
-    }
 
 
 def _count_list_entries(ydl: YoutubeDL, progress: Callable[..., None]) -> None:

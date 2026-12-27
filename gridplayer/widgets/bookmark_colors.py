@@ -41,7 +41,7 @@ from PyQt6.QtGui import (
 from PyQt6.QtWidgets import QColorDialog, QHBoxLayout, QWidget
 
 from gridplayer.utils.qt import translate
-from gridplayer.utils.theme_colors import current_colors
+from gridplayer.utils.theme.theme_colors import current_colors
 from gridplayer.widgets.bookmark_markers import (
     BOOKMARK_COLOR,
     BOOKMARK_MARKER,

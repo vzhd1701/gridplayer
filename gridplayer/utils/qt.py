@@ -29,7 +29,7 @@ XCB_WM_WINDOW_TYPE = "_q_xcb_wm_window_type"
 XCB_WM_WINDOW_TYPE_NORMAL = 0x000001
 
 # a window's property: its title bar on Windows 11 the colour of its
-# background, as the player's is (utils/system/win32_window.py)
+# background, as the player's is (utils/theme/win32_window.py)
 CAPTION_AS_BACKGROUND = "caption_as_background"
 
 

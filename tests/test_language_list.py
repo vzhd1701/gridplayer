@@ -63,7 +63,7 @@ def _short_authors() -> list[LanguageAuthor]:
 
 
 def test_selection_tint_matches_theme_highlight():
-    from gridplayer.utils.theme_colors import current_colors
+    from gridplayer.utils.theme.theme_colors import current_colors
 
     assert _selection_tint().name() == current_colors()["highlight"]
 

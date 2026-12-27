@@ -297,9 +297,9 @@ def read_cookies(browser: str, path: Path) -> CookieJar:
     from yt_dlp.cookies import extract_cookies_from_browser
     from yt_dlp.utils import DownloadError
 
-    from gridplayer.utils.net.percent_re import untangle_percent_re
+    from gridplayer.utils.percent_re import untangle_percent_re
 
-    # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
+    # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
     untangle_percent_re()
 
     _ask_keyrings_our_way()

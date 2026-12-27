@@ -27,8 +27,8 @@ from gridplayer.params.static import (
     MAX_PICTURE_TIME_SEC,
     MAX_RELOAD_MIN,
 )
+from gridplayer.utils.errors.video_errors import DetailRows, ShownError
 from gridplayer.utils.qt import translate
-from gridplayer.utils.video.video_errors import DetailRows, ShownError
 from gridplayer.widgets.messagebox import QCustomMessageBox
 
 if TYPE_CHECKING:

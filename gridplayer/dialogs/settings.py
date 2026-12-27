@@ -38,6 +38,7 @@ from gridplayer.params.theme import set_secondary
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, default_value
 from gridplayer.utils import cache
+from gridplayer.utils.errors.network_errors import failure_txt
 from gridplayer.utils.net.cookies import (
     cookie_store,
     of_sites,
@@ -45,7 +46,6 @@ from gridplayer.utils.net.cookies import (
     same_cookies,
 )
 from gridplayer.utils.net.network import opts_for
-from gridplayer.utils.net.network_errors import failure_txt
 from gridplayer.utils.net.update_check import newer_release
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.players.media_libs import MediaLib, lib_of_driver

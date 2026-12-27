@@ -22,6 +22,7 @@ from uuid import UUID
 from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
 
 from gridplayer.models.media_list import ListItem, merged_details
+from gridplayer.utils.errors.network_errors import failure_txt
 from gridplayer.utils.media_lists.item_info import (
     YOUTUBE_LIST_MAX,
     Found,
@@ -35,7 +36,6 @@ from gridplayer.utils.media_lists.item_info import look_up_link as site_look_up_
 from gridplayer.utils.media_lists.item_info import (
     look_up_youtube as site_look_up_youtube,
 )
-from gridplayer.utils.net.network_errors import failure_txt
 from gridplayer.video_libs.file_lengths import FileLengths
 
 if TYPE_CHECKING:

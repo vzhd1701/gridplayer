@@ -48,6 +48,7 @@ from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.drop_zone import DropZone, adds_to_list
+from gridplayer.utils.errors.network_errors import log_failure
 from gridplayer.utils.media_lists import list_formats
 from gridplayer.utils.media_lists.files import extract_mime_uris
 from gridplayer.utils.media_lists.folder_navigator import scan_rules
@@ -85,7 +86,6 @@ from gridplayer.utils.media_lists.web_lists import (
     without_list,
 )
 from gridplayer.utils.misc import is_url
-from gridplayer.utils.net.network_errors import log_failure
 from gridplayer.utils.off_thread import OffThread, interface_first
 from gridplayer.utils.qt import count_txt, translate
 from gridplayer.utils.there import there

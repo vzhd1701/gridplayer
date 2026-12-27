@@ -22,6 +22,7 @@ from gridplayer.params.static import (
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.settings import Settings
+from gridplayer.utils.errors.video_errors import unshown_picture_error
 from gridplayer.utils.media_lists.files import _filter_uris
 from gridplayer.utils.time_txt import is_short_video, tenths_time_txt
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
@@ -33,7 +34,6 @@ from gridplayer.utils.video.pictures import (
     read_picture,
     read_size,
 )
-from gridplayer.utils.video.video_errors import unshown_picture_error
 from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_ending import EndingControl

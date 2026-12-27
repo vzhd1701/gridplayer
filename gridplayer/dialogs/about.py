@@ -43,9 +43,9 @@ class AboutDialog(QDialog):
         from streamlink import __version__ as STREAMLINK_VERSION
         from yt_dlp.version import __version__ as YT_DLP_VERSION
 
-        from gridplayer.utils.net.percent_re import untangle_percent_re
+        from gridplayer.utils.percent_re import untangle_percent_re
 
-        # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
+        # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
         untangle_percent_re()
 
         try:

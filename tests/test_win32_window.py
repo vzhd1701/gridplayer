@@ -12,7 +12,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows' DWM")
 
 @pytest.fixture
 def win32_window(mocker):
-    from gridplayer.utils.system import win32_window
+    from gridplayer.utils.theme import win32_window
 
     mocker.patch.object(win32_window, "_is_windows_11", return_value=True)
     mocker.patch.object(win32_window, "_load_dwmapi")
@@ -147,7 +147,7 @@ def test_the_players_left_in_the_themes_colour(mocker, monkeypatch, win32_window
     """With "Keep title bar in theme color": the application's palette, not
     the colour picked for the window's background."""
 
-    from gridplayer.utils import canvas
+    from gridplayer.utils.theme import canvas
 
     monkeypatch.setattr(canvas, "_is_title_bar_themed", True)
     widget = _player_window()

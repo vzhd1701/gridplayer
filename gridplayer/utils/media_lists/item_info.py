@@ -20,20 +20,20 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from gridplayer.models.media_list import ItemDetails, ListItem
+from gridplayer.models.media_list import YOUTUBE_HOSTS, ItemDetails, ListItem
 from gridplayer.params.extensions import is_picture_name
-from gridplayer.utils.media_lists.list_errors import is_site_refusal, site_name
-from gridplayer.utils.media_lists.strm import StrmError, is_strm_file, read_strm
+from gridplayer.utils.errors.list_errors import is_site_refusal, site_name
+from gridplayer.utils.errors.network_errors import failure_txt
+from gridplayer.utils.errors.strm_errors import StrmError
+from gridplayer.utils.media_lists.strm import is_strm_file, read_strm
 from gridplayer.utils.media_lists.web_lists import (
     LINK_RESULT_TYPES,
     LIST_RESULT_TYPES,
-    YOUTUBE_HOSTS,
     duration_ms_of,
     item_details,
     read_web_list,
     ytdl,
 )
-from gridplayer.utils.net.network_errors import failure_txt
 
 _log = logging.getLogger(__name__)
 
@@ -224,9 +224,9 @@ def is_site_video_link(url: str) -> bool:
 def _has_extractor(url: str) -> bool:
     from yt_dlp.extractor import gen_extractor_classes
 
-    from gridplayer.utils.net.percent_re import untangle_percent_re
+    from gridplayer.utils.percent_re import untangle_percent_re
 
-    # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
+    # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
     untangle_percent_re()
 
     return any(

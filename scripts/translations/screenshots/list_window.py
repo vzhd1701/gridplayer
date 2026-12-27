@@ -246,7 +246,7 @@ def _site(d, window, capture, tips, menus_in, lists, media_list, now):
     from gridplayer.dialogs.unlink_list import UnlinkListDialog
     from gridplayer.dialogs.update_every import UpdateEveryDialog
     from gridplayer.params.static import ListSourceKind, ListUpdate
-    from gridplayer.utils.media_lists.list_errors import ReadError, ReadErrorKind
+    from gridplayer.utils.errors.list_errors import ReadError, ReadErrorKind
 
     def look(dialog):
         dialog.resize(dialog.width(), SITE_WINDOW_HEIGHT)
@@ -472,7 +472,7 @@ def _open_as_new_list(dialog):
 def _folder(window, capture, menus_in, lists, media_list):
     """A folder's list, with and without its subfolders: the folder gone."""
     from gridplayer.params.static import ListSourceKind
-    from gridplayer.utils.media_lists.list_errors import ReadError, ReadErrorKind
+    from gridplayer.utils.errors.list_errors import ReadError, ReadErrorKind
 
     def look(dialog):
         said = _first(capture, dialog, "list-folder")

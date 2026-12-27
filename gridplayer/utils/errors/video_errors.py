@@ -14,17 +14,7 @@ from pathlib import Path
 
 from gridplayer.models.media_list import ListSource
 from gridplayer.params.static import ListSourceKind
-from gridplayer.utils.media_lists.list_errors import (
-    ReadError,
-    ReadErrorKind,
-    error_chain,
-    host_of,
-    read_error_of,
-)
-from gridplayer.utils.media_lists.strm import NoLinkError, UnplayableLinkError
-from gridplayer.utils.players.media_libs import MediaLib
-from gridplayer.utils.qt import translate
-from gridplayer.utils.video.error_txts import (
+from gridplayer.utils.errors.error_txts import (
     error_tag,
     http_code_txt,
     http_error_txts,
@@ -34,6 +24,16 @@ from gridplayer.utils.video.error_txts import (
     where_player_txt,
     where_server_txt,
 )
+from gridplayer.utils.errors.list_errors import (
+    ReadError,
+    ReadErrorKind,
+    error_chain,
+    host_of,
+    read_error_of,
+)
+from gridplayer.utils.errors.strm_errors import NoLinkError, UnplayableLinkError
+from gridplayer.utils.players.media_libs import MediaLib
+from gridplayer.utils.qt import translate
 
 # an HTTP status in what VLC said, fetching a link itself: "HTTP 404",
 # "HTTP/1.1 403 Forbidden", "status 410"

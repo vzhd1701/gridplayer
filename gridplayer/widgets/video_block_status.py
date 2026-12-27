@@ -13,11 +13,8 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from gridplayer.params.extensions import is_picture_vlc_cant_show
-from gridplayer.utils.gl_window_size import repaint_now
-from gridplayer.utils.media_lists.list_errors import ReadErrorKind
-from gridplayer.utils.players.media_libs import MediaLib
-from gridplayer.utils.qt import translate
-from gridplayer.utils.video.video_errors import (
+from gridplayer.utils.errors.list_errors import ReadErrorKind
+from gridplayer.utils.errors.video_errors import (
     DetailRows,
     ShownError,
     code_rows,
@@ -27,6 +24,9 @@ from gridplayer.utils.video.video_errors import (
     proxy_error,
     unshown_picture_error,
 )
+from gridplayer.utils.gl_window_size import repaint_now
+from gridplayer.utils.players.media_libs import MediaLib
+from gridplayer.utils.qt import translate
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_overlay import OverlayMode
 from gridplayer.widgets.video_status import LoadStage, StepState, step_label

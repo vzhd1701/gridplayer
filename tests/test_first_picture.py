@@ -15,8 +15,8 @@ from gridplayer.params.static import (
     VideoShift,
     VideoTransform,
 )
-from gridplayer.utils.system import darkmode
 from gridplayer.utils.system.win32_vlc_vout import VlcPicture
+from gridplayer.utils.theme import darkmode
 from gridplayer.widgets.video_block_status import StatusControl
 from gridplayer.widgets.video_frame_base import (
     FIRST_PICTURE_PLACE_TIMEOUT_MS,

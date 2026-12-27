@@ -69,12 +69,18 @@ A new module of `utils/` goes into the package it belongs to, never beside them
 unless it is a helper for anything:
 
 * `system/`: what each system (Windows, Linux, macOS) does its own way.
+* `theme/`: the app's colours: light and dark, behind the videos, on title bars.
+* `errors/`: what went wrong, and how it is told.
 * `media_lists/`: what a cell plays next: lists, links to lists, folders.
 * `video/`: the one video playing: its bookmarks, subtitles, pictures, errors.
 * `net/`: the network settings, cookies, reaching out.
 * `ytdlp/`: which yt-dlp is used, its updates, what it needs.
 * `players/`: finding VLC and MPV, and what libVLC is given.
 * `url_resolve/`, `stream_proxy/`, `layout/`: links, the stream proxy, the grid.
+
+`importlinter.toml` says which of them may import which, with no circles: what
+two of them need goes in one under both. A new package, or a module beside
+them, is listed there too.
 
 `docs/wiring/MANAGERS.md` maps what the managers connect, in the order Qt calls it,
 which settings each hears of, and which filter events, in the order asked: made

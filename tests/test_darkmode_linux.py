@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from PyQt6.QtDBus import QDBusMessage, QDBusVariant
 
-from gridplayer.utils.system import darkmode_linux
+from gridplayer.utils.theme import darkmode_linux
 
 NO_REPLY = "org.freedesktop.DBus.Error.NoReply"
 SERVICE_UNKNOWN = "org.freedesktop.DBus.Error.ServiceUnknown"

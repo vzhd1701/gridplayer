@@ -2,7 +2,7 @@ from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
 from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPen
 from PyQt6.QtWidgets import QWidget
 
-from gridplayer.utils.canvas import contrast_ratio
+from gridplayer.utils.theme.canvas import contrast_ratio
 
 CHROME_ALPHA = 90
 TEXT_ALPHA = 170

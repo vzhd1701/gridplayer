@@ -17,8 +17,8 @@ from gridplayer.models.audio_selection import (
 )
 from gridplayer.models.stream import Stream, StreamOrigin, Streams
 from gridplayer.models.video import Video
+from gridplayer.utils.errors.video_errors import ProxyFailure
 from gridplayer.utils.stream_proxy.server import ProxyRequestHandler
-from gridplayer.utils.video.video_errors import ProxyFailure
 from gridplayer.widgets.video_block_load import VideoLoad
 from gridplayer.widgets.video_block_stream import HIDDEN_PANE_HEIGHT_PX, StreamControl
 from gridplayer.widgets.video_frame_base import VideoFrameBase

@@ -216,7 +216,7 @@ def read_error_of(error: BaseException, source: ListSource | None) -> ReadError:
 def site_name(host: str) -> str:
     """A host as its site is called: YouTube, or the host itself."""
 
-    from gridplayer.utils.media_lists.web_lists import YOUTUBE_HOSTS
+    from gridplayer.models.media_list import YOUTUBE_HOSTS
 
     if host in YOUTUBE_HOSTS:
         return "YouTube"

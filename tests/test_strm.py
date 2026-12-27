@@ -9,14 +9,11 @@ import pytest
 
 from gridplayer.models.media_list import ListItem
 from gridplayer.models.video import Video
+from gridplayer.utils.errors.strm_errors import NoLinkError, UnplayableLinkError
 from gridplayer.utils.media_lists.item_info import plan
 from gridplayer.utils.media_lists.media_import import expand_inputs, folder_list
 from gridplayer.utils.media_lists.next_file import ScanRules, scan_folder
-from gridplayer.utils.media_lists.strm import (
-    NoLinkError,
-    UnplayableLinkError,
-    read_strm,
-)
+from gridplayer.utils.media_lists.strm import read_strm
 from gridplayer.utils.url_resolve.url_resolve import resolve_url
 
 LINK = "https://alist.example.com/d/movies/Some.Movie.mkv"

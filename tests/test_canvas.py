@@ -6,20 +6,17 @@ from PyQt6.QtCore import QRect, Qt
 from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPalette
 from PyQt6.QtWidgets import QApplication, QWidget
 
-import gridplayer.utils.canvas as canvas
+import gridplayer.utils.theme.canvas as canvas
 from gridplayer.main.init_resources import init_resources
 from gridplayer.params.static import Background
 from gridplayer.params.theme import apply_theme
-from gridplayer.utils.canvas import (
+from gridplayer.utils.theme.canvas import (
     background_color,
     contrast_ratio,
     set_canvas_color,
     text_color_on,
 )
-from gridplayer.utils.theme_colors import (
-    THEME_DARK,
-    THEME_LIGHT,
-)
+from gridplayer.utils.theme.theme_colors import THEME_DARK, THEME_LIGHT
 from gridplayer.widgets.cell_chrome import (
     CHROME_ALPHA,
     DIM_ALPHA,
@@ -138,7 +135,7 @@ class TestPutOn:
     def test_the_title_bar_with_it_on_windows(self, monkeypatch):
         # on Windows 11 it is the player's background as well, coloured by
         # hand: as the window is shown, and now
-        from gridplayer.utils.system import win32_window
+        from gridplayer.utils.theme import win32_window
 
         colored = []
         monkeypatch.setattr(canvas.env, "IS_WINDOWS", True)
@@ -156,7 +153,7 @@ class TestPutOn:
         assert colored == [(player, "#ff0000", False)]
 
     def test_the_title_bar_kept_as_the_theme_has_it(self, monkeypatch):
-        from gridplayer.utils.system import win32_window
+        from gridplayer.utils.theme import win32_window
 
         colored = []
         monkeypatch.setattr(canvas.env, "IS_WINDOWS", True)

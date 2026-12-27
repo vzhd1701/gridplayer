@@ -37,3 +37,22 @@ layers = [
     "gridplayer.params.static : gridplayer.params.action_ids : gridplayer.params.app_dir : gridplayer.params.env : gridplayer.params.extensions : gridplayer.params.languages : gridplayer.params.languages_contrib : gridplayer.params.languages_progress : gridplayer.params.subtitle_encodings : gridplayer.params.settings_bindings : gridplayer.params.subtitle_style",
     "gridplayer.version",
 ]
+
+# The packages of utils, which has no circle of them: a new one goes in here,
+# and so does a new module beside them.
+[[tool.importlinter.contracts]]
+id = "utils"
+name = "The packages of utils, from the most particular down to helpers for anything"
+type = "layers"
+containers = ["gridplayer.utils"]
+exhaustive = true
+layers = [
+    "layout | theme | stream_proxy | video",
+    "url_resolve",
+    "media_lists",
+    "ytdlp",
+    "net | errors",
+    "players",
+    "system",
+    "cache : cell_map : checkup : command_helpers : drag_n_drop : drop_zone : gl_window_size : held_file : keymap : later : log : log_config : misc : off_thread : own_keys : percent_re : plugin_guard : qt : stale_events : text_search : there : time_txt",
+]

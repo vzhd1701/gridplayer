@@ -32,6 +32,7 @@ from yt_dlp.globals import supported_js_runtimes
 from yt_dlp.version import __version__ as YT_DLP_VERSION
 
 from gridplayer.utils.checkup import Check, CheckResult, CheckStatus, Checkup
+from gridplayer.utils.errors.network_errors import log_failure
 from gridplayer.utils.net.cookies import (
     CookieJar,
     RewindingBuffer,
@@ -45,13 +46,12 @@ from gridplayer.utils.net.network import (
     ytdl_network_opts,
     ytdl_temp_opts,
 )
-from gridplayer.utils.net.network_errors import log_failure
-from gridplayer.utils.net.percent_re import untangle_percent_re
+from gridplayer.utils.percent_re import untangle_percent_re
 from gridplayer.utils.qt import translate
-from gridplayer.utils.url_resolve.resolver_yt_dlp import ytdl_client_opts
 from gridplayer.utils.ytdlp.js_runtime import configured_dir, ytdl_js_runtimes
+from gridplayer.utils.ytdlp.youtube_clients import ytdl_client_opts
 
-# yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
+# yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
 untangle_percent_re()
 
 

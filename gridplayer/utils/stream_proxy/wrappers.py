@@ -22,8 +22,8 @@ from streamlink.stream.wrappers import StreamIOIterWrapper, StreamIOThreadWrappe
 
 from gridplayer.models.stream import Stream, StreamFragment, StreamSessionOpts
 from gridplayer.models.track_language import parse_preferences
+from gridplayer.utils.errors.network_errors import failure_txt
 from gridplayer.utils.net.http_in_playlists import allow_http_in_playlists
-from gridplayer.utils.net.network_errors import failure_txt
 from gridplayer.utils.stream_proxy.dash_live import VIDEO, LiveManifest
 from gridplayer.utils.stream_proxy.fragments import FRAGMENT_INIT, FRAGMENT_SELF
 from gridplayer.utils.stream_proxy.m3u8 import (
@@ -34,13 +34,13 @@ from gridplayer.utils.stream_proxy.m3u8 import (
     build_rendition_master_playlist,
     m3u8_to_str,
 )
-from gridplayer.utils.stream_proxy.mp4 import (
+from gridplayer.utils.stream_proxy.mpd import rewrite_manifest
+from gridplayer.utils.url_resolve.mp4 import (
     INDEX_PROBE_SIZE,
     INDEX_PROBE_SIZE_MAX,
     SegmentIndex,
     parse_segment_index,
 )
-from gridplayer.utils.stream_proxy.mpd import rewrite_manifest
 
 if TYPE_CHECKING:
     from gridplayer.utils.stream_proxy.server import StreamProxyServer

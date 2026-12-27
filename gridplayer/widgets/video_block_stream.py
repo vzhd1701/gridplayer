@@ -28,8 +28,8 @@ from gridplayer.models.stream import (
     Streams,
     short_quality_name,
 )
+from gridplayer.utils.errors.video_errors import ProxyFailure
 from gridplayer.utils.qt import translate
-from gridplayer.utils.video.video_errors import ProxyFailure
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,

@@ -52,9 +52,9 @@ from PyQt6.QtWidgets import QAbstractItemView, QApplication, QWidget
 
 from gridplayer.utils.stale_events import filter_first, own_object
 from gridplayer.utils.system.compositor_linux import is_compositor_running
-from gridplayer.utils.system.darkmode import is_dark_mode
 from gridplayer.utils.system.macos_window import without_window_animation
-from gridplayer.utils.theme_colors import current_colors
+from gridplayer.utils.theme.darkmode import is_dark_mode
+from gridplayer.utils.theme.theme_colors import current_colors
 from gridplayer.utils.there import there
 
 # how wide a tip gets before it wraps, in characters of its font

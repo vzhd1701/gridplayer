@@ -36,6 +36,7 @@ from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
+from gridplayer.utils.errors.video_errors import ShownError
 from gridplayer.utils.media_lists.files import cell_mime_data, extract_mime_list
 from gridplayer.utils.media_lists.list_refresh import refreshed
 from gridplayer.utils.url_resolve.static import (
@@ -44,7 +45,6 @@ from gridplayer.utils.url_resolve.static import (
     ResolvedVideo,
 )
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
-from gridplayer.utils.video.video_errors import ShownError
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_navigation import NOT_ON_LIST_TXT
 from gridplayer.widgets.video_block_recovery import (

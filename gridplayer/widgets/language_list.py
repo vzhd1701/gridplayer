@@ -29,7 +29,7 @@ from PyQt6.QtWidgets import (
 from gridplayer.params.languages import Language, LanguageAuthor
 from gridplayer.params.theme import selection_fill
 from gridplayer.utils.qt import translate
-from gridplayer.utils.theme_colors import current_colors
+from gridplayer.utils.theme.theme_colors import current_colors
 
 _MIN_TEXT_WIDTH = 80
 # first strong isolate ... pop directional isolate

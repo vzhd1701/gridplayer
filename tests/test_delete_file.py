@@ -11,7 +11,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from gridplayer.models.media_list import ListItem, MediaList
+from gridplayer.models.media_list import ListItem, MediaList, file_key
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
@@ -26,7 +26,6 @@ from gridplayer.player.managers.delete_file import DeleteFileManager
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.video.bookmarks import file_key
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from tests.conftest import app_of

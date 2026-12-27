@@ -24,7 +24,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from gridplayer.utils.theme_colors import current_colors
+from gridplayer.utils.theme.theme_colors import current_colors
 from gridplayer.utils.there import there
 
 ICON_SIZE = 24

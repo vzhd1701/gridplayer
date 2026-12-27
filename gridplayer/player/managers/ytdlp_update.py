@@ -22,7 +22,7 @@ from gridplayer.dialogs.update_notice import show_ytdlp_ready
 from gridplayer.params.static import YtdlpChannel
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
-from gridplayer.utils.net.network_errors import log_failure
+from gridplayer.utils.errors.network_errors import log_failure
 from gridplayer.utils.net.update_check import is_due
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import when_no_modal

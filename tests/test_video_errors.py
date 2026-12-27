@@ -35,7 +35,16 @@ from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.media_lists.list_errors import ReadErrorKind
+from gridplayer.utils.errors.list_errors import ReadErrorKind
+from gridplayer.utils.errors.video_errors import (
+    ProxyFailure,
+    ShownError,
+    file_error,
+    player_error,
+    proxy_error,
+    resolve_error,
+    stream_offline_error,
+)
 from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.stream_proxy.server import (
     ProxyRequestHandler,
@@ -51,15 +60,6 @@ from gridplayer.utils.url_resolve.static import (
 from gridplayer.utils.url_resolve.url_resolve import (
     VideoURLResolver,
     VideoURLResolverWorker,
-)
-from gridplayer.utils.video.video_errors import (
-    ProxyFailure,
-    ShownError,
-    file_error,
-    player_error,
-    proxy_error,
-    resolve_error,
-    stream_offline_error,
 )
 from gridplayer.vlc_player import vlc_errors
 from gridplayer.vlc_player.player_base import VlcPlayerBase

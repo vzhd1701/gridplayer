@@ -10,6 +10,7 @@ import pytest
 from gridplayer.models.bookmark import Bookmark, bookmark_color, in_order
 from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.models.grid_state import GridState
+from gridplayer.models.media_list import file_key
 from gridplayer.models.playlist import Playlist, Snapshot
 from gridplayer.models.video import Video
 from gridplayer.utils.video.bookmarks import (
@@ -19,7 +20,6 @@ from gridplayer.utils.video.bookmarks import (
     bookmark_at,
     bookmark_on,
     bookmarks_txt,
-    file_key,
     is_bookmarked,
     is_timestamp_bookmarked,
     merged,

@@ -11,12 +11,8 @@ from gridplayer.params.theme import (
     fusion_palette,
     selection_fill,
 )
-from gridplayer.utils.system.darkmode import is_dark_mode
-from gridplayer.utils.theme_colors import (
-    THEME_DARK,
-    THEME_LIGHT,
-    current_colors,
-)
+from gridplayer.utils.theme.darkmode import is_dark_mode
+from gridplayer.utils.theme.theme_colors import THEME_DARK, THEME_LIGHT, current_colors
 
 
 @pytest.fixture(scope="module", autouse=True)

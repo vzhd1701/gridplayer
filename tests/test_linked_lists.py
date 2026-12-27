@@ -32,8 +32,8 @@ from gridplayer.params.static import ListSort, ListSourceKind, ListUpdate
 from gridplayer.player.managers.lists import ListsManager, MediaListsRegistry
 from gridplayer.player.managers.playlist import _held_lightly, _is_same_state
 from gridplayer.settings import Settings
+from gridplayer.utils.errors.list_errors import ReadError, ReadErrorKind
 from gridplayer.utils.media_lists import list_cache
-from gridplayer.utils.media_lists.list_errors import ReadError, ReadErrorKind
 from gridplayer.utils.media_lists.list_order import in_order, sorted_items
 from gridplayer.utils.media_lists.list_refresh import (
     in_source_order,

@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import NamedTuple
 
-from gridplayer.models.media_list import ListItem, MediaList
+from gridplayer.models.media_list import ListItem, MediaList, file_key
 from gridplayer.models.video import Video
 from gridplayer.params.static import ListEndAction
 from gridplayer.playlist_settings import PlaylistSettings
@@ -20,7 +20,6 @@ from gridplayer.utils.media_lists.next_file import (
     ShuffleBag,
     neighbour_place,
 )
-from gridplayer.utils.video.bookmarks import file_key
 
 
 class ListPlace(NamedTuple):

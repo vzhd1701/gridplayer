@@ -29,10 +29,10 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QGraphicsOpacityEffect, QSizePolicy, QWidget
 
-from gridplayer.utils.canvas import take_canvas_color
+from gridplayer.utils.errors.video_errors import ShownError
 from gridplayer.utils.qt import translate
+from gridplayer.utils.theme.canvas import take_canvas_color
 from gridplayer.utils.there import there
-from gridplayer.utils.video.video_errors import ShownError
 from gridplayer.widgets.cell_chrome import (
     CHROME_ALPHA,
     DIM_ALPHA,
@@ -195,7 +195,7 @@ def elapsed_txt(seconds: float) -> str:
 
 
 class VideoStatus(QWidget):
-    # in the colour picked for behind the videos, see utils/canvas.py
+    # in the colour picked for behind the videos, see utils/theme/canvas.py
     is_on_canvas = True
 
     # what was shown no longer held, whatever ended it (the next video up,

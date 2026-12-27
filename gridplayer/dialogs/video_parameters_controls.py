@@ -48,7 +48,7 @@ from gridplayer.models.video_picture import PICTURE_MAX, PICTURE_MIN
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.own_keys import claims_own_key, is_plain
 from gridplayer.utils.qt import translate
-from gridplayer.utils.theme_colors import current_colors
+from gridplayer.utils.theme.theme_colors import current_colors
 from gridplayer.utils.there import there
 from gridplayer.utils.time_txt import parse_time_txt, timestamp_txt
 from gridplayer.widgets.custom_menu import CustomMenu

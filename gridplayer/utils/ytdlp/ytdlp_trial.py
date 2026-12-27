@@ -178,12 +178,12 @@ def try_folder(folder: Path) -> None:
 
     sys.path.insert(0, str(folder))
 
-    # in the order that once broke requests (utils/net/percent_re.py): Streamlink
+    # in the order that once broke requests (utils/percent_re.py): Streamlink
     # first, then yt-dlp wrapping what it wrapped
     import streamlink  # noqa: F401
     import yt_dlp
 
-    from gridplayer.utils.net.percent_re import untangle_percent_re
+    from gridplayer.utils.percent_re import untangle_percent_re
 
     untangle_percent_re()
 

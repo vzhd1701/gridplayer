@@ -26,7 +26,7 @@ from PyQt6.QtGui import QImage, QImageReader
 
 from gridplayer.params.extensions import is_picture_name
 from gridplayer.utils import cache
-from gridplayer.utils.net.network_errors import failure_txt
+from gridplayer.utils.errors.network_errors import failure_txt
 from gridplayer.utils.video.pictures import read_picture
 
 _log = logging.getLogger(__name__)

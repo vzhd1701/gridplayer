@@ -17,12 +17,13 @@ from PyQt6.QtWidgets import QMessageBox, QWidget
 from gridplayer.dialogs.playlist_bookmarks import PlaylistBookmarksPage
 from gridplayer.models.bookmark import Bookmark, in_order
 from gridplayer.models.file_bookmarks import FileBookmarks
+from gridplayer.models.media_list import file_key
 from gridplayer.models.video import Video
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import translate
-from gridplayer.utils.video.bookmarks import file_key, merged
+from gridplayer.utils.video.bookmarks import merged
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
 

@@ -38,8 +38,8 @@ from gridplayer.models.media_list import MediaList
 from gridplayer.models.playlist import saved_list_bytes
 from gridplayer.params.static import ListSourceKind
 from gridplayer.params.theme import set_secondary
+from gridplayer.utils.errors.video_errors import shown_read_error
 from gridplayer.utils.qt import count_txt, translate
-from gridplayer.utils.video.video_errors import shown_read_error
 from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 from gridplayer.widgets.elided_label import ElidedLabel
 from gridplayer.widgets.messagebox import QCustomMessageBox

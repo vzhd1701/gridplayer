@@ -11,7 +11,7 @@ from gridplayer.params.static import (
     VideoCellViewMode,
     VideoTransform,
 )
-from gridplayer.utils.system import darkmode
+from gridplayer.utils.theme import darkmode
 from gridplayer.utils.video.aspect_calc import ViewPlacement
 from gridplayer.widgets.video_frame_base import (
     apply_vlc_hw_surface_geometry,

@@ -40,9 +40,10 @@ from gridplayer.player.managers.add_videos import (
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.managers.list_info import ItemLookups
 from gridplayer.playlist_settings import PlaylistSettings
+from gridplayer.utils.errors.list_errors import ReadError, read_error_of
+from gridplayer.utils.errors.network_errors import failure_txt
 from gridplayer.utils.media_lists.folder_navigator import scan_rules
 from gridplayer.utils.media_lists.list_cache import kept_read
-from gridplayer.utils.media_lists.list_errors import ReadError, read_error_of
 from gridplayer.utils.media_lists.list_progress import ReadingStopped, Throttled
 from gridplayer.utils.media_lists.list_refresh import refreshed
 from gridplayer.utils.media_lists.list_update import is_due
@@ -53,7 +54,6 @@ from gridplayer.utils.media_lists.media_import import (
     items_of,
     read_source,
 )
-from gridplayer.utils.net.network_errors import failure_txt
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import translate
 from gridplayer.utils.there import there

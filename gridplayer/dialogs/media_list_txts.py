@@ -8,9 +8,9 @@ from PyQt6.QtCore import QLocale
 
 from gridplayer.models.media_list import ItemDetails, ListItem, ListSource, MediaList
 from gridplayer.params.static import ListSourceKind, ListView
+from gridplayer.utils.errors.video_errors import DetailRows, ShownError, code_rows
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video.thumbnails import local_thumbnail
-from gridplayer.utils.video.video_errors import DetailRows, ShownError, code_rows
 
 
 def source_kind(source: ListSource) -> tuple[str, str]:

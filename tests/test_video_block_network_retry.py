@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.models.video import Video
 from gridplayer.params.static import NetworkRetryMode
 from gridplayer.settings import Settings
-from gridplayer.utils.video.video_errors import ShownError
+from gridplayer.utils.errors.video_errors import ShownError
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_recovery import RecoveryControl
 from tests.conftest import stand_in_dialogs

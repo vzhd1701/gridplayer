@@ -6,8 +6,11 @@ is one list, not four copies of it. A cell knows which list it plays from,
 and where on it it is; see Video.list_id.
 """
 
+import functools
 import itertools
 import logging
+import os
+import re
 import threading
 import weakref
 from pathlib import Path
@@ -37,6 +40,25 @@ if TYPE_CHECKING:
     from gridplayer.models.video import Video
 
 
+YOUTUBE_HOSTS = frozenset(
+    (
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "music.youtube.com",
+        "youtu.be",
+    )
+)
+
+# A YouTube video, however its link is written: watch?v=, youtu.be/,
+# shorts/, embed/ or live/, with whatever else after the id.
+_YOUTUBE_ID = re.compile(
+    r"^(?:https?://)?(?:[\w-]+\.)?"
+    r"(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/)|youtu\.be/)"
+    r"([\w-]{11})(?![\w-])"
+)
+
+
 def uri_key(uri: Path | str) -> str:
     """What an item is matched by: the same file or link is the same item."""
 
@@ -48,6 +70,27 @@ def uri_key(uri: Path | str) -> str:
 
 def _is_case_blind() -> bool:
     return env.IS_WINDOWS or env.IS_MACOS
+
+
+# asked for every time a cell reads its bookmarks, of only a few files
+@functools.lru_cache(maxsize=256)
+def file_key(uri: Path | str) -> str:
+    """What tells one file's bookmarks from another's.
+
+    A path as Windows reads it, whatever the case of its letters, and a
+    YouTube video by its id, not by the link it came in by: the same video
+    from a share link and from the address bar is one video.
+    """
+
+    if isinstance(uri, Path):
+        return os.path.normcase(os.path.normpath(uri))
+
+    match = _YOUTUBE_ID.match(uri)
+
+    if match is not None:
+        return f"youtube:{match.group(1)}"
+
+    return uri
 
 
 # what an item is known by while the app is open: a list may have one file

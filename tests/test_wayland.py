@@ -13,7 +13,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import QMargins, QObject, QRect, Qt
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from gridplayer.utils.system import darkmode_linux, wayland
+from gridplayer.utils.theme import darkmode_linux, wayland
 
 CLIENT_FRAME = QMargins(3, 30, 3, 3)
 

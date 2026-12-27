@@ -10,15 +10,24 @@ from gridplayer.models.media_list import is_strm_file_name
 from gridplayer.models.resolver_patterns import ResolverPatterns
 from gridplayer.models.video import is_http_url
 from gridplayer.settings import Settings
-from gridplayer.utils.media_lists.list_errors import host_of
+from gridplayer.utils.errors.list_errors import host_of
+from gridplayer.utils.errors.network_errors import log_failure
+from gridplayer.utils.errors.strm_errors import UnplayableLinkError
+from gridplayer.utils.errors.video_errors import (
+    ShownError,
+    empty_link_list_error,
+    resolve_error,
+    stream_offline_error,
+    strm_error,
+    unresolved_error,
+)
 from gridplayer.utils.media_lists.list_progress import (
     ReadingStopped,
     Throttled,
     reading_txt,
 )
-from gridplayer.utils.media_lists.strm import UnplayableLinkError, read_strm
+from gridplayer.utils.media_lists.strm import read_strm
 from gridplayer.utils.misc import is_url
-from gridplayer.utils.net.network_errors import log_failure
 from gridplayer.utils.off_thread import interface_first
 from gridplayer.utils.url_resolve import resolvers
 from gridplayer.utils.url_resolve.static import (
@@ -29,14 +38,6 @@ from gridplayer.utils.url_resolve.static import (
     ResolvedVideo,
     ResolverFailed,
     StreamOfflineError,
-)
-from gridplayer.utils.video.video_errors import (
-    ShownError,
-    empty_link_list_error,
-    resolve_error,
-    stream_offline_error,
-    strm_error,
-    unresolved_error,
 )
 
 if TYPE_CHECKING:

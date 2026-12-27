@@ -24,7 +24,6 @@ from gridplayer.utils.stream_proxy.m3u8 import (
     build_media_playlist,
     m3u8_to_str,
 )
-from gridplayer.utils.stream_proxy.mp4 import is_fragmented, parse_segment_index
 from gridplayer.utils.stream_proxy.server import (
     ProxyRequestHandler,
     StreamProxyServer,
@@ -35,6 +34,7 @@ from gridplayer.utils.stream_proxy.wrappers import (
     HLSMuxedStream,
     HTTPPlaylistStream,
 )
+from gridplayer.utils.url_resolve.mp4 import is_fragmented, parse_segment_index
 
 SESSION = StreamSessionOpts(service="test", session_headers=HashableDict({}))
 

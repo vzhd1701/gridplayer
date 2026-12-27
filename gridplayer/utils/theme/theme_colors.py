@@ -3,7 +3,7 @@ app, is in params/theme.py."""
 
 from types import MappingProxyType
 
-from gridplayer.utils.system.darkmode import is_dark_mode
+from gridplayer.utils.theme.darkmode import is_dark_mode
 
 THEME_LIGHT = MappingProxyType(
     {
@@ -21,7 +21,7 @@ THEME_LIGHT = MappingProxyType(
         "tooltip_text": "#000000",
         "link": "#0066cc",
         "border": "#aaaaaa",
-        # a dialog's title bar on Windows 11 (utils/system/win32_window.py)
+        # a dialog's title bar on Windows 11 (utils/theme/win32_window.py)
         "caption": "#ffffff",
         "background": "#eeeeee",
         "background_selected": "#aaaaaa",

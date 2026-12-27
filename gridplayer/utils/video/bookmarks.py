@@ -4,12 +4,9 @@ A jump only goes to a bookmark inside the stretch being played: the whole
 video, or the loop where one is set, as it is for chapters.
 """
 
-import functools
-import os
 import re
 from bisect import insort
 from collections.abc import Iterable, Iterator, Sequence
-from pathlib import Path
 from typing import Protocol
 
 from gridplayer.models.bookmark import Bookmark
@@ -50,35 +47,6 @@ _TIMESTAMP_BRACKETS_BEFORE = "[("
 _TIMESTAMP_BRACKETS_AFTER = ")]"
 # (en and em dashes, bullets and middle dots among them)
 _NAME_SEPARATORS = " \t-\u2013\u2014:|\u2022\xb7*"
-
-# A YouTube video, however its link is written: watch?v=, youtu.be/,
-# shorts/, embed/ or live/, with whatever else after the id.
-_YOUTUBE_ID = re.compile(
-    r"^(?:https?://)?(?:[\w-]+\.)?"
-    r"(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/)|youtu\.be/)"
-    r"([\w-]{11})(?![\w-])"
-)
-
-
-# asked for every time a cell reads its bookmarks, of only a few files
-@functools.lru_cache(maxsize=256)
-def file_key(uri: Path | str) -> str:
-    """What tells one file's bookmarks from another's.
-
-    A path as Windows reads it, whatever the case of its letters, and a
-    YouTube video by its id, not by the link it came in by: the same video
-    from a share link and from the address bar is one video.
-    """
-
-    if isinstance(uri, Path):
-        return os.path.normcase(os.path.normpath(uri))
-
-    match = _YOUTUBE_ID.match(uri)
-
-    if match is not None:
-        return f"youtube:{match.group(1)}"
-
-    return uri
 
 
 def merged(lists: Iterable[Iterable[Bookmark]]) -> list[Bookmark]:

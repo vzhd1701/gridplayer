@@ -50,7 +50,6 @@ from gridplayer.params.static import (
 )
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.canvas import take_canvas_color
 from gridplayer.utils.drop_zone import DropIndicator
 from gridplayer.utils.gl_window_size import repaint_now
 from gridplayer.utils.players.libvlc_options_parser import (
@@ -58,6 +57,7 @@ from gridplayer.utils.players.libvlc_options_parser import (
     is_reopen_needed,
 )
 from gridplayer.utils.qt import MILLISECONDS, topmost, translate
+from gridplayer.utils.theme.canvas import take_canvas_color
 from gridplayer.widgets.cell_chrome import (
     chrome_color_on_cell,
     paint_idle_disc,
@@ -178,7 +178,7 @@ class VideoBlock(QWidget, VideoBlockParts):
     picture_shape: float | None = None
 
     # stopped, in the colour picked for behind the videos (see
-    # utils/canvas.py); what it says loading or failed is its
+    # utils/theme/canvas.py); what it says loading or failed is its
     # VideoStatus's, which is too
     is_on_canvas = True
 

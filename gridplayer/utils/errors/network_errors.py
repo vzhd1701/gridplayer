@@ -12,7 +12,7 @@ Told apart the way the List window tells them apart; see list_errors.
 import logging
 from http import HTTPStatus
 
-from gridplayer.utils.media_lists.list_errors import (
+from gridplayer.utils.errors.list_errors import (
     ReadErrorKind,
     error_chain,
     host_of,

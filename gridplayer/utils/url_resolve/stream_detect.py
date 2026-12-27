@@ -7,7 +7,7 @@ from streamlink import Streamlink
 from streamlink.stream.http import HTTPStream
 
 from gridplayer.utils.net.network import configure_session
-from gridplayer.utils.stream_proxy.mp4 import is_fragmented
+from gridplayer.utils.url_resolve.mp4 import is_fragmented
 from gridplayer.utils.url_resolve.static import BadURLException
 
 MANIFEST_HEAD = 4096

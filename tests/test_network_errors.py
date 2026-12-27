@@ -6,7 +6,7 @@ from streamlink import PluginError, StreamError
 from urllib3.connection import HTTPConnection
 from urllib3.exceptions import ConnectTimeoutError, NameResolutionError
 
-from gridplayer.utils.net.network_errors import (
+from gridplayer.utils.errors.network_errors import (
     failure_txt,
     log_failure,
     network_failure_txt,
@@ -39,9 +39,9 @@ def _download_error(cause):
     from yt_dlp.networking.exceptions import TransportError
     from yt_dlp.utils import DownloadError, ExtractorError
 
-    from gridplayer.utils.net.percent_re import untangle_percent_re
+    from gridplayer.utils.percent_re import untangle_percent_re
 
-    # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
+    # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
     untangle_percent_re()
 
     extractor_error = ExtractorError(

@@ -66,6 +66,7 @@ from gridplayer.dialogs.list_common import (
     with_key_txt,
 )
 from gridplayer.models.file_bookmarks import FileBookmarks
+from gridplayer.models.media_list import file_key
 from gridplayer.models.video import Video
 from gridplayer.params.theme import (
     secondary_text_color,
@@ -75,11 +76,7 @@ from gridplayer.params.theme import (
 from gridplayer.utils.media_lists.file_checks import FileChecks
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import ms_time_txt
-from gridplayer.utils.video.bookmarks import (
-    bookmarks_txt,
-    default_bookmark_name,
-    file_key,
-)
+from gridplayer.utils.video.bookmarks import bookmarks_txt, default_bookmark_name
 from gridplayer.widgets.bookmark_colors import LIST_ICON_SHARE, bookmark_icon
 from gridplayer.widgets.custom_menu import CustomMenu
 from gridplayer.widgets.settings_controls import (
