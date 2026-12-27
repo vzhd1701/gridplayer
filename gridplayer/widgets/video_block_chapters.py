@@ -41,24 +41,9 @@ class ChapterControl(VideoBlockPart):
         # they are any use; see clean_chapters
         self._chapters: tuple[Chapter, ...] = ()
 
-        # what the site a URL resolved on lists, for when the file lists
-        # none; see update
-        self._site_chapters: tuple[Chapter, ...] = ()
-
     @property
     def all(self) -> tuple[Chapter, ...]:
         return self._chapters
-
-    def set_site_chapters(self, chapters: tuple[Chapter, ...]) -> None:
-        """What the site lists, as the URL resolved; none for a video that
-        may not be the one it was listed for."""
-
-        self._site_chapters = chapters
-
-    def load_started(self) -> None:
-        """The site's come again with the URL, resolved anew."""
-
-        self._site_chapters = ()
 
     def loaded(self) -> None:
         self.update()
@@ -87,19 +72,19 @@ class ChapterControl(VideoBlockPart):
     def _site_chapters_playing(self, length: int) -> tuple[Chapter, ...]:
         """The site's chapters, if what plays is the video they were made for."""
 
-        if not self._site_chapters:
+        load = self._block.load
+
+        if not load.site_chapters:
             return ()
 
-        site_length_ms = self._block.opening.site_length_ms
-
-        if not is_site_length_playing(length, site_length_ms):
+        if not is_site_length_playing(length, load.site_length_ms):
             self._block.log.debug(
-                f"Site chapters left out, the site says {site_length_ms}ms"
+                f"Site chapters left out, the site says {load.site_length_ms}ms"
                 f" but {length}ms is playing"
             )
             return ()
 
-        return self._site_chapters
+        return load.site_chapters
 
     def _set(self, chapters: tuple[Chapter, ...]) -> None:
         self._chapters = chapters

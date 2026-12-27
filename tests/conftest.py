@@ -1,6 +1,6 @@
 import os
 import time
-from functools import partial
+from functools import cached_property, partial
 from operator import attrgetter
 from threading import Thread
 from types import MappingProxyType, SimpleNamespace
@@ -239,6 +239,12 @@ class StandInCell:
     video_params = None
     video_driver = None
 
+    @cached_property
+    def load(self):
+        from gridplayer.widgets.video_block_load import VideoLoad
+
+        return VideoLoad()
+
     @property
     def has_video(self):
         return self.video_params is not None
@@ -255,12 +261,14 @@ def mock_block_parts(block):
 
     from unittest.mock import Mock
 
+    from gridplayer.widgets.video_block_load import VideoLoad
     from gridplayer.widgets.video_block_parts import part_classes
 
     parts = {name: Mock(spec=part) for name, part in part_classes().items()}
     for name, part in parts.items():
         setattr(block, name, part)
     block._parts = tuple(parts.values())
+    block.load = VideoLoad()
 
     return block
 

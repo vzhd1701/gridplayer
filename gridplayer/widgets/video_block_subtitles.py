@@ -67,6 +67,7 @@ from gridplayer.widgets.video_block_guards import (
 
 if TYPE_CHECKING:
     from gridplayer.widgets.video_block import VideoBlock
+    from gridplayer.widgets.video_block_load import VideoLoad
 
 
 def _files_filter(is_readable: Callable[[Path], bool]) -> str:
@@ -149,27 +150,18 @@ class SubtitleControl(VideoBlockPart):
     def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
-        # the subtitle files libVLC has been handed so far, in the order it
-        # was handed them, which is the order their tracks come back in.
-        # More than one is allowed here: each arrives as a track of its own
-        # wearing the name of the file it came from.
-        self._attached_files: list[Path] = []
-
-        # the subtitles the site has for the video, as its link resolved
-        self._site_offers: tuple[SiteSubtitle, ...] = ()
-
-        # the files of them among the attached, and which each is
-        self._site_files: dict[Path, SubtitleSite] = {}
-
-        # the site's subtitle handed over as the video started, put on screen
-        # without a seek once its track is in; see loaded
-        self._is_shown_quietly = False
-
         # one of the site's picked by hand since the load before finished
         self._is_picked_by_hand = False
 
         self._is_listening = False
         self.listen()
+
+    @property
+    def _load(self) -> "VideoLoad":
+        """What the site has, and the files handed over so far, are the
+        load's: gone with it."""
+
+        return self._block.load
 
     def listen(self) -> None:
         """Hear what the fetcher fetched: again on every load, after a failed
@@ -180,11 +172,9 @@ class SubtitleControl(VideoBlockPart):
             site_subtitle_fetcher().fetched.connect(self._site_fetched)
 
     def load_started(self) -> None:
-        """The video may not be the one that was here, whatever else stays; a
-        URL is resolved again and brings the site's list back with it."""
+        """A URL is resolved again, and brings the site's list with it."""
 
         self.listen()
-        self.set_site_offers(())
         self.take_files_for_load()
 
     def cleaning_up(self) -> None:
@@ -202,9 +192,9 @@ class SubtitleControl(VideoBlockPart):
 
         self._forget_files_that_are_gone()
 
-        self._attached_files = self._files_to_attach
-        self._site_files = {}
-        self._is_shown_quietly = False
+        self._load.subtitle_files = self._files_to_attach
+        self._load.site_subtitle_files = {}
+        self._load.is_subtitle_shown_quietly = False
 
         site = self._wanted_site_offer()
         if site is None:
@@ -212,21 +202,23 @@ class SubtitleControl(VideoBlockPart):
 
         path = site_subtitle_fetcher().path_of(self._request(site))
         if path is not None:
-            self._attached_files.append(path)
-            self._site_files[path] = site_choice(site)
+            self._load.subtitle_files.append(path)
+            self._load.site_subtitle_files[path] = site_choice(site)
 
     @property
     def site_offers(self) -> tuple[SiteSubtitle, ...]:
         """The subtitles the site has for the video, fetched or not."""
 
-        return self._site_offers
+        return self._load.site_subtitles
 
     def set_site_offers(self, offers: Iterable[SiteSubtitle]) -> None:
         """What the site has, as the link resolved: the one picked, or the
         one the languages asked for call for, is fetched as the video loads."""
 
         # only those the player can show
-        self._site_offers = tuple(o for o in offers if self._is_site_readable(o))
+        self._load.site_subtitles = tuple(
+            o for o in offers if self._is_site_readable(o)
+        )
 
         self._ask_for_site_wanted()
 
@@ -239,7 +231,7 @@ class SubtitleControl(VideoBlockPart):
         self._block.video_params.subtitle_selection = choice
 
         # picked by hand: put in view, part way through a line or not
-        self._is_shown_quietly = False
+        self._load.is_subtitle_shown_quietly = False
         self._is_picked_by_hand = True
 
         if not self._block.is_video_initialized:
@@ -260,7 +252,7 @@ class SubtitleControl(VideoBlockPart):
     def site_files(self) -> frozenset[Path]:
         """The attached files that are the site's, not the viewer's."""
 
-        return frozenset(self._site_files)
+        return frozenset(self._load.site_subtitle_files)
 
     @property
     def has_files_or_tracks_of_its_own(self) -> bool:
@@ -275,21 +267,23 @@ class SubtitleControl(VideoBlockPart):
         players read as UTF-8 whatever is set, forced sets on MPV included
         (tried on both), so no encoding to set."""
 
-        return bool(self._site_offers) and not self.has_files_or_tracks_of_its_own
+        return bool(self.site_offers) and not self.has_files_or_tracks_of_its_own
 
     @property
     def can_translate(self) -> bool:
         """Whether the site translates its subtitles into other languages."""
 
         return any(
-            offer.kind == SiteSubtitleKind.TRANSLATED for offer in self._site_offers
+            offer.kind == SiteSubtitleKind.TRANSLATED for offer in self.site_offers
         )
 
     @property
     def site_showing(self) -> SubtitleSite | None:
         """Which of the site's subtitles is on screen, if one is."""
 
-        return self._site_files.get(self.external_tracks.get(self.track_showing))
+        return self._load.site_subtitle_files.get(
+            self.external_tracks.get(self.track_showing)
+        )
 
     @property
     def picked_translation(self) -> str | None:
@@ -313,7 +307,7 @@ class SubtitleControl(VideoBlockPart):
 
         translated = [
             (offer, offer.language)
-            for offer in self._site_offers
+            for offer in self.site_offers
             if offer.kind == SiteSubtitleKind.TRANSLATED
         ]
 
@@ -322,7 +316,7 @@ class SubtitleControl(VideoBlockPart):
 
         had = {
             normalize(offer.language)
-            for offer in self._site_offers
+            for offer in self.site_offers
             if offer.kind != SiteSubtitleKind.TRANSLATED
         }
 
@@ -361,7 +355,7 @@ class SubtitleControl(VideoBlockPart):
 
         named = [
             (offer.language, site_language_name(offer))
-            for offer in self._site_offers
+            for offer in self.site_offers
             if offer.kind == SiteSubtitleKind.TRANSLATED
         ]
 
@@ -399,7 +393,7 @@ class SubtitleControl(VideoBlockPart):
         again, as the sound's: the player took what it had as it started.
         """
 
-        self._is_shown_quietly = not self._is_picked_by_hand
+        self._load.is_subtitle_shown_quietly = not self._is_picked_by_hand
         self._is_picked_by_hand = False
 
         self._ask_for_site_wanted()
@@ -442,10 +436,10 @@ class SubtitleControl(VideoBlockPart):
 
         self._block.video_driver.set_subtitle_track(wanted)
 
-        if not self._is_shown_quietly:
+        if not self._load.is_subtitle_shown_quietly:
             self._nudge_into_view()
 
-        self._is_shown_quietly = False
+        self._load.is_subtitle_shown_quietly = False
 
     def _wanted_site_offer(self) -> SiteSubtitle | None:
         """The site's subtitle called for: the one picked, or the one the
@@ -469,12 +463,12 @@ class SubtitleControl(VideoBlockPart):
             return None
 
         return preferred_site_subtitle(
-            self._block.video_params.subtitle_languages, self._site_offers
+            self._block.video_params.subtitle_languages, self.site_offers
         )
 
     def _site_offer(self, choice: SubtitleSite) -> SiteSubtitle | None:
         return next(
-            (offer for offer in self._site_offers if site_choice(offer) == choice),
+            (offer for offer in self.site_offers if site_choice(offer) == choice),
             None,
         )
 
@@ -500,13 +494,13 @@ class SubtitleControl(VideoBlockPart):
         if path is None:
             return
 
-        if not self._block.is_video_initialized or path in self._attached_files:
+        if not self._block.is_video_initialized or path in self._load.subtitle_files:
             return
 
         self._block.log.debug(f"Adding the site's {site.language} subtitles")
 
-        self._attached_files.append(path)
-        self._site_files[path] = site_choice(site)
+        self._load.subtitle_files.append(path)
+        self._load.site_subtitle_files[path] = site_choice(site)
 
         # the track it brings comes later, see tracks_changed
         self._block.video_driver.add_subtitle_slave(path.as_uri())
@@ -534,8 +528,8 @@ class SubtitleControl(VideoBlockPart):
         return [
             track_id
             for track_id, file_path in self.external_tracks.items()
-            if file_path in self._site_files
-            and (choice is None or self._site_files[file_path] == choice)
+            if file_path in self._load.site_subtitle_files
+            and (choice is None or self._load.site_subtitle_files[file_path] == choice)
         ]
 
     @property
@@ -623,7 +617,7 @@ class SubtitleControl(VideoBlockPart):
 
         external_file = self.external_tracks.get(track_id)
 
-        site = self._site_files.get(external_file)
+        site = self._load.site_subtitle_files.get(external_file)
 
         if site is not None:
             return site
@@ -715,7 +709,7 @@ class SubtitleControl(VideoBlockPart):
 
         # one of the site's called for is fetched, and handed over, and put
         # in view once its track is in, as a pick by hand is
-        self._is_shown_quietly = False
+        self._load.is_subtitle_shown_quietly = False
         self._ask_for_site_wanted()
 
         track_id = self._wanted_track_id()
@@ -866,7 +860,7 @@ class SubtitleControl(VideoBlockPart):
         viewer switches to a track of the video's own.
         """
 
-        return list(self._attached_files)
+        return list(self._load.subtitle_files)
 
     @property
     def external_tracks(self) -> dict[int, Path]:
@@ -881,7 +875,7 @@ class SubtitleControl(VideoBlockPart):
         """
 
         track_ids = self.external_track_ids
-        files = self._attached_files
+        files = self._load.subtitle_files
 
         if not track_ids or not files:
             return {}
@@ -913,7 +907,7 @@ class SubtitleControl(VideoBlockPart):
     def offered_files(self) -> list[Path]:
         """Files this video can be shown with, other than the ones already on."""
 
-        attached = set(self._attached_files)
+        attached = set(self._load.subtitle_files)
 
         known = [
             file_path
@@ -930,7 +924,7 @@ class SubtitleControl(VideoBlockPart):
         """The files the next load is to open this video with, as
         take_files_for_load left them."""
 
-        return tuple(file_path.as_uri() for file_path in self._attached_files)
+        return tuple(file_path.as_uri() for file_path in self._load.subtitle_files)
 
     @property
     def _files_to_attach(self) -> list[Path]:
@@ -1077,7 +1071,7 @@ class SubtitleControl(VideoBlockPart):
 
         file_path = Path(file_name)
 
-        if file_path in self._attached_files:
+        if file_path in self._load.subtitle_files:
             # it is on already, and may only have been switched away from
             from_file = [
                 track_id
@@ -1113,15 +1107,15 @@ class SubtitleControl(VideoBlockPart):
 
         # picked by hand: put in view once its track is in, whatever the load
         # before left this at
-        self._is_shown_quietly = False
+        self._load.is_subtitle_shown_quietly = False
 
         for file_path in self._files_to_attach:
-            if file_path in self._attached_files:
+            if file_path in self._load.subtitle_files:
                 continue
 
             self._block.log.debug(f"Adding subtitle file {file_path.name}")
 
-            self._attached_files.append(file_path)
+            self._load.subtitle_files.append(file_path)
 
             self._block.video_driver.add_subtitle_slave(file_path.as_uri())
 

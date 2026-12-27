@@ -58,6 +58,7 @@ from gridplayer.utils.media_libs import MediaLib
 from gridplayer.widgets.cell_map import MAP_MAX, MAP_MIN, CellMap
 from gridplayer.widgets.settings_controls import has_keyboard_focus
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_load import VideoLoad
 from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_picture import PICTURE_STEP, PictureControl
 from gridplayer.widgets.video_block_view import new_video_view
@@ -1226,7 +1227,8 @@ class TestAPictureChangedWhileOpening:
     def _block(self, opened_with, now):
         block = Mock()
         block.video_params.picture = now
-        opening_part_of(block)._picture_opened_with = opened_with
+        block.load = VideoLoad(picture=opened_with)
+        opening_part_of(block)
         block.video_tracks = {0: "video"}
         return block
 
@@ -1255,7 +1257,7 @@ class TestAPictureChangedWhileOpening:
 
         block.opening.send(sent)
 
-        assert block.opening._picture_opened_with == VideoPicture(gamma=10)
+        assert block.load.picture == VideoPicture(gamma=10)
         block.load_video.emit.assert_called_once_with(sent)
 
     def test_not_for_sound_alone(self):

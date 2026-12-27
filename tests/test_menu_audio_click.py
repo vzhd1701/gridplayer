@@ -27,6 +27,7 @@ from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
+from gridplayer.widgets.video_block_load import OpenedStream
 from gridplayer.widgets.video_block_stream import StreamControl
 from tests.conftest import StandInCell, app_of
 
@@ -145,7 +146,7 @@ class _Block(QObject, StandInCell):
         quality, _ = self.stream.ladder.by_quality(wanted)
 
         self.video_params.stream_quality = quality
-        self.stream._audio_language_playing = self.stream.audio_language
+        self.load.stream = OpenedStream(audio_language=self.stream.audio_language)
         self.reloads.append(quality)
 
         # what the player settles on when the new media comes up

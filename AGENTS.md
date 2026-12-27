@@ -227,6 +227,11 @@ a new part goes there, and nowhere else.
   video, or none opened: ask `has_video` / `has_driver` first, never
   `is None`. A stand-in in tests has them from `StandInCell`
   (`tests/conftest.py`).
+* What belongs to one load of the video (what its site said, the stream and
+  files its player was opened with) goes in `VideoLoad`
+  (`video_block_load.py`), read as `block.load.x`: made anew by the block as a
+  load starts and as another video is put in the cell, so nothing in it is ever
+  cleared by hand. A plugin keeps its own in its part, from `load_started`.
 * What a block may use of `ctx`, and which commands, is typed in
   `video_block_context.py`: one it starts to call goes in there.
 * The block tells every part of nine moments (`load_started`, `link_read`,

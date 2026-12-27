@@ -17,6 +17,7 @@ from gridplayer.models.stream import (
 )
 from gridplayer.models.video import Video
 from gridplayer.settings import Settings
+from gridplayer.widgets.video_block_load import OpenedStream, VideoLoad
 from gridplayer.widgets.video_block_stream import StreamControl
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 
@@ -78,7 +79,7 @@ def _block(mocker, quality=STREAM_QUALITY_AUTO, playing="360p", pane_height=300)
     block.video_params.quality_adapt_delay_sec = DELAY_MS // 1000
 
     block.stream = StreamControl(block)
-    block.stream._quality_playing = playing
+    block.load = VideoLoad(stream=OpenedStream(quality=playing))
     return block
 
 

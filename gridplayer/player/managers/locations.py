@@ -163,7 +163,7 @@ class LocationsManager(ManagerBase):
         if block is None or not block.is_video_initialized or block.is_live:
             return None
 
-        return url_at_time(url, block.time, block.opening.youtube_id)
+        return url_at_time(url, block.time, block.load.youtube_id)
 
 
 def _copy(text: str) -> None:

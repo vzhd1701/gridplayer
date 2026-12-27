@@ -49,12 +49,13 @@ class VideoBlockPart:
 
     def load_started(self) -> None:
         """A load begins, of the same video or another: what was found for
-        the last one is let go of."""
+        the last one is let go of. What the block found out itself is in its
+        `load`, made anew already."""
 
     def link_read(self) -> None:
-        """The site has said what a link is: its title, streams, YouTube ID
-        and length are the block's now, and its player is still to come. Not
-        for a local file."""
+        """The site has said what a link is: its title is the block's now,
+        its streams, YouTube ID and length are the `load`'s, and its player is
+        still to come. Not for a local file."""
 
     def loaded(self) -> None:
         """The video is up, its player asked and told anything from now on;

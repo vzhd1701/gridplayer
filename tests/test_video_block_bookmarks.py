@@ -216,7 +216,7 @@ class TestAdding:
 
     def test_a_live_stream_takes_none(self, make_block):
         block = make_block(bookmarks=())
-        block.is_live = True
+        block.load.is_live = True
 
         block.bookmarker.add()
 
@@ -303,7 +303,7 @@ class TestTheBar:
         assert block.bookmarks == BOOKMARKS
 
     def test_a_live_stream_marks_none(self, block):
-        block.is_live = True
+        block.load.is_live = True
         block.video_driver._on_chapters_changed(())
 
         assert _bookmark_marks(block) == []
@@ -536,7 +536,7 @@ class TestManaging:
         assert dialog.call_args.args == (block.parent(), block)
 
     def test_a_live_stream_has_none_to_manage(self, block, dialog):
-        block.is_live = True
+        block.load.is_live = True
 
         block.bookmarker.manage()
 
@@ -702,7 +702,7 @@ class TestTheMenu:
         assert manager.menu_generator_bookmarks() == []
 
     def test_a_live_stream_has_no_list(self, block):
-        block.is_live = True
+        block.load.is_live = True
 
         assert not _Manager(block).is_active_has_bookmarks()
 

@@ -144,7 +144,7 @@ def _attached(block, file_path, track_id=1):
         file_path,
     ]
     block.video_params.audio_selection = AudioExternal(file=file_path)
-    block.audio._attached_file = file_path
+    block.load.audio_file = file_path
     block.video_driver.external_audio_ids = (track_id,)
 
     return block

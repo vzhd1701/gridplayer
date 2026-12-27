@@ -16,6 +16,7 @@ from gridplayer.models.stream import STREAM_QUALITY_AUTO, Stream, Streams
 from gridplayer.models.video import Video
 from gridplayer.settings import Settings
 from gridplayer.widgets.video_block_audio import AudioControl
+from gridplayer.widgets.video_block_load import OpenedStream, VideoLoad
 from gridplayer.widgets.video_block_stream import StreamControl
 
 
@@ -73,6 +74,7 @@ def _block(mocker, languages="", streams=None):
     block.video_params.audio_selection = AudioPreferred()
     block.video_params.stream_quality = STREAM_QUALITY_AUTO
 
+    block.load = VideoLoad()
     block.stream = StreamControl(block)
     # what is loaded is the quality tests' business; here only that it is
     mocker.patch.object(block.stream, "load_quality")
@@ -155,7 +157,7 @@ def test_the_whole_ladder_shows_when_there_is_one_language(mocker):
 def test_switching_language_reloads_at_the_same_size(mocker):
     block = _block(mocker, "en")
     block.video_params.stream_quality = "720p (en)"
-    block.stream._audio_language_playing = "en"
+    block.load.stream = OpenedStream(audio_language="en")
 
     block.stream.set_audio_language("tlh")
 
@@ -168,7 +170,7 @@ def test_switching_language_leaves_the_preference_list_alone(mocker):
     """The list is what "Preferred" follows, and picking one is not that."""
 
     block = _block(mocker, "en, de")
-    block.stream._audio_language_playing = "en"
+    block.load.stream = OpenedStream(audio_language="en")
 
     block.stream.set_audio_language("tlh")
 
@@ -194,7 +196,7 @@ def test_an_explicit_language_the_video_no_longer_offers_is_dropped(mocker):
 def test_going_back_to_preferred_clears_the_pick(mocker):
     block = _block(mocker, "en")
     block.video_params.audio_selection = AudioLanguage(tag="tlh")
-    block.stream._audio_language_playing = "tlh"
+    block.load.stream = OpenedStream(audio_language="tlh")
 
     block.stream.set_audio_language(None)
 
@@ -206,7 +208,7 @@ def test_switching_language_calls_off_a_pending_quality_adapt(mocker):
     """The rung it was counting towards is not on the new ladder."""
 
     block = _block(mocker, "en")
-    block.stream._audio_language_playing = "en"
+    block.load.stream = OpenedStream(audio_language="en")
 
     block.stream.set_audio_language("cop")
 
@@ -215,7 +217,7 @@ def test_switching_language_calls_off_a_pending_quality_adapt(mocker):
 
 def test_switching_to_the_language_already_playing_does_nothing(mocker):
     block = _block(mocker, "en")
-    block.stream._audio_language_playing = "tlh"
+    block.load.stream = OpenedStream(audio_language="tlh")
     block.video_params.audio_selection = AudioLanguage(tag="tlh")
 
     block.stream.set_audio_language("tlh")
@@ -238,7 +240,7 @@ def test_going_back_to_default_refetches_the_original(mocker):
 
     block = _block(mocker)
     block.video_params.audio_selection = AudioLanguage(tag="cop")
-    block.stream._audio_language_playing = "cop"
+    block.load.stream = OpenedStream(audio_language="cop")
 
     AudioControl(block).apply_default()
 
@@ -249,7 +251,7 @@ def test_going_back_to_default_refetches_the_original(mocker):
 
 def test_going_back_to_default_on_the_original_does_not_reload(mocker):
     block = _block(mocker)
-    block.stream._audio_language_playing = "en"
+    block.load.stream = OpenedStream(audio_language="en")
 
     AudioControl(block).apply_default()
 

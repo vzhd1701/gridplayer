@@ -41,6 +41,7 @@ from gridplayer.vlc_player.picture import (
 )
 from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_load import VideoLoad
 from tests.conftest import mock_block_parts, opening_part_of
 
 URI = "http://example.com/a.mp4"
@@ -1081,8 +1082,8 @@ class TestATurnOnTheBlock:
 
     def test_one_loading_keeps_it_and_gets_it_once_up(self):
         block = _turnable_block(initialized=False)
-        opening_part_of(block)._transform_opened_with = VideoTransform.NONE
-        block.opening._picture_opened_with = VideoPicture()
+        block.load = VideoLoad(transform=VideoTransform.NONE, picture=VideoPicture())
+        opening_part_of(block)
 
         block.set_transform(VideoTransform.ROTATE_90)
 
@@ -1099,8 +1100,8 @@ class TestATurnOnTheBlock:
 
     def test_opened_with_it_none_is_sent(self):
         block = _turnable_block(VideoTransform.HFLIP)
-        opening_part_of(block)._transform_opened_with = VideoTransform.HFLIP
-        block.opening._picture_opened_with = VideoPicture()
+        block.load = VideoLoad(transform=VideoTransform.HFLIP, picture=VideoPicture())
+        opening_part_of(block)
 
         block.opening._send_picture_changed_while_opening()
 

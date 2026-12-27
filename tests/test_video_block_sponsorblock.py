@@ -28,6 +28,7 @@ from gridplayer.plugins.sponsorblock.segment import SponsorSegment
 from gridplayer.settings import Settings
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_load import OpenedStream
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 
 # ten minutes, about what a YouTube video with a sponsor read runs to
@@ -129,8 +130,8 @@ def block(make_block):
 def _found(block, *segments, site_length_ms=LENGTH):
     """SponsorBlock answering for the video the block is playing."""
 
-    block.opening._youtube_id = VIDEO_ID
-    block.opening._site_length_ms = site_length_ms
+    block.load.youtube_id = VIDEO_ID
+    block.load.site_length_ms = site_length_ms
 
     block.sponsorblock._fetched(VIDEO_ID, segments)
 
@@ -182,7 +183,7 @@ class TestPlayingIntoOne:
         assert _seeks(block) == [SPONSOR.end_ms]
 
     def test_landing_seconds_short_on_a_stream_is_not_skipped_again(self, block):
-        block.stream.is_adaptive = True
+        block.load.stream = OpenedStream(is_adaptive=True)
         _found(block, SPONSOR)
 
         _reported(block, 60100)
@@ -198,7 +199,7 @@ class TestPlayingIntoOne:
         Skipped again, it would land in the same place, over and over.
         """
 
-        block.stream.is_adaptive = True
+        block.load.stream = OpenedStream(is_adaptive=True)
         _found(block, SPONSOR)
 
         _reported(block, 60100)
@@ -272,7 +273,7 @@ class TestSeekingIntoOne:
     def test_a_seek_past_one_landing_inside_it_on_a_stream_is_let_land(self, block):
         """The stream says where the keyframe before the aim is, first."""
 
-        block.stream.is_adaptive = True
+        block.load.stream = OpenedStream(is_adaptive=True)
         _found(block, SPONSOR)
 
         block.seek.to(95000)
@@ -414,8 +415,8 @@ class TestWhatIsMarked:
         assert _segment_marks(block) == []
 
     def test_an_answer_about_another_video_is_not_this_ones(self, block):
-        block.opening._youtube_id = VIDEO_ID
-        block.opening._site_length_ms = LENGTH
+        block.load.youtube_id = VIDEO_ID
+        block.load.site_length_ms = LENGTH
 
         block.sponsorblock._fetched("another", (SPONSOR,))
 

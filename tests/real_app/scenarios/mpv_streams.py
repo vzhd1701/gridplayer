@@ -73,7 +73,7 @@ def _files_in_fragments(d, cell):
     )
     length_s = d.media.FRAGMENTED_LENGTH_S
 
-    cell.streams = Streams(
+    cell.load.streams = Streams(
         {
             "best": Stream(
                 url=f"{base}/video.mp4",

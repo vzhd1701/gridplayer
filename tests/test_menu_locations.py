@@ -55,7 +55,7 @@ def _block(uri, *, time_ms=0, is_initialized=True, is_live=False, youtube_id=Non
         is_video_initialized=is_initialized,
         is_live=is_live,
         time=time_ms,
-        opening=SimpleNamespace(youtube_id=youtube_id),
+        load=SimpleNamespace(youtube_id=youtube_id),
     )
 
 

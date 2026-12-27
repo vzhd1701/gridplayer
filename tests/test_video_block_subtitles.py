@@ -144,7 +144,7 @@ def _attached(block, file_path, track_id, language=None):
         *block.video_params.external_subtitles,
         file_path,
     ]
-    block.subtitles._attached_files = [*block.subtitles._attached_files, file_path]
+    block.load.subtitle_files = [*block.load.subtitle_files, file_path]
     block.video_driver.subtitle_tracks = {
         **block.video_driver.subtitle_tracks,
         track_id: _track(language or str(file_path.with_suffix(""))),
@@ -231,7 +231,7 @@ class TestFilesKeptBesideTheVideo:
         """Which is what sets this apart from an audio file."""
 
         block = _block(tmp_path)
-        block.subtitles._attached_files = []
+        block.load.subtitle_files = []
         subtitles = _file(tmp_path, "Movie.en.srt")
 
         block.subtitles.show_external(str(subtitles))
@@ -241,7 +241,7 @@ class TestFilesKeptBesideTheVideo:
 
     def test_picking_one_is_what_chooses_it(self, tmp_path):
         block = _block(tmp_path)
-        block.subtitles._attached_files = []
+        block.load.subtitle_files = []
         subtitles = _file(tmp_path, "Movie.en.srt")
 
         block.subtitles.show_external(str(subtitles))
@@ -255,7 +255,7 @@ class TestFilesKeptBesideTheVideo:
         """A file picked on a playing video, and the track it brought, come
         in with the player still showing what it showed."""
 
-        block.subtitles._attached_files = []
+        block.load.subtitle_files = []
         subtitles = _file(tmp_path, "Movie.en.srt")
         block.subtitles.show_external(str(subtitles))
         block.video_driver.subtitle_tracks = {

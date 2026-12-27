@@ -37,6 +37,7 @@ from gridplayer.widgets.video_block_guards import (
     only_streamable,
     while_loading,
 )
+from gridplayer.widgets.video_block_load import OpenedStream
 
 if TYPE_CHECKING:
     from gridplayer.widgets.video_block import VideoBlock
@@ -54,22 +55,6 @@ class StreamControl(VideoBlockPart):
     def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
-        # the proxy's URLs of the stream, for what it was told fetching them,
-        # and from when
-        self._proxied_urls: tuple[str, ...] = ()
-        self._loaded_at = 0.0
-
-        # the proxy's URL of the sound, where the driver opens it apart
-        self._sound_url: str | None = None
-
-        # what was loaded, as opposed to what was asked for
-        self._quality_playing: str | None = None
-        self._audio_language_playing: str | None = None
-
-        # whether what plays is opened by VLC's adaptive demuxer, the one
-        # that turns seeks down; see SEEK_RETRIES in video_block_seek
-        self.is_adaptive = False
-
         self._adapt_timer = QTimer(block)
         self._adapt_timer.setSingleShot(True)
         self._adapt_timer.timeout.connect(self._adapt)
@@ -83,10 +68,12 @@ class StreamControl(VideoBlockPart):
 
         self._adapt_timer.stop()
 
-    def load_started(self) -> None:
-        """A file is never adaptive; a URL says so once its stream is picked."""
+    @property
+    def is_adaptive(self) -> bool:
+        """Whether what plays is opened by VLC's adaptive demuxer; a file never
+        is."""
 
-        self.is_adaptive = False
+        return self._block.load.stream.is_adaptive
 
     def cleaning_up(self) -> None:
         self.stop_adapting()
@@ -98,13 +85,15 @@ class StreamControl(VideoBlockPart):
         self._reload_timer.stop()
 
     def proxy_failure(self) -> ProxyFailure | None:
+        stream = self._block.load.stream
+
         failures = [
             failure
             for failure in map(
-                self._block.ctx.commands.stream_failure, self._proxied_urls
+                self._block.ctx.commands.stream_failure, stream.proxied_urls
             )
             # what it was told fetching it this time, not before
-            if isinstance(failure, ProxyFailure) and failure.at >= self._loaded_at
+            if isinstance(failure, ProxyFailure) and failure.at >= stream.opened_at
         ]
 
         return max(failures, key=lambda failure: failure.at, default=None)
@@ -116,12 +105,14 @@ class StreamControl(VideoBlockPart):
         The player says nothing of it: MPV plays the picture on, silent.
         """
 
-        if self._sound_url is None:
+        stream = self._block.load.stream
+
+        if stream.sound_url is None:
             return None
 
-        failure = self._block.ctx.commands.stream_failure(self._sound_url)
+        failure = self._block.ctx.commands.stream_failure(stream.sound_url)
 
-        if isinstance(failure, ProxyFailure) and failure.at >= self._loaded_at:
+        if isinstance(failure, ProxyFailure) and failure.at >= stream.opened_at:
             return failure
 
         return None
@@ -134,8 +125,8 @@ class StreamControl(VideoBlockPart):
         The Quality menu is left out for it on the same grounds.
         """
 
-        if len(self._block.streams) > 1 and self._quality_playing:
-            return short_quality_name(self._quality_playing)
+        if len(self._block.streams) > 1 and self.quality_playing:
+            return short_quality_name(self.quality_playing)
 
         return ""
 
@@ -211,7 +202,7 @@ class StreamControl(VideoBlockPart):
     def audio_language_playing(self) -> str | None:
         """Which of the languages on offer the rung on screen was loaded for."""
 
-        return self._audio_language_playing
+        return self._block.load.stream.audio_language
 
     @property
     def _language_variants(self) -> Streams:
@@ -308,7 +299,7 @@ class StreamControl(VideoBlockPart):
         self._block.log.debug(
             f"Set audio language {language},"
             f" resolved to {self.audio_language},"
-            f" playing {self._audio_language_playing}"
+            f" playing {self.audio_language_playing}"
         )
 
         self.follow_audio_language()
@@ -323,7 +314,7 @@ class StreamControl(VideoBlockPart):
 
         if (
             not self._block.streams
-            or self.audio_language == self._audio_language_playing
+            or self.audio_language == self.audio_language_playing
         ):
             # the rung on screen already carries it, so there is nothing to
             # reload -- but the sound may have been switched off since it
@@ -356,14 +347,14 @@ class StreamControl(VideoBlockPart):
     def quality_playing(self) -> str | None:
         """Which rung of the ladder is on screen, as opposed to what was asked."""
 
-        return self._quality_playing
+        return self._block.load.stream.quality
 
     def load_quality(self, wanted_quality: str) -> None:
         is_auto = wanted_quality == STREAM_QUALITY_AUTO
 
         ladder = self.ladder
 
-        self._audio_language_playing = self.audio_language
+        audio_language = self.audio_language
 
         if is_auto:
             quality, stream = ladder.fit_to_height(self._pane_height_px)
@@ -375,7 +366,6 @@ class StreamControl(VideoBlockPart):
         self._block.video_params.stream_quality = (
             wanted_quality if wanted_quality in STANDING_QUALITIES else quality
         )
-        self._quality_playing = quality
 
         # switching quality resets the block, which leaves it without a driver
         self._block.opening.ensure_driver()
@@ -390,16 +380,25 @@ class StreamControl(VideoBlockPart):
 
         if stream.protocol == "direct":
             url = stream.url
-            self._proxied_urls = ()
-            self._sound_url = None
+            proxied_urls = ()
         else:
             stream = self._with_audio_language(stream)
             url, stream_audio = self._add_to_proxy(self._with_origin(stream, quality))
+            proxied_urls = tuple(
+                proxied
+                for proxied in (url, stream_audio and stream_audio.uri)
+                if isinstance(proxied, str)
+            )
 
-        self._loaded_at = time.monotonic()
-
-        self.is_adaptive = (
-            stream.is_adaptive and self._block.driver_class.has_adaptive_demuxer
+        self._block.load.stream = OpenedStream(
+            quality=quality,
+            audio_language=audio_language,
+            proxied_urls=proxied_urls,
+            sound_url=stream_audio.uri if stream_audio else None,
+            opened_at=time.monotonic(),
+            is_adaptive=(
+                stream.is_adaptive and self._block.driver_class.has_adaptive_demuxer
+            ),
         )
 
         self._block.status.show_opening()
@@ -463,18 +462,13 @@ class StreamControl(VideoBlockPart):
         url = add_stream(video)
 
         if sound is None:
-            self._proxied_urls = (url,) if isinstance(url, str) else ()
-            self._sound_url = None
-
             return url, None
 
         name, audio = sound
-        audio_url = add_stream(audio)
 
-        self._proxied_urls = (url, audio_url)
-        self._sound_url = audio_url
-
-        return url, StreamAudio(uri=audio_url, title=name, language=audio.language)
+        return url, StreamAudio(
+            uri=add_stream(audio), title=name, language=audio.language
+        )
 
     @property
     def _adapt_delay_ms(self) -> int:
@@ -529,11 +523,11 @@ class StreamControl(VideoBlockPart):
 
         quality, _ = self.ladder.fit_to_height(self._pane_height_px)
 
-        if quality == self._quality_playing:
+        if quality == self.quality_playing:
             return
 
         self._block.log.debug(
-            f"Pane now fits {quality}, switching from {self._quality_playing}"
+            f"Pane now fits {quality}, switching from {self.quality_playing}"
         )
 
         self._block.reset(is_link_kept=True)

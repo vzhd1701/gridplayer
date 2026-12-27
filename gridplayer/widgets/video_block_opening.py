@@ -1,6 +1,6 @@
 """How a video block opens its video: the link resolved, the player made, the
-load sent to it, and what is set on it once it is up; and what the load found
-out about the video.
+load sent to it, and what is set on it once it is up. What the load finds out
+is kept in its VideoLoad (`block.load`).
 
 Which video is in the cell, and when it is opened again, is the block's.
 """
@@ -10,8 +10,6 @@ from typing import TYPE_CHECKING
 
 from gridplayer.models.media import MediaInput
 from gridplayer.models.video import is_http_url
-from gridplayer.models.video_picture import VideoPicture
-from gridplayer.params.static import VideoTransform
 from gridplayer.utils.gl_window_size import repaint_now
 from gridplayer.utils.libvlc_options_parser import get_vlc_options
 from gridplayer.utils.pictures import is_qt_picture
@@ -20,6 +18,7 @@ from gridplayer.utils.strm import is_strm_file
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
 from gridplayer.widgets.video_block_guards import VideoBlockPart
+from gridplayer.widgets.video_block_load import VideoLoad
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_picture import VideoFramePicture
 from gridplayer.widgets.video_overlay import OverlayBlockChild
@@ -33,36 +32,15 @@ class OpeningControl(VideoBlockPart):
     def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
-        # how long the site a URL resolved on says the video is, to know its
-        # chapters and SponsorBlock's segments by; and the ID SponsorBlock
-        # knows a YouTube video by
-        self._site_length_ms = 0
-        self._youtube_id: str | None = None
-
-        # what is played: the link in a .strm file the cell is on, read
-        # each time it loads; else the file or link itself. None until
-        # the load knows
-        self._played_uri: Path | str | None = None
-
-        # the picture the video was opened with: one changed while it loads
-        # is sent once it's up (finish)
-        self._picture_opened_with: VideoPicture | None = None
-        self._transform_opened_with: VideoTransform | None = None
-
         self.url_resolver = self._make_resolver()
-
-    def forget_played(self) -> None:
-        """Another video in the cell: what is played is known once it loads."""
-
-        self._played_uri = None
 
     @property
     def played_uri(self) -> Path | str:
         """The file or link played: for a .strm file, the link in it, once
         read for the load."""
 
-        if self._played_uri is not None:
-            return self._played_uri
+        if self._block.load.played_uri is not None:
+            return self._block.load.played_uri
 
         return self._block.video_params.uri
 
@@ -72,7 +50,9 @@ class OpeningControl(VideoBlockPart):
         links to is a link, and one not read yet may be: a share out of
         reach is tried again, as a link down is."""
 
-        if self._played_uri is None and is_strm_file(self._block.video_params.uri):
+        block = self._block
+
+        if block.load.played_uri is None and is_strm_file(block.video_params.uri):
             return False
 
         return isinstance(self.played_uri, Path)
@@ -85,19 +65,6 @@ class OpeningControl(VideoBlockPart):
         uri = self._block.video_params.uri
 
         return is_http_url(uri) or is_strm_file(uri)
-
-    @property
-    def youtube_id(self) -> str | None:
-        """The YouTube video this URL turned out to be, once resolved."""
-
-        return self._youtube_id
-
-    @property
-    def site_length_ms(self) -> int:
-        """How long the site this URL resolved on says the video is, 0 for
-        one it did not say of, or a file."""
-
-        return self._site_length_ms
 
     def start(self) -> None:
         block = self._block
@@ -142,10 +109,9 @@ class OpeningControl(VideoBlockPart):
 
         # the video may not be the one that was here: a URL is resolved
         # again, and a link in a .strm read anew each time, for the one the
-        # library put in it last
-        self._site_length_ms = 0
-        self._youtube_id = None
-        self._played_uri = None
+        # library put in it last. Live, if it was, until its site says: one
+        # stopped and played again is not to take what a live one doesn't
+        block.load = VideoLoad(is_live=block.is_live)
 
         block.tell_load_started()
 
@@ -159,7 +125,7 @@ class OpeningControl(VideoBlockPart):
         """The link in the .strm file the cell is on: resolved on, or, for
         a file or a stream played as it is, opened."""
 
-        self._played_uri = link
+        self._block.load.played_uri = link
 
         if not is_http_url(link):
             self._block.status.load_steps = tuple(
@@ -193,8 +159,8 @@ class OpeningControl(VideoBlockPart):
         picture and transform it has now: one changed while it loads is sent
         once it's up (finish)."""
 
-        self._picture_opened_with = media_input.video.picture
-        self._transform_opened_with = media_input.video.transform
+        self._block.load.picture = media_input.video.picture
+        self._block.load.transform = media_input.video.transform
         self._block.load_video.emit(media_input)
 
     def take_resolved(self, video: ResolvedVideo) -> None:
@@ -205,15 +171,14 @@ class OpeningControl(VideoBlockPart):
         if not is_strm_file(block.video_params.uri):
             block.take_site_title(video.title)
 
-        block.streams = video.streams
-        block.is_live = video.is_live
-
-        # kept, like the streams, through a switch of quality or of dub
-        block.chapters.set_site_chapters(video.chapters)
+        load = block.load
+        load.streams = video.streams
+        load.is_live = video.is_live
+        load.site_chapters = video.chapters
+        load.site_length_ms = video.duration_ms
+        load.youtube_id = video.youtube_id
         block.subtitles.set_site_offers(video.subtitles)
-        self._site_length_ms = video.duration_ms
 
-        self._youtube_id = video.youtube_id
         block.tell_link_read()
 
         block.navigation.learn_item_details(video.details)
@@ -233,7 +198,7 @@ class OpeningControl(VideoBlockPart):
         block.sync_mark_state()
 
         # final verdict belongs to VLC
-        block.is_live = block.video_driver.is_live
+        block.load.is_live = block.video_driver.is_live
         block.overlay.set_is_live(block.is_live)
 
         block.ensure_title()
@@ -304,11 +269,11 @@ class OpeningControl(VideoBlockPart):
             return
 
         picture = block.video_params.picture
-        if picture != self._picture_opened_with:
+        if picture != block.load.picture:
             block.video_driver.set_picture(picture)
 
         transform = block.video_params.transform
-        if transform != self._transform_opened_with:
+        if transform != block.load.transform:
             block.send_transform(transform)
 
     def picture_shown(self) -> None:

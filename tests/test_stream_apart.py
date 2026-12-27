@@ -2,8 +2,9 @@
 proxy does for a response with no length."""
 
 import time
+from dataclasses import replace
 from io import BytesIO
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from requests import Response
@@ -15,8 +16,10 @@ from gridplayer.models.audio_selection import (
     AudioPreferred,
 )
 from gridplayer.models.stream import Stream, StreamOrigin, Streams
+from gridplayer.models.video import Video
 from gridplayer.utils.stream_proxy.server import ProxyRequestHandler
 from gridplayer.utils.video_errors import ProxyFailure
+from gridplayer.widgets.video_block_load import VideoLoad
 from gridplayer.widgets.video_block_stream import HIDDEN_PANE_HEIGHT_PX, StreamControl
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_mpv import VideoFrameMpv
@@ -157,12 +160,26 @@ def _failure(status, at):
     return ProxyFailure(url="http://cdn", status=status, reason="", at=at)
 
 
+def _load(control, stream):
+    """Its link resolved on this one stream, and that opened."""
+
+    block = control._block
+    block.load = VideoLoad()
+    block.streams = Streams({"720p": stream})
+    block.video_params = Video(uri="http://site", stream_quality="720p")
+    block.item_headers = {}
+
+    with patch("gridplayer.widgets.video_block_stream.MediaInput"):
+        control.load_quality("720p")
+
+    block.load.stream = replace(block.load.stream, opened_at=time.monotonic() - 10)
+
+
 @pytest.fixture
 def loaded_apart(apart):
     """Its two links, loaded a while ago."""
 
-    apart._add_to_proxy(_with_sound())
-    apart._loaded_at = time.monotonic() - 10
+    _load(apart, _with_sound())
 
     return apart
 
@@ -278,7 +295,7 @@ def test_the_sound_failing_before_it_loaded_is_not_told(loaded_apart):
 
 
 def test_with_its_sound_in_one_link_there_is_no_sound_to_fail(apart):
-    apart._add_to_proxy(Stream(url="http://v", protocol="hls"))
+    _load(apart, Stream(url="http://v", protocol="hls"))
     apart._block.ctx.commands.stream_failure.return_value = _failure(
         403, time.monotonic()
     )

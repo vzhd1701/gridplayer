@@ -200,7 +200,7 @@ def scenario(d):
 
 
 def _play_as_a_site_file(d, cell, base: str, length_s: float) -> None:
-    cell.streams = Streams(
+    cell.load.streams = Streams(
         {
             "best": Stream(
                 url=f"{base}/{FILE}",

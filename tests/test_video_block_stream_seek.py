@@ -23,6 +23,7 @@ from gridplayer.params.static import OverlayShow, VideoEndAction, VideoInitialSt
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.settings import Settings
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_load import OpenedStream
 from gridplayer.widgets.video_block_seek import (
     SEEK_HOLD_MAX_MS,
     SEEK_HOLD_PAUSED_MS,
@@ -92,7 +93,7 @@ def block(tmp_path, mocker):
     assert block.is_video_initialized
 
     # what a stream's stand-in would have said, where a file's cannot
-    block.stream.is_adaptive = True
+    block.load.stream = OpenedStream(is_adaptive=True)
 
     block.set_time = mocker.spy(block.video_driver, "set_time")
 
@@ -224,7 +225,7 @@ class TestTurnedDown:
         assert _seeks(block) == [3000, LENGTH - 1000]
 
     def test_one_on_a_file_is_not_made_again(self, block):
-        block.stream.is_adaptive = False
+        block.load.stream = OpenedStream(is_adaptive=False)
 
         block.seek.to(3000)
         _no_word(block)
@@ -239,7 +240,7 @@ class TestFromBeforeOnAFile:
     reports queue up behind the seek on a slow machine."""
 
     def _sought_back(self, block):
-        block.stream.is_adaptive = False
+        block.load.stream = OpenedStream(is_adaptive=False)
         _reported(block, 10000)
         block.seek.to(1000)
 
@@ -372,7 +373,7 @@ class TestHeldBack:
         assert _seeks(block) == [3000, 1000]
 
     def test_where_it_was_said_again_is_no_word(self, block):
-        block.stream.is_adaptive = False
+        block.load.stream = OpenedStream(is_adaptive=False)
         _reported(block, 10000)
 
         block.seek.to(8000)

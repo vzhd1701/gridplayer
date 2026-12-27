@@ -9,7 +9,6 @@ plays within what was loaded is here.
 
 from collections.abc import Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from PyQt6.QtWidgets import QWidget
 
@@ -50,10 +49,6 @@ from gridplayer.widgets.video_block_guards import (
     while_loading,
 )
 
-if TYPE_CHECKING:
-    from gridplayer.widgets.video_block import VideoBlock
-
-
 # a volume key's step, 1.0 for 100%
 VOLUME_KEY_STEP = 0.05
 
@@ -72,20 +67,13 @@ def _files_filter() -> str:
 
 
 class AudioControl(VideoBlockPart):
-    def __init__(self, block: "VideoBlock") -> None:
-        super().__init__(block)
-
-        # the audio file this load was opened with, which libVLC holds on to
-        # until the next one whatever track is picked meanwhile
-        self._attached_file: Path | None = None
-
     def load_started(self) -> None:
         """The file the load about to start opens the video with: the one
         picked, if it is still there, a pick of one gone let go of."""
 
         self._forget_file_that_is_gone()
 
-        self._attached_file = self._file_to_attach
+        self._block.load.audio_file = self._file_to_attach
 
     @property
     def tracks(self) -> dict[int, AudioTrack]:
@@ -426,7 +414,7 @@ class AudioControl(VideoBlockPart):
         guesswork.
         """
 
-        return self._attached_file
+        return self._block.load.audio_file
 
     @property
     def _file_to_attach(self) -> Path | None:
@@ -563,7 +551,7 @@ class AudioControl(VideoBlockPart):
             # part way through a load, which will open it with the video
             return
 
-        if self._attached_file is not None:
+        if self._block.load.audio_file is not None:
             self._block.log.debug("A file is on already, loading the video again")
 
             self._block.reload()
@@ -572,7 +560,7 @@ class AudioControl(VideoBlockPart):
         wanted = self._file_to_attach
 
         if wanted is not None:
-            self._attached_file = wanted
+            self._block.load.audio_file = wanted
 
             self._block.video_driver.add_audio_slave(wanted.as_uri())
 

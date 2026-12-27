@@ -384,8 +384,8 @@ class Driver:
 
         sponsorblock.fetch_segments = lambda _id, _length: tuple(segments)
 
-        block.opening._youtube_id = video_id
-        block.opening._site_length_ms = block.video_driver.length
+        block.load.youtube_id = video_id
+        block.load.site_length_ms = block.video_driver.length
         self._step(f"fake SponsorBlock: {len(segments)} segment(s)")
         block.sponsorblock.look_up()
         self.pump()

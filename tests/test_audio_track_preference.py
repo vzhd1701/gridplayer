@@ -21,6 +21,7 @@ from gridplayer.models.stream import Stream, Streams
 from gridplayer.models.video import Video
 from gridplayer.settings import Settings
 from gridplayer.widgets.video_block_audio import AudioControl
+from gridplayer.widgets.video_block_load import OpenedStream
 from gridplayer.widgets.video_block_stream import StreamControl
 
 
@@ -217,7 +218,7 @@ def test_going_back_to_preferred_refetches_a_dubbed_stream(mocker):
             for language in ("tlh", "en")
         }
     )
-    block.stream._audio_language_playing = "tlh"
+    block.load.stream = OpenedStream(audio_language="tlh")
 
     block.audio.apply_preference()
 

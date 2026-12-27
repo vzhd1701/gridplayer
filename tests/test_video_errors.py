@@ -64,6 +64,7 @@ from gridplayer.utils.video_errors import (
 from gridplayer.vlc_player import vlc_errors
 from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_load import OpenedStream
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_overlay import OverlayMode
 from gridplayer.widgets.video_status import LoadStage, StatusMode
@@ -738,8 +739,10 @@ class TestOnTheCell:
         block = make_cell(
             "https://site.example/live", network_retry_mode=NetworkRetryMode.OFF
         )
-        block.stream._proxied_urls = ("http://127.0.0.1:1/?session_id=s",)
-        block.stream._loaded_at = time.monotonic() - 1
+        block.load.stream = OpenedStream(
+            proxied_urls=("http://127.0.0.1:1/?session_id=s",),
+            opened_at=time.monotonic() - 1,
+        )
         block.ctx.commands.stream_failure.return_value = ProxyFailure(
             url="https://cdn.example/seg.ts", status=403, reason="Forbidden"
         )
@@ -754,11 +757,13 @@ class TestOnTheCell:
         block = make_cell(
             "https://site.example/live", network_retry_mode=NetworkRetryMode.OFF
         )
-        block.stream._proxied_urls = ("http://127.0.0.1:1/?session_id=s",)
+        block.load.stream = OpenedStream(
+            proxied_urls=("http://127.0.0.1:1/?session_id=s",),
+            opened_at=time.monotonic(),
+        )
         block.ctx.commands.stream_failure.return_value = ProxyFailure(
             url="https://cdn.example/seg.ts", status=403, at=time.monotonic() - 60
         )
-        block.stream._loaded_at = time.monotonic()
 
         block.video_driver_error("Video stopped before initialization")
 

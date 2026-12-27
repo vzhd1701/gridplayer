@@ -71,6 +71,7 @@ from gridplayer.widgets.video_block_guards import (
     only_with_video_tacks,
     while_loading,
 )
+from gridplayer.widgets.video_block_load import VideoLoad
 from gridplayer.widgets.video_block_parts import VideoBlockParts
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_picture import VideoFramePicture
@@ -218,8 +219,9 @@ class VideoBlock(QWidget, VideoBlockParts):
         self._title: str | None = None
         self._color: str | None = None
         self._default_title: str | None = None
-        self.is_live = False
-        self.streams = Streams()
+
+        # what belongs to the load of its video, and to no other
+        self.load = VideoLoad()
 
         self._is_state_change_in_progress = False
         # a play or pause asked for while another was on its way: the last
@@ -293,6 +295,17 @@ class VideoBlock(QWidget, VideoBlockParts):
     @video_params.setter
     def video_params(self, video_params: Video | None) -> None:
         self._video_params = video_params
+
+    @property
+    def is_live(self) -> bool:
+        return self.load.is_live
+
+    @property
+    def streams(self) -> Streams:
+        """The streams the site has of its link, to pick from; none for a
+        file, or until the link is resolved."""
+
+        return self.load.streams
 
     @property
     def has_driver(self) -> bool:
@@ -552,10 +565,9 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.recovery.stop_retry_countdown()
         self.stream.stop_adapting()
 
-        self.is_live = False
+        self.load = VideoLoad()
         self.overlay.set_is_live(False)
         self._is_error = False
-        self.streams = Streams()
         self.forget_title()
 
         self.reset()
@@ -1836,7 +1848,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             video_params.list_index = None
 
         self.video_params = video_params
-        self.opening.forget_played()
+        self.load = VideoLoad()
 
         # its picture's mark, for one changed
         self.marks.sync()
