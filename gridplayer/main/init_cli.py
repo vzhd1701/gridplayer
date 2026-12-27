@@ -55,7 +55,7 @@ def init_cli_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="start without any plugins",
     )
     # GridPlayer trying a yt-dlp it downloaded, in a run of its own
-    # (utils/ytdlp_trial.py): not for people
+    # (utils/ytdlp/ytdlp_trial.py): not for people
     parser.add_argument(
         "--try-yt-dlp",
         nargs=2,

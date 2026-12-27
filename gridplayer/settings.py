@@ -360,7 +360,7 @@ _default_settings: dict[str, Any] = {
     "streaming/resolver_priority": URLResolver.STREAMLINK,
     "streaming/resolver_patterns": ResolverPatterns([]),
     # empty means look in the usual places, which is most of them.
-    # See gridplayer.utils.js_runtime for what those are and why
+    # See gridplayer.utils.ytdlp.js_runtime for what those are and why
     "streaming/js_runtime_path": "",
     "streaming/ytdlp_update": False,
     "streaming/ytdlp_update_interval": UpdateInterval.WEEKLY,

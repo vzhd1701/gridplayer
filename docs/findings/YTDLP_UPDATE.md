@@ -1,6 +1,6 @@
 # Updating yt-dlp without a new GridPlayer: what it rests on
 
-Found 2026-12-11 while building the yt-dlp update (#155, `gridplayer/utils/ytdlp_update.py`, `ytdlp_runtime.py`,
+Found 2026-12-11 while building the yt-dlp update (#155, `gridplayer/utils/ytdlp/ytdlp_update.py`, `ytdlp_runtime.py`,
 `ytdlp_trial.py`). GridPlayer fetches a newer yt-dlp from PyPI into its data folder, tries it in a run of its own
 and uses it from the next import. What follows is what that depends on, what was measured, and what each package
 does. If one of the first points stops being true, the update breaks without saying so.
@@ -54,7 +54,7 @@ does. If one of the first points stops being true, the update breaks without say
 | AppImage | the usual data folder | Python 3.14 with its whole standard library |
 | Flatpak | `~/.var/app/<id>/data` | No permission it lacked. Every run is process 2: see below |
 | Snap | `$SNAP_USER_DATA` | No new plug. Python 3.12 (core24), which yt-dlp drops around late 2028: `requires_python` stops updates then, and the snap must move to core26 |
-| A distribution's package | — | The packager sets `UPDATES_ALLOWED = False` in `utils/ytdlp_update.py` |
+| A distribution's package | — | The packager sets `UPDATES_ALLOWED = False` in `utils/ytdlp/ytdlp_update.py` |
 
 No store rule against it was found: Flathub's requirements cover what goes into a build, not what an app downloads
 while it runs; the Snap Store's policy page could not be read (404).

@@ -49,9 +49,9 @@ def _run(imports: str):
 @pytest.mark.parametrize(
     "module",
     [
-        "gridplayer.utils.js_runtime",
+        "gridplayer.utils.ytdlp.js_runtime",
         "gridplayer.utils.url_resolve.resolver_yt_dlp",
-        "gridplayer.utils.ytdlp_checkup",
+        "gridplayer.utils.ytdlp.ytdlp_checkup",
     ],
 )
 def test_yt_dlp_arriving_after_streamlink_still_leaves_requests_working(module):
@@ -73,7 +73,7 @@ def test_a_wrapper_that_works_is_left_alone():
     """yt-dlp's own, where nothing got to urllib3 before it."""
 
     _run(
-        "import gridplayer.utils.js_runtime\n"
+        "import gridplayer.utils.ytdlp.js_runtime\n"
         "import urllib3.util.url\n"
         "from gridplayer.utils.net.percent_re import _KeepPercentCase\n"
         "assert not isinstance(urllib3.util.url._PERCENT_RE, _KeepPercentCase)\n"

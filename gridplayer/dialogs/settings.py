@@ -63,7 +63,7 @@ from gridplayer.widgets.ytdlp_in_use import YtdlpBundled, YtdlpInUse
 if TYPE_CHECKING:
     from gridplayer.utils.net.network import NetworkOpts
     from gridplayer.utils.net.update_check import Release
-    from gridplayer.utils.ytdlp_update import Result
+    from gridplayer.utils.ytdlp.ytdlp_update import Result
     from gridplayer.widgets.browser_cookie_card import BrowserCookieCard
 
 
@@ -623,7 +623,7 @@ class SettingsDialog(PagedDialog):
 
         # yt-dlp and streamlink are slow to import, and the settings dialog
         # is imported at startup
-        from gridplayer.utils.ytdlp_checkup import YouTubeCheckup
+        from gridplayer.utils.ytdlp.ytdlp_checkup import YouTubeCheckup
 
         checkup = YouTubeCheckup(
             jar=self.cookiesList.jar,
@@ -696,7 +696,7 @@ class SettingsDialog(PagedDialog):
     def update_ytdlp(self) -> None:
         """Asked at once, for the builds chosen now, OK pressed or not."""
 
-        from gridplayer.utils import ytdlp_update
+        from gridplayer.utils.ytdlp import ytdlp_update
 
         self._show_ytdlp(is_updating=True)
 
@@ -720,7 +720,7 @@ class SettingsDialog(PagedDialog):
         """Off the interface thread: it waits for another GridPlayer, or
         this one's own update, changing what was downloaded."""
 
-        from gridplayer.utils import ytdlp_update
+        from gridplayer.utils.ytdlp import ytdlp_update
 
         # (a moment, as a rule: not "Updating...")
         self.ytdlpInUse.update_button.setEnabled(False)
@@ -729,7 +729,7 @@ class SettingsDialog(PagedDialog):
         self._ytdlp_update.run("ytdlp_reset", ytdlp_update.reset_to_bundled)
 
     def _ytdlp_reset(self, error: Exception | None) -> None:
-        from gridplayer.utils import ytdlp_runtime
+        from gridplayer.utils.ytdlp import ytdlp_runtime
 
         if error is not None:
             QCustomMessageBox.warning(
@@ -748,12 +748,12 @@ class SettingsDialog(PagedDialog):
             )
 
     def open_ytdlp_folder(self) -> None:
-        from gridplayer.utils.ytdlp_update import root_dir
+        from gridplayer.utils.ytdlp.ytdlp_update import root_dir
 
         open_folder(root_dir())
 
     def _show_ytdlp(self, is_updating: bool = False) -> None:
-        from gridplayer.utils.ytdlp_update import is_update_possible, which_in_use
+        from gridplayer.utils.ytdlp.ytdlp_update import is_update_possible, which_in_use
 
         in_use = which_in_use()
         is_possible = is_update_possible()
@@ -1083,7 +1083,7 @@ class SettingsDialog(PagedDialog):
         by stopping one short of it, and the folder is now somewhere a
         person is sent for reasons of their own: it is where a
         JavaScript runtime goes on the packages that cannot see one
-        installed anywhere else. See gridplayer.utils.js_runtime.
+        installed anywhere else. See gridplayer.utils.ytdlp.js_runtime.
         """
 
         open_folder(get_app_data_dir())

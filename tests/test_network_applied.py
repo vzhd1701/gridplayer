@@ -12,7 +12,6 @@ import pytest
 
 from gridplayer.models.stream import HashableDict, Stream, StreamSessionOpts
 from gridplayer.params.static import ProxyMode
-from gridplayer.utils import ytdlp_checkup
 from gridplayer.utils.net import network as network_module
 from gridplayer.utils.stream_proxy import session as proxy_session
 from gridplayer.utils.url_resolve import (
@@ -22,6 +21,7 @@ from gridplayer.utils.url_resolve import (
 )
 from gridplayer.utils.url_resolve.resolver_base import DirectResolver
 from gridplayer.utils.url_resolve.resolver_yt_dlp import _manifest_protocol
+from gridplayer.utils.ytdlp import ytdlp_checkup
 from gridplayer.vlc_player import instance as vlc_instance
 from tests.conftest import FakeSettings
 from tests.conftest import FakeStreamlinkSession as _FakeSession

@@ -21,7 +21,7 @@ def _no_ytdlp_update() -> str | None:
     """Where the package leaves yt-dlp to the distribution, or
     GP_YTDLP_UPDATE=0."""
 
-    from gridplayer.utils.ytdlp_update import is_update_possible
+    from gridplayer.utils.ytdlp.ytdlp_update import is_update_possible
 
     if is_update_possible():
         return None

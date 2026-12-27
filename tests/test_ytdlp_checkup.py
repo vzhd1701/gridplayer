@@ -13,10 +13,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from yt_dlp import DownloadError
 
-from gridplayer.utils import ytdlp_checkup
 from gridplayer.utils.checkup import CheckStatus
 from gridplayer.utils.net.cookies import parse_cookies
-from gridplayer.utils.ytdlp_checkup import YouTubeCheckup
+from gridplayer.utils.ytdlp import ytdlp_checkup
+from gridplayer.utils.ytdlp.ytdlp_checkup import YouTubeCheckup
 
 MEDIA = bytes(range(256)) * 512
 
@@ -174,7 +174,7 @@ class TestVersion:
     def test_an_old_build_is_named_as_the_first_thing_to_suspect(
         self, monkeypatch, is_updated_here, where
     ):
-        from gridplayer.utils import ytdlp_update
+        from gridplayer.utils.ytdlp import ytdlp_update
 
         monkeypatch.setattr(
             ytdlp_checkup,
@@ -189,7 +189,7 @@ class TestVersion:
         assert where in check_result.hint
 
     def test_a_downloaded_one_says_so(self, monkeypatch):
-        from gridplayer.utils import ytdlp_runtime
+        from gridplayer.utils.ytdlp import ytdlp_runtime
 
         monkeypatch.setattr(ytdlp_checkup, "YT_DLP_VERSION", _version_days_ago(days=3))
         monkeypatch.setattr(ytdlp_runtime, "is_from_download", lambda: True)

@@ -1,9 +1,9 @@
 """yt-dlp kept up to date by GridPlayer, a few seconds after it starts.
 
 Two things, off the interface thread, in the packages where GridPlayer
-updates yt-dlp itself (utils/ytdlp_update.py):
+updates yt-dlp itself (utils/ytdlp/ytdlp_update.py):
 
-- always: what was downloaded is looked over (utils/ytdlp_update.housekeeping):
+- always: what was downloaded is looked over (utils/ytdlp/ytdlp_update.housekeeping):
   gone once the bundled one is as new, tried again under a GridPlayer or a
   Python it wasn't tried under;
 - if the viewer turned it on, and the time chosen has passed since the last
@@ -29,7 +29,7 @@ from gridplayer.utils.qt import when_no_modal
 from gridplayer.utils.there import there
 
 if TYPE_CHECKING:
-    from gridplayer.utils.ytdlp_update import Result
+    from gridplayer.utils.ytdlp.ytdlp_update import Result
 
 
 class YtdlpUpdateManager(ManagerBase):
@@ -44,7 +44,7 @@ class YtdlpUpdateManager(ManagerBase):
         self._off_thread.done.connect(self._done)
 
     def check_if_due(self) -> None:
-        from gridplayer.utils.ytdlp_update import is_update_possible
+        from gridplayer.utils.ytdlp.ytdlp_update import is_update_possible
 
         if not is_update_possible():
             return
@@ -74,7 +74,7 @@ class YtdlpUpdateManager(ManagerBase):
             log_failure(self._log, "yt-dlp update failed", error)
             return
 
-        from gridplayer.utils.ytdlp_update import Outcome
+        from gridplayer.utils.ytdlp.ytdlp_update import Outcome
 
         made_ready, result = there(answer, "The yt-dlp update has no answer")
         ready = made_ready
@@ -91,7 +91,7 @@ class YtdlpUpdateManager(ManagerBase):
                     f"yt-dlp update: {result.outcome.value} {result.version}"
                 )
 
-        from gridplayer.utils.ytdlp_runtime import is_loaded, loaded_version
+        from gridplayer.utils.ytdlp.ytdlp_runtime import is_loaded, loaded_version
 
         # (one tried again only now: a playlist opened at the start may have
         # loaded the bundled one already; and back to the stable one this
@@ -107,7 +107,7 @@ def _look_after(
     asked if it's time. The version made ready by trying it again, if one
     was, and the result of the look, or None for none."""
 
-    from gridplayer.utils import ytdlp_update
+    from gridplayer.utils.ytdlp import ytdlp_update
 
     made_ready = None
 

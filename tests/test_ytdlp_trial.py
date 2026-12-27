@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from gridplayer.utils import ytdlp_trial
-from gridplayer.utils.ytdlp_trial import YT_DLP_USED, own_command, run_trial
+from gridplayer.utils.ytdlp import ytdlp_trial
+from gridplayer.utils.ytdlp.ytdlp_trial import YT_DLP_USED, own_command, run_trial
 
 PACKAGE_DIR = Path(__file__).parent.parent / "gridplayer"
 
@@ -51,7 +51,7 @@ def test_every_import_of_yt_dlp_is_tried():
         if (module, name) not in used
     )
 
-    assert not missing, "Add these to YT_DLP_USED in utils/ytdlp_trial.py"
+    assert not missing, "Add these to YT_DLP_USED in utils/ytdlp/ytdlp_trial.py"
 
 
 def test_found_in_the_bundled_yt_dlp():
@@ -146,7 +146,7 @@ def test_a_trial_run_too_slow_raises(tmp_path, monkeypatch):
 
     import subprocess
 
-    from gridplayer.utils import ytdlp_trial
+    from gridplayer.utils.ytdlp import ytdlp_trial
 
     def slow(*args, **kwargs):
         raise subprocess.TimeoutExpired(args[0], ytdlp_trial.TRIAL_TIMEOUT_S)
@@ -163,7 +163,7 @@ def test_python_modules_a_frozen_gridplayer_lacks(tmp_path, monkeypatch):
     import importlib.util
 
     from gridplayer.params import env
-    from gridplayer.utils import ytdlp_trial
+    from gridplayer.utils.ytdlp import ytdlp_trial
 
     package = tmp_path / "yt_dlp"
     package.mkdir()
@@ -194,7 +194,7 @@ def test_python_modules_a_frozen_gridplayer_lacks(tmp_path, monkeypatch):
 def test_python_modules_all_here_for_the_installed_one():
     import yt_dlp
 
-    from gridplayer.utils import ytdlp_trial
+    from gridplayer.utils.ytdlp import ytdlp_trial
 
     folder = Path(yt_dlp.__file__).parent.parent
 

@@ -27,10 +27,10 @@ BROKEN = "2099.02.01"
 
 NEXT_START = """
 import json, sys
-from gridplayer.utils import ytdlp_runtime
+from gridplayer.utils.ytdlp import ytdlp_runtime
 ytdlp_runtime.install_hook()
 import yt_dlp.version
-from gridplayer.utils.ytdlp_checkup import YouTubeCheckup
+from gridplayer.utils.ytdlp.ytdlp_checkup import YouTubeCheckup
 print(json.dumps({
     "version": yt_dlp.version.__version__,
     "file": yt_dlp.__file__,
@@ -123,7 +123,7 @@ def _release(folder: Path, base: str, version: str, broken=False):
 
 def scenario(d):
     from gridplayer.settings import Settings
-    from gridplayer.utils import ytdlp_update
+    from gridplayer.utils.ytdlp import ytdlp_update
 
     os.environ[ytdlp_update.ENV_UPDATE] = "1"
     site = d.out / "pypi-site"

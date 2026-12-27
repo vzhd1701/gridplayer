@@ -15,7 +15,7 @@ from gridplayer.version import __app_name__, __version__
 from gridplayer.widgets.messagebox import QCustomMessageBox
 
 if TYPE_CHECKING:
-    from gridplayer.utils.ytdlp_update import Result
+    from gridplayer.utils.ytdlp.ytdlp_update import Result
 
 
 def show_update(parent: QWidget | None, release: Release) -> None:
@@ -101,8 +101,8 @@ def show_ytdlp_result(
 ) -> None:
     """What Update Now found."""
 
-    from gridplayer.utils.ytdlp_runtime import is_loaded, loaded_version
-    from gridplayer.utils.ytdlp_update import Outcome
+    from gridplayer.utils.ytdlp.ytdlp_runtime import is_loaded, loaded_version
+    from gridplayer.utils.ytdlp.ytdlp_update import Outcome
 
     if error is not None:
         QCustomMessageBox.warning(
@@ -130,7 +130,7 @@ def show_ytdlp_result(
             ),
         )
     elif result.outcome is Outcome.NEEDS_GRIDPLAYER:
-        from gridplayer.utils.ytdlp_update import is_own_package
+        from gridplayer.utils.ytdlp.ytdlp_update import is_own_package
 
         if is_own_package():
             text = translate("Updates", "The newest yt-dlp needs a newer GridPlayer")

@@ -10,8 +10,8 @@ from yt_dlp import YoutubeDL
 from yt_dlp.globals import supported_js_runtimes
 
 from gridplayer.params import env
-from gridplayer.utils import js_runtime
-from gridplayer.utils.js_runtime import ytdl_js_runtimes
+from gridplayer.utils.ytdlp import js_runtime
+from gridplayer.utils.ytdlp.js_runtime import ytdl_js_runtimes
 from tests.conftest import FakeSettings
 
 

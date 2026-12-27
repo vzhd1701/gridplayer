@@ -1,7 +1,7 @@
 """What a package on PyPI asks of the Python and the packages it runs with.
 
 Enough of PEP 440 and PEP 508 to tell whether a yt-dlp found on PyPI can
-run with the packages GridPlayer ships (utils/ytdlp_update.py). `packaging`
+run with the packages GridPlayer ships (utils/ytdlp/ytdlp_update.py). `packaging`
 does all of it, but isn't among what GridPlayer ships, and what is asked
 here is little: versions made of numbers, the usual comparisons, and the
 markers PyPI's requirements are written with.

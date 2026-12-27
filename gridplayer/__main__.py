@@ -15,7 +15,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.log import log_environment
 from gridplayer.utils.system.glibc_malloc import limit_malloc_arenas
 from gridplayer.utils.system.single_instance import is_delegated_to_primary
-from gridplayer.utils.ytdlp_runtime import install_hook as install_ytdlp_hook
+from gridplayer.utils.ytdlp.ytdlp_runtime import install_hook as install_ytdlp_hook
 
 
 def main() -> None:
@@ -29,7 +29,7 @@ def main() -> None:
 
     # before anything else: it only imports, and its result is a file
     if args.try_yt_dlp:
-        from gridplayer.utils.ytdlp_trial import run_trial_here
+        from gridplayer.utils.ytdlp.ytdlp_trial import run_trial_here
 
         sys.exit(run_trial_here(*args.try_yt_dlp))
 

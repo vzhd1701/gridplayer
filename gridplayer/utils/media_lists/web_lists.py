@@ -203,10 +203,10 @@ def ytdl(log: logging.Logger, opts: dict) -> "Generator[YoutubeDL]":
 
     from yt_dlp import YoutubeDL
 
-    from gridplayer.utils.js_runtime import ytdl_js_runtimes
     from gridplayer.utils.net.cookies import ytdl_cookies
     from gridplayer.utils.net.network import ytdl_network_opts, ytdl_temp_opts
     from gridplayer.utils.net.percent_re import untangle_percent_re
+    from gridplayer.utils.ytdlp.js_runtime import ytdl_js_runtimes
 
     # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
     untangle_percent_re()

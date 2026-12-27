@@ -1,4 +1,4 @@
-"""A downloaded yt-dlp tried before it is taken (utils/ytdlp_update.py).
+"""A downloaded yt-dlp tried before it is taken (utils/ytdlp/ytdlp_update.py).
 
 GridPlayer reaches into more of yt-dlp than its options: classes and
 functions it imports by name, a few private ones it relies on or replaces.
@@ -26,7 +26,7 @@ from types import ModuleType
 from typing import Any
 
 from gridplayer.params import env
-from gridplayer.utils.ytdlp_update import TrialResult
+from gridplayer.utils.ytdlp.ytdlp_update import TrialResult
 
 # the option of GridPlayer's own command line the trial is run with
 TRIAL_OPTION = "--try-yt-dlp"
@@ -308,7 +308,7 @@ def _attribute(module: ModuleType, path: str) -> Any:
 
 
 def _trial_env() -> dict:
-    from gridplayer.utils.ytdlp_update import ENV_BUNDLED
+    from gridplayer.utils.ytdlp.ytdlp_update import ENV_BUNDLED
 
     trial_env = dict(os.environ)
     trial_env.pop(ENV_BUNDLED, None)

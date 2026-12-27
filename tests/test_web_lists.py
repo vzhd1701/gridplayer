@@ -346,7 +346,9 @@ class TestReadingAList:
             return_value=contextlib.nullcontext({}),
         )
         mocker.patch("gridplayer.utils.net.network.ytdl_network_opts", return_value={})
-        mocker.patch("gridplayer.utils.js_runtime.ytdl_js_runtimes", return_value=None)
+        mocker.patch(
+            "gridplayer.utils.ytdlp.js_runtime.ytdl_js_runtimes", return_value=None
+        )
 
         return fake
 
@@ -420,7 +422,9 @@ class TestReadingAChannelsPage:
             return_value=contextlib.nullcontext({}),
         )
         mocker.patch("gridplayer.utils.net.network.ytdl_network_opts", return_value={})
-        mocker.patch("gridplayer.utils.js_runtime.ytdl_js_runtimes", return_value=None)
+        mocker.patch(
+            "gridplayer.utils.ytdlp.js_runtime.ytdl_js_runtimes", return_value=None
+        )
 
         return fake
 
@@ -460,7 +464,9 @@ class TestHowFarReadingAListHasGot:
             return_value=contextlib.nullcontext({}),
         )
         mocker.patch("gridplayer.utils.net.network.ytdl_network_opts", return_value={})
-        mocker.patch("gridplayer.utils.js_runtime.ytdl_js_runtimes", return_value=None)
+        mocker.patch(
+            "gridplayer.utils.ytdlp.js_runtime.ytdl_js_runtimes", return_value=None
+        )
 
         return fake
 

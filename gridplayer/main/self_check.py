@@ -104,7 +104,7 @@ def _check_ytdlp() -> CheckResult:
     from yt_dlp import YoutubeDL
 
     from gridplayer.utils.net.percent_re import untangle_percent_re
-    from gridplayer.utils.ytdlp_runtime import is_from_download, loaded_version
+    from gridplayer.utils.ytdlp.ytdlp_runtime import is_from_download, loaded_version
 
     # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
     untangle_percent_re()

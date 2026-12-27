@@ -13,10 +13,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from gridplayer.utils import ytdlp_update as u
 from gridplayer.utils.held_file import HeldFile
 from gridplayer.utils.net.network import HTTPStatusError
-from gridplayer.utils.ytdlp_update import Outcome, State, TrialResult
+from gridplayer.utils.ytdlp import ytdlp_update as u
+from gridplayer.utils.ytdlp.ytdlp_update import Outcome, State, TrialResult
 from gridplayer.version import __version__
 
 PYPI = "https://pypi.test/pypi"
@@ -614,7 +614,7 @@ class TestCleanUp:
         folder = root / "2026.12.1"
         (folder / "yt_dlp").mkdir(parents=True)
 
-        from gridplayer.utils import ytdlp_runtime
+        from gridplayer.utils.ytdlp import ytdlp_runtime
 
         monkeypatch.setattr(ytdlp_runtime, "_inserted", folder)
 
@@ -670,7 +670,7 @@ class TestInUseElsewhere:
         folder.mkdir(parents=True)
         code = (
             "import os, sys, pathlib;"
-            "from gridplayer.utils.ytdlp_update import hold_in_use;"
+            "from gridplayer.utils.ytdlp.ytdlp_update import hold_in_use;"
             "held = hold_in_use(pathlib.Path(sys.argv[1]));"
             "os._exit(0)"
         )
@@ -706,7 +706,7 @@ class TestInUseElsewhere:
         folder.mkdir(parents=True)
         code = (
             "import os, sys, pathlib;"
-            "from gridplayer.utils.ytdlp_update import hold_in_use;"
+            "from gridplayer.utils.ytdlp.ytdlp_update import hold_in_use;"
             "held = hold_in_use(pathlib.Path(sys.argv[1]));"
             "os._exit(0)"
         )
@@ -762,7 +762,7 @@ class TestTake:
         assert [p.name for p in tmp_path.iterdir()] == ["2026.12.6"]
 
     def test_not_the_one_this_session_imports_from(self, tmp_path, monkeypatch):
-        from gridplayer.utils import ytdlp_runtime
+        from gridplayer.utils.ytdlp import ytdlp_runtime
 
         final = tmp_path / "2026.12.6"
         (final / "yt_dlp").mkdir(parents=True)
@@ -903,7 +903,7 @@ def test_bundled_version_is_the_installed_one():
 class TestShown:
     @pytest.fixture(autouse=True)
     def _nothing_loaded(self, monkeypatch):
-        from gridplayer.utils import ytdlp_runtime
+        from gridplayer.utils.ytdlp import ytdlp_runtime
 
         monkeypatch.setattr(ytdlp_runtime, "loaded_version", lambda: None)
         monkeypatch.setenv(u.ENV_UPDATE, "1")
@@ -935,7 +935,7 @@ class TestShown:
         assert not in_use.has_downloads
 
     def test_the_one_loaded_first(self, monkeypatch):
-        from gridplayer.utils import ytdlp_runtime
+        from gridplayer.utils.ytdlp import ytdlp_runtime
 
         monkeypatch.setattr(ytdlp_runtime, "loaded_version", lambda: "x")
         monkeypatch.setattr(ytdlp_runtime, "is_from_download", lambda: True)
@@ -947,7 +947,7 @@ class TestShown:
     def test_what_a_restart_takes_when_another(self, pypi, root, monkeypatch):
         """Updated while this session runs the bundled one."""
 
-        from gridplayer.utils import ytdlp_runtime
+        from gridplayer.utils.ytdlp import ytdlp_runtime
 
         monkeypatch.setattr(ytdlp_runtime, "loaded_version", lambda: BUNDLED)
         monkeypatch.setattr(ytdlp_runtime, "is_from_download", lambda: False)
@@ -962,7 +962,7 @@ class TestShown:
     def test_nothing_after_a_restart_when_the_same(self, pypi, root, monkeypatch):
         """This session runs the nightly downloaded."""
 
-        from gridplayer.utils import ytdlp_runtime
+        from gridplayer.utils.ytdlp import ytdlp_runtime
 
         pypi.publish_ytdlp("2026.12.10.232943.dev0", is_stable=False)
         u.update(include_nightly=True, trial=Trials(), root=root)
@@ -997,7 +997,7 @@ class TestReset:
     def test_keeps_the_one_this_session_runs_until_the_next_start(
         self, pypi, root, monkeypatch
     ):
-        from gridplayer.utils import ytdlp_runtime
+        from gridplayer.utils.ytdlp import ytdlp_runtime
 
         self._downloaded(pypi, root, "2026.12.6")
         monkeypatch.setattr(ytdlp_runtime, "_inserted", root / "2026.12.6")
@@ -1052,7 +1052,7 @@ class TestBackToStable:
         """Stable downloaded, running; nightly taken; stable asked for again
         before a restart: the stable one is still the newest stable."""
 
-        from gridplayer.utils import ytdlp_runtime
+        from gridplayer.utils.ytdlp import ytdlp_runtime
 
         pypi.publish_ytdlp("2026.12.6")
         u.update(include_nightly=False, trial=Trials(), root=root)

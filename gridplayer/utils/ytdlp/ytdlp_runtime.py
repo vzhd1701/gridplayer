@@ -4,7 +4,7 @@ Nothing imports yt-dlp at startup: a dozen places import it the first time
 they need it (the resolvers, the Checkup, cookies from a browser, lists,
 SponsorBlock, About...). So rather than each of them asking first, a finder
 put first on sys.meta_path at startup waits for the first import of yt_dlp
-or yt_dlp_ejs, puts the folder downloaded (utils/ytdlp_update.py) first on
+or yt_dlp_ejs, puts the folder downloaded (utils/ytdlp/ytdlp_update.py) first on
 sys.path if there is one to use, and steps aside: the import goes on as
 ever, and finds it there.
 
@@ -112,7 +112,7 @@ def loaded_version() -> str | None:
     if _inserted is not None and is_from_download():
         return _inserted.name
 
-    from gridplayer.utils.ytdlp_update import bundled_version
+    from gridplayer.utils.ytdlp.ytdlp_update import bundled_version
 
     version = sys.modules.get("yt_dlp.version")
 
@@ -120,7 +120,7 @@ def loaded_version() -> str | None:
 
 
 def _folder_to_use() -> Path | None:
-    from gridplayer.utils.ytdlp_update import (
+    from gridplayer.utils.ytdlp.ytdlp_update import (
         State,
         bundled_version,
         folder_to_use,
@@ -150,7 +150,7 @@ def _folder_to_use() -> Path | None:
 
 
 def _hold_in_use(folder: Path) -> "HeldFile":
-    from gridplayer.utils.ytdlp_update import hold_in_use
+    from gridplayer.utils.ytdlp.ytdlp_update import hold_in_use
 
     return hold_in_use(folder)
 

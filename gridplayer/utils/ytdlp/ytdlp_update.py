@@ -3,7 +3,7 @@
 YouTube changes what it serves every few weeks and yt-dlp follows within
 days, while GridPlayer is released far less often. So a newer yt-dlp is
 fetched into the data folder and put first on sys.path, ahead of the one
-bundled (utils/ytdlp_runtime.py): in every package, and from source too,
+bundled (utils/ytdlp/ytdlp_runtime.py): in every package, and from source too,
 where "bundled" is the one installed in the environment. Only once the
 viewer turns it on; a distribution's package can turn it off for good
 (UPDATES_ALLOWED).
@@ -21,7 +21,7 @@ sites played, not for code to run), as yt-dlp's own updater checks its
 downloads; unpacked into <data>/yt-dlp/<version>; and
 compiled there once, as a frozen app never writes compiled files and would
 compile again every session. Before it is taken it is tried, in a run of
-its own (utils/ytdlp_trial.py): what GridPlayer reaches into has to be
+its own (utils/ytdlp/ytdlp_trial.py): what GridPlayer reaches into has to be
 there. One that fails is not tried again under the same GridPlayer and
 Python; a trial that couldn't be run (too slow, not started) is no
 failure.
@@ -56,7 +56,7 @@ from pathlib import Path
 
 from gridplayer.params import env
 from gridplayer.utils.held_file import HeldFile, is_held_elsewhere
-from gridplayer.utils.package_requirements import (
+from gridplayer.utils.ytdlp.package_requirements import (
     applies,
     is_pre_release,
     normalized_name,
@@ -159,7 +159,7 @@ class Offer:
 
 @dataclasses.dataclass(frozen=True)
 class TrialResult:
-    """How a yt-dlp's trial run went (utils/ytdlp_trial.py)."""
+    """How a yt-dlp's trial run went (utils/ytdlp/ytdlp_trial.py)."""
 
     ok: bool
     details: str = ""
@@ -338,7 +338,7 @@ class InUse:
 def which_in_use(root: Path | None = None) -> InUse:
     """The one this session imported, or else the one it would."""
 
-    from gridplayer.utils.ytdlp_runtime import is_from_download, loaded_version
+    from gridplayer.utils.ytdlp.ytdlp_runtime import is_from_download, loaded_version
 
     root = root or root_dir()
     state = State.load(root)
@@ -675,7 +675,7 @@ def clean_up(root: Path, state: State) -> None:
     imports from. With the lock held (_locked), and the state read with
     it."""
 
-    from gridplayer.utils.ytdlp_runtime import imported_from
+    from gridplayer.utils.ytdlp.ytdlp_runtime import imported_from
 
     kept = {v for v in (state.in_use, state.previous) if v}
     in_this_session = imported_from()
@@ -775,7 +775,7 @@ def _try_again(
 
 
 def _run_trial(folder: Path) -> TrialResult:
-    from gridplayer.utils.ytdlp_trial import run_trial
+    from gridplayer.utils.ytdlp.ytdlp_trial import run_trial
 
     return run_trial(folder)
 
@@ -787,7 +787,7 @@ def _current_version(
     one put aside, which it may still run), the one downloaded, or the
     bundled one. Only stable ones, unless nightly ones are asked for."""
 
-    from gridplayer.utils.ytdlp_runtime import loaded_version
+    from gridplayer.utils.ytdlp.ytdlp_runtime import loaded_version
 
     loaded = loaded_version()
     if loaded in state.set_aside:
@@ -914,7 +914,7 @@ def _bundled_path() -> list[str]:
     """sys.path without the downloaded yt-dlp's folder: where the packages
     installed with GridPlayer are, whatever this session put first."""
 
-    from gridplayer.utils.ytdlp_runtime import imported_from
+    from gridplayer.utils.ytdlp.ytdlp_runtime import imported_from
 
     downloaded = imported_from()
 
@@ -999,7 +999,7 @@ def _take(part: Path, final: Path) -> None:
     way of, goes; unless this session imports from it: tried before, it is
     whole, and stays; as one another GridPlayer imports from."""
 
-    from gridplayer.utils.ytdlp_runtime import imported_from
+    from gridplayer.utils.ytdlp.ytdlp_runtime import imported_from
 
     if final.exists():
         if final == imported_from() or is_in_use(final):

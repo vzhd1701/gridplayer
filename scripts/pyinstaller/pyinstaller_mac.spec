@@ -21,7 +21,7 @@ def strip_list(src_list, items_to_strip):
 
 def yt_dlp_metadata():
     """yt-dlp's metadata and that of each package it asks for: a yt-dlp
-    downloaded later is checked against their versions (utils/ytdlp_update.py)."""
+    downloaded later is checked against their versions (utils/ytdlp/ytdlp_update.py)."""
 
     from importlib.metadata import PackageNotFoundError, requires
 

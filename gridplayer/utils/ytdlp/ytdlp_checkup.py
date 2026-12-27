@@ -32,7 +32,6 @@ from yt_dlp.globals import supported_js_runtimes
 from yt_dlp.version import __version__ as YT_DLP_VERSION
 
 from gridplayer.utils.checkup import Check, CheckResult, CheckStatus, Checkup
-from gridplayer.utils.js_runtime import configured_dir, ytdl_js_runtimes
 from gridplayer.utils.net.cookies import (
     CookieJar,
     RewindingBuffer,
@@ -50,6 +49,7 @@ from gridplayer.utils.net.network_errors import log_failure
 from gridplayer.utils.net.percent_re import untangle_percent_re
 from gridplayer.utils.qt import translate
 from gridplayer.utils.url_resolve.resolver_yt_dlp import ytdl_client_opts
+from gridplayer.utils.ytdlp.js_runtime import configured_dir, ytdl_js_runtimes
 
 # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
 untangle_percent_re()
@@ -188,7 +188,7 @@ class YouTubeCheckup(Checkup):
         if released is None:
             return CheckResult(CheckStatus.PASSED, YT_DLP_VERSION)
 
-        from gridplayer.utils.ytdlp_runtime import is_from_download
+        from gridplayer.utils.ytdlp.ytdlp_runtime import is_from_download
 
         age = (datetime.now(tz=UTC).date() - released).days
 
@@ -658,7 +658,7 @@ class _CollectingLogger:
 
 
 def _stale_hint() -> str:
-    from gridplayer.utils.ytdlp_update import is_update_possible
+    from gridplayer.utils.ytdlp.ytdlp_update import is_update_possible
 
     if is_update_possible():
         #: Settings and Streaming are names of the settings window and its

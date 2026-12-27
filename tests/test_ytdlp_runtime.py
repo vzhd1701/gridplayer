@@ -2,8 +2,8 @@ import sys
 
 import pytest
 
-from gridplayer.utils import ytdlp_runtime, ytdlp_update
-from gridplayer.utils.ytdlp_update import State
+from gridplayer.utils.ytdlp import ytdlp_runtime, ytdlp_update
+from gridplayer.utils.ytdlp.ytdlp_update import State
 from gridplayer.version import __version__
 
 

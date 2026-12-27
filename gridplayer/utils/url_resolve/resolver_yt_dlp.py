@@ -27,7 +27,6 @@ from gridplayer.models.stream import (
 )
 from gridplayer.models.track_language import language_name
 from gridplayer.settings import Settings
-from gridplayer.utils.js_runtime import ytdl_js_runtimes
 from gridplayer.utils.media_lists.web_lists import (
     LINK_RESULT_TYPES,
     LIST_RESULT_TYPES,
@@ -57,6 +56,7 @@ from gridplayer.utils.url_resolve.stream_detect import (
     is_hls_live_stream,
     is_http_live_stream,
 )
+from gridplayer.utils.ytdlp.js_runtime import ytdl_js_runtimes
 
 # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
 untangle_percent_re()

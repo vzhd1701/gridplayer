@@ -478,7 +478,7 @@ def _no_real_ytdlp_downloads(tmp_path, monkeypatch):
     """And away from the yt-dlp the user had GridPlayer download: the
     Settings dialog and the Checkup ask which one is in use."""
 
-    from gridplayer.utils import ytdlp_update
+    from gridplayer.utils.ytdlp import ytdlp_update
 
     root = tmp_path / "yt-dlp"
 

@@ -289,7 +289,7 @@ class AboutDialog(QDialog):
     def _ytdlp_version(self, version: str) -> str:
         """Its version, and that GridPlayer downloaded it where it did."""
 
-        from gridplayer.utils.ytdlp_runtime import is_from_download
+        from gridplayer.utils.ytdlp.ytdlp_runtime import is_from_download
 
         if not is_from_download():
             return version

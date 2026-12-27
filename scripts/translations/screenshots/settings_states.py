@@ -167,7 +167,7 @@ def _mpv_conf(window, dialog):
 def _ytdlp(d, window, capture, tips, dialog):
     """yt-dlp updated and to be another after a restart, updating; reset
     failing, and done."""
-    from gridplayer.utils import ytdlp_runtime, ytdlp_update
+    from gridplayer.utils.ytdlp import ytdlp_runtime, ytdlp_update
 
     in_use = ytdlp_update.InUse(
         version=STAND_IN_YTDLP,

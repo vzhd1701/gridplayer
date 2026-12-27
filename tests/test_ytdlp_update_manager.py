@@ -9,8 +9,8 @@ from gridplayer.player.managers import ytdlp_update as manager_module
 from gridplayer.player.managers.ytdlp_update import YtdlpUpdateManager
 from gridplayer.settings import _Settings
 from gridplayer.utils import qt as qt_module
-from gridplayer.utils import ytdlp_runtime, ytdlp_update
-from gridplayer.utils.ytdlp_update import Outcome, Result
+from gridplayer.utils.ytdlp import ytdlp_runtime, ytdlp_update
+from gridplayer.utils.ytdlp.ytdlp_update import Outcome, Result
 from tests.conftest import AtOnce
 
 
@@ -31,7 +31,7 @@ def settings(tmp_path, monkeypatch):
 
 @pytest.fixture
 def store(monkeypatch):
-    """What the manager asks of utils/ytdlp_update, as it asks it."""
+    """What the manager asks of utils/ytdlp/ytdlp_update, as it asks it."""
 
     class Store:
         looked_over = 0

@@ -1,6 +1,6 @@
 import pytest
 
-from gridplayer.utils.package_requirements import (
+from gridplayer.utils.ytdlp.package_requirements import (
     MarkerError,
     applies,
     evaluate_marker,

@@ -211,8 +211,8 @@ def _ytdlp(d, window):
     from yt_dlp import DownloadError
     from yt_dlp.globals import supported_js_runtimes
 
-    from gridplayer.utils import ytdlp_checkup, ytdlp_runtime, ytdlp_update
-    from gridplayer.utils.ytdlp_checkup import YouTubeCheckup
+    from gridplayer.utils.ytdlp import ytdlp_checkup, ytdlp_runtime, ytdlp_update
+    from gridplayer.utils.ytdlp.ytdlp_checkup import YouTubeCheckup
 
     names = list(supported_js_runtimes.value)
 

@@ -19,7 +19,7 @@ from gridplayer.utils.qt import translate
 from gridplayer.widgets.settings_controls import NOTE_ICON_PX, Icon, icon_button
 
 if TYPE_CHECKING:
-    from gridplayer.utils.ytdlp_update import InUse
+    from gridplayer.utils.ytdlp.ytdlp_update import InUse
 
 
 VERSION_PX = 16
