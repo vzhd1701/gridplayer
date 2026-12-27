@@ -20,7 +20,7 @@ class GridHistory:
     only (`self._grid`): the grid as it was before each change made to it,
     and as it was before each undone."""
 
-    def __init__(self, grid: GridManager):
+    def __init__(self, grid: GridManager) -> None:
         self._grid = grid
 
         self._undo: list[GridState] = []

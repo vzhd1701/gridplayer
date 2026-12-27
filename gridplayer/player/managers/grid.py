@@ -1,7 +1,7 @@
 import contextlib
 import random
-from collections.abc import Callable, Iterable
-from typing import NamedTuple, cast
+from collections.abc import Callable, Generator, Iterable, Mapping
+from typing import Any, NamedTuple, cast
 
 from PyQt6 import sip
 from PyQt6.QtCore import QPoint, QRect, pyqtSignal
@@ -28,6 +28,7 @@ from gridplayer.utils.drop_zone import DropZone
 from gridplayer.utils.layout import (
     EVEN,
     FULL_BOX,
+    Box,
     CellLayout,
     Layout,
     Weights,
@@ -58,7 +59,7 @@ class GridDimensions(NamedTuple):
     rows: int
 
     @property
-    def max_size(self):
+    def max_size(self) -> int:
         return self.cols * self.rows
 
 
@@ -89,7 +90,7 @@ class GridManager(ManagerBase):
         ("video_blocks.picture_shape_changed", "fit_to_shapes"),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         mode = Settings().get("playlist/grid_mode")
@@ -105,11 +106,11 @@ class GridManager(ManagerBase):
 
         # the last lines fit_weights found, and for what: asked for each
         # time the menu is made, to say whether fitting would change them
-        self._fitted: tuple[tuple, Weights] | None = None
+        self._fitted: tuple[tuple[object, ...], Weights] | None = None
 
         self._history = GridHistory(self)
 
-        self._add_anchor = None
+        self._add_anchor: QWidget | None = None
         self._reloading = False
 
         self._grid = CellLayout(self.parent())
@@ -117,8 +118,8 @@ class GridManager(ManagerBase):
         self._grid.laid_out.connect(self._forget_cell_steps)
         # the videos one over another as the tiles were the last time, and
         # those whose overlays were cut where others covered them
-        self._stacked: list = []
-        self._cut: set = set()
+        self._stacked: list[VideoBlock] = []
+        self._cut: set[VideoBlock] = set()
 
         self._info_label = EmptyCell(
             message=translate("Main Window", "Drag and drop media files or URLs here"),
@@ -128,13 +129,13 @@ class GridManager(ManagerBase):
         self._held_place = HeldPlace(parent=self.parent())
         self._held_place.hide()
 
-    def start(self):
+    def start(self) -> None:
         self.layout_changed.emit()
 
     # --- commands / public queries ---
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "set_mode": self.cmd_set_grid_mode,
             "ask_size": self._flow.ask_size,
@@ -159,7 +160,7 @@ class GridManager(ManagerBase):
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "is_mode": self.is_mode,
             "get_size": self._flow.size_text,
@@ -187,7 +188,7 @@ class GridManager(ManagerBase):
         }
 
     @property
-    def commands(self):
+    def commands(self) -> Mapping[str, Callable[..., object]]:
         return {
             "step_grid_cell": self.cmd_step_grid_cell,
             "is_grid_cell_steppable": self.is_grid_cell_steppable,
@@ -247,7 +248,7 @@ class GridManager(ManagerBase):
         return self._kind.layout
 
     @property
-    def grid_dimensions(self):
+    def grid_dimensions(self) -> GridDimensions:
         cols, rows = self._layout.displayed_size()
         return GridDimensions(cols, rows)
 
@@ -304,7 +305,7 @@ class GridManager(ManagerBase):
         self._grid.invalidate()
 
     @contextlib.contextmanager
-    def slow_ui_operation(self):
+    def slow_ui_operation(self) -> Generator[None]:
         self.parent().setUpdatesEnabled(False)
         try:
             yield
@@ -391,7 +392,7 @@ class GridManager(ManagerBase):
     def cmd_redo_grid(self) -> None:
         self._history.redo()
 
-    def in_sight(self, state: GridState):
+    def in_sight(self, state: GridState) -> GridState | float | None:
         """What of a state of the grid's is seen now."""
 
         if self._strip_videos() is not None:
@@ -672,7 +673,9 @@ class GridManager(ManagerBase):
 
         return is_arranged
 
-    def _clip_videos(self, videos, is_replace=False):
+    def _clip_videos(
+        self, videos: list[Video], is_replace: bool = False
+    ) -> list[Video]:
         cap = self._layout.free_capacity()
         if cap is None:
             return videos
@@ -697,7 +700,7 @@ class GridManager(ManagerBase):
         )
         return kept
 
-    def _block_at(self, row, col):
+    def _block_at(self, row: int, col: int) -> VideoBlock | None:
         video_id = self._layout.id_at(row, col)
         if not video_id:
             return None
@@ -712,7 +715,7 @@ class GridManager(ManagerBase):
         with self.undoable():
             self._set_grid_mode(mode)
 
-    def _set_grid_mode(self, mode):
+    def _set_grid_mode(self, mode: GridMode) -> None:
         if mode == GridMode.FIXED:
             self._fixed.ask_and_apply(include_preallocate=True)
             return
@@ -728,11 +731,11 @@ class GridManager(ManagerBase):
         PlaylistSettings().set("playlist/grid_mode", mode)
         self.layout_changed.emit()
 
-    def cmd_set_tile_resize(self, resize: TileResize):
+    def cmd_set_tile_resize(self, resize: TileResize) -> None:
         if self.tile_resize() != resize:
             self.set_option("playlist/tile_resize", resize, self._tiled.set_resize)
 
-    def cmd_set_tile_crop(self, crop: int):
+    def cmd_set_tile_crop(self, crop: int) -> None:
         """How much Arrange Tiles may cut each picture."""
 
         if self.tile_crop() != crop:
@@ -749,7 +752,7 @@ class GridManager(ManagerBase):
             lambda value: self._set_arrange_options(self.tile_crop(), value),
         )
 
-    def set_option(self, key: str, value, put: Callable[..., None]) -> None:
+    def set_option(self, key: str, value: object, put: Callable[..., None]) -> None:
         """An option of the grid's changed, by its setting: the playlist's
         own value. put is what sets it on the grid."""
 
@@ -765,7 +768,7 @@ class GridManager(ManagerBase):
 
         return self._kind.is_any_sized()
 
-    def cmd_reset_grid_sizes(self):
+    def cmd_reset_grid_sizes(self) -> None:
         """Every video back to its size: in a Fixed Grid, one cell each,
         the others staying where they are."""
 
@@ -785,7 +788,7 @@ class GridManager(ManagerBase):
             return False
         return self._kind.is_sized(video_id)
 
-    def cmd_reset_grid_cell_size(self, video_id: str | None = None):
+    def cmd_reset_grid_cell_size(self, video_id: str | None = None) -> None:
         """A video, the active one by default, back to its size."""
 
         video_id = video_id or self._active_id()
@@ -834,7 +837,7 @@ class GridManager(ManagerBase):
             return False
         return self._kind.can_step(step, video_id)
 
-    def cmd_step_grid_cell(self, step: str, video_id: str | None = None):
+    def cmd_step_grid_cell(self, step: str, video_id: str | None = None) -> None:
         """A video's cell, the active one's by default, made a step bigger
         or smaller (see FixedGrid.step); in Fit Shapes, its tile (see
         FlowGrid.step)."""
@@ -996,7 +999,7 @@ class GridManager(ManagerBase):
                 vb.overlay.set_covered(QRegion())
         self._cut = cut
 
-    def _reconcile_layout(self):
+    def _reconcile_layout(self) -> None:
         live_set = set(self._ctx.video_blocks.video_ids)
         gone = [i for i in self._layout.order() if i not in live_set]
         if gone:
@@ -1049,7 +1052,7 @@ class GridManager(ManagerBase):
             [video], block, None, None, DropZone.AFTER, False, block.video_id
         )
 
-    def stop_reordering(self):
+    def stop_reordering(self) -> None:
         """Reorder to Fit turned off for a drop where a video goes, so that
         it stays there: the order shown is taken for the videos' own. In
         Mosaic too: the tiles' order is where they
@@ -1061,7 +1064,16 @@ class GridManager(ManagerBase):
         self._flow.layout.is_reordered = False
         PlaylistSettings().set("playlist/grid_reorder", False)
 
-    def _drop_move(self, src_block, dst, row, col, zone, is_replace, dst_id):
+    def _drop_move(
+        self,
+        src_block: VideoBlock,
+        dst: QWidget | None,
+        row: int | None,
+        col: int | None,
+        zone: DropZone | None,
+        is_replace: bool,
+        dst_id: str | None,
+    ) -> None:
         src_id = src_block.video_id
         self._kind.keep_shown()
         leftover = self._layout.drop(
@@ -1089,7 +1101,16 @@ class GridManager(ManagerBase):
             self._kind.moved()
         self.layout_changed.emit()
 
-    def _drop_new(self, videos, dst, row, col, zone, is_replace, dst_id):
+    def _drop_new(
+        self,
+        videos: Iterable[Video],
+        dst: QWidget | None,
+        row: int | None,
+        col: int | None,
+        zone: DropZone | None,
+        is_replace: bool,
+        dst_id: str | None,
+    ) -> None:
         is_replace = is_replace and dst is not None
         videos = self._clip_videos(list(videos), is_replace=is_replace)
         if not videos:
@@ -1109,7 +1130,7 @@ class GridManager(ManagerBase):
 
         self._place_dropped_ids(videos, row, col, zone, dst_id)
 
-    def _replace_cell_video(self, dst, videos):
+    def _replace_cell_video(self, dst: VideoBlock, videos: list[Video]) -> list[Video]:
         old_id = dst.video_id
         self._app.closed_videos.remember([dst])
         dst.set_video(videos[0])
@@ -1144,7 +1165,14 @@ class GridManager(ManagerBase):
             for block, place in pairs:
                 self._kind.put_back(block.video_id, place)
 
-    def _place_dropped_ids(self, videos, row, col, zone, dst_id):
+    def _place_dropped_ids(
+        self,
+        videos: list[Video],
+        row: int | None,
+        col: int | None,
+        zone: DropZone | None,
+        dst_id: str | None,
+    ) -> None:
         with self._app.video_blocks.batch():
             added = self._app.video_blocks.add_videos(videos)
             ids = [vb.video_id for vb in added]
@@ -1161,7 +1189,7 @@ class GridManager(ManagerBase):
 
     # --- render / layout ---
 
-    def on_single_mode_changed(self):
+    def on_single_mode_changed(self) -> None:
         if not self._app.single_mode.is_on:
             self._held_place.hide()
             self.layout_changed.emit()
@@ -1193,7 +1221,7 @@ class GridManager(ManagerBase):
             return place.video_block
         return None
 
-    def _sync_cell_sizable(self):
+    def _sync_cell_sizable(self) -> None:
         # the buttons on the videos that make their cells bigger and smaller,
         # or their tiles fill the room around them, and so on
         is_sizable = self.is_grid_cell_sizable()
@@ -1204,7 +1232,7 @@ class GridManager(ManagerBase):
                 is_sizable, is_shapable, is_tile, not self.is_mode(GridMode.MOSAIC)
             )
 
-    def reload_video_grid(self):
+    def reload_video_grid(self) -> None:
         # Count-changed fires before single mode exits. Skip until the grid
         # is rebuilt with every cell visible.
         if self._reloading or self._app.single_mode.is_on:
@@ -1216,7 +1244,7 @@ class GridManager(ManagerBase):
         finally:
             self._reloading = False
 
-    def fit_to_shapes(self):
+    def fit_to_shapes(self) -> None:
         """Lay the grid out again for a video's shape, which Auto goes by;
         in Single Mode, the strip, whose tiles go by every video's."""
 
@@ -1227,7 +1255,7 @@ class GridManager(ManagerBase):
 
         self._kind.fit_to_shapes()
 
-    def _place_single(self, width, height):
+    def _place_single(self, width: int, height: int) -> list[tuple[QWidget, Box]]:
         # The single video fills the area. Going to the next one shows it and
         # hides the other, and showing lays the area out again.
         strip = self._strip_videos()
@@ -1280,7 +1308,7 @@ class GridManager(ManagerBase):
             strip.side,
         )
 
-    def _render_video_grid(self):
+    def _render_video_grid(self) -> None:
         if self._app.single_mode.is_on:
             return
 
@@ -1301,7 +1329,7 @@ class GridManager(ManagerBase):
             self._sync_visibility(widgets)
             self._sync_cell_sizable()
 
-    def _sync_visibility(self, placed):
+    def _sync_visibility(self, placed: Iterable[QWidget]) -> None:
         placed_set = set(placed)
         for vb in [*self._ctx.video_blocks, self._held_place]:
             if vb not in placed_set:

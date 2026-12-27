@@ -28,6 +28,7 @@ from gridplayer.widgets.messagebox import QCustomMessageBox
 
 if TYPE_CHECKING:
     from gridplayer.player.managers.grid import GridManager
+    from gridplayer.widgets.video_block_context import BlockContext
 
 # a video's cell made a step bigger or smaller: rows and columns more
 CELL_STEPS = {
@@ -43,7 +44,7 @@ CELL_STEPS = {
 class FixedGrid(GridKind[GridLayout]):
     """So many rows and columns (see GridKind)."""
 
-    def __init__(self, grid: GridManager, context):
+    def __init__(self, grid: GridManager, context: BlockContext) -> None:
         super().__init__(grid, context)
 
         self.layout = GridLayout(
@@ -421,7 +422,7 @@ class FixedGrid(GridKind[GridLayout]):
     def place_of(self, video_id: str) -> GridCell | None:
         return next((c for c in self.layout.cells if c.video_id == video_id), None)
 
-    def put_back(self, video_id: str, place) -> None:
+    def put_back(self, video_id: str, place: object) -> None:
         """A video opened again in the cell it had (see place_of), if it is
         free, else where a new one goes."""
 

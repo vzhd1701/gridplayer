@@ -1,6 +1,7 @@
 from gridplayer.params.keymap import drop_switch_modifier
 from gridplayer.params.static import GridMode
 from gridplayer.player.managers.layout_edit import LayoutEditManager
+from gridplayer.widgets.layout_editor import LayoutEditor
 from gridplayer.widgets.tile_editor import TileEditor, TileSettings
 
 
@@ -18,7 +19,9 @@ class TileEditManager(LayoutEditManager):
 
     is_tiles = True
 
-    def cmd_edit_free_tiles(self, switched_from=None, mode=GridMode.FREE):
+    def cmd_edit_free_tiles(
+        self, switched_from: LayoutEditor | None = None, mode: GridMode = GridMode.FREE
+    ) -> None:
         """The tiles edited, made Free Tiles first, or Mosaic, from
         another grid."""
 
@@ -77,7 +80,7 @@ class TileEditManager(LayoutEditManager):
         editor.fit_requested.connect(self._app.tiles.fit_to_window)
         self._open(editor, switched_from)
 
-    def refresh(self):
+    def refresh(self) -> None:
         """The editor where the tiles' page is, with the tiles as they are
         now: the cells' instead once the grid is a Fixed Grid, done with
         once it is neither, or in Single Mode."""
@@ -101,23 +104,23 @@ class TileEditManager(LayoutEditManager):
         landing = self._app.grid.free_tile_landing()
         self._editor.set_tiles(page.tiles, names, landing)
 
-    def _set_animated(self, is_animated: bool):
+    def _set_animated(self, is_animated: bool) -> None:
         if self._app.tiles.is_animated() != is_animated:
             self._app.tiles.toggle_animated()
 
-    def _set_auto_lock(self, is_auto_lock: bool):
+    def _set_auto_lock(self, is_auto_lock: bool) -> None:
         if self._app.tiles.is_auto_lock() != is_auto_lock:
             self._app.tiles.toggle_auto_lock()
 
-    def _set_snapping(self, is_snapping: bool):
+    def _set_snapping(self, is_snapping: bool) -> None:
         if self._app.grid_lines.is_snapping() != is_snapping:
             self._app.grid_lines.toggle_snapping()
 
-    def _set_reordered(self, is_reordered: bool):
+    def _set_reordered(self, is_reordered: bool) -> None:
         if self._app.grid.is_reordered() != is_reordered:
             self._app.grid.cmd_switch_is_grid_reorder()
 
-    def _swap(self, video_id: str, other_id: str):
+    def _swap(self, video_id: str, other_id: str) -> None:
         # as a video dropped on another: they trade tiles, one change
         blocks = self._ctx.video_blocks
         block, other = blocks.by_video_id(video_id), blocks.by_video_id(other_id)

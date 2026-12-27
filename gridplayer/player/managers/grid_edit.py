@@ -1,3 +1,4 @@
+from collections.abc import Callable, Mapping
 from functools import partial
 
 from PyQt6.QtCore import QRect
@@ -6,6 +7,7 @@ from gridplayer.params.static import GridMode
 from gridplayer.player.managers.layout_edit import LayoutEditManager
 from gridplayer.widgets.grid_editor import EditCell, GridEditor
 from gridplayer.widgets.grid_span_picker import GridSpanPicker
+from gridplayer.widgets.layout_editor import LayoutEditor
 
 
 class GridEditManager(LayoutEditManager):
@@ -21,19 +23,19 @@ class GridEditManager(LayoutEditManager):
     name = "grid_edit"
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "toggle": self.cmd_edit_grid,
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "is_editing": self.is_editing_grid,
         }
 
     @property
-    def commands(self):
+    def commands(self) -> Mapping[str, Callable[..., object]]:
         return {
             "pick_grid_cell_span": self.cmd_pick_grid_cell_span,
         }
@@ -43,7 +45,7 @@ class GridEditManager(LayoutEditManager):
 
         return self.is_editing() or self._app.tile_edit.is_editing()
 
-    def cmd_edit_grid(self):
+    def cmd_edit_grid(self) -> None:
         """Edit Grid: the editor of what is shown, as it is: a Fixed Grid's
         or Free Tiles'; an Auto grid made a Fixed Grid of its cells, but Fit
         Shapes made Free Tiles, its videos' sizes only there as they are.
@@ -60,7 +62,7 @@ class GridEditManager(LayoutEditManager):
         else:
             self.cmd_edit_grid_cells()
 
-    def cmd_edit_grid_cells(self, switched_from=None):
+    def cmd_edit_grid_cells(self, switched_from: LayoutEditor | None = None) -> None:
         if self.is_editing():
             self.stop()
             return
@@ -98,10 +100,10 @@ class GridEditManager(LayoutEditManager):
         )
         self._open(editor, switched_from)
 
-    def _closing(self, editor):
+    def _closing(self, editor: LayoutEditor) -> None:
         self._app.grid.fixed.set_editing(False)
 
-    def refresh(self):
+    def refresh(self) -> None:
         """The editor where the grid is, with its cells as they are now: the
         tiles' instead once the grid is Free Tiles, done with once it is
         neither, or one video fills the window."""
@@ -135,7 +137,9 @@ class GridEditManager(LayoutEditManager):
             state.rows, state.cols, state.col_weights, state.row_weights, cells
         )
 
-    def cmd_pick_grid_cell_span(self, video_id: str, under: QRect):
+    def cmd_pick_grid_cell_span(
+        self, video_id: str, under: QRect
+    ) -> GridSpanPicker | None:
         """A video's cell's size picked, from the button for it on the
         video, under it on the screen. Returns the picker shown."""
 

@@ -47,7 +47,9 @@ class BlockCommands(Protocol):
 
 
 class BlockContext(Protocol):
-    commands: BlockCommands
+    @property
+    def commands(self) -> BlockCommands: ...
+
     dialogs: "BlockDialogs"
     actions_manager: "ActionsManager"
 

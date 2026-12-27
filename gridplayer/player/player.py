@@ -1,5 +1,6 @@
 from collections.abc import Callable, Sequence
 from functools import partial
+from typing import Any
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QWidget
@@ -204,7 +205,7 @@ class Player(QWidget, ManagersManager):
     restore_requested = pyqtSignal()
     update_check_requested = pyqtSignal()
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         # before anything goes by them
@@ -224,11 +225,11 @@ class Player(QWidget, ManagersManager):
 
         self.init()
 
-    def process_arguments(self, argv):
+    def process_arguments(self, argv: list[str]) -> None:
         self.arguments_received.emit(argv)
 
-    def restore_last_playlist(self):
+    def restore_last_playlist(self) -> None:
         self.restore_requested.emit()
 
-    def check_for_updates(self):
+    def check_for_updates(self) -> None:
         self.update_check_requested.emit()

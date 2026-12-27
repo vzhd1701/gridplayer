@@ -6,7 +6,7 @@ from __future__ import annotations
 import dataclasses
 import math
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import QObject, QTimer
 
@@ -24,6 +24,7 @@ from gridplayer.utils.layout.lines import MIN_CELL
 
 if TYPE_CHECKING:
     from gridplayer.player.managers.grid import GridManager
+    from gridplayer.widgets.video_block_context import BlockContext
 
 # in ms: shapes that come in, or the window resized, within this of each
 # other, arranged for once (Mosaic, or the tiles as Arrange left them)
@@ -77,7 +78,7 @@ def _as_boxes(rects: Mapping[str, Rect], width: float, height: float) -> dict[st
     return {i: rect.as_box(width, height) for i, rect in rects.items()}
 
 
-def _setting(name: str):
+def _setting(name: str) -> Any:
     return PlaylistSettings().get(f"playlist/{name}")
 
 
@@ -85,7 +86,9 @@ class TileArranger(QObject):
     """A part of the grid's manager, which it reaches by its public names
     only (`self._grid`)."""
 
-    def __init__(self, grid: GridManager, tiles: FreeTiles, context):
+    def __init__(
+        self, grid: GridManager, tiles: FreeTiles, context: BlockContext
+    ) -> None:
         super().__init__(grid)
 
         self._grid = grid
@@ -105,7 +108,7 @@ class TileArranger(QObject):
         self._resize_cache: ArrangeCache | None = None
         # in Mosaic, how much bigger or smaller each locked tile was made
         # the last time, and where it was put then (see _arranged_giving)
-        self._gives: dict[str, tuple[tuple | None, float]] = {}
+        self._gives: dict[str, tuple[tuple[Box, float, float] | None, float]] = {}
 
         self._arrange_timer = QTimer(self)
         self._arrange_timer.setSingleShot(True)

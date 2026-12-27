@@ -16,6 +16,7 @@ from gridplayer.utils.layout.lines import FitCell
 
 if TYPE_CHECKING:
     from gridplayer.player.managers.grid import GridManager
+    from gridplayer.widgets.video_block_context import BlockContext
 
 
 LayoutT = TypeVar("LayoutT", bound=Layout)
@@ -29,7 +30,7 @@ class GridKind(Generic[LayoutT]):
 
     layout: LayoutT
 
-    def __init__(self, grid: GridManager, context):
+    def __init__(self, grid: GridManager, context: BlockContext) -> None:
         self._grid = grid
         self._ctx = context
 
@@ -189,7 +190,7 @@ class GridKind(Generic[LayoutT]):
 
         raise NotImplementedError
 
-    def put_back(self, video_id: str, place) -> None:
+    def put_back(self, video_id: str, place: object) -> None:
         """A video opened again, where it was (see place_of) if it can be,
         else where a new one goes."""
 

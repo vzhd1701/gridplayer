@@ -1,5 +1,8 @@
+from collections.abc import Callable, Mapping
+from typing import Any
+
 from PyQt6.QtCore import QCoreApplication, QEvent, QTimer
-from PyQt6.QtGui import QKeySequence, QShortcutEvent
+from PyQt6.QtGui import QKeyEvent, QKeySequence, QShortcutEvent
 
 from gridplayer.params.static import (
     TILE_CROPS,
@@ -69,7 +72,7 @@ class LayoutEditManager(ManagerBase):
         EventFilter(FilterScope.PLAYER, 50),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._editor: LayoutEditor | None = None
@@ -81,20 +84,22 @@ class LayoutEditManager(ManagerBase):
         self._follow_timer.timeout.connect(self.refresh)
 
     @property
-    def event_map(self):
+    def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
         return {
             QEvent.Type.Move: self._follow,
             QEvent.Type.Resize: self._follow,
         }
 
-    def _follow(self):
+    def _follow(self) -> None:
         if self._editor is not None:
             self._follow_timer.start()
 
     def is_editing(self) -> bool:
         return self._editor is not None
 
-    def _open(self, editor: LayoutEditor, switched_from=None):
+    def _open(
+        self, editor: LayoutEditor, switched_from: LayoutEditor | None = None
+    ) -> None:
         """The editor shown over the grid, the overlays hidden; going on
         from the other kind of editor, if switched from it (see
         LayoutEditor.continue_from)."""
@@ -124,7 +129,7 @@ class LayoutEditManager(ManagerBase):
         editor.activateWindow()
         editor.setFocus()
 
-    def stop(self, is_switching: bool = False):
+    def stop(self, is_switching: bool = False) -> None:
         """The editor gone; for the other kind of editor (is_switching), the
         overlays left hidden, for it."""
 
@@ -143,10 +148,10 @@ class LayoutEditManager(ManagerBase):
         self._restore_overlay()
         self.parent().activateWindow()
 
-    def _restore_overlay(self):
+    def _restore_overlay(self) -> None:
         self._app.video_blocks.set_overlays_suppressed(False)
 
-    def _switch(self, mode: GridMode):
+    def _switch(self, mode: GridMode) -> None:
         """The layout made that mode, from the switch on the bar: a Fixed
         Grid, its cells edited, or Free Tiles or Mosaic, their tiles. From
         one of those to the other, the same editor; else the other kind,
@@ -170,7 +175,7 @@ class LayoutEditManager(ManagerBase):
             # back
             self._restore_overlay()
 
-    def _leave(self):
+    def _leave(self) -> None:
         """The layout no longer the kind edited, undone or redone, say: the
         other kind's editor, if it is that, else done."""
 
@@ -185,37 +190,37 @@ class LayoutEditManager(ManagerBase):
             # edit now, no room for the tiles: done
             self.stop()
 
-    def _closing(self, editor: LayoutEditor):
+    def _closing(self, editor: LayoutEditor) -> None:
         """The editor going, before the overlays come back."""
 
-    def refresh(self):
+    def refresh(self) -> None:
         """The editor where the grid is, with what it edits as it is now;
         done with, once there is nothing of it to edit."""
 
         raise NotImplementedError
 
-    def _refreshing(self, command):
+    def _refreshing(self, command: Callable[..., object]) -> Callable[..., None]:
         """A command of the editor's, the editor shown the grid as it leaves
         it: those changing it by hand only lay it out again, with nothing
         said (see layout_changed)."""
 
-        def run(*args):
+        def run(*args: object) -> None:
             command(*args)
             self.refresh()
 
         return run
 
-    def update_undo(self):
+    def update_undo(self) -> None:
         # what there is to undo, known once a change has been made
         if self._editor is not None:
             self._editor.update_undo()
 
-    def update_settings(self):
+    def update_settings(self) -> None:
         # what the bar sets, turned by a key, say
         if self._editor is not None:
             self._editor.update_settings()
 
-    def _close_video(self, video_id: str):
+    def _close_video(self, video_id: str) -> None:
         block = self._ctx.video_blocks.by_video_id(video_id)
         if block is not None:
             block.close()
@@ -226,7 +231,7 @@ class LayoutEditManager(ManagerBase):
             return None
         return block.title or block.video_params.uri_name
 
-    def _key_pressed(self, event):
+    def _key_pressed(self, event: QKeyEvent) -> None:
         sequence = key_sequence_from_event(event)
         if sequence is None:
             return

@@ -1,7 +1,8 @@
-from typing import NamedTuple
+from collections.abc import Callable, Mapping
+from typing import Any, NamedTuple
 
 from PyQt6.QtCore import QPoint, QRect, Qt
-from PyQt6.QtGui import QCursor
+from PyQt6.QtGui import QCursor, QMouseEvent
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.tile_snaps import TileSnaps
@@ -96,7 +97,7 @@ class FreeTilesManager(LayoutDragManager):
         EventFilter(FilterScope.APP, 40),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._drag: TileDrag | None = None
@@ -115,13 +116,13 @@ class FreeTilesManager(LayoutDragManager):
         self._locks = TileLocks(self.parent())
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "toggle_snap": self.toggle_tile_snap,
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "is_snap": self.is_tile_snap,
         }
@@ -149,7 +150,7 @@ class FreeTilesManager(LayoutDragManager):
 
         return self._pressed is not None
 
-    def mouse_move(self, event):
+    def mouse_move(self, event: QMouseEvent) -> bool | None:
         if self._drag is not None:
             if not event.buttons() & Qt.MouseButton.LeftButton:
                 # let go of somewhere the release never came from
@@ -167,11 +168,11 @@ class FreeTilesManager(LayoutDragManager):
             self._hover_under_pointer()
         return None
 
-    def mouse_release(self, event):
+    def mouse_release(self, event: QMouseEvent) -> bool | None:
         self._pressed = None
         return super().mouse_release(event)
 
-    def mouse_double_click(self, event):
+    def mouse_double_click(self, event: QMouseEvent) -> bool | None:
         if event.button() != Qt.MouseButton.LeftButton:
             return None
 
@@ -195,7 +196,7 @@ class FreeTilesManager(LayoutDragManager):
 
     # --- inside ---
 
-    def _press(self, event):
+    def _press(self, event: QMouseEvent) -> bool | None:
         self._pressed = None
         if event.button() != Qt.MouseButton.LeftButton:
             return None
@@ -220,7 +221,7 @@ class FreeTilesManager(LayoutDragManager):
         self._swallowed_buttons.add(event.button())
         return True
 
-    def _leave(self):
+    def _leave(self) -> None:
         self._pressed = None
         self._set_cursor(None)
         self._frame.hide()
@@ -318,7 +319,7 @@ class FreeTilesManager(LayoutDragManager):
         block = self._ctx.video_blocks.by_video_id(video_id)
         return block.picture_shape if block is not None else None
 
-    def _is_movable(self, video_id: str, event) -> bool:
+    def _is_movable(self, video_id: str, event: QMouseEvent) -> bool:
         """Whether a press on a tile is one to move it by, once far enough:
         not on its overlay's controls, nor to drag the picture about."""
 
@@ -331,7 +332,7 @@ class FreeTilesManager(LayoutDragManager):
         block = self._ctx.video_blocks.by_video_id(video_id)
         return block is not None and block.overlay.is_control_at(global_pos)
 
-    def _move_if_far(self, event) -> bool:
+    def _move_if_far(self, event: QMouseEvent) -> bool:
         drag, pressed_at, page = self._pressed
         pos = QCursor.pos()
         if (pos - pressed_at).manhattanLength() < QApplication.startDragDistance():
@@ -350,7 +351,7 @@ class FreeTilesManager(LayoutDragManager):
         self._move_to(pos, event.modifiers())
         return True
 
-    def _hover_under_pointer(self):
+    def _hover_under_pointer(self) -> None:
         pointed = self._tile_under_pointer()
         if pointed is None or pointed.handle == MOVE:
             self._set_cursor(None)
@@ -364,7 +365,7 @@ class FreeTilesManager(LayoutDragManager):
         self._frame.show(_on_screen(rect, page), pointed.handle)
         self._check_timer.start()
 
-    def _start(self, drag: TileDrag, page: QRect):
+    def _start(self, drag: TileDrag, page: QRect) -> None:
         self._drag = drag
         self._page = page
         self._begin_drag()
@@ -372,7 +373,7 @@ class FreeTilesManager(LayoutDragManager):
         self._set_cursor(SIZE_CURSORS.get(drag.handle, Qt.CursorShape.SizeAllCursor))
         self._locks.show([_on_screen(rect, page) for rect in drag.locked])
 
-    def _move_to(self, global_pos: QPoint, modifiers):
+    def _move_to(self, global_pos: QPoint, modifiers: Qt.KeyboardModifier) -> None:
         drag = self._drag
         if drag is None:
             return
@@ -407,7 +408,7 @@ class FreeTilesManager(LayoutDragManager):
         self._show_gaps(gaps)
         self._show_tag(tile_snap_words(guides, drag.fits, bool(gaps)), global_pos)
 
-    def show_landing(self):
+    def show_landing(self) -> None:
         """The frame of the tile dragged, where the hand has it; in Mosaic,
         where it would land too, let go of now, if not there: against the
         window's edge it is near (see Pull to Edge), or over room none of
@@ -426,7 +427,7 @@ class FreeTilesManager(LayoutDragManager):
             None if landing is None else _on_screen(landing, self._page),
         )
 
-    def _set_tiles(self, drag: TileDrag, rect: Rect, is_pulled: bool = False):
+    def _set_tiles(self, drag: TileDrag, rect: Rect, is_pulled: bool = False) -> None:
         """The tile dragged at rect, and those it pushed aside; in Mosaic,
         to be pulled to the window's edge, if is_pulled (see Pull to Edge)."""
 
@@ -438,7 +439,7 @@ class FreeTilesManager(LayoutDragManager):
             is_pulled,
         )
 
-    def _finish(self):
+    def _finish(self) -> None:
         self._end_drag()
         self._drag = None
         self._held_at = None
@@ -453,15 +454,15 @@ class FreeTilesManager(LayoutDragManager):
         # still on an edge, or gone
         self._hover_under_pointer()
 
-    def _cancel(self):
+    def _cancel(self) -> None:
         if self._drag is not None and self._is_free_now():
             # the tiles as they were, the page's shape too: nothing to undo
             self._app.grid.cancel_grid_change()
 
         self._finish()
 
-    def _show_guides(self, guides: list[Guide]):
-        def show(mark: ShapeMark, guide: Guide):
+    def _show_guides(self, guides: list[Guide]) -> None:
+        def show(mark: ShapeMark, guide: Guide) -> None:
             along, across = self._page_at(guide.is_column)
             mark.show_guide(
                 guide.is_column,
@@ -473,8 +474,8 @@ class FreeTilesManager(LayoutDragManager):
 
         show_pooled(self._guides, lambda: ShapeMark(self.parent()), guides, show)
 
-    def _show_gaps(self, gaps: list[Gap]):
-        def show(mark: ShapeMark, gap: Gap):
+    def _show_gaps(self, gaps: list[Gap]) -> None:
+        def show(mark: ShapeMark, gap: Gap) -> None:
             along, across = self._page_at(gap.is_column)
             mark.show_gap(
                 gap.is_column,
@@ -492,7 +493,7 @@ class FreeTilesManager(LayoutDragManager):
         page = self._page
         return (page.x(), page.y()) if is_column else (page.y(), page.x())
 
-    def _show_tag(self, text: str, pointer: QPoint):
+    def _show_tag(self, text: str, pointer: QPoint) -> None:
         """The word saying what the tile is in line with, by the pointer;
         none where it is in line with nothing."""
 

@@ -3,9 +3,9 @@ import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
-from PyQt6.QtCore import QEvent, QObject, Qt
+from PyQt6.QtCore import QEvent, QObject, QPoint, Qt
 from PyQt6.QtGui import QWindow
 from PyQt6.QtWidgets import QApplication, QWidget
 
@@ -13,12 +13,16 @@ from gridplayer.player.app import App
 from gridplayer.player.wiring import PLATFORMS
 from gridplayer.widgets.video_overlay import OverlayBlock
 
+if TYPE_CHECKING:
+    from gridplayer.player.manager import PlayerContext
+
+
 # how many arguments each handler of an event_map takes, by its function:
 # asked of inspect once, not at every event (a move of the mouse is a dozen)
-_param_counts: dict = {}
+_param_counts: dict[object, int] = {}
 
 
-def _param_count(handler) -> int:
+def _param_count(handler: Callable[..., object]) -> int:
     key = getattr(handler, "__func__", handler)
     count = _param_counts.get(key)
     if count is None:
@@ -75,26 +79,28 @@ class ManagerBase(QObject):
     # shown, a value beside it) and the menus it fills as they open.
 
     @property
-    def does(self) -> Mapping[str, Callable]:
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {}
 
     @property
-    def asks(self) -> Mapping[str, Callable]:
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {}
 
     @property
-    def menus(self) -> Mapping[str, Callable]:
+    def menus(self) -> Mapping[str, Callable[..., object]]:
         return {}
 
     @property
-    def commands(self) -> Mapping[str, Callable]:
+    def commands(self) -> Mapping[str, Callable[..., object]]:
         """What the video blocks and their parts call, by its bare name:
         `ctx.commands.name()`. Another manager calls the method, through
         `_app`."""
 
         return {}
 
-    def __init__(self, context, app: App | None = None, **kwargs):
+    def __init__(
+        self, context: "PlayerContext", app: App | None = None, **kwargs: Any
+    ) -> None:
         super().__init__(**kwargs)
 
         self._log = logging.getLogger(self.__class__.__name__)
@@ -111,12 +117,12 @@ class ManagerBase(QObject):
         before the process ends with os._exit (see force_terminate)."""
 
     @property
-    def event_map(self) -> Mapping[QEvent.Type, Callable]:
+    def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
         """What it does of an event it filters (`event_filters`), by kind."""
 
         return {}
 
-    def eventFilter(self, event_object, event) -> bool:
+    def eventFilter(self, event_object: QObject | None, event: QEvent) -> bool:
         try:
             event_function = self.event_map.get(event.type())
         except AttributeError:
@@ -134,7 +140,7 @@ class ManagerBase(QObject):
 
         return False
 
-    def is_elsewhere(self, event_object) -> bool:
+    def is_elsewhere(self, event_object: QObject | None) -> bool:
         """Whether an event is for a window over the player rather than the
         player's own, or a video's overlay of its own: the List window, say.
         Whatever videos are under it, its mouse and its drops are its own.
@@ -160,7 +166,7 @@ class ManagerBase(QObject):
 
         return window is not self.parent() and not isinstance(window, OverlayBlock)
 
-    def is_elsewhere_at(self, global_pos) -> bool:
+    def is_elsewhere_at(self, global_pos: QPoint) -> bool:
         """Whether a window over the player is where the pointer is."""
 
         window = QApplication.topLevelAt(global_pos)

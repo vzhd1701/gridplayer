@@ -49,10 +49,10 @@ class _Anything:
     """Whatever a manager's `commands` reads of `self`: only the names in
     the table it gives are wanted, not what they reach."""
 
-    def __getattr__(self, _name):
+    def __getattr__(self, _name: str) -> "_Anything":
         return self
 
-    def __call__(self, *_args, **_kwargs):
+    def __call__(self, *_args: object, **_kwargs: object) -> "_Anything":
         return self
 
 
@@ -80,7 +80,7 @@ def named_commands_of(name: str, manager: type) -> list[tuple[str, str]]:
     ]
 
 
-def named(value) -> Iterator[str]:
+def named(value: object) -> Iterator[str]:
     """The commands one role's value names: a name, a name with its
     arguments, or several joined by AND / OR / NOT."""
 

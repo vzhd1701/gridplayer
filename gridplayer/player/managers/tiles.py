@@ -1,7 +1,7 @@
 """What is done to the tiles of Free Tiles and Mosaic, but for dragging them, and
 how they are to behave."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Mapping
 
 from gridplayer.params.static import GridMode, TileOverlap, TilePull
 from gridplayer.player.managers.base import ManagerBase
@@ -19,7 +19,7 @@ class TilesManager(ManagerBase):
     name = "tiles"
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "arrange": self.arrange,
             "fit_to_window": self.fit_to_window,
@@ -37,7 +37,7 @@ class TilesManager(ManagerBase):
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "is_overlap": lambda overlap: self.overlap() == overlap,
             "is_pull": lambda pull: self.pull() == pull,
@@ -55,7 +55,7 @@ class TilesManager(ManagerBase):
         }
 
     @property
-    def commands(self):
+    def commands(self) -> Mapping[str, Callable[..., object]]:
         return {
             "is_tile_locked": self.is_locked,
             "lock_tile": self.toggle_lock,
@@ -176,7 +176,7 @@ class TilesManager(ManagerBase):
 
         return self._stackable(video_ids, where == "front") != []
 
-    def _stackable(self, video_ids, is_front: bool) -> list[str]:
+    def _stackable(self, video_ids: Iterable[str], is_front: bool) -> list[str]:
         """These videos' tiles, back to front, where one of them is under a
         tile not of theirs (is_front), or over one; else none."""
 

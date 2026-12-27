@@ -21,6 +21,7 @@ from gridplayer.utils.qt import translate
 
 if TYPE_CHECKING:
     from gridplayer.player.managers.grid import GridManager
+    from gridplayer.widgets.video_block_context import BlockContext
 
 # in Fit Shapes, where a video's tile is its shape, only bigger and smaller
 # (see FlowLayout.size_step)
@@ -38,7 +39,7 @@ def _flow_mode(mode: GridMode) -> FlowMode:
 class FlowGrid(GridKind[FlowLayout]):
     """The Auto modes (see GridKind)."""
 
-    def __init__(self, grid: GridManager, context):
+    def __init__(self, grid: GridManager, context: BlockContext) -> None:
         super().__init__(grid, context)
 
         self.layout = FlowLayout(
@@ -145,7 +146,7 @@ class FlowGrid(GridKind[FlowLayout]):
             self._set_option("playlist/grid_crop", crop)
 
     def _set_option(
-        self, key: str, value, put: Callable[..., None] | None = None
+        self, key: str, value: object, put: Callable[..., None] | None = None
     ) -> None:
         put = put or partial(setattr, self.layout, GRID_STATE_ATTR[key])
         self._grid.set_option(key, value, put)
@@ -219,7 +220,7 @@ class FlowGrid(GridKind[FlowLayout]):
             return None
         return self.layout.ids.index(video_id)
 
-    def put_back(self, video_id: str, place) -> None:
+    def put_back(self, video_id: str, place: object) -> None:
         if isinstance(place, int):
             self.layout.ids.insert(min(place, len(self.layout.ids)), video_id)
             return

@@ -12,11 +12,15 @@ import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import partial
-from typing import Generic, TypeVar
+from typing import TYPE_CHECKING, Generic, TypeVar
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from gridplayer.settings import default_value
+
+if TYPE_CHECKING:
+    from gridplayer.player.managers.base import ManagerBase
+
 
 PLATFORMS = ("windows", "linux", "macos")
 _PLATFORM_NAMES = {"windows": "Windows", "linux": "Linux", "macos": "macOS"}
@@ -123,7 +127,7 @@ def block_connections(managers: Mapping[str, type]) -> list[BlockConnection]:
     ]
 
 
-def connect_block(manager, block: QObject) -> None:
+def connect_block(manager: "ManagerBase", block: QObject) -> None:
     """A new video block connected as its manager declares."""
 
     owners = {manager.name: manager, BLOCK: block}

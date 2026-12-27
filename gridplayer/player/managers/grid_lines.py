@@ -1,5 +1,8 @@
+from collections.abc import Callable, Mapping
+from typing import Any
+
 from PyQt6.QtCore import QEvent, QPoint, QRect, Qt, pyqtSignal
-from PyQt6.QtGui import QCursor
+from PyQt6.QtGui import QCursor, QMouseEvent
 
 from gridplayer.player.managers.base import EventFilter, FilterScope
 from gridplayer.player.managers.layout_drag import LayoutDragManager
@@ -38,7 +41,7 @@ class GridLinesManager(LayoutDragManager):
         EventFilter(FilterScope.APP, 30),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         # the line the pointer is on, and the one being moved
@@ -57,21 +60,21 @@ class GridLinesManager(LayoutDragManager):
         self._is_pointer_out = False
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "toggle_shown": self.toggle_show_on_hover,
             "toggle_snap": self.toggle_snapping,
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "is_shown": self.is_show_on_hover,
             "is_snap": self.is_snapping,
         }
 
     @property
-    def event_map(self):
+    def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
         return {
             **super().event_map,
             QEvent.Type.Enter: self.pointer_enter,
@@ -81,7 +84,7 @@ class GridLinesManager(LayoutDragManager):
     def is_show_on_hover(self) -> bool:
         return PlaylistSettings().get("playlist/show_grid_lines")
 
-    def toggle_show_on_hover(self):
+    def toggle_show_on_hover(self) -> None:
         PlaylistSettings().set("playlist/show_grid_lines", not self.is_show_on_hover())
 
         if self._drag is None:
@@ -95,14 +98,14 @@ class GridLinesManager(LayoutDragManager):
         PlaylistSettings().set("playlist/grid_line_snap", not self.is_snapping())
         self.snapping_changed.emit()
 
-    def pointer_enter(self):
+    def pointer_enter(self) -> None:
         self._is_pointer_out = False
 
-    def pointer_leave(self):
+    def pointer_leave(self) -> None:
         # seen to by the check, unless it comes to another of the windows
         self._is_pointer_out = True
 
-    def mouse_move(self, event):
+    def mouse_move(self, event: QMouseEvent) -> bool | None:
         self._is_pointer_out = False
 
         if self._drag is None:
@@ -118,7 +121,7 @@ class GridLinesManager(LayoutDragManager):
         self._move_to(QCursor.pos(), event.modifiers())
         return True
 
-    def mouse_double_click(self, event):
+    def mouse_double_click(self, event: QMouseEvent) -> bool | None:
         if event.button() != Qt.MouseButton.LeftButton:
             return None
 
@@ -139,7 +142,7 @@ class GridLinesManager(LayoutDragManager):
         self._swallowed_buttons.add(event.button())
         return True
 
-    def _press(self, event):
+    def _press(self, event: QMouseEvent) -> bool | None:
         if event.button() != Qt.MouseButton.LeftButton:
             return None
 
@@ -152,7 +155,7 @@ class GridLinesManager(LayoutDragManager):
         self._swallowed_buttons.add(event.button())
         return True
 
-    def _leave(self):
+    def _leave(self) -> None:
         self._set_hover(None)
 
     def _line_under_pointer(self) -> tuple[Line, MovableLines, QRect] | None:
@@ -182,7 +185,7 @@ class GridLinesManager(LayoutDragManager):
 
         return line, lines, area
 
-    def _hover_under_pointer(self):
+    def _hover_under_pointer(self) -> None:
         found = None if self._is_pointer_out else self._line_under_pointer()
 
         if found is None:
@@ -196,7 +199,7 @@ class GridLinesManager(LayoutDragManager):
             position = lines.position(line)
             self._show_mark(lines, area, line, position, is_snapped=False)
 
-    def _set_hover(self, line: Line | None):
+    def _set_hover(self, line: Line | None) -> None:
         self._hover = line
 
         if line is None:
@@ -209,7 +212,7 @@ class GridLinesManager(LayoutDragManager):
         self._set_cursor(_cursor_of(line))
         self._check_timer.start()
 
-    def _start(self, line: Line, lines: MovableLines, area: QRect):
+    def _start(self, line: Line, lines: MovableLines, area: QRect) -> None:
         self._drag = LineDrag(line, lines)
         self._area = area
         # the strip's edge, or the grid's lines
@@ -219,7 +222,7 @@ class GridLinesManager(LayoutDragManager):
         self._set_cursor(_cursor_of(line))
         self._show_mark(lines, area, line, lines.position(line), is_snapped=False)
 
-    def _move_to(self, global_pos: QPoint, modifiers):
+    def _move_to(self, global_pos: QPoint, modifiers: Qt.KeyboardModifier) -> None:
         if self._is_drag_gone():
             self._finish()
             return
@@ -246,7 +249,7 @@ class GridLinesManager(LayoutDragManager):
             drag.target, line.is_column, position, global_pos, self._area
         )
 
-    def _finish(self):
+    def _finish(self) -> None:
         self._end_drag()
         self._drag = None
 
@@ -256,7 +259,7 @@ class GridLinesManager(LayoutDragManager):
         # still on it, or gone
         self._hover_under_pointer()
 
-    def _cancel(self):
+    def _cancel(self) -> None:
         if self._drag is not None and not self._is_drag_gone():
             self._app.grid.set_grid_weights(self._drag.before)
 
@@ -267,7 +270,14 @@ class GridLinesManager(LayoutDragManager):
         # are not for the lines there are now
         return self._is_drag_single != self._app.single_mode.is_on
 
-    def _show_mark(self, lines, area, line, position, is_snapped):
+    def _show_mark(
+        self,
+        lines: MovableLines,
+        area: QRect,
+        line: Line,
+        position: int,
+        is_snapped: bool,
+    ) -> None:
         if self._mark is None:
             self._mark = GridLineMark(self.parent())
 
@@ -285,11 +295,11 @@ class GridLinesManager(LayoutDragManager):
             is_snapped,
         )
 
-    def _hide_tag(self):
+    def _hide_tag(self) -> None:
         if self._tag is not None and self._tag.isVisible():
             self._tag.hide()
 
-    def _hide_mark(self):
+    def _hide_mark(self) -> None:
         if self._mark is not None and self._mark.isVisible():
             self._mark.hide()
 

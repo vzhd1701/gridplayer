@@ -2,6 +2,8 @@
 their size and their big cells, kept in the settings for every playlist and
 listed in the Fixed Grid menu after the built-in ones."""
 
+from collections.abc import Callable, Mapping
+
 from gridplayer.dialogs.input_dialog import QCustomTextInput
 from gridplayer.models.grid_templates import OwnGridTemplate
 from gridplayer.params.static import GRID_TEMPLATES, GridTemplate
@@ -18,7 +20,7 @@ class GridTemplatesManager(ManagerBase):
     name = "grid_templates"
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "set_own": self.cmd_set_own,
             "save": self.cmd_save,
@@ -27,7 +29,7 @@ class GridTemplatesManager(ManagerBase):
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "is_custom_size": self.is_grid_fixed_custom,
             "is_own": self.is_own,
@@ -35,7 +37,7 @@ class GridTemplatesManager(ManagerBase):
         }
 
     @property
-    def menus(self):
+    def menus(self) -> Mapping[str, Callable[..., object]]:
         return {
             "own_menu": self.menu_generator_own,
             "delete_menu": self.menu_generator_delete,
@@ -64,7 +66,7 @@ class GridTemplatesManager(ManagerBase):
         own = _at(index)
         return own is not None and self._app.grid.fixed.is_shaped_as(own.template)
 
-    def cmd_set_own(self, index: int):
+    def cmd_set_own(self, index: int) -> None:
         own = _at(index)
         if own is not None and own.template.fits():
             self._app.grid.fixed.apply_template(own.template)
@@ -74,7 +76,7 @@ class GridTemplatesManager(ManagerBase):
 
         return self.is_grid_fixed_custom()
 
-    def cmd_save(self):
+    def cmd_save(self) -> None:
         template = self._app.grid.fixed.template_now()
         if template is None:
             return
@@ -103,7 +105,7 @@ class GridTemplatesManager(ManagerBase):
             ),
         )
 
-    def cmd_delete(self, index: int):
+    def cmd_delete(self, index: int) -> None:
         own = _at(index)
         if own is None:
             return
@@ -126,7 +128,7 @@ class GridTemplatesManager(ManagerBase):
         else:
             Settings().reset(SETTING)
 
-    def menu_generator_own(self):
+    def menu_generator_own(self) -> list[dict[str, object] | str]:
         return [
             {
                 "title": own.name,
@@ -138,7 +140,7 @@ class GridTemplatesManager(ManagerBase):
             for index, own in self._own()
         ]
 
-    def cmd_delete_all(self):
+    def cmd_delete_all(self) -> None:
         count = len(self._own())
         if not count:
             return
@@ -156,9 +158,9 @@ class GridTemplatesManager(ManagerBase):
         if is_deleted:
             Settings().reset(SETTING)
 
-    def menu_generator_delete(self):
+    def menu_generator_delete(self) -> list[dict[str, object] | str]:
         own = self._own()
-        items = [
+        items: list[dict[str, object] | str] = [
             {
                 "title": template.name,
                 "icon": grid_template_icon(template.template),

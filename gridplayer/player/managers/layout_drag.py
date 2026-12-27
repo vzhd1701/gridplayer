@@ -1,6 +1,9 @@
+from collections.abc import Callable, Mapping
+from typing import Any
+
 from PyQt6 import sip
-from PyQt6.QtCore import QEvent, Qt, QTimer
-from PyQt6.QtGui import QCursor, QWindow
+from PyQt6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
+from PyQt6.QtGui import QCursor, QKeyEvent, QMouseEvent, QWindow
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.player.managers.base import ManagerBase
@@ -32,25 +35,25 @@ class LayoutDragManager(ManagerBase):
     at once, not at the next move of the pointer.
     """
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
-        self._drag = None
+        self._drag: object | None = None
 
         # the buttons pressed on what is dragged: their releases are nothing
         # else's
-        self._swallowed_buttons: set = set()
+        self._swallowed_buttons: set[Qt.MouseButton] = set()
         self._is_cursor_set = False
 
         # the last Alt or Shift that counted (see key_release)
-        self._key_seen: tuple | None = None
+        self._key_seen: tuple[int, QEvent.Type, int] | None = None
 
         self._check_timer = QTimer(self)
         self._check_timer.setInterval(CHECK_MS)
         self._check_timer.timeout.connect(self._check_pointer)
 
     @property
-    def event_map(self):
+    def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
         return {
             QEvent.Type.ApplicationDeactivate: self.app_deactivate,
             QEvent.Type.MouseMove: self.mouse_move,
@@ -62,7 +65,7 @@ class LayoutDragManager(ManagerBase):
             QEvent.Type.KeyRelease: self.key_release,
         }
 
-    def eventFilter(self, event_object, event) -> bool:
+    def eventFilter(self, event_object: QObject | None, event: QEvent) -> bool:
         if event.type() == QEvent.Type.ApplicationDeactivate:
             # the application's, at no window
             return super().eventFilter(event_object, event)
@@ -86,14 +89,14 @@ class LayoutDragManager(ManagerBase):
 
         return super().eventFilter(event_object, event)
 
-    def app_deactivate(self):
+    def app_deactivate(self) -> None:
         if self._drag is not None:
             # left where it is, as if let go of: the lines and words shown
             # over every window would stay there until it came back
             self._finish()
         self._leave()
 
-    def mouse_press(self, event):
+    def mouse_press(self, event: QMouseEvent) -> bool | None:
         if self._drag is not None:
             # another button lets go of it, put back
             if event.button() != Qt.MouseButton.LeftButton:
@@ -105,7 +108,7 @@ class LayoutDragManager(ManagerBase):
         self._swallowed_buttons.discard(event.button())
         return self._press(event)
 
-    def mouse_release(self, event):
+    def mouse_release(self, event: QMouseEvent) -> bool | None:
         """A release as it comes to a window, before Qt picks a widget.
 
         It goes on all the same. A tile is moved from a press the video had
@@ -122,7 +125,7 @@ class LayoutDragManager(ManagerBase):
 
         return None
 
-    def _widget_release(self, event) -> bool:
+    def _widget_release(self, event: QMouseEvent) -> bool:
         """A release as it comes to a widget, after the window had it: one
         of a button pressed on what was dragged is not a click.
 
@@ -136,7 +139,7 @@ class LayoutDragManager(ManagerBase):
 
         return False
 
-    def shortcut_override(self, event):
+    def shortcut_override(self, event: QKeyEvent) -> bool | None:
         if self._drag is None or event.key() != Qt.Key.Key_Escape:
             return None
 
@@ -144,7 +147,7 @@ class LayoutDragManager(ManagerBase):
         event.accept()
         return True
 
-    def key_press(self, event):
+    def key_press(self, event: QKeyEvent) -> bool | None:
         if self._drag is None:
             return None
 
@@ -154,7 +157,7 @@ class LayoutDragManager(ManagerBase):
 
         return self.key_release(event)
 
-    def key_release(self, event):
+    def key_release(self, event: QKeyEvent) -> None:
         # held where it is, it snaps or stops snapping there
         if self._drag is None or event.key() not in KEY_MODIFIERS:
             return None
@@ -173,30 +176,30 @@ class LayoutDragManager(ManagerBase):
 
     # --- for each kind ---
 
-    def _press(self, event):
+    def _press(self, event: QMouseEvent) -> bool | None:
         """A press with nothing dragged: what to start dragging, if any."""
 
         raise NotImplementedError
 
-    def _leave(self):
+    def _leave(self) -> None:
         """The pointer gone from the player's windows, nothing dragged."""
 
         raise NotImplementedError
 
-    def _hover_under_pointer(self):
+    def _hover_under_pointer(self) -> None:
         raise NotImplementedError
 
-    def _move_to(self, global_pos, modifiers):
+    def _move_to(self, global_pos: QPoint, modifiers: Qt.KeyboardModifier) -> None:
         """Dragged to there, these keys held."""
 
         raise NotImplementedError
 
-    def _finish(self):
+    def _finish(self) -> None:
         """Leave it where it was moved to."""
 
         raise NotImplementedError
 
-    def _cancel(self):
+    def _cancel(self) -> None:
         """Put it back where it was."""
 
         raise NotImplementedError
@@ -209,7 +212,7 @@ class LayoutDragManager(ManagerBase):
 
         return QApplication.overrideCursor() is not None and not self._is_cursor_set
 
-    def _begin_drag(self):
+    def _begin_drag(self) -> None:
         self._app.grid.begin_grid_change()
         # the press the drag's, not a video's
         self._app.drag_n_drop.forget_press()
@@ -220,19 +223,19 @@ class LayoutDragManager(ManagerBase):
         self._grab_mouse(True)
         self._check_timer.start()
 
-    def _end_drag(self):
+    def _end_drag(self) -> None:
         self._app.grid.end_grid_change()
         self._grab_mouse(False)
         self._app.video_blocks.cmd_set_layout_drag(False)
         # the overlay of the video under the pointer
         self._app.active_block.update_active_under_mouse()
 
-    def _grab_mouse(self, is_grabbed: bool):
+    def _grab_mouse(self, is_grabbed: bool) -> None:
         window = self.parent().windowHandle()
         if window is not None:
             window.setMouseGrabEnabled(is_grabbed)
 
-    def _check_pointer(self):
+    def _check_pointer(self) -> None:
         if self._drag is not None:
             if not QApplication.mouseButtons() & Qt.MouseButton.LeftButton:
                 # let go of somewhere the release never came from
@@ -241,7 +244,7 @@ class LayoutDragManager(ManagerBase):
 
         self._hover_under_pointer()
 
-    def _set_cursor(self, shape: Qt.CursorShape | None):
+    def _set_cursor(self, shape: Qt.CursorShape | None) -> None:
         if shape is None:
             if self._is_cursor_set:
                 QApplication.restoreOverrideCursor()
