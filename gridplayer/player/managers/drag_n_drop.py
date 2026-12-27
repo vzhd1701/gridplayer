@@ -12,6 +12,7 @@ from PyQt6.QtGui import (
     QDropEvent,
     QKeyEvent,
     QMouseEvent,
+    QWindow,
 )
 from PyQt6.QtWidgets import QApplication, QWidget
 
@@ -559,7 +560,8 @@ class DragNDropManager(ManagerBase):
     def _update_drop_target_from_event(
         self, event: QDropEvent, event_object: QObject | None
     ) -> None:
-        if not hasattr(event_object, "mapToGlobal"):
+        # the window it comes to first, then the widget
+        if not isinstance(event_object, (QWidget, QWindow)):
             return
 
         # event.position() + mapToGlobal: QCursor.pos() is stale during X11 XDND

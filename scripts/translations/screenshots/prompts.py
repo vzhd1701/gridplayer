@@ -10,6 +10,10 @@ import contextlib
 import threading
 from pathlib import Path, PureWindowsPath
 from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
 
 # made up, as no path of this computer may show: a file, its folder, a
 # playlist
@@ -182,7 +186,7 @@ def _adding(d, window, capture, parent, manager):
                 for option in add_videos.add_options(
                     groups,
                     choices_for(groups),
-                    object() if onto_cell else None,
+                    cast("VideoBlock", object()) if onto_cell else None,
                     free,
                 )
             ]

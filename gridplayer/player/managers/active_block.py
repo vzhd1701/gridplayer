@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Any
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QCursor, QDropEvent
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtGui import QCursor, QDropEvent, QWindow
+from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.audio_device import AudioDevice, resolve_device_id
 from gridplayer.models.audio_selection import (
@@ -681,7 +681,7 @@ class ActiveBlockManager(ManagerBase):
 
     def menu_generator_video_track(self) -> list[dict[str, object] | str]:
         if self.is_no_active_block or not self._block.video_tracks:
-            return {}
+            return []
 
         menu: list[dict[str, object] | str] = [
             {
@@ -719,14 +719,14 @@ class ActiveBlockManager(ManagerBase):
         """
 
         if self.is_no_active_block:
-            return {}
+            return []
 
         external = self._external_audio_menu_items()
 
         if not self._block.audio.tracks:
             # a silent video has nothing to choose between, but what is
             # lying next to it is the whole point of looking
-            return external or {}
+            return external
 
         return _separated(
             [
@@ -756,12 +756,12 @@ class ActiveBlockManager(ManagerBase):
         """
 
         if self.is_no_active_block:
-            return {}
+            return []
 
         devices = self._block.audio.devices
 
         if not devices:
-            return {}
+            return []
 
         return _separated(
             [_audio_device_default_menu_item()],
@@ -978,7 +978,7 @@ class ActiveBlockManager(ManagerBase):
         """
 
         if self.is_no_active_block:
-            return {}
+            return []
 
         block = self._block
 
@@ -988,7 +988,7 @@ class ActiveBlockManager(ManagerBase):
         if not block.subtitles.tracks and not site:
             # a video carrying none is still worth looking beside, which is
             # where most subtitles live anyway
-            return external or {}
+            return external
 
         encoding = (
             [] if block.subtitles.is_site_only else [_subtitle_encoding_menu_item()]
@@ -1243,7 +1243,8 @@ class ActiveBlockManager(ManagerBase):
         if is_modal_open():
             return
 
-        if not hasattr(event_object, "mapToGlobal"):
+        # the window it comes to first, then the widget
+        if not isinstance(event_object, (QWidget, QWindow)):
             return
 
         global_pos = event_object.mapToGlobal(event.position().toPoint())

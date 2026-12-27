@@ -1446,8 +1446,12 @@ def _state_lines(count) -> list:
     change of the window's state."""
     import dataclasses
     from types import SimpleNamespace
+    from typing import Any
 
-    from gridplayer.player.managers import video_parameters as manager
+    from gridplayer.player.managers import video_parameters
+
+    # two of its functions are stood in for below
+    manager: Any = video_parameters
 
     if count == 1:
         kinds = [[manager.PLAYING], [manager.STOPPED], [manager.LOADING]]

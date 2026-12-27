@@ -7,7 +7,7 @@ from collections import deque
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, cast
 from uuid import UUID
 
 from pydantic import ValidationError
@@ -78,6 +78,7 @@ from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.next_file import MAX_MISSING_FILES, ScanRules
 from gridplayer.utils.off_thread import OffThread, interface_first
 from gridplayer.utils.qt import count_txt, translate
+from gridplayer.utils.there import there
 from gridplayer.utils.url_resolve.static import PLUGIN_URLS
 from gridplayer.utils.web_lists import (
     is_web_list_url,
@@ -997,10 +998,14 @@ class AddVideosManager(ManagerBase):
         choice: AddMode | str,
     ) -> None:
         if choice == _ADD_TO_CELL:
-            self._add_to_cell(request.drop.dst, groups)
+            drop = there(request.drop, "Nothing was dropped")
+            # onto a cell with a video, else this is not among the choices
+            self._add_to_cell(cast("VideoBlock", drop.dst), groups)
             is_opened = True
         else:
-            is_opened = self._open_in_cells(plan_cells(groups, choice), request.drop)
+            is_opened = self._open_in_cells(
+                plan_cells(groups, AddMode(choice)), request.drop
+            )
 
         # a file not found is none to open again
         if is_opened:
@@ -1073,7 +1078,8 @@ class AddVideosManager(ManagerBase):
 
         question = self._question(groups, choices, target)
 
-        self._dialog.set_question(question.question, question.what, question.options)
+        dialog = there(self._dialog, "The dialog is not up")
+        dialog.set_question(question.question, question.what, question.options)
 
         return _ASKING
 
@@ -1368,7 +1374,11 @@ def _cell_dropped_on(drop: _Drop | None) -> VideoBlock | None:
     if getattr(drop.dst, "is_empty_cell", False):
         return None
 
-    return drop.dst if getattr(drop.dst, "has_video", False) else None
+    if not getattr(drop.dst, "has_video", False):
+        return None
+
+    # only a video's cell has one
+    return cast("VideoBlock", drop.dst)
 
 
 def _is_onto_list(drop: _Drop | None) -> bool:
@@ -1386,7 +1396,8 @@ def _video_cell_dropped_in(drop: _Drop | None) -> VideoBlock | None:
     target = _cell_dropped_on(drop)
 
     if (
-        target is None
+        drop is None
+        or target is None
         or drop.zone != DropZone.CENTER
         or drop.is_replace
         or target.media_list is not None
@@ -1410,19 +1421,17 @@ def add_options(
     middle of, offered to play them after it, after a gap; None for none.
     """
 
-    options: list[AddOption | None] = [
-        _mode_option(groups, mode, free) for mode in choices
-    ]
+    ways = [_mode_option(groups, mode, free) for mode in choices]
 
     # one file, asked of only where it may go in the cell it was dropped on
     if len(groups) == 1 and not isinstance(groups[0], ListInput):
         #: a choice in the window asking how to add what was dropped or opened, for one
         #: file dropped on a cell
         title = translate("Adding", "In a new cell")
-        options = [option._replace(title=title, note="") for option in options]
+        ways = [option._replace(title=title, note="") for option in ways]
 
     if target is None:
-        return options
+        return [*ways]
 
     to_cell = AddOption(
         _ADD_TO_CELL,
@@ -1432,7 +1441,7 @@ def add_options(
         about=translate("Adding", "The cell plays them next, as a list."),
     )
 
-    return [*options, None, to_cell]
+    return [*ways, None, to_cell]
 
 
 def _mode_option(groups: Sequence[Group], mode: AddMode, free: int | None) -> AddOption:

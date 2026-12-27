@@ -715,7 +715,7 @@ class NavigationControl(VideoBlockPart):
 
     def _files_open_elsewhere(self) -> list[Path]:
         return [
-            block.video_params.uri
+            Path(block.video_params.uri)
             for block in self._block.ctx.video_blocks
             if block is not self._block
             and block.has_video

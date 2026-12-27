@@ -72,9 +72,10 @@ class VideoDriverManager(ManagerBase):
         return self._vlc_video_frame(video_driver)
 
     def _tell_library_problem(
-        self, picked_lib: MediaLib, stand_in_lib: MediaLib | None
+        self, picked_lib: MediaLib | None, stand_in_lib: MediaLib | None
     ) -> None:
-        if picked_lib in self._told_about:
+        # none for the driver that plays nothing: no problem of its own
+        if picked_lib is None or picked_lib in self._told_about:
             return
 
         self._told_about.add(picked_lib)
@@ -190,8 +191,12 @@ class VideoDriverManager(ManagerBase):
         # and each VLC playing in the app's own process, whatever the setting
         # says now: a change of driver may be waiting for a restart
         for vb in self._ctx.video_blocks:
-            if vb.has_driver and hasattr(vb.video_driver, "set_log_level_vlc"):
-                vb.video_driver.set_log_level_vlc(log_level)
+            if not vb.has_driver:
+                continue
+
+            set_log_level = getattr(vb.video_driver, "set_log_level_vlc", None)
+            if set_log_level is not None:
+                set_log_level(log_level)
 
     def apply_log_level_mpv(self) -> None:
         if self._mpv_render_service:

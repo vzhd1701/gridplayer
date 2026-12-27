@@ -130,7 +130,7 @@ class TestWhatIsOnOffer:
     def test_a_video_that_has_not_loaded_offers_nothing(self):
         """The list belongs to the process playing it, and none is."""
 
-        assert _menu(devices=()) == {}
+        assert _menu(devices=()) == []
 
     def test_a_device_with_no_name_is_listed_by_its_id(self):
         nameless = (AudioDevice(id=SPDIF_ID),)

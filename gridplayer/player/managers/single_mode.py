@@ -352,7 +352,7 @@ class SingleModeManager(ManagerBase):
 
     def _set_main(self, vb: VideoBlock) -> None:
         # the one shown big till now in the place it leaves in the strip
-        if vb in self._strip:
+        if self._main is not None and vb in self._strip:
             self._strip[self._strip.index(vb)] = self._main
         self._main = vb
         self.apply_crop()

@@ -656,7 +656,7 @@ class VideoBlocksManager(ManagerBase):
         of them zoomed or moved alike: else one that loads after would go
         back to the view before."""
 
-        if self._ctx.synced_view is None:
+        if self._ctx.synced_view is None or self._view_leader_id is None:
             return
 
         leader = self._ctx.video_blocks.by_id(self._view_leader_id)

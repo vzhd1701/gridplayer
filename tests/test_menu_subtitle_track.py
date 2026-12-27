@@ -183,7 +183,7 @@ class TestWhatIsOnOffer:
     def test_a_video_with_none_and_nowhere_to_look_offers_nothing(self):
         menu = _manager(tracks={}).menu_generator_subtitle_track()
 
-        assert menu == {}
+        assert menu == []
 
     def test_the_container_default_is_offered_only_where_there_is_one(self):
         assert "Default" not in _titles(_manager().menu_generator_subtitle_track())

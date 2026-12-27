@@ -255,7 +255,12 @@ class FlowGrid(GridKind[FlowLayout]):
         return cells
 
     def _fit_to(self, width: int, height: int) -> None:
-        shapes = {vb.video_id: vb.picture_shape for vb in self._ctx.video_blocks}
+        # those known: one not in it is taken to be of the usual shape
+        shapes = {
+            vb.video_id: vb.picture_shape
+            for vb in self._ctx.video_blocks
+            if vb.picture_shape is not None
+        }
         self.layout.fit_to(width, height, shapes)
 
     def has_lines(self) -> bool:

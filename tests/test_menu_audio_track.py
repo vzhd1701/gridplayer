@@ -595,7 +595,7 @@ class TestAVideoWithNoSoundOfItsOwn:
         assert _titles(menu) == ["Add External Audio...", "Detect Audio Files"]
 
     def test_a_silent_stream_has_no_menu_at_all(self):
-        assert _manager(tracks={}).menu_generator_audio_track() == {}
+        assert _manager(tracks={}).menu_generator_audio_track() == []
 
 
 class TestTheOneBeingHeard:

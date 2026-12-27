@@ -162,7 +162,7 @@ def set_loop(block: VideoBlock, start_ms: int | None, end_ms: int | None) -> Non
     """Its loop's start and end, None for the video's own; one that would
     end before it starts left as it is. Kept for one still loading."""
 
-    if None not in {start_ms, end_ms} and start_ms >= end_ms:
+    if _ends_before_it_starts(start_ms, end_ms):
         return
 
     params = block.video_params
@@ -176,7 +176,7 @@ def set_loop(block: VideoBlock, start_ms: int | None, end_ms: int | None) -> Non
         if start_ms is not None and start_ms >= length:
             return
         end_ms = None if end_ms is None else min(end_ms, length)
-        if None not in {start_ms, end_ms} and start_ms >= end_ms:
+        if _ends_before_it_starts(start_ms, end_ms):
             return
 
     # cleared first: the new start can lie past the old end
@@ -185,6 +185,10 @@ def set_loop(block: VideoBlock, start_ms: int | None, end_ms: int | None) -> Non
         loop.reset()
         loop.set_start_time(start_ms)
         loop.set_end_time(end_ms)
+
+
+def _ends_before_it_starts(start_ms: int | None, end_ms: int | None) -> bool:
+    return start_ms is not None and end_ms is not None and start_ms >= end_ms
 
 
 def reset_play(play: PlayState, new: PlayState, card: str) -> PlayState:

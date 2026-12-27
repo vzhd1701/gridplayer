@@ -198,10 +198,10 @@ from gridplayer.widgets.video_block_view import (
 if TYPE_CHECKING:
     # what a video has of one of KINDS
     KindState = VideoPicture | ViewState | SoundState | PlayState | SubtitleState
-    # the same, or for ALL_KINDS what it has of each
-    KindSettings = KindState | tuple[KindState, ...]
-    # the names of what changed in it, or for ALL_KINDS in each
-    Fields = frozenset[str] | tuple[frozenset[str], ...]
+    # that of one kind alone, or for ALL_KINDS of each, in their order
+    KindSettings = list[KindState]
+    # the names of what changed in each of those
+    Fields = list[frozenset[str]]
     # what a change changed, by video id: as it was, and the names
     Changed = dict[str, tuple[KindSettings, Fields]]
     # a video as last seen, see _seen_of
@@ -451,11 +451,11 @@ class VideoParametersManager(ManagerBase):
         Custom."""
 
         self.open_for_active(AUDIO_EFFECTS_CARD)
-        self._window.audio_page.show_bands()
+        self._made_window.audio_page.show_bands()
 
     def open_equalizer_for_all(self) -> None:
         self.open_for_all(AUDIO_EFFECTS_CARD)
-        self._window.audio_page.show_bands()
+        self._made_window.audio_page.show_bands()
 
     def open_for(self, video_id: str) -> None:
         self.open([video_id])
@@ -567,8 +567,12 @@ class VideoParametersManager(ManagerBase):
         )
         window.move(spot)
 
+    @property
+    def _made_window(self) -> VideoParametersWindow:
+        return there(self._window, "The Parameters window is not made")
+
     def _on_closed(self) -> None:
-        self._place = self._window.frameGeometry()
+        self._place = self._made_window.frameGeometry()
         self._refresh_timer.stop()
         self._pointed = None
         self._seen = {}
@@ -1194,16 +1198,18 @@ class VideoParametersManager(ManagerBase):
         blocks = self._picked_blocks()
 
         if card in PLAY_CARDS:
-            new = new_video_play()
+            new_play = new_video_play()
             self._change(
                 PLAY_KIND,
                 card_targets(blocks, card),
-                lambda block: put_play(block, reset_play(play_of(block), new, card)),
+                lambda block: put_play(
+                    block, reset_play(play_of(block), new_play, card)
+                ),
             )
         elif card in SUBTITLE_STYLE_CARDS:
-            new = new_video_style()
+            new_style = new_video_style()
             reset = {
-                STYLE_FIELDS[name]: getattr(new, name)
+                STYLE_FIELDS[name]: getattr(new_style, name)
                 for name in SUBTITLE_STYLE_CARDS[card]
             }
             self._change(
@@ -1212,11 +1218,11 @@ class VideoParametersManager(ManagerBase):
                 lambda block: set_subtitles_of(block, reset),
             )
         elif card == SOUND_CARD:
-            new = new_video_sound()
+            new_sound = new_video_sound()
             self._change(
                 SOUND_KIND,
                 sounding(blocks),
-                lambda block: put_sound(block, reset_sound(sound_of(block), new)),
+                lambda block: put_sound(block, reset_sound(sound_of(block), new_sound)),
             )
         elif card == AUDIO_EFFECTS_CARD:
             new_effects = new_video_effects()
@@ -1238,8 +1244,8 @@ class VideoParametersManager(ManagerBase):
                 ),
             )
         else:
-            new = new_video_view()
-            reset = {name: getattr(new, name) for name in VIEW_CARDS[card]}
+            new_view = new_video_view()
+            reset = {name: getattr(new_view, name) for name in VIEW_CARDS[card]}
             shown = _showing(blocks)
             # zoomed and moved as one: the others follow the first's reset
             is_led = card == "zoom" and shown and self._app.video_blocks.is_view_sync()
@@ -1443,10 +1449,10 @@ class VideoParametersManager(ManagerBase):
             video_id = block.video_id
             for kind, before, after in zip(KINDS, was[1], now[1], strict=True):
                 if before != after:
-                    fields = _changed_fields(before, after)
+                    fields = [_names_changed(before, after)]
                     self._record(
                         kind,
-                        {video_id: (before, fields)},
+                        {video_id: ([before], fields)},
                         ("cell", video_id, fields),
                     )
 
@@ -1515,11 +1521,13 @@ def _seen_of(block: VideoBlock) -> "Seen":
 
 
 def _changed_fields(was: "KindSettings", now: "KindSettings") -> "Fields":
-    """The names of what differs between two pictures or two views; for
-    both (ALL_KINDS), those of each."""
+    """The names of what differs, of each kind."""
 
-    if type(was) is tuple:
-        return tuple(_changed_fields(w, n) for w, n in zip(was, now, strict=True))
+    return [_names_changed(w, n) for w, n in zip(was, now, strict=True)]
+
+
+def _names_changed(was: "KindState", now: "KindState") -> frozenset[str]:
+    """The names of what differs between two pictures, two views..."""
 
     if was == now:
         return frozenset()
@@ -1531,20 +1539,21 @@ def _changed_fields(was: "KindSettings", now: "KindSettings") -> "Fields":
 
 
 def _fields_joined(fields: "Fields", more: "Fields") -> "Fields":
-    if type(fields) is tuple:
-        return tuple(f | m for f, m in zip(fields, more, strict=True))
-    return fields | more
+    return [f | m for f, m in zip(fields, more, strict=True)]
 
 
 def _with_fields(
     now: "KindSettings", was: "KindSettings", fields: "Fields"
 ) -> "KindSettings":
-    """A picture or a view as it is now, but for these, as they were."""
+    """What it has of each kind now, but for these, as they were."""
 
-    if type(now) is tuple:
-        return tuple(
-            _with_fields(n, w, f) for n, w, f in zip(now, was, fields, strict=True)
-        )
+    return [_with_names(n, w, f) for n, w, f in zip(now, was, fields, strict=True)]
+
+
+def _with_names(
+    now: "KindState", was: "KindState", fields: frozenset[str]
+) -> "KindState":
+    """A picture, a view... as it is now, but for these, as they were."""
 
     if not fields:
         return now
@@ -1555,40 +1564,40 @@ def _with_fields(
 
 
 def _settings_of(tab: str, block: VideoBlock) -> "KindSettings":
-    if tab == ALL_KINDS:
-        return tuple(_settings_of(kind, block) for kind in KINDS)
+    kinds = KINDS if tab == ALL_KINDS else (tab,)
+    return [_state_in(kind, block) for kind in kinds]
 
-    if tab == VIEW_KIND:
+
+def _state_in(kind: str, block: VideoBlock) -> "KindState":
+    if kind == VIEW_KIND:
         return block.view.state()
 
-    if tab == SOUND_KIND:
+    if kind == SOUND_KIND:
         return sound_of(block)
 
-    if tab == PLAY_KIND:
+    if kind == PLAY_KIND:
         return play_of(block)
 
-    if tab == SUBTITLES_KIND:
+    if kind == SUBTITLES_KIND:
         return subtitles_of(block)
 
     return block.video_params.picture
 
 
-def _put_settings(tab: str, block: VideoBlock, settings: Any) -> None:
-    if tab == ALL_KINDS:
-        for kind, kept in zip(KINDS, settings, strict=True):
-            # a view only for a picture shown
-            if kind != VIEW_KIND or _showing([block]):
-                _put_settings(kind, block, kept)
-    elif tab == VIEW_KIND:
-        block.view.take_state(settings)
-    elif tab == SOUND_KIND:
-        put_sound(block, settings)
-    elif tab == PLAY_KIND:
-        put_play(block, settings)
-    elif tab == SUBTITLES_KIND:
-        put_subtitles(block, settings)
-    else:
-        block.set_picture(settings)
+def _put_settings(tab: str, block: VideoBlock, settings: "KindSettings") -> None:
+    for state in settings:
+        if isinstance(state, ViewState):
+            # among all of them, a view only for a picture shown
+            if tab != ALL_KINDS or _showing([block]):
+                block.view.take_state(state)
+        elif isinstance(state, SoundState):
+            put_sound(block, state)
+        elif isinstance(state, PlayState):
+            put_play(block, state)
+        elif isinstance(state, SubtitleState):
+            put_subtitles(block, state)
+        else:
+            block.set_picture(state)
 
 
 def _header(

@@ -1216,10 +1216,11 @@ class GridManager(ManagerBase):
         at this point on the screen."""
 
         place = self._held_place
-        if not place.isVisible() or place.video_block not in self._ctx.video_blocks:
+        held = place.video_block
+        if held is None or not place.isVisible() or held not in self._ctx.video_blocks:
             return None
         if place.rect().contains(place.mapFromGlobal(global_pos)):
-            return place.video_block
+            return held
         return None
 
     def _sync_cell_sizable(self) -> None:

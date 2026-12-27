@@ -89,7 +89,7 @@ class PanManager(ManagerBase):
         self._left_over = (0.0, 0.0)
 
     def mouse_move(self, event: QMouseEvent) -> bool | None:
-        if self._block is None:
+        if self._block is None or self._press_pos is None or self._last_pos is None:
             return None
 
         if not event.buttons() & self._button:

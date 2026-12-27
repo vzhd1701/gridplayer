@@ -193,7 +193,7 @@ class ViewPicked:
     key: tuple[object, ...] = ()
     # the one video's tracks, (id, name) each; none with several picked
     tracks: list[tuple[int, str]] = field(default_factory=list)
-    track: list[int] = field(default_factory=list)
+    track: list[int | None] = field(default_factory=list)
     view_mode: list[VideoCellViewMode] = field(default_factory=list)
     # OWN_CHOICE, LIST_CHOICE or a shape
     aspect: list[str] = field(default_factory=list)

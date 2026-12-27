@@ -1,10 +1,10 @@
 import contextlib
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, cast
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt
 from PyQt6.QtGui import QContextMenuEvent, QCursor, QKeyEvent, QMouseEvent, QWindow
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.params.action_ids import GESTURE_ZOOM_SELECT
 from gridplayer.params.keymap import is_gesture_press
@@ -91,11 +91,14 @@ class ZoomSelectManager(ManagerBase):
         does reach one, it is nothing of that one's (see mouse_release).
         """
 
-        if event.type() == QEvent.Type.MouseButtonRelease:
-            self.window_release(event)
+        if event.type() not in {QEvent.Type.MouseButtonRelease, QEvent.Type.MouseMove}:
             return False
 
-        if event.type() != QEvent.Type.MouseMove:
+        # by its type: PyQt may give it as the object of another (#349)
+        event = cast("QMouseEvent", event)
+
+        if event.type() == QEvent.Type.MouseButtonRelease:
+            self.window_release(event)
             return False
 
         if self._block is not None:
@@ -175,7 +178,7 @@ class ZoomSelectManager(ManagerBase):
         return True
 
     def mouse_move(self, event: QMouseEvent) -> bool | None:
-        if self._block is None:
+        if self._block is None or self._press_pos is None:
             return None
 
         if not event.buttons() & self._button:
@@ -322,13 +325,18 @@ class ZoomSelectManager(ManagerBase):
     def _selection(self) -> QRect:
         """The part of the picture dragged over, in the cell's pixels."""
 
-        area = self._block.view.zoom_selection_area()
+        block, press_pos = self._block, self._press_pos
+
+        if block is None or press_pos is None:
+            return QRect()
+
+        area = block.view.zoom_selection_area()
 
         if area is None:
             return QRect()
 
-        start = self._block.mapFromGlobal(self._press_pos)
-        end = self._block.mapFromGlobal(QCursor.pos())
+        start = block.mapFromGlobal(press_pos)
+        end = block.mapFromGlobal(QCursor.pos())
 
         spanned = QRect(
             QPoint(min(start.x(), end.x()), min(start.y(), end.y())),
@@ -431,7 +439,7 @@ def _is_part_of(widget: QObject | None, block: VideoBlock) -> bool:
     """Whether a widget is the video's, or its overlay's, rather than one
     of a window over it, such as a dialog that belongs to it."""
 
-    while widget is not None:
+    while isinstance(widget, QWidget):
         if widget is block or widget is block.overlay:
             return True
 
