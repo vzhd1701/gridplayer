@@ -3,8 +3,8 @@ the languages a video would rather have and the files beside it, on their
 Track cards, and a delay with a slider for each video
 (video_parameters_each.py)."""
 
-from collections.abc import Callable
-from typing import Any, Protocol
+from collections.abc import Callable, Sequence
+from typing import Generic, Protocol, TypeVar
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
@@ -32,6 +32,7 @@ from gridplayer.dialogs.video_parameters_controls import (
 from gridplayer.dialogs.video_parameters_each import EachVideo
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.widgets.video_block_picture import signed
 
 
@@ -57,24 +58,29 @@ class TrackPicked(Protocol):
     def can_remove_files(self) -> bool: ...
 
 
-class TrackPage(CardsPage):
+PickedT = TypeVar("PickedT", bound=TrackPicked)
+
+
+class TrackPage(CardsPage, Generic[PickedT]):
     """A tab of a part with tracks: its languages and files rows, its delay
     row, and what they do. What is set goes out by _send, as the tab's own
     signal; what it shows of the videos picked, besides, by _show.
 
-    What it is shown (picked) has videos, loaded_videos, languages, detect,
-    can_add_file and can_remove_files, as AudioPicked has them."""
+    PickedT is what it is shown of them: AudioPicked, or SubtitlesPicked."""
 
     # how far the delay's slider goes, each way: the first that holds the
     # delays of the videos picked, fine at first. A box takes any delay
     DELAY_RANGES_MS: tuple[int, ...] = (2000,)
+
+    # what it was shown last
+    _picked: PickedT
 
     def _send(self, name: str, value: object) -> None:
         """One thing set for the videos picked: its name, and its value."""
 
         raise NotImplementedError
 
-    def _show(self, picked: Any) -> None:
+    def _show(self, picked: PickedT) -> None:
         """What it shows of the videos picked."""
 
         raise NotImplementedError
@@ -211,12 +217,12 @@ class TrackPage(CardsPage):
         note.setWordWrap(True)
         set_secondary(note)
         note.hide()
-        card_widget.layout().addWidget(note)
+        there(card_widget.layout(), "The card has no layout").addWidget(note)
         return note
 
     # what it shows -------------------------------------------------------
 
-    def show_picked(self, picked: TrackPicked) -> None:
+    def show_picked(self, picked: PickedT) -> None:
         """Its card's reset is the window's to enable, as the others'.
         Languages typed and not yet taken go to the videos they were typed
         for, others picked meanwhile: the map takes no focus from the box."""
@@ -329,12 +335,12 @@ def each_videos(
     """A panel's rows: the videos, each with its value, and its maximum
     when each has its own."""
 
-    muted = muted or [None] * len(values)
+    mutes: Sequence[bool | None] = muted or [None] * len(values)
     maximums = maximum if isinstance(maximum, list) else [maximum] * len(values)
     return [
         EachVideo(*video, value, minimum, most, is_muted=is_muted)
         for video, value, most, is_muted in zip(
-            videos, values, maximums, muted, strict=True
+            videos, values, maximums, mutes, strict=True
         )
     ]
 

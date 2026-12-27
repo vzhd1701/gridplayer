@@ -102,7 +102,7 @@ class AudioPicked:
     default_effects: AudioEffects = field(default_factory=AudioEffects)
 
 
-class AudioPage(TrackPage):
+class AudioPage(TrackPage[AudioPicked]):
     """The Audio tab's page: its cards, their labels in one column."""
 
     # one thing set for the videos picked: its name, and its value

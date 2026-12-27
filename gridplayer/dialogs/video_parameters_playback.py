@@ -71,7 +71,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.own_keys import claims_own_key
-from gridplayer.utils.qt import translate
+from gridplayer.utils.qt import parent_of, translate
 from gridplayer.utils.step_sizes import seek_step_txt
 from gridplayer.utils.time_txt import (
     offset_txt,
@@ -435,7 +435,7 @@ class PlaybackPage(CardsPage):
     def _file_row(self, card: QGridLayout, row: int) -> None:
         """The file before or after in its folder or list, or one at random."""
 
-        parent = card.parentWidget()
+        parent = parent_of(card)
 
         self.file_back, self.file_on = self._steps(
             parent,
@@ -470,7 +470,7 @@ class PlaybackPage(CardsPage):
         bar: dragged or clicked, they go there; several, a ring for each,
         all sent to one place, or a bar for each in its panel."""
 
-        parent = card.parentWidget()
+        parent = parent_of(card)
 
         #: a row's label: where the video is, to type another time over
         title = translate("Video Parameters", "Time")
@@ -535,7 +535,7 @@ class PlaybackPage(CardsPage):
         with its reset; under it, stepped as the Step row steps, only that
         video moving. Shown only where seeks go by the time."""
 
-        parent = card.parentWidget()
+        parent = parent_of(card)
 
         #: a row's label: how much later things happen in a video than in
         #: the others, in seeks synced by the time
@@ -610,7 +610,7 @@ class PlaybackPage(CardsPage):
         """Back and on by the long and the short seek step, and a frame;
         Play/Pause between the frames, as a frame step pauses."""
 
-        parent = card.parentWidget()
+        parent = parent_of(card)
 
         # (slot, direction) of the steps, the frames between them
         self.seek_buttons: dict[tuple[str, int], QToolButton] = {}
@@ -645,7 +645,7 @@ class PlaybackPage(CardsPage):
         """Back and on by a share of each video: the same share of a short
         one and a long one."""
 
-        parent = card.parentWidget()
+        parent = parent_of(card)
 
         # by the percent stepped, -10 to 10
         self.percent_buttons: dict[int, QToolButton] = {}
@@ -981,7 +981,7 @@ class PlaybackPage(CardsPage):
         """A time typed, taken on Enter; Set to Now; and a clear, for the
         video's own end."""
 
-        parent = card.parentWidget()
+        parent = parent_of(card)
 
         box = QLineEdit(parent)
         box.setAccessibleName(title)
@@ -1405,8 +1405,11 @@ def _widgets_in(layout: QLayout) -> list[QWidget]:
     widgets: list[QWidget] = []
     for index in range(layout.count()):
         item = layout.itemAt(index)
-        if item.widget() is not None:
-            widgets.append(item.widget())
-        elif item.layout() is not None:
-            widgets += _widgets_in(item.layout())
+        if item is None:
+            continue
+        widget, inner = item.widget(), item.layout()
+        if widget is not None:
+            widgets.append(widget)
+        elif inner is not None:
+            widgets += _widgets_in(inner)
     return widgets

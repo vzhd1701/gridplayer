@@ -35,6 +35,7 @@ from PyQt6.QtGui import (
     QKeyEvent,
     QKeySequence,
     QScreen,
+    QStandardItemModel,
 )
 from PyQt6.QtWidgets import (
     QAbstractButton,
@@ -60,6 +61,7 @@ from gridplayer.dialogs.video_parameters_controls import (
     SUBTITLE_CARDS,
     VIDEO_CARDS,
     WINDOW_WIDTH,
+    Card,
     CheckBox,
     OneLineLabel,
     PagesScroll,
@@ -112,6 +114,7 @@ from gridplayer.params.theme import THIN_SCROLL_BARS, set_secondary
 from gridplayer.utils.cell_map import MapBox
 from gridplayer.utils.own_keys import claims_own_key, is_plain
 from gridplayer.utils.qt import bold, translate
+from gridplayer.utils.there import there
 from gridplayer.widgets.cell_map import CellMap
 from gridplayer.widgets.custom_menu import KeptOpenMenu
 from gridplayer.widgets.page_tabs import UnderlineTabs
@@ -383,12 +386,12 @@ class VideoParametersWindow(QWidget):
         pages = QVBoxLayout(self.pages_widget)
         pages.setContentsMargins(0, 0, 0, 0)
         pages.setSpacing(12)
-        self.scroll = PagesScroll(self)
-        self.scroll.setWidget(self.pages_widget)
+        self.video_scroll = PagesScroll(self)
+        self.video_scroll.setWidget(self.pages_widget)
 
         # a pill for each card, over the page
         self.pages = SectionLinks(
-            self.scroll, [(headings[name], None) for name in VIDEO_CARDS], self
+            self.video_scroll, [(headings[name], None) for name in VIDEO_CARDS], self
         )
 
         self.view_page = ViewPage(self.each, self)
@@ -504,7 +507,7 @@ class VideoParametersWindow(QWidget):
         # each tab's cards, pills and page, in the tabs' order
         self._tab_pages = [
             (PLAYBACK_CARDS, self.playback_pages, self.playback_scroll),
-            (VIDEO_CARDS, self.pages, self.scroll),
+            (VIDEO_CARDS, self.pages, self.video_scroll),
             (AUDIO_CARDS, self.audio_pages, self.audio_scroll),
             (SUBTITLE_CARDS, self.subtitles_pages, self.subtitles_scroll),
         ]
@@ -593,7 +596,7 @@ class VideoParametersWindow(QWidget):
 
         self.show_picked(PickedState())
 
-    def _effects_card(self) -> QWidget:
+    def _effects_card(self) -> Card:
         """A switch for each effect, and the amount of those that have one."""
 
         self.switches: dict[str, QCheckBox] = {}
@@ -626,7 +629,7 @@ class VideoParametersWindow(QWidget):
 
         return card_widget
 
-    def _deinterlace_card(self) -> QWidget:
+    def _deinterlace_card(self) -> Card:
         """Deinterlacing, and its mode."""
 
         card_widget, card = self._card(card_headings()["deinterlace"])
@@ -664,7 +667,7 @@ class VideoParametersWindow(QWidget):
 
     def _card(
         self, heading: str | None, reset: str | None = None, reset_tip: str = ""
-    ) -> tuple[QWidget, QGridLayout]:
+    ) -> tuple[Card, QGridLayout]:
         """A card of label, slider and box rows, under a heading; a reset
         for all of it in the heading's row, where it has one."""
 
@@ -930,8 +933,10 @@ class VideoParametersWindow(QWidget):
 
         # those this MPV can't have greyed out, as in the menu
         model = self.deinterlace_mode_box.model()
+        assert isinstance(model, QStandardItemModel)
         for index, mode in enumerate(names):
-            model.item(index).setEnabled(mode not in state.unavailable_modes)
+            item = there(model.item(index), "The list has no such choice")
+            item.setEnabled(mode not in state.unavailable_modes)
 
     def _show_why_one(self, is_several: bool) -> None:
         """With several picked, Copy and Apply to All greyed out, and why."""
@@ -962,7 +967,7 @@ class VideoParametersWindow(QWidget):
         is_unavailable = name in state.unavailable
 
         switch = self.switches[name]
-        show_check(switch, values)
+        show_check(switch, [bool(value) for value in values])
 
         if name not in EFFECT_AMOUNTS:
             self._show_available(is_unavailable, switch)

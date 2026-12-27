@@ -113,11 +113,12 @@ class EqualizerBands(QWidget):
         slider.setFixedHeight(SLIDER_HEIGHT)
         slider.setTickPosition(QSlider.TickPosition.TicksBothSides)
         slider.setTickInterval(STEPS_PER_DB * 10)
+        band = band_of(key)
         slider.setAccessibleName(
             name
-            if key == PREAMP
+            if band is None
             else translate("Video Parameters", "{FREQUENCY} Hz").format(
-                FREQUENCY=EQ_BANDS_HZ[band_of(key)]
+                FREQUENCY=EQ_BANDS_HZ[band]
             )
         )
         slider.valueChanged.connect(lambda steps, key=key: self._on_moved(key, steps))

@@ -1822,7 +1822,7 @@ class TestEachVideo:
         QApplication.processEvents()
         _pick_all(manager)
         window.show_card("view")
-        page = window.scroll
+        page = window.video_scroll
 
         window.each.buttons["gamma"].click()
         QApplication.processEvents()
@@ -2042,7 +2042,7 @@ class TestFoldingAndScrolling:
         card = getattr(window, card)
         card.set_folded(True)
         QApplication.processEvents()
-        bar = window.scroll.verticalScrollBar()
+        bar = window.video_scroll.verticalScrollBar()
         bar.setValue(bar.maximum())
 
         card.set_folded(False)
@@ -2059,7 +2059,7 @@ class TestFoldingAndScrolling:
         window.layout().activate()
 
         assert window.height() == 560
-        assert window.scroll.verticalScrollBar().maximum() > 0
+        assert window.video_scroll.verticalScrollBar().maximum() > 0
 
         window.resize(window.width(), 700)
 
@@ -2088,7 +2088,7 @@ class TestFoldingAndScrolling:
         window.show()
         window.resize(window.width(), 560)
         QApplication.processEvents()
-        bar = window.scroll.verticalScrollBar()
+        bar = window.video_scroll.verticalScrollBar()
 
         pills = window.pages.links
         assert [pill.text() for pill in pills] == [
@@ -2116,7 +2116,7 @@ class TestFoldingAndScrolling:
         window.show()
         window.resize(window.width(), 560)
         QApplication.processEvents()
-        bar = window.scroll.verticalScrollBar()
+        bar = window.video_scroll.verticalScrollBar()
 
         # as the viewer scrolls: past a pill the window was opened at
         bar.setSliderPosition(
@@ -2135,14 +2135,14 @@ class TestFoldingAndScrolling:
 
         manager.open([blocks[0].video_id], "deinterlace")
 
-        assert window.scroll.verticalScrollBar().value() > 0
+        assert window.video_scroll.verticalScrollBar().value() > 0
         assert window.pages.links[4].isChecked()
 
     def test_opened_again_it_is_where_it_was_left(self, setup):
         manager, blocks, _ = setup
         window = _window(manager)
         manager.open([blocks[0].video_id])
-        bar = window.scroll.verticalScrollBar()
+        bar = window.video_scroll.verticalScrollBar()
         bar.setValue(bar.maximum() // 2)
         left_at = bar.value()
 
@@ -2166,7 +2166,7 @@ class TestFoldingAndScrolling:
         window.resize(window.width(), 560)
         QApplication.processEvents()
         widget = {"slider": window.sliders, "box": window.boxes}[field]["gamma"]
-        bar = window.scroll.verticalScrollBar()
+        bar = window.video_scroll.verticalScrollBar()
 
         wheel_over(widget, -120)
 
@@ -2186,7 +2186,7 @@ class TestFoldingAndScrolling:
         QApplication.processEvents()
         panel = window.each.panels["gamma"]
         slider = next(iter(panel.sliders.values()))
-        bar = window.scroll.verticalScrollBar()
+        bar = window.video_scroll.verticalScrollBar()
         bar.setValue(0)
 
         wheel_over(slider, -120)
@@ -2306,7 +2306,7 @@ class TestFoldingAndScrolling:
         assert headings[2] < stops.index(window.sliders["brightness"]) < headings[3]
         assert stops.index(window.sliders["gamma"]) < stops.index(bottom[0])
         assert [stop for stop in stops if stop in bottom] == bottom
-        assert window.scroll.focusPolicy() == Qt.FocusPolicy.NoFocus
+        assert window.video_scroll.focusPolicy() == Qt.FocusPolicy.NoFocus
 
 
 class TestUndo:

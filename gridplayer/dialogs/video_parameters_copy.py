@@ -2,6 +2,8 @@
 pills in a card over the window's buttons, a row of them for each page, the
 ones on kept for the next time. Copy takes all of them."""
 
+from typing import cast
+
 from PyQt6.QtCore import QEvent, QObject, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon, QKeyEvent, QPainter, QPaintEvent
 from PyQt6.QtWidgets import (
@@ -16,8 +18,9 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.dialogs.video_parameters_controls import CARD_PADDING, card_headings
 from gridplayer.params.theme import secondary_text_color
-from gridplayer.utils.qt import bold, translate
+from gridplayer.utils.qt import bold, parent_of, running_app, translate
 from gridplayer.utils.stale_events import filter_app_events
+from gridplayer.utils.there import there
 from gridplayer.widgets.section_links import LINK_SPACING, Pill
 from gridplayer.widgets.settings_controls import (
     CARD_RADIUS,
@@ -316,7 +319,7 @@ class GroupsCard(QWidget):
             self.open_card()
 
     def open_card(self) -> None:
-        for other in self.parentWidget().findChildren(GroupsCard):
+        for other in parent_of(self).findChildren(GroupsCard):
             if other is not self:
                 other.close_card()
 
@@ -331,7 +334,7 @@ class GroupsCard(QWidget):
         if self.isHidden():
             return
 
-        QApplication.instance().removeEventFilter(self)
+        running_app().removeEventFilter(self)
         focus = QApplication.focusWidget()
         had_focus = focus is self or self.isAncestorOf(focus)
         self.hide()
@@ -342,23 +345,25 @@ class GroupsCard(QWidget):
     def place(self) -> None:
         """Across the window, its bottom just above the button."""
 
-        window = self.parentWidget()
+        window = parent_of(self)
         # as far from either edge: the window's right margin holds its scroll
         # bar, and isn't its layout's
-        margins = window.layout().contentsMargins()
+        margins = there(window.layout(), "The window has no layout").contentsMargins()
         width = window.width() - 2 * margins.left() + 2 * TIP_SHADOW
         height = self.heightForWidth(width)
         bottom = self.anchor.mapTo(window, self.anchor.rect().topLeft()).y()
         top = max(0, bottom - CARD_GAP + TIP_SHADOW - height)
         self.setGeometry(margins.left() - TIP_SHADOW, top, width, height)
 
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+    def eventFilter(self, watched: QObject | None, event: QEvent) -> bool:
         """The app's events while it is open."""
 
         kind = event.type()
         if watched is self.parentWidget() and kind == QEvent.Type.Resize:
             self.place()
-        elif kind == QEvent.Type.KeyPress and self._is_esc_here(watched, event):
+        elif kind == QEvent.Type.KeyPress and self._is_esc_here(
+            watched, cast("QKeyEvent", event)
+        ):
             # not the window's Esc, which would close it
             self.close_card()
             return True
@@ -374,7 +379,7 @@ class GroupsCard(QWidget):
             self.close_card()
         return False
 
-    def _is_ours(self, watched: QObject) -> bool:
+    def _is_ours(self, watched: QObject | None) -> bool:
         """Inside the card, or its button, whose click closes it."""
 
         if not isinstance(watched, QWidget):
@@ -384,7 +389,7 @@ class GroupsCard(QWidget):
             for widget in (self, self.anchor)
         )
 
-    def _is_esc_here(self, watched: QObject, event: QKeyEvent) -> bool:
+    def _is_esc_here(self, watched: QObject | None, event: QKeyEvent) -> bool:
         return (
             event.key() == Qt.Key.Key_Escape
             and isinstance(watched, QWidget)

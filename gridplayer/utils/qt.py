@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, TypeVar
 
 from PyQt6.QtCore import QCoreApplication, QLocale, QObject, Qt, QTimer, pyqtBoundSignal
 from PyQt6.QtGui import QGuiApplication, QScreen, QWindow
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QApplication, QLayout, QWidget
 
 # what a screen saying nothing of its refresh, or too little, is taken to do
 MIN_REFRESH_HZ = 30
@@ -64,8 +64,9 @@ def window_of(widget: QWidget) -> QWindow:
     return window
 
 
-def parent_of(widget: QWidget) -> QWidget:
-    """The widget this one is in, for one that is always made in another."""
+def parent_of(widget: QWidget | QLayout) -> QWidget:
+    """The widget a widget or a layout is in, for one that is always made in
+    another."""
 
     parent = widget.parentWidget()
     if parent is None:

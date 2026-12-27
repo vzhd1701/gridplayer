@@ -68,6 +68,7 @@ from gridplayer.params.static import (
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.qt import translate
 from gridplayer.utils.step_sizes import zoom_stepped
+from gridplayer.utils.there import there
 from gridplayer.widgets.layout_editor import SIZE_CURSORS
 from gridplayer.widgets.settings_controls import SegmentedChoice
 
@@ -123,7 +124,7 @@ FLIP_UP_DOWN = "up_down"
 
 # each transform as a turn, then a flip of the picture so turned, as the
 # drivers make them (see utils/screenshots.py)
-TRANSFORM_PARTS = {
+TRANSFORM_PARTS: dict[VideoTransform, tuple[int, str | None]] = {
     VideoTransform.NONE: (0, None),
     VideoTransform.ROTATE_90: (90, None),
     VideoTransform.ROTATE_180: (180, None),
@@ -607,7 +608,7 @@ class CropPreview(_DragPreview):
         return kept if kept.width() > 0 and kept.height() > 0 else None
 
     def _values(self) -> tuple[int, ...]:
-        crop = self._frame.crop
+        crop = there(self._frame, "The preview has no frame").crop
         return crop.Left, crop.Top, crop.Right, crop.Bottom
 
     def _dragged(self, drag: _Drag, point: QPointF, is_first: bool) -> bool:
@@ -749,10 +750,10 @@ class PositionPreview(_DragPreview):
         picture: tuple[float, float, float, float] | None,
         zoom: int,
     ) -> None:
-        picture = QRectF(*picture) if picture is not None else None
+        rect = QRectF(*picture) if picture is not None else None
 
-        if (pane, picture) != (self.pane, self.picture):
-            self.pane, self.picture = pane, picture
+        if (pane, rect) != (self.pane, self.picture):
+            self.pane, self.picture = pane, rect
             self.update()
         self.zoom = zoom
 
@@ -804,7 +805,7 @@ class PositionPreview(_DragPreview):
     def mousePressEvent(self, event: QMouseEvent) -> None:
         super().mousePressEvent(event)
 
-        if self._drag is not None:
+        if self._drag is not None and self.picture is not None:
             self._picture_at = _on_canvas(self.picture, self._drag.mapping)
 
     def _dragged(self, drag: _Drag, point: QPointF, is_first: bool) -> bool:

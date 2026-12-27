@@ -529,10 +529,10 @@ class EachPanel(QWidget):
                 widget.setToolTip(tip)
 
         toggle = self.toggles.get(video_id)
-        if self._toggle_kind == "mute":
+        if isinstance(toggle, MuteButton):
             toggle.set_values([bool(video.is_muted)])
             slider.set_dimmed(bool(video.is_muted))
-        elif self._toggle_kind == "switch":
+        elif toggle is not None:
             toggle.setChecked(bool(video.is_on))
             toggle.setEnabled(not video.is_unavailable)
             toggle.setToolTip(tip)
@@ -564,23 +564,25 @@ class EachPanel(QWidget):
         self.values_set.emit({video_id: value})
 
     def _take_base(self) -> None:
-        self._base = {
-            video.video_id: video.value for video in self._videos if _is_on(video)
-        }
+        self._base = self._values_now()
+
+    def _values_now(self) -> dict[object, int]:
+        """Each video's, of those that can be changed."""
+
+        return {video.video_id: video.value for video in self._videos if _is_on(video)}
 
     def _shift(self, offset: int) -> None:
         """Each moved by it from where it was, held to its own ends. A key or
         a turn of the wheel moves them once, and Shift springs back."""
 
         is_once = self._base is None
-        if is_once:
-            self._take_base()
+        base = self._values_now() if self._base is None else self._base
 
         values = {}
         for video in self._videos:
-            if video.video_id not in self._base:
+            if video.video_id not in base:
                 continue
-            value = self._base[video.video_id] + offset
+            value = base[video.video_id] + offset
             values[video.video_id] = min(max(value, video.minimum), video.maximum)
 
         if is_once:

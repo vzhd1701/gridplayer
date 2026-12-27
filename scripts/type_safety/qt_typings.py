@@ -42,6 +42,8 @@ ALWAYS_THERE = {
     "QPlainTextEdit": ("document",),
     # once it has a model, which each view of ours is given as it is made
     "QAbstractItemView": ("selectionModel",),
+    # made with the box
+    "QAbstractSpinBox": ("lineEdit",),
     # the widget itself, where it is in no other
     "QWidget": ("addAction", "style", "window"),
     # what was just added
@@ -97,6 +99,13 @@ MISTAKES = {
         "def __init__(self, data: bytes | None, width: int": (
             "def __init__(self, data: bytes | bytearray | memoryview | None, width: int"
         ),
+    },
+    "QtWidgets.pyi": {
+        # called by Qt, with what is in the box
+        "def valueFromText(self, text: str | None": (
+            "def valueFromText(self, text: str"
+        ),
+        "def validate(self, input: str | None": "def validate(self, input: str",
     },
     "sip.pyi": {
         # an address, and an object of the class asked for

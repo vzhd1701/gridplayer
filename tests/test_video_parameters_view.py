@@ -1519,7 +1519,7 @@ class TestCopyApplyReset:
         wheel_over(box, -120)
 
         assert box.currentIndex() == 0
-        assert window.scroll.verticalScrollBar().value() > 0
+        assert window.video_scroll.verticalScrollBar().value() > 0
 
     def test_nothing_to_reset_greyed_out(self, setup):
         manager, _, _ = setup

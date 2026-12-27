@@ -114,7 +114,7 @@ class SubtitlesPicked:
         ]
 
 
-class SubtitlesPage(TrackPage):
+class SubtitlesPage(TrackPage[SubtitlesPicked]):
     """The Subtitles tab's page: its cards, their labels in one column."""
 
     # one thing set for the videos picked: its name, and its value

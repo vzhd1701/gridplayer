@@ -182,6 +182,7 @@ from gridplayer.utils.cell_map import (
 )
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import stacking_order, translate
+from gridplayer.utils.there import there
 from gridplayer.widgets.video_block_view import (
     ZOOM_FIELDS,
     new_video_view,
@@ -520,7 +521,9 @@ class VideoParametersManager(ManagerBase):
 
         player = self.parent().window()
         frame = player.frameGeometry()
-        screen = player.screen() or QGuiApplication.primaryScreen()
+        screen = there(
+            player.screen() or QGuiApplication.primaryScreen(), "There is no screen"
+        )
         room = screen.availableGeometry()
 
         window.fit_screen(screen)

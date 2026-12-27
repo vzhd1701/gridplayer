@@ -186,7 +186,7 @@ class TestTheTab:
 
         assert window.tabs.current_index() == 2
         assert window.audio_scroll.isVisible()
-        assert not window.scroll.isVisible()
+        assert not window.video_scroll.isVisible()
         assert [pill.text() for pill in window.audio_pages.links] == [
             "Track",
             "Sound",
@@ -196,7 +196,7 @@ class TestTheTab:
         window.show_card("picture")
 
         assert window.tabs.current_index() == 1
-        assert window.scroll.isVisible()
+        assert window.video_scroll.isVisible()
         assert not window.audio_scroll.isVisible()
 
     def test_a_video_without_sound_keeps_its_track_card(self, setup):

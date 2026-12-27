@@ -49,6 +49,7 @@ from gridplayer.params.theme import set_secondary
 from gridplayer.utils.own_keys import claims_own_key, is_plain
 from gridplayer.utils.qt import translate
 from gridplayer.utils.theme_colors import current_colors
+from gridplayer.utils.there import there
 from gridplayer.utils.time_txt import parse_time_txt, timestamp_txt
 from gridplayer.widgets.custom_menu import CustomMenu
 from gridplayer.widgets.settings_controls import (
@@ -188,8 +189,9 @@ def lay_out_up(widgets: Iterable[QWidget]) -> None:
             widget = widget.parentWidget()
 
     for widget in sorted(found, key=_depth, reverse=True):
-        if widget.layout() is not None:
-            widget.layout().activate()
+        layout = widget.layout()
+        if layout is not None:
+            layout.activate()
         if isinstance(widget, QAbstractScrollArea):
             # its size is its page's, which it isn't the layout of; and it
             # sizes its page only by an event, a paint later: at once
@@ -199,8 +201,9 @@ def lay_out_up(widgets: Iterable[QWidget]) -> None:
 
 def _depth(widget: QWidget) -> int:
     depth = 0
-    while not widget.isWindow() and widget.parentWidget() is not None:
-        widget = widget.parentWidget()
+    parent = widget.parentWidget()
+    while not widget.isWindow() and parent is not None:
+        widget, parent = parent, parent.parentWidget()
         depth += 1
     return depth
 
@@ -470,7 +473,7 @@ class PictureSlider(QWidget):
         if not is_plain(event):
             return None
 
-        steps = {
+        steps: dict[int, int] = {
             Qt.Key.Key_Left: -1,
             Qt.Key.Key_Down: -1,
             Qt.Key.Key_Right: 1,
@@ -1002,13 +1005,14 @@ class Card(FittedFields, QWidget):
             self.heading.setChecked(is_folded)
 
     def add_heading_button(self, button: QWidget) -> None:
-        self._heading_row.addWidget(button)
+        there(self._heading_row, "The card has no heading").addWidget(button)
 
     def add_heading_mark(self, mark: QWidget) -> None:
         """Right after the heading, before its buttons."""
 
         self._marks += 1
-        self._heading_row.insertWidget(self._marks, mark)
+        row = there(self._heading_row, "The card has no heading")
+        row.insertWidget(self._marks, mark)
 
     def _on_fold(self, is_folded: bool) -> None:
         show_only({self.body: not is_folded})
@@ -1075,7 +1079,7 @@ class SyncChip(QToolButton):
             self._set_style()
 
     def _fill(self) -> None:
-        menu = self.menu()
+        menu = there(self.menu(), "The switch has no menu")
         menu.clear()
         # the submenus of the last time it opened
         for child in menu.findChildren(
@@ -1207,14 +1211,15 @@ class PagesScroll(PageScrollArea):
         """Its page's right margin the bar's room while it is hidden."""
 
         page = self.widget()
-        if page is None or page.layout() is None:
+        layout = None if page is None else page.layout()
+        if layout is None:
             return
 
         is_bar = self.verticalScrollBar().maximum() > 0
         right = 0 if is_bar else self._bar_width()
-        margins = page.layout().contentsMargins()
+        margins = layout.contentsMargins()
         if margins.right() != right:
-            page.layout().setContentsMargins(0, 0, right, 0)
+            layout.setContentsMargins(0, 0, right, 0)
 
     def sizeHint(self) -> QSize:
         page = self.widget()
@@ -1222,7 +1227,8 @@ class PagesScroll(PageScrollArea):
             return QSize(self._bar_width(), 0)
 
         hint = page.sizeHint()
-        right = page.layout().contentsMargins().right() if page.layout() else 0
+        layout = page.layout()
+        right = 0 if layout is None else layout.contentsMargins().right()
         return QSize(hint.width() - right + self._bar_width(), hint.height())
 
     def minimumSizeHint(self) -> QSize:
