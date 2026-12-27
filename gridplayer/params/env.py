@@ -51,13 +51,13 @@ IS_KDE = _is_kde()
 
 # Qt set up for MPV's frames drawn by GL, as the app started: see
 # init_app_env
-MPV_GL_OUTPUT = False
+MPV_GL_OUTPUT: bool = False
 
 # The Qt platform plugin to run on, None to leave it to Qt. Given by
 # --platform, or else picked by init_app_env from the settings, on Linux
 QT_PLATFORM: str | None = None
 # picked from the settings, not given: changing them can call for another
-IS_QT_PLATFORM_PICKED = False
+IS_QT_PLATFORM_PICKED: bool = False
 
 PYINSTALLER_LIB_ROOT = (
     # PyInstaller's own, there only in an app it made

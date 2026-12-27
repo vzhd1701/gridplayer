@@ -15,6 +15,7 @@ from gridplayer.plugins.copied_links.reader import CopiedReader
 from gridplayer.settings import Settings
 from gridplayer.utils import later
 from gridplayer.utils.off_thread import OffThread
+from gridplayer.utils.qt import running_app
 from gridplayer.utils.web_lists import is_web_list_url, video_in_list, without_list
 
 ACTIONS = MappingProxyType(
@@ -65,13 +66,13 @@ class CopiedLinksManager(ManagerBase):
         self._last_used.start()
 
         self._reader.start()
-        QApplication.instance().applicationStateChanged.connect(self._state_changed)
+        running_app().applicationStateChanged.connect(self._state_changed)
 
     def stop(self) -> None:
         # first: the others raise where it failed before they were connected
         self._last_used.stop()
         self._reader.stop()
-        QApplication.instance().applicationStateChanged.disconnect(self._state_changed)
+        running_app().applicationStateChanged.disconnect(self._state_changed)
 
     def is_watching(self) -> bool:
         return self._is_watching

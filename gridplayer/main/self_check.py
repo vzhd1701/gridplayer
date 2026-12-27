@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from gridplayer.utils.checkup import Check, CheckResult, CheckStatus, report_text
+from gridplayer.utils.there import there
 from gridplayer.version import __app_name__, __version__
 
 if TYPE_CHECKING:
@@ -112,7 +113,8 @@ def _check_ytdlp() -> CheckResult:
         ydl.get_info_extractor("Youtube")
 
     origin = "downloaded" if is_from_download() else "bundled"
-    folder = Path(sys.modules["yt_dlp"].__file__).parent
+    file = there(sys.modules["yt_dlp"].__file__, "yt-dlp has no file")
+    folder = Path(file).parent
 
     return _passed(f"{loaded_version()} ({origin}), {folder}")
 
@@ -127,7 +129,7 @@ def _check_vlc() -> CheckResult:
     from gridplayer.video_libs.loading import load_lib
 
     if not load_lib(MediaLib.VLC):
-        return _failed(lib_problem_text(MediaLib.VLC))
+        return _failed(lib_problem_text(MediaLib.VLC) or "VLC didn't load")
 
     return _passed(f"{env.VLC_VERSION}, {find_libvlc()}")
 
@@ -141,7 +143,7 @@ def _check_mpv() -> CheckResult:
     from gridplayer.video_libs.loading import load_lib
 
     if not load_lib(MediaLib.MPV):
-        return _failed(lib_problem_text(MediaLib.MPV))
+        return _failed(lib_problem_text(MediaLib.MPV) or "libmpv didn't load")
 
     from gridplayer.mpv_player.libmpv import load_mpv
 

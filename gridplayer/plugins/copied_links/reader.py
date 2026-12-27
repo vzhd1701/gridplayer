@@ -7,6 +7,8 @@ from collections.abc import Callable
 from PyQt6.QtCore import QMimeData, QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QApplication
 
+from gridplayer.utils.qt import running_app
+
 # some programs copy in a few goes, and are told of at each
 READ_AFTER_MS = 100
 
@@ -50,11 +52,11 @@ class CopiedReader(QObject):
 
     def start(self) -> None:
         self._clipboard.dataChanged.connect(self._heard)
-        QApplication.instance().applicationStateChanged.connect(self._state_changed)
+        running_app().applicationStateChanged.connect(self._state_changed)
 
     def stop(self) -> None:
         self._clipboard.dataChanged.disconnect(self._heard)
-        QApplication.instance().applicationStateChanged.disconnect(self._state_changed)
+        running_app().applicationStateChanged.disconnect(self._state_changed)
         self._timer.stop()
 
     def _state_changed(self, state: Qt.ApplicationState) -> None:

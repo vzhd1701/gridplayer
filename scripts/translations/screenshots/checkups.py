@@ -12,6 +12,7 @@ import socket
 from datetime import UTC, datetime
 from pathlib import PureWindowsPath
 from types import SimpleNamespace
+from typing import Any
 
 from scripts.translations.screenshots.prompts import _set
 
@@ -116,17 +117,16 @@ def _network(d, window):
     from gridplayer.utils.network_checkup import NetworkCheckup
 
     def opts(mode=ProxyMode.NONE, proxy="", **changed):
-        return NetworkOpts(
-            **{
-                "proxy_mode": mode,
-                "proxy": proxy,
-                "user_agent": "",
-                "force_ipv4": False,
-                "timeout": 0,
-                "verify_tls": True,
-                **changed,
-            }
-        )
+        fields: dict[str, Any] = {
+            "proxy_mode": mode,
+            "proxy": proxy,
+            "user_agent": "",
+            "force_ipv4": False,
+            "timeout": 0,
+            "verify_tls": True,
+            **changed,
+        }
+        return NetworkOpts(**fields)
 
     def connects(_self, _family, _address):
         return None

@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import time
+from collections.abc import Callable
 from types import SimpleNamespace
 
 from scripts.translations.screenshots.cell_texts import cell_notes
@@ -143,9 +144,12 @@ RuntimeError: an example, for the screenshots"""
 def scenario(d):
     from PyQt6.QtWidgets import QApplication
 
+    from gridplayer.utils.there import there
+
     # a text cursor that blinks would make a screen differ from run to run
     QApplication.setCursorFlashTime(0)
-    d.note(f"screen {QApplication.primaryScreen().geometry()}")
+    screen = there(QApplication.primaryScreen(), "No screen")
+    d.note(f"screen {screen.geometry()}")
     shots = {}
 
     def save(name, picture, size, texts):
@@ -1498,6 +1502,7 @@ def _shortcut_editor(d, dialog, window, capture, capture_layers, seen):
 
     from gridplayer.params.gestures import GestureKind
     from gridplayer.utils.keymap import HOLD_KEYS, MouseButtonSequence
+    from gridplayer.utils.there import there
     from gridplayer.widgets import keymap_model as kv
     from gridplayer.widgets.keymap_editor import KeymapEditor
 
@@ -1565,7 +1570,7 @@ def _shortcut_editor(d, dialog, window, capture, capture_layers, seen):
 
         _popup_from(d, lambda: editor._show_action_menu(item_id, at), look)
 
-    action = kv.find_action_item(model, action_id)
+    action = there(kv.find_action_item(model, action_id), "No such action")
     action_menu(action, "settings-shortcuts-action-menu")
     action_menu(drag, "settings-shortcuts-drag-menu")
 
@@ -1647,7 +1652,7 @@ def _menus_in(d, window, prefix, capture_layers, seen):
     )
     from PyQt6.QtCore import Qt
 
-    openers = []
+    openers: list[Callable[[], object]] = []
     for w in window.findChildren(QAbstractButton):
         if (
             isinstance(w, (QPushButton, QToolButton))
@@ -2333,7 +2338,8 @@ def _painted_texts(widget, *modules, grabbed=None) -> list[tuple[str, object]]:
     drawn = []
 
     class Recording(QPainter):
-        def drawText(self, *args):
+        # any of its overloads, passed on as it is
+        def drawText(self, *args):  # ty: ignore[incompatible-method-override]
             if (
                 len(args) >= 3
                 and isinstance(args[0], (QRect, QRectF))
@@ -2347,12 +2353,12 @@ def _painted_texts(widget, *modules, grabbed=None) -> list[tuple[str, object]]:
 
     painter_classes = [module.QPainter for module in modules]
     for module in modules:
-        module.QPainter = Recording
+        setattr(module, "QPainter", Recording)
     try:
         (grabbed or widget).grab()
     finally:
         for module, painter_class in zip(modules, painter_classes, strict=True):
-            module.QPainter = painter_class
+            setattr(module, "QPainter", painter_class)
 
     texts = list(drawn)
     for (first, first_at), (second, second_at) in pairwise(drawn):

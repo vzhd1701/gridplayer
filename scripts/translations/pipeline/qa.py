@@ -10,6 +10,8 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
+from scripts.translations.pipeline.ts_file import Message
+
 ERROR = "error"
 WARNING = "warning"
 
@@ -99,7 +101,7 @@ def describe(issues: list[Issue]) -> str:
     return "; ".join(f"{i.code}: {i.detail}" for i in issues)
 
 
-def disagreements(msg, translated: dict, links) -> list[tuple[str, object]]:
+def disagreements(msg, translated: dict, links) -> list[tuple[str, Message]]:
     """Where msg says differently what another string says: the same thing
     in other capitals translated with other words ("differs"), or an
     option it names not named by its translation ("names"). Gives

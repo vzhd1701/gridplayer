@@ -57,8 +57,9 @@ def settle_gl_line_fix() -> None:
 def init_app() -> QApplication:
     pick_qt_platform()
 
-    if env.QT_PLATFORM:
-        app = QApplication([*sys.argv, "-platform", qt_platforms_to_try()])
+    platforms = qt_platforms_to_try()
+    if platforms:
+        app = QApplication([*sys.argv, "-platform", platforms])
     else:
         app = QApplication(sys.argv)
 

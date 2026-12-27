@@ -127,7 +127,7 @@ def parse_segments(
     for raw in raw_segments or ():
         category = raw.get("category")
 
-        if category not in CATEGORY_COLORS:
+        if category is None or category not in CATEGORY_COLORS:
             continue
 
         start_ms = _to_ms(raw.get("start_time"))

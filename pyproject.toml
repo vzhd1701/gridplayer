@@ -169,6 +169,8 @@ exclude = [
     "typings",
     "gridplayer/vlc_player/vlc.py",
     "gridplayer/mpv_player/mpv.py",
+    # what PyInstaller reads the version of the .exe from, no module
+    "scripts/pyinstaller/version_info.py",
 ]
 
 [tool.rumdl]

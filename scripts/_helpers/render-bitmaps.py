@@ -28,7 +28,7 @@ OPTIPNG = "optipng"
 MAINDIR = "png"
 
 # DPI multipliers to render at
-DPIS = [1, 2]
+DPIS: list[float] = [1, 2]
 
 
 def optimize_png(png_file):
@@ -198,8 +198,8 @@ class ContentHandler(xml.sax.ContentHandler):
 
             self.copy_redundant()
 
-    def characters(self, chars):
-        self.chars += chars.strip()
+    def characters(self, content):
+        self.chars += content.strip()
 
     def copy_redundant(self):
         shutil.copy(
