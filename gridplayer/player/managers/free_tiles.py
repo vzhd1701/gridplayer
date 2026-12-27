@@ -50,7 +50,7 @@ class _Pointed(NamedTuple):
     at: tuple[float, float]
 
 
-class FreeTilesManager(LayoutDragManager):
+class FreeTilesManager(LayoutDragManager[TileDrag]):
     """Moving and sizing the tiles of Free Tiles by hand.
 
     On a tile's edge or corner (see FreeTiles.handle_at) the pointer turns
@@ -333,6 +333,9 @@ class FreeTilesManager(LayoutDragManager):
         return block is not None and block.overlay.is_control_at(global_pos)
 
     def _move_if_far(self, event: QMouseEvent) -> bool:
+        if self._pressed is None:
+            return False
+
         drag, pressed_at, page = self._pressed
         pos = QCursor.pos()
         if (pos - pressed_at).manhattanLength() < QApplication.startDragDistance():

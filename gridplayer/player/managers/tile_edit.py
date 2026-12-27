@@ -5,7 +5,7 @@ from gridplayer.widgets.layout_editor import LayoutEditor
 from gridplayer.widgets.tile_editor import TileEditor, TileSettings
 
 
-class TileEditManager(LayoutEditManager):
+class TileEditManager(LayoutEditManager[TileEditor]):
     """Edit Grid in Free Tiles: its tiles moved and sized by hand in a
     TileEditor over them, until Done, as they are outside it (see
     FreeTilesManager), with the keys too, and swapped. Each drag is one change to undo,

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from typing import NamedTuple
+from typing import Generic, NamedTuple, TypeVar
 
 from gridplayer.params.static import StripSide
 from gridplayer.utils.layout.boxes import Box, Weights
@@ -43,13 +43,17 @@ class Strip(NamedTuple):
     is_before: bool
 
 
-class StripVideos(NamedTuple):
+# what shows a video, of a layer above
+VideoT = TypeVar("VideoT")
+
+
+class StripVideos(NamedTuple, Generic[VideoT]):
     """In Single Mode with the strip, the video shown big, the videos in the
     strip in its order, and its side. In the Fixed Strip, the big one is in
     the strip too, its place held there."""
 
-    main: object
-    strip: list
+    main: VideoT
+    strip: list[VideoT]
     side: StripSide
 
 

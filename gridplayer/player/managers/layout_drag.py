@@ -1,5 +1,5 @@
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, Generic, TypeVar, cast
 
 from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
@@ -15,7 +15,11 @@ from gridplayer.utils.keymap import KEY_MODIFIERS, modifiers_after
 CHECK_MS = 150
 
 
-class LayoutDragManager(ManagerBase):
+# what is kept of a drag, by the kind of it
+DragT = TypeVar("DragT")
+
+
+class LayoutDragManager(ManagerBase, Generic[DragT]):
     """Dragging part of the layout by hand with the left button: a line
     between cells (GridLinesManager), or a tile (FreeTilesManager).
 
@@ -38,7 +42,7 @@ class LayoutDragManager(ManagerBase):
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
-        self._drag: object | None = None
+        self._drag: DragT | None = None
 
         # the buttons pressed on what is dragged: their releases are nothing
         # else's
@@ -79,7 +83,8 @@ class LayoutDragManager(ManagerBase):
         # the mouse at the window it comes to, the keys at the widget
         if is_key == isinstance(event_object, QWindow):
             if event.type() == QEvent.Type.MouseButtonRelease:
-                return self._widget_release(event)
+                # by its type: PyQt may give it as the object of another (#349)
+                return self._widget_release(cast("QMouseEvent", event))
             return False
 
         # the List window over a video, its own
@@ -175,6 +180,12 @@ class LayoutDragManager(ManagerBase):
         return None
 
     # --- for each kind ---
+
+    def mouse_move(self, event: QMouseEvent) -> bool | None:
+        raise NotImplementedError
+
+    def mouse_double_click(self, event: QMouseEvent) -> bool | None:
+        raise NotImplementedError
 
     def _press(self, event: QMouseEvent) -> bool | None:
         """A press with nothing dragged: what to start dragging, if any."""

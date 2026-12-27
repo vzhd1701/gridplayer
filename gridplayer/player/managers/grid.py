@@ -1,7 +1,7 @@
 import contextlib
 import random
 from collections.abc import Callable, Generator, Iterable, Mapping
-from typing import Any, NamedTuple, cast
+from typing import Any, NamedTuple
 
 from PyQt6 import sip
 from PyQt6.QtCore import QPoint, QRect, pyqtSignal
@@ -616,7 +616,8 @@ class GridManager(ManagerBase):
         if it has none at all."""
 
         block = self._ctx.video_blocks.by_video_id(video_id)
-        return (block and block.picture_shape) or DEFAULT_SHAPE
+        shape = block.picture_shape if block is not None else None
+        return shape or DEFAULT_SHAPE
 
     def is_shape_known(self, video_id: str) -> bool:
         block = self._ctx.video_blocks.by_video_id(video_id)
@@ -1091,7 +1092,7 @@ class GridManager(ManagerBase):
             )
             return
 
-        if is_replace and dst is not None and dst is not src_block:
+        if is_replace and isinstance(dst, VideoBlock) and dst is not src_block:
             # in Mosaic, arranged as it goes (see TileArranger)
             self._app.closed_videos.remember([dst])
             self._app.video_blocks.remove_videos([dst.video_id])
@@ -1111,18 +1112,18 @@ class GridManager(ManagerBase):
         is_replace: bool,
         dst_id: str | None,
     ) -> None:
-        is_replace = is_replace and dst is not None
-        videos = self._clip_videos(list(videos), is_replace=is_replace)
+        replaced = dst if is_replace and isinstance(dst, VideoBlock) else None
+        videos = self._clip_videos(list(videos), is_replace=replaced is not None)
         if not videos:
             return
 
         # the first one in the place of the video replaced
-        if not self._kind.is_room_for(len(videos) - (1 if is_replace else 0)):
+        if not self._kind.is_room_for(len(videos) - (0 if replaced is None else 1)):
             return
 
-        if is_replace:
-            videos = self._replace_cell_video(dst, videos)
-            dst_id = dst.video_id
+        if replaced is not None:
+            videos = self._replace_cell_video(replaced, videos)
+            dst_id = replaced.video_id
             zone = DropZone.AFTER
             if not videos:
                 self.layout_changed.emit()
@@ -1201,7 +1202,7 @@ class GridManager(ManagerBase):
         strip = self._strip_videos()
         if strip is not None:
             # what the strip shows are the video blocks
-            self._held_place.set_video(cast("VideoBlock", strip.main))
+            self._held_place.set_video(strip.main)
 
         self._grid.set_widgets([*self._ctx.video_blocks, self._held_place])
         self._grid.set_place(self._place_single)
@@ -1273,14 +1274,14 @@ class GridManager(ManagerBase):
             strip.side,
         )
         tiles = dict(zip(strip.strip, layout.boxes))
-        placed = [(strip.main, layout.main)]
+        placed: list[tuple[QWidget, Box]] = [(strip.main, layout.main)]
         # in the Fixed Strip, the big one's place held
         held = tiles.pop(strip.main, None)
         if held is not None:
             placed.append((self._held_place, held))
-        return placed + list(tiles.items())
+        return [*placed, *tiles.items()]
 
-    def _strip_videos(self) -> StripVideos | None:
+    def _strip_videos(self) -> StripVideos[VideoBlock] | None:
         if not self._app.single_mode.is_on:
             return None
         return self._app.single_mode.strip_videos()

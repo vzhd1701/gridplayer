@@ -48,7 +48,7 @@ class Declarations:
     the connections each declares, its two lists of event filters, and the
     parts of its video blocks."""
 
-    managers: Mapping[str, type] = field(default_factory=dict)
+    managers: Mapping[str, "type[ManagerBase]"] = field(default_factory=dict)
     connections: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     event_filters: list[str] = field(default_factory=list)
     global_event_filters: list[str] = field(default_factory=list)

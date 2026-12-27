@@ -12,7 +12,7 @@ from gridplayer.utils.qt import is_modal_open
 from gridplayer.widgets.grid_line_mark import GridLineMark, GridLineTag
 
 
-class GridLinesManager(LayoutDragManager):
+class GridLinesManager(LayoutDragManager[LineDrag]):
     """Dragging the lines between the cells, to size them by hand.
 
     Within LINE_REACH of a line, the pointer turns to a resize one. Pressed
@@ -223,11 +223,14 @@ class GridLinesManager(LayoutDragManager):
         self._show_mark(lines, area, line, lines.position(line), is_snapped=False)
 
     def _move_to(self, global_pos: QPoint, modifiers: Qt.KeyboardModifier) -> None:
+        drag = self._drag
+        if drag is None:
+            return
+
         if self._is_drag_gone():
             self._finish()
             return
 
-        drag = self._drag
         line = drag.line
 
         local = global_pos - self._area.topLeft()

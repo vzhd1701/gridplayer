@@ -23,6 +23,7 @@ from gridplayer.utils.aspect_calc import SyncedView
 from gridplayer.utils.gl_window_size import repaint_now
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.step_sizes import seek_step_label, seek_step_ms
+from gridplayer.utils.there import there
 from gridplayer.widgets.video_block import VideoBlock
 
 # what [ALL] does to the views, which leaves the one synced to out of date
@@ -948,7 +949,9 @@ class VideoBlocksManager(ManagerBase):
             vb.close_silently()
 
     def close_single(self, _id):
-        closing_block = self._ctx.video_blocks.by_id(_id)
+        closing_block = there(
+            self._ctx.video_blocks.by_id(_id), "The video is not open"
+        )
         if closing_block.can_reopen:
             self._app.closed_videos.remember([closing_block])
         self._ctx.video_blocks.remove(closing_block)

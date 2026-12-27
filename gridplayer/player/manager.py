@@ -57,9 +57,10 @@ class Commands:
 
             return lambda: command_func(*command_args)
 
-        command_name = command
+        if not isinstance(command, str):
+            raise TypeError(f"Not a command: {command!r}")
 
-        return self._commands[command_name]
+        return self._commands[command]
 
 
 class Context:

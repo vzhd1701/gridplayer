@@ -49,7 +49,7 @@ class SingleModeManager(ManagerBase):
         # the video shown big, and the others in the strip's order: one shown
         # big trades places with the one it takes the place of, the rest of
         # the strip staying as it is
-        self._main = None
+        self._main: VideoBlock | None = None
         self._strip = []
 
         self._pre_sm_states = {}
@@ -142,13 +142,14 @@ class SingleModeManager(ManagerBase):
 
         return self._main if self._is_on else None
 
-    def strip_videos(self) -> StripVideos | None:
+    def strip_videos(self) -> StripVideos[VideoBlock] | None:
         """The strip as the grid lays it out (see StripVideos), None with
         no strip shown."""
 
         mode = self.strip_mode()
         if (
             not self._is_on
+            or self._main is None
             or mode == StripMode.OFF
             or len(self._ctx.video_blocks) < 2
             # closed, Single Mode about to be left

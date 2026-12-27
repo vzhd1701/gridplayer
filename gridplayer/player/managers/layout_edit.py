@@ -1,5 +1,5 @@
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, Generic, TypeVar
 
 from PyQt6.QtCore import QCoreApplication, QEvent, QTimer
 from PyQt6.QtGui import QKeyEvent, QKeySequence, QShortcutEvent
@@ -39,7 +39,10 @@ SETTING_ACTIONS = (
 )
 
 
-class LayoutEditManager(ManagerBase):
+EditorT = TypeVar("EditorT", bound=LayoutEditor)
+
+
+class LayoutEditManager(ManagerBase, Generic[EditorT]):
     """An editor of the layout over the grid (see LayoutEditor), until
     Done: Edit Grid's (GridEditManager) or Edit Tiles' (TileEditManager).
 
@@ -75,7 +78,7 @@ class LayoutEditManager(ManagerBase):
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
-        self._editor: LayoutEditor | None = None
+        self._editor: EditorT | None = None
 
         # the player moved or resized: once its grid has been laid out
         self._follow_timer = QTimer(self)
@@ -97,9 +100,7 @@ class LayoutEditManager(ManagerBase):
     def is_editing(self) -> bool:
         return self._editor is not None
 
-    def _open(
-        self, editor: LayoutEditor, switched_from: LayoutEditor | None = None
-    ) -> None:
+    def _open(self, editor: EditorT, switched_from: LayoutEditor | None = None) -> None:
         """The editor shown over the grid, the overlays hidden; going on
         from the other kind of editor, if switched from it (see
         LayoutEditor.continue_from)."""

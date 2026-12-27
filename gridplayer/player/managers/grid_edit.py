@@ -10,7 +10,7 @@ from gridplayer.widgets.grid_span_picker import GridSpanPicker
 from gridplayer.widgets.layout_editor import LayoutEditor
 
 
-class GridEditManager(LayoutEditManager):
+class GridEditManager(LayoutEditManager[GridEditor]):
     """Edit Grid (see cmd_edit_grid): the cells of a Fixed Grid resized and
     moved by hand, in a GridEditor over the grid, until Done.
 

@@ -36,6 +36,7 @@ settings; its jumps, bookmarks and quality as the menu does them
 """
 
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 from operator import attrgetter
 
@@ -183,6 +184,7 @@ from gridplayer.utils.cell_map import (
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import stacking_order, translate
 from gridplayer.utils.there import there
+from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import (
     ZOOM_FIELDS,
     new_video_view,
@@ -1699,7 +1701,7 @@ def _loaded(blocks: list) -> list:
     return [block for block in blocks if block.is_video_initialized]
 
 
-def _showing(blocks: list) -> list:
+def _showing(blocks: Iterable[VideoBlock]) -> list[VideoBlock]:
     """Those with a picture to show: a view to change."""
 
     return [
