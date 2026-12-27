@@ -9,7 +9,7 @@ copied or reset.
 """
 
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from gridplayer.dialogs.video_parameters_subtitles import SubtitlesPicked
 from gridplayer.models.subtitle_selection import (
@@ -42,6 +42,7 @@ from gridplayer.player.managers.video_parameters_audio import (
 )
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.qt import translate
+from gridplayer.widgets.video_block import VideoBlock
 
 # the track list's choices: as the Audio tab's, none, the file's own, the
 # preference, and a ("track", id), ("site", language, kind) or ("file",
@@ -72,12 +73,12 @@ LOOK_FIELDS = tuple(STYLE_FIELDS[name] for name in LOOK_NAMES)
 SUBTITLE_EFFECT_FIELDS = tuple(STYLE_FIELDS[name] for name in EFFECT_NAMES)
 
 
-def subtitles_of(block) -> SubtitleState:
+def subtitles_of(block: VideoBlock) -> SubtitleState:
     params = block.video_params
     return SubtitleState(params.subtitle_delay_ms, **style_fields(style_of(params)))
 
 
-def put_subtitles(block, state: SubtitleState):
+def put_subtitles(block: VideoBlock, state: SubtitleState) -> None:
     """What of it differs, set as the menu sets it; for a video showing no
     subtitles, nothing. A video loading again keeps it for its load to set,
     as the sound is kept."""
@@ -110,13 +111,13 @@ def new_video_style() -> SubtitleStyle:
     )
 
 
-def set_subtitles_of(block, changes: dict):
+def set_subtitles_of(block: VideoBlock, changes: dict[str, Any]) -> None:
     """Of SubtitleState's, these set."""
 
     put_subtitles(block, subtitles_of(block)._replace(**changes))
 
 
-def changed_style(styles: list[SubtitleStyle], new: SubtitleStyle) -> frozenset:
+def changed_style(styles: list[SubtitleStyle], new: SubtitleStyle) -> frozenset[str]:
     """The names of what some of these styles have other than new."""
 
     return frozenset(
@@ -126,19 +127,19 @@ def changed_style(styles: list[SubtitleStyle], new: SubtitleStyle) -> frozenset:
     )
 
 
-def has_subtitles(block) -> bool:
+def has_subtitles(block: VideoBlock) -> bool:
     """Whether it has subtitles to move: as the menu's delay asks."""
 
     return block.is_video_initialized and block.subtitles.has_any
 
 
-def subtitled(blocks: list) -> list:
+def subtitled(blocks: list[VideoBlock]) -> list[VideoBlock]:
     """Those with subtitles to change."""
 
     return [block for block in blocks if has_subtitles(block)]
 
 
-def takes_encoding(block) -> bool:
+def takes_encoding(block: VideoBlock) -> bool:
     """Whether its subtitles have text files to read as an encoding: some,
     not only the site's, which are UTF-8. As the menu offers it."""
 
@@ -149,7 +150,7 @@ def takes_encoding(block) -> bool:
 class SubtitleFiles(OfferedFiles):
     """The subtitle files beside a video, and those added to it."""
 
-    def _key(self, block) -> tuple:
+    def _key(self, block: VideoBlock) -> tuple[object, ...]:
         params = block.video_params
         return (
             block.video_id,
@@ -159,14 +160,14 @@ class SubtitleFiles(OfferedFiles):
             tuple(block.subtitles.attached_files),
         )
 
-    def _files(self, block) -> list[Path]:
+    def _files(self, block: VideoBlock) -> list[Path]:
         return block.subtitles.offered_files
 
 
 def subtitles_picked(
-    blocks: list,
-    numbers: dict,
-    names: dict,
+    blocks: list[VideoBlock],
+    numbers: dict[str, int],
+    names: dict[str, str],
     files: SubtitleFiles,
     new_style: SubtitleStyle,
     is_shown: bool = True,
@@ -180,7 +181,7 @@ def subtitles_picked(
     local = [block for block in loaded if block.is_local_file]
     is_one = len(blocks) == 1 and bool(loaded)
 
-    def video(block) -> tuple:
+    def video(block: VideoBlock) -> tuple[object, int, str]:
         return block.video_id, numbers[block.video_id], names[block.video_id]
 
     picked = SubtitlesPicked(
@@ -217,7 +218,7 @@ def subtitles_picked(
     return picked
 
 
-def _translation_name(block) -> str | None:
+def _translation_name(block: VideoBlock) -> str | None:
     """The name of the language the site's subtitles are translated into,
     as its dialog lists it, if they are picked."""
 
@@ -228,14 +229,16 @@ def _translation_name(block) -> str | None:
     return dict(subtitles.translation_choices).get(picked)
 
 
-def _track_choices(block, offered: list[Path]) -> list[tuple]:
+def _track_choices(block: VideoBlock, offered: list[Path]) -> list[tuple[object, str]]:
     """As the menu lists them: none, the file's own where it marks one, the
     preference, its tracks, the site's, the files' tracks, and the files to
     show it with."""
 
     subtitles = block.subtitles
 
-    choices: list[tuple] = [(OFF_TRACK, translate("Subtitle Track", "Off"))]
+    choices: list[tuple[object, str]] = [
+        (OFF_TRACK, translate("Subtitle Track", "Off"))
+    ]
 
     if subtitles.default_track_id is not None:
         choices.append((DEFAULT_TRACK, translate("Subtitle Track", "Default")))
@@ -269,7 +272,7 @@ def _track_choices(block, offered: list[Path]) -> list[tuple]:
     return choices
 
 
-def _track_taken(block):
+def _track_taken(block: VideoBlock) -> tuple[object, ...] | None:
     """The choice the list shows: none, the file's own or the preference,
     as picked; one of the site's as picked; else the track showing."""
 
@@ -291,11 +294,13 @@ def _track_taken(block):
     return None if showing is None else ("track", showing)
 
 
-def _shared_choices(blocks: list) -> list[tuple]:
+def _shared_choices(blocks: list[VideoBlock]) -> list[tuple[object, str]]:
     """For several: none, the file's own where one of them marks one, and
     the preference."""
 
-    choices = [(OFF_TRACK, translate("Subtitle Track", "Off"))]
+    choices: list[tuple[object, str]] = [
+        (OFF_TRACK, translate("Subtitle Track", "Off"))
+    ]
 
     if any(block.subtitles.default_track_id is not None for block in blocks):
         choices.append((DEFAULT_TRACK, translate("Subtitle Track", "Default")))
@@ -305,14 +310,14 @@ def _shared_choices(blocks: list) -> list[tuple]:
     return choices
 
 
-def _shared_taken(block):
+def _shared_taken(block: VideoBlock) -> tuple[object, ...] | None:
     """Which of the shared choices it took: None for a track by name."""
 
     taken = _track_taken(block)
     return taken if taken in SHARED_TRACKS else None
 
 
-def set_track(block, key):
+def set_track(block: VideoBlock, key: tuple[Any, ...]) -> None:
     """A choice of the track list, as the menu's."""
 
     subtitles = block.subtitles

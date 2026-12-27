@@ -1,11 +1,23 @@
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
 
-from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QCursor, QDrag
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtCore import QEvent, QMimeData, QObject, QPoint, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import (
+    QCursor,
+    QDrag,
+    QDragEnterEvent,
+    QDragLeaveEvent,
+    QDragMoveEvent,
+    QDropEvent,
+    QKeyEvent,
+    QMouseEvent,
+)
+from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.dialogs.excepthook import dragging
-from gridplayer.models.media_list import as_path
+from gridplayer.models.media_list import MediaList, as_path
+from gridplayer.models.video import Video, VideoBlockMime
 from gridplayer.params import env
 from gridplayer.params.keymap import drop_switch_modifier
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
@@ -28,6 +40,8 @@ from gridplayer.utils.files import (
     mime_has_video,
 )
 from gridplayer.utils.qt import is_modal_open
+from gridplayer.widgets.empty_cell import EmptyCell
+from gridplayer.widgets.video_block import VideoBlock
 
 # X11 XDND Enter is a later client message, not already queued. timer(0)
 # ends drag UI (and overlay input passthrough) before the player gets Enter.
@@ -56,20 +70,20 @@ class DragNDropManager(ManagerBase):
         EventFilter(FilterScope.PLAYER, 40),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
-        self._drag_start_position = None
+        self._drag_start_position: QPoint | None = None
 
         self._is_fake_drag_active = False
         self._is_swallow_click_after_fake_drag = False
 
-        self._drop_block = None
-        self._drop_zone = None
+        self._drop_block: VideoBlock | EmptyCell | None = None
+        self._drop_zone: DropZone | None = None
         self._drop_is_internal = False
         self._drop_is_replace = False
         self._drop_is_add_to_list = False
-        self._source_block = None
+        self._source_block: VideoBlock | None = None
 
         # Overlay Tool windows (and overlay ↔ player) emit DragLeave before
         # the next target's DragEnter. End drag UI on the next tick so a
@@ -86,7 +100,7 @@ class DragNDropManager(ManagerBase):
         self._drag_start_position = None
 
     @property
-    def event_map(self):
+    def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
         return {
             QEvent.Type.MouseMove: self.mouseMoveEvent,
             QEvent.Type.MouseButtonPress: self.mousePressEvent,
@@ -101,7 +115,7 @@ class DragNDropManager(ManagerBase):
             QEvent.Type.DragLeave: self.dragLeaveEvent,
         }
 
-    def eventFilter(self, event_object, event) -> bool:
+    def eventFilter(self, event_object: QObject | None, event: QEvent) -> bool:
         # the List window over a video: a press there is no drag of the video,
         # nor the player to bring to the front, and rows dropped there are
         # the list's
@@ -112,7 +126,7 @@ class DragNDropManager(ManagerBase):
 
     # --- start drag (mouse) ---
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> bool | None:
         if self._is_fake_drag_active:
             return True
 
@@ -144,7 +158,7 @@ class DragNDropManager(ManagerBase):
         # the widget it goes on to, and each has its own position in them
         self._drag_start_position = event.globalPosition().toPoint()
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event: QMouseEvent) -> bool | None:
         if is_modal_open():
             self._drag_start_position = None
             self._cancel_fake_drag()
@@ -172,7 +186,7 @@ class DragNDropManager(ManagerBase):
                 drag.exec()
             self._end_drag_ui()
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> bool | None:
         if event.button() != Qt.MouseButton.LeftButton:
             return None
 
@@ -184,7 +198,7 @@ class DragNDropManager(ManagerBase):
 
         self._finish_fake_drag()
 
-    def _is_drag_started(self, event):
+    def _is_drag_started(self, event: QMouseEvent) -> bool:
         # one video, or one big and a strip: no grid to move it about in,
         # and none dragged out to another window either (it would be one
         # drag here, another there). Files dropped from outside are still
@@ -211,7 +225,7 @@ class DragNDropManager(ManagerBase):
 
         return self._app.active_block.block is not None
 
-    def _make_qdrag(self, block):
+    def _make_qdrag(self, block: VideoBlock | None) -> QDrag | None:
         if block is None:
             return None
 
@@ -224,7 +238,7 @@ class DragNDropManager(ManagerBase):
     # KWin forbids the native QDrag cursor. GNOME/XWayland also swallows
     # modifier keys during QDrag.exec(). Remove when native Wayland is an option.
 
-    def _start_fake_drag(self):
+    def _start_fake_drag(self) -> None:
         block = self._app.active_block.block
         if block is None:
             return
@@ -236,7 +250,7 @@ class DragNDropManager(ManagerBase):
         self._set_source(block)
         self._update_drop_target(QCursor.pos(), is_internal=True)
 
-    def _finish_fake_drag(self):
+    def _finish_fake_drag(self) -> None:
         src = self._source_block
         dst = self._drop_block
         zone = self._drop_zone
@@ -250,14 +264,14 @@ class DragNDropManager(ManagerBase):
 
         self._is_swallow_click_after_fake_drag = True
 
-    def _cancel_fake_drag(self):
+    def _cancel_fake_drag(self) -> None:
         if self._is_fake_drag_active and QApplication.overrideCursor() is not None:
             QApplication.restoreOverrideCursor()
 
         self._is_fake_drag_active = False
         self._end_drag_ui()
 
-    def handle_fake_drag_click(self, event) -> bool:
+    def handle_fake_drag_click(self, event: QMouseEvent) -> bool:
         if not (
             self._is_swallow_click_after_fake_drag
             and event.type() == QEvent.Type.MouseButtonRelease
@@ -268,7 +282,7 @@ class DragNDropManager(ManagerBase):
         self._is_swallow_click_after_fake_drag = False
         return True
 
-    def shortcutOverrideEvent(self, event):
+    def shortcutOverrideEvent(self, event: QKeyEvent) -> bool | None:
         if not self._is_fake_drag_active:
             return None
 
@@ -278,7 +292,7 @@ class DragNDropManager(ManagerBase):
         event.accept()
         return True
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> bool | None:
         if not self._is_fake_drag_active:
             return None
 
@@ -289,14 +303,14 @@ class DragNDropManager(ManagerBase):
         self._update_drop_target(QCursor.pos(), is_internal=True)
         return True
 
-    def keyReleaseEvent(self, event):
+    def keyReleaseEvent(self, event: QKeyEvent) -> bool | None:
         if not self._is_fake_drag_active:
             return None
 
         self._update_drop_target(QCursor.pos(), is_internal=True)
         return True
 
-    def applicationDeactivateEvent(self):
+    def applicationDeactivateEvent(self) -> bool | None:
         # Overlay Tool windows deactivate the player on X11 HW overlays.
         # Swallow that so chrome does not flicker; do not cancel the drag
         # (hide/show of those windows would loop).
@@ -305,7 +319,9 @@ class DragNDropManager(ManagerBase):
 
     # --- Qt DND ---
 
-    def dragEnterEvent(self, event, event_object):
+    def dragEnterEvent(
+        self, event: QDragEnterEvent, event_object: QObject | None
+    ) -> bool:
         self._drag_leave_timer.stop()
 
         if not self._accept_drag(event):
@@ -317,7 +333,9 @@ class DragNDropManager(ManagerBase):
         self._update_drop_target_from_event(event, event_object)
         return True
 
-    def dragMoveEvent(self, event, event_object):
+    def dragMoveEvent(
+        self, event: QDragMoveEvent, event_object: QObject | None
+    ) -> None:
         self._drag_leave_timer.stop()
 
         if not self._accept_drag(event):
@@ -329,7 +347,7 @@ class DragNDropManager(ManagerBase):
         self._set_source(self._local_block_from_event(event))
         self._update_drop_target_from_event(event, event_object)
 
-    def dragLeaveEvent(self, event):
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:
         if (
             self._is_fake_drag_active
             or self._drop_is_internal
@@ -339,7 +357,7 @@ class DragNDropManager(ManagerBase):
 
         self._drag_leave_timer.start(_DRAG_LEAVE_GRACE_MS)
 
-    def dropEvent(self, event, event_object):
+    def dropEvent(self, event: QDropEvent, event_object: QObject | None) -> bool:
         self._drag_leave_timer.stop()
 
         self._update_drop_target_from_event(event, event_object)
@@ -361,7 +379,15 @@ class DragNDropManager(ManagerBase):
         )
         return True
 
-    def _finish_drop(self, drop_files, drop_video, drop_list, dst, zone, is_replace):
+    def _finish_drop(
+        self,
+        drop_files: list[str],
+        drop_video: VideoBlockMime | None,
+        drop_list: MediaList | None,
+        dst: QWidget | None,
+        zone: DropZone | None,
+        is_replace: bool,
+    ) -> None:
         self._end_drag_ui()
 
         if drop_files:
@@ -371,7 +397,7 @@ class DragNDropManager(ManagerBase):
         if drop_video:
             self._drop_video_block(drop_video, drop_list, dst, zone, is_replace)
 
-    def _accept_drag(self, event):
+    def _accept_drag(self, event: QDropEvent) -> bool:
         drag_data = event.mimeData()
         if not extract_mime_uris(drag_data) and not mime_has_video(drag_data):
             return False
@@ -379,7 +405,9 @@ class DragNDropManager(ManagerBase):
         event.acceptProposedAction()
         return True
 
-    def _dropped_video(self, mime_data) -> tuple:
+    def _dropped_video(
+        self, mime_data: QMimeData
+    ) -> tuple[VideoBlockMime | None, MediaList | None]:
         """The cell dropped, and the list it plays from where it came from
         another player: asked for only then, a channel list being large."""
 
@@ -390,7 +418,7 @@ class DragNDropManager(ManagerBase):
 
         return drop_video, extract_mime_list(mime_data)
 
-    def _local_block_from_event(self, event):
+    def _local_block_from_event(self, event: QDropEvent) -> VideoBlock | None:
         drag_video = extract_mime_video(event.mimeData())
         if not drag_video:
             return None
@@ -398,13 +426,26 @@ class DragNDropManager(ManagerBase):
 
     # --- apply drop ---
 
-    def _drop_on_layout(self, videos, src_block, dst, zone, is_replace):
+    def _drop_on_layout(
+        self,
+        videos: list[Video],
+        src_block: VideoBlock | None,
+        dst: QWidget | None,
+        zone: DropZone | None,
+        is_replace: bool,
+    ) -> None:
         self._app.grid.cmd_layout_drop(videos, src_block, dst, zone, is_replace)
         if videos:
             self._app.recent_list.add_recent_videos(videos)
         self._app.window_state.activate_window()
 
-    def _drop_files(self, drop_files, is_replace, dst=None, zone=None):
+    def _drop_files(
+        self,
+        drop_files: list[str],
+        is_replace: bool,
+        dst: QWidget | None = None,
+        zone: DropZone | None = None,
+    ) -> None:
         playlist = get_playlist_path(drop_files)
 
         if playlist:
@@ -415,7 +456,14 @@ class DragNDropManager(ManagerBase):
         # way the playlist says, or the viewer picks
         self._app.add_videos.add_media(drop_files, drop=(dst, zone, is_replace))
 
-    def _drop_video_block(self, dropped_video, dropped_list, dst, zone, is_replace):
+    def _drop_video_block(
+        self,
+        dropped_video: VideoBlockMime,
+        dropped_list: MediaList | None,
+        dst: QWidget | None,
+        zone: DropZone | None,
+        is_replace: bool,
+    ) -> None:
         src_video = self._ctx.video_blocks.by_id(dropped_video.id)
 
         if src_video:
@@ -447,17 +495,17 @@ class DragNDropManager(ManagerBase):
 
     # --- hover / source glyphs ---
 
-    def _ensure_drag_ui(self):
+    def _ensure_drag_ui(self) -> None:
         if not self._ctx.is_drag_ui:
             self.set_drag_ui.emit(True)
 
-    def _keep_player_active(self):
+    def _keep_player_active(self) -> None:
         # Overlay Tool windows are the XDND target in HW mode. KWin treats
         # that as a focus change; GNOME keeps focus at the drag origin.
         if env.IS_KDE:
             self._app.window_state.activate_window()
 
-    def _is_replace(self, is_internal: bool, event=None) -> bool:
+    def _is_replace(self, is_internal: bool, event: QDropEvent | None = None) -> bool:
         action_key = (
             "playlist/drop_action_internal"
             if is_internal
@@ -470,7 +518,7 @@ class DragNDropManager(ManagerBase):
             drop_switch_modifier(),
         )
 
-    def _end_drag_ui_after_leave(self):
+    def _end_drag_ui_after_leave(self) -> None:
         if self._is_fake_drag_active:
             return
 
@@ -483,7 +531,7 @@ class DragNDropManager(ManagerBase):
 
         self._end_drag_ui()
 
-    def _is_pointer_over_player(self):
+    def _is_pointer_over_player(self) -> bool:
         if env.IS_LINUX:
             return False
 
@@ -497,7 +545,7 @@ class DragNDropManager(ManagerBase):
 
         return player.rect().contains(player.mapFromGlobal(QCursor.pos()))
 
-    def _end_drag_ui(self):
+    def _end_drag_ui(self) -> None:
         self._drag_leave_timer.stop()
 
         self._clear_hover()
@@ -508,7 +556,9 @@ class DragNDropManager(ManagerBase):
 
         self.set_drag_ui.emit(False)
 
-    def _update_drop_target_from_event(self, event, event_object):
+    def _update_drop_target_from_event(
+        self, event: QDropEvent, event_object: QObject | None
+    ) -> None:
         if not hasattr(event_object, "mapToGlobal"):
             return
 
@@ -519,7 +569,9 @@ class DragNDropManager(ManagerBase):
             event=event,
         )
 
-    def _update_drop_target(self, global_pos, is_internal: bool, event=None):
+    def _update_drop_target(
+        self, global_pos: QPoint, is_internal: bool, event: QDropEvent | None = None
+    ) -> None:
         block, zone = self._hover_at(global_pos)
 
         if getattr(block, "is_empty_cell", False):
@@ -541,7 +593,9 @@ class DragNDropManager(ManagerBase):
 
         self._set_hover(block, zone, is_internal, is_replace, is_add_to_list)
 
-    def _hover_at(self, global_pos):
+    def _hover_at(
+        self, global_pos: QPoint
+    ) -> tuple[VideoBlock | EmptyCell | None, DropZone | None]:
         block = self._app.grid.get_cell_at(global_pos)
         if block is None:
             return None, None
@@ -556,7 +610,14 @@ class DragNDropManager(ManagerBase):
         )
         return block, zone
 
-    def _set_hover(self, block, zone, is_internal, is_replace, is_add_to_list):
+    def _set_hover(
+        self,
+        block: VideoBlock | EmptyCell | None,
+        zone: DropZone | None,
+        is_internal: bool,
+        is_replace: bool,
+        is_add_to_list: bool,
+    ) -> None:
         is_nothing_changed = (
             self._drop_block is block
             and self._drop_zone is zone
@@ -586,7 +647,7 @@ class DragNDropManager(ManagerBase):
                 )
             )
 
-    def _set_source(self, source):
+    def _set_source(self, source: VideoBlock | None) -> None:
         if source is self._source_block:
             return
 
@@ -597,7 +658,7 @@ class DragNDropManager(ManagerBase):
         if source is not None:
             source.set_drop_indicator(DropIndicator.SOURCE)
 
-    def _clear_hover(self):
+    def _clear_hover(self) -> None:
         self._clear_hover_indicator_if_not(None)
         self._drop_block = None
         self._drop_zone = None
@@ -605,7 +666,9 @@ class DragNDropManager(ManagerBase):
         self._drop_is_replace = False
         self._drop_is_add_to_list = False
 
-    def _clear_hover_indicator_if_not(self, block):
+    def _clear_hover_indicator_if_not(
+        self, block: VideoBlock | EmptyCell | None
+    ) -> None:
         if (
             self._drop_block is not None
             and self._drop_block is not block

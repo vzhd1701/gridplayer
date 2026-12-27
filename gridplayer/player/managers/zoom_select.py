@@ -1,13 +1,16 @@
 import contextlib
+from collections.abc import Callable, Mapping
+from typing import Any
 
-from PyQt6.QtCore import QEvent, QPoint, QRect, QSize, Qt
-from PyQt6.QtGui import QCursor, QWindow
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt
+from PyQt6.QtGui import QContextMenuEvent, QCursor, QKeyEvent, QMouseEvent, QWindow
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.action_ids import GESTURE_ZOOM_SELECT
 from gridplayer.params.keymap import is_gesture_press
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.utils.qt import is_modal_open
+from gridplayer.widgets.video_block import VideoBlock
 
 
 class ZoomSelectManager(ManagerBase):
@@ -32,10 +35,10 @@ class ZoomSelectManager(ManagerBase):
         EventFilter(FilterScope.APP, 50),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
-        self._block = None
+        self._block: VideoBlock | None = None
         self._button = Qt.MouseButton.LeftButton
         self._press_pos: QPoint | None = None
         self._is_selecting = False
@@ -44,21 +47,21 @@ class ZoomSelectManager(ManagerBase):
         self._is_armed = False
         self._is_cursor_set = False
         # the video saying how to, the one the pointer was last over
-        self._hinted = None
+        self._hinted: VideoBlock | None = None
 
         # the releases, and the menu, of buttons a selection was let go of
         # with or while they were held, which are nothing else's either
-        self._swallowed_buttons: set = set()
+        self._swallowed_buttons: set[Qt.MouseButton] = set()
         self._is_context_menu_swallowed = False
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "arm": self.arm,
         }
 
     @property
-    def event_map(self):
+    def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
         return {
             QEvent.Type.MouseButtonPress: self.mouse_press,
             QEvent.Type.MouseMove: self.widget_move,
@@ -68,13 +71,13 @@ class ZoomSelectManager(ManagerBase):
             QEvent.Type.ContextMenu: self.context_menu,
         }
 
-    def eventFilter(self, event_object, event) -> bool:
+    def eventFilter(self, event_object: QObject | None, event: QEvent) -> bool:
         if isinstance(event_object, QWindow):
             return self._window_event(event)
 
         return super().eventFilter(event_object, event)
 
-    def _window_event(self, event) -> bool:
+    def _window_event(self, event: QEvent) -> bool:
         """A mouse event as it comes to a window, before Qt picks a widget.
 
         The moves while a button pressed for a selection is held are taken
@@ -104,7 +107,7 @@ class ZoomSelectManager(ManagerBase):
         # one let go of while it was held
         return self._is_swallowed_held(event)
 
-    def widget_move(self, event):
+    def widget_move(self, event: QMouseEvent) -> bool | None:
         """A move as it comes to a widget, after the window has had it.
 
         Those of a selection were taken at the window (see _window_event).
@@ -119,7 +122,7 @@ class ZoomSelectManager(ManagerBase):
 
         return None
 
-    def arm(self):
+    def arm(self) -> None:
         """Have the next left drag over a video select a part to zoom to.
 
         Picked again before that, it is not to after all.
@@ -137,7 +140,9 @@ class ZoomSelectManager(ManagerBase):
 
         self._hint(self._app.active_block.block)
 
-    def mouse_press(self, event, event_object):
+    def mouse_press(
+        self, event: QMouseEvent, event_object: QObject | None
+    ) -> bool | None:
         self._is_context_menu_swallowed = False
 
         # pressed again, or not held now, a button was let go of before,
@@ -169,7 +174,7 @@ class ZoomSelectManager(ManagerBase):
 
         return True
 
-    def mouse_move(self, event):
+    def mouse_move(self, event: QMouseEvent) -> bool | None:
         if self._block is None:
             return None
 
@@ -195,7 +200,7 @@ class ZoomSelectManager(ManagerBase):
 
         return True
 
-    def window_release(self, event):
+    def window_release(self, event: QMouseEvent) -> None:
         """Zoom to the selection let go of; see _window_event."""
 
         if self._block is None or event.button() != self._button:
@@ -215,7 +220,7 @@ class ZoomSelectManager(ManagerBase):
         if not selection.isEmpty():
             block.manual_view("view.zoom_to_selection", selection)
 
-    def mouse_release(self, event):
+    def mouse_release(self, event: QMouseEvent) -> bool | None:
         """A release as it comes to a widget, after the window had it."""
 
         if event.button() in self._swallowed_buttons:
@@ -224,7 +229,7 @@ class ZoomSelectManager(ManagerBase):
 
         return None
 
-    def shortcut_override(self, event):
+    def shortcut_override(self, event: QKeyEvent) -> bool | None:
         if not self._is_busy() or event.key() != Qt.Key.Key_Escape:
             return None
 
@@ -232,14 +237,14 @@ class ZoomSelectManager(ManagerBase):
         event.accept()
         return True
 
-    def key_press(self, event):
+    def key_press(self, event: QKeyEvent) -> bool | None:
         if not self._is_busy() or event.key() != Qt.Key.Key_Escape:
             return None
 
         self._cancel()
         return True
 
-    def context_menu(self, event):
+    def context_menu(self, event: QContextMenuEvent) -> bool | None:
         if self._is_context_menu_swallowed:
             self._is_context_menu_swallowed = False
             return True
@@ -251,7 +256,9 @@ class ZoomSelectManager(ManagerBase):
 
         return None
 
-    def _armed_press(self, event, event_object):
+    def _armed_press(
+        self, event: QMouseEvent, event_object: QObject | None
+    ) -> bool | None:
         if is_modal_open() or self.is_elsewhere(event_object):
             # gone on to something else
             self._stop()
@@ -273,7 +280,9 @@ class ZoomSelectManager(ManagerBase):
 
         return True
 
-    def _trigger_block(self, event, event_object):
+    def _trigger_block(
+        self, event: QMouseEvent, event_object: QObject | None
+    ) -> VideoBlock | None:
         """The video a press selects a part of, None if it does not."""
 
         if is_modal_open() or not is_gesture_press(GESTURE_ZOOM_SELECT, event):
@@ -290,7 +299,7 @@ class ZoomSelectManager(ManagerBase):
 
         return block
 
-    def _selectable_block(self, pressed):
+    def _selectable_block(self, pressed: QObject | None) -> VideoBlock | None:
         """The video pressed on where it has a picture on show to zoom."""
 
         block = self._app.active_block.get_video_block_under_mouse()
@@ -303,7 +312,7 @@ class ZoomSelectManager(ManagerBase):
 
         return block
 
-    def _start(self, block, button):
+    def _start(self, block: VideoBlock, button: Qt.MouseButton) -> None:
         self._block = block
         self._button = button
         self._press_pos = QCursor.pos()
@@ -328,13 +337,13 @@ class ZoomSelectManager(ManagerBase):
 
         return spanned.intersected(area)
 
-    def _is_swallowed_held(self, event) -> bool:
+    def _is_swallowed_held(self, event: QMouseEvent) -> bool:
         return any(event.buttons() & button for button in self._swallowed_buttons)
 
     def _is_busy(self) -> bool:
         return self._is_armed or self._block is not None
 
-    def _cancel(self, *buttons):
+    def _cancel(self, *buttons: Qt.MouseButton) -> None:
         """Let go of the selection, or of the one picked for.
 
         The buttons it is let go of with are nothing else's, nor is the one
@@ -351,12 +360,12 @@ class ZoomSelectManager(ManagerBase):
 
         self._stop()
 
-    def _forget_block(self):
+    def _forget_block(self) -> None:
         # gone, and its overlay with it
         self._block = None
         self._stop()
 
-    def _hint(self, block):
+    def _hint(self, block: VideoBlock | None) -> None:
         """Say how to select on this video, if it has a picture to, and on
         no other: the one the selection is likeliest to be made over."""
 
@@ -372,11 +381,11 @@ class ZoomSelectManager(ManagerBase):
         block.destroyed.connect(self._forget_hinted)
         block.view.show_zoom_hint(True)
 
-    def _hint_under_pointer(self):
+    def _hint_under_pointer(self) -> None:
         # off the videos, the one it was last over goes on saying it
         self._hint(self._app.active_block.get_video_block_under_mouse())
 
-    def _unhint(self):
+    def _unhint(self) -> None:
         hinted, self._hinted = self._hinted, None
 
         if hinted is None:
@@ -387,11 +396,11 @@ class ZoomSelectManager(ManagerBase):
 
         hinted.view.show_zoom_hint(False)
 
-    def _forget_hinted(self):
+    def _forget_hinted(self) -> None:
         # gone, and its overlay with it
         self._hinted = None
 
-    def _stop(self):
+    def _stop(self) -> None:
         self._unhint()
 
         block = self._block
@@ -412,13 +421,13 @@ class ZoomSelectManager(ManagerBase):
         self._is_armed = False
         self._is_cursor_set = False
 
-    def _set_cursor(self):
+    def _set_cursor(self) -> None:
         if not self._is_cursor_set:
             QApplication.setOverrideCursor(Qt.CursorShape.CrossCursor)
             self._is_cursor_set = True
 
 
-def _is_part_of(widget, block) -> bool:
+def _is_part_of(widget: QObject | None, block: VideoBlock) -> bool:
     """Whether a widget is the video's, or its overlay's, rather than one
     of a window over it, such as a dialog that belongs to it."""
 

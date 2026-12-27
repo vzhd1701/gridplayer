@@ -14,7 +14,9 @@ to undo; one set for one video in its row of the panel is its own, as is
 one put back by an undo, a paste or a reset.
 """
 
-from typing import NamedTuple
+from typing import Any, NamedTuple
+
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.dialogs.video_parameters_playback import (
     SPEED_SCALE,
@@ -30,7 +32,7 @@ from gridplayer.params.static import (
 from gridplayer.player.managers.active_block import stream_qualities
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.step_sizes import seek_step_label
-from gridplayer.widgets.video_block import end_actions_for
+from gridplayer.widgets.video_block import VideoBlock, end_actions_for
 
 
 class PlayState(NamedTuple):
@@ -68,7 +70,7 @@ PLAY_CARDS = {
 }
 
 
-def play_of(block) -> PlayState:
+def play_of(block: VideoBlock) -> PlayState:
     params = block.video_params
     return PlayState(*(getattr(params, name) for name in PlayState._fields))
 
@@ -94,7 +96,7 @@ def new_video_play() -> PlayState:
     )
 
 
-def put_play(block, play: PlayState):
+def put_play(block: VideoBlock, play: PlayState) -> None:
     """What of it differs, set as the menu sets it; the speed its own, not
     followed by the others: an undo, a paste or a reset puts each back as
     it was."""
@@ -112,7 +114,9 @@ def put_play(block, play: PlayState):
             set_play_of(block, name, value, is_synced=False)
 
 
-def set_play_of(block, name: str, value, is_synced: bool = True):
+def set_play_of(
+    block: VideoBlock, name: str, value: Any, is_synced: bool = True
+) -> None:
     """One thing of a video's playback, as the menu sets it."""
 
     if name == "rate":
@@ -144,7 +148,7 @@ def set_play_of(block, name: str, value, is_synced: bool = True):
             block.video_params.auto_reload_timer_min = value
 
 
-def set_rate(block, rate: float, is_synced: bool = True):
+def set_rate(block: VideoBlock, rate: float, is_synced: bool = True) -> None:
     """Its speed; for the others to follow where speeds are synced, as the
     menu's Faster and Slower. Kept for one still loading."""
 
@@ -154,7 +158,7 @@ def set_rate(block, rate: float, is_synced: bool = True):
         block.follow_rate(rate)
 
 
-def set_loop(block, start_ms: int | None, end_ms: int | None):
+def set_loop(block: VideoBlock, start_ms: int | None, end_ms: int | None) -> None:
     """Its loop's start and end, None for the video's own; one that would
     end before it starts left as it is. Kept for one still loading."""
 
@@ -189,30 +193,33 @@ def reset_play(play: PlayState, new: PlayState, card: str) -> PlayState:
     return play._replace(**{name: getattr(new, name) for name in PLAY_CARDS[card]})
 
 
-def is_seekable(block) -> bool:
+def is_seekable(block: VideoBlock) -> bool:
     """Loaded, and neither live nor a still: one not loaded isn't either, as
     far as it says."""
 
     return block.is_video_initialized and block.is_seekable
 
 
-def seekable(blocks: list) -> list:
+def seekable(blocks: list[VideoBlock]) -> list[VideoBlock]:
     """Those loaded that aren't live: their speed, loop and bookmarks set."""
 
     return [block for block in blocks if is_seekable(block)]
 
 
-def has_chapters(block) -> bool:
+def has_chapters(block: VideoBlock) -> bool:
     return is_seekable(block) and bool(block.chapters.all)
 
 
 def playback_picked(
-    blocks: list, numbers: dict, names: dict, new_play: PlayState
+    blocks: list[VideoBlock],
+    numbers: dict[str, int],
+    names: dict[str, str],
+    new_play: PlayState,
 ) -> PlaybackPicked:
     """What the Playback tab shows of these, the videos picked; new_play as
     a new video has it."""
 
-    def video(block) -> tuple:
+    def video(block: VideoBlock) -> tuple[object, int, str]:
         return block.video_id, numbers[block.video_id], names[block.video_id]
 
     not_live = seekable(blocks)
@@ -291,14 +298,14 @@ def playback_picked(
     return picked
 
 
-def is_any_playing(blocks: list) -> bool:
+def is_any_playing(blocks: list[VideoBlock]) -> bool:
     return any(
         block.is_video_initialized and not block.video_params.is_paused
         for block in blocks
     )
 
 
-def set_paused(block, is_paused: bool):
+def set_paused(block: VideoBlock, is_paused: bool) -> None:
     """Paused or played as the menu's Play / Pause does it, the others
     following where playing and pausing is synced; one stopped, started."""
 
@@ -311,7 +318,9 @@ def set_paused(block, is_paused: bool):
         block.play_pause()
 
 
-def do_playback(block, name: str, value, window=None):
+def do_playback(
+    block: VideoBlock, name: str, value: Any, window: QWidget | None = None
+) -> None:
     """What the tab asks of one video that isn't a change to undo: a jump,
     a bookmark, the list or the stream's quality, as the menu does it. The
     bookmarks manager over the window given."""
@@ -395,7 +404,7 @@ SEEK_MOVES = frozenset(
 )
 
 
-def moves(block, name: str) -> bool:
+def moves(block: VideoBlock, name: str) -> bool:
     """Whether a video has somewhere to go by this move."""
 
     if name == "chapter_step":
@@ -415,7 +424,7 @@ OFFSET_CHANGES = frozenset(
 EACH_DOES = SEEK_MOVES | OFFSET_CHANGES | {"file_step", "random_file", "leave_list"}
 
 
-def change_play(block, name: str, value):
+def change_play(block: VideoBlock, name: str, value: Any) -> None:
     """One thing of the tab set for a video, as a change to undo: the speed
     from hundredths."""
 
@@ -432,7 +441,7 @@ def change_play(block, name: str, value):
         set_play_of(block, name, value)
 
 
-def applies(block, name: str, value=None) -> bool:
+def applies(block: VideoBlock, name: str, value: object = None) -> bool:
     """Whether this of the tab is a video's to set: the speed and the loop
     one neither live nor a still (loaded or not), When finished (this one of its choices, given) as the
     menu has it, the subfolders a local file's not on a list, a list's
@@ -462,7 +471,7 @@ def applies(block, name: str, value=None) -> bool:
 LOADED_ONLY = frozenset({"rate", "is_start_random", "loop_start", "loop_end"})
 
 
-def can_set(block, name: str, value=None) -> bool:
+def can_set(block: VideoBlock, name: str, value: object = None) -> bool:
     """Whether the tab sets this for a video now: as it applies, the speed
     and the loop once it has loaded. An undo or a paste puts back what
     applies, loaded or not."""
@@ -472,13 +481,15 @@ def can_set(block, name: str, value=None) -> bool:
     return applies(block, name, value)
 
 
-def change_targets(blocks: list, name: str, value=None) -> list:
+def change_targets(
+    blocks: list[VideoBlock], name: str, value: object = None
+) -> list[VideoBlock]:
     """Those of the videos picked a change of this, to this value, is for."""
 
     return [block for block in blocks if can_set(block, name, value)]
 
 
-def card_targets(blocks: list, card: str) -> list:
+def card_targets(blocks: list[VideoBlock], card: str) -> list[VideoBlock]:
     """Those of the videos picked a card's reset is for."""
 
     return [
@@ -488,7 +499,7 @@ def card_targets(blocks: list, card: str) -> list:
     ]
 
 
-def resettable_play(blocks: list, new: PlayState) -> set:
+def resettable_play(blocks: list[VideoBlock], new: PlayState) -> set[str]:
     """The cards of the tab some video picked has changed from a new one."""
 
     plays = [(block, play_of(block)) for block in blocks]

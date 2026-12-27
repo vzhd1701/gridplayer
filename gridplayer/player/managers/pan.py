@@ -1,4 +1,7 @@
-from PyQt6.QtCore import QEvent, QPoint, Qt
+from collections.abc import Callable, Mapping
+from typing import Any
+
+from PyQt6.QtCore import QEvent, QObject, QPoint, Qt
 from PyQt6.QtGui import QCursor, QMouseEvent, QWindow
 from PyQt6.QtWidgets import QApplication
 
@@ -6,6 +9,7 @@ from gridplayer.params.action_ids import GESTURE_PAN
 from gridplayer.params.keymap import is_gesture_press
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.utils.qt import is_modal_open
+from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_overlay_bars import OverlayBar
 from gridplayer.widgets.video_overlay_buttons import OverlayButton
 
@@ -29,10 +33,10 @@ class PanManager(ManagerBase):
         EventFilter(FilterScope.APP, 70),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
-        self._block = None
+        self._block: VideoBlock | None = None
         self._button = Qt.MouseButton.MiddleButton
         self._press_pos: QPoint | None = None
         self._last_pos: QPoint | None = None
@@ -40,14 +44,14 @@ class PanManager(ManagerBase):
         self._is_panning = False
 
     @property
-    def event_map(self):
+    def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
         return {
             QEvent.Type.MouseButtonPress: self.mouse_press,
             QEvent.Type.MouseMove: self.mouse_move,
             QEvent.Type.MouseButtonRelease: self.mouse_release,
         }
 
-    def eventFilter(self, event_object, event) -> bool:
+    def eventFilter(self, event_object: QObject | None, event: QEvent) -> bool:
         # Filtering the whole application, a mouse event is seen first on the
         # window it came to, before Qt has handed it to a widget. Qt only lets
         # go of the widget the button went down on once the window has had
@@ -68,7 +72,7 @@ class PanManager(ManagerBase):
 
         return self._pan_block(event) is not None
 
-    def mouse_press(self, event):
+    def mouse_press(self, event: QMouseEvent) -> None:
         # seen again by every widget the press is passed up through
         if self._block is not None:
             return
@@ -84,7 +88,7 @@ class PanManager(ManagerBase):
         self._last_pos = self._press_pos
         self._left_over = (0.0, 0.0)
 
-    def mouse_move(self, event):
+    def mouse_move(self, event: QMouseEvent) -> bool | None:
         if self._block is None:
             return None
 
@@ -118,7 +122,7 @@ class PanManager(ManagerBase):
 
         return True
 
-    def mouse_release(self, event):
+    def mouse_release(self, event: QMouseEvent) -> bool | None:
         if self._block is None or event.button() != self._button:
             return None
 
@@ -135,7 +139,7 @@ class PanManager(ManagerBase):
 
         return True
 
-    def _pan_block(self, event):
+    def _pan_block(self, event: QMouseEvent) -> VideoBlock | None:
         """The video a press would drag the picture of, None if it would not."""
 
         if is_modal_open() or not _is_trigger(event):
@@ -148,7 +152,7 @@ class PanManager(ManagerBase):
 
         return block
 
-    def _stop(self):
+    def _stop(self) -> None:
         if self._is_panning:
             QApplication.restoreOverrideCursor()
 
@@ -158,7 +162,7 @@ class PanManager(ManagerBase):
         self._is_panning = False
 
 
-def _is_trigger(event) -> bool:
+def _is_trigger(event: QMouseEvent) -> bool:
     if not is_gesture_press(GESTURE_PAN, event):
         return False
 

@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -152,7 +153,7 @@ def _is_known_file_name(name: str) -> bool:
     )
 
 
-def get_playlist_path(uris: list[str | Path]) -> Path | None:
+def get_playlist_path(uris: Iterable[str | Path]) -> Path | None:
     for uri in uris:
         uri_path = Path(uri)
         if uri_path.suffix.lower() == ".gpls" and uri_path.is_file():

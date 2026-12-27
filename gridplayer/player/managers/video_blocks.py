@@ -1,9 +1,11 @@
 import contextlib
-from collections.abc import Generator, Iterable
+from collections.abc import Callable, Generator, Iterable, Iterator, Mapping
 from functools import partial
 from operator import attrgetter
+from typing import Any
+from uuid import UUID
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QRect, Qt, pyqtSignal
 
 from gridplayer.dialogs.audio_delay import SetAudioDelayDialog
 from gridplayer.dialogs.subtitle_delay import SetSubtitleDelayDialog
@@ -46,36 +48,36 @@ _ALL_SEEKS = frozenset({"seek_percent", "seek_random"})
 class VideoBlocks:
     """Widget registry. Layout order lives on FlowLayout / GridLayout."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._by_instance: dict[str, VideoBlock] = {}
         self._by_video_id: dict[str, VideoBlock] = {}
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[VideoBlock]:
         return iter(self._by_instance.values())
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self._by_instance)
 
-    def __contains__(self, block):
+    def __contains__(self, block: VideoBlock) -> bool:
         return self._by_instance.get(block.id) is block
 
-    def append(self, block):
+    def append(self, block: VideoBlock) -> None:
         self._by_instance[block.id] = block
         if block.has_video:
             self._by_video_id[block.video_id] = block
 
-    def remove(self, block):
+    def remove(self, block: VideoBlock) -> None:
         self._by_instance.pop(block.id, None)
         if block.has_video:
             vid = block.video_id
             if self._by_video_id.get(vid) is block:
                 del self._by_video_id[vid]
 
-    def clear(self):
+    def clear(self) -> None:
         self._by_instance.clear()
         self._by_video_id.clear()
 
-    def reindex(self, block):
+    def reindex(self, block: VideoBlock) -> None:
         """Refresh video_id key after set_video."""
         stale = [vid for vid, vb in self._by_video_id.items() if vb is block]
         for vid in stale:
@@ -84,16 +86,16 @@ class VideoBlocks:
             self._by_video_id[block.video_id] = block
 
     @property
-    def unpaused(self):
+    def unpaused(self) -> list[VideoBlock]:
         # held out of the time it follows to play once let go: playing
         return [v for v in self._by_instance.values() if v.is_meant_to_play]
 
     @property
-    def initialized(self):
+    def initialized(self) -> list[VideoBlock]:
         return [v for v in self._by_instance.values() if v.is_video_initialized]
 
     @property
-    def is_all_initialized(self):
+    def is_all_initialized(self) -> bool:
         return all(v.is_video_initialized for v in self._by_instance.values())
 
     @property
@@ -104,10 +106,10 @@ class VideoBlocks:
     def video_ids(self) -> list[str]:
         return [vb.video_id for vb in self]
 
-    def by_id(self, _id) -> VideoBlock | None:
+    def by_id(self, _id: str) -> VideoBlock | None:
         return self._by_instance.get(_id)
 
-    def by_video_id(self, _id) -> VideoBlock | None:
+    def by_video_id(self, _id: UUID | str) -> VideoBlock | None:
         return self._by_video_id.get(str(_id))
 
     def blocks_for_ids(self, video_ids: list[str]) -> list[VideoBlock]:
@@ -118,7 +120,7 @@ class VideoBlocks:
         ]
 
 
-def _start_cleanup(video_blocks) -> None:
+def _start_cleanup(video_blocks: Iterable[VideoBlock]) -> None:
     """Start releasing every player before waiting on any of them.
 
     Closing a block waits for its player to let go of the video output, which
@@ -182,7 +184,7 @@ class VideoBlocksManager(ManagerBase):
         (OVERLAY_SETTINGS, "apply_overlay_settings"),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         # the view the videos were last synced to, for one that loads after
@@ -204,7 +206,7 @@ class VideoBlocksManager(ManagerBase):
         self._count_batch_depth = 0
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "do": self.cmd_all,
             "play_pause": self.cmd_all_play_pause,
@@ -235,7 +237,7 @@ class VideoBlocksManager(ManagerBase):
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "get_seek_step_label": seek_step_label,
             "has_videos": lambda: bool(self._ctx.video_blocks),
@@ -271,7 +273,7 @@ class VideoBlocksManager(ManagerBase):
             "is_overlay_border": lambda: self._ctx.overlay.is_border,
         }
 
-    def cmd_all(self, command, *args):
+    def cmd_all(self, command: str, *args: object) -> None:
         if command in _ALL_SEEKS and self._seek_by_leader(command, *args):
             return
 
@@ -280,7 +282,7 @@ class VideoBlocksManager(ManagerBase):
         if command in _VIEW_COMMANDS:
             self._refresh_synced_view()
 
-    def _to_each(self, command, *args):
+    def _to_each(self, command: str, *args: object) -> None:
         """The command to every video, in the order they were added. A dotted
         name, "chapters.next", reaches a part of each block, as it does of the
         active one's. One closed on the way is left out."""
@@ -290,7 +292,7 @@ class VideoBlocksManager(ManagerBase):
             if vb in blocks:
                 attrgetter(command)(vb)(*args)
 
-    def cmd_all_play_pause(self):
+    def cmd_all_play_pause(self) -> None:
         is_at_least_one_unpaused = bool(self._ctx.video_blocks.unpaused)
 
         if is_at_least_one_unpaused:
@@ -298,10 +300,10 @@ class VideoBlocksManager(ManagerBase):
         else:
             self.set_pause.emit(False)
 
-    def cmd_all_play(self):
+    def cmd_all_play(self) -> None:
         self.set_pause.emit(False)
 
-    def cmd_all_pause(self):
+    def cmd_all_pause(self) -> None:
         self.set_pause.emit(True)
 
     def set_video_decoding_stopped(self, is_stopped: bool) -> None:
@@ -312,14 +314,14 @@ class VideoBlocksManager(ManagerBase):
         for vb in self._ctx.video_blocks:
             vb.set_video_decoding_stopped(is_stopped)
 
-    def update_on_show(self, *_) -> None:
+    def update_on_show(self, *_: object) -> None:
         """The window minimized, put in the tray or back: what's drawn goes by it."""
 
         for vb in self._ctx.video_blocks:
             if vb.has_driver:
                 vb.video_driver.update_on_show()
 
-    def cmd_seek_timecode(self):
+    def cmd_seek_timecode(self) -> None:
         time_ms = self._ctx.dialogs.ask_timecode(self.parent())
 
         if time_ms is None:
@@ -330,7 +332,7 @@ class VideoBlocksManager(ManagerBase):
 
         self._to_each("seek", time_ms)
 
-    def cmd_seek_step(self, slot, direction):
+    def cmd_seek_step(self, slot: str, direction: int) -> None:
         """Every video by one of the playlist's seek steps; see
         VideoBlock.seek_step."""
 
@@ -341,7 +343,7 @@ class VideoBlocksManager(ManagerBase):
 
         self._to_each("seek_shift_ms", shift_ms)
 
-    def _seek_by_leader(self, command, *args) -> bool:
+    def _seek_by_leader(self, command: str, *args: object) -> bool:
         """A seek of them all, where seeks are synced by the time: the
         active one's (else the first that can lead), the others following
         to the same moment, each in its own file, held where it is out of
@@ -365,7 +367,7 @@ class VideoBlocksManager(ManagerBase):
         leader.manual_seek(command, *args)
         return True
 
-    def cmd_set_auto_reload_timer(self):
+    def cmd_set_auto_reload_timer(self) -> None:
         time_minutes = self._ctx.dialogs.ask_auto_reload(self.parent(), 0)
 
         if time_minutes is None:
@@ -373,7 +375,7 @@ class VideoBlocksManager(ManagerBase):
 
         self._to_each("stream.set_reload_timer", time_minutes)
 
-    def cmd_set_audio_delay(self):
+    def cmd_set_audio_delay(self) -> None:
         # nothing to hear it against while it is being set, so this one is
         # typed rather than found by ear the way a single video's is
         delay_ms = SetAudioDelayDialog.get_delay_ms(parent=self.parent())
@@ -383,7 +385,7 @@ class VideoBlocksManager(ManagerBase):
 
         self._to_each("audio.set_delay", delay_ms)
 
-    def cmd_set_list_fail_wait(self):
+    def cmd_set_list_fail_wait(self) -> None:
         wait_sec = self._ctx.dialogs.ask_fail_wait(
             self.parent(), PlaylistSettings().get("video_defaults/list_fail_wait")
         )
@@ -393,7 +395,7 @@ class VideoBlocksManager(ManagerBase):
 
         self._to_each("recovery.set_fail_wait", wait_sec)
 
-    def cmd_set_picture_time(self):
+    def cmd_set_picture_time(self) -> None:
         seconds = self._ctx.dialogs.ask_picture_time(
             self.parent(), PlaylistSettings().get("video_defaults/picture_time")
         )
@@ -403,7 +405,7 @@ class VideoBlocksManager(ManagerBase):
 
         self._to_each("still.set_time", seconds)
 
-    def cmd_set_subtitle_delay(self):
+    def cmd_set_subtitle_delay(self) -> None:
         # nothing to see it against while it is being set, so this one is
         # typed rather than found by eye the way a single video's is
         delay_ms = SetSubtitleDelayDialog.get_delay_ms(parent=self.parent())
@@ -416,7 +418,7 @@ class VideoBlocksManager(ManagerBase):
     def is_mouse_click_off(self) -> bool:
         return PlaylistSettings().get("playlist/disable_mouse_click_events")
 
-    def toggle_mouse_click_off(self):
+    def toggle_mouse_click_off(self) -> None:
         PlaylistSettings().set(
             "playlist/disable_mouse_click_events", not self.is_mouse_click_off()
         )
@@ -424,12 +426,12 @@ class VideoBlocksManager(ManagerBase):
     def is_mouse_wheel_off(self) -> bool:
         return PlaylistSettings().get("playlist/disable_mouse_wheel_events")
 
-    def toggle_mouse_wheel_off(self):
+    def toggle_mouse_wheel_off(self) -> None:
         PlaylistSettings().set(
             "playlist/disable_mouse_wheel_events", not self.is_mouse_wheel_off()
         )
 
-    def apply_overlay_settings(self):
+    def apply_overlay_settings(self) -> None:
         """The overlays as the playlist's settings have them now."""
 
         rules = OverlayRules.from_settings(PlaylistSettings().get)
@@ -440,21 +442,21 @@ class VideoBlocksManager(ManagerBase):
         for vb in self._ctx.video_blocks:
             vb.apply_overlay_rules()
 
-    def choose_overlay_show(self, show: OverlayShow):
+    def choose_overlay_show(self, show: OverlayShow) -> None:
         PlaylistSettings().set("playlist/overlay_show", show)
 
-    def _toggle_overlay_show(self, show: OverlayShow):
+    def _toggle_overlay_show(self, show: OverlayShow) -> None:
         """Show overlay set to it, or back to the pointer from it."""
 
         is_set = self._ctx.overlay.show is show
         self.choose_overlay_show(OverlayShow.POINTER if is_set else show)
 
-    def toggle_show_overlay_border(self):
+    def toggle_show_overlay_border(self) -> None:
         PlaylistSettings().set(
             "playlist/show_overlay_border", not self._ctx.overlay.is_border
         )
 
-    def set_overlays_suppressed(self, is_suppressed: bool):
+    def set_overlays_suppressed(self, is_suppressed: bool) -> None:
         """No overlay, nor anything left of one, while the layout is
         edited; back as they are to be after."""
 
@@ -462,24 +464,24 @@ class VideoBlocksManager(ManagerBase):
         for vb in self._ctx.video_blocks:
             vb.settle_overlay()
 
-    def cmd_set_drag_ui(self, is_drag_ui: bool):
+    def cmd_set_drag_ui(self, is_drag_ui: bool) -> None:
         if self._ctx.is_drag_ui == is_drag_ui:
             return
         self._ctx.is_drag_ui = is_drag_ui
         self.set_drag_ui.emit(is_drag_ui)
 
-    def cmd_set_layout_drag(self, is_layout_drag: bool):
+    def cmd_set_layout_drag(self, is_layout_drag: bool) -> None:
         if self._is_layout_drag == is_layout_drag:
             return
         self._is_layout_drag = is_layout_drag
         self.set_layout_drag.emit(is_layout_drag)
 
-    def seek_all_percent(self, percent):
+    def seek_all_percent(self, percent: float) -> None:
         """Every video, once, to where one is: Sync Others, by percent."""
 
         self._to_each("seek_percent", percent)
 
-    def seek_sync_percent(self, leader: VideoBlock, percent):
+    def seek_sync_percent(self, leader: VideoBlock, percent: float) -> None:
         """The others to where the leader went, by percent, where seeks are
         synced that way. Not the leader, already on its way there: a second
         seek of each move doubles what a quick drag asks of it, and VLC
@@ -492,7 +494,7 @@ class VideoBlocksManager(ManagerBase):
             if vb is not leader:
                 vb.seek_percent(percent)
 
-    def seek_sync_timecode(self, leader: VideoBlock, timecode):
+    def seek_sync_timecode(self, leader: VideoBlock, timecode: int) -> None:
         """The others to where the leader went, by its time; see
         seek_sync_percent."""
 
@@ -501,7 +503,7 @@ class VideoBlocksManager(ManagerBase):
 
         self.seek_others_timecode(leader, timecode)
 
-    def seek_others_timecode(self, leader: VideoBlock, timecode):
+    def seek_others_timecode(self, leader: VideoBlock, timecode: int) -> None:
         """The others to the moment the leader is at, by its time, each as
         far into its file as its offset says (see SyncControl). Not a live
         one's: its time is the stream's, nothing the files go by.
@@ -531,13 +533,13 @@ class VideoBlocksManager(ManagerBase):
     def seek_sync_mode(self) -> SeekSyncMode:
         return PlaylistSettings().get("playlist/seek_sync_mode")
 
-    def is_seek_sync_mode_set_to(self, mode):
+    def is_seek_sync_mode_set_to(self, mode: SeekSyncMode) -> bool:
         return self.seek_sync_mode() == mode
 
-    def choose_seek_sync_mode(self, mode: SeekSyncMode):
+    def choose_seek_sync_mode(self, mode: SeekSyncMode) -> None:
         PlaylistSettings().set("playlist/seek_sync_mode", mode)
 
-    def apply_seek_sync_mode(self):
+    def apply_seek_sync_mode(self) -> None:
         mode = self.seek_sync_mode()
 
         # the offsets on the bars, there only where seeks go by the time;
@@ -547,7 +549,7 @@ class VideoBlocksManager(ManagerBase):
             if mode != SeekSyncMode.TIMECODE:
                 vb.sync.let_go()
 
-    def _lined_up(self) -> list:
+    def _lined_up(self) -> list[VideoBlock]:
         return [
             vb
             for vb in self._ctx.video_blocks
@@ -557,7 +559,7 @@ class VideoBlocksManager(ManagerBase):
     def is_line_up_possible(self) -> bool:
         return len(self._lined_up()) > 1
 
-    def line_up_offsets(self):
+    def line_up_offsets(self) -> None:
         """What each video shows now is the same moment: their offsets
         from where they are, the active one's kept (the first's, with none
         active), and seeks synced by the time from now on."""
@@ -582,7 +584,7 @@ class VideoBlocksManager(ManagerBase):
     def has_offsets(self) -> bool:
         return any(vb.sync.offset for vb in self._ctx.video_blocks)
 
-    def clear_offsets(self):
+    def clear_offsets(self) -> None:
         """Seeks synced by the time to go to the same time in every video
         again, each one left where it is."""
 
@@ -596,7 +598,7 @@ class VideoBlocksManager(ManagerBase):
 
         return PlaylistSettings().get("playlist/view_sync")
 
-    def toggle_view_sync(self):
+    def toggle_view_sync(self) -> None:
         """From the next zoom or move on: switched on, the videos are left
         as they are until then."""
 
@@ -605,13 +607,13 @@ class VideoBlocksManager(ManagerBase):
     def is_pause_sync(self) -> bool:
         return PlaylistSettings().get("playlist/pause_sync")
 
-    def toggle_pause_sync(self):
+    def toggle_pause_sync(self) -> None:
         PlaylistSettings().set("playlist/pause_sync", not self.is_pause_sync())
 
     def is_rate_sync(self) -> bool:
         return PlaylistSettings().get("playlist/rate_sync")
 
-    def toggle_rate_sync(self):
+    def toggle_rate_sync(self) -> None:
         PlaylistSettings().set("playlist/rate_sync", not self.is_rate_sync())
 
     def forget_synced_view(self) -> None:
@@ -622,7 +624,7 @@ class VideoBlocksManager(ManagerBase):
         self._ctx.synced_view = None
         self._view_leader_id = None
 
-    def sync_view(self, leader: VideoBlock, synced: SyncedView):
+    def sync_view(self, leader: VideoBlock, synced: SyncedView) -> None:
         """The others to show the part of their pictures the leader does,
         zoomed or moved by the viewer, where their views are synced."""
 
@@ -634,7 +636,7 @@ class VideoBlocksManager(ManagerBase):
 
         self._follow_view(leader, synced)
 
-    def sync_view_single(self, leader: VideoBlock, synced: SyncedView):
+    def sync_view_single(self, leader: VideoBlock, synced: SyncedView) -> None:
         """The others to show the part of their pictures the leader does,
         this once, synced or not."""
 
@@ -644,12 +646,12 @@ class VideoBlocksManager(ManagerBase):
 
         self._follow_view(leader, synced)
 
-    def _follow_view(self, leader: VideoBlock, synced: SyncedView):
+    def _follow_view(self, leader: VideoBlock, synced: SyncedView) -> None:
         for vb in self._ctx.video_blocks:
             if vb is not leader:
                 vb.view.follow(synced)
 
-    def _refresh_synced_view(self):
+    def _refresh_synced_view(self) -> None:
         """The view to sync to as the one it was taken from now has it, all
         of them zoomed or moved alike: else one that loads after would go
         back to the view before."""
@@ -663,7 +665,7 @@ class VideoBlocksManager(ManagerBase):
         if synced is not None:
             self._ctx.synced_view = synced
 
-    def sync_pause(self, leader: VideoBlock, is_paused: bool):
+    def sync_pause(self, leader: VideoBlock, is_paused: bool) -> None:
         """The others to play or pause as the leader was by the viewer,
         where that is synced.
 
@@ -696,7 +698,7 @@ class VideoBlocksManager(ManagerBase):
     def _is_lined_up_on_play(self) -> bool:
         return self.seek_sync_mode() == SeekSyncMode.TIMECODE and self.has_offsets()
 
-    def follow_clock(self, clock: VideoBlock, time_ms: int, _length: int):
+    def follow_clock(self, clock: VideoBlock, time_ms: int, _length: int) -> None:
         """A time one playing is at, for those held out of the shared time
         to go back into it by, and those just put into it to be caught up
         by (see SyncControl). Not one whose seek is still on its way: it
@@ -727,14 +729,14 @@ class VideoBlocksManager(ManagerBase):
             elif is_caught_up_to:
                 vb.sync.note_clock(clock, time_ms)
 
-    def sync_frame_step_pause(self, is_paused: bool):
+    def sync_frame_step_pause(self, is_paused: bool) -> None:
         """All paused for a step to another frame, where the others follow:
         their play and pause synced, or the seek that comes with the step."""
 
         if self.is_pause_sync() or self.seek_sync_mode() != SeekSyncMode.DISABLED:
             self.set_pause.emit(is_paused)
 
-    def sync_frame_step(self, leader: VideoBlock):
+    def sync_frame_step(self, leader: VideoBlock) -> None:
         """The others to where the leader's step by its own frames landed, where
         seeks are synced. Not the leader, whom a seek by the time could take off
         the frame it stepped to: its frames come at no steady rate."""
@@ -752,7 +754,7 @@ class VideoBlocksManager(ManagerBase):
             if vb is not leader:
                 vb.seek_percent(leader.position)
 
-    def sync_rate(self, leader: VideoBlock, rate: float):
+    def sync_rate(self, leader: VideoBlock, rate: float) -> None:
         """The others to play at the leader's speed, where that is synced."""
 
         if not self.is_rate_sync():
@@ -762,7 +764,7 @@ class VideoBlocksManager(ManagerBase):
             if vb is not leader:
                 vb.follow_rate(rate)
 
-    def apply_subtitle_encoding(self):
+    def apply_subtitle_encoding(self) -> None:
         """Give the videos already open the subtitle encoding, once changed.
 
         What a subtitle file is read as is settled when the input opens, so
@@ -775,31 +777,31 @@ class VideoBlocksManager(ManagerBase):
         for vb in self._ctx.video_blocks:
             vb.subtitles.set_encoding(encoding)
 
-    def is_any_videos_initialized(self):
+    def is_any_videos_initialized(self) -> bool:
         return bool(self._ctx.video_blocks.initialized)
 
-    def is_any_videos_playable(self):
+    def is_any_videos_playable(self) -> bool:
         return any(vb.is_playable for vb in self._ctx.video_blocks)
 
-    def is_any_videos_stoppable(self):
+    def is_any_videos_stoppable(self) -> bool:
         return any(vb.is_stoppable for vb in self._ctx.video_blocks)
 
-    def is_any_videos_playable_not_live(self):
+    def is_any_videos_playable_not_live(self) -> bool:
         return any(vb.is_playable and not vb.is_live for vb in self._ctx.video_blocks)
 
-    def is_any_videos_seekable(self):
+    def is_any_videos_seekable(self) -> bool:
         return any(vb.is_seekable for vb in self._ctx.video_blocks.initialized)
 
-    def is_any_videos_still(self):
+    def is_any_videos_still(self) -> bool:
         return any(vb.is_still for vb in self._ctx.video_blocks.initialized)
 
-    def is_any_videos_live(self):
+    def is_any_videos_live(self) -> bool:
         return any(vb.is_live for vb in self._ctx.video_blocks.initialized)
 
-    def is_any_videos_have_audio(self):
+    def is_any_videos_have_audio(self) -> bool:
         return any(vb.audio.tracks for vb in self._ctx.video_blocks.initialized)
 
-    def is_all_audio_effect_possible(self, name):
+    def is_all_audio_effect_possible(self, name: str) -> bool:
         """Greyed out where a video plays on an MPV without the effect's
         filters, by its name in AudioEffects. VLC has them all."""
 
@@ -810,20 +812,20 @@ class VideoBlocksManager(ManagerBase):
 
         return not is_on_mpv or name not in unavailable_effects(abilities.known())
 
-    def is_any_videos_picture(self):
+    def is_any_videos_picture(self) -> bool:
         return any(vb.is_picture for vb in self._ctx.video_blocks.initialized)
 
-    def is_any_videos_have_video(self):
+    def is_any_videos_have_video(self) -> bool:
         return any(vb.video_tracks for vb in self._ctx.video_blocks.initialized)
 
-    def is_any_videos_have_subtitles(self):
+    def is_any_videos_have_subtitles(self) -> bool:
         return any(vb.subtitles.has_any for vb in self._ctx.video_blocks.initialized)
 
-    def is_any_videos_have_chapters(self):
+    def is_any_videos_have_chapters(self) -> bool:
         # a live stream never has any; see ChapterControl.update
         return any(vb.chapters.all for vb in self._ctx.video_blocks.initialized)
 
-    def is_all_videos_param_set_to(self, param_name, param_value):
+    def is_all_videos_param_set_to(self, param_name: str, param_value: object) -> bool:
         """Whether every video has it so, which ticks the choice for all.
 
         Every one, stopped and loading too: a choice for all is made for
@@ -836,21 +838,21 @@ class VideoBlocksManager(ManagerBase):
         value_of = attrgetter(param_name)
         return bool(params) and all(value_of(p) == param_value for p in params)
 
-    def is_any_videos_have_bookmarks(self):
+    def is_any_videos_have_bookmarks(self) -> bool:
         return any(
             vb.bookmarks and not vb.is_live for vb in self._ctx.video_blocks.initialized
         )
 
-    def is_any_videos_local_file(self):
+    def is_any_videos_local_file(self) -> bool:
         return any(vb.is_local_file and vb.is_playable for vb in self._ctx.video_blocks)
 
-    def is_any_videos_navigable(self):
+    def is_any_videos_navigable(self) -> bool:
         return any(
             vb.media_list is not None or (vb.is_local_file and vb.is_playable)
             for vb in self._ctx.video_blocks
         )
 
-    def reload_videos(self):
+    def reload_videos(self) -> None:
         """Open every video again, in players started afresh.
 
         The cells stay on screen while their players let go, each saying it
@@ -904,7 +906,7 @@ class VideoBlocksManager(ManagerBase):
         self.videos_reloaded.emit(dict(zip(video_blocks, added, strict=True)))
 
     @contextlib.contextmanager
-    def _count_held(self):
+    def _count_held(self) -> Generator[None]:
         """Nothing said of the videos' count meanwhile."""
 
         self._count_batch_depth += 1
@@ -923,10 +925,10 @@ class VideoBlocksManager(ManagerBase):
             if self._count_batch_depth == 0:
                 self._emit_video_count()
 
-    def _in_count_batch(self):
+    def _in_count_batch(self) -> bool:
         return self._count_batch_depth > 0
 
-    def _emit_video_count(self):
+    def _emit_video_count(self) -> None:
         self.video_count_changed.emit(len(self._ctx.video_blocks))
 
     def add_videos(self, videos: Iterable[Video]) -> list[VideoBlock]:
@@ -948,7 +950,7 @@ class VideoBlocksManager(ManagerBase):
         for vb in removed:
             vb.close_silently()
 
-    def close_single(self, _id):
+    def close_single(self, _id: str) -> None:
         closing_block = there(
             self._ctx.video_blocks.by_id(_id), "The video is not open"
         )
@@ -960,7 +962,7 @@ class VideoBlocksManager(ManagerBase):
         if not self._in_count_batch():
             self._emit_video_count()
 
-    def close_all(self):
+    def close_all(self) -> None:
         """Close every video, off screen all at once before any wait.
 
         The waits for the players overlap (see _start_cleanup), but the
@@ -982,7 +984,7 @@ class VideoBlocksManager(ManagerBase):
 
         self.close_all_signal.emit()
 
-    def _take_off_screen(self, video_blocks):
+    def _take_off_screen(self, video_blocks: list[VideoBlock]) -> None:
         """Hidden and out of the grid, and the window painted without them,
         before any of their players is waited on: it is not painted while
         they are, and a hardware video's cell, once its player lets go,
@@ -1008,11 +1010,11 @@ class VideoBlocksManager(ManagerBase):
         if is_any_shown:
             repaint_now(self.parent())
 
-    def playing_count_change(self):
+    def playing_count_change(self) -> None:
         playing_videos_count = len(self._ctx.video_blocks.unpaused)
         self.playings_videos_count_changed.emit(playing_videos_count)
 
-    def _add_video_block(self, video, place=None):
+    def _add_video_block(self, video: Video, place: QRect | None = None) -> VideoBlock:
         vb = VideoBlock(
             video_driver=self._app.video_driver.video_driver(),
             context=self._ctx,

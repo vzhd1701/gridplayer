@@ -1,5 +1,6 @@
 import contextlib
 from functools import partial
+from typing import TYPE_CHECKING, Any, Never
 
 from PyQt6.QtCore import QTimer
 
@@ -14,7 +15,12 @@ from gridplayer.utils.qt import translate
 from gridplayer.utils.there import there
 from gridplayer.video_libs.loading import load_session_driver
 from gridplayer.widgets.messagebox import QCustomMessageBox
+from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+
+if TYPE_CHECKING:
+    from gridplayer.mpv_player.renderer import MpvRenderService
+    from gridplayer.vlc_player.instance import InstanceProcessVLC, ProcessManagerVLC
 
 
 class VideoDriverManager(ManagerBase):
@@ -28,18 +34,18 @@ class VideoDriverManager(ManagerBase):
         ("player/mpv_picture_quality", "apply_mpv_picture_quality"),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         # one for each kind of VLC process: after a change of driver put off
         # until a restart, videos of both can be open
-        self._process_managers = {}
-        self._mpv_render_service = None
+        self._process_managers: dict[type[InstanceProcessVLC], ProcessManagerVLC] = {}
+        self._mpv_render_service: MpvRenderService | None = None
 
         # the libraries it has been said about, which is once a run
-        self._told_about = set()
+        self._told_about: set[MediaLib] = set()
 
-    def video_driver(self):
+    def video_driver(self) -> type[VideoFrameBase] | partial[VideoFrameBase]:
         video_driver = Settings().get("player/video_driver")
 
         if video_driver == VideoDriver.VLC_HW and env.IS_MACOS:
@@ -65,7 +71,9 @@ class VideoDriverManager(ManagerBase):
 
         return self._vlc_video_frame(video_driver)
 
-    def _tell_library_problem(self, picked_lib, stand_in_lib):
+    def _tell_library_problem(
+        self, picked_lib: MediaLib, stand_in_lib: MediaLib | None
+    ) -> None:
         if picked_lib in self._told_about:
             return
 
@@ -88,7 +96,9 @@ class VideoDriverManager(ManagerBase):
             ),
         )
 
-    def _vlc_video_frame(self, video_driver):
+    def _vlc_video_frame(
+        self, video_driver: VideoDriver
+    ) -> type[VideoFrameBase] | partial[VideoFrameBase]:
         # imported here, python-vlc loads libVLC as it is imported
         if video_driver == VideoDriver.VLC_SW_SP:
             from gridplayer.widgets.video_frame_vlc_sw_sp import VideoFrameVLCSWSP
@@ -123,7 +133,9 @@ class VideoDriverManager(ManagerBase):
 
         return partial(frame, process_manager=process_manager)
 
-    def _mpv_video_frame(self, video_driver):
+    def _mpv_video_frame(
+        self, video_driver: VideoDriver
+    ) -> type[VideoFrameBase] | partial[VideoFrameBase]:
         # likewise libmpv, only when something is going to play with it
         from gridplayer.mpv_player import abilities
         from gridplayer.mpv_player.libmpv import load_mpv
@@ -161,7 +173,7 @@ class VideoDriverManager(ManagerBase):
 
         return partial(VideoFrameMpv, is_software=is_software, **options)
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         for process_manager in self._process_managers.values():
             process_manager.cleanup()
         self._process_managers.clear()
@@ -169,7 +181,7 @@ class VideoDriverManager(ManagerBase):
         if self._mpv_render_service:
             self._mpv_render_service.cleanup()
 
-    def apply_log_level_vlc(self):
+    def apply_log_level_vlc(self) -> None:
         log_level = Settings().get("logging/log_level_vlc")
 
         for process_manager in self._process_managers.values():
@@ -181,29 +193,29 @@ class VideoDriverManager(ManagerBase):
             if vb.has_driver and hasattr(vb.video_driver, "set_log_level_vlc"):
                 vb.video_driver.set_log_level_vlc(log_level)
 
-    def apply_log_level_mpv(self):
+    def apply_log_level_mpv(self) -> None:
         if self._mpv_render_service:
             self._mpv_render_service.set_log_level(
                 Settings().get("logging/log_level_mpv")
             )
 
-    def apply_mpv_skip_frames(self):
+    def apply_mpv_skip_frames(self) -> None:
         if self._mpv_render_service:
             self._mpv_render_service.set_skip_frames(
                 Settings().get("player/mpv_skip_frames")
             )
 
-    def apply_mpv_picture_quality(self):
+    def apply_mpv_picture_quality(self) -> None:
         if self._mpv_render_service:
             self._mpv_render_service.set_picture_quality(
                 Settings().get("player/mpv_picture_quality")
             )
 
-    def apply_log_level(self):
+    def apply_log_level(self) -> None:
         log_level = Settings().get("logging/log_level")
 
         for process_manager in self._process_managers.values():
             process_manager.set_log_level(log_level)
 
-    def crash(self, traceback_txt):
+    def crash(self, traceback_txt: str) -> Never:
         raise PlayerException(traceback_txt)

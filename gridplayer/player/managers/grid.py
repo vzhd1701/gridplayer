@@ -623,7 +623,7 @@ class GridManager(ManagerBase):
         block = self._ctx.video_blocks.by_video_id(video_id)
         return bool(block and block.picture_shape)
 
-    def get_cell_at(self, global_pos: QPoint) -> QWidget | None:
+    def get_cell_at(self, global_pos: QPoint) -> VideoBlock | EmptyCell | None:
         # the one in front, where Free Tiles has one over another
         return topmost(
             widget

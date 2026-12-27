@@ -36,13 +36,14 @@ settings; its jumps, bookmarks and quality as the menu does them
 """
 
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass
 from operator import attrgetter
+from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import QPoint, QRect, QTimer
 from PyQt6.QtGui import QGuiApplication
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMenu, QWidget
 
 from gridplayer.dialogs.video_parameters import (
     PickedState,
@@ -106,6 +107,8 @@ from gridplayer.params.static import (
     OWN_ASPECT_RATIO,
     SeekSyncMode,
     VideoCrop,
+    VideoDeinterlace,
+    VideoDeinterlaceMode,
     VideoInitialState,
     VideoShift,
     is_crop_unpicked,
@@ -172,6 +175,7 @@ from gridplayer.player.managers.video_parameters_subtitles import (
 from gridplayer.player.managers.video_parameters_subtitles import (
     set_track as set_subtitle_track,
 )
+from gridplayer.utils.aspect_calc import SyncedView
 from gridplayer.utils.cell_map import (
     FAILED,
     LOADING,
@@ -187,8 +191,21 @@ from gridplayer.utils.there import there
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import (
     ZOOM_FIELDS,
+    ViewState,
     new_video_view,
 )
+
+if TYPE_CHECKING:
+    # what a video has of one of KINDS
+    KindState = VideoPicture | ViewState | SoundState | PlayState | SubtitleState
+    # the same, or for ALL_KINDS what it has of each
+    KindSettings = KindState | tuple[KindState, ...]
+    # the names of what changed in it, or for ALL_KINDS in each
+    Fields = frozenset[str] | tuple[frozenset[str], ...]
+    # what a change changed, by video id: as it was, and the names
+    Changed = dict[str, tuple[KindSettings, Fields]]
+    # a video as last seen, see _seen_of
+    Seen = tuple[tuple[object, ...], KindSettings]
 
 REFRESH_MS = 250
 
@@ -320,7 +337,7 @@ TRACK_FILES_NAMES = frozenset({"languages", "detect", "add_file", "remove_files"
 class VideoParametersManager(ManagerBase):
     name = "video_parameters"
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._window: VideoParametersWindow | None = None
@@ -328,8 +345,8 @@ class VideoParametersManager(ManagerBase):
         self._place: QRect | None = None
 
         # the videos it is for, by id, in the order picked
-        self._picked: list = []
-        self._pointed = None
+        self._picked: list[str] = []
+        self._pointed: str | None = None
 
         # all of the settings of the video copied, to paste onto others,
         # and what of them Paste and Apply to All gave last
@@ -340,10 +357,10 @@ class VideoParametersManager(ManagerBase):
         # ALL_KINDS for all three), and by video id what
         # each video had of it and the names of what it changed (see
         # _changed_fields), put back alone: what else changed since stays
-        self._undo: list[tuple[str, dict]] = []
-        self._redo: list[tuple[str, dict]] = []
+        self._undo: list[tuple[str, Changed]] = []
+        self._redo: list[tuple[str, Changed]] = []
         # what the last change set and when, to tell a slider's moves
-        self._last_change: tuple | None = None
+        self._last_change: tuple[str, tuple[object, ...] | None] | None = None
         self._last_change_at = 0.0
         # the previews' drags so far, each one change; what of the
         # picture's move is left over, less than a frame pixel
@@ -351,7 +368,7 @@ class VideoParametersManager(ManagerBase):
         self._pan_left = (0.0, 0.0)
         # each video's picture, view and sound as last seen, by id, while
         # the window is open: a change found since was made on its cell
-        self._seen: dict[str, tuple] = {}
+        self._seen: dict[str, Seen] = {}
         # the audio and subtitle files beside the video picked, for their
         # track lists
         self._audio_files = AudioFiles()
@@ -362,7 +379,7 @@ class VideoParametersManager(ManagerBase):
         self._refresh_timer.timeout.connect(self._refresh)
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "open": self.open_for_active,
             "open_all": self.open_for_all,
@@ -374,7 +391,7 @@ class VideoParametersManager(ManagerBase):
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "active_has_changed_picture": self.is_active_picture_changed,
             "any_has_changed_picture": self.is_any_picture_changed,
@@ -383,7 +400,7 @@ class VideoParametersManager(ManagerBase):
         }
 
     @property
-    def commands(self):
+    def commands(self) -> Mapping[str, Callable[..., object]]:
         return {
             "open_video_parameters_for": self.open_for,
         }
@@ -406,7 +423,7 @@ class VideoParametersManager(ManagerBase):
     def is_any_picture_changed(self) -> bool:
         return any(block.marks.is_picture_changed for block in self._ctx.video_blocks)
 
-    def reset_all(self):
+    def reset_all(self) -> None:
         self._change(
             PICTURE_KIND,
             list(self._ctx.video_blocks),
@@ -415,38 +432,38 @@ class VideoParametersManager(ManagerBase):
 
         self._refresh()
 
-    def open_for_active(self, card: str | None = None):
+    def open_for_active(self, card: str | None = None) -> None:
         block = self._app.active_block.block
         self.open([] if block is None else [block.video_id], card)
 
-    def open_view_for_active(self):
+    def open_view_for_active(self) -> None:
         """At its View card: the menu's Custom crop."""
 
         self.open_for_active("view")
 
-    def open_zoom_for_active(self):
+    def open_zoom_for_active(self) -> None:
         """At its Zoom and position card: the menu's Set Position."""
 
         self.open_for_active("zoom")
 
-    def open_equalizer_for_active(self):
+    def open_equalizer_for_active(self) -> None:
         """At the Effects card, the equalizer's sliders shown: the menu's
         Custom."""
 
         self.open_for_active(AUDIO_EFFECTS_CARD)
         self._window.audio_page.show_bands()
 
-    def open_equalizer_for_all(self):
+    def open_equalizer_for_all(self) -> None:
         self.open_for_all(AUDIO_EFFECTS_CARD)
         self._window.audio_page.show_bands()
 
-    def open_for(self, video_id):
+    def open_for(self, video_id: str) -> None:
         self.open([video_id])
 
-    def open_for_all(self, card: str | None = None):
+    def open_for_all(self, card: str | None = None) -> None:
         self.open([block.video_id for block in self._cells()], card)
 
-    def open(self, picked: list, card: str | None = None):
+    def open(self, picked: list[str], card: str | None = None) -> None:
         """For these videos; scrolled to a card, one of CARDS, where one is
         asked for, else where the viewer left it."""
 
@@ -513,7 +530,7 @@ class VideoParametersManager(ManagerBase):
 
         return window
 
-    def _place_window(self, window: VideoParametersWindow):
+    def _place_window(self, window: VideoParametersWindow) -> None:
         """Where it was; the first time, beside the player, level with its
         middle, on the side with room, or over its right edge with none."""
 
@@ -550,7 +567,7 @@ class VideoParametersManager(ManagerBase):
         )
         window.move(spot)
 
-    def _on_closed(self):
+    def _on_closed(self) -> None:
         self._place = self._window.frameGeometry()
         self._refresh_timer.stop()
         self._pointed = None
@@ -561,12 +578,12 @@ class VideoParametersManager(ManagerBase):
 
     # what it shows -------------------------------------------------------
 
-    def _cells(self) -> list:
+    def _cells(self) -> list[VideoBlock]:
         """The cells, first to last in the grid."""
 
         return self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
 
-    def _refresh(self):
+    def _refresh(self) -> None:
         window = self._window
         if window is None:
             return
@@ -590,8 +607,10 @@ class VideoParametersManager(ManagerBase):
             for block in stacking_order(cells)
         ]
         boxes, aspect = map_boxes(places, (player.width(), player.height()))
-        names = {block.video_id: video_name(block) for block in cells}
-        states = {
+        names: dict[object, str] = {
+            block.video_id: video_name(block) for block in cells
+        }
+        states: dict[object, str] = {
             block.video_id: state
             for block in cells
             if (state := _state_of(block)) in {FAILED, LOADING}
@@ -625,14 +644,14 @@ class VideoParametersManager(ManagerBase):
             self._app.tiles.can_stack_any("back", self._picked),
         )
 
-    def _picked_blocks(self, cells: list | None = None) -> list:
+    def _picked_blocks(self, cells: list[VideoBlock] | None = None) -> list[VideoBlock]:
         by_id = {
             block.video_id: block
             for block in (self._cells() if cells is None else cells)
         }
         return [by_id[video_id] for video_id in self._picked if video_id in by_id]
 
-    def _picked_state(self, cells: list) -> PickedState:
+    def _picked_state(self, cells: list[VideoBlock]) -> PickedState:
         numbers = {block.video_id: n for n, block in enumerate(cells, start=1)}
         blocks = self._picked_blocks(cells)
         # the picture's and the view's: of those showing one, as the menu
@@ -716,7 +735,7 @@ class VideoParametersManager(ManagerBase):
 
         return state
 
-    def _copied_from(self, numbers: dict) -> str:
+    def _copied_from(self, numbers: dict[str, int]) -> str:
         """The video copied, by its number on the map while it is there."""
 
         if self._copied is None:
@@ -731,7 +750,7 @@ class VideoParametersManager(ManagerBase):
 
     # what it does --------------------------------------------------------
 
-    def _on_map_clicked(self, video_id, is_shift: bool):
+    def _on_map_clicked(self, video_id: str, is_shift: bool) -> None:
         if not is_shift:
             self._picked = [video_id]
         elif video_id in self._picked:
@@ -741,32 +760,32 @@ class VideoParametersManager(ManagerBase):
 
         self._refresh()
 
-    def _on_map_pointed(self, video_id):
+    def _on_map_pointed(self, video_id: str) -> None:
         if video_id != self._pointed:
             self._pointed = video_id
             self._refresh()
 
-    def _stack(self, is_front: bool):
+    def _stack(self, is_front: bool) -> None:
         """The tiles of the videos picked put in front of the others, or
         behind them, as one change (see TilesManager.stack_all)."""
 
         self._app.tiles.stack_all(self._picked, is_front)
         self._refresh()
 
-    def _pick_all(self):
+    def _pick_all(self) -> None:
         self._picked = [block.video_id for block in self._cells()]
         self._refresh()
 
-    def _show_picked(self):
+    def _show_picked(self) -> None:
         """The values changed shown at once; the map stays as it is."""
 
         if self._window is not None:
             self._window.show_picked(self._picked_state(self._cells()))
 
-    def _set_value(self, name: str, value: int | bool):
+    def _set_value(self, name: str, value: int | bool) -> None:
         blocks = _showing(self._picked_blocks())
 
-        def set_value(block):
+        def set_value(block: VideoBlock) -> None:
             picture = block.video_params.picture
             block.set_picture(picture.model_copy(update={name: value}))
 
@@ -784,7 +803,7 @@ class VideoParametersManager(ManagerBase):
 
         self._show_picked()
 
-    def _set_view(self, name: str, value):
+    def _set_view(self, name: str, value: Any) -> None:
         blocks = _showing(self._picked_blocks())
 
         if name == "track":
@@ -829,7 +848,7 @@ class VideoParametersManager(ManagerBase):
         if is_changed or not is_drag:
             self._show_picked()
 
-    def _dragged(self, name: str, value, first) -> tuple[str, object]:
+    def _dragged(self, name: str, value: Any, first: VideoBlock) -> tuple[str, object]:
         """A preview's drag as what it comes to for the video it shows,
         the first picked: the others are given the same, as by a slider."""
 
@@ -849,7 +868,7 @@ class VideoParametersManager(ManagerBase):
 
         return name, value
 
-    def _set_each(self, name: str, values: dict):
+    def _set_each(self, name: str, values: dict[str, Any]) -> None:
         """Some of the videos picked given each its own value: one of the
         picture, an effect on or off, or the zoom or offset. A slider's
         move one change to undo, as Shift's."""
@@ -875,7 +894,7 @@ class VideoParametersManager(ManagerBase):
             tab = PLAY_KIND
             blocks = seekable(self._picked_blocks())
 
-            def change(block):
+            def change(block: VideoBlock) -> None:
                 # its own: not for the synced others to follow
                 set_rate(block, values[block.video_id] / SPEED_SCALE, is_synced=False)
 
@@ -883,7 +902,7 @@ class VideoParametersManager(ManagerBase):
             tab = VIEW_KIND
             blocks = _showing(self._picked_blocks())
 
-            def change(block):
+            def change(block: VideoBlock) -> None:
                 # its own: not for the synced others to follow
                 _set_view_of(block, name, values[block.video_id], is_synced=False)
 
@@ -891,21 +910,21 @@ class VideoParametersManager(ManagerBase):
             tab = SOUND_KIND
             blocks = sounding(self._picked_blocks())
 
-            def change(block):
+            def change(block: VideoBlock) -> None:
                 set_sound_of(block, name, values[block.video_id])
 
         elif name in SubtitleState._fields:
             tab = SUBTITLES_KIND
             blocks = subtitled(self._picked_blocks())
 
-            def change(block):
+            def change(block: VideoBlock) -> None:
                 set_subtitles_of(block, {name: values[block.video_id]})
 
         else:
             tab = PICTURE_KIND
             blocks = _showing(self._picked_blocks())
 
-            def change(block):
+            def change(block: VideoBlock) -> None:
                 picture = block.video_params.picture
                 update = {name: values[block.video_id]}
                 block.set_picture(picture.model_copy(update=update))
@@ -926,7 +945,7 @@ class VideoParametersManager(ManagerBase):
 
         self._show_picked()
 
-    def _set_deinterlace(self, name: str, value):
+    def _set_deinterlace(self, name: str, value: Any) -> None:
         """As the menu sets it: not a change to undo. It may load the videos
         again."""
 
@@ -938,7 +957,7 @@ class VideoParametersManager(ManagerBase):
 
         self._show_picked()
 
-    def _set_audio(self, name: str, value):
+    def _set_audio(self, name: str, value: Any) -> None:
         """One thing of the Audio tab set for the videos picked. The volume,
         the delay and the mode as a change to undo, a slider's move as one;
         the rest as the menu sets it."""
@@ -967,7 +986,9 @@ class VideoParametersManager(ManagerBase):
 
         self._show_picked()
 
-    def _set_track_files(self, part: str, name: str, value, blocks: list):
+    def _set_track_files(
+        self, part: str, name: str, value: Any, blocks: list[VideoBlock]
+    ) -> None:
         """The languages and the files of the Audio or Subtitles tab, as the
         menu sets them: part names the cells' part, "audio" or "subtitles"."""
 
@@ -989,7 +1010,7 @@ class VideoParametersManager(ManagerBase):
                 if block.is_local_file:
                     getattr(block, part).remove_external()
 
-    def _set_subtitles(self, name: str, value):
+    def _set_subtitles(self, name: str, value: Any) -> None:
         """One thing of the Subtitles tab set for the videos picked. The
         delay and the look as a change to undo, a slider's move as one; the
         rest as the menu sets it."""
@@ -1021,7 +1042,7 @@ class VideoParametersManager(ManagerBase):
 
         self._show_picked()
 
-    def _set_playback(self, name: str, value):
+    def _set_playback(self, name: str, value: Any) -> None:
         """One thing of the Playback tab set or done for the videos picked.
         Its settings as a change to undo, a slider's move as one; a jump,
         a bookmark, the list or the quality as the menu does it."""
@@ -1060,7 +1081,7 @@ class VideoParametersManager(ManagerBase):
 
         self._show_picked()
 
-    def _copy(self):
+    def _copy(self) -> None:
         """All of one video's settings: what to give is asked as they are."""
 
         blocks = self._picked_blocks()
@@ -1070,7 +1091,7 @@ class VideoParametersManager(ManagerBase):
         self._copied = _CopiedSettings.of(blocks[0])
         self._refresh()
 
-    def _paste(self, groups: frozenset):
+    def _paste(self, groups: frozenset[str]) -> None:
         if self._copied is None:
             return
 
@@ -1079,7 +1100,7 @@ class VideoParametersManager(ManagerBase):
 
         self._refresh()
 
-    def _apply_to_all(self, groups: frozenset):
+    def _apply_to_all(self, groups: frozenset[str]) -> None:
         blocks = self._picked_blocks()
         if len(blocks) != 1:
             return
@@ -1091,7 +1112,12 @@ class VideoParametersManager(ManagerBase):
 
         self._refresh()
 
-    def _give(self, blocks: list, copied: "_CopiedSettings", groups: frozenset):
+    def _give(
+        self,
+        blocks: list[VideoBlock],
+        copied: "_CopiedSettings",
+        groups: frozenset[str],
+    ) -> None:
         """Those groups of one video's settings given to these, as one change
         to undo. The picture not to a sound alone; the view only to those
         showing a picture, from one that did; the sound to those with sound, from one with, a device only
@@ -1127,7 +1153,7 @@ class VideoParametersManager(ManagerBase):
             else {}
         )
 
-        def give(block):
+        def give(block: VideoBlock) -> None:
             if play:
                 put_play(block, play_of(block)._replace(**play))
             if picture and not _is_sound_alone(block):
@@ -1151,18 +1177,18 @@ class VideoParametersManager(ManagerBase):
             for block in _showing(blocks):
                 block.set_deinterlace_params(*copied.deinterlace)
 
-    def _toggle_sync(self, key: str):
+    def _toggle_sync(self, key: str) -> None:
         """A switch of the Sync menu turned, as the menu turns it."""
 
         self._app.actions.by_id[SYNC_SWITCHES[key]].trigger()
         self._refresh()
 
-    def _fill_sync_menu(self, key: str, menu):
+    def _fill_sync_menu(self, key: str, menu: QMenu) -> None:
         """A switch's settings, as the Sync menu has them."""
 
         self._app.menu.fill_menu(menu, SYNC_MENUS[key])
 
-    def _reset_card(self, card: str):
+    def _reset_card(self, card: str) -> None:
         """A card's settings as a new video has them, for the videos picked."""
 
         blocks = self._picked_blocks()
@@ -1219,7 +1245,7 @@ class VideoParametersManager(ManagerBase):
             is_led = card == "zoom" and shown and self._app.video_blocks.is_view_sync()
             leader = shown[0] if is_led else None
 
-            def reset_view(block):
+            def reset_view(block: VideoBlock) -> None:
                 block.view.take_state(block.view.state()._replace(**reset))
                 if block is leader:
                     synced = block.view.synced()
@@ -1231,8 +1257,8 @@ class VideoParametersManager(ManagerBase):
         self._refresh()
 
     def _resettable(
-        self, blocks: list, new_play: PlayState, new_style: SubtitleStyle
-    ) -> frozenset:
+        self, blocks: list[VideoBlock], new_play: PlayState, new_style: SubtitleStyle
+    ) -> frozenset[str]:
         """The cards whose settings some video picked has changed; new_play
         and new_style as a new video has its playback and subtitles."""
 
@@ -1285,9 +1311,9 @@ class VideoParametersManager(ManagerBase):
     def _change(
         self,
         tab: str,
-        blocks: list,
-        change,
-        same_as: tuple | None = None,
+        blocks: list[VideoBlock],
+        change: Callable[[VideoBlock], object],
+        same_as: tuple[object, ...] | None = None,
         is_held: bool = False,
     ) -> bool:
         """change(block) done to each block, as one change to undo; or, with
@@ -1328,10 +1354,10 @@ class VideoParametersManager(ManagerBase):
     def _record(
         self,
         tab: str,
-        changed: dict,
-        same_as: tuple | None,
+        changed: "Changed",
+        same_as: tuple[object, ...] | None,
         is_held: bool = False,
-    ):
+    ) -> None:
         """What a change changed, by video id, as one to undo; or part of
         the last one, where it is the same as it, a moment ago (or at any
         time, held: a drag not let go)."""
@@ -1360,13 +1386,15 @@ class VideoParametersManager(ManagerBase):
         self._redo.clear()
         self._last_change, self._last_change_at = (tab, same_as), now
 
-    def undo(self):
+    def undo(self) -> None:
         self._go_back(self._undo, self._redo)
 
-    def redo(self):
+    def redo(self) -> None:
         self._go_back(self._redo, self._undo)
 
-    def _go_back(self, source: list, target: list):
+    def _go_back(
+        self, source: list[tuple[str, "Changed"]], target: list[tuple[str, "Changed"]]
+    ) -> None:
         """What the last change in source changed put back, what they had
         kept in target; a change to videos all closed since passed by."""
 
@@ -1378,7 +1406,7 @@ class VideoParametersManager(ManagerBase):
             if not blocks:
                 continue
 
-            kept = {}
+            kept: Changed = {}
             for block in blocks:
                 was, fields = settings[block.video_id]
                 now = _settings_of(tab, block)
@@ -1390,19 +1418,19 @@ class VideoParametersManager(ManagerBase):
         self._see_all()
         self._refresh()
 
-    def _see_all(self):
+    def _see_all(self) -> None:
         """Each video as it is now: what the window did is not a change on
         a cell."""
 
         if self._window is not None and self._window.isVisible():
             self._seen = {b.video_id: _seen_of(b) for b in self._ctx.video_blocks}
 
-    def _note_cell_changes(self, cells: list):
+    def _note_cell_changes(self, cells: list[VideoBlock]) -> None:
         """A video's picture or view changed since last seen, not by the
         window: as a change to undo, the changes of a drag one change. One
         whose video was changed for another is passed by."""
 
-        seen = {}
+        seen: dict[str, Seen] = {}
 
         for block in cells:
             now = seen[block.video_id] = _seen_of(block)
@@ -1434,8 +1462,8 @@ class _CopiedSettings:
     # None for a sound alone: kept for one not loaded, as it plays then
     picture: VideoPicture | None
     # deinterlacing and the view, None for a video showing no picture
-    deinterlace: tuple | None
-    view: tuple | None
+    deinterlace: tuple[VideoDeinterlace, VideoDeinterlaceMode] | None
+    view: tuple[ViewState, SyncedView | None] | None
     # None for a video with no sound
     sound: SoundState | None
     play: PlayState
@@ -1443,7 +1471,7 @@ class _CopiedSettings:
     subtitles: SubtitleState | None
 
     @classmethod
-    def of(cls, block) -> "_CopiedSettings":
+    def of(cls, block: VideoBlock) -> "_CopiedSettings":
         params = block.video_params
         is_showing = bool(_showing([block]))
 
@@ -1461,11 +1489,13 @@ class _CopiedSettings:
         )
 
 
-def _fields_of(groups: frozenset, fields: dict) -> list:
+def _fields_of(
+    groups: frozenset[str], fields: Mapping[str, tuple[str, ...]]
+) -> list[str]:
     return [name for group in groups for name in fields.get(group, ())]
 
 
-def _seen_of(block) -> tuple:
+def _seen_of(block: VideoBlock) -> "Seen":
     """What of a video a change on its cell is looked for in: which video
     it is, and how many times its view followed another's late, the app's
     doing (see ViewControl.take_followed), its list, and whether it is
@@ -1484,7 +1514,7 @@ def _seen_of(block) -> tuple:
     )
 
 
-def _changed_fields(was, now):
+def _changed_fields(was: "KindSettings", now: "KindSettings") -> "Fields":
     """The names of what differs between two pictures or two views; for
     both (ALL_KINDS), those of each."""
 
@@ -1500,13 +1530,15 @@ def _changed_fields(was, now):
     return frozenset(name for name in names if getattr(was, name) != getattr(now, name))
 
 
-def _fields_joined(fields, more):
+def _fields_joined(fields: "Fields", more: "Fields") -> "Fields":
     if type(fields) is tuple:
         return tuple(f | m for f, m in zip(fields, more, strict=True))
     return fields | more
 
 
-def _with_fields(now, was, fields):
+def _with_fields(
+    now: "KindSettings", was: "KindSettings", fields: "Fields"
+) -> "KindSettings":
     """A picture or a view as it is now, but for these, as they were."""
 
     if type(now) is tuple:
@@ -1522,7 +1554,7 @@ def _with_fields(now, was, fields):
     return now.model_copy(update=values)
 
 
-def _settings_of(tab: str, block):
+def _settings_of(tab: str, block: VideoBlock) -> "KindSettings":
     if tab == ALL_KINDS:
         return tuple(_settings_of(kind, block) for kind in KINDS)
 
@@ -1541,7 +1573,7 @@ def _settings_of(tab: str, block):
     return block.video_params.picture
 
 
-def _put_settings(tab: str, block, settings):
+def _put_settings(tab: str, block: VideoBlock, settings: Any) -> None:
     if tab == ALL_KINDS:
         for kind, kept in zip(KINDS, settings, strict=True):
             # a view only for a picture shown
@@ -1559,7 +1591,9 @@ def _put_settings(tab: str, block, settings):
         block.set_picture(settings)
 
 
-def _header(blocks: list, numbers: dict, names: dict) -> tuple[str, str]:
+def _header(
+    blocks: list[VideoBlock], numbers: dict[str, int], names: dict[str, str]
+) -> tuple[str, str]:
     """The window's title and the line under it: the video's name and its
     number; or how many, their numbers."""
 
@@ -1606,7 +1640,7 @@ def _runs(numbers: list[int]) -> str:
     )
 
 
-def _state_of(block) -> str:
+def _state_of(block: VideoBlock) -> str:
     if block.is_error:
         return FAILED
     if block.video_params.is_stopped:
@@ -1618,7 +1652,7 @@ def _state_of(block) -> str:
     return PLAYING
 
 
-def _state_line(blocks: list) -> list[tuple[str | None, str]]:
+def _state_line(blocks: list[VideoBlock]) -> list[tuple[str | None, str]]:
     """How the videos picked are doing: one's state, and whether it is
     muted, live or has no picture; or how many of them are in each state."""
 
@@ -1694,7 +1728,7 @@ def _state_count(state: str, count: int) -> str:
     return texts[state].format(count=count)
 
 
-def _loaded(blocks: list) -> list:
+def _loaded(blocks: list[VideoBlock]) -> list[VideoBlock]:
     """Those loaded: the tabs set for them alone, as the menu, but for what
     a list or a stream does on failing or finishing."""
 
@@ -1709,13 +1743,15 @@ def _showing(blocks: Iterable[VideoBlock]) -> list[VideoBlock]:
     ]
 
 
-def _is_sound_alone(block) -> bool:
+def _is_sound_alone(block: VideoBlock) -> bool:
     """Loaded, with no picture: none to change."""
 
     return block.is_video_initialized and not block.video_tracks
 
 
-def _set_view_of(block, name: str, value, is_synced: bool = True):
+def _set_view_of(
+    block: VideoBlock, name: str, value: Any, is_synced: bool = True
+) -> None:
     """One thing of a video's view set, as the View or Zoom page says (see
     _Page.view_set). A zoom or a move as one made on the cell, for the
     others to follow where views are synced; not where it is the video's
@@ -1723,7 +1759,7 @@ def _set_view_of(block, name: str, value, is_synced: bool = True):
 
     view = block.view
 
-    def manual_view(command, *args):
+    def manual_view(command: str, *args: object) -> None:
         if is_synced:
             block.manual_view(command, *args)
         else:
@@ -1779,7 +1815,9 @@ def _set_view_of(block, name: str, value, is_synced: bool = True):
         manual_view("view.set_shift_past_edges", value)
 
 
-def _kept_some(crop: VideoCrop, held, frame_size) -> VideoCrop:
+def _kept_some(
+    crop: VideoCrop, held: Collection[str], frame_size: tuple[int, int]
+) -> VideoCrop:
     """A preview's margins, of the first picked's frame, kept within this
     one's: the sides moved give up what is past it, some of it kept."""
 
@@ -1799,7 +1837,7 @@ def _kept_some(crop: VideoCrop, held, frame_size) -> VideoCrop:
     return crop
 
 
-def _held_shift(block, shift: VideoShift) -> VideoShift:
+def _held_shift(block: VideoBlock, shift: VideoShift) -> VideoShift:
     """As far as it can go, each way."""
 
     lowest, highest = block.video_driver.shift_range()
@@ -1809,7 +1847,7 @@ def _held_shift(block, shift: VideoShift) -> VideoShift:
     )
 
 
-def _set_crop_choice(block, choice: str):
+def _set_crop_choice(block: VideoBlock, choice: str) -> None:
     view = block.view
 
     if choice == OFF_CHOICE:
@@ -1826,7 +1864,7 @@ def _set_crop_choice(block, choice: str):
         view.set_crop_ratio(choice, is_silent=True)
 
 
-def _aspect_choice(block) -> str:
+def _aspect_choice(block: VideoBlock) -> str:
     """As the menu ticks it: Default where it is the video's own."""
 
     picked = block.video_params.aspect_ratio
@@ -1837,7 +1875,7 @@ def _aspect_choice(block) -> str:
     return picked
 
 
-def _crop_choice(block) -> str:
+def _crop_choice(block: VideoBlock) -> str:
     params = block.video_params
 
     if params.crop_ratio == NO_CROP_RATIO:
@@ -1849,7 +1887,7 @@ def _crop_choice(block) -> str:
     return params.crop_ratio or CUSTOM_CHOICE
 
 
-def _list_title(context: str, ratios: set) -> str:
+def _list_title(context: str, ratios: set[str]) -> str:
     """LIST_CHOICE's name: "16:9 (list)" for one, else "The list's"."""
 
     if not ratios:
@@ -1868,7 +1906,7 @@ def _list_title(context: str, ratios: set) -> str:
     return translate("Aspect Ratio", "{RATIO} (list)").format(RATIO=ratio)
 
 
-def _track_of(block) -> int | None:
+def _track_of(block: VideoBlock) -> int | None:
     """The video track shown: the first where none was picked."""
 
     track_id = block.video_params.video_track_id
@@ -1877,7 +1915,7 @@ def _track_of(block) -> int | None:
     return track_id
 
 
-def _view_picked(blocks: list) -> ViewPicked:
+def _view_picked(blocks: list[VideoBlock]) -> ViewPicked:
     """What the View and Zoom pages show of these, each with a picture."""
 
     params = [block.video_params for block in blocks]
@@ -1937,7 +1975,7 @@ def _view_picked(blocks: list) -> ViewPicked:
     )
 
 
-def _place_of(block, player) -> tuple[int, int, int, int] | None:
+def _place_of(block: VideoBlock, player: QWidget) -> tuple[int, int, int, int] | None:
     """Where a cell is in the player's window, None out of sight."""
 
     if not block.isVisible():

@@ -1,3 +1,6 @@
+from collections.abc import Callable, Mapping
+from typing import Any
+
 from PyQt6.QtCore import pyqtSignal
 
 from gridplayer.params.static import NO_FILL_LIMIT, StripMode, StripSide
@@ -7,7 +10,7 @@ from gridplayer.utils.layout.strip import StripVideos
 from gridplayer.widgets.video_block import VideoBlock
 
 
-def video_name(vb) -> str:
+def video_name(vb: VideoBlock) -> str:
     """What a video is called: its title, or its file's or link's name."""
 
     return vb.title or vb.video_params.uri_name
@@ -41,7 +44,7 @@ class SingleModeManager(ManagerBase):
         ("playlist/single_mode_crop", "apply_crop"),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._is_on = False
@@ -50,15 +53,15 @@ class SingleModeManager(ManagerBase):
         # big trades places with the one it takes the place of, the rest of
         # the strip staying as it is
         self._main: VideoBlock | None = None
-        self._strip = []
+        self._strip: list[VideoBlock] = []
 
-        self._pre_sm_states = {}
+        self._pre_sm_states: dict[str, bool] = {}
 
         # the video given Single Mode's fill limit, the one shown big
-        self._cropped = None
+        self._cropped: VideoBlock | None = None
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "next": self.next_single_video,
             "previous": self.previous_single_video,
@@ -71,7 +74,7 @@ class SingleModeManager(ManagerBase):
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "is_on": lambda: self.is_on,
             "active_is_in_strip": self.is_active_in_strip,
@@ -83,13 +86,13 @@ class SingleModeManager(ManagerBase):
             "is_crop": lambda crop: self.crop() == crop,
         }
 
-    def set_video_count(self, video_count):
+    def set_video_count(self, video_count: int) -> None:
         """Exit single mode when number of videos change"""
 
         if self._is_on:
             self.single_mode_off()
 
-    def take_new_cells(self, new_cells):
+    def take_new_cells(self, new_cells: dict[VideoBlock, VideoBlock]) -> None:
         """Single Mode as it was, in the cells the videos were opened again
         in, given by the old ones."""
 
@@ -120,7 +123,7 @@ class SingleModeManager(ManagerBase):
     def is_on(self) -> bool:
         return self._is_on
 
-    def is_single_mode_available(self):
+    def is_single_mode_available(self) -> bool:
         return len(self._ctx.video_blocks) >= 1 and self._app.grid.cell_count() > 1
 
     def video_shown_alone(self) -> VideoBlock | None:
@@ -174,7 +177,7 @@ class SingleModeManager(ManagerBase):
         active = self._app.active_block.block
         return self._is_on and self.is_strip() and active not in {None, self._main}
 
-    def show_big(self):
+    def show_big(self) -> None:
         if self.is_active_in_strip():
             self._show_big(self._app.active_block.block)
 
@@ -184,10 +187,10 @@ class SingleModeManager(ManagerBase):
     def is_strip(self) -> bool:
         return self.strip_mode() != StripMode.OFF
 
-    def choose_strip(self, mode: StripMode):
+    def choose_strip(self, mode: StripMode) -> None:
         PlaylistSettings().set("playlist/single_mode_strip", mode)
 
-    def apply_strip(self):
+    def apply_strip(self) -> None:
         """The others shown in the strip, playing, or out of sight."""
 
         if not self._is_on:
@@ -207,10 +210,10 @@ class SingleModeManager(ManagerBase):
     def strip_side(self) -> StripSide:
         return PlaylistSettings().get("playlist/single_mode_strip_side")
 
-    def choose_strip_side(self, side: StripSide):
+    def choose_strip_side(self, side: StripSide) -> None:
         PlaylistSettings().set("playlist/single_mode_strip_side", side)
 
-    def relayout(self):
+    def relayout(self) -> None:
         # the grid lays the strip out again, on its side as it is now
         if self._is_on:
             self.mode_changed.emit()
@@ -221,10 +224,10 @@ class SingleModeManager(ManagerBase):
 
         return PlaylistSettings().get("playlist/single_mode_crop")
 
-    def choose_crop(self, crop: int):
+    def choose_crop(self, crop: int) -> None:
         PlaylistSettings().set("playlist/single_mode_crop", crop)
 
-    def apply_crop(self):
+    def apply_crop(self) -> None:
         """The video shown big filling the window as far as the playlist
         allows it to be cut, the one shown big till now as it was."""
 
@@ -244,7 +247,7 @@ class SingleModeManager(ManagerBase):
     def is_pause_background_videos(self) -> bool:
         return PlaylistSettings().get("playlist/pause_background_videos")
 
-    def apply_pause_background_videos(self):
+    def apply_pause_background_videos(self) -> None:
         if not self._is_on:
             return
 
@@ -253,27 +256,27 @@ class SingleModeManager(ManagerBase):
         else:
             self._restore_hidden_videos()
 
-    def toggle_pause_background_videos(self):
+    def toggle_pause_background_videos(self) -> None:
         PlaylistSettings().set(
             "playlist/pause_background_videos", not self.is_pause_background_videos()
         )
 
-    def _others(self):
+    def _others(self) -> list[VideoBlock]:
         return [vb for vb in self._ctx.video_blocks if vb is not self._main]
 
-    def _hidden(self):
+    def _hidden(self) -> list[VideoBlock]:
         # those out of sight: none, with the strip
         return [] if self.is_strip() else self._others()
 
-    def _pause_hidden_videos(self):
+    def _pause_hidden_videos(self) -> None:
         for vb in self._hidden():
             self._pause_playing(vb)
 
-    def _restore_hidden_videos(self):
+    def _restore_hidden_videos(self) -> None:
         for vb in self._hidden():
             self._restore_playing(vb)
 
-    def toggle_single_video(self):
+    def toggle_single_video(self) -> None:
         if self._is_on:
             self.single_mode_off()
             return
@@ -283,13 +286,13 @@ class SingleModeManager(ManagerBase):
 
         self.single_mode_on()
 
-    def next_single_video(self):
+    def next_single_video(self) -> None:
         self._switch_single_video(is_before=False)
 
-    def previous_single_video(self):
+    def previous_single_video(self) -> None:
         self._switch_single_video(is_before=True)
 
-    def single_mode_on(self):
+    def single_mode_on(self) -> None:
         if self._app.active_block.block is None:
             return
 
@@ -304,7 +307,7 @@ class SingleModeManager(ManagerBase):
         self.mode_changed.emit()
         self.apply_crop()
 
-    def single_mode_off(self):
+    def single_mode_off(self) -> None:
         self._is_on = False
 
         for vb in self._others():
@@ -315,7 +318,7 @@ class SingleModeManager(ManagerBase):
         self.mode_changed.emit()
         self.apply_crop()
 
-    def _switch_single_video(self, is_before):
+    def _switch_single_video(self, is_before: bool) -> None:
         if not self._is_on or self._main is None:
             return
 
@@ -336,7 +339,7 @@ class SingleModeManager(ManagerBase):
         self._restore_playing(next_sv)
         next_sv.show()
 
-    def _show_big(self, vb):
+    def _show_big(self, vb: VideoBlock | None) -> None:
         # one of the strip's, in the big one's place
         if vb is None or vb is self._main:
             return
@@ -347,17 +350,19 @@ class SingleModeManager(ManagerBase):
         # with a button held, once it is let go of
         self._app.active_block.update_active_under_mouse()
 
-    def _set_main(self, vb):
+    def _set_main(self, vb: VideoBlock) -> None:
         # the one shown big till now in the place it leaves in the strip
         if vb in self._strip:
             self._strip[self._strip.index(vb)] = self._main
         self._main = vb
         self.apply_crop()
 
-    def _ordered_blocks(self):
+    def _ordered_blocks(self) -> list[VideoBlock]:
         return self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
 
-    def _find_next_single_video(self, current_sv, is_before):
+    def _find_next_single_video(
+        self, current_sv: VideoBlock, is_before: bool
+    ) -> VideoBlock:
         blocks = self._ordered_blocks()
         if not blocks or current_sv not in blocks:
             return current_sv
@@ -366,7 +371,7 @@ class SingleModeManager(ManagerBase):
             return blocks[idx - 1]
         return blocks[(idx + 1) % len(blocks)]
 
-    def _pause_playing(self, vb):
+    def _pause_playing(self, vb: VideoBlock) -> None:
         if not self.is_pause_background_videos():
             return
         # held out of the time it follows to play once let go: as playing
@@ -375,7 +380,7 @@ class SingleModeManager(ManagerBase):
         self._pre_sm_states[vb.id] = False
         vb.set_pause(True)
 
-    def _restore_playing(self, vb):
+    def _restore_playing(self, vb: VideoBlock) -> None:
         pre_sm_state = self._pre_sm_states.pop(vb.id, None)
         if pre_sm_state is not None:
             vb.set_pause(pre_sm_state)

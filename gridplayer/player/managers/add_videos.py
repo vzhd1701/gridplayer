@@ -4,14 +4,15 @@ import itertools
 import logging
 import threading
 from collections import deque
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
+from uuid import UUID
 
 from pydantic import ValidationError
 from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
-from PyQt6.QtWidgets import QApplication, QDialog, QFileDialog
+from PyQt6.QtWidgets import QApplication, QDialog, QFileDialog, QWidget
 
 from gridplayer.dialogs.add_choice import (
     AddChoiceDialog,
@@ -62,6 +63,7 @@ from gridplayer.utils.list_progress import ReadingStopped, Throttled, reading_tx
 from gridplayer.utils.list_refresh import with_added
 from gridplayer.utils.media_import import (
     Expanded,
+    Group,
     ListInput,
     choices_for,
     count_cells,
@@ -83,6 +85,7 @@ from gridplayer.utils.web_lists import (
     video_in_list,
     without_list,
 )
+from gridplayer.widgets.video_block import VideoBlock
 
 # how much of what a link to a list leads to is read before it is looked
 # at, to stop there if it is no list: a live stream behind a link like a
@@ -117,13 +120,13 @@ _COUNTED = frozenset(("files", "items"))
 class _Drop(NamedTuple):
     """Where on the grid things were dropped."""
 
-    dst: object
-    zone: object
+    dst: QWidget | None
+    zone: DropZone | None
     is_replace: bool
 
 
 class _Request(NamedTuple):
-    uris: list
+    uris: list[str]
     drop: _Drop | None
 
 
@@ -135,14 +138,14 @@ class _Reading:
     with what was read by then: a link that does not answer is not given
     up on until it times out, if ever, and stops nothing meanwhile."""
 
-    def __init__(self, request: _Request):
+    def __init__(self, request: _Request) -> None:
         self.request = request
         self.stop = threading.Event()
         self.enough = threading.Event()
 
         self._lock = threading.Lock()
-        self._groups = []
-        self._failed = []
+        self._groups: list[Group] = []
+        self._failed: list[tuple[str, str]] = []
         self._read_count = 0
         self._is_let_go = False
 
@@ -161,7 +164,7 @@ class _Reading:
         with self._lock:
             return Expanded(groups=tuple(self._groups), failed=tuple(self._failed))
 
-    def let_go(self) -> tuple[Expanded, list]:
+    def let_go(self) -> tuple[Expanded, list[str]]:
         """No more kept of what is read, and the reading asked to stop: what
         was read by then, and the things added not read yet."""
 
@@ -186,7 +189,7 @@ class _Reader(QObject):
 
     done = pyqtSignal(object, object)
 
-    def __init__(self, parent: QObject):
+    def __init__(self, parent: QObject) -> None:
         super().__init__(parent)
 
         self._off_thread = OffThread(self)
@@ -195,10 +198,14 @@ class _Reader(QObject):
     def read(self, reading: _Reading, rules: ScanRules, max_list_bytes: int) -> None:
         self._off_thread.run("add-media", self._read, reading, rules, max_list_bytes)
 
-    def _on_read(self, _what: str, read: tuple[_Reading, Expanded], _error) -> None:
+    def _on_read(
+        self, _what: str, read: tuple[_Reading, Expanded], _error: Exception | None
+    ) -> None:
         self.done.emit(*read)
 
-    def _read(self, reading, rules, max_list_bytes) -> tuple[_Reading, Expanded]:
+    def _read(
+        self, reading: _Reading, rules: ScanRules, max_list_bytes: int
+    ) -> tuple[_Reading, Expanded]:
         try:
             expanded = self._read_each(reading, rules, max_list_bytes)
         except ReadingStopped:
@@ -211,7 +218,9 @@ class _Reader(QObject):
 
         return reading, expanded
 
-    def _read_each(self, reading, rules, max_list_bytes) -> Expanded:
+    def _read_each(
+        self, reading: _Reading, rules: ScanRules, max_list_bytes: int
+    ) -> Expanded:
         found = 0
 
         for uri in reading.request.uris:
@@ -236,7 +245,14 @@ class _Reader(QObject):
 
         return reading.expanded()
 
-    def _tell(self, reading, found, what, count, of=None):
+    def _tell(
+        self,
+        reading: _Reading,
+        found: int,
+        what: str,
+        count: int,
+        of: int | None = None,
+    ) -> None:
         # counted on from what was found of the things added before
         if what in _COUNTED:
             count += found
@@ -259,22 +275,41 @@ class _CellReader(QObject):
     # the cell waits no more, closed
     done = pyqtSignal(object, object)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         self._pool = ThreadPoolExecutor(
             max_workers=CELLS_READ_AT_ONCE, thread_name_prefix="add-media-cells"
         )
 
-    def read(self, cells: list[tuple], rules: ScanRules, max_list_bytes: int) -> None:
+    def read(
+        self,
+        cells: list[tuple[UUID, list[str], threading.Event]],
+        rules: ScanRules,
+        max_list_bytes: int,
+    ) -> None:
         for video_id, uris, stop in cells:
             self._pool.submit(self._read, video_id, uris, stop, rules, max_list_bytes)
 
-    def _read(self, video_id, uris, stop, rules, max_list_bytes):
+    def _read(
+        self,
+        video_id: UUID,
+        uris: list[str],
+        stop: threading.Event,
+        rules: ScanRules,
+        max_list_bytes: int,
+    ) -> None:
         with interface_first():
             self._read_one(video_id, uris, stop, rules, max_list_bytes)
 
-    def _read_one(self, video_id, uris, stop, rules, max_list_bytes):
+    def _read_one(
+        self,
+        video_id: UUID,
+        uris: list[str],
+        stop: threading.Event,
+        rules: ScanRules,
+        max_list_bytes: int,
+    ) -> None:
         if stop.is_set():
             self.done.emit(video_id, None)
             return
@@ -295,7 +330,9 @@ class _CellReader(QObject):
         self.done.emit(video_id, expanded)
 
 
-def fetch_list_url(url: str, progress=None, max_bytes=None) -> bytes:
+def fetch_list_url(
+    url: str, progress: Callable[..., None] | None = None, max_bytes: int | None = None
+) -> bytes:
     """A list a link leads to, fetched the way the rest of the app reaches
     out, with the proxy and the user agent the settings ask for. progress
     is told how much has come so far, and of how much where the link says:
@@ -343,8 +380,8 @@ class _ListSoFar:
     only for what starts the way a list does. Told once: a channel list
     read on is told of after each chunk of hundreds of megabytes."""
 
-    def __init__(self):
-        self._is_list = None
+    def __init__(self) -> None:
+        self._is_list: bool | None = None
 
     def __call__(self, read: bytearray) -> bool:
         if self._is_list is not None:
@@ -359,7 +396,9 @@ class _ListSoFar:
         return self._is_list
 
 
-def list_readers(progress=None, max_bytes=None) -> dict:
+def list_readers(
+    progress: Callable[..., None] | None = None, max_bytes: int | None = None
+) -> dict[str, Any]:
     """How the lists behind links are read, for expand_inputs and
     read_source: each telling progress how far it has got, and none read
     that is larger than max_bytes."""
@@ -408,7 +447,7 @@ class AddVideosManager(ManagerBase):
         ("failed", "dialogs.failed"),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._reader = _Reader(self)
@@ -431,13 +470,13 @@ class AddVideosManager(ManagerBase):
         # what is being read before it is put into cells, and how far it
         # has got, as last told
         self._reading: _Reading | None = None
-        self._told: tuple | None = None
+        self._told: tuple[str, int, int | None] | None = None
 
         # the dialog saying how far it has got, once it has taken a while,
         # and asking about it once it is read; what it asks about then, as
         # (request, expanded, groups)
         self._dialog: AddChoiceDialog | None = None
-        self._asked: tuple | None = None
+        self._asked: tuple[_Request, Expanded, list[Group]] | None = None
 
         self._show_reading_timer = QTimer(self)
         self._show_reading_timer.setSingleShot(True)
@@ -450,7 +489,7 @@ class AddVideosManager(ManagerBase):
         self._stop_wait_timer.timeout.connect(self._stop_waiting)
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "add_files": self.cmd_add_videos,
             "add_folder": self.cmd_add_folder,
@@ -459,18 +498,18 @@ class AddVideosManager(ManagerBase):
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "is_clipboard_full": self.is_clipboard_full,
         }
 
     @property
-    def commands(self):
+    def commands(self) -> Mapping[str, Callable[..., object]]:
         return {
             "read_for_cell": self.read_for_cell,
         }
 
-    def cmd_add_videos(self):
+    def cmd_add_videos(self) -> None:
         dialog = QFileDialog(
             parent=self.parent(),
             caption=translate("Dialog - Add Files", "Add Files", "Header"),
@@ -482,7 +521,7 @@ class AddVideosManager(ManagerBase):
         if dialog.exec():
             self.add_media(dialog.selectedFiles())
 
-    def cmd_add_folder(self):
+    def cmd_add_folder(self) -> None:
         folder = QFileDialog.getExistingDirectory(
             parent=self.parent(),
             caption=translate("Dialog - Add Folder", "Add Folder", "Header"),
@@ -491,7 +530,7 @@ class AddVideosManager(ManagerBase):
         if folder:
             self.add_media([folder])
 
-    def cmd_add_urls(self):
+    def cmd_add_urls(self) -> None:
         urls = QAddURLsDialog.get_urls(
             parent=self.parent(),
             title=translate("Dialog - Add URLs", "Add URL(s)", "Header"),
@@ -507,16 +546,20 @@ class AddVideosManager(ManagerBase):
         if valid_urls:
             self.add_media(valid_urls)
 
-    def cmd_add_from_clipboard(self):
+    def cmd_add_from_clipboard(self) -> None:
         if not self.is_clipboard_full():
             return
 
         self.add_media(extract_mime_uris(QApplication.clipboard().mimeData()))
 
-    def is_clipboard_full(self):
+    def is_clipboard_full(self) -> bool:
         return bool(extract_mime_uris(QApplication.clipboard().mimeData()))
 
-    def add_media(self, uris: Iterable, drop: tuple | None = None) -> None:
+    def add_media(
+        self,
+        uris: Iterable[str | Path],
+        drop: tuple[QWidget | None, DropZone | None, bool] | None = None,
+    ) -> None:
         """Put files, folders, list files and links into cells.
 
         A folder, a list file or a link to a list is read first, which may
@@ -536,7 +579,7 @@ class AddVideosManager(ManagerBase):
         self._requests.append(request)
         self._next_request()
 
-    def _videos_or_their_playlists(self, uris):
+    def _videos_or_their_playlists(self, uris: list[str]) -> list[str]:
         """A video opened from a playlist carries the playlist along in its
         link; whether the video alone is meant or the playlist is for the
         viewer to say. Left out, the viewer thinking better of it."""
@@ -573,7 +616,7 @@ class AddVideosManager(ManagerBase):
 
         return kept
 
-    def _next_request(self):
+    def _next_request(self) -> None:
         if self._is_reading or not self._requests:
             return
 
@@ -597,7 +640,7 @@ class AddVideosManager(ManagerBase):
         self._reader.read(self._reading, scan_rules(), list_read_limit())
         self._show_reading_timer.start()
 
-    def _show_reading(self):
+    def _show_reading(self) -> None:
         """What is added has taken a while to read: the viewer is shown how
         far it has got, with Stop, and asked about it once it is read."""
 
@@ -631,7 +674,9 @@ class AddVideosManager(ManagerBase):
         self._dialog = dialog
         dialog.open()
 
-    def _tell_reading(self, reading, what: str, count: int, of: int | None = None):
+    def _tell_reading(
+        self, reading: _Reading, what: str, count: int, of: int | None = None
+    ) -> None:
         # one let go of may still say how far it got
         if reading is not self._reading:
             return
@@ -641,7 +686,7 @@ class AddVideosManager(ManagerBase):
         if self._dialog is not None:
             self._dialog.tell_reading(*reading_txt(what, count, of))
 
-    def _stop_reading(self):
+    def _stop_reading(self) -> None:
         """Stop pressed: the reading ends with what it has found, or is let
         go of where it does not in a while."""
 
@@ -649,7 +694,7 @@ class AddVideosManager(ManagerBase):
             self._reading.enough.set()
             self._stop_wait_timer.start()
 
-    def _stop_waiting(self):
+    def _stop_waiting(self) -> None:
         """The reading did not end when asked: stuck waiting on a link. What
         was read before it is what there is, with the rest that needs no
         reading."""
@@ -672,7 +717,7 @@ class AddVideosManager(ManagerBase):
             ),
         )
 
-    def _dialog_closed(self, dialog, result):
+    def _dialog_closed(self, dialog: AddChoiceDialog, result: int) -> None:
         if dialog is not self._dialog:
             return
 
@@ -701,19 +746,19 @@ class AddVideosManager(ManagerBase):
 
         self._done_with_request()
 
-    def _close_dialog(self):
+    def _close_dialog(self) -> None:
         dialog, self._dialog = self._dialog, None
 
         if dialog is not None:
             dialog.done(QDialog.DialogCode.Rejected)
             dialog.deleteLater()
 
-    def _restore_cursor(self):
+    def _restore_cursor(self) -> None:
         if self._is_cursor_busy:
             self._is_cursor_busy = False
             QApplication.restoreOverrideCursor()
 
-    def _done_with_request(self):
+    def _done_with_request(self) -> None:
         self._is_reading = False
         self._next_request()
 
@@ -799,7 +844,7 @@ class AddVideosManager(ManagerBase):
 
         return True
 
-    def _put_in_cells(self, videos, drop):
+    def _put_in_cells(self, videos: list[Video], drop: _Drop | None) -> None:
         if drop is None:
             self.videos_added.emit(videos)
         else:
@@ -813,7 +858,7 @@ class AddVideosManager(ManagerBase):
             if self._ctx.video_blocks.by_video_id(video.id) is None:
                 self._ctx.lists.drop_if_untaken(video.list_id)
 
-    def read_for_cell(self, video: Video):
+    def read_for_cell(self, video: Video) -> None:
         """What a cell waits for read again: one saved with the playlist as
         it waited for a folder, a list file or a link to a list to be
         read, the playlist opened again."""
@@ -825,12 +870,14 @@ class AddVideosManager(ManagerBase):
             [(video.id, [str(video.uri)], stop)], scan_rules(), list_read_limit()
         )
 
-    def _tell_cell(self, video_id, what: str, count: int, of: int | None = None):
+    def _tell_cell(
+        self, video_id: UUID, what: str, count: int, of: int | None = None
+    ) -> None:
         text, percent = reading_txt(what, count, of)
 
         self._ctx.lists.tell_waiting(video_id, text, percent)
 
-    def _cell_read(self, video_id, expanded: Expanded):
+    def _cell_read(self, video_id: UUID, expanded: Expanded | None) -> None:
         """What was read for a waiting cell put in it: the list played from
         its first item, or the one video it turned out to be. A cell closed
         meanwhile has nothing put in it; one that nothing could be read for
@@ -868,7 +915,7 @@ class AddVideosManager(ManagerBase):
         if expanded.failed:
             self.failed.emit(expanded.failed, False)
 
-    def _play_read_list(self, block, read: ListInput) -> bool:
+    def _play_read_list(self, block: VideoBlock, read: ListInput) -> bool:
         """The list played in the cell from the first item there is of it,
         from where it says to start; False where there is none, and the
         cell goes."""
@@ -890,7 +937,7 @@ class AddVideosManager(ManagerBase):
 
         return True
 
-    def _read(self, reading, expanded):
+    def _read(self, reading: _Reading, expanded: Expanded) -> None:
         # one let go of: what it read is for nobody
         if reading is not self._reading:
             return
@@ -930,7 +977,7 @@ class AddVideosManager(ManagerBase):
 
         self._done_with_request()
 
-    def _place(self, request: _Request, expanded: Expanded):
+    def _place(self, request: _Request, expanded: Expanded) -> None:
         groups = list(expanded.groups)
 
         if not groups:
@@ -942,7 +989,13 @@ class AddVideosManager(ManagerBase):
         if choice is not None:
             self._place_as(request, expanded, groups, choice)
 
-    def _place_as(self, request: _Request, expanded: Expanded, groups, choice):
+    def _place_as(
+        self,
+        request: _Request,
+        expanded: Expanded,
+        groups: list[Group],
+        choice: AddMode | str,
+    ) -> None:
         if choice == _ADD_TO_CELL:
             self._add_to_cell(request.drop.dst, groups)
             is_opened = True
@@ -960,7 +1013,12 @@ class AddVideosManager(ManagerBase):
         if failed:
             self.failed.emit(failed, not is_opened)
 
-    def _add_mode(self, groups, drop, ask=None):
+    def _add_mode(
+        self,
+        groups: list[Group],
+        drop: _Drop | None,
+        ask: Callable[..., Any] | None = None,
+    ) -> AddMode | str | None:
         """How to put the groups into cells, as the playlist says or as the
         viewer picks; None for none at all, the viewer thinking better of
         it. Where the playlist says how, many cells are warned of first.
@@ -992,14 +1050,24 @@ class AddVideosManager(ManagerBase):
 
         return ask(groups, choices, target)
 
-    def _ask(self, groups, choices, target):
+    def _ask(
+        self,
+        groups: Sequence[Group],
+        choices: Sequence[AddMode],
+        target: VideoBlock | None,
+    ) -> Any:
         question = self._question(groups, choices, target)
 
         return AddChoiceDialog.ask(
             question.question, question.what, question.options, self.parent()
         )
 
-    def _ask_in_dialog(self, groups, choices, target):
+    def _ask_in_dialog(
+        self,
+        groups: Sequence[Group],
+        choices: Sequence[AddMode],
+        target: VideoBlock | None,
+    ) -> str:
         """Asked in the dialog that is up, saying how far reading has got:
         the answer comes once the viewer gives it."""
 
@@ -1009,7 +1077,12 @@ class AddVideosManager(ManagerBase):
 
         return _ASKING
 
-    def _question(self, groups, choices, target):
+    def _question(
+        self,
+        groups: Sequence[Group],
+        choices: Sequence[AddMode],
+        target: VideoBlock | None,
+    ) -> "_Question":
         """What the viewer is asked of the groups: how to put them into
         cells, a way that adds many warned of under it."""
 
@@ -1043,7 +1116,7 @@ class AddVideosManager(ManagerBase):
 
         return is_added
 
-    def _open_in_cells(self, cells, drop) -> bool:
+    def _open_in_cells(self, cells: list[Group], drop: _Drop | None) -> bool:
         videos = [video for video in map(self._video_for, cells) if video is not None]
 
         # what could not be opened is told along with the rest
@@ -1054,7 +1127,7 @@ class AddVideosManager(ManagerBase):
 
         return True
 
-    def _video_for(self, cell) -> Video | None:
+    def _video_for(self, cell: Group) -> Video | None:
         """The video for a cell to play: a file or link of its own, or the
         first item there is of a list."""
 
@@ -1079,7 +1152,7 @@ class AddVideosManager(ManagerBase):
             end_action=list_end_action(),
         )
 
-    def _add_to_cell(self, block, groups):
+    def _add_to_cell(self, block: VideoBlock, groups: Sequence[Group]) -> None:
         """The groups' files and links on the list of the cell they were
         dropped on, after what it has; a cell with no list gets one, the
         video it plays first on it."""
@@ -1108,7 +1181,7 @@ class AddVideosManager(ManagerBase):
         block.navigation.take_list(media_list.id, 0)
         block.navigation.tell_added_to_list(len(items))
 
-    def _tell_added(self, media_list):
+    def _tell_added(self, media_list: MediaList) -> None:
         """A list made of what was added: its items, for what is known of
         them to be looked up, where the playlist says to."""
 
@@ -1119,8 +1192,8 @@ class AddVideosManager(ManagerBase):
 
 class _Question(NamedTuple):
     question: str
-    what: list
-    options: list
+    what: list[AddedItem]
+    options: list[AddOption | None]
 
 
 def _question_txt(count: int) -> str:
@@ -1140,7 +1213,9 @@ def _is_warned_of(cells: int) -> bool:
     return cells > MANY_CELLS and PlaylistSettings().get("playlist/warn_many_cells")
 
 
-def _warned(option, groups, free):
+def _warned(
+    option: AddOption | None, groups: Sequence[Group], free: int | None
+) -> AddOption | None:
     """An option that adds many cells, saying what that can do."""
 
     if option is None or option.data == _ADD_TO_CELL:
@@ -1185,7 +1260,7 @@ def list_end_action() -> VideoEndAction:
     return list_step_action(PlaylistSettings().get("video_defaults/end_action"))
 
 
-def _video(uri, **fields) -> Video | None:
+def _video(uri: Path | str, **fields: Any) -> Video | None:
     try:
         return Video(uri=uri, **{k: v for k, v in fields.items() if v is not None})
     # before 3.14, Path.is_file() raises on a share that can't be reached
@@ -1223,7 +1298,7 @@ def _first_playable(read: ListInput) -> int | None:
     )
 
 
-def _places_to_try(count: int, start: int):
+def _places_to_try(count: int, start: int) -> Iterator[int]:
     """The places on a list from start on, round to it, to look for the
     first item there is at: no more than MAX_MISSING_FILES, each looked
     for on the interface thread, and a list of a drive not plugged in all
@@ -1235,7 +1310,7 @@ def _places_to_try(count: int, start: int):
     return itertools.islice(places, MAX_MISSING_FILES)
 
 
-def _files_not_there(groups) -> list[tuple[str, str]]:
+def _files_not_there(groups: Iterable[Group]) -> list[tuple[str, str]]:
     """The files added that can't be opened, as (where, why): gone, or on a
     drive or share that can't be reached, saying which."""
 
@@ -1257,7 +1332,7 @@ def _files_not_there(groups) -> list[tuple[str, str]]:
     return failed
 
 
-def _is_openable(group) -> bool:
+def _is_openable(group: Group) -> bool:
     """Whether a thing added can be put into a cell: a list, or a file
     there or a link."""
 
@@ -1283,7 +1358,7 @@ def _waiting_video(uri: str) -> Video | None:
     return _video(path if is_file else str(path), read_as_list=True)
 
 
-def _cell_dropped_on(drop):
+def _cell_dropped_on(drop: _Drop | None) -> VideoBlock | None:
     """The cell with a video things were dropped on, None for none, or for
     an empty one."""
 
@@ -1296,14 +1371,14 @@ def _cell_dropped_on(drop):
     return drop.dst if getattr(drop.dst, "has_video", False) else None
 
 
-def _is_onto_list(drop) -> bool:
+def _is_onto_list(drop: _Drop | None) -> bool:
     """Whether what was dropped goes on the list of the cell it was dropped
     in the middle of."""
 
     return drop is not None and adds_to_list(drop.dst, drop.zone, drop.is_replace)
 
 
-def _video_cell_dropped_in(drop):
+def _video_cell_dropped_in(drop: _Drop | None) -> VideoBlock | None:
     """The cell playing a video of its own, not a list, things were dropped
     in the middle of, its video kept: to be offered to play them after it.
     None for none."""
@@ -1321,7 +1396,12 @@ def _video_cell_dropped_in(drop):
     return target
 
 
-def add_options(groups, choices, target, free) -> list:
+def add_options(
+    groups: Sequence[Group],
+    choices: Sequence[AddMode],
+    target: VideoBlock | None,
+    free: int | None,
+) -> list[AddOption | None]:
     """The ways to put the groups into cells, as the viewer is offered
     them: each with how many cells it takes, and whether that many fit,
     free the cells there are room for, None for no end to them.
@@ -1330,7 +1410,9 @@ def add_options(groups, choices, target, free) -> list:
     middle of, offered to play them after it, after a gap; None for none.
     """
 
-    options = [_mode_option(groups, mode, free) for mode in choices]
+    options: list[AddOption | None] = [
+        _mode_option(groups, mode, free) for mode in choices
+    ]
 
     # one file, asked of only where it may go in the cell it was dropped on
     if len(groups) == 1 and not isinstance(groups[0], ListInput):
@@ -1353,7 +1435,7 @@ def add_options(groups, choices, target, free) -> list:
     return [*options, None, to_cell]
 
 
-def _mode_option(groups, mode, free) -> AddOption:
+def _mode_option(groups: Sequence[Group], mode: AddMode, free: int | None) -> AddOption:
     cells = count_cells(groups, mode)
     lists = [group for group in groups if isinstance(group, ListInput)]
 
@@ -1418,7 +1500,7 @@ def _mode_option(groups, mode, free) -> AddOption:
     return option._replace(note=note)
 
 
-def _name_of(group) -> AddedItem:
+def _name_of(group: Group) -> AddedItem:
     """What is being added, as the viewer is told it: a list by its name,
     what it was read from and how much is on it, a file by its own."""
 

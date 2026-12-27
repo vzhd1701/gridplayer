@@ -11,11 +11,11 @@ copied or reset; so is mute, which is turned on and off, not undone.
 
 import time
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from gridplayer.dialogs.video_parameters_audio import AudioPicked
 from gridplayer.dialogs.video_parameters_equalizer import PREAMP, band_of
-from gridplayer.models.audio_device import resolve_device_id
+from gridplayer.models.audio_device import AudioDevice, resolve_device_id
 from gridplayer.models.audio_effects import AudioEffects
 from gridplayer.models.audio_selection import (
     AudioDefault,
@@ -39,6 +39,7 @@ from gridplayer.player.managers.active_block import (
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import translate
+from gridplayer.widgets.video_block import VideoBlock
 
 # the track list's choices: the video's own, the preference, none, and a
 # ("track", id), ("language", tag) or ("file", path) of its own
@@ -68,11 +69,11 @@ class SoundState(NamedTuple):
     audio_delay_ms: int
     audio_channel_mode: AudioChannelMode
     # an AudioDevice, None for the system's
-    audio_device: object = None
+    audio_device: AudioDevice | None = None
     audio_effects: AudioEffects = AudioEffects()
 
 
-def sound_of(block) -> SoundState:
+def sound_of(block: VideoBlock) -> SoundState:
     params = block.video_params
     return SoundState(
         params.volume,
@@ -98,7 +99,7 @@ def new_video_sound() -> SoundState:
     )
 
 
-def put_sound(block, sound: SoundState):
+def put_sound(block: VideoBlock, sound: SoundState) -> None:
     """What of it differs, set as the menu sets it; for a video with no
     sound, nothing. A video loading again (an undo just after System
     Default reloaded it) keeps it for its load to set, as the picture is
@@ -156,7 +157,7 @@ _EFFECT_NAMES = frozenset(
 )
 
 
-def effects_with(effects: AudioEffects, name: str, value) -> AudioEffects:
+def effects_with(effects: AudioEffects, name: str, value: Any) -> AudioEffects:
     """The effects, one thing of the Effects card set."""
 
     if name == "eq_preset":
@@ -179,7 +180,7 @@ def effects_with(effects: AudioEffects, name: str, value) -> AudioEffects:
     return effects.model_copy(update={name: value})
 
 
-def device_here(block, device):
+def device_here(block: VideoBlock, device: AudioDevice | None) -> object:
     """Another video's device as this one's list has it: None for the
     system's, NOT_LISTED where it hasn't (a VLC video's ids aren't an MPV
     one's)."""
@@ -192,7 +193,7 @@ def device_here(block, device):
     return next(listed, NOT_LISTED) if found else NOT_LISTED
 
 
-def set_sound_of(block, name: str, value):
+def set_sound_of(block: VideoBlock, name: str, value: Any) -> None:
     """One of SoundState's set, the volume as a percent; or one thing of
     the Effects card."""
 
@@ -207,11 +208,11 @@ def set_sound_of(block, name: str, value):
     put_sound(block, sound_of(block)._replace(**{name: value}))
 
 
-def has_sound(block) -> bool:
+def has_sound(block: VideoBlock) -> bool:
     return block.is_video_initialized and bool(block.audio.tracks)
 
 
-def sounding(blocks: list) -> list:
+def sounding(blocks: list[VideoBlock]) -> list[VideoBlock]:
     """Those with sound to change."""
 
     return [block for block in blocks if has_sound(block)]
@@ -223,19 +224,19 @@ class OfferedFiles:
     the values; while its tab is hidden, not again (is_looking False). One
     video's: only one picked has a track list of its files."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         # the video's id and what is looked for by, when, and the files
-        self._kept: tuple | None = None
+        self._kept: tuple[tuple[object, ...], float, list[Path]] | None = None
 
-    def _key(self, block) -> tuple:
+    def _key(self, block: VideoBlock) -> tuple[object, ...]:
         """What the files are looked for by, the video's id first."""
 
         raise NotImplementedError
 
-    def _files(self, block) -> list[Path]:
+    def _files(self, block: VideoBlock) -> list[Path]:
         raise NotImplementedError
 
-    def offered(self, block, is_looking: bool = True) -> list[Path]:
+    def offered(self, block: VideoBlock, is_looking: bool = True) -> list[Path]:
         key = self._key(block)
 
         now = time.monotonic()
@@ -253,7 +254,7 @@ class OfferedFiles:
 class AudioFiles(OfferedFiles):
     """The audio files beside a video, and those added to it."""
 
-    def _key(self, block) -> tuple:
+    def _key(self, block: VideoBlock) -> tuple[object, ...]:
         params = block.video_params
         return (
             block.video_id,
@@ -263,17 +264,17 @@ class AudioFiles(OfferedFiles):
             block.audio.attached_file,
         )
 
-    def _files(self, block) -> list[Path]:
+    def _files(self, block: VideoBlock) -> list[Path]:
         return block.audio.offered_files
 
 
 def audio_picked(
-    blocks: list,
-    numbers: dict,
-    names: dict,
+    blocks: list[VideoBlock],
+    numbers: dict[str, int],
+    names: dict[str, str],
     files: AudioFiles,
     is_shown: bool = True,
-):
+) -> AudioPicked:
     """What the Audio tab shows of these, the videos picked: only of those
     loaded, as the menu; its files looked for again only while it is
     shown."""
@@ -283,7 +284,7 @@ def audio_picked(
     local = [block for block in loaded if block.is_local_file]
     is_one = len(blocks) == 1 and bool(loaded)
 
-    def video(block) -> tuple:
+    def video(block: VideoBlock) -> tuple[object, int, str]:
         return block.video_id, numbers[block.video_id], names[block.video_id]
 
     new = new_video_sound()
@@ -321,7 +322,7 @@ def audio_picked(
     return picked
 
 
-def _unavailable_effects(blocks: list) -> frozenset:
+def _unavailable_effects(blocks: list[VideoBlock]) -> frozenset[str]:
     """The effects some of these videos' players can't do: a libmpv without
     a filter for it. VLC can all."""
 
@@ -331,14 +332,14 @@ def _unavailable_effects(blocks: list) -> frozenset:
     return unavailable_effects(abilities.known())
 
 
-def _track_choices(block, offered: list[Path]) -> list[tuple]:
+def _track_choices(block: VideoBlock, offered: list[Path]) -> list[tuple[object, str]]:
     """As the menu lists them: the video's own, the preference, none, its
     tracks or languages, a file's tracks, and the files to play it with."""
 
     audio = block.audio
     tracks = audio.tracks
 
-    choices = []
+    choices: list[tuple[object, str]] = []
 
     if tracks:
         choices += [
@@ -380,7 +381,7 @@ def _track_choices(block, offered: list[Path]) -> list[tuple]:
     return choices
 
 
-def _track_taken(block):
+def _track_taken(block: VideoBlock) -> tuple[object, ...] | None:
     """The choice the list shows: the video's own, the preference or none,
     as picked; else the track or language heard."""
 
@@ -403,12 +404,14 @@ def _track_taken(block):
     return None if playing in NO_TRACK else ("track", playing)
 
 
-def _devices(blocks: list) -> tuple[list[tuple], list]:
+def _devices(
+    blocks: list[VideoBlock],
+) -> tuple[list[tuple[object, str]], list[object]]:
     """The ways out of the machine, as the menu lists them, those all of
     these have; and the one each of them takes."""
 
-    choices = {SYSTEM_DEVICE: system_device_title()}
-    taken = []
+    choices: dict[object, str] = {SYSTEM_DEVICE: system_device_title()}
+    taken: list[object] = []
 
     # only those every one of them has: a VLC video's ids aren't an MPV one's
     lists = [block.audio.devices for block in blocks]
@@ -440,7 +443,7 @@ def _devices(blocks: list) -> tuple[list[tuple], list]:
     return list(choices.items()), taken
 
 
-def set_track(block, key):
+def set_track(block: VideoBlock, key: tuple[Any, ...]) -> None:
     """A choice of the track list, as the menu's."""
 
     audio = block.audio
@@ -459,7 +462,7 @@ def set_track(block, key):
         audio.play_external(key[1])
 
 
-def set_device(block, key):
+def set_device(block: VideoBlock, key: object) -> None:
     """A choice of the device list, for a video whose list has it."""
 
     if key == SYSTEM_DEVICE:
