@@ -3,7 +3,7 @@ import struct
 
 import pytest
 
-from gridplayer.utils import libvlc_waits as waits
+from gridplayer.utils.players import libvlc_waits as waits
 
 NAMES_AT = 0x7000
 CODE_AT = 0x1000

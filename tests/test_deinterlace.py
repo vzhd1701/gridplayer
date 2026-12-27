@@ -23,7 +23,7 @@ from gridplayer.params.settings_fields.video import VIDEO_FIELDS
 from gridplayer.params.settings_pages import VIDEO_PAGE
 from gridplayer.params.static import VideoDeinterlace, VideoDeinterlaceMode
 from gridplayer.settings import Settings
-from gridplayer.utils.libvlc_options_parser import (
+from gridplayer.utils.players.libvlc_options_parser import (
     DeinterlaceModeMap,
     get_vlc_options,
     is_deinterlace_reload_needed,

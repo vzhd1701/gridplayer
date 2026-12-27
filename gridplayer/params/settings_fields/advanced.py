@@ -14,7 +14,7 @@ from gridplayer.params.settings_fields.kinds import (
     When,
 )
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
-from gridplayer.utils.media_libs import (
+from gridplayer.utils.players.media_libs import (
     MPV_DRIVERS,
     VLC_DRIVERS,
     VLC_HW_DRIVERS,
@@ -22,14 +22,14 @@ from gridplayer.utils.media_libs import (
     lib_of_driver,
     lib_problem_text,
 )
-from gridplayer.utils.qt import translate
-from gridplayer.utils.system.compositor_linux import is_compositor_running
-from gridplayer.utils.video_driver import (
+from gridplayer.utils.players.video_driver import (
     MULTIPROCESS_DRIVERS,
     is_hw_video_available,
     is_window_system_choice,
     session_video_driver,
 )
+from gridplayer.utils.qt import translate
+from gridplayer.utils.system.compositor_linux import is_compositor_running
 from gridplayer.version import __app_url__
 
 MAX_VLC_PROCESSES = 64

@@ -2118,7 +2118,7 @@ def _error_details(cell, failure, window):
     """The Details window of failure, the cell's own, as a list was read,
     tried a few times; and as the player said more of it, MPV's and VLC's
     words."""
-    from gridplayer.utils.media_libs import MediaLib
+    from gridplayer.utils.players.media_libs import MediaLib
     from gridplayer.utils.video.video_errors import player_error
     from gridplayer.widgets.video_status import LoadStage
 

@@ -51,7 +51,7 @@ from gridplayer.params.static import (
     ViewParams,
 )
 from gridplayer.settings import Settings
-from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.qt import MILLISECONDS, QABC, qt_connect
 from gridplayer.utils.system.win32_vlc_vout import (
     VlcPicture,

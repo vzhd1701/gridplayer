@@ -35,7 +35,7 @@ def importing_embed_vlc() -> Generator[None]:
 
 
 def _use_system_waits() -> None:
-    from gridplayer.utils.libvlc_waits import use_system_waits
+    from gridplayer.utils.players.libvlc_waits import use_system_waits
 
     vlc_module = sys.modules["gridplayer.vlc_player.vlc"]
 

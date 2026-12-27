@@ -314,7 +314,7 @@ class Driver:
     def error(self, kind, value, tb) -> None:
         from gridplayer.utils import plugin_guard
 
-        # as the app does (utils/excepthook.py); it's an error still, see report
+        # as the app does (dialogs/excepthook.py); it's an error still, see report
         if plugin_guard.blame(value, tb):
             return
 
@@ -824,7 +824,7 @@ def _need_libmpv_if_asked(driver) -> None:
     would play with VLC instead and say so in a box nobody answers, which
     holds the run until the hang watchdog ends it."""
 
-    from gridplayer.utils.media_libs import MediaLib, lib_of_driver, lib_problem
+    from gridplayer.utils.players.media_libs import MediaLib, lib_of_driver, lib_problem
 
     if lib_of_driver(driver) != MediaLib.MPV:
         return

@@ -50,7 +50,7 @@ from gridplayer.params.static import (
     SUBTITLE_DELAY_STEP_MS,
 )
 from gridplayer.settings import Settings
-from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import subtitle_delay_txt
 from gridplayer.utils.video.external_subtitles import (

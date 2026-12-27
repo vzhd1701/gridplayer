@@ -15,8 +15,8 @@ from gridplayer.params.static import VideoDriver
 from gridplayer.player.managers import video_driver as manager_module
 from gridplayer.player.managers.video_driver import VideoDriverManager
 from gridplayer.settings import Settings
-from gridplayer.utils import media_libs, video_driver
-from gridplayer.utils.media_libs import LibProblem, MediaLib
+from gridplayer.utils.players import media_libs, video_driver
+from gridplayer.utils.players.media_libs import LibProblem, MediaLib
 from gridplayer.video_libs import loading
 from gridplayer.vlc_player import init_vlc
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
@@ -293,7 +293,7 @@ def test_nothing_is_loaded_by_finding_or_by_making_the_player():
         sys.meta_path.insert(0, Blocked())
 
         from gridplayer.player import Player
-        from gridplayer.utils.media_libs import find_libmpv, find_libvlc
+        from gridplayer.utils.players.media_libs import find_libmpv, find_libvlc
 
         find_libmpv()
         find_libvlc()

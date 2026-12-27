@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from gridplayer.models.subtitle_selection import SubtitleSite
-from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.players.media_libs import MediaLib
 
 SETTINGS = {
     # yt-dlp reads the page; Streamlink knows nothing of one

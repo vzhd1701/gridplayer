@@ -25,8 +25,9 @@ gridplayer/widgets/
     video_frame_mpv_window.py  Direct: mpv in a window of its own
     video_surface_gl.py        Shared: one GL surface for the window
 gridplayer/utils/
-    media_libs.py      finds libVLC and libmpv without loading them
     gl_window_size.py  a window drawn with GL takes its new size before it paints
+gridplayer/utils/players/
+    media_libs.py      finds libVLC and libmpv without loading them
 gridplayer/utils/system/
     video_memory.py    video memory left, for "Decode on the CPU" on Auto
     glibc_malloc.py    fewer malloc arenas, memory given back

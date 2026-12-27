@@ -40,14 +40,14 @@ from gridplayer.params.settings_fields.kinds import (
 )
 from gridplayer.params.static import VideoCrop, VideoDriver
 from gridplayer.params.theme import set_secondary
-from gridplayer.utils.media_libs import MPV_DRIVERS
-from gridplayer.utils.qt import translate
-from gridplayer.utils.there import there
-from gridplayer.utils.video_driver import (
+from gridplayer.utils.players.media_libs import MPV_DRIVERS
+from gridplayer.utils.players.video_driver import (
     driver_of_parts,
     driver_parts,
     is_single_process_only,
 )
+from gridplayer.utils.qt import translate
+from gridplayer.utils.there import there
 from gridplayer.widgets.color_palette import QCompactColorPicker
 from gridplayer.widgets.combo_box import (
     ReasonComboBox,

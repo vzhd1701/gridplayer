@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from gridplayer.utils.media_libs import find_libmpv
+from gridplayer.utils.players.media_libs import find_libmpv
 from tests.real_app import media
 from tests.real_app.run import HANG_FILE, STALL_FILE
 

@@ -41,8 +41,8 @@ from gridplayer.params.static import (
     is_crop_unpicked,
 )
 from gridplayer.settings import Settings
-from gridplayer.utils.libvlc_options_parser import DeinterlaceModeMap
 from gridplayer.utils.misc import is_url, name_of
+from gridplayer.utils.players.libvlc_options_parser import DeinterlaceModeMap
 from gridplayer.utils.there import there
 from gridplayer.utils.video.aspect_calc import (
     calc_ratio_crop,

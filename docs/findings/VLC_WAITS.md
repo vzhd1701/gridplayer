@@ -2,7 +2,7 @@
 
 Found 2026-11-09 on the `mpv` branch, from Software VLC in a single process taking about 80% of a 16-thread CPU with a dozen small
 videos, where multi-process took 15-20%. That gap is why GridPlayer got its multi-process drivers in the first place. Fixed by
-`gridplayer/utils/libvlc_waits.py` (item 10.26 in `VLC.md`).
+`gridplayer/utils/players/libvlc_waits.py` (item 10.26 in `VLC.md`).
 
 ## What happens
 
@@ -73,7 +73,7 @@ its libvlc API differs from VLC 3's, which our vendored bindings are for.
 VLC loads as it always has: the stand-in branch runs and fills every pointer, the condition variable ones too. Then, before any VLC
 instance is made, so before any VLC thread can be asleep in a slot, `use_system_waits()` points `WaitOnAddress_`, `WakeByAddressAll_` and
 `WakeByAddressSingle_` at the real functions in `KernelBase.dll`. It runs on Windows in every process that loads VLC, right after the
-import (`gridplayer/utils/libvlc_fixer.py`), and logs "VLC waits on Windows' own WaitOnAddress".
+import (`gridplayer/utils/players/libvlc_fixer.py`), and logs "VLC waits on Windows' own WaitOnAddress".
 
 **Finding the three pointers** without addresses known in advance, in the loaded module:
 

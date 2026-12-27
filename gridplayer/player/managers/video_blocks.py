@@ -22,7 +22,7 @@ from gridplayer.player.wiring import connect_block
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.gl_window_size import repaint_now
-from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.there import there
 from gridplayer.utils.video.aspect_calc import SyncedView
 from gridplayer.utils.video.step_sizes import seek_step_label, seek_step_ms

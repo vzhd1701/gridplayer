@@ -7,7 +7,7 @@ from gridplayer.mpv_player.abilities import Abilities, _names_under
 from gridplayer.mpv_player.deinterlace import unavailable_modes
 from gridplayer.params.settings_fields.choices import unavailable_deinterlace_modes
 from gridplayer.params.static import VideoDeinterlaceMode, VideoDriver
-from gridplayer.utils import media_libs, video_driver
+from gridplayer.utils.players import media_libs, video_driver
 
 # as mpv logs it for `vf set lavfi=[help]`, then its own lavfi options
 _LISTED = [

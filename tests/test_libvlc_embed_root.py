@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from gridplayer.params import env
-from gridplayer.utils import libvlc
+from gridplayer.utils.players import libvlc
 
 
 @pytest.fixture

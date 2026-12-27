@@ -2,7 +2,7 @@ from PyQt6.QtGui import QGuiApplication
 
 from gridplayer.params import env
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
-from gridplayer.utils.media_libs import (
+from gridplayer.utils.players.media_libs import (
     VLC_HW_DRIVERS,
     MediaLib,
     lib_of_driver,

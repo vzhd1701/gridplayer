@@ -556,8 +556,8 @@ def _mpv_abilities() -> "Abilities | None":
     from gridplayer.mpv_player import abilities
     from gridplayer.mpv_player.libmpv import load_mpv
     from gridplayer.settings import Settings
-    from gridplayer.utils.media_libs import MediaLib, lib_of_driver, lib_problem
-    from gridplayer.utils.video_driver import session_video_driver
+    from gridplayer.utils.players.media_libs import MediaLib, lib_of_driver, lib_problem
+    from gridplayer.utils.players.video_driver import session_video_driver
 
     driver = session_video_driver(Settings().get("player/video_driver"))
 
@@ -804,9 +804,9 @@ def unavailable_video_drivers() -> dict:
     libraries, without loading them, so only when a form is being built."""
 
     # imported here, it asks the session, which is not there on import
-    from gridplayer.utils.media_libs import lib_of_driver, lib_problem_text
+    from gridplayer.utils.players.media_libs import lib_of_driver, lib_problem_text
+    from gridplayer.utils.players.video_driver import is_hw_video_possible
     from gridplayer.utils.system.compositor_linux import is_compositor_running
-    from gridplayer.utils.video_driver import is_hw_video_possible
 
     reasons = {}
 

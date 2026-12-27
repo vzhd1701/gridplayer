@@ -1,12 +1,12 @@
 """Loading VLC and libmpv, and picking the driver to play with by what loads.
-Where they are, and what came of loading them, is in utils/media_libs.py."""
+Where they are, and what came of loading them, is in utils/players/media_libs.py."""
 
 import logging
 
 from gridplayer.mpv_player import libmpv
 from gridplayer.params import env
 from gridplayer.params.static import VideoDriver
-from gridplayer.utils.media_libs import (
+from gridplayer.utils.players.media_libs import (
     LibProblem,
     MediaLib,
     find_libmpv,
@@ -16,7 +16,7 @@ from gridplayer.utils.media_libs import (
     note_tried,
     was_tried,
 )
-from gridplayer.utils.video_driver import session_video_driver
+from gridplayer.utils.players.video_driver import session_video_driver
 from gridplayer.vlc_player.init_vlc import init_vlc
 
 _log = logging.getLogger(__name__)

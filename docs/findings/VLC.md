@@ -83,7 +83,7 @@ built).
   wakes every thread in the slot. 15 videos in one process: up to 2.5 million context switches a second, 185-1370% of a core, uneven
   from run to run. All VLC drivers on Windows, kept small by multi-process. VLC 4 fixed the lookup in 2021; VLC 3 never got it. The
   whole story, and what didn't work: `VLC_WAITS.md`.
-  - **Done 2026-11-09:** `gridplayer/utils/libvlc_waits.py`, run right after VLC loads in every process: finds VLC's three pointers in its
+  - **Done 2026-11-09:** `gridplayer/utils/players/libvlc_waits.py`, run right after VLC loads in every process: finds VLC's three pointers in its
     own code and, only for VLC 3.0.x and only if they hold its stand-in, points them at `KernelBase.dll`'s. Renaming the
     DLL in the file doesn't work: the XP builds then crash in `DllMain`.
   - **Tested:** the same 15 clips, 6 runs: 141-221% of a core, about 7,000 switches a second, every run (before: 7 of 13 above 600%).

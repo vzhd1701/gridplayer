@@ -9,7 +9,11 @@ from gridplayer.params import env
 from gridplayer.params.static import MpvCpuDecoding, MpvOutput, VideoDriver
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
-from gridplayer.utils.media_libs import MediaLib, lib_of_driver, lib_problem_text
+from gridplayer.utils.players.media_libs import (
+    MediaLib,
+    lib_of_driver,
+    lib_problem_text,
+)
 from gridplayer.utils.qt import translate
 from gridplayer.utils.there import there
 from gridplayer.video_libs.loading import load_session_driver

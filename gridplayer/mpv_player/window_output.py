@@ -3,7 +3,7 @@
 from gridplayer.mpv_player import abilities
 from gridplayer.params import env
 from gridplayer.params.static import MpvOutput
-from gridplayer.utils import video_driver
+from gridplayer.utils.players import video_driver
 from gridplayer.utils.system.compositor_linux import is_compositor_running
 
 

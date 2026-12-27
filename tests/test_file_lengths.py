@@ -3,8 +3,8 @@
 import os
 from types import SimpleNamespace
 
-from gridplayer.utils import libvlc
-from gridplayer.utils.media_libs import LibProblem, MediaLib
+from gridplayer.utils.players import libvlc
+from gridplayer.utils.players.media_libs import LibProblem, MediaLib
 from gridplayer.video_libs import file_lengths
 
 

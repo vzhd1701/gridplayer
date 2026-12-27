@@ -184,7 +184,7 @@ from gridplayer.utils.cell_map import (
     CellPlace,
     map_boxes,
 )
-from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.qt import stacking_order, translate
 from gridplayer.utils.there import there
 from gridplayer.utils.video.aspect_calc import SyncedView

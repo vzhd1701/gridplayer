@@ -53,7 +53,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.canvas import take_canvas_color
 from gridplayer.utils.drop_zone import DropIndicator
 from gridplayer.utils.gl_window_size import repaint_now
-from gridplayer.utils.libvlc_options_parser import (
+from gridplayer.utils.players.libvlc_options_parser import (
     is_deinterlace_reload_needed,
     is_reopen_needed,
 )

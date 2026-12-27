@@ -66,8 +66,15 @@ only from its own layer and those under it. None is let off: never add an
 by name: a new one goes in too.
 
 A new module of `utils/` goes into the package it belongs to, never beside them
-unless it is a helper for anything: `system/` is what each system (Windows,
-Linux, macOS) does its own way.
+unless it is a helper for anything:
+
+* `system/`: what each system (Windows, Linux, macOS) does its own way.
+* `media_lists/`: what a cell plays next: lists, links to lists, folders.
+* `video/`: the one video playing: its bookmarks, subtitles, pictures, errors.
+* `net/`: the network settings, cookies, reaching out.
+* `ytdlp/`: which yt-dlp is used, its updates, what it needs.
+* `players/`: finding VLC and MPV, and what libVLC is given.
+* `url_resolve/`, `stream_proxy/`, `layout/`: links, the stream proxy, the grid.
 
 `docs/wiring/MANAGERS.md` maps what the managers connect, in the order Qt calls it,
 which settings each hears of, and which filter events, in the order asked: made

@@ -204,8 +204,8 @@ def _drivers(d, capture, dialog):
     from gridplayer.params import env
     from gridplayer.params.settings_fields import advanced
     from gridplayer.params.static import VideoDriver
-    from gridplayer.utils import media_libs
-    from gridplayer.utils.media_libs import LibProblem, MediaLib
+    from gridplayer.utils.players import media_libs
+    from gridplayer.utils.players.media_libs import LibProblem, MediaLib
 
     if not hasattr(dialog, "driverNotice"):
         d.note("settings-drivers: no notice")
@@ -403,8 +403,8 @@ def _playlist_window(d, window, capture, block):
 def _library_problems(d, window):
     """What the player says at the start of a library that won't load:
     another playing for it, or none."""
-    from gridplayer.utils import media_libs
-    from gridplayer.utils.media_libs import LibProblem, MediaLib
+    from gridplayer.utils.players import media_libs
+    from gridplayer.utils.players.media_libs import LibProblem, MediaLib
 
     manager = d.player._managers_inst["video_driver"]
 

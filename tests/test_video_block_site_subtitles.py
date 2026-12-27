@@ -17,7 +17,7 @@ from gridplayer.models.subtitle_selection import (
 )
 from gridplayer.models.video import Video
 from gridplayer.settings import Settings
-from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.video.site_subtitles import SubtitleRequest
 from gridplayer.widgets import video_block_subtitles as subtitles_module
 from gridplayer.widgets.video_block import VideoBlock

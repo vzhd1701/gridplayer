@@ -38,7 +38,6 @@ from gridplayer.params.theme import set_secondary
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, default_value
 from gridplayer.utils import cache
-from gridplayer.utils.media_libs import MediaLib, lib_of_driver
 from gridplayer.utils.net.cookies import (
     cookie_store,
     of_sites,
@@ -49,11 +48,12 @@ from gridplayer.utils.net.network import opts_for
 from gridplayer.utils.net.network_errors import failure_txt
 from gridplayer.utils.net.update_check import newer_release
 from gridplayer.utils.off_thread import OffThread
+from gridplayer.utils.players.media_libs import MediaLib, lib_of_driver
+from gridplayer.utils.players.video_driver import session_video_driver
 from gridplayer.utils.qt import translate
 from gridplayer.utils.system.show_in_folder import FolderRevealer, open_folder
 from gridplayer.utils.there import there
 from gridplayer.utils.video.screenshots import unknown_specifiers
-from gridplayer.utils.video_driver import session_video_driver
 from gridplayer.version import __app_url__
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.settings_controls import Icon, icon_button

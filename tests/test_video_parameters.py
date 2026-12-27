@@ -53,7 +53,7 @@ from gridplayer.utils.cell_map import (
     boxes_at,
     map_boxes,
 )
-from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.widgets.cell_map import MAP_MAX, MAP_MIN, CellMap
 from gridplayer.widgets.settings_controls import has_keyboard_focus
 from gridplayer.widgets.video_block import VideoBlock

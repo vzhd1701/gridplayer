@@ -26,7 +26,7 @@ from gridplayer.params.settings_fields.choices import eq_presets
 from gridplayer.params.static import AudioChannelMode
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.vlc_player import audio_effects as vlc_effects
 from gridplayer.widgets.video_block_audio import AudioControl
 

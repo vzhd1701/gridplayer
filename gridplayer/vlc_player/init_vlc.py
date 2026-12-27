@@ -2,8 +2,8 @@
 
 import logging
 
-from gridplayer.utils.libvlc import set_embed_vlc_env
-from gridplayer.utils.libvlc_fixer import importing_embed_vlc
+from gridplayer.utils.players.libvlc import set_embed_vlc_env
+from gridplayer.utils.players.libvlc_fixer import importing_embed_vlc
 
 
 def init_vlc() -> tuple[str, str]:

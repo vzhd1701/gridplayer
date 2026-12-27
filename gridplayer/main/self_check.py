@@ -121,7 +121,7 @@ def _check_ytdlp() -> CheckResult:
 
 def _check_vlc() -> CheckResult:
     from gridplayer.params import env
-    from gridplayer.utils.media_libs import (
+    from gridplayer.utils.players.media_libs import (
         MediaLib,
         find_libvlc,
         lib_problem_text,
@@ -135,7 +135,7 @@ def _check_vlc() -> CheckResult:
 
 
 def _check_mpv() -> CheckResult:
-    from gridplayer.utils.media_libs import (
+    from gridplayer.utils.players.media_libs import (
         MediaLib,
         find_libmpv,
         lib_problem_text,
@@ -161,7 +161,7 @@ def _check_mpv() -> CheckResult:
 
 
 def _vlc_plays(file: str) -> CheckResult:
-    from gridplayer.utils.media_libs import MediaLib
+    from gridplayer.utils.players.media_libs import MediaLib
     from gridplayer.video_libs.loading import load_lib
 
     if not load_lib(MediaLib.VLC):
@@ -223,7 +223,7 @@ def _vlc_plays(file: str) -> CheckResult:
 
 
 def _mpv_plays(file: str) -> CheckResult:
-    from gridplayer.utils.media_libs import MediaLib
+    from gridplayer.utils.players.media_libs import MediaLib
     from gridplayer.video_libs.loading import load_lib
 
     if not load_lib(MediaLib.MPV):

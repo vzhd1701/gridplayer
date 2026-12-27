@@ -21,7 +21,7 @@ from pathlib import Path
 
 from gridplayer.params import env
 from gridplayer.params.static import VideoDriver
-from gridplayer.utils.libvlc import get_embed_vlc_paths, get_embed_vlc_root
+from gridplayer.utils.players.libvlc import get_embed_vlc_paths, get_embed_vlc_root
 from gridplayer.utils.qt import translate
 
 _log = logging.getLogger(__name__)

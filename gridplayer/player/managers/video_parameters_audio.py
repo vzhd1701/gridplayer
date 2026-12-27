@@ -37,7 +37,7 @@ from gridplayer.player.managers.active_block import (
     system_device_title,
 )
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.video_block import VideoBlock
 

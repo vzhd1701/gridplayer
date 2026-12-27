@@ -280,7 +280,7 @@ def test_direct_where_mpv_can_have_a_window(
     from gridplayer.mpv_player import abilities
     from gridplayer.mpv_player.window_output import is_mpv_window_output
     from gridplayer.params.static import MpvOutput
-    from gridplayer.utils import video_driver
+    from gridplayer.utils.players import video_driver
 
     # another test may have asked the libmpv here, which can say no
     monkeypatch.setattr(abilities, "known", lambda: None)

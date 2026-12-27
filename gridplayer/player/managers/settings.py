@@ -14,8 +14,8 @@ from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings, grid_values_from_state
 from gridplayer.settings import Settings
 from gridplayer.utils import cache
+from gridplayer.utils.players.video_driver import is_mpv_gl_output, qt_platform_for
 from gridplayer.utils.qt import translate
-from gridplayer.utils.video_driver import is_mpv_gl_output, qt_platform_for
 from gridplayer.widgets.messagebox import QCustomMessageBox
 
 

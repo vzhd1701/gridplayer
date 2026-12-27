@@ -87,8 +87,8 @@ from gridplayer.params.static import (
     VideoDeinterlaceMode,
     VideoTransform,
 )
-from gridplayer.utils.media_libs import find_libvlc
 from gridplayer.utils.misc import is_url, name_of
+from gridplayer.utils.players.media_libs import find_libvlc
 from gridplayer.utils.qt import MILLISECONDS, translate
 from gridplayer.utils.system.glibc_malloc import give_back_freed_memory
 from gridplayer.utils.system.video_memory import room as video_memory_room

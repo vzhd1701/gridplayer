@@ -14,7 +14,6 @@ from pathlib import Path
 
 from gridplayer.models.media_list import ListSource
 from gridplayer.params.static import ListSourceKind
-from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.media_lists.list_errors import (
     ReadError,
     ReadErrorKind,
@@ -23,6 +22,7 @@ from gridplayer.utils.media_lists.list_errors import (
     read_error_of,
 )
 from gridplayer.utils.media_lists.strm import NoLinkError, UnplayableLinkError
+from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video.error_txts import (
     error_tag,

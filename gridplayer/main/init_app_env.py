@@ -19,7 +19,7 @@ def is_mpv_gl_output_wanted() -> bool:
     only be before it starts."""
 
     from gridplayer.settings import Settings
-    from gridplayer.utils.video_driver import is_mpv_gl_output
+    from gridplayer.utils.players.video_driver import is_mpv_gl_output
 
     settings = Settings()
 
@@ -40,7 +40,7 @@ def pick_qt_platform() -> None:
         return
 
     from gridplayer.settings import Settings
-    from gridplayer.utils.video_driver import qt_platform_for
+    from gridplayer.utils.players.video_driver import qt_platform_for
 
     settings = Settings()
 

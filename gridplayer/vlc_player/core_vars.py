@@ -18,7 +18,7 @@ import sys
 from collections.abc import Callable
 from contextlib import suppress
 
-from gridplayer.utils.libvlc_fixer import get_libvlc_root_path
+from gridplayer.utils.players.libvlc_fixer import get_libvlc_root_path
 from gridplayer.vlc_player.libvlc import vlc
 
 _log = logging.getLogger(__name__)

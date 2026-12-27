@@ -16,7 +16,7 @@ from pathlib import Path
 from types import ModuleType
 
 from gridplayer.params import env
-from gridplayer.utils.media_libs import find_libmpv
+from gridplayer.utils.players.media_libs import find_libmpv
 
 _log = logging.getLogger(__name__)
 

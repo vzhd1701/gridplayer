@@ -51,7 +51,7 @@ from gridplayer.params.static import (
     is_crop_unpicked,
 )
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
-from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.qt import is_modal_open, topmost, translate
 from gridplayer.utils.time_txt import timed_title
 from gridplayer.utils.video.bookmarks import default_bookmark_name

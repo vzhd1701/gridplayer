@@ -28,7 +28,7 @@ whose picture is grey already, tinted, and would lose the tint.
 
 from gridplayer.models.video_picture import AMOUNT_MAX, VideoPicture, plain_number
 from gridplayer.params.static import VideoTransform
-from gridplayer.utils.libvlc_options_parser import transform_filter
+from gridplayer.utils.players.libvlc_options_parser import transform_filter
 from gridplayer.vlc_player.libvlc import vlc
 
 # a filter on the CPU that leaves the picture as it is

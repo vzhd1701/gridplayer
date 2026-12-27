@@ -8,8 +8,8 @@ from gridplayer.params import env
 from gridplayer.params.static import MpvOutput, VideoDriver
 from gridplayer.player.managers import settings as settings_manager
 from gridplayer.player.managers.settings import SettingsManager
-from gridplayer.utils import video_driver
-from gridplayer.utils.video_driver import is_mpv_gl_output
+from gridplayer.utils.players import video_driver
+from gridplayer.utils.players.video_driver import is_mpv_gl_output
 from tests.conftest import FakeSettings
 
 

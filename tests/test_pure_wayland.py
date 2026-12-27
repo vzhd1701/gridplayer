@@ -26,9 +26,9 @@ from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
 from gridplayer.player.managers import settings as settings_manager
 from gridplayer.player.managers.settings import SettingsManager
 from gridplayer.settings import _Settings
-from gridplayer.utils import media_libs, video_driver
 from gridplayer.utils.net.cookies import CookieStore
-from gridplayer.utils.video_driver import qt_platform_for, session_video_driver
+from gridplayer.utils.players import media_libs, video_driver
+from gridplayer.utils.players.video_driver import qt_platform_for, session_video_driver
 from tests.conftest import FakeSettings
 
 

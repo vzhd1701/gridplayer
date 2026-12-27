@@ -8,8 +8,8 @@ from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
 
-from gridplayer.utils.libvlc import set_embed_vlc_env
-from gridplayer.utils.media_libs import MediaLib, lib_problem
+from gridplayer.utils.players.libvlc import set_embed_vlc_env
+from gridplayer.utils.players.media_libs import MediaLib, lib_problem
 
 _log = logging.getLogger(__name__)
 

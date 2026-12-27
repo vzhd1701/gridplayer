@@ -35,8 +35,8 @@ from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.media_lists.list_errors import ReadErrorKind
+from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.stream_proxy.server import (
     ProxyRequestHandler,
     RelayFailure,

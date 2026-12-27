@@ -8,9 +8,9 @@ from gridplayer.params import env
 from gridplayer.params.static import MpvOutput, VideoDriver
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
-from gridplayer.utils.media_libs import VLC_HW_DRIVERS
+from gridplayer.utils.players.media_libs import VLC_HW_DRIVERS
+from gridplayer.utils.players.video_driver import session_video_driver
 from gridplayer.utils.qt import is_modal_open
-from gridplayer.utils.video_driver import session_video_driver
 
 if TYPE_CHECKING:
     from gridplayer.utils.system.win32_gpu_reset import GpuResetWatch
