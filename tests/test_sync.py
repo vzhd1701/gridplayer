@@ -816,7 +816,7 @@ def grid(tmp_path):
 
     for block in blocks:
         block.cleanup()
-        block.url_resolver.cleanup()
+        block.opening.url_resolver.cleanup()
 
     # at once: with no event loop running, deleteLater() would leave the cells'
     # timers going into later tests

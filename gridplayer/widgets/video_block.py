@@ -33,7 +33,6 @@ from gridplayer.models.subtitle_style import STYLE_FIELDS, style_of
 from gridplayer.models.video import (
     Video,
     VideoBlockMime,
-    is_http_url,
 )
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.static import (
@@ -56,15 +55,10 @@ from gridplayer.utils.canvas import take_canvas_color
 from gridplayer.utils.drop_zone import DropIndicator
 from gridplayer.utils.gl_window_size import repaint_now
 from gridplayer.utils.libvlc_options_parser import (
-    get_vlc_options,
     is_deinterlace_reload_needed,
     is_reopen_needed,
 )
-from gridplayer.utils.pictures import is_qt_picture
 from gridplayer.utils.qt import MILLISECONDS, qt_connect, topmost, translate
-from gridplayer.utils.strm import is_strm_file
-from gridplayer.utils.url_resolve.static import ResolvedVideo
-from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
 from gridplayer.widgets.cell_chrome import (
     chrome_color_on_cell,
     paint_idle_disc,
@@ -237,17 +231,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         # that one sent again, the player having said otherwise first
         self._is_pause_asked_again = False
 
-        # how long the site a URL resolved on says the video is, to know its
-        # chapters and SponsorBlock's segments by; and the ID SponsorBlock
-        # knows a YouTube video by
-        self._site_length_ms = 0
-        self._youtube_id: str | None = None
-
-        # what is played: the link in a .strm file the cell is on, read
-        # each time it loads; else the file or link itself. None until
-        # the load knows
-        self._played_uri: Path | str | None = None
-
         # what the seek bar was last told to mark
         self._seek_marks: tuple[SeekMark, ...] = ()
 
@@ -262,10 +245,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         # a tile, or a line between cells, dragged; the overlay hidden
         # for it, to be shown again after
         self._is_layout_drag = False
-        # the picture the video was opened with: one changed while it loads
-        # is sent once it's up (load_video_finish)
-        self._picture_opened_with: VideoPicture | None = None
-        self._transform_opened_with: VideoTransform | None = None
         self._is_overlay_held_back = False
         self.overlay_hide_timer = QTimer(self)
         self.overlay_hide_timer.setSingleShot(True)
@@ -278,10 +257,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         self._video_driver: VideoFrameBase | None = None
 
-        # before the resolver, which is wired to them as it is made
         self._parts = self._make_parts()
-
-        self.url_resolver = self.init_url_resolver()
 
         # the item playing has played since it was put in the cell: a
         # reload may yet bring it back, whatever it failed with
@@ -354,12 +330,6 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         return bool(getattr(self.driver_class, "is_native_surface", False))
 
-    def _is_picture_wanted(self) -> bool:
-        """Whether what is to be opened is shown by Qt, not by the player: a
-        picture of a kind Qt reads (see utils/pictures.py)."""
-
-        return self.has_video and is_qt_picture(self.video_params.uri)
-
     @property
     def is_picture(self) -> bool:
         """Showing a picture drawn by Qt, with no player behind it."""
@@ -384,70 +354,6 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         return not self.is_live and not self.is_still
 
-    def init_video_driver(self) -> VideoFrameBase:
-        vlc_options = get_vlc_options(self.video_params)
-        self.log.debug(f"vlc_options: {vlc_options}")
-
-        frame_class = (
-            VideoFramePicture if self._is_picture_wanted() else self.video_driver_cls
-        )
-        video_driver = frame_class(vlc_options=vlc_options, parent=self)
-
-        qt_connect(
-            (video_driver.video_ready, self.load_video_finish),
-            (video_driver.picture_shown, self._picture_shown),
-            (video_driver.view_followed, self.view.take_followed),
-            (video_driver.picture_shape_changed, self._picture_shape_changed),
-            (video_driver.tracks_changed, self.audio.tracks_changed),
-            (video_driver.tracks_changed, self.subtitles.tracks_changed),
-            (video_driver.chapters_changed, self.chapters.update),
-            (video_driver.time_changed, self.time_changed),
-            (video_driver.frame_stepped, self.seek.frame_stepped),
-            (video_driver.playback_status_changed, self.playback_status_changed),
-            (video_driver.error, self.video_driver_error),
-            (video_driver.crash, self.crash),
-            (video_driver.update_status, self.status.on_driver_status),
-            # Left connected when the driver is let go: a frame asked for
-            # before a reload is still the one that was wanted, and a PNG
-            # nobody receives would be left behind in the temp folder.
-            (video_driver.screenshot_taken, self.screenshot.taken),
-            (self.load_video, video_driver.load_video),
-        )
-
-        return video_driver
-
-    def ensure_video_driver(self) -> VideoFrameBase:
-        # a picture's frame is not a video's, nor the other way round
-        if self.has_driver and (self.is_picture != self._is_picture_wanted()):
-            self._destroy_video_driver()
-
-        if self.has_driver:
-            return self.video_driver
-
-        self.video_driver = self.init_video_driver()
-        overlay_index = self.layout_main.indexOf(self.overlay)
-        if overlay_index < 0:
-            self.layout_main.addWidget(self.video_driver)
-        else:
-            self.layout_main.insertWidget(overlay_index, self.video_driver)
-
-        # the frame's native window is made after the overlay's, and a child
-        # overlay only shows over the video stacked above it
-        if isinstance(self.overlay, OverlayBlockChild):
-            self.overlay.raise_()
-
-        self.hide_video_driver()
-        return self.video_driver
-
-    def hide_video_driver(self) -> None:
-        if not self.has_driver:
-            return
-
-        if self.video_driver.is_shown_while_loading:
-            return
-
-        self.video_driver.hide()
-
     def _destroy_video_driver(self) -> None:
         self._is_state_change_in_progress = False
         self._wanted_pause = None
@@ -458,67 +364,11 @@ class VideoBlock(QWidget, VideoBlockParts):
         for part in self._parts:
             part.player_gone()
 
-        self._release_video_driver()
+        self.opening.release_driver()
 
         # nothing to mark, once every part has let go; the bookmarks are only
         # marked where there is a length to mark them on
         self.update_seek_marks()
-
-    def _release_video_driver(self) -> None:
-        if not self.has_driver:
-            return
-
-        self.status.is_kept_for_picture = False
-
-        self.load_video.disconnect()
-        self.video_driver.video_ready.disconnect()
-        self.video_driver.picture_shown.disconnect()
-        self.video_driver.view_followed.disconnect()
-        self.video_driver.picture_shape_changed.disconnect()
-        self.video_driver.time_changed.disconnect()
-        self.video_driver.frame_stepped.disconnect()
-        self.video_driver.playback_status_changed.disconnect()
-        self.video_driver.error.disconnect()
-        self.video_driver.crash.disconnect()
-        self.video_driver.update_status.disconnect()
-
-        old_driver = self.video_driver
-        self.video_driver = None
-        self.layout_main.removeWidget(old_driver)
-        old_driver.hide()
-
-        # painted without it before its player is waited on: a hardware
-        # video's window, gone, shows what was painted under it before its
-        # picture came, the loading status, until the cell is painted again
-        if self.isVisible():
-            repaint_now(self)
-
-        old_driver.cleanup()
-        old_driver.deleteLater()
-
-    def init_url_resolver(self) -> VideoURLResolver:
-        url_resolver = VideoURLResolver(parent=self)
-        url_resolver.error.connect(self.network_error)
-        url_resolver.link_read.connect(self._link_read)
-        url_resolver.unplayable.connect(self.error)
-        url_resolver.url_resolved.connect(self.set_video_url)
-        url_resolver.list_resolved.connect(self.navigation.link_was_a_list)
-        url_resolver.resolving.connect(self.status.on_resolving)
-        url_resolver.reading.connect(self.status.on_link_list_reading)
-        url_resolver.failed.connect(self.status.resolve_failed)
-
-        return url_resolver
-
-    def reset_url_resolver(self) -> None:
-        self.url_resolver.error.disconnect()
-        self.url_resolver.url_resolved.disconnect()
-        self.url_resolver.list_resolved.disconnect()
-        self.url_resolver.link_read.disconnect()
-        self.url_resolver.unplayable.disconnect()
-
-        self.url_resolver.cleanup()
-
-        self.url_resolver = self.init_url_resolver()
 
     def reset(self, is_link_kept: bool = False) -> None:
         """Ready the cell for a load begun afresh, its old player let go.
@@ -540,7 +390,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.status.show("processing")
 
         self._destroy_video_driver()
-        self.reset_url_resolver()
+        self.opening.reset_resolver()
 
     def init_overlay(self) -> OverlayBlock:
         if not self.has_native_surface():
@@ -651,7 +501,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             part.cleaning_up()
 
         self.log.debug(f"{self.id}: cleaning up resolver")
-        self.url_resolver.cleanup()
+        self.opening.url_resolver.cleanup()
 
         self.log.debug(f"{self.id}: cleaning up driver ")
         self._destroy_video_driver()
@@ -666,7 +516,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.status.last_error = self.status.player_error(message, vlc_lines)
         self.status.set_text(message)
 
-        if not self.is_playing_file:
+        if not self.opening.is_playing_file:
             return self.network_error()
 
         return self.error()
@@ -1074,36 +924,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         return isinstance(self.video_params.uri, Path)
 
     @property
-    def played_uri(self) -> Path | str:
-        """The file or link played: for a .strm file, the link in it, once
-        read for the load."""
-
-        if self._played_uri is not None:
-            return self._played_uri
-
-        return self.video_params.uri
-
-    @property
-    def is_playing_file(self) -> bool:
-        """Whether what is played is a file, not a link: one a .strm file
-        links to is a link, and one not read yet may be: a share out of
-        reach is tried again, as a link down is."""
-
-        if self._played_uri is None and is_strm_file(self.video_params.uri):
-            return False
-
-        return isinstance(self.played_uri, Path)
-
-    @property
-    def is_resolved_first(self) -> bool:
-        """Whether a load begins with resolving: a link, and a .strm file
-        read for the link in it."""
-
-        uri = self.video_params.uri
-
-        return is_http_url(uri) or is_strm_file(uri)
-
-    @property
     def media_list(self) -> MediaList | None:
         """The list the cell plays from, None where it has none."""
 
@@ -1205,19 +1025,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         return self.video_params.title
 
     @property
-    def youtube_id(self) -> str | None:
-        """The YouTube video this URL turned out to be, once resolved."""
-
-        return self._youtube_id
-
-    @property
-    def site_length_ms(self) -> int:
-        """How long the site this URL resolved on says the video is, 0 for
-        one it did not say of, or a file."""
-
-        return self._site_length_ms
-
-    @property
     def video_tracks(self) -> dict[int, VideoTrack]:
         if not self.has_driver or not self.is_video_initialized:
             return {}
@@ -1237,6 +1044,13 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         self.video_params.video_track_id = track_id
         self.video_driver.set_video_track(track_id)
+
+    def follow_tray(self) -> None:
+        """A fresh player shows the picture: loaded in the tray it is not to."""
+
+        self._is_video_stopped_in_tray = False
+        if self.ctx.is_video_decoding_stopped:
+            self.set_video_decoding_stopped(True)
 
     def set_video_decoding_stopped(self, is_stopped: bool) -> None:
         """Switch the picture off while the player is in the tray, and back on.
@@ -1305,6 +1119,26 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         self._title = None
         self._default_title = None
+
+    def ensure_title(self) -> None:
+        """Named by its file, or its link, where nothing has named it yet."""
+
+        self._ensure_default_title()
+
+        if self.title is None:
+            self.refresh_title()
+
+    def _ensure_default_title(self) -> None:
+        if self._default_title is None:
+            self._default_title = self.video_params.uri_name
+
+    def take_site_title(self, title: str) -> None:
+        """Named by the site its link is on, where the viewer has not."""
+
+        self._default_title = title
+
+        if self._custom_title is None:
+            self.title = title
 
     def refresh_title(self) -> None:
         """As its item on the list is now called, once it has a name at all."""
@@ -1400,7 +1234,7 @@ class VideoBlock(QWidget, VideoBlockParts):
     def is_stopped(self) -> bool:
         return self.has_video and self.video_params.is_stopped
 
-    def _sync_cell_background(self) -> None:
+    def sync_cell_background(self) -> None:
         # HW vout is a native child. Filling this widget on expose paints
         # QPalette.Window (white) over the whole cell.
         fill = self.is_stopped
@@ -1651,6 +1485,25 @@ class VideoBlock(QWidget, VideoBlockParts):
             self._tell_played_to()
             self.time_ahead.aim()
 
+    def tell_load_started(self) -> None:
+        """A load about to be made, for every part to hear of."""
+
+        for part in self._parts:
+            part.load_started()
+
+    def tell_link_read(self) -> None:
+        """What the site said of a link is the block's, for every part to
+        hear of."""
+
+        for part in self._parts:
+            part.link_read()
+
+    def tell_loaded(self) -> None:
+        """The video is up, for every part to hear of."""
+
+        for part in self._parts:
+            part.loaded()
+
     def tell_seeking(self, seek_ms: int, is_viewers: bool) -> None:
         """A seek about to be made, for every part to hear of."""
 
@@ -1732,8 +1585,8 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.time_ahead.cancel()
         self.navigation.is_waiting_for_list_read = False
 
-        if self.url_resolver is not None and self.url_resolver.is_busy:
-            self.reset_url_resolver()
+        if self.opening.url_resolver is not None and self.opening.url_resolver.is_busy:
+            self.opening.reset_resolver()
 
         self.navigation.cancel_steps()
 
@@ -1781,7 +1634,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.is_paused_change.emit(self.video_params.is_paused)
         self.is_stopped_change.emit(self.is_stopped)
         was_filled = self.autoFillBackground()
-        self._sync_cell_background()
+        self.sync_cell_background()
         if self.is_stopped or was_filled:
             self.update()
         self.offer_overlay()
@@ -1808,7 +1661,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         if not self.is_video_initialized:
             self._take_snapshot_params(snapshot)
-            self.start_load()
+            self.opening.start()
             return
 
         if self.video_tracks and _needs_deinterlace_reload(
@@ -1983,7 +1836,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             video_params.list_index = None
 
         self.video_params = video_params
-        self._played_uri = None
+        self.opening.forget_played()
 
         # its picture's mark, for one changed
         self.marks.sync()
@@ -2013,7 +1866,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         # Shut down current video
         if not is_first_video or is_reopen:
             if not is_first_video:
-                self._hold_shown_picture()
+                self.opening.hold_shown_picture()
 
             self.reset()
 
@@ -2021,26 +1874,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             self._present_stopped()
             return
 
-        self.start_load()
-
-    def _hold_shown_picture(self) -> None:
-        """Another video in the cell's place: what it shows stays up for a
-        moment as the new one loads, see VideoStatus.hold_picture.
-
-        Not over a status already up: loading, the picture held is still the
-        one before, or failed. A player drawing into a window of its own has
-        no picture to take: black is held, as around its picture."""
-
-        if not self.isVisible() or not self.video_status.isHidden():
-            return
-
-        driver = self._video_driver
-        picture = None
-
-        if driver is not None and not driver.is_native_surface and driver.isVisible():
-            picture = driver.grab()
-
-        self.video_status.hold_picture(picture)
+        self.opening.start()
 
     def present_waiting(self) -> None:
         """The cell there at once, saying so while the list it is to play
@@ -2062,124 +1896,21 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.status.show(status)
         self.status.set_text(text)
 
-        if self._default_title is None:
-            self._default_title = self.video_params.uri_name
-
-        self.title = self._custom_title or self._default_title
+        self._ensure_default_title()
+        self.refresh_title()
         self.color = self.video_params.color.as_hex()
 
     def _present_stopped(self) -> None:
-        if self._default_title is None:
-            self._default_title = self.video_params.uri_name
-
-        if self.title is None:
-            self.title = self._custom_title or self._default_title
+        self.ensure_title()
 
         self.color = self.video_params.color.as_hex()
         self.is_audio_present_change.emit(False)
         self.is_paused_change.emit(True)
         self.is_stopped_change.emit(True)
         self.video_status.hide()
-        self._sync_cell_background()
+        self.sync_cell_background()
         self.update()
         self.offer_overlay()
-
-    def start_load(self) -> None:
-        # what went wrong before is behind it, but while it is tried again
-        if self.recovery.retries == 0:
-            self.status.last_error = None
-
-        self.recovery.stop_skip_note()
-
-        # named from the start, on the overlay shown while it loads: a link
-        # by its file name until its page gives it a title
-        if self._default_title is None:
-            self._default_title = self.video_params.uri_name
-
-        if self.title is None:
-            self.title = self._custom_title or self._default_title
-
-        # a list still being read for it: nothing to load until it is
-        if self.ctx.lists.is_waiting(self.video_params.id):
-            self.present_waiting()
-            return
-
-        # saved with the playlist as it waited: read again
-        if self.video_params.read_as_list:
-            self.ctx.commands.read_for_cell(self.video_params)
-            self.present_waiting()
-            return
-
-        self.navigation.is_waiting_for_list_read = False
-
-        if self.navigation.is_list_file_gone:
-            self.navigation.go_on_from_gone_file()
-            return
-
-        self._sync_cell_background()
-        self.ensure_video_driver()
-
-        # the list read for it, if it was, then the link, then the video
-        was_listed = self.status.load_stage is LoadStage.LIST
-        self.status.load_steps = (
-            *((LoadStage.LIST,) if was_listed else ()),
-            *((LoadStage.LINK,) if self.is_resolved_first else ()),
-            LoadStage.VIDEO,
-        )
-
-        # the video may not be the one that was here: a URL is resolved
-        # again, and a link in a .strm read anew each time, for the one the
-        # library put in it last
-        self._site_length_ms = 0
-        self._youtube_id = None
-        self._played_uri = None
-
-        for part in self._parts:
-            part.load_started()
-
-        if self.is_resolved_first:
-            self.status.show_resolving_link()
-            self.url_resolver.resolve(str(self.video_params.uri), self.item_headers)
-        else:
-            self._open(self.video_params.uri)
-
-    def _link_read(self, link: Path | str) -> None:
-        """The link in the .strm file the cell is on: resolved on, or, for
-        a file or a stream played as it is, opened."""
-
-        self._played_uri = link
-
-        if not is_http_url(link):
-            self.status.load_steps = tuple(
-                stage for stage in self.status.load_steps if stage is not LoadStage.LINK
-            )
-            self._open(link)
-
-    def _open(self, uri: Path | str) -> None:
-        self.status.show_opening()
-        self.send_load(
-            MediaInput(
-                uri=str(uri),
-                is_live=False,
-                is_audio_only=False,
-                size=self.size_tuple,
-                video=self.video_params,
-                selected_audio_slave=self.audio.selected_slave_uri,
-                selected_subtitle_slaves=self.subtitles.selected_slave_uris,
-                list_aspect_ratio=self.list_aspect_ratio,
-                list_crop_ratio=self.list_crop_ratio,
-                fill_limit=self.view.fill_limit,
-            )
-        )
-
-    def send_load(self, media_input: MediaInput) -> None:
-        """The video opened by the player, a file or a stream, with the
-        picture and transform it has now: one changed while it loads is sent
-        once it's up (load_video_finish)."""
-
-        self._picture_opened_with = media_input.video.picture
-        self._transform_opened_with = media_input.video.transform
-        self.load_video.emit(media_input)
 
     def load_and_play(self) -> None:
         if self._is_error or self._is_state_change_in_progress:
@@ -2191,114 +1922,9 @@ class VideoBlock(QWidget, VideoBlockParts):
         self._in_progress_timer.start()
         self._set_playback_state(VideoInitialState.PLAYING)
         self.status.show("processing")
-        self.start_load()
+        self.opening.start()
 
-    def set_video_url(self, video: ResolvedVideo) -> None:
-        # a .strm by the file's name, as a library of them names it: a
-        # cloud drive's link may be named anyhow
-        if not is_strm_file(self.video_params.uri):
-            self._default_title = video.title
-
-            if self._custom_title is None:
-                self.title = video.title
-
-        self.streams = video.streams
-        self.is_live = video.is_live
-
-        # kept, like the streams, through a switch of quality or of dub
-        self.chapters.set_site_chapters(video.chapters)
-        self.subtitles.set_site_offers(video.subtitles)
-        self._site_length_ms = video.duration_ms
-
-        self._youtube_id = video.youtube_id
-        for part in self._parts:
-            part.link_read()
-
-        self.navigation.learn_item_details(video.details)
-
-        self.stream.load_quality(self.video_params.stream_quality)
-
-    def load_video_finish(self) -> None:
-        # the video is playing, so whatever went wrong before is behind us
-        self.status.last_error = None
-
-        # loaded again, from where it was: still held there where it was
-        # held, paused, for the others' time to let it go
-        self.sync.reloaded()
-        self.sync.show_offset()
-        self.sync_mark_state()
-
-        # final verdict belongs to VLC
-        self.is_live = self.video_driver.is_live
-        self.overlay.set_is_live(self.is_live)
-
-        if self._default_title is None:
-            self._default_title = self.video_params.uri_name
-
-        if self.title is None:
-            self.title = self._custom_title or self._default_title
-
-        self.color = self.video_params.color.as_hex()
-
-        self.has_item_played = True
-
-        # before its rate is set, from when BufferingControl watches it
-        for part in self._parts:
-            part.loaded()
-
-        self.audio.set_channel_mode(self.video_params.audio_channel_mode)
-        self.audio.set_delay(self.video_params.audio_delay_ms, is_silent=True)
-        # set as it loaded (pasted, undone): the player took what it had
-        self.audio.send_effects()
-
-        self.audio.set_volume(self.video_params.volume)
-        self.audio.set_muted(self.video_params.is_muted)
-
-        self.loop.set_start_time(self.video_params.loop_start)
-        self.loop.set_end_time(self.video_params.loop_end)
-        self.set_rate(self.video_params.rate, is_silent=True)
-
-        # for a live stream only: gone on from one, or over, it isn't any more
-        self.stream.stop_auto_reload()
-        self.stream.set_reload_timer(self.video_params.auto_reload_timer_min)
-
-        self.video_params.video_track_id = self.video_driver.cur_video_track_id
-
-        self._send_picture_changed_while_opening()
-
-        # a fresh player shows the picture, loaded in the tray it is not to
-        self._is_video_stopped_in_tray = False
-        if self.ctx.is_video_decoding_stopped:
-            self.set_video_decoding_stopped(True)
-
-        self.is_audio_present_change.emit(bool(self.audio.tracks))
-
-        # once the sound is as set; it may stop to warn of the file
-        self.audio.adopt_if_silent()
-
-        # over the video until there is a picture of it to show instead
-        self.status.is_kept_for_picture = self.video_driver.is_picture_pending
-        if not self.status.is_kept_for_picture:
-            self.video_status.hide()
-
-        self.view.follow_synced()
-
-        self.video_driver.show()
-        self.is_stopped_change.emit(self.is_stopped)
-        self.time_change.emit(self.time, self.video_driver.length)
-
-        notice = self.navigation.take_notice()
-
-        # what is said on it is seen
-        if notice is not None:
-            self.show_overlay()
-            self.info_change.emit(notice)
-        else:
-            self.offer_overlay()
-
-        self.video_driver.adjust_view()
-
-    def _picture_shape_changed(self, shape: float) -> None:
+    def take_picture_shape(self, shape: float) -> None:
         if shape == self.picture_shape:
             return
 
@@ -2307,26 +1933,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         # whether its tile is its shape, on its button, though the grid may
         # not be laid out again for it
         self.cell_size.forget_steps()
-
-    def _picture_shown(self) -> None:
-        """Take the loading status off the video, now there is a picture.
-
-        On Windows the status is a native window over the frame's, as made
-        (seen in the window tree), so it keeps VLC's windows and their black
-        out of sight until then. Unless it has been given something else to
-        show since.
-
-        The overlay is held back until then too: shown on the load, it sat
-        over a loading status still counting, for up to as long as the
-        picture takes (see FIRST_PICTURE_TIMEOUT_MS), a stream's longest.
-        """
-        if not self.status.is_kept_for_picture:
-            return
-
-        self.status.is_kept_for_picture = False
-
-        self.video_status.hide()
-        self.offer_overlay()
 
     def set_transform(self, transform: VideoTransform) -> None:
         """Turned or flipped as it plays, on every driver. Kept on a video
@@ -2346,29 +1952,14 @@ class VideoBlock(QWidget, VideoBlockParts):
             self.reload()
             return
 
-        self._send_transform(transform)
+        self.send_transform(transform)
 
-    def _send_transform(self, transform: VideoTransform) -> None:
+    def send_transform(self, transform: VideoTransform) -> None:
         self.video_driver.set_transform(transform)
 
         # the view synced to, worked out again for the picture turned, as it
         # is for one opened
         self.view.follow_synced()
-
-    def _send_picture_changed_while_opening(self) -> None:
-        """The player has the picture and the transform the video was opened
-        with."""
-
-        if not self.video_tracks:
-            return
-
-        picture = self.video_params.picture
-        if picture != self._picture_opened_with:
-            self.video_driver.set_picture(picture)
-
-        transform = self.video_params.transform
-        if transform != self._transform_opened_with:
-            self._send_transform(transform)
 
     def set_picture(self, picture: VideoPicture) -> None:
         """Brightness and the rest, changed as it plays. Kept on a video not

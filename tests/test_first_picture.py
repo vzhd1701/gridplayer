@@ -27,6 +27,7 @@ from gridplayer.widgets.video_frame_base import (
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from gridplayer.widgets.video_frame_vlc_sw_sp import VideoFrameVLCSWSP
 from gridplayer.widgets.video_overlay import OverlayMode
+from tests.conftest import opening_part_of
 
 # where the picture goes in the cell's VLC window, and the window's size
 PLACED = (0, 4, 416, 242)
@@ -391,11 +392,11 @@ def test_cell_keeps_its_status_up_until_the_picture_is(mocker):
     block = mocker.Mock(_parts=())
     block.video_driver.is_picture_pending = True
 
-    VideoBlock.load_video_finish(block)
+    opening_part_of(block).finish()
 
     block.video_status.hide.assert_not_called()
 
-    VideoBlock._picture_shown(block)
+    block.opening.picture_shown()
 
     block.video_status.hide.assert_called_once()
 
@@ -404,7 +405,7 @@ def test_cell_takes_its_status_off_at_once_with_nothing_to_wait_for(mocker):
     block = mocker.Mock(_parts=())
     block.video_driver.is_picture_pending = False
 
-    VideoBlock.load_video_finish(block)
+    opening_part_of(block).finish()
 
     block.video_status.hide.assert_called_once()
 
@@ -415,9 +416,9 @@ def test_cell_status_given_something_else_to_show_stays(mocker):
     block.video_driver.is_picture_pending = True
     block.status = StatusControl(block)
 
-    VideoBlock.load_video_finish(block)
+    opening_part_of(block).finish()
     block.status.show("error")
-    VideoBlock._picture_shown(block)
+    block.opening.picture_shown()
 
     block.video_status.hide.assert_not_called()
 
@@ -450,13 +451,13 @@ def test_cell_overlay_says_loading_until_the_picture_is_up(mocker):
     block.is_error = False
     block.status = StatusControl(block)
 
-    VideoBlock.load_video_finish(block)
+    opening_part_of(block).finish()
     # the mouse moving over it meanwhile
     block.show_overlay()
 
     block.overlay.set_mode.assert_called_with(OverlayMode.LOADING)
 
-    VideoBlock._picture_shown(block)
+    block.opening.picture_shown()
 
     block.overlay.set_mode.assert_called_with(OverlayMode.VIDEO)
 
@@ -464,7 +465,7 @@ def test_cell_overlay_says_loading_until_the_picture_is_up(mocker):
 def test_cell_shows_its_overlay_on_the_load_with_nothing_to_wait_for(mocker):
     block = _block_showing_overlays(mocker, is_picture_pending=False)
 
-    VideoBlock.load_video_finish(block)
+    opening_part_of(block).finish()
 
     block.overlay.show.assert_called_once()
 
@@ -474,7 +475,7 @@ def test_a_stream_loaded_is_reloaded_by_its_timer_only_if_live_still(mocker):
     set, so the timer of before is stopped first."""
     block = mocker.Mock(_parts=())
 
-    VideoBlock.load_video_finish(block)
+    opening_part_of(block).finish()
 
     names = [name for name, *_ in block.stream.method_calls]
     assert names.index("stop_auto_reload") < names.index("set_reload_timer")

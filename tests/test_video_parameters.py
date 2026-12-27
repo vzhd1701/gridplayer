@@ -62,7 +62,13 @@ from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_picture import PICTURE_STEP, PictureControl
 from gridplayer.widgets.video_block_view import new_video_view
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
-from tests.conftest import StandInCell, app_of, nothing_synced, wheel_over
+from tests.conftest import (
+    StandInCell,
+    app_of,
+    nothing_synced,
+    opening_part_of,
+    wheel_over,
+)
 from tests.fake_playback import add_playback, grid_of, no_subtitles
 
 URI = "http://example.com/a.mp4"
@@ -1220,14 +1226,14 @@ class TestAPictureChangedWhileOpening:
     def _block(self, opened_with, now):
         block = Mock()
         block.video_params.picture = now
-        block._picture_opened_with = opened_with
+        opening_part_of(block)._picture_opened_with = opened_with
         block.video_tracks = {0: "video"}
         return block
 
     def test_sent_once_the_video_is_up(self):
         block = self._block(VideoPicture(), VideoPicture(brightness=20))
 
-        VideoBlock._send_picture_changed_while_opening(block)
+        block.opening._send_picture_changed_while_opening()
 
         block.video_driver.set_picture.assert_called_once_with(
             VideoPicture(brightness=20)
@@ -1236,27 +1242,27 @@ class TestAPictureChangedWhileOpening:
     def test_not_sent_again_if_unchanged(self):
         block = self._block(VideoPicture(invert=True), VideoPicture(invert=True))
 
-        VideoBlock._send_picture_changed_while_opening(block)
+        block.opening._send_picture_changed_while_opening()
 
         block.video_driver.set_picture.assert_not_called()
 
     def test_noted_as_the_player_gets_it(self):
-        """A file or a stream: each goes through send_load."""
+        """A file or a stream: each goes through send."""
 
         block = self._block(None, VideoPicture(gamma=10))
         sent = Mock()
         sent.video.picture = VideoPicture(gamma=10)
 
-        VideoBlock.send_load(block, sent)
+        block.opening.send(sent)
 
-        assert block._picture_opened_with == VideoPicture(gamma=10)
+        assert block.opening._picture_opened_with == VideoPicture(gamma=10)
         block.load_video.emit.assert_called_once_with(sent)
 
     def test_not_for_sound_alone(self):
         block = self._block(VideoPicture(), VideoPicture(brightness=20))
         block.video_tracks = {}
 
-        VideoBlock._send_picture_changed_while_opening(block)
+        block.opening._send_picture_changed_while_opening()
 
         block.video_driver.set_picture.assert_not_called()
 

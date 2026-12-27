@@ -23,7 +23,7 @@ from gridplayer.widgets.video_overlay import (
     OverlayMode,
 )
 from gridplayer.widgets.video_overlay_hints import DISC_OPACITY, OverlayDropIndicator
-from tests.conftest import mark_for_loading
+from tests.conftest import mark_for_loading, opening_part_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -625,12 +625,14 @@ def test_start_load_keeps_overlay(mocker):
     block.size_tuple = (100, 100)
     block.ctx.lists.is_waiting.return_value = False
     block.navigation.is_list_file_gone = False
-    mocker.patch("gridplayer.widgets.video_block.MediaInput")
+    mocker.patch("gridplayer.widgets.video_block_opening.MediaInput")
+    opening = opening_part_of(block)
+    mocker.patch.object(opening, "ensure_driver")
 
-    VideoBlock.start_load(block)
+    opening.start()
 
     block.overlay.hide.assert_not_called()
-    block.ensure_video_driver.assert_called_once()
+    opening.ensure_driver.assert_called_once()
 
 
 def test_mouse_move_shows_overlay_on_stopped_cell(mocker):
@@ -791,13 +793,13 @@ def test_drop_indicator_hides_what_the_cell_says(mocker, indicator, is_shown):
 def test_sync_cell_background_only_fills_when_stopped(mocker):
     block = mocker.Mock()
     block.is_stopped = True
-    VideoBlock._sync_cell_background(block)
+    VideoBlock.sync_cell_background(block)
     block.setAttribute.assert_called_with(Qt.WidgetAttribute.WA_StyledBackground, True)
     block.setAutoFillBackground.assert_called_with(True)
 
     block.reset_mock()
     block.is_stopped = False
-    VideoBlock._sync_cell_background(block)
+    VideoBlock.sync_cell_background(block)
     block.setAttribute.assert_called_with(Qt.WidgetAttribute.WA_StyledBackground, False)
     block.setAutoFillBackground.assert_called_with(False)
 

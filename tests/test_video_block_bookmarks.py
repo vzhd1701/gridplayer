@@ -140,7 +140,7 @@ def make_block(tmp_path, mocker):
 
     for block, _parent in made:
         block.cleanup()
-        block.url_resolver.cleanup()
+        block.opening.url_resolver.cleanup()
 
 
 @pytest.fixture

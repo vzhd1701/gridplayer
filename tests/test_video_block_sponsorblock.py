@@ -118,7 +118,7 @@ def make_block(tmp_path, mocker):
 
     for block, _parent in made:
         block.cleanup()
-        block.url_resolver.cleanup()
+        block.opening.url_resolver.cleanup()
 
 
 @pytest.fixture
@@ -129,8 +129,8 @@ def block(make_block):
 def _found(block, *segments, site_length_ms=LENGTH):
     """SponsorBlock answering for the video the block is playing."""
 
-    block._youtube_id = VIDEO_ID
-    block._site_length_ms = site_length_ms
+    block.opening._youtube_id = VIDEO_ID
+    block.opening._site_length_ms = site_length_ms
 
     block.sponsorblock._fetched(VIDEO_ID, segments)
 
@@ -414,8 +414,8 @@ class TestWhatIsMarked:
         assert _segment_marks(block) == []
 
     def test_an_answer_about_another_video_is_not_this_ones(self, block):
-        block._youtube_id = VIDEO_ID
-        block._site_length_ms = LENGTH
+        block.opening._youtube_id = VIDEO_ID
+        block.opening._site_length_ms = LENGTH
 
         block.sponsorblock._fetched("another", (SPONSOR,))
 
@@ -450,7 +450,7 @@ class TestLookingItUp:
             sponsorblock.sponsorblock_fetcher(), "fetch", return_value=None
         )
 
-        block.set_video_url(self._resolved())
+        block.opening.take_resolved(self._resolved())
 
         fetch.assert_called_once_with(VIDEO_ID, LENGTH)
 
@@ -458,7 +458,7 @@ class TestLookingItUp:
         mocker.patch.object(block.stream, "load_quality")
         fetch = mocker.patch.object(sponsorblock.sponsorblock_fetcher(), "fetch")
 
-        block.set_video_url(self._resolved(youtube_id=None))
+        block.opening.take_resolved(self._resolved(youtube_id=None))
 
         fetch.assert_not_called()
 
@@ -468,7 +468,7 @@ class TestLookingItUp:
             sponsorblock.sponsorblock_fetcher(), "fetch", return_value=None
         )
 
-        block.set_video_url(self._resolved())
+        block.opening.take_resolved(self._resolved())
         sponsorblock.sponsorblock_fetcher().fetched.emit(VIDEO_ID, (SPONSOR,))
 
         assert len(_segment_marks(block)) == 1
@@ -484,7 +484,7 @@ class TestLookingItUp:
         block.sponsorblock.cleaning_up()
         block.sponsorblock.listen()
 
-        block.set_video_url(self._resolved())
+        block.opening.take_resolved(self._resolved())
         sponsorblock.sponsorblock_fetcher().fetched.emit(VIDEO_ID, (SPONSOR,))
 
         assert len(_segment_marks(block)) == 1

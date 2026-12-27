@@ -275,7 +275,7 @@ class RecoveryControl(VideoBlockPart):
             and not block.is_error
             and not block.is_stopped
             and not block.is_live
-            and not block.is_playing_file
+            and not block.opening.is_playing_file
             # with none known, there is no telling the end from a stop
             and block.video_driver.length > 0
         )
@@ -545,7 +545,7 @@ class RecoveryControl(VideoBlockPart):
         answered it has nothing there. Not the network down or a site
         turning requests away, which the next item would fail for too."""
 
-        if self._block.is_playing_file:
+        if self._block.opening.is_playing_file:
             return True
 
         error = self._block.status.last_error

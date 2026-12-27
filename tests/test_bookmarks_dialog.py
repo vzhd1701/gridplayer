@@ -127,7 +127,7 @@ def make_block(tmp_path):
 
     for block, _parent in made:
         block.cleanup()
-        block.url_resolver.cleanup()
+        block.opening.url_resolver.cleanup()
 
 
 @pytest.fixture

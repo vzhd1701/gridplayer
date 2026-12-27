@@ -229,7 +229,7 @@ def playback_picked(
 
     not_live = seekable(blocks)
     lists = [block for block in blocks if block.media_list is not None]
-    network = [block for block in blocks if not block.is_playing_file]
+    network = [block for block in blocks if not block.opening.is_playing_file]
     live = [block for block in network if block.is_video_initialized and block.is_live]
     folders = [
         block for block in blocks if block.is_local_file and block.media_list is None
@@ -465,7 +465,7 @@ def applies(block: VideoBlock, name: str, value: object = None) -> bool:
     if name in {"list_end_action", "list_fail_action", "list_fail_wait_sec"}:
         return block.media_list is not None
     if name in {"network_retry_mode", "network_retry_times"}:
-        return not block.is_playing_file
+        return not block.opening.is_playing_file
     if name == "auto_reload_timer_min":
         return block.is_video_initialized and block.is_live
     return True

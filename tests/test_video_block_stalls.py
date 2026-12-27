@@ -56,8 +56,8 @@ def block(mocker):
     block.log = logging.getLogger("test")
     block.video_params = Video(uri="http://example.com/a.mp4")
     # as the block tells it, of the video it is on (a Mock is a class of its own)
-    type(block).is_playing_file = property(
-        lambda self: isinstance(self.video_params.uri, Path)
+    type(block.opening).is_playing_file = property(
+        lambda _: isinstance(block.video_params.uri, Path)
     )
     block.video_driver.length = LENGTH_MS
     block.loop.end = LENGTH_MS

@@ -1,7 +1,7 @@
 """A picture in a cell, drawn by Qt: no player behind it.
 
 See utils/pictures.py for why. The cell takes this frame in place of its
-player's for a picture Qt reads (VideoBlock.init_video_driver); everything
+player's for a picture Qt reads (OpeningControl._make_driver); everything
 else of the cell goes on as for a video, the view (zoom, crop, turn, aspect
 ratio) drawn by the software surface as for a frame VLC hands over.
 

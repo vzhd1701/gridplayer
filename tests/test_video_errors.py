@@ -703,7 +703,7 @@ def make_cell(mocker):
 
     for block, _parent in made:
         block.cleanup()
-        block.url_resolver.cleanup()
+        block.opening.url_resolver.cleanup()
 
 
 class TestOnTheCell:
@@ -769,10 +769,10 @@ class TestOnTheCell:
             "https://site.example/watch", network_retry_mode=NetworkRetryMode.OFF
         )
 
-        block.url_resolver.failed.emit(
+        block.opening.url_resolver.failed.emit(
             resolve_error(_http_error(429), "https://site.example/watch")
         )
-        block.url_resolver.error.emit()
+        block.opening.url_resolver.error.emit()
 
         card = block.video_status.error
         assert card.title == "Too many requests"
@@ -785,10 +785,10 @@ class TestOnTheCell:
             network_retry_times=3,
         )
 
-        block.url_resolver.failed.emit(
+        block.opening.url_resolver.failed.emit(
             resolve_error(_http_error(503), "https://site.example/watch")
         )
-        block.url_resolver.error.emit()
+        block.opening.url_resolver.error.emit()
 
         assert block.video_status.mode is StatusMode.LOADING
         assert block.video_status.detail == "Try 1 of 3 · Server HTTP 503"
@@ -836,10 +836,10 @@ class TestOnTheCell:
             "https://site.example/watch", network_retry_mode=NetworkRetryMode.OFF
         )
         block.title = "Deep Sea"
-        block.url_resolver.failed.emit(
+        block.opening.url_resolver.failed.emit(
             resolve_error(_http_error(403), "https://site.example/watch")
         )
-        block.url_resolver.error.emit()
+        block.opening.url_resolver.error.emit()
 
         shown = []
         mocker.patch(
@@ -952,7 +952,7 @@ class TestOnTheCell:
         block.status.show_stage(LoadStage.LIST, "Reading the list…")
 
         block.stop_playback()
-        block.start_load()
+        block.opening.start()
 
         assert LoadStage.LIST not in block.status.load_steps
 
@@ -965,10 +965,10 @@ class TestOnTheCell:
             network_retry_mode=NetworkRetryMode.TIMES,
             network_retry_times=3,
         )
-        block.url_resolver.failed.emit(
+        block.opening.url_resolver.failed.emit(
             resolve_error(_http_error(503), "https://site.example/watch")
         )
-        block.url_resolver.error.emit()
+        block.opening.url_resolver.error.emit()
         assert block.recovery._retry_timer.isActive()
 
         block.stop_playback()
@@ -989,12 +989,12 @@ class TestOnTheCell:
 
     def test_stopped_while_its_link_resolves_what_it_finds_is_let_go(self, make_cell):
         block = make_cell("https://site.example/watch")
-        resolving = block.url_resolver
+        resolving = block.opening.url_resolver
         resolving._is_busy = True
 
         block.stop_playback()
 
-        assert block.url_resolver is not resolving
+        assert block.opening.url_resolver is not resolving
         assert resolving._is_closed
 
     def test_stopped_while_its_list_is_read_it_waits_for_it_no_more(
@@ -1004,7 +1004,7 @@ class TestOnTheCell:
         block.navigation.is_waiting_for_list_read = True
 
         block.stop_playback()
-        start_load = mocker.patch.object(block, "start_load")
+        start_load = mocker.patch.object(block.opening, "start")
         block.navigation._on_list_reading(block.video_params.list_id)
 
         start_load.assert_not_called()
@@ -1051,10 +1051,10 @@ class TestOnTheCell:
             network_retry_mode=NetworkRetryMode.TIMES,
             network_retry_times=3,
         )
-        block.url_resolver.failed.emit(
+        block.opening.url_resolver.failed.emit(
             resolve_error(_http_error(503), "https://site.example/watch")
         )
-        block.url_resolver.error.emit()
+        block.opening.url_resolver.error.emit()
         menu = _menu_on(block)
 
         assert menu.is_active_stoppable()
@@ -1190,8 +1190,10 @@ def _failed_link(make_cell, error, **video_kwargs):
 
 
 def _fail(block, error):
-    block.url_resolver.failed.emit(resolve_error(error, str(block.video_params.uri)))
-    block.url_resolver.error.emit()
+    block.opening.url_resolver.failed.emit(
+        resolve_error(error, str(block.video_params.uri))
+    )
+    block.opening.url_resolver.error.emit()
 
 
 def _menu_on(block) -> ActiveBlockManager:

@@ -101,7 +101,7 @@ def make_block(monkeypatch):
     yield make
 
     for window, block in made:
-        block.url_resolver.cleanup()
+        block.opening.url_resolver.cleanup()
         block.overlay.close()
         window.close()
 

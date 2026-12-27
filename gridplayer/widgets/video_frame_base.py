@@ -583,7 +583,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
     # Nothing the cell paints shows over such a video, so the cell puts its
     # overlay in a window of its own (see VideoBlock.init_overlay).
     is_native_surface = False
-    # not hidden while its video loads, see VideoBlock.hide_video_driver
+    # not hidden while its video loads, see OpeningControl.hide_driver
     is_shown_while_loading = False
 
     def __init__(self, vlc_options: list[str], **kwargs: Any) -> None:
@@ -946,7 +946,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         surface is only over the picture it is that letterbox.
 
         Only once a video track is playing: on Windows the frame is left
-        visible while the video loads (see VideoBlock.hide_video_driver), and
+        visible while the video loads (see OpeningControl.hide_driver), and
         filling it early would cover the loading status behind it.
         """
         if not self.is_native_surface:

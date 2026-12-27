@@ -131,7 +131,7 @@ class DeleteFileManager(ManagerBase):
             and key
             in {
                 file_key(uri)
-                for uri in (block.video_params.uri, block.played_uri)
+                for uri in (block.video_params.uri, block.opening.played_uri)
                 if isinstance(uri, Path)
             }
         ]

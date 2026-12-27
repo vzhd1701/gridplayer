@@ -500,7 +500,7 @@ class TestPausedWhileLoading:
         block.video_params = Video(uri="/video.mp4")
         block.video_params.playback_state = VideoInitialState.PAUSED
         block.video_driver = mocker.Mock(is_video_initialized=False)
-        block.start_load = mocker.Mock()
+        block.opening.start = mocker.Mock()
         yield block
         block.video_driver = None
 
@@ -511,7 +511,7 @@ class TestPausedWhileLoading:
     def test_it_plays_once_loaded_with_no_second_load(self, loading):
         loading.set_pause(False)
 
-        loading.start_load.assert_not_called()
+        loading.opening.start.assert_not_called()
         assert loading.is_meant_to_play
 
         self._loaded(loading)
@@ -533,7 +533,7 @@ class TestPausedWhileLoading:
         loading.set_pause(False)
         self._loaded(loading, is_paused=False)
 
-        loading.start_load.assert_not_called()
+        loading.opening.start.assert_not_called()
         loading.video_driver.set_pause.assert_not_called()
 
     def test_a_stopped_one_is_loaded_to_play(self, loading):
@@ -541,7 +541,7 @@ class TestPausedWhileLoading:
 
         loading.set_pause(False)
 
-        loading.start_load.assert_called_once()
+        loading.opening.start.assert_called_once()
 
 
 @pytest.mark.parametrize("how", ["stopped", "another video"])
@@ -556,7 +556,7 @@ def test_a_cell_done_with_a_live_stream_is_not_reloaded_by_its_timer(
     second.touch()
     _playing(block, first)
     # what comes next not loaded yet, or never
-    block.load_video_finish = lambda: None
+    block.opening.finish = lambda: None
     block.stream._reload_timer.start(60_000)
 
     if how == "stopped":
@@ -572,7 +572,7 @@ def test_a_live_stream_reloaded_is_reloaded_by_its_timer_still(cell, tmp_path):
     path = tmp_path / "a.mp4"
     path.touch()
     _playing(block, path)
-    block.load_video_finish = lambda: None
+    block.opening.finish = lambda: None
     block.stream._reload_timer.start(60_000)
 
     block.reload()

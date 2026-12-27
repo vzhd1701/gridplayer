@@ -62,10 +62,10 @@ class StatusControl(VideoBlockPart):
         """Why the player could not play it: the file gone, what the proxy was
         told fetching the stream, or what the player said."""
 
-        uri = self._block.played_uri
+        uri = self._block.opening.played_uri
         media_lib = self._block.driver_class.media_lib
 
-        if self._block.is_playing_file:
+        if self._block.opening.is_playing_file:
             file_path = Path(uri)
 
             if not file_path.exists():
@@ -166,7 +166,7 @@ class StatusControl(VideoBlockPart):
             rows.append((translate("Error Details", "List"), name))
 
         # and what a .strm file links to
-        for place in dict.fromkeys((uri, self._block.played_uri)):
+        for place in dict.fromkeys((uri, self._block.opening.played_uri)):
             if isinstance(place, Path):
                 rows.append((translate("Error Details", "File"), str(place)))
             else:
@@ -212,7 +212,7 @@ class StatusControl(VideoBlockPart):
     def show(self, status: str) -> None:
         self.is_kept_for_picture = False
 
-        self._block.hide_video_driver()
+        self._block.opening.hide_driver()
 
         self._block.video_status.icon = status
         self._block.video_status.show()
@@ -348,7 +348,7 @@ class StatusControl(VideoBlockPart):
     def show_load_start(self) -> None:
         """The first stage of a load begun afresh: its link, or its video."""
 
-        is_link = self._block.is_resolved_first
+        is_link = self._block.opening.is_resolved_first
         self.load_steps = (*((LoadStage.LINK,) if is_link else ()), LoadStage.VIDEO)
 
         if is_link:

@@ -15,6 +15,7 @@ from gridplayer.widgets.video_block_hover import OverlayHover
 from gridplayer.widgets.video_block_loop import LoopControl
 from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_navigation import NavigationControl
+from gridplayer.widgets.video_block_opening import OpeningControl
 from gridplayer.widgets.video_block_picture import PictureControl
 from gridplayer.widgets.video_block_recovery import RecoveryControl
 from gridplayer.widgets.video_block_screenshot import ScreenshotControl
@@ -61,6 +62,8 @@ class VideoBlockParts:
     short_time: ShortTimeControl
     hover: OverlayHover
     buffering: BufferingControl
+    # after those its link resolver is wired to as it is made
+    opening: OpeningControl
 
     def _make_parts(self) -> tuple[VideoBlockPart, ...]:
         """Each made and kept under its name, before the next is."""

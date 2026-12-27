@@ -171,7 +171,7 @@ def make_cell(lists):
 
     for block, _parent in made:
         block.cleanup()
-        block.url_resolver.cleanup()
+        block.opening.url_resolver.cleanup()
 
 
 @pytest.fixture
@@ -194,7 +194,7 @@ def cell(lists):
     yield block
 
     block.cleanup()
-    block.url_resolver.cleanup()
+    block.opening.url_resolver.cleanup()
 
 
 def _uri(block):
@@ -692,7 +692,7 @@ class TestWhatTheSiteSaysOfAnItem:
     def _looked_up(self, block, mocker, details):
         mocker.patch.object(block.stream, "load_quality")
 
-        block.set_video_url(
+        block.opening.take_resolved(
             ResolvedVideo(title="A", is_live=False, streams=Streams(), details=details)
         )
 
@@ -1169,7 +1169,7 @@ class TestAChannelsOwnHeaders:
     ):
         block = make_cell(channels)
 
-        block.set_video_url(self._resolved("direct"))
+        block.opening.take_resolved(self._resolved("direct"))
 
         assert handed == [self.HEADERS]
 
@@ -1177,7 +1177,7 @@ class TestAChannelsOwnHeaders:
         block = make_cell(channels)
         block.ctx.commands.add_stream.return_value = "http://127.0.0.1:1/stream"
 
-        block.set_video_url(self._resolved("hls_proxy"))
+        block.opening.take_resolved(self._resolved("hls_proxy"))
 
         assert handed == [{}]
 
@@ -1657,7 +1657,7 @@ class TestOnAStrmFile:
 
         assert self._loaded(cell) == str(film)
         assert cell.video_params.uri == strm
-        assert cell.played_uri == film
+        assert cell.opening.played_uri == film
         assert cell.status.load_steps == (LoadStage.VIDEO,)
 
     def test_named_after_the_file(self, cell, tmp_path, film):
@@ -1682,8 +1682,8 @@ class TestOnAStrmFile:
         self._loaded(cell)
 
         assert no_resolving.call_args.args[0] == url
-        assert cell.played_uri == url
-        assert not cell.is_playing_file
+        assert cell.opening.played_uri == url
+        assert not cell.opening.is_playing_file
         assert cell.title == "Some Film (2023)"
 
     def test_read_again_as_it_loads_again(self, cell, tmp_path, film):
@@ -1695,7 +1695,7 @@ class TestOnAStrmFile:
         strm.write_text(str(other), encoding="utf-8")
         cell.reload()
 
-        _wait_until(lambda: cell.played_uri == other)
+        _wait_until(lambda: cell.opening.played_uri == other)
         assert self._loaded(cell) == str(other)
 
     @pytest.mark.parametrize(
@@ -1726,7 +1726,7 @@ class TestOnAStrmFile:
         _wait_until(lambda: cell.status.last_error is not None)
 
         assert cell.status.last_error.is_retryable
-        assert not cell.is_playing_file
+        assert not cell.opening.is_playing_file
         assert not cell.recovery._is_item_dead
 
     def test_what_it_played_let_go_of_with_it(self, cell, tmp_path, film):
@@ -1736,7 +1736,7 @@ class TestOnAStrmFile:
 
         cell.set_video(Video(uri=other, playback_state=VideoInitialState.STOPPED))
 
-        assert cell.played_uri == other
+        assert cell.opening.played_uri == other
 
     def test_one_gone_is_said_to_be(self, cell, tmp_path, film):
         strm = self._strm(tmp_path, str(film))
@@ -1795,7 +1795,7 @@ class TestPointedAtInFront:
 
         for block in made:
             block.cleanup()
-            block.url_resolver.cleanup()
+            block.opening.url_resolver.cleanup()
 
     def _pointer_at(self, mocker, tiles, x, y):
         where = tiles[0].parentWidget().mapToGlobal(QPoint(x, y))

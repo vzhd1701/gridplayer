@@ -80,7 +80,7 @@ def add_playback(
     # as VideoBlock's: one with other files to go to, of its folder or list
     block.is_navigable = is_list or block.is_local_file
     # a file, local or not, unless live: a stream
-    block.is_playing_file = not is_live
+    block.opening = SimpleNamespace(is_playing_file=not is_live)
     # its list, as the tab only asks whether there is one
     block.media_list = object() if is_list else None
     block.streams = ()

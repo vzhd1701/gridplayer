@@ -156,7 +156,7 @@ class _Block(QObject, StandInCell):
             wanted_track if wanted_track is not None else 0
         )
 
-        # what load_video_finish records afterwards; the video track comes
+        # what OpeningControl.finish records afterwards; the video track comes
         # back unmapped whenever the picture is not up yet
         self.video_params.video_track_id = (
             None if self.video_track_unmapped else self.video_driver.cur_video_track_id
@@ -277,7 +277,7 @@ def test_a_language_can_be_picked_again_after_disabling():
 
 
 def test_disable_audio_works_when_the_video_track_came_back_unmapped():
-    """load_video_finish records None whenever the picture is not up yet.
+    """OpeningControl.finish records None whenever the picture is not up yet.
 
     That is "nothing read back", not "the video track is off", and taking
     it for the latter left Disable Audio refusing for the life of the

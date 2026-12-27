@@ -100,7 +100,7 @@ def make_cell(context, app):
 
     for block, _parent in made:
         block.cleanup()
-        block.url_resolver.cleanup()
+        block.opening.url_resolver.cleanup()
 
 
 @pytest.fixture
@@ -246,7 +246,7 @@ class TestInAFolder:
         cell = make_cell(strm)
 
         # read on the resolver's thread, which has it open meanwhile
-        _wait_until(lambda: cell.played_uri == folder / "a.mp4")
+        _wait_until(lambda: cell.opening.played_uri == folder / "a.mp4")
 
         manager.cmd_delete_active_file()
 
@@ -260,7 +260,7 @@ class TestInAFolder:
         strm = folder / "Film.strm"
         strm.write_text(str(folder / "b.mp4"), encoding="utf-8")
         by_strm = make_cell(strm)
-        _wait_until(lambda: by_strm.played_uri == folder / "b.mp4")
+        _wait_until(lambda: by_strm.opening.played_uri == folder / "b.mp4")
         make_cell(folder / "b.mp4")
         released = []
 

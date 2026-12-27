@@ -617,7 +617,7 @@ class NavigationControl(VideoBlockPart):
         ):
             return
 
-        self._block.start_load()
+        self._block.opening.start()
 
     def _follow_new_link(self) -> None:
         """Its item read again from the source with a new link, the same

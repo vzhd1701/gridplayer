@@ -90,7 +90,7 @@ class ChapterControl(VideoBlockPart):
         if not self._site_chapters:
             return ()
 
-        site_length_ms = self._block.site_length_ms
+        site_length_ms = self._block.opening.site_length_ms
 
         if not is_site_length_playing(length, site_length_ms):
             self._block.log.debug(

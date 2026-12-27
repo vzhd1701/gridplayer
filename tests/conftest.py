@@ -282,6 +282,20 @@ def seek_part_of(block):
     return block.seek
 
 
+def opening_part_of(block):
+    """The opening of a stand-in for a VideoBlock, a real OpeningControl, kept
+    on it; its link resolver is a stand-in too, for the same reason."""
+
+    from unittest.mock import patch
+
+    from gridplayer.widgets import video_block_opening
+
+    with patch.object(video_block_opening, "VideoURLResolver"):
+        block.opening = video_block_opening.OpeningControl(block)
+
+    return block.opening
+
+
 class FakeSettings:
     """A page of settings, answering for itself.
 

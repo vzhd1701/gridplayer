@@ -117,4 +117,4 @@ def test_a_video_block_wires_itself_up_and_carries_the_time_through():
 
         assert block.overlay._last_position == (EPOCH_CLOCK_MS, EPOCH_CLOCK_MS)
     finally:
-        block.url_resolver.cleanup()
+        block.opening.url_resolver.cleanup()

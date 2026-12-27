@@ -211,8 +211,8 @@ than writing a harness of your own.
 
 ## Video block parts
 
-`VideoBlock` (`gridplayer/widgets/video_block.py`) keeps the core: loading,
-playback, rate and its Qt events. Everything else lives in a part, a
+`VideoBlock` (`gridplayer/widgets/video_block.py`) keeps the core: which
+video is in it, playback, rate and its Qt events. Everything else lives in a part, a
 `VideoBlockPart` subclass in its own `video_block_<part>.py`, kept on the
 block as an attribute. `video_block_parts.py` lists them all, by that name:
 a new part goes there, and nowhere else.
@@ -248,8 +248,8 @@ a new part goes there, and nowhere else.
 * What the seek bar marks is what each part's `seek_marks()` gives: a part
   that marks it overrides that and calls `self._block.update_seek_marks()`
   when its marks change.
-* Parts are made in `VideoBlock.__init__` before `init_url_resolver()`,
-  which connects to them, in the order listed.
+* Parts are made in `VideoBlock.__init__`, in the order listed: `opening`,
+  whose link resolver connects to others as it is made, after those.
 * A window it opens is asked for through `ctx.dialogs`
   (`dialogs/block_dialogs.py`), as dialogs are a layer above: a new one is a
   method there. What asks gives `None` on Cancel, which changes nothing. A

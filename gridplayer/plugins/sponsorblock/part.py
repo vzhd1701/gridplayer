@@ -102,8 +102,8 @@ class SponsorBlockControl(VideoBlockPart):
     def look_up(self) -> None:
         """Ask SponsorBlock about the video, if it is one to ask about."""
 
-        youtube_id = self._block.youtube_id
-        site_length_ms = self._block.site_length_ms
+        youtube_id = self._block.opening.youtube_id
+        site_length_ms = self._block.opening.site_length_ms
 
         if youtube_id is None or site_length_ms <= 0:
             return
@@ -116,7 +116,7 @@ class SponsorBlockControl(VideoBlockPart):
 
     def _fetched(self, video_id: str, segments: tuple[SponsorSegment, ...]) -> None:
         # another video's, or the one before this video was switched
-        if video_id != self._block.youtube_id:
+        if video_id != self._block.opening.youtube_id:
             return
 
         self._set(segments)
@@ -162,7 +162,7 @@ class SponsorBlockControl(VideoBlockPart):
             return ()
 
         length = block.video_driver.length
-        site_length_ms = block.site_length_ms
+        site_length_ms = block.opening.site_length_ms
 
         if not is_site_length_playing(length, site_length_ms):
             block.log.debug(

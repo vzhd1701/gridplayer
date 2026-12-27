@@ -275,7 +275,7 @@ def test_set_video_stopped_defers_load(mocker):
 
     assert block.video_params is video
     block._present_stopped.assert_called_once()
-    block.start_load.assert_not_called()
+    block.opening.start.assert_not_called()
     block.reset.assert_not_called()
 
 
@@ -291,7 +291,7 @@ def test_apply_snapshot_stopped_destroys_driver(mocker):
     assert block.video_params.is_stopped is True
     block._destroy_video_driver.assert_called_once()
     block._present_stopped.assert_called_once()
-    block.start_load.assert_not_called()
+    block.opening.start.assert_not_called()
 
 
 def test_apply_snapshot_playing_on_stopped_starts_load(mocker):
@@ -305,7 +305,7 @@ def test_apply_snapshot_playing_on_stopped_starts_load(mocker):
     VideoBlock.apply_snapshot(block, snapshot)
 
     assert block.video_params.is_stopped is False
-    block.start_load.assert_called_once()
+    block.opening.start.assert_called_once()
     block._present_stopped.assert_not_called()
     block._destroy_video_driver.assert_not_called()
 
@@ -320,7 +320,7 @@ def test_set_video_playing_starts_load(mocker):
     VideoBlock.set_video(block, video)
 
     block._present_stopped.assert_not_called()
-    block.start_load.assert_called_once()
+    block.opening.start.assert_called_once()
 
 
 def test_set_pause_uninitialized_stopped_loads(mocker):

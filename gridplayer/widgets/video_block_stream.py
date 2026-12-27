@@ -378,7 +378,7 @@ class StreamControl(VideoBlockPart):
         self._quality_playing = quality
 
         # switching quality resets the block, which leaves it without a driver
-        self._block.ensure_video_driver()
+        self._block.opening.ensure_driver()
 
         stream = self._block.driver_class.stream_to_play(
             stream,
@@ -407,7 +407,7 @@ class StreamControl(VideoBlockPart):
         # a new player: the site's subtitle picked goes in with the video
         self._block.subtitles.take_files_for_load()
 
-        self._block.send_load(
+        self._block.opening.send(
             MediaInput(
                 uri=url,
                 is_live=self._block.is_live,

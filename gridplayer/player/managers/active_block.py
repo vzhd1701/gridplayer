@@ -354,7 +354,7 @@ class ActiveBlockManager(ManagerBase):
         if not self.is_active_playable():
             return False
 
-        return self._block.is_playing_file
+        return self._block.opening.is_playing_file
 
     def is_active_navigable(self) -> bool:
         """Whether the active video has others to go on to: a file of the

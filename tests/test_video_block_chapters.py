@@ -32,7 +32,7 @@ from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.url_resolve.static import ResolvedVideo
-from gridplayer.widgets import video_block as video_block_module
+from gridplayer.widgets import video_block_opening
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_bookmarker import Bookmarker
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
@@ -110,7 +110,7 @@ def block(tmp_path):
     yield block
 
     block.cleanup()
-    block.url_resolver.cleanup()
+    block.opening.url_resolver.cleanup()
 
 
 def _marks(block):
@@ -466,7 +466,7 @@ def url_block(monkeypatch):
 
             def cleanup(self): ...
 
-        monkeypatch.setattr(video_block_module, "VideoURLResolver", _SiteResolver)
+        monkeypatch.setattr(video_block_opening, "VideoURLResolver", _SiteResolver)
 
         parent = QWidget()
         block = VideoBlock(video_driver=frame, context=_context(), parent=parent)
@@ -488,7 +488,7 @@ def url_block(monkeypatch):
 
     for _, block in blocks:
         block.cleanup()
-        block.url_resolver.cleanup()
+        block.opening.url_resolver.cleanup()
 
 
 class TestSiteChapters:

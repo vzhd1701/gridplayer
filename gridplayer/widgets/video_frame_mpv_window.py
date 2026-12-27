@@ -273,7 +273,7 @@ def _paint_under_children(widget: QWidget) -> None:
     Windows keeps one picture of what the app's windows painted, and shows it,
     stretched, while a drag resizes them faster than they're painted again. Under
     mpv's window that held whatever was there before it came: the cell's loading
-    status, as a native window over the frame (see VideoBlock._picture_shown),
+    status, as a native window over the frame (see OpeningControl.picture_shown),
     which no paint ever reached again, clipped out under mpv's. Seen as squashed
     status cards between the cells through a drag. mpv's picture is a layer of
     its own above that picture, so painting under it doesn't show while it's in
@@ -296,7 +296,7 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
     is_native_surface = True
     # as on X11 mpv waits for its window to be mapped before drawing the first
     # picture, which the load waits for; the loading status is a native window
-    # over it until then (see VideoBlock._picture_shown)
+    # over it until then (see OpeningControl.picture_shown)
     is_shown_while_loading = True
     # a paused live stream's picture, all of it, see _on_snapshot_image
     _paused_picture: QImage | None = None
@@ -335,7 +335,7 @@ class VideoFrameMpvWindow(MpvFrame, VideoFrameBase):
         # picture's own surroundings, not the light of the window behind. Only
         # once the video has loaded: the cell's loading status is under the
         # surface until then, as with VLC Hardware's (see
-        # VideoBlock.hide_video_driver), and the surface can be there before the
+        # OpeningControl.hide_driver), and the surface can be there before the
         # cell has its size, a strip over it.
         if not media.is_audio_only:
             fill_black(self._clip)

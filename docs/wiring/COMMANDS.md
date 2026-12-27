@@ -611,7 +611,7 @@ does   add_videos.add_folder          actions: func 1
 does   add_videos.add_from_clipboard  actions: func 1
 does   add_videos.add_urls            actions: func 1
 asks   add_videos.is_clipboard_full   actions: enable_if 1
-read_for_cell                         code: widgets/video_block
+read_for_cell                         code: widgets/video_block_opening
 calls  add_media                      drag_n_drop, playlist, plugins/copied_links/manager, recent_list
 ```
 

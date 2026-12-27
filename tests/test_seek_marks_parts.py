@@ -50,7 +50,7 @@ def block(tmp_path):
     yield block
 
     block.cleanup()
-    block.url_resolver.cleanup()
+    block.opening.url_resolver.cleanup()
     del parent
 
 

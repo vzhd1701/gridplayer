@@ -111,11 +111,11 @@ def test_a_video_of_another_shape_has_its_buttons_looked_at_again():
     block = mock_block_parts(Mock(spec=VideoBlock))
     block.picture_shape = 16 / 9
 
-    VideoBlock._picture_shape_changed(block, 4 / 3)
+    VideoBlock.take_picture_shape(block, 4 / 3)
 
     assert block.picture_shape == 4 / 3
     block.cell_size.forget_steps.assert_called_once()
 
-    VideoBlock._picture_shape_changed(block, 4 / 3)
+    VideoBlock.take_picture_shape(block, 4 / 3)
 
     block.cell_size.forget_steps.assert_called_once()

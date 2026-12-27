@@ -4,6 +4,7 @@ the moments it tells them of."""
 import ast
 import inspect
 import sys
+from functools import partial
 from unittest.mock import Mock
 
 import pytest
@@ -17,6 +18,7 @@ from gridplayer.dialogs import (
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_block_parts import part_classes
+from tests.conftest import opening_part_of
 
 # a named tuple's own, public for all its name
 PUBLIC = {"_replace", "_asdict"}
@@ -64,8 +66,8 @@ def _block_with_parts():
     block.video_params.read_as_list = None
     block.ctx.lists.is_waiting.return_value = False
     block.navigation.is_list_file_gone = False
-    # a link, resolved first
-    block.is_resolved_first = True
+    for name in ("tell_load_started", "tell_link_read", "tell_loaded"):
+        setattr(block, name, partial(getattr(VideoBlock, name), block))
 
     return block
 
@@ -73,10 +75,10 @@ def _block_with_parts():
 @pytest.mark.parametrize(
     ("done", "moment", "told"),
     [
-        (lambda block: VideoBlock.start_load(block), "load_started", ()),
-        (lambda block: VideoBlock.load_video_finish(block), "loaded", ()),
+        (lambda block: opening_part_of(block).start(), "load_started", ()),
+        (lambda block: opening_part_of(block).finish(), "loaded", ()),
         (lambda block: VideoBlock.time_changed(block, 700), "time_reported", (700,)),
-        (lambda block: VideoBlock.set_video_url(block, Mock()), "link_read", ()),
+        (lambda block: opening_part_of(block).take_resolved(Mock()), "link_read", ()),
         (
             lambda block: VideoBlock.tell_seeking(block, 700, False),
             "seeking",
@@ -148,7 +150,7 @@ def test_the_seek_bar_is_told_once_every_part_has_let_go():
     done = []
     for part in block._parts:
         part.player_gone.side_effect = lambda: done.append("part")
-    block._release_video_driver.side_effect = lambda: done.append("player")
+    block.opening.release_driver.side_effect = lambda: done.append("player")
     block.update_seek_marks.side_effect = lambda: done.append("marks")
 
     VideoBlock._destroy_video_driver(block)
@@ -160,7 +162,7 @@ def test_a_load_waiting_for_its_list_is_not_started():
     block = _block_with_parts()
     block.ctx.lists.is_waiting.return_value = True
 
-    VideoBlock.start_load(block)
+    opening_part_of(block).start()
 
     for part in block._parts:
         part.load_started.assert_not_called()

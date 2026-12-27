@@ -466,7 +466,7 @@ class ViewControl(VideoBlockPart):
         """Show the part of the picture another video shows of its own.
 
         Quietly, the other saying what it shows. One that is not playing yet
-        shows it once it is (see load_video_finish), and one waiting for its
+        shows it once it is (see OpeningControl.finish), and one waiting for its
         frame's size once that is known (see VideoFrameBase.follow_view).
         """
 

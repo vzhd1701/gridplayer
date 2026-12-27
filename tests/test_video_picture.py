@@ -41,7 +41,7 @@ from gridplayer.vlc_player.picture import (
 )
 from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.widgets.video_block import VideoBlock
-from tests.conftest import mock_block_parts
+from tests.conftest import mock_block_parts, opening_part_of
 
 URI = "http://example.com/a.mp4"
 
@@ -1046,7 +1046,7 @@ def _turnable_block(transform=VideoTransform.NONE, initialized=True, **video):
     block.video_tracks = [0] if initialized else []
     block.video_driver = Mock()
     mock_block_parts(block)
-    for name in ("set_transform", "_send_transform"):
+    for name in ("set_transform", "send_transform"):
         setattr(block, name, partial(getattr(VideoBlock, name), block))
     return block
 
@@ -1081,8 +1081,8 @@ class TestATurnOnTheBlock:
 
     def test_one_loading_keeps_it_and_gets_it_once_up(self):
         block = _turnable_block(initialized=False)
-        block._transform_opened_with = VideoTransform.NONE
-        block._picture_opened_with = VideoPicture()
+        opening_part_of(block)._transform_opened_with = VideoTransform.NONE
+        block.opening._picture_opened_with = VideoPicture()
 
         block.set_transform(VideoTransform.ROTATE_90)
 
@@ -1091,7 +1091,7 @@ class TestATurnOnTheBlock:
 
         block.is_video_initialized = True
         block.video_tracks = [0]
-        VideoBlock._send_picture_changed_while_opening(block)
+        block.opening._send_picture_changed_while_opening()
 
         block.video_driver.set_transform.assert_called_once_with(
             VideoTransform.ROTATE_90
@@ -1099,10 +1099,10 @@ class TestATurnOnTheBlock:
 
     def test_opened_with_it_none_is_sent(self):
         block = _turnable_block(VideoTransform.HFLIP)
-        block._transform_opened_with = VideoTransform.HFLIP
-        block._picture_opened_with = VideoPicture()
+        opening_part_of(block)._transform_opened_with = VideoTransform.HFLIP
+        block.opening._picture_opened_with = VideoPicture()
 
-        VideoBlock._send_picture_changed_while_opening(block)
+        block.opening._send_picture_changed_while_opening()
 
         block.video_driver.set_transform.assert_not_called()
 
