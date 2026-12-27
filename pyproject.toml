@@ -145,11 +145,6 @@ ignore = [
 [tool.ruff.lint.extend-per-file-ignores]
 "__main__.py" = ["E402"]
 "tests/*" = ["ANN"]
-# the layers whose types are not all written yet: one done is taken out, and
-# none is put back
-"gridplayer/plugin_api.py" = ["ANN"]
-"gridplayer/plugins/*" = ["ANN"]
-"gridplayer/main/*" = ["ANN"]
 "tests/real_app/bench/*" = ["PTH", "PERF"]
 
 [tool.ty]

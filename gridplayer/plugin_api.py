@@ -19,6 +19,7 @@ from functools import partial
 from types import MappingProxyType, ModuleType
 from typing import Any
 
+from PyQt6.QtCore import QEvent
 from PyQt6.QtGui import QIcon
 
 from gridplayer import settings
@@ -47,28 +48,28 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 
 
-def _is_yes_or_no(answer) -> bool:
+def _is_yes_or_no(answer: Any) -> bool:
     # Qt takes nothing else
     if not isinstance(answer, bool):
         raise TypeError(f"Answered {answer!r}, neither True nor False")
     return answer
 
 
-def _event_map(answer) -> dict:
+def _event_map(answer: Any) -> dict[QEvent.Type, Callable[..., object]]:
     answer = dict(answer)
     if not all(callable(function) for function in answer.values()):
         raise TypeError("What is done of an event isn't a function")
     return answer
 
 
-def _seek_marks(answer) -> tuple[SeekMark, ...]:
+def _seek_marks(answer: Any) -> tuple[SeekMark, ...]:
     answer = tuple(answer)
     if not all(isinstance(mark, SeekMark) for mark in answer):
         raise TypeError("What it marks on the seek bar isn't all SeekMarks")
     return answer
 
 
-def _time_or_none(answer) -> int | None:
+def _time_or_none(answer: Any) -> int | None:
     if answer is not None and not isinstance(answer, int):
         raise TypeError(f"Answered {answer!r}, not a time in ms")
     return answer
@@ -110,7 +111,7 @@ class Plugin:
 class _Additions:
     """What a plugin adds, put in only once it has said all of it."""
 
-    def __init__(self, plugin: Plugin):
+    def __init__(self, plugin: Plugin) -> None:
         self._plugin = plugin
         self._id = plugin.id
         # each adds one thing, and gives what takes it away again
@@ -120,9 +121,9 @@ class _Additions:
         """All of it, or nothing if it names what isn't there. Gives what
         takes it all away again."""
 
-        undos = []
+        undos: list[Callable[[], None]] = []
 
-        def undo_all():
+        def undo_all() -> None:
             for undo in reversed(undos):
                 undo()
 
@@ -205,7 +206,7 @@ class PluginAPI(_Additions):
 class _WholeAPI(PluginAPI):
     """For one that is on."""
 
-    def __init__(self, plugin: Plugin, guard: Guard):
+    def __init__(self, plugin: Plugin, guard: Guard) -> None:
         super().__init__(plugin)
         self._guard = guard
 
@@ -240,14 +241,14 @@ class _WholeAPI(PluginAPI):
         guarded = self._guard.guarded(part, VideoBlockPart, checks=_PART_CHECKS)
         self.additions.append(partial(video_block_parts.register, self._id, guarded))
 
-    def _checked_items(self, manager: ManagerBase, items) -> list:
+    def _checked_items(self, manager: ManagerBase, items: Iterable[Any]) -> list[Any]:
         """What fills a menu of its, if every item can be made."""
 
         items = list(items)
         commands = manager._ctx.commands
         part = video_block_parts.part_classes().get(self._id)
 
-        problems = []
+        problems: list[str] = []
         for item in items:
             if item == "---":
                 continue
@@ -373,7 +374,7 @@ def _raise_any(problems: Sequence[str]) -> None:
         raise ValueError("; ".join(problems))
 
 
-def _item_problems(name: str, item) -> Iterator[str]:
+def _item_problems(name: str, item: Any) -> Iterator[str]:
     """Why an action, or an item of a menu made in code, couldn't be made."""
 
     if not isinstance(item, Mapping):
@@ -396,15 +397,15 @@ def _item_problems(name: str, item) -> Iterator[str]:
             yield f"{name}: its {role} is no command's name"
 
 
-def _is_title(value) -> bool:
+def _is_title(value: object) -> bool:
     return isinstance(value, str) or callable(value)
 
 
-def _is_icon(value) -> bool:
+def _is_icon(value: object) -> bool:
     return value is None or isinstance(value, str | QIcon)
 
 
-def _part_problems(plugin_id: str, part: type | None, item) -> list[str]:
+def _part_problems(plugin_id: str, part: type | None, item: Any) -> list[str]:
     return [
         f"{command}: no method of its part of a video block"
         for role in commands_map.ROLES
@@ -413,7 +414,7 @@ def _part_problems(plugin_id: str, part: type | None, item) -> list[str]:
     ]
 
 
-def _page_problems(items) -> Iterator[str]:
+def _page_problems(items: Iterable[Any]) -> Iterator[str]:
     """What a page shows that isn't there, found before it is opened."""
 
     for item in items:
@@ -429,7 +430,7 @@ def _page_problems(items) -> Iterator[str]:
             yield from _page_problems(item.items)
 
 
-def _named_of_part(plugin_id: str, value) -> Iterator[str]:
+def _named_of_part(plugin_id: str, value: object) -> Iterator[str]:
     """The methods of its part an action names, which come as arguments:
     ("active_block.do", "id.method")."""
 

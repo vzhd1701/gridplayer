@@ -6,6 +6,7 @@ bar in a look of their own, and some are skipped.
 """
 
 import contextlib
+from typing import TYPE_CHECKING
 
 from gridplayer.models.seek_mark import SeekMark
 from gridplayer.plugins.sponsorblock.categories import (
@@ -28,11 +29,14 @@ from gridplayer.utils.chapters import is_site_length_playing
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 
+if TYPE_CHECKING:
+    from gridplayer.widgets.video_block import VideoBlock
+
 
 class SponsorBlockControl(VideoBlockPart):
     on_settings = ((SPONSORBLOCK_SETTINGS, "update"),)
 
-    def __init__(self, block):
+    def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
         # every segment SponsorBlock's users marked in the video, the one
@@ -60,7 +64,7 @@ class SponsorBlockControl(VideoBlockPart):
     def seek_marks(self) -> tuple[SeekMark, ...]:
         return tuple(segment_mark(segment) for segment in self._shown_segments)
 
-    def listen(self):
+    def listen(self) -> None:
         """Hear what the lookup finds: again on every load, after a failed
         one let go of it, and a cell is tried again."""
 
@@ -95,7 +99,7 @@ class SponsorBlockControl(VideoBlockPart):
         with contextlib.suppress(TypeError):
             sponsorblock_fetcher().fetched.disconnect(self._fetched)
 
-    def look_up(self):
+    def look_up(self) -> None:
         """Ask SponsorBlock about the video, if it is one to ask about."""
 
         youtube_id = self._block.youtube_id
@@ -110,26 +114,26 @@ class SponsorBlockControl(VideoBlockPart):
         if segments is not None:
             self._set(segments)
 
-    def _fetched(self, video_id: str, segments):
+    def _fetched(self, video_id: str, segments: tuple[SponsorSegment, ...]) -> None:
         # another video's, or the one before this video was switched
         if video_id != self._block.youtube_id:
             return
 
         self._set(segments)
 
-    def _set(self, segments: tuple[SponsorSegment, ...]):
+    def _set(self, segments: tuple[SponsorSegment, ...]) -> None:
         self._segments = segments
 
         self.update()
 
-    def forget_shown(self):
+    def forget_shown(self) -> None:
         """Mark and skip nothing until update says to again."""
 
         self._shown_segments = ()
         self._skip_spans = ()
         self._span_left_alone = None
 
-    def update(self):
+    def update(self) -> None:
         """Work out which of the segments to mark, and what to skip, as the
         settings now say."""
 

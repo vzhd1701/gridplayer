@@ -79,7 +79,7 @@ def settle_qt_platform(app: QApplication) -> None:
     env.QT_PLATFORM = "wayland"
 
 
-def gl_line_fix():
+def gl_line_fix() -> GLLineFix:
     """Windows, GL output: whether windows get an alpha channel. Some drivers,
     NVIDIA's, pad a window's height to a multiple of 4 rows at some widths and
     squash the padding into it, black, unless it has one. It costs CPU.
@@ -120,7 +120,7 @@ def set_app_user_model_id(app_id: str) -> None:
     shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
 
 
-def init_app_env():
+def init_app_env() -> None:
     # first: where the settings are kept goes by these
     init_app_env_id()
 

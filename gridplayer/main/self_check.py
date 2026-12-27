@@ -14,9 +14,14 @@ import sys
 import time
 from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from gridplayer.utils.checkup import Check, CheckResult, CheckStatus, report_text
 from gridplayer.version import __app_name__, __version__
+
+if TYPE_CHECKING:
+    from PyQt6.QtWidgets import QApplication
+
 
 # from a file's start to its picture and sound being decoded, first run
 # included: VLC on macOS reads its plugins the first time
@@ -24,7 +29,7 @@ PLAY_TIMEOUT_S = 30
 
 REPORT_FILE = "self-check.txt"
 
-_app = None
+_app: "QApplication | None" = None
 
 
 def run_self_check(files: list[str]) -> int:
@@ -224,9 +229,9 @@ def _mpv_plays(file: str) -> CheckResult:
 
     from gridplayer.mpv_player.libmpv import load_mpv
 
-    errors = []
+    errors: list[str] = []
 
-    def on_log(level, component, message):
+    def on_log(level: str, component: str, message: str) -> None:
         errors.append(f"{component}: {message.strip()}")
 
     mpv = load_mpv()

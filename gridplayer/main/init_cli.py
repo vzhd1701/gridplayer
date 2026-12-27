@@ -9,7 +9,7 @@ from gridplayer.version import __app_name__, __version__
 QT_PLATFORMS = ("auto", "xcb", "wayland")
 
 
-def init_cli_args(argv=None):
+def init_cli_args(argv: list[str] | None = None) -> argparse.Namespace:
     if argv is None:
         argv = sys.argv[1:]
 

@@ -15,7 +15,9 @@ video's ID rather than by the ID itself, as SponsorBlock would have it.
 import logging
 import math
 import time
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
+from typing import Any
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
@@ -115,7 +117,9 @@ def fetch_segments(video_id: str, duration_ms: int) -> tuple[SponsorSegment, ...
     return parse_segments(info.get("sponsorblock_chapters"))
 
 
-def parse_segments(raw_segments) -> tuple[SponsorSegment, ...]:
+def parse_segments(
+    raw_segments: Iterable[Mapping[str, Any]] | None,
+) -> tuple[SponsorSegment, ...]:
     """The segments yt-dlp found, as far as they make any sense."""
 
     segments = []
@@ -144,14 +148,16 @@ def parse_segments(raw_segments) -> tuple[SponsorSegment, ...]:
     return tuple(sorted(segments, key=lambda s: (s.start_ms, s.end_ms)))
 
 
-def _to_ms(seconds) -> int | None:
+def _to_ms(seconds: object) -> int | None:
     if not isinstance(seconds, (int, float)) or not math.isfinite(seconds):
         return None
 
     return round(seconds * 1000)
 
 
-def skip_spans(segments, modes) -> tuple[SkipSpan, ...]:
+def skip_spans(
+    segments: Iterable[SponsorSegment], modes: Mapping[str, SponsorBlockMode]
+) -> tuple[SkipSpan, ...]:
     """The stretches to pass over, those that run into each other made one.
 
     A sponsor read that runs into a plug for the channel is one seek, from
@@ -177,7 +183,7 @@ def skip_spans(segments, modes) -> tuple[SkipSpan, ...]:
     return tuple(spans)
 
 
-def skip_span_at(spans, time_ms: int) -> SkipSpan | None:
+def skip_span_at(spans: Iterable[SkipSpan], time_ms: int) -> SkipSpan | None:
     """The stretch to pass over that a time is in, None where it is in none."""
 
     for span in spans:
@@ -221,7 +227,7 @@ class SponsorBlockFetcher(QObject):
     # SponsorBlock could not be asked
     fetched = pyqtSignal(str, tuple)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._found: dict[str, tuple[float, tuple[SponsorSegment, ...]]] = {}
@@ -230,7 +236,9 @@ class SponsorBlockFetcher(QObject):
         self._off_thread = OffThread(self, mostly_waits=True)
         self._off_thread.done.connect(self._on_looked_up)
 
-    def fetch(self, video_id: str, duration_ms: int):
+    def fetch(
+        self, video_id: str, duration_ms: int
+    ) -> tuple[SponsorSegment, ...] | None:
         """The segments at once where they are known, None where they are on
         their way through fetched."""
 
@@ -262,7 +270,12 @@ class SponsorBlockFetcher(QObject):
 
         return video_id, segments
 
-    def _on_looked_up(self, _what: str, found, _error) -> None:
+    def _on_looked_up(
+        self,
+        _what: str,
+        found: tuple[str, tuple[SponsorSegment, ...] | None],
+        _error: object,
+    ) -> None:
         video_id, segments = found
 
         self._in_flight.discard(video_id)

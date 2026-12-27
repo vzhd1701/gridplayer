@@ -1,12 +1,13 @@
 import logging
 
 from PyQt6.QtCore import QLibraryInfo, QLocale, QTranslator
+from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params import env
 from gridplayer.settings import Settings
 
 
-def init_translator(app):
+def init_translator(app: QApplication) -> None:
     log = logging.getLogger(__name__)
 
     lang = Settings().get("player/language")

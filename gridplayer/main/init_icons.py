@@ -1,9 +1,10 @@
 from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params import env
 
 
-def init_icon(app):
+def init_icon(app: QApplication) -> None:
     icons_dir = env.RESOURCES_DIR / "icons"
 
     if env.IS_MACOS:

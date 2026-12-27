@@ -54,7 +54,7 @@ def settle_gl_line_fix() -> None:
         set_gl_alpha(0)
 
 
-def init_app():
+def init_app() -> QApplication:
     pick_qt_platform()
 
     if env.QT_PLATFORM:

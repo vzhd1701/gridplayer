@@ -1,5 +1,7 @@
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import MappingProxyType
+from typing import Any
 
 from PyQt6.QtCore import QMimeData, Qt
 from PyQt6.QtWidgets import QApplication
@@ -33,7 +35,7 @@ class CopiedLinksManager(ManagerBase):
 
     name = "copied_links"
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         # off till it's ticked again or the player is closed: whether it is on
@@ -52,20 +54,20 @@ class CopiedLinksManager(ManagerBase):
         self._off_thread.done.connect(self._open_found)
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {"toggle_watching": self.toggle_watching}
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {"is_watching": self.is_watching}
 
-    def start(self):
+    def start(self) -> None:
         self._last_used.start()
 
         self._reader.start()
         QApplication.instance().applicationStateChanged.connect(self._state_changed)
 
-    def stop(self):
+    def stop(self) -> None:
         # first: the others raise where it failed before they were connected
         self._last_used.stop()
         self._reader.stop()
@@ -74,7 +76,7 @@ class CopiedLinksManager(ManagerBase):
     def is_watching(self) -> bool:
         return self._is_watching
 
-    def toggle_watching(self):
+    def toggle_watching(self) -> None:
         self._is_watching = not self._is_watching
 
         # while it is off, what is copied is for the other players open
@@ -83,7 +85,7 @@ class CopiedLinksManager(ManagerBase):
         else:
             self._last_used.stop()
 
-    def _state_changed(self, state: Qt.ApplicationState):
+    def _state_changed(self, state: Qt.ApplicationState) -> None:
         if state == Qt.ApplicationState.ApplicationActive:
             self._last_used.used()
 
@@ -95,10 +97,10 @@ class CopiedLinksManager(ManagerBase):
             and self._last_used.is_this()
         )
 
-    def _forget_path(self):
+    def _forget_path(self) -> None:
         self._looked_for = None
 
-    def _open_copied(self, data: QMimeData):
+    def _open_copied(self, data: QMimeData) -> None:
         link = link_in(data.text())
         if link is not None:
             if self._is_video(link):
@@ -121,7 +123,9 @@ class CopiedLinksManager(ManagerBase):
             Settings().get("copied_links/network_paths"),
         )
 
-    def _open_found(self, _what: str, path: Path | None, error: Exception | None):
+    def _open_found(
+        self, _what: str, path: Path | None, error: Exception | None
+    ) -> None:
         if error is not None:
             self._log.warning(f"A path copied can't be looked at: {error}")
 

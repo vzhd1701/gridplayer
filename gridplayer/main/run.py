@@ -15,7 +15,7 @@ from gridplayer.widgets.tooltip import install_tooltips
 UPDATE_CHECK_DELAY_MS = 5000
 
 
-def run_app(is_with_plugins: bool = True):
+def run_app(is_with_plugins: bool = True) -> int:
     app = init_app()
 
     if not prepare_video_libs(Settings().get("player/video_driver")):

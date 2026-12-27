@@ -17,7 +17,7 @@ class LastUsed:
     """A file of this player's own in a folder they share, held while it takes
     what is copied, and dated when it was used last."""
 
-    def __init__(self, folder: Path):
+    def __init__(self, folder: Path) -> None:
         self._folder = folder
         self._file = HeldFile(folder / uuid.uuid4().hex)
         self._is_on = False

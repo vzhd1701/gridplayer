@@ -6,7 +6,7 @@ from gridplayer.utils import log_config
 from gridplayer.version import __app_name__
 
 
-def init_log():
+def init_log() -> None:
     log_path = get_app_data_dir() / f"{__app_name__.lower()}.log"
 
     if Settings().get("logging/log_limit"):

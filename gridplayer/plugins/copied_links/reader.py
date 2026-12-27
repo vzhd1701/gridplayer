@@ -29,7 +29,7 @@ class CopiedReader(QObject):
     heard = pyqtSignal()
     copied = pyqtSignal(QMimeData)
 
-    def __init__(self, is_wanted: Callable[[], bool], parent: QObject):
+    def __init__(self, is_wanted: Callable[[], bool], parent: QObject) -> None:
         """is_wanted: asked before the clipboard is read, which is left alone if
         what is there is for another player, or for none."""
 
