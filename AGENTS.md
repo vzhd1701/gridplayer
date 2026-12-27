@@ -51,6 +51,14 @@ commit hook and CI (the `types` job) run ty and import-linter.
   is fixed in the next one: `SKIP=ty git commit` for the first.
 * `Any` only where anything really is taken; a `cast` or a `ty: ignore` says why
   beside it.
+* What may be None but is there by the time it is used is a property giving
+  `there(thing, "The frame has no video loaded")` (`utils/there.py`), which raises
+  where there is none; no bare `assert`. For Qt's own: `running_app()`,
+  `window_of()` and `parent_of()` (`utils/qt.py`).
+* `vlc_player/vlc.pyi` has the types of what the app uses of `vlc.py`: something
+  new used of it goes in there too.
+* Python 3.11 to 3.13 read annotations on import, 3.14 doesn't: a name imported
+  under `TYPE_CHECKING` goes in quotes, or it fails only on the older ones.
 
 `importlinter.toml` sets the app's layers, top to bottom: a module imports
 only from its own layer and those under it. None is let off: never add an
@@ -71,7 +79,8 @@ An action or a menu names a command with its manager: `grid.undo`. The
 manager gives it, without the prefix, in `does` (what is chosen: `func`),
 `asks` (a tick, a value, whether an item is there: `is_`, `has_`, `can_`,
 `get_`...) or `menus` (what fills a menu: `..._menu`); the test fails on one
-named as another kind. A video's own command is an argument:
+named as another kind. What turns something on or off is `toggle_x`, what
+opens a dialog for a value `ask_x`. A video's own command is an argument:
 `("active_block.do", "navigation.next")`, `("video_blocks.do", ...)` for all,
 `("active_block.ask", ...)` for a value.
 A manager calls another's public method through `self._app` (`player/app.py`,

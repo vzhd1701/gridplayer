@@ -12,6 +12,9 @@ where it never is, and in places the class it means is wrong. Put right here:
 * a signal can be declared without naming its arguments;
 * what is written wrong in MISTAKES is as it says there.
 
+Not every "may be None" is taken out, which would be simpler: that would hide the
+real ones, as an item that isn't there or a window closed.
+
 Nothing is changed in what runs, so a wrong line hides a None that the app then
 meets: a name goes into ALWAYS_THERE only where Qt's documentation or source
 says so.

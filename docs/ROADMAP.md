@@ -84,7 +84,33 @@ Left for when its area is worked on, by the review's numbers:
 - **Platforms (14):** what each system does its own way behind one interface.
 - **Models (7):** what a playlist holds that this version doesn't know is lost as it is saved: kept, once a plugin saves
   something of its own there.
-- **Plugins (8):** only the app's own are loaded. Installed ones wait until those have shown what a plugin needs.
+
+What is still to be refactored first: `VideoBlock` itself, and one object for each load of a video.
+
+## Plugins
+
+The app's own are plugins since 2026-12-24: SponsorBlock and opening copied links (`gridplayer/plugins/`, `plugin_api.py`).
+What other people's forks would need is in `docs/findings/FORKS.md`.
+
+**Installed ones** wait until the app's own have shown what a plugin needs (2026-12-23):
+
+- A folder `plugins/` in the user's data, an "Open Plugins Folder" button, and a page in `docs/` on writing one. They
+  are loaded as the app's own are, with no warning that a plugin can do anything the app can.
+- They are promised `plugin_api` only, and of a video block what SponsorBlock uses of it (`plugins/sponsorblock/part.py`).
+- Not guarded yet: the functions in a settings field (`choices`, `tooltip`...), a default its field can't show, and Qt's
+  calls into a plugin's own dialogs answered wrongly.
+- The packages have only the parts of Qt the app uses, and their own Python: a fork's sessions broke there for want of
+  QtNetwork. A plugin with compiled libraries runs only from source.
+- A link pattern set to a resolver that is gone shows the first one in its list, and becomes that once saved.
+
+**Each when a plugin needs it:** a button on a cell, data of its own in the playlist, a say in what plays next, kinds of
+links of its own, and its settings' texts translated as they are shown, as the menus' are.
+
+## Control from outside
+
+From the forks and #61, #206 (2026-12-23). Commands have names now (`grid.undo`), so a script could send them over the
+socket that hands files to the player already open. It needs no plugin. Only from the same machine: one fork's server
+listens on every network interface.
 
 ## Maybe some day
 

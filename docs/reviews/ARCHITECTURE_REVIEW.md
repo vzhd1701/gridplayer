@@ -10,6 +10,9 @@ Nothing was changed. The figures are counts by `grep` and by a small AST script,
 Re-checked 2026-12-21, after the move to Qt 6 and a month of features: the code had grown to about 153,500
 lines. The figures below are those of 2026-12-21; what changed is in [Since the review](#since-the-review).
 
+The refactor it asked for was done from 2026-12-21 to 2026-12-25. Where each finding stands is in
+[After the refactor](#after-the-refactor); the findings themselves are left as they were written.
+
 ## The short answer
 
 The app is not a mess. It has a clear shape: a `Player` window made of managers, a command table the menu and the
@@ -98,6 +101,56 @@ Fixes in the month that the findings predicted:
 
 What it means for the order: nothing moves, but step 1 matters more than it did, since the cycles grew by more than
 half in a month with nothing to stop them; and step 6's `Interaction` service has twice the calls to take over.
+
+## After the refactor
+
+Looked at 2026-12-27, at 9f5cd7c: about 165,900 lines of the app's own Python.
+
+| # | Finding | Now |
+| --- | --- | --- |
+| 1 | Wiring by hand | Done: each manager declares its connections, mapped in `docs/wiring/` |
+| 2 | Commands and context | Done: commands have their manager's name, managers call each other's methods, typed |
+| 3 | Actions and menu | Done: a module for each domain, ids that aren't titles, plugins add theirs |
+| 4 | `[ALL]` | Done: one loop |
+| 5 | `VideoBlock`'s parts | Done for the parts; the class itself grew, see below |
+| 6 | Drivers | The shared types moved (`drivers/`, `models/media.py`), the rest not |
+| 7 | Settings | Done: a change is told. `Settings()` stays a global, on purpose |
+| 8 | One setting, three signals | Done: `on_settings` |
+| 9 | Models | They import no settings; the rest not |
+| 10 | Resolvers, list formats | Done: registries. SponsorBlock is a plugin in place of a provider |
+| 11 | `GridManager` | Done: a kind of grid for each family of modes, 3,061 lines to 1,342 |
+| 12 | Layers | Done: `importlinter.toml`, no exceptions |
+| 13 | Dialogs in logic | Done for video blocks: `ctx.dialogs`. Managers open their own, being above dialogs |
+| 14 | Platform checks | Not done: 185 in 67 files, from 198 |
+| 15 | Event filters | Done: a declared place for each. No single judge of gestures |
+| 16 | Lifecycle | Done: `start`, `stop`, plugins guarded. A driver's crash still raises from a slot |
+| 17 | Off the GUI thread | Done: `OffThread`, see below for what is left out |
+| 18 | Overlay and marks | Marks done; a part can't add a button |
+| 19 | Texts on import | Done for actions and menus; the Settings pages and fields still translate on import |
+| 20 | Big files | Done for those named |
+
+Still to be done:
+
+- **`VideoBlock` (5):** 201 methods in 3,351 lines, from 188 in 3,324. Nothing of a part's reaches into its privates any more
+  (63 places did), but seeking, looping, opening and the overlay's coming and going are all still in it.
+- **An object for each load** (the special case below): the site's subtitle files are still told apart by a list on the
+  side (`SubtitleControl._site_files`), and what belongs to a load is still cleared field by field.
+- **A driver's crash (16)** by a signal.
+
+Waiting for a reason:
+
+- **Drivers (6):** `VideoFrameBase` has 126 methods, VLC's own among them; the block makes VLC's options for whatever
+  driver it has; the decoder processes' classes are in the widgets. The biggest job and the riskiest, needed only by
+  a third player.
+- **Models (9):** what a playlist has that this version doesn't know is lost on the next save, until a plugin keeps
+  something there. Migrations aren't by version; that causes no bug.
+- **Overlay buttons (18) and the Settings pages' texts (19):** once a plugin needs them.
+- **Platform checks (14):** each area when it is worked on.
+
+Threads started by hand on purpose (17): the Checkup (it speaks after each check), the site's subtitles (one thread, one
+file after another), mpv's audio devices and Wayland's frames (waited on for so long and no longer), mpv's end, the
+GPU reset watch, the browser's cookies and the cache's tidying (no answer), the parent watch, COM and the single
+instance. The players and the resolver have threads of their own.
 
 ---
 

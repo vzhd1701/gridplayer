@@ -129,6 +129,9 @@ When one ends (a new Qt, a driver), check it and take it out, saying so in the c
 
 ## Others
 
+- **Synced VLC videos 0.5-1 s apart on the Ubuntu VM** (`test_ubuntu`): the real-app scenario `sync_offset` fails there, 3
+  runs of 3, and `seek_sync_scrub` now and then, on 0.7.0 just the same (2026-12-23). Not looked into: the VM, or a bug
+  on Linux.
 - **Hardware VLC resizes slowly.** VLC can't redraw its picture at a new size; it catches up only with its next frame.
   Left as it is: MPV is the answer for live resizing. Windows and macOS. `VLC.md`, 10.36.
 - **MPV Direct flickers a little on cell borders while resizing.** As good as it got. `VLC.md`, 10.36.
