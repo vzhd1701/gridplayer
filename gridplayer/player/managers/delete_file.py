@@ -8,8 +8,9 @@ In a Flatpak or a Snap the Trash portal answers later, the player going on
 meanwhile; no other file is deleted before it has.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
 
 from PyQt6 import sip
 from PyQt6.QtWidgets import QMessageBox
@@ -24,25 +25,26 @@ from gridplayer.utils.list_refresh import with_removed
 from gridplayer.utils.qt import translate
 from gridplayer.utils.trash import move_to_trash
 from gridplayer.widgets.messagebox import QCustomMessageBox
+from gridplayer.widgets.video_block import VideoBlock
 
 
 class DeleteFileManager(ManagerBase):
     name = "delete_file"
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
 
         # a file on its way to the Trash, the portal not done with it yet
         self._is_deleting = False
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "delete_active": self.cmd_delete_active_file,
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "can_delete_active": self.is_active_deletable,
         }
@@ -71,7 +73,7 @@ class DeleteFileManager(ManagerBase):
 
         return path
 
-    def cmd_delete_active_file(self):
+    def cmd_delete_active_file(self) -> None:
         path = self._active_deletable()
 
         if path is None:
@@ -116,7 +118,7 @@ class DeleteFileManager(ManagerBase):
         self._is_deleting = True
         self._delete(path, is_permanent, deleted)
 
-    def _cells_of(self, path: Path) -> list:
+    def _cells_of(self, path: Path) -> list[VideoBlock]:
         """The cells with the file open: as their own, or as the file a
         .strm file of theirs links to."""
 
@@ -134,7 +136,7 @@ class DeleteFileManager(ManagerBase):
             }
         ]
 
-    def _go_on_from(self, path: Path):
+    def _go_on_from(self, path: Path) -> None:
         """The file is gone: off every list it was on, for reading the list
         again not to put it back, and every cell that had it open on to its
         next video."""

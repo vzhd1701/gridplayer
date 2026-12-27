@@ -6,21 +6,30 @@ so that a cell gone on to another file and back, or a file closed and opened
 again, finds them where they were.
 """
 
+from collections.abc import Callable, Collection, Iterable, Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QMessageBox, QWidget
 
 from gridplayer.dialogs.playlist_bookmarks import PlaylistBookmarksPage
-from gridplayer.models.bookmark import in_order
+from gridplayer.models.bookmark import Bookmark, in_order
 from gridplayer.models.file_bookmarks import FileBookmarks
+from gridplayer.models.video import Video
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.bookmarks import file_key, merged
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.messagebox import QCustomMessageBox
+from gridplayer.widgets.video_block import VideoBlock
+
+if TYPE_CHECKING:
+    # a cell's file and its id
+    _Cell = tuple[Path | str, UUID]
+
 
 # how many of the files whose cells disagree a question names, before it
 # says how many more there are
@@ -33,7 +42,7 @@ def _key(entry: FileBookmarks) -> Key:
     return file_key(entry.uri), entry.cell
 
 
-def _cell_ids(cells) -> set[UUID]:
+def _cell_ids(cells: "Iterable[_Cell]") -> set[UUID]:
     """The ids of cells given as their file and id."""
 
     return {cell for _uri, cell in cells}
@@ -56,7 +65,7 @@ class BookmarksRegistry(QObject):
     # another playlist's, or none, in place of those there were
     replaced = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         self._entries: dict[Key, FileBookmarks] = {}
@@ -70,21 +79,25 @@ class BookmarksRegistry(QObject):
     def is_shared(self) -> bool:
         return self._is_shared
 
-    def get(self, uri, cell: UUID | None) -> tuple:
+    def get(self, uri: Path | str, cell: UUID | None) -> tuple[Bookmark, ...]:
         entry = self._entries.get(self._key(uri, cell))
 
         return () if entry is None else tuple(entry.bookmarks)
 
-    def set(self, uri, cell: UUID | None, bookmarks) -> None:
+    def set(
+        self, uri: Path | str, cell: UUID | None, bookmarks: Iterable[Bookmark]
+    ) -> None:
         if self._put(self._key(uri, cell), uri, bookmarks):
             self.changed.emit()
 
-    def add(self, uri, cell: UUID | None, bookmarks) -> None:
+    def add(
+        self, uri: Path | str, cell: UUID | None, bookmarks: Iterable[Bookmark]
+    ) -> None:
         """Bookmarks from elsewhere, added to those the file has here."""
 
         self.set(uri, cell, merged((self.get(uri, cell), bookmarks)))
 
-    def claim(self, uri, cell: UUID) -> None:
+    def claim(self, uri: Path | str, cell: UUID) -> None:
         """A file's bookmarks left from when they were shared, for the cell
         that opens it, where each cell keeps its own."""
 
@@ -104,7 +117,9 @@ class BookmarksRegistry(QObject):
     def entries(self) -> list[FileBookmarks]:
         return list(self._entries.values())
 
-    def load(self, entries, cells=()) -> None:
+    def load(
+        self, entries: Iterable[FileBookmarks], cells: Iterable[UUID] = ()
+    ) -> None:
         """Take the playlist's, in place of any there were.
 
         The cells are the ids of those the playlist opens. The own of a cell
@@ -149,13 +164,13 @@ class BookmarksRegistry(QObject):
         self.replaced.emit()
         self.changed.emit()
 
-    def remove_entries(self, entries) -> None:
+    def remove_entries(self, entries: Iterable[FileBookmarks]) -> None:
         for entry in entries:
             self._entries.pop(_key(entry), None)
 
         self.changed.emit()
 
-    def put_entries(self, entries) -> None:
+    def put_entries(self, entries: Iterable[FileBookmarks]) -> None:
         """Entries as they are, in place of those of their file and cell."""
 
         for entry in entries:
@@ -166,7 +181,7 @@ class BookmarksRegistry(QObject):
 
         self.changed.emit()
 
-    def set_shared(self, is_shared: bool, cells) -> None:
+    def set_shared(self, is_shared: bool, cells: "Collection[_Cell]") -> None:
         """Share the bookmarks between the cells, or give each its own.
 
         The cells are those open, their file and id, first to last in the
@@ -191,14 +206,14 @@ class BookmarksRegistry(QObject):
 
         self.changed.emit()
 
-    def disagreeing(self, cells) -> list[tuple[Path | str, int]]:
+    def disagreeing(self, cells: "Collection[_Cell]") -> list[tuple[Path | str, int]]:
         """The files whose cells have lists of their own that differ, each
         with how many there are: what sharing them would merge. The cells are
         those open, as set_shared takes them; the lists of those closed since
         are not counted, being dropped."""
 
-        lists: dict[str, list] = {}
-        uris = {}
+        lists: dict[str, list[tuple[Bookmark, ...]]] = {}
+        uris: dict[str, Path | str] = {}
 
         for entry in self.kept_entries(_cell_ids(cells)):
             key, _cell = _key(entry)
@@ -211,7 +226,7 @@ class BookmarksRegistry(QObject):
             if len(set(file_lists)) > 1
         ]
 
-    def kept_entries(self, cells_open) -> list[FileBookmarks]:
+    def kept_entries(self, cells_open: Collection[UUID]) -> list[FileBookmarks]:
         """The entries but those of cells no longer open: what a playlist
         saved now keeps."""
 
@@ -221,7 +236,7 @@ class BookmarksRegistry(QObject):
             if entry.cell is None or entry.cell in cells_open
         ]
 
-    def forget_cells_gone(self, cells_open) -> None:
+    def forget_cells_gone(self, cells_open: Collection[UUID]) -> None:
         kept = self.kept_entries(cells_open)
 
         if len(kept) == len(self._entries):
@@ -237,10 +252,10 @@ class BookmarksRegistry(QObject):
     def cell_look(self, cell: UUID) -> tuple[str, str] | None:
         return self._cell_looks.get(cell)
 
-    def _key(self, uri, cell: UUID | None) -> Key:
+    def _key(self, uri: Path | str, cell: UUID | None) -> Key:
         return file_key(uri), None if self._is_shared else cell
 
-    def _put(self, key: Key, uri, bookmarks) -> bool:
+    def _put(self, key: Key, uri: Path | str, bookmarks: Iterable[Bookmark]) -> bool:
         """Whether the entry changed: one with none left goes."""
 
         entry = self._entries.get(key)
@@ -261,7 +276,7 @@ class BookmarksRegistry(QObject):
 
         return True
 
-    def _share(self, cells) -> None:
+    def _share(self, cells: "Collection[_Cell]") -> None:
         """Each file's lists made one: the cells' first to last in the grid,
         then the rest, as they came."""
 
@@ -281,7 +296,7 @@ class BookmarksRegistry(QObject):
                 bookmarks=merged(entry.bookmarks for entry in entries),
             )
 
-    def _split(self, cells) -> None:
+    def _split(self, cells: "Collection[_Cell]") -> None:
         """A copy of each file's list for every cell playing it; those of
         files no cell plays are left for the first to open them."""
 
@@ -313,7 +328,7 @@ class BookmarksManager(ManagerBase):
 
     on_settings = (("playlist/bookmarks_shared", "apply_bookmarks_shared"),)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._registry = BookmarksRegistry(parent=self)
@@ -322,25 +337,27 @@ class BookmarksManager(ManagerBase):
         self._ctx.bookmarks = self._registry
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "in_playlist": self.cmd_bookmarks_in_playlist,
             "toggle_shared": self.cmd_toggle_bookmarks_shared,
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "is_shared": self.is_shared,
         }
 
-    def set_bookmarks(self, entries, cells):
+    def set_bookmarks(
+        self, entries: Iterable[FileBookmarks], cells: Iterable[UUID]
+    ) -> None:
         self._registry.load(entries, cells)
 
-    def clear(self):
+    def clear(self) -> None:
         self._registry.clear()
 
-    def apply_bookmarks_shared(self):
+    def apply_bookmarks_shared(self) -> None:
         self._registry.set_shared(
             PlaylistSettings().get("playlist/bookmarks_shared"), self._cells()
         )
@@ -351,7 +368,7 @@ class BookmarksManager(ManagerBase):
     def forget_bookmarks_of_cells_gone(self) -> None:
         self._registry.forget_cells_gone(self._cells_open())
 
-    def cmd_toggle_bookmarks_shared(self):
+    def cmd_toggle_bookmarks_shared(self) -> None:
         is_shared = not self._registry.is_shared
 
         if not self.confirm_bookmarks_shared(is_shared):
@@ -374,7 +391,7 @@ class BookmarksManager(ManagerBase):
 
         return self._confirm_split()
 
-    def cmd_bookmarks_in_playlist(self):
+    def cmd_bookmarks_in_playlist(self) -> None:
         self._app.playlist.cmd_playlist_settings("bookmarks")
 
     def bookmarks_page(self, window: QWidget) -> PlaylistBookmarksPage:
@@ -469,12 +486,12 @@ class BookmarksManager(ManagerBase):
 
         return box.clickedButton() is merge
 
-    def _cell_blocks(self) -> list:
+    def _cell_blocks(self) -> list[VideoBlock]:
         """The cells open, first to last in the grid."""
 
         return self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
 
-    def _cells(self) -> list[tuple]:
+    def _cells(self) -> "list[_Cell]":
         return [
             (block.video_params.uri, block.video_params.id)
             for block in self._cell_blocks()
@@ -486,7 +503,7 @@ class BookmarksManager(ManagerBase):
             block.video_params.id for block in self._ctx.video_blocks if block.has_video
         }
 
-    def _open_files(self, videos) -> list:
+    def _open_files(self, videos: list[Video]) -> list[Video]:
         """The videos opened in new cells: a full grid turns some away."""
 
         self._app.grid.add_videos_to_layout(videos)

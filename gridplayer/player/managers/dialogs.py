@@ -1,3 +1,5 @@
+from collections.abc import Callable, Mapping, Sequence
+
 from PyQt6.QtCore import Qt, QTimer, pyqtSlot
 
 from gridplayer.dialogs.about import AboutDialog
@@ -12,7 +14,7 @@ from gridplayer.widgets.messagebox import QCustomMessageBox
 class DialogsManager(ManagerBase):
     name = "dialogs"
 
-    def start(self):
+    def start(self) -> None:
         # from any thread, and never in the middle of what a plugin was called
         # for, which a window would hold up
         plugin_guard.failures.failed.connect(
@@ -23,24 +25,24 @@ class DialogsManager(ManagerBase):
         QTimer.singleShot(0, self._tell_plugin_failures)
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "about": self.about,
         }
 
     @property
-    def commands(self):
+    def commands(self) -> Mapping[str, Callable[..., object]]:
         return {
             "warning": self.warning,
         }
 
-    def about(self):
+    def about(self) -> None:
         dialog = AboutDialog(self.parent())
         dialog.exec()
         dialog.deleteLater()
 
     @pyqtSlot()
-    def _tell_plugin_failures(self):
+    def _tell_plugin_failures(self) -> None:
         # it couldn't be clicked: told again once the drag is over
         if is_dragging():
             return
@@ -61,15 +63,15 @@ class DialogsManager(ManagerBase):
             )
 
     @pyqtSlot(str)
-    def error(self, message):
+    def error(self, message: str) -> None:
         QCustomMessageBox.critical(self.parent(), translate("Dialog", "Error"), message)
 
     @pyqtSlot(str)
-    def warning(self, message):
+    def warning(self, message: str) -> None:
         QCustomMessageBox.warning(
             self.parent(), translate("Dialog", "Warning"), message
         )
 
     @pyqtSlot(object, bool)
-    def failed(self, failed, is_nothing_added):
+    def failed(self, failed: Sequence[tuple[str, str]], is_nothing_added: bool) -> None:
         show_failed(failed, is_nothing_added, self.parent())

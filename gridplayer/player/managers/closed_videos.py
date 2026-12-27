@@ -1,5 +1,6 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 from PyQt6.QtCore import pyqtSignal
 
@@ -50,25 +51,25 @@ class ClosedVideosManager(ManagerBase):
         ("warning", "dialogs.warning"),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._closes: list[tuple[ClosedVideo, ...]] = []
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "reopen": self.reopen,
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "has_any": self.has_any,
         }
 
     @property
-    def menus(self):
+    def menus(self) -> Mapping[str, Callable[..., object]]:
         return {
             "menu": self.menu_generator,
         }
@@ -87,14 +88,14 @@ class ClosedVideosManager(ManagerBase):
         del self._closes[:-KEPT_CLOSES]
         self.changed.emit()
 
-    def forget(self):
+    def forget(self) -> None:
         if not self._closes:
             return
 
         self._closes.clear()
         self.changed.emit()
 
-    def reopen(self, index: int = 0):
+    def reopen(self, index: int = 0) -> None:
         """A close taken back: the last one, or one before it."""
 
         if index >= len(self._closes):
@@ -115,7 +116,7 @@ class ClosedVideosManager(ManagerBase):
         )
         self.changed.emit()
 
-    def menu_generator(self):
+    def menu_generator(self) -> list[dict[str, object]]:
         """The closes, the last first: the video's name, and where it would
         play from beside it; those closed together as one."""
 
@@ -128,7 +129,7 @@ class ClosedVideosManager(ManagerBase):
             for index, closed in enumerate(reversed(self._closes))
         ]
 
-    def _closed(self, block) -> ClosedVideo | None:
+    def _closed(self, block: VideoBlock) -> ClosedVideo | None:
         # still waiting for its list to be read: nothing to open again
         if not block.has_video or block.video_params.read_as_list:
             return None

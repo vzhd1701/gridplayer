@@ -1,3 +1,5 @@
+from typing import Any
+
 from PyQt6.QtCore import QTimer
 
 from gridplayer.player.managers.base import ManagerBase
@@ -8,6 +10,7 @@ from gridplayer.utils.media_session import (
     KEY_PLAY,
     KEY_PLAY_PAUSE,
     MEDIA_KEYS,
+    MediaSession,
     MediaState,
     PlaybackStatus,
     make_media_session,
@@ -46,20 +49,20 @@ class MediaSessionManager(ManagerBase):
         ("player/keymap", "refresh"),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
-        self._session = None
-        self._state = None
+        self._session: MediaSession | None = None
+        self._state: MediaState | None = None
 
         self._refresh_timer = QTimer(self)
         self._refresh_timer.setInterval(REFRESH_MS)
         self._refresh_timer.timeout.connect(self.refresh)
 
-    def start(self):
+    def start(self) -> None:
         self.apply_enabled()
 
-    def apply_enabled(self):
+    def apply_enabled(self) -> None:
         is_enabled = Settings().get("player/media_keys_background")
 
         if is_enabled == (self._session is not None):
@@ -82,7 +85,7 @@ class MediaSessionManager(ManagerBase):
         self._refresh_timer.start()
         self.refresh()
 
-    def stop(self):
+    def stop(self) -> None:
         self._refresh_timer.stop()
 
         if self._session is not None:
@@ -92,7 +95,7 @@ class MediaSessionManager(ManagerBase):
 
         self._state = None
 
-    def refresh(self, *_):
+    def refresh(self, *_: object) -> None:
         if self._session is None:
             return
 
@@ -103,7 +106,7 @@ class MediaSessionManager(ManagerBase):
         self._state = state
         self._session.update(state)
 
-    def run_media_key(self, key):
+    def run_media_key(self, key: str) -> None:
         action_id = self._action_for(key)
         if action_id is None or self._is_done_already(key, action_id):
             return
@@ -119,11 +122,11 @@ class MediaSessionManager(ManagerBase):
 
         self.refresh()
 
-    def raise_window(self):
+    def raise_window(self) -> None:
         # minimized or in the tray, it comes back as well
         self._app.window_state.activate_window()
 
-    def _action_for(self, key):
+    def _action_for(self, key: str) -> str | None:
         actions = self._ctx.actions_manager
 
         action_id = actions.action_for_key(key)
@@ -142,7 +145,7 @@ class MediaSessionManager(ManagerBase):
 
         return None
 
-    def _is_done_already(self, key, action_id):
+    def _is_done_already(self, key: str, action_id: str) -> bool:
         """Play asked for while playing, or Pause while paused, of the
         play / pause action: the play / pause key comes as Play on most
         keyboards and so is bound to it, but a Play from the system is to

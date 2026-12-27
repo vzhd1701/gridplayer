@@ -8,5 +8,5 @@ class LogManager(ManagerBase):
 
     on_settings = (("logging/log_level", "apply_log_level"),)
 
-    def apply_log_level(self):
+    def apply_log_level(self) -> None:
         log_config.set_root_level(Settings().get("logging/log_level"))

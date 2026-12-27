@@ -8,6 +8,7 @@ waits for the user to be done with any dialog before it is shown.
 """
 
 from datetime import UTC, datetime
+from typing import Any
 
 from gridplayer.dialogs.update_notice import show_update
 from gridplayer.player.managers.base import ManagerBase
@@ -15,7 +16,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import when_no_modal
-from gridplayer.utils.update_check import is_due, newer_release
+from gridplayer.utils.update_check import Release, is_due, newer_release
 
 
 class UpdateCheckManager(ManagerBase):
@@ -23,13 +24,13 @@ class UpdateCheckManager(ManagerBase):
 
     connections = (("s.update_check_requested", "check_if_due"),)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._off_thread = OffThread(self)
         self._off_thread.done.connect(self._checked)
 
-    def check_if_due(self):
+    def check_if_due(self) -> None:
         settings = Settings()
 
         if not settings.get("player/update_check"):
@@ -46,7 +47,9 @@ class UpdateCheckManager(ManagerBase):
             "update_check", newer_release, settings.get("player/update_check_dev")
         )
 
-    def _checked(self, _what, release, error):
+    def _checked(
+        self, _what: str, release: Release | None, error: Exception | None
+    ) -> None:
         if error is not None:
             log_failure(self._log, "Update check failed", error)
             return
@@ -65,10 +68,10 @@ class UpdateCheckManager(ManagerBase):
 
         when_no_modal(lambda: self._show(release))
 
-    def _show(self, release):
+    def _show(self, release: Release) -> None:
         show_update(self.parent(), release)
 
         self._note_checked()
 
-    def _note_checked(self):
+    def _note_checked(self) -> None:
         Settings().set("player/update_last_check", datetime.now(UTC).timestamp())

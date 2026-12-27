@@ -1,3 +1,5 @@
+from typing import Any
+
 from PyQt6.QtCore import QTimer, pyqtSignal
 
 from gridplayer.player.managers.base import ManagerBase
@@ -19,7 +21,7 @@ class InstanceListenerManager(ManagerBase):
         ("files_opened", "playlist.process_arguments"),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._instance_listener = Listener()
@@ -29,11 +31,11 @@ class InstanceListenerManager(ManagerBase):
             (self._instance_listener.open_files, self.files_opened),
         )
 
-    def start(self):
+    def start(self) -> None:
         if not Settings().get("player/one_instance"):
             return
 
         QTimer.singleShot(0, self._instance_listener.start)
 
-    def stop(self):
+    def stop(self) -> None:
         self._instance_listener.cleanup()

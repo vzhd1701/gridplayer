@@ -1,4 +1,5 @@
 from collections import Counter
+from typing import TYPE_CHECKING, Any
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QApplication
@@ -10,6 +11,10 @@ from gridplayer.settings import Settings
 from gridplayer.utils.media_libs import VLC_HW_DRIVERS
 from gridplayer.utils.qt import is_modal_open
 from gridplayer.utils.video_driver import session_video_driver
+
+if TYPE_CHECKING:
+    from gridplayer.utils.win32_gpu_reset import GpuResetWatch
+
 
 # what turns the watch on or off
 GPU_RESET_SETTINGS = (
@@ -47,10 +52,10 @@ class GpuResetManager(ManagerBase):
 
     on_settings = ((GPU_RESET_SETTINGS, "apply_settings"),)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
-        self._watch = None
+        self._watch: GpuResetWatch | None = None
 
         self._reload_timer = QTimer(self)
         self._reload_timer.setSingleShot(True)
@@ -78,7 +83,7 @@ class GpuResetManager(ManagerBase):
 
         self.apply_settings()
 
-    def apply_settings(self):
+    def apply_settings(self) -> None:
         if self._is_wanted():
             self._start()
         else:
@@ -88,7 +93,7 @@ class GpuResetManager(ManagerBase):
             self._stop()
             self._gpus_before.clear()
 
-    def stop(self):
+    def stop(self) -> None:
         self._reload_timer.stop()
         self._check_timer.stop()
         self._retry_timer.stop()
@@ -147,7 +152,7 @@ class GpuResetManager(ManagerBase):
         watched = self._watch.gpus if self._watch is not None else ()
         return self._gpus_before - Counter(watched)
 
-    def _stop(self):
+    def _stop(self) -> None:
         self._retry_timer.stop()
 
         if self._watch is None:
@@ -156,7 +161,7 @@ class GpuResetManager(ManagerBase):
         self._watch.close()
         self._watch = None
 
-    def _on_reset(self, gpu):
+    def _on_reset(self, gpu: str) -> None:
         # told by a watch since closed: turned off, or the player closing,
         # after the reset was seen but before it got here from its thread
         if self._watch is None:
@@ -176,7 +181,7 @@ class GpuResetManager(ManagerBase):
 
         self._reload_timer.start()
 
-    def _reload(self):
+    def _reload(self) -> None:
         if self._is_in_use():
             self._reload_timer.start()
             return
@@ -192,14 +197,14 @@ class GpuResetManager(ManagerBase):
 
         self._check_timer.start()
 
-    def _watch_again(self):
+    def _watch_again(self) -> None:
         if not self._is_wanted() or self._start():
             return
 
         self._retries_left = RETRIES
         self._retry_timer.start()
 
-    def _retry(self):
+    def _retry(self) -> None:
         self._retries_left -= 1
 
         if not self._is_wanted() or self._start():
@@ -209,7 +214,7 @@ class GpuResetManager(ManagerBase):
             # gone for good, unplugged say: not waited for after a next reset
             self._gpus_before.clear()
 
-    def _check(self):
+    def _check(self) -> None:
         if self._is_retried or self._failing_count() <= self._failing_before:
             return
 

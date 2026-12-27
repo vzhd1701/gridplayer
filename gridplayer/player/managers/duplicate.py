@@ -7,6 +7,7 @@ cell is on a list is its own. Bookmarks kept per cell come along; shared
 ones are the file's, and there already.
 """
 
+from collections.abc import Callable, Mapping
 from uuid import uuid4
 
 from PyQt6.QtCore import pyqtSignal
@@ -23,13 +24,13 @@ class DuplicateManager(ManagerBase):
     connections = (("warning", "dialogs.warning"),)
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "duplicate_active": self.cmd_duplicate_active,
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "can_duplicate_active": self.is_active_duplicable,
         }
@@ -44,7 +45,7 @@ class DuplicateManager(ManagerBase):
             and not block.video_params.read_as_list
         )
 
-    def cmd_duplicate_active(self):
+    def cmd_duplicate_active(self) -> None:
         block = self._app.active_block.block
 
         if block is None or not block.has_video or not self.is_active_duplicable():

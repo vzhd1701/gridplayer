@@ -1,7 +1,8 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from PyQt6.QtCore import QEvent
-from PyQt6.QtGui import QIcon
+from PyQt6.QtGui import QContextMenuEvent, QIcon
 from PyQt6.QtWidgets import QMenu
 
 from gridplayer.params.menu import SECTIONS, SUBMENUS
@@ -16,7 +17,7 @@ class MenuManager(ManagerBase):
 
     event_filters = (EventFilter(FilterScope.PLAYER, 20),)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         # where the open menu was asked for, which is what an action picked
@@ -24,12 +25,12 @@ class MenuManager(ManagerBase):
         self._ctx.context_menu_pos = None
 
     @property
-    def event_map(self):
+    def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
         return {
             QEvent.Type.ContextMenu: self.contextMenuEvent,
         }
 
-    def contextMenuEvent(self, event):
+    def contextMenuEvent(self, event: QContextMenuEvent) -> bool:
         event.accept()
 
         cell = self._app.grid.get_cell_at(event.globalPos())
@@ -54,13 +55,13 @@ class MenuManager(ManagerBase):
 
         return True
 
-    def fill_menu(self, menu: QMenu, items: Iterable) -> None:
+    def fill_menu(self, menu: QMenu, items: Sequence[str | tuple[Any, ...]]) -> None:
         """Some of the menu's items, as it has them, put in a menu shown
         elsewhere: the Parameters window's Sync switches."""
 
         self._add_menu_items(menu, items)
 
-    def make_menu(self):
+    def make_menu(self) -> CustomMenu:
         menu = CustomMenu(parent=self.parent())
 
         menu_sections = self._menu_sections()
@@ -69,8 +70,8 @@ class MenuManager(ManagerBase):
 
         return menu
 
-    def _menu_sections(self):
-        sections_added = []
+    def _menu_sections(self) -> list[str | tuple[Any, ...]]:
+        sections_added: list[Sequence[str | tuple[Any, ...]]] = []
 
         if self._app.active_block.block is not None:
             sections_added.append(SECTIONS["video_active"])
@@ -83,11 +84,15 @@ class MenuManager(ManagerBase):
 
         return _join_menu_sections(sections_added)
 
-    def _add_menu_items(self, menu, menu_items):
+    def _add_menu_items(
+        self, menu: QMenu, menu_items: Sequence[str | tuple[Any, ...]]
+    ) -> None:
         self._add_items(menu, menu_items)
         _strip_trailing_separator(menu)
 
-    def _add_items(self, menu, menu_items):
+    def _add_items(
+        self, menu: QMenu, menu_items: Sequence[str | tuple[Any, ...]]
+    ) -> None:
         for m_idx, m_item in enumerate(menu_items):
             if isinstance(m_item, tuple) and self._is_inline(m_item):
                 # its items in this menu, with no dividers of their own
@@ -108,13 +113,13 @@ class MenuManager(ManagerBase):
                 else:
                     _add_action(action, menu)
 
-    def _is_inline(self, submenu) -> bool:
+    def _is_inline(self, submenu: tuple[Any, ...]) -> bool:
         """Whether a submenu's items go in the menu it is in, instead."""
 
         inline_if = SUBMENUS[submenu[0]].get("inline_if")
         return inline_if is not None and self._ctx.commands.resolve(inline_if)()
 
-    def _add_submenu(self, submenu, menu):
+    def _add_submenu(self, submenu: tuple[Any, ...], menu: QMenu) -> None:
         sub = SUBMENUS[submenu[0]]
         sub_items = submenu[1:]
 
@@ -141,8 +146,10 @@ class MenuManager(ManagerBase):
         self._add_menu_items(sub_menu, sub_items)
 
 
-def _join_menu_sections(menu_sections):
-    menu = []
+def _join_menu_sections(
+    menu_sections: Sequence[Sequence[str | tuple[Any, ...]]],
+) -> list[str | tuple[Any, ...]]:
+    menu: list[str | tuple[Any, ...]] = []
     for m_block in menu_sections:
         menu.extend(m_block)
         if m_block != menu_sections[-1]:
@@ -150,7 +157,7 @@ def _join_menu_sections(menu_sections):
     return menu
 
 
-def _add_separator(menu, is_last_element):
+def _add_separator(menu: QMenu, is_last_element: bool) -> None:
     is_empty_menu = not menu.actions()
     is_trailing = not is_empty_menu and menu.actions()[-1].isSeparator()
 
@@ -160,7 +167,7 @@ def _add_separator(menu, is_last_element):
     menu.addSeparator()
 
 
-def _strip_trailing_separator(menu: QMenu):
+def _strip_trailing_separator(menu: QMenu) -> None:
     """A divider is only earning its place while something follows it.
 
     Whether anything does is not known until the items after it have had
@@ -173,14 +180,14 @@ def _strip_trailing_separator(menu: QMenu):
         menu.removeAction(actions[-1])
 
 
-def _add_action(action: QDynamicAction, menu: QMenu):
+def _add_action(action: QDynamicAction, menu: QMenu) -> None:
     if action.is_skipped:
         return
 
     menu.addAction(action.to_menu_action(menu))
 
 
-def _add_inline_actions(action: QDynamicAction, menu: QMenu):
+def _add_inline_actions(action: QDynamicAction, menu: QMenu) -> None:
     """Put a generated list into this menu, in place of a submenu of its own.
 
     For a list that belongs next to fixed actions, which a generated

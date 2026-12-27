@@ -1,3 +1,6 @@
+from collections.abc import Callable, Mapping
+from typing import Any
+
 from PyQt6.QtCore import pyqtSignal
 
 from gridplayer.models.grid_state import GridState
@@ -18,7 +21,7 @@ class SnapshotsManager(ManagerBase):
         ("warning", "dialogs.warning"),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._snapshots: dict[int, Snapshot] = {}
@@ -27,7 +30,7 @@ class SnapshotsManager(ManagerBase):
         return self._snapshots
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "save": self.cmd_save_snapshot,
             "delete": self.cmd_delete_snapshot,
@@ -35,12 +38,12 @@ class SnapshotsManager(ManagerBase):
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "has": self.is_snapshot_exists,
         }
 
-    def cmd_save_snapshot(self, _id):
+    def cmd_save_snapshot(self, _id: int) -> None:
         if not self._ctx.video_blocks.is_all_initialized:
             self.warning.emit(
                 translate(
@@ -55,10 +58,10 @@ class SnapshotsManager(ManagerBase):
             videos=[v.video_params.model_copy() for v in blocks],
         )
 
-    def cmd_delete_snapshot(self, _id):
+    def cmd_delete_snapshot(self, _id: int) -> None:
         self._snapshots.pop(_id, None)
 
-    def cmd_load_snapshot(self, _id):
+    def cmd_load_snapshot(self, _id: int) -> None:
         if _id not in self._snapshots:
             return
 
@@ -89,11 +92,11 @@ class SnapshotsManager(ManagerBase):
 
         self.grid_state_loaded.emit(snapshot.grid_state)
 
-    def is_snapshot_exists(self, _id):
+    def is_snapshot_exists(self, _id: int) -> bool:
         return _id in self._snapshots
 
-    def set_snapshots(self, snapshots):
+    def set_snapshots(self, snapshots: dict[int, Snapshot]) -> None:
         self._snapshots = snapshots
 
-    def clear_snapshots(self):
+    def clear_snapshots(self) -> None:
         self._snapshots.clear()

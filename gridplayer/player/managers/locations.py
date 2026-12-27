@@ -6,7 +6,9 @@ the video was given and never through the active video's own commands,
 which a video that cannot play drops.
 """
 
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
 
 from PyQt6.QtCore import QProcess, QUrl
 from PyQt6.QtGui import QDesktopServices
@@ -21,13 +23,13 @@ from gridplayer.utils.url_at_time import url_at_time
 class LocationsManager(ManagerBase):
     name = "locations"
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._revealer = FolderRevealer(parent=self)
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "copy_active_file_name": self.cmd_copy_active_file_name,
             "copy_active_file_path": self.cmd_copy_active_file_path,
@@ -39,7 +41,7 @@ class LocationsManager(ManagerBase):
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "active_is_file": self.is_active_file,
             "active_is_url": self.is_active_url,
@@ -70,29 +72,29 @@ class LocationsManager(ManagerBase):
     def is_active_url_at_time(self) -> bool:
         return self._active_url_at_time() is not None
 
-    def cmd_copy_active_file_name(self):
+    def cmd_copy_active_file_name(self) -> None:
         if self.is_active_file():
             _copy(self._active_uri.name)
 
-    def cmd_copy_active_file_path(self):
+    def cmd_copy_active_file_path(self) -> None:
         if self.is_active_file():
             _copy(str(self._active_uri))
 
-    def cmd_show_active_in_folder(self):
+    def cmd_show_active_in_folder(self) -> None:
         if self.is_active_file():
             self._revealer.show(self._active_uri)
 
-    def cmd_copy_active_url(self):
+    def cmd_copy_active_url(self) -> None:
         if self.is_active_url():
             _copy(self._active_uri)
 
-    def cmd_copy_active_url_at_time(self):
+    def cmd_copy_active_url_at_time(self) -> None:
         url = self._active_url_at_time()
 
         if url is not None:
             _copy(url)
 
-    def cmd_open_active_url(self):
+    def cmd_open_active_url(self) -> None:
         if not self.is_active_web_url():
             return
 
@@ -102,7 +104,7 @@ class LocationsManager(ManagerBase):
         else:
             QDesktopServices.openUrl(QUrl(self._active_uri))
 
-    def cmd_copy_all_locations(self):
+    def cmd_copy_all_locations(self) -> None:
         """Every video's file or address, a line each, as the grid has them.
 
         Which is what Add from Clipboard takes, to put them all back.

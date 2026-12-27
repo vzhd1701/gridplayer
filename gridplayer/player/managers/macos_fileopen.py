@@ -1,6 +1,8 @@
 import subprocess
+from collections.abc import Callable, Mapping
 
 from PyQt6.QtCore import QEvent, pyqtSignal
+from PyQt6.QtGui import QFileOpenEvent
 
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.settings import Settings
@@ -19,10 +21,10 @@ class MacOSFileOpenManager(ManagerBase):
     event_filters = (EventFilter(FilterScope.APP, 10),)
 
     @property
-    def event_map(self):
+    def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
         return {QEvent.Type.FileOpen: self.handle_macos_fileopen}
 
-    def handle_macos_fileopen(self, event):
+    def handle_macos_fileopen(self, event: QFileOpenEvent) -> None:
         input_file = event.file()
 
         if not input_file:

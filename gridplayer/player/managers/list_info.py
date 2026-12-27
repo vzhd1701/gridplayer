@@ -12,10 +12,11 @@ are kept, to be tried again.
 import functools
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
@@ -25,6 +26,7 @@ from gridplayer.utils.item_info import (
     YOUTUBE_LIST_MAX,
     Found,
     NotFound,
+    Planned,
     Refused,
     plan,
     youtube_id,
@@ -33,6 +35,13 @@ from gridplayer.utils.item_info import look_up_link as site_look_up_link
 from gridplayer.utils.item_info import look_up_youtube as site_look_up_youtube
 from gridplayer.utils.network_errors import failure_txt
 from gridplayer.video_libs.file_lengths import FileLengths
+
+if TYPE_CHECKING:
+    from gridplayer.player.managers.lists import MediaListsRegistry
+
+    # each item with what was found of it
+    _Results = list[tuple[ListItem, Found | None]]
+
 
 _log = logging.getLogger(__name__)
 
@@ -83,7 +92,7 @@ class LookupState:
 class _Run:
     """Looking up the items of one list."""
 
-    def __init__(self, list_id: UUID):
+    def __init__(self, list_id: UUID) -> None:
         self.list_id = list_id
 
         # the items asked for, by key: one asked for again while it is
@@ -102,7 +111,7 @@ class _Run:
         # lists of items still to be told apart: which can be looked up
         self.planning = 0
 
-        self.pending: dict[Future, tuple[str, tuple[ListItem, ...]]] = {}
+        self.pending: dict[Future[_Results], tuple[str, tuple[ListItem, ...]]] = {}
 
         self.refused: str | None = None
         # what was not looked up for it, and how it was to be
@@ -161,13 +170,13 @@ class ItemLookups(QObject):
 
     def __init__(
         self,
-        registry,
+        registry: "MediaListsRegistry",
         look_up_youtube: Callable[[list[str]], dict[str, Found]] = site_look_up_youtube,
         look_up_link: Callable[[str], Found] = site_look_up_link,
         file_lengths: Callable[[list[Path]], list[int | None]] | None = None,
         is_site_link: Callable[[str], bool] | None = None,
-        parent=None,
-    ):
+        parent: QObject | None = None,
+    ) -> None:
         super().__init__(parent)
 
         self._registry = registry
@@ -176,7 +185,7 @@ class ItemLookups(QObject):
         self._look_up_link = look_up_link
         self._is_site_link = is_site_link
 
-        self._file_reader = None
+        self._file_reader: FileLengths | None = None
         if file_lengths is None:
             self._file_reader = FileLengths()
             file_lengths = self._file_reader.lengths
@@ -202,7 +211,9 @@ class ItemLookups(QObject):
         # queued even from here: a future cancelled here is told at once
         self._came.connect(self._on_came, Qt.ConnectionType.QueuedConnection)
 
-    def look_up(self, list_id: UUID, items, is_missing_only: bool) -> None:
+    def look_up(
+        self, list_id: UUID, items: Iterable[ListItem], is_missing_only: bool
+    ) -> None:
         """The items of a list looked up, those with nothing known of them
         alone where is_missing_only says so; along with any being looked up
         already."""
@@ -287,7 +298,9 @@ class ItemLookups(QObject):
 
     # off the interface thread
 
-    def _read_files(self, run, items):
+    def _read_files(
+        self, run: _Run, items: Sequence[ListItem]
+    ) -> list[tuple[ListItem, Found | None]]:
         if run.halt.is_set():
             raise _Halted
 
@@ -298,7 +311,9 @@ class ItemLookups(QObject):
             for item, length in zip(items, lengths)
         ]
 
-    def _read_youtube(self, run, items):
+    def _read_youtube(
+        self, run: _Run, items: Sequence[ListItem]
+    ) -> list[tuple[ListItem, Found | None]]:
         if run.halt.is_set():
             raise _Halted
 
@@ -310,7 +325,9 @@ class ItemLookups(QObject):
 
         return [(item, found.get(youtube_id(item.uri))) for item in items]
 
-    def _read_link(self, run, items):
+    def _read_link(
+        self, run: _Run, items: Sequence[ListItem]
+    ) -> list[tuple[ListItem, Found | None]]:
         if run.halt.is_set():
             raise _Halted
 
@@ -327,10 +344,10 @@ class ItemLookups(QObject):
 
     # back here
 
-    def _on_came(self, then):
+    def _on_came(self, then: Callable[[], object]) -> None:
         then()
 
-    def _planned(self, run: _Run, future: Future):
+    def _planned(self, run: _Run, future: Future[Planned]) -> None:
         run.planning -= 1
 
         try:
@@ -351,7 +368,7 @@ class ItemLookups(QObject):
 
         self._after(run)
 
-    def _submit_all(self, run: _Run, by_kind: dict):
+    def _submit_all(self, run: _Run, by_kind: Mapping[str, Sequence[ListItem]]) -> None:
         for kind, items in by_kind.items():
             if kind == _DETAILS:
                 run.details_count += len(items)
@@ -363,7 +380,7 @@ class ItemLookups(QObject):
             for start in range(0, len(items), at_once):
                 self._submit(run, kind, items[start : start + at_once])
 
-    def _submit(self, run: _Run, kind: str, items):
+    def _submit(self, run: _Run, kind: str, items: Iterable[ListItem]) -> None:
         items = tuple(items)
 
         if run.refused is not None or not self._is_current(run):
@@ -384,7 +401,7 @@ class ItemLookups(QObject):
             lambda done: self._came.emit(functools.partial(self._looked_up, run, done))
         )
 
-    def _looked_up(self, run: _Run, future: Future):
+    def _looked_up(self, run: _Run, future: "Future[_Results]") -> None:
         kind, items = run.pending.pop(future, (None, ()))
 
         if kind is None or future.cancelled():
@@ -405,7 +422,7 @@ class ItemLookups(QObject):
 
         if error is not None:
             _log.error(f"Looking up {len(items)} items failed: {failure_txt(error)}")
-            results = [(item, None) for item in items]
+            results: _Results = [(item, None) for item in items]
         else:
             results = future.result()
 
@@ -439,7 +456,9 @@ class ItemLookups(QObject):
 
         self._after(run)
 
-    def _refuse(self, run: _Run, site: str, kind: str, items):
+    def _refuse(
+        self, run: _Run, site: str, kind: str, items: Iterable[ListItem]
+    ) -> None:
         if run.refused is None:
             run.refused = site
 
@@ -450,7 +469,7 @@ class ItemLookups(QObject):
                 del run.pending[future]
                 run.left.extend((pending_kind, item) for item in pending_items)
 
-    def _after(self, run: _Run):
+    def _after(self, run: _Run) -> None:
         if not self._is_current(run):
             return
 
@@ -478,7 +497,7 @@ class ItemLookups(QObject):
     def _is_current(self, run: _Run) -> bool:
         return self._runs.get(run.list_id) is run
 
-    def _release_files_unless_asked(self):
+    def _release_files_unless_asked(self) -> None:
         if self._file_reader is None:
             return
 
@@ -493,13 +512,13 @@ class ItemLookups(QObject):
 
     # onto the lists
 
-    def _learn(self, list_id: UUID, key: int, found: Found):
+    def _learn(self, list_id: UUID, key: int, found: Found) -> None:
         self._learned.setdefault(list_id, {}).setdefault(key, []).append(found)
 
         if not self._learned_timer.isActive():
             self._learned_timer.start()
 
-    def _put_on_learned(self):
+    def _put_on_learned(self) -> None:
         self._learned_timer.stop()
 
         learned, self._learned = self._learned, {}
@@ -510,7 +529,7 @@ class ItemLookups(QObject):
             if media_list is None:
                 continue
 
-            fields_by_key = {}
+            fields_by_key: dict[int, dict[str, object]] = {}
 
             for key, founds in by_key.items():
                 item = media_list.item_by_key(key)
@@ -528,12 +547,12 @@ class ItemLookups(QObject):
                 self.learned.emit(list_id, fields_by_key)
 
 
-def learned_fields(item: ListItem, founds: list[Found]) -> dict:
+def learned_fields(item: ListItem, founds: list[Found]) -> dict[str, object]:
     """What changes of an item with what was learned of it: a title where it
     has none (never over one the viewer gave it, or its list did), the
     length, and what the site says of it over what it said before."""
 
-    fields = {}
+    fields: dict[str, object] = {}
     details = item.details
 
     for found in founds:

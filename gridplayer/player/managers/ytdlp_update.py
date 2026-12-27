@@ -16,6 +16,7 @@ the next start, and the viewer is told so, once no dialog is in the way.
 
 import logging
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
 from gridplayer.dialogs.update_notice import show_ytdlp_ready
 from gridplayer.params.static import YtdlpChannel
@@ -26,19 +27,22 @@ from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import when_no_modal
 from gridplayer.utils.update_check import is_due
 
+if TYPE_CHECKING:
+    from gridplayer.utils.ytdlp_update import Result
+
 
 class YtdlpUpdateManager(ManagerBase):
     name = "ytdlp_update"
 
     connections = (("s.update_check_requested", "check_if_due"),)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._off_thread = OffThread(self)
         self._off_thread.done.connect(self._done)
 
-    def check_if_due(self):
+    def check_if_due(self) -> None:
         from gridplayer.utils.ytdlp_update import is_update_possible
 
         if not is_update_possible():
@@ -59,7 +63,12 @@ class YtdlpUpdateManager(ManagerBase):
             settings.get("streaming/ytdlp_channel") is YtdlpChannel.NIGHTLY,
         )
 
-    def _done(self, _what, answer, error):
+    def _done(
+        self,
+        _what: str,
+        answer: "tuple[str | None, Result | None] | None",
+        error: Exception | None,
+    ) -> None:
         if error is not None:
             log_failure(self._log, "yt-dlp update failed", error)
             return
@@ -90,7 +99,9 @@ class YtdlpUpdateManager(ManagerBase):
             when_no_modal(lambda: show_ytdlp_ready(self.parent(), ready))
 
 
-def _look_after(is_look_due: bool, include_nightly: bool):
+def _look_after(
+    is_look_due: bool, include_nightly: bool
+) -> "tuple[str | None, Result | None]":
     """Off the interface thread: what was downloaded looked over, then PyPI
     asked if it's time. The version made ready by trying it again, if one
     was, and the result of the look, or None for none."""

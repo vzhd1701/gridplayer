@@ -1,6 +1,9 @@
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any
+
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QAction, QIcon, QKeySequence
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMenu
 
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params.actions import ACTIONS
@@ -24,14 +27,14 @@ from gridplayer.utils.keymap import (
 from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 
 
-def acts_on_active(func) -> bool:
+def acts_on_active(func: object) -> bool:
     """Whether an action's `func` is the active video's own command:
     ("active_block.do", "reload")."""
 
     return isinstance(func, tuple) and func[0] == "active_block.do"
 
 
-def _yes_or_no(asked):
+def _yes_or_no(asked: Callable[[], object]) -> Callable[[], bool]:
     """A command that isn't there to answer (no active video, a plugin that is
     off) gives None, which Qt refuses for a tick."""
 
@@ -39,35 +42,40 @@ def _yes_or_no(asked):
 
 
 class QDynamicAction(QAction):
-    def __init__(self, title, icon_id, **kwargs):
+    def __init__(
+        self,
+        title: later.Text | tuple[later.Text, later.Text],
+        icon_id: QIcon | str | tuple[str, str] | None,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
 
         self._title = title
         self._icon_id = icon_id
 
-        self.enable_if = None
-        self.check_if = None
-        self.show_if = None
-        self.value_getter = None
-        self.toggle = None
+        self.enable_if: Callable[[], bool] | None = None
+        self.check_if: Callable[[], bool] | None = None
+        self.show_if: Callable[[], bool] | None = None
+        self.value_getter: Callable[[], object] | None = None
+        self.toggle: Callable[[], bool] | None = None
 
         # checked, it is the one picked out of several, rather than a
         # setting that is on; the menu marks the two differently
         self.is_choice = False
 
-        self.menu_generator = None
+        self.menu_generator: Callable[..., list[QDynamicAction | str]] | None = None
         # what the generator makes its items of, to tell whether there are
         # any without making them
-        self.menu_templates = None
+        self.menu_templates: Callable[[], object] | None = None
 
         # what the generator makes goes straight into the menu this action
         # is put in, rather than into a submenu of its own
         self.is_menu_inline = False
 
         # given a key of it, whether an action that shares it took it
-        self.is_key_taken = None
+        self.is_key_taken: Callable[[QKeySequence], bool] | None = None
 
-    def event(self, event):
+    def event(self, event: QEvent) -> bool:
         if (
             event.type() == QEvent.Type.Shortcut
             and self.is_key_taken is not None
@@ -100,13 +108,13 @@ class QDynamicAction(QAction):
         return is_empty
 
     @property
-    def is_enabled(self):
+    def is_enabled(self) -> bool:
         if self.enable_if is not None:
             return self.enable_if()
         return True
 
     @property
-    def title(self):
+    def title(self) -> str:
         if self.toggle and isinstance(self._title, tuple):
             return later.shown(self._title[self.toggle()])
 
@@ -116,7 +124,7 @@ class QDynamicAction(QAction):
         return later.shown(self._title)
 
     @property
-    def icon_id(self):
+    def icon_id(self) -> QIcon | str | None:
         if self.toggle and isinstance(self._icon_id, tuple):
             return self._icon_id[self.toggle()]
 
@@ -125,7 +133,7 @@ class QDynamicAction(QAction):
 
         return self._icon_id
 
-    def adapt(self, menu=None):
+    def adapt(self, menu: QMenu | None = None) -> None:
         # Keep this QAction enabled so shortcuts still fire. enable_if is
         # applied to a menu proxy (grayed out) and checked again on invoke.
         # A generated item may bring an icon of its own, drawn for it, rather
@@ -147,7 +155,7 @@ class QDynamicAction(QAction):
             self.setCheckable(True)
             self.setChecked(self.check_if())
 
-    def to_menu_action(self, parent) -> QAction:
+    def to_menu_action(self, parent: QMenu) -> QAction:
         """Menu-only stand-in: grayed out when enable_if is false."""
         self.adapt(parent)
 
@@ -172,7 +180,7 @@ class QDynamicAction(QAction):
 
         return proxy
 
-    def _generate_submenu(self, menu=None):
+    def _generate_submenu(self, menu: QMenu | None = None) -> None:
         # owned by the menu it is shown in, and gone with it; the action's
         # own parent, the window, would keep one for every time it is shown
         generated_menu = CustomMenu(parent=menu if menu is not None else self.parent())
@@ -205,7 +213,7 @@ class ActionsManager(ManagerBase):
         EventFilter(FilterScope.PLAYER, 10),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._mouse_index: dict[str, str] = {}
@@ -229,7 +237,7 @@ class ActionsManager(ManagerBase):
         return self._actions
 
     @property
-    def event_map(self):
+    def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
         """Mouse chords on the player window itself (empty grid / chrome).
 
         Events on ``VideoBlock`` children are handled there instead — Qt only
@@ -242,7 +250,7 @@ class ActionsManager(ManagerBase):
             QEvent.Type.Wheel: self.handle_mouse_event,
         }
 
-    def apply_bindings(self, overrides: KeymapOverrides | None = None):
+    def apply_bindings(self, overrides: KeymapOverrides | None = None) -> None:
         """Apply effective keymap to QActions and rebuild mouse reverse index.
 
         ``overrides`` is as the sparse ``player/keymap`` setting, which is
@@ -361,7 +369,7 @@ class ActionsManager(ManagerBase):
     ) -> str | None:
         return self._mouse_index.get(str(sequence))
 
-    def handle_mouse_event(self, event) -> bool:
+    def handle_mouse_event(self, event: QEvent) -> bool:
         """Resolve mouse event via keymap and trigger. Returns True if handled."""
 
         if self._app.drag_n_drop.handle_fake_drag_click(event):
@@ -391,7 +399,7 @@ class ActionsManager(ManagerBase):
 
         return self.trigger(action_id)
 
-    def is_mouse_event_bound(self, event) -> bool:
+    def is_mouse_event_bound(self, event: QEvent) -> bool:
         try:
             seq = MouseButtonSequence.from_event(event)
         except ValueError:
@@ -421,7 +429,9 @@ class ActionsManager(ManagerBase):
 
         return actions
 
-    def _make_action(self, cmd, parent=None):
+    def _make_action(
+        self, cmd: Mapping[str, Any], parent: QMenu | None = None
+    ) -> QDynamicAction:
         if cmd == "---":
             return cmd
 
@@ -452,7 +462,10 @@ class ActionsManager(ManagerBase):
         return action
 
     def _run_action(
-        self, action: QDynamicAction, command, is_on_active: bool = False
+        self,
+        action: QDynamicAction,
+        command: Callable[[], object],
+        is_on_active: bool = False,
     ) -> None:
         if self._invoking or not action.is_enabled:
             return
@@ -479,7 +492,9 @@ class ActionsManager(ManagerBase):
         ):
             self._app.active_block.cmd_active("show_overlay")
 
-    def _map_dynamic_functions(self, action, cmd):
+    def _map_dynamic_functions(
+        self, action: QDynamicAction, cmd: Mapping[str, Any]
+    ) -> None:
         dynamic_functions = [
             "check_if",
             "enable_if",
@@ -499,9 +514,13 @@ class ActionsManager(ManagerBase):
                     else _yes_or_no(check_func),
                 )
 
-    def _resolve_menu_generator(self, menu_generator):
+    def _resolve_menu_generator(
+        self, menu_generator: object
+    ) -> Callable[..., list[QDynamicAction | str]]:
         menu_generator_func = self._ctx.commands.resolve(menu_generator)
         return lambda parent=None: self._generate_actions(menu_generator_func(), parent)
 
-    def _generate_actions(self, templates, parent=None):
+    def _generate_actions(
+        self, templates: Iterable[Mapping[str, Any] | str], parent: QMenu | None = None
+    ) -> list[QDynamicAction | str]:
         return [self._make_action(cmd, parent=parent) for cmd in templates]

@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 
 from PyQt6.QtCore import pyqtSignal
@@ -26,7 +26,7 @@ class RecentListManager(ManagerBase):
     on_settings = (("player/recent_list_enabled", "clear_once_off"),)
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "add_video": self.cmd_add_video,
             "clear_videos": self.cmd_clear_recent_videos,
@@ -35,7 +35,7 @@ class RecentListManager(ManagerBase):
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "has_videos": self.is_any_recent_videos,
             "has_playlists": self.is_any_recent_playlists,
@@ -43,13 +43,13 @@ class RecentListManager(ManagerBase):
         }
 
     @property
-    def menus(self):
+    def menus(self) -> Mapping[str, Callable[..., object]]:
         return {
             "videos_menu": self.menu_generator_recent_videos,
             "playlists_menu": self.menu_generator_recent_playlists,
         }
 
-    def is_recent_list_enabled(self):
+    def is_recent_list_enabled(self) -> bool:
         return Settings().get("player/recent_list_enabled")
 
     def clear_once_off(self) -> None:
@@ -57,7 +57,7 @@ class RecentListManager(ManagerBase):
             self.cmd_clear_recent_videos()
             self.cmd_clear_recent_playlists()
 
-    def menu_generator_recent_videos(self):
+    def menu_generator_recent_videos(self) -> list[dict[str, object] | str]:
         recent_videos: RecentListVideos = Settings().get("recent_list_videos")
 
         if not recent_videos:
@@ -67,7 +67,7 @@ class RecentListManager(ManagerBase):
             recent_videos.truncate(Settings().get("player/recent_list_max_size"))
             Settings().set("recent_list_videos", recent_videos)
 
-        menu = [
+        menu: list[dict[str, object] | str] = [
             {"title": elide_uri(uri), "func": ("recent_list.add_video", uri)}
             for uri in recent_videos
         ]
@@ -101,7 +101,7 @@ class RecentListManager(ManagerBase):
     def add_recent_videos(self, videos: list[Video]) -> None:
         self.add_recent_uris([v.uri for v in videos])
 
-    def add_recent_uris(self, uris: Iterable) -> None:
+    def add_recent_uris(self, uris: Iterable[VideoURI]) -> None:
         """Files and links, and folders and lists by where they were read
         from, to add again from the recent list."""
 
@@ -115,7 +115,7 @@ class RecentListManager(ManagerBase):
 
         Settings().set("recent_list_videos", recent_videos)
 
-    def menu_generator_recent_playlists(self):
+    def menu_generator_recent_playlists(self) -> list[dict[str, object] | str]:
         recent_playlists: RecentListPlaylists = Settings().get("recent_list_playlists")
 
         if not recent_playlists:
@@ -125,7 +125,7 @@ class RecentListManager(ManagerBase):
             recent_playlists.truncate(Settings().get("player/recent_list_max_size"))
             Settings().set("recent_list_playlists", recent_playlists)
 
-        menu = [
+        menu: list[dict[str, object] | str] = [
             {"title": elide_uri(path), "func": ("recent_list.open_playlist", path)}
             for path in recent_playlists
         ]
@@ -140,7 +140,7 @@ class RecentListManager(ManagerBase):
 
         return menu
 
-    def cmd_open_recent_playlist(self, path) -> None:
+    def cmd_open_recent_playlist(self, path: Path) -> None:
         self.playlist_opened.emit(path)
 
     def cmd_clear_recent_playlists(self) -> None:

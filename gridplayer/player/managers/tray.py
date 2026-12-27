@@ -1,7 +1,9 @@
 import logging
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtGui import QFont, QIcon
+from PyQt6.QtGui import QAction, QFont, QIcon
 from PyQt6.QtWidgets import QApplication, QSystemTrayIcon
 
 from gridplayer.params import env
@@ -11,6 +13,10 @@ from gridplayer.utils.qt import translate
 from gridplayer.utils.win32_tray import WindowsTrayIcon, is_own_icon_wanted
 from gridplayer.version import __app_name__
 from gridplayer.widgets.custom_menu import CustomMenu
+
+if TYPE_CHECKING:
+    _IconT = TypeVar("_IconT", QSystemTrayIcon, WindowsTrayIcon)
+
 
 _log = logging.getLogger(__name__)
 
@@ -44,18 +50,18 @@ class TrayManager(ManagerBase):
     # read as they are needed
     on_settings = ((("player/tray_icon", "player/hide_taskbar"), "apply_settings"),)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
-        self._icon = None
-        self._menu = None
-        self._show_action = None
-        self._quit_action = None
+        self._icon: QSystemTrayIcon | WindowsTrayIcon | None = None
+        self._menu: CustomMenu | None = None
+        self._show_action: QAction | None = None
+        self._quit_action: QAction | None = None
 
-    def start(self):
+    def start(self) -> None:
         self.apply_settings()
 
-    def apply_settings(self):
+    def apply_settings(self) -> None:
         is_wanted = Settings().get("player/tray_icon")
 
         if is_wanted and self._icon is None:
@@ -74,7 +80,7 @@ class TrayManager(ManagerBase):
             and QSystemTrayIcon.isSystemTrayAvailable()
         )
 
-    def stop(self):
+    def stop(self) -> None:
         """Take the icon down. Windows leaves one behind otherwise, until
         the pointer goes over it: the player ends with os._exit."""
 
@@ -126,7 +132,7 @@ class TrayManager(ManagerBase):
 
         Settings().set("player/tray_note_shown", True)
 
-    def _create(self):
+    def _create(self) -> None:
         self._menu = CustomMenu()
         self._menu.setMinimumWidth(MENU_MIN_WIDTH)
 
@@ -178,14 +184,14 @@ class TrayManager(ManagerBase):
         icon.deleteLater()
         return None
 
-    def _set_up(self, icon):
+    def _set_up(self, icon: "_IconT") -> "_IconT":
         icon.setToolTip(__app_name__)
         icon.setContextMenu(self._menu)
         icon.activated.connect(self._on_activated)
         icon.messageClicked.connect(self._app.window_state.activate_window)
         return icon
 
-    def _update_menu(self):
+    def _update_menu(self) -> None:
         is_away = self._app.window_state.is_window_away()
         is_modal = QApplication.activeModalWidget() is not None
 
@@ -205,7 +211,7 @@ class TrayManager(ManagerBase):
         self._show_action.setEnabled(is_away or not is_modal)
         self._quit_action.setEnabled(not is_modal)
 
-    def _on_activated(self, reason):
+    def _on_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         # macOS opens the menu on a click, which has Show in it
         if env.IS_MACOS:
             return
@@ -213,17 +219,17 @@ class TrayManager(ManagerBase):
         if reason == QSystemTrayIcon.ActivationReason.Trigger:
             self._toggle_window()
 
-    def _toggle_window(self):
+    def _toggle_window(self) -> None:
         self._app.window_state.toggle_window()
 
-    def _quit(self):
+    def _quit(self) -> None:
         if QApplication.activeModalWidget() is not None:
             return
 
         self._app.window_state.cmd_quit()
 
 
-def _show_note_by_portal(title: str, text: str, on_clicked) -> bool:
+def _show_note_by_portal(title: str, text: str, on_clicked: Callable[[], None]) -> bool:
     # Linux's alone
     from gridplayer.utils import notification_portal_linux
 

@@ -1,12 +1,14 @@
 import weakref
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from PyQt6.QtCore import QDir, QTimer, pyqtSignal
+from PyQt6.QtCore import QDir, QTimer, pyqtBoundSignal, pyqtSignal
 from PyQt6.QtWidgets import QFileDialog, QMessageBox
 
 from gridplayer.dialogs.playlist_settings import PlaylistSettingsDialog
 from gridplayer.models.grid_state import GridState
+from gridplayer.models.media_list import MediaList
 from gridplayer.models.playlist import Playlist, UnsupportedPlaylistVersion
 from gridplayer.models.video import (
     Video,
@@ -28,6 +30,13 @@ from gridplayer.utils.files import get_playlist_path
 from gridplayer.utils.qt import is_modal_open, translate
 from gridplayer.version import __display_name__
 from gridplayer.widgets.messagebox import QCustomMessageBox
+
+if TYPE_CHECKING:
+    # the playlist as it is written, but for its lists, and those
+    _State = tuple[int, tuple[MediaList, ...]]
+    # the same as it was saved, see _held_lightly
+    _SavedState = tuple[int, tuple[MediaList | weakref.ref[MediaList], ...]]
+
 
 _TITLE_REFRESH_MS = 500
 
@@ -94,11 +103,11 @@ class PlaylistManager(ManagerBase):
 
     on_settings = (("player/video_title_in_window", "update_window_title"),)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._saved_playlist_path: Path | None = None
-        self._saved_playlist_state: tuple | None = None
+        self._saved_playlist_state: _SavedState | None = None
         # the file has what couldn't be read of it, till it is saved
         self._is_part_left_out = False
 
@@ -118,12 +127,12 @@ class PlaylistManager(ManagerBase):
         self._arguments_timer.setInterval(_ARGUMENTS_WAIT_MS)
         self._arguments_timer.timeout.connect(self._process_waiting_arguments)
 
-    def start(self):
+    def start(self) -> None:
         self._set_saved_playlist(None)
         self._title_timer.start()
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "open": self.cmd_open_playlist,
             "save": self.cmd_save_playlist,
@@ -134,7 +143,7 @@ class PlaylistManager(ManagerBase):
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "is_changed": self._is_playlist_changed,
             "is_saved": lambda: self._saved_playlist_path is not None,
@@ -195,12 +204,12 @@ class PlaylistManager(ManagerBase):
     def is_shuffle_on_load(self) -> bool:
         return PlaylistSettings().get("playlist/shuffle_on_load")
 
-    def toggle_shuffle_on_load(self):
+    def toggle_shuffle_on_load(self) -> None:
         PlaylistSettings().set(
             "playlist/shuffle_on_load", not self.is_shuffle_on_load()
         )
 
-    def cmd_playlist_settings(self, page: str = "playlist"):
+    def cmd_playlist_settings(self, page: str = "playlist") -> None:
         """The Playlist window, open at a page: "playlist", "video",
         "bookmarks" or "lists"."""
 
@@ -234,14 +243,14 @@ class PlaylistManager(ManagerBase):
         finally:
             dialog.deleteLater()
 
-    def _give_videos_here(self, changes: dict):
+    def _give_videos_here(self, changes: dict[str, Any]) -> None:
         """What was changed for new videos made the videos' already here
         too, each checked as its video's own would be."""
 
         # the same for every video; and parts of a field, as its effects,
         # set in each video's own
-        update = {}
-        parts: dict[str, dict] = {}
+        update: dict[str, Any] = {}
+        parts: dict[str, dict[str, Any]] = {}
         for key, value in changes.items():
             field = VIDEO_PARAM_ATTRS[key]
             if key == "video_defaults/audio_track_mode":
@@ -255,7 +264,7 @@ class PlaylistManager(ManagerBase):
                 update[field] = value
 
         for block in list(self._ctx.video_blocks):
-            own = {
+            own: dict[str, Any] = {
                 field: _with_parts(getattr(block.video_params, field), changed)
                 for field, changed in parts.items()
             }
@@ -264,7 +273,9 @@ class PlaylistManager(ManagerBase):
                 {field: getattr(checked, field) for field in update.keys() | own}
             )
 
-    def _with_bookmarks_sharing_confirmed(self, overrides: dict) -> dict:
+    def _with_bookmarks_sharing_confirmed(
+        self, overrides: dict[str, Any]
+    ) -> dict[str, Any]:
         """The overrides, but for the bookmarks' sharing where the viewer
         thought better of the change: those stay as they are."""
 
@@ -276,7 +287,7 @@ class PlaylistManager(ManagerBase):
 
         return {**overrides, key: not is_shared}
 
-    def cmd_open_playlist(self):
+    def cmd_open_playlist(self) -> None:
         dialog = QFileDialog(
             parent=self.parent(),
             caption=translate("Dialog - Open Playlist", "Open Playlist", "Header"),
@@ -358,7 +369,7 @@ class PlaylistManager(ManagerBase):
         if window.isWindowModified() != is_modified:
             window.setWindowModified(is_modified)
 
-    def process_arguments(self, argv):
+    def process_arguments(self, argv: list[str]) -> None:
         if not argv:
             return
 
@@ -380,7 +391,7 @@ class PlaylistManager(ManagerBase):
         self._app.add_videos.add_media(argv)
         self.alert.emit()
 
-    def _process_waiting_arguments(self):
+    def _process_waiting_arguments(self) -> None:
         if is_modal_open():
             return
 
@@ -391,7 +402,7 @@ class PlaylistManager(ManagerBase):
         for argv in waiting:
             self.process_arguments(argv)
 
-    def load_playlist_file(self, playlist_file: Path):
+    def load_playlist_file(self, playlist_file: Path) -> None:
         try:
             playlist = Playlist.read(playlist_file)
         except UnsupportedPlaylistVersion as e:
@@ -441,7 +452,7 @@ class PlaylistManager(ManagerBase):
                 )
             )
 
-    def load_playlist(self, playlist: Playlist):
+    def load_playlist(self, playlist: Playlist) -> bool:
         if not self.cmd_close_playlist():
             return False
 
@@ -527,13 +538,13 @@ class PlaylistManager(ManagerBase):
 
         return ret != QMessageBox.StandardButton.Cancel
 
-    def _is_playlist_changed(self):
+    def _is_playlist_changed(self) -> bool:
         if self._saved_playlist_state is None:
             return False
 
         return not _is_same_state(self._playlist_state(), self._saved_playlist_state)
 
-    def _playlist_state(self) -> tuple:
+    def _playlist_state(self) -> "_State":
         """What the playlist is now, to tell a change from: the lists by the
         lists themselves, the rest by what it would be written as.
 
@@ -632,7 +643,7 @@ class PlaylistManager(ManagerBase):
 
         self.update_window_title()
 
-    def _is_overwrite_denied(self, file_path: Path):
+    def _is_overwrite_denied(self, file_path: Path) -> bool:
         if file_path.is_file():
             is_replaced = QCustomMessageBox.confirm(
                 self.parent(),
@@ -654,7 +665,7 @@ class PlaylistManager(ManagerBase):
 
         return False
 
-    def _make_playlist(self):
+    def _make_playlist(self) -> Playlist:
         videos, grid_state = self._playlist_videos_and_grid_state()
         bookmarks = self._app.bookmarks.bookmarks_to_save()
         settings = PlaylistSettings().playlist_kwargs()
@@ -676,7 +687,7 @@ class PlaylistManager(ManagerBase):
             **settings,
         )
 
-    def _playlist_videos_and_grid_state(self):
+    def _playlist_videos_and_grid_state(self) -> tuple[list[Video], GridState]:
         grid_state = self._app.grid.grid_state()
 
         # In no order to speak of where it is shuffled each time it opens: the
@@ -705,13 +716,13 @@ class PlaylistManager(ManagerBase):
         return videos, grid_state
 
 
-def _emit_if_not_empty(*properties: tuple[pyqtSignal, Any]):
+def _emit_if_not_empty(*properties: tuple[pyqtBoundSignal, object]) -> None:
     for signal, property_value in properties:
         if property_value:
             signal.emit(property_value)
 
 
-def _is_same_state(one: tuple, other: tuple) -> bool:
+def _is_same_state(one: "_State", other: "_SavedState") -> bool:
     rest, lists = one
     other_rest, other_lists = other
 
@@ -722,7 +733,7 @@ def _is_same_state(one: tuple, other: tuple) -> bool:
     )
 
 
-def _held_lightly(state: tuple) -> tuple:
+def _held_lightly(state: "_State") -> "_SavedState":
     """The playlist as saved, kept to tell a change from: a list kept whole
     by a weak reference, a list edited being another list, and the one
     replaced let go of; a channel list is a hundred megabytes."""
@@ -735,7 +746,7 @@ def _held_lightly(state: tuple) -> tuple:
     )
 
 
-def _is_same_list(one, other) -> bool:
+def _is_same_list(one: MediaList, other: MediaList | weakref.ref[MediaList]) -> bool:
     if isinstance(other, weakref.ref):
         return other() is one
 
@@ -753,7 +764,7 @@ def _is_same_list(one, other) -> bool:
     )
 
 
-def _with_parts(value, parts: dict):
+def _with_parts(value: Any, parts: dict[str, object]) -> Any:
     """A field's value with some of its own changed, each as it says."""
 
     for name, part in parts.items():

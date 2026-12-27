@@ -1,3 +1,6 @@
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any
+
 from PyQt6 import sip
 from PyQt6.QtCore import pyqtSignal
 
@@ -30,12 +33,12 @@ class SettingsManager(ManagerBase):
     )
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "open": self.cmd_settings,
         }
 
-    def cmd_settings(self):
+    def cmd_settings(self) -> None:
         previous_settings = Settings().get_all()
 
         dialog = SettingsDialog(self.parent())
@@ -87,7 +90,7 @@ class SettingsManager(ManagerBase):
         if is_reload_needed and not is_reload_put_off:
             self.reload.emit()
 
-    def _apply_settings(self, previous_settings):
+    def _apply_settings(self, previous_settings: Mapping[str, Any]) -> None:
         if self._is_setting_changed(previous_settings, "playlist/bookmarks_shared"):
             self._ask_about_sharing_bookmarks()
 
@@ -118,12 +121,12 @@ class SettingsManager(ManagerBase):
         if not self._app.bookmarks.confirm_bookmarks_shared(is_shared):
             PlaylistSettings().set(key, not is_shared)
 
-    def _is_reload_needed(self, previous_settings):
+    def _is_reload_needed(self, previous_settings: Mapping[str, Any]) -> set[str]:
         return self._setting_changes(
             previous_settings, settings_applied(Applies.RELOAD)
         )
 
-    def _is_restart_needed(self, previous_settings):
+    def _is_restart_needed(self, previous_settings: Mapping[str, Any]) -> bool:
         # _is_qt_platform_due says when the window system's is
         checks = settings_applied(Applies.RESTART) - {"player/display_server"}
 
@@ -137,7 +140,7 @@ class SettingsManager(ManagerBase):
             or bool(self._setting_changes(previous_settings, checks))
         )
 
-    def _is_qt_platform_due(self, previous_settings) -> bool:
+    def _is_qt_platform_due(self, previous_settings: Mapping[str, Any]) -> bool:
         """A change to what picks X11 or Wayland, the Window system, or the
         decoder or MPV's output on Auto, and the pick isn't what the session
         runs on: asked again for a restart put off. Not if --platform said
@@ -153,7 +156,7 @@ class SettingsManager(ManagerBase):
             previous_settings[key] != Settings().get(key) for key in _PLATFORM_KEYS
         )
 
-    def _is_gl_output_due(self, previous_settings) -> bool:
+    def _is_gl_output_due(self, previous_settings: Mapping[str, Any]) -> bool:
         """Changed to drawing MPV's frames by GL or not, which the session
         didn't start with: Qt's GL is set up as the app starts, see init_app_env.
         """
@@ -163,14 +166,18 @@ class SettingsManager(ManagerBase):
 
         return is_changed and is_wanted != env.MPV_GL_OUTPUT
 
-    def _setting_changes(self, previous_settings, checks):
+    def _setting_changes(
+        self, previous_settings: Mapping[str, Any], checks: Iterable[str]
+    ) -> set[str]:
         return {k for k in checks if previous_settings[k] != Settings().get(k)}
 
-    def _is_setting_changed(self, previous_settings, check):
+    def _is_setting_changed(
+        self, previous_settings: Mapping[str, Any], check: str
+    ) -> bool:
         return previous_settings[check] != Settings().get(check)
 
 
-def _is_gl_output(get) -> bool:
+def _is_gl_output(get: Callable[[str], Any]) -> bool:
     return is_mpv_gl_output(get("player/mpv_output"), get("player/video_driver"))
 
 
@@ -178,5 +185,5 @@ def _is_gl_output(get) -> bool:
 _PLATFORM_KEYS = ("player/display_server", "player/video_driver", "player/mpv_output")
 
 
-def _qt_platform(get) -> str | None:
+def _qt_platform(get: Callable[[str], Any]) -> str | None:
     return qt_platform_for(*map(get, _PLATFORM_KEYS))

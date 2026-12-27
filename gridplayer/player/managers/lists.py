@@ -8,19 +8,27 @@ others step through too.
 
 import threading
 import time
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from pydantic import ValidationError
-from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QByteArray, QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from gridplayer.dialogs.make_list import MakeFrom, MakeListDialog
 from gridplayer.dialogs.media_list import MediaListDialog
 from gridplayer.dialogs.media_list_reading import ListReading
 from gridplayer.dialogs.playlist_lists import PlaylistListsPage
-from gridplayer.models.media_list import ListItem, MediaList, item_of_video, uri_key
+from gridplayer.models.media_list import (
+    ListItem,
+    ListSource,
+    MediaList,
+    item_of_video,
+    uri_key,
+)
 from gridplayer.models.video import Video
 from gridplayer.params.static import AddMode, ListView
 from gridplayer.player.managers.add_videos import (
@@ -39,6 +47,7 @@ from gridplayer.utils.list_progress import ReadingStopped, Throttled
 from gridplayer.utils.list_refresh import refreshed
 from gridplayer.utils.list_update import is_due
 from gridplayer.utils.media_import import (
+    ListInput,
     expand_inputs,
     folder_list,
     plan_cells,
@@ -50,6 +59,13 @@ from gridplayer.utils.qt import translate
 from gridplayer.utils.thumbnails import fetch_thumbnail
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
+
+if TYPE_CHECKING:
+    # a list, what was read from its source, the two made one, and when it was read
+    _Merged = tuple[MediaList, tuple[ListItem, ...], MediaList, int]
+    _ReadSource = Callable[
+        [ListSource, Callable[..., None] | None], tuple[ListItem, ...]
+    ]
 
 
 class MediaListsRegistry(QObject):
@@ -83,7 +99,7 @@ class MediaListsRegistry(QObject):
     # list_progress.Throttled was told
     reading_progress = pyqtSignal(object, str, object, object)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
 
         self._lists: dict[UUID, MediaList] = {}
@@ -161,12 +177,14 @@ class MediaListsRegistry(QObject):
 
         self.update_item(list_id, key, title=title, is_renamed=title is not None)
 
-    def update_item(self, list_id: UUID, key: int, **fields) -> None:
+    def update_item(self, list_id: UUID, key: int, **fields: Any) -> None:
         """An item of a list, by its key, with these fields changed."""
 
         self.update_items(list_id, {key: fields})
 
-    def update_items(self, list_id: UUID, fields_by_key: dict[int, dict]) -> None:
+    def update_items(
+        self, list_id: UUID, fields_by_key: dict[int, dict[str, Any]]
+    ) -> None:
         """Items of a list, by their keys, with these fields changed: as one
         change, for the cells and the List window to take in once."""
 
@@ -180,7 +198,7 @@ class MediaListsRegistry(QObject):
         if changed is not media_list:
             self.put(changed)
 
-    def tell_added(self, list_id: UUID, keys) -> None:
+    def tell_added(self, list_id: UUID, keys: Iterable[int]) -> None:
         """Items put on a list by the viewer, rather than read from where it
         came from: for what is known of them to be looked up, where the
         playlist says to."""
@@ -247,11 +265,13 @@ class MediaListsRegistry(QObject):
 
         self.reading_changed.emit(list_id)
 
-    def tell_reading(self, list_id: UUID, what: str, count, of) -> None:
+    def tell_reading(
+        self, list_id: UUID, what: str, count: int, of: int | None
+    ) -> None:
         if list_id in self._being_read:
             self.reading_progress.emit(list_id, what, count, of)
 
-    def expect_reading(self, list_ids) -> None:
+    def expect_reading(self, list_ids: Iterable[UUID]) -> None:
         """Linked lists the playlist opened with, to be read again as it
         opens."""
 
@@ -341,7 +361,7 @@ class MediaListsRegistry(QObject):
         if self._lists.pop(list_id, None) is not None:
             self.changed.emit(list_id)
 
-    def load(self, lists) -> None:
+    def load(self, lists: Iterable[MediaList]) -> None:
         """Take the playlist's, in place of any there were."""
 
         for stop in (*self._being_read.values(), *self._waiting.values()):
@@ -362,7 +382,7 @@ class MediaListsRegistry(QObject):
     def clear(self) -> None:
         self.load(())
 
-    def kept(self, lists_in_use) -> list[MediaList]:
+    def kept(self, lists_in_use: Collection[UUID]) -> list[MediaList]:
         """The lists but those left by every cell that played from them:
         what a playlist saved now keeps."""
 
@@ -372,7 +392,7 @@ class MediaListsRegistry(QObject):
             if media_list.id in lists_in_use or media_list.id not in self._taken_up
         ]
 
-    def forget_left(self, lists_in_use) -> None:
+    def forget_left(self, lists_in_use: Collection[UUID]) -> None:
         kept = self.kept(lists_in_use)
 
         if len(kept) == len(self._lists):
@@ -427,7 +447,7 @@ class ListsManager(ManagerBase):
         ("error", "dialogs.error"),
     )
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._registry = MediaListsRegistry(parent=self)
@@ -438,14 +458,14 @@ class ListsManager(ManagerBase):
         # thread, and the cell it is read for
         self._off_thread = OffThread(self)
         self._off_thread.done.connect(self._folder_read)
-        self._reading_for = None
+        self._reading_for: VideoBlock | None = None
 
         # the List window open on a cell, beside the player: one at a time,
         # for the cell it plays in to be the one marked
         self._window: MediaListDialog | None = None
 
         # where the one closed for another was, for that to open in its place
-        self._window_place = None
+        self._window_place: QByteArray | None = None
 
         # what is known of items put on lists, looked up for as long as it
         # takes, the List window it was asked from closed or not
@@ -477,14 +497,14 @@ class ListsManager(ManagerBase):
         self._modal_list_id: UUID | None = None
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "manage": self.cmd_manage_list,
             "in_playlist": self.cmd_lists_in_playlist,
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "active_has_list": self.is_active_list_cell,
             "any_has_list": self.is_any_videos_list_cell,
@@ -492,12 +512,12 @@ class ListsManager(ManagerBase):
         }
 
     @property
-    def commands(self):
+    def commands(self) -> Mapping[str, Callable[..., object]]:
         return {
             "list_window_for": self.list_window_for,
         }
 
-    def set_lists(self, lists):
+    def set_lists(self, lists: Sequence[MediaList]) -> None:
         self._stop_linked_reading()
 
         self._registry.load(lists)
@@ -512,12 +532,12 @@ class ListsManager(ManagerBase):
         )
         self._read_next_linked()
 
-    def clear(self):
+    def clear(self) -> None:
         self._stop_linked_reading()
 
         self._registry.clear()
 
-    def stop(self):
+    def stop(self) -> None:
         self._linked_timer.stop()
         self._stop_linked_reading()
 
@@ -525,7 +545,7 @@ class ListsManager(ManagerBase):
 
     # linked lists, read again as the playlist opens
 
-    def _stop_linked_reading(self):
+    def _stop_linked_reading(self) -> None:
         self._linked_serial += 1
         self._linked_to_read = []
         self._linked_retry_at = {}
@@ -536,7 +556,7 @@ class ListsManager(ManagerBase):
             reading.stop.set()
             self._registry.finish_reading(reading.list_id)
 
-    def _read_next_linked(self):
+    def _read_next_linked(self) -> None:
         while self._linked_to_read:
             list_id, is_loading = self._linked_to_read.pop(0)
             media_list = self._registry.get(list_id)
@@ -570,7 +590,7 @@ class ListsManager(ManagerBase):
             self._linked.run(f"kept:{reading.serial}", _merged_with_kept, media_list)
             return
 
-    def _read_due_linked(self):
+    def _read_due_linked(self) -> None:
         """The linked lists whose copies are as old as the playlist lets
         them be read again while it is open, one after the other; none
         while others are, nor one a List window is open on, nor one that
@@ -617,7 +637,7 @@ class ListsManager(ManagerBase):
             time.time(),
         )
 
-    def _read_linked_source(self, reading: _LinkedReading):
+    def _read_linked_source(self, reading: _LinkedReading) -> None:
         media_list = self._registry.get(reading.list_id)
 
         if media_list is None:
@@ -641,7 +661,9 @@ class ListsManager(ManagerBase):
             tell,
         )
 
-    def _on_linked_read(self, name, result, error):
+    def _on_linked_read(
+        self, name: str, result: "_Merged | None", error: Exception | None
+    ) -> None:
         _, _, serial = name.partition(":")
         reading = self._linked_reading
 
@@ -691,7 +713,9 @@ class ListsManager(ManagerBase):
         else:
             self._end_linked_reading(reading)
 
-    def _end_linked_reading(self, reading, error: ReadError | None = None):
+    def _end_linked_reading(
+        self, reading: _LinkedReading, error: ReadError | None = None
+    ) -> None:
         self._linked_reading = None
 
         # not asked again every minute while it says no
@@ -702,7 +726,7 @@ class ListsManager(ManagerBase):
 
         self._read_next_linked()
 
-    def _on_items_added(self, list_id, keys):
+    def _on_items_added(self, list_id: UUID, keys: Iterable[int]) -> None:
         """What the viewer put on a list looked up, where the playlist says
         to: what has nothing known of it yet."""
 
@@ -745,7 +769,7 @@ class ListsManager(ManagerBase):
             and not self._registry.is_waiting(block.video_params.id)
         )
 
-    def cmd_manage_list(self):
+    def cmd_manage_list(self) -> None:
         """The List window of the active cell's list; a cell that plays one
         video is asked about first, and made to play a list if so."""
 
@@ -760,7 +784,7 @@ class ListsManager(ManagerBase):
 
         self.make_list_for(block)
 
-    def make_list_for(self, block: VideoBlock, parent: QWidget | None = None):
+    def make_list_for(self, block: VideoBlock, parent: QWidget | None = None) -> None:
         """A cell that plays one video made to play a list, of it alone or
         of its folder, as asked; over the window given, or the player."""
 
@@ -801,7 +825,9 @@ class ListsManager(ManagerBase):
             "folder", folder_list, folder, scan_rules(), choice.is_recursive
         )
 
-    def _folder_read(self, _what, folder, error):
+    def _folder_read(
+        self, _what: str, folder: ListInput | None, error: Exception | None
+    ) -> None:
         QApplication.restoreOverrideCursor()
 
         block, self._reading_for = self._reading_for, None
@@ -856,7 +882,7 @@ class ListsManager(ManagerBase):
         block.navigation.take_list(media_list.id, index)
         self.open_list_window(media_list.id, block)
 
-    def list_window_for(self, block):
+    def list_window_for(self, block: VideoBlock) -> None:
         """The List window on a list cell's list: brought up, where it is
         open on it already."""
 
@@ -866,7 +892,12 @@ class ListsManager(ManagerBase):
         if not self.show_list_window(block):
             self.open_list_window(block.video_params.list_id, block)
 
-    def open_list_window(self, list_id, block=None, parent=None):
+    def open_list_window(
+        self,
+        list_id: UUID,
+        block: VideoBlock | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
         """The List window, on a cell's list, beside the player; or on one
         of the playlist's, over the window it is opened from."""
 
@@ -903,7 +934,7 @@ class ListsManager(ManagerBase):
 
         dialog.show()
 
-    def show_list_window(self, block) -> bool:
+    def show_list_window(self, block: VideoBlock) -> bool:
         """The List window brought up, where it is open on the cell's list
         already: whether it was."""
 
@@ -954,7 +985,7 @@ class ListsManager(ManagerBase):
 
         return True
 
-    def _ask_keep_changes(self, dialog) -> bool | None:
+    def _ask_keep_changes(self, dialog: MediaListDialog) -> bool | None:
         """Whether the changes made in the List window are kept: True to
         keep them, False to undo them, None to leave the window open."""
 
@@ -1006,14 +1037,14 @@ class ListsManager(ManagerBase):
 
         return None
 
-    def close_list_window(self):
+    def close_list_window(self) -> None:
         """The List window open on a cell closed, as with OK: its edits
         kept."""
 
         if self._window is not None:
             self._window.accept()
 
-    def _list_window_closed(self, dialog):
+    def _list_window_closed(self, dialog: MediaListDialog) -> None:
         if self._window is dialog:
             self._window = None
 
@@ -1024,7 +1055,7 @@ class ListsManager(ManagerBase):
 
         dialog.deleteLater()
 
-    def cmd_lists_in_playlist(self):
+    def cmd_lists_in_playlist(self) -> None:
         self._app.playlist.cmd_playlist_settings("lists")
 
     def let_go_of_list_window(self) -> bool:
@@ -1052,7 +1083,7 @@ class ListsManager(ManagerBase):
             parent=window,
         )
 
-    def open_list_in_new_cell(self, list_id, place: int):
+    def open_list_in_new_cell(self, list_id: UUID, place: int) -> None:
         """An item of a list played in a cell of its own, which goes along
         the list from there."""
 
@@ -1078,7 +1109,9 @@ class ListsManager(ManagerBase):
         rules = scan_rules()
         max_bytes = list_read_limit()
 
-        def expand(uris, progress=None):
+        def expand(
+            uris: Iterable[str | Path], progress: Callable[..., None] | None = None
+        ) -> tuple[tuple[ListItem, ...], tuple[tuple[str, str], ...]]:
             expanded = expand_inputs(uris, rules, **list_readers(progress, max_bytes))
             items = plan_cells(expanded.groups, AddMode.CELL_PER_FILE)
 
@@ -1093,19 +1126,21 @@ class ListsManager(ManagerBase):
             lookups=self._lookups,
         )
 
-    def _source_reader(self):
+    def _source_reader(self) -> "_ReadSource":
         """How a list is read again from its source, off the interface
         thread: by the playlist's rules as they are now."""
 
         rules = scan_rules()
         max_bytes = list_read_limit()
 
-        def read(source, progress=None):
+        def read(
+            source: ListSource, progress: Callable[..., None] | None = None
+        ) -> tuple[ListItem, ...]:
             return read_source(source, rules, **list_readers(progress, max_bytes))
 
         return read
 
-    def _cell_blocks(self) -> list:
+    def _cell_blocks(self) -> list[VideoBlock]:
         """The cells open, first to last in the grid."""
 
         return self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
@@ -1118,7 +1153,7 @@ class ListsManager(ManagerBase):
         }
 
 
-def _merged_with_kept(media_list):
+def _merged_with_kept(media_list: MediaList) -> "_Merged | None":
     """The list with what its source had the last time it was read, kept
     in the cache; None where nothing is."""
 
@@ -1130,7 +1165,9 @@ def _merged_with_kept(media_list):
     return _merged(media_list, kept.items, kept.at)
 
 
-def _merged_with_source(media_list, read, tell):
+def _merged_with_source(
+    media_list: MediaList, read: "_ReadSource", tell: Callable[..., None]
+) -> "_Merged":
     """What its source has now, and the list with it: off the interface
     thread, a channel list taking seconds to read and one to tell apart
     from the list."""
@@ -1138,7 +1175,9 @@ def _merged_with_source(media_list, read, tell):
     return _merged(media_list, read(media_list.source, tell), int(time.time()))
 
 
-def _merged(media_list, fresh, read_at):
+def _merged(
+    media_list: MediaList, fresh: tuple[ListItem, ...], read_at: int
+) -> "_Merged":
     """The list with what was read from its source, saying when that was
     read: what was kept from before a time it was read since, as the
     playlist was saved, being older still."""
@@ -1155,7 +1194,7 @@ def _merged(media_list, fresh, read_at):
     return media_list, fresh, merged, read_at
 
 
-def _kept_items(source):
+def _kept_items(source: ListSource) -> tuple[ListItem, ...] | None:
     """What the source had the last time it was read, if that is kept."""
 
     kept = kept_read(source)
@@ -1163,7 +1202,7 @@ def _kept_items(source):
     return None if kept is None else kept.items
 
 
-def _bring_up(dialog):
+def _bring_up(dialog: QWidget) -> None:
     dialog.showNormal()
     dialog.raise_()
     dialog.activateWindow()

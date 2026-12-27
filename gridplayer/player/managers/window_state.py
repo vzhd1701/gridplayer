@@ -1,8 +1,11 @@
 import base64
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QObject, QSize, Qt, QTimer, pyqtSignal, pyqtSlot
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtGui import QCloseEvent, QShowEvent, QWindowStateChangeEvent
+from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.params import env
 from gridplayer.params.static import PLAYER_INITIAL_SIZE, PLAYER_MIN_SIZE, WindowState
@@ -14,6 +17,7 @@ from gridplayer.utils.taskbar import (
     is_taskbar_hiding_available,
     set_hidden_from_taskbar,
 )
+from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_overlay import OverlayBlock
 
 
@@ -21,12 +25,12 @@ class _QuitWatcher(QObject):
     """Sees the application asked to quit, as macOS asks it on Cmd+Q, before
     the windows are asked to close."""
 
-    def __init__(self, on_quit, **kwargs):
+    def __init__(self, on_quit: Callable[[], object], **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._on_quit = on_quit
 
-    def eventFilter(self, event_object, event):
+    def eventFilter(self, event_object: QObject | None, event: QEvent) -> bool:
         if event.type() == QEvent.Type.Quit:
             self._on_quit()
 
@@ -52,12 +56,12 @@ class WindowStateManager(ManagerBase):
 
     event_filters = (EventFilter(FilterScope.PLAYER, 60),)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self._is_maximized_pre_fullscreen = False
 
-        self.pre_minimize_unpaused = []
+        self.pre_minimize_unpaused: list[VideoBlock] = []
 
         self._is_away = False
 
@@ -65,14 +69,14 @@ class WindowStateManager(ManagerBase):
         # maximized or full screen, to come back from the tray as it went
         self._tray_restore_state = Qt.WindowState.WindowNoState
         # the other windows that were open, gone to the tray with the player
-        self._tray_hidden_windows = []
+        self._tray_hidden_windows: list[QWidget] = []
 
         # asked to quit rather than to close, which the tray may take
         self._is_quitting = False
 
-        self._quit_watcher = None
+        self._quit_watcher: _QuitWatcher | None = None
 
-    def start(self):
+    def start(self) -> None:
         self.parent().setMinimumSize(QSize(*PLAYER_MIN_SIZE))
         self.parent().resize(QSize(*PLAYER_INITIAL_SIZE))
 
@@ -106,7 +110,7 @@ class WindowStateManager(ManagerBase):
             app.applicationStateChanged.connect(self._on_application_state)
 
     @property
-    def event_map(self):
+    def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
         return {
             QEvent.Type.WindowStateChange: self.changeEvent,
             QEvent.Type.Close: self.closeEvent,
@@ -114,7 +118,7 @@ class WindowStateManager(ManagerBase):
         }
 
     @property
-    def does(self):
+    def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "minimize": self.parent().showMinimized,
             "quit": self.cmd_quit,
@@ -123,13 +127,13 @@ class WindowStateManager(ManagerBase):
         }
 
     @property
-    def asks(self):
+    def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
             "is_fullscreen": self.parent().isFullScreen,
             "is_pause_minimized": self.is_pause_minimized,
         }
 
-    def changeEvent(self, event):
+    def changeEvent(self, event: QWindowStateChangeEvent) -> None:
         window = self.parent()
 
         if (
@@ -144,13 +148,13 @@ class WindowStateManager(ManagerBase):
 
         self._update_away()
 
-    def showEvent(self, event):
+    def showEvent(self, event: QShowEvent) -> None:
         if event.spontaneous():
             return
 
         self.apply_taskbar(is_showing=True)
 
-    def closeEvent(self, event):
+    def closeEvent(self, event: QCloseEvent) -> bool | None:
         if not self._is_quitting and self._is_close_to_tray() and self.hide_to_tray():
             event.ignore()
             self._app.tray.show_note()
@@ -182,10 +186,10 @@ class WindowStateManager(ManagerBase):
 
         self.parent().close()
 
-    def _set_quitting(self, *_):
+    def _set_quitting(self, *_: object) -> None:
         self._is_quitting = True
 
-    def cmd_fullscreen(self):
+    def cmd_fullscreen(self) -> None:
         if self.parent().isFullScreen():
             if self._is_maximized_pre_fullscreen:
                 self.parent().showMaximized()
@@ -209,12 +213,12 @@ class WindowStateManager(ManagerBase):
 
         self.pre_minimize_unpaused = []
 
-    def toggle_pause_minimized(self):
+    def toggle_pause_minimized(self) -> None:
         PlaylistSettings().set(
             "playlist/pause_minimized", not self.is_pause_minimized()
         )
 
-    def restore_initial_size(self):
+    def restore_initial_size(self) -> None:
         if not self.parent().isMaximized() and not self.parent().isFullScreen():
             self.parent().resize(QSize(*PLAYER_INITIAL_SIZE))
 
@@ -242,7 +246,7 @@ class WindowStateManager(ManagerBase):
     def is_window_away(self) -> bool:
         return self._is_in_tray or self.parent().isMinimized()
 
-    def hide_to_tray(self, restore_state=None) -> bool:
+    def hide_to_tray(self, restore_state: Qt.WindowState | None = None) -> bool:
         """Take the player off screen, to the tray icon. Whether it went.
 
         Not while a dialog waits for an answer: it would be left on screen
@@ -274,13 +278,13 @@ class WindowStateManager(ManagerBase):
 
         return True
 
-    def _minimize_to_tray(self, old_state):
+    def _minimize_to_tray(self, old_state: Qt.WindowState) -> None:
         if not self.parent().isMinimized() or self._is_in_tray:
             return
 
         self.hide_to_tray(old_state)
 
-    def _show_from_tray(self):
+    def _show_from_tray(self) -> None:
         self._is_in_tray = False
 
         window = self.parent()
@@ -296,7 +300,7 @@ class WindowStateManager(ManagerBase):
         if self._ctx.is_video_decoding_stopped:
             self._app.video_blocks.set_video_decoding_stopped(False)
 
-    def _hide_other_windows(self):
+    def _hide_other_windows(self) -> None:
         player = self.parent()
 
         self._tray_hidden_windows = [
@@ -311,14 +315,14 @@ class WindowStateManager(ManagerBase):
         for w in self._tray_hidden_windows:
             w.hide()
 
-    def _show_other_windows(self):
+    def _show_other_windows(self) -> None:
         for w in self._tray_hidden_windows:
             if not sip.isdeleted(w):
                 w.show()
 
         self._tray_hidden_windows = []
 
-    def _update_away(self):
+    def _update_away(self) -> None:
         is_away = self.is_window_away()
 
         if is_away == self._is_away:
@@ -339,7 +343,7 @@ class WindowStateManager(ManagerBase):
 
         self.away_changed.emit(is_away)
 
-    def take_new_cells(self, new_cells):
+    def take_new_cells(self, new_cells: Mapping[VideoBlock, VideoBlock]) -> None:
         """The videos to play again once the window is back, in the cells
         they were opened again in, given by the old ones."""
 
@@ -347,7 +351,7 @@ class WindowStateManager(ManagerBase):
             new_cells[v] for v in self.pre_minimize_unpaused if v in new_cells
         ]
 
-    def _on_application_state(self, state):
+    def _on_application_state(self, state: Qt.ApplicationState) -> None:
         if state == Qt.ApplicationState.ApplicationActive and self._is_in_tray:
             self.activate_window()
 
@@ -371,7 +375,7 @@ class WindowStateManager(ManagerBase):
             and self._app.tray.is_shown()
         )
 
-    def apply_taskbar(self, *_, is_showing=False):
+    def apply_taskbar(self, *_: object, is_showing: bool = False) -> None:
         set_hidden_from_taskbar(
             self.parent(), self._is_taskbar_hidden(), is_showing=is_showing
         )
@@ -396,7 +400,7 @@ class WindowStateManager(ManagerBase):
         )
 
     @pyqtSlot(WindowState)
-    def restore_window_state(self, window_state):
+    def restore_window_state(self, window_state: WindowState) -> None:
         geometry = base64.b64decode(window_state.geometry.encode())
 
         self.parent().restoreGeometry(geometry)

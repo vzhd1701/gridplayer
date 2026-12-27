@@ -19,10 +19,10 @@ class BackgroundManager(ManagerBase):
 
     on_settings = ((BACKGROUND_SETTINGS, "apply"),)
 
-    def start(self):
+    def start(self) -> None:
         self.apply()
 
-    def apply(self):
+    def apply(self) -> None:
         settings = PlaylistSettings()
         color = background_color(
             settings.get("playlist/background"),

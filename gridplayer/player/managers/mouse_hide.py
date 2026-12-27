@@ -1,3 +1,6 @@
+from collections.abc import Callable, Mapping
+from typing import Any
+
 from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import QApplication
@@ -33,7 +36,7 @@ class MouseHideManager(ManagerBase):
 
     event_filters = (EventFilter(FilterScope.APP, 20),)
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.mouse_timer = QTimer(self)
@@ -44,10 +47,10 @@ class MouseHideManager(ManagerBase):
         QApplication.instance().focusObjectChanged.connect(self.show_cursor)
 
     @property
-    def event_map(self):
+    def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
         return dict.fromkeys(self.move_events, self.show_cursor)
 
-    def hide_cursor(self):
+    def hide_cursor(self) -> None:
         self.mouse_timer.stop()
 
         if not self._ctx.video_blocks or is_modal_open():
@@ -68,7 +71,7 @@ class MouseHideManager(ManagerBase):
 
             self.mouse_hidden.emit()
 
-    def show_cursor(self):
+    def show_cursor(self) -> None:
         if QApplication.overrideCursor() == Qt.CursorShape.BlankCursor:
             QApplication.restoreOverrideCursor()
 
