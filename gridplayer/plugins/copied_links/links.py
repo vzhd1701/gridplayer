@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from gridplayer.models.video_uri import URL_ALLOWED_SCHEMES, URL_MAX_LENGTH
 from gridplayer.params.extensions import has_extension
 from gridplayer.params.settings_fields.kinds import split_texts
-from gridplayer.utils.cookies import is_of_site
+from gridplayer.utils.net.cookies import is_of_site
 
 # those a browser comes across. Not every kind the player opens: a link to
 # main.ts or disc.iso is hardly ever to a video

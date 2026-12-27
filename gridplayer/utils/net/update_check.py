@@ -227,7 +227,7 @@ def _fetch(url: str) -> tuple[int, bytes]:
     """GitHub's answer, a missing one too; any other refusal raises."""
 
     # not at the top: pulling in any part of streamlink imports all of it
-    from gridplayer.utils.network import (
+    from gridplayer.utils.net.network import (
         HTTPStatusError,
         fetch_capped,
         thread_session,

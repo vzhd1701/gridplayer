@@ -58,7 +58,7 @@ def browser_cookies(d, window, capture, tips, block):
 
 
 def _profiles():
-    from gridplayer.utils.browser_cookies import BrowserProfile
+    from gridplayer.utils.net.browser_cookies import BrowserProfile
 
     return [
         BrowserProfile("firefox", title, Path(str(STAND_IN_PROFILES / folder)))
@@ -68,7 +68,7 @@ def _profiles():
 
 def _jar():
     """Made-up cookies of the sites, none with a value worth anything."""
-    from gridplayer.utils.cookies import CookieJar
+    from gridplayer.utils.net.cookies import CookieJar
 
     jar = CookieJar()
     for site, count in SITES:
@@ -143,9 +143,9 @@ def _opened(d, profiles=None):
 def _import_dialog(d, window, capture):
     """A profile read; the other folder offered; each way a read fails."""
     from gridplayer.params import env
-    from gridplayer.utils import browser_cookies as cookies_module
-    from gridplayer.utils.browser_cookies import BrowserCookiesError
-    from gridplayer.utils.cookies import CookieJar
+    from gridplayer.utils.net import browser_cookies as cookies_module
+    from gridplayer.utils.net.browser_cookies import BrowserCookiesError
+    from gridplayer.utils.net.cookies import CookieJar
 
     def look(dialog):
         # read off the interface thread
@@ -224,8 +224,8 @@ def _settings_card(d, window, capture, tips, block):
     from PyQt6.QtCore import QDate, QDateTime, QTime
 
     from gridplayer.models.browser_cookie_source import BrowserCookieSource
-    from gridplayer.utils import browser_cookies as cookies_module
-    from gridplayer.utils.browser_cookies import LastRead
+    from gridplayer.utils.net import browser_cookies as cookies_module
+    from gridplayer.utils.net.browser_cookies import LastRead
 
     profile = _profiles()[0]
     source = profile.source([site for site, _count in SITES])

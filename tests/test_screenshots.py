@@ -30,7 +30,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.settings import _Settings
 from gridplayer.utils import later
-from gridplayer.utils.cookies import CookieStore
+from gridplayer.utils.net.cookies import CookieStore
 from gridplayer.utils.video import screenshots
 from gridplayer.utils.video.screenshots import (
     DEFAULT_STEM,

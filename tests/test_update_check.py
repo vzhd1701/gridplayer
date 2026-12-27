@@ -9,8 +9,8 @@ from gridplayer.player.managers import update_check as manager_module
 from gridplayer.player.managers.update_check import UpdateCheckManager
 from gridplayer.settings import _Settings
 from gridplayer.utils import qt as qt_module
-from gridplayer.utils import update_check
-from gridplayer.utils.update_check import (
+from gridplayer.utils.net import update_check
+from gridplayer.utils.net.update_check import (
     Release,
     is_due,
     is_newer,

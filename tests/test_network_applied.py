@@ -12,8 +12,8 @@ import pytest
 
 from gridplayer.models.stream import HashableDict, Stream, StreamSessionOpts
 from gridplayer.params.static import ProxyMode
-from gridplayer.utils import network as network_module
 from gridplayer.utils import ytdlp_checkup
+from gridplayer.utils.net import network as network_module
 from gridplayer.utils.stream_proxy import session as proxy_session
 from gridplayer.utils.url_resolve import (
     resolver_streamlink,

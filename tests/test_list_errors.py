@@ -18,7 +18,7 @@ from gridplayer.utils.media_lists.list_files import (
     NotAListError,
 )
 from gridplayer.utils.media_lists.web_lists import EmptyListError
-from gridplayer.utils.network import HTTPStatusError
+from gridplayer.utils.net.network import HTTPStatusError
 from gridplayer.utils.video.error_txts import error_tag, read_error_txts
 
 LINK = ListSource(

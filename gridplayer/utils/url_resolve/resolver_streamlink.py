@@ -9,8 +9,8 @@ from streamlink.stream.http import HTTPStream
 
 from gridplayer.models.stream import HashableDict, Stream, Streams, StreamSessionOpts
 from gridplayer.settings import Settings
-from gridplayer.utils.network import configure_session
-from gridplayer.utils.network_errors import log_failure
+from gridplayer.utils.net.network import configure_session
+from gridplayer.utils.net.network_errors import log_failure
 from gridplayer.utils.url_resolve.resolver_base import ResolverBase
 from gridplayer.utils.url_resolve.static import NoResolverPlugin, ResolverFailed
 from gridplayer.utils.url_resolve.stream_detect import (

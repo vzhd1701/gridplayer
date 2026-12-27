@@ -43,7 +43,7 @@ from gridplayer.utils.media_lists.list_refresh import (
     with_removed,
     without_removed,
 )
-from gridplayer.utils.network import HTTPStatusError
+from gridplayer.utils.net.network import HTTPStatusError
 from tests.conftest import app_of
 
 SOURCE = ListSource(kind=ListSourceKind.URL, location="http://tv/get.php")

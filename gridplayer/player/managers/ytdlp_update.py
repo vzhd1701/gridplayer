@@ -22,11 +22,11 @@ from gridplayer.dialogs.update_notice import show_ytdlp_ready
 from gridplayer.params.static import YtdlpChannel
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
-from gridplayer.utils.network_errors import log_failure
+from gridplayer.utils.net.network_errors import log_failure
+from gridplayer.utils.net.update_check import is_due
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import when_no_modal
 from gridplayer.utils.there import there
-from gridplayer.utils.update_check import is_due
 
 if TYPE_CHECKING:
     from gridplayer.utils.ytdlp_update import Result

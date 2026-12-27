@@ -87,19 +87,20 @@ class TestFetched:
 
     def test_an_answer_of_no_is_not_a_picture(self, mocker):
         mocker.patch(
-            "gridplayer.utils.network.fetch_capped", return_value=(404, b"Not Found")
+            "gridplayer.utils.net.network.fetch_capped",
+            return_value=(404, b"Not Found"),
         )
-        mocker.patch("gridplayer.utils.network.thread_session")
+        mocker.patch("gridplayer.utils.net.network.thread_session")
 
         with pytest.raises(OSError, match="404"):
             thumbnails._download(URL)
 
     def test_nor_what_is_no_picture(self, mocker):
         mocker.patch(
-            "gridplayer.utils.network.fetch_capped",
+            "gridplayer.utils.net.network.fetch_capped",
             return_value=(200, b"<!doctype html><p>Sign in</p>"),
         )
-        mocker.patch("gridplayer.utils.network.thread_session")
+        mocker.patch("gridplayer.utils.net.network.thread_session")
 
         with pytest.raises(ValueError, match="picture"):
             thumbnails._download(URL)
@@ -107,9 +108,9 @@ class TestFetched:
     def test_nor_one_too_large(self, mocker):
         too_large = b"x" * (thumbnails.MAX_THUMBNAIL_BYTES + 1)
         mocker.patch(
-            "gridplayer.utils.network.fetch_capped", return_value=(200, too_large)
+            "gridplayer.utils.net.network.fetch_capped", return_value=(200, too_large)
         )
-        mocker.patch("gridplayer.utils.network.thread_session")
+        mocker.patch("gridplayer.utils.net.network.thread_session")
 
         with pytest.raises(ValueError, match="large"):
             thumbnails._download(URL)

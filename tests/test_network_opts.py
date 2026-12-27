@@ -11,9 +11,9 @@ import socket
 import pytest
 
 from gridplayer.params.static import ProxyMode
-from gridplayer.utils import cookies as cookies_module
-from gridplayer.utils import network as network_module
-from gridplayer.utils.network import (
+from gridplayer.utils.net import cookies as cookies_module
+from gridplayer.utils.net import network as network_module
+from gridplayer.utils.net.network import (
     DEFAULT_USER_AGENT,
     apply_to_streamlink,
     configure_session,

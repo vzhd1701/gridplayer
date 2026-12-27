@@ -20,7 +20,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 
-from gridplayer.utils.local_server import LocalHTTPServer
+from gridplayer.utils.net.local_server import LocalHTTPServer
 from tests.real_app.media import Media
 
 _log = logging.getLogger("real_app")

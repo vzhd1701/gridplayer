@@ -13,7 +13,8 @@ from requests.cookies import RequestsCookieJar
 
 from gridplayer.params.static import ProxyMode
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.utils import cache, cookies, network, plugin_guard
+from gridplayer.utils import cache, plugin_guard
+from gridplayer.utils.net import cookies, network
 
 # Draw nowhere. A widget a test shows is a real window on this desktop
 # otherwise, and since the application is held open for the whole run,

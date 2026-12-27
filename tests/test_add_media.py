@@ -541,8 +541,10 @@ class TestALinkToAList:
                     break
             return 200, bytes(read[:limit])
 
-        mocker.patch("gridplayer.utils.network.fetch_capped", side_effect=fetch_capped)
-        mocker.patch("gridplayer.utils.network.configure_session")
+        mocker.patch(
+            "gridplayer.utils.net.network.fetch_capped", side_effect=fetch_capped
+        )
+        mocker.patch("gridplayer.utils.net.network.configure_session")
 
         return served
 

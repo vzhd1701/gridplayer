@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import QApplication
 
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.dialogs.settings import SettingsDialog
-from gridplayer.utils.cookies import CookieStore, parse_cookies
+from gridplayer.utils.net.cookies import CookieStore, parse_cookies
 
 NETSCAPE_HEADER = "# Netscape HTTP Cookie File\n"
 

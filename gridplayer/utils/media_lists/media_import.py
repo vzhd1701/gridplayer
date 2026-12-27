@@ -30,7 +30,7 @@ from gridplayer.utils.media_lists.list_progress import ReadingEnough, ReadingSto
 from gridplayer.utils.media_lists.next_file import ScanRules, list_kinds, scan_folder
 from gridplayer.utils.media_lists.web_lists import is_web_list_url
 from gridplayer.utils.misc import is_url
-from gridplayer.utils.network_errors import failure_txt
+from gridplayer.utils.net.network_errors import failure_txt
 
 _log = logging.getLogger(__name__)
 

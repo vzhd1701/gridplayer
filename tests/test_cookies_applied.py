@@ -4,8 +4,8 @@ import pytest
 from yt_dlp.cookies import YoutubeDLCookieJar
 
 from gridplayer.models.stream import HashableDict, Stream, StreamSessionOpts
-from gridplayer.utils import cookies as cookies_module
-from gridplayer.utils.cookies import (
+from gridplayer.utils.net import cookies as cookies_module
+from gridplayer.utils.net.cookies import (
     CookieStore,
     apply_to_streamlink,
     has_cookies_for,

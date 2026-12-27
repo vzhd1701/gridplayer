@@ -38,20 +38,20 @@ from gridplayer.params.theme import set_secondary
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, default_value
 from gridplayer.utils import cache
-from gridplayer.utils.cookies import (
+from gridplayer.utils.media_libs import MediaLib, lib_of_driver
+from gridplayer.utils.net.cookies import (
     cookie_store,
     of_sites,
     replaced_sites,
     same_cookies,
 )
-from gridplayer.utils.media_libs import MediaLib, lib_of_driver
-from gridplayer.utils.network import opts_for
-from gridplayer.utils.network_errors import failure_txt
+from gridplayer.utils.net.network import opts_for
+from gridplayer.utils.net.network_errors import failure_txt
+from gridplayer.utils.net.update_check import newer_release
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import translate
 from gridplayer.utils.system.show_in_folder import FolderRevealer, open_folder
 from gridplayer.utils.there import there
-from gridplayer.utils.update_check import newer_release
 from gridplayer.utils.video.screenshots import unknown_specifiers
 from gridplayer.utils.video_driver import session_video_driver
 from gridplayer.version import __app_url__
@@ -61,8 +61,8 @@ from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.ytdlp_in_use import YtdlpBundled, YtdlpInUse
 
 if TYPE_CHECKING:
-    from gridplayer.utils.network import NetworkOpts
-    from gridplayer.utils.update_check import Release
+    from gridplayer.utils.net.network import NetworkOpts
+    from gridplayer.utils.net.update_check import Release
     from gridplayer.utils.ytdlp_update import Result
     from gridplayer.widgets.browser_cookie_card import BrowserCookieCard
 
@@ -643,7 +643,7 @@ class SettingsDialog(PagedDialog):
         """
 
         # slow to import for the same reason as the YouTube one
-        from gridplayer.utils.network_checkup import NetworkCheckup
+        from gridplayer.utils.net.network_checkup import NetworkCheckup
 
         CheckupDialog(self, NetworkCheckup(self.network_opts_on_page)).exec()
 

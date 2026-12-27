@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.models.stream import HashableDict
 from gridplayer.utils.held_file import HeldFile
-from gridplayer.utils.network import HTTPStatusError
+from gridplayer.utils.net.network import HTTPStatusError
 from gridplayer.utils.video import site_subtitles
 from gridplayer.utils.video.site_subtitles import (
     SiteSubtitleFetcher,

@@ -112,9 +112,9 @@ def _network(d, window):
     import requests
 
     from gridplayer.params.static import ProxyMode
-    from gridplayer.utils import network_checkup
-    from gridplayer.utils.network import NetworkOpts
-    from gridplayer.utils.network_checkup import NetworkCheckup
+    from gridplayer.utils.net import network_checkup
+    from gridplayer.utils.net.network import NetworkOpts
+    from gridplayer.utils.net.network_checkup import NetworkCheckup
 
     def opts(mode=ProxyMode.NONE, proxy="", **changed):
         fields: dict[str, Any] = {
@@ -359,7 +359,7 @@ def _stopped(d, window):
     from gridplayer.dialogs import checkup as checkup_dialog
     from gridplayer.dialogs.checkup import CheckupDialog
     from gridplayer.utils.checkup import CheckResult, CheckStatus
-    from gridplayer.utils.network_checkup import NetworkCheckup
+    from gridplayer.utils.net.network_checkup import NetworkCheckup
 
     def under_way(dialog):
         # the time it has taken left at none, the same each run

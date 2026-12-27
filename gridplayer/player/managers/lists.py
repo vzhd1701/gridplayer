@@ -53,7 +53,7 @@ from gridplayer.utils.media_lists.media_import import (
     items_of,
     read_source,
 )
-from gridplayer.utils.network_errors import failure_txt
+from gridplayer.utils.net.network_errors import failure_txt
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import translate
 from gridplayer.utils.there import there

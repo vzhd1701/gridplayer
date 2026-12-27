@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
 from gridplayer.params.theme import set_secondary
-from gridplayer.utils.browser_cookies import LastRead
+from gridplayer.utils.net.browser_cookies import LastRead
 from gridplayer.utils.qt import bold, translate
 from gridplayer.widgets.settings_controls import (
     ICON_BUTTON_SIZE,

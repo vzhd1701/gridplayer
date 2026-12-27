@@ -31,7 +31,7 @@ from gridplayer.plugins.sponsorblock.categories import (
 )
 from gridplayer.plugins.sponsorblock.segment import SponsorSegment
 from gridplayer.settings import Settings
-from gridplayer.utils.network_errors import failure_txt
+from gridplayer.utils.net.network_errors import failure_txt
 from gridplayer.utils.off_thread import OffThread
 
 _log = logging.getLogger(__name__)
@@ -88,12 +88,12 @@ def fetch_segments(video_id: str, duration_ms: int) -> tuple[SponsorSegment, ...
     whose video was of some other length.
     """
 
-    # slow to import, and patches urllib3 as it does; see utils/percent_re.py
+    # slow to import, and patches urllib3 as it does; see utils/net/percent_re.py
     from yt_dlp import YoutubeDL
     from yt_dlp.postprocessor.sponsorblock import SponsorBlockPP
 
-    from gridplayer.utils.network import ytdl_network_opts
-    from gridplayer.utils.percent_re import untangle_percent_re
+    from gridplayer.utils.net.network import ytdl_network_opts
+    from gridplayer.utils.net.percent_re import untangle_percent_re
 
     untangle_percent_re()
 

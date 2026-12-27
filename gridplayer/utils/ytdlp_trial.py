@@ -91,7 +91,7 @@ YT_DLP_USED: tuple[tuple[str, str | None], ...] = (
     ("yt_dlp.postprocessor.sponsorblock", "SponsorBlockPP"),
     ("yt_dlp.cookies", None),
     ("yt_dlp.cookies", "extract_cookies_from_browser"),
-    # utils/browser_cookies.py puts its own in their place
+    # utils/net/browser_cookies.py puts its own in their place
     ("yt_dlp.cookies", "_get_gnome_keyring_password"),
     ("yt_dlp.cookies", "_get_mac_keyring_password"),
 )
@@ -178,12 +178,12 @@ def try_folder(folder: Path) -> None:
 
     sys.path.insert(0, str(folder))
 
-    # in the order that once broke requests (utils/percent_re.py): Streamlink
+    # in the order that once broke requests (utils/net/percent_re.py): Streamlink
     # first, then yt-dlp wrapping what it wrapped
     import streamlink  # noqa: F401
     import yt_dlp
 
-    from gridplayer.utils.percent_re import untangle_percent_re
+    from gridplayer.utils.net.percent_re import untangle_percent_re
 
     untangle_percent_re()
 

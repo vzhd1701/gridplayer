@@ -30,7 +30,7 @@ from streamlink import Streamlink
 
 from gridplayer.params.static import ProxyMode
 from gridplayer.utils.checkup import Check, CheckResult, CheckStatus, Checkup
-from gridplayer.utils.network import (
+from gridplayer.utils.net.network import (
     NetworkOpts,
     apply_to_streamlink,
     fetch_capped,

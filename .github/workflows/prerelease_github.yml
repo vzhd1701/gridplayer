@@ -101,7 +101,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           # the version in it is what the app's update check reads
-          # (gridplayer/utils/update_check.py)
+          # (gridplayer/utils/net/update_check.py)
           TITLE: Development build (${{ needs.build.outputs.version }})
           DRAFT: ${{ inputs.draft == true }}
         run: |

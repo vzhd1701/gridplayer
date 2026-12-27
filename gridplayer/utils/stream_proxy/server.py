@@ -22,9 +22,9 @@ from gridplayer.models.stream import (
     Streams,
     StreamSessionOpts,
 )
-from gridplayer.utils.local_server import LocalHTTPServer
 from gridplayer.utils.media_lists.list_errors import read_error_of
-from gridplayer.utils.network_errors import log_failure
+from gridplayer.utils.net.local_server import LocalHTTPServer
+from gridplayer.utils.net.network_errors import log_failure
 from gridplayer.utils.stream_proxy.fragments import fragment_stream
 from gridplayer.utils.stream_proxy.session import StreamSession
 from gridplayer.utils.stream_proxy.wrappers import ServedStream, StreamReader

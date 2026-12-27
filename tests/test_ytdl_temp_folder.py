@@ -8,7 +8,7 @@ from pathlib import Path
 
 from yt_dlp import YoutubeDL
 
-from gridplayer.utils.network import ytdl_temp_opts
+from gridplayer.utils.net.network import ytdl_temp_opts
 from gridplayer.utils.url_resolve import resolver_yt_dlp
 from gridplayer.utils.url_resolve.resolver_yt_dlp import YoutubeDLResolver
 

@@ -13,10 +13,10 @@ from typing import Any
 from gridplayer.dialogs.update_notice import show_update
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
-from gridplayer.utils.network_errors import log_failure
+from gridplayer.utils.net.network_errors import log_failure
+from gridplayer.utils.net.update_check import Release, is_due, newer_release
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import when_no_modal
-from gridplayer.utils.update_check import Release, is_due, newer_release
 
 
 class UpdateCheckManager(ManagerBase):

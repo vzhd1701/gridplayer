@@ -18,7 +18,7 @@ from gridplayer.utils.media_lists.list_progress import (
 )
 from gridplayer.utils.media_lists.strm import UnplayableLinkError, read_strm
 from gridplayer.utils.misc import is_url
-from gridplayer.utils.network_errors import log_failure
+from gridplayer.utils.net.network_errors import log_failure
 from gridplayer.utils.off_thread import interface_first
 from gridplayer.utils.url_resolve import resolvers
 from gridplayer.utils.url_resolve.static import (

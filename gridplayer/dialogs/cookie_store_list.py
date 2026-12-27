@@ -11,14 +11,14 @@ from PyQt6.QtWidgets import QApplication, QFileDialog
 
 from gridplayer.dialogs.browser_cookies import ImportBrowserCookiesDialog
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
-from gridplayer.utils.browser_cookies import (
+from gridplayer.utils.net.browser_cookies import (
     BrowserCookiesError,
     LastRead,
     last_read,
     note_read,
     read_again,
 )
-from gridplayer.utils.cookies import (
+from gridplayer.utils.net.cookies import (
     CookieImportError,
     CookieJar,
     DomainRow,

@@ -1,6 +1,6 @@
 """Cookies taken from a browser's own profile, through yt-dlp's reader.
 
-What comes out goes into the one jar of utils/cookies, never past it: the
+What comes out goes into the one jar of utils/net/cookies, never past it: the
 resolvers, Streamlink and the proxy go on reading that, and only the sites
 asked for are taken. A browser holds every login its user has.
 
@@ -38,8 +38,8 @@ from typing import Any
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
 from gridplayer.params import env
 from gridplayer.settings import Settings
-from gridplayer.utils import cookies
-from gridplayer.utils.cookies import CookieJar, of_sites
+from gridplayer.utils.net import cookies
+from gridplayer.utils.net.cookies import CookieJar, of_sites
 from gridplayer.utils.off_thread import interface_first
 from gridplayer.utils.qt import translate
 from gridplayer.utils.system.host_env import yt_dlp_programs_in_host_environment
@@ -297,9 +297,9 @@ def read_cookies(browser: str, path: Path) -> CookieJar:
     from yt_dlp.cookies import extract_cookies_from_browser
     from yt_dlp.utils import DownloadError
 
-    from gridplayer.utils.percent_re import untangle_percent_re
+    from gridplayer.utils.net.percent_re import untangle_percent_re
 
-    # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
+    # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
     untangle_percent_re()
 
     _ask_keyrings_our_way()

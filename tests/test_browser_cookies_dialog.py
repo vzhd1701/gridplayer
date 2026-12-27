@@ -12,13 +12,13 @@ from gridplayer.dialogs.browser_cookies import ImportBrowserCookiesDialog
 from gridplayer.dialogs.cookie_store_list import CookieStoreList
 from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
-from gridplayer.utils import browser_cookies
-from gridplayer.utils.browser_cookies import (
+from gridplayer.utils.net import browser_cookies
+from gridplayer.utils.net.browser_cookies import (
     FIREFOX,
     BrowserCookiesError,
     BrowserProfile,
 )
-from gridplayer.utils.cookies import CookieStore, parse_cookies
+from gridplayer.utils.net.cookies import CookieStore, parse_cookies
 from gridplayer.utils.url_resolve import resolver_yt_dlp
 from gridplayer.utils.url_resolve.resolver_yt_dlp import YoutubeDLResolver
 from gridplayer.utils.url_resolve.static import ResolverFailed

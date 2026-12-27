@@ -35,7 +35,7 @@ from gridplayer.utils.media_lists.item_info import look_up_link as site_look_up_
 from gridplayer.utils.media_lists.item_info import (
     look_up_youtube as site_look_up_youtube,
 )
-from gridplayer.utils.network_errors import failure_txt
+from gridplayer.utils.net.network_errors import failure_txt
 from gridplayer.video_libs.file_lengths import FileLengths
 
 if TYPE_CHECKING:

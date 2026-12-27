@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from streamlink import Streamlink
 
 from gridplayer.models.stream import Stream, StreamFragment, StreamSessionOpts
-from gridplayer.utils.network import configure_session, session_stamp
+from gridplayer.utils.net.network import configure_session, session_stamp
 from gridplayer.utils.stream_proxy.wrappers import (
     DASHLiveHLS,
     DASHManifestProxy,

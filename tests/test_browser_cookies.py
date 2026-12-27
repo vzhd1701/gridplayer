@@ -9,15 +9,15 @@ from pathlib import Path
 import pytest
 
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
-from gridplayer.utils import browser_cookies, cookies
-from gridplayer.utils.browser_cookies import (
+from gridplayer.utils.net import browser_cookies, cookies
+from gridplayer.utils.net.browser_cookies import (
     FIREFOX,
     BrowserCookiesError,
     BrowserProfile,
     profile_in_folder,
     read_cookies,
 )
-from gridplayer.utils.cookies import (
+from gridplayer.utils.net.cookies import (
     CookieJar,
     of_sites,
     parse_cookies,

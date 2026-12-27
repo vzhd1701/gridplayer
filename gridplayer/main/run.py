@@ -34,7 +34,7 @@ def run_app(is_with_plugins: bool = True) -> int:
 
     from gridplayer.main.init_plugins import init_plugins
     from gridplayer.player import Player
-    from gridplayer.utils.browser_cookies import read_again_on_start
+    from gridplayer.utils.net.browser_cookies import read_again_on_start
 
     # before the first video is opened, which waits for them a moment
     read_again_on_start()

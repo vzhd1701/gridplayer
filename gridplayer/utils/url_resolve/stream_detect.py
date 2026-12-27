@@ -6,7 +6,7 @@ from collections.abc import Iterable
 from streamlink import Streamlink
 from streamlink.stream.http import HTTPStream
 
-from gridplayer.utils.network import configure_session
+from gridplayer.utils.net.network import configure_session
 from gridplayer.utils.stream_proxy.mp4 import is_fragmented
 from gridplayer.utils.url_resolve.static import BadURLException
 

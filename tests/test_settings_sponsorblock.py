@@ -14,7 +14,7 @@ from gridplayer.plugins.sponsorblock.categories import (
     category_setting,
 )
 from gridplayer.settings import _Settings
-from gridplayer.utils.cookies import CookieStore
+from gridplayer.utils.net.cookies import CookieStore
 
 
 @pytest.fixture

@@ -27,7 +27,6 @@ from gridplayer.models.stream import (
 )
 from gridplayer.models.track_language import language_name
 from gridplayer.settings import Settings
-from gridplayer.utils.cookies import is_login_renewed_since, ytdl_cookies
 from gridplayer.utils.js_runtime import ytdl_js_runtimes
 from gridplayer.utils.media_lists.web_lists import (
     LINK_RESULT_TYPES,
@@ -36,13 +35,14 @@ from gridplayer.utils.media_lists.web_lists import (
     counted_entries,
     item_details,
 )
-from gridplayer.utils.network import (
+from gridplayer.utils.net.cookies import is_login_renewed_since, ytdl_cookies
+from gridplayer.utils.net.network import (
     needs_relay,
     ytdl_network_opts,
     ytdl_temp_opts,
 )
-from gridplayer.utils.network_errors import failure_txt, log_failure
-from gridplayer.utils.percent_re import untangle_percent_re
+from gridplayer.utils.net.network_errors import failure_txt, log_failure
+from gridplayer.utils.net.percent_re import untangle_percent_re
 from gridplayer.utils.url_resolve.resolver_base import ResolverBase
 from gridplayer.utils.url_resolve.static import (
     BadURLException,
@@ -58,7 +58,7 @@ from gridplayer.utils.url_resolve.stream_detect import (
     is_http_live_stream,
 )
 
-# yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
+# yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
 untangle_percent_re()
 
 # VLC can only pair separate audio & video through HLS, so a stream that
@@ -209,7 +209,7 @@ class YoutubeDLResolver(ResolverBase):
 
         from yt_dlp.extractor import youtube as yt_extractor
 
-        # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
+        # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
         untangle_percent_re()
 
         yt_extractors = (

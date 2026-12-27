@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from gridplayer.utils import network
+from gridplayer.utils.net import network
 
 
 class _Response:

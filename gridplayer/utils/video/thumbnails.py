@@ -26,7 +26,7 @@ from PyQt6.QtGui import QImage, QImageReader
 
 from gridplayer.params.extensions import is_picture_name
 from gridplayer.utils import cache
-from gridplayer.utils.network_errors import failure_txt
+from gridplayer.utils.net.network_errors import failure_txt
 from gridplayer.utils.video.pictures import read_picture
 
 _log = logging.getLogger(__name__)
@@ -78,7 +78,11 @@ def _is_picture(data: bytes) -> bool:
 
 
 def _download(url: str) -> bytes:
-    from gridplayer.utils.network import HTTPStatusError, fetch_capped, thread_session
+    from gridplayer.utils.net.network import (
+        HTTPStatusError,
+        fetch_capped,
+        thread_session,
+    )
 
     status, data = fetch_capped(thread_session(), url, MAX_THUMBNAIL_BYTES + 1)
 

@@ -35,8 +35,8 @@ def _profile(folder, rows):
 def scenario(d):
 
     from gridplayer.settings import Settings
-    from gridplayer.utils import browser_cookies
-    from gridplayer.utils.cookies import cookie_store
+    from gridplayer.utils.net import browser_cookies
+    from gridplayer.utils.net.cookies import cookie_store
 
     apps = d.out / "apps"
     root = apps / "Mozilla" / "Firefox"

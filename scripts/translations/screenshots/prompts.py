@@ -99,7 +99,7 @@ def _flipped(open_it, **flags):
 def _updates(window, parent):
     """What a check for updates found, and what updating yt-dlp did."""
     from gridplayer.dialogs import update_notice
-    from gridplayer.utils.update_check import Release, Version
+    from gridplayer.utils.net.update_check import Release, Version
     from gridplayer.utils.ytdlp_update import Outcome, Result
 
     url = f"https://{STAND_IN_HOST}/release"

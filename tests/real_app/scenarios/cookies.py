@@ -4,7 +4,7 @@ theirs having it. The proxy fetches them, as no player can be told a cookie."""
 
 import threading
 
-from gridplayer.utils.cookies import cookie_store
+from gridplayer.utils.net.cookies import cookie_store
 from tests.real_app.driver import QuietHandler, RangesHandler
 
 SETTINGS = {

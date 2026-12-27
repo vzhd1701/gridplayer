@@ -963,7 +963,11 @@ def _download(wheel: Wheel) -> bytes:
 
 def _fetch(url: str, limit: int) -> bytes:
     # not at the top: pulling in any part of streamlink imports all of it
-    from gridplayer.utils.network import HTTPStatusError, fetch_capped, thread_session
+    from gridplayer.utils.net.network import (
+        HTTPStatusError,
+        fetch_capped,
+        thread_session,
+    )
 
     # certificates checked whatever the network settings say: what comes
     # from here is code to run, and the SHA-256 it is checked against

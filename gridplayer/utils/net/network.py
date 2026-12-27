@@ -26,8 +26,8 @@ from typing import TYPE_CHECKING, Any
 
 from gridplayer.params.static import ProxyMode
 from gridplayer.settings import Settings
-from gridplayer.utils.cookies import apply_to_streamlink as apply_cookies
-from gridplayer.utils.cookies import cookies_stamp, has_cookies_for
+from gridplayer.utils.net.cookies import apply_to_streamlink as apply_cookies
+from gridplayer.utils.net.cookies import cookies_stamp, has_cookies_for
 
 if TYPE_CHECKING:
     from requests import Response

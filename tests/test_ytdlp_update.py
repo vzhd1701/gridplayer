@@ -15,7 +15,7 @@ import pytest
 
 from gridplayer.utils import ytdlp_update as u
 from gridplayer.utils.held_file import HeldFile
-from gridplayer.utils.network import HTTPStatusError
+from gridplayer.utils.net.network import HTTPStatusError
 from gridplayer.utils.ytdlp_update import Outcome, State, TrialResult
 from gridplayer.version import __version__
 
@@ -366,7 +366,7 @@ class TestUpdate:
         assert result.outcome is Outcome.UPDATED
 
     def test_certificates_checked_whatever_the_settings(self, monkeypatch):
-        from gridplayer.utils import network
+        from gridplayer.utils.net import network
 
         asked = []
 

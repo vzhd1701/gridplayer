@@ -15,7 +15,7 @@ from yt_dlp import DownloadError
 
 from gridplayer.utils import ytdlp_checkup
 from gridplayer.utils.checkup import CheckStatus
-from gridplayer.utils.cookies import parse_cookies
+from gridplayer.utils.net.cookies import parse_cookies
 from gridplayer.utils.ytdlp_checkup import YouTubeCheckup
 
 MEDIA = bytes(range(256)) * 512

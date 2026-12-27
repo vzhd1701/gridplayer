@@ -19,10 +19,10 @@ import pytest
 from urllib3.util import connection
 
 from gridplayer.params.static import ProxyMode
-from gridplayer.utils import network_checkup
 from gridplayer.utils.checkup import CheckStatus
-from gridplayer.utils.network import opts_for
-from gridplayer.utils.network_checkup import NetworkCheckup
+from gridplayer.utils.net import network_checkup
+from gridplayer.utils.net.network import opts_for
+from gridplayer.utils.net.network_checkup import NetworkCheckup
 
 PAGE = b"User-agent: *\nDisallow:\n"
 

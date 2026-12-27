@@ -15,7 +15,7 @@ from gridplayer.dialogs.cookie_store_list import (
     EXPIRES_COLUMN,
     CookieStoreList,
 )
-from gridplayer.utils.cookies import parse_cookies
+from gridplayer.utils.net.cookies import parse_cookies
 
 NETSCAPE_HEADER = "# Netscape HTTP Cookie File\n"
 

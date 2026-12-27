@@ -7,8 +7,8 @@ nothing else. Nothing here reaches out: the playlists are parsed as text.
 import pytest
 from streamlink.stream.hls import parse_m3u8
 
-from gridplayer.utils import http_in_playlists as module
-from gridplayer.utils.http_in_playlists import allow_http_in_playlists
+from gridplayer.utils.net import http_in_playlists as module
+from gridplayer.utils.net.http_in_playlists import allow_http_in_playlists
 from tests.conftest import FakeSettings
 
 MASTER_URL = "https://example.com/index.m3u8"

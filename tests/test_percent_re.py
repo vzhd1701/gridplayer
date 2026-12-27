@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from gridplayer.utils.percent_re import _KeepPercentCase
+from gridplayer.utils.net.percent_re import _KeepPercentCase
 
 PACKAGE_DIR = Path(__file__).parent.parent / "gridplayer"
 
@@ -75,7 +75,7 @@ def test_a_wrapper_that_works_is_left_alone():
     _run(
         "import gridplayer.utils.js_runtime\n"
         "import urllib3.util.url\n"
-        "from gridplayer.utils.percent_re import _KeepPercentCase\n"
+        "from gridplayer.utils.net.percent_re import _KeepPercentCase\n"
         "assert not isinstance(urllib3.util.url._PERCENT_RE, _KeepPercentCase)\n"
     )
 

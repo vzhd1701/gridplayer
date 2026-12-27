@@ -1,6 +1,6 @@
 # Reading a browser's cookies: what yt-dlp and the packages do
 
-Found 2026-11-28/29 while building cookies from the browser (#226, `gridplayer/utils/browser_cookies.py`). GridPlayer reads
+Found 2026-11-28/29 while building cookies from the browser (#226, `gridplayer/utils/net/browser_cookies.py`). GridPlayer reads
 a profile through yt-dlp's `extract_cookies_from_browser`, keeps only the sites picked, and reads them again on start and when
 YouTube's login goes. What follows is what yt-dlp, the browsers and the packages do on the way, and what we do about it.
 

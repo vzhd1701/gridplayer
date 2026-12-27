@@ -32,8 +32,8 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.utils import cache
 from gridplayer.utils.held_file import HeldFile
-from gridplayer.utils.network import HTTPStatusError
-from gridplayer.utils.network_errors import failure_txt
+from gridplayer.utils.net.network import HTTPStatusError
+from gridplayer.utils.net.network_errors import failure_txt
 from gridplayer.utils.time_txt import parse_time_txt
 
 _log = logging.getLogger(__name__)
@@ -229,7 +229,7 @@ def _headers(request: SubtitleRequest, subtitle: SiteSubtitle) -> dict:
 
 
 def _download(url: str, headers: dict) -> bytes:
-    from gridplayer.utils.network import fetch_capped, thread_session
+    from gridplayer.utils.net.network import fetch_capped, thread_session
 
     status, data = fetch_capped(
         thread_session(), url, MAX_SUBTITLE_BYTES + 1, headers=headers

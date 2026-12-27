@@ -85,7 +85,7 @@ from gridplayer.utils.media_lists.web_lists import (
     without_list,
 )
 from gridplayer.utils.misc import is_url
-from gridplayer.utils.network_errors import log_failure
+from gridplayer.utils.net.network_errors import log_failure
 from gridplayer.utils.off_thread import OffThread, interface_first
 from gridplayer.utils.qt import count_txt, translate
 from gridplayer.utils.there import there
@@ -351,7 +351,7 @@ def fetch_list_url(
 
     from streamlink import Streamlink
 
-    from gridplayer.utils.network import (
+    from gridplayer.utils.net.network import (
         HTTPStatusError,
         configure_session,
         fetch_capped,

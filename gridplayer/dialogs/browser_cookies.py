@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
 
 from gridplayer.models.browser_cookie_source import BrowserCookieSource
 from gridplayer.params import env
-from gridplayer.utils.browser_cookies import (
+from gridplayer.utils.net.browser_cookies import (
     BrowserCookiesError,
     BrowserProfile,
     failed_text,
@@ -29,7 +29,7 @@ from gridplayer.utils.browser_cookies import (
     profile_in_folder,
     read_cookies,
 )
-from gridplayer.utils.cookies import CookieJar, of_sites, site_counts
+from gridplayer.utils.net.cookies import CookieJar, of_sites, site_counts
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import translate
 from gridplayer.utils.system.portal_folder import choose_folder

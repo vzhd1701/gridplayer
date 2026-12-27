@@ -6,7 +6,7 @@ from http.cookiejar import LoadError, MozillaCookieJar
 import pytest
 from yt_dlp.cookies import YoutubeDLCookieJar
 
-from gridplayer.utils.cookies import (
+from gridplayer.utils.net.cookies import (
     CookieImportError,
     CookieJar,
     CookieStore,

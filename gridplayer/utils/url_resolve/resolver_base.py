@@ -13,8 +13,8 @@ from gridplayer.models.stream import (
     Streams,
     StreamSessionOpts,
 )
-from gridplayer.utils.http_in_playlists import allow_http_in_playlists
-from gridplayer.utils.network import needs_relay
+from gridplayer.utils.net.http_in_playlists import allow_http_in_playlists
+from gridplayer.utils.net.network import needs_relay
 from gridplayer.utils.url_resolve.static import BadURLException, ResolvedVideo
 from gridplayer.utils.url_resolve.stream_detect import is_http_live_stream
 

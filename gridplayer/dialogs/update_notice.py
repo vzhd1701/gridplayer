@@ -7,10 +7,10 @@ from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QMessageBox, QWidget
 
 from gridplayer.settings import Settings
-from gridplayer.utils.network_errors import failure_txt
+from gridplayer.utils.net.network_errors import failure_txt
+from gridplayer.utils.net.update_check import Release
 from gridplayer.utils.qt import translate
 from gridplayer.utils.there import there
-from gridplayer.utils.update_check import Release
 from gridplayer.version import __app_name__, __version__
 from gridplayer.widgets.messagebox import QCustomMessageBox
 

@@ -1,7 +1,7 @@
 import socket
 from http.server import BaseHTTPRequestHandler
 
-from gridplayer.utils.local_server import LocalHTTPServer
+from gridplayer.utils.net.local_server import LocalHTTPServer
 from gridplayer.utils.stream_proxy.server import StreamProxyServer
 
 

@@ -33,7 +33,7 @@ from gridplayer.utils.media_lists.web_lists import (
     read_web_list,
     ytdl,
 )
-from gridplayer.utils.network_errors import failure_txt
+from gridplayer.utils.net.network_errors import failure_txt
 
 _log = logging.getLogger(__name__)
 
@@ -224,9 +224,9 @@ def is_site_video_link(url: str) -> bool:
 def _has_extractor(url: str) -> bool:
     from yt_dlp.extractor import gen_extractor_classes
 
-    from gridplayer.utils.percent_re import untangle_percent_re
+    from gridplayer.utils.net.percent_re import untangle_percent_re
 
-    # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
+    # yt-dlp patches urllib3 as it is imported; see utils/net/percent_re.py
     untangle_percent_re()
 
     return any(

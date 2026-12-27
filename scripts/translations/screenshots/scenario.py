@@ -768,7 +768,7 @@ def _served(d) -> str:
     import threading
     from functools import partial
 
-    from gridplayer.utils.local_server import LocalHTTPServer
+    from gridplayer.utils.net.local_server import LocalHTTPServer
     from tests.real_app.driver import RangesHandler
 
     root = (d.out / "served").resolve()
