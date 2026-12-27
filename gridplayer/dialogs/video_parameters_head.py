@@ -3,7 +3,7 @@ video picked on up to two lines, and a line of how the videos picked are
 doing, each state with its sign."""
 
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
-from PyQt6.QtGui import QFontMetrics, QPainter, QPainterPath, QPen
+from PyQt6.QtGui import QColor, QFontMetrics, QPainter, QPainterPath, QPaintEvent, QPen
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from gridplayer.dialogs.video_parameters_controls import OneLineLabel
@@ -52,7 +52,7 @@ class TitleLabel(OneLineLabel):
     """The video's name, on two lines where it is long, the whole of it in
     its tooltip where it is cut short: it never makes the window wider."""
 
-    def _fit_text(self):
+    def _fit_text(self) -> None:
         lines = two_lines(self._full_text, self.fontMetrics(), self.width())
         is_new_height = len(lines) != self.text().count("\n") + 1
 
@@ -68,7 +68,7 @@ class StateLine(QWidget):
     """How the videos picked are doing: parts of a sign (one of the states,
     or None) and a text, flowing on to another line where they don't fit."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._parts: list[tuple[str | None, str]] = []
@@ -77,7 +77,7 @@ class StateLine(QWidget):
         policy.setHeightForWidth(True)
         self.setSizePolicy(policy)
 
-    def set_parts(self, parts: list[tuple[str | None, str]]):
+    def set_parts(self, parts: list[tuple[str | None, str]]) -> None:
         if parts == self._parts:
             return
 
@@ -140,7 +140,7 @@ class StateLine(QWidget):
 
         return placed
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -177,7 +177,7 @@ class StateLine(QWidget):
             )
 
 
-def _paint_sign(painter: QPainter, sign: str, box: QRectF, color):
+def _paint_sign(painter: QPainter, sign: str, box: QRectF, color: QColor) -> None:
     """A state's sign, as small as a letter: the play and pause buttons',
     a square, a warning, three dots."""
 

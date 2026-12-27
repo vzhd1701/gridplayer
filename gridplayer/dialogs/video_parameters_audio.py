@@ -71,7 +71,7 @@ class AudioPicked:
     loaded_videos: list[tuple[object, int, str]] = field(default_factory=list)
     # one video picked: the ways its sound can be chosen, (key, name), and
     # the one taken; none with several
-    tracks: list[tuple] = field(default_factory=list)
+    tracks: list[tuple[object, str]] = field(default_factory=list)
     track: object = None
     # for each video loaded
     languages: list[str] = field(default_factory=list)
@@ -90,12 +90,12 @@ class AudioPicked:
     delay: list[int] = field(default_factory=list)
     mode: list[AudioChannelMode] = field(default_factory=list)
     # the ways out of the machine, (key, name), and the one each takes
-    devices: list[tuple] = field(default_factory=list)
-    device: list = field(default_factory=list)
+    devices: list[tuple[object, str]] = field(default_factory=list)
+    device: list[object] = field(default_factory=list)
     # their effects; and those their players can't do, by their names in
     # AudioEffects
     effects: list[AudioEffects] = field(default_factory=list)
-    unavailable_effects: frozenset = frozenset()
+    unavailable_effects: frozenset[str] = frozenset()
     # what a reset puts them back to: a new video's
     default_volume: int = VOLUME_PERCENT
     default_volume_max: int = VOLUME_PERCENT
@@ -117,7 +117,7 @@ class AudioPage(TrackPage):
 
     DELAY_RANGES_MS = (2000, 10000, MAX_AUDIO_DELAY_MS)
 
-    def __init__(self, each: EachRows, parent=None):
+    def __init__(self, each: EachRows, parent: QWidget | None = None) -> None:
         super().__init__(each, parent)
 
         # what was shown last: what the volume's reset puts back
@@ -336,7 +336,7 @@ class AudioPage(TrackPage):
 
         return card_widget
 
-    def show_bands(self):
+    def show_bands(self) -> None:
         """The equalizer's sliders shown, and in view: the menu's Custom."""
 
         if self.eq_fold.isChecked():
@@ -344,18 +344,18 @@ class AudioPage(TrackPage):
         else:
             self.eq_fold.setChecked(True)
 
-    def _bands_into_view(self):
+    def _bands_into_view(self) -> None:
         # the Equalizer's row with them
         come_into_view(self.eq_bands, self.eq_bands.y() - self.eq_box.y())
 
-    def _on_eq_fold(self, is_shown: bool):
+    def _on_eq_fold(self, is_shown: bool) -> None:
         Settings().set("player/equalizer_bands_shown", is_shown)
         # laid out before it is painted, as a card's part is
         show_only({self.eq_bands: is_shown})
         if is_shown:
             self._bands_into_view()
 
-    def _volume_rows(self, card_widget: QWidget, card: QGridLayout):
+    def _volume_rows(self, card_widget: QWidget, card: QGridLayout) -> None:
         """The mute button before the volume's slider, its panel under it."""
 
         title = translate("Video Parameters", "Volume")
@@ -404,15 +404,15 @@ class AudioPage(TrackPage):
 
     # what it shows -------------------------------------------------------
 
-    def _send(self, name: str, value):
+    def _send(self, name: str, value: object) -> None:
         self.audio_set.emit(name, value)
 
-    def _show(self, picked: AudioPicked):
+    def _show(self, picked: AudioPicked) -> None:
         self._show_track(picked)
         self._show_sound(picked)
         self._show_effects(picked)
 
-    def _show_track(self, picked: AudioPicked):
+    def _show_track(self, picked: AudioPicked) -> None:
         is_one = len(picked.videos) == 1
 
         self.track_card.setEnabled(bool(picked.loaded_videos))
@@ -425,7 +425,7 @@ class AudioPage(TrackPage):
 
         self._show_files(picked)
 
-    def _show_sound(self, picked: AudioPicked):
+    def _show_sound(self, picked: AudioPicked) -> None:
         has_sound = bool(picked.sound_videos)
 
         self.sound_card.body.setEnabled(has_sound)
@@ -480,7 +480,7 @@ class AudioPage(TrackPage):
             ),
         )
 
-    def _show_effects(self, picked: AudioPicked):
+    def _show_effects(self, picked: AudioPicked) -> None:
         """Greyed out as the Sound card is, for videos with no sound; a row
         their players can't do greyed out, with a line why."""
 

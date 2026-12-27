@@ -9,11 +9,23 @@ same number, each held within its own frame. The previews are drawn for the
 first video picked.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, TypeVar
 
 from PyQt6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PyQt6.QtGui import (
+    QColor,
+    QHideEvent,
+    QIcon,
+    QMouseEvent,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPen,
+    QPixmap,
+    QWheelEvent,
+)
 from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -58,6 +70,9 @@ from gridplayer.utils.qt import translate
 from gridplayer.utils.step_sizes import zoom_stepped
 from gridplayer.widgets.layout_editor import SIZE_CURSORS
 from gridplayer.widgets.settings_controls import SegmentedChoice
+
+if TYPE_CHECKING:
+    T = TypeVar("T")
 
 # the choices of the shape and the crop that aren't a shape: as the video
 # is, its list's (an empty one, as the model has it), none, or its margins
@@ -174,7 +189,7 @@ class ViewPicked:
     value for each video."""
 
     # the videos picked, by id: a choice of Custom stays while it is them
-    key: tuple = ()
+    key: tuple[object, ...] = ()
     # the one video's tracks, (id, name) each; none with several picked
     tracks: list[tuple[int, str]] = field(default_factory=list)
     track: list[int] = field(default_factory=list)
@@ -220,7 +235,9 @@ class ViewPicked:
         }
 
 
-def _each_videos(picked: ViewPicked, values: list, ranges: list) -> list:
+def _each_videos(
+    picked: ViewPicked, values: list[int], ranges: Sequence[tuple[int, int]]
+) -> list[EachVideo]:
     """Each video's value, with how far it goes."""
 
     return [
@@ -231,7 +248,7 @@ def _each_videos(picked: ViewPicked, values: list, ranges: list) -> list:
     ]
 
 
-def anchor_names() -> dict:
+def anchor_names() -> dict[VideoAnchor, str]:
     """What the menu calls each alignment."""
 
     return {
@@ -263,7 +280,7 @@ def crop_sizes(frame: CropFrame) -> tuple[tuple[int, int], tuple[int, int]]:
     return whole, cropped
 
 
-def _one(values: list):
+def _one(values: "Sequence[T]") -> "T | None":
     """The value they all have, None where they differ or there are none."""
 
     return values[0] if values and len(set(values)) == 1 else None
@@ -275,10 +292,12 @@ class ChoiceBox(QComboBox):
 
     chosen = pyqtSignal(object)
 
-    def __init__(self, name: str, parent=None, is_cut_short: bool = False):
+    def __init__(
+        self, name: str, parent: QWidget | None = None, is_cut_short: bool = False
+    ) -> None:
         super().__init__(parent)
 
-        self._keys: list = []
+        self._keys: list[object] = []
 
         self.setPlaceholderText(MIXED_TEXT)
         self.setAccessibleName(name)
@@ -296,7 +315,7 @@ class ChoiceBox(QComboBox):
             self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
         self.activated.connect(lambda index: self.chosen.emit(self._keys[index]))
 
-    def set_choices(self, choices: list[tuple]):
+    def set_choices(self, choices: Sequence[tuple[object, str]]) -> None:
         """(key, text) for each: not changed while its list is open."""
 
         if self.view().isVisible():
@@ -314,7 +333,7 @@ class ChoiceBox(QComboBox):
             self.addItem(text)
         self.blockSignals(False)
 
-    def set_values(self, values: list):
+    def set_values(self, values: Sequence[object]) -> None:
         if self.view().isVisible():
             return
 
@@ -334,7 +353,12 @@ class Choices(SegmentedChoice):
 
     chosen = pyqtSignal(object)
 
-    def __init__(self, name: str, choices: list[tuple], parent=None):
+    def __init__(
+        self,
+        name: str,
+        choices: Sequence[tuple[object, str]],
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
 
         self._keys = [key for key, _text in choices]
@@ -345,7 +369,7 @@ class Choices(SegmentedChoice):
         self.set_values([])
         self.currentIndexChanged.connect(self._on_index)
 
-    def set_values(self, values: list):
+    def set_values(self, values: Sequence[object]) -> None:
         one = _one(values)
         index = self._keys.index(one) if one in self._keys else -1
 
@@ -353,7 +377,7 @@ class Choices(SegmentedChoice):
         self.setCurrentIndex(index)
         self.blockSignals(False)
 
-    def _on_index(self, index: int):
+    def _on_index(self, index: int) -> None:
         if index >= 0:
             self.chosen.emit(self._keys[index])
 
@@ -399,7 +423,7 @@ class _Drag:
     # what is held, on the preview
     rect: QRectF
     # the zoom, or the margins: left, top, right, bottom
-    values: tuple
+    values: tuple[int, ...]
     last: QPointF
     # the last sent, not to send it again
     sent: object = None
@@ -413,14 +437,14 @@ class _DragPreview(QWidget):
     """A preview whose picture is a handle: the pointer shows what it would
     take hold of."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setMouseTracking(True)
 
         self._drag: _Drag | None = None
 
-    def _held_rect(self, mapping) -> QRectF | None:
+    def _held_rect(self, mapping: tuple[float, float, float]) -> QRectF | None:
         """What can be taken hold of, on the preview."""
 
         raise NotImplementedError
@@ -431,7 +455,7 @@ class _DragPreview(QWidget):
 
         raise NotImplementedError
 
-    def _values(self) -> tuple:
+    def _values(self) -> tuple[int, ...]:
         raise NotImplementedError
 
     def _dragged(self, drag: _Drag, point: QPointF, is_first: bool) -> bool:
@@ -439,7 +463,9 @@ class _DragPreview(QWidget):
 
         raise NotImplementedError
 
-    def _grip(self, point: QPointF) -> tuple[tuple[int, int], tuple, QRectF] | None:
+    def _grip(
+        self, point: QPointF
+    ) -> tuple[tuple[int, int], tuple[float, float, float], QRectF] | None:
         mapping = self._mapping()
         if mapping is None:
             return None
@@ -454,7 +480,7 @@ class _DragPreview(QWidget):
 
         return grip, mapping, rect
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton:
             super().mousePressEvent(event)
             return
@@ -470,7 +496,7 @@ class _DragPreview(QWidget):
         if grip == (0, 0):
             self.setCursor(Qt.CursorShape.ClosedHandCursor)
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         point = event.position()
         drag = self._drag
 
@@ -491,11 +517,11 @@ class _DragPreview(QWidget):
             drag.is_sent = True
         drag.last = point
 
-    def hideEvent(self, event):
+    def hideEvent(self, event: QHideEvent) -> None:
         self._drag = None
         super().hideEvent(event)
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if self._drag is None or event.button() != Qt.MouseButton.LeftButton:
             super().mouseReleaseEvent(event)
             return
@@ -514,7 +540,7 @@ class CropPreview(_DragPreview):
     # the margins by name, in frame pixels; the first of a drag
     cut = pyqtSignal(dict, bool)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setFixedSize(CROP_PREVIEW_WIDTH, PREVIEW_HEIGHT)
@@ -530,7 +556,7 @@ class CropPreview(_DragPreview):
         # whether a pair of margins is linked: "across", "down"
         self.is_linked: Callable[[str], bool] = lambda _pair: False
 
-    def set_crop(self, frame: CropFrame | None):
+    def set_crop(self, frame: CropFrame | None) -> None:
         self._frame = frame
 
         if frame is None:
@@ -552,7 +578,7 @@ class CropPreview(_DragPreview):
             self.frame_size, self.edges = frame_size, edges
             self.update()
 
-    def _mapping(self):
+    def _mapping(self) -> tuple[float, float, float] | None:
         frame_w, frame_h = self.frame_size
         if not frame_w or not frame_h or self._frame is None:
             return None
@@ -567,7 +593,7 @@ class CropPreview(_DragPreview):
 
         return margin, (self.height() - frame_h * scale) / 2, scale
 
-    def _held_rect(self, mapping):
+    def _held_rect(self, mapping: tuple[float, float, float]) -> QRectF | None:
         x0, y0, scale = mapping
         frame_w, frame_h = self.frame_size
         left, top, right, bottom = (edge * scale for edge in self.edges)
@@ -580,11 +606,11 @@ class CropPreview(_DragPreview):
         )
         return kept if kept.width() > 0 and kept.height() > 0 else None
 
-    def _values(self):
+    def _values(self) -> tuple[int, ...]:
         crop = self._frame.crop
         return crop.Left, crop.Top, crop.Right, crop.Bottom
 
-    def _dragged(self, drag, point, is_first):
+    def _dragged(self, drag: _Drag, point: QPointF, is_first: bool) -> bool:
         if self._frame is None:
             return False
 
@@ -611,7 +637,7 @@ class CropPreview(_DragPreview):
         self.cut.emit(margins, is_first)
         return True
 
-    def paintEvent(self, _event):
+    def paintEvent(self, _event: QPaintEvent) -> None:
         mapping = self._mapping()
         if mapping is None:
             return
@@ -699,7 +725,7 @@ class PositionPreview(_DragPreview):
     # the page's to scroll, as a slider's, till it is clicked
     TAKES_WHEEL_FOCUSED = True
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setFixedHeight(PREVIEW_HEIGHT)
@@ -717,7 +743,12 @@ class PositionPreview(_DragPreview):
         # a touchpad's small turns, added up to a wheel's notch
         self._wheel_turned = 0
 
-    def set_layout(self, pane: tuple[int, int], picture, zoom: int):
+    def set_layout(
+        self,
+        pane: tuple[int, int],
+        picture: tuple[float, float, float, float] | None,
+        zoom: int,
+    ) -> None:
         picture = QRectF(*picture) if picture is not None else None
 
         if (pane, picture) != (self.pane, self.picture):
@@ -725,7 +756,7 @@ class PositionPreview(_DragPreview):
             self.update()
         self.zoom = zoom
 
-    def _mapping(self):
+    def _mapping(self) -> tuple[float, float, float] | None:
         picture = self.picture
 
         if self._drag is not None and picture is not None and picture.width() > 0:
@@ -759,24 +790,24 @@ class PositionPreview(_DragPreview):
             scale,
         )
 
-    def _held_rect(self, mapping):
+    def _held_rect(self, mapping: tuple[float, float, float]) -> QRectF | None:
         if self.picture is None:
             return None
         return self._pane_on_canvas(mapping)
 
-    def _pane_on_canvas(self, mapping) -> QRectF:
+    def _pane_on_canvas(self, mapping: tuple[float, float, float]) -> QRectF:
         return _on_canvas(QRectF(0, 0, *self.pane), mapping)
 
-    def _values(self):
+    def _values(self) -> tuple[int, ...]:
         return (self.zoom,)
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         super().mousePressEvent(event)
 
         if self._drag is not None:
             self._picture_at = _on_canvas(self.picture, self._drag.mapping)
 
-    def _dragged(self, drag, point, is_first):
+    def _dragged(self, drag: _Drag, point: QPointF, is_first: bool) -> bool:
         x0, y0, scale = drag.mapping
 
         if drag.grip == (0, 0):
@@ -813,7 +844,7 @@ class PositionPreview(_DragPreview):
         )
         return True
 
-    def wheelEvent(self, event):
+    def wheelEvent(self, event: QWheelEvent) -> None:
         """A zoom over the cell or the picture; beside them, the page's to
         scroll."""
 
@@ -845,7 +876,7 @@ class PositionPreview(_DragPreview):
             self.zoom = zoom
             self.wheeled.emit(zoom, (point.x() - x0) / scale, (point.y() - y0) / scale)
 
-    def paintEvent(self, _event):
+    def paintEvent(self, _event: QPaintEvent) -> None:
         mapping = self._mapping()
         if mapping is None:
             return
@@ -883,7 +914,7 @@ class PositionPreview(_DragPreview):
         painter.drawRect(pane_rect)
 
 
-def _on_canvas(rect: QRectF, mapping) -> QRectF:
+def _on_canvas(rect: QRectF, mapping: tuple[float, float, float]) -> QRectF:
     x0, y0, scale = mapping
     return QRectF(
         x0 + rect.x() * scale,
@@ -943,16 +974,18 @@ class _Page(CardsPage):
     #   past_edges, zoom_to_cursor: a bool
     view_set = pyqtSignal(str, object)
 
-    def __init__(self, each: EachRows, parent=None):
+    def __init__(self, each: EachRows, parent: QWidget | None = None) -> None:
         super().__init__(each, parent)
 
         # what was shown last: shown again as a preview is switched
         self._picked = ViewPicked()
 
-    def _on_check(self, box: QCheckBox, name: str):
+    def _on_check(self, box: QCheckBox, name: str) -> None:
         self.view_set.emit(name, take_check(box))
 
-    def show_picked(self, picked: ViewPicked | None, is_zoom_synced: bool = False):
+    def show_picked(
+        self, picked: ViewPicked | None, is_zoom_synced: bool = False
+    ) -> None:
         """None where no video picked shows a picture."""
 
         self.setEnabled(picked is not None)
@@ -960,18 +993,18 @@ class _Page(CardsPage):
         self._picked.is_zoom_synced = is_zoom_synced
         self._show(self._picked)
 
-    def _show(self, picked: ViewPicked):
+    def _show(self, picked: ViewPicked) -> None:
         raise NotImplementedError
 
 
 class ViewPage(_Page):
     """The View page: the track, the fit, the shape, the turn and the crop."""
 
-    def __init__(self, each: EachRows, parent=None):
+    def __init__(self, each: EachRows, parent: QWidget | None = None) -> None:
         super().__init__(each, parent)
 
         # the videos Custom was chosen for: their margins shown, none set yet
-        self._custom_for: tuple | None = None
+        self._custom_for: tuple[object, ...] | None = None
         # the turn and flip shown last, where they make the transform shown:
         # flipped across after half a turn is shown so, rather than as the
         # same flipped up and down unturned
@@ -980,7 +1013,7 @@ class ViewPage(_Page):
         self._view_card()
         self._align_labels()
 
-    def _view_card(self):
+    def _view_card(self) -> None:
         """The track shown, how it fits its cell, and its shape."""
 
         card_widget, card = self._card(
@@ -1015,7 +1048,7 @@ class ViewPage(_Page):
 
         self._shape_rows(card_widget, card)
 
-    def _shape_rows(self, card_widget: QWidget, card: QGridLayout):
+    def _shape_rows(self, card_widget: QWidget, card: QGridLayout) -> None:
         """Its aspect ratio, turn and crop, under the view mode."""
 
         self.aspect_box = ChoiceBox(
@@ -1133,12 +1166,12 @@ class ViewPage(_Page):
 
     # what it shows -----------------------------------------------------
 
-    def _show(self, picked: ViewPicked):
+    def _show(self, picked: ViewPicked) -> None:
         self._show_video(picked)
         self._show_turn(picked)
         self._show_shape(picked)
 
-    def _show_video(self, picked: ViewPicked):
+    def _show_video(self, picked: ViewPicked) -> None:
         tracks = [
             *picked.tracks,
             #: the video track's choice of none: no picture, the sound alone
@@ -1156,7 +1189,7 @@ class ViewPage(_Page):
 
         self.view_mode_choice.set_values(picked.view_mode)
 
-    def _show_turn(self, picked: ViewPicked):
+    def _show_turn(self, picked: ViewPicked) -> None:
         transform = _one(picked.transform)
 
         if transform is None:
@@ -1179,7 +1212,7 @@ class ViewPage(_Page):
         for flip, button in self.flip_buttons.items():
             button.setChecked(flips == {flip})
 
-    def _show_shape(self, picked: ViewPicked):
+    def _show_shape(self, picked: ViewPicked) -> None:
         aspects = [(OWN_CHOICE, translate("Aspect Ratio", "Default"))]
         if picked.aspect_list_title:
             aspects.append((LIST_CHOICE, picked.aspect_list_title))
@@ -1241,7 +1274,7 @@ class ViewPage(_Page):
 
     # what it does ------------------------------------------------------
 
-    def _on_turn(self, turn: int):
+    def _on_turn(self, turn: int) -> None:
         transform = _one(self._picked.transform)
 
         if transform is None:
@@ -1256,7 +1289,7 @@ class ViewPage(_Page):
         )
         self._set_turn(turn, flip)
 
-    def _on_flip(self, flip: str):
+    def _on_flip(self, flip: str) -> None:
         transform = _one(self._picked.transform)
 
         if transform is None:
@@ -1270,7 +1303,7 @@ class ViewPage(_Page):
         )
         self._set_turn(*flipped_parts(*parts, flip))
 
-    def _set_turn(self, turn: int, flip: str | None):
+    def _set_turn(self, turn: int, flip: str | None) -> None:
         self._turn_shown = (turn, flip)
         self.turn_choice.set_values([turn])
         for name, button in self.flip_buttons.items():
@@ -1278,18 +1311,18 @@ class ViewPage(_Page):
 
         self.view_set.emit("transform", transform_of(turn, flip))
 
-    def _on_crop(self, choice: str):
+    def _on_crop(self, choice: str) -> None:
         self._custom_for = self._picked.key if choice == CUSTOM_CHOICE else None
         self.view_set.emit("crop", choice)
 
-    def _on_margin(self, name: str, value: int):
+    def _on_margin(self, name: str, value: int) -> None:
         pair = MARGIN_PAIRS[name]
         if self.link_buttons[pair].isChecked():
             self.view_set.emit(pair, value)
         else:
             self.view_set.emit(name, value)
 
-    def _on_link(self, pair: str, is_on: bool):
+    def _on_link(self, pair: str, is_on: bool) -> None:
         """Linked, the second side is made the first's."""
 
         if not is_on:
@@ -1305,7 +1338,7 @@ class ZoomPage(_Page):
     """The Zoom and position card: the zoom, the alignment and the
     offset, and the preview of both."""
 
-    def __init__(self, each: EachRows, parent=None):
+    def __init__(self, each: EachRows, parent: QWidget | None = None) -> None:
         super().__init__(each, parent)
 
         card_widget, card = self._card(
@@ -1323,7 +1356,7 @@ class ZoomPage(_Page):
 
         self._update_anchor_icons()
 
-    def _zoom_rows(self, card_widget: QWidget, card: QGridLayout):
+    def _zoom_rows(self, card_widget: QWidget, card: QGridLayout) -> None:
         #: the name of a video's zoom slider
         zoom_name = translate("Video Parameters", "Zoom")
 
@@ -1356,7 +1389,7 @@ class ZoomPage(_Page):
         )
         card.addWidget(self.zoom_to_cursor, 3, 1, 1, 3)
 
-    def _position_rows(self, card_widget: QWidget, card: QGridLayout):
+    def _position_rows(self, card_widget: QWidget, card: QGridLayout) -> None:
         anchors = QGridLayout()
         anchors.setSpacing(2)
         self.anchor_buttons: dict[VideoAnchor, QToolButton] = {}
@@ -1451,7 +1484,7 @@ class ZoomPage(_Page):
 
     # what it shows -----------------------------------------------------
 
-    def _show(self, picked: ViewPicked):
+    def _show(self, picked: ViewPicked) -> None:
         is_own = not picked.is_zoom_synced
         self.sync_chip.show_on(
             picked.is_zoom_synced,
@@ -1513,20 +1546,20 @@ class ZoomPage(_Page):
 
     # what it does ------------------------------------------------------
 
-    def _take_zoom(self, value: int):
+    def _take_zoom(self, value: int) -> None:
         """Set by its slider, its box or its reset: the others follow."""
 
         self.zoom_slider.set_values([value])
         self.zoom_box.set_values([value])
         self.view_set.emit("zoom", value)
 
-    def changeEvent(self, event):
+    def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
 
         if event.type() == QEvent.Type.PaletteChange:
             self._update_anchor_icons()
 
-    def _update_anchor_icons(self):
+    def _update_anchor_icons(self) -> None:
         color = QColor(self.palette().color(self.foregroundRole()))
 
         for anchor, button in self.anchor_buttons.items():

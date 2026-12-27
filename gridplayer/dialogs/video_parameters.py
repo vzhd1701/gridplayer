@@ -23,14 +23,18 @@ half ticked. A button at the end of the slider's row opens one for each of
 them (video_parameters_each.py).
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from itertools import repeat
 
-from PyQt6.QtCore import QEvent, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, pyqtBoundSignal, pyqtSignal
 from PyQt6.QtGui import (
+    QAction,
+    QCloseEvent,
     QIcon,
     QKeyEvent,
     QKeySequence,
+    QScreen,
 )
 from PyQt6.QtWidgets import (
     QAbstractButton,
@@ -40,6 +44,7 @@ from PyQt6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QMenu,
     QPushButton,
     QToolButton,
@@ -102,7 +107,7 @@ from gridplayer.params.settings_fields.choices import (
     deinterlace_modes,
     deinterlace_states,
 )
-from gridplayer.params.static import VideoDeinterlace
+from gridplayer.params.static import VideoDeinterlace, VideoDeinterlaceMode
 from gridplayer.params.theme import THIN_SCROLL_BARS, set_secondary
 from gridplayer.utils.cell_map import MapBox
 from gridplayer.utils.own_keys import claims_own_key, is_plain
@@ -127,27 +132,27 @@ class PickedState:
     values: dict[str, list[int]] = field(default_factory=dict)
     # what of the picture a video picked can't have changed: see
     # VideoFrameBase.unavailable_picture_fields
-    unavailable: frozenset = frozenset()
+    unavailable: frozenset[str] = frozenset()
     # the videos picked that have loaded, in the order of the values: their
     # ids, numbers on the map and names; and what of the picture each can't
     # have changed
     videos: list[tuple[object, int, str]] = field(default_factory=list)
-    each_unavailable: list[frozenset] = field(default_factory=list)
+    each_unavailable: list[frozenset[str]] = field(default_factory=list)
     can_copy: bool = False
     can_paste: bool = False
     can_apply_to_all: bool = False
     # what Paste and Apply to All gave last, and whose settings were copied
-    copy_groups: frozenset = DEFAULT_COPY_GROUPS
+    copy_groups: frozenset[str] = DEFAULT_COPY_GROUPS
     copied_from: str = ""
     # the cards with something to reset, by their keys: see CARD_RESETS
-    resettable: frozenset = frozenset()
+    resettable: frozenset[str] = frozenset()
     can_undo: bool = False
     can_redo: bool = False
     # deinterlacing, for each video picked with a picture, and the modes
     # one of them can't have
     deinterlace: list[VideoDeinterlace] = field(default_factory=list)
-    deinterlace_mode: list = field(default_factory=list)
-    unavailable_modes: frozenset = frozenset()
+    deinterlace_mode: list[VideoDeinterlaceMode] = field(default_factory=list)
+    unavailable_modes: frozenset[VideoDeinterlaceMode] = frozenset()
     # the view's: None where no video picked shows a picture
     view: ViewPicked | None = None
     # zoom and position synced: shown with or without a picture picked
@@ -223,7 +228,7 @@ class VideoParametersWindow(QWidget):
     # its buttons made: their heights matched again as the style changes
     _is_built = False
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent, Qt.WindowType.Tool)
 
         self.setWindowTitle(translate("Video Parameters", "Parameters"))
@@ -645,7 +650,7 @@ class VideoParametersWindow(QWidget):
             lambda mode: self.deinterlace_set.emit("mode", mode)
         )
 
-        self._deinterlace_labels = []
+        self._deinterlace_labels: list[QLabel] = []
         for row, widget in enumerate(
             (self.deinterlace_choice, self.deinterlace_mode_box)
         ):
@@ -723,7 +728,12 @@ class VideoParametersWindow(QWidget):
 
         return slider
 
-    def _tool_button(self, icon: str, tip: str, signal=None) -> QToolButton:
+    def _tool_button(
+        self,
+        icon: str,
+        tip: str,
+        signal: Callable[[], object] | pyqtBoundSignal | None = None,
+    ) -> QToolButton:
         button = QToolButton(self)
         button.setIcon(QIcon.fromTheme(icon))
         button.setToolTip(tip)
@@ -732,7 +742,12 @@ class VideoParametersWindow(QWidget):
             button.clicked.connect(signal)
         return button
 
-    def _button(self, text: str, tip: str, signal=None) -> QPushButton:
+    def _button(
+        self,
+        text: str,
+        tip: str,
+        signal: Callable[[], object] | pyqtBoundSignal | None = None,
+    ) -> QPushButton:
         button = QPushButton(text, self)
         button.setToolTip(tip)
         button.setAutoDefault(False)
@@ -740,7 +755,7 @@ class VideoParametersWindow(QWidget):
             button.clicked.connect(signal)
         return button
 
-    def _show_tab(self, index: int):
+    def _show_tab(self, index: int) -> None:
         """Its pills and its page, the others' hidden."""
 
         show_only(
@@ -756,7 +771,7 @@ class VideoParametersWindow(QWidget):
 
         return card in self._tab_pages[self.tabs.current_index()][0]
 
-    def show_card(self, name: str):
+    def show_card(self, name: str) -> None:
         """At its tab, scrolled to a card, one of CARDS, as its pill does:
         laid out first, where it has only just been shown."""
 
@@ -769,7 +784,7 @@ class VideoParametersWindow(QWidget):
         # its pill marked while the window scrolls to show a part of it
         pills.hold(names.index(name))
 
-    def fit_screen(self, screen):
+    def fit_screen(self, screen: QScreen) -> None:
         """Its height at first: DEFAULT_HEIGHT, or the screen's room."""
 
         room = screen.availableGeometry().height() - TITLE_BAR - SCREEN_GAP
@@ -780,10 +795,10 @@ class VideoParametersWindow(QWidget):
         self,
         boxes: list[MapBox],
         aspect: float,
-        names: dict,
-        picked: set,
-        states: dict | None = None,
-    ):
+        names: dict[object, str],
+        picked: set[object],
+        states: dict[object, str] | None = None,
+    ) -> None:
         self.map.set_map(boxes, aspect, names, picked, states)
         self.pick_all_button.setEnabled(bool(boxes) and len(picked) < len(boxes))
 
@@ -803,7 +818,7 @@ class VideoParametersWindow(QWidget):
                 for action in self.hidden_menu.actions():
                     action.setChecked(self.map.is_picked(action.data()))
 
-    def _fill_hidden_menu(self):
+    def _fill_hidden_menu(self) -> None:
         """Each by its number and name, ticked where picked: clicked, picked
         as on the map, Shift adding it or taking it away; the list kept
         open, to pick one after another."""
@@ -824,16 +839,16 @@ class VideoParametersWindow(QWidget):
                 )
             )
 
-    def _on_hidden_hovered(self, action):
+    def _on_hidden_hovered(self, action: QAction) -> None:
         self._point_hidden(action.data())
 
-    def _point_hidden(self, video_id):
+    def _point_hidden(self, video_id: object) -> None:
         """Outlined on the map and in the player, as a box pointed at."""
 
         self.map.point_hidden(video_id)
         self.map_pointed.emit(video_id)
 
-    def show_stack(self, is_shown: bool, can_front: bool, can_back: bool):
+    def show_stack(self, is_shown: bool, can_front: bool, can_back: bool) -> None:
         """Bring to Front and Send to Back, where tiles can be stacked: each
         greyed out where it would move none of the videos picked."""
 
@@ -842,7 +857,7 @@ class VideoParametersWindow(QWidget):
         self.front_button.setEnabled(can_front)
         self.back_button.setEnabled(can_back)
 
-    def show_picked(self, state: PickedState):
+    def show_picked(self, state: PickedState) -> None:
         self.title.set_full_text(state.title)
         self.detail.set_full_text(state.detail)
         self.state_line.set_parts(state.state)
@@ -902,7 +917,7 @@ class VideoParametersWindow(QWidget):
         self.undo_button.setEnabled(state.can_undo)
         self.redo_button.setEnabled(state.can_redo)
 
-    def _show_deinterlace(self, state: PickedState):
+    def _show_deinterlace(self, state: PickedState) -> None:
         self.deinterlace_card.setEnabled(bool(state.deinterlace))
         self.deinterlace_choice.set_values(state.deinterlace)
 
@@ -918,7 +933,7 @@ class VideoParametersWindow(QWidget):
         for index, mode in enumerate(names):
             model.item(index).setEnabled(mode not in state.unavailable_modes)
 
-    def _show_why_one(self, is_several: bool):
+    def _show_why_one(self, is_several: bool) -> None:
         """With several picked, Copy and Apply to All greyed out, and why."""
 
         if is_several:
@@ -971,7 +986,7 @@ class VideoParametersWindow(QWidget):
 
         return is_mixed or len(set(amounts)) > 1
 
-    def _show_each(self, name: str, state: PickedState, switch: str = ""):
+    def _show_each(self, name: str, state: PickedState, switch: str = "") -> None:
         """Its panel's sliders, a video's each; an effect's amount with
         the effect's switch."""
 
@@ -1005,7 +1020,7 @@ class VideoParametersWindow(QWidget):
         )
 
     @staticmethod
-    def _show_available(is_unavailable: bool, *widgets):
+    def _show_available(is_unavailable: bool, *widgets: QWidget) -> None:
         tip = (
             translate("Video Parameters", "Not with this video driver")
             if is_unavailable
@@ -1016,10 +1031,10 @@ class VideoParametersWindow(QWidget):
             widget.setEnabled(not is_unavailable)
             widget.setToolTip(tip)
 
-    def _on_switch(self, name: str):
+    def _on_switch(self, name: str) -> None:
         self.effect_set.emit(name, take_check(self.switches[name]))
 
-    def _take_value(self, name: str, value: int):
+    def _take_value(self, name: str, value: int) -> None:
         """Set by its slider, its box or its reset: the others follow."""
 
         self.sliders[name].set_values([value])
@@ -1027,13 +1042,13 @@ class VideoParametersWindow(QWidget):
         self._sync_reset(name, [value])
         self.value_set.emit(name, value)
 
-    def _sync_reset(self, name: str, values: list[int]):
+    def _sync_reset(self, name: str, values: list[int]) -> None:
         """Its reset can be clicked where a video picked has it changed."""
 
         is_changed = any(value != self._defaults[name] for value in values)
         self.resets[name].setEnabled(self.sliders[name].isEnabled() and is_changed)
 
-    def _own_key(self, event: QKeyEvent):
+    def _own_key(self, event: QKeyEvent) -> Callable[[], object] | None:
         """What a key does in the window, None for one it leaves alone.
 
         Not shortcuts: with a tool window of the player active, Qt keeps the
@@ -1055,7 +1070,7 @@ class VideoParametersWindow(QWidget):
             return self.redo_asked.emit
         return None
 
-    def event(self, event):
+    def event(self, event: QEvent) -> bool:
         if claims_own_key(event, self._is_own_key):
             return True
 
@@ -1065,7 +1080,7 @@ class VideoParametersWindow(QWidget):
 
         return super().event(event)
 
-    def _match_buttons(self):
+    def _match_buttons(self) -> None:
         """The buttons beside Pick All as tall as it: the row keeps its
         height as they come and go."""
 
@@ -1080,7 +1095,7 @@ class VideoParametersWindow(QWidget):
             or _is_space_for(event, QApplication.focusWidget())
         )
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         action = self._own_key(event)
         if action is None:
             super().keyPressEvent(event)
@@ -1088,7 +1103,7 @@ class VideoParametersWindow(QWidget):
 
         action()
 
-    def closeEvent(self, event):
+    def closeEvent(self, event: QCloseEvent) -> None:
         self.closed.emit()
         super().closeEvent(event)
 
@@ -1119,7 +1134,7 @@ def _is_space_for(event: QKeyEvent, focused: QWidget | None) -> bool:
     )
 
 
-def _inset(item) -> QHBoxLayout:
+def _inset(item: QWidget | QLayout) -> QHBoxLayout:
     """A row of the window kept from its right edge, where the scroll bar
     is."""
 

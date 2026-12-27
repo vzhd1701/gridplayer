@@ -7,11 +7,25 @@ A slider, a box or a list takes the wheel only once it has the focus, as in
 the settings: the wheel over one scrolls the page.
 """
 
+from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
 from math import log
+from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QValidator
+from PyQt6.QtGui import (
+    QColor,
+    QIcon,
+    QKeyEvent,
+    QMouseEvent,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPen,
+    QResizeEvent,
+    QValidator,
+    QWheelEvent,
+)
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QAbstractScrollArea,
@@ -50,6 +64,10 @@ from gridplayer.widgets.settings_controls import (
 )
 from gridplayer.widgets.settings_page_scroll_area import PageScrollArea
 from gridplayer.widgets.video_block_picture import signed
+
+if TYPE_CHECKING:
+    from gridplayer.dialogs.video_parameters_each import EachRows
+
 
 # no value to show: the videos picked have different ones
 MIXED_TEXT = "—"
@@ -135,7 +153,7 @@ def card_headings() -> dict[str, str]:
 
 
 @contextmanager
-def laid_out_unseen(*widgets: QWidget):
+def laid_out_unseen(*widgets: QWidget) -> Generator[None]:
     """The window painted only once it is laid out again, from these up.
 
     A part hidden leaves its card at its old height: the card's layout asks
@@ -156,7 +174,7 @@ def laid_out_unseen(*widgets: QWidget):
         window.setUpdatesEnabled(True)
 
 
-def lay_out_up(widgets):
+def lay_out_up(widgets: Iterable[QWidget]) -> None:
     """Their layouts and those they are in, the innermost first: each once,
     where they share them."""
 
@@ -187,7 +205,7 @@ def _depth(widget: QWidget) -> int:
     return depth
 
 
-def come_into_view(widget: QWidget, above: int = 0):
+def come_into_view(widget: QWidget, above: int = 0) -> None:
     """The page it is on scrolled to show it all and what is just above it,
     or as much as fits from there down. Once it is laid out, as show_only
     leaves it."""
@@ -215,12 +233,12 @@ class ShowButton(ToggleBox):
 
     icon_size = 14
 
-    def __init__(self, text: str, parent=None):
+    def __init__(self, text: str, parent: QWidget | None = None) -> None:
         super().__init__(text, QIcon.fromTheme("preview"))
         self.setParent(parent)
 
 
-def show_only(shown: dict[QWidget, bool]):
+def show_only(shown: dict[QWidget, bool]) -> None:
     """These shown or hidden; the window laid out before it is painted, and
     left alone where none of them changes."""
 
@@ -237,23 +255,23 @@ class OneLineLabel(QLabel):
     """One line, cut short with "…" where it is too long, all of it in its
     tooltip then: a long name doesn't make the window wider."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._full_text = ""
 
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
 
-    def set_full_text(self, text: str):
+    def set_full_text(self, text: str) -> None:
         if text != self._full_text:
             self._full_text = text
             self._fit_text()
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         self._fit_text()
 
-    def _fit_text(self):
+    def _fit_text(self) -> None:
         shown = self.fontMetrics().elidedText(
             self._full_text, Qt.TextElideMode.ElideRight, self.width()
         )
@@ -283,13 +301,13 @@ class PictureSlider(QWidget):
     def __init__(
         self,
         name: str,
-        parent=None,
+        parent: QWidget | None = None,
         minimum: int = PICTURE_MIN,
         maximum: int = PICTURE_MAX,
         default: int = 0,
         step: int = 1,
         is_log: bool = False,
-    ):
+    ) -> None:
         super().__init__(parent)
 
         self._minimum = minimum
@@ -323,7 +341,7 @@ class PictureSlider(QWidget):
     def is_pressed(self) -> bool:
         return self._is_pressed
 
-    def set_default(self, default: int):
+    def set_default(self, default: int) -> None:
         """Where a double click puts it; on a log scale, where it is filled
         from."""
 
@@ -337,7 +355,7 @@ class PictureSlider(QWidget):
     def sizeHint(self) -> QSize:
         return QSize(160, SLIDER_HEIGHT)
 
-    def set_range(self, minimum: int, maximum: int):
+    def set_range(self, minimum: int, maximum: int) -> None:
         """How far it goes, which may change: a picture's offset goes as far
         as its zoom lets it."""
 
@@ -353,12 +371,12 @@ class PictureSlider(QWidget):
             return self._default
         return 0 if minimum <= 0 <= maximum else minimum
 
-    def set_dimmed(self, is_dimmed: bool):
+    def set_dimmed(self, is_dimmed: bool) -> None:
         if is_dimmed != self._is_dimmed:
             self._is_dimmed = is_dimmed
             self.update()
 
-    def set_values(self, values: list[int]):
+    def set_values(self, values: list[int]) -> None:
         """Those of the videos picked; not while it is being moved."""
 
         if self._is_pressed or tuple(values) == self._values:
@@ -368,7 +386,7 @@ class PictureSlider(QWidget):
         self._value = values[0] if values else self._default
         self.update()
 
-    def _set_by_viewer(self, value: int, is_exact: bool = False):
+    def _set_by_viewer(self, value: int, is_exact: bool = False) -> None:
         """is_exact: sent as it is, past its range too (its default: a
         subtitle size Settings has at 400 on a slider to 300)."""
 
@@ -408,24 +426,24 @@ class PictureSlider(QWidget):
             return round(value / self._step) * self._step
         return round(self._minimum + share * (self._maximum - self._minimum))
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton:
             return
 
         self._is_pressed = True
         self._set_by_viewer(self._value_at(event.position().x()))
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self._is_pressed:
             self._set_by_viewer(self._value_at(event.position().x()))
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         self._is_pressed = False
 
-    def mouseDoubleClickEvent(self, event):
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         self._set_by_viewer(self._default, is_exact=True)
 
-    def wheelEvent(self, event):
+    def wheelEvent(self, event: QWheelEvent) -> None:
         self._wheel_turned += event.angleDelta().y()
         steps = int(self._wheel_turned / 120)
         self._wheel_turned -= steps * 120
@@ -446,7 +464,7 @@ class PictureSlider(QWidget):
             value += self._step if steps > 0 else -self._step
         return value
 
-    def _value_by_key(self, event) -> int | None:
+    def _value_by_key(self, event: QKeyEvent) -> int | None:
         """Where a key takes it, None for a key it leaves alone."""
 
         if not is_plain(event):
@@ -470,7 +488,7 @@ class PictureSlider(QWidget):
             return self._maximum
         return None
 
-    def event(self, event):
+    def event(self, event: QEvent) -> bool:
         """Its keys its own while it has the focus: the player's shortcuts
         on them (Left and Right seek, Page Up and Down go to another file)
         work in the window too, and would take them first."""
@@ -480,14 +498,14 @@ class PictureSlider(QWidget):
 
         return super().event(event)
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         value = self._value_by_key(event)
         if value is None:
             super().keyPressEvent(event)
         else:
             self._set_by_viewer(value)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
@@ -546,13 +564,13 @@ class PictureValueBox(QSpinBox):
     def __init__(
         self,
         name: str,
-        parent=None,
+        parent: QWidget | None = None,
         minimum: int = PICTURE_MIN,
         maximum: int = PICTURE_MAX,
         unit: str = "",
         is_signed: bool | None = None,
         decimals: int = 0,
-    ):
+    ) -> None:
         super().__init__(parent)
 
         self._is_mixed = False
@@ -574,7 +592,7 @@ class PictureValueBox(QSpinBox):
         self.valueChanged.connect(self._took_value)
         self.editingFinished.connect(self._took_typed)
 
-    def event(self, event):
+    def event(self, event: QEvent) -> bool:
         """Its keys its own while it has the focus, as a slider's: Page Up
         and Down would go to another file, Up and Down too where the player
         has them."""
@@ -584,7 +602,7 @@ class PictureValueBox(QSpinBox):
 
         return super().event(event)
 
-    def _fit_width(self):
+    def _fit_width(self) -> None:
         """BOX_WIDTH, or as wide as its widest value, "+60000 ms"."""
 
         metrics = self.fontMetrics()
@@ -594,10 +612,10 @@ class PictureValueBox(QSpinBox):
         )
         self.setFixedWidth(max(BOX_WIDTH, widest + BOX_ROOM))
 
-    def _took_value(self):
+    def _took_value(self) -> None:
         self._is_mixed = False
 
-    def _took_typed(self):
+    def _took_typed(self) -> None:
         """The first video's value typed over the dash: no change of the
         box's value, so none said. Said here, for them all to take it.
 
@@ -616,7 +634,7 @@ class PictureValueBox(QSpinBox):
 
         return self.hasFocus() and self.lineEdit().isModified()
 
-    def set_range(self, minimum: int, maximum: int):
+    def set_range(self, minimum: int, maximum: int) -> None:
         """How far it goes, as the videos picked let it: not while
         something typed in it waits for Enter."""
 
@@ -630,7 +648,7 @@ class PictureValueBox(QSpinBox):
         self.setRange(minimum, maximum)
         self.blockSignals(False)
 
-    def set_values(self, values: list[int]):
+    def set_values(self, values: list[int]) -> None:
         if self._is_typing():
             return
 
@@ -666,7 +684,7 @@ class PictureValueBox(QSpinBox):
             return self.value()
         return round(number * 10**self._decimals)
 
-    def validate(self, text, pos):
+    def validate(self, text: str, pos: int) -> tuple[QValidator.State, str, int]:
         if text.strip() == MIXED_TEXT:
             return QValidator.State.Acceptable, text, pos
 
@@ -678,7 +696,7 @@ class PictureValueBox(QSpinBox):
         state, _text, _pos = super().validate(number, pos)
         return state, text, pos
 
-    def stepBy(self, steps):
+    def stepBy(self, steps: int) -> None:
         self._is_mixed = False
         super().stepBy(steps)
 
@@ -694,15 +712,20 @@ class TimeValueBox(PictureValueBox):
     so, or as seconds, "65". A unit, a sign or decimals given are not its."""
 
     def __init__(
-        self, name: str, parent=None, minimum: int = 0, maximum: int = 0, **_number
-    ):
+        self,
+        name: str,
+        parent: QWidget | None = None,
+        minimum: int = 0,
+        maximum: int = 0,
+        **_number: object,
+    ) -> None:
         super().__init__(name, parent, 0, maximum, is_signed=False)
 
     @staticmethod
     def offset_text(offset: int, unit: str = "", decimals: int = 0) -> str:
         return time_shift_text(offset)
 
-    def _fit_width(self):
+    def _fit_width(self) -> None:
         self.setFixedWidth(max(BOX_WIDTH, time_box_width(self)))
 
     def textFromValue(self, value: int) -> str:
@@ -717,7 +740,7 @@ class TimeValueBox(PictureValueBox):
             return self.value()
         return min(time_ms, self.maximum())
 
-    def validate(self, text, pos):
+    def validate(self, text: str, pos: int) -> tuple[QValidator.State, str, int]:
         if text.strip() == MIXED_TEXT or parse_time_txt(text) is not None:
             return QValidator.State.Acceptable, text, pos
         if all(char.isdigit() or char in ":., " for char in text):
@@ -779,7 +802,7 @@ class CheckBox(QCheckBox):
     when on for some of the videos picked, an outline when off. Its ring
     only for the keyboard."""
 
-    def __init__(self, text: str = "", parent=None):
+    def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
         super().__init__(text, parent)
 
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -798,10 +821,10 @@ class CheckBox(QCheckBox):
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
 
-    def hitButton(self, pos) -> bool:
+    def hitButton(self, pos: QPoint) -> bool:
         return self.rect().contains(pos)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if not self.isEnabled():
@@ -869,7 +892,7 @@ class FoldHeading(QAbstractButton):
     folds the card to it. Checked, folded. Lit as the pointer is over it, as
     the tabs are, to say so."""
 
-    def __init__(self, text: str, parent=None):
+    def __init__(self, text: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setText(text)
@@ -887,7 +910,7 @@ class FoldHeading(QAbstractButton):
         width = CHEVRON + CHEVRON_GAP + metrics.horizontalAdvance(self.text()) + 2
         return QSize(width, max(metrics.height(), CHEVRON) + 2)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if self.underMouse() and self.isEnabled():
@@ -940,7 +963,9 @@ class Card(FittedFields, QWidget):
 
     Its rows: a label, then its controls in the columns after it (grid)."""
 
-    def __init__(self, parent=None, heading: str | None = None):
+    def __init__(
+        self, parent: QWidget | None = None, heading: str | None = None
+    ) -> None:
         super().__init__(parent)
 
         root = QVBoxLayout(self)
@@ -972,23 +997,23 @@ class Card(FittedFields, QWidget):
     def is_folded(self) -> bool:
         return self.heading is not None and self.heading.isChecked()
 
-    def set_folded(self, is_folded: bool):
+    def set_folded(self, is_folded: bool) -> None:
         if self.heading is not None:
             self.heading.setChecked(is_folded)
 
-    def add_heading_button(self, button: QWidget):
+    def add_heading_button(self, button: QWidget) -> None:
         self._heading_row.addWidget(button)
 
-    def add_heading_mark(self, mark: QWidget):
+    def add_heading_mark(self, mark: QWidget) -> None:
         """Right after the heading, before its buttons."""
 
         self._marks += 1
         self._heading_row.insertWidget(self._marks, mark)
 
-    def _on_fold(self, is_folded: bool):
+    def _on_fold(self, is_folded: bool) -> None:
         show_only({self.body: not is_folded})
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         paint_card(self)
 
 
@@ -1007,7 +1032,7 @@ class SyncChip(QToolButton):
     # between the icon and the text
     _GAP = 4
 
-    def __init__(self, parent: QWidget, text: str, has_menu: bool = False):
+    def __init__(self, parent: QWidget, text: str, has_menu: bool = False) -> None:
         super().__init__(parent)
 
         self._is_on = False
@@ -1032,7 +1057,7 @@ class SyncChip(QToolButton):
     def is_on(self) -> bool:
         return self._is_on
 
-    def show_on(self, is_on: bool, synced_tip: str):
+    def show_on(self, is_on: bool, synced_tip: str) -> None:
         """On, with what is synced; or off."""
 
         tip = synced_tip if is_on else not_synced_tip()
@@ -1049,7 +1074,7 @@ class SyncChip(QToolButton):
             self._is_on = is_on
             self._set_style()
 
-    def _fill(self):
+    def _fill(self) -> None:
         menu = self.menu()
         menu.clear()
         # the submenus of the last time it opened
@@ -1068,7 +1093,7 @@ class SyncChip(QToolButton):
             return colors["window"], colors["text_secondary"], colors["text_secondary"]
         return colors["text_secondary"], "transparent", colors["border"]
 
-    def _set_style(self):
+    def _set_style(self) -> None:
         colors = current_colors()
         text, fill, edge = self._colors()
         hover = colors["text"] if self._is_on else colors["highlight"]
@@ -1112,7 +1137,7 @@ class SyncChip(QToolButton):
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
 
         if not self._has_menu:
@@ -1134,7 +1159,7 @@ class SyncChip(QToolButton):
         )
         painter.end()
 
-    def changeEvent(self, event):
+    def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
 
         if event.type() == QEvent.Type.PaletteChange:
@@ -1160,7 +1185,7 @@ class PagesScroll(PageScrollArea):
     in room kept for it at the right whether it is shown or not, so the
     cards stay where they are as it comes and goes."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setContentsMargins(0, 0, 0, 0)
@@ -1170,7 +1195,7 @@ class PagesScroll(PageScrollArea):
 
         self.verticalScrollBar().rangeChanged.connect(self._keep_bar_room)
 
-    def setWidget(self, widget: QWidget):
+    def setWidget(self, widget: QWidget) -> None:
         widget.setAutoFillBackground(False)
         super().setWidget(widget)
         self._keep_bar_room()
@@ -1178,7 +1203,7 @@ class PagesScroll(PageScrollArea):
     def _bar_width(self) -> int:
         return self.verticalScrollBar().sizeHint().width()
 
-    def _keep_bar_room(self, *_range):
+    def _keep_bar_room(self, *_range: int) -> None:
         """Its page's right margin the bar's room while it is hidden."""
 
         page = self.widget()
@@ -1216,7 +1241,7 @@ class CardsPage(QWidget):
     sync_menu = pyqtSignal(str, QMenu)
     sync_switched = pyqtSignal()
 
-    def __init__(self, each, parent=None):
+    def __init__(self, each: "EachRows", parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         # the window's rows that open a slider for each video: one open of
@@ -1292,12 +1317,12 @@ class CardsPage(QWidget):
         card.addWidget(note, row, 1, 1, 4)
         return note
 
-    def _show_note(self, note: QLabel, is_shown: bool, text: str):
+    def _show_note(self, note: QLabel, is_shown: bool, text: str) -> None:
         if is_shown and note.text() != text:
             note.setText(text)
         show_only({note: is_shown})
 
-    def _align_labels(self):
+    def _align_labels(self) -> None:
         """The controls of all the cards in one column; called once they are
         made, before any row is hidden."""
 
@@ -1313,7 +1338,9 @@ class CardsPage(QWidget):
         return QSize(max(hint.width(), self._width_all_shown), hint.height())
 
 
-def card_reset_button(parent, tip: str, on_click) -> QToolButton:
+def card_reset_button(
+    parent: QWidget | None, tip: str, on_click: Callable[[], object]
+) -> QToolButton:
     """A reset: of a value, in its row, or of a card, in its heading's."""
 
     button = QToolButton(parent)
@@ -1326,7 +1353,7 @@ def card_reset_button(parent, tip: str, on_click) -> QToolButton:
     return button
 
 
-def heading_reset(card: Card, tip: str, on_click) -> QToolButton:
+def heading_reset(card: Card, tip: str, on_click: Callable[[], object]) -> QToolButton:
     """A reset of all of a card, at the end of its heading's row."""
 
     button = card_reset_button(card, tip, on_click)
@@ -1334,7 +1361,7 @@ def heading_reset(card: Card, tip: str, on_click) -> QToolButton:
     return button
 
 
-def show_check(box: QCheckBox, values: list[bool]):
+def show_check(box: QCheckBox, values: list[bool]) -> None:
     """Ticked for the videos picked: half ticked where they differ."""
 
     is_mixed = len(set(values)) > 1
@@ -1362,7 +1389,7 @@ class MuteButton(QToolButton):
     # clicked: whether they are to be muted
     muted_set = pyqtSignal(bool)
 
-    def __init__(self, name: str, parent=None):
+    def __init__(self, name: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self._is_mixed = False
@@ -1375,7 +1402,7 @@ class MuteButton(QToolButton):
         self.clicked.connect(self._on_click)
         self._show()
 
-    def set_values(self, values: list[bool]):
+    def set_values(self, values: list[bool]) -> None:
         self._is_mixed = len(set(values)) > 1
 
         self.blockSignals(True)
@@ -1383,7 +1410,7 @@ class MuteButton(QToolButton):
         self.blockSignals(False)
         self._show()
 
-    def _on_click(self, is_checked: bool):
+    def _on_click(self, is_checked: bool) -> None:
         is_muted = True if self._is_mixed else is_checked
 
         self._is_mixed = False
@@ -1391,7 +1418,7 @@ class MuteButton(QToolButton):
         self._show()
         self.muted_set.emit(is_muted)
 
-    def _show(self):
+    def _show(self) -> None:
         shown = (self._is_mixed, self.isChecked())
         if shown == self._shown:
             return

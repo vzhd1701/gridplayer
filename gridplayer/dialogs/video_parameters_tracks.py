@@ -3,6 +3,9 @@ the languages a video would rather have and the files beside it, on their
 Track cards, and a delay with a slider for each video
 (video_parameters_each.py)."""
 
+from collections.abc import Callable
+from typing import Any, Protocol
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
@@ -32,6 +35,28 @@ from gridplayer.utils.qt import translate
 from gridplayer.widgets.video_block_picture import signed
 
 
+class TrackPicked(Protocol):
+    """What both tabs are shown of the videos picked."""
+
+    @property
+    def videos(self) -> list[tuple[object, int, str]]: ...
+
+    @property
+    def loaded_videos(self) -> list[tuple[object, int, str]]: ...
+
+    @property
+    def languages(self) -> list[str]: ...
+
+    @property
+    def detect(self) -> list[bool]: ...
+
+    @property
+    def can_add_file(self) -> bool: ...
+
+    @property
+    def can_remove_files(self) -> bool: ...
+
+
 class TrackPage(CardsPage):
     """A tab of a part with tracks: its languages and files rows, its delay
     row, and what they do. What is set goes out by _send, as the tab's own
@@ -44,12 +69,12 @@ class TrackPage(CardsPage):
     # delays of the videos picked, fine at first. A box takes any delay
     DELAY_RANGES_MS: tuple[int, ...] = (2000,)
 
-    def _send(self, name: str, value):
+    def _send(self, name: str, value: object) -> None:
         """One thing set for the videos picked: its name, and its value."""
 
         raise NotImplementedError
 
-    def _show(self, picked):
+    def _show(self, picked: Any) -> None:
         """What it shows of the videos picked."""
 
         raise NotImplementedError
@@ -62,7 +87,7 @@ class TrackPage(CardsPage):
         row: int,
         files_title: str,
         tips: dict[str, str],
-    ):
+    ) -> None:
         """The languages to prefer, and under them the files: found beside
         the video, added, taken off. tips: of the languages, "detect" and
         "remove_files"."""
@@ -121,7 +146,7 @@ class TrackPage(CardsPage):
         title: str,
         slider: PictureSlider,
         box: PictureValueBox,
-        reset_to,
+        reset_to: Callable[[], int],
     ) -> QToolButton:
         """Its label, a slider and a box that follow each other, and a reset
         to what reset_to() gives; the box and the reset in their columns,
@@ -148,7 +173,7 @@ class TrackPage(CardsPage):
         name: str,
         limits: tuple[int, int, int],
         tip: str,
-    ):
+    ) -> None:
         """The delay's slider, its scale under it, and its panel under that.
         limits: the least, the most and the step; the box takes any."""
 
@@ -191,7 +216,7 @@ class TrackPage(CardsPage):
 
     # what it shows -------------------------------------------------------
 
-    def show_picked(self, picked):
+    def show_picked(self, picked: TrackPicked) -> None:
         """Its card's reset is the window's to enable, as the others'.
         Languages typed and not yet taken go to the videos they were typed
         for, others picked meanwhile: the map takes no focus from the box."""
@@ -207,10 +232,10 @@ class TrackPage(CardsPage):
         if typed is not None:
             self._send("languages", typed)
 
-    def _picked_ids(self) -> list:
+    def _picked_ids(self) -> list[object]:
         return [video_id for video_id, _number, _name in self._picked.videos]
 
-    def _show_files(self, picked):
+    def _show_files(self, picked: TrackPicked) -> None:
         """The languages and files rows."""
 
         languages = self.languages_box
@@ -241,7 +266,9 @@ class TrackPage(CardsPage):
         # as the menu's Remove External...: only where there are some
         show_only({self.remove_files_button: picked.can_remove_files})
 
-    def _show_delay(self, videos: list[tuple], delays: list[int]):
+    def _show_delay(
+        self, videos: list[tuple[object, int, str]], delays: list[int]
+    ) -> None:
         """The delay of each of these videos; with none, greyed out as a new
         video's."""
 
@@ -256,7 +283,7 @@ class TrackPage(CardsPage):
             self._delay_name, each_videos(videos, delays, *self._delay_limits)
         )
 
-    def _fit_delay_range(self, delays: list[int]):
+    def _fit_delay_range(self, delays: list[int]) -> None:
         """The slider's and the panel's sliders' range, wide enough for the
         delays shown: not while one is held."""
 
@@ -271,18 +298,20 @@ class TrackPage(CardsPage):
 
     # what it does --------------------------------------------------------
 
-    def _take(self, slider: PictureSlider, box: PictureValueBox, name: str, value: int):
+    def _take(
+        self, slider: PictureSlider, box: PictureValueBox, name: str, value: int
+    ) -> None:
         """Set by its slider, its box or its reset: the others follow."""
 
         slider.set_values([value])
         box.set_values([value])
         self._send(name, value)
 
-    def _on_languages(self):
+    def _on_languages(self) -> None:
         if self.languages_box.isModified():
             self._send("languages", self._take_languages())
 
-    def _take_languages(self) -> tuple[list, str]:
+    def _take_languages(self) -> tuple[list[object], str]:
         """The videos picked and the languages typed for them, taken."""
 
         box = self.languages_box
@@ -291,11 +320,11 @@ class TrackPage(CardsPage):
 
 
 def each_videos(
-    videos: list[tuple],
+    videos: list[tuple[object, int, str]],
     values: list[int],
     minimum: int,
     maximum: int | list[int],
-    muted=None,
+    muted: list[bool] | None = None,
 ) -> list[EachVideo]:
     """A panel's rows: the videos, each with its value, and its maximum
     when each has its own."""
@@ -321,13 +350,13 @@ def delay_reach(delays: list[int], ranges: tuple[int, ...]) -> int:
 class DelayScale(QWidget):
     """Under a delay's slider: its ends and its middle."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
 
-        self._ends = []
+        self._ends: list[QLabel] = []
         for alignment in (
             Qt.AlignmentFlag.AlignLeft,
             Qt.AlignmentFlag.AlignHCenter,
@@ -343,7 +372,7 @@ class DelayScale(QWidget):
 
         self._reach = 0
 
-    def set_reach(self, reach_ms: int):
+    def set_reach(self, reach_ms: int) -> None:
         if reach_ms == self._reach:
             return
 

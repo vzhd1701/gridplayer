@@ -18,10 +18,11 @@ with a line why under Delay.
 """
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QHBoxLayout, QPushButton
+from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QPushButton, QToolButton, QWidget
 
 from gridplayer.dialogs.video_parameters_controls import (
     MIXED_TEXT,
@@ -78,8 +79,8 @@ class SubtitlesPicked:
     loaded_videos: list[tuple[object, int, str]] = field(default_factory=list)
     # the ways the subtitles can be chosen, (key, name): one video's own;
     # with several, those meaning the same for each. And the one each takes
-    tracks: list[tuple] = field(default_factory=list)
-    track: list = field(default_factory=list)
+    tracks: list[tuple[object, str]] = field(default_factory=list)
+    track: list[object] = field(default_factory=list)
     # one video of a site picked: whether the site translates its
     # subtitles, and the name of the language picked
     can_translate: bool = False
@@ -104,7 +105,7 @@ class SubtitlesPicked:
     new_style: SubtitleStyle = field(default_factory=SubtitleStyle)
     changed: frozenset[str] = frozenset()
 
-    def style_values(self, name: str) -> list:
+    def style_values(self, name: str) -> list[Any]:
         """One of the style's, of each showing subtitles; a new video's
         with none."""
 
@@ -131,7 +132,7 @@ class SubtitlesPage(TrackPage):
 
     DELAY_RANGES_MS = (2000, 10000, 60000, MAX_SUBTITLE_DELAY_MS)
 
-    def __init__(self, each: EachRows, parent=None):
+    def __init__(self, each: EachRows, parent: QWidget | None = None) -> None:
         super().__init__(each, parent)
 
         self._picked = SubtitlesPicked()
@@ -385,8 +386,8 @@ class SubtitlesPage(TrackPage):
         return card_widget
 
     def _switch_row(
-        self, card, row: int, name: str, title: str, color_title: str
-    ) -> tuple[CheckBox, QCompactColorPicker, object]:
+        self, card: QGridLayout, row: int, name: str, title: str, color_title: str
+    ) -> tuple[CheckBox, QCompactColorPicker, QToolButton]:
         """A switch and its colour beside it, one reset for both."""
 
         card_widget = card.parentWidget()
@@ -406,12 +407,14 @@ class SubtitlesPage(TrackPage):
 
         return check, picker, reset_button
 
-    def _check(self, parent, name: str) -> CheckBox:
+    def _check(self, parent: QWidget | None, name: str) -> CheckBox:
         check = CheckBox(parent=parent)
         check.clicked.connect(lambda: self.subtitles_set.emit(name, take_check(check)))
         return check
 
-    def _color_picker(self, parent, name: str, title: str) -> QCompactColorPicker:
+    def _color_picker(
+        self, parent: QWidget | None, name: str, title: str
+    ) -> QCompactColorPicker:
         picker = QCompactColorPicker(parent)
         picker.setAccessibleName(title)
         picker.color_changed.connect(
@@ -421,10 +424,10 @@ class SubtitlesPage(TrackPage):
         )
         return picker
 
-    def _reset(self, parent, *names: str):
+    def _reset(self, parent: QWidget | None, *names: str) -> QToolButton:
         """A row's reset, back to a new video's: of the style, by name."""
 
-        def reset():
+        def reset() -> None:
             new = self._picked.new_style
             self.subtitles_set.emit(
                 "style", {f"subtitle_{name}": getattr(new, name) for name in names}
@@ -434,14 +437,14 @@ class SubtitlesPage(TrackPage):
 
     def _look_row(
         self,
-        card,
+        card: QGridLayout,
         row: int,
         name: str,
         title: str,
         limits: tuple[tuple[int, int], int, int],
         unit: str,
         tip: str,
-    ) -> tuple[PictureSlider, PictureValueBox, object]:
+    ) -> tuple[PictureSlider, PictureValueBox, QToolButton]:
         """One of the look's numbers: its slider, its box and its reset to
         a new video's. limits: the slider's range, the box's least and
         most."""
@@ -473,16 +476,16 @@ class SubtitlesPage(TrackPage):
 
     # what it shows -------------------------------------------------------
 
-    def _send(self, name: str, value):
+    def _send(self, name: str, value: object) -> None:
         self.subtitles_set.emit(name, value)
 
-    def _show(self, picked: SubtitlesPicked):
+    def _show(self, picked: SubtitlesPicked) -> None:
         self._show_track(picked)
         self._show_delay_card(picked)
         self._show_look(picked)
         self._show_effects(picked)
 
-    def _show_track(self, picked: SubtitlesPicked):
+    def _show_track(self, picked: SubtitlesPicked) -> None:
         is_one = len(picked.videos) == 1
 
         self.track_card.setEnabled(bool(picked.loaded_videos))
@@ -512,7 +515,7 @@ class SubtitlesPage(TrackPage):
         self.encoding_box.set_values(picked.encodings or [""])
         show_only({self.encoding_label: has_encoding, self.encoding_box: has_encoding})
 
-    def _show_delay_card(self, picked: SubtitlesPicked):
+    def _show_delay_card(self, picked: SubtitlesPicked) -> None:
         has_subtitles = bool(picked.delay_videos)
 
         self.delay_card.body.setEnabled(has_subtitles)
@@ -527,7 +530,7 @@ class SubtitlesPage(TrackPage):
 
         self._show_delay(picked.delay_videos, picked.delay)
 
-    def _show_look(self, picked: SubtitlesPicked):
+    def _show_look(self, picked: SubtitlesPicked) -> None:
         """Greyed out as the delay is, with none showing subtitles: with
         none, a new video's look."""
 
@@ -575,7 +578,7 @@ class SubtitlesPage(TrackPage):
         show_check(self.bold_check, picked.style_values("bold"))
         self.bold_reset.setEnabled("bold" in changed)
 
-    def _show_effects(self, picked: SubtitlesPicked):
+    def _show_effects(self, picked: SubtitlesPicked) -> None:
         """A colour greyed out where none of them draws what it is of."""
 
         changed = picked.changed
@@ -612,7 +615,7 @@ class SubtitlesPage(TrackPage):
             reset.setEnabled(not changed.isdisjoint({name, f"{name}_color"}))
 
 
-def _show_color(picker: QCompactColorPicker, colors: list[str]):
+def _show_color(picker: QCompactColorPicker, colors: list[str]) -> None:
     """The colour of the videos picked: "mixed" where they differ."""
 
     is_mixed = len(set(colors)) > 1

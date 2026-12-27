@@ -3,7 +3,7 @@ pills in a card over the window's buttons, a row of them for each page, the
 ones on kept for the next time. Copy takes all of them."""
 
 from PyQt6.QtCore import QEvent, QObject, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QKeyEvent, QPainter
+from PyQt6.QtGui import QFont, QIcon, QKeyEvent, QPainter, QPaintEvent
 from PyQt6.QtWidgets import (
     QAbstractButton,
     QApplication,
@@ -186,17 +186,17 @@ def copy_group_names() -> list[tuple[str, str | None, list[tuple[str, str]]]]:
 class _Link(QAbstractButton):
     """Underlined text that does something, as a link would."""
 
-    def __init__(self, text: str, parent=None):
+    def __init__(self, text: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setText(text)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
 
-    def sizeHint(self):
+    def sizeHint(self) -> QSize:
         width = self.fontMetrics().horizontalAdvance(self.text())
         return QSize(width + 4, self.fontMetrics().height() + 2)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         font = QFont(self.font())
         font.setUnderline(True)
 
@@ -211,7 +211,9 @@ class _Link(QAbstractButton):
 class _PageIcon(QWidget):
     """A page's icon, in the colour of secondary text, before its row."""
 
-    def __init__(self, icon: str, name: str | None, parent=None):
+    def __init__(
+        self, icon: str, name: str | None, parent: QWidget | None = None
+    ) -> None:
         super().__init__(parent)
         self._icon = QIcon.fromTheme(icon)
         self.setFixedSize(ICON_SIZE + 4, Pill.box_height)
@@ -219,7 +221,7 @@ class _PageIcon(QWidget):
             self.setToolTip(name)
             self.setAccessibleName(name)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         top = round((self.height() - ICON_SIZE) / 2)
         painter.drawPixmap(
@@ -235,7 +237,7 @@ class GroupsCard(QWidget):
 
     chosen = pyqtSignal(object)
 
-    def __init__(self, button_text: str, anchor: QPushButton):
+    def __init__(self, button_text: str, anchor: QPushButton) -> None:
         super().__init__(anchor.window())
         self.hide()
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
@@ -289,31 +291,31 @@ class GroupsCard(QWidget):
         footer.addWidget(self.button)
         root.addLayout(footer)
 
-    def set_title(self, title: str):
+    def set_title(self, title: str) -> None:
         self.title.setText(title)
         self.setAccessibleName(title)
 
-    def set_groups(self, groups: frozenset):
+    def set_groups(self, groups: frozenset[str]) -> None:
         for key, pill in self.boxes.items():
             pill.setChecked(key in groups)
         self._sync_button()
 
-    def groups(self) -> frozenset:
+    def groups(self) -> frozenset[str]:
         return frozenset(key for key, pill in self.boxes.items() if pill.isChecked())
 
-    def give(self):
+    def give(self) -> None:
         groups = self.groups()
         if groups:
             self.close_card()
             self.chosen.emit(groups)
 
-    def toggle(self):
+    def toggle(self) -> None:
         if self.isVisible():
             self.close_card()
         else:
             self.open_card()
 
-    def open_card(self):
+    def open_card(self) -> None:
         for other in self.parentWidget().findChildren(GroupsCard):
             if other is not self:
                 other.close_card()
@@ -325,7 +327,7 @@ class GroupsCard(QWidget):
         self.anchor.setChecked(True)
         filter_app_events(self)
 
-    def close_card(self):
+    def close_card(self) -> None:
         if self.isHidden():
             return
 
@@ -337,7 +339,7 @@ class GroupsCard(QWidget):
         if had_focus:
             self.anchor.setFocus(Qt.FocusReason.PopupFocusReason)
 
-    def place(self):
+    def place(self) -> None:
         """Across the window, its bottom just above the button."""
 
         window = self.parentWidget()
@@ -389,14 +391,14 @@ class GroupsCard(QWidget):
             and watched.window() is self.window()
         )
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         # Enter gives, as the button would
         if event.key() in {Qt.Key.Key_Return, Qt.Key.Key_Enter}:
             self.give()
             return
         super().keyPressEvent(event)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         edge = TIP_SHADOW + 0.5
@@ -406,5 +408,5 @@ class GroupsCard(QWidget):
         painter.setBrush(theme_color(self, "base"))
         painter.drawRoundedRect(box, CARD_RADIUS, CARD_RADIUS)
 
-    def _sync_button(self):
+    def _sync_button(self) -> None:
         self.button.setEnabled(bool(self.groups()))

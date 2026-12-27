@@ -54,7 +54,7 @@ class EqualizerBands(QWidget):
 
     moved = pyqtSignal(str, float)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         grid = QGridLayout(self)
@@ -91,8 +91,14 @@ class EqualizerBands(QWidget):
                 grid.setColumnStretch(column, 1)
 
     def _add_column(
-        self, grid: QGridLayout, column: int, key: str, name: str, low, high
-    ):
+        self,
+        grid: QGridLayout,
+        column: int,
+        key: str,
+        name: str,
+        low: float,
+        high: float,
+    ) -> None:
         value = QLabel("0", self)
         set_secondary(value)
         # "+11.2" over each of three sliders side by side
@@ -127,12 +133,12 @@ class EqualizerBands(QWidget):
         self._sliders[key] = slider
         self._values[key] = value
 
-    def _on_moved(self, key: str, steps: int):
+    def _on_moved(self, key: str, steps: int) -> None:
         db = steps / STEPS_PER_DB
         self._values[key].setText(db_text(db))
         self.moved.emit(key, db)
 
-    def set_values(self, preamps: list[float], bands: list[tuple[float, ...]]):
+    def set_values(self, preamps: list[float], bands: list[tuple[float, ...]]) -> None:
         """Each video's: where they differ, the first's, its value a dash."""
 
         columns = {PREAMP: preamps or [0.0]}

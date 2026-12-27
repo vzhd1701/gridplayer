@@ -22,12 +22,13 @@ of them have is greyed out, with a line why where it isn't plain.
 
 from dataclasses import dataclass, field
 
-from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QIcon
+from PyQt6.QtCore import QEvent, Qt, pyqtSignal
+from PyQt6.QtGui import QFocusEvent, QIcon, QKeyEvent
 from PyQt6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QLineEdit,
     QPushButton,
     QToolButton,
@@ -63,8 +64,10 @@ from gridplayer.params.static import (
     MAX_RATE,
     MAX_RELOAD_MIN,
     MIN_RATE,
+    ListEndAction,
     ListFailAction,
     NetworkRetryMode,
+    VideoEndAction,
 )
 from gridplayer.params.theme import set_secondary
 from gridplayer.utils.own_keys import claims_own_key
@@ -111,13 +114,13 @@ class PlaybackPicked:
     times: list[tuple[int, int]] = field(default_factory=list)
     # for each video picked it has a meaning for, as in the menu: one not
     # live, or one with others to go on to; the choices any of them has
-    end_action: list = field(default_factory=list)
-    end_choices: list = field(default_factory=list)
+    end_action: list[VideoEndAction] = field(default_factory=list)
+    end_choices: list[VideoEndAction] = field(default_factory=list)
     # for each local file not on a list, which goes through its folder
     recursive: list[bool] = field(default_factory=list)
     # one video picked: its chapters, (index, name), and the one playing;
     # whether any of them has chapters
-    chapters: list[tuple] = field(default_factory=list)
+    chapters: list[tuple[int, str]] = field(default_factory=list)
     chapter: int | None = None
     has_chapters: bool = False
     # the bookmarks of the files picked, and whether there is one picked
@@ -146,17 +149,17 @@ class PlaybackPicked:
     random: list[bool] = field(default_factory=list)
     # for each playing a list
     list_place: str = ""
-    list_end: list = field(default_factory=list)
-    list_fail: list = field(default_factory=list)
+    list_end: list[ListEndAction] = field(default_factory=list)
+    list_fail: list[ListFailAction] = field(default_factory=list)
     list_fail_wait: list[int] = field(default_factory=list)
     # for each coming over the network
-    retry_mode: list = field(default_factory=list)
+    retry_mode: list[NetworkRetryMode] = field(default_factory=list)
     retry_times: list[int] = field(default_factory=list)
     # for each live one, its reload every so many minutes, 0 for none
     reload_min: list[int] = field(default_factory=list)
     # one video picked with qualities to choose from: they, (key, name),
     # and the one chosen
-    qualities: list[tuple] = field(default_factory=list)
+    qualities: list[tuple[object, str]] = field(default_factory=list)
     quality: object = None
     # what a reset puts the speed back to: a new video's
     default_speed: int = SPEED_DEFAULT
@@ -174,7 +177,9 @@ class TimeBox(QLineEdit):
     left as it is to be typed over. Enter goes there (the page's), Esc or
     leaving it shows where the video is again. Several: blank, a dash."""
 
-    def __init__(self, parent=None, placeholder: str | None = None):
+    def __init__(
+        self, parent: QWidget | None = None, placeholder: str | None = None
+    ) -> None:
         super().__init__(parent)
 
         self._is_following = True
@@ -185,14 +190,14 @@ class TimeBox(QLineEdit):
         self._empty_text = placeholder
         self.setPlaceholderText(self._empty_text)
 
-    def show_times(self, times: list[str]):
+    def show_times(self, times: list[str]) -> None:
         """Those of the videos picked, while it follows them."""
 
         self._times = tuple(times)
         if self._is_following:
             self._show()
 
-    def follow(self):
+    def follow(self) -> None:
         """Following the videos again, as typed over: what is typed next
         replaces it."""
 
@@ -202,7 +207,7 @@ class TimeBox(QLineEdit):
         if self.hasFocus():
             self.selectAll()
 
-    def _show(self):
+    def _show(self) -> None:
         is_mixed = len(set(self._times)) > 1
         text = "" if is_mixed or not self._times else self._times[0]
         if self.text() != text:
@@ -213,26 +218,26 @@ class TimeBox(QLineEdit):
         if self.placeholderText() != placeholder:
             self.setPlaceholderText(placeholder)
 
-    def _is_editing(self, event) -> bool:
+    def _is_editing(self, event: QKeyEvent) -> bool:
         return event.key() == Qt.Key.Key_Escape and not self._is_following
 
-    def event(self, event):
+    def event(self, event: QEvent) -> bool:
         # Esc while typing puts it back, rather than closing the window
         if claims_own_key(event, self._is_editing):
             return True
         return super().event(event)
 
-    def keyPressEvent(self, event):
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         if self._is_editing(event):
             self.follow()
             return
         super().keyPressEvent(event)
 
-    def focusInEvent(self, event):
+    def focusInEvent(self, event: QFocusEvent) -> None:
         super().focusInEvent(event)
         self._is_following = False
 
-    def focusOutEvent(self, event):
+    def focusOutEvent(self, event: QFocusEvent) -> None:
         super().focusOutEvent(event)
         self._is_following = True
         self.setModified(False)
@@ -260,7 +265,7 @@ class PlaybackPage(CardsPage):
     #   number; quality: a choice's key
     playback_set = pyqtSignal(str, object)
 
-    def __init__(self, each: EachRows, parent=None):
+    def __init__(self, each: EachRows, parent: QWidget | None = None) -> None:
         super().__init__(each, parent)
 
         self._picked = PlaybackPicked()
@@ -427,7 +432,7 @@ class PlaybackPage(CardsPage):
 
         return card_widget
 
-    def _file_row(self, card: QGridLayout, row: int):
+    def _file_row(self, card: QGridLayout, row: int) -> None:
         """The file before or after in its folder or list, or one at random."""
 
         parent = card.parentWidget()
@@ -459,7 +464,7 @@ class PlaybackPage(CardsPage):
         )
         card.addLayout(files, row, 1, 1, 3)
 
-    def _position_rows(self, card: QGridLayout, row: int):
+    def _position_rows(self, card: QGridLayout, row: int) -> None:
         """The time, to the millisecond, typed over to go to another, or to
         a percent; at random. Under it, where the videos are, as the cell's
         bar: dragged or clicked, they go there; several, a ring for each,
@@ -525,7 +530,7 @@ class PlaybackPage(CardsPage):
             button_column=3,
         )
 
-    def _offset_rows(self, card: QGridLayout, row: int):
+    def _offset_rows(self, card: QGridLayout, row: int) -> None:
         """Each video's offset where seeks are synced by the time: typed
         with its reset; under it, stepped as the Step row steps, only that
         video moving. Shown only where seeks go by the time."""
@@ -561,7 +566,7 @@ class PlaybackPage(CardsPage):
         self.offset_box.setToolTip(tip)
 
         # by the step, in ms, either way; a frame between them
-        self.offset_buttons = {}
+        self.offset_buttons: dict[int, QToolButton] = {}
         steps = QHBoxLayout()
         steps.setSpacing(4)
         for step_ms in OFFSET_STEPS:
@@ -601,14 +606,14 @@ class PlaybackPage(CardsPage):
         self.offset_buttons[step_ms] = button
         return button
 
-    def _step_row(self, card: QGridLayout, row: int):
+    def _step_row(self, card: QGridLayout, row: int) -> None:
         """Back and on by the long and the short seek step, and a frame;
         Play/Pause between the frames, as a frame step pauses."""
 
         parent = card.parentWidget()
 
         # (slot, direction) of the steps, the frames between them
-        self.seek_buttons = {}
+        self.seek_buttons: dict[tuple[str, int], QToolButton] = {}
         jumps = QHBoxLayout()
         jumps.setSpacing(4)
         for slot, direction in (("long", -1), ("short", -1)):
@@ -636,14 +641,14 @@ class PlaybackPage(CardsPage):
         )
         card.addLayout(jumps, row, 1, 1, 3)
 
-    def _percent_row(self, card: QGridLayout, row: int):
+    def _percent_row(self, card: QGridLayout, row: int) -> None:
         """Back and on by a share of each video: the same share of a short
         one and a long one."""
 
         parent = card.parentWidget()
 
         # by the percent stepped, -10 to 10
-        self.percent_buttons = {}
+        self.percent_buttons: dict[int, QToolButton] = {}
         steps = QHBoxLayout()
         steps.setSpacing(4)
         for percent in (-10, -5, -1, 1, 5, 10):
@@ -1010,7 +1015,7 @@ class PlaybackPage(CardsPage):
 
     # what it shows -------------------------------------------------------
 
-    def show_picked(self, picked: PlaybackPicked):
+    def show_picked(self, picked: PlaybackPicked) -> None:
         """Its cards' resets are the window's to enable, as the others'."""
 
         self._picked = picked
@@ -1020,7 +1025,7 @@ class PlaybackPage(CardsPage):
         self._show_source(picked)
         self._show_stream(picked)
 
-    def _show_jump(self, picked: PlaybackPicked):
+    def _show_jump(self, picked: PlaybackPicked) -> None:
         """Its rows for what isn't live; one some have greyed rather than
         hidden, so the rows stay put going from one file to another."""
 
@@ -1073,7 +1078,7 @@ class PlaybackPage(CardsPage):
         self.offset_box.show_times([offset_txt(offset) for offset in picked.offsets])
         self.offset_reset.setEnabled(any(picked.offsets))
 
-    def _show_play_pause(self, is_playing: bool):
+    def _show_play_pause(self, is_playing: bool) -> None:
         """Pause while any of them plays, else Play."""
 
         button = self.play_pause_button
@@ -1090,7 +1095,7 @@ class PlaybackPage(CardsPage):
         button.setToolTip(tip)
         button.setAccessibleName(tip)
 
-    def _show_speed(self, picked: PlaybackPicked):
+    def _show_speed(self, picked: PlaybackPicked) -> None:
         has_speed = bool(picked.seekable_videos)
 
         show_only({self.speed_card: picked.shows_timed_cards})
@@ -1128,7 +1133,7 @@ class PlaybackPage(CardsPage):
             else translate("Video Parameters", "Live streams play at their own speed."),
         )
 
-    def _show_loop(self, picked: PlaybackPicked):
+    def _show_loop(self, picked: PlaybackPicked) -> None:
         show_only({self.loop_card: picked.shows_timed_cards})
         self.loop_card.body.setEnabled(bool(picked.seekable_videos))
 
@@ -1152,7 +1157,7 @@ class PlaybackPage(CardsPage):
         self.loop_chapter_button.setEnabled(picked.has_chapters)
         show_check(self.random_check, picked.random)
 
-    def _show_time(self, box: QLineEdit, values: list[str]):
+    def _show_time(self, box: QLineEdit, values: list[str]) -> None:
         """The time of the videos picked: the end's, blank; mixed, a dash.
         Not while one typed waits for Enter."""
 
@@ -1165,7 +1170,7 @@ class PlaybackPage(CardsPage):
             box.setText(text)
         box.setPlaceholderText(MIXED_TEXT if is_mixed else "")
 
-    def _show_source(self, picked: PlaybackPicked):
+    def _show_source(self, picked: PlaybackPicked) -> None:
         """When finished with the choices of the videos picked; it, the file
         steps and the subfolders greyed where none has them, so the rows
         stay put (a live stream off a list: its list to make); a list's rows
@@ -1226,7 +1231,7 @@ class PlaybackPage(CardsPage):
             )
         )
 
-    def _show_stream(self, picked: PlaybackPicked):
+    def _show_stream(self, picked: PlaybackPicked) -> None:
         """Its quality where there is one to choose, what to do on a network
         error, and a live one's reloads."""
 
@@ -1262,14 +1267,14 @@ class PlaybackPage(CardsPage):
 
     # what it does --------------------------------------------------------
 
-    def _take_speed(self, speed: int):
+    def _take_speed(self, speed: int) -> None:
         """Set by its slider, its box or its reset: the others follow."""
 
         self.speed_slider.set_values([speed])
         self.speed_box.set_values([speed])
         self.playback_set.emit("rate", speed)
 
-    def _on_time(self, box: QLineEdit, name: str):
+    def _on_time(self, box: QLineEdit, name: str) -> None:
         """A time typed, taken: one that isn't a time, the box shown as
         it was."""
 
@@ -1290,7 +1295,7 @@ class PlaybackPage(CardsPage):
 
         self.playback_set.emit(name, time_ms)
 
-    def _show_times(self, picked: PlaybackPicked):
+    def _show_times(self, picked: PlaybackPicked) -> None:
         times = picked.times
         self.time_slider.set_values(
             [
@@ -1327,7 +1332,7 @@ class PlaybackPage(CardsPage):
             is_enabled=bool(times) and not picked.is_seek_synced,
         )
 
-    def _let_go_of_time(self, name: str, _value):
+    def _let_go_of_time(self, name: str, _value: object) -> None:
         """Anything asked of the videos by another control (a jump by a
         button that takes no focus): the time typed over left, for it to
         follow them again. Not its own Enter, to type another."""
@@ -1335,7 +1340,7 @@ class PlaybackPage(CardsPage):
         if name != "go_to" and self.go_to_box.hasFocus():
             self.go_to_box.clearFocus()
 
-    def _on_go_to(self):
+    def _on_go_to(self) -> None:
         """A time or a percent typed, gone to; anything else, taken away:
         the box follows the video again either way."""
 
@@ -1344,7 +1349,7 @@ class PlaybackPage(CardsPage):
         if go_to is not None:
             self.playback_set.emit("go_to", go_to)
 
-    def _on_offset(self):
+    def _on_offset(self) -> None:
         """An offset typed, set for each video picked; anything else, taken
         away: the box follows the videos again either way."""
 
@@ -1353,7 +1358,7 @@ class PlaybackPage(CardsPage):
         if offset_ms is not None:
             self.playback_set.emit("offset_set", offset_ms)
 
-    def _on_reload_check(self):
+    def _on_reload_check(self) -> None:
         is_on = take_check(self.reload_check)
         self.playback_set.emit(
             "auto_reload_timer_min", self.reload_box.value() if is_on else 0
@@ -1394,10 +1399,10 @@ def loop_time_txt(time_ms: int | None) -> str:
     return text.rstrip("0") if is_precise else text
 
 
-def _widgets_in(layout) -> list[QWidget]:
+def _widgets_in(layout: QLayout) -> list[QWidget]:
     """The widgets of a layout and of those in it."""
 
-    widgets = []
+    widgets: list[QWidget] = []
     for index in range(layout.count()):
         item = layout.itemAt(index)
         if item.widget() is not None:

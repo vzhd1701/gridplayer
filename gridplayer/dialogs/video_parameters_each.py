@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 from PyQt6.QtCore import QObject, QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QIcon, QPainter
+from PyQt6.QtGui import QColor, QIcon, QMouseEvent, QPainter, QPaintEvent, QWheelEvent
 from PyQt6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -66,7 +66,7 @@ class _RowsScroll(QScrollArea):
     wheel over them scrolls them alone, and stays with them at their ends,
     where they scroll at all; not on to the page."""
 
-    def __init__(self, rows: QWidget, parent=None):
+    def __init__(self, rows: QWidget, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.setFrameShape(QFrame.Shape.NoFrame)
@@ -77,7 +77,7 @@ class _RowsScroll(QScrollArea):
         self.viewport().setAutoFillBackground(False)
         rows.setAutoFillBackground(False)
 
-    def wheelEvent(self, event):
+    def wheelEvent(self, event: QWheelEvent) -> None:
         if self.verticalScrollBar().maximum() > 0:
             super().wheelEvent(event)
             event.accept()
@@ -124,7 +124,7 @@ class EachButton(QToolButton):
     """Opens and closes a row's panel: Space too, as it takes the focus by
     Tab."""
 
-    def __init__(self, title: str, parent=None):
+    def __init__(self, title: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         tip = translate("Video Parameters", "A slider for each picked video")
@@ -147,11 +147,11 @@ class _ShiftSlider(PictureSlider):
     pressed = pyqtSignal()
     released = pyqtSignal()
 
-    def __init__(self, name: str, parent=None, step: int = 1):
+    def __init__(self, name: str, parent: QWidget | None = None, step: int = 1) -> None:
         super().__init__(name, parent, step=step)
         self._pressed_at = 0
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton:
             return
 
@@ -159,18 +159,18 @@ class _ShiftSlider(PictureSlider):
         self._pressed_at = self._value_at(event.position().x())
         self.pressed.emit()
 
-    def mouseMoveEvent(self, event):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if self._is_pressed:
             offset = self._value_at(event.position().x()) - self._pressed_at
             self._set_by_viewer(offset)
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         was_pressed = self._is_pressed
         super().mouseReleaseEvent(event)
         if was_pressed:
             self.released.emit()
 
-    def mouseDoubleClickEvent(self, event):
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         """Not back to the middle: it is there."""
 
 
@@ -185,7 +185,7 @@ class EachPanel(QWidget):
     def __init__(
         self,
         title: str,
-        parent=None,
+        parent: QWidget | None = None,
         default: int = 0,
         unit: str = "",
         is_signed: bool = True,
@@ -194,7 +194,7 @@ class EachPanel(QWidget):
         is_log: bool = False,
         box_type: type[PictureValueBox] = PictureValueBox,
         has_reset: bool = True,
-    ):
+    ) -> None:
         super().__init__(parent)
 
         self._title = title
@@ -213,15 +213,15 @@ class EachPanel(QWidget):
 
         self._videos: list[EachVideo] = []
         # each video's value as Shift was pressed
-        self._base: dict | None = None
+        self._base: dict[object, int] | None = None
 
-        self.sliders: dict = {}
-        self.boxes: dict = {}
-        self.resets: dict = {}
+        self.sliders: dict[object, PictureSlider] = {}
+        self.boxes: dict[object, PictureValueBox] = {}
+        self.resets: dict[object, QToolButton] = {}
         # before each slider: an effect's switch, or the volume's mute
-        self.toggles: dict = {}
+        self.toggles: dict[object, CheckBox | MuteButton] = {}
         self._toggle_kind: str | None = None
-        self._names: dict = {}
+        self._names: dict[object, OneLineLabel] = {}
         self._row_widgets: list[QWidget] = []
 
         #: a slider moving every picked video's value by the same amount
@@ -268,14 +268,14 @@ class EachPanel(QWidget):
 
     # what it shows -------------------------------------------------------
 
-    def set_default(self, default: int):
+    def set_default(self, default: int) -> None:
         """What a video's reset puts it back to: a new video's volume."""
 
         self._default = default
         for slider in self.sliders.values():
             slider.set_default(default)
 
-    def set_slider_range(self, slider_range: tuple[int, int]):
+    def set_slider_range(self, slider_range: tuple[int, int]) -> None:
         """How far the sliders go once shown again: a delay's widened for a
         value past their ends. Not while one is held: it would jump under
         the pointer."""
@@ -317,7 +317,7 @@ class EachPanel(QWidget):
 
         return is_new
 
-    def _make_rows(self, videos: list[EachVideo]):
+    def _make_rows(self, videos: list[EachVideo]) -> None:
         for widget in self._row_widgets:
             self._rows.removeWidget(widget)
             # gone at once: deleted only once back in the event loop
@@ -411,7 +411,9 @@ class EachPanel(QWidget):
         self._fit_height(len(videos))
         self._align_shift(len(videos))
 
-    def _make_toggle(self, video: EachVideo, accessible: str) -> QWidget | None:
+    def _make_toggle(
+        self, video: EachVideo, accessible: str
+    ) -> CheckBox | MuteButton | None:
         video_id = video.video_id
         parent = self._rows_widget
 
@@ -434,7 +436,7 @@ class EachPanel(QWidget):
 
         return None
 
-    def _fit_height(self, count: int):
+    def _fit_height(self, count: int) -> None:
         """As tall as its rows, up to SHOWN_VIDEOS and half of one more.
         From the controls' sizes: the rows aren't laid out while hidden."""
 
@@ -455,7 +457,7 @@ class EachPanel(QWidget):
             height += spacing + row // 2
         self._scroll.setFixedHeight(height)
 
-    def _align_shift(self, count: int):
+    def _align_shift(self, count: int) -> None:
         """Shift's slider over the videos' sliders, its amount over their
         boxes."""
 
@@ -480,13 +482,13 @@ class EachPanel(QWidget):
             reset += self._scroll.verticalScrollBar().sizeHint().width()
         top.setColumnMinimumWidth(4, reset)
 
-    def come_into_view(self):
+    def come_into_view(self) -> None:
         """The page it is on scrolled to show it all, its row with it, or
         as much as fits from its row down."""
 
         come_into_view(self, ROW_ABOVE)
 
-    def chain_focus(self, button: QWidget):
+    def chain_focus(self, button: QWidget) -> None:
         """Tab from its button to Shift, then through each video's slider
         and box, in the map's order; on to what came after the button."""
 
@@ -500,7 +502,7 @@ class EachPanel(QWidget):
         for first, second in pairwise(chain):
             QWidget.setTabOrder(first, second)
 
-    def _show_video(self, video: EachVideo):
+    def _show_video(self, video: EachVideo) -> None:
         video_id = video.video_id
         slider = self.sliders[video_id]
         box = self.boxes[video_id]
@@ -538,14 +540,14 @@ class EachPanel(QWidget):
         if video_id in self.resets:
             self.resets[video_id].setEnabled(is_on and video.value != self._default)
 
-    def _show_shift(self, offset: int):
+    def _show_shift(self, offset: int) -> None:
         if offset:
             text = self._box_type.offset_text(offset, self._unit, self._decimals)
         else:
             text = "±0" + self._unit
         self.shift_text.setText(text)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         base = theme_color(self, "base")
@@ -556,17 +558,17 @@ class EachPanel(QWidget):
 
     # what it does --------------------------------------------------------
 
-    def _set_one(self, video_id, value: int):
+    def _set_one(self, video_id: object, value: int) -> None:
         self.sliders[video_id].set_values([value])
         self.boxes[video_id].set_values([value])
         self.values_set.emit({video_id: value})
 
-    def _take_base(self):
+    def _take_base(self) -> None:
         self._base = {
             video.video_id: video.value for video in self._videos if _is_on(video)
         }
 
-    def _shift(self, offset: int):
+    def _shift(self, offset: int) -> None:
         """Each moved by it from where it was, held to its own ends. A key or
         a turn of the wheel moves them once, and Shift springs back."""
 
@@ -589,7 +591,7 @@ class EachPanel(QWidget):
         if values:
             self.values_set.emit(values)
 
-    def _let_go(self):
+    def _let_go(self) -> None:
         self._base = None
         self.shift_slider.set_values([0])
         self._show_shift(0)
@@ -602,7 +604,7 @@ class EachRows(QObject):
     # by video id
     values_set = pyqtSignal(str, object)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 
         self.buttons: dict[str, EachButton] = {}
@@ -667,7 +669,9 @@ class EachRows(QObject):
 
         return panel
 
-    def show_videos(self, name: str, videos: list[EachVideo], is_enabled=True):
+    def show_videos(
+        self, name: str, videos: list[EachVideo], is_enabled: bool = True
+    ) -> None:
         """Its button shown with two or more picked; its panel, open, as
         they are."""
 
@@ -685,7 +689,7 @@ class EachRows(QObject):
 
         show_only({button: is_several, panel: is_several and button.isChecked()})
 
-    def _toggle(self, name: str, is_open: bool):
+    def _toggle(self, name: str, is_open: bool) -> None:
         if is_open:
             for other, button in self.buttons.items():
                 if other != name and button.isChecked():
