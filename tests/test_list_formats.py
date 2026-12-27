@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 
 from gridplayer.params.extensions import SUPPORTED_LIST_EXT
-from gridplayer.utils import list_formats
-from gridplayer.utils.files import _is_known_file_name
-from gridplayer.utils.list_files import (
+from gridplayer.utils.media_lists import list_formats
+from gridplayer.utils.media_lists.files import _is_known_file_name
+from gridplayer.utils.media_lists.list_files import (
     ReadList,
     is_list_file_name,
     looks_like_list,

@@ -15,8 +15,8 @@ from pathlib import Path
 
 from gridplayer.models.media_list import ListItem, ListSource
 from gridplayer.params.static import AddMode, ListSourceKind
-from gridplayer.utils.list_cache import keep_read
-from gridplayer.utils.list_files import (
+from gridplayer.utils.media_lists.list_cache import keep_read
+from gridplayer.utils.media_lists.list_files import (
     NoListThereError,
     NotAListError,
     ReadList,
@@ -26,11 +26,11 @@ from gridplayer.utils.list_files import (
     parse_list,
     read_list_file,
 )
-from gridplayer.utils.list_progress import ReadingEnough, ReadingStopped
+from gridplayer.utils.media_lists.list_progress import ReadingEnough, ReadingStopped
+from gridplayer.utils.media_lists.next_file import ScanRules, list_kinds, scan_folder
+from gridplayer.utils.media_lists.web_lists import is_web_list_url
 from gridplayer.utils.misc import is_url
 from gridplayer.utils.network_errors import failure_txt
-from gridplayer.utils.next_file import ScanRules, list_kinds, scan_folder
-from gridplayer.utils.web_lists import is_web_list_url
 
 _log = logging.getLogger(__name__)
 

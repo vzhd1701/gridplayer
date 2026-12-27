@@ -7,9 +7,9 @@ import pytest
 
 from gridplayer.models.media_list import ListItem, ListSource
 from gridplayer.params.static import AddMode, ListSourceKind
-from gridplayer.utils import list_files
-from gridplayer.utils.list_progress import ReadingEnough
-from gridplayer.utils.media_import import (
+from gridplayer.utils.media_lists import list_files
+from gridplayer.utils.media_lists.list_progress import ReadingEnough
+from gridplayer.utils.media_lists.media_import import (
     Expanded,
     ListInput,
     choices_for,
@@ -21,7 +21,7 @@ from gridplayer.utils.media_import import (
     read_source,
     recent_uris,
 )
-from gridplayer.utils.next_file import ScanRules
+from gridplayer.utils.media_lists.next_file import ScanRules
 
 RULES = ScanRules()
 

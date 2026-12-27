@@ -15,8 +15,8 @@ from gridplayer.models.video import Video
 from gridplayer.params.static import ListEndAction
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.bookmarks import file_key
-from gridplayer.utils.folder_navigator import FolderStep
-from gridplayer.utils.next_file import (
+from gridplayer.utils.media_lists.folder_navigator import FolderStep
+from gridplayer.utils.media_lists.next_file import (
     MAX_MISSING_FILES,
     ShuffleBag,
     neighbour_place,

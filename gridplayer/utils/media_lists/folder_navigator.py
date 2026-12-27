@@ -14,8 +14,8 @@ from typing import NamedTuple
 from gridplayer.models.video import Video
 from gridplayer.params.static import FolderKinds
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.utils.folder_index import ScanKey, folder_index
-from gridplayer.utils.next_file import (
+from gridplayer.utils.media_lists.folder_index import ScanKey, folder_index
+from gridplayer.utils.media_lists.next_file import (
     FolderScan,
     ScanRules,
     ShuffleBag,

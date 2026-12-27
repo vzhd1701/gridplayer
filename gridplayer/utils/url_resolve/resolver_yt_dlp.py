@@ -29,6 +29,13 @@ from gridplayer.models.track_language import language_name
 from gridplayer.settings import Settings
 from gridplayer.utils.cookies import is_login_renewed_since, ytdl_cookies
 from gridplayer.utils.js_runtime import ytdl_js_runtimes
+from gridplayer.utils.media_lists.web_lists import (
+    LINK_RESULT_TYPES,
+    LIST_RESULT_TYPES,
+    MAX_WEB_LIST_ITEMS,
+    counted_entries,
+    item_details,
+)
 from gridplayer.utils.network import (
     needs_relay,
     ytdl_network_opts,
@@ -49,13 +56,6 @@ from gridplayer.utils.url_resolve.stream_detect import (
     is_fragmented_stream,
     is_hls_live_stream,
     is_http_live_stream,
-)
-from gridplayer.utils.web_lists import (
-    LINK_RESULT_TYPES,
-    LIST_RESULT_TYPES,
-    MAX_WEB_LIST_ITEMS,
-    counted_entries,
-    item_details,
 )
 
 # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py

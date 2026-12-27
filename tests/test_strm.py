@@ -9,10 +9,10 @@ import pytest
 
 from gridplayer.models.media_list import ListItem
 from gridplayer.models.video import Video
-from gridplayer.utils.item_info import plan
-from gridplayer.utils.media_import import expand_inputs, folder_list
-from gridplayer.utils.next_file import ScanRules, scan_folder
-from gridplayer.utils.strm import (
+from gridplayer.utils.media_lists.item_info import plan
+from gridplayer.utils.media_lists.media_import import expand_inputs, folder_list
+from gridplayer.utils.media_lists.next_file import ScanRules, scan_folder
+from gridplayer.utils.media_lists.strm import (
     NoLinkError,
     UnplayableLinkError,
     read_strm,
@@ -169,6 +169,6 @@ def test_a_stream_renewed_reads_it_again(tmp_path, mocker):
 
 
 def test_files_dropped_take_them():
-    from gridplayer.utils.files import _KNOWN_FILE_EXT
+    from gridplayer.utils.media_lists.files import _KNOWN_FILE_EXT
 
     assert Path("a.strm").suffix[1:] in _KNOWN_FILE_EXT

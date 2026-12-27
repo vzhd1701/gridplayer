@@ -14,9 +14,13 @@ from gridplayer.plugins.copied_links.paths import is_on_network, path_in
 from gridplayer.plugins.copied_links.reader import CopiedReader
 from gridplayer.settings import Settings
 from gridplayer.utils import later
+from gridplayer.utils.media_lists.web_lists import (
+    is_web_list_url,
+    video_in_list,
+    without_list,
+)
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import running_app
-from gridplayer.utils.web_lists import is_web_list_url, video_in_list, without_list
 
 ACTIONS = MappingProxyType(
     {

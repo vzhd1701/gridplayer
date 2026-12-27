@@ -16,7 +16,7 @@ from gridplayer.models.media_list import MediaList
 from gridplayer.params.settings_fields.choices import list_update_txts
 from gridplayer.params.static import ListSourceKind, ListUpdate
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.utils.list_update import (
+from gridplayer.utils.media_lists.list_update import (
     INTERVALS_S,
     interval_of,
     is_short,

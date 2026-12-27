@@ -404,7 +404,7 @@ class TestTheRegistry:
         assert (item.key, item.duration_ms) == (key, 5000)
 
     def test_an_item_read_from_a_list_file_changed(self, registry):
-        from gridplayer.utils.list_files import parse_m3u
+        from gridplayer.utils.media_lists.list_files import parse_m3u
 
         read = parse_m3u("#EXTM3U\n#EXTINF:-1,One\nhttp://h/1\n", None)
         media_list = registry.add(MediaList(items=read.items))
@@ -510,7 +510,7 @@ class TestWhatASiteSaysOfAVideo:
     def test_an_item_read_from_a_channel_list_is_no_bigger_for_it(self):
         import sys
 
-        from gridplayer.utils.list_files import _item
+        from gridplayer.utils.media_lists.list_files import _item
 
         item = _item("http://x/1.ts", {"title": "One", "group": "News"})
 

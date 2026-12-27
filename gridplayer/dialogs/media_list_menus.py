@@ -13,8 +13,8 @@ from gridplayer.dialogs.list_common import with_key_txt
 from gridplayer.dialogs.media_list_table import ADD_KEY, REMOVE_KEY, RENAME_KEY
 from gridplayer.dialogs.media_list_txts import copy_txt, view_txts
 from gridplayer.params.static import ListSort
-from gridplayer.utils.item_info import may_be_looked_up
-from gridplayer.utils.list_order import published_of, view_count_of
+from gridplayer.utils.media_lists.item_info import may_be_looked_up
+from gridplayer.utils.media_lists.list_order import published_of, view_count_of
 from gridplayer.utils.qt import translate
 from gridplayer.widgets.custom_menu import CustomMenu, checked_icon
 

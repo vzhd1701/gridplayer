@@ -14,7 +14,7 @@ from gridplayer.params.extensions import (
     SUPPORTED_STRM_EXT,
     has_extension,
 )
-from gridplayer.utils import list_formats
+from gridplayer.utils.media_lists import list_formats
 from gridplayer.utils.misc import is_url
 
 VIDEO_MIME = "application/x-gridplayer-video"

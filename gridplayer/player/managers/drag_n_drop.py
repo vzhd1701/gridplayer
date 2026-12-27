@@ -32,7 +32,7 @@ from gridplayer.utils.drop_zone import (
     indicator_for,
     zone_at,
 )
-from gridplayer.utils.files import (
+from gridplayer.utils.media_lists.files import (
     cell_mime_data,
     extract_mime_list,
     extract_mime_uris,

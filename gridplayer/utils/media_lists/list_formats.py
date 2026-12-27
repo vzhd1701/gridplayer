@@ -19,7 +19,7 @@ from gridplayer.params.extensions import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from gridplayer.utils.list_files import ReadList
+    from gridplayer.utils.media_lists.list_files import ReadList
 
 # how much of the start a kind is told by
 SNIFF_CHARS = 512
@@ -108,7 +108,7 @@ def format_of(text: str, extension: str) -> ListFormat:
 def _parse_m3u(
     text: str, base_dir: "Path | None", progress: Callable[..., None] | None = None
 ) -> "ReadList":
-    from gridplayer.utils.list_files import parse_m3u
+    from gridplayer.utils.media_lists.list_files import parse_m3u
 
     return parse_m3u(text, base_dir, progress)
 
@@ -116,7 +116,7 @@ def _parse_m3u(
 def _parse_pls(
     text: str, base_dir: "Path | None", progress: Callable[..., None] | None = None
 ) -> "ReadList":
-    from gridplayer.utils.list_files import parse_pls
+    from gridplayer.utils.media_lists.list_files import parse_pls
 
     return parse_pls(text, base_dir)
 
@@ -124,7 +124,7 @@ def _parse_pls(
 def _parse_xspf(
     text: str, base_dir: "Path | None", progress: Callable[..., None] | None = None
 ) -> "ReadList":
-    from gridplayer.utils.list_files import parse_xspf
+    from gridplayer.utils.media_lists.list_files import parse_xspf
 
     return parse_xspf(text, base_dir)
 

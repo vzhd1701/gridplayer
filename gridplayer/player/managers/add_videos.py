@@ -47,11 +47,11 @@ from gridplayer.params.static import (
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils import list_formats
 from gridplayer.utils.drop_zone import DropZone, adds_to_list
-from gridplayer.utils.files import extract_mime_uris
-from gridplayer.utils.folder_navigator import scan_rules
-from gridplayer.utils.list_files import (
+from gridplayer.utils.media_lists import list_formats
+from gridplayer.utils.media_lists.files import extract_mime_uris
+from gridplayer.utils.media_lists.folder_navigator import scan_rules
+from gridplayer.utils.media_lists.list_files import (
     MAX_LIST_FILE_BYTES,
     ListTooLargeError,
     decode_list_text,
@@ -59,9 +59,13 @@ from gridplayer.utils.list_files import (
     is_list_path,
     looks_like_list,
 )
-from gridplayer.utils.list_progress import ReadingStopped, Throttled, reading_txt
-from gridplayer.utils.list_refresh import with_added
-from gridplayer.utils.media_import import (
+from gridplayer.utils.media_lists.list_progress import (
+    ReadingStopped,
+    Throttled,
+    reading_txt,
+)
+from gridplayer.utils.media_lists.list_refresh import with_added
+from gridplayer.utils.media_lists.media_import import (
     Expanded,
     Group,
     ListInput,
@@ -73,19 +77,19 @@ from gridplayer.utils.media_import import (
     plan_cells,
     recent_uris,
 )
-from gridplayer.utils.misc import is_url
-from gridplayer.utils.network_errors import log_failure
-from gridplayer.utils.next_file import MAX_MISSING_FILES, ScanRules
-from gridplayer.utils.off_thread import OffThread, interface_first
-from gridplayer.utils.qt import count_txt, translate
-from gridplayer.utils.there import there
-from gridplayer.utils.url_resolve.static import PLUGIN_URLS
-from gridplayer.utils.web_lists import (
+from gridplayer.utils.media_lists.next_file import MAX_MISSING_FILES, ScanRules
+from gridplayer.utils.media_lists.web_lists import (
     is_web_list_url,
     read_web_list,
     video_in_list,
     without_list,
 )
+from gridplayer.utils.misc import is_url
+from gridplayer.utils.network_errors import log_failure
+from gridplayer.utils.off_thread import OffThread, interface_first
+from gridplayer.utils.qt import count_txt, translate
+from gridplayer.utils.there import there
+from gridplayer.utils.url_resolve.static import PLUGIN_URLS
 from gridplayer.widgets.video_block import VideoBlock
 
 # how much of what a link to a list leads to is read before it is looked

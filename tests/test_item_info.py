@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import pytest
 
 from gridplayer.models.media_list import ItemDetails, ListItem
-from gridplayer.utils import item_info
-from gridplayer.utils.item_info import (
+from gridplayer.utils.media_lists import item_info
+from gridplayer.utils.media_lists.item_info import (
     Found,
     NotFound,
     Refused,
@@ -19,7 +19,7 @@ from gridplayer.utils.item_info import (
     plan,
     youtube_id,
 )
-from gridplayer.utils.media_import import ListInput
+from gridplayer.utils.media_lists.media_import import ListInput
 from gridplayer.video_libs import file_lengths
 
 VIDEO = "dQw4w9WgXcQ"

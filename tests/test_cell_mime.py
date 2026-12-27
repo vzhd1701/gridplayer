@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.models.media_list import ListItem, ListSource, MediaList
 from gridplayer.models.video import Video, VideoBlockMime
 from gridplayer.params.static import ListSourceKind
-from gridplayer.utils.files import (
+from gridplayer.utils.media_lists.files import (
     LIST_MIME,
     VIDEO_MIME,
     cell_mime_data,

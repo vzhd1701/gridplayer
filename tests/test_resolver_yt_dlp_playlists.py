@@ -6,7 +6,7 @@ import pytest
 from yt_dlp import YoutubeDL
 from yt_dlp.extractor.common import InfoExtractor
 
-from gridplayer.utils.list_progress import ReadingStopped
+from gridplayer.utils.media_lists.list_progress import ReadingStopped
 from gridplayer.utils.url_resolve import resolver_yt_dlp
 from gridplayer.utils.url_resolve.resolver_yt_dlp import (
     MAX_LIST_NESTING,

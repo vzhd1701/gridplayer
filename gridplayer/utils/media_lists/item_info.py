@@ -22,10 +22,9 @@ from pathlib import Path
 
 from gridplayer.models.media_list import ItemDetails, ListItem
 from gridplayer.params.extensions import is_picture_name
-from gridplayer.utils.list_errors import is_site_refusal, site_name
-from gridplayer.utils.network_errors import failure_txt
-from gridplayer.utils.strm import StrmError, is_strm_file, read_strm
-from gridplayer.utils.web_lists import (
+from gridplayer.utils.media_lists.list_errors import is_site_refusal, site_name
+from gridplayer.utils.media_lists.strm import StrmError, is_strm_file, read_strm
+from gridplayer.utils.media_lists.web_lists import (
     LINK_RESULT_TYPES,
     LIST_RESULT_TYPES,
     YOUTUBE_HOSTS,
@@ -34,6 +33,7 @@ from gridplayer.utils.web_lists import (
     read_web_list,
     ytdl,
 )
+from gridplayer.utils.network_errors import failure_txt
 
 _log = logging.getLogger(__name__)
 

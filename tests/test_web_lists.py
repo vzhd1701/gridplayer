@@ -10,10 +10,8 @@ from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.media_list import ListItem
 from gridplayer.params.static import ListSourceKind
-from gridplayer.utils.list_progress import ReadingEnough
-from gridplayer.utils.url_resolve.static import PlaylistURLError, ResolvedList
-from gridplayer.utils.url_resolve.url_resolve import VideoURLResolverWorker
-from gridplayer.utils.web_lists import (
+from gridplayer.utils.media_lists.list_progress import ReadingEnough
+from gridplayer.utils.media_lists.web_lists import (
     is_web_list_url,
     item_details,
     read_web_list,
@@ -22,6 +20,8 @@ from gridplayer.utils.web_lists import (
     web_list_items,
     without_list,
 )
+from gridplayer.utils.url_resolve.static import PlaylistURLError, ResolvedList
+from gridplayer.utils.url_resolve.url_resolve import VideoURLResolverWorker
 
 RESOLVE_URL = "gridplayer.utils.url_resolve.url_resolve.resolve_url"
 
@@ -545,7 +545,7 @@ def test_telling_a_list_link_does_not_load_yt_dlp():
 
     code = """
 import sys
-from gridplayer.utils.web_lists import is_web_list_url
+from gridplayer.utils.media_lists.web_lists import is_web_list_url
 is_web_list_url("https://www.youtube.com/playlist?list=PL")
 print("yt_dlp" in sys.modules)
 """

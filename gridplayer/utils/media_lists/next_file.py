@@ -30,7 +30,7 @@ from gridplayer.params.extensions import (
     media_kind,
 )
 from gridplayer.params.static import FOLDER_KINDS, FolderKinds, MediaKind
-from gridplayer.utils.list_progress import ReadingEnough
+from gridplayer.utils.media_lists.list_progress import ReadingEnough
 
 # folders that operating systems, NAS boxes and file managers keep their own
 # things in, not hidden where they were not made on a system that hides them

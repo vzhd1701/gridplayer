@@ -77,7 +77,7 @@ from gridplayer.utils.bookmarks import (
     default_bookmark_name,
     file_key,
 )
-from gridplayer.utils.file_checks import FileChecks
+from gridplayer.utils.media_lists.file_checks import FileChecks
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import ms_time_txt
 from gridplayer.widgets.bookmark_colors import LIST_ICON_SHARE, bookmark_icon

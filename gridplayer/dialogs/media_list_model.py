@@ -21,8 +21,8 @@ from gridplayer.dialogs.media_list_txts import details_txt, thumbnail_of
 from gridplayer.models.media_list import ListItem, uri_key
 from gridplayer.params.static import ListView
 from gridplayer.params.theme import secondary_text_color
-from gridplayer.utils.files import extract_mime_uris
-from gridplayer.utils.list_order import item_name
+from gridplayer.utils.media_lists.files import extract_mime_uris
+from gridplayer.utils.media_lists.list_order import item_name
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import get_time_txt
 

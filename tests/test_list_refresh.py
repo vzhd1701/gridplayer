@@ -12,7 +12,7 @@ from gridplayer.models.media_list import (
     MediaList,
 )
 from gridplayer.params.static import ListSourceKind
-from gridplayer.utils.list_refresh import (
+from gridplayer.utils.media_lists.list_refresh import (
     as_added,
     in_source_order,
     refreshed,

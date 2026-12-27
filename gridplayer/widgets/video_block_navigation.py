@@ -38,10 +38,10 @@ from gridplayer.params.static import (
     VideoInitialState,
 )
 from gridplayer.utils.bookmarks import file_key
-from gridplayer.utils.folder_navigator import FolderNavigator, FolderStep
-from gridplayer.utils.list_errors import ReadErrorKind
-from gridplayer.utils.list_navigator import ListNavigator, ListPlace
-from gridplayer.utils.next_file import cell_kinds
+from gridplayer.utils.media_lists.folder_navigator import FolderNavigator, FolderStep
+from gridplayer.utils.media_lists.list_errors import ReadErrorKind
+from gridplayer.utils.media_lists.list_navigator import ListNavigator, ListPlace
+from gridplayer.utils.media_lists.next_file import cell_kinds
 from gridplayer.utils.qt import count_txt, translate
 from gridplayer.utils.url_resolve.static import ResolvedList
 from gridplayer.utils.video_errors import ShownError, file_error

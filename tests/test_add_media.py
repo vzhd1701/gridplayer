@@ -25,11 +25,11 @@ from gridplayer.player.managers.add_videos import AddVideosManager
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils import list_progress
 from gridplayer.utils.drop_zone import DropZone
-from gridplayer.utils.list_progress import ReadingEnough
-from gridplayer.utils.media_import import Expanded, ListInput, expand_inputs
-from gridplayer.utils.next_file import MAX_MISSING_FILES
+from gridplayer.utils.media_lists import list_progress
+from gridplayer.utils.media_lists.list_progress import ReadingEnough
+from gridplayer.utils.media_lists.media_import import Expanded, ListInput, expand_inputs
+from gridplayer.utils.media_lists.next_file import MAX_MISSING_FILES
 from tests.conftest import StandInCell, app_of
 
 
@@ -1007,7 +1007,7 @@ class TestAListOnASite:
     def site(self, mocker):
         from gridplayer.models.media_list import ListSource
         from gridplayer.params.static import ListSourceKind
-        from gridplayer.utils.media_import import ListInput
+        from gridplayer.utils.media_lists.media_import import ListInput
 
         read = []
 

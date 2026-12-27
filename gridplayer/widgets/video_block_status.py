@@ -14,8 +14,8 @@ from uuid import UUID
 
 from gridplayer.params.extensions import is_picture_vlc_cant_show
 from gridplayer.utils.gl_window_size import repaint_now
-from gridplayer.utils.list_errors import ReadErrorKind
 from gridplayer.utils.media_libs import MediaLib
+from gridplayer.utils.media_lists.list_errors import ReadErrorKind
 from gridplayer.utils.qt import translate
 from gridplayer.utils.video_errors import (
     DetailRows,

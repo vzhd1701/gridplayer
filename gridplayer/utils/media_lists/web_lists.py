@@ -19,13 +19,13 @@ from typing import TYPE_CHECKING
 
 from gridplayer.models.media_list import ItemDetails, ListItem, ListSource
 from gridplayer.params.static import ListSourceKind
-from gridplayer.utils.list_progress import ReadingEnough
+from gridplayer.utils.media_lists.list_progress import ReadingEnough
 from gridplayer.utils.misc import is_url
 
 if TYPE_CHECKING:
     from yt_dlp import YoutubeDL
 
-    from gridplayer.utils.media_import import ListInput
+    from gridplayer.utils.media_lists.media_import import ListInput
 
 
 _log = logging.getLogger(__name__)
@@ -154,7 +154,7 @@ def read_web_list(
     videos read by then.
     """
 
-    from gridplayer.utils.media_import import ListInput
+    from gridplayer.utils.media_lists.media_import import ListInput
 
     with ytdl(
         _log,

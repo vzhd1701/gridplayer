@@ -13,7 +13,7 @@ from gridplayer.models.media_list import ItemDetails, ListItem, MediaList
 from gridplayer.player.managers import list_info
 from gridplayer.player.managers.list_info import ItemLookups, learned_fields
 from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.utils.item_info import Found, NotFound, Refused
+from gridplayer.utils.media_lists.item_info import Found, NotFound, Refused
 
 SITE = "https://vimeo.com/1"
 

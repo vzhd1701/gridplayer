@@ -24,7 +24,7 @@ from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.folder_index import FolderIndex, folder_index
+from gridplayer.utils.media_lists.folder_index import FolderIndex, folder_index
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from tests.conftest import menu_item_names
@@ -275,7 +275,7 @@ class TestSubfolders:
         (fresh,) = _touch(tree, "s3/new.mp4")
 
         with pytest.MonkeyPatch.context() as patch:
-            patch.setattr("gridplayer.utils.next_file.MAX_MISSING_FILES", 2)
+            patch.setattr("gridplayer.utils.media_lists.next_file.MAX_MISSING_FILES", 2)
             block.navigation.next()
 
         assert _uri(block) == fresh

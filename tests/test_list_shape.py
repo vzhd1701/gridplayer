@@ -24,8 +24,8 @@ from gridplayer.params.static import (
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.add_videos import _with_list_shape
 from gridplayer.utils import later
-from gridplayer.utils.list_files import m3u_text, parse_m3u
-from gridplayer.utils.list_refresh import _updated
+from gridplayer.utils.media_lists.list_files import m3u_text, parse_m3u
+from gridplayer.utils.media_lists.list_refresh import _updated
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP

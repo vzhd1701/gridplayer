@@ -11,7 +11,7 @@ from gridplayer.params.static import DropAction, ListSourceKind
 from gridplayer.player.managers.drag_n_drop import DragNDropManager
 from gridplayer.utils.drag_n_drop import drop_is_replace
 from gridplayer.utils.drop_zone import DropIndicator, DropZone
-from gridplayer.utils.files import LIST_MIME, VIDEO_MIME
+from gridplayer.utils.media_lists.files import LIST_MIME, VIDEO_MIME
 from tests.conftest import app_of
 
 

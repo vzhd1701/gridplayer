@@ -15,7 +15,7 @@ from typing import Any
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from gridplayer.utils.next_file import FolderScan, ScanRules, scan_folder
+from gridplayer.utils.media_lists.next_file import FolderScan, ScanRules, scan_folder
 from gridplayer.utils.off_thread import OffThread
 
 _log = logging.getLogger(__name__)

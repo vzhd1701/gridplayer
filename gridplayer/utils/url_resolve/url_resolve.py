@@ -10,12 +10,16 @@ from gridplayer.models.media_list import is_strm_file_name
 from gridplayer.models.resolver_patterns import ResolverPatterns
 from gridplayer.models.video import is_http_url
 from gridplayer.settings import Settings
-from gridplayer.utils.list_errors import host_of
-from gridplayer.utils.list_progress import ReadingStopped, Throttled, reading_txt
+from gridplayer.utils.media_lists.list_errors import host_of
+from gridplayer.utils.media_lists.list_progress import (
+    ReadingStopped,
+    Throttled,
+    reading_txt,
+)
+from gridplayer.utils.media_lists.strm import UnplayableLinkError, read_strm
 from gridplayer.utils.misc import is_url
 from gridplayer.utils.network_errors import log_failure
 from gridplayer.utils.off_thread import interface_first
-from gridplayer.utils.strm import UnplayableLinkError, read_strm
 from gridplayer.utils.url_resolve import resolvers
 from gridplayer.utils.url_resolve.static import (
     BadURLException,
@@ -195,7 +199,7 @@ class VideoURLResolverWorker(QObject):
         self.unplayable.emit()
 
     def _list(self, url: str, info: dict) -> None:
-        from gridplayer.utils.web_lists import web_list_items
+        from gridplayer.utils.media_lists.web_lists import web_list_items
 
         items = web_list_items(info)
 

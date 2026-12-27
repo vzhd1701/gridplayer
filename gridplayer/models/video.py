@@ -199,7 +199,7 @@ class Video(BaseModel):
     # 0 for as long as it is left there (see video_block_still.py)
     picture_time_sec: int = session_field("video_defaults/picture_time")
     # whether the next, previous or a random file is looked for in the
-    # folders under the one they started in as well; see utils/next_file.py
+    # folders under the one they started in as well; see utils/media_lists/next_file.py
     is_dir_recursive: bool = session_field("video_defaults/dir_recursive")
     folder_kinds: FolderKinds = session_field("video_defaults/folder_kinds")
     # the folder they started in: the one the file playing was in when

@@ -63,18 +63,18 @@ from gridplayer.models.media_list import (
 from gridplayer.models.video_uri import URL_ALLOWED_SCHEMES
 from gridplayer.params.static import ListSort, ListView
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.utils.file_checks import FileChecks
-from gridplayer.utils.files import extract_mime_uris
-from gridplayer.utils.list_order import (
+from gridplayer.utils.media_lists.file_checks import FileChecks
+from gridplayer.utils.media_lists.files import extract_mime_uris
+from gridplayer.utils.media_lists.list_order import (
     item_name,
     list_base,
     sorted_items,
 )
-from gridplayer.utils.list_refresh import (
+from gridplayer.utils.media_lists.list_refresh import (
     with_removed,
 )
+from gridplayer.utils.media_lists.next_file import natural_key
 from gridplayer.utils.misc import is_url
-from gridplayer.utils.next_file import natural_key
 from gridplayer.utils.qt import count_txt, detach_modal_dialog, translate
 from gridplayer.utils.system.show_in_folder import FolderRevealer
 from gridplayer.utils.there import there

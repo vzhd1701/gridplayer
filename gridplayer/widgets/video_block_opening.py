@@ -12,9 +12,9 @@ from gridplayer.models.media import MediaInput
 from gridplayer.models.video import is_http_url
 from gridplayer.utils.gl_window_size import repaint_now
 from gridplayer.utils.libvlc_options_parser import get_vlc_options
+from gridplayer.utils.media_lists.strm import is_strm_file
 from gridplayer.utils.pictures import is_qt_picture
 from gridplayer.utils.qt import qt_connect
-from gridplayer.utils.strm import is_strm_file
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
 from gridplayer.widgets.video_block_guards import VideoBlockPart

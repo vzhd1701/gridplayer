@@ -36,8 +36,8 @@ from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.files import cell_mime_data, extract_mime_list
-from gridplayer.utils.list_refresh import refreshed
+from gridplayer.utils.media_lists.files import cell_mime_data, extract_mime_list
+from gridplayer.utils.media_lists.list_refresh import refreshed
 from gridplayer.utils.url_resolve.static import (
     PlaylistURLError,
     ResolvedList,

@@ -163,7 +163,7 @@ def _adding(d, window, capture, parent, manager):
     from gridplayer.models.media_list import ListItem, ListSource
     from gridplayer.params.static import ListSourceKind
     from gridplayer.player.managers import add_videos
-    from gridplayer.utils.media_import import ListInput, choices_for
+    from gridplayer.utils.media_lists.media_import import ListInput, choices_for
 
     base = f"https://{STAND_IN_HOST}"
     folder = ListInput(

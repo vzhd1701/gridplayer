@@ -267,7 +267,7 @@ def _looked_up_again(
     """The subtitles the video has, as yt-dlp finds them now: the only
     resolver that lists any, whichever is asked first for the video."""
 
-    from gridplayer.utils.strm import read_strm
+    from gridplayer.utils.media_lists.strm import read_strm
     from gridplayer.utils.url_resolve.resolver_yt_dlp import YoutubeDLResolver
     from gridplayer.utils.url_resolve.url_resolve import is_strm_path
 

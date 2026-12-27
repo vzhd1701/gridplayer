@@ -14,7 +14,7 @@ from pathlib import Path
 
 from gridplayer.models.media_list import ListItem, MediaList
 from gridplayer.params.static import ListSort, ListSourceKind
-from gridplayer.utils.next_file import natural_key
+from gridplayer.utils.media_lists.next_file import natural_key
 
 
 def item_name(item: ListItem, base: Path | None = None) -> str:

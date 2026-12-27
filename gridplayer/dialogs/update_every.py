@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import (
 )
 
 from gridplayer.dialogs.add_choice import warning_box
-from gridplayer.utils.list_update import SHORT_UPDATE_S
+from gridplayer.utils.media_lists.list_update import SHORT_UPDATE_S
 from gridplayer.utils.qt import translate
 
 MINUTE_S = 60

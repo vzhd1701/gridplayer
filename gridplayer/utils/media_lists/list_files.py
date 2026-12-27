@@ -32,8 +32,8 @@ from gridplayer.models.media_list import (
     shared_item_shape,
 )
 from gridplayer.models.video_uri import URL_ALLOWED_SCHEMES, parse_uri
-from gridplayer.utils import list_formats
-from gridplayer.utils.list_progress import ReadingEnough
+from gridplayer.utils.media_lists import list_formats
+from gridplayer.utils.media_lists.list_progress import ReadingEnough
 
 _log = logging.getLogger(__name__)
 

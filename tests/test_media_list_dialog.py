@@ -57,7 +57,7 @@ from gridplayer.player.managers.list_info import LookupState
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.list_progress import ReadingStopped
+from gridplayer.utils.media_lists.list_progress import ReadingStopped
 from tests.conftest import StandInCell
 
 ROOT = Path("/shows/season")

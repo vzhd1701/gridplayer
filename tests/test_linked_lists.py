@@ -32,10 +32,10 @@ from gridplayer.params.static import ListSort, ListSourceKind, ListUpdate
 from gridplayer.player.managers.lists import ListsManager, MediaListsRegistry
 from gridplayer.player.managers.playlist import _held_lightly, _is_same_state
 from gridplayer.settings import Settings
-from gridplayer.utils import list_cache
-from gridplayer.utils.list_errors import ReadError, ReadErrorKind
-from gridplayer.utils.list_order import in_order, sorted_items
-from gridplayer.utils.list_refresh import (
+from gridplayer.utils.media_lists import list_cache
+from gridplayer.utils.media_lists.list_errors import ReadError, ReadErrorKind
+from gridplayer.utils.media_lists.list_order import in_order, sorted_items
+from gridplayer.utils.media_lists.list_refresh import (
     in_source_order,
     linked,
     refreshed,
@@ -872,8 +872,8 @@ class TestKeptWhereverRead:
     M3U = b"#EXTM3U\n#EXTINF:-1,One\nhttp://tv/1\n#EXTINF:-1,Two\nhttp://tv/2\n"
 
     def test_added(self):
-        from gridplayer.utils.media_import import expand_inputs
-        from gridplayer.utils.next_file import ScanRules
+        from gridplayer.utils.media_lists.media_import import expand_inputs
+        from gridplayer.utils.media_lists.next_file import ScanRules
 
         expand_inputs(["http://tv/tv.m3u"], ScanRules(), fetch=lambda _url: self.M3U)
 
@@ -884,8 +884,8 @@ class TestKeptWhereverRead:
         ]
 
     def test_read_again(self):
-        from gridplayer.utils.media_import import read_source
-        from gridplayer.utils.next_file import ScanRules
+        from gridplayer.utils.media_lists.media_import import read_source
+        from gridplayer.utils.media_lists.next_file import ScanRules
 
         source = ListSource(kind=ListSourceKind.URL, location="http://tv/tv.m3u")
 
@@ -894,8 +894,8 @@ class TestKeptWhereverRead:
         assert len(list_cache.kept_read(source).items) == 2
 
     def test_a_sites_list(self):
-        from gridplayer.utils.media_import import ListInput, expand_inputs
-        from gridplayer.utils.next_file import ScanRules
+        from gridplayer.utils.media_lists.media_import import ListInput, expand_inputs
+        from gridplayer.utils.media_lists.next_file import ScanRules
 
         url = "https://www.youtube.com/playlist?list=PL1"
         source = ListSource(kind=ListSourceKind.URL, location=url)
@@ -1806,7 +1806,7 @@ class TestNewLinksForTheSameChannels:
 
 class TestEachListsOwnUpdate:
     def _due(self, own, playlist, read_ago, every_s=None, is_loading=False):
-        from gridplayer.utils.list_update import is_due
+        from gridplayer.utils.media_lists.list_update import is_due
 
         media_list = MediaList(
             source=SOURCE,
@@ -1830,7 +1830,7 @@ class TestEachListsOwnUpdate:
         assert self._due(ListUpdate.CUSTOM, ListUpdate.ON_LOAD, 40 * 60, 40 * 60)
 
     def test_when_next(self):
-        from gridplayer.utils.list_update import next_update_at
+        from gridplayer.utils.media_lists.list_update import next_update_at
 
         media_list = MediaList(read_at=NOW, update=ListUpdate.HOURLY)
 
@@ -1839,7 +1839,7 @@ class TestEachListsOwnUpdate:
         assert next_update_at(MediaList(read_at=NOW), ListUpdate.ON_LOAD) is None
 
     def test_warned_of_only_from_a_link_and_more_often_than_15_minutes(self):
-        from gridplayer.utils.list_update import is_short
+        from gridplayer.utils.media_lists.list_update import is_short
 
         file = ListSource(kind=ListSourceKind.FILE, location="/lists/tv.m3u")
 

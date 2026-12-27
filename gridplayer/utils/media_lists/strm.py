@@ -18,9 +18,13 @@ from pathlib import Path
 from typing import TypeGuard
 
 from gridplayer.models.media_list import is_strm_file_name
-from gridplayer.utils.list_files import decode_list_text, entry_uri, is_list_path
-from gridplayer.utils.media_import import is_list_url
-from gridplayer.utils.web_lists import is_web_list_url
+from gridplayer.utils.media_lists.list_files import (
+    decode_list_text,
+    entry_uri,
+    is_list_path,
+)
+from gridplayer.utils.media_lists.media_import import is_list_url
+from gridplayer.utils.media_lists.web_lists import is_web_list_url
 
 # far more than a link takes: a file larger than that is read only so far
 MAX_STRM_BYTES = 64 * 1024

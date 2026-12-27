@@ -11,14 +11,14 @@ from gridplayer.models.video import Video
 from gridplayer.params.static import ListEndAction
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.folder_navigator import FolderStep
-from gridplayer.utils.list_navigator import (
+from gridplayer.utils.media_lists.folder_navigator import FolderStep
+from gridplayer.utils.media_lists.list_navigator import (
     ListNavigator,
     ListPlace,
     list_neighbour,
     list_place,
 )
-from gridplayer.utils.next_file import MAX_MISSING_FILES
+from gridplayer.utils.media_lists.next_file import MAX_MISSING_FILES
 
 URL = "https://example.com/live/{}.m3u8"
 

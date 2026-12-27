@@ -8,7 +8,7 @@ is said the same way in both.
 """
 
 from gridplayer.params.static import ListSourceKind
-from gridplayer.utils.list_errors import ReadError, ReadErrorKind, site_name
+from gridplayer.utils.media_lists.list_errors import ReadError, ReadErrorKind, site_name
 from gridplayer.utils.qt import translate
 
 HTTP_UNAUTHORIZED = 401

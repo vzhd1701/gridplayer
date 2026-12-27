@@ -3,8 +3,12 @@ import threading
 import pytest
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.utils import list_progress
-from gridplayer.utils.list_progress import ReadingEnough, ReadingStopped, Throttled
+from gridplayer.utils.media_lists import list_progress
+from gridplayer.utils.media_lists.list_progress import (
+    ReadingEnough,
+    ReadingStopped,
+    Throttled,
+)
 from gridplayer.widgets import combo_box
 from gridplayer.widgets.combo_box import ElidedComboBox
 

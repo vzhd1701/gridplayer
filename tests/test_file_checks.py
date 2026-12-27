@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PyQt6.QtTest import QTest
 
-from gridplayer.utils.file_checks import FileChecks
+from gridplayer.utils.media_lists.file_checks import FileChecks
 
 
 def _wait_until(condition, timeout=5):

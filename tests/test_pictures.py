@@ -22,7 +22,7 @@ from gridplayer.params.static import (
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.settings import Settings
-from gridplayer.utils.files import _filter_uris
+from gridplayer.utils.media_lists.files import _filter_uris
 from gridplayer.utils.pictures import (
     PictureError,
     ReadPicture,
@@ -733,7 +733,7 @@ def test_a_picture_on_a_list_is_its_own_thumbnail(tmp_path):
 
 def test_a_picture_has_no_length_to_look_up(tmp_path):
     from gridplayer.models.media_list import ListItem
-    from gridplayer.utils.item_info import plan
+    from gridplayer.utils.media_lists.item_info import plan
 
     items = [ListItem(uri=tmp_path / "a.jpg"), ListItem(uri=tmp_path / "b.mp4")]
 

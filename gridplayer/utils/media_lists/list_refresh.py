@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from gridplayer.models.media_list import ListItem, MediaList, merged_details, uri_key
-from gridplayer.utils.list_order import in_order
+from gridplayer.utils.media_lists.list_order import in_order
 
 # what an item read again may bring that the one on the list had wrong or
 # not at all; and its name, unless the viewer gave it one

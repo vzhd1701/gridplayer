@@ -26,7 +26,7 @@ from gridplayer.playlist_settings import (
     overrides_from_playlist,
 )
 from gridplayer.settings import Settings
-from gridplayer.utils.files import get_playlist_path
+from gridplayer.utils.media_lists.files import get_playlist_path
 from gridplayer.utils.qt import is_modal_open, translate
 from gridplayer.version import __display_name__
 from gridplayer.widgets.messagebox import QCustomMessageBox

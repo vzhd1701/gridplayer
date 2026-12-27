@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.utils import folder_index as folder_index_module
-from gridplayer.utils.folder_index import FolderIndex, ScanKey
-from gridplayer.utils.next_file import ScanRules
+from gridplayer.utils.media_lists import folder_index as folder_index_module
+from gridplayer.utils.media_lists.folder_index import FolderIndex, ScanKey
+from gridplayer.utils.media_lists.next_file import ScanRules
 from tests.conftest import AtOnce
 
 

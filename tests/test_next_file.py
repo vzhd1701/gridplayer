@@ -11,8 +11,8 @@ import pytest
 
 from gridplayer.params.extensions import media_kind
 from gridplayer.params.static import FolderKinds, MediaKind
-from gridplayer.utils.list_progress import ReadingEnough
-from gridplayer.utils.next_file import (
+from gridplayer.utils.media_lists.list_progress import ReadingEnough
+from gridplayer.utils.media_lists.next_file import (
     FolderScan,
     ScanRules,
     ShuffleBag,
@@ -575,7 +575,9 @@ class TestExistingNeighbour:
         )
 
     def test_too_many_gone_in_a_row_finds_none(self, monkeypatch):
-        monkeypatch.setattr("gridplayer.utils.next_file.MAX_MISSING_FILES", 2)
+        monkeypatch.setattr(
+            "gridplayer.utils.media_lists.next_file.MAX_MISSING_FILES", 2
+        )
         files = _files(6)
         scan = _scan(files, Path("/videos"))
 
@@ -634,7 +636,7 @@ class TestNamesAlikeButForTheCase:
 
 
 def test_without_subfolders_none_is_asked_whether_to_go_in(tmp_path, mocker):
-    from gridplayer.utils import next_file
+    from gridplayer.utils.media_lists import next_file
 
     _touch(tmp_path, "a.mp4", "sub/b.mp4")
     asked = mocker.spy(next_file, "_is_folder_to_enter")

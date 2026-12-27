@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from gridplayer.models.media_list import HttpHeaders, ListItem
-from gridplayer.utils import list_files
-from gridplayer.utils.list_files import (
+from gridplayer.utils.media_lists import list_files
+from gridplayer.utils.media_lists.list_files import (
     NotAListError,
     decode_list_text,
     entry_uri,
@@ -21,7 +21,7 @@ from gridplayer.utils.list_files import (
     parse_xspf,
     read_list_file,
 )
-from gridplayer.utils.list_progress import ReadingEnough
+from gridplayer.utils.media_lists.list_progress import ReadingEnough
 
 BASE = Path("/lists").absolute()
 

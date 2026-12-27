@@ -2,7 +2,7 @@
 for as long as it takes: the List window it was asked from may be closed
 meanwhile, and what is learned still goes onto the list.
 
-What is looked up and how is in utils/item_info.py. Here, it is done a few
+What is looked up and how is in utils/media_lists/item_info.py. Here, it is done a few
 at a time and put onto the lists as it comes, the way a cell playing an
 item puts on what it learns of it, and how far it has got is told for the
 List window to show. A site that turns lookups away stops the rest; they
@@ -22,7 +22,7 @@ from uuid import UUID
 from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
 
 from gridplayer.models.media_list import ListItem, merged_details
-from gridplayer.utils.item_info import (
+from gridplayer.utils.media_lists.item_info import (
     YOUTUBE_LIST_MAX,
     Found,
     NotFound,
@@ -31,8 +31,10 @@ from gridplayer.utils.item_info import (
     plan,
     youtube_id,
 )
-from gridplayer.utils.item_info import look_up_link as site_look_up_link
-from gridplayer.utils.item_info import look_up_youtube as site_look_up_youtube
+from gridplayer.utils.media_lists.item_info import look_up_link as site_look_up_link
+from gridplayer.utils.media_lists.item_info import (
+    look_up_youtube as site_look_up_youtube,
+)
 from gridplayer.utils.network_errors import failure_txt
 from gridplayer.video_libs.file_lengths import FileLengths
 
