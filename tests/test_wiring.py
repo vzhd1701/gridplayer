@@ -400,6 +400,21 @@ def test_every_name_of_the_blocks_connections_names_something(platform):
     assert wiring.block_problems(managers, VideoBlock) == []
 
 
+@pytest.mark.parametrize("platform", PLATFORMS)
+def test_only_the_video_blocks_manager_is_connected_to_the_blocks(platform):
+    """It makes them, and connects itself alone: another's would be on the map
+    and never made."""
+
+    connected = wiring.block_connections(declared(platform).managers)
+
+    assert {
+        end[0]
+        for c in connected
+        for end in (c.signal, c.slot)
+        if end[0] != wiring.BLOCK
+    } == {"video_blocks"}
+
+
 def test_a_wrong_name_in_a_blocks_connections_is_found():
     wrong = (
         ("block.moved", "follow(block)"),

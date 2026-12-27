@@ -2,9 +2,9 @@ from collections.abc import Callable, Mapping, Sequence
 
 from PyQt6.QtCore import Qt, QTimer, pyqtSlot
 
+from gridplayer.dialogs import excepthook
 from gridplayer.dialogs.about import AboutDialog
 from gridplayer.dialogs.add_choice import show_failed
-from gridplayer.dialogs.excepthook import is_dragging
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.utils import plugin_guard
 from gridplayer.utils.qt import translate
@@ -13,6 +13,11 @@ from gridplayer.widgets.messagebox import QCustomMessageBox
 
 class DialogsManager(ManagerBase):
     name = "dialogs"
+
+    connections = (
+        ("video_driver.crashed", "player_crashed"),
+        ("video_blocks.player_crashed", "player_crashed"),
+    )
 
     def start(self) -> None:
         # from any thread, and never in the middle of what a plugin was called
@@ -44,7 +49,7 @@ class DialogsManager(ManagerBase):
     @pyqtSlot()
     def _tell_plugin_failures(self) -> None:
         # it couldn't be clicked: told again once the drag is over
-        if is_dragging():
+        if excepthook.is_dragging():
             return
 
         for guard in plugin_guard.failures.take():
@@ -61,6 +66,13 @@ class DialogsManager(ManagerBase):
                     " went wrong.",
                 ),
             )
+
+    @pyqtSlot(str)
+    def player_crashed(self, traceback_txt: str) -> None:
+        """A player broke: said as the app's own exceptions are, and the app
+        ends."""
+
+        excepthook.fatal(traceback_txt)
 
     @pyqtSlot(str)
     def error(self, message: str) -> None:

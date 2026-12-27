@@ -1,10 +1,9 @@
 import contextlib
 from functools import partial
-from typing import TYPE_CHECKING, Any, Never
+from typing import TYPE_CHECKING, Any
 
-from PyQt6.QtCore import QTimer
+from PyQt6.QtCore import QTimer, pyqtSignal
 
-from gridplayer.exceptions import PlayerException
 from gridplayer.mpv_player.window_output import is_mpv_window_output
 from gridplayer.params import env
 from gridplayer.params.static import MpvCpuDecoding, MpvOutput, VideoDriver
@@ -24,6 +23,9 @@ if TYPE_CHECKING:
 
 
 class VideoDriverManager(ManagerBase):
+    # a process of players broke in a way the app can't go on from: the traceback
+    crashed = pyqtSignal(str)
+
     name = "video_driver"
 
     on_settings = (
@@ -129,7 +131,7 @@ class VideoDriverManager(ManagerBase):
         process_manager = self._process_managers.get(process_instance)
         if process_manager is None:
             process_manager = ProcessManagerVLC(process_instance)
-            process_manager.crash.connect(self.crash)
+            process_manager.crash.connect(self.crashed)
             self._process_managers[process_instance] = process_manager
 
         return partial(frame, process_manager=process_manager)
@@ -221,6 +223,3 @@ class VideoDriverManager(ManagerBase):
 
         for process_manager in self._process_managers.values():
             process_manager.set_log_level(log_level)
-
-    def crash(self, traceback_txt: str) -> Never:
-        raise PlayerException(traceback_txt)

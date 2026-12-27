@@ -11,6 +11,9 @@ if TYPE_CHECKING:
 
 
 class StreamProxyManager(ManagerBase):
+    """No `stop()`: the proxy has only its port and threads, which go with the
+    process, and its server takes up to half a second to shut down."""
+
     name = "stream_proxy"
 
     def __init__(self, **kwargs: Any) -> None:
@@ -53,8 +56,3 @@ class StreamProxyManager(ManagerBase):
             return None
 
         return proxy.server.failure_of(url)
-
-    def cleanup(self) -> None:
-        if self._stream_proxy is not None:
-            self._stream_proxy.cleanup()
-            self._stream_proxy = None

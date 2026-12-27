@@ -5,6 +5,7 @@ a dialog shown from inside it could not be clicked."""
 import pytest
 
 from gridplayer.dialogs import excepthook as hook_module
+from gridplayer.player.managers.dialogs import DialogsManager
 
 
 @pytest.fixture
@@ -36,6 +37,13 @@ def test_said_at_once(told):
 
     assert len(told) == 1
     assert "broken" in told[0]
+    hook_module.force_terminate.assert_called_once()
+
+
+def test_a_players_crash_is_said_the_same_way(told):
+    DialogsManager(context=None, parent=None).player_crashed("Traceback: a player's")
+
+    assert told == ["Traceback: a player's"]
     hook_module.force_terminate.assert_called_once()
 
 

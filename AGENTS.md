@@ -114,7 +114,9 @@ tiles), which `GridManager` calls of the kind it is in: add no `if` on the mode 
 but where one mode turns into another.
 What it connects to each video block goes in its `block_connections`, made as
 the block is: `("block.sync_view", "sync_view(block)")`, the `(block)` for a
-slot told which one. A test fails on one connected in code.
+slot told which one. Only `VideoBlocksManager` has them: another manager hears
+of a block by one of its signals (`picture_shape_changed`). A test fails on one
+connected in code.
 An action goes into its domain's module in `params/actions/`, its `[ALL]`
 one right after it. Its id is `domain.action` (`audio.delay.later`), with
 `.all` at the end for `[ALL]` and for nothing else. Users' keymaps are saved

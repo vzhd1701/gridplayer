@@ -374,7 +374,7 @@ class OpeningControl(VideoBlockPart):
             (video_driver.frame_stepped, block.seek.frame_stepped),
             (video_driver.playback_status_changed, block.playback_status_changed),
             (video_driver.error, block.video_driver_error),
-            (video_driver.crash, block.crash),
+            (video_driver.crash, block.crashed),
             (video_driver.update_status, block.status.on_driver_status),
             # Left connected when the driver is let go: a frame asked for
             # before a reload is still the one that was wanted, and a PNG

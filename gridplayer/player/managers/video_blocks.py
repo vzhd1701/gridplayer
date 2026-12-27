@@ -141,6 +141,8 @@ class VideoBlocksManager(ManagerBase):
     # a video's picture_shape is known now, or changed
     picture_shape_changed = pyqtSignal()
     playings_videos_count_changed = pyqtSignal(int)
+    # a video's player broke in a way the app can't go on from: the traceback
+    player_crashed = pyqtSignal(str)
 
     reload_all_closed = pyqtSignal()
     # the same videos in new cells, by the old one of each: no change of
@@ -159,6 +161,7 @@ class VideoBlocksManager(ManagerBase):
         ("block.about_to_close", "close_single"),
         ("block.is_paused_change", "playing_count_change"),
         ("block.picture_shape_change", "picture_shape_changed"),
+        ("block.crashed", "player_crashed"),
         ("block.sync_percent", "seek_sync_percent(block)"),
         ("block.sync_time", "seek_sync_timecode(block)"),
         ("block.sync_percent_single", "seek_all_percent"),

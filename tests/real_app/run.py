@@ -162,6 +162,7 @@ def main() -> int:
 
     module = _load(args.scenario)
 
+    from gridplayer.dialogs import excepthook
     from tests.real_app.driver import start
 
     driver = start(
@@ -176,6 +177,8 @@ def main() -> int:
     # An exception in a Qt slot goes here; with Python's own hook PyQt
     # aborts the process instead
     sys.excepthook = driver.error
+    # a player's crash is told by a signal, in a window nobody would close
+    excepthook.fatal = driver.crashed
 
     _watch_for_stalls(out)
 

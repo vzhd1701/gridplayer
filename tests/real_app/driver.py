@@ -322,6 +322,12 @@ class Driver:
         self.errors.append(text)
         self._step(f"ERROR {kind.__name__}: {value}")
 
+    def crashed(self, traceback_txt: str) -> None:
+        """In place of the window the app says a player's crash in."""
+
+        self.errors.append(traceback_txt)
+        self._step(f"ERROR a player crashed: {traceback_txt}")
+
     # -- what a run needs from outside
 
     def serve(self, directory: Path, handler=None) -> str:

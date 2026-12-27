@@ -3,7 +3,7 @@ import secrets
 from functools import partial
 from operator import attrgetter
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Never, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from pydantic_extra_types.color import Color
 from PyQt6.QtCore import QEvent, QSize, Qt, QTimer, pyqtSignal
@@ -19,7 +19,6 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QStackedLayout, QWidget
 
-from gridplayer.exceptions import PlayerException
 from gridplayer.models.audio_selection import AudioDisabled
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.media import DISABLED_TRACK, MediaInput, VideoTrack
@@ -124,6 +123,9 @@ def _needs_deinterlace_reload(
 
 class VideoBlock(QWidget, VideoBlockParts):
     load_video = pyqtSignal(MediaInput)
+
+    # its player broke in a way the app can't go on from: the traceback
+    crashed = pyqtSignal(str)
 
     about_to_close = pyqtSignal(str)
 
@@ -493,9 +495,6 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         if type(self.overlay) is OverlayBlock:
             self.overlay.raise_()
-
-    def crash(self, traceback_txt: str) -> Never:
-        raise PlayerException(traceback_txt)
 
     def cleanup_start(self) -> None:
         """Ask the video driver to release itself, without waiting for it.

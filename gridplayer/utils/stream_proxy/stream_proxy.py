@@ -27,9 +27,3 @@ class StreamProxy(QThread):
 
     def add_stream(self, stream: Stream) -> str:
         return self.server.add_stream(stream)
-
-    def cleanup(self) -> None:
-        self._log.debug("Shutting down stream proxy server")
-
-        self.server.shutdown()
-        self.wait()

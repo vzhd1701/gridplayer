@@ -48,8 +48,6 @@ def excepthook(
     exc_value: BaseException,
     exc_tb: TracebackType | None,
 ) -> None:
-    global _untold
-
     if exc_type is KeyboardInterrupt:
         logging.info("KeyboardInterrupt")  # noqa: LOG015
         force_terminate()
@@ -58,9 +56,16 @@ def excepthook(
     if plugin_guard.blame(exc_value, exc_tb):
         return
 
-    # Log into file
-    exception_txt = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
+    fatal("".join(traceback.format_exception(exc_type, exc_value, exc_tb)))
 
+
+def fatal(exception_txt: str) -> None:
+    """The app can't go on from this: into the log and said in a dialog, all
+    else hidden, then the app ends."""
+
+    global _untold
+
+    # Log into file
     logging.getLogger("UNHANDLED").critical(exception_txt)
 
     # Terminate if Qt is not up
