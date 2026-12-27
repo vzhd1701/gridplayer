@@ -383,17 +383,17 @@ class NavigationControl(VideoBlockPart):
         self._block.overlay.set_list_window_shown(is_shown)
 
         if is_shown:
-            self._block.overlay_hide_timer.stop()
+            self._block.overlay_control.hide_timer.stop()
 
         # up as long as the window is, and gone after the usual while once
         # it is closed
-        self._block.show_overlay()
+        self._block.overlay_control.show()
 
     def tell_added_to_list(self, count: int) -> None:
         """Files dropped on the cell put on its list: said under its title
         for a moment, nothing else showing that they were."""
 
-        self._block.show_overlay()
+        self._block.overlay_control.show()
         self._block.info_change.emit(
             #: shown on the cell: how many videos were put on the list it plays
             translate("Lists", "Added to the list: {COUNT}").format(

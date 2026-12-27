@@ -443,7 +443,7 @@ class VideoBlocksManager(ManagerBase):
 
         self._ctx.overlay = rules
         for vb in self._ctx.video_blocks:
-            vb.apply_overlay_rules()
+            vb.overlay_control.apply_rules()
 
     def choose_overlay_show(self, show: OverlayShow) -> None:
         PlaylistSettings().set("playlist/overlay_show", show)
@@ -465,7 +465,7 @@ class VideoBlocksManager(ManagerBase):
 
         self._ctx.is_overlay_suppressed = is_suppressed
         for vb in self._ctx.video_blocks:
-            vb.settle_overlay()
+            vb.overlay_control.settle()
 
     def cmd_set_drag_ui(self, is_drag_ui: bool) -> None:
         if self._ctx.is_drag_ui == is_drag_ui:

@@ -2,7 +2,6 @@
 it is for and what it does to them; and the cells' marks while it is open,
 and of a picture changed."""
 
-from functools import partial
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -66,8 +65,10 @@ from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
 from tests.conftest import (
     StandInCell,
     app_of,
+    mock_block_parts,
     nothing_synced,
     opening_part_of,
+    overlay_part_of,
     wheel_over,
 )
 from tests.fake_playback import add_playback, grid_of, no_subtitles
@@ -1045,6 +1046,7 @@ def _part_block(picture=None):
     block.video_params = Video(uri=URI, picture=picture or VideoPicture())
     block.set_picture = lambda p: setattr(block.video_params, "picture", p)
     block.info_change = Mock()
+    mock_block_parts(block)
     return block
 
 
@@ -1116,7 +1118,7 @@ class TestCellMarks:
 
         assert not marks.is_kept
         block.overlay.set_cell_marks.assert_called_with(None, False, False, False)
-        block.keep_overlay_marks.assert_called_once()
+        block.overlay_control.keep_marks.assert_called_once()
 
     def test_a_picture_changed_is_marked_with_the_controls_alone(self):
         marks, block = self._marks(VideoPicture(gamma=5))
@@ -1146,21 +1148,11 @@ def _overlay_block(is_kept=True, is_shown=False, marks_only=False):
     block.isVisible.return_value = True
     block.ctx.is_drag_ui = False
     block.ctx.is_overlay_suppressed = False
-    block._is_layout_drag = False
     block.overlay.is_shown = is_shown
-    block._is_overlay_trace = marks_only
-    # worked out as the block does, from the two above
-    type(block).is_overlay_up = VideoBlock.is_overlay_up
     block.view.is_zoom_ui.return_value = False
     # nothing else to stay of it: no line, marks of its own or border
     block.overlay.has_trace.return_value = False
-    for name in (
-        "put_overlay_away",
-        "keep_overlay_marks",
-        "_set_overlay_trace",
-        "sync_overlay_chrome",
-    ):
-        setattr(block, name, partial(getattr(VideoBlock, name), block))
+    overlay_part_of(block)._is_trace = marks_only
     return block
 
 
@@ -1168,7 +1160,7 @@ class TestTheOverlayKeptForMarks:
     def test_put_away_it_stays_with_the_marks_alone(self):
         block = _overlay_block()
 
-        block.put_overlay_away()
+        block.overlay_control.put_away()
 
         block.overlay.show.assert_called_once()
         block.overlay.hide.assert_not_called()
@@ -1177,7 +1169,7 @@ class TestTheOverlayKeptForMarks:
     def test_with_no_marks_it_goes(self):
         block = _overlay_block(is_kept=False)
 
-        block.put_overlay_away()
+        block.overlay_control.put_away()
 
         block.overlay.hide.assert_called_once()
         block.overlay.show.assert_not_called()
@@ -1186,21 +1178,21 @@ class TestTheOverlayKeptForMarks:
         block = _overlay_block()
         block.ctx.is_drag_ui = True
 
-        block.put_overlay_away()
+        block.overlay_control.put_away()
 
         block.overlay.hide.assert_called_once()
 
     def test_marks_coming_show_it(self):
         block = _overlay_block()
 
-        block.keep_overlay_marks()
+        block.overlay_control.keep_marks()
 
         block.overlay.show.assert_called_once()
 
     def test_marks_coming_leave_its_controls_as_they_are(self):
         block = _overlay_block(is_shown=True)
 
-        block.keep_overlay_marks()
+        block.overlay_control.keep_marks()
 
         block.overlay.show.assert_not_called()
         block.overlay.hide.assert_not_called()
@@ -1208,16 +1200,18 @@ class TestTheOverlayKeptForMarks:
     def test_marks_gone_it_goes(self):
         block = _overlay_block(is_kept=False, is_shown=True, marks_only=True)
 
-        block.keep_overlay_marks()
+        block.overlay_control.keep_marks()
 
         block.overlay.hide.assert_called_once()
 
     @pytest.mark.parametrize("drag", ["_is_layout_drag", "is_drag_ui"])
     def test_left_as_it_is_while_something_is_dragged(self, drag):
         block = _overlay_block(is_kept=False, is_shown=True, marks_only=True)
-        setattr(block.ctx if drag == "is_drag_ui" else block, drag, True)
+        setattr(
+            block.ctx if drag == "is_drag_ui" else block.overlay_control, drag, True
+        )
 
-        block.keep_overlay_marks()
+        block.overlay_control.keep_marks()
 
         block.overlay.hide.assert_not_called()
         block.overlay.show.assert_not_called()

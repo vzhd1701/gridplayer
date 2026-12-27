@@ -1,11 +1,11 @@
 """The overlay's controls fading in and out (OverlayBlock.fade_in), and the
-cell asking for it (VideoBlock.show_overlay, hide_overlay)."""
+cell asking for it (OverlayControl.show, hide)."""
 
 import pytest
 
 from gridplayer.models.overlay_rules import OverlayRules
-from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_overlay import FADE_IN_MS, FADE_OUT_MS, OverlayBlock
+from tests.conftest import overlay_part_of
 
 
 @pytest.fixture
@@ -87,13 +87,12 @@ def _block(mocker, *, is_up, **rules):
     block.ctx.is_drag_ui = False
     block.ctx.is_overlay_suppressed = False
     block.ctx.overlay = OverlayRules(**rules)
-    block._is_layout_drag = False
     block.isVisible.return_value = True
     block.view.is_zoom_ui.return_value = False
     block.navigation.is_list_window_shown = False
-    block.is_overlay_up = is_up
+    block.overlay.is_shown = is_up
     block.overlay.is_fading_out = False
-    block._is_overlay_held_up = lambda: VideoBlock._is_overlay_held_up(block)
+    overlay_part_of(block, put_away=None)
     return block
 
 
@@ -101,14 +100,14 @@ class TestTheCellFadesItsOverlay:
     def test_in_as_it_is_shown(self, mocker):
         block = _block(mocker, is_up=False)
 
-        VideoBlock.show_overlay(block)
+        block.overlay_control.show()
 
         block.overlay.fade_in.assert_called_once_with(is_from_nothing=True)
 
     def test_not_again_while_it_is_up(self, mocker):
         block = _block(mocker, is_up=True)
 
-        VideoBlock.show_overlay(block)
+        block.overlay_control.show()
 
         block.overlay.fade_in.assert_not_called()
 
@@ -116,27 +115,27 @@ class TestTheCellFadesItsOverlay:
         block = _block(mocker, is_up=True)
         block.overlay.is_fading_out = True
 
-        VideoBlock.show_overlay(block)
+        block.overlay_control.show()
 
         block.overlay.fade_in.assert_called_once_with(is_from_nothing=False)
 
     def test_out_before_it_is_put_away(self, mocker):
         block = _block(mocker, is_up=True)
 
-        VideoBlock.hide_overlay(block)
+        block.overlay_control.hide()
 
-        block.overlay.fade_out.assert_called_once_with(block._faded_out)
-        block.put_overlay_away.assert_not_called()
+        block.overlay.fade_out.assert_called_once_with(block.overlay_control._faded_out)
+        block.overlay_control.put_away.assert_not_called()
 
     def test_with_no_fade_at_once(self, mocker):
         block = _block(mocker, is_up=True, is_fade=False)
 
-        VideoBlock.hide_overlay(block)
+        block.overlay_control.hide()
 
         block.overlay.fade_out.assert_not_called()
-        block.put_overlay_away.assert_called_once_with()
+        block.overlay_control.put_away.assert_called_once_with()
 
-        VideoBlock.show_overlay(block)
+        block.overlay_control.show()
 
         block.overlay.stop_fade.assert_called_once_with()
         block.overlay.fade_in.assert_not_called()
@@ -164,9 +163,9 @@ class TestHeldUpWhileItFadedOut:
             elif name == "is_drag_ui":
                 block.ctx.is_drag_ui = value
             else:
-                setattr(block, name, value)
+                setattr(block.overlay_control, name, value)
 
-        VideoBlock._faded_out(block)
+        block.overlay_control._faded_out()
         return block
 
     @pytest.mark.parametrize(
@@ -176,10 +175,10 @@ class TestHeldUpWhileItFadedOut:
     def test_kept_with_its_controls_back(self, mocker, state):
         block = self._faded(mocker, **state)
 
-        block.put_overlay_away.assert_not_called()
+        block.overlay_control.put_away.assert_not_called()
         block.overlay.stop_fade.assert_called_once_with()
 
     def test_put_away_with_nothing_come(self, mocker):
         block = self._faded(mocker)
 
-        block.put_overlay_away.assert_called_once_with()
+        block.overlay_control.put_away.assert_called_once_with()

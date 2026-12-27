@@ -7,7 +7,7 @@ open (see OverlayCellMarks).
 Marks are on the overlay, as nothing painted in the player's window shows
 over a hardware video. While the window is open, a cell keeps its overlay up
 when it would go, with its controls out of sight
-(VideoBlock.put_overlay_away).
+(OverlayControl.put_away).
 """
 
 from typing import TYPE_CHECKING
@@ -67,4 +67,4 @@ class CellMarks(VideoBlockPart):
         self._block.overlay.set_cell_marks(
             self._number, self._is_picked, self._is_pointed, self.is_picture_changed
         )
-        self._block.keep_overlay_marks()
+        self._block.overlay_control.keep_marks()

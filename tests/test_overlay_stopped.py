@@ -23,7 +23,7 @@ from gridplayer.widgets.video_overlay import (
     OverlayMode,
 )
 from gridplayer.widgets.video_overlay_hints import DISC_OPACITY, OverlayDropIndicator
-from tests.conftest import mark_for_loading, opening_part_of
+from tests.conftest import mark_for_loading, opening_part_of, overlay_part_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -273,9 +273,9 @@ def test_cmd_active_shows_overlay_when_stopped_uninitialized(mocker):
     manager = ActiveBlockManager(context=SimpleNamespace())
     manager._block = block
 
-    manager.cmd_active("show_overlay")
+    manager.cmd_active("overlay_control.show")
 
-    block.show_overlay.assert_called_once()
+    block.overlay_control.show.assert_called_once()
 
 
 def _active_manager(block):
@@ -436,7 +436,6 @@ def test_show_overlay_while_loading(mocker):
 
     block = mocker.Mock()
     block.ctx.is_drag_ui = False
-    block._is_layout_drag = False
     block.ctx.is_overlay_suppressed = False
     block.ctx.overlay = OverlayRules(
         show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
@@ -445,7 +444,7 @@ def test_show_overlay_while_loading(mocker):
     block._is_error = False
     block.isVisible.return_value = True
 
-    VideoBlock.show_overlay(block)
+    overlay_part_of(block).show()
 
     block.status.sync_overlay_mode.assert_called_once()
     block.overlay.show.assert_called_once()
@@ -454,7 +453,6 @@ def test_show_overlay_while_loading(mocker):
 def test_show_overlay_on_error(mocker):
     block = mocker.Mock()
     block.ctx.is_drag_ui = False
-    block._is_layout_drag = False
     block.ctx.is_overlay_suppressed = False
     block.ctx.overlay = OverlayRules(
         show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
@@ -463,7 +461,7 @@ def test_show_overlay_on_error(mocker):
     block._is_error = True
     block.isVisible.return_value = True
 
-    VideoBlock.show_overlay(block)
+    overlay_part_of(block).show()
 
     block.status.sync_overlay_mode.assert_called_once()
     block.overlay.show.assert_called_once()
@@ -582,7 +580,7 @@ def test_overlay_mode_kept_while_it_stays_hidden(mocker, is_drag_ui, show):
     block.ctx.overlay = OverlayRules(show=show)
     block.isVisible.return_value = True
 
-    VideoBlock.show_overlay(block)
+    overlay_part_of(block).show()
 
     block.status.sync_overlay_mode.assert_called_once()
     block.overlay.show.assert_not_called()
@@ -591,14 +589,13 @@ def test_overlay_mode_kept_while_it_stays_hidden(mocker, is_drag_ui, show):
 def test_show_overlay_skipped_when_cell_hidden(mocker):
     block = mocker.Mock()
     block.ctx.is_drag_ui = False
-    block._is_layout_drag = False
     block.ctx.is_overlay_suppressed = False
     block.is_loading = False
     block._is_error = False
     block.status.is_kept_for_picture = False
     block.isVisible.return_value = False
 
-    VideoBlock.show_overlay(block)
+    overlay_part_of(block).show()
 
     block.overlay.show.assert_not_called()
 
@@ -611,7 +608,7 @@ def test_hide_event_unmaps_overlay_even_when_timeout_disabled(mocker):
 
     VideoBlock.hideEvent(block, mocker.Mock())
 
-    block.overlay_hide_timer.stop.assert_called_once()
+    block.overlay_control.hide_timer.stop.assert_called_once()
     block.overlay.hide.assert_called_once()
 
 
@@ -807,19 +804,18 @@ def test_sync_cell_background_only_fills_when_stopped(mocker):
 def test_overlays_are_hidden_while_a_tile_is_dragged_and_shown_again(mocker):
     block = mocker.Mock()
     block.overlay.is_shown = True
-    block._is_overlay_trace = False
-    type(block).is_overlay_up = VideoBlock.is_overlay_up
+    control = overlay_part_of(block, show=True)
 
-    VideoBlock.set_layout_drag(block, True)
+    control.set_layout_drag(True)
 
     block.overlay.set_out_of_sight.assert_called_once_with(True)
-    block.overlay_hide_timer.stop.assert_called_once()
+    control.hide_timer.stop.assert_called_once()
 
-    VideoBlock.set_layout_drag(block, False)
+    control.set_layout_drag(False)
 
     block.overlay.set_out_of_sight.assert_called_with(False)
-    block.show_overlay.assert_called_once()
-    assert not block._is_layout_drag
+    control.show.assert_called_once()
+    assert not control._is_layout_drag
 
 
 @pytest.fixture
@@ -942,15 +938,14 @@ def test_an_overlay_not_to_be_shown_once_a_tile_is_let_go_of_is_hidden(mocker):
     block = mocker.Mock()
     block.overlay.is_shown = True
     # the overlay turned off meanwhile, say
-    block.show_overlay.return_value = False
-    block._is_overlay_trace = False
+    control = overlay_part_of(block, show=False, put_away=None)
     order = []
     # hidden, with no marks to keep it up for
-    block.put_overlay_away.side_effect = lambda: order.append("hide")
+    control.put_away.side_effect = lambda: order.append("hide")
     block.overlay.set_out_of_sight.side_effect = lambda is_out: order.append(is_out)
 
-    VideoBlock.set_layout_drag(block, True)
-    VideoBlock.set_layout_drag(block, False)
+    control.set_layout_drag(True)
+    control.set_layout_drag(False)
 
     # hidden while still out of sight: never seen again
     assert order == [True, "hide", False]
@@ -959,10 +954,9 @@ def test_an_overlay_not_to_be_shown_once_a_tile_is_let_go_of_is_hidden(mocker):
 def test_an_overlay_hidden_before_a_tile_is_dragged_stays_hidden(mocker):
     block = mocker.Mock()
     block.overlay.is_shown = False
-    block._is_overlay_trace = False
-    type(block).is_overlay_up = VideoBlock.is_overlay_up
+    control = overlay_part_of(block, show=True, put_away=None)
 
-    VideoBlock.set_layout_drag(block, True)
-    VideoBlock.set_layout_drag(block, False)
+    control.set_layout_drag(True)
+    control.set_layout_drag(False)
 
-    block.show_overlay.assert_not_called()
+    control.show.assert_not_called()

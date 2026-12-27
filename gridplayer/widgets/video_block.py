@@ -57,7 +57,7 @@ from gridplayer.utils.libvlc_options_parser import (
     is_deinterlace_reload_needed,
     is_reopen_needed,
 )
-from gridplayer.utils.qt import MILLISECONDS, qt_connect, topmost, translate
+from gridplayer.utils.qt import MILLISECONDS, topmost, translate
 from gridplayer.widgets.cell_chrome import (
     chrome_color_on_cell,
     paint_idle_disc,
@@ -76,11 +76,7 @@ from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_picture import VideoFramePicture
 from gridplayer.widgets.video_overlay import (
     OverlayBlock,
-    OverlayBlockChild,
     OverlayBlockFloating,
-    OverlayFakeInvisible,
-    OverlayMode,
-    is_layered_child_supported,
 )
 from gridplayer.widgets.video_status import (
     LoadStage,
@@ -246,14 +242,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.ctx.bookmarks.changed.connect(self.update_seek_marks)
 
         # Components
-        # a tile, or a line between cells, dragged; the overlay hidden
-        # for it, to be shown again after
-        self._is_layout_drag = False
-        self._is_overlay_held_back = False
-        self.overlay_hide_timer = QTimer(self)
-        self.overlay_hide_timer.setSingleShot(True)
-        self.overlay_hide_timer.timeout.connect(self._overlay_timed_out)
-
         self._in_progress_timer = QTimer(self)
         self._in_progress_timer.setSingleShot(True)
         self._in_progress_timer.setInterval(IN_PROGRESS_THRESHOLD_MS)
@@ -269,16 +257,12 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         self.ctx.lists.waiting_progress.connect(self.status.on_waiting_progress)
 
-        self.overlay = self.init_overlay()
+        self.overlay = self.overlay_control.make()
 
         self.ui_setup()
 
         self.video_status.show()
         self.overlay.hide()
-
-        # its overlay kept up for what stays of it alone, its controls out
-        # of sight: see put_overlay_away
-        self._is_overlay_trace = False
 
     @property
     def has_video(self) -> bool:
@@ -407,70 +391,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         self._destroy_video_driver()
         self.opening.reset_resolver()
 
-    def init_overlay(self) -> OverlayBlock:
-        if not self.has_native_surface():
-            overlay = OverlayBlock(self)
-        elif is_layered_child_supported():
-            overlay = OverlayBlockChild(self)
-        elif Settings().get("internal/fake_overlay_invisibility"):
-            overlay = OverlayFakeInvisible(self)
-        else:
-            overlay = OverlayBlockFloating(self)
-
-        if isinstance(overlay, OverlayBlockFloating):
-            self.installEventFilter(overlay)
-
-        # nothing played yet: no marks or line for a video not there
-        overlay.set_mode(OverlayMode.LOADING)
-        overlay.apply_rules(self.ctx.overlay)
-
-        qt_connect(
-            (overlay.set_vid_pos, partial(self.manual_seek, "seek.to_percent")),
-            (overlay.set_volume, self.audio.set_volume),
-            (overlay.exit_clicked, self.close),
-            (overlay.controls_pressed, self.hover.pressed),
-            (overlay.play_pause_clicked, self.play_pause),
-            (overlay.mute_unmute_clicked, self.audio.mute_unmute),
-            (overlay.bookmark_clicked, self.bookmarker.jump_to_marker),
-            (overlay.bookmark_menu_requested, self.bookmarker.show_marker_menu),
-            (overlay.list_place_clicked, self.navigation.show_list_window),
-            (overlay.cell_bigger_clicked, partial(self.cell_size.step, "bigger")),
-            (overlay.cell_smaller_clicked, partial(self.cell_size.step, "smaller")),
-            (overlay.cell_size_clicked, self.cell_size.pick),
-            (overlay.fill_space_clicked, self.cell_size.fill_tile),
-            (overlay.fit_video_clicked, self.cell_size.fit_tile),
-            (overlay.lock_tile_clicked, self.cell_size.lock_tile),
-            (overlay.parameters_clicked, self.open_parameters),
-            (overlay.previous_file_clicked, self.navigation.previous),
-            (overlay.next_file_clicked, self.navigation.next),
-            (overlay.stop_clicked, self.stop_playback),
-            (overlay.retry_clicked, self.reload),
-            (overlay.next_clicked, self.recovery.skip_now),
-            (overlay.details_clicked, self.status.show_error_details),
-            (self.time_change, overlay.set_position),
-            (self.time_shown_change, overlay.set_position),
-            (self.volume_change, overlay.set_volume_position),
-            (self.label_change, overlay.set_label),
-            (self.list_place_change, overlay.set_list_place),
-            (self.color_change, overlay.set_color),
-            (self.loop_start_change, overlay.set_loop_start),
-            (self.loop_end_change, overlay.set_loop_end),
-            (self.seek_marks_change, overlay.set_seek_marks),
-            (self.is_paused_change, overlay.set_is_paused),
-            # what it shows is the cell's to say, stopped or not
-            (self.is_stopped_change, self.status.sync_overlay_mode),
-            (self.is_in_progress_change, overlay.set_is_in_progress),
-            (self.is_muted_change, overlay.set_is_muted),
-            (self.info_change, overlay.set_info_label),
-            (self.sync_offset_note_change, overlay.set_offset_tag),
-            (self.still_txt_change, overlay.set_still_txt),
-            (self.is_active_change, overlay.set_is_active),
-            (overlay.trace_changed, self.keep_overlay_marks),
-            (self.is_audio_present_change, overlay.set_volume_button_visible),
-        )
-
-        return overlay
-
     def ui_setup(self) -> None:
         self.setMouseTracking(True)
 
@@ -506,7 +426,6 @@ class VideoBlock(QWidget, VideoBlockParts):
             self.video_driver.cleanup_start()
 
     def cleanup(self) -> None:
-        self.overlay_hide_timer.stop()
         self._in_progress_timer.stop()
 
         for part in self._parts:
@@ -703,63 +622,12 @@ class VideoBlock(QWidget, VideoBlockParts):
     def _dispatch_mouse_action(self, event: QMouseEvent | QWheelEvent) -> bool:
         return self.ctx.actions_manager.handle_mouse_event(event)
 
-    def sync_overlay_chrome(self) -> None:
-        """The overlay's controls in sight, but while something else is
-        shown on it alone: a drag, a selection to zoom to, what stays of it."""
-
-        is_busy = self.ctx.is_drag_ui or self.view.is_zoom_ui()
-
-        self.overlay.set_is_chrome_visible(not is_busy and not self._is_overlay_trace)
-        self.overlay.set_is_trace(not is_busy and self._is_overlay_trace)
-
-    def _set_overlay_trace(self, is_trace: bool) -> None:
-        if is_trace != self._is_overlay_trace:
-            self._is_overlay_trace = is_trace
-            self.sync_overlay_chrome()
-
-    def put_overlay_away(self) -> None:
-        """The overlay hidden, or kept up with what stays of it alone: the
-        line, the marks, the active cell's border (OverlayBlock.has_trace),
-        and the cell's own marks (video_block_marks.py)."""
-
-        self.overlay.stop_fade()
-
-        is_kept = (
-            (self.marks.is_kept or self.overlay.has_trace())
-            and self.isVisible()
-            and not self.ctx.is_drag_ui
-            and not self.ctx.is_overlay_suppressed
-            and not self._is_layout_drag
-        )
-
-        if not is_kept:
-            self.overlay.hide()
-            return
-
-        self.overlay_hide_timer.stop()
-        self._set_overlay_trace(True)
-        self.overlay.show()
-
-    def keep_overlay_marks(self) -> None:
-        """The marks changed: the overlay up for them, or put away with
-        none left. One with its controls shown has them already. Left as it
-        is during a drag: hiding the window that got the press ends it, and
-        the drag's end puts it away (set_layout_drag, set_drag_ui)."""
-
-        if self.is_overlay_up:
-            return
-
-        if self._is_layout_drag or self.ctx.is_drag_ui:
-            return
-
-        self.put_overlay_away()
-
     def hideEvent(self, event: QHideEvent) -> None:
         # The overlay of a hardware video is a window of its own, floating
         # or a child one, so hiding this cell does not hide it as far as Qt
-        # knows. Always unmap it here — hide_overlay() is chrome-timeout
+        # knows. Always unmap it here — OverlayControl.hide() is chrome-timeout
         # policy and is a no-op when overlays stay visible.
-        self.overlay_hide_timer.stop()
+        self.overlay_control.hide_timer.stop()
         self.hover.stop()
         self.overlay.stop_fade()
         self.overlay.hide()
@@ -784,7 +652,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     def showEvent(self, event: QShowEvent) -> None:
         if self.ctx.overlay.is_always:
-            self.show_overlay()
+            self.overlay_control.show()
             return
 
         # out of sight meanwhile, in Single Mode: its marks back
@@ -1195,7 +1063,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             self.update()
         if indicator != DropIndicator.NONE:
             self.overlay.show()
-            self.overlay_hide_timer.stop()
+            self.overlay_control.hide_timer.stop()
 
     def _sync_drop_chrome(self, indicator: DropIndicator) -> None:
         """Over a cell with no picture, the drop target is the cell's own
@@ -1208,38 +1076,20 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.video_status.set_is_content_shown(indicator == DropIndicator.NONE)
 
     def set_drag_ui(self, is_drag_ui: bool) -> None:
-        self.sync_overlay_chrome()
+        self.overlay_control.sync_chrome()
         if self.is_stopped:
             self.update()
         if is_drag_ui:
-            self.overlay_hide_timer.stop()
+            self.overlay_control.hide_timer.stop()
             return
 
         self.set_drop_indicator(DropIndicator.NONE)
-        self.settle_overlay()
+        self.overlay_control.settle()
 
     def set_layout_drag(self, is_layout_drag: bool) -> None:
-        """A tile, or a line between cells, dragged: no overlay shown, for
-        the pointer to go over on its way, nor drawn anew under it (see
-        LayoutDragManager); shown again after, if it was."""
-
-        self._is_layout_drag = is_layout_drag
-        if is_layout_drag:
-            self._is_overlay_held_back = self.is_overlay_up
-            self.overlay_hide_timer.stop()
-            self.overlay.set_out_of_sight(True)
-            return
-
-        # shown again while still out of sight, or hidden, if it is not
-        # to be now: not seen a moment at the drag's end, either way; or
-        # with its marks alone
-        if self._is_overlay_held_back:
-            self._is_overlay_held_back = False
-            if not self.show_overlay():
-                self.put_overlay_away()
-        else:
-            self.put_overlay_away()
-        self.overlay.set_out_of_sight(False)
+        # a signal goes to the widget, not to its part: Qt ends the connection
+        # with it, as the cell closes
+        self.overlay_control.set_layout_drag(is_layout_drag)
 
     @property
     def is_stopped(self) -> bool:
@@ -1278,175 +1128,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         about to go on to the next item of its list."""
 
         return self.has_video and not self.is_stopped
-
-    def show_overlay(self) -> bool:
-        """Its overlay shown, unless it is not to be now. Returns whether it
-        was."""
-
-        # shown while loading too, and once it failed: for what it shows.
-        # Kept in step even while it stays hidden: dragging shows it, and
-        # its drop disc is solid over a cell with no picture, see-through
-        # over a playing one
-        self.status.sync_overlay_mode()
-        if self.ctx.is_drag_ui or self.ctx.is_overlay_suppressed:
-            return False
-        if self.ctx.overlay.is_never:
-            return False
-        if self._is_layout_drag:
-            return False
-        # Hardware overlays are windows of their own; do not remap them while
-        # this cell is hidden (single-mode background, minimized, etc.).
-        if not self.isVisible():
-            return False
-
-        was_up = self.is_overlay_up
-
-        self._set_overlay_trace(False)
-        self.overlay.show()
-        self.cell_size.sync_steps()
-
-        if not self.ctx.overlay.is_fade:
-            self.overlay.stop_fade()
-        elif not was_up or self.overlay.is_fading_out:
-            self.overlay.fade_in(is_from_nothing=not was_up)
-
-        if not self.ctx.overlay.is_always:
-            self.overlay_hide_timer.start(1000 * self.ctx.overlay.timeout_s)
-        return True
-
-    @property
-    def is_overlay_up(self) -> bool:
-        """Its overlay shown with its controls, not only what stays of it."""
-
-        return self.overlay.is_shown and not self._is_overlay_trace
-
-    def offer_overlay(self) -> bool:
-        """Something happened to it by itself: loaded, moved on along its
-        list, paused or stopped with the others. Its overlay shown for it
-        only under the pointer, or where Show on load and play/pause says so,
-        rather than every cell's at once; kept in step either way.
-        Returns whether it was shown."""
-
-        rules = self.ctx.overlay
-
-        if rules.is_on_load or rules.is_always or self.is_pointed_at():
-            return self.show_overlay()
-
-        self.status.sync_overlay_mode()
-        self.keep_overlay_marks()
-        return False
-
-    def hide_overlay(self) -> None:
-        if self._is_overlay_held_up():
-            return
-
-        if self.ctx.is_overlay_suppressed:
-            self.overlay_hide_timer.stop()
-            self.overlay.hide()
-            return
-
-        if self.ctx.overlay.is_fade and self.is_overlay_up and self.isVisible():
-            self.overlay_hide_timer.stop()
-            self.overlay.fade_out(self._faded_out)
-            return
-
-        self.put_overlay_away()
-
-    def _overlay_timed_out(self) -> None:
-        # the pointer resting on its controls: looked at again as long later
-        if self.is_overlay_kept_by_pointer():
-            self.overlay_hide_timer.start()
-            return
-
-        self.hide_overlay()
-
-    def is_overlay_kept_by_pointer(self) -> bool:
-        """Its overlay kept up past its time by the pointer resting on its
-        controls (Keep while pointing at controls)."""
-
-        rules = self.ctx.overlay
-
-        return (
-            rules.is_kept_pointed
-            and rules.is_on_pointer
-            and self.is_overlay_up
-            and self.hover.is_resting_on_controls
-        )
-
-    def _is_overlay_held_up(self) -> bool:
-        """Something on its overlay that is not to go: a drag (hiding the
-        window that got the press would end it), a selection to zoom to or
-        how to make one, the List window playing in it, or Always."""
-
-        if self.ctx.is_drag_ui or self._is_layout_drag or self.view.is_zoom_ui():
-            return True
-
-        if self.ctx.is_overlay_suppressed:
-            return False
-
-        rules = self.ctx.overlay
-        return rules.is_always or (
-            not rules.is_never and self.navigation.is_list_window_shown
-        )
-
-    def _faded_out(self) -> None:
-        """Its controls gone: put away, unless something came meanwhile
-        that holds it up, its controls back for it."""
-
-        if self._is_overlay_held_up():
-            self.overlay.stop_fade()
-            return
-
-        self.put_overlay_away()
-
-    def settle_overlay(self) -> None:
-        """The overlay as it is to be with nothing going on: up for good,
-        or put away, with what stays of it; none at all while the layout
-        is edited."""
-
-        self.overlay_hide_timer.stop()
-
-        if self.ctx.is_overlay_suppressed:
-            self.overlay.hide()
-            return
-
-        is_kept_up = self.ctx.overlay.is_always or self.navigation.is_list_window_shown
-        if is_kept_up and self.show_overlay():
-            return
-
-        self.put_overlay_away()
-
-    def sync_mark_state(self) -> None:
-        """What its marks tell that the overlay hears of nowhere else: how
-        far it is zoomed, and whether its picture or sound is changed."""
-
-        if not self.has_video:
-            return
-
-        params = self.video_params
-
-        self.overlay.set_mark_state(
-            zoom=params.scale,
-            has_effects=params.picture.is_changed or params.audio_effects.is_on,
-        )
-
-    def apply_overlay_rules(self) -> None:
-        """The playlist's overlay settings changed: its overlay as they
-        have it now; left up a while longer with the pointer on it, as it
-        is after a change in a menu over it."""
-
-        self.overlay.apply_rules(self.ctx.overlay)
-        self.refresh_overlay_border()
-
-        if (
-            self.is_overlay_up
-            and self.ctx.overlay.is_on_pointer
-            and self.is_pointed_at()
-        ):
-            self.show_overlay()
-            return
-
-        self.settle_overlay()
 
     @only_initialized
     def time_changed(self, new_time: int) -> None:
@@ -1625,7 +1306,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         # gone before the cell is painted as its player is let go
         self.video_status.hide()
         self._destroy_video_driver()
-        self.offer_overlay()
+        self.overlay_control.offer()
 
     def _set_playback_state(self, state: VideoInitialState) -> None:
         if not self.has_video:
@@ -1638,7 +1319,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             self.is_paused_change.emit(self.video_params.is_paused)
             if state is VideoInitialState.STOPPED:
                 self.is_stopped_change.emit(True)
-                self.offer_overlay()
+                self.overlay_control.offer()
             return
 
         self.video_params.playback_state = state
@@ -1648,7 +1329,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.sync_cell_background()
         if self.is_stopped or was_filled:
             self.update()
-        self.offer_overlay()
+        self.overlay_control.offer()
 
     def apply_snapshot(self, snapshot: Video) -> None:
         # put where the snapshot has it, played or paused as it says: not
@@ -1921,7 +1602,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.video_status.hide()
         self.sync_cell_background()
         self.update()
-        self.offer_overlay()
+        self.overlay_control.offer()
 
     def load_and_play(self) -> None:
         if self._is_error or self._is_state_change_in_progress:
@@ -1987,7 +1668,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         if picture.is_changed != was.is_changed:
             self.marks.sync()
-            self.sync_mark_state()
+            self.overlay_control.sync_mark_state()
 
     @only_with_video_tacks
     def set_deinterlace(self, deinterlace: VideoDeinterlace) -> None:

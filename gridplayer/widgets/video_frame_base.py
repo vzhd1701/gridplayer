@@ -581,7 +581,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
     # and left the native window jumping in and out of place during a drag.
     # So is video_clip, the window it is inside of, which cuts it down.
     # Nothing the cell paints shows over such a video, so the cell puts its
-    # overlay in a window of its own (see VideoBlock.init_overlay).
+    # overlay in a window of its own (see OverlayControl.make).
     is_native_surface = False
     # not hidden while its video loads, see OpeningControl.hide_driver
     is_shown_while_loading = False

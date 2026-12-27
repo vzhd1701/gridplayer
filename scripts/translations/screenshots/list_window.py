@@ -590,7 +590,7 @@ def _current_list(d, capture, lists):
 
     lists.open_list_window(cell.video_params.list_id, cell)
     d.pump(0.3)
-    cell.show_overlay()
+    cell.overlay_control.show()
     d.pump(0.3)
     capture("list-current", cell)
     lists.close_list_window()

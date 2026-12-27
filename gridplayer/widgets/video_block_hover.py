@@ -68,15 +68,15 @@ class OverlayHover(VideoBlockPart):
         self._note_move()
 
         if not rules.is_on_pointer:
-            block.show_overlay()
+            block.overlay_control.show()
             return
 
         self._follow()
 
         # up already: up a while longer
-        if block.is_overlay_up or rules.delay_ms <= 0:
+        if block.overlay_control.is_up or rules.delay_ms <= 0:
             self._rest_timer.stop()
-            block.show_overlay()
+            block.overlay_control.show()
             return
 
         if not self._rest_timer.isActive():
@@ -100,7 +100,7 @@ class OverlayHover(VideoBlockPart):
 
         self._is_rest_used = True
 
-        timer = self._block.overlay_hide_timer
+        timer = self._block.overlay_control.hide_timer
         if timer.isActive():
             timer.start()
 
@@ -131,7 +131,7 @@ class OverlayHover(VideoBlockPart):
 
     def _rested(self) -> None:
         if self._is_pointer_on():
-            self._block.show_overlay()
+            self._block.overlay_control.show()
 
     def _follow(self) -> None:
         self._away_ms = 0
@@ -143,7 +143,7 @@ class OverlayHover(VideoBlockPart):
         is_on = self._is_pointer_on()
 
         # nothing to show nor take away: looked for again at its next move
-        if not self._block.is_overlay_up and not (is_on and self.is_waiting):
+        if not self._block.overlay_control.is_up and not (is_on and self.is_waiting):
             self._rest_timer.stop()
             self._watch_timer.stop()
             return
@@ -159,7 +159,7 @@ class OverlayHover(VideoBlockPart):
             return
 
         self._watch_timer.stop()
-        self._block.hide_overlay()
+        self._block.overlay_control.hide()
 
     def _is_pointer_on(self) -> bool:
         # a button held, its bar or a box dragged past the cell's edge: still

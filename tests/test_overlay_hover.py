@@ -9,8 +9,31 @@ from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.params.static import OverlayShow
-from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_hover import LEAVE_HIDE_MS, WATCH_MS, OverlayHover
+from tests.conftest import overlay_part_of
+
+
+class _OverlayControl:
+    """As much of how the cell's overlay comes and goes."""
+
+    def __init__(self, cell):
+        self._cell = cell
+        self.hide_timer = QTimer(cell)
+        self.hide_timer.setInterval(3000)
+        self.is_up = False
+        self.shown = 0
+        self.hidden = 0
+
+    def show(self) -> bool:
+        if self._cell.ctx.overlay.is_never:
+            return False
+        self.shown += 1
+        self.is_up = True
+        return True
+
+    def hide(self):
+        self.hidden += 1
+        self.is_up = False
 
 
 class _Cell(QWidget):
@@ -24,23 +47,8 @@ class _Cell(QWidget):
             is_on_controls=lambda pos: self.is_on_controls, window=lambda: self
         )
         self.is_on_controls = True
-        self.overlay_hide_timer = QTimer(self)
-        self.overlay_hide_timer.setInterval(3000)
-        self.is_overlay_up = False
+        self.overlay_control = _OverlayControl(self)
         self.is_pointer_on = True
-        self.shown = 0
-        self.hidden = 0
-
-    def show_overlay(self) -> bool:
-        if self.ctx.overlay.is_never:
-            return False
-        self.shown += 1
-        self.is_overlay_up = True
-        return True
-
-    def hide_overlay(self):
-        self.hidden += 1
-        self.is_overlay_up = False
 
     def is_pointed_at(self) -> bool:
         return self.is_pointer_on
@@ -73,7 +81,7 @@ class TestShownOnceThePointerStops:
 
         hover.pointer_moved()
 
-        assert cell.shown == 0
+        assert cell.overlay_control.shown == 0
         assert hover.is_waiting
 
     def test_once_it_has_been_there_a_moment(self, no_buttons):
@@ -83,7 +91,7 @@ class TestShownOnceThePointerStops:
         hover.pointer_moved()
         hover._rested()
 
-        assert cell.shown == 1
+        assert cell.overlay_control.shown == 1
 
     def test_crossing_the_cell_shows_nothing(self, no_buttons):
         cell, hover = _hover(delay_ms=300)
@@ -93,22 +101,22 @@ class TestShownOnceThePointerStops:
         hover._watch()
 
         assert not hover.is_waiting
-        assert cell.shown == 0
+        assert cell.overlay_control.shown == 0
 
     def test_with_no_wait_at_once(self, no_buttons):
         cell, hover = _hover(delay_ms=0)
 
         hover.pointer_moved()
 
-        assert cell.shown == 1
+        assert cell.overlay_control.shown == 1
 
     def test_up_already_it_stays_up_longer(self, no_buttons):
         cell, hover = _hover(delay_ms=300)
-        cell.is_overlay_up = True
+        cell.overlay_control.is_up = True
 
         hover.pointer_moved()
 
-        assert cell.shown == 1
+        assert cell.overlay_control.shown == 1
         assert not hover.is_waiting
 
     @pytest.mark.parametrize("show", [OverlayShow.ALWAYS, OverlayShow.NEVER])
@@ -118,7 +126,7 @@ class TestShownOnceThePointerStops:
         hover.pointer_moved()
 
         assert not hover.is_waiting
-        assert cell.shown == (1 if show is OverlayShow.ALWAYS else 0)
+        assert cell.overlay_control.shown == (1 if show is OverlayShow.ALWAYS else 0)
 
 
 class TestGoneOnceThePointerLeaves:
@@ -129,11 +137,11 @@ class TestGoneOnceThePointerLeaves:
         cell.is_pointer_on = False
         _watch_for(hover, LEAVE_HIDE_MS - WATCH_MS)
 
-        assert cell.hidden == 0
+        assert cell.overlay_control.hidden == 0
 
         hover._watch()
 
-        assert cell.hidden == 1
+        assert cell.overlay_control.hidden == 1
 
     def test_not_when_it_comes_back_in_time(self, no_buttons):
         cell, hover = _hover(delay_ms=0)
@@ -146,7 +154,7 @@ class TestGoneOnceThePointerLeaves:
         cell.is_pointer_on = False
         _watch_for(hover, LEAVE_HIDE_MS - WATCH_MS)
 
-        assert cell.hidden == 0
+        assert cell.overlay_control.hidden == 0
 
     def test_not_while_a_button_is_held(self, no_buttons):
         cell, hover = _hover(delay_ms=0)
@@ -157,7 +165,7 @@ class TestGoneOnceThePointerLeaves:
         cell.is_pointer_on = False
         _watch_for(hover, 2 * LEAVE_HIDE_MS)
 
-        assert cell.hidden == 0
+        assert cell.overlay_control.hidden == 0
 
     def test_nothing_looked_for_once_it_is_gone(self, no_buttons):
         cell, hover = _hover(delay_ms=0)
@@ -173,7 +181,7 @@ class TestGoneOnceThePointerLeaves:
         hover.pointer_moved()
 
         # gone after Hide after, the pointer still on it
-        cell.hide_overlay()
+        cell.overlay_control.hide()
         _watch_for(hover, WATCH_MS)
 
         assert not hover._watch_timer.isActive()
@@ -202,7 +210,8 @@ def _offering_block(mocker, *, is_pointed_at=False, **rules):
     block = mocker.Mock()
     block.ctx.overlay = OverlayRules(**rules)
     block.is_pointed_at.return_value = is_pointed_at
-    block.is_overlay_up = False
+    block.overlay.is_shown = False
+    overlay_part_of(block, show=True, keep_marks=None)
     return block
 
 
@@ -213,33 +222,33 @@ class TestWhatACellDoesByItself:
     def test_brings_no_overlay(self, mocker):
         block = _offering_block(mocker)
 
-        assert VideoBlock.offer_overlay(block) is False
+        assert block.overlay_control.offer() is False
 
-        block.show_overlay.assert_not_called()
+        block.overlay_control.show.assert_not_called()
         # kept in step, and what stays of it
         block.status.sync_overlay_mode.assert_called_once_with()
-        block.keep_overlay_marks.assert_called_once_with()
+        block.overlay_control.keep_marks.assert_called_once_with()
 
     def test_but_under_the_pointer(self, mocker):
         block = _offering_block(mocker, is_pointed_at=True)
 
-        VideoBlock.offer_overlay(block)
+        block.overlay_control.offer()
 
-        block.show_overlay.assert_called_once_with()
+        block.overlay_control.show.assert_called_once_with()
 
     def test_or_where_it_is_to_show_when_a_video_loads(self, mocker):
         block = _offering_block(mocker, is_on_load=True)
 
-        VideoBlock.offer_overlay(block)
+        block.overlay_control.offer()
 
-        block.show_overlay.assert_called_once_with()
+        block.overlay_control.show.assert_called_once_with()
 
     def test_or_where_it_is_always_up(self, mocker):
         block = _offering_block(mocker, show=OverlayShow.ALWAYS)
 
-        VideoBlock.offer_overlay(block)
+        block.overlay_control.offer()
 
-        block.show_overlay.assert_called_once_with()
+        block.overlay_control.show.assert_called_once_with()
 
 
 @pytest.fixture
@@ -341,29 +350,27 @@ class TestKeptOnTheControls:
 
     def test_a_click_starts_its_time_afresh(self, no_buttons, pointer, mocker):
         cell, hover = _hover_under(pointer)
-        cell.overlay_hide_timer = mocker.Mock()
-        cell.overlay_hide_timer.isActive.return_value = True
+        cell.overlay_control.hide_timer = mocker.Mock()
+        cell.overlay_control.hide_timer.isActive.return_value = True
 
         hover.pressed()
 
-        cell.overlay_hide_timer.start.assert_called_once_with()
+        cell.overlay_control.hide_timer.start.assert_called_once_with()
 
     def test_a_click_starts_no_time_where_there_is_none(self, no_buttons, pointer):
         cell, hover = _hover_under(pointer)
 
         hover.pressed()
 
-        assert not cell.overlay_hide_timer.isActive()
+        assert not cell.overlay_control.hide_timer.isActive()
 
 
 def _timed_out_block(mocker, *, is_up=True, is_resting=True, **rules):
     block = mocker.Mock()
     block.ctx.overlay = OverlayRules(**rules)
-    block.is_overlay_up = is_up
+    block.overlay.is_shown = is_up
     block.hover.is_resting_on_controls = is_resting
-    block.is_overlay_kept_by_pointer = lambda: VideoBlock.is_overlay_kept_by_pointer(
-        block
-    )
+    overlay_part_of(block, hide=None)
     return block
 
 
@@ -371,24 +378,24 @@ class TestHideAfterWithThePointerOnTheControls:
     def test_kept_and_looked_at_again(self, mocker):
         block = _timed_out_block(mocker)
 
-        VideoBlock._overlay_timed_out(block)
+        block.overlay_control._timed_out()
 
-        block.hide_overlay.assert_not_called()
-        block.overlay_hide_timer.start.assert_called_once_with()
+        block.overlay_control.hide.assert_not_called()
+        block.overlay_control.hide_timer.start.assert_called_once_with()
 
     def test_hidden_with_the_pointer_elsewhere(self, mocker):
         block = _timed_out_block(mocker, is_resting=False)
 
-        VideoBlock._overlay_timed_out(block)
+        block.overlay_control._timed_out()
 
-        block.hide_overlay.assert_called_once_with()
+        block.overlay_control.hide.assert_called_once_with()
 
     def test_hidden_where_the_playlist_says_so(self, mocker):
         block = _timed_out_block(mocker, is_kept_pointed=False)
 
-        VideoBlock._overlay_timed_out(block)
+        block.overlay_control._timed_out()
 
-        block.hide_overlay.assert_called_once_with()
+        block.overlay_control.hide.assert_called_once_with()
 
     @pytest.mark.parametrize(
         ("rules", "is_up"),
@@ -401,4 +408,4 @@ class TestHideAfterWithThePointerOnTheControls:
     def test_kept_only_when_up_for_the_pointer(self, mocker, rules, is_up):
         block = _timed_out_block(mocker, is_up=is_up, **rules)
 
-        assert not VideoBlock.is_overlay_kept_by_pointer(block)
+        assert not block.overlay_control.is_kept_by_pointer()

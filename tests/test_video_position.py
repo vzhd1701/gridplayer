@@ -464,7 +464,7 @@ class TestTheMenu:
 
 
 def _block(anchor=VideoAnchor.CENTER, shift=NO_SHIFT, is_shift_past_edges=False):
-    block = Mock(spec=VideoBlock)
+    block = mock_block_parts(Mock(spec=VideoBlock))
     block.video_params = Video(
         uri=URI, anchor=anchor, shift=shift, is_shift_past_edges=is_shift_past_edges
     )
@@ -597,7 +597,7 @@ def _zooming_block(is_zoom_to_cursor=True, scale=1.0, shift=NO_SHIFT, focus=(600
     PlaylistSettings().set("playlist/zoom_step", 10)
     PlaylistSettings().set("playlist/zoom_proportional", False)
 
-    block = Mock(spec=VideoBlock)
+    block = mock_block_parts(Mock(spec=VideoBlock))
     block.video_params = Video(
         uri=URI, scale=scale, shift=shift, is_zoom_to_cursor=is_zoom_to_cursor
     )

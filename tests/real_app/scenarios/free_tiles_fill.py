@@ -52,7 +52,7 @@ def scenario(d):
     d.note(f"page {width}x{height}; c {_px(d, c)}")
 
     for cell in d.cells:
-        cell.show_overlay()
+        cell.overlay_control.show()
     d.pump(0.3)
     c.cell_size.sync_steps()
     d.note(f"c buttons {_buttons(c)}")

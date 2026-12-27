@@ -494,7 +494,7 @@ class ActionsManager(ManagerBase):
             and PlaylistSettings().get("playlist/overlay_on_keys")
             and QApplication.activeWindow() is not None
         ):
-            self._app.active_block.cmd_active("show_overlay")
+            self._app.active_block.cmd_active("overlay_control.show")
 
     def _map_dynamic_functions(
         self, action: QDynamicAction, cmd: Mapping[str, Any]

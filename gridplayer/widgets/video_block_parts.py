@@ -16,6 +16,7 @@ from gridplayer.widgets.video_block_loop import LoopControl
 from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_navigation import NavigationControl
 from gridplayer.widgets.video_block_opening import OpeningControl
+from gridplayer.widgets.video_block_overlay import OverlayControl
 from gridplayer.widgets.video_block_picture import PictureControl
 from gridplayer.widgets.video_block_recovery import RecoveryControl
 from gridplayer.widgets.video_block_screenshot import ScreenshotControl
@@ -40,6 +41,7 @@ class VideoBlockParts:
     given in.
     """
 
+    overlay_control: OverlayControl
     status: StatusControl
     bookmarker: Bookmarker
     view: ViewControl

@@ -696,7 +696,7 @@ class TestOnVlcsOpenGlOutput:
 
 
 def _block(has_video=True, is_initialized=True):
-    block = Mock(spec=VideoBlock)
+    block = mock_block_parts(Mock(spec=VideoBlock))
     block.video_params = Video(uri=URI)
     block.video_tracks = [0] if has_video else []
     block.is_video_initialized = is_initialized

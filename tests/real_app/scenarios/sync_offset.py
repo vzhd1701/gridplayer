@@ -96,7 +96,7 @@ def scenario(d):
         and lead.overlay.offset_tag.text == "",
         [follow.overlay.offset_tag.text, lead.overlay.offset_tag.text],
     )
-    follow.show_overlay()
+    follow.overlay_control.show()
     d.pump(0.3)
     d.shot("offset-on-the-bar", follow)
 

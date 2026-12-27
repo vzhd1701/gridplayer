@@ -37,7 +37,7 @@ def _run(manager, *, is_on_active):
 def test_a_key_on_the_active_video_shows_its_overlay(manager):
     _run(manager, is_on_active=True)
 
-    manager._app.active_block.cmd_active.assert_called_once_with("show_overlay")
+    manager._app.active_block.cmd_active.assert_called_once_with("overlay_control.show")
 
 
 def test_it_is_told_by_the_command_the_active_block_manager_gives():

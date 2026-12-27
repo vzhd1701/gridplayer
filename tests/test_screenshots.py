@@ -581,7 +581,7 @@ class TestTheActionForAll:
 class TestHowAFailureIsSaid:
     def _screenshot(self, is_quiet):
         block = SimpleNamespace(
-            show_overlay=MagicMock(),
+            overlay_control=MagicMock(),
             info_change=MagicMock(),
             ctx=SimpleNamespace(commands=SimpleNamespace(warning=MagicMock())),
         )
@@ -608,7 +608,7 @@ class TestHowAFailureIsSaid:
         screenshot._report_failure("Could not save", "disk full")
 
         block.ctx.commands.warning.assert_not_called()
-        block.show_overlay.assert_called_once()
+        block.overlay_control.show.assert_called_once()
         block.info_change.emit.assert_called_once_with("Screenshot failed")
 
 

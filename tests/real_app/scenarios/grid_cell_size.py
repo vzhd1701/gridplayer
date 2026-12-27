@@ -167,7 +167,7 @@ def scenario(d):
     overlay = _overlay(a)
     # as the pointer coming over it shows it: one hidden by then (on a slow
     # Mac) is laid out again only once shown
-    a.show_overlay()
+    a.overlay_control.show()
     d.wait_until(
         lambda: (
             overlay.layout_shown is not OverlayLayout.FULL
@@ -179,7 +179,7 @@ def scenario(d):
 
     d.player.resize(WIDTH, HEIGHT)
     # as the pointer coming over it shows it
-    a.show_overlay()
+    a.overlay_control.show()
     d.wait_until(
         lambda: (
             overlay.title_bar.indexOf(overlay.cell_bigger_button) >= 0

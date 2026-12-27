@@ -21,7 +21,7 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_ending import EndingControl
 from gridplayer.widgets.video_block_loop import LoopControl
 from gridplayer.widgets.video_block_navigation import NavigationControl
-from tests.conftest import seek_part_of
+from tests.conftest import overlay_part_of, seek_part_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -187,7 +187,6 @@ def test_loop_start_without_end_loops_when_close(mocker):
 def test_stopped_overlay_uses_hide_timer(mocker):
     block = mocker.Mock()
     block.ctx.is_drag_ui = False
-    block._is_layout_drag = False
     block.ctx.is_overlay_suppressed = False
     block.ctx.overlay = OverlayRules(timeout_s=3, is_fade=False)
     block.is_stopped = True
@@ -200,15 +199,14 @@ def test_stopped_overlay_uses_hide_timer(mocker):
     block.marks.is_kept = False
     # nothing to stay of it, a stopped cell's
     block.overlay.has_trace.return_value = False
-    block.put_overlay_away = partial(VideoBlock.put_overlay_away, block)
-    block._is_overlay_held_up = partial(VideoBlock._is_overlay_held_up, block)
+    control = overlay_part_of(block)
 
-    VideoBlock.show_overlay(block)
+    control.show()
 
     block.overlay.show.assert_called_once()
-    block.overlay_hide_timer.start.assert_called_once_with(3000)
+    control.hide_timer.start.assert_called_once_with(3000)
 
-    VideoBlock.hide_overlay(block)
+    control.hide()
 
     block.overlay.hide.assert_called_once()
 
@@ -222,7 +220,7 @@ def test_stop_playback_destroys_driver(mocker):
     block._set_playback_state.assert_called_once_with(VideoInitialState.STOPPED)
     block._destroy_video_driver.assert_called_once()
     block.video_status.hide.assert_called_once()
-    block.offer_overlay.assert_called()
+    block.overlay_control.offer.assert_called()
 
 
 def test_stop_playback_resets_position_and_segment_loop(mocker):
@@ -251,7 +249,7 @@ def test_set_playback_state_syncs_overlay_when_already_playing(mocker):
 
     block.is_paused_change.emit.assert_called_once_with(False)
     block.is_stopped_change.emit.assert_not_called()
-    block.offer_overlay.assert_not_called()
+    block.overlay_control.offer.assert_not_called()
 
 
 def test_set_playback_state_syncs_overlay_when_already_stopped(mocker):
@@ -261,7 +259,7 @@ def test_set_playback_state_syncs_overlay_when_already_stopped(mocker):
 
     block.is_paused_change.emit.assert_called_once_with(True)
     block.is_stopped_change.emit.assert_called_once_with(True)
-    block.offer_overlay.assert_called_once()
+    block.overlay_control.offer.assert_called_once()
 
 
 def test_set_video_stopped_defers_load(mocker):

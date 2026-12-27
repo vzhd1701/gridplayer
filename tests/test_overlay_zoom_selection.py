@@ -4,8 +4,6 @@ See ZoomSelectManager for the selecting, and ViewControl.show_zoom_selection
 for the overlay shown for it.
 """
 
-from functools import partial
-
 import pytest
 from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtGui import QFontMetrics
@@ -14,6 +12,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.params.static import OverlayShow
 from gridplayer.widgets.video_overlay import OverlayBlock
+from tests.conftest import overlay_part_of
 
 SELECTION = QRect(100, 80, 200, 120)
 
@@ -108,7 +107,6 @@ class TestItsOwnControls:
 
 
 def _block(mocker, **ctx):
-    from gridplayer.widgets.video_block import VideoBlock
     from gridplayer.widgets.video_block_view import ViewControl
 
     block = mocker.Mock()
@@ -116,11 +114,8 @@ def _block(mocker, **ctx):
     block.ctx.is_drag_ui = False
     block.ctx.is_overlay_suppressed = False
     block.ctx.overlay = OverlayRules(show=ctx.get("show", OverlayShow.POINTER))
-    block._is_overlay_trace = False
-    block._is_layout_drag = False
     block.navigation.is_list_window_shown = False
-    block.sync_overlay_chrome = partial(VideoBlock.sync_overlay_chrome, block)
-    block._is_overlay_held_up = partial(VideoBlock._is_overlay_held_up, block)
+    overlay_part_of(block, show=True, settle=None)
 
     return block
 
@@ -140,15 +135,13 @@ class TestTheCellWhileSelecting:
         # once, when it starts
         block.overlay.set_is_chrome_visible.assert_called_once_with(False)
         block.overlay.show.assert_called_once_with()
-        block.overlay_hide_timer.stop.assert_called_once_with()
+        block.overlay_control.hide_timer.stop.assert_called_once_with()
 
     def test_it_is_not_hidden_meanwhile(self, mocker):
-        from gridplayer.widgets.video_block import VideoBlock
-
         block = _block(mocker)
 
         block.view.show_zoom_selection(SELECTION)
-        VideoBlock.hide_overlay(block)
+        block.overlay_control.hide()
 
         block.overlay.hide.assert_not_called()
 
@@ -161,19 +154,19 @@ class TestTheCellWhileSelecting:
 
         block.overlay.set_zoom_selection.assert_called_with(None)
         block.overlay.set_is_chrome_visible.assert_called_with(True)
-        block.show_overlay.assert_called_once_with()
+        block.overlay_control.show.assert_called_once_with()
         assert block.view._zoom_selection is None
 
     def test_done_an_overlay_that_is_off_goes_again(self, mocker):
 
         block = _block(mocker, show=OverlayShow.NEVER)
-        block.show_overlay.return_value = False
+        block.overlay_control.show.return_value = False
 
         block.view.show_zoom_selection(SELECTION)
         block.view.show_zoom_selection(None)
 
         # put away, with what stays of it
-        block.settle_overlay.assert_called_once_with()
+        block.overlay_control.settle.assert_called_once_with()
 
     def test_with_none_going_on_nothing_changes(self, mocker):
 
@@ -182,7 +175,7 @@ class TestTheCellWhileSelecting:
         block.view.show_zoom_selection(None)
 
         block.overlay.set_zoom_selection.assert_not_called()
-        block.show_overlay.assert_not_called()
+        block.overlay_control.show.assert_not_called()
 
 
 class TestTheHintOnTheCell:
@@ -194,15 +187,13 @@ class TestTheHintOnTheCell:
         block.overlay.set_zoom_hint.assert_called_once_with(True)
         block.overlay.set_is_chrome_visible.assert_called_once_with(False)
         block.overlay.show.assert_called_once_with()
-        block.overlay_hide_timer.stop.assert_called_once_with()
+        block.overlay_control.hide_timer.stop.assert_called_once_with()
 
     def test_it_is_not_hidden_meanwhile(self, mocker):
-        from gridplayer.widgets.video_block import VideoBlock
-
         block = _block(mocker)
 
         block.view.show_zoom_hint(True)
-        VideoBlock.hide_overlay(block)
+        block.overlay_control.hide()
 
         block.overlay.hide.assert_not_called()
 
@@ -216,7 +207,7 @@ class TestTheHintOnTheCell:
 
         block.overlay.set_zoom_hint.assert_called_with(False)
         block.overlay.set_is_chrome_visible.assert_called_once_with(False)
-        block.show_overlay.assert_not_called()
+        block.overlay_control.show.assert_not_called()
 
     def test_let_go_of_the_overlay_is_as_it_would_be(self, mocker):
         block = _block(mocker)
@@ -225,7 +216,7 @@ class TestTheHintOnTheCell:
         block.view.show_zoom_hint(False)
 
         block.overlay.set_is_chrome_visible.assert_called_with(True)
-        block.show_overlay.assert_called_once_with()
+        block.overlay_control.show.assert_called_once_with()
 
 
 def _hint_layout(overlay, width, height):

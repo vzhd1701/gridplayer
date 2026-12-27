@@ -115,4 +115,4 @@ def test_a_click_shows_it_at_once(buttons):
 
     _mouse(manager, QEvent.Type.MouseButtonPress)
 
-    assert manager.sent == ["show_overlay"]
+    assert manager.sent == ["overlay_control.show"]

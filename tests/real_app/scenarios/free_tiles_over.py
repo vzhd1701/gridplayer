@@ -84,7 +84,7 @@ def scenario(d):
     d.managers.tiles.set_overlap(TileOverlap.ON)
     # the pointer stopped on it a moment: its overlay up, as it is to be after
     _mouse(d, "move", _at(d, 301, 90))
-    d.wait_until(lambda: b.is_overlay_up, "b's overlay up", timeout=5)
+    d.wait_until(lambda: b.overlay_control.is_up, "b's overlay up", timeout=5)
     _drag(d, _at(d, 301, 90), _at(d, 200, 90), release=False)
     d.check("dashed while sized", _shown(frame._dashed) == 4, _shown(frame._dashed))
     shown = [c.video_params.uri.name for c in d.cells if c.overlay.is_shown]

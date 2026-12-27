@@ -14,7 +14,7 @@ from gridplayer.player.managers.mouse_hide import MouseHideManager
 def manager():
     player = QWidget()
     block = SimpleNamespace(is_kept=False)
-    block.is_overlay_kept_by_pointer = lambda: block.is_kept
+    block.overlay_control = SimpleNamespace(is_kept_by_pointer=lambda: block.is_kept)
     manager = MouseHideManager(
         context=SimpleNamespace(video_blocks=[block]), parent=player
     )

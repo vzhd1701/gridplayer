@@ -29,7 +29,7 @@ def cell_notes(d, capture, block):
 
     def shot(name, make):
         """The cell's overlay up, then make() says its piece."""
-        block.show_overlay()
+        block.overlay_control.show()
         make()
         d.pump(0.3)
         capture(f"note-{name}", block)

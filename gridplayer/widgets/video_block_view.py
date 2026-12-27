@@ -136,7 +136,7 @@ class ViewControl(VideoBlockPart):
         self._block.video_params.scale = scale
 
         self._block.video_driver.set_scale(scale)
-        self._block.sync_mark_state()
+        self._block.overlay_control.sync_mark_state()
 
         if not is_silent:
             self._block.info_change.emit(f"Zoom: {scale}")
@@ -167,7 +167,7 @@ class ViewControl(VideoBlockPart):
         self._block.video_params.shift = shift
 
         self._block.video_driver.set_zoom(scale, shift)
-        self._block.sync_mark_state()
+        self._block.overlay_control.sync_mark_state()
 
         if not is_silent:
             self._block.info_change.emit(f"Zoom: {scale}")
@@ -427,15 +427,15 @@ class ViewControl(VideoBlockPart):
             return
 
         if self.is_zoom_ui():
-            block.overlay_hide_timer.stop()
+            block.overlay_control.hide_timer.stop()
             block.overlay.set_is_chrome_visible(False)
             block.overlay.show()
             return
 
-        block.sync_overlay_chrome()
+        block.overlay_control.sync_chrome()
 
-        if not block.show_overlay():
-            block.settle_overlay()
+        if not block.overlay_control.show():
+            block.overlay_control.settle()
 
     @only_with_video_tacks
     @only_initialized
@@ -500,7 +500,7 @@ class ViewControl(VideoBlockPart):
         video_params.anchor = view.anchor
         video_params.shift = view.shift
 
-        self._block.sync_mark_state()
+        self._block.overlay_control.sync_mark_state()
 
     def follow_synced(self) -> None:
         """Show the view this one was to follow once playing, or else the

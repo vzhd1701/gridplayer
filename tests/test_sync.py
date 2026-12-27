@@ -44,7 +44,13 @@ from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.conftest import app_of, named_commands, nothing_synced, tell_of_settings
+from tests.conftest import (
+    app_of,
+    mock_block_parts,
+    named_commands,
+    nothing_synced,
+    tell_of_settings,
+)
 from tests.settings_layout import layout_keys, layout_sections
 
 SECTION_OF = layout_sections(PLAYLIST_PAGE)
@@ -218,7 +224,7 @@ class TestTheSettings:
 def _block(is_initialized=True, has_picture=True, is_live=False):
     """What of a VideoBlock syncing goes through, its own methods for it."""
 
-    block = Mock(spec=VideoBlock)
+    block = mock_block_parts(Mock(spec=VideoBlock))
     block.video_params = Video(uri=URI)
     block.is_video_initialized = is_initialized
     block.video_tracks = {0: object()} if has_picture else {}

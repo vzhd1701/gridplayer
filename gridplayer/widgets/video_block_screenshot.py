@@ -83,7 +83,7 @@ class ScreenshotControl(VideoBlockPart):
         job.start()
 
     def _saved(self, _path: str) -> None:
-        self._block.show_overlay()
+        self._block.overlay_control.show()
         self._block.info_change.emit(translate("Screenshot", "Screenshot saved"))
 
     def _failed(self, error: str) -> None:
@@ -93,7 +93,7 @@ class ScreenshotControl(VideoBlockPart):
 
     def _report_failure(self, message: str, detail: str = "") -> None:
         if self._is_quiet:
-            self._block.show_overlay()
+            self._block.overlay_control.show()
             self._block.info_change.emit(translate("Screenshot", "Screenshot failed"))
             return
 

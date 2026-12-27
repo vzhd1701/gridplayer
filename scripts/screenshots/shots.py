@@ -287,7 +287,7 @@ def _overlays(d, cells, shown) -> None:
             block.overlay.hide()
 
     for block in shown:
-        block.show_overlay()
+        block.overlay_control.show()
 
     d.pump(0.5)
 

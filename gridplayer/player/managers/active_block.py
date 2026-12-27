@@ -68,7 +68,7 @@ from gridplayer.widgets.video_block_subtitles import (
 # the mouse fires these continuously, so they are dropped all through a
 # load as a matter of course and saying so only buries the drops that mean
 # something
-QUIETLY_DROPPED_COMMANDS = frozenset({"show_overlay", "hover.pointer_moved"})
+QUIETLY_DROPPED_COMMANDS = frozenset({"overlay_control.show", "hover.pointer_moved"})
 
 # how often to look whether the buttons held have been let go of: a release
 # that does something stops at the video, never seen here
@@ -1226,7 +1226,9 @@ class ActiveBlockManager(ManagerBase):
         # overlay comes up only with the pointer on it: once it has rested
         # there (Show after a delay), or at once for a click
         if under_mouse is not None:
-            self.cmd_active("show_overlay" if is_pressed else "hover.pointer_moved")
+            self.cmd_active(
+                "overlay_control.show" if is_pressed else "hover.pointer_moved"
+            )
 
     def _check_let_go(self) -> None:
         if QApplication.mouseButtons() != Qt.MouseButton.NoButton:
@@ -1251,7 +1253,7 @@ class ActiveBlockManager(ManagerBase):
         under_drag = self.get_video_block_at(global_pos)
         self._update_active_block(under_drag)
         if under_drag is not None:
-            self.cmd_active("show_overlay")
+            self.cmd_active("overlay_control.show")
 
     def update_active_reset(self) -> None:
         if is_modal_open():
@@ -1273,7 +1275,7 @@ class ActiveBlockManager(ManagerBase):
             next_active = blocks[next_block_index]
 
         self._update_active_block(next_active)
-        self.cmd_active("show_overlay")
+        self.cmd_active("overlay_control.show")
 
     def previous_active(self) -> None:
         blocks = self._ordered_blocks()
@@ -1286,7 +1288,7 @@ class ActiveBlockManager(ManagerBase):
             next_active = blocks[next_block_index]
 
         self._update_active_block(next_active)
-        self.cmd_active("show_overlay")
+        self.cmd_active("overlay_control.show")
 
     def forget_closed(self, closed: list[VideoBlock]) -> None:
         """No video is active once the active one has closed, by itself or by a

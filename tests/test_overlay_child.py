@@ -20,8 +20,7 @@ from gridplayer.models.video import Video
 from gridplayer.params.static import OverlayShow, VideoInitialState
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.settings import Settings
-from gridplayer.widgets import video_block as video_block_module
-from gridplayer.widgets import video_overlay
+from gridplayer.widgets import video_block_overlay, video_overlay
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_overlay import (
@@ -85,7 +84,7 @@ def make_block(monkeypatch):
 
     def make(frame, is_supported):
         monkeypatch.setattr(
-            video_block_module, "is_layered_child_supported", lambda: is_supported
+            video_block_overlay, "is_layered_child_supported", lambda: is_supported
         )
 
         # held on to: a parent collected out from under it takes the block

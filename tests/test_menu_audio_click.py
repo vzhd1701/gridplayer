@@ -8,6 +8,7 @@ gate that drops commands while a video loads, the block, and the driver.
 import logging
 from functools import partial
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from PyQt6.QtCore import QObject
@@ -117,6 +118,7 @@ class _Block(QObject, StandInCell):
             )
         )
         self.warnings = []
+        self.overlay_control = Mock()
         self.reloads = []
         self.video_track_unmapped = False
 
@@ -137,10 +139,6 @@ class _Block(QObject, StandInCell):
 
     def reload(self):
         pass
-
-    def show_overlay(self):
-        # shown after a choice from the menu, as after a key
-        return True
 
     def load_stream_quality(self, wanted):
         quality, _ = self.stream.ladder.by_quality(wanted)

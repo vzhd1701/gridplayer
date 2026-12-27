@@ -603,7 +603,7 @@ class TestWithTheListWindowOpen:
         block.overlay.show()
 
         block.navigation.set_list_window_shown(True)
-        block.hide_overlay()
+        block.overlay_control.hide()
 
         assert not block.overlay.isHidden()
         assert block.overlay.label_list_window.isVisibleTo(block.overlay)
@@ -616,7 +616,7 @@ class TestWithTheListWindowOpen:
         block.ctx.overlay = OverlayRules(
             show=OverlayShow.NEVER, is_line=False, is_marks=False
         )
-        block.hide_overlay()
+        block.overlay_control.hide()
 
         assert block.overlay.isHidden()
 
@@ -627,7 +627,7 @@ class TestWithTheListWindowOpen:
         block.ctx.overlay = OverlayRules(
             show=OverlayShow.NEVER, is_line=False, is_marks=False
         )
-        block.hide_overlay()
+        block.overlay_control.hide()
 
         block.navigation.set_list_window_shown(False)
 
@@ -639,10 +639,10 @@ class TestWithTheListWindowOpen:
         mocker.patch.object(block, "isVisible", return_value=True)
         block.navigation.set_list_window_shown(True)
         block.ctx.overlay = OverlayRules(show=OverlayShow.NEVER)
-        block.hide_overlay()
+        block.overlay_control.hide()
 
         block.ctx.overlay = OverlayRules(show=OverlayShow.POINTER)
-        block.apply_overlay_rules()
+        block.overlay_control.apply_rules()
 
         assert not block.overlay.isHidden()
         assert block.overlay.control_widget.isVisibleTo(block.overlay)
@@ -654,7 +654,7 @@ class TestWithTheListWindowOpen:
         block.navigation.set_list_window_shown(True)
         block.navigation.set_list_window_shown(False)
         block.overlay.show()
-        block.hide_overlay()
+        block.overlay_control.hide()
 
         assert block.overlay.isHidden()
         assert not block.overlay.label_list_window.isVisibleTo(block.overlay)

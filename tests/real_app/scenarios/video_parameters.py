@@ -103,7 +103,7 @@ def scenario(d):
     d.make_active(None)
     for x in d.cells:
         x.is_active = False
-        x.hide_overlay()
+        x.overlay_control.hide()
     d.pump(0.3)
     d.check(
         "the window closed, no overlay is kept up for the mark",

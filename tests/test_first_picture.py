@@ -17,7 +17,6 @@ from gridplayer.params.static import (
 )
 from gridplayer.utils import darkmode
 from gridplayer.utils.win32_vlc_vout import VlcPicture
-from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_status import StatusControl
 from gridplayer.widgets.video_frame_base import (
     FIRST_PICTURE_PLACE_TIMEOUT_MS,
@@ -27,7 +26,7 @@ from gridplayer.widgets.video_frame_base import (
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from gridplayer.widgets.video_frame_vlc_sw_sp import VideoFrameVLCSWSP
 from gridplayer.widgets.video_overlay import OverlayMode
-from tests.conftest import opening_part_of
+from tests.conftest import opening_part_of, overlay_part_of
 
 # where the picture goes in the cell's VLC window, and the window's size
 PLACED = (0, 4, 416, 242)
@@ -427,7 +426,6 @@ def _block_showing_overlays(mocker, is_picture_pending):
     block = mocker.Mock(_parts=())
     block.video_driver.is_picture_pending = is_picture_pending
     block.ctx.is_drag_ui = False
-    block._is_layout_drag = False
     block.ctx.is_overlay_suppressed = False
     block.ctx.overlay = OverlayRules(
         show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
@@ -437,8 +435,7 @@ def _block_showing_overlays(mocker, is_picture_pending):
     block.isVisible.return_value = True
     # nothing held from before: see VideoStatus.hold_picture
     block.video_status.is_holding = False
-    block.show_overlay = lambda: VideoBlock.show_overlay(block)
-    block.offer_overlay = lambda: VideoBlock.offer_overlay(block)
+    overlay_part_of(block)
     return block
 
 
@@ -453,7 +450,7 @@ def test_cell_overlay_says_loading_until_the_picture_is_up(mocker):
 
     opening_part_of(block).finish()
     # the mouse moving over it meanwhile
-    block.show_overlay()
+    block.overlay_control.show()
 
     block.overlay.set_mode.assert_called_with(OverlayMode.LOADING)
 

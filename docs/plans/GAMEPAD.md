@@ -62,7 +62,7 @@ Snap packaging. Nothing has been prototyped or tested with a real controller.
 - **Only reacts while GridPlayer is the active app.** Gamepad input is global, unlike keyboard input. An optional "Work in background" setting is useful for a second-screen setup and is off by default.
 - **Menus and dialogs:** while a modal or popup is open (`is_modal_open()`, `activePopupWidget()`), bindings are suppressed. The timer still fires inside nested `exec_()` loops, so this needs an explicit check.
 - **Picking a video:** if there's no active video, the first input picks the last active one, or else the first one. Otherwise "active" actions do nothing, because no pointer is hovering.
-- **Feedback:** each input shows the overlay on the active video. The existing `show_overlay` does that.
+- **Feedback:** each input shows the overlay on the active video. The existing `overlay_control.show` does that.
 - **Sharing with the editor:** a single service object parented to `qApp` (always parent Qt objects made in Python, see the style lifetime crash) feeds both the manager and the capture dialog.
 
 ### 5. Shortcuts editor

@@ -2168,7 +2168,7 @@ def _error_actions(d, cell, capture):
     overlay = cell.overlay
     for is_going_back, name in ((False, "next"), (True, "previous")):
         # after it is shown, which sets them as the cell has them: no list
-        cell.show_overlay()
+        cell.overlay_control.show()
         overlay.set_error_actions(True, True, is_going_back)
         d.pump(0.3)
         capture(f"error-overlay-{name}", cell)

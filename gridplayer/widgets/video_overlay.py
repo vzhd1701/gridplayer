@@ -1229,7 +1229,7 @@ class OverlayBlock(QWidget):
 
     def set_is_trace(self, is_trace: bool) -> None:
         """Shown with only what stays of it, its controls out of sight
-        (see VideoBlock.put_overlay_away)."""
+        (see OverlayControl.put_away)."""
 
         if is_trace != self._is_trace:
             self._is_trace = is_trace
@@ -1676,7 +1676,7 @@ class OverlayBlock(QWidget):
 
     def fade_out(self, then: Callable[[], object]) -> None:
         """The controls faded out, and then done once they are gone:
-        hidden, or kept up with what stays (see VideoBlock.hide_overlay)."""
+        hidden, or kept up with what stays (see OverlayControl.hide)."""
 
         self._fade_done = then
 

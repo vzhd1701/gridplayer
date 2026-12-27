@@ -304,6 +304,24 @@ def opening_part_of(block):
     return block.opening
 
 
+def overlay_part_of(block, **stood_in):
+    """The coming and going of a stand-in's overlay, a real OverlayControl,
+    kept on it; its timer is a stand-in, for the same reason. `stood_in`: the
+    methods of it that are not to run, by name, with what each gives."""
+
+    from unittest.mock import Mock, patch
+
+    from gridplayer.widgets import video_block_overlay
+
+    with patch.object(video_block_overlay, "QTimer"):
+        part = block.overlay_control = video_block_overlay.OverlayControl(block)
+
+    for name, value in stood_in.items():
+        setattr(part, name, Mock(return_value=value))
+
+    return part
+
+
 class FakeSettings:
     """A page of settings, answering for itself.
 

@@ -195,7 +195,7 @@ class OpeningControl(VideoBlockPart):
         # held, paused, for the others' time to let it go
         block.sync.reloaded()
         block.sync.show_offset()
-        block.sync_mark_state()
+        block.overlay_control.sync_mark_state()
 
         # final verdict belongs to VLC
         block.load.is_live = block.video_driver.is_live
@@ -252,10 +252,10 @@ class OpeningControl(VideoBlockPart):
 
         # what is said on it is seen
         if notice is not None:
-            block.show_overlay()
+            block.overlay_control.show()
             block.info_change.emit(notice)
         else:
-            block.offer_overlay()
+            block.overlay_control.offer()
 
         block.video_driver.adjust_view()
 
@@ -297,7 +297,7 @@ class OpeningControl(VideoBlockPart):
         block.status.is_kept_for_picture = False
 
         block.video_status.hide()
-        block.offer_overlay()
+        block.overlay_control.offer()
 
     def hold_shown_picture(self) -> None:
         """Another video in the cell's place: what it shows stays up for a
