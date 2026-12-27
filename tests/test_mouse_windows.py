@@ -19,7 +19,7 @@ def _move(w_param):
 def qt_buttons(mocker):
     from PyQt6.QtCore import Qt
 
-    from gridplayer.utils import mouse_windows
+    from gridplayer.utils.system import mouse_windows
 
     # what Qt takes to be held, from the messages before
     return mocker.patch.object(
@@ -31,7 +31,7 @@ def qt_buttons(mocker):
 
 @pytest.fixture
 def user32(mocker, qt_buttons):
-    from gridplayer.utils import mouse_windows
+    from gridplayer.utils.system import mouse_windows
 
     user32 = mocker.patch.object(mouse_windows.ctypes, "windll").user32
     user32.GetSystemMetrics.return_value = 0
@@ -40,7 +40,7 @@ def user32(mocker, qt_buttons):
 
 
 def _filtered(msg):
-    from gridplayer.utils.mouse_windows import _HeldButtonsFilter
+    from gridplayer.utils.system.mouse_windows import _HeldButtonsFilter
 
     _HeldButtonsFilter().nativeEventFilter(
         b"windows_generic_MSG", ctypes.addressof(msg)

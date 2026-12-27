@@ -50,7 +50,7 @@ from gridplayer.utils.network_errors import failure_txt
 from gridplayer.utils.off_thread import OffThread
 from gridplayer.utils.qt import translate
 from gridplayer.utils.screenshots import unknown_specifiers
-from gridplayer.utils.show_in_folder import FolderRevealer, open_folder
+from gridplayer.utils.system.show_in_folder import FolderRevealer, open_folder
 from gridplayer.utils.there import there
 from gridplayer.utils.update_check import newer_release
 from gridplayer.utils.video_driver import session_video_driver

@@ -4,7 +4,7 @@ import pytest
 from PyQt6.QtCore import QRect
 from PyQt6.QtWidgets import QApplication
 
-import gridplayer.utils.win32_vlc_vout as vlc_vout
+import gridplayer.utils.system.win32_vlc_vout as vlc_vout
 from gridplayer.params import env
 from gridplayer.widgets.video_frame_vlc_hw import VideoFrameVLCHW
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP

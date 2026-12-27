@@ -12,9 +12,9 @@ from gridplayer.main.init_log import init_log
 from gridplayer.main.run import run_app
 from gridplayer.params import env
 from gridplayer.settings import Settings
-from gridplayer.utils.glibc_malloc import limit_malloc_arenas
 from gridplayer.utils.log import log_environment
-from gridplayer.utils.single_instance import is_delegated_to_primary
+from gridplayer.utils.system.glibc_malloc import limit_malloc_arenas
+from gridplayer.utils.system.single_instance import is_delegated_to_primary
 from gridplayer.utils.ytdlp_runtime import install_hook as install_ytdlp_hook
 
 

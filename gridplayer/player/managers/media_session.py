@@ -5,7 +5,8 @@ from PyQt6.QtCore import QTimer
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.managers.single_mode import video_name
 from gridplayer.settings import Settings
-from gridplayer.utils.media_session import (
+from gridplayer.utils.qt import count_txt, translate
+from gridplayer.utils.system.media_session import (
     KEY_PAUSE,
     KEY_PLAY,
     KEY_PLAY_PAUSE,
@@ -15,7 +16,6 @@ from gridplayer.utils.media_session import (
     PlaybackStatus,
     make_media_session,
 )
-from gridplayer.utils.qt import count_txt, translate
 
 # what the system is told is caught up with this often as well, for what
 # changes with no signal to say so: a video's name, a video done loading

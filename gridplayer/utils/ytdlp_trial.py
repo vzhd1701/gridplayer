@@ -75,7 +75,7 @@ YT_DLP_USED: tuple[tuple[str, str | None], ...] = (
     ("yt_dlp.utils", "DownloadError"),
     ("yt_dlp.utils", "float_or_none"),
     ("yt_dlp.utils", "PagedList"),
-    # utils/host_env.py wraps it
+    # utils/system/host_env.py wraps it
     ("yt_dlp.utils", "Popen"),
     ("yt_dlp.utils", "Popen._fix_pyinstaller_issues"),
     ("yt_dlp.globals", "supported_js_runtimes"),

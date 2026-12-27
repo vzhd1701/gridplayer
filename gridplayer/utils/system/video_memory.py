@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from gridplayer.params import env
-from gridplayer.utils.win32_com import GUID, com_call
+from gridplayer.utils.system.win32_com import GUID, com_call
 
 _MIB = 1024 * 1024
 

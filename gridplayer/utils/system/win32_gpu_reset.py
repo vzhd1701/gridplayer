@@ -23,7 +23,7 @@ import threading
 from collections.abc import Callable, Iterator
 from ctypes import wintypes
 
-from gridplayer.utils.win32_com import GUID, com_call
+from gridplayer.utils.system.win32_com import GUID, com_call
 
 _log = logging.getLogger(__name__)
 

@@ -10,8 +10,8 @@ from PyQt6.QtCore import QPoint
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QMenu, QSystemTrayIcon
 
-from gridplayer.utils import win32_tray
-from gridplayer.utils.win32_tray import (
+from gridplayer.utils.system import win32_tray
+from gridplayer.utils.system.win32_tray import (
     NIF_SHOWTIP,
     NIM_ADD,
     NIM_DELETE,

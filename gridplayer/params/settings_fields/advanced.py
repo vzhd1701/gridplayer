@@ -14,7 +14,6 @@ from gridplayer.params.settings_fields.kinds import (
     When,
 )
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
-from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.media_libs import (
     MPV_DRIVERS,
     VLC_DRIVERS,
@@ -24,6 +23,7 @@ from gridplayer.utils.media_libs import (
     lib_problem_text,
 )
 from gridplayer.utils.qt import translate
+from gridplayer.utils.system.compositor_linux import is_compositor_running
 from gridplayer.utils.video_driver import (
     MULTIPROCESS_DRIVERS,
     is_hw_video_available,

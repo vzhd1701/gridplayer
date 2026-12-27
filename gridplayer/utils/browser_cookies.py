@@ -12,7 +12,7 @@ Snap, Firefox only: a Chromium browser's key is in a keyring the sandbox
 doesn't reach. Nor another sandbox's Firefox: the Flatpak sees the Flatpak
 Firefox once the user allows its folder (is_flatpak_firefox_allowed), the
 Snap any Firefox once the user picks its folder through the desktop's
-folder chooser (utils/portal_folder).
+folder chooser (utils/system/portal_folder).
 
 Cookies are credentials: nothing here logs a value, only counts, paths and
 yt-dlp's own messages, which hold none either.
@@ -40,9 +40,9 @@ from gridplayer.params import env
 from gridplayer.settings import Settings
 from gridplayer.utils import cookies
 from gridplayer.utils.cookies import CookieJar, of_sites
-from gridplayer.utils.host_env import yt_dlp_programs_in_host_environment
 from gridplayer.utils.off_thread import interface_first
 from gridplayer.utils.qt import translate
+from gridplayer.utils.system.host_env import yt_dlp_programs_in_host_environment
 
 FIREFOX = "firefox"
 SAFARI = "safari"
@@ -446,7 +446,7 @@ def _ask_keyrings_our_way() -> None:
 
     KWallet: its own runs the system's dbus-send and kwallet-query, which
     in the AppImage get its libraries: an older libdbus, which dbus-send
-    refuses to load. They get the system's environment (utils/host_env).
+    refuses to load. They get the system's environment (utils/system/host_env).
     """
 
     import yt_dlp.cookies

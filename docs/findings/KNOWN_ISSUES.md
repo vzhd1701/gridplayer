@@ -86,7 +86,7 @@ When one ends (a new Qt, a driver), check it and take it out, saying so in the c
   window)`): on a 150% screen right of a 1920 wide one, (0 - 1920) * 1.5 + 1920 = -960 px into the cell, on every
   paint. Qt's own geometry stays right, and a `SetWindowPos` lasts only until the next paint.
 - **What the app does:** points that call in `qwindows.dll`'s import table at one that draws a child window where it is,
-  with no place given (`utils/win32_layered_child.py`, 2026-11-29). Qt still places it, rightly, as it moves.
+  with no place given (`utils/system/win32_layered_child.py`, 2026-11-29). Qt still places it, rightly, as it moves.
 - **What would end it:** Qt leaving a child window's place out of that call, or converting it as a child's. Check with a
   new Qt by taking the hook out.
 - **Measured:** 2026-11-29, a virtual monitor (Virtual Display Driver) at 3840x2160 and 150% beside a 1920x1080 one at
@@ -106,7 +106,7 @@ When one ends (a new Qt, a driver), check it and take it out, saying so in the c
   already laid them out for the new scale when they are told, and scales them once more.
 - **What the app does:** a child window already the size Qt gives it at the new scale is laid out again once Qt is done,
   outermost first: by its parent's layout as it places it then, or, placed by hand, given back its place unless its
-  parent was resized meanwhile (`utils/win32_child_dpi.py`, 2026-11-29).
+  parent was resized meanwhile (`utils/system/win32_child_dpi.py`, 2026-11-29).
 - **What would end it:** Qt scaling a child only when it isn't laid out for the new scale yet. Check with a new Qt by
   taking the filter out.
 - **Measured:** 2026-11-29, the virtual monitor as above, another process's `SetWindowPos` there and back: before, every

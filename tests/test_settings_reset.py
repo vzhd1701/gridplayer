@@ -30,7 +30,7 @@ from gridplayer.params.settings_fields.kinds import CheckboxField, When
 from gridplayer.params.settings_pages import PAGES
 from gridplayer.params.static import ProxyMode, VideoCellViewMode
 from gridplayer.settings import _Settings, default_value
-from gridplayer.utils.taskbar import TaskbarHidingBlocker
+from gridplayer.utils.system.taskbar import TaskbarHidingBlocker
 from gridplayer.widgets.settings_form import SettingsForm
 
 

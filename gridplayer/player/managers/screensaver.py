@@ -2,7 +2,7 @@ from typing import Any
 
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
-from gridplayer.utils.keepawake import KeepAwake, KeepAwakeMode
+from gridplayer.utils.system.keepawake import KeepAwake, KeepAwakeMode
 
 
 class ScreensaverManager(ManagerBase):

@@ -23,7 +23,7 @@ from gridplayer.utils.bookmarks import file_key
 from gridplayer.utils.list_files import is_list_path
 from gridplayer.utils.list_refresh import with_removed
 from gridplayer.utils.qt import translate
-from gridplayer.utils.trash import move_to_trash
+from gridplayer.utils.system.trash import move_to_trash
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
 

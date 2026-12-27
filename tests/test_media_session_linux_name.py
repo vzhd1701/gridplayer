@@ -5,8 +5,8 @@ import re
 
 import pytest
 
-from gridplayer.utils import media_session_linux
-from gridplayer.utils.media_session_linux import _service_name
+from gridplayer.utils.system import media_session_linux
+from gridplayer.utils.system.media_session_linux import _service_name
 
 APP_ID = "com.vzhd1701.gridplayer"
 

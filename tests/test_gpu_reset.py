@@ -52,7 +52,7 @@ def values(monkeypatch):
     _Watch.gpus_found = (["Test GPU"],)
     _Watch.tries = 0
     module = SimpleNamespace(GpuResetWatch=_Watch)
-    monkeypatch.setitem(sys.modules, "gridplayer.utils.win32_gpu_reset", module)
+    monkeypatch.setitem(sys.modules, "gridplayer.utils.system.win32_gpu_reset", module)
 
     return values
 

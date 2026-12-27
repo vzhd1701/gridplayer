@@ -32,6 +32,6 @@ def choose_folder(parent: QWidget | None, title: str) -> str:
 
 def _choose_by_portal(parent: QWidget | None, title: str) -> str | None:
     # D-Bus is Linux's alone, and left out of the other packages
-    from gridplayer.utils.portal_folder_linux import choose_by_portal
+    from gridplayer.utils.system.portal_folder_linux import choose_by_portal
 
     return choose_by_portal(parent, title)

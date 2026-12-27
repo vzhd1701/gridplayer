@@ -63,7 +63,7 @@ YouTube's login goes. What follows is what yt-dlp, the browsers and the packages
   path; decided against. The Snap leaves out Qt's platform themes, so `QFileDialog` there is Qt's own and sees only the
   sandbox. Asked directly over D-Bus, the file chooser portal shows the desktop's own chooser, and a folder picked comes
   back as `/run/user/UID/doc/ID/NAME`: readable from then on, on later starts and after the document portal restarts
-  (`utils/portal_folder_linux.py`). The answer comes on the request object the call returns; we listen on the path the
+  (`utils/system/portal_folder_linux.py`). The answer comes on the request object the call returns; we listen on the path the
   portal is expected to use, move to the one it gives back, and stop waiting if the portal leaves the bus.
 - **How others do it.** Of the yt-dlp front ends on Flathub (late 2026) only Parabolic reads browsers: its manifest asks for
   each browser's folder read-only, the Snap Firefox's among them, and the Secret Service; Flathub took that. The others

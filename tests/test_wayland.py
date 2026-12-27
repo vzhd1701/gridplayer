@@ -13,7 +13,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import QMargins, QObject, QRect, Qt
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from gridplayer.utils import darkmode_linux, wayland
+from gridplayer.utils.system import darkmode_linux, wayland
 
 CLIENT_FRAME = QMargins(3, 30, 3, 3)
 
@@ -255,7 +255,7 @@ def test_a_window_gone_before_its_turn_is_skipped(header_lines):
 
 
 def test_lines_only_where_qt_draws_the_header(monkeypatch):
-    from gridplayer.utils import wayland_frames
+    from gridplayer.utils.system import wayland_frames
 
     installed = []
 

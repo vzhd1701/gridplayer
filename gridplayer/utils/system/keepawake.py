@@ -278,7 +278,7 @@ elif env.IS_LINUX:
 
 
 elif env.IS_MACOS:
-    from gridplayer.utils.keepawake_macos import (
+    from gridplayer.utils.system.keepawake_macos import (
         ASSERTION_NO_DISPLAY_SLEEP,
         ASSERTION_NO_IDLE_SLEEP,
         assertNoIdleSleep,

@@ -13,7 +13,7 @@ from gridplayer.utils.qt import is_modal_open
 from gridplayer.utils.video_driver import session_video_driver
 
 if TYPE_CHECKING:
-    from gridplayer.utils.win32_gpu_reset import GpuResetWatch
+    from gridplayer.utils.system.win32_gpu_reset import GpuResetWatch
 
 
 # what turns the watch on or off
@@ -126,7 +126,7 @@ class GpuResetManager(ManagerBase):
             return True
 
         # imported here: Windows only
-        from gridplayer.utils.win32_gpu_reset import GpuResetWatch
+        from gridplayer.utils.system.win32_gpu_reset import GpuResetWatch
 
         try:
             watch = GpuResetWatch(self._reset_seen.emit)

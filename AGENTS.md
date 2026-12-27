@@ -65,6 +65,10 @@ only from its own layer and those under it. None is let off: never add an
 `ignored_imports`, move the code instead. A module of `params/` is listed there
 by name: a new one goes in too.
 
+A new module of `utils/` goes into the package it belongs to, never beside them
+unless it is a helper for anything: `system/` is what each system (Windows,
+Linux, macOS) does its own way.
+
 `docs/wiring/MANAGERS.md` maps what the managers connect, in the order Qt calls it,
 which settings each hears of, and which filter events, in the order asked: made
 from what they declare by `just wiring`, and a test fails while it is out of
@@ -399,7 +403,7 @@ use nothing newer than 6.11.
 * macOS: hiding a `Qt.ToolTip` window (or a popup) blocks the GUI thread for
   hundreds of milliseconds while AppKit snapshots it for its fade. A window
   of ours shown over the player calls `without_window_animation`
-  (`utils/macos_window.py`) as it is shown.
+  (`utils/system/macos_window.py`) as it is shown.
 * macOS has no mouse grab: a drag's moves and release go to the window that
   got the press, and are lost once it is hidden. A window the press may
   have reached goes see-through during a drag instead (`set_out_of_sight`).
@@ -407,8 +411,8 @@ use nothing newer than 6.11.
   hardware video) as if it were a top-level one, on every paint: off its
   cell on a scaled screen that doesn't start at 0. And moved by another
   program to a screen of another scale, it scales child windows twice.
-  Both are taken care of (`utils/win32_layered_child.py`,
-  `utils/win32_child_dpi.py`). To try more than one screen with one
+  Both are taken care of (`utils/system/win32_layered_child.py`,
+  `utils/system/win32_child_dpi.py`). To try more than one screen with one
   monitor, add virtual ones with a virtual display driver, each with its
   own scaling.
 

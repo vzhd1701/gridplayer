@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.static import ColorScheme
 from gridplayer.settings import Settings
-from gridplayer.utils.keepawake import KeepAwakeMode
+from gridplayer.utils.system.keepawake import KeepAwakeMode
 
 SETTINGS = {
     "player/color_scheme": ColorScheme.DARK,

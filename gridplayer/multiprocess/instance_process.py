@@ -10,9 +10,9 @@ from typing import TYPE_CHECKING, Any, Protocol
 from gridplayer.multiprocess.command_loop import CommandLoop, PipeEnd
 from gridplayer.multiprocess.parent_death_signal import arm_parent_death_signal
 from gridplayer.params.static import PLAYER_ID_LENGTH
-from gridplayer.utils.app_id import init_app_env_id
 from gridplayer.utils.log_config import child_process_config
 from gridplayer.utils.misc import end_process
+from gridplayer.utils.system.app_id import init_app_env_id
 
 if TYPE_CHECKING:
     from multiprocessing.queues import Queue

@@ -14,8 +14,9 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.settings import _Settings
-from gridplayer.utils import show_in_folder, ytdlp_checkup
+from gridplayer.utils import ytdlp_checkup
 from gridplayer.utils.cookies import CookieStore
+from gridplayer.utils.system import show_in_folder
 
 SETTING = "streaming/js_runtime_path"
 

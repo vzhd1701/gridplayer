@@ -14,8 +14,8 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QWidget
 
-from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.layout.free_tiles import MOVE, Handle
+from gridplayer.utils.system.compositor_linux import is_compositor_running
 from gridplayer.widgets.grid_line_mark import (
     EDGE_COLOR,
     FloatingMark,

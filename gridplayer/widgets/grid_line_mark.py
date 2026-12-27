@@ -14,11 +14,11 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QWidget
 
-from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.layout.free_tiles import Gap, Guide, GuideKind
 from gridplayer.utils.layout.lines import SnapKind, Target
-from gridplayer.utils.macos_window import without_window_animation
 from gridplayer.utils.qt import translate
+from gridplayer.utils.system.compositor_linux import is_compositor_running
+from gridplayer.utils.system.macos_window import without_window_animation
 
 # show_pooled's marks, and what each shows
 MarkT = TypeVar("MarkT", bound=QWidget)

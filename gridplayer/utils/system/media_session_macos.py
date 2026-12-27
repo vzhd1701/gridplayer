@@ -19,7 +19,7 @@ import objc
 from Foundation import NSBundle
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from gridplayer.utils.media_session import (
+from gridplayer.utils.system.media_session import (
     KEY_NEXT,
     KEY_PAUSE,
     KEY_PLAY,

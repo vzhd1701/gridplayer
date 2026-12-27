@@ -320,7 +320,7 @@ def mpv_outputs() -> dict:
     }
 
     # imported here, it asks the session, which is not there on import
-    from gridplayer.utils.compositor_linux import is_compositor_running
+    from gridplayer.utils.system.compositor_linux import is_compositor_running
 
     # mpv drawing into its own windows: not on macOS so far, and on Linux only
     # with X11 and a compositor (see is_mpv_window_output), and only if this
@@ -804,8 +804,8 @@ def unavailable_video_drivers() -> dict:
     libraries, without loading them, so only when a form is being built."""
 
     # imported here, it asks the session, which is not there on import
-    from gridplayer.utils.compositor_linux import is_compositor_running
     from gridplayer.utils.media_libs import lib_of_driver, lib_problem_text
+    from gridplayer.utils.system.compositor_linux import is_compositor_running
     from gridplayer.utils.video_driver import is_hw_video_possible
 
     reasons = {}

@@ -15,7 +15,7 @@ from gridplayer.multiprocess.process_manager import ProcessManager
 from gridplayer.params import env
 from gridplayer.settings import Settings
 from gridplayer.utils.network import vlc_user_agent
-from gridplayer.utils.win32_com import keep_mta_alive
+from gridplayer.utils.system.win32_com import keep_mta_alive
 from gridplayer.vlc_player.libvlc import vlc
 from gridplayer.vlc_player.vlc_errors import (
     http_refusal,

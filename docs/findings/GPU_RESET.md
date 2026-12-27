@@ -39,7 +39,7 @@ RTX 3060 + AMD iGPU, the screen on the AMD, 4 videos playing, one `dxcap -forcet
 ## The setting
 
 "Reload videos after a graphics driver crash": Experimental, Windows only, off by default, shown only with Direct or
-VLC Hardware (`player/managers/gpu_reset.py`, `utils/win32_gpu_reset.py`).
+VLC Hardware (`player/managers/gpu_reset.py`, `utils/system/win32_gpu_reset.py`).
 
 - A small Direct3D 11 device on each GPU in use, and one thread asleep on their device-removed events
   (`ID3D11Device4::RegisterDeviceRemovedEvent`): nothing polls. The event fires with mpv's first device error.

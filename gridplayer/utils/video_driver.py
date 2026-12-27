@@ -2,14 +2,14 @@ from PyQt6.QtGui import QGuiApplication
 
 from gridplayer.params import env
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
-from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.media_libs import (
     VLC_HW_DRIVERS,
     MediaLib,
     lib_of_driver,
     lib_problem,
 )
-from gridplayer.utils.wayland_frames import compositor_draws_frames
+from gridplayer.utils.system.compositor_linux import is_compositor_running
+from gridplayer.utils.system.wayland_frames import compositor_draws_frames
 
 # Hardware drivers hand VLC an X11 window to draw into, which Qt running on
 # Wayland natively doesn't have; each has a Software twin that paints

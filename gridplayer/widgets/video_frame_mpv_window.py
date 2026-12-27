@@ -280,7 +280,7 @@ def _paint_under_children(widget: QWidget) -> None:
     place.
     """
 
-    from gridplayer.utils.win32_vlc_vout import clear_window_style
+    from gridplayer.utils.system.win32_vlc_vout import clear_window_style
 
     clear_window_style(int(widget.winId()), _WS_CLIPCHILDREN)
 

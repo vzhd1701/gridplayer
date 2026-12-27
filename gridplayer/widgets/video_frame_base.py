@@ -74,12 +74,12 @@ from gridplayer.utils.aspect_calc import (
 from gridplayer.utils.media_libs import MediaLib
 from gridplayer.utils.qt import MILLISECONDS, QABC, qt_connect
 from gridplayer.utils.screenshots import ScreenshotView
-from gridplayer.utils.there import there
-from gridplayer.utils.win32_vlc_vout import (
+from gridplayer.utils.system.win32_vlc_vout import (
     VlcPicture,
     fit_vlc_vout_windows,
     vlc_picture,
 )
+from gridplayer.utils.there import there
 from gridplayer.vlc_player.static import VLC_OUTPUT_DROPS_DEVICES
 from gridplayer.widgets.video_status import VideoStatus
 

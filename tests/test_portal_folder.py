@@ -3,7 +3,7 @@ elsewhere or where no portal answers."""
 
 import pytest
 
-from gridplayer.utils import portal_folder
+from gridplayer.utils.system import portal_folder
 
 
 @pytest.fixture
@@ -62,7 +62,7 @@ class _Message:
 
 
 def test_given_up_once_the_portal_goes():
-    from gridplayer.utils import portal_folder_linux
+    from gridplayer.utils.system import portal_folder_linux
 
     answer = portal_folder_linux._Answer()
 
@@ -75,7 +75,7 @@ def test_given_up_once_the_portal_goes():
 def test_listened_where_the_portal_says_it_answers():
     from PyQt6.QtDBus import QDBusObjectPath
 
-    from gridplayer.utils import portal_folder_linux
+    from gridplayer.utils.system import portal_folder_linux
 
     handle = "/org/freedesktop/portal/desktop/request/1_42/t"
 
@@ -98,7 +98,7 @@ def test_listened_where_the_portal_says_it_answers():
     ],
 )
 def test_the_portals_answer(response, results, folder):
-    from gridplayer.utils import portal_folder_linux
+    from gridplayer.utils.system import portal_folder_linux
 
     answer = portal_folder_linux._Answer()
 

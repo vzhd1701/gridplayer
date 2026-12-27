@@ -24,10 +24,10 @@ from gridplayer.player.managers.tray import TrayManager
 from gridplayer.player.managers.window_state import WindowStateManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import _Settings
-from gridplayer.utils import taskbar as taskbar_module
-from gridplayer.utils.keepawake import KeepAwakeMode
-from gridplayer.utils.single_instance import Listener
-from gridplayer.utils.taskbar import TaskbarHidingBlocker
+from gridplayer.utils.system import taskbar as taskbar_module
+from gridplayer.utils.system.keepawake import KeepAwakeMode
+from gridplayer.utils.system.single_instance import Listener
+from gridplayer.utils.system.taskbar import TaskbarHidingBlocker
 from gridplayer.widgets.video_block import VideoBlock
 from tests.conftest import app_of
 

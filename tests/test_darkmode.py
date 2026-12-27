@@ -5,7 +5,7 @@ from PyQt6.QtCore import Qt
 
 from gridplayer.params import theme
 from gridplayer.params.static import ColorScheme
-from gridplayer.utils import darkmode
+from gridplayer.utils.system import darkmode
 
 
 class _FakeSettings:
@@ -112,7 +112,7 @@ def test_windows_and_macos_system_scheme_is_qts(monkeypatch, qt_says, dark):
 def test_own_watcher_on_linux_alone(monkeypatch, is_linux, watched):
     """Elsewhere init_app hears a switch from Qt's colorSchemeChanged."""
 
-    import gridplayer.utils.darkmode_linux as darkmode_linux
+    import gridplayer.utils.system.darkmode_linux as darkmode_linux
 
     monkeypatch.setattr(darkmode.env, "IS_LINUX", is_linux)
     monkeypatch.setattr(

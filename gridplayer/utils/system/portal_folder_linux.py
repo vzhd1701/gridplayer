@@ -1,5 +1,5 @@
 """The desktop's folder chooser, asked through the file chooser portal (see
-utils/portal_folder)."""
+utils/system/portal_folder)."""
 
 import logging
 from itertools import count

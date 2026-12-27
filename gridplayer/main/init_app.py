@@ -22,10 +22,10 @@ from gridplayer.params.theme import (
     create_fusion_style,
     on_system_theme_changed,
 )
-from gridplayer.utils.darkmode import watch_system_theme
-from gridplayer.utils.host_env import open_urls_in_host_environment
-from gridplayer.utils.mouse_windows import keep_held_buttons
-from gridplayer.utils.wayland import draw_header_lines, follow_desktop_cursor
+from gridplayer.utils.system.darkmode import watch_system_theme
+from gridplayer.utils.system.host_env import open_urls_in_host_environment
+from gridplayer.utils.system.mouse_windows import keep_held_buttons
+from gridplayer.utils.system.wayland import draw_header_lines, follow_desktop_cursor
 
 
 def settle_gl_line_fix() -> None:
@@ -89,7 +89,7 @@ def init_app() -> QApplication:
 
     draw_header_lines(app)
     if env.IS_WINDOWS:
-        from gridplayer.utils.win32_window import color_title_bars
+        from gridplayer.utils.system.win32_window import color_title_bars
 
         color_title_bars(app)
     open_urls_in_host_environment(app)

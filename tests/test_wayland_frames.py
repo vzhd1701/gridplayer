@@ -5,8 +5,8 @@ import threading
 
 import pytest
 
-from gridplayer.utils import wayland_frames
-from gridplayer.utils.wayland_frames import compositor_draws_frames
+from gridplayer.utils.system import wayland_frames
+from gridplayer.utils.system.wayland_frames import compositor_draws_frames
 
 
 @pytest.fixture(autouse=True)

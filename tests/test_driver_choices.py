@@ -17,9 +17,10 @@ from gridplayer.params import env
 from gridplayer.params.settings_fields import advanced, choices
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
 from gridplayer.settings import _Settings
-from gridplayer.utils import compositor_linux, media_libs, video_driver
+from gridplayer.utils import media_libs, video_driver
 from gridplayer.utils.cookies import CookieStore
 from gridplayer.utils.media_libs import LibProblem, MediaLib
+from gridplayer.utils.system import compositor_linux
 from gridplayer.widgets.combo_box import ReasonComboBox
 
 DRIVER = "player/video_driver"

@@ -28,7 +28,7 @@ def follow_desktop_cursor() -> None:
     if QGuiApplication.platformName() != "wayland":
         return
 
-    from gridplayer.utils.darkmode_linux import portal_read
+    from gridplayer.utils.system.darkmode_linux import portal_read
 
     if not os.environ.get("XCURSOR_THEME"):
         theme = portal_read(_GNOME_INTERFACE, "cursor-theme")
@@ -120,7 +120,7 @@ def draw_header_lines(app: QApplication) -> None:
     if QGuiApplication.platformName() != "wayland":
         return
 
-    from gridplayer.utils.wayland_frames import compositor_draws_frames
+    from gridplayer.utils.system.wayland_frames import compositor_draws_frames
 
     if compositor_draws_frames():
         return

@@ -29,7 +29,7 @@ from PyQt6.QtDBus import (
 )
 
 from gridplayer.params import env
-from gridplayer.utils.media_session import (
+from gridplayer.utils.system.media_session import (
     KEY_NEXT,
     KEY_PAUSE,
     KEY_PLAY,

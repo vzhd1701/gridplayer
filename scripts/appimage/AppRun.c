@@ -322,7 +322,7 @@ int main(int argc, char *argv[]) {
     putenv("PYTHONDONTWRITEBYTECODE=1");
 
     // what the app takes away again for a program of the system it starts
-    // (xdg-open), see gridplayer/utils/host_env.py
+    // (xdg-open), see gridplayer/utils/system/host_env.py
     setenv("GRIDPLAYER_HOST_VARS", host_vars, 1);
 
     /* Run: the script with our Python. Not the script itself, whose first

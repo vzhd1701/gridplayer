@@ -727,7 +727,7 @@ def start(
     own under out, and these settings over the defaults above; on a screen
     of this width and height, else Qt's own (800 by 800)."""
 
-    from gridplayer.utils.glibc_malloc import limit_malloc_arenas
+    from gridplayer.utils.system.glibc_malloc import limit_malloc_arenas
 
     # as __main__ does, before any thread
     if sys.platform.startswith("linux"):
@@ -759,7 +759,7 @@ def start(
     from gridplayer.main.init_app_env import init_app_env
     from gridplayer.params import env
     from gridplayer.settings import Settings, has_default
-    from gridplayer.utils.app_id import init_app_env_id
+    from gridplayer.utils.system.app_id import init_app_env_id
     from gridplayer.video_libs.loading import prepare_video_libs
 
     # The app picks X11 or Wayland itself, whatever QT_QPA_PLATFORM says:

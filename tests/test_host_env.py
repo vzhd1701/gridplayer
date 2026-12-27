@@ -9,7 +9,7 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QApplication
 
-from gridplayer.utils import host_env
+from gridplayer.utils.system import host_env
 
 
 @pytest.fixture

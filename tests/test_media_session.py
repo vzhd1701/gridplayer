@@ -10,7 +10,7 @@ from gridplayer.player.managers import media_session as media_session_module
 from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.player.managers.media_session import MediaSessionManager
 from gridplayer.settings import Settings, _default_settings
-from gridplayer.utils.media_session import (
+from gridplayer.utils.system.media_session import (
     KEY_NEXT,
     KEY_PAUSE,
     KEY_PLAY,

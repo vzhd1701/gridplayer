@@ -31,8 +31,8 @@ from gridplayer.utils.browser_cookies import (
 )
 from gridplayer.utils.cookies import CookieJar, of_sites, site_counts
 from gridplayer.utils.off_thread import OffThread
-from gridplayer.utils.portal_folder import choose_folder
 from gridplayer.utils.qt import translate
+from gridplayer.utils.system.portal_folder import choose_folder
 from gridplayer.utils.text_search import Query
 from gridplayer.utils.there import there
 from gridplayer.version import __app_url__

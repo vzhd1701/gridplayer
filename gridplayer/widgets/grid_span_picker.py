@@ -19,8 +19,8 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QWidget
 
-from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.qt import translate
+from gridplayer.utils.system.compositor_linux import is_compositor_running
 from gridplayer.widgets.closing_click import EatenClick
 
 # the cells of the grid shown to pick from, as many as it has up to this

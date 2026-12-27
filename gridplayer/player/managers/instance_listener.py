@@ -5,7 +5,7 @@ from PyQt6.QtCore import QTimer, pyqtSignal
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import qt_connect
-from gridplayer.utils.single_instance import Listener
+from gridplayer.utils.system.single_instance import Listener
 
 
 class InstanceListenerManager(ManagerBase):

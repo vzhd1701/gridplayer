@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.mpv_player.gl_context import macos_gl_format
 from gridplayer.params import env
 from gridplayer.params.static import GLLineFix
-from gridplayer.utils.app_id import init_app_env_id
+from gridplayer.utils.system.app_id import init_app_env_id
 from gridplayer.version import __app_id__
 
 

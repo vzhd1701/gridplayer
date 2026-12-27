@@ -11,7 +11,7 @@ from gridplayer.params.theme import (
     fusion_palette,
     selection_fill,
 )
-from gridplayer.utils.darkmode import is_dark_mode
+from gridplayer.utils.system.darkmode import is_dark_mode
 from gridplayer.utils.theme_colors import (
     THEME_DARK,
     THEME_LIGHT,

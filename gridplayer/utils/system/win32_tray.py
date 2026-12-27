@@ -30,7 +30,7 @@ from PyQt6.QtWidgets import QMenu, QSystemTrayIcon
 from gridplayer.params import env
 
 if TYPE_CHECKING:
-    from gridplayer.utils.win32_tray_api import NOTIFYICONDATAW, Api
+    from gridplayer.utils.system.win32_tray_api import NOTIFYICONDATAW, Api
 
 
 _log = logging.getLogger(__name__)
@@ -345,7 +345,7 @@ def _win32() -> "Api":
     """The Windows calls, made on first use: the module is imported on
     every system."""
 
-    from gridplayer.utils import win32_tray_api
+    from gridplayer.utils.system import win32_tray_api
 
     return win32_tray_api.Api(_on_window_message)
 

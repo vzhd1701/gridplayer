@@ -10,8 +10,8 @@ from gridplayer.params import env
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import translate
+from gridplayer.utils.system.win32_tray import WindowsTrayIcon, is_own_icon_wanted
 from gridplayer.utils.there import there
-from gridplayer.utils.win32_tray import WindowsTrayIcon, is_own_icon_wanted
 from gridplayer.version import __app_name__
 from gridplayer.widgets.custom_menu import CustomMenu
 
@@ -234,7 +234,7 @@ class TrayManager(ManagerBase):
 
 def _show_note_by_portal(title: str, text: str, on_clicked: Callable[[], None]) -> bool:
     # Linux's alone
-    from gridplayer.utils import notification_portal_linux
+    from gridplayer.utils.system import notification_portal_linux
 
     return notification_portal_linux.show_note(TRAY_NOTE_ID, title, text, on_clicked)
 

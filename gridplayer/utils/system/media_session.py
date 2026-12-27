@@ -66,17 +66,17 @@ def make_media_session(parent: QObject) -> MediaSession | None:
 
     try:
         if env.IS_LINUX:
-            from gridplayer.utils.media_session_linux import MprisSession
+            from gridplayer.utils.system.media_session_linux import MprisSession
 
             return MprisSession(parent)
 
         if env.IS_WINDOWS:
-            from gridplayer.utils.media_session_windows import SmtcSession
+            from gridplayer.utils.system.media_session_windows import SmtcSession
 
             return SmtcSession(parent)
 
         if env.IS_MACOS:
-            from gridplayer.utils.media_session_macos import NowPlayingSession
+            from gridplayer.utils.system.media_session_macos import NowPlayingSession
 
             return NowPlayingSession(parent)
     except Exception as e:

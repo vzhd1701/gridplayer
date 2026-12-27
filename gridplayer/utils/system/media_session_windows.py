@@ -18,7 +18,7 @@ from winrt.windows.media import (
 )
 from winrt.windows.media.playback import MediaPlayer
 
-from gridplayer.utils.media_session import (
+from gridplayer.utils.system.media_session import (
     KEY_NEXT,
     KEY_PAUSE,
     KEY_PLAY,
@@ -28,7 +28,7 @@ from gridplayer.utils.media_session import (
     MediaState,
     PlaybackStatus,
 )
-from gridplayer.utils.win32_com import keep_mta_alive
+from gridplayer.utils.system.win32_com import keep_mta_alive
 
 # Windows has no play / pause button: it sends the play / pause key as Play
 # or Pause, by what it was last told

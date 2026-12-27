@@ -12,7 +12,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows' DWM")
 
 @pytest.fixture
 def win32_window(mocker):
-    from gridplayer.utils import win32_window
+    from gridplayer.utils.system import win32_window
 
     mocker.patch.object(win32_window, "_is_windows_11", return_value=True)
     mocker.patch.object(win32_window, "_load_dwmapi")

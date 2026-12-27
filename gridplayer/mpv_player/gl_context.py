@@ -477,7 +477,7 @@ class WGLContext:
         self._opengl32.wglGetProcAddress.argtypes = [c.c_char_p]
 
     def _make_window(self) -> None:
-        from gridplayer.utils.win32_tray_api import WNDCLASSW, WNDPROC
+        from gridplayer.utils.system.win32_tray_api import WNDCLASSW, WNDPROC
 
         w = self._wintypes
 

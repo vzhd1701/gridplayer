@@ -6,7 +6,7 @@ from PyQt6.QtGui import QFileOpenEvent
 
 from gridplayer.player.managers.base import EventFilter, FilterScope, ManagerBase
 from gridplayer.settings import Settings
-from gridplayer.utils.single_instance import is_the_only_instance
+from gridplayer.utils.system.single_instance import is_the_only_instance
 from gridplayer.version import __app_name__
 
 

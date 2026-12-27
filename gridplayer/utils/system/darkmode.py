@@ -11,7 +11,7 @@ from gridplayer.params.static import ColorScheme
 from gridplayer.settings import Settings
 
 if TYPE_CHECKING:
-    from gridplayer.utils.darkmode_linux import LinuxThemeWatcher
+    from gridplayer.utils.system.darkmode_linux import LinuxThemeWatcher
 
 
 def app_color_scheme() -> ColorScheme | None:
@@ -46,7 +46,7 @@ def is_system_dark_mode() -> bool:
         # so it says the system's, in step with the system's own switch
         return QGuiApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
 
-    from gridplayer.utils.darkmode_linux import linux_is_dark
+    from gridplayer.utils.system.darkmode_linux import linux_is_dark
 
     return linux_is_dark()
 
@@ -65,7 +65,7 @@ def watch_system_theme(
         return None
 
     try:
-        from gridplayer.utils.darkmode_linux import LinuxThemeWatcher
+        from gridplayer.utils.system.darkmode_linux import LinuxThemeWatcher
 
         return LinuxThemeWatcher(callback, parent)
     except Exception:

@@ -132,6 +132,6 @@ def repaint_canvas() -> None:
 
     # on Windows 11 the title bar is the background too, coloured by hand
     if env.IS_WINDOWS:
-        from gridplayer.utils.win32_window import apply_native_background
+        from gridplayer.utils.system.win32_window import apply_native_background
 
         apply_native_background(_player, create=False)

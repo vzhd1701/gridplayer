@@ -12,8 +12,8 @@ from PyQt6.QtWidgets import QApplication
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.menu import SECTIONS, SUBMENUS
 from gridplayer.player.managers.locations import LocationsManager
-from gridplayer.utils import show_in_folder
-from gridplayer.utils.show_in_folder import FolderRevealer, existing_place
+from gridplayer.utils.system import show_in_folder
+from gridplayer.utils.system.show_in_folder import FolderRevealer, existing_place
 from gridplayer.utils.url_at_time import url_at_time
 from gridplayer.widgets.keymap_model import DATA_ACTION_ID, fill_keymap_model
 from tests.conftest import AtOnce, app_of

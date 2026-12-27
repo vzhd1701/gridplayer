@@ -39,9 +39,7 @@ from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.seek_mark import SeekMark
 from gridplayer.params import env
 from gridplayer.params.static import OVERLAY_ACTIVITY_EVENT, OverlayMark, OverlayPart
-from gridplayer.utils.compositor_linux import is_compositor_running
 from gridplayer.utils.drop_zone import DropIndicator
-from gridplayer.utils.macos_window import without_window_animation
 from gridplayer.utils.qt import (
     MILLISECONDS,
     parent_of,
@@ -49,6 +47,8 @@ from gridplayer.utils.qt import (
     translate,
     window_of,
 )
+from gridplayer.utils.system.compositor_linux import is_compositor_running
+from gridplayer.utils.system.macos_window import without_window_animation
 from gridplayer.utils.time_txt import get_time_txt, is_short_video, tenths_time_txt
 from gridplayer.widgets.video_overlay_bars import (
     OverlayBar,
@@ -1813,8 +1813,8 @@ class OverlayBlockChild(OverlayBlock):
         # windows from now on, scaled once on a screen of another scale.
         # On the real Windows only: both call into its libraries
         if sys.platform == "win32":
-            from gridplayer.utils.win32_child_dpi import scale_children_once
-            from gridplayer.utils.win32_layered_child import (
+            from gridplayer.utils.system.win32_child_dpi import scale_children_once
+            from gridplayer.utils.system.win32_layered_child import (
                 keep_layered_children_in_place,
             )
 

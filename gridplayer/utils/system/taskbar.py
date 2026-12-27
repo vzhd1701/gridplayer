@@ -255,7 +255,7 @@ def _x11_wm_name() -> str:
 
 
 def _read_x11_wm_name() -> str:
-    from gridplayer.utils.compositor_linux import _load_libx11
+    from gridplayer.utils.system.compositor_linux import _load_libx11
 
     x11 = _load_libx11()
     if x11 is None:
@@ -353,7 +353,7 @@ class _XEvent(ctypes.Union):
 
 
 def _set_hidden_x11(widget: QWidget, is_hidden: bool, is_mapped: bool) -> None:
-    from gridplayer.utils.compositor_linux import _load_libx11
+    from gridplayer.utils.system.compositor_linux import _load_libx11
 
     x11 = _load_libx11()
     if x11 is None:

@@ -7,7 +7,7 @@ import pytest
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
 
 if sys.platform == "win32":
-    from gridplayer.utils import win32_layered_child as layered
+    from gridplayer.utils.system import win32_layered_child as layered
 
 
 def _load_plugin() -> None:

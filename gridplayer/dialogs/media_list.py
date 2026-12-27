@@ -76,7 +76,7 @@ from gridplayer.utils.list_refresh import (
 from gridplayer.utils.misc import is_url
 from gridplayer.utils.next_file import natural_key
 from gridplayer.utils.qt import count_txt, detach_modal_dialog, translate
-from gridplayer.utils.show_in_folder import FolderRevealer
+from gridplayer.utils.system.show_in_folder import FolderRevealer
 from gridplayer.utils.there import there
 from gridplayer.utils.time_txt import get_time_txt
 from gridplayer.utils.url_resolve.static import PLUGIN_URLS

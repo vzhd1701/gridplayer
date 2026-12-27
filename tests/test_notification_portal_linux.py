@@ -6,7 +6,7 @@ pytest.importorskip("PyQt6.QtDBus")
 
 from PyQt6.QtDBus import QDBusMessage
 
-from gridplayer.utils import notification_portal_linux as portal
+from gridplayer.utils.system import notification_portal_linux as portal
 
 
 def _signal(*args):

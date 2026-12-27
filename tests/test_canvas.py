@@ -138,7 +138,7 @@ class TestPutOn:
     def test_the_title_bar_with_it_on_windows(self, monkeypatch):
         # on Windows 11 it is the player's background as well, coloured by
         # hand: as the window is shown, and now
-        from gridplayer.utils import win32_window
+        from gridplayer.utils.system import win32_window
 
         colored = []
         monkeypatch.setattr(canvas.env, "IS_WINDOWS", True)
@@ -156,7 +156,7 @@ class TestPutOn:
         assert colored == [(player, "#ff0000", False)]
 
     def test_the_title_bar_kept_as_the_theme_has_it(self, monkeypatch):
-        from gridplayer.utils import win32_window
+        from gridplayer.utils.system import win32_window
 
         colored = []
         monkeypatch.setattr(canvas.env, "IS_WINDOWS", True)

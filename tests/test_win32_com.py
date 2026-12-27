@@ -13,7 +13,7 @@ import textwrap
 import pytest
 
 from gridplayer.params import env
-from gridplayer.utils import win32_com
+from gridplayer.utils.system import win32_com
 
 CO_E_NOTINITIALIZED = 0x800401F0
 APTTYPE_MTA = 1
@@ -28,7 +28,7 @@ PROBE = textwrap.dedent(
     import time
     from types import SimpleNamespace
 
-    import gridplayer.utils.win32_com as win32_com
+    import gridplayer.utils.system.win32_com as win32_com
 
     ole32 = ctypes.WinDLL("ole32")
 

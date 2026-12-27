@@ -30,8 +30,8 @@ from yt_dlp.globals import supported_js_runtimes
 from gridplayer.params import env
 from gridplayer.params.app_dir import get_app_data_dir
 from gridplayer.settings import Settings
-from gridplayer.utils.host_env import yt_dlp_programs_in_host_environment
 from gridplayer.utils.percent_re import untangle_percent_re
+from gridplayer.utils.system.host_env import yt_dlp_programs_in_host_environment
 
 # yt-dlp patches urllib3 as it is imported; see utils/percent_re.py
 untangle_percent_re()

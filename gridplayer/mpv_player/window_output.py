@@ -4,7 +4,7 @@ from gridplayer.mpv_player import abilities
 from gridplayer.params import env
 from gridplayer.params.static import MpvOutput
 from gridplayer.utils import video_driver
-from gridplayer.utils.compositor_linux import is_compositor_running
+from gridplayer.utils.system.compositor_linux import is_compositor_running
 
 
 def is_mpv_window_output(output: MpvOutput) -> bool:

@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from gridplayer.utils import glibc_malloc
+from gridplayer.utils.system import glibc_malloc
 
 
 class _Mallopt:

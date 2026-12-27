@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import QApplication, QStackedLayout, QVBoxLayout, QWidget
 pytestmark = pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
 
 if sys.platform == "win32":
-    from gridplayer.utils import win32_child_dpi as child_dpi
+    from gridplayer.utils.system import win32_child_dpi as child_dpi
 
 
 @pytest.mark.parametrize(

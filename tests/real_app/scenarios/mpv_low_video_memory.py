@@ -3,7 +3,7 @@ for it in video memory decodes on the CPU and plays, the ones opened with room o
 the GPU. What's read of the GPU is made up here, full or not as the scenario says.
 Reloaded once there's room again, it goes back to the GPU."""
 
-from gridplayer.utils import video_memory
+from gridplayer.utils.system import video_memory
 from tests.real_app.scenarios.mpv_subtitles import _reload
 from tests.real_app.scenarios.mpv_transport import _mpv
 

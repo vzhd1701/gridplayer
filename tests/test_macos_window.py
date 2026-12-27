@@ -3,7 +3,7 @@ from unittest.mock import Mock
 
 from PyQt6.QtWidgets import QWidget
 
-from gridplayer.utils.macos_window import without_window_animation
+from gridplayer.utils.system.macos_window import without_window_animation
 
 
 def test_a_window_not_on_cocoa_is_left_alone(monkeypatch):

@@ -29,7 +29,7 @@ single-instance check hands it back to the old one.
 From the move to Qt 6 (`docs/archive/QT6_PLAN.md`, 2026-11-19). GNOME draws no frames for apps on Wayland. Qt draws
 its own then: on Qt 6 its adwaita decoration, in GNOME's colours and light or dark as GNOME is, not as the app's theme
 is, with a line of ours under its header. That's why Auto in Window system stays on X11 there
-(`utils/wayland_frames.py`).
+(`utils/system/wayland_frames.py`).
 
 The app could draw a frame of its own: a thin border, its own title bar (title, minimize, maximize, close,
 double-click to maximize, moved and resized by the desktop), and a shadow. Qt 6 can tell the desktop where the window

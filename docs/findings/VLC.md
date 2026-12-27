@@ -133,7 +133,7 @@ built).
       (`safe_shared_memory.py` does the same, but in the VLC processes, which end.)
     - **glibc keeps what was freed.** Frame-sized buffers come from its arenas once a few were freed, and an arena gives back only
       what's free at its very end: 5362 MB held after 3 minutes of Software VLC churn, 277 once given back (`malloc_trim`), MPV
-      1105 and 309. Now `utils/glibc_malloc.py` gives it back 2 s after a player is released, on a thread of its own (30-100 ms
+      1105 and 309. Now `utils/system/glibc_malloc.py` gives it back 2 s after a player is released, on a thread of its own (30-100 ms
       a time while churning; one for a grid closing together). Single-process VLC players and MPV ask for it; VLC processes end.
   - **Tested, `test_gpu`, 10 minutes of churn, all closed after 5 and 10 minutes:**
     - Hardware VLC single process: 4 threads (was 1267 and 2376), 301 and 429 MB (3278 and 5186).

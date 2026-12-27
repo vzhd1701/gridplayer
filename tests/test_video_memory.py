@@ -5,8 +5,8 @@ import ctypes
 import pytest
 
 from gridplayer.params import env
-from gridplayer.utils import video_memory
-from gridplayer.utils.video_memory import (
+from gridplayer.utils.system import video_memory
+from gridplayer.utils.system.video_memory import (
     PENDING_S,
     VideoMemory,
     VideoMemoryRoom,
