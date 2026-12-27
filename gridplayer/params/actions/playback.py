@@ -66,7 +66,7 @@ PLAYBACK_ACTIONS = MappingProxyType(
         "playback.when_finished.loop_file": {
             "title": later.translate("When Finished", "Loop This File"),
             "icon": "loop-single",
-            "func": ("active_block.do", "set_end_action", VideoEndAction.LOOP_FILE),
+            "func": ("active_block.do", "ending.set_action", VideoEndAction.LOOP_FILE),
             "check_if": (
                 "active_block.has_param",
                 "end_action",
@@ -78,13 +78,13 @@ PLAYBACK_ACTIONS = MappingProxyType(
         "playback.when_finished.loop_file.all": {
             "title": later.translate("When Finished", "Loop This File"),
             "icon": "loop-single",
-            "func": ("video_blocks.do", "set_end_action", VideoEndAction.LOOP_FILE),
+            "func": ("video_blocks.do", "ending.set_action", VideoEndAction.LOOP_FILE),
             "show_if": "video_blocks.any_is_playable_not_live",
         },
         "playback.when_finished.next_file": {
             "title": later.translate("When Finished", "Play Next File"),
             "icon": "next-video-file",
-            "func": ("active_block.do", "set_end_action", VideoEndAction.NEXT_FILE),
+            "func": ("active_block.do", "ending.set_action", VideoEndAction.NEXT_FILE),
             "check_if": (
                 "active_block.has_param",
                 "end_action",
@@ -96,13 +96,17 @@ PLAYBACK_ACTIONS = MappingProxyType(
         "playback.when_finished.next_file.all": {
             "title": later.translate("When Finished", "Play Next File"),
             "icon": "next-video-file",
-            "func": ("video_blocks.do", "set_end_action", VideoEndAction.NEXT_FILE),
+            "func": ("video_blocks.do", "ending.set_action", VideoEndAction.NEXT_FILE),
             "show_if": "video_blocks.any_is_navigable",
         },
         "playback.when_finished.previous_file": {
             "title": later.translate("When Finished", "Play Previous File"),
             "icon": "previous-video-file",
-            "func": ("active_block.do", "set_end_action", VideoEndAction.PREVIOUS_FILE),
+            "func": (
+                "active_block.do",
+                "ending.set_action",
+                VideoEndAction.PREVIOUS_FILE,
+            ),
             "check_if": (
                 "active_block.has_param",
                 "end_action",
@@ -114,13 +118,21 @@ PLAYBACK_ACTIONS = MappingProxyType(
         "playback.when_finished.previous_file.all": {
             "title": later.translate("When Finished", "Play Previous File"),
             "icon": "previous-video-file",
-            "func": ("video_blocks.do", "set_end_action", VideoEndAction.PREVIOUS_FILE),
+            "func": (
+                "video_blocks.do",
+                "ending.set_action",
+                VideoEndAction.PREVIOUS_FILE,
+            ),
             "show_if": "video_blocks.any_is_navigable",
         },
         "playback.when_finished.random_file": {
             "title": later.translate("When Finished", "Play Random File"),
             "icon": "loop-dir-shuffle",
-            "func": ("active_block.do", "set_end_action", VideoEndAction.SHUFFLE_FILE),
+            "func": (
+                "active_block.do",
+                "ending.set_action",
+                VideoEndAction.SHUFFLE_FILE,
+            ),
             "check_if": (
                 "active_block.has_param",
                 "end_action",
@@ -132,7 +144,11 @@ PLAYBACK_ACTIONS = MappingProxyType(
         "playback.when_finished.random_file.all": {
             "title": later.translate("When Finished", "Play Random File"),
             "icon": "loop-dir-shuffle",
-            "func": ("video_blocks.do", "set_end_action", VideoEndAction.SHUFFLE_FILE),
+            "func": (
+                "video_blocks.do",
+                "ending.set_action",
+                VideoEndAction.SHUFFLE_FILE,
+            ),
             "show_if": "video_blocks.any_is_navigable",
         },
         **{
@@ -180,7 +196,7 @@ PLAYBACK_ACTIONS = MappingProxyType(
         "playback.when_finished.pause": {
             "title": later.translate("When Finished", "Pause At Start"),
             "icon": "pause",
-            "func": ("active_block.do", "set_end_action", VideoEndAction.PAUSE),
+            "func": ("active_block.do", "ending.set_action", VideoEndAction.PAUSE),
             "check_if": (
                 "active_block.has_param",
                 "end_action",
@@ -192,13 +208,13 @@ PLAYBACK_ACTIONS = MappingProxyType(
         "playback.when_finished.pause.all": {
             "title": later.translate("When Finished", "Pause At Start"),
             "icon": "pause",
-            "func": ("video_blocks.do", "set_end_action", VideoEndAction.PAUSE),
+            "func": ("video_blocks.do", "ending.set_action", VideoEndAction.PAUSE),
             "show_if": "video_blocks.any_is_playable_not_live",
         },
         "playback.when_finished.stop": {
             "title": later.translate("When Finished", "Stop"),
             "icon": "stop",
-            "func": ("active_block.do", "set_end_action", VideoEndAction.STOP),
+            "func": ("active_block.do", "ending.set_action", VideoEndAction.STOP),
             "check_if": (
                 "active_block.has_param",
                 "end_action",
@@ -210,13 +226,13 @@ PLAYBACK_ACTIONS = MappingProxyType(
         "playback.when_finished.stop.all": {
             "title": later.translate("When Finished", "Stop"),
             "icon": "stop",
-            "func": ("video_blocks.do", "set_end_action", VideoEndAction.STOP),
+            "func": ("video_blocks.do", "ending.set_action", VideoEndAction.STOP),
             "show_if": "video_blocks.any_is_playable_not_live",
         },
         "playback.when_finished.close": {
             "title": later.translate("When Finished", "Close"),
             "icon": "close",
-            "func": ("active_block.do", "set_end_action", VideoEndAction.CLOSE),
+            "func": ("active_block.do", "ending.set_action", VideoEndAction.CLOSE),
             "check_if": (
                 "active_block.has_param",
                 "end_action",
@@ -228,7 +244,7 @@ PLAYBACK_ACTIONS = MappingProxyType(
         "playback.when_finished.close.all": {
             "title": later.translate("When Finished", "Close"),
             "icon": "close",
-            "func": ("video_blocks.do", "set_end_action", VideoEndAction.CLOSE),
+            "func": ("video_blocks.do", "ending.set_action", VideoEndAction.CLOSE),
             "show_if": "video_blocks.any_is_playable_not_live",
         },
         "playback.speed.up": {

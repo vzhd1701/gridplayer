@@ -9,6 +9,7 @@ from gridplayer.widgets.video_block_bookmarker import Bookmarker
 from gridplayer.widgets.video_block_buffering import BufferingControl
 from gridplayer.widgets.video_block_cell_size import CellSizeControl
 from gridplayer.widgets.video_block_chapters import ChapterControl
+from gridplayer.widgets.video_block_ending import EndingControl
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_block_hover import OverlayHover
 from gridplayer.widgets.video_block_loop import LoopControl
@@ -17,6 +18,7 @@ from gridplayer.widgets.video_block_navigation import NavigationControl
 from gridplayer.widgets.video_block_picture import PictureControl
 from gridplayer.widgets.video_block_recovery import RecoveryControl
 from gridplayer.widgets.video_block_screenshot import ScreenshotControl
+from gridplayer.widgets.video_block_seek import SeekControl
 from gridplayer.widgets.video_block_short_time import ShortTimeControl
 from gridplayer.widgets.video_block_status import StatusControl
 from gridplayer.widgets.video_block_still import StillControl
@@ -44,6 +46,8 @@ class VideoBlockParts:
     subtitles: SubtitleControl
     audio: AudioControl
     loop: LoopControl
+    seek: SeekControl
+    ending: EndingControl
     screenshot: ScreenshotControl
     recovery: RecoveryControl
     stream: StreamControl

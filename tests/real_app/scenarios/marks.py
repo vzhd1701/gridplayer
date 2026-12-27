@@ -49,7 +49,7 @@ def chapters(d, b):
     d.choose(b, "active_block.chapters_menu", "Part Two")
     d.wait_until(lambda: b.chapters.playing == 2, "in Part Two again")
     d.act(b, "loop.chapter")
-    d.check("the loop is the chapter", (b.loop_start, b.loop_end) == (30_000, 45_000))
+    d.check("the loop is the chapter", (b.loop.start, b.loop.end) == (30_000, 45_000))
     d.act(b, "loop.reset")
 
 
@@ -79,7 +79,7 @@ def sponsorblock(d, b):
     d.check("both are marked", len(b.sponsorblock.shown_segments) == 2)
 
     # 2s before the sponsor, then watch it play past
-    d.run(b, "active_block.do", "manual_seek", "seek", 38_000)
+    d.run(b, "active_block.do", "manual_seek", "seek.to", 38_000)
     d.wait_until(lambda: _landed(b, 37_500, 40_000), "2s before the sponsor")
     seen = []
     passed = d.wait_until(
@@ -102,4 +102,4 @@ def _landed(b, start, end):
     before it landed can still be reported after: the sponsor's skip, at 43990,
     after 0% (on an arm64 runner, 2026-11-20)."""
 
-    return not b.is_seek_on_its_way and start <= b.time < end
+    return not b.seek.is_on_its_way and start <= b.time < end

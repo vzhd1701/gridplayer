@@ -2,6 +2,7 @@
 back, and that Cancel changes nothing."""
 
 import inspect
+from operator import attrgetter
 from unittest.mock import MagicMock
 
 import pytest
@@ -42,6 +43,7 @@ CANCELLED = [
     ("stream", "reload_timer_dialog", "set_reload_timer"),
     ("still", "time_dialog", "set_time"),
     ("sync", "offset_dialog", "set_offset"),
+    ("seek", "to_timecode", "_block.manual_seek"),
 ]
 
 
@@ -110,7 +112,7 @@ def test_a_window_cancelled_changes_nothing(part_name, method, sets):
     ]
 
     assert len(asked) == 1
-    getattr(part, sets).assert_not_called()
+    attrgetter(sets)(part).assert_not_called()
 
 
 def test_every_part_s_window_is_checked_for_cancel():
@@ -130,13 +132,11 @@ def test_every_part_s_window_is_checked_for_cancel():
     }
 
 
-def test_the_block_s_own_windows_cancelled_change_nothing():
+def test_the_block_s_own_window_cancelled_changes_nothing():
     block = MagicMock()
     block.ctx.dialogs = stand_in_dialogs()
     block.title = "Name"
 
-    inspect.unwrap(VideoBlock.seek_timecode)(block)
     VideoBlock.rename(block)
 
-    block.manual_seek.assert_not_called()
     assert block.title == "Name"

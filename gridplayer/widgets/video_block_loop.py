@@ -1,14 +1,32 @@
 """The loop of a video block: the stretch of it played over and over, and
 whether each pass starts somewhere at random.
 
-Where a loop ends up taking the video is the block's (see loop_start,
-loop_end and time_changed); here is only how the viewer sets it.
+What is done as it ends is EndingControl's.
 """
 
 from gridplayer.widgets.video_block_guards import VideoBlockPart, only_seekable
 
 
 class LoopControl(VideoBlockPart):
+    @property
+    def start(self) -> int:
+        if self._block.video_params.loop_start is None:
+            return 0
+
+        return self._block.video_params.loop_start
+
+    @property
+    def end(self) -> int:
+        if self._block.video_params.loop_end is None:
+            length = 0
+            if self._block.has_driver:
+                length = self._block.video_driver.length
+            # No margin before the actual end: VLC wraps the input around on
+            # its own, and a finished pass is caught after the fact
+            return length
+
+        return self._block.video_params.loop_end
+
     @only_seekable
     def toggle_random(self) -> None:
         self.set_random(not self._block.video_params.is_start_random)

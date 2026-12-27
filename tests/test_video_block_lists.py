@@ -759,7 +759,7 @@ class TestWhatTheSiteSaysOfAnItem:
 class TestTheEndOfTheList:
     def _at_the_end(self, make_cell, file_list, **kwargs):
         block = make_cell(file_list, index=2, **kwargs)
-        block.loop_end_action()
+        block.ending.reach()
         return block
 
     def test_starts_over_by_default(self, make_cell, file_list, files):
@@ -801,7 +801,7 @@ class TestTheEndOfTheList:
     def test_before_the_end_the_list_goes_on(self, make_cell, file_list, files):
         block = make_cell(file_list, index=0, list_end_action=ListEndAction.STOP)
 
-        block.loop_end_action()
+        block.ending.reach()
 
         assert _uri(block) == files[1]
 
@@ -1042,7 +1042,7 @@ class TestAnItemThatWillNotPlay:
         block = make_cell(file_list)
         block.error()
 
-        block.set_end_action(VideoEndAction.LOOP_FILE)
+        block.ending.set_action(VideoEndAction.LOOP_FILE)
 
         assert not block.recovery.is_skip_counting
 

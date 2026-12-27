@@ -18,7 +18,10 @@ from gridplayer.models.video import Video
 from gridplayer.params.static import SeekAim, VideoEndAction, VideoInitialState
 from gridplayer.settings import Settings
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_ending import EndingControl
+from gridplayer.widgets.video_block_loop import LoopControl
 from gridplayer.widgets.video_block_navigation import NavigationControl
+from tests.conftest import seek_part_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -39,40 +42,41 @@ def _block(mocker, **video_kwargs):
     block.video_params = Video(uri="http://example.com/a.mp4", **video_kwargs)
     # no bookmarks being edited to hold the video where it is
     block.bookmarker.is_editing = False
-    block.hold_end_for_bookmarks.return_value = False
     # not synced by the time to others playing on
     block.sync.hold_at_end.return_value = False
-    block.step_at_end = partial(VideoBlock.step_at_end, block)
     return block
 
 
 def test_loop_end_stop_without_explicit_loop(mocker):
     block = _block(mocker, end_action=VideoEndAction.STOP, loop_end=None)
 
-    VideoBlock.loop_end_action(block)
+    EndingControl(block).reach()
 
     block.stop_playback.assert_called_once()
-    block._loop_to_start.assert_not_called()
+    block.seek.to_loop_start.assert_not_called()
     block.navigation.next.assert_not_called()
 
 
 def test_loop_end_close_schedules_close(mocker):
     block = _block(mocker, end_action=VideoEndAction.CLOSE, loop_end=None)
-    single_shot = mocker.patch("gridplayer.widgets.video_block.QTimer.singleShot")
+    single_shot = mocker.patch(
+        "gridplayer.widgets.video_block_ending.QTimer.singleShot"
+    )
 
-    VideoBlock.loop_end_action(block)
+    ending = EndingControl(block)
+    ending.reach()
 
-    single_shot.assert_called_once_with(0, block._close_at_end)
+    single_shot.assert_called_once_with(0, ending._close_at_end)
     block.stop_playback.assert_not_called()
-    block._loop_to_start.assert_not_called()
+    block.seek.to_loop_start.assert_not_called()
 
 
 def test_loop_end_loop_file_still_loops(mocker):
     block = _block(mocker, end_action=VideoEndAction.LOOP_FILE, loop_end=None)
 
-    VideoBlock.loop_end_action(block)
+    EndingControl(block).reach()
 
-    block._loop_to_start.assert_called_once()
+    block.seek.to_loop_start.assert_called_once()
     block.stop_playback.assert_not_called()
 
 
@@ -80,33 +84,33 @@ def test_loop_end_synced_by_the_time_holds_at_the_end(mocker):
     block = _block(mocker, end_action=VideoEndAction.LOOP_FILE, loop_end=None)
     block.sync.hold_at_end.return_value = True
 
-    VideoBlock.loop_end_action(block)
+    EndingControl(block).reach()
 
-    block._loop_to_start.assert_not_called()
+    block.seek.to_loop_start.assert_not_called()
 
 
 def test_wrapped_by_vlc_synced_by_the_time_held_at_the_end(mocker):
     block = _block(mocker, end_action=VideoEndAction.LOOP_FILE, loop_end=None)
 
-    VideoBlock._loop_wrapped(block)
+    EndingControl(block).wrapped()
 
     block.sync.hold_at_end.assert_called_once_with()
-    block.loop_end_action.assert_not_called()
+    block.seek.to_loop_start.assert_not_called()
 
 
 def test_loop_end_next_file(mocker):
     block = _block(mocker, end_action=VideoEndAction.NEXT_FILE, loop_end=None)
 
-    VideoBlock.loop_end_action(block)
+    EndingControl(block).reach()
 
     block.navigation.next.assert_called_once()
-    block._loop_to_start.assert_not_called()
+    block.seek.to_loop_start.assert_not_called()
 
 
 def test_loop_end_previous_file(mocker):
     block = _block(mocker, end_action=VideoEndAction.PREVIOUS_FILE, loop_end=None)
 
-    VideoBlock.loop_end_action(block)
+    EndingControl(block).reach()
 
     block.navigation.previous.assert_called_once()
     block.navigation.next.assert_not_called()
@@ -115,7 +119,7 @@ def test_loop_end_previous_file(mocker):
 def test_loop_end_shuffle_file(mocker):
     block = _block(mocker, end_action=VideoEndAction.SHUFFLE_FILE, loop_end=None)
 
-    VideoBlock.loop_end_action(block)
+    EndingControl(block).reach()
 
     block.navigation.shuffle.assert_called_once()
 
@@ -123,20 +127,21 @@ def test_loop_end_shuffle_file(mocker):
 def test_loop_end_pause_at_start(mocker):
     block = _block(mocker, end_action=VideoEndAction.PAUSE, loop_end=None)
 
-    VideoBlock.loop_end_action(block)
+    EndingControl(block).reach()
 
-    block.pause_at_start.assert_called_once()
+    block.seek.to_loop_start.assert_called_once_with()
+    block.set_pause.assert_called_once_with(True)
     block.stop_playback.assert_not_called()
     block._destroy_video_driver.assert_not_called()
 
 
 def test_pause_at_start_seeks_and_pauses(mocker):
     block = mocker.Mock()
-    block.loop_start = 0
+    block.loop.start = 0
 
-    VideoBlock.pause_at_start(block)
+    EndingControl(block).pause_at_start()
 
-    block.seek_loop_start.assert_called_once_with()
+    block.seek.to_loop_start.assert_called_once_with()
     block.set_pause.assert_called_once_with(True)
     block.stop_playback.assert_not_called()
     block._destroy_video_driver.assert_not_called()
@@ -145,9 +150,9 @@ def test_pause_at_start_seeks_and_pauses(mocker):
 def test_loop_end_stop_with_segment_still_loops(mocker):
     block = _block(mocker, end_action=VideoEndAction.STOP, loop_end=5000)
 
-    VideoBlock.loop_end_action(block)
+    EndingControl(block).reach()
 
-    block._loop_to_start.assert_called_once()
+    block.seek.to_loop_start.assert_called_once()
     block.stop_playback.assert_not_called()
     block.close.assert_not_called()
 
@@ -157,9 +162,9 @@ def test_loop_start_without_end_loops_when_stop(mocker):
         mocker, end_action=VideoEndAction.STOP, loop_start=1500, loop_end=None
     )
 
-    VideoBlock.loop_end_action(block)
+    EndingControl(block).reach()
 
-    block._loop_to_start.assert_called_once()
+    block.seek.to_loop_start.assert_called_once()
     block.stop_playback.assert_not_called()
     block.close.assert_not_called()
 
@@ -168,11 +173,13 @@ def test_loop_start_without_end_loops_when_close(mocker):
     block = _block(
         mocker, end_action=VideoEndAction.CLOSE, loop_start=1500, loop_end=None
     )
-    single_shot = mocker.patch("gridplayer.widgets.video_block.QTimer.singleShot")
+    single_shot = mocker.patch(
+        "gridplayer.widgets.video_block_ending.QTimer.singleShot"
+    )
 
-    VideoBlock.loop_end_action(block)
+    EndingControl(block).reach()
 
-    block._loop_to_start.assert_called_once()
+    block.seek.to_loop_start.assert_called_once()
     single_shot.assert_not_called()
     block.stop_playback.assert_not_called()
 
@@ -357,7 +364,7 @@ def test_switch_video_stopped_same_file_loads(mocker):
     block.navigation.switch_video(uri)
 
     block.load_and_play.assert_called_once()
-    block.seek.assert_not_called()
+    block.seek.to.assert_not_called()
     block.set_video.assert_not_called()
 
 
@@ -367,13 +374,13 @@ def test_switch_video_initialized_same_file_seeks(mocker):
     block.is_local_file = True
     block.video_params = mocker.Mock(uri=uri)
     block.is_video_initialized = True
-    block.loop_start = 0
+    block.loop.start = 0
 
     block.navigation = NavigationControl(block)
 
     block.navigation.switch_video(uri)
 
-    block.seek_loop_start.assert_called_once_with()
+    block.seek.to_loop_start.assert_called_once_with()
     block.load_and_play.assert_not_called()
 
 
@@ -418,7 +425,7 @@ def test_switch_video_same_file_keeps_the_delays(mocker):
         uri="http://example.com/a.mp4", audio_delay_ms=300, subtitle_delay_ms=-1500
     )
     block.is_video_initialized = True
-    block.loop_start = 0
+    block.loop.start = 0
 
     block.navigation = NavigationControl(block)
 
@@ -433,114 +440,116 @@ def test_loop_end_is_the_actual_end(mocker):
     block = _block(mocker, loop_end=None)
     block.video_driver.length = 400
 
-    assert VideoBlock.loop_end.fget(block) == 400
+    assert LoopControl(block).end == 400
 
 
 def test_loop_end_without_driver(mocker):
     block = _block(mocker, loop_end=None)
     block.has_driver = False
 
-    assert VideoBlock.loop_end.fget(block) == 0
+    assert LoopControl(block).end == 0
 
 
 def test_loop_end_explicit_wins(mocker):
     block = _block(mocker, loop_end=1500)
     block.video_driver.length = 2000
 
-    assert VideoBlock.loop_end.fget(block) == 1500
+    assert LoopControl(block).end == 1500
 
 
 def _wrap_block(mocker, last_time, is_settling=False, length=10000):
     block = mocker.Mock()
-    block._last_time = last_time
-    block._seek_settle_timer.isActive.return_value = is_settling
     block.video_driver.length = length
 
-    return block
+    seek = seek_part_of(block)
+    seek._last_time = last_time
+    seek._seek_settle_timer.isActive.return_value = is_settling
+
+    return seek
 
 
 def test_first_time_update_is_not_a_wrap(mocker):
-    block = _wrap_block(mocker, None)
+    seek = _wrap_block(mocker, None)
 
-    assert VideoBlock._is_loop_wrapped(block, 150) is False
-    assert block._last_time == 150
+    assert seek.is_wrapped(150) is False
+    assert seek._last_time == 150
 
 
 def test_time_moving_forward_is_not_a_wrap(mocker):
-    block = _wrap_block(mocker, 150)
+    seek = _wrap_block(mocker, 150)
 
-    assert VideoBlock._is_loop_wrapped(block, 400) is False
-    assert block._last_time == 400
+    assert seek.is_wrapped(400) is False
+    assert seek._last_time == 400
 
 
 def test_time_falling_back_to_the_start_is_a_wrap(mocker):
-    block = _wrap_block(mocker, 9655)
+    seek = _wrap_block(mocker, 9655)
 
-    assert VideoBlock._is_loop_wrapped(block, 401) is True
-    assert block._last_time == 401
+    assert seek.is_wrapped(401) is True
+    assert seek._last_time == 401
 
 
 def test_time_jitter_is_not_a_wrap(mocker):
     """A stream reports its time a few ms backwards now and then."""
-    block = _wrap_block(mocker, 2318)
+    seek = _wrap_block(mocker, 2318)
 
-    assert VideoBlock._is_loop_wrapped(block, 2317) is False
+    assert seek.is_wrapped(2317) is False
 
 
 def test_short_video_wrap(mocker):
     """A 400ms video hands back only what it has."""
-    block = _wrap_block(mocker, 391, length=400)
+    seek = _wrap_block(mocker, 391, length=400)
 
-    assert VideoBlock._is_loop_wrapped(block, 291) is True
+    assert seek.is_wrapped(291) is True
 
 
 def test_no_wrap_without_a_length(mocker):
-    block = _wrap_block(mocker, 9655, length=0)
+    seek = _wrap_block(mocker, 9655, length=0)
 
-    assert VideoBlock._is_loop_wrapped(block, 401) is False
+    assert seek.is_wrapped(401) is False
 
 
 def test_settling_seek_is_not_a_wrap(mocker):
     """Time updates sent before a seek landed are not a finished pass."""
-    block = _wrap_block(mocker, 100, is_settling=True)
+    seek = _wrap_block(mocker, 100, is_settling=True)
 
     # a stale update from before the seek, then the player settling on it
-    assert VideoBlock._is_loop_wrapped(block, 1950) is False
-    assert VideoBlock._is_loop_wrapped(block, 150) is False
+    assert seek.is_wrapped(1950) is False
+    assert seek.is_wrapped(150) is False
 
-    assert block._last_time == 100
+    assert seek._last_time == 100
 
 
 def test_wrapped_plain_loop_lets_vlc_be(mocker):
     block = _block(mocker, end_action=VideoEndAction.LOOP_FILE)
 
-    VideoBlock._loop_wrapped(block)
+    EndingControl(block).wrapped()
 
-    block.loop_end_action.assert_not_called()
+    block.seek.to_loop_start.assert_not_called()
 
 
 def test_wrapped_random_start_acts(mocker):
     block = _block(mocker, end_action=VideoEndAction.LOOP_FILE, is_start_random=True)
 
-    VideoBlock._loop_wrapped(block)
+    EndingControl(block).wrapped()
 
-    block.loop_end_action.assert_called_once()
+    block.seek.to_random.assert_called_once_with(is_viewers=False)
 
 
 def test_wrapped_with_loop_start_acts(mocker):
     block = _block(mocker, end_action=VideoEndAction.LOOP_FILE, loop_start=1500)
 
-    VideoBlock._loop_wrapped(block)
+    EndingControl(block).wrapped()
 
-    block.loop_end_action.assert_called_once()
+    block.seek.to_loop_start.assert_called_once_with()
 
 
 def test_wrapped_stop_acts(mocker):
     block = _block(mocker, end_action=VideoEndAction.STOP)
 
-    VideoBlock._loop_wrapped(block)
+    EndingControl(block).wrapped()
 
-    block.loop_end_action.assert_called_once()
+    block.stop_playback.assert_called_once_with()
 
 
 def _playing_block(mocker, is_wrapped):
@@ -548,13 +557,12 @@ def _playing_block(mocker, is_wrapped):
     block.is_video_initialized = True
     block.is_live = False
     block.is_stopped = False
-    block.loop_start = 0
-    block.loop_end = 2000
-    block._is_loop_wrapped.return_value = is_wrapped
+    block.loop.start = 0
+    block.loop.end = 2000
+    block.seek.is_wrapped.return_value = is_wrapped
     # no seek on its way anywhere, nor one waiting to be made
-    block._follow_seek.return_value = False
-    block._seek_hold_timer.isActive.return_value = False
-    block._held_seek = None
+    block.seek.follow.return_value = False
+    block.seek.held_ms = None
 
     return block
 
@@ -565,9 +573,9 @@ def test_time_changed_plays_up_to_the_end(mocker):
 
     VideoBlock.time_changed(block, 1903)
 
-    block._loop_wrapped.assert_not_called()
-    block.seek.assert_not_called()
-    block.loop_end_action.assert_not_called()
+    block.ending.wrapped.assert_not_called()
+    block.seek.to.assert_not_called()
+    block.ending.reach.assert_not_called()
 
 
 def test_time_changed_picks_up_the_wrap(mocker):
@@ -575,18 +583,18 @@ def test_time_changed_picks_up_the_wrap(mocker):
 
     VideoBlock.time_changed(block, 100)
 
-    block._loop_wrapped.assert_called_once()
-    block.seek.assert_not_called()
-    block.loop_end_action.assert_not_called()
+    block.ending.wrapped.assert_called_once()
+    block.seek.to.assert_not_called()
+    block.ending.reach.assert_not_called()
 
 
 def test_time_changed_sends_the_video_back_into_the_loop(mocker):
     block = _playing_block(mocker, is_wrapped=False)
-    block.loop_start = 30000
+    block.loop.start = 30000
 
     VideoBlock.time_changed(block, 12000)
 
-    block.seek_loop_start.assert_called_once_with()
+    block.seek.to_loop_start.assert_called_once_with()
 
 
 def test_time_changed_leaves_a_seek_on_its_way_alone(mocker):
@@ -596,14 +604,14 @@ def test_time_changed_leaves_a_seek_on_its_way_alone(mocker):
     short video as far back as a pass coming round would go.
     """
     block = _playing_block(mocker, is_wrapped=True)
-    block.loop_start = 30000
-    block._follow_seek.return_value = True
+    block.loop.start = 30000
+    block.seek.follow.return_value = True
 
     VideoBlock.time_changed(block, 30000 - 2300)
 
-    block._loop_wrapped.assert_not_called()
-    block.seek.assert_not_called()
-    block.loop_end_action.assert_not_called()
+    block.ending.wrapped.assert_not_called()
+    block.seek.to.assert_not_called()
+    block.ending.reach.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -655,18 +663,17 @@ def test_seek_holds_off_wrap_detection(mocker):
     block = mocker.Mock()
     block.is_video_initialized = True
     block.is_live = False
-    block.loop_start = 0
-    block.loop_end = 2000
+    block.loop.start = 0
+    block.loop.end = 2000
     block.video_driver.length = 2000
     block._parts = ()
 
-    block._make_seek = partial(VideoBlock._make_seek, block)
-
-    VideoBlock.seek(block, 1500)
+    seek = seek_part_of(block)
+    seek.to(1500)
 
     block.video_driver.set_time.assert_called_once_with(1500, SeekAim.EXACT)
-    assert block._last_time == 1500
-    block._seek_settle_timer.start.assert_called_once()
+    assert seek._last_time == 1500
+    seek._seek_settle_timer.start.assert_called_once()
 
 
 def test_seek_marks_itself_before_it_is_made(mocker):
@@ -680,20 +687,20 @@ def test_seek_marks_itself_before_it_is_made(mocker):
     block = mocker.Mock()
     block.is_video_initialized = True
     block.is_live = False
-    block.loop_start = 0
-    block.loop_end = 10000
+    block.loop.start = 0
+    block.loop.end = 10000
     block.video_driver.length = 10000
     block._parts = ()
+    seek = seek_part_of(block)
     seen = {}
 
     def _set_time(seek_ms, _aim):
-        seen["last_time"] = block._last_time
-        seen["is_settling"] = block._seek_settle_timer.start.called
+        seen["last_time"] = seek._last_time
+        seen["is_settling"] = seek._seek_settle_timer.start.called
 
     block.video_driver.set_time.side_effect = _set_time
-    block._make_seek = partial(VideoBlock._make_seek, block)
 
-    VideoBlock.seek(block, 50)
+    seek.to(50)
 
     assert seen == {"last_time": 50, "is_settling": True}
 
@@ -704,9 +711,9 @@ def _shift_block(mocker, end_action, time=9950, length=10000, **video_kwargs):
     block.is_live = False
     block.time = time
     block.video_driver.length = length
-    block.loop_start = VideoBlock.loop_start.fget(block)
-    block.loop_end = VideoBlock.loop_end.fget(block)
-    block.is_end_a_loop = VideoBlock.is_end_a_loop.fget(block)
+    block.loop = LoopControl(block)
+    block.ending.is_a_loop = EndingControl(block).is_a_loop
+    mocker.patch.object(seek_part_of(block), "to")
 
     return block
 
@@ -715,20 +722,20 @@ def test_seek_past_the_end_runs_the_end_action(mocker):
     """A video meant to move on at the end moves on when seeked there."""
     block = _shift_block(mocker, VideoEndAction.NEXT_FILE)
 
-    VideoBlock.seek_shift_ms(block, 100)
+    block.seek.by(100)
 
-    block.loop_end_action.assert_called_once_with()
-    block.seek.assert_not_called()
+    block.ending.reach.assert_called_once_with()
+    block.seek.to.assert_not_called()
 
 
 def test_seek_past_the_end_of_a_looping_video_carries_on(mocker):
     """Wheeling through a looping video stays continuous."""
     block = _shift_block(mocker, VideoEndAction.LOOP_FILE)
 
-    VideoBlock.seek_shift_ms(block, 100)
+    block.seek.by(100)
 
-    block.seek.assert_called_once_with(50, aim=SeekAim.EXACT)
-    block.loop_end_action.assert_not_called()
+    block.seek.to.assert_called_once_with(50, aim=SeekAim.EXACT)
+    block.ending.reach.assert_not_called()
 
 
 def test_seek_past_the_end_of_a_segment_carries_on(mocker):
@@ -737,29 +744,29 @@ def test_seek_past_the_end_of_a_segment_carries_on(mocker):
         mocker, VideoEndAction.STOP, time=4950, loop_start=1000, loop_end=5000
     )
 
-    VideoBlock.seek_shift_ms(block, 100)
+    block.seek.by(100)
 
-    block.seek.assert_called_once_with(1050, aim=SeekAim.EXACT)
-    block.loop_end_action.assert_not_called()
+    block.seek.to.assert_called_once_with(1050, aim=SeekAim.EXACT)
+    block.ending.reach.assert_not_called()
 
 
 def test_seek_within_the_video_is_left_alone(mocker):
     block = _shift_block(mocker, VideoEndAction.STOP, time=5000)
 
-    VideoBlock.seek_shift_ms(block, 100)
+    block.seek.by(100)
 
-    block.seek.assert_called_once_with(5100, aim=SeekAim.EXACT)
-    block.loop_end_action.assert_not_called()
+    block.seek.to.assert_called_once_with(5100, aim=SeekAim.EXACT)
+    block.ending.reach.assert_not_called()
 
 
 def test_seek_before_the_start_still_wraps_to_the_end(mocker):
     """Only the end has an end action; the start keeps wrapping."""
     block = _shift_block(mocker, VideoEndAction.STOP, time=50)
 
-    VideoBlock.seek_shift_ms(block, -100)
+    block.seek.by(-100)
 
-    block.seek.assert_called_once_with(9950, aim=SeekAim.EXACT)
-    block.loop_end_action.assert_not_called()
+    block.seek.to.assert_called_once_with(9950, aim=SeekAim.EXACT)
+    block.ending.reach.assert_not_called()
 
 
 @pytest.mark.parametrize("left_behind", [None, "loading"])
@@ -776,9 +783,9 @@ def test_manual_seek_past_the_end_that_takes_the_player_away(mocker, left_behind
         block.video_driver = None if left_behind is None else mocker.Mock()
         block.is_video_initialized = False
 
-    block.seek_shift_percent = _seek_shift_percent
+    block.seek.by_percent = _seek_shift_percent
 
-    VideoBlock.manual_seek(block, "seek_shift_percent", 1)
+    VideoBlock.manual_seek(block, "seek.by_percent", 1)
 
     block.sync_time.emit.assert_not_called()
     block.sync_percent.emit.assert_not_called()

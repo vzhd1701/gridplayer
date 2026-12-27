@@ -39,14 +39,14 @@ def cell_notes(d, capture, block):
     bookmarker = block.bookmarker
 
     # one bookmark of the run's own, none past it nor before the start
-    block.seek(BOOKMARK_MS)
+    block.seek.to(BOOKMARK_MS)
     d.pump(0.5)
     before = list(block.bookmarks)
     shot("bookmark-added", bookmarker.add)
     shot("bookmark-already", bookmarker.add)
     added = [b for b in block.bookmarks if b not in before]
     shot("bookmark-no-next", bookmarker.next)
-    block.seek(EARLY_MS)
+    block.seek.to(EARLY_MS)
     d.pump(0.5)
     shot("bookmark-no-previous", bookmarker.previous)
     if added:
@@ -100,5 +100,5 @@ def cell_notes(d, capture, block):
     d.pump(0.2)
 
     # back where the run holds every cell
-    block.seek(HELD_MS)
+    block.seek.to(HELD_MS)
     d.pump(0.5)

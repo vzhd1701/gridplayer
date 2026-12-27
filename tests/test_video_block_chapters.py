@@ -157,36 +157,36 @@ class TestJumping:
         assert block.time == 25000
 
     def test_next_from_a_seek_that_landed_short_moves_on(self, block):
-        block.seek(25000 - LANDED_SHORT_MS)
+        block.seek.to(25000 - LANDED_SHORT_MS)
 
         block.chapters.next()
 
         assert block.time == 40000
 
     def test_past_the_last_chapter_is_the_end_arriving(self, block):
-        block.seek(45000)
-        block.loop_end_action = MagicMock()
+        block.seek.to(45000)
+        block.ending.reach = MagicMock()
 
         block.chapters.next()
 
-        block.loop_end_action.assert_called_once_with()
+        block.ending.reach.assert_called_once_with()
 
     def test_the_end_of_a_looping_file_starts_it_over(self, block):
-        block.seek(45000)
+        block.seek.to(45000)
 
         block.chapters.next()
 
         assert block.time == 0
 
     def test_previous_near_a_chapter_start_goes_to_the_one_before(self, block):
-        block.seek(26000)
+        block.seek.to(26000)
 
         block.chapters.previous()
 
         assert block.time == 10000
 
     def test_previous_well_into_a_chapter_starts_it_over(self, block):
-        block.seek(30000)
+        block.seek.to(30000)
 
         block.chapters.previous()
 
@@ -196,7 +196,7 @@ class TestJumping:
         shown = []
         block.info_change.connect(shown.append)
 
-        block.seek(12000)
+        block.seek.to(12000)
         block.chapters.next()
 
         assert shown == ["Tom & Jerry"]
@@ -212,18 +212,18 @@ class TestJumping:
 
     def test_a_video_without_chapters_goes_nowhere(self, block):
         block.video_driver._on_chapters_changed(())
-        block.loop_end_action = MagicMock()
+        block.ending.reach = MagicMock()
 
         block.chapters.next()
         block.chapters.previous()
 
         assert block.time == 0
-        block.loop_end_action.assert_not_called()
+        block.ending.reach.assert_not_called()
 
 
 class TestLooping:
     def test_loop_chapter_loops_the_one_the_video_is_in(self, block):
-        block.seek(12000)
+        block.seek.to(12000)
 
         block.chapters.loop()
 
@@ -233,7 +233,7 @@ class TestLooping:
         assert block.overlay.progress_bar.loop_end == 25000 / LENGTH
 
     def test_the_last_chapter_loops_to_the_end_of_the_file(self, block):
-        block.seek(45000)
+        block.seek.to(45000)
 
         block.chapters.loop()
 
@@ -243,7 +243,7 @@ class TestLooping:
     def test_a_loop_further_on_replaces_the_one_before(self, block):
         """Its start lies past the old end, which the loop setters refuse."""
 
-        block.seek(12000)
+        block.seek.to(12000)
         block.chapters.loop()
 
         # a seek would be held inside the loop, so the video is simply put
@@ -256,7 +256,7 @@ class TestLooping:
         assert block.video_params.loop_end == 40000
 
     def test_chapters_outside_the_loop_are_out_of_reach(self, block):
-        block.seek(12000)
+        block.seek.to(12000)
         block.chapters.loop()
 
         reachable = [block.chapters.is_reachable(i) for i in range(len(CHAPTERS))]
@@ -264,7 +264,7 @@ class TestLooping:
         assert reachable == [False, True, False, False]
 
     def test_a_jump_to_one_out_of_reach_goes_nowhere(self, block):
-        block.seek(12000)
+        block.seek.to(12000)
         block.chapters.loop()
 
         block.chapters.seek(2)
@@ -272,7 +272,7 @@ class TestLooping:
         assert block.time == 12000
 
     def test_next_inside_a_loop_comes_back_round_to_its_start(self, block):
-        block.seek(12000)
+        block.seek.to(12000)
         block.chapters.loop()
 
         block.chapters.next()
@@ -305,7 +305,7 @@ class TestJumpingOnAStream:
         assert block.chapters.playing == 2
 
     def test_a_seek_from_the_bar_counts_the_same(self, block):
-        block.seek(25000)
+        block.seek.to(25000)
         _reported(block, LANDING_ON_A_STREAM_MS)
 
         assert block.chapters.playing == 2
@@ -316,7 +316,7 @@ class TestJumpingOnAStream:
 
         block.chapters.loop()
 
-        assert (block.loop_start, block.loop_end) == (25000, 40000)
+        assert (block.loop.start, block.loop.end) == (25000, 40000)
 
     def test_once_seen_past_its_aim_the_time_is_taken_as_it_comes(self, block):
         block.chapters.seek(2)
@@ -379,7 +379,7 @@ class TestTheMenu:
     def test_the_chapter_playing_is_ticked(self, block):
         manager = _Manager(block)
 
-        block.seek(25000 - LANDED_SHORT_MS)
+        block.seek.to(25000 - LANDED_SHORT_MS)
 
         ticked = [manager.is_active_chapter_playing(i) for i in range(len(CHAPTERS))]
 
@@ -388,7 +388,7 @@ class TestTheMenu:
     def test_rows_outside_the_loop_are_grayed_out(self, block):
         manager = _Manager(block)
 
-        block.seek(12000)
+        block.seek.to(12000)
         block.chapters.loop()
 
         enabled = [manager.is_active_chapter_reachable(i) for i in range(len(CHAPTERS))]
@@ -554,10 +554,10 @@ class TestWhatASeekIsFor:
     @pytest.mark.parametrize(
         ("command", "args"),
         [
-            ("seek_percent", (0.5,)),
-            ("seek_shift_percent", (5,)),
-            ("seek_step", ("short", 1)),
-            ("seek_random", ()),
+            ("seek.to_percent", (0.5,)),
+            ("seek.by_percent", (5,)),
+            ("seek.by_step", ("short", 1)),
+            ("seek.to_random", ()),
         ],
     )
     def test_the_bar_and_the_seek_keys_are_by_hand(self, block, aims, command, args):
@@ -566,27 +566,27 @@ class TestWhatASeekIsFor:
         assert aims() == [SeekAim.HAND]
 
     def test_a_time_typed_in_is_a_mark(self, block, aims):
-        block.manual_seek("seek", 12000)
+        block.manual_seek("seek.to", 12000)
 
         assert aims() == [SeekAim.MARK]
 
     def test_a_chapter_is_a_mark(self, block, aims):
         block.manual_seek("chapters.seek", 2)
         # landed, or the next would wait for it
-        block.video_driver.time_changed.emit(block._seek_target + 100)
+        block.video_driver.time_changed.emit(block.seek._seek_target + 100)
         block.chapters.next()
 
         assert aims() == [SeekAim.MARK, SeekAim.MARK]
 
     def test_a_frame_step_is_exact(self, block, aims):
-        block.manual_seek("next_frame")
+        block.manual_seek("seek.next_frame")
 
         assert aims() == [SeekAim.EXACT]
 
     def test_with_the_others_following_it_is_exact(self, block, aims):
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
 
-        block.manual_seek("seek_percent", 0.5)
+        block.manual_seek("seek.to_percent", 0.5)
 
         assert aims() == [SeekAim.EXACT]
 
@@ -596,7 +596,7 @@ class TestWhatASeekIsFor:
 
         Bookmarker(block)._seek(0)
 
-        block.seek.assert_called_once_with(7000, aim=SeekAim.MARK)
+        block.seek.to.assert_called_once_with(7000, aim=SeekAim.MARK)
 
 
 class TestAStepByThePlayersOwnFrames:
@@ -612,7 +612,7 @@ class TestAStepByThePlayersOwnFrames:
         for name in ("sync_percent", "sync_time", "sync_stepped"):
             getattr(block, name).connect(lambda *args, n=name: sent.append(n))
 
-        block.seek(5000)
+        block.seek.to(5000)
         set_time.reset_mock()
 
         return SimpleNamespace(
@@ -627,15 +627,15 @@ class TestAStepByThePlayersOwnFrames:
     def test_it_says_which_way(self, block, stepping):
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.DISABLED)
 
-        block.manual_seek("next_frame")
-        block.manual_seek("previous_frame")
+        block.manual_seek("seek.next_frame")
+        block.manual_seek("seek.previous_frame")
 
         assert stepping.aims() == [SeekAim.NEXT_FRAME, SeekAim.PREVIOUS_FRAME]
 
     def test_the_others_follow_once_it_lands(self, block, stepping):
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
 
-        block.manual_seek("next_frame")
+        block.manual_seek("seek.next_frame")
         assert stepping.sent == []
 
         self._land(block, 5200)
@@ -648,7 +648,7 @@ class TestAStepByThePlayersOwnFrames:
     def test_with_nothing_synced_nobody_follows(self, block, stepping):
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.DISABLED)
 
-        block.manual_seek("next_frame")
+        block.manual_seek("seek.next_frame")
         self._land(block, 5200)
 
         assert "sync_stepped" not in stepping.sent
@@ -656,8 +656,8 @@ class TestAStepByThePlayersOwnFrames:
     def test_a_seek_made_before_it_lands_is_followed_instead(self, block, stepping):
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
 
-        block.manual_seek("next_frame")
-        block.manual_seek("seek", 20000)
+        block.manual_seek("seek.next_frame")
+        block.manual_seek("seek.to", 20000)
         self._land(block, 20000)
 
         assert stepping.sent == ["sync_percent", "sync_time"]
@@ -669,9 +669,9 @@ class TestAStepByThePlayersOwnFrames:
 
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
 
-        block.manual_seek("next_frame")
-        block.seek(20000)
-        block.next_frame()
+        block.manual_seek("seek.next_frame")
+        block.seek.to(20000)
+        block.seek.next_frame()
         self._land(block, 20040)
 
         assert stepping.sent == []
@@ -679,18 +679,18 @@ class TestAStepByThePlayersOwnFrames:
     def test_where_it_lands_is_where_it_is(self, block, stepping):
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.DISABLED)
 
-        block.manual_seek("next_frame")
+        block.manual_seek("seek.next_frame")
         self._land(block, 5200)
 
-        assert not block.is_seek_on_its_way
-        assert block.arriving_time == 5200
+        assert not block.seek.is_on_its_way
+        assert block.seek.arriving_time == 5200
 
     def test_by_time_the_others_follow_at_once(self, block, stepping, mocker):
         """VLC's."""
         mocker.patch.object(block.video_driver, "steps_own_frames", return_value=False)
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.TIMECODE)
 
-        block.manual_seek("next_frame")
+        block.manual_seek("seek.next_frame")
 
         assert stepping.aims() == [SeekAim.EXACT]
         assert stepping.sent == ["sync_percent", "sync_time"]
@@ -722,7 +722,7 @@ class TestTheOthersFollowingAStep:
         ("mode", "method", "arg"),
         [
             (SeekSyncMode.TIMECODE, "sync.go_to", 3200),
-            (SeekSyncMode.PERCENT, "seek_percent", 0.25),
+            (SeekSyncMode.PERCENT, "seek.to_percent", 0.25),
         ],
     )
     def test_all_but_the_leader_go_there(self, cells, mode, method, arg):

@@ -290,9 +290,9 @@ def test_cmd_active_set_end_action_when_stopped(mocker):
     block.is_playable = True
     manager = _active_manager(block)
 
-    manager.cmd_active("set_end_action", VideoEndAction.STOP)
+    manager.cmd_active("ending.set_action", VideoEndAction.STOP)
 
-    block.set_end_action.assert_called_once_with(VideoEndAction.STOP)
+    block.ending.set_action.assert_called_once_with(VideoEndAction.STOP)
 
 
 def test_cmd_active_reload_while_loading(mocker):

@@ -71,7 +71,7 @@ class NavigationControl(VideoBlockPart):
             switch=self.switch_video,
             tell=block.info_change.emit,
             tell_next=self._tell_once_loaded,
-            hold_end=block.hold_end_for_bookmarks,
+            hold_end=block.ending.hold_for_bookmarks,
             open_elsewhere=self._files_open_elsewhere,
         )
         # a word to say once the next file is on show, the overlay being
@@ -530,7 +530,7 @@ class NavigationControl(VideoBlockPart):
         """The list has been played through, and this is what is done."""
 
         if list_end_action == ListEndAction.PAUSE:
-            self._block.pause_at_start()
+            self._block.ending.pause_at_start()
         elif list_end_action == ListEndAction.STOP:
             self._block.stop_playback()
         elif list_end_action == ListEndAction.CLOSE:
@@ -754,7 +754,7 @@ class NavigationControl(VideoBlockPart):
 
         if new_video == self._block.video_params.uri:
             if self._block.is_video_initialized:
-                self._block.seek_loop_start()
+                self._block.seek.to_loop_start()
                 return
             self._block.load_and_play()
             return

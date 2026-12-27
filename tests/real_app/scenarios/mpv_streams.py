@@ -48,7 +48,7 @@ def scenario(d):
     d.wait_until(lambda: player.mpv.audio_params is not None, "the sound is playing")
 
     for target in (20000, 5000, 15000):
-        cell.seek(target)
+        cell.seek.to(target)
         d.wait_until(
             lambda t=target: t + 500 < cell.time < t + 5000, f"plays on from {target}"
         )
@@ -112,7 +112,7 @@ def _files_in_fragments(d, cell):
 
     # past what's been read, and back again
     for target in (200000, 250000, 40000, 280000, 80000, 10000):
-        cell.seek(target)
+        cell.seek.to(target)
         d.wait_until(
             lambda t=target: t + 500 < cell.time < t + 15000, f"plays on from {target}"
         )

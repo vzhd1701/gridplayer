@@ -78,7 +78,7 @@ def scenario(d):
         "and the others play on at their pace", played >= PLAYED_AT_LEAST_MS, played
     )
 
-    third.seek(MOVED_TO_MS)
+    third.seek.to(MOVED_TO_MS)
     d.wait_until(
         lambda: abs(third.time - MOVED_TO_MS) < 500, "the paused one moved", timeout=10
     )

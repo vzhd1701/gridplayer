@@ -223,7 +223,7 @@ class StillControl(VideoBlockPart):
             block.navigation.next(is_end=True)
             return
 
-        block.loop_end_action()
+        block.ending.reach()
 
     def _show(self) -> None:
         left_ms = self.left_ms

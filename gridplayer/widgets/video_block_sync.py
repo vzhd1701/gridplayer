@@ -198,7 +198,7 @@ class SyncControl(VideoBlockPart):
             and block.is_seekable
             and not self.is_held
         )
-        shared_ms = self.shared_time(block.arriving_time) if is_moved else None
+        shared_ms = self.shared_time(block.seek.arriving_time) if is_moved else None
 
         self.take_offset(offset_ms, is_silent=False)
 
@@ -285,7 +285,7 @@ class SyncControl(VideoBlockPart):
                 return
 
         self.let_go()
-        block.seek(target_ms)
+        block.seek.to(target_ms)
 
         if not is_own_loop:
             self._catch_up_from_here()
@@ -416,7 +416,7 @@ class SyncControl(VideoBlockPart):
         block = self._block
 
         if (
-            block.is_seek_on_its_way
+            block.seek.is_on_its_way
             or block.video_params.is_paused
             or block.is_paused_soon
             or self._catch_up_to_ms is not None
@@ -496,7 +496,7 @@ class SyncControl(VideoBlockPart):
             target_ms is None
             or not self.is_catching_up
             or not block.is_video_initialized
-            or block.is_seek_on_its_way
+            or block.seek.is_on_its_way
             or block.is_paused_soon
         ):
             self._catch_up_ahead_ms = None
@@ -513,7 +513,7 @@ class SyncControl(VideoBlockPart):
             f"{block.id}: caught up to {target_ms}, {self._catch_up_ahead_ms} ms ahead"
         )
         self._try_again_soon()
-        block.seek(target_ms, is_viewers=False)
+        block.seek.to(target_ms, is_viewers=False)
 
     def _tell(self, left_ms: int) -> None:
         """How long until it starts, on the cell; or that it has ended."""
@@ -541,7 +541,7 @@ class SyncControl(VideoBlockPart):
         self.hold = hold
         self._start_timer.stop()
 
-        block.seek(time_ms)
+        block.seek.to(time_ms)
         self._watch_hold(time_ms)
 
     def _watch_hold(self, time_ms: int) -> None:
@@ -577,7 +577,7 @@ class SyncControl(VideoBlockPart):
                 f"{block.id}: held at {self._hold_ms}, at {block.time}: sent again"
             )
             self._hold_seeks -= 1
-            block.seek(self._hold_ms, is_viewers=False)
+            block.seek.to(self._hold_ms, is_viewers=False)
 
         self._hold_timer.start()
 

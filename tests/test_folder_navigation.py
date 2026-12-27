@@ -317,10 +317,10 @@ class TestWhileTheTreeIsLookedThrough:
     @pytest.mark.parametrize(
         "action",
         [
-            pytest.param(lambda block: block.seek(1000), id="seek"),
+            pytest.param(lambda block: block.seek.to(1000), id="seek"),
             pytest.param(lambda block: block.stop_playback(), id="stop"),
             pytest.param(
-                lambda block: block.set_end_action(VideoEndAction.LOOP_FILE),
+                lambda block: block.ending.set_action(VideoEndAction.LOOP_FILE),
                 id="end action",
             ),
             pytest.param(

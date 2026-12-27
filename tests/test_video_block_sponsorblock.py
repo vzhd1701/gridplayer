@@ -138,7 +138,7 @@ def _found(block, *segments, site_length_ms=LENGTH):
 def _reported(block, time_ms):
     """VLC reporting the time, well after any seek has settled."""
 
-    block._seek_settle_timer.stop()
+    block.seek._seek_settle_timer.stop()
     block.video_driver.time_changed.emit(time_ms)
 
     QApplication.processEvents()
@@ -237,7 +237,7 @@ class TestPlayingIntoOne:
         _reported(block, 60100)
         _reported(block, SPONSOR.end_ms + 300)
 
-        block.seek(50000)
+        block.seek.to(50000)
         _reported(block, 50000)
         _reported(block, 50300)
         _reported(block, 60200)
@@ -249,7 +249,7 @@ class TestSeekingIntoOne:
     def test_a_seek_of_the_viewers_into_one_plays_it(self, block):
         _found(block, SPONSOR)
 
-        block.seek(70000)
+        block.seek.to(70000)
         _reported(block, 70000)
         _reported(block, 70400)
         _reported(block, 75000)
@@ -259,11 +259,11 @@ class TestSeekingIntoOne:
     def test_played_into_again_after_leaving_it_is_skipped(self, block):
         _found(block, SPONSOR)
 
-        block.seek(70000)
+        block.seek.to(70000)
         _reported(block, 70400)
         _reported(block, SPONSOR.end_ms + 300)
 
-        block.seek(50000)
+        block.seek.to(50000)
         _reported(block, 50300)
         _reported(block, 60200)
 
@@ -275,7 +275,7 @@ class TestSeekingIntoOne:
         block.stream.is_adaptive = True
         _found(block, SPONSOR)
 
-        block.seek(95000)
+        block.seek.to(95000)
         _reported(block, 88000)
         _reported(block, 95400)
 

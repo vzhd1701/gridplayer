@@ -265,6 +265,23 @@ def mock_block_parts(block):
     return block
 
 
+def seek_part_of(block):
+    """The seeking of a stand-in for a VideoBlock, a real SeekControl, kept on
+    it; its timers are stand-ins too, as a real one takes no Mock as a parent."""
+
+    from unittest.mock import Mock, patch
+
+    from gridplayer.widgets import video_block_seek
+
+    def _timer(_parent):
+        return Mock(**{"isActive.return_value": False})
+
+    with patch.object(video_block_seek, "QTimer", side_effect=_timer):
+        block.seek = video_block_seek.SeekControl(block)
+
+    return block.seek
+
+
 class FakeSettings:
     """A page of settings, answering for itself.
 

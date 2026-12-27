@@ -18,14 +18,14 @@ def scenario(d):
     d.wait_until(lambda: 9_500 <= a.time <= 12_500, "a is halfway")
 
     d.act(a, "loop.set_start")
-    start = a.loop_start
+    start = a.loop.start
     d.check("the loop starts where it was set", 9_500 <= start <= 12_500, start)
     d.wait(1)
     d.act(a, "loop.set_end")
-    d.check("the loop ends after it starts", a.loop_end > start, a.loop_end)
+    d.check("the loop ends after it starts", a.loop.end > start, a.loop.end)
     d.note("a with a loop", a)
     d.act(a, "loop.reset")
-    d.check("the loop is reset", a.loop_start == 0, (a.loop_start, a.loop_end))
+    d.check("the loop is reset", a.loop.start == 0, (a.loop.start, a.loop.end))
 
     volume = a.video_params.volume
     d.act(a, "audio.volume.down")

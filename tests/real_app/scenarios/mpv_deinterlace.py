@@ -431,7 +431,7 @@ def _hardware_keeps_up(d, flagged):
         at = round_number * 1_500
 
         for b in blocks:
-            b.seek(at)
+            b.seek.to(at)
 
         d.wait_until(
             lambda at=at: all(abs(b.time - at) < 1_500 for b in blocks),

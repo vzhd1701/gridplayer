@@ -60,13 +60,13 @@ def block(mocker):
         lambda self: isinstance(self.video_params.uri, Path)
     )
     block.video_driver.length = LENGTH_MS
-    block.loop_end = LENGTH_MS
+    block.loop.end = LENGTH_MS
     block.time = 60_000
     block.is_video_initialized = True
     block.is_error = False
     block.is_stopped = False
     block.is_live = False
-    block.is_seek_on_its_way = False
+    block.seek.is_on_its_way = False
     block.stream.proxy_failure.return_value = None
     block.stream.sound_failure.return_value = None
 
@@ -290,7 +290,7 @@ def test_a_seek_to_the_start_is_not(block, clock):
     block.recovery.loaded()
     block.recovery.time_reported(66_000)
 
-    block.is_seek_on_its_way = True
+    block.seek.is_on_its_way = True
     block.recovery.time_reported(0)
 
     assert not _started_over(block)

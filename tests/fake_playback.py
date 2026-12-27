@@ -129,7 +129,9 @@ def add_playback(
             block.sync_rate.emit(params.rate)
 
     block.manual_rate = manual_rate
-    block.set_end_action = lambda action: setattr(params, "end_action", action)
+    block.ending = SimpleNamespace(
+        set_action=lambda action: setattr(params, "end_action", action)
+    )
     # what was asked as the menu asks it, (command, *args)
     block.seeks = []
     block.manual_seek = lambda command, *args: block.seeks.append((command, *args))

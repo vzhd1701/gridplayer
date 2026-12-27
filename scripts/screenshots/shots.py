@@ -264,7 +264,7 @@ def _open(d, videos: list[Path]) -> list:
 
     for block in cells:
         block.set_pause(True)
-        block.seek(at_ms)
+        block.seek.to(at_ms)
 
     for block in cells:
         d.wait_until(

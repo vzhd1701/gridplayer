@@ -73,7 +73,7 @@ def scenario(d):
     _paused(d, b)
 
     # by the frames' rate, across where it changes, and back
-    b.seek(3_300)
+    b.seek.to(3_300)
     start = _settled(d, b, "before the change")
 
     for n in range(1, 9):
@@ -82,16 +82,16 @@ def scenario(d):
         _step(d, b, "seek.previous_frame", start + n, "back")
 
     # 3.5 s from the only key frame
-    b.seek(7_500)
+    b.seek.to(7_500)
     far = _settled(d, b, "far from a key frame")
     _step(d, b, "seek.next_frame", far + 1, "far on")
     _step(d, b, "seek.previous_frame", far, "far back")
     _step(d, b, "seek.previous_frame", far - 1, "far back")
 
-    b.seek(3_300)
+    b.seek.to(3_300)
     start = _settled(d, b, "held")
-    _held(d, b, "next_frame", start + HELD_PRESSES, "held on")
-    _held(d, b, "previous_frame", start, "held back")
+    _held(d, b, "seek.next_frame", start + HELD_PRESSES, "held on")
+    _held(d, b, "seek.previous_frame", start, "held back")
 
     _seek_synced(d, b)
 
@@ -103,7 +103,7 @@ def _seek_synced(d, b):
 
     d.act(b, "sync.seek.timecode")
 
-    b.seek(4_500)
+    b.seek.to(4_500)
     start = _settled(d, b, "synced")
 
     for action, frame in (
@@ -123,7 +123,7 @@ def _seek_synced(d, b):
         )
 
     # followed to where the last landed
-    _held(d, b, "next_frame", start + HELD_PRESSES, "synced held")
+    _held(d, b, "seek.next_frame", start + HELD_PRESSES, "synced held")
     d.wait_until(
         lambda: abs(other.time - b.time) <= 40,
         "synced held: the other goes where the last landed",

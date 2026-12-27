@@ -36,6 +36,7 @@ from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
 from gridplayer.utils.video_errors import unshown_picture_error
 from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_ending import EndingControl
 from gridplayer.widgets.video_block_still import still_txt
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_picture import VideoFramePicture
@@ -495,7 +496,7 @@ def test_a_still_is_a_still(cell, tmp_path):
 
 
 def test_a_still_moves_on_after_its_time(mocker, cell, tmp_path):
-    end = mocker.patch.object(VideoBlock, "loop_end_action")
+    end = mocker.patch.object(EndingControl, "reach")
 
     _still(cell, tmp_path, end_action=VideoEndAction.NEXT_FILE, picture_time_sec=1)
 
@@ -504,7 +505,7 @@ def test_a_still_moves_on_after_its_time(mocker, cell, tmp_path):
 
 
 def test_a_still_shown_for_good_stays(mocker, cell, tmp_path):
-    end = mocker.patch.object(VideoBlock, "loop_end_action")
+    end = mocker.patch.object(EndingControl, "reach")
 
     _still(cell, tmp_path, end_action=VideoEndAction.NEXT_FILE, picture_time_sec=0)
 
@@ -620,16 +621,16 @@ def test_another_end_action_counts_or_stops_counting(cell, tmp_path):
     assert cell.still.left_ms > 0
     assert cell.overlay._still_txt == still_txt(VideoEndAction.CLOSE, 5000)
 
-    cell.set_end_action(VideoEndAction.PAUSE)
+    cell.ending.set_action(VideoEndAction.PAUSE)
     assert cell.overlay._still_txt.startswith("Pause in")
 
 
 def test_a_still_is_not_seeked_in(mocker, cell, tmp_path):
-    end = mocker.patch.object(VideoBlock, "loop_end_action")
+    end = mocker.patch.object(EndingControl, "reach")
     _still(cell, tmp_path, end_action=VideoEndAction.NEXT_FILE, picture_time_sec=5)
 
     # past the end of a video moves on; a still has none
-    cell.seek_shift_ms(10_000)
+    cell.seek.by(10_000)
 
     assert not end.called
 

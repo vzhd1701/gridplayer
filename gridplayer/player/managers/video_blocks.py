@@ -42,7 +42,7 @@ _VIEW_COMMANDS = frozenset(
 
 # what [ALL] seeks: made by the one the others follow where seeks are synced
 # by the time (see _seek_by_leader)
-_ALL_SEEKS = frozenset({"seek_percent", "seek_random"})
+_ALL_SEEKS = frozenset({"seek.to_percent", "seek.to_random"})
 
 
 class VideoBlocks:
@@ -327,21 +327,21 @@ class VideoBlocksManager(ManagerBase):
         if time_ms is None:
             return
 
-        if self._seek_by_leader("seek", time_ms):
+        if self._seek_by_leader("seek.to", time_ms):
             return
 
-        self._to_each("seek", time_ms)
+        self._to_each("seek.to", time_ms)
 
     def cmd_seek_step(self, slot: str, direction: int) -> None:
         """Every video by one of the playlist's seek steps; see
-        VideoBlock.seek_step."""
+        SeekControl.by_step."""
 
         shift_ms = direction * seek_step_ms(slot)
 
-        if self._seek_by_leader("seek_shift_ms", shift_ms):
+        if self._seek_by_leader("seek.by", shift_ms):
             return
 
-        self._to_each("seek_shift_ms", shift_ms)
+        self._to_each("seek.by", shift_ms)
 
     def _seek_by_leader(self, command: str, *args: object) -> bool:
         """A seek of them all, where seeks are synced by the time: the
@@ -479,7 +479,7 @@ class VideoBlocksManager(ManagerBase):
     def seek_all_percent(self, percent: float) -> None:
         """Every video, once, to where one is: Sync Others, by percent."""
 
-        self._to_each("seek_percent", percent)
+        self._to_each("seek.to_percent", percent)
 
     def seek_sync_percent(self, leader: VideoBlock, percent: float) -> None:
         """The others to where the leader went, by percent, where seeks are
@@ -492,7 +492,7 @@ class VideoBlocksManager(ManagerBase):
 
         for vb in self._ctx.video_blocks:
             if vb is not leader:
-                vb.seek_percent(percent)
+                vb.seek.to_percent(percent)
 
     def seek_sync_timecode(self, leader: VideoBlock, timecode: int) -> None:
         """The others to where the leader went, by its time; see
@@ -519,7 +519,7 @@ class VideoBlocksManager(ManagerBase):
 
         if self.seek_sync_mode() != SeekSyncMode.TIMECODE:
             for vb in others:
-                vb.seek(timecode)
+                vb.seek.to(timecode)
             return
 
         shared_ms = leader.sync.shared_time(timecode)
@@ -570,12 +570,12 @@ class VideoBlocksManager(ManagerBase):
 
         active = self._app.active_block.block
         first = active if active is not None and active in blocks else blocks[0]
-        shared_ms = first.sync.shared_time(first.arriving_time)
+        shared_ms = first.sync.shared_time(first.seek.arriving_time)
 
         for vb in blocks:
             # where it is now, held there or not: in the shared time there,
             # playing again if the others it follows are
-            vb.sync.take_offset(vb.arriving_time - shared_ms, is_silent=False)
+            vb.sync.take_offset(vb.seek.arriving_time - shared_ms, is_silent=False)
             vb.sync.let_go()
 
         if self.seek_sync_mode() != SeekSyncMode.TIMECODE:
@@ -679,7 +679,7 @@ class VideoBlocksManager(ManagerBase):
         # where it is going: a seek made while paused says nothing of
         # landing until it plays (VLC's)
         if not is_paused and self._is_lined_up_on_play():
-            self.seek_others_timecode(leader, leader.arriving_time)
+            self.seek_others_timecode(leader, leader.seek.arriving_time)
 
         if not self.is_pause_sync():
             return
@@ -714,7 +714,7 @@ class VideoBlocksManager(ManagerBase):
             or not clock.is_seekable
             or clock.sync.is_held
             or clock.video_params.is_paused
-            or clock.is_seek_on_its_way
+            or clock.seek.is_on_its_way
         ):
             return
 
@@ -752,7 +752,7 @@ class VideoBlocksManager(ManagerBase):
 
         for vb in self._ctx.video_blocks:
             if vb is not leader:
-                vb.seek_percent(leader.position)
+                vb.seek.to_percent(leader.position)
 
     def sync_rate(self, leader: VideoBlock, rate: float) -> None:
         """The others to play at the leader's speed, where that is synced."""

@@ -890,7 +890,7 @@ class VideoParametersManager(ManagerBase):
             # seeks are synced
             for block in seekable(self._picked_blocks()):
                 if block.video_id in values:
-                    block.manual_seek("seek", values[block.video_id])
+                    block.manual_seek("seek.to", values[block.video_id])
             self._show_picked()
             return
 

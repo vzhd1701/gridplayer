@@ -91,7 +91,7 @@ class TimeAhead(VideoBlockPart):
         block = self._block
         params = block.video_params
 
-        if params.is_paused or block.is_seek_on_its_way:
+        if params.is_paused or block.seek.is_on_its_way:
             return
 
         # how far apart they come isn't known yet
@@ -122,8 +122,8 @@ class TimeAhead(VideoBlockPart):
         marks = []
 
         # one the viewer set: the video's own end has an event of its own
-        if block.video_params.loop_end is not None and now <= block.loop_end:
-            marks.append(block.loop_end + _PAST_MS)
+        if block.video_params.loop_end is not None and now <= block.loop.end:
+            marks.append(block.loop.end + _PAST_MS)
 
         due = block.due_after(now)
         if due is not None:
@@ -152,7 +152,7 @@ class TimeAhead(VideoBlockPart):
         if params is not block.video_params or driver is not block.video_driver:
             return
 
-        if block.video_params.is_paused or block.is_seek_on_its_way:
+        if block.video_params.is_paused or block.seek.is_on_its_way:
             return
 
         # stopped to buffer, it may be: the report says when it's there

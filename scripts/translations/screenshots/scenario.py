@@ -390,7 +390,7 @@ def _hold_still(d):
     for cell in d.cells:
         if cell.is_playable:
             cell.set_pause(True)
-            cell.seek(5000)
+            cell.seek.to(5000)
     d.pump(1)
 
 
@@ -1082,12 +1082,12 @@ def _bookmark_states(d, feature, window, capture, capture_layers, seen):
     from gridplayer.player.managers import bookmarks
 
     for time_ms in BOOKMARK_TIMES_MS:
-        feature.seek(time_ms)
+        feature.seek.to(time_ms)
         if not _until(d, lambda t=time_ms: abs(feature.time - t) < 300, 5):
             d.note(f"the feature cell did not get to {time_ms} ms")
         d.act(feature, "bookmarks.add")
         d.pump(0.3)
-    feature.seek(BOOKMARK_LOOP_MS[1] - 500)
+    feature.seek.to(BOOKMARK_LOOP_MS[1] - 500)
     feature.loop.set_start_time(BOOKMARK_LOOP_MS[0])
     feature.loop.set_end_time(BOOKMARK_LOOP_MS[1])
     d.pump(0.5)

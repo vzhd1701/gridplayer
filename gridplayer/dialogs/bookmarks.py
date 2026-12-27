@@ -281,7 +281,7 @@ class BookmarksDialog(QDialog):
         player = self._player
         player.play_pause.clicked.connect(self._play_pause)
         player.bar.position_changed.connect(
-            lambda position: block.manual_seek("seek_percent", position)
+            lambda position: block.manual_seek("seek.to_percent", position)
         )
         player.bar.mouse_over.connect(self._show_bar_tooltip)
         player.bar.mouse_left.connect(self._hide_hover_tip)
@@ -406,7 +406,7 @@ class BookmarksDialog(QDialog):
     def _is_gliding(self) -> bool:
         # A seek on its way shows where it is going, and the video plays on
         # from there once it lands; the times told meanwhile are not that.
-        return self._is_playing and not self._block.is_seek_on_its_way
+        return self._is_playing and not self._block.seek.is_on_its_way
 
     def _glide(self) -> None:
         position_ms, told_at = self._told
@@ -416,7 +416,7 @@ class BookmarksDialog(QDialog):
             gone_ms = min((monotonic() - told_at) * 1000, GLIDE_MAX_MS) * rate
 
             # the video starts over at the loop's end, or stops at its own
-            end_ms = min(self._block.loop_end, self._length) - 1
+            end_ms = min(self._block.loop.end, self._length) - 1
             glided_ms = min(position_ms + round(gone_ms), end_ms)
 
             position_ms = max(position_ms, glided_ms, self._glide_floor)
@@ -452,8 +452,8 @@ class BookmarksDialog(QDialog):
         # with no player the loop's end is nowhere to be read, and the marks
         # stay where they were: a stop clears them first
         if block.is_video_initialized and self._video_length > 0:
-            self._player.bar.loop_start = block.loop_start / self._video_length
-            self._player.bar.loop_end = block.loop_end / self._video_length
+            self._player.bar.loop_start = block.loop.start / self._video_length
+            self._player.bar.loop_end = block.loop.end / self._video_length
 
         self._refresh()
 
@@ -516,8 +516,8 @@ class BookmarksDialog(QDialog):
             block.is_video_initialized,
             tuple(block.bookmarker.is_reachable(bookmark) for bookmark in bookmarks),
             self._video_length,
-            block.loop_start,
-            block.loop_end,
+            block.loop.start,
+            block.loop.end,
         )
 
     def _reload(self) -> None:
@@ -582,7 +582,7 @@ class BookmarksDialog(QDialog):
 
         edges = []
 
-        is_loop_set = block.loop_start > 0 or block.loop_end < length
+        is_loop_set = block.loop.start > 0 or block.loop.end < length
 
         if is_loop_set and on_bar:
             if not reachable:
@@ -590,12 +590,12 @@ class BookmarksDialog(QDialog):
                 row = sum(
                     1
                     for bookmark in bookmarks[:on_bar]
-                    if bookmark.time_ms < block.loop_start
+                    if bookmark.time_ms < block.loop.start
                 )
                 #: mark in the bookmark list, between bookmarks, where the loop is;
                 #: START and END are times, as "1:05"
                 loop_txt = translate("Dialog - Bookmarks", "loop {START}-{END}").format(
-                    START=time_txt(block.loop_start), END=time_txt(block.loop_end)
+                    START=time_txt(block.loop.start), END=time_txt(block.loop.end)
                 )
                 edges.append((row, loop_txt, loop_color))
             else:
@@ -604,14 +604,14 @@ class BookmarksDialog(QDialog):
                     #: starts; TIME is as "1:05"
                     start_txt = translate(
                         "Dialog - Bookmarks", "loop start {TIME}"
-                    ).format(TIME=time_txt(block.loop_start))
+                    ).format(TIME=time_txt(block.loop.start))
                     edges.append((reachable[0], start_txt, loop_color))
 
                 if reachable[-1] < on_bar - 1:
                     #: mark in the bookmark list, between bookmarks, where the loop
                     #: ends; TIME is as "1:05"
                     end_txt = translate("Dialog - Bookmarks", "loop end {TIME}").format(
-                        TIME=time_txt(block.loop_end)
+                        TIME=time_txt(block.loop.end)
                     )
                     edges.append((reachable[-1] + 1, end_txt, loop_color))
 

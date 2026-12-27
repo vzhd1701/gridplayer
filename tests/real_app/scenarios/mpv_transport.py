@@ -136,7 +136,7 @@ def _bar_drag(d):
 
         for at in range(DRAG_SEEKS):
             percent = 0.1 + 0.8 * at / DRAG_SEEKS
-            block.seek_percent(percent)
+            block.seek.to_percent(percent)
             d.pump(DRAG_GAP_S)
 
         # not the block's target, which is gone once the seek has been seen to land
@@ -198,13 +198,13 @@ def _speed(d):
 def _loop_ab(d):
     block = _open(d, _clip(d, "loop.mp4"), is_playing=True)
 
-    block.seek(3000)
+    block.seek.to(3000)
     d.wait_until(lambda: block.time >= 3000, "at the loop's start")
     d.act(block, "loop.set_start")
-    d.wait_until(lambda: block.time >= block.loop_start + 1000, "a second on")
+    d.wait_until(lambda: block.time >= block.loop.start + 1000, "a second on")
     d.act(block, "loop.set_end")
 
-    start, end = block.loop_start, block.loop_end
+    start, end = block.loop.start, block.loop.end
 
     seen = []
     until = time.monotonic() + 3
@@ -227,7 +227,7 @@ def _loop_ab(d):
 def _saved_position(d):
     block = _open(d, _clip(d, "saved.mp4", seconds=4), is_playing=True)
 
-    block.seek(2500)
+    block.seek.to(2500)
     d.wait_until(lambda: block.time >= 2500, "further on")
 
     block.reload()
@@ -268,38 +268,38 @@ def _end_actions(d):
     path = _clip(d, "end.mp4", seconds=4)
 
     block = _open(d, path, is_playing=True)
-    block.set_end_action(VideoEndAction.LOOP_FILE)
-    block.seek(3600)
+    block.ending.set_action(VideoEndAction.LOOP_FILE)
+    block.seek.to(3600)
     d.wait_until(lambda: block.time < 1000, "looping, it goes round", 4)
     d.check("and keeps playing", not block.video_params.is_paused)
     _close(d, block)
 
     block = _open(d, path, is_playing=True)
-    block.set_end_action(VideoEndAction.PAUSE)
-    block.seek(3600)
+    block.ending.set_action(VideoEndAction.PAUSE)
+    block.seek.to(3600)
     d.wait_until(lambda: block.video_params.is_paused, "it pauses at the end", 4)
     d.wait_until(lambda: _frame_no(block) == 0, "on the first frame", 3)
     _close(d, block)
 
     block = _open(d, path, is_playing=True)
-    block.set_end_action(VideoEndAction.STOP)
-    block.seek(3600)
+    block.ending.set_action(VideoEndAction.STOP)
+    block.seek.to(3600)
     d.wait_until(lambda: block.is_stopped, "it stops at the end", 4)
     d.act(block, "playback.play_pause")
     d.wait_until(lambda: block.is_playable and not block.is_stopped, "and plays again")
     _close(d, block)
 
     block = _open(d, path, is_playing=True)
-    block.set_end_action(VideoEndAction.CLOSE)
-    block.seek(3600)
+    block.ending.set_action(VideoEndAction.CLOSE)
+    block.seek.to(3600)
     d.wait_until(lambda: not d.cells, "it closes at the end", 4)
 
 
 def _next_file_at_end(d):
     block = _open(d, d.media.clips[0], is_playing=True)
 
-    block.set_end_action(VideoEndAction.NEXT_FILE)
-    block.seek(block.video_driver.length - 400)
+    block.ending.set_action(VideoEndAction.NEXT_FILE)
+    block.seek.to(block.video_driver.length - 400)
 
     d.wait_until(lambda: block.video_params.uri.name == "b.mp4", "on to the next file")
     d.wait_until(lambda: block.is_playable, "which plays")

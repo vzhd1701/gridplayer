@@ -728,7 +728,7 @@ class SeekAim(Enum):
     HAND = auto()
     # A frame step. The time is worked out from the frame rate, which is only an
     # average: a driver that can step by the video's own frames does that instead,
-    # and says where it landed (see VideoBlock.step_frame).
+    # and says where it landed (see SeekControl.step_frame).
     NEXT_FRAME = auto()
     PREVIOUS_FRAME = auto()
 

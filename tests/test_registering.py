@@ -232,7 +232,7 @@ class TestParts:
         assert list(video_block_parts.part_classes())[:-1] == own
 
     @pytest.mark.parametrize(
-        "taken", ["audio", "seek", "streams", "overlay", "id", "video_driver"]
+        "taken", ["audio", "reload", "streams", "overlay", "id", "video_driver"]
     )
     def test_a_name_the_block_has_is_refused(self, taken):
         with pytest.raises(ValueError, match=taken):

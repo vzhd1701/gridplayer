@@ -33,7 +33,7 @@ def _played_whole(d, url, what):
     # A slow machine takes a while to fetch the segment the seek lands in.
     # Far enough on that playing there from the start takes longer than
     # the wait: only the seek gets there in time.
-    b.seek(40_000)
+    b.seek.to(40_000)
     d.wait_until(lambda: b.time >= 40_500, f"{what}: on from a seek to 40 s")
     d.check(f"{what}: on from near 40 s", b.time <= 44_000, b.time)
 

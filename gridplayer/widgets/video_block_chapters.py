@@ -131,7 +131,7 @@ class ChapterControl(VideoBlockPart):
         if not self._chapters:
             return None
 
-        return chapter_index_at(self._chapters, self._block.arriving_time)
+        return chapter_index_at(self._chapters, self._block.seek.arriving_time)
 
     def is_reachable(self, index: int) -> bool:
         """Whether a jump to this chapter would land inside the loop."""
@@ -143,7 +143,7 @@ class ChapterControl(VideoBlockPart):
 
         span = chapter_span(self._chapters, index, block.video_driver.length)
 
-        return is_span_reachable(span, block.loop_start, block.loop_end)
+        return is_span_reachable(span, block.loop.start, block.loop.end)
 
     @only_initialized
     @only_seekable
@@ -154,12 +154,12 @@ class ChapterControl(VideoBlockPart):
             return
 
         stop_ms = next_stop(
-            self._chapters, block.arriving_time, block.loop_start, block.loop_end
+            self._chapters, block.seek.arriving_time, block.loop.start, block.loop.end
         )
 
         if stop_ms is None:
             # past the last chapter is the end, arriving early
-            block.loop_end_action()
+            block.ending.reach()
             return
 
         self._seek_stop(stop_ms)
@@ -174,7 +174,10 @@ class ChapterControl(VideoBlockPart):
 
         self._seek_stop(
             previous_stop(
-                self._chapters, block.arriving_time, block.loop_start, block.loop_end
+                self._chapters,
+                block.seek.arriving_time,
+                block.loop.start,
+                block.loop.end,
             )
         )
 
@@ -185,10 +188,10 @@ class ChapterControl(VideoBlockPart):
             return
 
         # a chapter the loop starts part way into is joined where it does
-        self._seek_stop(max(self._chapters[index].start_ms, self._block.loop_start))
+        self._seek_stop(max(self._chapters[index].start_ms, self._block.loop.start))
 
     def _seek_stop(self, stop_ms: int) -> None:
-        self._block.seek(stop_ms, aim=SeekAim.MARK)
+        self._block.seek.to(stop_ms, aim=SeekAim.MARK)
 
         index = chapter_index_at(self._chapters, stop_ms)
 
@@ -207,7 +210,7 @@ class ChapterControl(VideoBlockPart):
 
         length = block.video_driver.length
 
-        start_ms, end_ms = span_at(self._chapters, block.arriving_time, length)
+        start_ms, end_ms = span_at(self._chapters, block.seek.arriving_time, length)
 
         # cleared first: the new start can lie past the old end
         block.loop.reset()

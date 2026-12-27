@@ -172,7 +172,7 @@ class TestAdding:
     def test_one_is_added_where_the_video_is(self, make_block):
         block = make_block(bookmarks=())
 
-        block.seek(12000)
+        block.seek.to(12000)
         block.bookmarker.add()
 
         assert block.bookmarks == (Bookmark(time_ms=12000),)
@@ -181,7 +181,7 @@ class TestAdding:
     def test_it_is_kept_by_the_playlist_with_its_file(self, make_block, tmp_path):
         block = make_block(bookmarks=())
 
-        block.seek(12000)
+        block.seek.to(12000)
         block.bookmarker.add()
 
         assert block.ctx.bookmarks.entries() == [
@@ -191,13 +191,13 @@ class TestAdding:
         ]
 
     def test_it_goes_in_its_place_among_the_rest(self, block):
-        block.seek(20000)
+        block.seek.to(20000)
         block.bookmarker.add()
 
         assert _times(block) == [10000, 20000, 30000]
 
     def test_one_where_there_is_one_already_is_not_added(self, block):
-        block.seek(30200)
+        block.seek.to(30200)
         block.bookmarker.add()
 
         assert _times(block) == [10000, 30000]
@@ -208,7 +208,7 @@ class TestAdding:
     ):
         block = make_block(bookmarks=())
 
-        block.seek(25000)
+        block.seek.to(25000)
         _reported(block, LANDING_ON_A_STREAM_MS)
         block.bookmarker.add()
 
@@ -225,14 +225,14 @@ class TestAdding:
     def test_at_the_very_end_it_goes_just_before_it(self, make_block):
         block = make_block(bookmarks=())
 
-        block.seek(LENGTH)
+        block.seek.to(LENGTH)
         block.bookmarker.add()
 
         assert _times(block) == [LENGTH - 1]
         assert block.bookmarker.is_reachable_at(0)
 
     def test_one_added_now_would_go_where_the_video_is(self, block):
-        block.seek(25000)
+        block.seek.to(25000)
         _reported(block, LANDING_ON_A_STREAM_MS)
 
         assert block.bookmarker.time_to_add == 25000
@@ -273,7 +273,7 @@ class TestTheBar:
         assert block.overlay.floating_progress.marks == _marks(block)
 
     def test_one_added_is_marked_at_once(self, block):
-        block.seek(45000)
+        block.seek.to(45000)
         block.bookmarker.add()
 
         assert [mark.time_ms for mark in _bookmark_marks(block)] == [
@@ -324,7 +324,7 @@ class TestJumping:
         assert block.notices == ["Bookmark 1", "Goal & Run"]
 
     def test_next_from_a_jump_that_landed_short_moves_on(self, block):
-        block.seek(10000 - LANDED_SHORT_MS)
+        block.seek.to(10000 - LANDED_SHORT_MS)
 
         block.bookmarker.next()
 
@@ -340,32 +340,32 @@ class TestJumping:
         assert block.time == 40000
 
     def test_next_at_the_last_goes_nowhere_and_says_so(self, block):
-        block.seek(35000)
-        block.loop_end_action = MagicMock()
+        block.seek.to(35000)
+        block.ending.reach = MagicMock()
 
         block.bookmarker.next()
 
         assert block.time == 35000
         assert _seeks(block) == [35000]
         assert block.notices == ["No next bookmark"]
-        block.loop_end_action.assert_not_called()
+        block.ending.reach.assert_not_called()
 
     def test_previous_well_past_one_goes_back_to_it(self, block):
-        block.seek(35000)
+        block.seek.to(35000)
 
         block.bookmarker.previous()
 
         assert block.time == 30000
 
     def test_previous_just_past_one_goes_to_the_one_before(self, block):
-        block.seek(30500)
+        block.seek.to(30500)
 
         block.bookmarker.previous()
 
         assert block.time == 10000
 
     def test_previous_at_the_first_goes_nowhere_and_says_so(self, block):
-        block.seek(10000)
+        block.seek.to(10000)
 
         block.bookmarker.previous()
 
@@ -375,7 +375,7 @@ class TestJumping:
     def test_ones_close_together_are_each_gone_to(self, make_block):
         block = make_block(bookmarks=(Bookmark(time_ms=20000), Bookmark(time_ms=20600)))
 
-        block.seek(20600)
+        block.seek.to(20600)
         block.bookmarker.previous()
         assert block.time == 20000
 
@@ -403,7 +403,7 @@ class TestJumping:
         assert synced == [30000]
 
     def test_one_that_goes_nowhere_gives_the_others_nothing_to_follow(self, block):
-        block.seek(35000)
+        block.seek.to(35000)
 
         synced = []
         block.sync_time.connect(synced.append)
@@ -436,7 +436,7 @@ class TestTheLoop:
             )
         )
 
-        block.seek(25000)
+        block.seek.to(25000)
         block.loop.set_start_time(20000)
         block.loop.set_end_time(40000)
 
@@ -470,7 +470,7 @@ class TestRenaming:
 
     def test_one_told_which_is_renamed_wherever_the_video_is(self, block, answer):
         answer.return_value = ("First", None)
-        block.seek(20000)
+        block.seek.to(20000)
 
         block.bookmarker.rename(0)
 
@@ -496,7 +496,7 @@ class TestRenaming:
 
 class TestRemoving:
     def test_one_told_which_is_removed_wherever_the_video_is(self, block):
-        block.seek(20000)
+        block.seek.to(20000)
 
         block.bookmarker.remove(1)
 
@@ -511,7 +511,7 @@ class TestManaging:
         return block.ctx.dialogs.bookmarks_manager
 
     def test_the_one_the_video_is_at_is_picked_out(self, block, dialog):
-        block.seek(30000 - LANDED_SHORT_MS)
+        block.seek.to(30000 - LANDED_SHORT_MS)
 
         block.bookmarker.manage()
 
@@ -519,7 +519,7 @@ class TestManaging:
         dialog.return_value.exec.assert_called_once()
 
     def test_away_from_any_none_is(self, block, dialog):
-        block.seek(20000)
+        block.seek.to(20000)
 
         block.bookmarker.manage()
 
@@ -570,7 +570,7 @@ class TestKeptWithTheFile:
         first = make_block(context=context)
         second = make_block(bookmarks=None, context=context)
 
-        first.seek(45000)
+        first.seek.to(45000)
         first.bookmarker.add()
 
         assert _times(second) == [10000, 30000, 45000]
@@ -586,7 +586,7 @@ class TestKeptWithTheFile:
         first = make_block(context=context)
         second = make_block(bookmarks=None, context=context)
 
-        first.seek(45000)
+        first.seek.to(45000)
         first.bookmarker.add()
 
         assert _times(first) == [10000, 30000, 45000]
@@ -597,7 +597,7 @@ class TestKeptWithTheFile:
             grid_state=GridState(), videos=[block.video_params.model_copy()]
         )
 
-        block.seek(45000)
+        block.seek.to(45000)
         block.bookmarker.add()
 
         block.apply_snapshot(snapshot.videos[0])
@@ -672,7 +672,7 @@ class TestTheMenu:
     def test_the_one_the_video_is_at_is_ticked(self, block):
         manager = _Manager(block)
 
-        block.seek(30000 - LANDED_SHORT_MS)
+        block.seek.to(30000 - LANDED_SHORT_MS)
 
         ticked = [manager.is_active_bookmark_here(i) for i in range(2)]
 
@@ -681,7 +681,7 @@ class TestTheMenu:
     def test_rows_outside_the_loop_are_grayed_out(self, block):
         manager = _Manager(block)
 
-        block.seek(25000)
+        block.seek.to(25000)
         block.loop.set_start_time(20000)
 
         enabled = [manager.is_active_bookmark_reachable(i) for i in range(2)]
@@ -723,7 +723,7 @@ class TestClickingAMarker:
         assert synced == [30000]
 
     def test_one_outside_the_loop_goes_nowhere(self, block):
-        block.seek(25000)
+        block.seek.to(25000)
         block.loop.set_start_time(20000)
 
         synced = []
@@ -785,7 +785,7 @@ class TestAMarkersMenu:
 
     def test_the_manager_opens_with_its_bookmark_picked_out(self, block, mocker):
         dialog = block.ctx.dialogs.bookmarks_manager
-        block.seek(20000)
+        block.seek.to(20000)
 
         self._item(
             block.bookmarker.marker_menu((30000,)), "Manage Bookmarks…"
@@ -804,7 +804,7 @@ class TestAMarkersMenu:
         assert block.notices == ["Goal & Run"]
 
     def test_jump_to_one_outside_the_loop_is_grayed_out(self, block):
-        block.seek(25000)
+        block.seek.to(25000)
         block.loop.set_start_time(20000)
 
         jump = self._item(block.bookmarker.marker_menu((10000,)), "Jump to Bookmark")
@@ -812,7 +812,7 @@ class TestAMarkersMenu:
         assert not jump.isEnabled()
 
     def test_remove_takes_that_one_away_wherever_the_video_is(self, block):
-        block.seek(20000)
+        block.seek.to(20000)
 
         self._item(block.bookmarker.marker_menu((30000,)), "Remove Bookmark").trigger()
 
@@ -820,7 +820,7 @@ class TestAMarkersMenu:
 
     def test_rename_names_that_one(self, block, mocker):
         block.ctx.dialogs.ask_bookmark_name.return_value = ("Win", None)
-        block.seek(20000)
+        block.seek.to(20000)
 
         self._item(block.bookmarker.marker_menu((30000,)), "Rename Bookmark…").trigger()
 
@@ -917,7 +917,7 @@ class TestAMarkersMenu:
         block.set_pause(False)
 
         def typed(*_args, **_kwargs):
-            block.loop_end_action()
+            block.ending.reach()
             # where a close would land, if it was not held
             QApplication.processEvents()
 
@@ -939,7 +939,7 @@ class TestAMarkersMenu:
         block.ctx.dialogs.ask_bookmark_name.return_value = ("Win", None)
 
         block.bookmarker.rename(1)
-        block.loop_end_action()
+        block.ending.reach()
 
         assert block.video_params.uri == tmp_path / "other.mkv"
 
@@ -984,14 +984,14 @@ class TestClickingAMarkerAgainAndAgain:
         self._click(block)
         self._click(block)
 
-        block.seek(45000)
+        block.seek.to(45000)
 
         assert self._click(block) == 30000
 
     def test_those_outside_the_loop_are_passed_over(self, make_block):
         block = make_block(self.SHARED)
         # past the one at 30.6, not near enough the next to be on it
-        block.seek(30800)
+        block.seek.to(30800)
         block.loop.set_start_time(30500)
 
         assert [self._click(block) for _ in range(3)] == [31200, 30600, 31200]
@@ -1038,7 +1038,7 @@ class TestColouring:
         assert self._ticked(self._menu(block)) == ["Default"]
 
     def test_a_colour_picked_is_that_bookmarks_wherever_the_video_is(self, block):
-        block.seek(5000)
+        block.seek.to(5000)
 
         self._item(self._menu(block), "Blue").trigger()
 
@@ -1104,7 +1104,7 @@ class TestColouring:
         block.set_pause(False)
 
         def picked(*_args):
-            block.loop_end_action()
+            block.ending.reach()
             QApplication.processEvents()
 
             return BLUE

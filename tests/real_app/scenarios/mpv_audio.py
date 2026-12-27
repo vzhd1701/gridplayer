@@ -161,7 +161,7 @@ def _going_round(d):
     d.choose(b, "active_block.audio_track_menu", "Spanish")
     d.wait_until(lambda: _mpv(b).aid == 2, "mpv plays the Spanish track")
 
-    b.seek(59000)
+    b.seek.to(59000)
     d.wait_until(lambda: b.time < 5000 and b.time > 0, "it goes round")
     d.check("still Spanish", _mpv(b).aid == 2, _mpv(b).aid)
 
@@ -197,12 +197,12 @@ def _ways_out(d):
     # moved about while it's seeking: told in the middle of starting the sound, mpv
     # can stop at the load, see MpvPlayer._on_preloaded
     for index in range(8):
-        b.seek(1000 + index * 1000)
+        b.seek.to(1000 + index * 1000)
         b.audio.set_device(devices[index % len(devices)])
         d.wait(0.05)
 
     b.audio.set_device(None)
-    b.seek(1000)
+    b.seek.to(1000)
     d.wait_until(lambda: b.time >= 1000 and b.time < 3000, "it lands")
     d.wait_until(_moving(b), "it plays on")
 
@@ -363,7 +363,7 @@ def _no_picture(d):
     d.act(b, "playback.play_pause")
     d.wait_until(lambda: b.video_params.is_paused, "paused")
 
-    b.seek(4000)
+    b.seek.to(4000)
     d.wait_until(lambda: abs(b.time - 4000) < 500, "seeks")
 
     # saved with its sound off, it has nothing else to play

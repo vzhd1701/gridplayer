@@ -86,7 +86,7 @@ class ShortTimeControl(VideoBlockPart):
         if not block.overlay.is_shown:
             return False
 
-        return not (block.is_stopped or block.is_seek_on_its_way)
+        return not (block.is_stopped or block.seek.is_on_its_way)
 
     def _tick(self) -> None:
         if not self._is_moving():
@@ -100,7 +100,7 @@ class ShortTimeControl(VideoBlockPart):
         shown_ms = self._reported_ms + elapsed_ms * self._block.video_params.rate
 
         # not past the end the next report goes round from
-        self._show(min(round(shown_ms), self._block.loop_end or self._length_ms))
+        self._show(min(round(shown_ms), self._block.loop.end or self._length_ms))
 
     def _show(self, time_ms: int) -> None:
         self._block.time_shown_change.emit(time_ms, self._length_ms)

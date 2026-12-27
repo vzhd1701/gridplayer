@@ -8,8 +8,8 @@ from gridplayer.models.video import Video
 from gridplayer.mpv_player.deinterlace import makes_field_pictures
 from gridplayer.params.static import SeekAim, VideoInitialState
 from gridplayer.settings import Settings
-from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_base import DEFAULT_FPS, VideoFrameBase
+from tests.conftest import seek_part_of
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -34,15 +34,15 @@ def _stepping_block(mocker, fps, time=0, steps_own_frames=False):
     block.is_live = False
     block.video_tracks = [mocker.Mock()]
     block.time = time
-    block.loop_start = 0
-    block.loop_end = 600_000
+    block.loop.start = 0
+    block.loop.end = 600_000
     block.video_driver.get_ms_per_frame.return_value = 1000 / fps
     block.video_driver.steps_own_frames.return_value = steps_own_frames
 
-    def _seek_shift_ms(shift_ms, aim=SeekAim.EXACT):
+    def _by(shift_ms, aim=SeekAim.EXACT):
         block.time += shift_ms
 
-    block.seek_shift_ms.side_effect = _seek_shift_ms
+    mocker.patch.object(seek_part_of(block), "by", side_effect=_by)
 
     return block
 
@@ -50,7 +50,7 @@ def _stepping_block(mocker, fps, time=0, steps_own_frames=False):
 def _step_times(block, frames, presses):
     times = []
     for _ in range(presses):
-        VideoBlock.step_frame(block, frames)
+        block.seek.step_frame(frames)
         times.append(block.time)
 
     return times
@@ -60,10 +60,10 @@ def test_first_press_pauses_instead_of_stepping(mocker):
     block = _stepping_block(mocker, fps=25)
     block.video_params.playback_state = VideoInitialState.PLAYING
 
-    VideoBlock.step_frame(block, 1)
+    block.seek.step_frame(1)
 
     block.set_pause.assert_called_once_with(True)
-    block.seek_shift_ms.assert_not_called()
+    block.seek.by.assert_not_called()
 
 
 def test_every_press_moves_a_frame(mocker):
@@ -101,9 +101,9 @@ def test_presses_do_not_drift_off_the_frame_grid(mocker):
 def test_stepping_back_undoes_stepping_forward(mocker):
     block = _stepping_block(mocker, fps=29.97, time=5000)
 
-    VideoBlock.step_frame(block, 1)
+    block.seek.step_frame(1)
     stepped = block.time
-    VideoBlock.step_frame(block, -1)
+    block.seek.step_frame(-1)
 
     ms_per_frame = 1000 / 29.97
     frame_5000 = int(5000 // ms_per_frame)
@@ -128,15 +128,15 @@ def test_frame_duration_falls_back_without_a_frame_rate(mocker):
 
 
 def _aims(block):
-    return [call.args[1] for call in block.seek_shift_ms.call_args_list]
+    return [call.args[1] for call in block.seek.by.call_args_list]
 
 
 def test_by_time_where_the_player_has_no_frames_of_its_own(mocker):
     """VLC: the time is all it goes by, and the others follow it at once."""
     block = _stepping_block(mocker, fps=25, time=5000)
 
-    assert VideoBlock.step_frame(block, 1) is None
-    assert VideoBlock.step_frame(block, -1) is None
+    assert block.seek.step_frame(1) is None
+    assert block.seek.step_frame(-1) is None
 
     assert _aims(block) == [SeekAim.EXACT, SeekAim.EXACT]
 
@@ -144,8 +144,8 @@ def test_by_time_where_the_player_has_no_frames_of_its_own(mocker):
 def test_by_the_players_own_frames_where_it_has_them(mocker):
     block = _stepping_block(mocker, fps=25, time=5000, steps_own_frames=True)
 
-    assert VideoBlock.step_frame(block, 1) is True
-    assert VideoBlock.step_frame(block, -1) is True
+    assert block.seek.step_frame(1) is True
+    assert block.seek.step_frame(-1) is True
 
     assert _aims(block) == [SeekAim.NEXT_FRAME, SeekAim.PREVIOUS_FRAME]
 
@@ -162,9 +162,9 @@ def test_by_the_players_own_frames_where_it_has_them(mocker):
 )
 def test_a_step_out_of_the_loop_goes_by_time(mocker, time, frames, loop):
     block = _stepping_block(mocker, fps=25, time=time, steps_own_frames=True)
-    block.loop_start, block.loop_end = loop
+    block.loop.start, block.loop.end = loop
 
-    assert VideoBlock.step_frame(block, frames) is None
+    assert block.seek.step_frame(frames) is None
 
     assert _aims(block) == [SeekAim.EXACT]
 

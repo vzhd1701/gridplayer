@@ -653,7 +653,7 @@ STATE = {
     "last_error": lambda b: _title_of(b.status.last_error),
     "stage": lambda b: b.status.load_stage,
     "retries": lambda b: b.recovery.retries,
-    "loop": lambda b: (b.loop_start, b.loop_end),
+    "loop": lambda b: (b.loop.start, b.loop.end),
     "list_place": lambda b: b.navigation.list_place_txt,
     "muted": lambda b: b.video_params.is_muted,
     "volume": lambda b: b.video_params.volume,

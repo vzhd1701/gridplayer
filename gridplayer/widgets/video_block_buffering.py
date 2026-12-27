@@ -87,7 +87,7 @@ class BufferingControl(VideoBlockPart):
 
         # held at the end, or about to go round: from when it goes on
         if block.video_driver.length > 0 and block.time >= (
-            block.loop_end - STALL_END_MARGIN_MS
+            block.loop.end - STALL_END_MARGIN_MS
         ):
             self._timer.start(round(self._wait_ms()))
             return

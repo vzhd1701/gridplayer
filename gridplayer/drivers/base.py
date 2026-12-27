@@ -132,7 +132,7 @@ class VideoDriverBase(QObject, metaclass=QABC):
         """Whether the player makes every seek asked of it, one after the
         other, saying the time of where it was until it gets to each. VLC
         does: a seek for every move of a drag came to the last one 5 s
-        late on a machine short of CPU. See VideoBlock.seek."""
+        late on a machine short of CPU. See SeekControl.to."""
 
         return True
 

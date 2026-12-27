@@ -225,10 +225,10 @@ class TestTheList:
                 for row in range(3)
             ]
 
-        block.seek(30000)
+        block.seek.to(30000)
         at_the_second = marks()
 
-        block.seek(10000)
+        block.seek.to(10000)
         at_the_first = marks()
 
         assert at_the_second[1] != at_the_second[0] == at_the_second[2]
@@ -253,7 +253,7 @@ class TestTheList:
 
 class TestOutOfReach:
     def test_those_outside_the_loop_say_so(self, block, open_dialog):
-        block.seek(30000)
+        block.seek.to(30000)
         block.loop.set_start_time(20000)
         block.loop.set_end_time(40000)
         dialog = open_dialog(block)
@@ -266,7 +266,7 @@ class TestOutOfReach:
         assert tooltips == ["Outside the loop", None, "Outside the loop"]
 
     def test_the_loop_s_edges_are_drawn_across_the_list(self, block, open_dialog):
-        block.seek(30000)
+        block.seek.to(30000)
         block.loop.set_start_time(20000)
         block.loop.set_end_time(40000)
         dialog = open_dialog(block)
@@ -276,7 +276,7 @@ class TestOutOfReach:
         assert edges == [(1, "loop start 00:20"), (2, "loop end 00:40")]
 
     def test_a_loop_with_none_inside_is_drawn_where_it_sits(self, block, open_dialog):
-        block.seek(22000)
+        block.seek.to(22000)
         block.loop.set_start_time(20000)
         block.loop.set_end_time(25000)
         dialog = open_dialog(block)
@@ -302,7 +302,7 @@ class TestOutOfReach:
         )
 
     def test_one_out_of_reach_is_nowhere_to_jump(self, block, open_dialog):
-        block.seek(30000)
+        block.seek.to(30000)
         block.loop.set_start_time(20000)
         dialog = open_dialog(block, selected=(0,))
 
@@ -315,7 +315,7 @@ class TestAdding:
     def test_it_goes_where_the_video_is_picked_out_and_named_at_once(
         self, block, dialog
     ):
-        block.seek(20000)
+        block.seek.to(20000)
 
         QTest.mouseClick(dialog._add_button, Qt.MouseButton.LeftButton)
 
@@ -327,7 +327,7 @@ class TestAdding:
         assert editor.placeholderText() == "Bookmark 2"
 
     def test_the_name_typed_is_its_own(self, block, dialog):
-        block.seek(20000)
+        block.seek.to(20000)
         dialog._add()
 
         editor = dialog._list.findChild(QLineEdit)
@@ -339,7 +339,7 @@ class TestAdding:
         assert _picked(dialog) == [1]
 
     def test_where_there_is_one_already_that_one_is_picked_out(self, block, dialog):
-        block.seek(30200)
+        block.seek.to(30200)
 
         dialog._add()
 
@@ -413,7 +413,7 @@ class TestMoving:
 
     def test_it_can_be_moved_to_where_the_video_is(self, block, open_dialog):
         dialog = open_dialog(block, selected=(0,))
-        block.seek(20000)
+        block.seek.to(20000)
 
         dialog._move_here()
 
@@ -564,7 +564,7 @@ class TestOkAndCancel:
         shown = dialog._player.time_label.text
 
         dialog.accept()
-        block.seek(30000)
+        block.seek.to(30000)
 
         assert dialog._player.time_label.text == shown
 
@@ -587,7 +587,7 @@ class TestOkAndCancel:
 
 class TestTheVideo:
     def test_its_time_is_shown_as_over_the_video(self, block, dialog):
-        block.seek(25000)
+        block.seek.to(25000)
 
         assert dialog._player.time_label.text == "00:25.000 / 01:00"
         assert dialog._player.bar.position == pytest.approx(25000 / LENGTH)
@@ -706,7 +706,7 @@ class TestWithNothingPlaying:
         assert dialog._model.rowCount() == 3
 
     def test_loaded_again_it_is_all_back(self, block, dialog):
-        block.seek(30000)
+        block.seek.to(30000)
         block.loop.set_start_time(20000)
 
         block.reload()
@@ -770,7 +770,7 @@ class TestHeldAtTheEnd:
             block.set_pause(False)
             block.video_driver._fake_player_timer.stop()
 
-            block.loop_end_action()
+            block.ending.reach()
             # where a close would land, if it was not held
             QApplication.processEvents()
 
@@ -791,7 +791,7 @@ class TestHeldAtTheEnd:
         (tmp_path / "other.mkv").touch()
         block.video_params.end_action = VideoEndAction.NEXT_FILE
 
-        _manage_and(block, lambda _dialog: block.loop_end_action())
+        _manage_and(block, lambda _dialog: block.ending.reach())
         QApplication.processEvents()
 
         assert block.video_params.uri == tmp_path / "movie.mkv"
@@ -801,8 +801,8 @@ class TestHeldAtTheEnd:
         (tmp_path / "other.mkv").touch()
         block.video_params.end_action = VideoEndAction.NEXT_FILE
 
-        _manage_and(block, lambda _dialog: block.loop_end_action())
-        block.loop_end_action()
+        _manage_and(block, lambda _dialog: block.ending.reach())
+        block.ending.reach()
 
         assert block.video_params.uri == tmp_path / "other.mkv"
 
@@ -821,7 +821,7 @@ class TestHeldAtTheEnd:
     def test_stopping_is_not_held(self, block):
         block.video_params.end_action = VideoEndAction.STOP
 
-        opened = _manage_and(block, lambda _dialog: block.loop_end_action())
+        opened = _manage_and(block, lambda _dialog: block.ending.reach())
 
         assert opened["left_open"]
         assert block.is_stopped
@@ -990,7 +990,7 @@ class TestTheRowMenu:
     def test_jump_to_is_grayed_out_for_one_out_of_reach(
         self, block, open_dialog, shown
     ):
-        block.seek(30000)
+        block.seek.to(30000)
         block.loop.set_start_time(20000)
         dialog = open_dialog(block, selected=(0,))
 
@@ -1046,7 +1046,7 @@ class TestTheListMenu:
         }
 
     def test_add_adds_one_where_the_video_is(self, block, dialog, shown):
-        block.seek(20000)
+        block.seek.to(20000)
         _right_click(dialog, _under_the_rows(dialog))
 
         _item(shown[0], "Add").trigger()
@@ -1079,14 +1079,14 @@ class TestTheKeys:
 
     def test_ctrl_m_moves_it_where_the_video_is(self, block, open_dialog):
         dialog = open_dialog(block, selected=(1,))
-        block.seek(40000)
+        block.seek.to(40000)
 
         QTest.keyClick(dialog._list, Qt.Key.Key_M, Qt.KeyboardModifier.ControlModifier)
 
         assert _times(block) == [10000, 40000, 50000]
 
     def test_insert_adds_one_where_the_video_is(self, block, dialog):
-        block.seek(20000)
+        block.seek.to(20000)
 
         QTest.keyClick(dialog._list, Qt.Key.Key_Insert)
 
@@ -1265,7 +1265,7 @@ class TestThePlayerRow:
 
     @pytest.mark.parametrize(("hover", "x"), [(0.9, 0.1), (0.9, 0.7), (0.3, 0.1)])
     def test_hovered_it_is_painted_in_them(self, block, dialog, hover, x):
-        block.seek(30000)
+        block.seek.to(30000)
         bar = dialog._player.bar
         bar.progress_select_x = int(bar.width() * hover)
         bar.underMouse = lambda: True
@@ -1283,7 +1283,7 @@ class TestThePlayerRow:
 
 class TestToTheMillisecond:
     def test_the_time_shown_is_to_the_millisecond(self, block, dialog):
-        block.seek(25432)
+        block.seek.to(25432)
 
         assert dialog._player.time_label.text == "00:25.432 / 01:00"
 
@@ -1369,7 +1369,7 @@ class TestGoingOnBetweenTimes:
         assert playing._player.time_label.text == "00:05.000 / 01:00"
 
     def test_a_seek_on_its_way_shows_where_it_goes(self, block, playing, clock):
-        block.seek(40000)
+        block.seek.to(40000)
 
         assert self._shown(playing, clock, 300) == "00:40.000 / 01:00"
         assert playing._glide_timer.isActive()
@@ -1500,7 +1500,7 @@ class TestASharedMarker:
 
     def test_its_tip_has_the_one_the_video_is_on_in_bold(self, shared):
         block, dialog = shared
-        block.seek(30600)
+        block.seek.to(30600)
 
         dialog._player.markers.marker_over.emit(QPoint(), self._marks(block), 100)
 
@@ -1520,12 +1520,12 @@ class TestASharedMarker:
 
     def test_over_the_bar_again_there_is_none(self, shared):
         block, dialog = shared
-        block.seek(30600)
+        block.seek.to(30600)
         dialog._player.markers.marker_over.emit(QPoint(), self._marks(block), 100)
 
         bar = dialog._player.bar
         bar.mouse_over.emit(QPoint(), 0.1, bar.width())
-        block.seek(30000)
+        block.seek.to(30000)
 
         assert "<b>" not in dialog._hover_tip.text()
 
@@ -1706,7 +1706,7 @@ class TestTheMarkersInTheTip:
     def test_the_one_the_video_is_on_is_still_in_bold(self, over):
         block, dialog = over(*self.MIXED)
 
-        block.seek(30600)
+        block.seek.to(30600)
         dialog._player.markers.marker_over.emit(QPoint(), dialog._tip_marks, 100)
 
         assert re.search(

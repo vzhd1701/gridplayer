@@ -2318,7 +2318,7 @@ class MpvPlayer(QObject):
 
         # A frame's start can be up to half a millisecond off its true one, in
         # whichever direction, and the time has to be in the frame: the frame
-        # is worked out from it, see VideoBlock.step_frame.
+        # is worked out from it, see SeekControl.step_frame.
         new_time = round(seconds * 1000) + 1
 
         last_time = self._last_time_sent

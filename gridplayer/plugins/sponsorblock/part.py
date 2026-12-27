@@ -216,11 +216,11 @@ class SponsorBlockControl(VideoBlockPart):
         if span.end_ms - block.time < SKIP_MIN_MS:
             return False
 
-        is_to_end = span.end_ms >= block.loop_end - SKIP_END_MARGIN_MS
+        is_to_end = span.end_ms >= block.loop.end - SKIP_END_MARGIN_MS
 
         # one that takes up the whole of what is played would only take the
         # video round to the start of it again, which is back inside it
-        if is_to_end and span.start_ms <= block.loop_start:
+        if is_to_end and span.start_ms <= block.loop.start:
             return False
 
         block.log.debug(f"Skipping {span.category} from {block.time} to {span.end_ms}")
@@ -236,10 +236,10 @@ class SponsorBlockControl(VideoBlockPart):
         # for this video: another pass, the next file, a stop. A seek right
         # into the end is also where a seek on a stream is least reliable.
         if is_to_end:
-            block.loop_end_action()
+            block.ending.reach()
             return True
 
-        block.seek(span.end_ms, is_viewers=False)
+        block.seek.to(span.end_ms, is_viewers=False)
 
         # VLC reports where a seek landed a hair short, inside it still
         self._span_left_alone = span

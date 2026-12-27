@@ -1,5 +1,4 @@
 import logging
-import random
 import secrets
 from functools import partial
 from operator import attrgetter
@@ -20,14 +19,6 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QStackedLayout, QWidget
 
-from gridplayer.drivers.seek_landing import (
-    SEEK_ARRIVAL_MS,
-    SEEK_LANDING_MS,
-    SeekLanding,
-    arriving_time,
-    is_loop_wrapped,
-    seek_landing,
-)
 from gridplayer.exceptions import PlayerException
 from gridplayer.models.audio_selection import AudioDisabled
 from gridplayer.models.bookmark import Bookmark
@@ -46,7 +37,6 @@ from gridplayer.models.video import (
 )
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.static import (
-    LIST_STEP_END_ACTIONS,
     MAX_RATE,
     MIN_RATE,
     OVERLAY_ACTIVITY_EVENT,
@@ -57,7 +47,6 @@ from gridplayer.params.static import (
     VideoCrop,
     VideoDeinterlace,
     VideoDeinterlaceMode,
-    VideoEndAction,
     VideoInitialState,
     VideoTransform,
 )
@@ -73,7 +62,6 @@ from gridplayer.utils.libvlc_options_parser import (
 )
 from gridplayer.utils.pictures import is_qt_picture
 from gridplayer.utils.qt import MILLISECONDS, qt_connect, topmost, translate
-from gridplayer.utils.step_sizes import seek_step_ms
 from gridplayer.utils.strm import is_strm_file
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
@@ -114,60 +102,17 @@ IN_PROGRESS_THRESHOLD_MS = 500
 # the video's fields of its subtitle style
 _STYLE_FIELDS = frozenset(STYLE_FIELDS.values())
 
-# A seek sends the time backwards the same way the end of a pass does, and the
-# player takes a few time updates to settle on the new position. Loop detection
-# stays off for this long after one, so an update sent before the seek landed
-# is not mistaken for the video wrapping around.
-SEEK_SETTLE_MS = 500
-
-# On VLC, a seek of the viewer's made while the one before is still landing
-# waits for it, the newest taking the place of any waiting, as mpv does of
-# itself: VLC makes every seek asked (VideoDriverBase.makes_every_seek). A
-# drag shows more of where it goes, 17 pictures against 4 for one of 60
-# moves, and on a machine short of CPU 6 seeks of 20 are made. One that never
-# says it landed -- VLC says no time while paused -- is given up on after
-# this long, playing or paused.
-SEEK_HOLD_MAX_MS = 1000
-SEEK_HOLD_PAUSED_MS = 300
-
-# A time from before a seek, reported after it, can be a little short of
-# where the video was taken to be: VLC says a paused frame's own time, 19740
-# for one sent to 19750.
-SEEK_FROM_SHORT_MS = 50
-
-# The seek waited for counts as made once the time is about where it went: VLC
-# says the old place's until it gets to it. Exact, it lands a frame or so
-# short on a file, seconds short on a stream (SEEK_LANDING_MS).
-SEEK_MADE_SHORT_MS = 1000
-
 # what the viewer's seeks are for, by the command that makes them; any other is exact
 _MANUAL_SEEK_AIMS = {
-    "seek_percent": SeekAim.HAND,
-    "seek_shift_percent": SeekAim.HAND,
-    "seek_step": SeekAim.HAND,
-    "seek_random": SeekAim.HAND,
+    "seek.to_percent": SeekAim.HAND,
+    "seek.by_percent": SeekAim.HAND,
+    "seek.by_step": SeekAim.HAND,
+    "seek.to_random": SeekAim.HAND,
     # a time typed in
-    "seek": SeekAim.MARK,
+    "seek.to": SeekAim.MARK,
 }
 
-_FRAME_STEP_COMMANDS = {"next_frame", "previous_frame"}
-
-# VLC's adaptive demuxer turns a seek down while it is still restarting its
-# streams for the one before -- "not seekable" in its own log, and nothing
-# else to say so -- and plays on from where that one took it. Made again once
-# the time shows up where the seek could never have landed, it takes.
-SEEK_RETRIES = 2
-
-# the end actions that take the video out of its cell: closed, or another
-# file put in its place
-LEAVING_END_ACTIONS = frozenset(
-    {
-        VideoEndAction.NEXT_FILE,
-        VideoEndAction.PREVIOUS_FILE,
-        VideoEndAction.SHUFFLE_FILE,
-        VideoEndAction.CLOSE,
-    }
-)
+_FRAME_STEP_COMMANDS = {"seek.next_frame", "seek.previous_frame"}
 
 
 def _needs_deinterlace_reload(
@@ -180,28 +125,6 @@ def _needs_deinterlace_reload(
         is_deinterlace_reload_needed(params, deinterlace, mode)
         and block.video_driver.must_reload_for_automatic_deinterlace
     )
-
-
-# When finished's choices for one that isn't live, and for one with other
-# files to go on to: of its folder, or of its list, live or not
-_ENDING_HERE = frozenset(
-    {
-        VideoEndAction.LOOP_FILE,
-        VideoEndAction.PAUSE,
-        VideoEndAction.STOP,
-        VideoEndAction.CLOSE,
-    }
-)
-
-
-def end_actions_for(block: "VideoBlock") -> frozenset[VideoEndAction]:
-    """When finished's choices for a video, as the menu offers them: none
-    for a live stream off a list, which never ends that way."""
-
-    actions = frozenset() if block.is_live else _ENDING_HERE
-    if block.is_navigable:
-        actions |= LIST_STEP_END_ACTIONS
-    return actions
 
 
 class VideoBlock(QWidget, VideoBlockParts):
@@ -314,9 +237,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         # that one sent again, the player having said otherwise first
         self._is_pause_asked_again = False
 
-        # last time update seen, to tell a finished pass from a running one
-        self._last_time: int | None = None
-
         # how long the site a URL resolved on says the video is, to know its
         # chapters and SponsorBlock's segments by; and the ID SponsorBlock
         # knows a YouTube video by
@@ -355,39 +275,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         self._in_progress_timer.setSingleShot(True)
         self._in_progress_timer.setInterval(IN_PROGRESS_THRESHOLD_MS)
         self._in_progress_timer.timeout.connect(self.is_in_progress_change)
-
-        self._seek_settle_timer = QTimer(self)
-        self._seek_settle_timer.setSingleShot(True)
-        self._seek_settle_timer.setInterval(SEEK_SETTLE_MS)
-
-        # running while the last seek made has yet to land; a seek of the
-        # viewer's made meanwhile waits, see SEEK_HOLD_MAX_MS
-        self._seek_hold_timer = QTimer(self)
-        self._seek_hold_timer.setSingleShot(True)
-        self._seek_hold_timer.timeout.connect(self._make_held_seek)
-        self._held_seek: tuple[int, bool, SeekAim] | None = None
-        # where the last seek made went, and where the player said it was as
-        # it was made, for telling when it is made
-        self._seek_made_ms: int | None = None
-        self._seek_from_ms: int | None = None
-        self._reported_ms: int | None = None
-        self._is_stepping = False
-
-        # where the last seek was aimed, until the video is seen to get there;
-        # the first time reported short of it; whether a time of its own has
-        # been reported; and how many more times it may be made again. See
-        # _follow_seek
-        self._seek_target: int | None = None
-        self._seek_landed_at: int | None = None
-        self._is_seek_heard = False
-        self._seek_retries = 0
-
-        # the seek before the last, when the last was made before it landed
-        self._seek_behind: int | None = None
-
-        # a step by the player's own frames on its way, for the others to
-        # follow once it lands
-        self._is_step_sync_due = False
 
         self._video_driver: VideoFrameBase | None = None
 
@@ -515,7 +402,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             (video_driver.tracks_changed, self.subtitles.tracks_changed),
             (video_driver.chapters_changed, self.chapters.update),
             (video_driver.time_changed, self.time_changed),
-            (video_driver.frame_stepped, self._frame_stepped),
+            (video_driver.frame_stepped, self.seek.frame_stepped),
             (video_driver.playback_status_changed, self.playback_status_changed),
             (video_driver.error, self.video_driver_error),
             (video_driver.crash, self.crash),
@@ -570,14 +457,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         # before it is let go, which paints the cell without it
         for part in self._parts:
             part.player_gone()
-
-        # a seek made on it has nothing left to land on
-        self._seek_target = None
-        self._seek_behind = None
-        self._held_seek = None
-        self._seek_hold_timer.stop()
-        self._reported_ms = None
-        self._is_step_sync_due = False
 
         self._release_video_driver()
 
@@ -681,7 +560,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         overlay.apply_rules(self.ctx.overlay)
 
         qt_connect(
-            (overlay.set_vid_pos, partial(self.manual_seek, "seek_percent")),
+            (overlay.set_vid_pos, partial(self.manual_seek, "seek.to_percent")),
             (overlay.set_volume, self.audio.set_volume),
             (overlay.exit_clicked, self.close),
             (overlay.controls_pressed, self.hover.pressed),
@@ -1061,7 +940,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         aim = _MANUAL_SEEK_AIMS.get(command)
 
         # a step still on its way is left behind
-        self._is_step_sync_due = False
+        self.seek.drop_step()
 
         # the others go exactly where this one is said to be, so it has to be there
         if aim is not None and self.sync.seek_mode() == SeekSyncMode.DISABLED:
@@ -1093,7 +972,8 @@ class VideoBlock(QWidget, VideoBlockParts):
 
             # a step by the player's own frames, which lands who knows where
             if is_done:
-                self._is_step_sync_due = self.sync.seek_mode() != SeekSyncMode.DISABLED
+                if self.sync.seek_mode() != SeekSyncMode.DISABLED:
+                    self.seek.sync_step()
                 return
 
         self.sync_percent.emit(self.position)
@@ -1108,16 +988,6 @@ class VideoBlock(QWidget, VideoBlockParts):
     @only_seekable
     def sync_others_time(self) -> None:
         self.sync_time_single.emit(int(self.video_driver.length * self.position))
-
-    @only_initialized
-    @only_seekable
-    def seek_timecode(self) -> None:
-        time_ms = self.ctx.dialogs.ask_timecode(self.parent())
-
-        if time_ms is None:
-            return
-
-        self.manual_seek("seek", time_ms)
 
     def is_under_cursor(self) -> bool:
         return self.rect().contains(self.mapFromGlobal(QCursor.pos()))
@@ -1472,40 +1342,6 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         return self.time / self.video_driver.length
 
-    @property
-    def loop_start(self) -> int:
-        if self.video_params.loop_start is None:
-            return 0
-
-        return self.video_params.loop_start
-
-    @property
-    def loop_end(self) -> int:
-        if self.video_params.loop_end is None:
-            length = 0
-            if self.has_driver:
-                length = self.video_driver.length
-            # No margin before the actual end: VLC wraps the input around on
-            # its own, and a finished pass is caught after the fact
-            return length
-
-        return self.video_params.loop_end
-
-    @property
-    def is_end_a_loop(self) -> bool:
-        """Whether reaching the end here only starts the video over again.
-
-        A segment is a loop whatever the end action says, and so is the end
-        action that loops the file. Everything else leaves the video behind.
-        """
-
-        is_segment = (
-            self.video_params.loop_start is not None
-            or self.video_params.loop_end is not None
-        )
-
-        return is_segment or self.video_params.end_action == VideoEndAction.LOOP_FILE
-
     def set_drop_indicator(self, indicator: DropIndicator) -> None:
         self._drop_indicator = indicator
         self._sync_drop_chrome(indicator)
@@ -1772,26 +1608,18 @@ class VideoBlock(QWidget, VideoBlockParts):
         for part in self._parts:
             part.time_reported(new_time)
 
-        is_wrapped = self._is_loop_wrapped(new_time)
+        is_wrapped = self.seek.is_wrapped(new_time)
 
         self.time = new_time
 
-        is_seek_on_its_way = self._follow_seek(new_time)
-
-        # VLC says a seek back as it is asked of it, before it is made
-        if new_time != self._seek_made_ms:
-            self._reported_ms = new_time
-
-        # the seek waiting for it goes now, not from inside the driver's report
-        if self._seek_hold_timer.isActive() and self._is_seek_made(new_time):
-            self._seek_hold_timer.stop()
-            QTimer.singleShot(0, self._make_held_seek)
+        is_seek_on_its_way = self.seek.follow(new_time)
 
         # Where the viewer's seek waiting goes is the time meanwhile, for the
         # bar not to jump back; where the one before lands says nothing about
         # the loop.
-        if self._held_seek is not None:
-            self.time = self._held_seek[0]
+        held_ms = self.seek.held_ms
+        if held_ms is not None:
+            self.time = held_ms
             return
 
         # no end to a still's time, which VLC's clock runs on: see StillControl
@@ -1809,36 +1637,42 @@ class VideoBlock(QWidget, VideoBlockParts):
             return
 
         if is_wrapped:
-            self._loop_wrapped()
+            self.ending.wrapped()
             return
 
         # 100ms headspace for slow callbacks
-        if self.time < self.loop_start - 100:
-            self.seek_loop_start()
+        if self.time < self.loop.start - 100:
+            self.seek.to_loop_start()
 
-        elif self.time > self.loop_end:
-            self.loop_end_action()
+        elif self.time > self.loop.end:
+            self.ending.reach()
 
         else:
             self._tell_played_to()
             self.time_ahead.aim()
+
+    def tell_seeking(self, seek_ms: int, is_viewers: bool) -> None:
+        """A seek about to be made, for every part to hear of."""
+
+        for part in self._parts:
+            part.seeking(seek_ms, is_viewers)
 
     def reach_time(self, time_ms: int) -> None:
         """A mark reached between reports, the loop's end or one of a part's
         (see TimeAhead): what a report of the time would set off there, and
         nothing else of one. The time stays the player's, unless it seeks."""
 
-        if not self.is_seekable or self.is_stopped or self.is_seek_on_its_way:
+        if not self.is_seekable or self.is_stopped or self.seek.is_on_its_way:
             return
 
         reported, self.time = self.time, time_ms
 
-        if self.time > self.loop_end:
-            self.loop_end_action()
+        if self.time > self.loop.end:
+            self.ending.reach()
         else:
             self._tell_played_to()
 
-        if not self.is_seek_on_its_way:
+        if not self.seek.is_on_its_way:
             self.time = reported
             # the bar on from the mark, not back at the report
             self.short_time.reached(time_ms)
@@ -1853,135 +1687,6 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         due = (part.due_after(after_ms) for part in self._parts)
         return min((time_ms for time_ms in due if time_ms is not None), default=None)
-
-    def _is_loop_wrapped(self, new_time: int) -> bool:
-        """Has the video begun another pass since the last time update?"""
-
-        if self._seek_settle_timer.isActive():
-            return False
-
-        last_time, self._last_time = self._last_time, new_time
-
-        return is_loop_wrapped(last_time, new_time, self.video_driver.length)
-
-    def _follow_seek(self, new_time: int) -> bool:
-        """Keep up with the last seek, True while the time is its doing.
-
-        That is while it lands, and while it is made again after the stream
-        turned it down, the time then being where the one before it went.
-        """
-
-        target = self._seek_target
-
-        if target is None:
-            return False
-
-        rate = self.video_params.rate
-
-        if self._seek_behind is not None and new_time != target:
-            behind, self._seek_behind = self._seek_behind, None
-
-            # the one before it repeated back, which says nothing yet
-            if new_time == behind:
-                self._seek_behind = behind
-                return True
-
-            # The first word since, and it is the one before landing. How far
-            # that is from this one's aim cannot tell them apart on a short
-            # video: every time there is near enough to be this one landing.
-            is_behinds = seek_landing(new_time, behind, None, rate) is not (
-                SeekLanding.ASTRAY
-            )
-            is_this_ones = seek_landing(new_time, target, None, rate) is (
-                SeekLanding.ARRIVED
-            )
-
-            if is_behinds and not is_this_ones:
-                return self._seek_again(new_time)
-
-        landing = seek_landing(new_time, target, self._seek_landed_at, rate)
-
-        if landing is not SeekLanding.ASTRAY:
-            self._is_seek_heard = True
-
-        if landing is SeekLanding.LANDING:
-            if new_time != target and self._seek_landed_at is None:
-                self._seek_landed_at = new_time
-            return True
-
-        if landing is SeekLanding.ASTRAY and self._seek_retries > 0:
-            return self._seek_again(new_time)
-
-        # A file's time from before the seek, reported after it: the
-        # player's reports queue up behind it on a slow machine. Taken as
-        # where it went, it would send those following it there by the time;
-        # nor is it a pass going round, from where the seek goes. Not once
-        # one of the seek's own has come: those after it are later still.
-        if (
-            landing is SeekLanding.ASTRAY
-            and not self._is_seek_heard
-            and self._is_played_on_from_before(new_time, SEEK_FROM_SHORT_MS)
-        ):
-            self._last_time = target
-            return True
-
-        self._seek_target = None
-        return False
-
-    def _is_played_on_from_before(self, new_time: int, short_ms: int = 0) -> bool:
-        """Whether a time reported after the last seek is on from where the
-        video was as it was made (or up to short_ms short of it), for as long
-        as a seek is waited on at most: where it was played on to, the seek
-        not made yet."""
-
-        if self._seek_from_ms is None:
-            return False
-
-        played_ms = SEEK_HOLD_MAX_MS * max(self.video_params.rate, 1)
-
-        return -short_ms <= new_time - self._seek_from_ms <= played_ms
-
-    def _seek_again(self, new_time: int) -> bool:
-        """Make the last seek again, the stream having turned it down."""
-
-        self._seek_retries -= 1
-        self._seek_landed_at = None
-
-        self.log.debug(
-            f"Seek to {self._seek_target} did not take, at {new_time} instead"
-        )
-
-        # not from in here: the driver would report the time from inside the
-        # call, back into this one before it is done
-        QTimer.singleShot(0, self._retry_seek)
-
-        return True
-
-    def _retry_seek(self) -> None:
-        if self._seek_target is None or not self.is_video_initialized:
-            return
-
-        self._last_time = self._seek_target
-        self._seek_settle_timer.start()
-
-        self.video_driver.set_time(self._seek_target)
-
-    def _loop_wrapped(self) -> None:
-        """The video wrapped around on its own, mind whatever is left to do."""
-
-        is_plain_loop = (
-            self.video_params.end_action == VideoEndAction.LOOP_FILE
-            and self.video_params.loop_start is None
-            and not self.video_params.is_start_random
-        )
-
-        # VLC has already looped it seamlessly, which is the whole point;
-        # but for one synced by the time, held at its end for the others
-        if is_plain_loop:
-            self.sync.hold_at_end()
-            return
-
-        self.loop_end_action()
 
     def playback_status_changed(self, is_paused: bool) -> None:
         on_way = self._pause_on_its_way
@@ -2016,104 +1721,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         if is_lost and not self._is_pause_asked_again:
             self.set_own_pause(on_way)
             self._is_pause_asked_again = True
-
-    def loop_end_action(self) -> None:
-        # A loop start without an end is still a segment: start → EOF.
-        if (
-            self.video_params.loop_end is not None
-            or self.video_params.loop_start is not None
-        ):
-            self._loop_to_start()
-            return
-
-        end_action = self.video_params.end_action
-
-        if self.hold_end_for_bookmarks():
-            return
-
-        if self.step_at_end(end_action):
-            return
-
-        if end_action == VideoEndAction.LOOP_FILE:
-            if self.sync.hold_at_end():
-                return
-            self._loop_to_start()
-        elif end_action == VideoEndAction.PAUSE:
-            self.pause_at_start()
-        elif end_action == VideoEndAction.STOP:
-            self.stop_playback()
-        elif end_action == VideoEndAction.CLOSE:
-            QTimer.singleShot(0, self._close_at_end)
-
-    def _close_at_end(self) -> None:
-        # opened again, from its start rather than its end, where it would
-        # close at once
-        self.video_params.current_position = 0
-        self.close()
-
-    def step_at_end(self, end_action: VideoEndAction) -> bool:
-        """On to another file, or item of the list, if that is what the
-        video does at its end; whether it went."""
-
-        step = {
-            VideoEndAction.NEXT_FILE: self.navigation.next,
-            VideoEndAction.PREVIOUS_FILE: self.navigation.previous,
-            VideoEndAction.SHUFFLE_FILE: self.navigation.shuffle,
-        }.get(end_action)
-
-        if step is None:
-            return False
-
-        step(is_end=True)
-
-        return True
-
-    def _loop_to_start(self) -> None:
-        if self.video_params.is_start_random:
-            self.seek_random(is_viewers=False)
-        else:
-            self.seek_loop_start()
-
-    def seek_loop_start(self) -> None:
-        """Back to where a pass starts.
-
-        Where a loop starts is the viewer's choice, a sponsor or not. Where
-        the video starts is nobody's, and an intro there is skipped on every
-        pass as it was on the first.
-        """
-
-        # going round on time, not waiting for the seek before it
-        self.seek(
-            self.loop_start,
-            is_viewers=self.video_params.loop_start is not None,
-            can_wait=False,
-        )
-
-    def pause_at_start(self) -> None:
-        self.seek_loop_start()
-        self.set_pause(True)
-
-    def hold_end_for_bookmarks(self) -> bool:
-        """Pause at the start in place of an end action that would take the
-        video out of its cell, while its bookmarks are being edited, and say
-        whether it did.
-
-        The bookmarks manager, or a bookmark's name being typed or its
-        colour picked, holds the video in its cell: closed, or another file
-        put in its place, it would take the bookmarks being edited away with
-        it. The end action is the same again on the next pass.
-        """
-
-        end_action = self.video_params.end_action
-
-        if not self.bookmarker.is_editing or end_action not in LEAVING_END_ACTIONS:
-            return False
-
-        self.pause_at_start()
-
-        self.bookmarker.tell_end_held(end_action)
-
-        return True
 
     @while_loading
     def stop_playback(self) -> None:
@@ -2245,7 +1852,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.video_params.volume_max = snapshot.volume_max
         self.audio.set_volume(snapshot.volume)
 
-        self.seek(snapshot.current_position)
+        self.seek.to(snapshot.current_position)
         self.loop.set_start_time(snapshot.loop_start)
         self.loop.set_end_time(snapshot.loop_end)
         self.set_rate(snapshot.rate, is_silent=True)
@@ -2615,9 +2222,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         # the video is playing, so whatever went wrong before is behind us
         self.status.last_error = None
 
-        # a fresh player has no pass behind it to compare times against
-        self._last_time = None
-
         # loaded again, from where it was: still held there where it was
         # held, paused, for the others' time to let it go
         self.sync.reloaded()
@@ -2838,305 +2442,6 @@ class VideoBlock(QWidget, VideoBlockParts):
             return ()
 
         return self.ctx.bookmarks.get(self.video_params.uri, self.video_params.id)
-
-    def set_end_action(self, end_action: VideoEndAction) -> None:
-        """What it does once finished. A live stream takes only what it is
-        offered: going on to its list's next, none off a list ([ALL]
-        When Finished keeps it as it is)."""
-
-        if self.is_live and end_action not in end_actions_for(self):
-            return
-
-        self.navigation.cancel_steps()
-
-        self.video_params.end_action = end_action
-
-        self.still.refresh()
-
-    @only_initialized
-    @only_seekable
-    def seek_shift_percent(
-        self, shift_percent: float, aim: SeekAim = SeekAim.EXACT
-    ) -> None:
-        seek_ms = int(shift_percent / 100 * self.video_driver.length)
-
-        self.seek_shift_ms(seek_ms, aim)
-
-    @only_initialized
-    @only_seekable
-    def seek_shift_ms(self, seek_ms: int, aim: SeekAim = SeekAim.EXACT) -> None:
-        seek_stretch = self.loop_end - self.loop_start
-
-        if seek_ms > 0 and self.time + seek_ms > self.loop_end:
-            # Seeking past the end is the end arriving early, and a video that
-            # is meant to move on when it gets there should move on here too.
-            # Only where the end just starts the video over does the seek
-            # carry on into the next pass, which is what keeps wheeling
-            # through a looping video continuous.
-            if not self.is_end_a_loop:
-                self.loop_end_action()
-                return
-
-            rest = self.loop_end - self.time
-            seek_set = seek_ms - rest
-            seek_set = seek_set - (seek_set // seek_stretch) * seek_stretch
-
-            new_time = self.loop_start + seek_set
-
-        elif seek_ms < 0 and self.time + seek_ms < self.loop_start:
-            seek_ms *= -1
-
-            rest = self.time - self.loop_start
-            seek_set = seek_ms - rest
-            seek_set = seek_set - (seek_set // seek_stretch) * seek_stretch
-
-            new_time = self.loop_end - seek_set
-
-        else:
-            new_time = self.time + seek_ms
-
-        self.seek(new_time, aim=aim)
-
-    @only_initialized
-    @only_seekable
-    def seek_step(
-        self, slot: str, direction: int, aim: SeekAim = SeekAim.EXACT
-    ) -> None:
-        """Seek by one of the playlist's steps, "short", "medium" or "long",
-        forwards (direction 1) or back (-1)."""
-
-        self.seek_shift_ms(direction * seek_step_ms(slot), aim)
-
-    @only_initialized
-    @only_seekable
-    def seek_random(
-        self, is_viewers: bool = True, aim: SeekAim = SeekAim.EXACT
-    ) -> None:
-        random_ms = random.randint(self.loop_start, self.loop_end)
-
-        self.seek(random_ms, is_viewers=is_viewers, aim=aim)
-
-    @only_initialized
-    @only_seekable
-    def seek_percent(self, percent: float, aim: SeekAim = SeekAim.EXACT) -> None:
-        seek_ms = int(percent * self.video_driver.length)
-
-        self.seek(seek_ms, aim=aim)
-
-    @only_initialized
-    @only_seekable
-    def seek(
-        self,
-        seek_ms: int,
-        is_viewers: bool = True,
-        aim: SeekAim = SeekAim.EXACT,
-        can_wait: bool = True,
-    ) -> None:
-        """Go to a time, for the viewer or for the player itself, as exactly as
-        what it's for needs: see SeekAim.
-
-        A stretch to be skipped that a seek of the viewer's lands in is left
-        to play, the viewer having gone there. One the player lands in, going
-        round to the start or past another, is skipped as it would be if it
-        were played into.
-
-        One of the viewer's may wait for the one before (SEEK_HOLD_MAX_MS),
-        unless it can't: a loop going round to a start the viewer set.
-        """
-
-        if seek_ms < self.loop_start or seek_ms > self.loop_end:
-            seek_ms = self.loop_start
-
-        # a step this takes the place of lands nowhere, for the others to follow
-        if aim not in {SeekAim.NEXT_FRAME, SeekAim.PREVIOUS_FRAME}:
-            self._is_step_sync_due = False
-
-        # Made while the one before is landing, the viewer's waits for it.
-        # Where it goes is the time already, for the bar and for the others
-        # following this one. Not a frame step: every frame is to be seen.
-        if (
-            is_viewers
-            and can_wait
-            and not self._is_stepping
-            and self._seek_hold_timer.isActive()
-            and self.video_driver.makes_every_seek()
-        ):
-            self._held_seek = (seek_ms, is_viewers, aim)
-            self.time = seek_ms
-            return
-
-        self._held_seek = None
-        self._make_seek(seek_ms, is_viewers, aim)
-
-    def _is_seek_made(self, new_time: int) -> bool:
-        """Whether the player has got round to the last seek made, by a time
-        it reported."""
-
-        # VLC says it back as the seek is asked of it
-        if new_time == self._seek_made_ms:
-            return False
-
-        if self._seek_made_ms is None:
-            return True
-
-        # still where it was: a drag's seek can go no further than that
-        if self._is_played_on_from_before(new_time):
-            return False
-
-        # played on from where it went, for as long as a seek is waited on
-        # at most
-        played_ms = SEEK_HOLD_MAX_MS * max(self.video_params.rate, 1)
-
-        short_ms = SEEK_LANDING_MS if self.stream.is_adaptive else SEEK_MADE_SHORT_MS
-
-        return -short_ms <= new_time - self._seek_made_ms <= played_ms
-
-    def _make_held_seek(self) -> None:
-        """The seek of the viewer's that waited, if one did, checked again:
-        the video, or its loop, may have changed meanwhile."""
-
-        held, self._held_seek = self._held_seek, None
-
-        if held is not None:
-            self.seek(*held)
-
-    def _make_seek(self, seek_ms: int, is_viewers: bool, aim: SeekAim) -> None:
-        # the viewer going back into the video stays in it, whatever file
-        # its end was looking for
-        if is_viewers:
-            self.navigation.cancel_steps()
-
-        # Marked before the seek is made, not after: the single process
-        # drivers call libVLC on this very thread, and it reports the new time
-        # from inside that call. Marked afterwards, a seek that moves the time
-        # backwards -- wheeling past the end lands back at the start -- reads
-        # as a finished pass, and the end action then stops the player from
-        # inside libVLC, which deadlocks against the seek it is still making.
-        self._last_time = seek_ms
-        self._seek_settle_timer.start()
-
-        # made before the one before it has landed, while the stream is still
-        # restarting for that one, it is likely to be turned down
-        is_behind = self._seek_target is not None and self._seek_landed_at is None
-        behind = self._seek_target
-
-        self._seek_target = seek_ms
-        self._seek_landed_at = None
-        self._is_seek_heard = False
-
-        # one that close to the end can run into it before it is seen to
-        # arrive, which is no sign of it having been turned down
-        is_near_end = self.video_driver.length - seek_ms <= SEEK_ARRIVAL_MS
-        self._seek_retries = (
-            SEEK_RETRIES if self.stream.is_adaptive and not is_near_end else 0
-        )
-        self._seek_behind = behind if is_behind and self._seek_retries else None
-
-        for part in self._parts:
-            part.seeking(seek_ms, is_viewers)
-        self.time_ahead.cancel()
-
-        self.time = seek_ms
-
-        self._seek_made_ms = seek_ms
-        self._seek_from_ms = self._reported_ms
-        self._seek_hold_timer.start(
-            SEEK_HOLD_PAUSED_MS if self.video_params.is_paused else SEEK_HOLD_MAX_MS
-        )
-
-        self.video_driver.set_time(seek_ms, aim)
-
-    @property
-    def arriving_time(self) -> int:
-        """Where the video is, a seek still on its way counting as there already.
-
-        Read off the time alone, a seek on a stream sits short of where it
-        was aimed for a second or so: a jump to a chapter reads as still in
-        the one before, so a press of next jumps to the same one again.
-        """
-
-        if self._held_seek is not None:
-            return self._held_seek[0]
-
-        return arriving_time(self.time, self._seek_target)
-
-    @property
-    def is_seek_on_its_way(self) -> bool:
-        """Whether the last seek has yet to be seen to land, or to be made."""
-
-        return self._seek_target is not None or self._held_seek is not None
-
-    @only_with_video_tacks
-    @only_seekable
-    @only_initialized
-    def next_frame(self) -> bool | None:
-        return self.step_frame(1)
-
-    @only_with_video_tacks
-    @only_seekable
-    @only_initialized
-    def previous_frame(self) -> bool | None:
-        return self.step_frame(-1)
-
-    @only_with_video_tacks
-    @only_seekable
-    @only_initialized
-    def step_frame(self, frames: int) -> bool | None:
-        """Pause, or go a frame on (1) or back (-1) when paused. True where the
-        player goes by the video's own frames, which can come at any rate: it
-        says once it has landed (_frame_stepped)."""
-
-        if not self.video_params.is_paused:
-            self.set_pause(True)
-            return None
-
-        ms_per_frame = self.video_driver.get_ms_per_frame()
-
-        # Counted from the frame the video is on rather than added to the
-        # time it reports, so that steps rounded to whole milliseconds cannot
-        # pile up their leftovers until a press lands back on the frame it
-        # started from. The seek aims at the middle of the frame it wants,
-        # since a whole millisecond lands on either side of a frame's edge.
-        frame_no = int(self.time // ms_per_frame)
-        new_time = round((frame_no + frames + 0.5) * ms_per_frame)
-
-        # A step that leaves the loop goes round it or ends it, by the time.
-        # Otherwise the time is the player's to go by where it has nothing
-        # better, the frame rate being only an average.
-        is_own = (
-            abs(frames) == 1
-            and self.loop_start <= new_time <= self.loop_end
-            and self.video_driver.steps_own_frames()
-        )
-
-        if is_own:
-            aim = SeekAim.NEXT_FRAME if frames > 0 else SeekAim.PREVIOUS_FRAME
-        else:
-            aim = SeekAim.EXACT
-
-        self._is_stepping = True
-        try:
-            self.seek_shift_ms(new_time - self.time, aim)
-        finally:
-            self._is_stepping = False
-
-        # not False, which manual_seek takes for a seek that went nowhere
-        return True if is_own else None
-
-    def _frame_stepped(self) -> None:
-        """A step by the player's own frames landed, at the time it said last."""
-
-        # where it landed is where the step went, nowhere near the time guessed
-        self._seek_target = None
-        self._seek_landed_at = None
-
-        if self._seek_hold_timer.isActive():
-            self._seek_hold_timer.stop()
-            QTimer.singleShot(0, self._make_held_seek)
-
-        if self._is_step_sync_due:
-            self._is_step_sync_due = False
-            self.sync_stepped.emit()
 
     def manual_view(self, command: str, *args: Any) -> Any:
         """Zoom or move the picture as the viewer asked, for the others to

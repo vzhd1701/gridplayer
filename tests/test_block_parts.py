@@ -14,7 +14,6 @@ from gridplayer.dialogs import (
     media_list_source,
     media_list_update_button,
 )
-from gridplayer.params.static import SeekAim
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_block_parts import part_classes
@@ -60,7 +59,7 @@ def test_one_that_is_private_is_seen(line):
 def _block_with_parts():
     block = Mock(_parts=[Mock(spec=VideoBlockPart) for _ in range(2)])
     block._is_closing = False
-    block._held_seek = None
+    block.seek.held_ms = None
     block.video_driver.length = 10_000
     block.video_params.read_as_list = None
     block.ctx.lists.is_waiting.return_value = False
@@ -79,7 +78,7 @@ def _block_with_parts():
         (lambda block: VideoBlock.time_changed(block, 700), "time_reported", (700,)),
         (lambda block: VideoBlock.set_video_url(block, Mock()), "link_read", ()),
         (
-            lambda block: VideoBlock._make_seek(block, 700, False, SeekAim.EXACT),
+            lambda block: VideoBlock.tell_seeking(block, 700, False),
             "seeking",
             (700, False),
         ),

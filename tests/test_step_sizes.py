@@ -30,6 +30,7 @@ from gridplayer.utils.step_sizes import (
 from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
+from tests.conftest import seek_part_of
 from tests.settings_layout import layout_sections
 
 STEP_KEYS = (
@@ -226,13 +227,12 @@ class TestSeekSteps:
     def test_a_video_seeks_by_the_step(self):
         PlaylistSettings().set("playlist/seek_step_short", 0.25)
 
-        block = Mock(spec=VideoBlock)
-        block.is_video_initialized = True
-        block.is_live = False
+        seek = seek_part_of(Mock(is_video_initialized=True, is_live=False))
+        seek.by = Mock()
 
-        VideoBlock.seek_step(block, "short", -1)
+        seek.by_step("short", -1)
 
-        block.seek_shift_ms.assert_called_once_with(-250, SeekAim.EXACT)
+        seek.by.assert_called_once_with(-250, SeekAim.EXACT)
 
     def test_every_video_seeks_by_the_step(self):
         PlaylistSettings().set("playlist/seek_step_long", 45.5)
@@ -242,7 +242,7 @@ class TestSeekSteps:
         manager._seek_by_leader.return_value = False
         VideoBlocksManager.cmd_seek_step(manager, "long", 1)
 
-        manager._to_each.assert_called_once_with("seek_shift_ms", 45500)
+        manager._to_each.assert_called_once_with("seek.by", 45500)
 
 
 class TestTheSeekActions:
@@ -250,7 +250,12 @@ class TestTheSeekActions:
     def test_one_seeks_the_active_video_by_its_step(self, name, step):
         action = ACTIONS[name]
 
-        assert action["func"] == ("active_block.do", "manual_seek", "seek_step", *step)
+        assert action["func"] == (
+            "active_block.do",
+            "manual_seek",
+            "seek.by_step",
+            *step,
+        )
         assert action["value_getter"] == ("video_blocks.get_seek_step_label", step[0])
 
     @pytest.mark.parametrize(("name", "step"), SEEK_ACTIONS.items())

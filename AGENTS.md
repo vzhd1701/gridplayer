@@ -212,7 +212,7 @@ than writing a harness of your own.
 ## Video block parts
 
 `VideoBlock` (`gridplayer/widgets/video_block.py`) keeps the core: loading,
-playback, seeking, rate and its Qt events. Everything else lives in a part, a
+playback, rate and its Qt events. Everything else lives in a part, a
 `VideoBlockPart` subclass in its own `video_block_<part>.py`, kept on the
 block as an attribute. `video_block_parts.py` lists them all, by that name:
 a new part goes there, and nowhere else.

@@ -525,7 +525,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
     must_reload_for_automatic_deinterlace = True
     # as an error's tag has it
     media_lib = MediaLib.VLC
-    # see SEEK_RETRIES in video_block
+    # see SEEK_RETRIES in video_block_seek
     has_adaptive_demuxer = True
 
     @staticmethod

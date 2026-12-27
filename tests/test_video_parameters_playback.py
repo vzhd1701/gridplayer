@@ -40,6 +40,7 @@ from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.step_sizes import seek_step_label
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_ending import EndingControl
 from gridplayer.widgets.video_block_loop import LoopControl
 from tests.conftest import StandInCell, app_of, nothing_synced
 from tests.fake_playback import add_playback, grid_of, no_subtitles
@@ -575,7 +576,7 @@ class TestWhenFinished:
             video_params=SimpleNamespace(end_action=VideoEndAction.LOOP_FILE),
         )
 
-        VideoBlock.set_end_action(block, action)
+        EndingControl(block).set_action(action)
 
         assert block.video_params.end_action == taken
 
@@ -741,7 +742,7 @@ class TestFilesAndJumps:
         page.percent_buttons[-5].click()
 
         for block in blocks[:2]:
-            assert block.seeks == [("seek_shift_percent", -5)]
+            assert block.seeks == [("seek.by_percent", -5)]
         assert blocks[2].seeks == []
 
     def test_play_pause_pauses_all_while_any_plays(self, files):
@@ -859,7 +860,7 @@ class TestFilesAndJumps:
         page.frame_on.click()
 
         for block in blocks[:2]:
-            assert block.seeks == [("seek_step", "long", -1), ("next_frame",)]
+            assert block.seeks == [("seek.by_step", "long", -1), ("seek.next_frame",)]
         assert blocks[2].seeks == []
 
     def test_a_time_or_a_percent_gone_to(self, mixed):
@@ -874,9 +875,9 @@ class TestFilesAndJumps:
 
         for block in blocks[:2]:
             assert block.seeks == [
-                ("seek", 65_000),
-                ("seek_percent", 0.5),
-                ("seek_random",),
+                ("seek.to", 65_000),
+                ("seek.to_percent", 0.5),
+                ("seek.to_random",),
             ]
         assert blocks[2].seeks == []
         # what isn't a time taken away: where they are shown again
@@ -1349,7 +1350,7 @@ class TestTheTimeBar:
         page.time_slider._set_by_viewer(750)
 
         for block in blocks[:2]:
-            assert block.seeks == [("seek_percent", 0.75)]
+            assert block.seeks == [("seek.to_percent", 0.75)]
         assert blocks[2].seeks == []
 
     def test_greyed_out_for_one_not_loaded(self, files):
@@ -1414,7 +1415,7 @@ class TestTheTimeBar:
         blocks[0].time = 30_500
         manager._refresh()
 
-        assert blocks[0].seeks == [("seek", 30_500)]
+        assert blocks[0].seeks == [("seek.to", 30_500)]
         assert box.text() == "0:30.500"
 
 
@@ -1441,7 +1442,7 @@ class TestEachTime:
         page.each.panels["time"].sliders[blocks[1].video_id]._set_by_viewer(40_000)
 
         assert blocks[0].seeks == []
-        assert blocks[1].seeks == [("seek", 40_000)]
+        assert blocks[1].seeks == [("seek.to", 40_000)]
 
     def test_shift_moves_each_from_where_it_is(self, files):
         manager, blocks = files
@@ -1452,9 +1453,9 @@ class TestEachTime:
 
         page.each.panels["time"]._shift(5_000)
 
-        assert blocks[0].seeks == [("seek", 20_000)]
+        assert blocks[0].seeks == [("seek.to", 20_000)]
         # held at its end
-        assert blocks[1].seeks == [("seek", 60_000)]
+        assert blocks[1].seeks == [("seek.to", 60_000)]
 
     def test_none_where_seeks_are_synced(self, files):
         manager, blocks = files
@@ -1514,7 +1515,7 @@ class TestTheTimeBoxLetGo:
         box.returnPressed.emit()
 
         assert let_go == []
-        assert blocks[0].seeks == [("seek", 30_000)]
+        assert blocks[0].seeks == [("seek.to", 30_000)]
 
 
 class TestOpenedForOneNotLoaded:

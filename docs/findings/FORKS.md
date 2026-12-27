@@ -44,7 +44,7 @@ loops, a picture over the seek bar and picking several cells (nomayooo). Each is
 | Told of each video: loaded, time, closing | 7 | `VideoBlockPart` has the six moments; the list of parts is closed |
 | A button on a cell | 6 | None can be added |
 | Its own data in the playlist | 5 | Unknown keys are lost on the next save |
-| A say in what plays next | 4 | `loop_end_action` decides by itself |
+| A say in what plays next | 4 | `EndingControl.reach` decides by itself |
 | Drawing over a cell or on the seek bar | 3 | `seek_marks()` for marks; nothing for the picture |
 | Links and sources of its own | 2 | Resolvers have `register()`; schemes and frames are closed |
 | Driven from outside | 2, and 3 issues | The socket takes files to open, nothing else |

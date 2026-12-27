@@ -125,7 +125,7 @@ class Bookmarker(VideoBlockPart):
             return False
 
         return is_in_stretch(
-            bookmark.time_ms, self._block.loop_start, self._block.loop_end
+            bookmark.time_ms, self._block.loop.start, self._block.loop.end
         )
 
     @property
@@ -135,7 +135,7 @@ class Bookmarker(VideoBlockPart):
         if not self._block.is_video_initialized or self._block.is_live:
             return None
 
-        return bookmark_at(self._block.bookmarks, self._block.arriving_time)
+        return bookmark_at(self._block.bookmarks, self._block.seek.arriving_time)
 
     @property
     def time_to_add(self) -> int:
@@ -149,7 +149,7 @@ class Bookmarker(VideoBlockPart):
 
         last = max(self._block.video_driver.length - 1, 0)
 
-        return min(max(self._block.arriving_time, 0), last)
+        return min(max(self._block.seek.arriving_time, 0), last)
 
     @property
     def is_editing(self) -> bool:
@@ -182,9 +182,9 @@ class Bookmarker(VideoBlockPart):
 
         index = next_bookmark_index(
             bookmarks,
-            self._block.arriving_time,
-            self._block.loop_start,
-            self._block.loop_end,
+            self._block.seek.arriving_time,
+            self._block.loop.start,
+            self._block.loop.end,
         )
 
         if index is None:
@@ -205,9 +205,9 @@ class Bookmarker(VideoBlockPart):
 
         index = previous_bookmark_index(
             bookmarks,
-            self._block.arriving_time,
-            self._block.loop_start,
-            self._block.loop_end,
+            self._block.seek.arriving_time,
+            self._block.loop.start,
+            self._block.loop.end,
         )
 
         if index is None:
@@ -229,7 +229,7 @@ class Bookmarker(VideoBlockPart):
         return True
 
     def _seek(self, index: int) -> None:
-        self._block.seek(self._block.bookmarks[index].time_ms, aim=SeekAim.MARK)
+        self._block.seek.to(self._block.bookmarks[index].time_ms, aim=SeekAim.MARK)
 
         self._block.info_change.emit(self.name(index))
 
@@ -261,7 +261,7 @@ class Bookmarker(VideoBlockPart):
         ]
 
         picked = next_bookmark_round(
-            [bookmarks[index] for index in indexes], self._block.arriving_time
+            [bookmarks[index] for index in indexes], self._block.seek.arriving_time
         )
 
         return None if picked is None else indexes[picked]
@@ -400,7 +400,7 @@ class Bookmarker(VideoBlockPart):
         bookmark = bookmarks[index]
 
         # the video plays on while the name is typed, held at its start
-        # rather than taken away at its end (see loop_end_action)
+        # rather than taken away at its end (see EndingControl.reach)
         self._is_editing_one = True
 
         try:

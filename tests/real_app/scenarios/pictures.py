@@ -54,7 +54,7 @@ def scenario(d):
 
     d.check("a still", b.is_still)
     d.check("drawn by Qt", b.is_picture)
-    b.seek_shift_ms(500)
+    b.seek.by(500)
     d.check("nothing to seek in", b.time == 0, b.time)
     # shown for good: nothing counting down in place of the time, nothing
     # to pause

@@ -60,7 +60,7 @@ def _positions(count, phase):
 def _quick(d, block, phase):
     positions = _positions(60, phase)
     for position in positions:
-        block.manual_seek("seek_percent", position)
+        block.manual_seek("seek.to_percent", position)
         d.pump(0.01)
     return positions[-1]
 
@@ -68,14 +68,14 @@ def _quick(d, block, phase):
 def _at_once(d, block, phase):
     positions = _positions(40, phase)
     for position in positions:
-        block.manual_seek("seek_percent", position)
+        block.manual_seek("seek.to_percent", position)
     return positions[-1]
 
 
 def _slow(d, block, phase):
     positions = _positions(10, phase)
     for position in positions:
-        block.manual_seek("seek_percent", position)
+        block.manual_seek("seek.to_percent", position)
         d.pump(0.15)
     return positions[-1]
 

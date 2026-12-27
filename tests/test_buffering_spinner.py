@@ -31,7 +31,7 @@ PLAYING = {
     "video_params.rate": 1.0,
     "sync.is_held": False,
     "time": 10_000,
-    "loop_end": 60_000,
+    "loop.end": 60_000,
 }
 
 
@@ -192,7 +192,7 @@ class TestNotWatched:
 
     def test_a_live_stream_is_watched(self):
         # no length, no end to keep away from
-        part, _ = make(**{"time": 0, "loop_end": 0, "video_driver.length": 0})
+        part, _ = make(**{"time": 0, "loop.end": 0, "video_driver.length": 0})
 
         part._stood_still()
 

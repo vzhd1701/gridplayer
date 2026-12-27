@@ -25,15 +25,11 @@ class _Block(QObject, StandInCell):
             is_paused=False, rate=rate, loop_end=loop_end
         )
         self.video_driver = object()
-        self.is_seek_on_its_way = False
+        self.seek = SimpleNamespace(is_on_its_way=False)
+        self.loop = SimpleNamespace(end=30_000 if loop_end is None else loop_end)
         self.is_video_initialized = True
         self.due_after = Mock(return_value=skip_start)
         self.reach_time = Mock()
-
-    @property
-    def loop_end(self):
-        end = self.video_params.loop_end
-        return 30_000 if end is None else end
 
 
 class _Clock:
@@ -112,13 +108,13 @@ def test_not_before_reports_say_how_far_apart_they_come(clock):
     )._timer.isActive()
 
 
-@pytest.mark.parametrize("state", ["is_paused", "is_seek_on_its_way"])
+@pytest.mark.parametrize("state", ["is_paused", "is_on_its_way"])
 def test_nothing_while_paused_or_seeking(clock, state):
     block = _Block(time=2_900, loop_end=3_000)
     if state == "is_paused":
         block.video_params.is_paused = True
     else:
-        block.is_seek_on_its_way = True
+        block.seek.is_on_its_way = True
 
     assert not _aimed(block, clock)._timer.isActive()
 
@@ -221,9 +217,10 @@ def test_one_left_alone_isnt_waited_for():
 
 
 def _block_at(time_ms, loop_end):
-    block = Mock(is_live=False, is_stopped=False, is_seek_on_its_way=False)
+    block = Mock(is_live=False, is_stopped=False)
+    block.seek.is_on_its_way = False
     block.time = time_ms
-    block.loop_end = loop_end
+    block.loop.end = loop_end
     return block
 
 
@@ -233,14 +230,14 @@ def test_reached_the_loops_end_turns_back():
     block = _block_at(2_900, 3_000)
 
     def seek_back():
-        block.is_seek_on_its_way = True
+        block.seek.is_on_its_way = True
         block.time = 2_000
 
-    block.loop_end_action.side_effect = seek_back
+    block.ending.reach.side_effect = seek_back
 
     VideoBlock.reach_time(block, 3_001)
 
-    block.loop_end_action.assert_called_once()
+    block.ending.reach.assert_called_once()
     assert block.time == 2_000
 
 

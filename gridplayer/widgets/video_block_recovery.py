@@ -184,7 +184,7 @@ class RecoveryControl(VideoBlockPart):
         return (
             self._cut_short_at_ms is None
             and self._is_stall_watched()
-            and not block.is_seek_on_its_way
+            and not block.seek.is_on_its_way
             and time_ms < CUT_SHORT_START_MS
             and last_time_ms - time_ms >= CUT_SHORT_JUMP_MS
             and last_time_ms < block.video_driver.length - CUT_SHORT_END_MARGIN_MS
@@ -226,7 +226,7 @@ class RecoveryControl(VideoBlockPart):
 
         # held by the viewer, or where it stops anyway: from when it goes on
         if block.video_params.is_paused or block.time >= (
-            block.loop_end - STALL_END_MARGIN_MS
+            block.loop.end - STALL_END_MARGIN_MS
         ):
             self._moved_at = time.monotonic()
             return
@@ -432,7 +432,7 @@ class RecoveryControl(VideoBlockPart):
         if self._block.is_closing or self._block.media_list is None:
             return
 
-        if not self._block.step_at_end(self._block.video_params.end_action):
+        if not self._block.ending.step_on(self._block.video_params.end_action):
             self._block.navigation.next()
 
     @while_loading
@@ -629,5 +629,5 @@ class RecoveryControl(VideoBlockPart):
 
         # along the list the way it goes by itself; on to the next where it
         # doesn't
-        if not self._block.step_at_end(self._block.video_params.end_action):
+        if not self._block.ending.step_on(self._block.video_params.end_action):
             self._block.navigation.next(is_end=True)

@@ -32,7 +32,8 @@ from gridplayer.params.static import (
 from gridplayer.player.managers.active_block import stream_qualities
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.step_sizes import seek_step_label
-from gridplayer.widgets.video_block import VideoBlock, end_actions_for
+from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_ending import end_actions_for
 
 
 class PlayState(NamedTuple):
@@ -122,7 +123,7 @@ def set_play_of(
     if name == "rate":
         set_rate(block, value, is_synced)
     elif name == "end_action":
-        block.set_end_action(value)
+        block.ending.set_action(value)
     elif name == "is_dir_recursive":
         block.navigation.set_dir_recursive(value)
     elif name == "is_start_random":
@@ -346,18 +347,18 @@ def do_playback(
     elif name == "go_to":
         kind, where = value
         if kind == "percent":
-            block.manual_seek("seek_percent", where)
+            block.manual_seek("seek.to_percent", where)
         else:
-            block.manual_seek("seek", where)
+            block.manual_seek("seek.to", where)
     elif name == "random_time":
-        block.manual_seek("seek_random")
+        block.manual_seek("seek.to_random")
     elif name == "seek_step":
         slot, direction = value
-        block.manual_seek("seek_step", slot, direction)
+        block.manual_seek("seek.by_step", slot, direction)
     elif name == "percent_step":
-        block.manual_seek("seek_shift_percent", value)
+        block.manual_seek("seek.by_percent", value)
     elif name == "frame_step":
-        block.manual_seek("next_frame" if value > 0 else "previous_frame")
+        block.manual_seek("seek.next_frame" if value > 0 else "seek.previous_frame")
     elif name == "file_step" and block.is_navigable:
         if value > 0:
             block.navigation.next()

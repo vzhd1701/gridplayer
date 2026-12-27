@@ -42,7 +42,7 @@ def test_by_timecode_the_others_go_there(cells):
     # the moment the leader is at, each placing it by its own offset
     for vb in others:
         vb.sync.go_to.assert_called_once_with(3200)
-    assert not leader.seek.called
+    assert not leader.seek.to.called
     assert not leader.sync.go_to.called
 
 
@@ -53,7 +53,7 @@ def test_by_percent_the_others_go_there(cells):
     VideoBlocksManager.seek_sync_percent(manager, leader, 0.25)
 
     for vb in others:
-        vb.seek_percent.assert_called_once_with(0.25)
+        vb.seek.to_percent.assert_called_once_with(0.25)
     assert not leader.method_calls
 
 
@@ -73,6 +73,6 @@ def test_none_go_where_seeks_are_not_synced_that_way(cells, mode, sync, arg):
     getattr(VideoBlocksManager, sync)(manager, leader, arg)
 
     for vb in [leader, *others]:
-        assert not vb.seek.called
-        assert not vb.seek_percent.called
+        assert not vb.seek.to.called
+        assert not vb.seek.to_percent.called
         assert not vb.sync.go_to.called

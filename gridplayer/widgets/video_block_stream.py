@@ -67,7 +67,7 @@ class StreamControl(VideoBlockPart):
         self._audio_language_playing: str | None = None
 
         # whether what plays is opened by VLC's adaptive demuxer, the one
-        # that turns seeks down; see SEEK_RETRIES in video_block
+        # that turns seeks down; see SEEK_RETRIES in video_block_seek
         self.is_adaptive = False
 
         self._adapt_timer = QTimer(block)

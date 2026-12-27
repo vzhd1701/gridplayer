@@ -39,7 +39,7 @@ def _lands(d, cell, at_s, what):
 
 
 def _start_at(d, cell, at_s):
-    cell.seek(int(at_s * 1000))
+    cell.seek.to(int(at_s * 1000))
     _lands(d, cell, at_s, "from")
 
 
@@ -60,52 +60,52 @@ def scenario(d):
     d.change_setting("player/mpv_seek_precision", SeekPrecision.EXACT_MARKS)
 
     _start_at(d, cell, 19)
-    cell.manual_seek("seek_shift_percent", 1)
+    cell.manual_seek("seek.by_percent", 1)
     d.check(
         "3 s on with no key frame between is exact",
         _lands(d, cell, 22, "on from 19 s"),
     )
 
-    cell.manual_seek("seek_shift_percent", 1)
+    cell.manual_seek("seek.by_percent", 1)
     d.check(
         "3 s on past a key frame lands on it, short",
         _lands(d, cell, 24, "on from 22 s"),
     )
 
-    cell.manual_seek("seek_shift_percent", -1)
+    cell.manual_seek("seek.by_percent", -1)
     d.check(
         "3 s back is the key frame before it", _lands(d, cell, 18, "back from 24 s")
     )
 
     # 153 s
-    cell.manual_seek("seek_percent", 0.51)
+    cell.manual_seek("seek.to_percent", 0.51)
     d.check("the bar is fast too", _lands(d, cell, 150, "on the bar"))
 
     # the last key frame is at 294 s
     _start_at(d, cell, 295)
-    cell.manual_seek("seek_shift_percent", 1)
+    cell.manual_seek("seek.by_percent", 1)
     d.check(
         "on from the last key frame stays on",
         _lands(d, cell, 298, "on from 295 s"),
     )
 
-    cell.manual_seek("seek", 47000)
+    cell.manual_seek("seek.to", 47000)
     d.check("a time typed in is exact", _lands(d, cell, 47, "typed in"))
 
     # Exact
     d.change_setting("player/mpv_seek_precision", SeekPrecision.EXACT)
     _start_at(d, cell, 19)
-    cell.manual_seek("seek_shift_percent", 1)
+    cell.manual_seek("seek.by_percent", 1)
     d.check(
         "set to exact, by hand is exact", _lands(d, cell, 22, "exact, on from 19 s")
     )
 
     # Fast
     d.change_setting("player/mpv_seek_precision", SeekPrecision.FAST)
-    cell.manual_seek("seek", 40000)
+    cell.manual_seek("seek.to", 40000)
     d.check("set to fast, a mark lands short", _lands(d, cell, 36, "fast, typed in"))
 
-    cell.manual_seek("next_frame")
+    cell.manual_seek("seek.next_frame")
     d.check("a frame step is exact still", _lands(d, cell, 36.04, "fast, frame step"))
 
     d.note("end", cell)

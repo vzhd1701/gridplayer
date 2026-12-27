@@ -27,6 +27,23 @@ from tests.conftest import app_of, nothing_synced, stand_in_dialogs
 LENGTH_MS = 60_000
 
 
+class CellSeek:
+    """Its seeks, there as soon as they are asked for."""
+
+    def __init__(self, cell):
+        self._cell = cell
+        self.is_on_its_way = False
+
+    @property
+    def arriving_time(self):
+        cell = self._cell
+        return cell.time if cell.going_to is None else cell.going_to
+
+    def to(self, time_ms, is_viewers=True):
+        self._cell.seeks.append(time_ms)
+        self._cell.time = time_ms
+
+
 class Cell(QObject):
     """What SyncControl asks of its block, with the seeks and pauses it was
     made to make; set_pause as the block's own, held or not."""
@@ -46,7 +63,7 @@ class Cell(QObject):
         self.is_video_initialized = True
         self.is_live = False
         self.is_still = False
-        self.is_seek_on_its_way = False
+        self.seek = CellSeek(self)
         self.info_change = MagicMock()
         self.sync_offset_note_change = MagicMock()
         self.ctx = SimpleNamespace()
@@ -65,14 +82,6 @@ class Cell(QObject):
         if self.pause_on_its_way is not None:
             return self.pause_on_its_way
         return self.video_params.is_paused
-
-    @property
-    def arriving_time(self):
-        return self.time if self.going_to is None else self.going_to
-
-    def seek(self, time_ms, is_viewers=True):
-        self.seeks.append(time_ms)
-        self.time = time_ms
 
     def set_own_pause(self, paused):
         self.video_params.is_paused = paused
@@ -155,7 +164,7 @@ class TestShared:
 
         VideoBlocksManager.seek_sync_percent(manager, leader, 0.25)
 
-        follower.seek_percent.assert_called_once_with(0.25)
+        follower.seek.to_percent.assert_called_once_with(0.25)
         assert not follower.sync.go_to.called
 
 
@@ -289,7 +298,7 @@ class TestViewer:
         block.is_live = False
         block.is_still = False
 
-        VideoBlock.manual_seek(block, "next_frame")
+        VideoBlock.manual_seek(block, "seek.next_frame")
 
         block.sync.drop.assert_called_once_with()
         block.sync.let_go.assert_not_called()
@@ -310,7 +319,7 @@ class TestViewer:
         block.is_live = False
         block.is_still = False
 
-        VideoBlock.manual_seek(block, "seek", 5_000)
+        VideoBlock.manual_seek(block, "seek.to", 5_000)
 
         block.sync.let_go.assert_called_once_with()
 
@@ -574,7 +583,7 @@ class TestClock:
         elif why == "held":
             clock.sync.hold = SyncHold.ENDED
         elif why == "seeking":
-            clock.is_seek_on_its_way = True
+            clock.seek.is_on_its_way = True
         elif why == "live":
             clock.is_live = True
         elif why == "a still":
@@ -678,7 +687,7 @@ class TestCatchUp:
         VideoBlocksManager.follow_clock(manager, lead, 10_000, 0)
 
         # the lead sent to 1:00, saying nothing until it lands
-        lead.is_seek_on_its_way = True
+        lead.seek.is_on_its_way = True
         VideoBlocksManager.seek_others_timecode(manager, lead, 50_000)
         for i in range(1, 4):
             now[0] += 0.1
@@ -924,7 +933,7 @@ class TestHoldWatched:
 
         # gone round, its seek there lost: paused, nothing more said
         follow.time = 1
-        follow.is_seek_on_its_way = True
+        follow.seek.is_on_its_way = True
         self._checked(follow)
 
         assert follow.seeks == [held_at, held_at]
@@ -1233,7 +1242,7 @@ class TestAllSeeks:
 
         self._enter(manager, 10_000)
 
-        b.manual_seek.assert_called_once_with("seek", 10_000)
+        b.manual_seek.assert_called_once_with("seek.to", 10_000)
         a.manual_seek.assert_not_called()
         manager._to_each.assert_not_called()
 
@@ -1243,16 +1252,16 @@ class TestAllSeeks:
 
         VideoBlocksManager.cmd_seek_step(manager, "short", 1)
 
-        assert a.manual_seek.call_args.args[0] == "seek_shift_ms"
+        assert a.manual_seek.call_args.args[0] == "seek.by"
         manager._to_each.assert_not_called()
 
     def test_a_percent(self):
         a, b = Cell(0), Cell(0)
         manager = self._manager(a, b, active=a)
 
-        VideoBlocksManager.cmd_all(manager, "seek_percent", 0.5)
+        VideoBlocksManager.cmd_all(manager, "seek.to_percent", 0.5)
 
-        a.manual_seek.assert_called_once_with("seek_percent", 0.5)
+        a.manual_seek.assert_called_once_with("seek.to_percent", 0.5)
         manager._to_each.assert_not_called()
 
     def test_not_led_by_a_live_one(self):
@@ -1262,7 +1271,7 @@ class TestAllSeeks:
 
         self._enter(manager, 10_000)
 
-        b.manual_seek.assert_called_once_with("seek", 10_000)
+        b.manual_seek.assert_called_once_with("seek.to", 10_000)
 
     def test_elsewhere_each_its_own_way(self):
         a, b = Cell(0), Cell(0)
@@ -1270,11 +1279,11 @@ class TestAllSeeks:
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
 
         self._enter(manager, 10_000)
-        VideoBlocksManager.cmd_all(manager, "seek_percent", 0.5)
+        VideoBlocksManager.cmd_all(manager, "seek.to_percent", 0.5)
 
         assert manager._to_each.call_args_list == [
-            call("seek", 10_000),
-            call("seek_percent", 0.5),
+            call("seek.to", 10_000),
+            call("seek.to_percent", 0.5),
         ]
         a.manual_seek.assert_not_called()
 
