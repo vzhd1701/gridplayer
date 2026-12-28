@@ -158,6 +158,17 @@ declares the connection, or the map would miss it. The real-app scenario
 (`wiring.undeclared_slots`, also handy on a running app); a signal named
 with a leading `_` is its manager's own.
 
+## Running the tests
+
+* A test may count on nothing left by one before it: the files run in any
+  order. What it changes of the one `QApplication` (theme, names, keys held) is
+  put back after it (`_app_as_it_was`, `tests/conftest.py`: something new
+  changed app-wide goes in there), and what it gave to `deleteLater()` deleted.
+* A window is given to `deleteLater()`, not only closed: one left alive is
+  restyled at every theme change after it.
+* Wait for what a test started off the GUI thread before its window goes.
+* Each process has a `GP_USER_DATA_DIR` of its own, deleted at the end.
+
 ## Driving the real app
 
 `tests/real_app` runs the real player offscreen, with VLC, driven through its
@@ -284,8 +295,8 @@ a new part goes there, and nowhere else.
   that makes a `QTimer(block)` cannot take a `Mock` as its parent: patch
   `gridplayer.widgets.video_block_<part>.QTimer`, or use a `QObject`
   stand-in.
-* An exception raised inside a Qt slot aborts the whole test run ("Fatal
-  Python error: Aborted"), not just the test.
+* An exception raised inside a Qt slot or event handler, which would end the
+  process, fails the test it was in (`_no_error_in_qt`, `tests/conftest.py`).
 
 ## Plugins
 

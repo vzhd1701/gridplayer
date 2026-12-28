@@ -211,12 +211,16 @@ def cell(mocker, tmp_path):
 
     yield block
 
-    if not block._is_closing:
-        block.close_silently()
-    VideoBlock.cleanup(block)
-    window.deleteLater()
+    try:
+        # a screenshot still being saved says so on the cell once it is
+        _wait_until(lambda: not block.screenshot._jobs)
+    finally:
+        if not block._is_closing:
+            block.close_silently()
+        VideoBlock.cleanup(block)
+        window.deleteLater()
 
-    settings.settings = real_settings
+        settings.settings = real_settings
 
 
 def test_a_picture_is_shown_by_qt(cell, tmp_path):

@@ -1,16 +1,21 @@
 import os
+import sys
+import tempfile
 import time
+import traceback
 from functools import cached_property, partial
 from operator import attrgetter
 from threading import Thread
 from types import MappingProxyType, SimpleNamespace
 
 import pytest
-from PyQt6.QtCore import QLocale, QPoint, QPointF, Qt
-from PyQt6.QtGui import QWheelEvent
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtCore import QEvent, QLocale, QPoint, QPointF, Qt
+from PyQt6.QtGui import QIcon, QWheelEvent
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QApplication, QWidget
 from requests.cookies import RequestsCookieJar
 
+from gridplayer.params import app_dir, theme
 from gridplayer.params.static import ProxyMode
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils import cache, plugin_guard
@@ -52,6 +57,18 @@ LOGIN_VALUE = "abc"
 LOGIN = f"{LOGIN_NAME}={LOGIN_VALUE}"
 
 COOKIE_LIFETIME_SEC = 10000
+
+
+# the settings, the log and whatever else a test lets the app save: a folder of
+# this process's own, never the one of the person running the tests, nor of
+# another worker of a parallel run
+_data_dir = tempfile.TemporaryDirectory(
+    prefix="gridplayer-tests-", ignore_cleanup_errors=True
+)
+
+
+def pytest_configure():
+    os.environ[app_dir.ENV_USER_DATA_DIR] = _data_dir.name
 
 
 def pytest_sessionstart():
@@ -421,6 +438,104 @@ def _qapp_session():
     QLocale.setDefault(QLocale("en_US"))
 
     return app
+
+
+@pytest.fixture(autouse=True)
+def _no_error_in_qt(_no_plugin_failed):
+    """What a slot or an event handler raises, Qt having called it, fails the
+    test it was in. PyQt ends the whole process over one otherwise, on Windows
+    without a word of what it was.
+
+    Round the fixtures that put things back, and not by monkeypatch, which is
+    undone before them: they set off handlers too. What a plugin raises there
+    is looked for after this."""
+
+    raised = []
+
+    def _keep(kind, error, trace):
+        raised.append("".join(traceback.format_exception(kind, error, trace)))
+
+    kept, sys.excepthook = sys.excepthook, _keep
+
+    yield
+
+    sys.excepthook = kept
+
+    assert not raised, "raised in a slot or an event handler:\n" + "\n".join(raised)
+
+
+@pytest.fixture(autouse=True)
+def _app_as_it_was(_qapp_session, _no_error_in_qt):
+    """What a test changes of the one application put back after it: the theme,
+    the names, and the keys and buttons QTest left held. The tests after it
+    would go by them, each differently by which ran before."""
+
+    app = _qapp_session
+    sheet, palette, style = app.styleSheet(), app.palette(), app.style().name()
+    icons, icon_paths = QIcon.themeName(), QIcon.themeSearchPaths()
+    scheme, is_styled = list(theme._told_scheme), theme._dialog_button_style_installed
+    names = app.applicationName(), app.organizationName()
+
+    yield
+
+    # again, for what went to deleteLater() since (see _windows_deleted)
+    app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+    if theme._dialog_button_style_installed != is_styled:
+        theme._dialog_button_style_installed = is_styled
+        app.setStyleSheet("")
+        app.setStyle(style)
+    # each only where it was changed: it goes round every widget there is
+    if app.styleSheet() != sheet:
+        app.setStyleSheet(sheet)
+    if app.palette() != palette:
+        app.setPalette(palette)
+    if theme._told_scheme != scheme:
+        theme._told_scheme[:] = scheme
+        app.styleHints().unsetColorScheme()
+    if QIcon.themeSearchPaths() != icon_paths:
+        QIcon.setThemeSearchPaths(icon_paths)
+    if QIcon.themeName() != icons:
+        QIcon.setThemeName(icons)
+    app.setApplicationName(names[0])
+    app.setOrganizationName(names[1])
+    _let_go_of_input()
+
+
+@pytest.fixture(autouse=True)
+def _windows_deleted(_app_as_it_was, monkeypatch):
+    """What a test gave to deleteLater() deleted after it. With no event loop
+    run nothing else does it, processEvents() neither, and a window living on
+    takes part in the tests after it: each theme change is a restyle of it.
+
+    While what the test patched is patched still, for what goes on in it."""
+
+    yield
+
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def _let_go_of_input():
+    """Qt goes by the last event for what is held, a QTest one as well."""
+
+    is_key_held = QApplication.keyboardModifiers() != Qt.KeyboardModifier.NoModifier
+    held = [
+        button
+        for button in (
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.RightButton,
+            Qt.MouseButton.MiddleButton,
+        )
+        if QApplication.mouseButtons() & button
+    ]
+    if not is_key_held and not held:
+        return
+
+    nowhere = QWidget()
+    for button in held:
+        QTest.mouseRelease(nowhere, button)
+    if is_key_held:
+        QTest.keyRelease(nowhere, Qt.Key.Key_Shift)
 
 
 @pytest.fixture(autouse=True)
