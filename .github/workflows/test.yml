@@ -161,18 +161,21 @@ jobs:
             build/real-app
             !build/real-app/**/home
 
-  # the MPV scenarios, which the job above skips with no libmpv there
+  # the MPV scenarios, which the job above skips with no libmpv there: those on
+  # Hardware MPV and those on Software MPV side by side
   real-app-mpv:
     strategy:
       fail-fast: false
       matrix:
         # libmpv 0.37, the oldest taken, and 0.41
         os: [ ubuntu-24.04, ubuntu-26.04, ubuntu-24.04-arm ]
-    name: real-app-mpv (${{ matrix.os }}${{ matrix.trial && ', trial' || '' }})
+        driver: [ mpv_hw, mpv_sw ]
+    name: real-app-mpv (${{ matrix.os }}, ${{ matrix.driver }}${{ matrix.trial && ', trial' || '' }})
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.trial == true }}
     env:
       UV_PYTHON: "3.14"
+      REAL_APP_MPV_DRIVERS: ${{ matrix.driver }}
     steps:
       - uses: actions/checkout@v7
 
@@ -203,7 +206,7 @@ jobs:
         if: failure() || cancelled()
         uses: actions/upload-artifact@v7
         with:
-          name: real-app-mpv-runs-${{ matrix.os }}
+          name: real-app-mpv-runs-${{ matrix.os }}-${{ matrix.driver }}
           path: |
             build/real-app
             !build/real-app/**/home

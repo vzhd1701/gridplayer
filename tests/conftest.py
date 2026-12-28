@@ -5,6 +5,7 @@ import time
 import traceback
 from functools import cached_property, partial
 from operator import attrgetter
+from pathlib import Path
 from threading import Thread
 from types import MappingProxyType, SimpleNamespace
 
@@ -69,6 +70,25 @@ _data_dir = tempfile.TemporaryDirectory(
 
 def pytest_configure():
     os.environ[app_dir.ENV_USER_DATA_DIR] = _data_dir.name
+
+
+# files named on the command line that are run without workers: these take
+# longer to start than a few files do to run
+FEW_FILES = 3
+
+
+def pytest_xdist_auto_num_workers(config):
+    """How many workers `-n auto` is, None for one a core. None are started for
+    the real app's scenarios, which go by the time things take."""
+
+    if config.option.markexpr == "real_app":
+        return 0
+
+    named = {Path(arg.partition("::")[0]) for arg in config.args}
+    if len(named) <= FEW_FILES and all(path.suffix == ".py" for path in named):
+        return 0
+
+    return None
 
 
 def pytest_sessionstart():

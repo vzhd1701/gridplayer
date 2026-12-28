@@ -65,6 +65,7 @@ dev = [
     "pytest",
     "pytest-cov",
     "pytest-mock",
+    "pytest-xdist",
     "ruff",
     "rumdl",
     "ty==1.5.0",
@@ -77,8 +78,10 @@ module-root = ""
 markers = [
     "real_app: drives the real app with VLC and ffmpeg, see tests/real_app; run with -m real_app",
 ]
-# a later -m on the command line takes over from this one
-addopts = "-m 'not real_app'"
+# a later -m on the command line takes over from this one, and so does a later
+# -n: -n 0 runs them all in one process. A file's tests stay together, for what
+# they share
+addopts = "-m 'not real_app' -n auto --dist loadfile"
 
 [tool.ruff]
 extend-exclude = ["gridplayer/vlc_player/vlc.py", "gridplayer/mpv_player/mpv.py"]

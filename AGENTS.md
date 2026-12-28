@@ -160,6 +160,10 @@ with a leading `_` is its manager's own.
 
 ## Running the tests
 
+`uv run pytest` runs them on every core, a file's tests all in one process;
+up to three files named on the command line run without workers. `-n 0` runs
+everything in one process, in order.
+
 * A test may count on nothing left by one before it: the files run in any
   order. What it changes of the one `QApplication` (theme, names, keys held) is
   put back after it (`_app_as_it_was`, `tests/conftest.py`: something new
