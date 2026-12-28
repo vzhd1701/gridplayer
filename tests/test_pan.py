@@ -499,11 +499,11 @@ def test_it_is_set_in_the_keymap_middle_by_default():
     assert "pan" not in " ".join(spec.settings_key for spec in PLAYLIST_FIELDS)
 
 
-def test_it_is_set_on_the_shortcuts_page(mocker):
+def test_it_is_set_on_the_shortcuts_page(mocker, delete_after):
     from gridplayer.dialogs.settings import SettingsDialog
     from gridplayer.settings import Settings
 
-    dialog = SettingsDialog(None)
+    dialog = delete_after(SettingsDialog(None))
     editor = dialog.widget("player/keymap")
 
     assert dialog.pages["shortcuts"].isAncestorOf(editor)

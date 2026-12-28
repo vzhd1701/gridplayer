@@ -384,10 +384,10 @@ def test_result_grid_state_keeps_live_values_for_hidden_keys():
     assert result.cols == 3
 
 
-def test_settings_dialog_save_skips_hidden_grid_fields(mocker):
+def test_settings_dialog_save_skips_hidden_grid_fields(mocker, delete_after):
     from gridplayer.dialogs.settings import SettingsDialog
 
-    dialog = SettingsDialog(None)
+    dialog = delete_after(SettingsDialog(None))
 
     form = dialog.forms["playlist"]
     current_mode = form.widget("playlist/grid_mode").currentData()

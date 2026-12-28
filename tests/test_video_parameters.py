@@ -598,6 +598,7 @@ def setup(monkeypatch):
     yield manager, blocks, ctx
 
     manager._window.close()
+    player.deleteLater()
 
 
 def _window(manager) -> VideoParametersWindow:

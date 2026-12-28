@@ -917,32 +917,32 @@ def test_let_go_of_the_button_held_is_still_not_a_drag(real_player):
 
 
 class TestTheSetting:
-    def test_it_is_set_beside_moving_the_picture(self):
+    def test_it_is_set_beside_moving_the_picture(self, delete_after):
         from gridplayer.dialogs.settings import SettingsDialog
 
-        dialog = SettingsDialog(None)
+        dialog = delete_after(SettingsDialog(None))
         bindings = dialog.widget("player/keymap").get_bindings()
 
         assert bindings[GESTURE_ZOOM_SELECT] == ["Ctrl+Drag"]
         assert bindings[GESTURE_PAN] == ["Middle-Drag"]
 
-    def test_what_one_has_the_other_is_told_of(self):
+    def test_what_one_has_the_other_is_told_of(self, delete_after):
         """One drag is never both: adding it to one, the other is named."""
 
         from gridplayer.dialogs.settings import SettingsDialog
 
-        dialog = SettingsDialog(None)
+        dialog = delete_after(SettingsDialog(None))
         conflicts = dialog.widget("player/keymap").tree.build_conflict_map(
             exclude_action_id=GESTURE_ZOOM_SELECT
         )
 
         assert [owner for owner, _ in conflicts["Middle-Drag"]] == [GESTURE_PAN]
 
-    def test_it_is_saved(self, mocker):
+    def test_it_is_saved(self, mocker, delete_after):
         from gridplayer.dialogs.settings import SettingsDialog
         from gridplayer.settings import Settings
 
-        dialog = SettingsDialog(None)
+        dialog = delete_after(SettingsDialog(None))
         dialog.widget("player/keymap").tree.set_action_shortcuts(
             GESTURE_ZOOM_SELECT, ["Shift+Drag"]
         )

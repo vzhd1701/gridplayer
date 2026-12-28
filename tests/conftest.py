@@ -91,6 +91,18 @@ def pytest_xdist_auto_num_workers(config):
     return None
 
 
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_teardown():
+    """What a test left posted, a queued signal for one, sent before any of its
+    fixtures is undone, so that it meets what the test patched.
+
+    No event loop is run to send it. Left to pile up over the tests, it is gone
+    through again for each widget deleted, and a window that goes in 15 ms takes
+    half a second."""
+
+    QApplication.sendPostedEvents()
+
+
 def pytest_sessionstart():
     """The app's own plugins are there, as in the app: before any test is
     collected, as some are made from what there is."""
@@ -523,16 +535,36 @@ def _app_as_it_was(_qapp_session, _no_error_in_qt):
 
 
 @pytest.fixture(autouse=True)
-def _windows_deleted(_app_as_it_was, monkeypatch):
+def _windows_deleted(_app_as_it_was, monkeypatch, mocker):
     """What a test gave to deleteLater() deleted after it. With no event loop
     run nothing else does it, processEvents() neither, and a window living on
     takes part in the tests after it: each theme change is a restyle of it.
 
-    While what the test patched is patched still, for what goes on in it."""
+    Before monkeypatch's and mocker's patches are undone, for what goes on in
+    it; a fixture of the test's own is undone by then."""
 
     yield
 
+    # what the test's fixtures posted as they ended (see pytest_runtest_teardown)
+    QApplication.sendPostedEvents()
     QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@pytest.fixture
+def delete_after(_windows_deleted):
+    """`window = delete_after(SettingsDialog(None))`: it, and what is in it,
+    deleted once the test is done."""
+
+    windows = []
+
+    def _delete_after(window):
+        windows.append(window)
+        return window
+
+    yield _delete_after
+
+    for window in windows:
+        window.deleteLater()
 
 
 def _let_go_of_input():

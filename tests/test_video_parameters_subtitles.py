@@ -283,6 +283,7 @@ def setup(tmp_path):
     yield manager, blocks
 
     manager._window.close()
+    player.deleteLater()
 
 
 def _pick(manager, *blocks):

@@ -168,8 +168,10 @@ everything in one process, in order.
   order. What it changes of the one `QApplication` (theme, names, keys held) is
   put back after it (`_app_as_it_was`, `tests/conftest.py`: something new
   changed app-wide goes in there), and what it gave to `deleteLater()` deleted.
-* A window is given to `deleteLater()`, not only closed: one left alive is
-  restyled at every theme change after it.
+* A window is given to `deleteLater()`, not only closed, and so is the parent it
+  was made with: one left alive is restyled at every theme change after it.
+  `delete_after(SettingsDialog(None))`, a fixture, does it for one made in a
+  test.
 * Wait for what a test started off the GUI thread before its window goes.
 * Each process has a `GP_USER_DATA_DIR` of its own, deleted at the end.
 

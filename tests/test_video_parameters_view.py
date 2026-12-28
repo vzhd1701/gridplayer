@@ -244,6 +244,7 @@ def setup():
     yield manager, blocks, ctx
 
     manager._window.close()
+    player.deleteLater()
 
 
 def _page(manager):
@@ -315,6 +316,7 @@ class TestOpened:
 
         assert manager._window.pages.current_index() == 0
         manager._window.close()
+        player.deleteLater()
 
     def test_it_shows_how_the_video_is_shown(self, setup):
         manager, _, _ = setup

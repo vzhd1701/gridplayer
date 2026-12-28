@@ -147,6 +147,7 @@ def files():
     )
     yield manager, blocks
     manager._window.close()
+    manager.parent().deleteLater()
 
 
 @pytest.fixture
@@ -160,6 +161,7 @@ def mixed():
     )
     yield manager, blocks
     manager._window.close()
+    manager.parent().deleteLater()
 
 
 def _pick(manager, *blocks):
@@ -714,6 +716,7 @@ class TestFilesAndJumps:
             assert [widget.isEnabled() for widget in widgets] == [False] * 3
         finally:
             manager._window.close()
+            manager.parent().deleteLater()
 
     def test_subfolders_under_file_set_for_a_file(self, files):
         manager, blocks = files

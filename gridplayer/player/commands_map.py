@@ -13,7 +13,7 @@ wiring map, and a test fails while that is out of date.
 
 import ast
 from collections import defaultdict
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -161,13 +161,17 @@ def _is_app(node: ast.AST) -> bool:
     )
 
 
-def _calls_in_source(uses: Uses, module: str, tree: ast.AST) -> None:
+def nodes_of(source: str) -> list[ast.AST]:
+    return list(ast.walk(ast.parse(source)))
+
+
+def _calls_in_source(uses: Uses, module: str, nodes: Iterable[ast.AST]) -> None:
     """What a module calls of the managers, each written in full,
     `self._app.manager.name`: one kept under another name first can't be
     told, and the module is noted for it."""
 
     in_full = 0
-    for node in ast.walk(tree):
+    for node in nodes:
         if (
             isinstance(node, ast.Attribute)
             and isinstance(node.value, ast.Attribute)
@@ -176,7 +180,7 @@ def _calls_in_source(uses: Uses, module: str, tree: ast.AST) -> None:
             uses.calls[node.value.attr][node.attr].add(module)
             in_full += 1
 
-    if in_full != sum(_is_app(node) for node in ast.walk(tree)):
+    if in_full != sum(_is_app(node) for node in nodes):
         uses.kept_apart.add(module)
 
 
@@ -186,13 +190,13 @@ def uses_in_source(uses: Uses, module: str, source: str) -> None:
     the table was given to: `commands = ctx.commands`). One it looks up by
     `getattr` can't be told: the module is noted for it."""
 
-    tree = ast.parse(source)
+    nodes = nodes_of(source)
 
-    _calls_in_source(uses, module, tree)
+    _calls_in_source(uses, module, nodes)
 
     aliases = {
         target.id
-        for node in ast.walk(tree)
+        for node in nodes
         if isinstance(node, ast.Assign)
         and isinstance(node.value, ast.Attribute)
         and node.value.attr == "commands"
@@ -200,7 +204,7 @@ def uses_in_source(uses: Uses, module: str, source: str) -> None:
         if isinstance(target, ast.Name)
     }
 
-    for node in ast.walk(tree):
+    for node in nodes:
         if isinstance(node, ast.Dict):
             for key, value in zip(node.keys, node.values, strict=True):
                 role = key.value if isinstance(key, ast.Constant) else None

@@ -1,3 +1,4 @@
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,16 @@ COMMANDS_FILE = DOCS / "wiring" / "COMMANDS.md"
 @pytest.fixture(scope="module")
 def sources():
     return commands_map.sources()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _each_module_parsed_once():
+    """The whole app's source is gone through by several tests, and parsing it
+    is most of what each of them takes."""
+
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(commands_map, "nodes_of", cache(commands_map.nodes_of))
+        yield
 
 
 def test_the_map_is_up_to_date(sources):
