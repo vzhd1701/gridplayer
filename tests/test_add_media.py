@@ -1405,6 +1405,8 @@ class TestShownAsItIsRead:
         dialog = self._dialog(manager)
         asked = mocker.spy(dialog, "set_question")
 
+        # something to ask about
+        wait_until(lambda: slow_files_found(manager))
         slow.gate.set()
         wait_until(lambda: asked.called)
 
@@ -1425,6 +1427,7 @@ class TestShownAsItIsRead:
         dialog = self._dialog(manager)
         asked = mocker.spy(dialog, "set_question")
 
+        wait_until(lambda: slow_files_found(manager))
         dialog.stop_asked.emit()
         wait_until(lambda: asked.called)
 
@@ -1465,6 +1468,7 @@ class TestShownAsItIsRead:
         dialog = self._dialog(manager)
         assert dialog.is_reading
 
+        wait_until(lambda: slow_files_found(manager))
         slow.gate.set()
         _wait_for_reading(manager)
 
