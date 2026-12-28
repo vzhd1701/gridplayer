@@ -2151,3 +2151,101 @@ class TestOverlaySettingsFromBefore:
 
         assert playlist.overlay_show is OverlayShow.ALWAYS
         assert playlist.overlay_line is None
+
+
+class TestSavedAs:
+    """Where a playlist is saved, asked of the viewer."""
+
+    @pytest.fixture
+    def manager(self, mocker):
+        manager, _parent = _make_manager()
+        mocker.patch.object(manager, "_make_playlist", return_value=_Playlist())
+        mocker.patch.object(manager, "_set_saved_playlist")
+        return manager
+
+    @pytest.fixture
+    def ask(self, mocker):
+        return mocker.patch(
+            "gridplayer.player.managers.playlist.QFileDialog.getSaveFileName"
+        )
+
+    @pytest.fixture
+    def confirm(self, mocker):
+        return mocker.patch(
+            "gridplayer.player.managers.playlist.QCustomMessageBox.confirm"
+        )
+
+    def _saved_to(self, manager):
+        return manager._make_playlist.return_value.saved_to
+
+    def test_one_with_no_file_yet_is_asked_about(self, manager, ask, tmp_path):
+        ask.return_value = (str(tmp_path / "new.gpls"), "")
+
+        assert manager.cmd_save_playlist()
+
+        assert Path(ask.call_args.kwargs["directory"]).name == "Untitled.gpls"
+        assert self._saved_to(manager) == tmp_path / "new.gpls"
+
+    def test_one_with_a_file_is_not(self, manager, ask, tmp_path):
+        manager._saved_playlist_path = tmp_path / "old.gpls"
+
+        assert manager.cmd_save_playlist()
+
+        ask.assert_not_called()
+        assert self._saved_to(manager) == tmp_path / "old.gpls"
+
+    def test_but_for_save_as_from_that_file_on(self, manager, ask, tmp_path):
+        manager._saved_playlist_path = tmp_path / "old.gpls"
+        ask.return_value = (str(tmp_path / "new.GPLS"), "")
+
+        assert manager.cmd_save_playlist_as()
+
+        assert ask.call_args.kwargs["directory"] == str(tmp_path / "old.gpls")
+        # Windows has the two the same, as paths
+        assert self._saved_to(manager).name == "new.GPLS"
+
+    def test_cancelled_nothing_is_saved(self, manager, ask):
+        ask.return_value = ("", "")
+
+        assert not manager.cmd_save_playlist()
+        assert self._saved_to(manager) is None
+
+    def test_a_name_with_no_ending_gets_it(self, manager, ask, confirm, tmp_path):
+        ask.return_value = (str(tmp_path / "new"), "")
+
+        assert manager.cmd_save_playlist()
+
+        confirm.assert_not_called()
+        assert self._saved_to(manager) == tmp_path / "new.gpls"
+
+    @pytest.mark.parametrize("is_replaced", [True, False])
+    def test_and_is_not_saved_over_another_unasked(
+        self, manager, ask, confirm, tmp_path, is_replaced
+    ):
+        # the window asked about "new", which there is none of
+        other = tmp_path / "new.gpls"
+        other.write_text("another playlist")
+        ask.return_value = (str(tmp_path / "new"), "")
+        confirm.return_value = is_replaced
+
+        assert manager.cmd_save_playlist() is is_replaced
+
+        assert "new.gpls" in confirm.call_args.args[2]
+        assert self._saved_to(manager) == (other if is_replaced else None)
+
+
+@pytest.mark.parametrize(
+    ("is_picked", "files"), [(True, ["a.gpls"]), (True, []), (False, ["a.gpls"])]
+)
+def test_open_playlist_opens_the_one_picked(mocker, is_picked, files):
+    manager, _parent = _make_manager()
+    dialog = mocker.patch("gridplayer.player.managers.playlist.QFileDialog")
+    dialog.return_value.exec.return_value = is_picked
+    dialog.return_value.selectedFiles.return_value = files
+    load = mocker.patch.object(manager, "load_playlist_file")
+
+    manager.cmd_open_playlist()
+
+    assert load.call_args_list == (
+        [call(Path("a.gpls"))] if is_picked and files else []
+    )

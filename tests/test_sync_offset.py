@@ -681,6 +681,30 @@ class TestCatchUp:
         assert follow.seeks == [7_000]
         assert follow.sync._catch_up_timer.isActive()
 
+    @pytest.mark.parametrize(
+        "meanwhile", ["left alone", "closed", "sent elsewhere", "paused"]
+    )
+    def test_nor_at_all_if_it_was_let_go_meanwhile(self, now, meanwhile):
+        manager, lead, follow = self._cells()
+        for i in range(1, 4):
+            now[0] += 0.25
+            VideoBlocksManager.follow_clock(manager, lead, 10_000 + i * 250, 0)
+            VideoBlocksManager.follow_clock(manager, follow, 7_000 + i * 250 - 800, 0)
+
+        if meanwhile == "left alone":
+            now[0] += CATCH_UP_WITHIN_MS / 1000 + 1
+        elif meanwhile == "closed":
+            follow.is_video_initialized = False
+        elif meanwhile == "sent elsewhere":
+            follow.seek.is_on_its_way = True
+        else:
+            follow.pause_on_its_way = True
+        self._seek_made(follow)
+
+        assert follow.seeks == [7_000]
+        # nor taken for how long its seek took
+        assert follow.sync._catch_up_ahead_ms is None
+
     def test_not_to_a_time_said_before_it_was_sent(self, now):
         lead = Cell(0)
         follow = Cell(-3_000)

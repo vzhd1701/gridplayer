@@ -443,6 +443,68 @@ def test_shuffle_keeps_holes():
     assert occ.id_at(0, 2) == "A"
 
 
+def test_shuffled_the_same_videos_are_in_the_same_cells(mocker):
+    occ = _v1_v2_v3_v4_staggered()
+    # as it was at first: tried once more
+    mocker.patch(
+        "gridplayer.utils.layout.grid_layout.random.shuffle",
+        side_effect=[None, list.reverse(occ.occupied_ids()), None],
+    )
+    taken = [(c.row, c.col) for c in occ.cells]
+
+    occ.shuffle()
+
+    assert [(c.row, c.col) for c in occ.cells] == taken
+    assert sorted(occ.occupied_ids()) == ["V1", "V2", "V3", "V4"]
+
+
+def test_replace_id_puts_another_video_in_the_same_cell():
+    occ = _v1_v2_v3_v4_staggered()
+
+    occ.replace_id("V3", "NEW")
+    occ.replace_id("not there", "V9")
+
+    assert occ.id_at(0, 2) == "NEW"
+    assert occ.occupied_ids() == ["V1", "V2", "NEW", "V4"]
+
+
+class TestVideoDroppedInPlaceOfAnother:
+    """Dragged from its cell onto another, to take its place."""
+
+    def _drop(self, occ, src_id, row=None, col=None, dst_id=None):
+        return occ.drop(
+            [],
+            row,
+            col,
+            DropZone.CENTER,
+            is_replace=True,
+            src_id=src_id,
+            dst_id=dst_id,
+        )
+
+    def test_the_other_goes(self):
+        occ = _v1_v2_v3_v4_staggered()
+
+        assert self._drop(occ, "V1", dst_id="V4") == []
+
+        # with the column it left empty gone
+        assert [(c.row, c.col, c.video_id) for c in occ.cells] == [
+            (0, 0, "V2"),
+            (0, 1, "V3"),
+            (1, 1, "V1"),
+        ]
+
+    def test_on_itself_or_an_empty_cell_nothing_does(self):
+        occ = _v1_v2_v3_v4_staggered()
+        before = [c.model_copy() for c in occ.cells]
+
+        self._drop(occ, "V1", row=0, col=0)
+        self._drop(occ, "V1", row=2, col=0)
+        self._drop(occ, "V1", dst_id="gone meanwhile")
+
+        assert occ.cells == before
+
+
 def test_swap_videos():
     occ = _occ(rows=1, cols=3)
     occ.pack_flow(["A", "B", "C"])

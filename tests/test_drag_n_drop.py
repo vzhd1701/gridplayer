@@ -1,3 +1,4 @@
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -6,11 +7,13 @@ from PyQt6.QtGui import QDropEvent, QKeyEvent, QMouseEvent
 from PyQt6.QtWidgets import QApplication, QDialog, QLineEdit, QWidget
 
 from gridplayer.models.media_list import ListSource, MediaList
+from gridplayer.models.video import Video, VideoBlockMime
 from gridplayer.params.static import DropAction, ListSourceKind
 from gridplayer.player.managers.drag_n_drop import DragNDropManager
 from gridplayer.utils.drag_n_drop import drop_is_replace
 from gridplayer.utils.drop_zone import DropIndicator, DropZone
 from gridplayer.utils.media_lists.files import LIST_MIME, VIDEO_MIME
+from tests.support.files import touch
 from tests.support.managers import app_of
 from tests.support.qt import wait_until
 
@@ -122,6 +125,7 @@ def _make_manager():
         pan={"is_pan_press": lambda _event: False},
         free_tiles={"is_tile_pressed": lambda: False},
         recent_list={"add_recent_videos": lambda _videos: None},
+        add_videos={"add_media": lambda *_args, **_kwargs: None},
     )
     manager = DragNDropManager(context=_Ctx(), app=app, parent=parent)
     return manager, parent
@@ -483,7 +487,6 @@ class TestADropFromAnotherInstance:
 
     def _drop(self, tmp_path, is_taken, media_list=None, lists=None):
         from gridplayer.models.bookmark import Bookmark
-        from gridplayer.models.video import Video, VideoBlockMime
         from gridplayer.player.managers.bookmarks import BookmarksRegistry
         from gridplayer.player.managers.lists import MediaListsRegistry
 
@@ -685,9 +688,9 @@ def _dragged(mime):
     return SimpleNamespace(mimeData=lambda: mime)
 
 
-def _files():
+def _files(*files):
     mime = QMimeData()
-    mime.setUrls([QUrl.fromLocalFile("C:/videos/a.mp4")])
+    mime.setUrls([QUrl.fromLocalFile(str(file)) for file in files or ["C:/a.mp4"]])
     return _dragged(mime)
 
 
@@ -741,6 +744,96 @@ class TestTheMarkOverACellPlayingAList:
             shown(MediaList(), DropZone.CENTER, _files(), is_internal=True)
             == DropIndicator.SWAP
         )
+
+
+class TestLetGoOf:
+    """What a drop gives, once Qt is done with it."""
+
+    @pytest.fixture
+    def manager(self, mocker):
+        manager, manager.window = _make_manager()
+        manager._ctx.is_drag_ui = True
+        manager._ctx.video_blocks = SimpleNamespace(by_id={}.get)
+        manager.cell = _ListCell(None)
+        mocker.patch.object(
+            manager, "_hover_at", return_value=(manager.cell, DropZone.BEFORE)
+        )
+        mocker.patch.object(manager, "_is_replace", return_value=False)
+        manager._app.add_videos.add_media = mocker.Mock()
+        manager._app.grid.cmd_layout_drop = mocker.Mock()
+        manager.hidden = []
+        manager.set_drag_ui.connect(manager.hidden.append)
+        return manager
+
+    def _drop(self, manager, mime, mocker):
+        event = SimpleNamespace(
+            mimeData=lambda: mime,
+            position=lambda: QPointF(1, 1),
+            acceptProposedAction=mocker.Mock(),
+        )
+
+        assert manager.dropEvent(event, manager.window)
+
+        # Qt is told before anything is done, which may take long
+        event.acceptProposedAction.assert_called_once()
+        assert manager.hidden == []
+        wait_until(lambda: manager.hidden == [False])
+
+    def test_files_go_where_they_were_over(self, manager, mocker, tmp_path):
+        videos = touch(tmp_path, "a.mp4", "b.mp4")
+
+        self._drop(manager, _files(*videos).mimeData(), mocker)
+
+        (files,) = manager._app.add_videos.add_media.call_args.args
+        assert [Path(file) for file in files] == videos
+        assert manager._app.add_videos.add_media.call_args.kwargs == {
+            "drop": (manager.cell, DropZone.BEFORE, False)
+        }
+
+    def test_a_playlist_is_opened(self, manager, mocker, tmp_path):
+        opened = []
+        manager.playlist_dropped.connect(opened.append)
+        (playlist,) = touch(tmp_path, "list.gpls")
+
+        self._drop(manager, _files(playlist).mimeData(), mocker)
+
+        assert opened == [playlist]
+        manager._app.add_videos.add_media.assert_not_called()
+
+    def test_a_cell_of_this_player_is_moved(self, manager, mocker):
+        block = SimpleNamespace(set_drop_indicator=lambda _indicator: None)
+        manager._ctx.video_blocks.by_id = {"it": block}.get
+        mime = QMimeData()
+        mime.setData(
+            VIDEO_MIME,
+            VideoBlockMime(id="it", video=Video(uri="http://a/b.mp4"))
+            .model_dump_json()
+            .encode(),
+        )
+
+        self._drop(manager, mime, mocker)
+
+        manager._app.grid.cmd_layout_drop.assert_called_once_with(
+            [], block, manager.cell, DropZone.BEFORE, False
+        )
+
+
+def test_escape_ends_a_drag_and_nothing_is_moved(mocker):
+    manager, _parent = _make_manager()
+    manager._app.grid.cmd_layout_drop = mocker.Mock()
+    manager._ctx.is_drag_ui = True
+    manager._is_fake_drag_active = True
+    manager._source_block = manager._drop_block = _ListCell(None)
+    shown = []
+    manager.set_drag_ui.connect(shown.append)
+
+    assert manager.keyPressEvent(_key_press(Qt.Key.Key_Escape))
+
+    assert shown == [False]
+    assert not manager._is_fake_drag_active
+    # a key is the drag's no more
+    assert manager.keyPressEvent(_key_press(Qt.Key.Key_Escape)) is None
+    manager._app.grid.cmd_layout_drop.assert_not_called()
 
 
 def test_no_video_drag_in_single_mode():

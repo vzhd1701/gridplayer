@@ -33,6 +33,10 @@ REAL_APP_STALL_S set, an app that stands still that long, nothing handled on
 its GUI thread, says where every thread was in stalls.txt, each time and
 again every so long while it stands still. That takes the hang watch's
 timer: an app stuck for good keeps saying so there, and isn't ended.
+
+What a run covers of the app, but for VLC's own processes:
+
+    uv run coverage run -p --source=gridplayer -m tests.real_app.run SCENARIO
 """
 
 import argparse
@@ -206,6 +210,18 @@ def main() -> int:
     return 0 if report["ok"] else 1
 
 
+def _save_coverage() -> None:
+    """What was run, under `coverage run`: it saves it as Python exits, which
+    a run doesn't get to."""
+
+    coverage = sys.modules.get("coverage")
+    measuring = coverage and coverage.Coverage.current()
+
+    if measuring:
+        measuring.stop()
+        measuring.save()
+
+
 def _say_where(step: str) -> None:
     print(f"run: {step}", file=sys.stderr, flush=True)
 
@@ -213,6 +229,7 @@ def _say_where(step: str) -> None:
 if __name__ == "__main__":
     code = main()
     sys.stdout.flush()
+    _save_coverage()
     _say_where("exiting")
     # The player tears down VLC and its threads as it quits, which a run
     # has no use for and can hang on; it ends itself this way too

@@ -786,7 +786,9 @@ class TestLoginLost:
     def test_a_failed_read_leaves_the_resolve_alone(self, settings, store, monkeypatch):
         """On the way out of a resolve: what it got stays."""
 
-        store.save(_jar(_line(".youtube.com", "LOGIN_INFO")))
+        store.save(
+            _jar(_line(".youtube.com", "LOGIN_INFO"), _line(".youtube.com", "SID"))
+        )
 
         def fails():
             raise OSError("disk full")
@@ -794,7 +796,14 @@ class TestLoginLost:
         monkeypatch.setattr(cookies, "_login_lost_handler", fails)
 
         with ytdl_cookies() as cookie_opts:
-            self._hand_back(cookie_opts, NETSCAPE + _line(".youtube.com", "SID"))
+            self._hand_back(
+                cookie_opts, NETSCAPE + _line(".youtube.com", "SID", "fresh")
+            )
+
+        assert {(cookie.name, cookie.value) for cookie in store.jar} == {
+            ("LOGIN_INFO", "v"),
+            ("SID", "fresh"),
+        }
 
     def test_renewal_told_before_the_next_one_asks(self, settings, monkeypatch):
         settings["cookies/browser_source"] = BrowserCookieSource(
