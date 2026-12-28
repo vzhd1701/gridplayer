@@ -1978,13 +1978,6 @@ class TestLastPlaylist:
 
         assert settings.get("last_playlist") == ""
 
-    def test_restore_opens_it(self, manager, last_playlist):
-        loaded = _heard(manager.playlist_file_loaded)
-
-        manager.restore_last_playlist()
-
-        assert loaded == [last_playlist]
-
     def test_restore_forgets_it_before_opening(self, manager, settings, last_playlist):
         seen = []
         manager.videos_loaded.connect(

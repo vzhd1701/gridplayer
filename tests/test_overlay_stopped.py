@@ -8,6 +8,7 @@ from PyQt6.QtGui import QColor, QImage, QRegion
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.overlay_rules import OverlayRules
+from gridplayer.models.video import Video
 from gridplayer.params import env
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.static import OverlayShow, VideoEndAction
@@ -698,16 +699,23 @@ def test_stopped_cell_paints_solid_outline_and_idle_disc(mocker):
     disc.assert_called_once_with(block)
 
 
-def test_stopped_cell_keeps_idle_disc_during_drag_when_not_target(mocker):
-    block = mocker.Mock()
-    block.is_stopped = True
-    block.is_active_shown = False
-    block._drop_indicator = DropIndicator.NONE
+def test_stopped_cell_has_its_idle_disc_back_as_a_drag_goes_on_to_another(
+    mocker, make_video_block
+):
+    block = make_video_block()
+    block.video_params = Video(uri="http://a/b.mp4", is_stopped=True)
+    block.ctx.is_drag_ui = True
+    block.set_drag_ui(True)
     solid = mocker.patch("gridplayer.widgets.video_block.paint_solid_outline")
     disc = mocker.patch("gridplayer.widgets.video_block.paint_idle_disc")
 
-    VideoBlock._paint_stopped_chrome(block)
+    block.set_drop_indicator(DropIndicator.DOT)
+    block._paint_stopped_chrome()
+    disc.assert_not_called()
+    solid.reset_mock()
 
+    block.set_drop_indicator(DropIndicator.NONE)
+    block._paint_stopped_chrome()
     solid.assert_called_once_with(block, is_active=False)
     disc.assert_called_once_with(block)
 

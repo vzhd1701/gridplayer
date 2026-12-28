@@ -567,10 +567,13 @@ class TestChapters:
     def test_hidden_for_a_live_stream(self, mixed):
         manager, blocks = mixed
         page = _page(manager)
+        assert page.chapter_box.isVisibleTo(page)
 
         pick(manager, blocks[2])
 
+        # with the card they are in
         assert page.jump_card.isHidden()
+        assert not page.chapter_box.isVisibleTo(page)
 
     def test_the_arrows_move_each(self, files):
         manager, blocks = files
@@ -848,14 +851,6 @@ class TestFilesAndJumps:
     )
     def test_go_to_of(self, text, go_to):
         assert go_to_of(text) == go_to
-
-    def test_no_jumps_for_a_live_stream(self, mixed):
-        manager, blocks = mixed
-        page = _page(manager)
-
-        pick(manager, blocks[2])
-
-        assert page.jump_card.isHidden()
 
 
 def _type(box, text: str):

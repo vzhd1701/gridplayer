@@ -46,9 +46,16 @@ def test_manager_returns_hw_sp_without_process_manager():
     assert manager._process_managers == {}
 
 
-def test_set_log_level_vlc_forwards_to_sw_sp_frames():
-    Settings().set("logging/log_level_vlc", 10)
-    frame = SimpleNamespace(set_log_level_vlc=MagicMock())
+@pytest.mark.parametrize(
+    ("frame_class", "level"),
+    [(VideoFrameVLCSWSP, 10), (VideoFrameVLCHWSP, 20)],
+    ids=["sw_sp", "hw_sp"],
+)
+def test_set_log_level_vlc_reaches_the_player_of_a_frame(
+    delete_after, frame_class, level
+):
+    Settings().set("logging/log_level_vlc", level)
+    frame = delete_after(with_no_driver(frame_class)(vlc_options=[]))
     ctx = SimpleNamespace(
         video_blocks=[SimpleNamespace(has_driver=True, video_driver=frame)]
     )
@@ -56,20 +63,7 @@ def test_set_log_level_vlc_forwards_to_sw_sp_frames():
 
     manager.apply_log_level_vlc()
 
-    frame.set_log_level_vlc.assert_called_once_with(10)
-
-
-def test_set_log_level_vlc_forwards_to_hw_sp_frames():
-    Settings().set("logging/log_level_vlc", 20)
-    frame = SimpleNamespace(set_log_level_vlc=MagicMock())
-    ctx = SimpleNamespace(
-        video_blocks=[SimpleNamespace(has_driver=True, video_driver=frame)]
-    )
-    manager = VideoDriverManager(context=ctx)
-
-    manager.apply_log_level_vlc()
-
-    frame.set_log_level_vlc.assert_called_once_with(20)
+    frame.video_driver.set_log_level_vlc.assert_called_once_with(level)
 
 
 def test_set_log_level_vlc_skips_missing_sw_sp_driver():

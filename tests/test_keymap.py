@@ -386,9 +386,7 @@ def test_normalize_key_sequence_and_from_event():
     backtab = QKeyEvent(
         QEvent.Type.KeyPress, Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier
     )
-    assert key_sequence_from_event(backtab) in ("Shift+Tab", "Tab")
-    # At least produces a sequence
-    assert key_sequence_from_event(backtab)
+    assert key_sequence_from_event(backtab) == "Shift+Tab"
 
 
 # ---------------------------------------------------------------------------
