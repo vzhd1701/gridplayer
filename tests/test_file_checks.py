@@ -48,3 +48,16 @@ def test_a_check_done_at_once_is_not_told_while_asking():
         assert told == [("a", True, threading.main_thread())]
     finally:
         checks.stop()
+
+
+def test_nothing_is_looked_for_once_stopped():
+    """The Playlist window closed, the player asking whether to share the
+    bookmarks: its page asked again as the theme changed, which ended the app."""
+
+    looked = []
+    checks = FileChecks(looked.append)
+    checks.stop()
+
+    checks.check("a", Path("a"))
+
+    assert looked == []

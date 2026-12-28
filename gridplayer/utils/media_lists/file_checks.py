@@ -25,14 +25,21 @@ class FileChecks(QObject):
 
         self._look = look
         self._pool = ThreadPoolExecutor(max_workers=FILE_CHECKS_AT_ONCE)
+        self._is_stopped = False
 
     def check(self, key: str, path: Path) -> None:
+        # a window closed is there till it's deleted, and asks again as the
+        # theme changes meanwhile
+        if self._is_stopped:
+            return
+
         # told from the pool's thread, so always on a later turn of the
         # receiver's: a future done already calls a callback given it at
         # once, in the middle of whoever asked
         self._pool.submit(self._check, key, path)
 
     def stop(self) -> None:
+        self._is_stopped = True
         self._pool.shutdown(wait=False, cancel_futures=True)
 
     def _check(self, key: str, path: Path) -> None:
