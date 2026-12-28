@@ -1,7 +1,9 @@
 """Stand-ins for a video block, with its parts and the dialogs it opens."""
 
+from dataclasses import replace
 from functools import cached_property
 from operator import attrgetter
+from unittest.mock import MagicMock
 
 
 def is_block_command(command: str) -> bool:
@@ -72,6 +74,80 @@ class StandInCell:
     @property
     def has_driver(self):
         return self.video_driver is not None
+
+
+def dummy_frame(**track):
+    """The player of no video, what it says of the one it is given changed:
+    `length`, `chapters`..."""
+
+    from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+
+    class _Frame(VideoFrameDummy):
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+
+            self._fake_media_track = replace(self._fake_media_track, **track)
+
+    return _Frame
+
+
+def block_context(**given):
+    """What a video block is given of the player, `ctx`: its overlay always
+    shown, nothing synced, registries of its own; the rest answers anything,
+    but for what is `given`."""
+
+    from gridplayer.models.overlay_rules import OverlayRules
+    from gridplayer.params.static import OverlayShow
+    from gridplayer.player.managers.bookmarks import BookmarksRegistry
+    from gridplayer.player.managers.lists import MediaListsRegistry
+
+    context = MagicMock()
+    context.overlay = OverlayRules(
+        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+    )
+    context.is_drag_ui = False
+    context.is_overlay_suppressed = False
+    context.synced_view = None
+    context.lists = MediaListsRegistry()
+    context.bookmarks = BookmarksRegistry()
+    context.video_blocks = []
+    context.commands.stream_failure.return_value = None
+
+    for name, value in given.items():
+        setattr(context, name, value)
+
+    return context
+
+
+class Cells(list):
+    """The cells of the grid, `ctx.video_blocks`, as the managers ask of them."""
+
+    @property
+    def video_ids(self):
+        return [block.video_id for block in self]
+
+    def by_video_id(self, video_id):
+        return next((block for block in self if block.video_id == video_id), None)
+
+    def blocks_for_ids(self, video_ids):
+        return [block for i in video_ids if (block := self.by_video_id(i))]
+
+
+class CellIds:
+    """`ctx.video_blocks` with only the ids of its cells, for a grid that is
+    asked nothing of the cells themselves."""
+
+    def __init__(self, ids):
+        self.video_ids = list(ids)
+
+    def __bool__(self):
+        return bool(self.video_ids)
+
+    def __iter__(self):
+        return iter(())
+
+    def blocks_for_ids(self, _video_ids):
+        return []
 
 
 def mock_block_parts(block):

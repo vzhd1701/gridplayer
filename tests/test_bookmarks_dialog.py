@@ -4,9 +4,7 @@ A real block, on a stand-in frame that reports only the times a test tells
 it to; the dialog shown off screen, and its edits made on the block.
 """
 
-import dataclasses
 import re
-from unittest.mock import MagicMock
 
 import pytest
 from PyQt6.QtCore import QPoint, Qt, QTimer
@@ -17,7 +15,6 @@ from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
     QLineEdit,
-    QWidget,
 )
 
 from gridplayer.dialogs import bookmarks as dialog_module
@@ -25,15 +22,11 @@ from gridplayer.dialogs.block_dialogs import BlockDialogs
 from gridplayer.dialogs.bookmarks import BookmarksDialog
 from gridplayer.dialogs.bookmarks_table import DEFAULT_NAME_ROLE, Column
 from gridplayer.models.bookmark import Bookmark
-from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.seek_mark import SeekMarkKind
 from gridplayer.models.video import Video
-from gridplayer.params.static import OverlayShow, VideoEndAction, VideoInitialState
-from gridplayer.player.managers.bookmarks import BookmarksRegistry
-from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.widgets.video_block import VideoBlock
-from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+from gridplayer.params.static import VideoEndAction, VideoInitialState
 from gridplayer.widgets.video_overlay_bars import OverlayProgressBar
+from tests.support.blocks import block_context, dummy_frame
 
 LENGTH = 60000
 
@@ -44,13 +37,7 @@ BOOKMARKS = (
 )
 
 
-class _Frame(VideoFrameDummy):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self._fake_media_track = dataclasses.replace(
-            self._fake_media_track, length=LENGTH
-        )
+_Frame = dummy_frame(length=LENGTH)
 
 
 @pytest.fixture(autouse=True)
@@ -65,33 +52,13 @@ def _own_clipboard():
     clipboard.setText(kept)
 
 
-def _context():
-    context = MagicMock()
-    context.overlay = OverlayRules(
-        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
-    )
-    context.is_drag_ui = False
-    context.is_overlay_suppressed = False
-    context.synced_view = None
-    context.lists = MediaListsRegistry()
-    context.bookmarks = BookmarksRegistry()
-    context.dialogs = BlockDialogs()
-
-    return context
-
-
 @pytest.fixture
-def make_block(tmp_path):
-    made = []
-
+def make_block(tmp_path, make_video_block):
     def _make(bookmarks=BOOKMARKS):
-        # held on to: a parent collected out from under it takes the block
-        parent = QWidget()
-
         video_file = tmp_path / "movie.mkv"
         video_file.touch()
 
-        block = VideoBlock(video_driver=_Frame, context=_context(), parent=parent)
+        block = make_video_block(_Frame, block_context(dialogs=BlockDialogs()))
         block.set_video(
             Video(
                 uri=video_file,
@@ -104,15 +71,9 @@ def make_block(tmp_path):
         # the time goes where a test says and nowhere else
         block.video_driver._fake_player_timer.stop()
 
-        made.append((block, parent))
-
         return block
 
-    yield _make
-
-    for block, _parent in made:
-        block.cleanup()
-        block.opening.url_resolver.cleanup()
+    return _make
 
 
 @pytest.fixture

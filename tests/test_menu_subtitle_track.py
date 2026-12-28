@@ -17,8 +17,8 @@ from gridplayer.models.subtitle_selection import (
 )
 from gridplayer.models.track_language import language_name
 from gridplayer.params.menu import SECTIONS
-from gridplayer.player.managers.active_block import ActiveBlockManager
 from tests.support.managers import named_commands
+from tests.support.menus import ActiveBlockMenus, marked_playing, row_titled, titles_of
 
 
 def _track(language, description=None):
@@ -32,13 +32,6 @@ def _track(language, description=None):
 
 
 FILE_TRACKS = {0: _track("eng"), 1: _track("jpn"), 2: _track("fre")}
-
-
-class _Manager(ActiveBlockManager):
-    """The manager's menu methods, without the rest of the player behind them."""
-
-    def __init__(self, block):
-        self._block = block
 
 
 def _manager(
@@ -132,23 +125,7 @@ def _manager(
         ),
     )
 
-    return _Manager(block)
-
-
-def _titles(menu):
-    return [item if item == "---" else item["title"] for item in menu]
-
-
-def _row(menu, title):
-    return next(item for item in menu if item != "---" and item["title"] == title)
-
-
-def _marked(menu):
-    """The rows carrying the play mark, by title."""
-
-    return [
-        item["title"] for item in menu if item != "---" and item.get("icon") == "play"
-    ]
+    return ActiveBlockMenus(block)
 
 
 def test_the_submenu_is_wired_into_the_video_menu():
@@ -165,14 +142,14 @@ class TestWhatIsOnOffer:
     def test_a_file_offers_its_tracks(self):
         menu = _manager().menu_generator_subtitle_track()
 
-        assert "English" in _titles(menu)
-        assert "Japanese" in _titles(menu)
-        assert "French" in _titles(menu)
+        assert "English" in titles_of(menu)
+        assert "Japanese" in titles_of(menu)
+        assert "French" in titles_of(menu)
 
     def test_off_comes_first_because_that_is_where_a_video_starts(self):
         menu = _manager().menu_generator_subtitle_track()
 
-        assert _titles(menu)[0] == "Off"
+        assert titles_of(menu)[0] == "Off"
 
     def test_a_video_with_none_and_nowhere_to_look_offers_nothing(self):
         menu = _manager(tracks={}).menu_generator_subtitle_track()
@@ -180,31 +157,31 @@ class TestWhatIsOnOffer:
         assert menu == []
 
     def test_the_container_default_is_offered_only_where_there_is_one(self):
-        assert "Default" not in _titles(_manager().menu_generator_subtitle_track())
+        assert "Default" not in titles_of(_manager().menu_generator_subtitle_track())
 
         with_default = _manager(default=1).menu_generator_subtitle_track()
 
-        assert "Default" in _titles(with_default)
+        assert "Default" in titles_of(with_default)
 
     def test_the_preference_says_what_following_it_would_give(self):
         menu = _manager(preferred=1).menu_generator_subtitle_track()
 
-        assert "Preferred (Japanese)" in _titles(menu)
+        assert "Preferred (Japanese)" in titles_of(menu)
 
     def test_a_preference_that_answers_nothing_says_only_its_own_name(self):
         menu = _manager(preferred=None).menu_generator_subtitle_track()
 
-        assert "Preferred" in _titles(menu)
+        assert "Preferred" in titles_of(menu)
 
     def test_a_track_with_no_language_falls_back_on_its_codec(self):
         menu = _manager(tracks={0: _track(None)}).menu_generator_subtitle_track()
 
-        assert "Text subtitles with various tags" in _titles(menu)
+        assert "Text subtitles with various tags" in titles_of(menu)
 
     def test_what_the_text_is_read_as_comes_last_and_on_its_own(self):
         """The row nobody needs: a file written in UTF-8 never reaches it."""
 
-        titles = _titles(_manager().menu_generator_subtitle_track())
+        titles = titles_of(_manager().menu_generator_subtitle_track())
 
         assert titles[-1] == "Encoding: %v"
         assert titles[-2] == "---"
@@ -214,14 +191,16 @@ class TestWhatIsOnOffer:
             tracks={}, offered=[Path("a.srt")]
         ).menu_generator_subtitle_track()
 
-        assert "Encoding: %v" not in _titles(menu)
+        assert "Encoding: %v" not in titles_of(menu)
 
 
 class TestWhatIsTicked:
     def test_off_where_nothing_was_asked_for(self):
         menu = _manager(selection=SubtitleDisabled()).menu_generator_subtitle_track()
 
-        assert _row(menu, "Off")["check_if"] == "active_block.is_subtitle_disabled"
+        assert (
+            row_titled(menu, "Off")["check_if"] == "active_block.is_subtitle_disabled"
+        )
 
     @pytest.mark.parametrize(
         ("selection", "expected"),
@@ -252,7 +231,7 @@ class TestWhatIsTicked:
             selection=SubtitlePreferred(), preferred=2, showing=2
         ).menu_generator_subtitle_track()
 
-        assert _marked(menu) == ["French"]
+        assert marked_playing(menu) == ["French"]
 
 
 def _is_ticked(manager, check_if):
@@ -271,14 +250,14 @@ class TestFilesKeptBesideTheVideo:
     def test_a_video_that_is_not_a_file_is_offered_none_of_this(self):
         menu = _manager(is_local_file=False).menu_generator_subtitle_track()
 
-        assert "Add External Subtitles..." not in _titles(menu)
+        assert "Add External Subtitles..." not in titles_of(menu)
 
     def test_the_files_found_beside_it_are_offered_by_name(self):
         menu = _manager(
             is_local_file=True, offered=[Path("Movie.en.srt")]
         ).menu_generator_subtitle_track()
 
-        assert "Movie.en.srt" in _titles(menu)
+        assert "Movie.en.srt" in titles_of(menu)
 
     def test_a_file_already_on_is_listed_as_the_track_it_became(self):
         menu = _manager(
@@ -288,8 +267,8 @@ class TestFilesKeptBesideTheVideo:
             showing=1,
         ).menu_generator_subtitle_track()
 
-        assert "Movie.ja.srt" in _titles(menu)
-        assert _marked(menu) == ["Movie.ja.srt"]
+        assert "Movie.ja.srt" in titles_of(menu)
+        assert marked_playing(menu) == ["Movie.ja.srt"]
 
     def test_a_file_holding_several_tracks_names_each_by_its_language(self):
         """A VobSub index off a DVD carries a language per track."""
@@ -300,7 +279,7 @@ class TestFilesKeptBesideTheVideo:
             external=[Path("Movie.idx"), Path("Movie.idx")],
         ).menu_generator_subtitle_track()
 
-        titles = _titles(menu)
+        titles = titles_of(menu)
 
         assert "Movie.idx \u2014 English" in titles
         assert "Movie.idx \u2014 German" in titles
@@ -312,7 +291,7 @@ class TestFilesKeptBesideTheVideo:
             external=[Path("Movie.srt"), Path("Movie.srt")],
         ).menu_generator_subtitle_track()
 
-        titles = _titles(menu)
+        titles = titles_of(menu)
 
         assert "Movie.srt \u2014 #1" in titles
         assert "Movie.srt \u2014 #2" in titles
@@ -320,7 +299,7 @@ class TestFilesKeptBesideTheVideo:
     def test_removing_them_is_offered_only_where_some_were_picked(self):
         without = _manager(is_local_file=True).menu_generator_subtitle_track()
 
-        assert "Remove External Subtitles" not in _titles(without)
+        assert "Remove External Subtitles" not in titles_of(without)
 
         with_files = _manager(
             tracks={0: _track("eng"), 1: _track("x")},
@@ -328,15 +307,15 @@ class TestFilesKeptBesideTheVideo:
             external=[Path("Movie.srt")],
         ).menu_generator_subtitle_track()
 
-        assert "Remove External Subtitles" in _titles(with_files)
+        assert "Remove External Subtitles" in titles_of(with_files)
 
     def test_a_silent_video_still_gets_the_files_beside_it(self):
         menu = _manager(
             tracks={}, is_local_file=True, offered=[Path("Movie.en.srt")]
         ).menu_generator_subtitle_track()
 
-        assert "Movie.en.srt" in _titles(menu)
-        assert "Add External Subtitles..." in _titles(menu)
+        assert "Movie.en.srt" in titles_of(menu)
+        assert "Add External Subtitles..." in titles_of(menu)
 
 
 def _offer(language, kind=SiteSubtitleKind.OWN, name=None):
@@ -362,7 +341,7 @@ class TestTheSitesSubtitles:
         return _manager(tracks={}, site_offers=SITE_OFFERS, has_own=False, **kwargs)
 
     def test_a_link_with_none_of_its_own_gets_them(self):
-        titles = _titles(self._menu().menu_generator_subtitle_track())
+        titles = titles_of(self._menu().menu_generator_subtitle_track())
 
         assert titles == [
             "Off",
@@ -380,24 +359,26 @@ class TestTheSitesSubtitles:
 
         menu = self._menu(quick_translations=quick).menu_generator_subtitle_track()
 
-        assert _titles(menu)[-3:] == [
+        assert titles_of(menu)[-3:] == [
             "German (auto-translated)",
             "Portuguese (auto-translated)",
             "Auto-Translated...",
         ]
-        assert _row(menu, "Portuguese (auto-translated)")["check_if"] == (
+        assert row_titled(menu, "Portuguese (auto-translated)")["check_if"] == (
             "active_block.is_subtitle_site",
             "pt-PT",
             "translated",
         )
 
     def test_the_rest_are_picked_from_a_box(self):
-        row = _row(self._menu().menu_generator_subtitle_track(), "Auto-Translated...")
+        row = row_titled(
+            self._menu().menu_generator_subtitle_track(), "Auto-Translated..."
+        )
 
         assert row["func"] == ("active_block.do", "subtitles.translations_dialog")
 
     def test_a_row_shows_that_one(self):
-        row = _row(
+        row = row_titled(
             self._menu().menu_generator_subtitle_track(), "English (auto-generated)"
         )
 
@@ -415,15 +396,15 @@ class TestTheSitesSubtitles:
             site_showing=SubtitleSite(language="pt-BR")
         ).menu_generator_subtitle_track()
 
-        assert _marked(menu) == ["Portuguese (Brazil)"]
+        assert marked_playing(menu) == ["Portuguese (Brazil)"]
 
     def test_preferred_says_which_of_the_sites_it_comes_to(self):
         menu = self._menu(languages="en").menu_generator_subtitle_track()
 
-        assert "Preferred (English)" in _titles(menu)
+        assert "Preferred (English)" in titles_of(menu)
 
     def test_no_encoding_for_the_sites_alone(self):
-        titles = _titles(
+        titles = titles_of(
             _manager(
                 site_offers=SITE_OFFERS, has_own=False
             ).menu_generator_subtitle_track()
@@ -432,7 +413,7 @@ class TestTheSitesSubtitles:
         assert not any(title.startswith("Encoding") for title in titles)
 
     def test_encoding_beside_them_for_the_videos_own_or_the_viewers(self):
-        titles = _titles(
+        titles = titles_of(
             _manager(
                 site_offers=SITE_OFFERS, has_own=True
             ).menu_generator_subtitle_track()
@@ -454,4 +435,4 @@ class TestTheSitesSubtitles:
             showing=0,
         ).menu_generator_subtitle_track()
 
-        assert "3f2a9c1b7e44.en.srt" not in _titles(menu)
+        assert "3f2a9c1b7e44.en.srt" not in titles_of(menu)

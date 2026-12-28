@@ -1,18 +1,14 @@
 """The Audio Delay submenu: where it sits, and that its rows lead somewhere."""
 
-from functools import partial
-from unittest.mock import Mock
-
 import pytest
 
 from gridplayer.params.actions import ACTIONS
-from gridplayer.params.menu import SECTIONS, SUBMENUS
-from gridplayer.player.manager import Commands
-from gridplayer.player.managers.actions import ActionsManager
+from gridplayer.params.menu import SUBMENUS
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from tests.support.blocks import is_block_command
 from tests.support.managers import command_names
+from tests.support.menus import make_action, submenu
 
 SUBMENU = "Audio Delay"
 
@@ -33,38 +29,13 @@ ALL_ROWS = [
 ]
 
 
-def _submenu(section, *path):
-    """The submenu at the end of a path of submenu names."""
-
-    branch = SECTIONS[section]
-
-    for name in path:
-        branch = next(
-            item for item in branch if isinstance(item, tuple) and item[0] == name
-        )
-
-    return branch
-
-
 def _action(name, has_audio=True, delay="+150 ms"):
-    commands = Commands()
-    commands.update(
-        {
-            "active_block.do": lambda command, *args: delay,
-            "active_block.ask": lambda command, *args: delay,
-            "active_block.has_audio": lambda: has_audio,
-        }
+    return make_action(
+        name,
+        do=lambda command, *args: delay,
+        ask=lambda command, *args: delay,
+        has_audio=lambda: has_audio,
     )
-
-    manager = Mock(spec=ActionsManager)
-    manager._ctx = Mock()
-    manager._ctx.commands = commands
-    manager.parent = Mock(return_value=None)
-    manager._map_dynamic_functions = partial(
-        ActionsManager._map_dynamic_functions, manager
-    )
-
-    return ActionsManager._make_action(manager, ACTIONS[name])
 
 
 class TestWhereItSits:
@@ -74,16 +45,16 @@ class TestWhereItSits:
     def test_it_follows_the_track_list_rather_than_joining_it(self):
         """The track list is the packed one; another row would not help it."""
 
-        audio = _submenu("video_active", "Audio")
+        audio = submenu("video_active", "Audio")
         names = [item[0] if isinstance(item, tuple) else item for item in audio]
 
         assert names[names.index("audio.track") + 1] == SUBMENU
 
     def test_it_lists_the_readout_then_the_three_moves(self):
-        assert list(_submenu("video_active", "Audio", SUBMENU)[1:]) == ACTIVE_ROWS
+        assert list(submenu("video_active", "Audio", SUBMENU)[1:]) == ACTIVE_ROWS
 
     def test_every_video_at_once_gets_the_same_submenu(self):
-        all_audio = _submenu("video_all", "[ALL]", "Audio")
+        all_audio = submenu("video_all", "[ALL]", "Audio")
         delay = next(
             item for item in all_audio if isinstance(item, tuple) and item[0] == SUBMENU
         )

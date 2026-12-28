@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
 import pytest
-from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
+from PyQt6.QtCore import QEvent, QObject, QPointF, Qt
 from PyQt6.QtGui import QMouseEvent, QPalette
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractSpinBox, QApplication, QWidget
@@ -56,28 +56,29 @@ from gridplayer.params.static import (
     VideoTransform,
     ViewParams,
 )
-from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.theme import theme_colors
-from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl, ViewState
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.support.blocks import StandInCell
-from tests.support.fake_playback import add_playback, grid_of, no_subtitles
-from tests.support.managers import app_of, nothing_synced
+from tests.support.blocks import Cells
+from tests.support.parameters_window import (
+    ParametersCell,
+    add_playback,
+    close_parameters,
+    parameters_manager,
+    player_window,
+)
 from tests.support.qt import wheel_over
+from tests.support.vlc import with_no_driver
 
 URI = "http://example.com/a.mp4"
 NO_CROP = VideoCrop(0, 0, 0, 0)
 NO_SHIFT = VideoShift(0, 0)
 
 
-class _StubFrame(VideoFrameVLCHWSP):
+class _StubFrame(with_no_driver(VideoFrameVLCHWSP)):
     # a minute long, as the Playback tab's fake cells
     length = 60_000
-
-    def driver_setup(self, vlc_options):
-        return MagicMock()
 
 
 def _track(size=(1920, 1080), orientation=VideoTransform.NONE, sar=None):
@@ -93,41 +94,22 @@ def _track(size=(1920, 1080), orientation=VideoTransform.NONE, sar=None):
     )
 
 
-class _Marks:
-    is_picture_changed = False
-
-    def set_window_marks(self, *_args):
-        pass
-
-    def clear_window_marks(self):
-        pass
-
-
-class _Block(StandInCell):
+class _Block(ParametersCell):
     """A cell, its view part real, over a real frame of a video playing.
 
     In a 900x900 cell, the picture fitted: a 1920x1080 video is 900x506.25
     of it, 420 frame pixels of room up or down from the middle.
     """
 
-    # as the block's, by its is_live and is_still
-    is_seekable = VideoBlock.is_seekable
-
     def __init__(self, parent: QWidget, rect, size=(1920, 1080), pane=(900, 900)):
-        self.video_params = Video(uri=URI, cell_view_mode=VideoCellViewMode.FIT)
-        self.video_id = str(self.video_params.id)
-        self._parent = parent
-        self._rect = rect
+        video = Video(uri=URI, cell_view_mode=VideoCellViewMode.FIT)
+        super().__init__(parent, rect, video)
 
-        self.marks = _Marks()
-        self.picture = SimpleNamespace(unavailable=frozenset)
-        self.title = None
         self.info_change = Mock()
         self.sync_view = Mock()
         self.ctx = SimpleNamespace(synced_view=None)
         self.overlay_control = Mock()
 
-        self.is_video_initialized = True
         self.list_aspect_ratio = ""
         self.list_crop_ratio = ""
 
@@ -142,13 +124,6 @@ class _Block(StandInCell):
         self.video_driver._view = ViewParams(cell_view_mode=VideoCellViewMode.FIT)
 
         self.view = ViewControl(self)
-        # no sound: the Audio tab is in test_video_parameters_audio.py
-        self.is_local_file = False
-        self.audio = SimpleNamespace(
-            tracks={}, attached_file=None, external_track_ids=(), devices=()
-        )
-        self.subtitles = no_subtitles()
-        # playing a file: the Playback tab is in test_video_parameters_playback.py
         add_playback(self)
 
     @property
@@ -160,9 +135,6 @@ class _Block(StandInCell):
     def set_transform(self, transform):
         self.video_params.transform = transform
         self.video_driver.set_transform(transform)
-
-    def set_picture(self, picture):
-        self.video_params.picture = picture
 
     def set_video_track(self, track_id):
         self.video_params.video_track_id = track_id
@@ -182,33 +154,11 @@ class _Block(StandInCell):
         self.sync_view.emit(self.view.synced())
         return result
 
-    def isVisible(self):
-        return True
-
-    def mapTo(self, _widget, _point):
-        return QPoint(self._rect[0], self._rect[1])
-
-    def width(self):
-        return self._rect[2]
-
-    def height(self):
-        return self._rect[3]
-
-    def parent(self):
-        return None
-
-
-class _Blocks(list):
-    def blocks_for_ids(self, ids):
-        by_id = {block.video_id: block for block in self}
-        return [by_id[i] for i in ids if i in by_id]
-
 
 @pytest.fixture
 def setup():
-    player = QWidget()
-    player.resize(1000, 400)
-    blocks = _Blocks(
+    player = player_window()
+    blocks = Cells(
         [
             _Block(player, (0, 0, 500, 400)),
             _Block(player, (500, 0, 500, 200)),
@@ -216,22 +166,12 @@ def setup():
             _Block(player, (500, 200, 500, 200), (960, 540), (450, 450)),
         ]
     )
-    ctx = SimpleNamespace(
-        video_blocks=blocks,
-    )
-    app = app_of(
-        active_block={"block": blocks[0]},
-        grid=grid_of(blocks),
-        tiles={"are_stacked": lambda: False},
-        video_blocks=nothing_synced(),
-    )
-    manager = VideoParametersManager(context=ctx, app=app, parent=player)
+    manager = parameters_manager(blocks)
     manager.open_view_for_active()
 
-    yield manager, blocks, ctx
+    yield manager, blocks, manager._ctx
 
-    manager._window.close()
-    player.deleteLater()
+    close_parameters(manager)
 
 
 def _page(manager):
@@ -287,23 +227,13 @@ class TestOpened:
         ]
 
     def test_it_opens_on_the_view_page_at_first(self):
-        player = QWidget()
-        ctx = SimpleNamespace(
-            video_blocks=_Blocks([]),
-        )
-        app = app_of(
-            active_block={"block": None},
-            grid=grid_of([]),
-            tiles={"are_stacked": lambda: False},
-            video_blocks=nothing_synced(),
-        )
-        manager = VideoParametersManager(context=ctx, app=app, parent=player)
+        player = player_window()
+        manager = parameters_manager(Cells(), player=player)
 
         manager.open_for_all()
 
         assert manager._window.pages.current_index() == 0
-        manager._window.close()
-        player.deleteLater()
+        close_parameters(manager)
 
     def test_it_shows_how_the_video_is_shown(self, setup):
         manager, _, _ = setup

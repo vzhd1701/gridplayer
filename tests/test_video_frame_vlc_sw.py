@@ -10,11 +10,9 @@ from gridplayer.multiprocess.safe_shared_memory import SafeSharedMemory
 from gridplayer.params.static import VideoCellViewMode, VideoTransform, ViewParams
 from gridplayer.widgets.video_frame_vlc_sw import VideoDriverVLCSW, VideoFrameVLCSW
 from gridplayer.widgets.video_surface_sw import SoftwareVideoSurface
+from tests.support.vlc import with_no_driver
 
-
-class _StubSWFrame(VideoFrameVLCSW):
-    def driver_setup(self, vlc_options):
-        return MagicMock()
+_StubSWFrame = with_no_driver(VideoFrameVLCSW)
 
 
 def _surface(width, height, frame_w, frame_h):

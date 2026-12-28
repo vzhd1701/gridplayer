@@ -1,43 +1,29 @@
 """A cell moving on to the next, previous or a random file of its folder, or
 of the folders under the one it started in."""
 
-import dataclasses
 import time
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.audio_selection import AudioExternal
-from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
     FolderKinds,
-    OverlayShow,
     VideoEndAction,
     VideoInitialState,
 )
-from gridplayer.player.managers.bookmarks import BookmarksRegistry
-from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.media_lists.folder_index import FolderIndex, folder_index
-from gridplayer.widgets.video_block import VideoBlock
-from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+from tests.support.blocks import block_context, dummy_frame
 from tests.support.files import touch
 from tests.support.managers import menu_item_names
 from tests.support.qt import wait_until
 
-
-class _Frame(VideoFrameDummy):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self._fake_media_track = dataclasses.replace(
-            self._fake_media_track, length=60000
-        )
+_Frame = dummy_frame(length=60000)
 
 
 def _scan_now(index, key):
@@ -51,31 +37,10 @@ def scans_at_once(mocker):
     mocker.patch.object(FolderIndex, "_start_scan", _scan_now)
 
 
-def _context(blocks=()):
-    context = MagicMock()
-    context.overlay = OverlayRules(
-        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
-    )
-    context.is_drag_ui = False
-    context.is_overlay_suppressed = False
-    context.synced_view = None
-    context.lists = MediaListsRegistry()
-    context.bookmarks = BookmarksRegistry()
-    context.video_blocks = blocks
-
-    return context
-
-
 @pytest.fixture
-def make_block():
-    made = []
-
+def make_block(make_video_block):
     def _make(uri: Path, context=None, **video_kwargs):
-        parent = QWidget()
-
-        block = VideoBlock(
-            video_driver=_Frame, context=context or _context(), parent=parent
-        )
+        block = make_video_block(_Frame, context)
 
         video_kwargs.setdefault("end_action", VideoEndAction.NEXT_FILE)
 
@@ -86,15 +51,9 @@ def make_block():
         block.notices = []
         block.info_change.connect(block.notices.append)
 
-        made.append((block, parent))
-
         return block
 
-    yield _make
-
-    for block, _parent in made:
-        block.cleanup()
-        block.opening.url_resolver.cleanup()
+    return _make
 
 
 @pytest.fixture
@@ -463,7 +422,7 @@ class TestRandom:
         a, b, _c = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
 
         blocks = []
-        context = _context(blocks)
+        context = block_context(video_blocks=blocks)
         block = make_block(a, context=context, end_action=VideoEndAction.SHUFFLE_FILE)
         other = make_block(b, context=context, end_action=VideoEndAction.LOOP_FILE)
         blocks.extend([block, other])
@@ -476,7 +435,7 @@ class TestRandom:
         a, b = touch(tmp_path, "a.mp4", "b.mp4")
 
         blocks = []
-        context = _context(blocks)
+        context = block_context(video_blocks=blocks)
         block = make_block(a, context=context, end_action=VideoEndAction.SHUFFLE_FILE)
         other = make_block(b, context=context, end_action=VideoEndAction.LOOP_FILE)
         blocks.extend([block, other])

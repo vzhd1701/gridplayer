@@ -11,6 +11,7 @@ from gridplayer.models.seek_mark import SeekMark, chapter_at
 from gridplayer.utils.time_txt import ms_time_txt
 from gridplayer.widgets.video_overlay import OverlayBlock
 from gridplayer.widgets.video_overlay_bars import chapter_notch_half_width
+from tests.support.overlay import hover_bar
 
 LENGTH = 60000
 
@@ -22,28 +23,8 @@ MARKS = (
 
 
 @pytest.fixture
-def overlay():
-    overlay = OverlayBlock()
-    overlay.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
-    overlay.resize(520, 200)
-    overlay.set_color("#ffffff")
-    overlay.set_position(27000, LENGTH)
-    overlay.show()
-
-    yield overlay
-
-    overlay.close()
-
-
-def _hover(overlay, fraction):
-    bar = overlay.progress_bar
-    x = round(bar.width() * fraction)
-
-    overlay.floating_progress.on_mouse_over(
-        bar.mapToParent(QPoint(x, 0)), x / bar.width(), bar.width()
-    )
-
-    return overlay.floating_progress
+def overlay(show_overlay):
+    return show_overlay(520, time_ms=27000, length=LENGTH)
 
 
 class TestWhereAChapterIs:
@@ -68,23 +49,23 @@ class TestTheHoverLabel:
     def test_it_names_the_chapter_under_the_mouse(self, overlay):
         overlay.set_seek_marks(MARKS)
 
-        label = _hover(overlay, 30.5 / 60)
+        label = hover_bar(overlay, 30.5 / 60)
 
         assert re.fullmatch(r"0:30\.\d{3} - The Heist", label.text)
 
     def test_before_the_first_chapter_it_is_only_the_time(self, overlay):
         overlay.set_seek_marks(MARKS)
 
-        assert re.fullmatch(r"0:03\.\d{3}", _hover(overlay, 3.5 / 60).text)
+        assert re.fullmatch(r"0:03\.\d{3}", hover_bar(overlay, 3.5 / 60).text)
 
     def test_without_chapters_it_is_only_the_time(self, overlay):
-        assert re.fullmatch(r"0:30\.\d{3}", _hover(overlay, 30.5 / 60).text)
+        assert re.fullmatch(r"0:30\.\d{3}", hover_bar(overlay, 30.5 / 60).text)
 
     def test_the_time_is_to_the_millisecond(self, overlay):
         bar = overlay.progress_bar
         x = round(bar.width() * 0.5)
 
-        label = _hover(overlay, 0.5)
+        label = hover_bar(overlay, 0.5)
 
         assert label.text == ms_time_txt(int(LENGTH * x / bar.width()), strip=True)
 
@@ -92,7 +73,7 @@ class TestTheHoverLabel:
         overlay.resize(380, 150)
         overlay.set_seek_marks(MARKS)
 
-        label = _hover(overlay, 54.5 / 60)
+        label = hover_bar(overlay, 54.5 / 60)
 
         # a bar this narrow is a second or so to the pixel, so the time is
         # only near where the mouse is
@@ -107,7 +88,7 @@ class TestTheHoverLabel:
     def test_it_stays_inside_the_pane_at_either_end(self, overlay, fraction):
         overlay.set_seek_marks(MARKS)
 
-        label = _hover(overlay, fraction)
+        label = hover_bar(overlay, fraction)
 
         assert label.x() >= 0
         assert label.x() + label.width() <= overlay.width()
@@ -118,7 +99,7 @@ class TestTheHoverLabel:
         bar = overlay.progress_bar
         mouse_x = bar.mapToParent(QPoint(bar.width(), 0)).x()
 
-        label = _hover(overlay, 1.0)
+        label = hover_bar(overlay, 1.0)
 
         assert label.x() + label._pointer_x == pytest.approx(mouse_x, abs=5)
 
@@ -130,10 +111,10 @@ class TestTheHoverLabel:
         QApplication.processEvents()
         overlay.set_seek_marks(MARKS)
 
-        label = _hover(overlay, 0.05)
+        label = hover_bar(overlay, 0.05)
         short_width = label.width()
 
-        label = _hover(overlay, 0.5)
+        label = hover_bar(overlay, 0.5)
 
         assert label.width() > short_width
         middle = label.x() + label.width() // 2

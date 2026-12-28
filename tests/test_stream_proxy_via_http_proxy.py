@@ -9,7 +9,7 @@ through the proxy rather than around it.
 
 import urllib.request
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 
 import pytest
 import requests
@@ -17,57 +17,43 @@ import requests
 from gridplayer.params.static import ProxyMode
 from gridplayer.utils.stream_proxy.server import ProxyRequestHandler, StreamProxyServer
 from gridplayer.utils.url_resolve.resolver_base import DirectResolver
+from tests.support.net import QuietHandler, url_of, wanted_range
 
 BODY = bytes(range(256)) * 64
 
 TIMEOUT_SEC = 5
 
 
-class OriginHandler(BaseHTTPRequestHandler):
+class OriginHandler(QuietHandler):
     """The host the file is actually on."""
 
-    protocol_version = "HTTP/1.1"
-
     def do_GET(self):
-        wanted = _wanted_range(self.headers.get("Range"))
+        wanted = wanted_range(self.headers.get("Range"), len(BODY))
 
         if wanted is None:
-            self._send(HTTPStatus.OK, BODY)
+            self.send(
+                HTTPStatus.OK, BODY, Content_Type="video/mp4", Accept_Ranges="bytes"
+            )
             return
 
         start, end = wanted
 
-        self._send(
+        self.send(
             HTTPStatus.PARTIAL_CONTENT,
             BODY[start : end + 1],
-            {"Content-Range": f"bytes {start}-{end}/{len(BODY)}"},
+            Content_Type="video/mp4",
+            Accept_Ranges="bytes",
+            Content_Range=f"bytes {start}-{end}/{len(BODY)}",
         )
 
-    def _send(self, status, body, headers=None):
-        self.send_response(status)
-        self.send_header("Content-Type", "video/mp4")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Accept-Ranges", "bytes")
 
-        for name, value in (headers or {}).items():
-            self.send_header(name, value)
-
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, format, *args):
-        """Quiet, the test is not interested"""
-
-
-class ForwardingHandler(BaseHTTPRequestHandler):
+class ForwardingHandler(QuietHandler):
     """An HTTP proxy, which is to say a host given the whole URL.
 
     A request line carrying an absolute URL is the only thing that tells
     a proxy apart from an origin, so what it was given is recorded and
     is the whole of what this test is asking about.
     """
-
-    protocol_version = "HTTP/1.1"
 
     def do_GET(self):
         self.server.seen.append(self.path)
@@ -93,18 +79,6 @@ class ForwardingHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def log_message(self, format, *args):
-        """Quiet, the test is not interested"""
-
-
-def _wanted_range(header):
-    if not header:
-        return None
-
-    start, _, end = header.removeprefix("bytes=").partition("-")
-
-    return int(start), int(end) if end else len(BODY) - 1
-
 
 @pytest.fixture
 def origin(serving):
@@ -129,17 +103,11 @@ def proxy_configured(forwarder, settings):
     """The network page, set to a proxy of the user's own."""
 
     settings.set("network/proxy_mode", ProxyMode.CUSTOM)
-    settings.set("network/proxy_url", _url_of(forwarder))
-
-
-def _url_of(server):
-    address, port = server.server_address
-
-    return f"http://{address}:{port}"
+    settings.set("network/proxy_url", url_of(forwarder))
 
 
 def _video_url(origin):
-    return f"{_url_of(origin)}/video.mp4"
+    return url_of(origin, "/video.mp4")
 
 
 def _handed_to_vlc(origin, relay):

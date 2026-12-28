@@ -9,6 +9,7 @@ import pytest
 from gridplayer.models.video import Video
 from gridplayer.player.managers.recent_list import RecentListManager, elide_uri
 from tests.support.managers import app_of
+from tests.support.menus import titles_of
 
 A, B, C = (f"http://example.com/{name}.mp4" for name in "abc")
 
@@ -26,17 +27,13 @@ def manager(settings):
     return manager
 
 
-def _titles(menu):
-    return [item if item == "---" else item["title"] for item in menu]
-
-
 def test_the_last_added_come_first_each_once(manager):
     manager.add_recent_uris([A, B])
     manager.add_recent_videos([Video(uri=C), Video(uri=A)])
 
     menu = manager.menu_generator_recent_videos()
 
-    assert _titles(menu) == [C, A, B, "---", "Clear List"]
+    assert titles_of(menu) == [C, A, B, "---", "Clear List"]
     assert menu[0]["func"] == ("recent_list.add_video", C)
     assert menu[-1]["func"] == "recent_list.clear_videos"
 
@@ -56,8 +53,8 @@ def test_fewer_shown_once_the_setting_is_lowered(manager, settings, tmp_path):
 
     settings.set("player/recent_list_max_size", 1)
 
-    assert _titles(manager.menu_generator_recent_videos()) == [A, "---", "Clear List"]
-    assert _titles(manager.menu_generator_recent_playlists()) == [
+    assert titles_of(manager.menu_generator_recent_videos()) == [A, "---", "Clear List"]
+    assert titles_of(manager.menu_generator_recent_playlists()) == [
         str(tmp_path / "c"),
         "---",
         "Clear List",

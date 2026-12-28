@@ -11,19 +11,12 @@ from gridplayer.models.stream import (
     Stream,
     Streams,
 )
-from gridplayer.player.managers.active_block import ActiveBlockManager
 from tests.support.blocks import is_block_command
+from tests.support.menus import ActiveBlockMenus, titles_of
 
 VIDEO_RUNGS = ("360p", "720p", "1080p")
 
 AUDIO_RUNG = "Audio 129kbps [opus]"
-
-
-class _Manager(ActiveBlockManager):
-    """The manager's menu methods, without the rest of the player behind them."""
-
-    def __init__(self, block):
-        self._block = block
 
 
 def _ladder(video=VIDEO_RUNGS, audio=()):
@@ -52,11 +45,7 @@ def _manager(ladder=None, quality=STREAM_QUALITY_AUTO, playing="720p"):
         video_params=SimpleNamespace(stream_quality=quality),
     )
 
-    return _Manager(block)
-
-
-def _titles(menu):
-    return [item if item == "---" else item["title"] for item in menu]
+    return ActiveBlockMenus(block)
 
 
 def _menu_rows(manager):
@@ -82,7 +71,7 @@ def _ticked(manager):
 def test_a_ladder_offers_what_to_pick_before_which_rung():
     menu = _manager(ladder=_ladder(audio=(AUDIO_RUNG,))).menu_generator_stream_quality()
 
-    assert _titles(menu) == [
+    assert titles_of(menu) == [
         "Auto (720p)",
         "Adapt after: %v",
         "Best",
@@ -97,7 +86,7 @@ def test_a_ladder_offers_what_to_pick_before_which_rung():
 
 
 def test_a_ladder_with_no_audio_rungs_does_not_offer_audio_only():
-    assert "Audio Only" not in _titles(_manager().menu_generator_stream_quality())
+    assert "Audio Only" not in titles_of(_manager().menu_generator_stream_quality())
 
 
 def test_nothing_offers_the_worst_rung_any_more():
@@ -105,14 +94,14 @@ def test_nothing_offers_the_worst_rung_any_more():
 
     menu = _manager(ladder=_ladder(audio=(AUDIO_RUNG,))).menu_generator_stream_quality()
 
-    assert not [title for title in _titles(menu) if "Worst" in title]
+    assert not [title for title in titles_of(menu) if "Worst" in title]
 
 
 def test_a_standing_choice_spells_out_the_rung_it_settled_on():
     """The name it landed on is the one thing the choice does not say."""
 
     menu = _manager(quality=STREAM_QUALITY_BEST, playing="1080p")
-    titles = _titles(menu.menu_generator_stream_quality())
+    titles = titles_of(menu.menu_generator_stream_quality())
 
     assert "Best (1080p)" in titles
     # the rung is only spelled out under the choice that is actually made
@@ -126,7 +115,9 @@ def test_audio_only_spells_out_the_format_it_settled_on():
         playing=AUDIO_RUNG,
     )
 
-    assert f"Audio Only ({AUDIO_RUNG})" in _titles(menu.menu_generator_stream_quality())
+    assert f"Audio Only ({AUDIO_RUNG})" in titles_of(
+        menu.menu_generator_stream_quality()
+    )
 
 
 def test_a_standing_choice_is_ticked_rather_than_the_rung_it_landed_on():
@@ -154,7 +145,7 @@ def test_an_audio_only_ladder_does_not_offer_best_twice():
         playing=AUDIO_RUNG,
     )
 
-    assert _titles(menu.menu_generator_stream_quality()) == [
+    assert titles_of(menu.menu_generator_stream_quality()) == [
         "Audio Only",
         "---",
         AUDIO_RUNG,
@@ -172,7 +163,7 @@ def test_a_choice_this_ladder_cannot_honour_is_still_on_the_menu():
     """
 
     menu = _manager(quality=STREAM_QUALITY_AUDIO_ONLY, playing="1080p")
-    titles = _titles(menu.menu_generator_stream_quality())
+    titles = titles_of(menu.menu_generator_stream_quality())
 
     # the rung it fell back to, named where the audio rung would have been
     assert "Audio Only (1080p)" in titles
@@ -206,7 +197,7 @@ def test_exactly_one_row_is_ticked_whatever_the_ladder_holds():
         for quality in choices:
             menu = _manager(ladder=ladder, quality=quality)
 
-            assert _ticked(menu) == quality, (quality, _titles(_menu_rows(menu)))
+            assert _ticked(menu) == quality, (quality, titles_of(_menu_rows(menu)))
 
 
 def test_there_is_nothing_to_adapt_to_without_video_rungs():
@@ -216,7 +207,7 @@ def test_there_is_nothing_to_adapt_to_without_video_rungs():
         playing=AUDIO_RUNG,
     )
 
-    assert "Adapt after: %v" not in _titles(menu.menu_generator_stream_quality())
+    assert "Adapt after: %v" not in titles_of(menu.menu_generator_stream_quality())
 
 
 def _marked_as_playing(manager):

@@ -8,7 +8,7 @@ with the one answer that sends somebody to the right place.
 import time
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 
 import pytest
 from yt_dlp import DownloadError
@@ -17,6 +17,7 @@ from gridplayer.utils.checkup import CheckStatus
 from gridplayer.utils.net.cookies import parse_cookies
 from gridplayer.utils.ytdlp import ytdlp_checkup
 from gridplayer.utils.ytdlp.ytdlp_checkup import YouTubeCheckup
+from tests.support.net import QuietHandler, url_of
 
 MEDIA = bytes(range(256)) * 512
 
@@ -37,50 +38,28 @@ class Runtime:
         self.path = path or f"/usr/bin/{name}"
 
 
-class HomeHandler(BaseHTTPRequestHandler):
+class HomeHandler(QuietHandler):
     """Stands in for the page a site builds out of the session it sees."""
-
-    protocol_version = "HTTP/1.1"
 
     def do_GET(self):
         self.server.seen.append(dict(self.headers))
 
-        body = self.server.page
-
-        self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", "text/html")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, format, *args):
-        """Quiet, the test is not interested"""
+        self.send(HTTPStatus.OK, self.server.page, Content_Type="text/html")
 
 
-class MediaHandler(BaseHTTPRequestHandler):
+class MediaHandler(QuietHandler):
     """A host that serves the bytes, or refuses to."""
-
-    protocol_version = "HTTP/1.1"
 
     def do_GET(self):
         self.server.seen.append(dict(self.headers))
 
         if self.server.status != HTTPStatus.PARTIAL_CONTENT:
-            self.send_response(self.server.status)
-            self.send_header("Content-Length", "0")
-            self.end_headers()
+            self.send(self.server.status)
             return
 
         body = MEDIA[: ytdlp_checkup.SAMPLE_BYTES]
 
-        self.send_response(HTTPStatus.PARTIAL_CONTENT)
-        self.send_header("Content-Type", "video/mp4")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, format, *args):
-        """Quiet, the test is not interested"""
+        self.send(HTTPStatus.PARTIAL_CONTENT, body, Content_Type="video/mp4")
 
 
 class FakeYoutubeDL:
@@ -128,7 +107,7 @@ def media_host(serving):
 
 
 def _url_of(server) -> str:
-    return f"http://127.0.0.1:{server.server_address[1]}/"
+    return url_of(server, "/")
 
 
 def _jar(*lines):

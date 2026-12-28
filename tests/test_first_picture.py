@@ -26,6 +26,7 @@ from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from gridplayer.widgets.video_frame_vlc_sw_sp import VideoFrameVLCSWSP
 from gridplayer.widgets.video_overlay import OverlayMode
 from tests.support.blocks import opening_part_of, overlay_part_of
+from tests.support.vlc import with_no_driver
 
 # where the picture goes in the cell's VLC window, and the window's size
 PLACED = (0, 4, 416, 242)
@@ -35,14 +36,10 @@ WINDOW = (416, 250)
 FRAME_MS = 40
 
 
-class _StubHWFrame(VideoFrameVLCHWSP):
-    def driver_setup(self, vlc_options):
-        return MagicMock()
+_StubHWFrame = with_no_driver(VideoFrameVLCHWSP)
 
 
-class _StubSWFrame(VideoFrameVLCSWSP):
-    def driver_setup(self, vlc_options):
-        return MagicMock()
+_StubSWFrame = with_no_driver(VideoFrameVLCSWSP)
 
 
 class _Clock:

@@ -12,30 +12,26 @@ from unittest.mock import MagicMock
 
 import pytest
 from PyQt6.QtCore import QObject, pyqtSignal
-from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.chapter import Chapter
-from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.models.stream import Stream, Streams
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
-    OverlayShow,
     SeekAim,
     SeekSyncMode,
     VideoEndAction,
     VideoInitialState,
 )
-from gridplayer.player.managers.active_block import ActiveBlockManager
-from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.widgets import video_block_opening
-from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_bookmarker import Bookmarker
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+from tests.support.blocks import dummy_frame
 from tests.support.managers import nothing_synced
+from tests.support.menus import ActiveBlockMenus
 
 LENGTH = 60000
 
@@ -50,37 +46,15 @@ CHAPTERS = (
 LANDED_SHORT_MS = 10
 
 
-class _ChapterFrame(VideoFrameDummy):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self._fake_media_track = dataclasses.replace(
-            self._fake_media_track, length=LENGTH, chapters=CHAPTERS
-        )
-
-
-def _context():
-    context = MagicMock()
-    context.overlay = OverlayRules(
-        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
-    )
-    context.is_drag_ui = False
-    context.is_overlay_suppressed = False
-    context.synced_view = None
-    context.lists = MediaListsRegistry()
-
-    return context
+_ChapterFrame = dummy_frame(length=LENGTH, chapters=CHAPTERS)
 
 
 @pytest.fixture
-def block(tmp_path):
-    # held on to: a parent collected out from under it takes the block
-    parent = QWidget()
-
+def block(tmp_path, make_video_block):
     video_file = tmp_path / "movie.mkv"
     video_file.touch()
 
-    block = VideoBlock(video_driver=_ChapterFrame, context=_context(), parent=parent)
+    block = make_video_block(_ChapterFrame)
 
     block.set_video(
         Video(
@@ -92,10 +66,7 @@ def block(tmp_path):
 
     assert block.is_video_initialized
 
-    yield block
-
-    block.cleanup()
-    block.opening.url_resolver.cleanup()
+    return block
 
 
 def _marks(block):
@@ -337,16 +308,11 @@ class TestJumpingOnAStream:
         assert block.time == 25400
 
 
-class _Manager(ActiveBlockManager):
-    """The manager's menu methods, without the rest of the player behind them."""
-
-    def __init__(self, block):
-        self._block = block
-
-
 class TestTheMenu:
     def test_every_chapter_is_listed_with_where_it_starts(self, block):
-        titles = [row["title"] for row in _Manager(block).menu_generator_chapters()]
+        titles = [
+            row["title"] for row in ActiveBlockMenus(block).menu_generator_chapters()
+        ]
 
         assert titles == [
             "Opening\t00:00",
@@ -356,13 +322,13 @@ class TestTheMenu:
         ]
 
     def test_a_row_jumps_as_a_seek_the_others_can_follow(self, block):
-        rows = _Manager(block).menu_generator_chapters()
+        rows = ActiveBlockMenus(block).menu_generator_chapters()
 
         assert rows[2]["func"] == ("active_block.do", "manual_seek", "chapters.seek", 2)
         assert callable(attrgetter(rows[2]["func"][2])(block))
 
     def test_the_chapter_playing_is_ticked(self, block):
-        manager = _Manager(block)
+        manager = ActiveBlockMenus(block)
 
         block.seek.to(25000 - LANDED_SHORT_MS)
 
@@ -371,7 +337,7 @@ class TestTheMenu:
         assert ticked == [False, False, True, False]
 
     def test_rows_outside_the_loop_are_grayed_out(self, block):
-        manager = _Manager(block)
+        manager = ActiveBlockMenus(block)
 
         block.seek.to(12000)
         block.chapters.loop()
@@ -383,7 +349,7 @@ class TestTheMenu:
     def test_no_chapters_no_menu(self, block):
         block.video_driver._on_chapters_changed(())
 
-        manager = _Manager(block)
+        manager = ActiveBlockMenus(block)
 
         assert not manager.is_active_has_chapters()
         assert manager.menu_generator_chapters() == []
@@ -429,10 +395,8 @@ def _resolved(**kwargs):
 
 
 @pytest.fixture
-def url_block(monkeypatch):
+def url_block(monkeypatch, make_video_block):
     """A block playing a URL, which the site resolves at once to what it's told."""
-
-    blocks = []
 
     def make(resolved, frame=_BareFrame):
         class _SiteResolver(QObject):
@@ -453,9 +417,7 @@ def url_block(monkeypatch):
 
         monkeypatch.setattr(video_block_opening, "VideoURLResolver", _SiteResolver)
 
-        parent = QWidget()
-        block = VideoBlock(video_driver=frame, context=_context(), parent=parent)
-        blocks.append((parent, block))
+        block = make_video_block(frame)
 
         block.set_video(
             Video(
@@ -469,11 +431,7 @@ def url_block(monkeypatch):
 
         return block
 
-    yield make
-
-    for _, block in blocks:
-        block.cleanup()
-        block.opening.url_resolver.cleanup()
+    return make
 
 
 class TestSiteChapters:

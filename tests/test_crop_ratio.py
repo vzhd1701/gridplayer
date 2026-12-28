@@ -3,11 +3,10 @@ offers: or margins of its own, never both."""
 
 import json
 from types import SimpleNamespace
-from unittest.mock import MagicMock, Mock
+from unittest.mock import Mock
 
 import pytest
 
-from gridplayer.models.media import VideoTrack
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
 from gridplayer.params.action_ids import ratio_id
@@ -16,14 +15,13 @@ from gridplayer.params.menu import SECTIONS
 from gridplayer.params.settings_fields import choices
 from gridplayer.params.settings_fields.kinds import When
 from gridplayer.params.settings_fields.registry import FIELDS
-from gridplayer.params.static import VideoCrop, VideoTransform, ViewParams
+from gridplayer.params.static import VideoCrop, ViewParams
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.utils import later
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
-from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from tests.support.blocks import is_block_command
-from tests.support.vlc import make_vlc_player, recorded_geometry
+from tests.support.vlc import frame_showing, make_vlc_player, recorded_geometry
 
 URI = "http://example.com/a.mp4"
 
@@ -278,25 +276,8 @@ class TestNewVideosDefaultsTaken:
         assert (video.crop_ratio, video.crop) == ("", VideoCrop(5, 5, 5, 5))
 
 
-class _StubFrame(VideoFrameVLCHWSP):
-    def driver_setup(self, vlc_options):
-        return MagicMock()
-
-
 def _frame(size=(1920, 1080)):
-    frame = _StubFrame(vlc_options=[])
-    frame.resize(900, 900)
-    frame.media = MagicMock()
-    frame.media.is_audio_only = False
-    frame.media.cur_video_track = VideoTrack(
-        codec="h264",
-        bitrate=0,
-        language=None,
-        description=None,
-        video_dimensions=size,
-        fps=None,
-        orientation=VideoTransform.NONE,
-    )
+    frame = frame_showing(size, size=(900, 900))
     frame._view = ViewParams()
     return frame
 

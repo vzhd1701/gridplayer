@@ -10,61 +10,33 @@ A seek of the viewer's made while the one before is landing waits for it now,
 so two meet only when the stream said nothing for SEEK_HOLD_MAX_MS: _no_word.
 """
 
-import dataclasses
-from unittest.mock import MagicMock
-
 import pytest
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QApplication
 
-from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
-from gridplayer.params.static import OverlayShow, VideoEndAction, VideoInitialState
-from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.params.static import VideoEndAction, VideoInitialState
 from gridplayer.widgets.video_block_load import OpenedStream
 from gridplayer.widgets.video_block_seek import (
     SEEK_HOLD_MAX_MS,
     SEEK_HOLD_PAUSED_MS,
     SEEK_RETRIES,
 )
-from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+from tests.support.blocks import dummy_frame
 
 # short enough that a landing seconds short falls back as far as a pass
 # coming round would: an eighth of it
 LENGTH = 20000
 
 
-class _ShortFrame(VideoFrameDummy):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self._fake_media_track = dataclasses.replace(
-            self._fake_media_track, length=LENGTH
-        )
-
-
-def _context():
-    context = MagicMock()
-    context.overlay = OverlayRules(
-        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
-    )
-    context.is_drag_ui = False
-    context.is_overlay_suppressed = False
-    context.synced_view = None
-    context.lists = MediaListsRegistry()
-
-    return context
+_ShortFrame = dummy_frame(length=LENGTH)
 
 
 @pytest.fixture
-def block(tmp_path, mocker):
-    # held on to: a parent collected out from under it takes the block
-    parent = QWidget()
-
+def block(tmp_path, mocker, make_video_block):
     video_file = tmp_path / "movie.mp4"
     video_file.touch()
 
-    block = VideoBlock(video_driver=_ShortFrame, context=_context(), parent=parent)
+    block = make_video_block(_ShortFrame)
 
     block.set_video(
         Video(
@@ -81,10 +53,7 @@ def block(tmp_path, mocker):
 
     block.set_time = mocker.spy(block.video_driver, "set_time")
 
-    yield block
-
-    block.cleanup()
-    block.opening.url_resolver.cleanup()
+    return block
 
 
 def _reported(block, time_ms):

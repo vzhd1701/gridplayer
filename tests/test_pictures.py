@@ -9,18 +9,14 @@ from PyQt6.QtGui import QColor, QImage, QImageIOHandler, QImageWriter
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.media import MediaInput
-from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.extensions import is_picture_vlc_cant_show
 from gridplayer.params.static import (
-    OverlayShow,
     PictureScaling,
     VideoEndAction,
     VideoTransform,
 )
-from gridplayer.player.managers.bookmarks import BookmarksRegistry
-from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.settings import Settings
 from gridplayer.utils.errors.video_errors import unshown_picture_error
 from gridplayer.utils.media_lists.files import _filter_uris
@@ -34,14 +30,15 @@ from gridplayer.utils.video.pictures import (
     read_picture,
     read_size,
 )
-from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_ending import EndingControl
 from gridplayer.widgets.video_block_still import still_txt
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_picture import VideoFramePicture
 from gridplayer.widgets.video_overlay import OverlayMode
+from tests.support.blocks import block_context
 from tests.support.qt import wait_until
+from tests.support.vlc import BareVlcPlayer
 
 
 def _picture(path: Path, width, height, color=Qt.GlobalColor.red, turn=None):
@@ -183,16 +180,7 @@ def cell(mocker, tmp_path):
         str(tmp_path / "test.ini"), QSettings.Format.IniFormat
     )
 
-    context = MagicMock()
-    context.overlay = OverlayRules(
-        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
-    )
-    context.is_drag_ui = False
-    context.is_overlay_suppressed = False
-    context.synced_view = None
-    context.lists = MediaListsRegistry()
-    context.bookmarks = BookmarksRegistry()
-    context.video_blocks = []
+    context = block_context()
 
     window = QWidget()
     window.resize(640, 360)
@@ -969,20 +957,8 @@ def test_pictures_vlc_cant_show(name, is_unshown):
     assert is_picture_vlc_cant_show(name) is is_unshown
 
 
-class _Vlc(VlcPlayerBase):
-    def notify_update_status(self, status, percent=0): ...
-    def notify_error(self, error, vlc_lines=()): ...
-    def notify_time_changed(self, new_time): ...
-    def notify_playback_status_changed(self, new_status): ...
-    def notify_load_video_done(self, media_track): ...
-    def notify_snapshot_taken(self, snapshot_path): ...
-    def loopback_load_video_st2_set_media(self): ...
-    def loopback_load_video_st3_extract_media_track(self): ...
-    def loopback_load_video_st4_loaded(self): ...
-
-
 def test_vlc_isnt_given_a_picture_it_cant_show(tmp_path):
-    player = _Vlc(vlc_instance=None)
+    player = BareVlcPlayer()
     Settings().set("player/video_init_timeout", 10)
     Settings().set("network/buffering_timeout", 10)
     player.instance = MagicMock()
@@ -1005,7 +981,7 @@ def test_vlc_isnt_given_a_picture_it_cant_show(tmp_path):
 
 
 def _vlc_loading(uri):
-    player = _Vlc(vlc_instance=None)
+    player = BareVlcPlayer()
     Settings().set("player/video_init_timeout", 10)
     Settings().set("network/buffering_timeout", 10)
     player.instance = MagicMock()
@@ -1140,7 +1116,7 @@ def test_a_png_bigger_than_qt_reads_whole_opens(tmp_path):
 
 @pytest.mark.parametrize(("name", "is_error"), [("a.apng", False), ("a.mp4", True)])
 def test_vlc_paused_as_a_picture_loads_is_no_bad_file(name, is_error):
-    player = _Vlc(vlc_instance=None)
+    player = BareVlcPlayer()
     errors = []
     player.notify_error = lambda error, vlc_lines: errors.append(error)
     player.media_input = MediaInput(

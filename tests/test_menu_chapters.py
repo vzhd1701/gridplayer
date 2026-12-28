@@ -5,13 +5,13 @@ from types import SimpleNamespace
 from PyQt6.QtGui import QAction, QStandardItemModel
 
 from gridplayer.params.actions import ACTIONS
-from gridplayer.params.menu import SECTIONS
 from gridplayer.player.managers.actions import QDynamicAction
 from gridplayer.player.managers.menu import MenuManager, _add_inline_actions
 from gridplayer.widgets.custom_menu import CustomMenu
 from gridplayer.widgets.keymap_model import DATA_ACTION_ID, fill_keymap_model
 from tests.support.blocks import is_block_command
 from tests.support.managers import app_of
+from tests.support.menus import submenu_rows
 
 CHAPTER_ACTIONS = (
     "seek.previous_chapter",
@@ -23,16 +23,9 @@ CHAPTER_ACTIONS = (
 )
 
 
-def _submenu(items, *path):
-    for name in path:
-        items = next(i for i in items if isinstance(i, tuple) and i[0] == name)[1:]
-
-    return list(items)
-
-
 class TestWhereTheyAre:
     def test_chapters_sit_in_playback_with_the_list_under_the_jumps(self):
-        chapters = _submenu(SECTIONS["video_active"], "Playback", "Chapters")
+        chapters = submenu_rows("video_active", "Playback", "Chapters")
 
         assert chapters == [
             "seek.previous_chapter",
@@ -42,24 +35,24 @@ class TestWhereTheyAre:
         ]
 
     def test_chapters_come_right_after_the_other_jumps(self):
-        playback = _submenu(SECTIONS["video_active"], "Playback")
+        playback = submenu_rows("video_active", "Playback")
         names = [item[0] for item in playback if isinstance(item, tuple)]
 
         assert names.index("Chapters") == names.index("Jump (to)") + 1
 
     def test_loop_chapter_is_with_the_rest_of_the_loop(self):
-        loop = _submenu(SECTIONS["video_active"], "Playback", "Loop")
+        loop = submenu_rows("video_active", "Playback", "Loop")
 
         assert loop.index("loop.chapter") == loop.index("loop.reset") - 1
 
     def test_every_video_at_once_can_jump_and_loop_but_has_no_list(self):
-        playback = _submenu(SECTIONS["video_all"], "[ALL]", "Playback")
-
-        assert _submenu(playback, "Chapters") == [
+        assert submenu_rows("video_all", "[ALL]", "Playback", "Chapters") == [
             "seek.previous_chapter.all",
             "seek.next_chapter.all",
         ]
-        assert "loop.chapter.all" in _submenu(playback, "Loop")
+        assert "loop.chapter.all" in submenu_rows(
+            "video_all", "[ALL]", "Playback", "Loop"
+        )
 
 
 class TestTheirKeys:

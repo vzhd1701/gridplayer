@@ -1,15 +1,10 @@
 """The On Network Error submenu: what it shows, and when it shows it."""
 
-from functools import partial
-from unittest.mock import Mock
-
 import pytest
 
-from gridplayer.params.actions import ACTIONS
 from gridplayer.params.menu import SECTIONS, SUBMENUS
 from gridplayer.params.static import NetworkRetryMode
-from gridplayer.player.manager import Commands
-from gridplayer.player.managers.actions import ActionsManager
+from tests.support.menus import make_action
 
 SUBMENU = "On Network Error"
 
@@ -23,25 +18,13 @@ ATTEMPTS_ITEM = "stream.on_network_error.attempts"
 
 
 def _action(name, mode=NetworkRetryMode.TIMES, is_local_file=False, times="3"):
-    commands = Commands()
-    commands.update(
-        {
-            "active_block.do": lambda command, *args: times,
-            "active_block.ask": lambda command, *args: times,
-            "active_block.is_playing_file": lambda: is_local_file,
-            "active_block.has_param": lambda attr, value: mode == value,
-        }
+    return make_action(
+        name,
+        do=lambda command, *args: times,
+        ask=lambda command, *args: times,
+        is_playing_file=lambda: is_local_file,
+        has_param=lambda attr, value: mode == value,
     )
-
-    manager = Mock(spec=ActionsManager)
-    manager._ctx = Mock()
-    manager._ctx.commands = commands
-    manager.parent = Mock(return_value=None)
-    manager._map_dynamic_functions = partial(
-        ActionsManager._map_dynamic_functions, manager
-    )
-
-    return ActionsManager._make_action(manager, ACTIONS[name])
 
 
 def _video_menu_submenus():

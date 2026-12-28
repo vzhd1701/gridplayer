@@ -1,36 +1,10 @@
-from unittest.mock import MagicMock
-
 import pytest
 
-from gridplayer.models.media import VideoTrack
-from gridplayer.params.static import VideoTransform
-from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-
-
-class _StubFrame(VideoFrameVLCHWSP):
-    def driver_setup(self, vlc_options):
-        return MagicMock()
-
-
-def _frame(video_dimensions):
-    frame = _StubFrame(vlc_options=[])
-    frame.resize(640, 360)
-    track = VideoTrack(
-        codec="h264",
-        bitrate=0,
-        language=None,
-        description=None,
-        video_dimensions=video_dimensions,
-        fps=None,
-        orientation=VideoTransform.NONE,
-    )
-    frame.media = MagicMock(is_audio_only=False, video_tracks={0: track})
-    frame.media.cur_video_track = track
-    return frame
+from tests.support.vlc import frame_showing
 
 
 def test_the_shape_is_said_once_known_and_when_it_changes():
-    frame = _frame((0, 0))
+    frame = frame_showing((0, 0))
     said = []
     frame.picture_shape_changed.connect(said.append)
 

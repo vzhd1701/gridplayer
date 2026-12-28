@@ -20,16 +20,12 @@ from gridplayer.widgets.video_frame_base import (
 )
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from gridplayer.widgets.video_frame_vlc_sw_sp import VideoFrameVLCSWSP
+from tests.support.vlc import with_no_driver
+
+_StubHWFrame = with_no_driver(VideoFrameVLCHWSP)
 
 
-class _StubHWFrame(VideoFrameVLCHWSP):
-    def driver_setup(self, vlc_options):
-        return MagicMock()
-
-
-class _StubSWFrame(VideoFrameVLCSWSP):
-    def driver_setup(self, vlc_options):
-        return MagicMock()
+_StubSWFrame = with_no_driver(VideoFrameVLCSWSP)
 
 
 DEFAULT_SIZE = QSize(800, 450)

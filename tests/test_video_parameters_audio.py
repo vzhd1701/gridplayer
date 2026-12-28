@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QPoint
 from PyQt6.QtGui import QValidator
 from PyQt6.QtWidgets import QWidget
 
@@ -26,7 +25,6 @@ from gridplayer.models.media import DISABLED_TRACK, AudioTrack
 from gridplayer.models.video import Video
 from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.static import AudioChannelMode
-from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.player.managers.video_parameters_audio import (
     DEFAULT_TRACK,
     OFF_TRACK,
@@ -37,11 +35,16 @@ from gridplayer.player.managers.video_parameters_audio import (
 )
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
-from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
-from tests.support.blocks import StandInCell
-from tests.support.fake_playback import add_playback, grid_of, no_subtitles
-from tests.support.managers import app_of, nothing_synced
+from tests.support.blocks import Cells
+from tests.support.parameters_window import (
+    ParametersCell,
+    add_playback,
+    close_parameters,
+    parameters_manager,
+    pick,
+    player_window,
+)
 from tests.support.settings import settings_set
 
 URI = "http://example.com/a.mp4"
@@ -56,40 +59,15 @@ def _track(language: str) -> AudioTrack:
     )
 
 
-class _Marks:
-    is_picture_changed = False
-
-    def set_window_marks(self, *_args):
-        pass
-
-    def clear_window_marks(self):
-        pass
-
-
-class _Block(StandInCell):
+class _Block(ParametersCell):
     """A cell playing a video with two audio tracks, or with none."""
 
-    # as the block's, by its is_live and is_still
-    is_seekable = VideoBlock.is_seekable
-
     def __init__(self, parent: QWidget, rect, has_sound: bool = True):
-        self.video_params = Video(uri=URI, is_muted=False)
-        self.video_id = str(self.video_params.id)
-        self._parent = parent
-        self._rect = rect
+        super().__init__(parent, rect, Video(uri=URI, is_muted=False))
         self.log = Mock()
         self.ctx = SimpleNamespace(commands=Mock())
 
-        self.marks = _Marks()
         self.overlay_control = Mock()
-        self.picture = SimpleNamespace(unavailable=frozenset)
-        self.title = None
-        self.is_video_initialized = True
-        self.is_local_file = False
-        # no picture: the View and Zoom pages are in
-        # test_video_parameters_view.py
-        self.video_tracks = {}
-        self.view = SimpleNamespace(state=lambda: None, late_follows=0)
         self.stream = SimpleNamespace(
             audio_language_options=(), follow_audio_language=Mock()
         )
@@ -112,67 +90,25 @@ class _Block(StandInCell):
             audio_devices=(SPEAKERS, HEADPHONES),
         )
         self.audio = AudioControl(self)
-        self.subtitles = no_subtitles()
-        # playing a file: the Playback tab is in test_video_parameters_playback.py
         add_playback(self)
-
-    def set_picture(self, picture):
-        self.video_params.picture = picture
-
-    def isVisible(self):
-        return True
-
-    def mapTo(self, _widget, _point):
-        return QPoint(self._rect[0], self._rect[1])
-
-    def width(self):
-        return self._rect[2]
-
-    def height(self):
-        return self._rect[3]
-
-    def parent(self):
-        return None
-
-
-class _Blocks(list):
-    def blocks_for_ids(self, ids):
-        by_id = {block.video_id: block for block in self}
-        return [by_id[i] for i in ids if i in by_id]
 
 
 @pytest.fixture
 def setup():
-    player = QWidget()
-    player.resize(1000, 400)
-    blocks = _Blocks(
+    player = player_window()
+    blocks = Cells(
         [
             _Block(player, (0, 0, 500, 400)),
             _Block(player, (500, 0, 500, 200)),
             _Block(player, (500, 200, 500, 200), has_sound=False),
         ]
     )
-    ctx = SimpleNamespace(
-        video_blocks=blocks,
-    )
-    app = app_of(
-        active_block={"block": blocks[0]},
-        grid=grid_of(blocks),
-        tiles={"are_stacked": lambda: False},
-        video_blocks=nothing_synced(),
-    )
-    manager = VideoParametersManager(context=ctx, app=app, parent=player)
+    manager = parameters_manager(blocks)
     manager.open_for_active("sound")
 
     yield manager, blocks
 
-    manager._window.close()
-    player.deleteLater()
-
-
-def _pick(manager, *blocks):
-    manager._picked = [block.video_id for block in blocks]
-    manager._refresh()
+    close_parameters(manager)
 
 
 def _volumes(blocks) -> list:
@@ -203,7 +139,7 @@ class TestTheTab:
         manager, blocks = setup
         page = manager._window.audio_page
 
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         assert page.track_card.isEnabled()
         assert not page.sound_card.body.isEnabled()
@@ -215,7 +151,7 @@ class TestSound:
     def test_the_volume_goes_to_the_videos_picked(self, setup):
         manager, blocks = setup
         page = manager._window.audio_page
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         page.volume_box.setValue(40)
 
@@ -256,7 +192,7 @@ class TestSound:
         manager, blocks = setup
         window = manager._window
         page = window.audio_page
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
         window.each.buttons["audio_delay_ms"].click()
 
         page.delay_box.setValue(delay)
@@ -293,7 +229,7 @@ class TestSound:
         )
         manager, blocks = setup
         page = manager._window.audio_page
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         page.volume_box.setValue(50)
 
         page.volume_slider.mouseDoubleClickEvent(None)
@@ -414,7 +350,7 @@ class TestMute:
         manager, blocks = setup
         button = manager._window.audio_page.mute_button
         blocks[1].audio.set_muted(True)
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert button.toolTip() == "Some are muted. Click to mute all."
 
@@ -435,7 +371,7 @@ class TestMute:
     def test_each_video_s_mute_in_its_row(self, setup):
         manager, blocks = setup
         window = manager._window
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         window.each.buttons["volume"].click()
         panel = window.each.panels["volume"]
@@ -506,7 +442,7 @@ class TestTrack:
     def test_with_several_picked_none_to_choose(self, setup):
         manager, blocks = setup
         page = manager._window.audio_page
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert not page.track_box.isEnabled()
         assert page.track_note.isVisible()
@@ -514,7 +450,7 @@ class TestTrack:
     def test_languages_for_all_picked(self, setup):
         manager, blocks = setup
         box = manager._window.audio_page.languages_box
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         box.setText("ja, en")
         box.setModified(True)
@@ -529,13 +465,13 @@ class TestTrack:
     def test_languages_typed_go_to_the_videos_typed_for(self, setup):
         manager, blocks = setup
         box = manager._window.audio_page.languages_box
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         box.setFocus()
         box.setText("ja")
         box.setModified(True)
 
         # the map takes no focus: the box isn't left
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
         box.editingFinished.emit()
 
         assert [b.video_params.audio_languages for b in blocks[:2]] == ["ja", ""]
@@ -545,7 +481,7 @@ class TestTrack:
         manager, blocks = setup
         box = manager._window.audio_page.languages_box
         blocks[1].is_video_initialized = False
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
         # being typed in
         monkeypatch.setattr(box, "hasFocus", lambda: True)
         box.setText("en, j")
@@ -561,7 +497,7 @@ class TestTrack:
         manager, blocks = setup
         page = manager._window.audio_page
         blocks[0].is_video_initialized = False
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert page.track_box.currentIndex() == -1
         assert page.track_box.placeholderText() == ""
@@ -569,7 +505,7 @@ class TestTrack:
     def test_add_file_says_why_not_for_a_stream(self, setup):
         manager, blocks = setup
         button = manager._window.audio_page.add_file_button
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert not button.isEnabled()
         assert button.toolTip() == "Only for a file on this computer"
@@ -577,7 +513,7 @@ class TestTrack:
     def test_remove_files_where_some_were_added(self, setup, tmp_path):
         manager, blocks = setup
         button = manager._window.audio_page.remove_files_button
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
         assert not button.isVisibleTo(manager._window)
 
         added = tmp_path / "a.en.m4a"
@@ -615,7 +551,7 @@ class TestDevice:
         manager, blocks = setup
         blocks[1].video_driver.audio_devices = (HEADPHONES,)
         blocks[1].audio = AudioControl(blocks[1])
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
         box = manager._window.audio_page.device_box
 
         assert [box.itemText(i) for i in range(box.count())] == [
@@ -666,7 +602,7 @@ class TestCopy:
         page.delay_box.setValue(300)
         blocks[0].set_picture(VideoPicture(hue=10))
         window.copy_asked.emit()
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
 
         window.paste_asked.emit(DEFAULT_COPY_GROUPS)
         assert blocks[1].video_params.volume == 1.0
@@ -709,7 +645,7 @@ class TestCopy:
         page.volume_box.setValue(50)
         page.mode_box.activated.emit(page.mode_box._keys.index(AudioChannelMode.MONO))
         window.copy_asked.emit()
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
 
         window.paste_asked.emit(frozenset({MODE}))
 
@@ -725,7 +661,7 @@ class TestMaximumVolume:
         manager, blocks = setup
         page = manager._window.audio_page
         box = page.volume_max_box
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         box.setCurrentIndex(box._keys.index(200))
         page.volume_box.setValue(150)
@@ -739,7 +675,7 @@ class TestMaximumVolume:
         manager, blocks = setup
         page = manager._window.audio_page
         box = page.volume_max_box
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         box.setCurrentIndex(box._keys.index(200))
         page.volume_box.setValue(150)
 
@@ -783,7 +719,7 @@ class TestMaximumVolume:
         page = manager._window.audio_page
         params = blocks[0].video_params
         params.volume, params.volume_max = 1.5, 100
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert page._picked.volume == [100]
 
@@ -791,7 +727,7 @@ class TestMaximumVolume:
         manager, blocks = setup
         page = manager._window.audio_page
         blocks[1].audio.set_volume_max(200)
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         page.each.buttons["volume"].click()
 
@@ -807,7 +743,7 @@ class TestMaximumVolume:
         box = window.audio_page.volume_max_box
         box.setCurrentIndex(box._keys.index(150))
         window.copy_asked.emit()
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
 
         window.paste_asked.emit(frozenset({MODE}))
         assert blocks[1].video_params.volume_max == 100
@@ -819,7 +755,7 @@ class TestMaximumVolume:
         manager, blocks = setup
         page = manager._window.audio_page
         box = page.volume_max_box
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert not page.volume_max_reset.isEnabled()
 
@@ -838,7 +774,7 @@ class TestMaximumVolume:
         manager, blocks = setup
         window = manager._window
         box = window.audio_page.volume_max_box
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         box.setCurrentIndex(box._keys.index(200))
 
         assert window.card_resets["sound"].isEnabled()
@@ -854,7 +790,7 @@ class TestNotLoaded:
         page = manager._window.audio_page
         blocks[0].is_video_initialized = False
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert not page.track_card.isEnabled()
         assert not page.sound_card.body.isEnabled()
@@ -864,7 +800,7 @@ class TestNotLoaded:
     def test_its_languages_left_as_they_are(self, setup):
         manager, blocks = setup
         blocks[1].is_video_initialized = False
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         manager._window.audio_set.emit(
             "languages", ([blocks[0].video_id, blocks[1].video_id], "fr")
@@ -877,7 +813,7 @@ class TestEffects:
     def test_the_choices_go_to_the_video_and_its_player(self, setup):
         manager, blocks = setup
         page = manager._window.audio_page
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         page.levelling_box.setCurrentIndex(
             page.levelling_box._keys.index(Levelling.STRONG)
@@ -892,7 +828,7 @@ class TestEffects:
     def test_a_preset_shown_on_the_sliders(self, setup):
         manager, blocks = setup
         page = manager._window.audio_page
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         page.eq_box.activated.emit(page.eq_box._keys.index("rock"))
 
@@ -904,7 +840,7 @@ class TestEffects:
         manager, blocks = setup
         window = manager._window
         page = window.audio_page
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         page.eq_box.activated.emit(page.eq_box._keys.index("rock"))
 
         slider = page.eq_bands._sliders["eq_band_4"]
@@ -923,7 +859,7 @@ class TestEffects:
         manager, blocks = setup
         page = manager._window.audio_page
         blocks[0].audio.set_effects(AudioEffects().with_preset("rock"))
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert page.eq_box.currentIndex() == -1
         assert page.eq_bands._values["eq_band_0"].text() == "—"
@@ -938,7 +874,7 @@ class TestEffects:
         manager, blocks = setup
         window = manager._window
         page = window.audio_page
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         page.volume_box.setValue(50)
         page.night_box.setCurrentIndex(page.night_box._keys.index(True))
 
@@ -957,7 +893,7 @@ class TestEffects:
     def test_the_equalizer_s_reset_flat_and_off(self, setup):
         manager, blocks = setup
         page = manager._window.audio_page
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         page.night_box.setCurrentIndex(page.night_box._keys.index(True))
         page.eq_box.activated.emit(page.eq_box._keys.index("rock"))
         assert page.eq_reset.isEnabled()
@@ -974,7 +910,7 @@ class TestEffects:
         assert AUDIO_EFFECTS in DEFAULT_COPY_GROUPS
         page.eq_box.activated.emit(page.eq_box._keys.index("pop"))
         window.copy_asked.emit()
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
 
         window.paste_asked.emit(DEFAULT_COPY_GROUPS)
 
@@ -984,7 +920,7 @@ class TestEffects:
         manager, blocks = setup
         page = manager._window.audio_page
 
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         assert not page.effects_card.body.isEnabled()
 
@@ -998,7 +934,7 @@ class TestEffects:
             lambda _blocks: frozenset({"levelling", "is_night_mode"}),
         )
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert not page.levelling_box.isEnabled()
         assert not page.night_box.isEnabled()
@@ -1036,7 +972,7 @@ class TestEffects:
         window = manager._window
         page = window.audio_page
         PlaylistSettings().set("video_defaults/equalizer", "pop")
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         page.eq_box.activated.emit(page.eq_box._keys.index("rock"))
 
         page.eq_reset.click()

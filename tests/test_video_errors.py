@@ -1,36 +1,30 @@
 """Why a video would not play: told apart by where it broke, said on its
 cell with the tag of it, and in full in its Details window."""
 
-import dataclasses
 import socket
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock
 
 import pytest
 import requests
-from PyQt6.QtWidgets import QWidget
 from yt_dlp.utils import DownloadError
 
 from gridplayer.dialogs.block_dialogs import BlockDialogs
 from gridplayer.dialogs.error_details import ErrorDetailsDialog, details_txt
 from gridplayer.models.media_list import ListItem, MediaList
-from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.stream import HashableDict, Stream, StreamSessionOpts
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
     ListFailAction,
     NetworkRetryMode,
-    OverlayShow,
     URLResolver,
     VideoEndAction,
     VideoInitialState,
 )
 from gridplayer.player.managers.active_block import ActiveBlockManager
-from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.utils.errors.list_errors import ReadErrorKind
 from gridplayer.utils.errors.video_errors import (
@@ -59,12 +53,12 @@ from gridplayer.utils.url_resolve.url_resolve import (
     VideoURLResolverWorker,
 )
 from gridplayer.vlc_player import vlc_errors
-from gridplayer.vlc_player.player_base import VlcPlayerBase
-from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_load import OpenedStream
-from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_overlay import OverlayMode
 from gridplayer.widgets.video_status import LoadStage, StatusMode
+from tests.support.blocks import block_context, dummy_frame
+from tests.support.net import QuietHandler, url_of
+from tests.support.vlc import BareVlcPlayer
 
 RESOLVE_URL = "gridplayer.utils.url_resolve.url_resolve.resolve_url"
 PICK_RESOLVERS = "gridplayer.utils.url_resolve.url_resolve._pick_resolvers"
@@ -88,10 +82,8 @@ SESSION = StreamSessionOpts(service="test", session_headers=HashableDict({}))
 PLAYLIST = b"#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\n%s\n#EXT-X-ENDLIST\n"
 
 
-class _Host(BaseHTTPRequestHandler):
+class _Host(QuietHandler):
     """Two videos of one service, the segment of one of them refused."""
-
-    protocol_version = "HTTP/1.1"
 
     REPLIES = {
         "/refused.m3u8": (200, PLAYLIST % b"refused.ts"),
@@ -102,19 +94,7 @@ class _Host(BaseHTTPRequestHandler):
 
     def do_GET(self):
         status, body = self.REPLIES.get(self.path, (404, b"missing"))
-
-        self.send_response(status)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, format, *args):
-        """Quiet, the test is not interested"""
-
-
-def _url_on(server, path):
-    address, port = server.server_address
-    return f"http://{address}:{port}{path}"
+        self.send(status, body)
 
 
 class TestFromAResolver:
@@ -240,7 +220,7 @@ class TestFromTheProxy:
 
         mine, theirs = (
             proxy.add_stream(
-                Stream(url=_url_on(host, path), protocol="hls_proxy", session=SESSION)
+                Stream(url=url_of(host, path), protocol="hls_proxy", session=SESSION)
             )
             for path in ("/refused.m3u8", "/fine.m3u8")
         )
@@ -539,25 +519,16 @@ def _on_a_thread(said):
     thread.join()
 
 
-class _Player(VlcPlayerBase):
+class _Player(BareVlcPlayer):
     """A player of no video, its errors kept as they are told."""
 
     def __init__(self):
-        super().__init__(vlc_instance=None)
+        super().__init__()
 
         self.errors = []
 
     def notify_error(self, error, vlc_lines=()):
         self.errors.append((error, vlc_lines))
-
-    def notify_update_status(self, status, percent=0): ...
-    def notify_time_changed(self, new_time): ...
-    def notify_playback_status_changed(self, new_status): ...
-    def notify_load_video_done(self, media_track): ...
-    def notify_snapshot_taken(self, snapshot_path): ...
-    def loopback_load_video_st2_set_media(self): ...
-    def loopback_load_video_st3_extract_media_track(self): ...
-    def loopback_load_video_st4_loaded(self): ...
 
 
 class TestTheWorker:
@@ -633,36 +604,18 @@ class TestTheWorker:
 # --- the cell
 
 
-class _Frame(VideoFrameDummy):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self._fake_media_track = dataclasses.replace(
-            self._fake_media_track, length=60000
-        )
+_Frame = dummy_frame(length=60000)
 
 
 @pytest.fixture
-def make_cell(mocker):
+def make_cell(mocker, make_video_block):
     mocker.patch.object(VideoURLResolver, "resolve")
-    made = []
 
     def _make(uri, media_list=None, lists=None, **video_kwargs):
-        context = MagicMock()
-        context.overlay = OverlayRules(
-            show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
+        context = block_context(
+            lists=lists or MediaListsRegistry(), dialogs=BlockDialogs()
         )
-        context.is_drag_ui = False
-        context.is_overlay_suppressed = False
-        context.synced_view = None
-        context.lists = lists or MediaListsRegistry()
-        context.bookmarks = BookmarksRegistry()
-        context.dialogs = BlockDialogs()
-        context.video_blocks = []
-        context.commands.stream_failure.return_value = None
-
-        parent = QWidget()
-        block = VideoBlock(video_driver=_Frame, context=context, parent=parent)
+        block = make_video_block(_Frame, context)
         # big enough for all of its controls
         block.overlay.resize(640, 360)
         context.video_blocks.append(block)
@@ -674,15 +627,9 @@ def make_cell(mocker):
 
         block.set_video(Video(uri=uri, **video_kwargs))
 
-        made.append((block, parent))
-
         return block
 
-    yield _make
-
-    for block, _parent in made:
-        block.cleanup()
-        block.opening.url_resolver.cleanup()
+    return _make
 
 
 class TestOnTheCell:

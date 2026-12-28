@@ -2,24 +2,19 @@
 before is left on the cell for the next one."""
 
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.chapter import Chapter
-from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
 from gridplayer.models.stream import Stream, Streams
 from gridplayer.models.video import Video
-from gridplayer.params.static import OverlayShow, VideoEndAction, VideoInitialState
-from gridplayer.player.managers.bookmarks import BookmarksRegistry
-from gridplayer.player.managers.lists import MediaListsRegistry
+from gridplayer.params.static import VideoEndAction, VideoInitialState
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
-from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_load import VideoLoad
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+from tests.support.blocks import block_context
 
 LINK = "https://site.example/watch"
 
@@ -32,30 +27,17 @@ class _Frame(VideoFrameDummy):
 
 
 @pytest.fixture
-def block(mocker):
+def block(mocker, make_video_block):
     mocker.patch.object(VideoURLResolver, "resolve")
 
-    context = MagicMock()
-    context.overlay = OverlayRules(
-        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
-    )
-    context.is_drag_ui = False
-    context.is_overlay_suppressed = False
-    context.synced_view = None
-    context.lists = MediaListsRegistry()
-    context.bookmarks = BookmarksRegistry()
-    context.video_blocks = []
-    context.commands.stream_failure.return_value = None
+    context = block_context()
     context.commands.add_stream.side_effect = lambda stream: f"proxy/{stream.url}"
 
-    parent = QWidget()
-    block = VideoBlock(video_driver=_Frame, context=context, parent=parent)
+    block = make_video_block(_Frame, context)
     context.video_blocks.append(block)
     block.set_video(_video(LINK))
 
-    yield block
-
-    block.cleanup()
+    return block
 
 
 def _video(uri, **fields):

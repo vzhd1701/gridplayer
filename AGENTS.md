@@ -182,6 +182,10 @@ everything in one process, in order.
 * What several test files use goes in `tests/support/`, by what it stands in for,
   or in `tests/conftest.py` where it is a fixture: no test file imports from
   another.
+* Look there before writing a stand-in: a real video block is `make_video_block()`,
+  a fixture, its `ctx` `block_context(...)` (`blocks.py`); a player of no VLC
+  `BareVlcPlayer` (`vlc.py`); a host to ask `QuietHandler` (`net.py`); what is in
+  the menus `submenu(...)`, an action of theirs `make_action(...)` (`menus.py`).
 * Wait for what a test started off the GUI thread before its window goes.
 * Each process has a `GP_USER_DATA_DIR` of its own, deleted at the end.
 

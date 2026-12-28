@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QEvent, QPoint, Qt
+from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QFocusEvent, QKeyEvent, QValidator
 from PyQt6.QtWidgets import QWidget
 
@@ -36,105 +36,47 @@ from gridplayer.params.static import (
     VideoInitialState,
 )
 from gridplayer.player.managers import video_parameters_playback as playback
-from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.video.step_sizes import seek_step_label
-from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_ending import EndingControl
 from gridplayer.widgets.video_block_loop import LoopControl
-from tests.support.blocks import StandInCell
-from tests.support.fake_playback import add_playback, grid_of, no_subtitles
-from tests.support.managers import app_of, nothing_synced
+from tests.support.blocks import Cells
+from tests.support.parameters_window import (
+    ParametersCell,
+    add_playback,
+    close_parameters,
+    parameters_manager,
+    pick,
+    player_window,
+)
 
 URI = "http://example.com/a.mp4"
 
 
-class _Marks:
-    is_picture_changed = False
-
-    def set_window_marks(self, *_args):
-        pass
-
-    def clear_window_marks(self):
-        pass
-
-
-class _Block(StandInCell):
+class _Block(ParametersCell):
     """A cell playing a video: no picture, no sound, its playback parts
-    fakes (tests/fake_playback.py)."""
-
-    # as the block's, by its is_live and is_still
-    is_seekable = VideoBlock.is_seekable
+    fakes (add_playback)."""
 
     def __init__(self, parent: QWidget, rect, **playback):
-        self.video_params = Video(uri=URI)
-        self.video_id = str(self.video_params.id)
-        self._parent = parent
-        self._rect = rect
-
-        self.marks = _Marks()
-        self.picture = SimpleNamespace(unavailable=frozenset)
-        self.title = None
-        self.is_video_initialized = True
-        self.is_local_file = False
-        self.video_tracks = {}
-        self.view = SimpleNamespace(state=lambda: None, late_follows=0)
-        self.audio = SimpleNamespace(
-            tracks={}, attached_file=None, external_track_ids=(), devices=()
-        )
-        self.subtitles = no_subtitles()
+        super().__init__(parent, rect, Video(uri=URI))
         add_playback(self, **playback)
-
-    def set_picture(self, picture):
-        self.video_params.picture = picture
-
-    def isVisible(self):
-        return True
-
-    def mapTo(self, _widget, _point):
-        return QPoint(self._rect[0], self._rect[1])
-
-    def width(self):
-        return self._rect[2]
-
-    def height(self):
-        return self._rect[3]
-
-    def parent(self):
-        return None
-
-
-class _Blocks(list):
-    def blocks_for_ids(self, ids):
-        by_id = {block.video_id: block for block in self}
-        return [by_id[i] for i in ids if i in by_id]
 
 
 def _manager(*kinds: dict):
     """The window opened on the Playback tab for the first of these cells,
     each made with what add_playback takes."""
 
-    player = QWidget()
-    player.resize(1000, 400)
+    player = player_window()
     width = 1000 // len(kinds)
-    blocks = _Blocks(
+    blocks = Cells(
         [
             _Block(player, (width * n, 0, width, 400), **kind)
             for n, kind in enumerate(kinds)
         ]
     )
-    ctx = SimpleNamespace(
-        video_blocks=blocks,
+    manager = parameters_manager(
+        blocks, lists={"make_list_for": Mock()}, menu={"fill_menu": Mock()}
     )
-    app = app_of(
-        video_blocks=nothing_synced(),
-        active_block={"block": blocks[0]},
-        grid=grid_of(blocks),
-        tiles={"are_stacked": lambda: False},
-        lists={"make_list_for": Mock()},
-        menu={"fill_menu": Mock()},
-    )
-    manager = VideoParametersManager(context=ctx, app=app, parent=player)
     manager.open_for_active("jump")
     return manager, blocks
 
@@ -147,8 +89,7 @@ def files():
         {"is_local": True},
     )
     yield manager, blocks
-    manager._window.close()
-    manager.parent().deleteLater()
+    close_parameters(manager)
 
 
 @pytest.fixture
@@ -161,13 +102,7 @@ def mixed():
         {"is_live": True},
     )
     yield manager, blocks
-    manager._window.close()
-    manager.parent().deleteLater()
-
-
-def _pick(manager, *blocks):
-    manager._picked = [block.video_id for block in blocks]
-    manager._refresh()
+    close_parameters(manager)
 
 
 def _page(manager):
@@ -236,14 +171,14 @@ class TestTheTab:
             blocks[0], parent=manager._window
         )
 
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
         assert not page.make_list_button.isEnabled()
 
     def test_no_make_list_for_a_list(self, mixed):
         manager, blocks = mixed
         page = _page(manager)
 
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
 
         assert _shown(page.make_list_button, page.leave_list_button) == [False, True]
 
@@ -268,7 +203,7 @@ class TestTheTab:
         manager, blocks = mixed
         page = _page(manager)
 
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         # as in the menu: no time to jump in, no speed
         assert _shown(
@@ -284,7 +219,7 @@ class TestTheTab:
         manager, blocks = mixed
         page = _page(manager)
 
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         # When finished never comes for it off a list: greyed, as the file
         # steps and the subfolders are
@@ -303,7 +238,7 @@ class TestTheTab:
         blocks[2].is_navigable = True
         page = _page(manager)
 
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         assert not page.source_card.isHidden()
         assert page.end_box._keys == [
@@ -316,7 +251,7 @@ class TestTheTab:
         manager, blocks = mixed
         page = _page(manager)
 
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         assert not page.speed_card.isHidden()
         assert not page.speed_note.isHidden()
@@ -325,7 +260,7 @@ class TestTheTab:
         manager, blocks = mixed
         page = _page(manager)
 
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
 
         assert page.list_place.text() == "3/12"
         assert _shown(page.list_end_box, page.stream_card, page.reload_check) == [
@@ -338,7 +273,7 @@ class TestTheTab:
 class TestSpeed:
     def test_it_goes_to_the_videos_picked(self, files):
         manager, blocks = files
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         _page(manager).speed_slider._set_by_viewer(150)
 
@@ -357,7 +292,7 @@ class TestSpeed:
 
     def test_not_for_a_live_stream(self, mixed):
         manager, blocks = mixed
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         _page(manager).speed_slider._set_by_viewer(200)
 
@@ -375,7 +310,7 @@ class TestSpeed:
 
     def test_each_its_own_in_the_panel(self, files):
         manager, blocks = files
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         manager._window.each_set.emit(
             "rate", {blocks[0].video_id: 50, blocks[1].video_id: 300}
@@ -406,7 +341,7 @@ class TestSpeed:
     def test_each_put_back_as_it_was_not_synced(self, files):
         manager, blocks = files
         _synced(manager, blocks)
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
         manager._window.each_set.emit(
             "rate", {blocks[0].video_id: 50, blocks[1].video_id: 300}
         )
@@ -427,7 +362,7 @@ class TestSpeed:
     def test_one_speed_where_synced(self, files):
         manager, blocks = files
         page = _page(manager)
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
         assert not page.speed_sync.is_on
 
         PlaylistSettings().set("playlist/rate_sync", True)
@@ -461,7 +396,7 @@ class TestSpeed:
 
     def test_its_reset_each_its_own_speed_too(self, files):
         manager, blocks = files
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
         manager._window.each_set.emit(
             "rate", {blocks[0].video_id: 50, blocks[1].video_id: 300}
         )
@@ -548,7 +483,7 @@ class TestTheSpeedControls:
 class TestWhenFinished:
     def test_it_goes_to_all_picked(self, mixed):
         manager, blocks = mixed
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         _page(manager).end_box.chosen.emit(VideoEndAction.STOP)
 
@@ -592,7 +527,7 @@ class TestWhenFinished:
         page.recursive_check.click()
         assert blocks[0].video_params.is_dir_recursive
 
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
         # greyed, not hidden: the card keeps its size
         assert not page.recursive_check.isHidden()
         assert not page.recursive_check.isEnabled()
@@ -622,7 +557,7 @@ class TestChapters:
         page = _page(manager)
         widgets = (page.chapter_box, page.chapter_on, page.loop_chapter_button)
 
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
 
         # shown still, so the rows under them stay where they are
         assert _shown(*widgets) == [True, True, True]
@@ -633,7 +568,7 @@ class TestChapters:
         manager, blocks = mixed
         page = _page(manager)
 
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         assert page.jump_card.isHidden()
 
@@ -641,7 +576,7 @@ class TestChapters:
         manager, blocks = files
         page = _page(manager)
         blocks[1].chapters = type(blocks[0].chapters)(blocks[1], ("A", "B"))
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert not page.chapter_box.isEnabled()
 
@@ -660,7 +595,7 @@ class TestBookmarks:
         for block in blocks[:2]:
             # the same file's
             block.bookmarks = marks
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert page.bookmarks_count.text() == "2"
         assert not page.add_bookmark_button.isEnabled()
@@ -691,7 +626,7 @@ class TestFilesAndJumps:
     def test_the_file_steps_go_for_each(self, files):
         manager, blocks = files
         page = _page(manager)
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         page.file_on.click()
         page.file_back.click()
@@ -711,7 +646,7 @@ class TestFilesAndJumps:
         try:
             assert [widget.isEnabled() for widget in widgets] == [True, True, False]
 
-            _pick(manager, blocks[1])
+            pick(manager, blocks[1])
             # greyed, not hidden: the rows under it stay put
             assert _shown(page.file_label, *widgets) == [True] * 4
             assert [widget.isEnabled() for widget in widgets] == [False] * 3
@@ -733,7 +668,7 @@ class TestFilesAndJumps:
     def test_the_percent_steps(self, mixed):
         manager, blocks = mixed
         page = _page(manager)
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         assert [b.text() for b in page.percent_buttons.values()] == [
             "-10%",
@@ -754,7 +689,7 @@ class TestFilesAndJumps:
         page = _page(manager)
         blocks[0].set_pause(False)
         blocks[1].set_pause(True)
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert page.play_pause_button.toolTip() == "Pause"
         page.play_pause_button.click()
@@ -773,7 +708,7 @@ class TestFilesAndJumps:
         manager, blocks = files
         page = _page(manager)
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
-        _pick(manager, blocks[1], blocks[0])
+        pick(manager, blocks[1], blocks[0])
         manager._refresh()
 
         assert page.seek_sync.is_on
@@ -839,7 +774,7 @@ class TestFilesAndJumps:
         manager, blocks = mixed
         page = _page(manager)
 
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         assert page.jump_card.isHidden()
 
@@ -858,7 +793,7 @@ class TestFilesAndJumps:
     def test_the_jumps_go_for_each_not_live(self, mixed):
         manager, blocks = mixed
         page = _page(manager)
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         page.seek_buttons["long", -1].click()
         page.frame_on.click()
@@ -870,7 +805,7 @@ class TestFilesAndJumps:
     def test_a_time_or_a_percent_gone_to(self, mixed):
         manager, blocks = mixed
         page = _page(manager)
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         for text in ("1:05", "50%", "nowhere"):
             page.go_to_box.setText(text)
@@ -918,7 +853,7 @@ class TestFilesAndJumps:
         manager, blocks = mixed
         page = _page(manager)
 
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         assert page.jump_card.isHidden()
 
@@ -934,7 +869,7 @@ class TestOffset:
     def test_typed_for_each_not_live(self, mixed):
         manager, blocks = mixed
         page = _page(manager)
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         _type(page.offset_box, "-0:03")
 
@@ -954,7 +889,7 @@ class TestOffset:
         manager, blocks = files
         page = _page(manager)
         blocks[1].video_params.sync_offset_ms = 500
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert [b.text() for b in page.offset_buttons.values()] == [
             "-1s",
@@ -1060,7 +995,7 @@ class TestLoop:
     def test_set_to_now_each_where_it_is(self, files):
         manager, blocks = files
         blocks[0].time, blocks[1].time = 3000, 7000
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         _page(manager).loop_start_now.click()
 
@@ -1070,7 +1005,7 @@ class TestLoop:
     def test_a_start_past_its_end_refused(self, files):
         manager, blocks = files
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         _type(page.loop_start_box, "2:00")
 
@@ -1080,7 +1015,7 @@ class TestLoop:
         manager, blocks = files
         page = _page(manager)
         params = blocks[0].video_params
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         _type(page.loop_start_box, "0:10")
         page.playback_set.emit("rate", 150)
 
@@ -1129,7 +1064,7 @@ class TestSource:
     def test_a_list_s_end_and_failures(self, mixed):
         manager, blocks = mixed
         page = _page(manager)
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         page.list_end_box.chosen.emit(ListEndAction.STOP)
         page.fail_wait_box.setValue(30)
@@ -1142,7 +1077,7 @@ class TestSource:
     def test_a_stream_s_network_error(self, mixed):
         manager, blocks = mixed
         page = _page(manager)
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         page.retry_box.chosen.emit(NetworkRetryMode.TIMES)
         manager._refresh()
@@ -1157,7 +1092,7 @@ class TestSource:
     def test_a_live_stream_s_reload(self, mixed):
         manager, blocks = mixed
         page = _page(manager)
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         page.reload_check.click()
         assert blocks[2].video_params.auto_reload_timer_min == 30
@@ -1174,7 +1109,7 @@ class TestSource:
         stream.quality_playing = "720p"
         blocks[2].streams = ("480p", "720p")
         blocks[2].video_params.stream_quality = "auto"
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
         box = _page(manager).quality_box
 
         assert [box.itemText(n) for n in range(box.count())] == [
@@ -1189,7 +1124,7 @@ class TestSource:
 
     def test_leave_the_list(self, mixed):
         manager, blocks = mixed
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
 
         _page(manager).leave_list_button.click()
 
@@ -1209,7 +1144,7 @@ class TestCopy:
         params.loop_start = 5000
         manager._copy()
 
-        _pick(manager, blocks[1], blocks[2])
+        pick(manager, blocks[1], blocks[2])
         manager._paste(frozenset({SPEED, FINISHED, LIST}))
 
         assert _rates(blocks[1:]) == [2.0, 1.0]
@@ -1254,7 +1189,7 @@ class TestNotLoaded:
         page = _page(manager)
         blocks[0].is_video_initialized = False
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert page.jump_card.isEnabled()
         assert page.play_pause_button.isEnabled()
@@ -1273,7 +1208,7 @@ class TestNotLoaded:
         page = _page(manager)
         blocks[0].is_video_initialized = False
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert _shown(page.speed_card, page.loop_card) == [True, True]
         assert not page.speed_card.body.isEnabled()
@@ -1287,7 +1222,7 @@ class TestNotLoaded:
     def test_its_speed_left_as_it_is_with_others(self, files):
         manager, blocks = files
         blocks[1].is_video_initialized = False
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         _page(manager).playback_set.emit("rate", 150)
 
@@ -1299,7 +1234,7 @@ class TestNotLoaded:
         for block in blocks[:2]:
             block.video_params.loop_start = 10_000
         blocks[1].is_video_initialized = False
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         _page(manager).card_resets["loop"].click()
 
@@ -1308,7 +1243,7 @@ class TestNotLoaded:
     def test_its_end_action_set(self, files):
         manager, blocks = files
         blocks[0].is_video_initialized = False
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         _page(manager).playback_set.emit("end_action", VideoEndAction.NEXT_FILE)
 
@@ -1317,7 +1252,7 @@ class TestNotLoaded:
     def test_no_note_with_all_loaded(self, files):
         manager, blocks = files
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert manager._window.detail.text() == "Cell 1"
 
@@ -1327,7 +1262,7 @@ class TestTheTimeBar:
         manager, blocks = files
         page = _page(manager)
         blocks[0].time = 15_000
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert page.time_slider.value == 250
         assert not page.time_slider.is_mixed
@@ -1338,7 +1273,7 @@ class TestTheTimeBar:
         manager, blocks = mixed
         page = _page(manager)
         blocks[0].time, blocks[1].time = 15_000, 30_000
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         # the live one has none
         assert page.time_slider.is_mixed
@@ -1349,7 +1284,7 @@ class TestTheTimeBar:
     def test_moved_it_goes_there(self, mixed):
         manager, blocks = mixed
         page = _page(manager)
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         page.time_slider._set_by_viewer(750)
 
@@ -1361,7 +1296,7 @@ class TestTheTimeBar:
         manager, blocks = files
         blocks[0].is_video_initialized = False
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         page = _page(manager)
         assert not page.time_slider.isEnabled()
@@ -1371,7 +1306,7 @@ class TestTheTimeBar:
     def test_the_box_follows_the_video(self, files):
         manager, blocks = files
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         blocks[0].time = 5_250
         manager._refresh()
@@ -1381,7 +1316,7 @@ class TestTheTimeBar:
     def test_clicked_in_it_stays_to_be_typed_over(self, files):
         manager, blocks = files
         box = _page(manager).go_to_box
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         box.focusInEvent(QFocusEvent(QEvent.Type.FocusIn))
         blocks[0].time = 5_000
@@ -1392,7 +1327,7 @@ class TestTheTimeBar:
     def test_esc_puts_it_back(self, files):
         manager, blocks = files
         box = _page(manager).go_to_box
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         box.focusInEvent(QFocusEvent(QEvent.Type.FocusIn))
         box.setText("0:30")
         blocks[0].time = 5_000
@@ -1411,7 +1346,7 @@ class TestTheTimeBar:
     def test_enter_goes_and_it_follows_again(self, files):
         manager, blocks = files
         box = _page(manager).go_to_box
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         box.focusInEvent(QFocusEvent(QEvent.Type.FocusIn))
         box.setText("0:30.5")
 
@@ -1428,7 +1363,7 @@ class TestEachTime:
         manager, blocks = files
         page = _page(manager)
         blocks[0].time, blocks[1].time = 15_000, 30_500
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         page.each.buttons["time"].click()
 
@@ -1440,7 +1375,7 @@ class TestEachTime:
     def test_one_moved_alone(self, files):
         manager, blocks = files
         page = _page(manager)
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
         page.each.buttons["time"].click()
 
         page.each.panels["time"].sliders[blocks[1].video_id]._set_by_viewer(40_000)
@@ -1452,7 +1387,7 @@ class TestEachTime:
         manager, blocks = files
         page = _page(manager)
         blocks[0].time, blocks[1].time = 15_000, 58_000
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
         page.each.buttons["time"].click()
 
         page.each.panels["time"]._shift(5_000)
@@ -1465,7 +1400,7 @@ class TestEachTime:
         manager, blocks = files
         page = _page(manager)
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert not page.each.buttons["time"].isEnabled()
 
@@ -1488,7 +1423,7 @@ class TestTheTimeBoxLetGo:
 
     def _held(self, manager, blocks, monkeypatch):
         box = _page(manager).go_to_box
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         monkeypatch.setattr(box, "hasFocus", lambda: True)
         let_go = []
         monkeypatch.setattr(box, "clearFocus", lambda: let_go.append(True))

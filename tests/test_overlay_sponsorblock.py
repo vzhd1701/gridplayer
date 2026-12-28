@@ -1,12 +1,12 @@
 """SponsorBlock's segments on the seek bar, and under the mouse."""
 
 import pytest
-from PyQt6.QtCore import QPoint, Qt
+from PyQt6.QtCore import QPoint
 from PyQt6.QtGui import QColor
 
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind, segments_at
-from gridplayer.widgets.video_overlay import OverlayBlock
 from gridplayer.widgets.video_overlay_hover_label import HIGHLIGHT_HOVER_PX
+from tests.support.overlay import hover_bar
 
 LENGTH = 60000
 
@@ -26,29 +26,9 @@ HIGHLIGHT = SeekMark(50000, "Highlight", SeekMarkKind.HIGHLIGHT, color=HIGHLIGHT
 
 
 @pytest.fixture
-def overlay():
-    overlay = OverlayBlock()
-    overlay.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
-    overlay.resize(520, 200)
-    overlay.set_color("#ffffff")
+def overlay(show_overlay):
     # before any of the marks, so the progress is not under them
-    overlay.set_position(1000, LENGTH)
-    overlay.show()
-
-    yield overlay
-
-    overlay.close()
-
-
-def _hover(overlay, fraction):
-    bar = overlay.progress_bar
-    x = round(bar.width() * fraction)
-
-    overlay.floating_progress.on_mouse_over(
-        bar.mapToParent(QPoint(x, 0)), x / bar.width(), bar.width()
-    )
-
-    return overlay.floating_progress
+    return show_overlay(520, time_ms=1000, length=LENGTH)
 
 
 def _grab(overlay, marks):
@@ -153,7 +133,7 @@ class TestTheHoverLabel:
     def test_it_names_the_segment_below_the_chapter(self, overlay):
         overlay.set_seek_marks((*CHAPTERS, SPONSOR))
 
-        label = _hover(overlay, 30.5 / 60)
+        label = hover_bar(overlay, 30.5 / 60)
 
         assert label.text.startswith("0:30.")
         assert label.text.endswith(" - The Heist")
@@ -162,14 +142,14 @@ class TestTheHoverLabel:
     def test_outside_one_there_is_no_second_line(self, overlay):
         overlay.set_seek_marks((*CHAPTERS, SPONSOR))
 
-        label = _hover(overlay, 40.5 / 60)
+        label = hover_bar(overlay, 40.5 / 60)
 
         assert label.segment_line is None
 
     def test_one_outside_every_chapter_goes_under_the_time(self, overlay):
         overlay.set_seek_marks((SPONSOR,))
 
-        label = _hover(overlay, 30.5 / 60)
+        label = hover_bar(overlay, 30.5 / 60)
 
         assert label.text.startswith("0:30.")
         assert label.segment_line[0] == "Sponsor"
@@ -177,8 +157,8 @@ class TestTheHoverLabel:
     def test_the_second_line_makes_it_taller(self, overlay):
         overlay.set_seek_marks((*CHAPTERS, SPONSOR))
 
-        one_line = _hover(overlay, 40.5 / 60).height()
-        two_lines = _hover(overlay, 30.5 / 60).height()
+        one_line = hover_bar(overlay, 40.5 / 60).height()
+        two_lines = hover_bar(overlay, 30.5 / 60).height()
 
         assert two_lines > one_line
 
@@ -192,7 +172,7 @@ class TestTheHoverLabel:
         )
         overlay.set_seek_marks((long_name,))
 
-        label = _hover(overlay, 30.5 / 60)
+        label = hover_bar(overlay, 30.5 / 60)
 
         width = label.fontMetrics().horizontalAdvance("Intermission/Intro Animation")
 
@@ -204,7 +184,7 @@ class TestTheHoverLabel:
         )
         overlay.set_seek_marks((SPONSOR, again))
 
-        label = _hover(overlay, 30.5 / 60)
+        label = hover_bar(overlay, 30.5 / 60)
 
         assert label.segment_line[0] == "Sponsor"
 
@@ -214,12 +194,12 @@ class TestTheHoverLabel:
         near = (_x_at(bar, HIGHLIGHT.time_ms) + HIGHLIGHT_HOVER_PX - 1) / bar.width()
         far = (_x_at(bar, HIGHLIGHT.time_ms) + HIGHLIGHT_HOVER_PX * 3) / bar.width()
 
-        assert _hover(overlay, near).segment_line[0] == "Highlight"
-        assert _hover(overlay, far).segment_line is None
+        assert hover_bar(overlay, near).segment_line[0] == "Highlight"
+        assert hover_bar(overlay, far).segment_line is None
 
     def test_a_cell_with_no_room_above_the_bar_goes_without_it(self, overlay):
         overlay.set_seek_marks((SPONSOR,))
-        one_line = _hover(overlay, 40.5 / 60).height()
+        one_line = hover_bar(overlay, 40.5 / 60).height()
 
         # the bar's top edge only as far down as a label of one line
         bar = overlay.progress_bar
@@ -237,7 +217,7 @@ class TestTheHoverLabel:
     def test_it_stays_inside_the_pane(self, overlay, fraction):
         overlay.set_seek_marks((*CHAPTERS, SPONSOR))
 
-        label = _hover(overlay, fraction)
+        label = hover_bar(overlay, fraction)
 
         assert label.x() >= 0
         assert label.y() >= 0
@@ -246,7 +226,7 @@ class TestTheHoverLabel:
     def test_it_paints(self, overlay):
         overlay.set_seek_marks((*CHAPTERS, SPONSOR))
 
-        label = _hover(overlay, 30.5 / 60)
+        label = hover_bar(overlay, 30.5 / 60)
 
         image = label.grab().toImage()
 

@@ -14,17 +14,17 @@ from gridplayer.models.media import Media, MediaInput
 from gridplayer.models.video import Video
 from gridplayer.vlc_player import player_base
 from gridplayer.vlc_player.libvlc import vlc
-from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.vlc_player.player_event_manager import EventManager
+from tests.support.vlc import BareVlcPlayer
 
 ChapterDescription = vlc.ChapterDescription
 
 URI = "movie.mkv"
 
 
-class _Player(VlcPlayerBase):
+class _Player(BareVlcPlayer):
     def __init__(self):
-        super().__init__(vlc_instance=None)
+        super().__init__()
 
         self.chapters_sent = []
         self.loaded = []
@@ -36,15 +36,6 @@ class _Player(VlcPlayerBase):
 
     def notify_load_video_done(self, media_track):
         self.loaded.append(media_track)
-
-    def notify_snapshot_taken(self, snapshot_path): ...
-    def notify_update_status(self, status, percent=0): ...
-    def notify_error(self, error, vlc_lines=()): ...
-    def notify_time_changed(self, new_time): ...
-    def notify_playback_status_changed(self, new_status): ...
-    def loopback_load_video_st2_set_media(self): ...
-    def loopback_load_video_st3_extract_media_track(self): ...
-    def loopback_load_video_st4_loaded(self): ...
 
 
 class _FakeLibVLC:

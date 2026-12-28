@@ -7,7 +7,6 @@ holds on to the playlist it was given, so the only thing to renew is what
 a place in that playlist stands for.
 """
 
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, urlparse
 
 import pytest
@@ -26,6 +25,7 @@ from gridplayer.utils.stream_proxy.server import (
     _pick_stream,
 )
 from gridplayer.utils.url_resolve.static import ResolvedVideo
+from tests.support.net import cdn_server, url_of
 
 SESSION = StreamSessionOpts(service="test", session_headers=HashableDict({}))
 
@@ -52,42 +52,14 @@ def _playlist(*segments, durations=None, init=None, is_finished=True) -> bytes:
     return "\n".join(lines).encode()
 
 
-class UpstreamHandler(BaseHTTPRequestHandler):
-    """Stands in for the CDN, which answers some URLs and refuses others."""
-
-    protocol_version = "HTTP/1.1"
-
-    def do_GET(self):
-        self.server.requested.append(self.path)
-
-        status, body = self.server.replies.get(self.path, (404, b"missing"))
-
-        self.send_response(status)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, format, *args):
-        """Quiet, the test is not interested"""
-
-
 @pytest.fixture
 def upstream(serving):
-    server = ThreadingHTTPServer(("127.0.0.1", 0), UpstreamHandler)
-    server.replies = {}
-    server.requested = []
-
-    return serving(server)
-
-
-def _url(server, path):
-    address, port = server.server_address
-    return f"http://{address}:{port}{path}"
+    return serving(cdn_server())
 
 
 def _playlist_stream(upstream, path, origin=True):
     return Stream(
-        url=_url(upstream, path),
+        url=url_of(upstream, path),
         protocol="hls_proxy",
         session=SESSION,
         origin=StreamOrigin(url=PAGE_URL, quality="best") if origin else None,

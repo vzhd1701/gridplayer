@@ -12,21 +12,9 @@ import pytest
 from gridplayer.models.media import MediaInput
 from gridplayer.models.video import Video
 from gridplayer.vlc_player import vlc
-from gridplayer.vlc_player.player_base import VlcPlayerBase
+from tests.support.vlc import BareVlcPlayer
 
 URI = "/videos/a.mp4"
-
-
-class _Player(VlcPlayerBase):
-    def notify_snapshot_taken(self, snapshot_path): ...
-    def notify_update_status(self, status, percent=0): ...
-    def notify_error(self, error, vlc_lines=()): ...
-    def notify_time_changed(self, new_time): ...
-    def notify_playback_status_changed(self, new_status): ...
-    def notify_load_video_done(self, media_track): ...
-    def loopback_load_video_st2_set_media(self): ...
-    def loopback_load_video_st3_extract_media_track(self): ...
-    def loopback_load_video_st4_loaded(self): ...
 
 
 class _Released:
@@ -89,7 +77,7 @@ def released():
 
 @pytest.fixture
 def player(released):
-    player = _Player(vlc_instance=_Instance(released))
+    player = BareVlcPlayer(vlc_instance=_Instance(released))
 
     player._event_waiter = Mock()
     player._playlist_player = _ListPlayer("list player", released)
@@ -146,7 +134,7 @@ def test_nothing_kept_of_what_events_came_from_once_released(player, released):
 
 
 def test_the_player_goes_once_released(released):
-    player = _Player(vlc_instance=_Instance(released))
+    player = BareVlcPlayer(vlc_instance=_Instance(released))
     player._event_waiter = Mock()
     player._media_player = _Released("media player", released)
     player._event_manager.attach_to_media_player(player._media_player)

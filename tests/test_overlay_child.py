@@ -8,17 +8,13 @@ to the cell, and the mouse being over a button of it. Up to Windows 7, and
 everywhere else, the overlay stays floating.
 """
 
-from unittest.mock import MagicMock
-
 import pytest
 from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, Qt
 from PyQt6.QtGui import QEnterEvent, QMouseEvent
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
-from gridplayer.params.static import OverlayShow, VideoInitialState
-from gridplayer.player.managers.lists import MediaListsRegistry
+from gridplayer.params.static import VideoInitialState
 from gridplayer.widgets import video_block_overlay, video_overlay
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
@@ -28,6 +24,7 @@ from gridplayer.widgets.video_overlay import (
     OverlayBlockFloating,
     is_layered_child_supported,
 )
+from tests.support.blocks import block_context
 
 WINDOWS_7 = (6, 1)
 WINDOWS_8 = (6, 2)
@@ -50,19 +47,6 @@ class _HardwareFrame(VideoFrameDummy):
         return super().driver_setup(vlc_options)
 
 
-def _context():
-    context = MagicMock()
-    context.overlay = OverlayRules(
-        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
-    )
-    context.is_drag_ui = False
-    context.is_overlay_suppressed = False
-    context.synced_view = None
-    context.lists = MediaListsRegistry()
-
-    return context
-
-
 @pytest.fixture
 def make_block(monkeypatch):
     made = []
@@ -76,7 +60,7 @@ def make_block(monkeypatch):
         window = QWidget()
         window.resize(640, 360)
 
-        block = VideoBlock(video_driver=frame, context=_context(), parent=window)
+        block = VideoBlock(video_driver=frame, context=block_context(), parent=window)
         block.setGeometry(0, 0, 640, 360)
         made.append((window, block))
 

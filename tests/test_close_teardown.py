@@ -4,12 +4,9 @@ import pytest
 from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QWidget
 
-from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
-from gridplayer.params.static import OverlayShow, VideoInitialState
+from gridplayer.params.static import VideoInitialState
 from gridplayer.player.manager import Context
-from gridplayer.player.managers.bookmarks import BookmarksRegistry
-from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.player.managers.window_state import WindowStateManager
 from gridplayer.playlist_settings import PlaylistSettings
@@ -20,13 +17,11 @@ from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_vlc_sw import VideoFrameVLCSW
 from gridplayer.widgets.video_overlay import OverlayMode
 from gridplayer.widgets.video_status import LoadStage, StepState
-from tests.support.blocks import StandInCell
+from tests.support.blocks import StandInCell, block_context
 from tests.support.managers import app_of
+from tests.support.vlc import with_no_driver
 
-
-class _StubSWFrame(VideoFrameVLCSW):
-    def driver_setup(self, vlc_options):
-        return MagicMock()
+_StubSWFrame = with_no_driver(VideoFrameVLCSW)
 
 
 class _StubBlock(StandInCell):
@@ -237,16 +232,7 @@ def cell(mocker, tmp_path):
         str(tmp_path / "test.ini"), QSettings.Format.IniFormat
     )
 
-    context = MagicMock()
-    context.overlay = OverlayRules(
-        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
-    )
-    context.is_drag_ui = False
-    context.is_overlay_suppressed = False
-    context.synced_view = None
-    context.lists = MediaListsRegistry()
-    context.bookmarks = BookmarksRegistry()
-    context.video_blocks = []
+    context = block_context()
 
     window = QWidget()
     window.resize(640, 360)

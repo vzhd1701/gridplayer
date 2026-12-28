@@ -26,10 +26,10 @@ from gridplayer.utils.players.libvlc_options_parser import (
     get_vlc_options,
     is_deinterlace_reload_needed,
 )
-from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.widgets.video_block import VideoBlock
 from tests.support.blocks import mock_block_parts
 from tests.support.settings_layout import layout_sections
+from tests.support.vlc import BareVlcPlayer, FakeVlcInstance
 
 SECTION_OF = layout_sections(VIDEO_PAGE)
 
@@ -49,47 +49,10 @@ def _video(deinterlace, mode):
     return Video(uri=URI, deinterlace=deinterlace, deinterlace_mode=mode)
 
 
-class _MinimalPlayer(VlcPlayerBase):
-    def notify_snapshot_taken(self, snapshot_path): ...
-    def notify_update_status(self, status, percent=0): ...
-    def notify_error(self, error, vlc_lines=()): ...
-    def notify_time_changed(self, new_time): ...
-    def notify_playback_status_changed(self, new_status): ...
-    def notify_load_video_done(self, media_track): ...
-    def notify_tracks_changed(self, media_track): ...
-    def loopback_load_video_st2_set_media(self): ...
-    def loopback_load_video_st3_extract_media_track(self): ...
-    def loopback_load_video_st4_loaded(self): ...
-
-
-class _FakeEventManager:
-    def event_attach(self, event_type, callback): ...
-
-
-class _FakeMedia:
-    def event_manager(self):
-        return _FakeEventManager()
-
-    def add_options(self, *options): ...
-
-    def parse_with_options(self, parse_flag, timeout): ...
-
-    def tracks_get(self):
-        return []
-
-
-class _FakeInstance:
-    def media_new(self, uri):
-        return _FakeMedia()
-
-    def media_new_path(self, uri):
-        return _FakeMedia()
-
-
 def _loaded_player(deinterlace, mode):
     """A player that has opened a video, and what it told the media player."""
 
-    player = _MinimalPlayer(vlc_instance=_FakeInstance())
+    player = BareVlcPlayer(vlc_instance=FakeVlcInstance())
     player._media_player = Mock()
 
     player.load_video(

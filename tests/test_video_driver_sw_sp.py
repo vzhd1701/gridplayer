@@ -11,6 +11,7 @@ from gridplayer.widgets.video_frame_vlc_sw_sp import (
     VideoFrameVLCSWSP,
 )
 from gridplayer.widgets.video_surface_sw import SoftwareVideoSurface
+from tests.support.vlc import with_no_driver
 
 
 def test_vlc_sw_sp_enum_value():
@@ -77,9 +78,7 @@ def test_set_log_level_vlc_skips_missing_sw_sp_driver():
     manager.apply_log_level_vlc()
 
 
-class _StubSWSPFrame(VideoFrameVLCSWSP):
-    def driver_setup(self, vlc_options):
-        return MagicMock()
+_StubSWSPFrame = with_no_driver(VideoFrameVLCSWSP)
 
 
 def test_sw_sp_frame_surface_and_snapshot():

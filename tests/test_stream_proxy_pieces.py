@@ -6,59 +6,47 @@ asks the host a piece at a time and answers mpv as if it were one.
 """
 
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 
 import pytest
 import requests
 
 from gridplayer.models.stream import HashableDict, Stream, StreamSessionOpts
 from gridplayer.utils.stream_proxy.server import ProxyRequestHandler, StreamProxyServer
+from tests.support.net import QuietHandler, url_of
 
 BODY = bytes(range(256)) * 40
 PIECE = 1000
 
 
-class HostHandler(BaseHTTPRequestHandler):
+class HostHandler(QuietHandler):
     """Gives a piece asked for, or all from where it's asked for."""
-
-    protocol_version = "HTTP/1.1"
 
     def do_GET(self):
         asked = self.headers.get("Range")
         self.server.asked.append(asked)
 
         if len(self.server.asked) > self.server.refuses_after:
-            self._send(HTTPStatus.FORBIDDEN, b"")
+            self.send(HTTPStatus.FORBIDDEN)
             return
 
         if not asked or self.server.ignores_ranges:
-            self._send(HTTPStatus.OK, BODY)
+            self.send(
+                HTTPStatus.OK, BODY, Content_Type="video/mp4", Accept_Ranges="bytes"
+            )
             return
 
         start, _, end = asked.removeprefix("bytes=").partition("-")
         start = int(start)
         end = min(int(end), len(BODY) - 1) if end else len(BODY) - 1
 
-        self._send(
+        self.send(
             HTTPStatus.PARTIAL_CONTENT,
             BODY[start : end + 1],
-            {"Content-Range": f"bytes {start}-{end}/{len(BODY)}"},
+            Content_Type="video/mp4",
+            Accept_Ranges="bytes",
+            Content_Range=f"bytes {start}-{end}/{len(BODY)}",
         )
-
-    def _send(self, status, body, headers=None):
-        self.send_response(status)
-        self.send_header("Content-Type", "video/mp4")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Accept-Ranges", "bytes")
-
-        for name, value in (headers or {}).items():
-            self.send_header(name, value)
-
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, format, *args):
-        """Quiet, the test is not interested"""
 
 
 @pytest.fixture
@@ -77,11 +65,9 @@ def proxy(serving):
 
 
 def _relayed(host, proxy, piece_size=PIECE):
-    address, port = host.server_address
-
     # as yt-dlp's come, with what to fetch them with
     stream = Stream(
-        url=f"http://{address}:{port}/v.mp4",
+        url=url_of(host, "/v.mp4"),
         protocol="http",
         piece_size=piece_size,
         session=StreamSessionOpts(service="test", session_headers=HashableDict()),

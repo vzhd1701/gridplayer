@@ -1,7 +1,6 @@
 """The proxy renewing stream URLs that the service stopped honouring."""
 
 import re
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, urlparse
 
 import pytest
@@ -22,39 +21,16 @@ from gridplayer.utils.stream_proxy.server import (
     _pick_stream,
 )
 from gridplayer.utils.url_resolve.static import ResolvedVideo
+from tests.support.net import cdn_server, url_of
 
 SESSION = StreamSessionOpts(service="test", session_headers=HashableDict({}))
 
 PAGE_URL = "http://source/page"
 
 
-class UpstreamHandler(BaseHTTPRequestHandler):
-    """Stands in for the CDN, which answers some URLs and refuses others."""
-
-    protocol_version = "HTTP/1.1"
-
-    def do_GET(self):
-        self.server.requested.append(self.path)
-
-        status, body = self.server.replies.get(self.path, (404, b"missing"))
-
-        self.send_response(status)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Content-Type", "video/mp4")
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, format, *args):
-        """Quiet, the test is not interested"""
-
-
 @pytest.fixture
 def upstream(serving):
-    server = ThreadingHTTPServer(("127.0.0.1", 0), UpstreamHandler)
-    server.replies = {}
-    server.requested = []
-
-    return serving(server)
+    return serving(cdn_server())
 
 
 @pytest.fixture
@@ -67,11 +43,6 @@ def proxy(serving):
         )
 
     return make_proxy
-
-
-def _upstream_url(server, path):
-    address, port = server.server_address
-    return f"http://{address}:{port}{path}"
 
 
 def _query(url):
@@ -95,7 +66,7 @@ def _resolver(upstream, path, calls=None):
         if calls is not None:
             calls.append(url)
 
-        fresh = _dash_stream(_upstream_url(upstream, path))
+        fresh = _dash_stream(url_of(upstream, path))
 
         return ResolvedVideo(title="t", is_live=False, streams=Streams({"best": fresh}))
 
@@ -111,7 +82,7 @@ def test_a_fragment_that_expired_is_served_from_a_renewed_url(upstream, proxy):
     resolved = []
 
     server = proxy(_resolver(upstream, "/new/0.m4s", resolved))
-    stream = _dash_stream(_upstream_url(upstream, "/old/0.m4s"))
+    stream = _dash_stream(url_of(upstream, "/old/0.m4s"))
 
     response = requests.get(server.add_stream(stream, fragment="0"), timeout=10)
 
@@ -128,7 +99,7 @@ def test_a_renewed_stream_keeps_the_id_its_playlist_points_at(upstream, proxy):
     }
 
     server = proxy(_resolver(upstream, "/new/0.m4s"))
-    stream = _dash_stream(_upstream_url(upstream, "/old/0.m4s"))
+    stream = _dash_stream(url_of(upstream, "/old/0.m4s"))
 
     proxy_url = server.add_stream(stream, fragment="0")
     stream_id = _query(proxy_url)["stream_id"]
@@ -149,7 +120,7 @@ def test_one_burst_of_expired_fragments_resolves_the_source_once(upstream, proxy
     server = proxy(_resolver(upstream, "/new/0.m4s", resolved))
 
     for _ in range(3):
-        stream = _dash_stream(_upstream_url(upstream, "/old/0.m4s"))
+        stream = _dash_stream(url_of(upstream, "/old/0.m4s"))
         response = requests.get(server.add_stream(stream, fragment="0"), timeout=10)
         assert response.status_code == 200
 
@@ -160,7 +131,7 @@ def test_a_stream_nobody_can_renew_relays_the_refusal(upstream, proxy):
     upstream.replies = {"/old/0.m4s": (403, b"expired")}
 
     server = proxy(None)
-    stream = _dash_stream(_upstream_url(upstream, "/old/0.m4s"))
+    stream = _dash_stream(url_of(upstream, "/old/0.m4s"))
 
     response = requests.get(server.add_stream(stream, fragment="0"), timeout=10)
 
@@ -175,7 +146,7 @@ def test_a_source_that_cannot_be_resolved_again_relays_the_refusal(upstream, pro
         raise RuntimeError("no network")
 
     server = proxy(resolve_source)
-    stream = _dash_stream(_upstream_url(upstream, "/old/0.m4s"))
+    stream = _dash_stream(url_of(upstream, "/old/0.m4s"))
 
     response = requests.get(server.add_stream(stream, fragment="0"), timeout=10)
 
@@ -184,7 +155,7 @@ def test_a_source_that_cannot_be_resolved_again_relays_the_refusal(upstream, pro
 
 def test_a_fragment_the_stream_does_not_have_is_not_found(upstream, proxy):
     server = proxy(None)
-    stream = _dash_stream(_upstream_url(upstream, "/old/0.m4s"))
+    stream = _dash_stream(url_of(upstream, "/old/0.m4s"))
 
     response = requests.get(server.add_stream(stream, fragment="7"), timeout=10)
 
@@ -205,10 +176,10 @@ def test_a_dash_playlist_serves_the_fragments_it_points_at(upstream, proxy):
         url="http://source/manifest.mpd",
         protocol="dash",
         session=SESSION,
-        init_fragment=StreamFragment(url=_upstream_url(upstream, "/init.m4s")),
+        init_fragment=StreamFragment(url=url_of(upstream, "/init.m4s")),
         fragments=(
-            StreamFragment(url=_upstream_url(upstream, "/0.m4s"), duration=4),
-            StreamFragment(url=_upstream_url(upstream, "/1.m4s"), duration=4),
+            StreamFragment(url=url_of(upstream, "/0.m4s"), duration=4),
+            StreamFragment(url=url_of(upstream, "/1.m4s"), duration=4),
         ),
     )
 
@@ -337,7 +308,7 @@ def test_a_file_being_read_as_a_file_stays_one_once_renewed(upstream, proxy):
 
     def resolve_source(url, headers=None):
         fresh = Stream(
-            url=_upstream_url(upstream, "/new.mp4"),
+            url=url_of(upstream, "/new.mp4"),
             protocol="http_hls",
             session=SESSION,
         )
@@ -346,7 +317,7 @@ def test_a_file_being_read_as_a_file_stays_one_once_renewed(upstream, proxy):
 
     server = proxy(resolve_source)
     stale = Stream(
-        url=_upstream_url(upstream, "/old.mp4"),
+        url=url_of(upstream, "/old.mp4"),
         protocol="http",
         session=SESSION,
         origin=StreamOrigin(url=PAGE_URL, quality="best"),

@@ -2,28 +2,18 @@
 picture, right above the time on the bar."""
 
 import pytest
-from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.widgets.bookmark_markers import BOOKMARK_STRIP_HEIGHT
-from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
+from gridplayer.widgets.video_overlay import OverlayMode
 
 LENGTH = 60000
 
 
 @pytest.fixture
-def overlay():
-    overlay = OverlayBlock()
-    overlay.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
-    overlay.resize(800, 200)
-    overlay.set_color("#ffffff")
-    overlay.set_position(1000, LENGTH)
-    overlay.show()
-
-    yield overlay
-
-    overlay.close()
+def overlay(show_overlay):
+    return show_overlay(800, time_ms=1000, length=LENGTH)
 
 
 def _tag(overlay):

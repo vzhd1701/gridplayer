@@ -20,7 +20,6 @@ from gridplayer.widgets.bookmark_markers import (
     marker_under,
 )
 from gridplayer.widgets.video_overlay import (
-    OverlayBlock,
     OverlayMode,
 )
 from gridplayer.widgets.video_overlay_hover_label import HOVER_POINTER_HEIGHT
@@ -44,18 +43,9 @@ def _bookmark(time_ms, label):
 
 
 @pytest.fixture
-def overlay():
-    overlay = OverlayBlock()
-    overlay.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
-    overlay.resize(800, 200)
-    overlay.set_color("#ffffff")
+def overlay(show_overlay):
     # before any of the marks, so the progress is not under them
-    overlay.set_position(1000, LENGTH)
-    overlay.show()
-
-    yield overlay
-
-    overlay.close()
+    return show_overlay(800, time_ms=1000, length=LENGTH)
 
 
 @pytest.fixture(autouse=True)

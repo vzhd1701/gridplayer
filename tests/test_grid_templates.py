@@ -15,22 +15,9 @@ from gridplayer.player.managers.grid_templates import SETTING, GridTemplatesMana
 from gridplayer.utils.layout import GridLayout
 from gridplayer.widgets.grid_template_icon import grid_template_icon, template_shapes
 from gridplayer.widgets.messagebox import QCustomMessageBox
+from tests.support.blocks import CellIds
 from tests.support.managers import app_closing_quietly, named_commands
 from tests.support.settings import settings_set
-
-
-class _Blocks:
-    def __init__(self, ids):
-        self.video_ids = list(ids)
-
-    def __bool__(self):
-        return bool(self.video_ids)
-
-    def __iter__(self):
-        return iter(())
-
-    def blocks_for_ids(self, _video_ids):
-        return []
 
 
 @pytest.fixture
@@ -39,7 +26,7 @@ def managers():
     commands = SimpleNamespace()
     ids = list("ABCDEFGHI")
     ctx = SimpleNamespace(
-        video_blocks=_Blocks(ids),
+        video_blocks=CellIds(ids),
         commands=commands,
     )
     app = app_closing_quietly()

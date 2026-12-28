@@ -5,7 +5,8 @@ from types import SimpleNamespace
 from gridplayer.models.media import AudioTrack, Media, MediaInput
 from gridplayer.models.video import Video
 from gridplayer.vlc_player import vlc
-from gridplayer.vlc_player.player_base import SLAVE_PRIORITY, VlcPlayerBase
+from gridplayer.vlc_player.player_base import SLAVE_PRIORITY
+from tests.support.vlc import BareVlcPlayer, FakeVlcInstance, FakeVlcMedia
 
 URI = "http://example.com/a.mp4"
 
@@ -13,71 +14,20 @@ FIRST = "file:///audio/Movie.rus.mp3"
 SECOND = "file:///audio/Movie.fra.mp3"
 
 
-class _MinimalPlayer(VlcPlayerBase):
-    """Concrete VlcPlayerBase with the abstractmethods stubbed as no-ops."""
-
+class _Player(BareVlcPlayer):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
         self.tracks_changes = []
 
-    def notify_snapshot_taken(self, snapshot_path): ...
-    def notify_update_status(self, status, percent=0): ...
-    def notify_error(self, error, vlc_lines=()): ...
-    def notify_time_changed(self, new_time): ...
-    def notify_playback_status_changed(self, new_status): ...
-    def notify_load_video_done(self, media_track): ...
-    def loopback_load_video_st2_set_media(self): ...
-    def loopback_load_video_st3_extract_media_track(self): ...
-    def loopback_load_video_st4_loaded(self): ...
-
     def notify_tracks_changed(self, media_track):
         self.tracks_changes.append(media_track)
-
-
-class _FakeEventManager:
-    def event_attach(self, event_type, callback): ...
 
 
 class _FakeTrack:
     def __init__(self, track_type, track_id):
         self.type = track_type
         self.id = track_id
-
-
-class _FakeMedia:
-    def __init__(self, tracks=()):
-        self.options = []
-        self.slaves = []
-        self.tracks = list(tracks)
-        self.parses = 0
-
-    def parse_with_options(self, parse_flag, timeout):
-        self.parses += 1
-
-    def event_manager(self):
-        return _FakeEventManager()
-
-    def add_options(self, *options):
-        self.options.extend(options)
-
-    def slaves_add(self, slave_type, priority, uri):
-        self.slaves.append((slave_type, priority, uri))
-        return 0
-
-    def tracks_get(self):
-        return list(self.tracks)
-
-
-class _FakeInstance:
-    def __init__(self, media):
-        self._media = media
-
-    def media_new(self, uri):
-        return self._media
-
-    def media_new_path(self, uri):
-        return self._media
 
 
 class _FakeMediaPlayer:
@@ -144,8 +94,8 @@ def _parse_event(status):
 def _load(audio_slave=None, tracks=(), parse_status=vlc.MediaParsedStatus.done):
     """Load a video the way the pipeline does, parse step and all."""
 
-    media = _FakeMedia(tracks)
-    player = _MinimalPlayer(vlc_instance=_FakeInstance(media))
+    media = FakeVlcMedia(tracks)
+    player = _Player(vlc_instance=FakeVlcInstance(media))
     player._media_player = _FakeMediaPlayer()
 
     player.load_video(_media_input(audio_slave))
@@ -165,7 +115,7 @@ def _loaded_media(audio_slave=None):
 def _playing_player(media, audio_tracks=None, failing=()):
     audio_tracks = {0: _track()} if audio_tracks is None else audio_tracks
 
-    player = _MinimalPlayer(vlc_instance=_FakeInstance(media))
+    player = _Player(vlc_instance=FakeVlcInstance(media))
 
     player.is_video_initialized = True
     player._media_player = _FakeMediaPlayer(failing)
@@ -246,7 +196,7 @@ class TestOpeningThemWithTheVideo:
 
 class TestAddingOneToAVideoAlreadyPlaying:
     def test_it_goes_on_as_audio_and_is_played(self):
-        media = _FakeMedia(_audio_tracks(2))
+        media = FakeVlcMedia(_audio_tracks(2))
         player = _playing_player(media)
 
         player.add_audio_slave(FIRST)
@@ -256,7 +206,7 @@ class TestAddingOneToAVideoAlreadyPlaying:
     def test_it_becomes_the_file_the_video_is_playing_with(self):
         """What a later load has to open it with again."""
 
-        media = _FakeMedia(_audio_tracks(2))
+        media = FakeVlcMedia(_audio_tracks(2))
         player = _playing_player(media)
 
         player.add_audio_slave(FIRST)
@@ -264,7 +214,7 @@ class TestAddingOneToAVideoAlreadyPlaying:
         assert player.media_input.selected_audio_slave == FIRST
 
     def test_the_track_list_is_taken_again_once_the_track_is_there(self):
-        media = _FakeMedia(_audio_tracks(2))
+        media = FakeVlcMedia(_audio_tracks(2))
         player = _playing_player(media)
 
         player.add_audio_slave(FIRST)
@@ -277,7 +227,7 @@ class TestAddingOneToAVideoAlreadyPlaying:
         after the track was listed, the old one read as playing."""
 
         # the video's two, and the file's
-        media = _FakeMedia(_audio_tracks(3))
+        media = FakeVlcMedia(_audio_tracks(3))
         player = _playing_player(media, audio_tracks={1: _track(), 2: _track()})
         player._own_audio_count = 1
 
@@ -287,7 +237,7 @@ class TestAddingOneToAVideoAlreadyPlaying:
         assert player.tracks_changes[0].cur_audio_track_id == 2
 
     def test_the_new_list_is_the_one_handed_on(self):
-        media = _FakeMedia(_audio_tracks(2))
+        media = FakeVlcMedia(_audio_tracks(2))
         player = _playing_player(media)
 
         player.add_audio_slave(FIRST)
@@ -299,7 +249,7 @@ class TestAddingOneToAVideoAlreadyPlaying:
         """VLC opens a file in its own time, so there is nothing else to do."""
 
         waits = mocker.patch("gridplayer.vlc_player.player_base.async_wait")
-        media = _FakeMedia(_audio_tracks(1))
+        media = FakeVlcMedia(_audio_tracks(1))
         player = _playing_player(media)
 
         player.add_audio_slave(FIRST)
@@ -311,7 +261,7 @@ class TestAddingOneToAVideoAlreadyPlaying:
         """Nothing was added, so there is nothing to wait for or announce."""
 
         waits = mocker.patch("gridplayer.vlc_player.player_base.async_wait")
-        media = _FakeMedia(_audio_tracks(1))
+        media = FakeVlcMedia(_audio_tracks(1))
         player = _playing_player(media, failing=[FIRST])
 
         player.add_audio_slave(FIRST)
@@ -320,7 +270,7 @@ class TestAddingOneToAVideoAlreadyPlaying:
         assert player.tracks_changes == []
 
     def test_a_video_that_is_not_loaded_yet_takes_none(self):
-        media = _FakeMedia(_audio_tracks(2))
+        media = FakeVlcMedia(_audio_tracks(2))
         player = _playing_player(media)
         player.media = None
 
@@ -329,7 +279,7 @@ class TestAddingOneToAVideoAlreadyPlaying:
         assert player._media_player.slaves == []
 
     def test_one_that_would_not_open_is_not_taken_as_what_is_playing(self):
-        media = _FakeMedia(_audio_tracks(1))
+        media = FakeVlcMedia(_audio_tracks(1))
         player = _playing_player(media, failing=[FIRST])
 
         player.add_audio_slave(FIRST)
@@ -339,7 +289,7 @@ class TestAddingOneToAVideoAlreadyPlaying:
     def test_no_tracks_listed_at_all_is_told_as_none_brought(self):
         """So the video opens with the file instead (see the block's audio)."""
 
-        media = _FakeMedia([])
+        media = FakeVlcMedia([])
         player = _playing_player(media)
 
         player._await_audio_slave_track(2, 0)
@@ -349,7 +299,7 @@ class TestAddingOneToAVideoAlreadyPlaying:
     def test_a_player_released_mid_wait_asks_nothing_more(self):
         """The player goes before the media does, and the wait outlives both."""
 
-        media = _FakeMedia(_audio_tracks(1))
+        media = FakeVlcMedia(_audio_tracks(1))
         player = _playing_player(media)
         player._media_player = None
 
@@ -362,7 +312,7 @@ class TestWhichTrackCameFromTheFile:
     """libVLC will not say, so the player counts before and reads after."""
 
     def _player(self, own_count, audio_track_ids):
-        player = _MinimalPlayer(vlc_instance=None)
+        player = _Player(vlc_instance=None)
         player.media_input = _media_input(FIRST)
         player._own_audio_count = own_count
         player._tracks_manager = _FakeTracksManager(

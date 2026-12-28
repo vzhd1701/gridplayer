@@ -1,10 +1,11 @@
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 
 import pytest
 from streamlink import Streamlink
 
 from gridplayer.utils.url_resolve.stream_detect import is_hls_live_stream
+from tests.support.net import QuietHandler, url_of
 
 
 def _playlist(header: str = "", count: int = 40, end: str = "") -> str:
@@ -19,26 +20,15 @@ def _playlist(header: str = "", count: int = 40, end: str = "") -> str:
 def playlist_url(serving):
     served = {}
 
-    class Handler(BaseHTTPRequestHandler):
-        protocol_version = "HTTP/1.1"
-
+    class Handler(QuietHandler):
         def do_GET(self):
-            body = served["playlist"].encode("utf-8")
-
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, format, *args):
-            """Quiet, the test is not interested"""
+            self.send(HTTPStatus.OK, served["playlist"].encode("utf-8"))
 
     server = serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler))
-    address, port = server.server_address
 
     def _serve(playlist: str) -> str:
         served["playlist"] = playlist
-        return f"http://{address}:{port}/index.m3u8"
+        return url_of(server, "/index.m3u8")
 
     return _serve
 

@@ -4,31 +4,24 @@ A real block, on a stand-in frame that reports only the times a test tells it
 to, as a YouTube video would once SponsorBlock has been asked about it.
 """
 
-import dataclasses
-from unittest.mock import MagicMock
-
 import pytest
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QApplication
 
-from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.seek_mark import SeekMarkKind
 from gridplayer.models.stream import Streams
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
-    OverlayShow,
     VideoEndAction,
     VideoInitialState,
 )
-from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.plugins.sponsorblock import lookup as sponsorblock
 from gridplayer.plugins.sponsorblock.categories import SponsorBlockMode
 from gridplayer.plugins.sponsorblock.lookup import SKIP_JOIN_MS, SKIP_MIN_MS
 from gridplayer.plugins.sponsorblock.segment import SponsorSegment
 from gridplayer.settings import Settings
 from gridplayer.utils.url_resolve.static import ResolvedVideo
-from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_load import OpenedStream
-from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+from tests.support.blocks import dummy_frame
 
 # ten minutes, about what a YouTube video with a sponsor read runs to
 LENGTH = 600000
@@ -38,40 +31,16 @@ VIDEO_ID = "dQw4w9WgXcQ"
 SPONSOR = SponsorSegment(60000, 90000, "sponsor")
 
 
-class _Frame(VideoFrameDummy):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self._fake_media_track = dataclasses.replace(
-            self._fake_media_track, length=LENGTH
-        )
-
-
-def _context():
-    context = MagicMock()
-    context.overlay = OverlayRules(
-        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
-    )
-    context.is_drag_ui = False
-    context.is_overlay_suppressed = False
-    context.synced_view = None
-    context.lists = MediaListsRegistry()
-
-    return context
+_Frame = dummy_frame(length=LENGTH)
 
 
 @pytest.fixture
-def make_block(tmp_path, mocker):
-    made = []
-
+def make_block(tmp_path, mocker, make_video_block):
     def _make(end_action=VideoEndAction.STOP):
-        # held on to: a parent collected out from under it takes the block
-        parent = QWidget()
-
         video_file = tmp_path / "movie.mp4"
         video_file.touch()
 
-        block = VideoBlock(video_driver=_Frame, context=_context(), parent=parent)
+        block = make_video_block(_Frame)
 
         block.set_video(
             Video(
@@ -96,15 +65,9 @@ def make_block(tmp_path, mocker):
             lambda marks: setattr(block, "seen_marks", marks)
         )
 
-        made.append((block, parent))
-
         return block
 
-    yield _make
-
-    for block, _parent in made:
-        block.cleanup()
-        block.opening.url_resolver.cleanup()
+    return _make
 
 
 @pytest.fixture

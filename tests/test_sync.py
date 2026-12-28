@@ -13,7 +13,6 @@ from PyQt6 import sip
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.grid_state import GridState
-from gridplayer.models.media import VideoTrack
 from gridplayer.models.video import Video
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.menu import SECTIONS, SUBMENUS
@@ -27,7 +26,6 @@ from gridplayer.params.static import (
     VideoCellViewMode,
     VideoInitialState,
     VideoShift,
-    VideoTransform,
     ViewParams,
 )
 from gridplayer.player.manager import Context
@@ -42,7 +40,6 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
-from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from tests.support.blocks import mock_block_parts
 from tests.support.managers import (
     app_of,
@@ -51,6 +48,7 @@ from tests.support.managers import (
     tell_of_settings,
 )
 from tests.support.settings_layout import layout_keys, layout_sections
+from tests.support.vlc import frame_showing
 
 SECTION_OF = layout_sections(PLAYLIST_PAGE)
 
@@ -663,33 +661,11 @@ def test_a_snapshot_s_views_are_not_overruled_by_the_synced_one():
     assert order == ["forgot", "applied"]
 
 
-class _StubFrame(VideoFrameVLCHWSP):
-    def driver_setup(self, vlc_options):
-        return MagicMock()
-
-
-def _frame(video_dimensions):
-    frame = _StubFrame(vlc_options=[])
-    frame.resize(640, 360)
-    track = VideoTrack(
-        codec="h264",
-        bitrate=0,
-        language=None,
-        description=None,
-        video_dimensions=video_dimensions,
-        fps=None,
-        orientation=VideoTransform.NONE,
-    )
-    frame.media = MagicMock(is_audio_only=False, video_tracks={0: track})
-    frame.media.cur_video_track = track
-    return frame
-
-
 class TestTheFrameToldHowWideItsPixelsAre:
     def test_the_picture_takes_their_shape(self):
         """320x360 of pixels twice as wide is a 640x360 picture."""
 
-        frame = _frame((320, 360))
+        frame = frame_showing((320, 360))
         frame._view = ViewParams(VideoCellViewMode.FIT)
 
         frame.set_track_dimensions(320, 360, (2, 1))
@@ -700,7 +676,7 @@ class TestTheFrameToldHowWideItsPixelsAre:
     def test_said_by_a_player_alongside_the_view_is_applied(self, monkeypatch):
         """The player in this process has put it on the tracks already."""
 
-        frame = _frame((320, 360))
+        frame = frame_showing((320, 360))
         applied = Mock()
         monkeypatch.setattr(frame, "adjust_view", applied)
 
@@ -712,7 +688,7 @@ class TestTheFrameToldHowWideItsPixelsAre:
 
 class TestTheFrameFollowing:
     def test_it_shows_what_the_other_does(self):
-        frame = _frame((1920, 1080))
+        frame = frame_showing((1920, 1080))
 
         view = frame.follow_view(SHARED)
 
@@ -720,13 +696,13 @@ class TestTheFrameFollowing:
         assert frame._view == SHARED.view
 
     def test_its_own_is_shared(self):
-        frame = _frame((1920, 1080))
+        frame = frame_showing((1920, 1080))
         frame._view = ViewParams(scale=2.0)
 
         assert frame.shared_view() == SHARED
 
     def test_without_its_frame_size_it_waits_for_it(self):
-        frame = _frame((0, 0))
+        frame = frame_showing((0, 0))
         followed = []
         frame.view_followed.connect(followed.append)
 
@@ -742,7 +718,7 @@ class TestTheFrameFollowing:
         """A player in this process fills in the very same tracks before it
         says it has."""
 
-        frame = _frame((0, 0))
+        frame = frame_showing((0, 0))
         followed = []
         frame.view_followed.connect(followed.append)
         frame.follow_view(SHARED)
@@ -753,7 +729,7 @@ class TestTheFrameFollowing:
         assert followed == [SHARED.view]
 
     def test_once_followed_it_is_done_with(self):
-        frame = _frame((0, 0))
+        frame = frame_showing((0, 0))
         frame.follow_view(SHARED)
         frame.set_track_dimensions(1920, 1080)
         followed = []

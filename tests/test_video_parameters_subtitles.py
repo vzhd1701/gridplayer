@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QObject, QPoint, Qt, pyqtSignal
+from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QWidget
 
@@ -44,12 +44,17 @@ from gridplayer.settings import Settings
 from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.widgets import video_block_subtitles as subtitles_module
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
-from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from gridplayer.widgets.video_frame_base import VideoFrameBase
-from tests.support.blocks import StandInCell
-from tests.support.fake_playback import add_playback, grid_of
-from tests.support.managers import app_of, nothing_synced
+from tests.support.blocks import Cells
+from tests.support.parameters_window import (
+    ParametersCell,
+    add_playback,
+    close_parameters,
+    parameters_manager,
+    pick,
+    player_window,
+)
 
 PAGE = "https://www.youtube.com/watch?v=1"
 OWN = SiteSubtitleKind.OWN
@@ -125,22 +130,9 @@ class _Driver:
         pass
 
 
-class _Marks:
-    is_picture_changed = False
-
-    def set_window_marks(self, *_args):
-        pass
-
-    def clear_window_marks(self):
-        pass
-
-
-class _Block(StandInCell):
+class _Block(ParametersCell):
     """A cell playing a video with two subtitle tracks, or with none; a
     file beside it, or a site's video."""
-
-    # as the block's, by its is_live and is_still
-    is_seekable = VideoBlock.is_seekable
 
     driver_class = VideoFrameBase
 
@@ -152,28 +144,13 @@ class _Block(StandInCell):
         has_subtitles: bool = True,
         is_local: bool = False,
     ):
-        self.video_params = Video(uri=uri, subtitle_languages="en")
-        self.video_id = str(self.video_params.id)
-        self._parent = parent
-        self._rect = rect
+        super().__init__(parent, rect, Video(uri=uri, subtitle_languages="en"))
         self.log = logging.getLogger("test-block")
         self.ctx = SimpleNamespace(dialogs=BlockDialogs())
         self.item_headers = {}
 
-        self.marks = _Marks()
-        self.picture = SimpleNamespace(unavailable=frozenset)
-        self.title = None
-        self.is_video_initialized = True
         self.is_local_file = is_local
         self.is_live = False
-        # no picture: the View and Zoom pages are in
-        # test_video_parameters_view.py
-        self.video_tracks = {}
-        self.view = SimpleNamespace(state=lambda: None, late_follows=0)
-        # no sound: the Audio tab is in test_video_parameters_audio.py
-        self.audio = SimpleNamespace(
-            tracks={}, attached_file=None, external_track_ids=(), devices=()
-        )
         self.info_change = Mock()
         # loaded again, as a new encoding has it
         self.loaded_with = []
@@ -190,43 +167,9 @@ class _Block(StandInCell):
     def reload(self):
         self.loaded_with.append(self.video_params)
 
-    def set_picture(self, picture):
-        self.video_params.picture = picture
-
-    def isVisible(self):
-        return True
-
-    def mapTo(self, _widget, _point):
-        return QPoint(self._rect[0], self._rect[1])
-
-    def width(self):
-        return self._rect[2]
-
-    def height(self):
-        return self._rect[3]
-
-    def parent(self):
-        return None
-
-
-class _Blocks(list):
-    def blocks_for_ids(self, ids):
-        by_id = {block.video_id: block for block in self}
-        return [by_id[i] for i in ids if i in by_id]
-
 
 def _manager(blocks: list) -> VideoParametersManager:
-    player = blocks[0]._parent
-    ctx = SimpleNamespace(
-        video_blocks=blocks,
-    )
-    app = app_of(
-        active_block={"block": blocks[0]},
-        grid=grid_of(blocks),
-        tiles={"are_stacked": lambda: False},
-        video_blocks=nothing_synced(),
-    )
-    manager = VideoParametersManager(context=ctx, app=app, parent=player)
+    manager = parameters_manager(blocks)
     manager.open_for_active("subtitle_track")
     return manager
 
@@ -241,9 +184,8 @@ def setup(tmp_path):
     (tmp_path / "bare.mp4").write_bytes(b"")
     (tmp_path / "film.en.srt").write_text("1\n", encoding="utf-8")
 
-    player = QWidget()
-    player.resize(1000, 400)
-    blocks = _Blocks(
+    player = player_window()
+    blocks = Cells(
         [
             _Block(player, (0, 0, 500, 400), uri=video, is_local=True),
             _Block(player, (500, 0, 500, 200)),
@@ -270,13 +212,7 @@ def setup(tmp_path):
 
     yield manager, blocks
 
-    manager._window.close()
-    player.deleteLater()
-
-
-def _pick(manager, *blocks):
-    manager._picked = [block.video_id for block in blocks]
-    manager._refresh()
+    close_parameters(manager)
 
 
 def _page(manager):
@@ -321,7 +257,7 @@ class TestTheTab:
         manager, blocks = setup
         page = _page(manager)
 
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         assert page.track_card.isEnabled()
         assert page.add_file_button.isEnabled()
@@ -334,7 +270,7 @@ class TestTheTab:
         page = _page(manager)
         blocks[0].is_video_initialized = False
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert not page.track_card.isEnabled()
         assert not page.delay_card.body.isEnabled()
@@ -347,7 +283,7 @@ class TestTrack:
         manager, blocks = setup
         box = _page(manager).track_box
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert _texts(box) == [
             "Off",
@@ -365,7 +301,7 @@ class TestTrack:
     def test_a_track_picked(self, setup):
         manager, blocks = setup
         box = _page(manager).track_box
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         _choose(box, ("track", 2))
 
@@ -375,7 +311,7 @@ class TestTrack:
     def test_a_file_beside_it_shown(self, setup, tmp_path):
         manager, blocks = setup
         box = _page(manager).track_box
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         _choose(box, ("file", str(tmp_path / "film.en.srt")))
 
@@ -384,7 +320,7 @@ class TestTrack:
     def test_several_picked_share_off_default_and_preferred(self, setup):
         manager, blocks = setup
         box = _page(manager).track_box
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert box._keys == [OFF_TRACK, DEFAULT_TRACK, PREFERRED_TRACK]
         assert box.currentText() == "Off"
@@ -402,7 +338,7 @@ class TestTrack:
         box = _page(manager).track_box
         blocks[0].subtitles.set_track(2)
 
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert box.currentIndex() == -1
         assert blocks[1].video_params.subtitle_selection == SubtitleDisabled()
@@ -417,7 +353,7 @@ class TestTrack:
         manager, blocks = setup
         page = _page(manager)
 
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
 
         assert _texts(page.track_box)[-2:] == ["English", "English (auto-generated)"]
         assert page.translation_button.isVisibleTo(page)
@@ -429,7 +365,7 @@ class TestTrack:
     ):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
         asked = []
 
         def get_language(languages, current=None, parent=None):
@@ -452,7 +388,7 @@ class TestTrack:
 
     def test_the_dialog_dismissed(self, setup, monkeypatch):
         manager, blocks = setup
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
         monkeypatch.setattr(
             PickTranslationDialog, "get_language", lambda *_a, **_k: None
         )
@@ -465,14 +401,14 @@ class TestTrack:
         manager, blocks = setup
         page = _page(manager)
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert not page.translation_button.isVisibleTo(page)
 
     def test_languages_for_all_picked(self, setup):
         manager, blocks = setup
         box = _page(manager).languages_box
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         box.setText("ja, en")
         box.setModified(True)
@@ -487,7 +423,7 @@ class TestTrack:
     def test_detect_for_files_on_this_computer(self, setup):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         page.detect_check.click()
 
@@ -501,20 +437,20 @@ class TestTrack:
         manager, blocks = setup
         page = _page(manager)
 
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
         assert not page.add_file_button.isEnabled()
         assert page.add_file_button.toolTip() == "Only for a file on this computer"
 
-        _pick(manager, blocks[0], blocks[2])
+        pick(manager, blocks[0], blocks[2])
         assert not page.add_file_button.isEnabled()
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         assert page.add_file_button.isEnabled()
 
     def test_remove_files_where_some_were_added(self, setup, tmp_path):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         assert not page.remove_files_button.isVisibleTo(page)
 
         blocks[0].video_params.external_subtitles = [tmp_path / "film.en.srt"]
@@ -529,7 +465,7 @@ class TestTrack:
     def test_the_encoding_loads_them_again(self, setup):
         manager, blocks = setup
         box = _page(manager).encoding_box
-        _pick(manager, blocks[0], blocks[2])
+        pick(manager, blocks[0], blocks[2])
 
         _choose(box, "Windows-1251")
 
@@ -546,7 +482,7 @@ class TestTrack:
         manager, blocks = setup
         page = _page(manager)
 
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         assert not page.encoding_box.isVisibleTo(page)
 
@@ -555,15 +491,15 @@ class TestTrack:
         page = _page(manager)
         blocks[1].video_driver.subtitle_tracks = {}
 
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
         assert not page.encoding_box.isVisibleTo(page)
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         assert page.encoding_box.isVisibleTo(page)
 
     def test_not_a_change_to_undo(self, setup):
         manager, blocks = setup
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         _choose(_page(manager).track_box, OFF_TRACK)
 
@@ -574,7 +510,7 @@ class TestDelay:
     def test_it_goes_to_those_picked_with_subtitles(self, setup):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         page.delay_box.setValue(1500)
 
@@ -586,7 +522,7 @@ class TestDelay:
         manager, blocks = setup
         window = manager._window
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         for delay in (100, 200, 300):
             page.delay_slider._set_by_viewer(delay)
@@ -611,7 +547,7 @@ class TestDelay:
     ):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         page.delay_box.setValue(delay)
 
@@ -629,7 +565,7 @@ class TestDelay:
     def test_its_row_s_reset(self, setup):
         manager, blocks = setup
         reset = _page(manager).delay_reset
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
         assert not reset.isEnabled()
 
         _page(manager).delay_box.setValue(-400)
@@ -642,7 +578,7 @@ class TestDelay:
 
     def test_each_video_its_own(self, setup):
         manager, blocks = setup
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         manager._window.each_set.emit(
             "subtitle_delay_ms", {blocks[0].video_id: 700, blocks[1].video_id: -300}
@@ -657,7 +593,7 @@ class TestDelay:
     def test_one_set_on_the_cell_can_be_undone(self, setup):
         manager, blocks = setup
         window = manager._window
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         blocks[0].subtitles.delay_increase()
         manager._refresh()
@@ -686,7 +622,7 @@ class TestLook:
         style = SubtitleStyle(size=120, margin=30, color="#ffff00")
         blocks[0].subtitles.set_style(style)
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert page.size_box.value() == 120
         assert page.size_slider.value == 120
@@ -697,7 +633,7 @@ class TestLook:
     def test_no_reset_where_it_is_as_new_videos_have_it(self, setup):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert not page.size_reset.isEnabled()
         assert not page.color_reset.isEnabled()
@@ -709,7 +645,7 @@ class TestLook:
         page = _page(manager)
         Settings().set("video_defaults/subtitle_size", 150)
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert page.size_box.value() == 100
         assert page.size_reset.isEnabled()
@@ -724,7 +660,7 @@ class TestLook:
         Settings().set("video_defaults/subtitle_size", 120)
         PlaylistSettings().set("video_defaults/subtitle_size", 140)
         try:
-            _pick(manager, blocks[0])
+            pick(manager, blocks[0])
 
             page.size_reset.click()
 
@@ -735,7 +671,7 @@ class TestLook:
     def test_it_goes_to_those_picked_with_subtitles(self, setup):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, *blocks)
+        pick(manager, *blocks)
 
         page.size_box.setValue(150)
         page.margin_box.setValue(40)
@@ -751,7 +687,7 @@ class TestLook:
         manager, blocks = setup
         window = manager._window
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         for size in (110, 120, 130):
             page.size_slider._set_by_viewer(size)
@@ -766,7 +702,7 @@ class TestLook:
         manager, blocks = setup
         Settings().set("video_defaults/subtitle_size", 400)
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         page.size_box.setValue(150)
 
         page.size_slider.mouseDoubleClickEvent(None)
@@ -779,7 +715,7 @@ class TestLook:
         blocks[0].video_params.subtitle_color = "red"
         page = _page(manager)
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert page.size_box.value() == 500
         assert page.color_picker.color.name() == "#ffffff"
@@ -787,7 +723,7 @@ class TestLook:
     def test_the_colour_picked(self, setup):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         page.color_picker._take(QColor("#ff8800"))
 
@@ -804,11 +740,11 @@ class TestLook:
         page = _page(manager)
         blocks[0].subtitles.set_style(SubtitleStyle(color="#ff0000"))
 
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert page.color_picker._text_instead == MIXED_TEXT
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert page.color_picker._text_instead is None
         assert page.color_picker.color.name() == "#ff0000"
@@ -817,7 +753,7 @@ class TestLook:
         manager, blocks = setup
         page = _page(manager)
         blocks[0].subtitles.set_style(SubtitleStyle(color="#ff0000"))
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         page.color_picker._take(QColor("#ff0000"))
 
@@ -826,7 +762,7 @@ class TestLook:
     def test_bold(self, setup):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         page.bold_check.click()
 
@@ -841,7 +777,7 @@ class TestLook:
         manager, blocks = setup
         page = _page(manager)
         blocks[0].subtitles.set_style(SubtitleStyle(bold=True))
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert page.bold_check.checkState() == Qt.CheckState.PartiallyChecked
 
@@ -852,7 +788,7 @@ class TestLook:
     def test_the_card_s_reset_back_to_new_videos(self, setup):
         manager, blocks = setup
         window = manager._window
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
         style = SubtitleStyle(
             size=200, margin=10, color="#00ff00", bold=True, shadow=False
         )
@@ -875,7 +811,7 @@ class TestLook:
         manager, blocks = setup
         page = _page(manager)
         family = "Serif One"
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         _choose(page.font_box, family)
 
@@ -892,7 +828,7 @@ class TestLook:
         page = _page(manager)
         blocks[0].subtitles.set_style(SubtitleStyle(font="Elsewhere Sans"))
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert page.font_box.currentText() == "Elsewhere Sans"
 
@@ -900,17 +836,17 @@ class TestLook:
         manager, blocks = setup
         page = _page(manager)
         blocks[0].subtitles.set_style(SubtitleStyle(font="Serif One"))
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         assert page.font_box.currentIndex() == -1
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert page.font_box.currentText() == "Serif One"
 
     def test_each_video_its_own_size(self, setup):
         manager, blocks = setup
-        _pick(manager, blocks[0], blocks[1])
+        pick(manager, blocks[0], blocks[1])
 
         manager._window.each_set.emit(
             "subtitle_size", {blocks[0].video_id: 80, blocks[1].video_id: 180}
@@ -922,24 +858,24 @@ class TestLook:
         manager, blocks = setup
         page = _page(manager)
 
-        _pick(manager, blocks[2])
+        pick(manager, blocks[2])
 
         assert not page.look_card.body.isEnabled()
         assert not page.effects_card.body.isEnabled()
 
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert page.look_card.body.isEnabled()
         assert page.effects_card.body.isEnabled()
 
     def test_one_loading_keeps_it_for_its_load(self, setup):
         manager, blocks = setup
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         _page(manager).size_box.setValue(150)
         manager._copy()
         blocks[1].is_video_initialized = False
 
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
         manager._paste(frozenset({SUBTITLE_LOOK}))
 
         assert _styles(blocks)[1] == SubtitleStyle(size=150)
@@ -950,7 +886,7 @@ class TestEffects:
     def test_the_outline(self, setup):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         page.outline_choices.chosen.emit(SubtitleOutline.THICK)
 
@@ -961,7 +897,7 @@ class TestEffects:
     def test_no_outline_greys_its_colour_out(self, setup):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert page.outline_color_picker.isEnabled()
 
@@ -973,7 +909,7 @@ class TestEffects:
     def test_the_shadow_and_its_colour_reset_together(self, setup):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         page.shadow_check.click()
         page.shadow_color_picker._take(QColor("#ff0000"))
@@ -994,7 +930,7 @@ class TestEffects:
     def test_the_box(self, setup):
         manager, blocks = setup
         page = _page(manager)
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
 
         assert not page.background_color_picker.isEnabled()
 
@@ -1011,7 +947,7 @@ class TestEffects:
     def test_the_card_s_reset_back_to_new_videos(self, setup):
         manager, blocks = setup
         window = manager._window
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         style = SubtitleStyle(size=150, outline=SubtitleOutline.THIN, background=True)
         blocks[0].subtitles.set_style(style)
         manager._refresh()
@@ -1030,11 +966,11 @@ class TestPaste:
 
     def test_the_look_given(self, setup):
         manager, blocks = setup
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         _page(manager).margin_box.setValue(60)
         manager._copy()
 
-        _pick(manager, blocks[1], blocks[2])
+        pick(manager, blocks[1], blocks[2])
         manager._paste(DEFAULT_COPY_GROUPS)
 
         assert [style.margin for style in _styles(blocks)] == [60, 60, 0]
@@ -1046,10 +982,10 @@ class TestPaste:
     def test_the_effects_alone_given(self, setup):
         manager, blocks = setup
         blocks[0].subtitles.set_style(SubtitleStyle(size=150, background=True))
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         manager._copy()
 
-        _pick(manager, blocks[1])
+        pick(manager, blocks[1])
         manager._paste(frozenset({SUBTITLE_EFFECTS}))
 
         assert _styles(blocks)[1] == SubtitleStyle(background=True)
@@ -1059,11 +995,11 @@ class TestPaste:
 
     def test_the_delay_given_where_asked(self, setup):
         manager, blocks = setup
-        _pick(manager, blocks[0])
+        pick(manager, blocks[0])
         _page(manager).delay_box.setValue(800)
         manager._copy()
 
-        _pick(manager, blocks[1], blocks[2])
+        pick(manager, blocks[1], blocks[2])
         manager._paste(frozenset({SUBTITLE_DELAY}))
 
         assert _delays(blocks) == [800, 800, 0]
@@ -1079,7 +1015,7 @@ def test_a_file_it_cant_read_left_out(setup, tmp_path, monkeypatch):
     # an MPV whose FFmpeg can't read it: the menu greys it out
     monkeypatch.setattr(SubtitleControl, "is_readable", lambda _self, _path: False)
 
-    _pick(manager, blocks[0])
+    pick(manager, blocks[0])
 
     assert beside not in _page(manager).track_box._keys
 
@@ -1089,7 +1025,7 @@ def test_the_file_s_own_where_it_marks_none_shown_as_off(setup):
     blocks[0].video_driver.default_subtitle_track_id = None
     blocks[0].video_params.subtitle_selection = SubtitleDefault()
 
-    _pick(manager, blocks[0])
+    pick(manager, blocks[0])
 
     assert _page(manager).track_box.currentText() == "Off"
 
@@ -1099,7 +1035,7 @@ def test_its_files_looked_for_beside_it(setup, tmp_path):
 
     manager, blocks = setup
     box = _page(manager).track_box
-    _pick(manager, blocks[0])
+    pick(manager, blocks[0])
     beside = ("file", str(tmp_path / "film.en.srt"))
     assert beside in box._keys
 

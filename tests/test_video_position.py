@@ -49,7 +49,9 @@ from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from tests.support.blocks import is_block_command, mock_block_parts
 from tests.support.managers import app_of
+from tests.support.menus import submenu
 from tests.support.settings_layout import layout_keys, layout_sections
+from tests.support.vlc import with_no_driver
 
 SECTION_OF = layout_sections(VIDEO_PAGE)
 
@@ -200,31 +202,6 @@ class TestPlaylistSettings:
         assert "video_defaults/shift" not in FIELDS
 
 
-def _submenu(section, name):
-    video = next(
-        item
-        for item in SECTIONS[section]
-        if isinstance(item, tuple) and item[0] == "Video"
-    )
-    return next(item for item in video if isinstance(item, tuple) and item[0] == name)
-
-
-def _all_videos_section(name):
-    all_videos = next(
-        item
-        for item in SECTIONS["video_all"]
-        if isinstance(item, tuple) and item[0] == "[ALL]"
-    )
-    return next(
-        item for item in all_videos if isinstance(item, tuple) and item[0] == name
-    )
-
-
-def _all_videos_submenu(name):
-    video = _all_videos_section("Video")
-    return next(item for item in video if isinstance(item, tuple) and item[0] == name)
-
-
 def _assert_set_for_all(submenu, name, param, block_command):
     """On and Off, each setting it so for every video by block_command, and
     ticked where every video already has it so."""
@@ -252,7 +229,7 @@ class TestTheMenu:
         assert SUBMENUS["Position"]["icon"] == "anchor"
 
     def test_the_alignments_come_first_middle_then_sides_then_corners(self):
-        position = _submenu("video_active", "Position")
+        position = submenu("video_active", "Video", "Position")
 
         anchors = [ACTIONS[name]["func"][3] for name in position[1:10]]
 
@@ -260,7 +237,7 @@ class TestTheMenu:
         assert position[10] == "---"
 
     def test_every_alignment_reaches_the_video_and_shows_what_is_in_force(self):
-        position = _submenu("video_active", "Position")
+        position = submenu("video_active", "Video", "Position")
 
         for name in position[1:10]:
             action = ACTIONS[name]
@@ -294,16 +271,16 @@ class TestTheMenu:
             "view.shift_by",
             *steps,
         )
-        assert name in _submenu("video_active", "Position")
+        assert name in submenu("video_active", "Video", "Position")
 
         all_videos = ACTIONS[f"{name}.all"]
 
         assert all_videos["key"] == f"Shift+{key}"
         assert all_videos["func"] == ("video_blocks.do", "view.shift_by", *steps)
-        assert f"{name}.all" in _all_videos_submenu("Position")
+        assert f"{name}.all" in submenu("video_all", "[ALL]", "Video", "Position")
 
     def test_past_the_edges_is_a_toggle_after_the_moves(self):
-        position = _submenu("video_active", "Position")
+        position = submenu("video_active", "Video", "Position")
         action = ACTIONS["view.move_past_edges"]
 
         assert position[position.index("view.move.down") + 1] == "view.move_past_edges"
@@ -315,7 +292,7 @@ class TestTheMenu:
         )
         assert hasattr(ViewControl, "toggle_shift_past_edges")
 
-        all_videos = _all_videos_submenu("Position")
+        all_videos = submenu("video_all", "[ALL]", "Video", "Position")
 
         assert all_videos[all_videos.index("view.move.down.all") + 1] == (
             "Move Past Edges",
@@ -330,7 +307,7 @@ class TestTheMenu:
         )
 
     def test_the_window_is_next_to_the_reset(self):
-        position = _submenu("video_active", "Position")
+        position = submenu("video_active", "Video", "Position")
         action = ACTIONS["view.position.set"]
 
         assert (
@@ -340,16 +317,19 @@ class TestTheMenu:
         assert action["show_if"] == "active_block.has_video"
 
     def test_the_reset_is_last(self):
-        assert _submenu("video_active", "Position")[-1] == "view.position.reset"
+        assert submenu("video_active", "Video", "Position")[-1] == "view.position.reset"
         assert ACTIONS["view.position.reset"]["func"] == (
             "active_block.do",
             "manual_view",
             "view.shift_reset",
         )
-        assert _all_videos_submenu("Position")[-1] == "view.position.reset.all"
+        assert (
+            submenu("video_all", "[ALL]", "Video", "Position")[-1]
+            == "view.position.reset.all"
+        )
 
     def test_every_video_can_be_aligned_at_once(self):
-        position = _all_videos_submenu("Position")
+        position = submenu("video_all", "[ALL]", "Video", "Position")
 
         anchors = [ACTIONS[name]["func"] for name in position[1:10]]
 
@@ -361,7 +341,10 @@ class TestTheMenu:
         action = ACTIONS["view.zoom.to_cursor"]
 
         # a picture's scaling after it, see test_a_pictures_scaling_is_picked_in_zoom
-        assert _submenu("video_active", "Zoom")[-3:-1] == ("---", "view.zoom.to_cursor")
+        assert submenu("video_active", "Video", "Zoom")[-3:-1] == (
+            "---",
+            "view.zoom.to_cursor",
+        )
         assert action["func"] == ("active_block.do", "view.toggle_zoom_to_cursor")
         assert action["check_if"] == (
             "active_block.has_param",
@@ -377,7 +360,7 @@ class TestTheMenu:
         from gridplayer.player.managers.zoom_select import ZoomSelectManager
 
         action = ACTIONS["view.zoom.to_selection"]
-        zoom = _submenu("video_active", "Zoom")
+        zoom = submenu("video_active", "Video", "Zoom")
 
         assert zoom.index("view.zoom.to_selection") == zoom.index("view.zoom.reset") - 1
         assert action["func"] == "zoom_select.arm"
@@ -387,7 +370,7 @@ class TestTheMenu:
         assert "arm" in ZoomSelectManager(context=None).does
 
     def test_every_video_can_be_set_to_zoom_to_the_cursor_or_not(self):
-        assert _all_videos_submenu("Zoom")[-3:-1] == (
+        assert submenu("video_all", "[ALL]", "Video", "Zoom")[-3:-1] == (
             "---",
             (
                 "Zoom to Cursor",
@@ -403,12 +386,12 @@ class TestTheMenu:
         )
 
     def test_a_pictures_scaling_is_picked_in_zoom(self):
-        assert _submenu("video_active", "Zoom")[-1] == (
+        assert submenu("video_active", "Video", "Zoom")[-1] == (
             "Picture Scaling",
             "view.scaling.smooth",
             "view.scaling.pixelated",
         )
-        assert _all_videos_submenu("Zoom")[-1] == (
+        assert submenu("video_all", "[ALL]", "Video", "Zoom")[-1] == (
             "Picture Scaling",
             "view.scaling.smooth.all",
             "view.scaling.pixelated.all",
@@ -424,7 +407,7 @@ class TestTheMenu:
     def test_every_video_can_be_set_to_loop_at_random_or_not(self):
         loop = next(
             item
-            for item in _all_videos_section("Playback")
+            for item in submenu("video_all", "[ALL]", "Playback")
             if isinstance(item, tuple) and item[0] == "Loop"
         )
 
@@ -967,9 +950,7 @@ def _drawn_at(frame, x, y):
     )
 
 
-class _StubFrame(VideoFrameVLCHWSP):
-    def driver_setup(self, vlc_options):
-        return MagicMock()
+_StubFrame = with_no_driver(VideoFrameVLCHWSP)
 
 
 def _frame(shift=NO_SHIFT, anchor=VideoAnchor.CENTER, is_shift_past_edges=False):

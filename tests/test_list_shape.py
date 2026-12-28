@@ -29,7 +29,7 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from tests.support.managers import named_commands
-from tests.support.vlc import make_vlc_player, recorded_geometry
+from tests.support.vlc import make_vlc_player, recorded_geometry, with_no_driver
 
 URI = "http://example.com/a.ts"
 
@@ -148,9 +148,7 @@ class TestTheView:
         assert view.picked() == ViewParams()
 
 
-class _StubFrame(VideoFrameVLCHWSP):
-    def driver_setup(self, vlc_options):
-        return MagicMock()
+_StubFrame = with_no_driver(VideoFrameVLCHWSP)
 
 
 def _frame(list_aspect_ratio="", list_crop_ratio="", **picked):

@@ -4,35 +4,29 @@ A real block, on a stand-in frame that reports only the times a test tells
 it to.
 """
 
-import dataclasses
 from operator import attrgetter
 from unittest.mock import MagicMock
 
 import pytest
 from PyQt6.QtCore import QPoint
 from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QApplication
 
 from gridplayer.dialogs.bookmark_rename_dialog import QBookmarkRenameDialog
 from gridplayer.models.bookmark import Bookmark
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.file_bookmarks import FileBookmarks
 from gridplayer.models.grid_state import GridState
-from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.playlist import Snapshot
 from gridplayer.models.seek_mark import SeekMark, SeekMarkKind
 from gridplayer.models.video import Video
-from gridplayer.params.static import OverlayShow, VideoEndAction, VideoInitialState
+from gridplayer.params.static import VideoEndAction, VideoInitialState
 from gridplayer.player.managers.actions import QDynamicAction
-from gridplayer.player.managers.active_block import ActiveBlockManager
-from gridplayer.player.managers.bookmarks import BookmarksRegistry
-from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.plugins.sponsorblock.lookup import SkipSpan
 from gridplayer.utils.video.bookmarks import default_bookmark_name
 from gridplayer.widgets import video_block_bookmarker as bookmarker_module
-from gridplayer.widgets.video_block import VideoBlock
-from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
-from tests.support.blocks import stand_in_dialogs
+from tests.support.blocks import block_context, dummy_frame, stand_in_dialogs
+from tests.support.menus import ActiveBlockMenus
 
 LENGTH = 60000
 
@@ -56,43 +50,17 @@ def _icon_color(icon, size=24):
     return image.pixelColor(image.width() // 2, image.height() // 2 - 1).name()
 
 
-class _Frame(VideoFrameDummy):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self._fake_media_track = dataclasses.replace(
-            self._fake_media_track, length=LENGTH
-        )
-
-
-def _context():
-    context = MagicMock()
-    context.overlay = OverlayRules(
-        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
-    )
-    context.is_drag_ui = False
-    context.is_overlay_suppressed = False
-    context.synced_view = None
-    context.lists = MediaListsRegistry()
-    context.bookmarks = BookmarksRegistry()
-    context.dialogs = stand_in_dialogs()
-
-    return context
+_Frame = dummy_frame(length=LENGTH)
 
 
 @pytest.fixture
-def make_block(tmp_path, mocker):
-    made = []
-
+def make_block(tmp_path, mocker, make_video_block):
     def _make(bookmarks=BOOKMARKS, context=None):
-        # held on to: a parent collected out from under it takes the block
-        parent = QWidget()
-
         video_file = tmp_path / "movie.mkv"
         video_file.touch()
 
-        block = VideoBlock(
-            video_driver=_Frame, context=context or _context(), parent=parent
+        block = make_video_block(
+            _Frame, context or block_context(dialogs=stand_in_dialogs())
         )
 
         block.set_video(
@@ -117,15 +85,9 @@ def make_block(tmp_path, mocker):
         block.notices = []
         block.info_change.connect(block.notices.append)
 
-        made.append((block, parent))
-
         return block
 
-    yield _make
-
-    for block, _parent in made:
-        block.cleanup()
-        block.opening.url_resolver.cleanup()
+    return _make
 
 
 @pytest.fixture
@@ -551,7 +513,7 @@ class TestKeptWithTheFile:
         assert [mark.time_ms for mark in _bookmark_marks(block)] == [10000, 30000]
 
     def test_two_cells_with_the_file_share_them(self, make_block):
-        context = _context()
+        context = block_context(dialogs=stand_in_dialogs())
         first = make_block(context=context)
         second = make_block(bookmarks=None, context=context)
 
@@ -566,7 +528,7 @@ class TestKeptWithTheFile:
         ]
 
     def test_kept_by_cell_each_has_its_own(self, make_block):
-        context = _context()
+        context = block_context(dialogs=stand_in_dialogs())
         context.bookmarks.set_shared(False, ())
         first = make_block(context=context)
         second = make_block(bookmarks=None, context=context)
@@ -613,16 +575,11 @@ class TestKeptWithTheFile:
         )
 
 
-class _Manager(ActiveBlockManager):
-    """The manager's menu methods, without the rest of the player behind them."""
-
-    def __init__(self, block):
-        self._block = block
-
-
 class TestTheMenu:
     def test_every_bookmark_is_listed_with_where_it_is(self, block):
-        titles = [row["title"] for row in _Manager(block).menu_generator_bookmarks()]
+        titles = [
+            row["title"] for row in ActiveBlockMenus(block).menu_generator_bookmarks()
+        ]
 
         assert titles == ["Bookmark 1\t00:10", "Goal && Run\t00:30"]
 
@@ -631,20 +588,22 @@ class TestTheMenu:
             bookmarks=(Bookmark(time_ms=10000), Bookmark(time_ms=30000, color=BLUE))
         )
 
-        icons = [row["icon"] for row in _Manager(block).menu_generator_bookmarks()]
+        icons = [
+            row["icon"] for row in ActiveBlockMenus(block).menu_generator_bookmarks()
+        ]
 
         assert [_icon_color(icon) for icon in icons] == ["#ffab00", BLUE]
 
     def test_and_shows_it_in_the_menu(self, make_block):
         block = make_block(bookmarks=(Bookmark(time_ms=30000, color=BLUE),))
-        row = _Manager(block).menu_generator_bookmarks()[0]
+        row = ActiveBlockMenus(block).menu_generator_bookmarks()[0]
 
         action = QDynamicAction(title=row["title"], icon_id=row["icon"])
 
         assert _icon_color(action.to_menu_action(None).icon()) == BLUE
 
     def test_a_row_jumps_as_a_seek_the_others_can_follow(self, block):
-        rows = _Manager(block).menu_generator_bookmarks()
+        rows = ActiveBlockMenus(block).menu_generator_bookmarks()
 
         assert rows[1]["func"] == (
             "active_block.do",
@@ -655,7 +614,7 @@ class TestTheMenu:
         assert callable(attrgetter(rows[1]["func"][2])(block))
 
     def test_the_one_the_video_is_at_is_ticked(self, block):
-        manager = _Manager(block)
+        manager = ActiveBlockMenus(block)
 
         block.seek.to(30000 - LANDED_SHORT_MS)
 
@@ -664,7 +623,7 @@ class TestTheMenu:
         assert ticked == [False, True]
 
     def test_rows_outside_the_loop_are_grayed_out(self, block):
-        manager = _Manager(block)
+        manager = ActiveBlockMenus(block)
 
         block.seek.to(25000)
         block.loop.set_start_time(20000)
@@ -675,13 +634,13 @@ class TestTheMenu:
 
     def test_one_past_the_end_is_listed_but_grayed_out(self, make_block):
         block = make_block(bookmarks=(Bookmark(time_ms=LENGTH + 5000),))
-        manager = _Manager(block)
+        manager = ActiveBlockMenus(block)
 
         assert len(manager.menu_generator_bookmarks()) == 1
         assert not manager.is_active_bookmark_reachable(0)
 
     def test_no_bookmarks_no_list(self, make_block):
-        manager = _Manager(make_block(bookmarks=()))
+        manager = ActiveBlockMenus(make_block(bookmarks=()))
 
         assert not manager.is_active_has_bookmarks()
         assert manager.menu_generator_bookmarks() == []
@@ -689,7 +648,7 @@ class TestTheMenu:
     def test_a_live_stream_has_no_list(self, block):
         block.load.is_live = True
 
-        assert not _Manager(block).is_active_has_bookmarks()
+        assert not ActiveBlockMenus(block).is_active_has_bookmarks()
 
 
 class TestClickingAMarker:

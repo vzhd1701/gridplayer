@@ -38,7 +38,6 @@ from gridplayer.models.video_picture import VideoPicture
 from gridplayer.params.static import VideoInitialState
 from gridplayer.player.managers.video_parameters import (
     RUN_DASH,
-    VideoParametersManager,
     _runs,
 )
 from gridplayer.utils.cell_map import (
@@ -62,13 +61,18 @@ from gridplayer.widgets.video_block_picture import PICTURE_STEP, PictureControl
 from gridplayer.widgets.video_block_view import new_video_view
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
 from tests.support.blocks import (
-    StandInCell,
+    Cells,
     mock_block_parts,
     opening_part_of,
     overlay_part_of,
 )
-from tests.support.fake_playback import add_playback, grid_of, no_subtitles
-from tests.support.managers import app_of, nothing_synced
+from tests.support.parameters_window import (
+    ParametersCell,
+    add_playback,
+    close_parameters,
+    parameters_manager,
+    player_window,
+)
 from tests.support.qt import wheel_over
 
 URI = "http://example.com/a.mp4"
@@ -499,56 +503,17 @@ class _View:
         )
 
 
-class _Block(StandInCell):
-    # as the block's, by its is_live and is_still
-    is_seekable = VideoBlock.is_seekable
-
+class _Block(ParametersCell):
     def __init__(self, parent: QWidget, rect):
-        self.video_params = Video(uri=URI)
-        self.video_id = str(self.video_params.id)
-        self._parent = parent
-        self._rect = rect
+        super().__init__(parent, rect, Video(uri=URI))
         self.marks = _Marks(self)
         self.picture = _Picture(self)
-        self.title = None
-        # loaded, with a picture to change: the View and Zoom pages are in
+        # with a picture to change: the View and Zoom pages are in
         # test_video_parameters_view.py
-        self.is_video_initialized = True
         self.video_tracks = {0: SimpleNamespace(video_dimensions=(1920, 1080))}
         self.view = _View()
         self.video_driver = SimpleNamespace(media_lib=MediaLib.VLC)
-        # no sound: the Audio tab is in test_video_parameters_audio.py
-        self.is_local_file = False
-        self.audio = SimpleNamespace(
-            tracks={}, attached_file=None, external_track_ids=(), devices=()
-        )
-        self.subtitles = no_subtitles()
-        # playing a file: the Playback tab is in test_video_parameters_playback.py
         add_playback(self)
-
-    def set_picture(self, picture):
-        self.video_params.picture = picture
-
-    def isVisible(self):
-        return True
-
-    def mapTo(self, _widget, _point):
-        return QPoint(self._rect[0], self._rect[1])
-
-    def width(self):
-        return self._rect[2]
-
-    def height(self):
-        return self._rect[3]
-
-    def parent(self):
-        return None
-
-
-class _Blocks(list):
-    def blocks_for_ids(self, ids):
-        by_id = {block.video_id: block for block in self}
-        return [by_id[i] for i in ids if i in by_id]
 
 
 @pytest.fixture
@@ -558,31 +523,20 @@ def setup(monkeypatch):
         "gridplayer.player.managers.video_parameters._view_picked",
         lambda _blocks: ViewPicked(),
     )
-    player = QWidget()
-    player.resize(1000, 400)
-    blocks = _Blocks(
+    player = player_window()
+    blocks = Cells(
         [
             _Block(player, (0, 0, 500, 400)),
             _Block(player, (500, 0, 500, 200)),
             _Block(player, (500, 200, 500, 200)),
         ]
     )
-    ctx = SimpleNamespace(
-        video_blocks=blocks,
-    )
-    app = app_of(
-        active_block={"block": blocks[1]},
-        grid=grid_of(blocks),
-        tiles={"are_stacked": lambda: False},
-        video_blocks=nothing_synced(),
-    )
-    manager = VideoParametersManager(context=ctx, app=app, parent=player)
+    manager = parameters_manager(blocks, active=blocks[1])
     manager.open_for_active("picture")
 
-    yield manager, blocks, ctx
+    yield manager, blocks, manager._ctx
 
-    manager._window.close()
-    player.deleteLater()
+    close_parameters(manager)
 
 
 def _window(manager) -> VideoParametersWindow:

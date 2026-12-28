@@ -1,12 +1,19 @@
-"""What of a cell the Video Parameters window's Playback tab asks of, for
-the fake cells of its tests: each part as VideoBlock's sets its video's
-params, and notes what it was asked to do."""
+"""The Video Parameters window's tests: the cells it is opened on, and its
+manager made on its own. Each tab's tests make of a cell what that tab asks of,
+and leave the rest as it is here."""
 
 from operator import attrgetter
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+from PyQt6.QtCore import QPoint
+from PyQt6.QtWidgets import QWidget
+
 from gridplayer.params.static import VideoInitialState
+from gridplayer.player.managers.video_parameters import VideoParametersManager
+from gridplayer.widgets.video_block import VideoBlock
+from tests.support.blocks import StandInCell
+from tests.support.managers import app_of, nothing_synced
 
 LENGTH_MS = 60_000
 
@@ -55,6 +62,101 @@ class _Chapters:
         index = self.playing
         self._block.video_params.loop_start = index * 10_000
         self._block.video_params.loop_end = (index + 1) * 10_000
+
+
+class _NoMarks:
+    is_picture_changed = False
+
+    def set_window_marks(self, *_args):
+        pass
+
+    def clear_window_marks(self):
+        pass
+
+
+class ParametersCell(StandInCell):
+    """A cell playing a video, where it is in the player, `rect`: with no picture
+    to view, no sound and no subtitles. Its playback is for add_playback."""
+
+    # as the block's, by its is_live and is_still
+    is_seekable = VideoBlock.is_seekable
+
+    def __init__(self, parent, rect, video):
+        self.video_params = video
+        self.video_id = str(video.id)
+        self._parent = parent
+        self._rect = rect
+
+        self.marks = _NoMarks()
+        self.picture = SimpleNamespace(unavailable=frozenset)
+        self.title = None
+        self.is_video_initialized = True
+        self.is_local_file = False
+        self.video_tracks = {}
+        self.view = SimpleNamespace(state=lambda: None, late_follows=0)
+        self.audio = SimpleNamespace(
+            tracks={}, attached_file=None, external_track_ids=(), devices=()
+        )
+        self.subtitles = no_subtitles()
+
+    def set_picture(self, picture):
+        self.video_params.picture = picture
+
+    def isVisible(self):
+        return True
+
+    def mapTo(self, _widget, _point):
+        return QPoint(self._rect[0], self._rect[1])
+
+    def width(self):
+        return self._rect[2]
+
+    def height(self):
+        return self._rect[3]
+
+    def parent(self):
+        return None
+
+
+def player_window():
+    """What the cells are in, 1000x400."""
+
+    player = QWidget()
+    player.resize(1000, 400)
+    return player
+
+
+def parameters_manager(blocks, active=None, player=None, **others):
+    """The window's manager for these cells, `active` the one under the mouse,
+    the first unless said; `others` as for `app_of`. With no cells, `player` is
+    needed."""
+
+    if blocks:
+        active = active or blocks[0]
+        player = blocks[0]._parent
+
+    app = app_of(
+        active_block={"block": active},
+        grid={"layout_order": lambda: [block.video_id for block in blocks]},
+        tiles={"are_stacked": lambda: False},
+        video_blocks=nothing_synced(),
+        **others,
+    )
+    return VideoParametersManager(
+        context=SimpleNamespace(video_blocks=blocks), app=app, parent=player
+    )
+
+
+def close_parameters(manager):
+    manager._window.close()
+    manager.parent().deleteLater()
+
+
+def pick(manager, *blocks):
+    """These videos picked in the window, no other."""
+
+    manager._picked = [block.video_id for block in blocks]
+    manager._refresh()
 
 
 def add_playback(
@@ -194,10 +296,3 @@ def no_subtitles():
         picked_translation=None,
         has_files_or_tracks_of_its_own=False,
     )
-
-
-def grid_of(blocks) -> dict:
-    """What the Video Parameters window asks of the grid, for `app_of`: the
-    cells in their order."""
-
-    return {"layout_order": lambda: [block.video_id for block in blocks]}

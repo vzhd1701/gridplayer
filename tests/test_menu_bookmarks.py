@@ -7,7 +7,7 @@ from PyQt6.QtGui import QStandardItemModel
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.params.actions import ACTIONS
-from gridplayer.params.menu import SECTIONS, SUBMENUS
+from gridplayer.params.menu import SUBMENUS
 from gridplayer.params.settings_fields.playlist import PLAYLIST_FIELDS
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.bookmarks import BookmarksManager
@@ -16,6 +16,7 @@ from gridplayer.utils import later
 from gridplayer.widgets.keymap_model import DATA_ACTION_ID, fill_keymap_model
 from tests.support.blocks import is_block_command
 from tests.support.managers import command_names, named_commands
+from tests.support.menus import submenu_rows
 
 BOOKMARK_ACTIONS = (
     "bookmarks.add",
@@ -29,22 +30,15 @@ BOOKMARK_ACTIONS = (
 ICONS = Path(__file__).parent.parent / "gridplayer" / "resources" / "icons"
 
 
-def _submenu(items, *path):
-    for name in path:
-        items = next(i for i in items if isinstance(i, tuple) and i[0] == name)[1:]
-
-    return list(items)
-
-
 class TestWhereTheyAre:
     def test_bookmarks_sit_in_playback_right_after_the_chapters(self):
-        playback = _submenu(SECTIONS["video_active"], "Playback")
+        playback = submenu_rows("video_active", "Playback")
         names = [item[0] for item in playback if isinstance(item, tuple)]
 
         assert names.index("Bookmarks") == names.index("Chapters") + 1
 
     def test_adding_jumping_and_the_manager_come_first_then_the_list(self):
-        bookmarks = _submenu(SECTIONS["video_active"], "Playback", "Bookmarks")
+        bookmarks = submenu_rows("video_active", "Playback", "Bookmarks")
 
         assert bookmarks == [
             "bookmarks.add",
@@ -62,9 +56,7 @@ class TestWhereTheyAre:
         )
 
     def test_every_video_at_once_can_only_jump(self):
-        playback = _submenu(SECTIONS["video_all"], "[ALL]", "Playback")
-
-        assert _submenu(playback, "Bookmarks") == [
+        assert submenu_rows("video_all", "[ALL]", "Playback", "Bookmarks") == [
             "bookmarks.previous.all",
             "bookmarks.next.all",
         ]
@@ -144,7 +136,7 @@ class TestTheirIcons:
 
 class TestThePlaylists:
     def test_they_sit_in_playlist_settings_after_editing_them(self):
-        settings = _submenu(SECTIONS["playlist"], "Playlist Settings")
+        settings = submenu_rows("playlist", "Playlist Settings")
 
         assert settings[:6] == [
             "playlist.settings",

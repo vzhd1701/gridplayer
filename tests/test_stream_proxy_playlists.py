@@ -1,7 +1,7 @@
 import re
 import struct
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from types import MappingProxyType
 
 import pytest
@@ -35,6 +35,7 @@ from gridplayer.utils.stream_proxy.wrappers import (
     HTTPPlaylistStream,
 )
 from gridplayer.utils.url_resolve.mp4 import is_fragmented, parse_segment_index
+from tests.support.net import QuietHandler, url_of
 
 SESSION = StreamSessionOpts(service="test", session_headers=HashableDict({}))
 
@@ -722,30 +723,19 @@ class TestServingAPlaylistTheHostWrote:
         segment = self.SEGMENT
         files = self.FILES
 
-        class Handler(BaseHTTPRequestHandler):
-            protocol_version = "HTTP/1.1"
-
+        class Handler(QuietHandler):
             def do_GET(self):
                 self.server.requested.append(self.path)
 
                 if self.path == MOVED_PLAYLIST:
-                    self.send_response(HTTPStatus.FOUND)
-                    self.send_header("Location", "/live/index.m3u8")
-                    self.send_header("Content-Length", "0")
-                    self.end_headers()
+                    self.send(HTTPStatus.FOUND, Location="/live/index.m3u8")
                     return
 
                 is_playlist = self.path.endswith(".m3u8")
                 body = playlist.encode("utf-8") if is_playlist else segment
                 body = files.get(self.path, body)
 
-                self.send_response(HTTPStatus.OK)
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-            def log_message(self, format, *args):
-                """Quiet, the test is not interested"""
+                self.send(HTTPStatus.OK, body)
 
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         server.requested = []
@@ -758,12 +748,10 @@ class TestServingAPlaylistTheHostWrote:
 
         proxy = serving(StreamProxyServer(("127.0.0.1", 0), ProxyRequestHandler))
 
-        address, port = upstream.server_address
-
         def _relay(path: str = "/live/index.m3u8") -> str:
             return proxy.add_stream(
                 Stream(
-                    url=f"http://{address}:{port}{path}",
+                    url=url_of(upstream, path),
                     protocol="hls_proxy",
                     session=SESSION,
                 )

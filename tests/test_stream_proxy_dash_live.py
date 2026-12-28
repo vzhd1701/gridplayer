@@ -7,7 +7,7 @@ here, and answers for whatever VLC's own templates come to.
 
 import xml.etree.ElementTree as ET
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 
 import pytest
 import requests
@@ -15,7 +15,7 @@ import requests
 from gridplayer.models.stream import HashableDict, Stream, StreamSessionOpts
 from gridplayer.utils.stream_proxy.mpd import MPD_NS
 from gridplayer.utils.stream_proxy.server import ProxyRequestHandler, StreamProxyServer
-from tests.support.net import LOGIN
+from tests.support.net import LOGIN, QuietHandler, url_of
 
 # a manifest the host answers for somewhere else
 MOVED_MANIFEST = "/moved/Manifest.mpd"
@@ -38,40 +38,27 @@ MANIFEST = (
 SESSION = StreamSessionOpts(service="test", session_headers=HashableDict({}))
 
 
-class LiveHandler(BaseHTTPRequestHandler):
+class LiveHandler(QuietHandler):
     """A host that serves a live manifest, and only to whoever is logged in."""
-
-    protocol_version = "HTTP/1.1"
 
     def do_GET(self):
         self.server.seen.append((self.path, self.headers.get("Cookie")))
 
         if self.headers.get("Cookie") != LOGIN:
-            self._send(HTTPStatus.FORBIDDEN, b"", "text/plain")
+            self.send(HTTPStatus.FORBIDDEN)
             return
 
         if self.path == MOVED_MANIFEST:
-            self.send_response(HTTPStatus.FOUND)
-            self.send_header("Location", "/live/Manifest.mpd")
-            self.send_header("Content-Length", "0")
-            self.end_headers()
+            self.send(HTTPStatus.FOUND, Location="/live/Manifest.mpd")
             return
 
         if self.path.endswith(".mpd"):
-            self._send(HTTPStatus.OK, MANIFEST.encode("utf-8"), "application/dash+xml")
+            self.send(
+                HTTPStatus.OK, MANIFEST.encode(), Content_Type="application/dash+xml"
+            )
             return
 
-        self._send(HTTPStatus.OK, SEGMENT, "video/mp4")
-
-    def _send(self, status, body, content_type):
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, format, *args):
-        """Quiet, the test is not interested"""
+        self.send(HTTPStatus.OK, SEGMENT, Content_Type="video/mp4")
 
 
 @pytest.fixture
@@ -91,12 +78,10 @@ def proxy(serving):
 def relay(upstream, proxy):
     """What VLC would be given for a manifest on the upstream host."""
 
-    address, port = upstream.server_address
-
     def _relay(path: str = "/live/Manifest.mpd") -> str:
         return proxy.add_stream(
             Stream(
-                url=f"http://{address}:{port}{path}",
+                url=url_of(upstream, path),
                 protocol="dash_proxy",
                 session=SESSION,
             )
@@ -202,11 +187,9 @@ class TestTheSegmentsUnderIt:
     def test_the_rest_of_the_proxy_is_untouched(self, local_login, proxy, upstream):
         """A plain relayed stream still goes through the query it always did."""
 
-        address, port = upstream.server_address
-
         url = proxy.add_stream(
             Stream(
-                url=f"http://{address}:{port}/live/V300/0.m4s",
+                url=url_of(upstream, "/live/V300/0.m4s"),
                 protocol="http",
                 session=SESSION,
             )

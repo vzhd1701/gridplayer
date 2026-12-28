@@ -17,6 +17,7 @@ from gridplayer.utils.system.show_in_folder import FolderRevealer, existing_plac
 from gridplayer.utils.video.url_at_time import url_at_time
 from gridplayer.widgets.keymap_model import DATA_ACTION_ID, fill_keymap_model
 from tests.support.managers import app_of
+from tests.support.menus import submenu_rows
 from tests.support.qt import AtOnce
 
 FILE_ACTIONS = ("video.copy_file_name", "video.copy_file_path", "video.show_in_folder")
@@ -35,13 +36,6 @@ STREAM = "https://www.youtube.com/watch?v=abcdefghijk"
 
 def _names(items):
     return [item[0] if isinstance(item, tuple) else item for item in items]
-
-
-def _submenu(items, *path):
-    for name in path:
-        items = next(i for i in items if isinstance(i, tuple) and i[0] == name)[1:]
-
-    return list(items)
 
 
 def _block(uri, *, time_ms=0, is_initialized=True, is_live=False, youtube_id=None):
@@ -99,7 +93,7 @@ class TestWhereTheyAre:
         assert names[at : at + 3] == ["video.rename", "video.duplicate", "video.reload"]
 
     def test_the_file_submenu_copies_then_shows_then_deletes(self):
-        assert _submenu(SECTIONS["video_active"], "File") == [
+        assert submenu_rows("video_active", "File") == [
             "video.copy_file_name",
             "video.copy_file_path",
             "---",
@@ -109,7 +103,7 @@ class TestWhereTheyAre:
         ]
 
     def test_the_url_submenu_copies_then_opens(self):
-        assert _submenu(SECTIONS["video_active"], "URL") == [
+        assert submenu_rows("video_active", "URL") == [
             "video.copy_url",
             "video.copy_url_at_current_time",
             "---",
@@ -117,7 +111,7 @@ class TestWhereTheyAre:
         ]
 
     def test_copying_them_all_ends_the_all_menu_after_reloading(self):
-        everything = _submenu(SECTIONS["video_all"], "[ALL]")
+        everything = submenu_rows("video_all", "[ALL]")
 
         assert everything[-4:] == [
             "video.reload.all",

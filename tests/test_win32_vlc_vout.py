@@ -7,6 +7,7 @@ import gridplayer.utils.system.win32_vlc_vout as vlc_vout
 from gridplayer.params import env
 from gridplayer.widgets.video_frame_vlc_hw import VideoFrameVLCHW
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
+from tests.support.vlc import with_no_driver
 
 SURFACE = 1
 MAIN = 2
@@ -181,13 +182,10 @@ def test_no_vlc_picture_off_windows():
 
 
 def _hw_frame(frame_cls):
-    class _Stub(frame_cls):
-        def driver_setup(self, vlc_options):
-            return MagicMock()
-
+    stub = with_no_driver(frame_cls)
     if frame_cls is VideoFrameVLCHW:
-        return _Stub(vlc_options=[], process_manager=MagicMock())
-    return _Stub(vlc_options=[])
+        return stub(vlc_options=[], process_manager=MagicMock())
+    return stub(vlc_options=[])
 
 
 @pytest.mark.parametrize("frame_cls", [VideoFrameVLCHW, VideoFrameVLCHWSP])

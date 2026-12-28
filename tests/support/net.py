@@ -1,5 +1,7 @@
-"""What the network tests go by: a login, and a Streamlink session."""
+"""What the network tests go by: a login, a host to ask, and a Streamlink
+session."""
 
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
 from requests.cookies import RequestsCookieJar
@@ -54,3 +56,61 @@ class FakeStreamlinkSession:
 
     def _set_address_family(self, family=None):
         self.address_family = family
+
+
+def url_of(server, path=""):
+    address, port = server.server_address[:2]
+
+    return f"http://{address}:{port}{path}"
+
+
+class QuietHandler(BaseHTTPRequestHandler):
+    """A host's answers, with nothing printed of them."""
+
+    protocol_version = "HTTP/1.1"
+
+    def send(self, status, body=b"", **headers):
+        """The whole answer; a header `Content_Range` is Content-Range."""
+
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(body)))
+
+        for name, value in headers.items():
+            self.send_header(name.replace("_", "-"), value)
+
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format, *args):
+        """Quiet, the test is not interested"""
+
+
+class _CdnHandler(QuietHandler):
+    def do_GET(self):
+        self.server.requested.append(self.path)
+
+        status, body = self.server.replies.get(self.path, (404, b"missing"))
+        self.send(status, body, Content_Type="video/mp4")
+
+
+def cdn_server():
+    """A CDN, which answers the URLs in its `replies`, `{path: (status, body)}`,
+    and has what it was asked for in `requested`."""
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _CdnHandler)
+    server.replies = {}
+    server.requested = []
+
+    return server
+
+
+def wanted_range(header, size):
+    """The first and the last byte a Range header asks for of this many, None
+    where there is none."""
+
+    if not header:
+        return None
+
+    start, _, end = header.removeprefix("bytes=").partition("-")
+
+    return int(start), int(end) if end else size - 1

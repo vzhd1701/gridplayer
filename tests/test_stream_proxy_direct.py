@@ -7,69 +7,45 @@ a seek asks for have to survive the trip.
 """
 
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 
 import pytest
 import requests
 
 from gridplayer.utils.stream_proxy.server import ProxyRequestHandler, StreamProxyServer
 from gridplayer.utils.url_resolve.resolver_base import DirectResolver
-from tests.support.net import LOGIN
+from tests.support.net import LOGIN, QuietHandler, url_of, wanted_range
 
 BODY = bytes(range(256)) * 64
 
 
-class VaultHandler(BaseHTTPRequestHandler):
+class VaultHandler(QuietHandler):
     """Stands in for a host that serves nobody who is not logged in."""
-
-    protocol_version = "HTTP/1.1"
 
     def do_GET(self):
         self.server.seen.append(dict(self.headers))
 
         if self.headers.get("Cookie") != LOGIN:
-            self.send_response(HTTPStatus.FORBIDDEN)
-            self.send_header("Content-Length", "0")
-            self.end_headers()
+            self.send(HTTPStatus.FORBIDDEN)
             return
 
-        wanted = _wanted_range(self.headers.get("Range"))
+        wanted = wanted_range(self.headers.get("Range"), len(BODY))
 
         if wanted is None:
-            self._send(HTTPStatus.OK, BODY)
+            self.send(
+                HTTPStatus.OK, BODY, Content_Type="video/mp4", Accept_Ranges="bytes"
+            )
             return
 
         start, end = wanted
 
-        self._send(
+        self.send(
             HTTPStatus.PARTIAL_CONTENT,
             BODY[start : end + 1],
-            {"Content-Range": f"bytes {start}-{end}/{len(BODY)}"},
+            Content_Type="video/mp4",
+            Accept_Ranges="bytes",
+            Content_Range=f"bytes {start}-{end}/{len(BODY)}",
         )
-
-    def _send(self, status, body, headers=None):
-        self.send_response(status)
-        self.send_header("Content-Type", "video/mp4")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Accept-Ranges", "bytes")
-
-        for name, value in (headers or {}).items():
-            self.send_header(name, value)
-
-        self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, format, *args):
-        """Quiet, the test is not interested"""
-
-
-def _wanted_range(header):
-    if not header:
-        return None
-
-    start, _, end = header.removeprefix("bytes=").partition("-")
-
-    return int(start), int(end) if end else len(BODY) - 1
 
 
 @pytest.fixture
@@ -88,11 +64,8 @@ def proxy(serving):
 def _relayed(upstream, proxy):
     """The URL VLC would be given for a file on the upstream host."""
 
-    address, port = upstream.server_address
-
-    stream = DirectResolver(f"http://{address}:{port}/vault/video.mp4").streams[
-        "generic"
-    ]
+    video = url_of(upstream, "/vault/video.mp4")
+    stream = DirectResolver(video).streams["generic"]
 
     assert stream.protocol == "http"
 

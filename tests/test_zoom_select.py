@@ -16,16 +16,7 @@ from gridplayer.params.action_ids import (
 from gridplayer.player.managers.zoom_select import ZoomSelectManager
 from gridplayer.settings import Settings
 from tests.support.managers import app_of
-
-
-class _Cursor:
-    """Where the pointer is, as the manager reads it."""
-
-    at = QPoint(100, 100)
-
-    @classmethod
-    def pos(cls):
-        return QPoint(cls.at)
+from tests.support.pointer import FakeCursor, MouseRecorder, mouse_to_window
 
 
 class _Block(QWidget):
@@ -86,9 +77,9 @@ def _trigger(*drags, pan=("Middle-Drag",)):
 
 @pytest.fixture(autouse=True)
 def _pointer(monkeypatch):
-    _Cursor.at = QPoint(100, 100)
+    FakeCursor.at = QPoint(100, 100)
     _trigger("Ctrl+Drag")
-    monkeypatch.setattr(zoom_select_module, "QCursor", _Cursor)
+    monkeypatch.setattr(zoom_select_module, "QCursor", FakeCursor)
     monkeypatch.setattr(zoom_select_module, "is_modal_open", lambda: False)
     monkeypatch.setattr(
         QApplication, "queryKeyboardModifiers", lambda: Qt.KeyboardModifier.NoModifier
@@ -132,7 +123,7 @@ def manager(player, block):
 def _window_move(manager, x, y, buttons=Qt.MouseButton.NoButton):
     """A move as the window has it, before Qt picks a widget for it."""
 
-    _Cursor.at = QPoint(x, y)
+    FakeCursor.at = QPoint(x, y)
 
     return manager.eventFilter(
         QWindow(), _event(QEvent.Type.MouseMove, Qt.MouseButton.NoButton, buttons)
@@ -155,7 +146,7 @@ def _press(
 
 
 def _move_to(manager, x, y, buttons=Qt.MouseButton.LeftButton):
-    _Cursor.at = QPoint(x, y)
+    FakeCursor.at = QPoint(x, y)
 
     return manager.mouse_move(
         _event(QEvent.Type.MouseMove, Qt.MouseButton.NoButton, buttons)
@@ -700,43 +691,9 @@ class TestPickedFromTheMenu:
         assert _cursor_shape() is None
 
 
-class _Recorder(QWidget):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-        self.setMouseTracking(True)
-        self.seen = []
-
+class _PressRecorder(MouseRecorder):
     def mousePressEvent(self, event):
         self.seen.append(QEvent.Type.MouseButtonPress)
-
-    def mouseMoveEvent(self, event):
-        self.seen.append(QEvent.Type.MouseMove)
-
-    def mouseReleaseEvent(self, event):
-        self.seen.append(QEvent.Type.MouseButtonRelease)
-
-
-def _to_window(
-    widget, kind, x, y, button, buttons, keys=Qt.KeyboardModifier.NoModifier
-):
-    """As the platform delivers it: to the window, which finds the widget."""
-
-    local = QPoint(x, y)
-    _Cursor.at = widget.mapToGlobal(local)
-
-    QApplication.sendEvent(
-        widget.windowHandle(),
-        QMouseEvent(
-            kind,
-            QPointF(local),
-            QPointF(local),
-            QPointF(_Cursor.at),
-            button,
-            buttons,
-            keys,
-        ),
-    )
 
 
 class _ThenTheDrag(QObject):
@@ -771,12 +728,12 @@ def real_player():
     player.setGeometry(0, 0, 400, 400)
     block = _Block(player)
     block.setGeometry(player.rect())
-    video = _Recorder(block)
+    video = _PressRecorder(block)
     video.setGeometry(block.rect())
 
     other = QWidget()
     other.setGeometry(500, 0, 200, 200)
-    bar = _Recorder(other)
+    bar = _PressRecorder(other)
     bar.setGeometry(0, 150, 200, 20)
 
     player.show()
@@ -804,7 +761,7 @@ def real_player():
 
 
 def _ctrl_press(player, x, y):
-    _to_window(
+    mouse_to_window(
         player,
         QEvent.Type.MouseButtonPress,
         x,
@@ -824,7 +781,7 @@ def test_a_selection_is_nothing_else_s_and_then_the_pointer_is_heard_again(
     r = real_player
 
     _ctrl_press(r.player, 50, 50)
-    _to_window(
+    mouse_to_window(
         r.player,
         QEvent.Type.MouseMove,
         52,
@@ -832,7 +789,7 @@ def test_a_selection_is_nothing_else_s_and_then_the_pointer_is_heard_again(
         Qt.MouseButton.NoButton,
         Qt.MouseButton.LeftButton,
     )
-    _to_window(
+    mouse_to_window(
         r.player,
         QEvent.Type.MouseMove,
         150,
@@ -840,7 +797,7 @@ def test_a_selection_is_nothing_else_s_and_then_the_pointer_is_heard_again(
         Qt.MouseButton.NoButton,
         Qt.MouseButton.LeftButton,
     )
-    _to_window(
+    mouse_to_window(
         r.player,
         QEvent.Type.MouseButtonRelease,
         150,
@@ -849,7 +806,7 @@ def test_a_selection_is_nothing_else_s_and_then_the_pointer_is_heard_again(
         Qt.MouseButton.NoButton,
     )
 
-    _to_window(
+    mouse_to_window(
         r.other,
         QEvent.Type.MouseMove,
         20,
@@ -869,7 +826,7 @@ def test_let_go_of_the_button_held_is_still_not_a_drag(real_player):
     r = real_player
 
     _ctrl_press(r.player, 50, 50)
-    _to_window(
+    mouse_to_window(
         r.player,
         QEvent.Type.MouseMove,
         150,
@@ -883,7 +840,7 @@ def test_let_go_of_the_button_held_is_still_not_a_drag(real_player):
             QEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier
         ),
     )
-    _to_window(
+    mouse_to_window(
         r.player,
         QEvent.Type.MouseMove,
         250,
@@ -891,7 +848,7 @@ def test_let_go_of_the_button_held_is_still_not_a_drag(real_player):
         Qt.MouseButton.NoButton,
         Qt.MouseButton.LeftButton,
     )
-    _to_window(
+    mouse_to_window(
         r.player,
         QEvent.Type.MouseButtonRelease,
         250,

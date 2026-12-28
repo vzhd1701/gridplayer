@@ -15,16 +15,7 @@ from gridplayer.settings import Settings
 from gridplayer.widgets.video_overlay_bars import OverlayBar
 from tests.support.blocks import StandInCell
 from tests.support.managers import app_of
-
-
-class _Cursor:
-    """Where the pointer is, as the manager reads it."""
-
-    at = QPoint(100, 100)
-
-    @classmethod
-    def pos(cls):
-        return QPoint(cls.at)
+from tests.support.pointer import FakeCursor, MouseRecorder, mouse_to_window
 
 
 class _Block(StandInCell):
@@ -59,9 +50,9 @@ def _trigger(*drags):
 
 @pytest.fixture(autouse=True)
 def _pointer(monkeypatch):
-    _Cursor.at = QPoint(100, 100)
+    FakeCursor.at = QPoint(100, 100)
     _trigger("Middle-Drag")
-    monkeypatch.setattr(pan_module, "QCursor", _Cursor)
+    monkeypatch.setattr(pan_module, "QCursor", FakeCursor)
     monkeypatch.setattr(pan_module, "is_modal_open", lambda: False)
     monkeypatch.setattr(
         QApplication, "queryKeyboardModifiers", lambda: Qt.KeyboardModifier.NoModifier
@@ -97,7 +88,7 @@ def _press(
 
 
 def _move_to(manager, x, y, buttons=Qt.MouseButton.MiddleButton):
-    _Cursor.at = QPoint(x, y)
+    FakeCursor.at = QPoint(x, y)
     return manager.mouse_move(
         _event(QEvent.Type.MouseMove, Qt.MouseButton.NoButton, buttons)
     )
@@ -227,52 +218,18 @@ def test_the_same_press_seen_again_does_not_start_over():
     assert block.pans == [(50, 0), (10, 0)]
 
 
-class _Recorder(QWidget):
-    def __init__(self, parent=None):
-        super().__init__(parent)
-
-        self.setMouseTracking(True)
-        self.seen = []
-
-    def mouseMoveEvent(self, event):
-        self.seen.append(QEvent.Type.MouseMove)
-
-    def mouseReleaseEvent(self, event):
-        self.seen.append(QEvent.Type.MouseButtonRelease)
-
-
-def _to_window(widget, kind, x, y, button, buttons):
-    """As the platform delivers it: to the window, which finds the widget."""
-
-    local = QPoint(x, y)
-    _Cursor.at = widget.mapToGlobal(local)
-
-    QApplication.sendEvent(
-        widget.windowHandle(),
-        QMouseEvent(
-            kind,
-            QPointF(local),
-            QPointF(local),
-            QPointF(_Cursor.at),
-            button,
-            buttons,
-            Qt.KeyboardModifier.NoModifier,
-        ),
-    )
-
-
 def test_after_a_drag_the_pointer_is_heard_where_it_is():
     """Not still by the video pressed on: the overlay's bars, over it in a
     window of their own, would not follow the pointer until the next click."""
 
     player = QWidget()
     player.setGeometry(0, 0, 200, 200)
-    video = _Recorder(player)
+    video = MouseRecorder(player)
     video.setGeometry(player.rect())
 
     overlay = QWidget()
     overlay.setGeometry(300, 0, 200, 200)
-    bar = _Recorder(overlay)
+    bar = MouseRecorder(overlay)
     bar.setGeometry(0, 150, 200, 20)
 
     player.show()
@@ -283,7 +240,7 @@ def test_after_a_drag_the_pointer_is_heard_where_it_is():
     QApplication.instance().installEventFilter(manager)
 
     try:
-        _to_window(
+        mouse_to_window(
             player,
             QEvent.Type.MouseButtonPress,
             50,
@@ -291,7 +248,7 @@ def test_after_a_drag_the_pointer_is_heard_where_it_is():
             Qt.MouseButton.MiddleButton,
             Qt.MouseButton.MiddleButton,
         )
-        _to_window(
+        mouse_to_window(
             player,
             QEvent.Type.MouseMove,
             90,
@@ -299,7 +256,7 @@ def test_after_a_drag_the_pointer_is_heard_where_it_is():
             Qt.MouseButton.NoButton,
             Qt.MouseButton.MiddleButton,
         )
-        _to_window(
+        mouse_to_window(
             player,
             QEvent.Type.MouseButtonRelease,
             90,
@@ -308,7 +265,7 @@ def test_after_a_drag_the_pointer_is_heard_where_it_is():
             Qt.MouseButton.NoButton,
         )
 
-        _to_window(
+        mouse_to_window(
             overlay,
             QEvent.Type.MouseMove,
             20,
@@ -518,7 +475,7 @@ class TestAWindowOverThePlayer:
         over = QLineEdit(QDialog(self.player))
 
         manager.eventFilter(over, _event(QEvent.Type.MouseButtonPress))
-        _Cursor.at = QPoint(200, 100)
+        FakeCursor.at = QPoint(200, 100)
         manager.eventFilter(
             over, _event(QEvent.Type.MouseMove, Qt.MouseButton.NoButton)
         )
@@ -531,7 +488,7 @@ class TestAWindowOverThePlayer:
         cell = QWidget(self.player)
 
         manager.eventFilter(cell, _event(QEvent.Type.MouseButtonPress))
-        _Cursor.at = QPoint(200, 100)
+        FakeCursor.at = QPoint(200, 100)
         manager.eventFilter(
             cell, _event(QEvent.Type.MouseMove, Qt.MouseButton.NoButton)
         )

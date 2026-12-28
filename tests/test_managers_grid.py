@@ -12,27 +12,14 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.drop_zone import DropZone
 from gridplayer.utils.layout import GridLayout, Weights
 from gridplayer.utils.layout.flow_layout import FlowMode
+from tests.support.blocks import CellIds, Cells
 from tests.support.managers import app_closing_quietly
-
-
-class _Blocks:
-    def __init__(self, ids):
-        self.video_ids = list(ids)
-
-    def __bool__(self):
-        return bool(self.video_ids)
-
-    def __iter__(self):
-        return iter(())
-
-    def blocks_for_ids(self, _video_ids):
-        return []
 
 
 def _make_grid_manager(video_ids):
     parent = QWidget()
     ctx = SimpleNamespace(
-        video_blocks=_Blocks(video_ids),
+        video_blocks=CellIds(video_ids),
     )
     manager = GridManager(context=ctx, app=app_closing_quietly(), parent=parent)
     manager._keep_parent = parent
@@ -149,30 +136,6 @@ class _NativeCell(QWidget):
         self.is_cell_sizable = is_sizable
 
 
-class _Cells:
-    def __init__(self, cells):
-        self._cells = cells
-
-    @property
-    def video_ids(self):
-        return [c.video_id for c in self._cells]
-
-    def __bool__(self):
-        return bool(self._cells)
-
-    def __iter__(self):
-        return iter(self._cells)
-
-    def __len__(self):
-        return len(self._cells)
-
-    def by_video_id(self, video_id):
-        return next((c for c in self._cells if c.video_id == video_id), None)
-
-    def blocks_for_ids(self, video_ids):
-        return [self.by_video_id(i) for i in video_ids if self.by_video_id(i)]
-
-
 @pytest.mark.parametrize(
     "grid_state",
     [
@@ -191,7 +154,7 @@ def test_new_cells_come_on_screen_in_place(grid_state):
     window = QWidget()
     window.resize(1200, 700)
     ctx = SimpleNamespace(
-        video_blocks=_Cells([]),
+        video_blocks=Cells([]),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(grid_state)
@@ -199,7 +162,7 @@ def test_new_cells_come_on_screen_in_place(grid_state):
     QApplication.processEvents()
 
     cells = [_NativeCell(f"v{n}", window) for n in range(5)]
-    ctx.video_blocks = _Cells(cells)
+    ctx.video_blocks = Cells(cells)
     grid.reload_video_grid()
 
     placed = [c.geometry() for c in cells]
@@ -215,7 +178,7 @@ def test_fixed_cell_spans_its_cells():
     window.resize(900, 600)
     cells = [_NativeCell(f"v{n}", window) for n in range(3)]
     ctx = SimpleNamespace(
-        video_blocks=_Cells(cells),
+        video_blocks=Cells(cells),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(
@@ -251,7 +214,7 @@ def test_auto_follows_the_shapes_and_the_window():
     window.resize(1200, 600)
     cells = [_NativeCell(f"v{n}", window) for n in range(3)]
     ctx = SimpleNamespace(
-        video_blocks=_Cells(cells),
+        video_blocks=Cells(cells),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(GridState(mode=GridMode.AUTO_ROWS, is_fit=True, size=0))
@@ -287,7 +250,7 @@ def test_size_set_by_hand_ignores_the_shapes():
     for cell in cells:
         cell.picture_shape = 9 / 16
     ctx = SimpleNamespace(
-        video_blocks=_Cells(cells),
+        video_blocks=Cells(cells),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.set_grid_state(GridState(mode=GridMode.AUTO_ROWS, is_fit=True, size=2))
@@ -305,7 +268,7 @@ def test_match_shapes_off_keeps_the_square_grid():
     for cell in cells:
         cell.picture_shape = 9 / 16
     ctx = SimpleNamespace(
-        video_blocks=_Cells(cells),
+        video_blocks=Cells(cells),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -328,7 +291,7 @@ def test_fit_shapes_gives_each_video_a_tile_of_its_shape():
     window.resize(1400, 600)
     cells = [_NativeCell(f"v{n}", window) for n in range(3)]
     ctx = SimpleNamespace(
-        video_blocks=_Cells(cells),
+        video_blocks=Cells(cells),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -375,7 +338,7 @@ def test_fit_shapes_crops_as_much_as_allowed():
     for cell, shape in zip(cells, (9 / 16, 9 / 16, 1.0)):
         cell.picture_shape = shape
     ctx = SimpleNamespace(
-        video_blocks=_Cells(cells),
+        video_blocks=Cells(cells),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)
@@ -410,7 +373,7 @@ def _two_cells_grid(shapes, mode=GridMode.AUTO_ROWS, width=1600):
     for cell, shape in zip(cells, shapes):
         cell.picture_shape = shape
     ctx = SimpleNamespace(
-        video_blocks=_Cells(cells),
+        video_blocks=Cells(cells),
     )
     grid = GridManager(context=ctx, app=app_closing_quietly(), parent=window)
     grid.layout_changed.connect(grid.reload_video_grid)

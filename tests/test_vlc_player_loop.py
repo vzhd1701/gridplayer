@@ -8,50 +8,10 @@ from gridplayer.vlc_player.player_base import (
     DEAD_INPUT_PASSES,
     INPUT_REPEAT_PASSES,
     RESTART_REAPPLY_TRIES,
-    VlcPlayerBase,
 )
+from tests.support.vlc import BareVlcPlayer, FakeVlcInstance, FakeVlcMedia
 
 URI = "http://example.com/a.mp4"
-
-
-class _MinimalPlayer(VlcPlayerBase):
-    """Concrete VlcPlayerBase with the abstractmethods stubbed as no-ops."""
-
-    def notify_snapshot_taken(self, snapshot_path): ...
-    def notify_update_status(self, status, percent=0): ...
-    def notify_error(self, error, vlc_lines=()): ...
-    def notify_time_changed(self, new_time): ...
-    def notify_playback_status_changed(self, new_status): ...
-    def notify_load_video_done(self, media_track): ...
-    def loopback_load_video_st2_set_media(self): ...
-    def loopback_load_video_st3_extract_media_track(self): ...
-    def loopback_load_video_st4_loaded(self): ...
-
-
-class _FakeEventManager:
-    def event_attach(self, event_type, callback): ...
-
-
-class _FakeMedia:
-    def __init__(self):
-        self.options = []
-
-    def event_manager(self):
-        return _FakeEventManager()
-
-    def add_options(self, *options):
-        self.options.extend(options)
-
-
-class _FakeInstance:
-    def __init__(self, media):
-        self._media = media
-
-    def media_new(self, uri):
-        return self._media
-
-    def media_new_path(self, uri):
-        return self._media
 
 
 class _FakeMediaPlayer:
@@ -74,8 +34,8 @@ def _media_input(is_live, is_adaptive=False):
 
 
 def _loaded_media(is_live, is_adaptive=False):
-    media = _FakeMedia()
-    player = _MinimalPlayer(vlc_instance=_FakeInstance(media))
+    media = FakeVlcMedia()
+    player = BareVlcPlayer(vlc_instance=FakeVlcInstance(media))
     player._media_player = _FakeMediaPlayer()
 
     player.load_video(_media_input(is_live, is_adaptive))
@@ -84,7 +44,7 @@ def _loaded_media(is_live, is_adaptive=False):
 
 
 def _seeking_player(length, is_live=False, is_adaptive=False):
-    player = _MinimalPlayer(vlc_instance=None)
+    player = BareVlcPlayer()
 
     player.is_video_initialized = True
     player._media_player = _FakeMediaPlayer()
@@ -96,7 +56,7 @@ def _seeking_player(length, is_live=False, is_adaptive=False):
 
 
 def test_what_a_player_has_not_got_yet_is_said_so():
-    player = _MinimalPlayer(vlc_instance=None)
+    player = BareVlcPlayer()
 
     for name in ("_vlc", "_vlc_player", "_vlc_media", "_input", "_loaded", "_tracks"):
         with pytest.raises(RuntimeError, match="The VLC player has no "):
@@ -132,7 +92,7 @@ def _time(value):
 def _loading_player():
     """A player partway through loading, recording what it reports."""
 
-    player = _MinimalPlayer(vlc_instance=None)
+    player = BareVlcPlayer()
     player.media_input = _media_input(is_live=False)
 
     player.errors = []
@@ -221,7 +181,7 @@ def test_an_end_before_the_video_is_up_is_an_error():
     """How a dead input that ran out of passes gets reported."""
 
     errors = []
-    player = _MinimalPlayer(vlc_instance=None)
+    player = BareVlcPlayer()
     player.notify_error = lambda error, vlc_lines: errors.append(error)
 
     player.cb_end_reached(None)
@@ -253,7 +213,7 @@ class _FakeTracksManager:
 
 
 def _playing_player(length=10000, last_time=None):
-    player = _MinimalPlayer(vlc_instance=None)
+    player = BareVlcPlayer()
 
     player.is_video_initialized = True
     player.media_input = _media_input(is_live=False, is_adaptive=True)

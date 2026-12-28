@@ -10,6 +10,7 @@ from gridplayer.player.managers.single_mode import SingleModeManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.layout.boxes import Weights
 from gridplayer.utils.layout.strip import strip_weights
+from tests.support.blocks import Cells
 from tests.support.managers import app_of, tell_of_settings
 
 
@@ -25,7 +26,7 @@ def _block(mocker, *, block_id, is_paused, is_stopped=False):
 
 def _manager(mocker, blocks, active, pause_background=True):
     ctx = SimpleNamespace(
-        video_blocks=_Cells(blocks),
+        video_blocks=Cells(blocks),
     )
     app = app_of(
         active_block={"block": active, "update_active_under_mouse": lambda: None},
@@ -92,7 +93,7 @@ def test_single_mode_goes_on_in_the_cells_of_a_reload(mocker):
 
     # paused in the background, and opened again so
     new = [_block(mocker, block_id=f"{i}2", is_paused=i != "b") for i in "abc"]
-    manager._ctx.video_blocks = _Cells(new)
+    manager._ctx.video_blocks = Cells(new)
     manager.take_new_cells(dict(zip(old, new, strict=True)))
 
     assert manager.is_on
@@ -132,30 +133,6 @@ class _Cell(QWidget):
     @property
     def is_meant_to_play(self):
         return not self.video_params.is_paused
-
-
-class _Cells:
-    def __init__(self, cells):
-        self._cells = cells
-
-    @property
-    def video_ids(self):
-        return [c.video_id for c in self._cells]
-
-    def __bool__(self):
-        return bool(self._cells)
-
-    def __iter__(self):
-        return iter(self._cells)
-
-    def __len__(self):
-        return len(self._cells)
-
-    def by_video_id(self, video_id):
-        return next((c for c in self._cells if c.video_id == video_id), None)
-
-    def blocks_for_ids(self, video_ids):
-        return [self.by_video_id(i) for i in video_ids if self.by_video_id(i)]
 
 
 @pytest.mark.parametrize(
@@ -201,7 +178,7 @@ def _grid_and_single_mode(single, grid_state, *, is_pause_background):
     window.resize(1200, 700)
     cells = [_Cell(f"v{n}", window) for n in range(6)]
     ctx = SimpleNamespace(
-        video_blocks=_Cells(cells),
+        video_blocks=Cells(cells),
     )
     app = app_of(
         active_block={
@@ -547,7 +524,7 @@ def test_a_closed_big_video_is_not_laid_out():
     single_mode.single_mode_on()
     assert single_mode.strip_videos() is not None
 
-    ctx.video_blocks._cells.remove(cells[0])
+    ctx.video_blocks.remove(cells[0])
     assert single_mode.strip_videos() is None
     window.close()
 

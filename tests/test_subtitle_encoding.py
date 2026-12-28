@@ -32,7 +32,6 @@ from gridplayer.utils.players.libvlc_options_parser import (
     get_vlc_options,
     is_reopen_needed,
 )
-from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.video_block import VideoBlock
@@ -40,54 +39,11 @@ from gridplayer.widgets.video_block_guards import works_while_loading
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from tests.support.blocks import is_block_command
 from tests.support.managers import app_of, tell_of_settings
+from tests.support.vlc import BareVlcPlayer, FakeVlcInstance, FakeVlcMedia
 
 URI = "http://example.com/a.mp4"
 
 SETTING = "video_defaults/subtitle_encoding"
-
-
-class _MinimalPlayer(VlcPlayerBase):
-    def notify_snapshot_taken(self, snapshot_path): ...
-    def notify_update_status(self, status, percent=0): ...
-    def notify_error(self, error, vlc_lines=()): ...
-    def notify_time_changed(self, new_time): ...
-    def notify_playback_status_changed(self, new_status): ...
-    def notify_load_video_done(self, media_track): ...
-    def notify_tracks_changed(self, media_track): ...
-    def loopback_load_video_st2_set_media(self): ...
-    def loopback_load_video_st3_extract_media_track(self): ...
-    def loopback_load_video_st4_loaded(self): ...
-
-
-class _FakeEventManager:
-    def event_attach(self, event_type, callback): ...
-
-
-class _FakeMedia:
-    def __init__(self):
-        self.options = []
-
-    def event_manager(self):
-        return _FakeEventManager()
-
-    def add_options(self, *options):
-        self.options.extend(options)
-
-    def parse_with_options(self, parse_flag, timeout): ...
-
-    def tracks_get(self):
-        return []
-
-
-class _FakeInstance:
-    def __init__(self, media):
-        self._media = media
-
-    def media_new(self, uri):
-        return self._media
-
-    def media_new_path(self, uri):
-        return self._media
 
 
 class _FakeMediaPlayer:
@@ -98,8 +54,8 @@ class _FakeMediaPlayer:
 def _options_for(encoding):
     """The options the media is opened with, for a video set to `encoding`."""
 
-    media = _FakeMedia()
-    player = _MinimalPlayer(vlc_instance=_FakeInstance(media))
+    media = FakeVlcMedia()
+    player = BareVlcPlayer(vlc_instance=FakeVlcInstance(media))
     player._media_player = _FakeMediaPlayer()
 
     player.load_video(

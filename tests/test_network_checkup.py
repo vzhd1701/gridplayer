@@ -13,7 +13,7 @@ staged out of addresses reserved for exactly that.
 import socket
 import urllib.request
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 
 import pytest
 from urllib3.util import connection
@@ -23,6 +23,7 @@ from gridplayer.utils.checkup import CheckStatus
 from gridplayer.utils.net import network_checkup
 from gridplayer.utils.net.network import opts_for
 from gridplayer.utils.net.network_checkup import NetworkCheckup
+from tests.support.net import QuietHandler, url_of
 
 PAGE = b"User-agent: *\nDisallow:\n"
 
@@ -46,22 +47,13 @@ TIMEOUT_SEC = 1
 ANSWER_SEC = 10
 
 
-class PageHandler(BaseHTTPRequestHandler):
+class PageHandler(QuietHandler):
     """The host the test page is on."""
-
-    protocol_version = "HTTP/1.1"
 
     def do_GET(self):
         self.server.seen.append(self.path)
 
-        self.send_response(self.server.status)
-        self.send_header("Content-Type", "text/plain")
-        self.send_header("Content-Length", str(len(PAGE)))
-        self.end_headers()
-        self.wfile.write(PAGE)
-
-    def log_message(self, format, *args):
-        """Quiet, the test is not interested"""
+        self.send(self.server.status, PAGE, Content_Type="text/plain")
 
 
 @pytest.fixture
@@ -89,9 +81,7 @@ def forwarding_proxy(serving):
 
     seen = []
 
-    class Handler(BaseHTTPRequestHandler):
-        protocol_version = "HTTP/1.1"
-
+    class Handler(QuietHandler):
         def do_GET(self):
             seen.append(self.path)
 
@@ -99,17 +89,11 @@ def forwarding_proxy(serving):
                 body = answer.read()
                 status = answer.status
 
-            self.send_response(status)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, format, *args):
-            """Quiet, the test is not interested"""
+            self.send(status, body)
 
     server = serving(ThreadingHTTPServer(("127.0.0.1", 0), Handler))
 
-    return f"http://127.0.0.1:{server.server_address[1]}", seen
+    return url_of(server), seen
 
 
 @pytest.fixture
@@ -129,7 +113,7 @@ def listening():
 
 
 def _url_of(server) -> str:
-    return f"http://127.0.0.1:{server.server_address[1]}/robots.txt"
+    return url_of(server, "/robots.txt")
 
 
 def _checkup(**kwargs) -> NetworkCheckup:

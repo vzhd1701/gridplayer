@@ -17,6 +17,7 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils import cache, plugin_guard
 from gridplayer.utils.net import cookies
+from tests.support.blocks import block_context, dummy_frame
 from tests.support.net import COOKIE_LIFETIME_SEC, LOGIN_NAME, LOGIN_VALUE
 
 # Draw nowhere. A widget a test shows is a real window on this desktop
@@ -400,3 +401,55 @@ def local_login(_no_real_cookies, settings):
             f"127.0.0.1\tFALSE\t/\tFALSE\t{expires}\t{LOGIN_NAME}\t{LOGIN_VALUE}\n"
         )
     )
+
+
+@pytest.fixture
+def make_video_block():
+    """A real video block with nothing in it yet, over the player of no video
+    unless given another, cleaned up after the test."""
+
+    from gridplayer.widgets.video_block import VideoBlock
+
+    made = []
+
+    def _make(frame=None, context=None):
+        # held on to: a parent collected out from under it takes the block
+        parent = QWidget()
+        block = VideoBlock(
+            video_driver=frame or dummy_frame(),
+            context=context or block_context(),
+            parent=parent,
+        )
+        made.append((block, parent))
+        return block
+
+    yield _make
+
+    for block, _parent in made:
+        block.cleanup()
+        block.opening.url_resolver.cleanup()
+
+
+@pytest.fixture
+def show_overlay():
+    """A video's overlay on its own, white, this wide, its bar at a time of the
+    video's length. Closed after the test."""
+
+    from gridplayer.widgets.video_overlay import OverlayBlock
+
+    shown = []
+
+    def _show(width, time_ms, length):
+        overlay = OverlayBlock()
+        overlay.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+        overlay.resize(width, 200)
+        overlay.set_color("#ffffff")
+        overlay.set_position(time_ms, length)
+        overlay.show()
+        shown.append(overlay)
+        return overlay
+
+    yield _show
+
+    for overlay in shown:
+        overlay.close()

@@ -9,6 +9,7 @@ from gridplayer.params.menu import SECTIONS
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from tests.support.blocks import is_block_command
 from tests.support.managers import command_names, named_commands
+from tests.support.menus import ActiveBlockMenus, titles_of
 
 URI = "http://example.com/a.mp4"
 
@@ -25,28 +26,17 @@ OFFERED = (
 DEFAULT_ROW = "System Default"
 
 
-class _Manager(ActiveBlockManager):
-    """The manager's menu methods, without the rest of the player behind them."""
-
-    def __init__(self, block):
-        self._block = block
-
-
 def _manager(chosen=None, devices=OFFERED):
     block = SimpleNamespace(
         audio=SimpleNamespace(devices=devices),
         video_params=Video(uri=URI, audio_device=chosen),
     )
 
-    return _Manager(block)
+    return ActiveBlockMenus(block)
 
 
 def _menu(chosen=None, devices=OFFERED):
     return _manager(chosen, devices).menu_generator_audio_device()
-
-
-def _titles(menu):
-    return [item if item == "---" else item["title"] for item in menu]
 
 
 def _checked(manager, menu):
@@ -115,10 +105,10 @@ class TestWhereItSits:
 
 class TestWhatIsOnOffer:
     def test_the_machines_own_heads_the_list(self):
-        assert _titles(_menu())[0] == DEFAULT_ROW
+        assert titles_of(_menu())[0] == DEFAULT_ROW
 
     def test_then_every_device_the_process_can_reach(self):
-        assert _titles(_menu())[1:] == ["---", HEADPHONES, SPDIF]
+        assert titles_of(_menu())[1:] == ["---", HEADPHONES, SPDIF]
 
     def test_a_video_that_has_not_loaded_offers_nothing(self):
         """The list belongs to the process playing it, and none is."""
@@ -128,7 +118,7 @@ class TestWhatIsOnOffer:
     def test_a_device_with_no_name_is_listed_by_its_id(self):
         nameless = (AudioDevice(id=SPDIF_ID),)
 
-        assert _titles(_menu(devices=nameless))[-1] == SPDIF_ID
+        assert titles_of(_menu(devices=nameless))[-1] == SPDIF_ID
 
 
 class TestWhatIsTicked:
@@ -156,7 +146,7 @@ class TestADeviceThatIsNotThere:
     def test_it_is_named_rather_than_dropped(self):
         gone = AudioDevice(id="{unplugged}", name="USB Headset")
 
-        assert _titles(_menu(gone))[-1] == "USB Headset (not connected)"
+        assert titles_of(_menu(gone))[-1] == "USB Headset (not connected)"
 
     def test_and_it_is_the_row_that_is_ticked(self):
         gone = AudioDevice(id="{unplugged}", name="USB Headset")
@@ -167,7 +157,7 @@ class TestADeviceThatIsNotThere:
         chosen = AudioDevice(id=SPDIF_ID, name=SPDIF)
 
         assert not [
-            title for title in _titles(_menu(chosen)) if "not connected" in title
+            title for title in titles_of(_menu(chosen)) if "not connected" in title
         ]
 
 

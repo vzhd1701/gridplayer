@@ -1,9 +1,7 @@
 """A cell that plays a list: going along it, the end of it, an item that
 will not play, naming an item, and a snapshot of another item."""
 
-import dataclasses
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 from PyQt6.QtCore import QPoint, Qt
@@ -31,7 +29,6 @@ from gridplayer.params.static import (
     VideoEndAction,
     VideoInitialState,
 )
-from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.utils.errors.video_errors import ShownError
 from gridplayer.utils.media_lists.files import cell_mime_data, extract_mime_list
@@ -47,24 +44,16 @@ from gridplayer.widgets.video_block_navigation import NOT_ON_LIST_TXT
 from gridplayer.widgets.video_block_recovery import (
     MAX_NETWORK_FAILURES_IN_A_ROW as MAX_FAILED,
 )
-from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_overlay import OverlayBlock
 from gridplayer.widgets.video_status import LoadStage
-from tests.support.blocks import stand_in_dialogs
+from tests.support.blocks import block_context, dummy_frame, stand_in_dialogs
 from tests.support.files import touch
 from tests.support.qt import wait_until
 
 URL = "https://example.com/live/{}.m3u8"
 
 
-class _Frame(VideoFrameDummy):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self._fake_media_track = dataclasses.replace(
-            self._fake_media_track, length=60000
-        )
-
+class _Frame(dummy_frame(length=60000)):
     def load_video(self, media_input):
         # what it was last handed to load
         self.loaded = media_input
@@ -80,19 +69,7 @@ def no_resolving(mocker):
 
 
 def _context(lists, blocks):
-    context = MagicMock()
-    context.overlay = OverlayRules(
-        show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
-    )
-    context.is_drag_ui = False
-    context.is_overlay_suppressed = False
-    context.synced_view = None
-    context.lists = lists
-    context.bookmarks = BookmarksRegistry()
-    context.dialogs = stand_in_dialogs()
-    context.video_blocks = blocks
-
-    return context
+    return block_context(lists=lists, dialogs=stand_in_dialogs(), video_blocks=blocks)
 
 
 @pytest.fixture
@@ -101,15 +78,11 @@ def lists():
 
 
 @pytest.fixture
-def make_cell(lists):
-    made = []
+def make_cell(lists, make_video_block):
+    made_blocks = []
 
     def _make(media_list, index=0, **video_kwargs):
-        parent = QWidget()
-
-        block = VideoBlock(
-            video_driver=_Frame, context=_context(lists, made_blocks), parent=parent
-        )
+        block = make_video_block(_Frame, _context(lists, made_blocks))
         # big enough for all of its controls
         block.overlay.resize(640, 360)
 
@@ -133,18 +106,11 @@ def make_cell(lists):
         block.labels = []
         block.label_change.connect(block.labels.append)
 
-        made.append((block, parent))
         made_blocks.append(block)
 
         return block
 
-    made_blocks = []
-
-    yield _make
-
-    for block, _parent in made:
-        block.cleanup()
-        block.opening.url_resolver.cleanup()
+    return _make
 
 
 @pytest.fixture
@@ -158,16 +124,10 @@ def file_list(lists, files):
 
 
 @pytest.fixture
-def cell(lists):
+def cell(lists, make_video_block):
     """A cell on its own, with nothing in it yet."""
 
-    parent = QWidget()
-    block = VideoBlock(video_driver=_Frame, context=_context(lists, []), parent=parent)
-
-    yield block
-
-    block.cleanup()
-    block.opening.url_resolver.cleanup()
+    return make_video_block(_Frame, _context(lists, []))
 
 
 def _uri(block):

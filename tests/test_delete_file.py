@@ -1,7 +1,6 @@
 """Delete File: the active video's file to the Recycle Bin or the Trash, and
 every cell that had it open on to its next video, or closed with none."""
 
-import dataclasses
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -10,32 +9,21 @@ from PyQt6 import sip
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.media_list import ListItem, MediaList, file_key
-from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
     DeleteMode,
-    OverlayShow,
     VideoEndAction,
     VideoInitialState,
 )
 from gridplayer.player.managers import delete_file
-from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.delete_file import DeleteFileManager
-from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.settings import Settings
 from gridplayer.widgets.video_block import VideoBlock
-from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+from tests.support.blocks import block_context, dummy_frame
 from tests.support.managers import app_of
 from tests.support.qt import wait_until
 
-
-class _Frame(VideoFrameDummy):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-
-        self._fake_media_track = dataclasses.replace(
-            self._fake_media_track, length=60000
-        )
+_Frame = dummy_frame(length=60000)
 
 
 @pytest.fixture
@@ -45,26 +33,13 @@ def app():
 
 @pytest.fixture
 def context():
-    ctx = MagicMock()
-    ctx.overlay = OverlayRules(show=OverlayShow.ALWAYS, timeout_s=1, is_border=False)
-    ctx.is_drag_ui = False
-    ctx.is_overlay_suppressed = False
-    ctx.synced_view = None
-    ctx.lists = MediaListsRegistry()
-    ctx.bookmarks = BookmarksRegistry()
-    ctx.video_blocks = []
-
-    return ctx
+    return block_context()
 
 
 @pytest.fixture
-def make_cell(context, app):
-    made = []
-
+def make_cell(context, app, make_video_block):
     def _make(uri: Path, **video_kwargs):
-        parent = QWidget()
-
-        block = VideoBlock(video_driver=_Frame, context=context, parent=parent)
+        block = make_video_block(_Frame, context)
 
         video_kwargs.setdefault("end_action", VideoEndAction.NEXT_FILE)
 
@@ -74,15 +49,10 @@ def make_cell(context, app):
 
         context.video_blocks.append(block)
         app.active_block.block = block
-        made.append((block, parent))
 
         return block
 
-    yield _make
-
-    for block, _parent in made:
-        block.cleanup()
-        block.opening.url_resolver.cleanup()
+    return _make
 
 
 @pytest.fixture

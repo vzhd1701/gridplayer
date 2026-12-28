@@ -1,28 +1,17 @@
 from pathlib import Path
 
-from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.widgets.video_frame_base import remove_snapshot_file
+from tests.support.vlc import BareVlcPlayer
 
 
-class _MinimalPlayer(VlcPlayerBase):
-    """Concrete VlcPlayerBase with the abstractmethods stubbed as no-ops."""
-
+class _Player(BareVlcPlayer):
     def __init__(self, **kwargs):
-        super().__init__(vlc_instance=None, **kwargs)
+        super().__init__(**kwargs)
 
         self.snapshots = []
 
     def notify_snapshot_taken(self, snapshot_path):
         self.snapshots.append(snapshot_path)
-
-    def notify_update_status(self, status, percent=0): ...
-    def notify_error(self, error, vlc_lines=()): ...
-    def notify_time_changed(self, new_time): ...
-    def notify_playback_status_changed(self, new_status): ...
-    def notify_load_video_done(self, media_track): ...
-    def loopback_load_video_st2_set_media(self): ...
-    def loopback_load_video_st3_extract_media_track(self): ...
-    def loopback_load_video_st4_loaded(self): ...
 
 
 class _FakeMediaPlayer:
@@ -41,7 +30,7 @@ class _FakeMediaPlayer:
 
 
 def _make_player(fake_media_player):
-    player = _MinimalPlayer()
+    player = _Player()
     player._media_player = fake_media_player
 
     return player
@@ -83,7 +72,7 @@ def test_snapshot_reports_failure_without_vout():
 
 
 def test_snapshot_noop_without_media_player():
-    player = _MinimalPlayer()
+    player = _Player()
 
     player.snapshot()
 
@@ -107,7 +96,7 @@ def test_remove_snapshot_file_removes_file_and_dir(tmp_path):
     assert not snap_dir.exists()
 
 
-class _ScreenshotPlayer(_MinimalPlayer):
+class _ScreenshotPlayer(_Player):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 

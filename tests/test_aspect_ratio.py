@@ -14,30 +14,12 @@ from gridplayer.params.settings_fields import choices
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
 from tests.support.blocks import is_block_command
+from tests.support.menus import submenu
 
 URI = "http://example.com/a.mp4"
 
 # VLC's own, in its order
 PRESETS = ["16:9", "4:3", "1:1", "16:10", "2.21:1", "2.35:1", "2.39:1", "5:4"]
-
-
-def _submenu(section, name):
-    video = next(
-        item
-        for item in SECTIONS[section]
-        if isinstance(item, tuple) and item[0] == "Video"
-    )
-    return next(item for item in video if isinstance(item, tuple) and item[0] == name)
-
-
-def _all_videos_submenu(name):
-    every = next(
-        item
-        for item in SECTIONS["video_all"]
-        if isinstance(item, tuple) and item[0] == "[ALL]"
-    )
-    video = next(i for i in every if isinstance(i, tuple) and i[0] == "Video")
-    return next(i for i in video if isinstance(i, tuple) and i[0] == name)
 
 
 class TestTheMenu:
@@ -54,7 +36,7 @@ class TestTheMenu:
         assert "Aspect Ratio" in SUBMENUS
 
     def test_the_list_s_and_default_first_then_vlc_s_ratios(self):
-        items = _submenu("video_active", "Aspect Ratio")[1:]
+        items = submenu("video_active", "Video", "Aspect Ratio")[1:]
 
         assert list(items[:2]) == [
             "view.aspect_ratio.from_list",
@@ -74,7 +56,7 @@ class TestTheMenu:
         assert action["is_choice"]
 
     def test_each_reaches_the_video_and_is_ticked_when_in_force(self):
-        for name in _submenu("video_active", "Aspect Ratio")[3:]:
+        for name in submenu("video_active", "Video", "Aspect Ratio")[3:]:
             action = ACTIONS[name]
             target, command, ratio = action["func"]
 
@@ -87,7 +69,7 @@ class TestTheMenu:
             assert action["is_choice"]
 
     def test_the_same_for_all_videos(self):
-        items = _all_videos_submenu("Aspect Ratio")[1:]
+        items = submenu("video_all", "[ALL]", "Video", "Aspect Ratio")[1:]
 
         # Default is the video's own, over its list's, as in one video's menu
         assert [ACTIONS[name]["func"] for name in items] == [
