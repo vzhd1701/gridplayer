@@ -15,7 +15,7 @@ import requests
 from gridplayer.models.stream import HashableDict, Stream, StreamSessionOpts
 from gridplayer.utils.stream_proxy.mpd import MPD_NS
 from gridplayer.utils.stream_proxy.server import ProxyRequestHandler, StreamProxyServer
-from tests.conftest import LOGIN
+from tests.support.net import LOGIN
 
 # a manifest the host answers for somewhere else
 MOVED_MANIFEST = "/moved/Manifest.mpd"

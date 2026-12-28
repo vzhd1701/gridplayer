@@ -4,11 +4,9 @@ show it."""
 import pytest
 from PyQt6.QtCore import QEvent, QPoint, Qt
 from PyQt6.QtGui import QKeyEvent
-from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.dialogs import settings as settings_dialog
-from gridplayer.dialogs.paged_dialog import SEARCH_DELAY_MS
 from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.params.settings_fields.kinds import (
     CheckboxField,
@@ -20,6 +18,7 @@ from gridplayer.params.settings_fields.kinds import (
 from gridplayer.utils.text_search import Query
 from gridplayer.widgets.settings_form import SettingsForm, _put_away
 from gridplayer.widgets.settings_index import FOUND_ROLE
+from tests.support.qt import wait_until
 
 
 class TestQuery:
@@ -451,6 +450,4 @@ class TestTheDialog:
 
         assert _found_on(dialog, "playlist") is None
 
-        QTest.qWait(SEARCH_DELAY_MS + 100)
-
-        assert _found_on(dialog, "playlist") == 6
+        wait_until(lambda: _found_on(dialog, "playlist") == 6)

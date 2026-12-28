@@ -29,7 +29,8 @@ from gridplayer.plugins.copied_links.paths import is_on_network, path_in
 from gridplayer.settings import Settings, default_value
 from gridplayer.utils import held_file
 from gridplayer.utils.held_file import HeldFile
-from tests.conftest import AtOnce, app_of
+from tests.support.managers import app_of
+from tests.support.qt import AtOnce
 
 SITES = default_value("copied_links/sites")
 VIDEO = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"

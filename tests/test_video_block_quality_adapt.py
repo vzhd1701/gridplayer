@@ -5,8 +5,6 @@ from functools import partial
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.stream import (
     STREAM_QUALITY_AUDIO_ONLY,
@@ -16,23 +14,9 @@ from gridplayer.models.stream import (
     Streams,
 )
 from gridplayer.models.video import Video
-from gridplayer.settings import Settings
 from gridplayer.widgets.video_block_load import OpenedStream, VideoLoad
 from gridplayer.widgets.video_block_stream import StreamControl
 from gridplayer.widgets.video_frame_base import VideoFrameBase
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
 
 
 def _streams(with_audio=False, audio_name="Audio 129kbps"):

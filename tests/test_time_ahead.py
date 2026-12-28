@@ -11,7 +11,7 @@ from gridplayer.plugins.sponsorblock.lookup import SkipSpan
 from gridplayer.plugins.sponsorblock.part import SponsorBlockControl
 from gridplayer.widgets import video_block_time_ahead
 from gridplayer.widgets.video_block_time_ahead import TimeAhead
-from tests.conftest import StandInCell
+from tests.support.blocks import StandInCell
 
 
 class _Block(QObject, StandInCell):

@@ -12,12 +12,11 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QEvent, QRect, QSettings, QSize
+from PyQt6.QtCore import QRect, QSize
 from PyQt6.QtGui import QColor, QImage
-from PyQt6.QtWidgets import QApplication, QPushButton
+from PyQt6.QtWidgets import QPushButton
 
 from gridplayer.dialogs import settings as settings_dialog
-from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.app_dir import ENV_USER_DATA_DIR
 from gridplayer.params.menu import SECTIONS
@@ -28,9 +27,7 @@ from gridplayer.params.static import (
     VideoTransform,
     ViewParams,
 )
-from gridplayer.settings import _Settings
 from gridplayer.utils import later
-from gridplayer.utils.net.cookies import CookieStore
 from gridplayer.utils.video import screenshots
 from gridplayer.utils.video.screenshots import (
     DEFAULT_STEM,
@@ -49,7 +46,7 @@ from gridplayer.utils.video.screenshots import (
     unknown_specifiers,
 )
 from gridplayer.widgets.video_block_screenshot import ScreenshotControl
-from tests.conftest import is_block_command
+from tests.support.blocks import is_block_command
 
 NOW = datetime(2026, 9, 24, 13, 5, 9, tzinfo=UTC)
 
@@ -614,32 +611,8 @@ class TestHowAFailureIsSaid:
 
 
 @pytest.fixture
-def settings(tmp_path, monkeypatch):
-    """An ini of our own, so no test writes the one the user has."""
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    monkeypatch.setattr(settings_dialog, "Settings", lambda: store)
-
-    return store
-
-
-@pytest.fixture
-def dialog(settings, tmp_path, monkeypatch):
-    monkeypatch.setattr(
-        settings_dialog, "cookie_store", lambda: CookieStore(tmp_path / "cookies.txt")
-    )
-
-    made = SettingsDialog(None)
-
-    yield made
-
-    made.close()
-    made.deleteLater()
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+def dialog(make_settings_dialog):
+    return make_settings_dialog()
 
 
 class TestTheSettings:

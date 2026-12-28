@@ -13,7 +13,8 @@ from gridplayer.widgets.settings_controls import SegmentedChoice
 from gridplayer.widgets.settings_editors import make_editor
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
-from tests.conftest import menu_item_names, mock_block_parts
+from tests.support.blocks import mock_block_parts
+from tests.support.managers import menu_item_names
 
 URI = "http://example.com/a.mp4"
 

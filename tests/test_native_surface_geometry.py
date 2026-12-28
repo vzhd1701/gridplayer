@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from PyQt6.QtCore import QMargins, QSize, Qt
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 import gridplayer.widgets.video_frame_base as vlc_base
 from gridplayer.params.static import (
@@ -19,11 +19,6 @@ from gridplayer.widgets.video_frame_base import (
 )
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from gridplayer.widgets.video_frame_vlc_sw_sp import VideoFrameVLCSWSP
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 class _StubHWFrame(VideoFrameVLCHWSP):

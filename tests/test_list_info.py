@@ -3,7 +3,6 @@ list as it comes, a few at a time, and how far it has got told; a site that
 turns it away stops the rest, kept to be tried again."""
 
 import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -14,6 +13,7 @@ from gridplayer.player.managers import list_info
 from gridplayer.player.managers.list_info import ItemLookups, learned_fields
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.utils.media_lists.item_info import Found, NotFound, Refused
+from tests.support.qt import wait_until
 
 SITE = "https://vimeo.com/1"
 
@@ -24,15 +24,6 @@ def _watch(n) -> str:
 
 def _id(n) -> str:
     return f"video{n:06}"
-
-
-def _wait_until(condition, timeout=5):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        QTest.qWait(10)
-        if condition():
-            return True
-    return False
 
 
 class _Site:
@@ -120,8 +111,8 @@ def _items(registry, media_list) -> tuple[ListItem, ...]:
     return registry.get(media_list.id).items
 
 
-def _finished(lookups):
-    return _wait_until(lambda: lookups.done)
+def _wait_till_finished(lookups):
+    wait_until(lambda: lookups.done)
 
 
 class TestFiles:
@@ -132,7 +123,7 @@ class TestFiles:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=True)
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert [item.duration_ms for item in _items(registry, media_list)] == [
             61_000,
             None,
@@ -146,7 +137,7 @@ class TestFiles:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=True)
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert [len(paths) for kind, paths in site.asked] == [
             list_info.FILES_ASKED_AT_ONCE,
             3,
@@ -170,7 +161,7 @@ class TestYouTube:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=True)
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert site.asked == [("youtube", (_id(1),)), ("link", _watch(1))]
 
         (item,) = _items(registry, media_list)
@@ -192,7 +183,7 @@ class TestYouTube:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=True)
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         lists = [ids for kind, ids in site.asked if kind == "youtube"]
         assert [len(ids) for ids in lists] == [list_info.YOUTUBE_LIST_MAX, 1]
 
@@ -202,7 +193,7 @@ class TestYouTube:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=True)
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert [item.title for item in _items(registry, media_list)] == [
             "Found alone",
             None,
@@ -215,7 +206,7 @@ class TestYouTube:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=True)
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert lookups.done == [(media_list.id, 1, 0, 1)]
         assert _items(registry, media_list)[0].title == "One"
 
@@ -227,21 +218,21 @@ class TestYouTube:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=True)
 
-        assert _wait_until(lambda: site.asked)
+        wait_until(lambda: site.asked)
         state = lookups.state(media_list.id)
         assert (state.count, state.done, state.is_details) == (1, 0, False)
 
         site.gate.set()
         site.gate = threading.Event()
-        assert _wait_until(lambda: len(site.asked) == 2)
+        wait_until(lambda: len(site.asked) == 2)
 
         state = lookups.state(media_list.id)
         assert (state.count, state.done, state.is_details) == (1, 0, True)
         # what its list said, put on while the rest is looked up
-        assert _wait_until(lambda: _items(registry, media_list)[0].title == "One")
+        wait_until(lambda: _items(registry, media_list)[0].title == "One")
 
         site.gate.set()
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
 
 
 class TestOtherSites:
@@ -255,7 +246,7 @@ class TestOtherSites:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=True)
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert site.asked == [("link", SITE)]
         assert _items(registry, media_list)[0].title == "On Vimeo"
         assert lookups.done == [(media_list.id, 1, 0, 0)]
@@ -271,7 +262,7 @@ class TestWhatIsLookedUp:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=True)
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert site.asked == []
         assert lookups.done == [(media_list.id, 0, 0, 0)]
 
@@ -282,7 +273,7 @@ class TestWhatIsLookedUp:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=False)
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert site.asked[0] == ("youtube", (_id(1),))
 
     def test_asked_for_again_while_looked_up_once(self, registry, lookups, site):
@@ -293,7 +284,7 @@ class TestWhatIsLookedUp:
         lookups.look_up(media_list.id, media_list.items, is_missing_only=False)
         site.gate.set()
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert site.asked == [("link", SITE)]
 
     def test_more_asked_for_meanwhile_go_along(self, registry, lookups, site):
@@ -303,12 +294,12 @@ class TestWhatIsLookedUp:
         site.gate = threading.Event()
 
         lookups.look_up(media_list.id, [a], is_missing_only=False)
-        assert _wait_until(lambda: site.asked)
+        wait_until(lambda: site.asked)
         lookups.look_up(media_list.id, [b], is_missing_only=False)
-        assert _wait_until(lambda: lookups.state(media_list.id).count == 2)
+        wait_until(lambda: lookups.state(media_list.id).count == 2)
         site.gate.set()
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert lookups.done == [(media_list.id, 0, 2, 0)]
 
 
@@ -322,7 +313,7 @@ class TestPutOn:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=True)
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert changes == [media_list.id]
         (learned,) = lookups.learned_lists
         assert len(learned) == 10
@@ -334,11 +325,11 @@ class TestPutOn:
         site.gate = threading.Event()
 
         lookups.look_up(media_list.id, [a], is_missing_only=False)
-        assert _wait_until(lambda: site.asked)
+        wait_until(lambda: site.asked)
         registry.put(registry.get(media_list.id).model_copy(update={"items": ()}))
         site.gate.set()
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert _items(registry, media_list) == ()
 
 
@@ -349,7 +340,7 @@ class TestStopped:
         site.gate = threading.Event()
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=False)
-        assert _wait_until(lambda: len(site.asked) == list_info.LINKS_AT_ONCE)
+        wait_until(lambda: len(site.asked) == list_info.LINKS_AT_ONCE)
 
         lookups.stop(media_list.id)
         site.gate.set()
@@ -368,7 +359,7 @@ class TestTurnedAway:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=False)
 
-        assert _wait_until(
+        wait_until(
             lambda: (
                 lookups.state(media_list.id) is not None
                 and lookups.state(media_list.id).refused == "YouTube"
@@ -382,7 +373,7 @@ class TestTurnedAway:
         site.links = {SITE + str(n): Found(title=str(n)) for n in range(5)}
         lookups.try_again(media_list.id)
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert [item.title for item in _items(registry, media_list)] == [
             str(n) for n in range(5)
         ]
@@ -393,7 +384,7 @@ class TestTurnedAway:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=True)
 
-        assert _wait_until(
+        wait_until(
             lambda: (
                 lookups.state(media_list.id) is not None
                 and lookups.state(media_list.id).refused == "YouTube"
@@ -407,7 +398,7 @@ class TestTurnedAway:
 
         lookups.look_up(media_list.id, media_list.items, is_missing_only=True)
 
-        assert _wait_until(
+        wait_until(
             lambda: (
                 lookups.state(media_list.id) is not None
                 and lookups.state(media_list.id).refused == "YouTube"
@@ -415,14 +406,14 @@ class TestTurnedAway:
         )
         state = lookups.state(media_list.id)
         assert (state.is_details, state.count, state.done) == (True, 1, 0)
-        assert _wait_until(lambda: _items(registry, media_list)[0].title == "One")
+        wait_until(lambda: _items(registry, media_list)[0].title == "One")
 
         # tried again: only the views and dates
         site.refuse_links = False
         site.links[_watch(1)] = Found(details=ItemDetails(view_count=7))
         lookups.try_again(media_list.id)
 
-        assert _finished(lookups)
+        _wait_till_finished(lookups)
         assert site.asked[-1] == ("link", _watch(1))
         assert lookups.done == [(media_list.id, 1, 0, 0)]
         assert _items(registry, media_list)[0].details.view_count == 7

@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QSettings, QSize, Qt
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
 from PyQt6.QtGui import QImage, QKeyEvent, QMouseEvent, QWheelEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractButton, QApplication, QPushButton, QWidget
@@ -41,7 +41,6 @@ from gridplayer.player.managers.video_parameters import (
     VideoParametersManager,
     _runs,
 )
-from gridplayer.settings import Settings
 from gridplayer.utils.cell_map import (
     FAILED,
     LOADING,
@@ -62,32 +61,17 @@ from gridplayer.widgets.video_block_marks import CellMarks
 from gridplayer.widgets.video_block_picture import PICTURE_STEP, PictureControl
 from gridplayer.widgets.video_block_view import new_video_view
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
-from tests.conftest import (
+from tests.support.blocks import (
     StandInCell,
-    app_of,
     mock_block_parts,
-    nothing_synced,
     opening_part_of,
     overlay_part_of,
-    wheel_over,
 )
-from tests.fake_playback import add_playback, grid_of, no_subtitles
+from tests.support.fake_playback import add_playback, grid_of, no_subtitles
+from tests.support.managers import app_of, nothing_synced
+from tests.support.qt import wheel_over
 
 URI = "http://example.com/a.mp4"
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 def _rounded(rect):

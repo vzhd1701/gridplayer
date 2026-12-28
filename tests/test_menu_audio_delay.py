@@ -4,7 +4,6 @@ from functools import partial
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.menu import SECTIONS, SUBMENUS
@@ -12,7 +11,8 @@ from gridplayer.player.manager import Commands
 from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
-from tests.conftest import command_names, is_block_command
+from tests.support.blocks import is_block_command
+from tests.support.managers import command_names
 
 SUBMENU = "Audio Delay"
 
@@ -31,11 +31,6 @@ ALL_ROWS = [
     "audio.delay.earlier.all",
     "audio.delay.reset.all",
 ]
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def _submenu(section, *path):

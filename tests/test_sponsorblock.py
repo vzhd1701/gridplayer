@@ -2,11 +2,8 @@
 
 import hashlib
 import threading
-import time
 
 import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication
 from yt_dlp.postprocessor.sponsorblock import SponsorBlockPP
 
 from gridplayer.plugins.sponsorblock import lookup as sponsorblock
@@ -30,24 +27,11 @@ from gridplayer.plugins.sponsorblock.lookup import (
 )
 from gridplayer.plugins.sponsorblock.segment import SponsorSegment
 from gridplayer.settings import Settings, _default_settings
+from tests.support.qt import wait_until
 
 VIDEO_ID = "dQw4w9WgXcQ"
 
 SKIP_SPONSORS = {"sponsor": SponsorBlockMode.SKIP}
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 class TestTheCategories:
@@ -259,20 +243,6 @@ class TestAskingYtDlp:
             assert category in url
 
 
-def _wait_for(predicate, timeout=5.0):
-    end = time.monotonic() + timeout
-
-    while time.monotonic() < end:
-        QApplication.processEvents()
-
-        if predicate():
-            return True
-
-        time.sleep(0.005)
-
-    return False
-
-
 class _Lookups(list):
     """The videos looked up, in order, and the gate each one waits at."""
 
@@ -318,14 +288,14 @@ class TestTheFetcher:
     def test_the_answer_comes_later(self, fetcher, lookups):
         assert fetcher.fetch(VIDEO_ID, 600000) is None
 
-        assert _wait_for(lambda: fetcher.answers)
+        wait_until(lambda: fetcher.answers)
         assert fetcher.answers == [
             (VIDEO_ID, (SponsorSegment(60000, 90000, "sponsor"),))
         ]
 
     def test_the_next_one_is_answered_at_once(self, fetcher, lookups):
         fetcher.fetch(VIDEO_ID, 600000)
-        _wait_for(lambda: fetcher.answers)
+        wait_until(lambda: fetcher.answers)
 
         assert fetcher.fetch(VIDEO_ID, 600000) == (
             SponsorSegment(60000, 90000, "sponsor"),
@@ -339,17 +309,17 @@ class TestTheFetcher:
         fetcher.fetch(VIDEO_ID, 600000)
 
         lookups.let_through.set()
-        _wait_for(lambda: fetcher.answers)
+        wait_until(lambda: fetcher.answers)
 
         assert lookups == [VIDEO_ID]
 
     def test_a_failure_is_no_segments_and_is_asked_again(self, fetcher, lookups):
         fetcher.fetch("broken", 600000)
-        _wait_for(lambda: fetcher.answers)
+        wait_until(lambda: fetcher.answers)
 
         assert fetcher.answers == [("broken", ())]
 
         fetcher.fetch("broken", 600000)
-        _wait_for(lambda: len(fetcher.answers) == 2)
+        wait_until(lambda: len(fetcher.answers) == 2)
 
         assert lookups == ["broken", "broken"]

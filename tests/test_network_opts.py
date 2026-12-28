@@ -22,8 +22,9 @@ from gridplayer.utils.net.network import (
     vlc_user_agent,
     ytdl_network_opts,
 )
-from tests.conftest import DEFAULT_TIMEOUT_SEC, FakeSettings
-from tests.conftest import FakeStreamlinkSession as _FakeSession
+from tests.support.fake_settings import FakeSettings
+from tests.support.net import DEFAULT_TIMEOUT_SEC
+from tests.support.net import FakeStreamlinkSession as _FakeSession
 
 PROXY_URL = "socks5h://127.0.0.1:1080"
 

@@ -11,8 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QSettings, Qt
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtCore import Qt
 
 from gridplayer.dialogs.subtitle_encoding import SetSubtitleEncodingDialog
 from gridplayer.models.media import MediaInput
@@ -39,30 +38,12 @@ from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_guards import works_while_loading
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
-from tests.conftest import app_of, is_block_command, tell_of_settings
+from tests.support.blocks import is_block_command
+from tests.support.managers import app_of, tell_of_settings
 
 URI = "http://example.com/a.mp4"
 
 SETTING = "video_defaults/subtitle_encoding"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 class _MinimalPlayer(VlcPlayerBase):

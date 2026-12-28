@@ -14,8 +14,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
 import pytest
-from PyQt6.QtCore import QPoint, QRect, QSettings
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtCore import QPoint, QRect
 
 from gridplayer.models.media import VideoTrack
 from gridplayer.models.playlist import Playlist, PlaylistVideoDefaults
@@ -48,32 +47,14 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_loop import LoopControl
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.conftest import app_of, is_block_command, mock_block_parts
-from tests.settings_layout import layout_keys, layout_sections
+from tests.support.blocks import is_block_command, mock_block_parts
+from tests.support.managers import app_of
+from tests.support.settings_layout import layout_keys, layout_sections
 
 SECTION_OF = layout_sections(VIDEO_PAGE)
 
 URI = "http://example.com/a.mp4"
 NO_SHIFT = VideoShift(0, 0)
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 class TestWhereItIsRemembered:

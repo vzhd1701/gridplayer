@@ -9,7 +9,7 @@ import re
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QPoint, QSettings, Qt, QTimer
+from PyQt6.QtCore import QPoint, Qt, QTimer
 from PyQt6.QtGui import QColor, QContextMenuEvent, QIcon, QKeySequence, QPalette
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (
@@ -31,7 +31,6 @@ from gridplayer.models.video import Video
 from gridplayer.params.static import OverlayShow, VideoEndAction, VideoInitialState
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.settings import Settings
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_overlay_bars import OverlayProgressBar
@@ -52,20 +51,6 @@ class _Frame(VideoFrameDummy):
         self._fake_media_track = dataclasses.replace(
             self._fake_media_track, length=LENGTH
         )
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 @pytest.fixture(autouse=True)

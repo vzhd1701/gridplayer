@@ -42,8 +42,9 @@ from gridplayer.utils.video.step_sizes import seek_step_label
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_ending import EndingControl
 from gridplayer.widgets.video_block_loop import LoopControl
-from tests.conftest import StandInCell, app_of, nothing_synced
-from tests.fake_playback import add_playback, grid_of, no_subtitles
+from tests.support.blocks import StandInCell
+from tests.support.fake_playback import add_playback, grid_of, no_subtitles
+from tests.support.managers import app_of, nothing_synced
 
 URI = "http://example.com/a.mp4"
 

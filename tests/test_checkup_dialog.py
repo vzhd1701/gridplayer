@@ -7,19 +7,20 @@ run nobody can call off.
 """
 
 import threading
-import time
 
 import pytest
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.dialogs.checkup import CheckupDialog, _linked
 from gridplayer.utils.checkup import Check, CheckResult, CheckStatus
+from tests.support.qt import wait_until
 
 WAIT_SEC = 5
 POLL_SEC = 0.01
 
 # long enough for something that should not happen to have happened
-SETTLE_SEC = 0.5
+SETTLE_MS = 500
 
 
 class FakeCheckup:
@@ -67,22 +68,6 @@ def _exploding(title):
     return Check(title, _run)
 
 
-def _wait_until(is_done, seconds=WAIT_SEC):
-    """Spin the loop until the run gets where the test is waiting for."""
-
-    deadline = time.monotonic() + seconds
-
-    while time.monotonic() < deadline:
-        QApplication.processEvents()
-
-        if is_done():
-            return True
-
-        time.sleep(POLL_SEC)
-
-    return False
-
-
 def _finished(dialog):
     return lambda: all(row is not None for row in dialog._results)
 
@@ -102,7 +87,7 @@ def test_a_run_fills_the_list_in(parent):
 
     dialog = CheckupDialog(parent, checkup)
 
-    assert _wait_until(_finished(dialog))
+    wait_until(_finished(dialog))
     assert dialog.rows[0].summary.text() == "all well"
     assert dialog.progress.value() == dialog.progress.maximum()
 
@@ -113,7 +98,7 @@ def test_a_hint_only_shows_where_there_is_one(parent):
     dialog = CheckupDialog(parent, checkup)
     parent.show()
 
-    assert _wait_until(_finished(dialog))
+    wait_until(_finished(dialog))
     assert dialog.rows[0].hint.isVisibleTo(dialog)
     assert not dialog.rows[1].hint.isVisibleTo(dialog)
 
@@ -125,7 +110,7 @@ def test_a_step_that_goes_wrong_is_a_result_like_any_other(parent):
 
     dialog = CheckupDialog(parent, checkup)
 
-    assert _wait_until(_finished(dialog))
+    wait_until(_finished(dialog))
     assert dialog._results[0].status is CheckStatus.FAILED
     assert "no idea" in dialog._results[0].summary
     assert dialog._results[1].status is CheckStatus.PASSED
@@ -137,7 +122,7 @@ def test_stopping_leaves_what_was_learned_on_screen(parent):
 
     dialog = CheckupDialog(parent, checkup)
 
-    assert _wait_until(lambda: dialog._results[0] is not None)
+    wait_until(lambda: dialog._results[0] is not None)
 
     dialog.abort()
 
@@ -166,7 +151,7 @@ def test_a_step_still_running_cannot_reach_a_closed_dialog(parent):
 
     released.set()
 
-    assert _wait_until(_finished(dialog), seconds=SETTLE_SEC) is False
+    QTest.qWait(SETTLE_MS)
     assert dialog._results == [None, None]
 
 
@@ -176,7 +161,7 @@ def test_the_report_covers_the_steps_that_never_ran(parent):
 
     dialog = CheckupDialog(parent, checkup)
 
-    assert _wait_until(lambda: dialog._results[0] is not None)
+    wait_until(lambda: dialog._results[0] is not None)
 
     dialog.abort()
     dialog.copy_report()

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.dialogs.input_dialog import QCustomTextInput
 from gridplayer.models.grid_templates import OwnGridTemplate, OwnGridTemplates
@@ -16,12 +16,7 @@ from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.layout import GridLayout
 from gridplayer.widgets.grid_template_icon import grid_template_icon, template_shapes
 from gridplayer.widgets.messagebox import QCustomMessageBox
-from tests.conftest import app_closing_quietly, named_commands
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.managers import app_closing_quietly, named_commands
 
 
 @pytest.fixture(autouse=True)

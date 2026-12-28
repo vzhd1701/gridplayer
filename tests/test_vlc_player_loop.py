@@ -1,12 +1,9 @@
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.media import Media, MediaInput
 from gridplayer.models.video import Video
-from gridplayer.settings import Settings
 from gridplayer.vlc_player.player_base import (
     DEAD_INPUT_PASSES,
     INPUT_REPEAT_PASSES,
@@ -15,19 +12,6 @@ from gridplayer.vlc_player.player_base import (
 )
 
 URI = "http://example.com/a.mp4"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
 
 
 class _MinimalPlayer(VlcPlayerBase):

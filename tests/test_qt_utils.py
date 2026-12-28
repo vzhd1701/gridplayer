@@ -1,12 +1,7 @@
 import pytest
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.utils.qt import parent_of, topmost, window_of
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def test_the_topmost_widget_is_the_one_raised_last():

@@ -6,7 +6,6 @@ import subprocess
 import sys
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.media_list import ListItem
 from gridplayer.params.static import ListSourceKind
@@ -503,12 +502,6 @@ class TestHowFarReadingAListHasGot:
         assert [item.title for item in read.items] == ["Video a", "Video b"]
 
 
-@pytest.fixture(scope="module")
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.mark.usefixtures("_qapp")
 class TestALinkThatTurnsOutToBeAList:
     def _worker(self):
         worker = VideoURLResolverWorker()

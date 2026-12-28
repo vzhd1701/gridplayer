@@ -17,6 +17,7 @@ from gridplayer.utils.video.thumbnails import (
     fetch_thumbnail,
     fitted,
 )
+from tests.support.qt import wait_until
 
 URL = "https://i.ytimg.com/vi/a/mqdefault.jpg"
 
@@ -31,15 +32,6 @@ def _jpeg(width=320, height=180, color=Qt.GlobalColor.red) -> bytes:
     image.save(buffer, "JPG")
 
     return bytes(data)
-
-
-def _wait_until(condition, timeout=5):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        QTest.qWait(10)
-        if condition():
-            return True
-    return False
 
 
 @pytest.fixture
@@ -159,7 +151,7 @@ class TestLoader:
 
         loader.fetch(URL)
 
-        assert _wait_until(lambda: loader.picture(URL) is not None)
+        wait_until(lambda: loader.picture(URL) is not None)
         assert loader.picture(URL).size() == QSize(160, 90)
         assert said == [URL]
         assert not loader.is_to_fetch(URL)
@@ -179,7 +171,7 @@ class TestLoader:
         loader.fetch(URL)
         assert not loader.is_to_fetch(URL)
         loader.fetch(URL)
-        _wait_until(lambda: loader.picture(URL) is not None)
+        wait_until(lambda: loader.picture(URL) is not None)
         loader.fetch(URL)
 
         assert fetched == [URL]
@@ -199,7 +191,7 @@ class TestLoader:
 
         loader.fetch(URL)
 
-        assert _wait_until(lambda: loader.is_missing(URL))
+        wait_until(lambda: loader.is_missing(URL))
         assert said == [URL]
         assert not loader.is_to_fetch(URL)
 
@@ -214,7 +206,7 @@ class TestLoader:
 
         loader.fetch(URL)
 
-        assert _wait_until(lambda: loader.is_missing(URL))
+        wait_until(lambda: loader.is_missing(URL))
 
         loader.stop()
 
@@ -234,7 +226,7 @@ class TestLoader:
 
         for n in range(3):
             loader.fetch(f"{URL}?{n}")
-            _wait_until(lambda n=n: loader.picture(f"{URL}?{n}") is not None)
+            wait_until(lambda n=n: loader.picture(f"{URL}?{n}") is not None)
 
         assert len(loader._pictures) == 2
         assert loader.picture(f"{URL}?0") is None
@@ -257,12 +249,12 @@ class TestLoader:
 
         for url in urls:
             loader.fetch(url)
-        _wait_until(lambda: len(fetched) == thumbnails.THUMBNAILS_AT_ONCE)
+        wait_until(lambda: len(fetched) == thumbnails.THUMBNAILS_AT_ONCE)
 
         loader.let_go_except(urls[:-2] + urls[-1:])
         gate.set()
 
-        assert _wait_until(lambda: loader.picture(urls[-1]) is not None)
+        wait_until(lambda: loader.picture(urls[-1]) is not None)
         assert urls[-2] not in fetched
         # let go of, it is to be fetched again
         assert loader.is_to_fetch(urls[-2])

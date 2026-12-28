@@ -10,9 +10,8 @@ from functools import partial
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import pytest
 from PyQt6.QtCore import QObject
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.drivers.wanted_tracks import wanted_audio_track_id
 from gridplayer.models.audio_selection import (
@@ -30,12 +29,8 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
 from gridplayer.widgets.video_block_load import OpenedStream
 from gridplayer.widgets.video_block_stream import StreamControl
-from tests.conftest import StandInCell, app_of
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.blocks import StandInCell
+from tests.support.managers import app_of
 
 
 def _ladder():

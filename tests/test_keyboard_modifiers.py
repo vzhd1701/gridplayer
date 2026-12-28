@@ -1,15 +1,9 @@
 from types import SimpleNamespace
 
-import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.utils import drag_n_drop as km
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def test_modifiers_from_event():

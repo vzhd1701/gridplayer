@@ -1,7 +1,6 @@
 """What a VideoBlock's parts use of it and of one another, only what is public, and
 the moments it tells them of."""
 
-import ast
 import inspect
 import sys
 from functools import partial
@@ -18,22 +17,8 @@ from gridplayer.dialogs import (
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_block_parts import part_classes
-from tests.conftest import opening_part_of
-
-# a named tuple's own, public for all its name
-PUBLIC = {"_replace", "_asdict"}
-
-
-def private_names_of_others(source: str) -> list[str]:
-    return [
-        f"line {node.lineno}: {ast.unparse(node)}"
-        for node in ast.walk(ast.parse(source))
-        if isinstance(node, ast.Attribute)
-        and node.attr.startswith("_")
-        and not node.attr.startswith("__")
-        and node.attr not in PUBLIC
-        and not (isinstance(node.value, ast.Name) and node.value.id in {"self", "cls"})
-    ]
+from tests.support.blocks import opening_part_of
+from tests.support.private_names import private_names_of_others
 
 
 @pytest.mark.parametrize("name", part_classes())

@@ -12,20 +12,9 @@ from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
 from gridplayer.params.static import ListEndAction, ListSourceKind
 from gridplayer.player.managers.lists import MediaListsRegistry
+from tests.support.files import touch
 
 URL = "https://www.youtube.com/watch?v=qIP9kb_RPd4"
-
-
-def _touch(root: Path, *names: str) -> list[Path]:
-    files = []
-
-    for name in names:
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.touch()
-        files.append(path)
-
-    return files
 
 
 def _saved(playlist: Playlist, path: Path) -> dict:
@@ -83,7 +72,7 @@ class TestAList:
 
 class TestAPlaylistKeepsTheLists:
     def test_at_its_root_with_the_cells_pointing_at_them(self, tmp_path):
-        (movie,) = _touch(tmp_path, "a.mp4")
+        (movie,) = touch(tmp_path, "a.mp4")
         media_list = MediaList(name="Mine", items=[ListItem(uri=movie)])
         video = Video(uri=movie, list_id=media_list.id, list_index=0)
 
@@ -96,7 +85,7 @@ class TestAPlaylistKeepsTheLists:
         assert "lists" not in doc.get("settings", {})
 
     def test_none_is_said_where_there_are_none(self, tmp_path):
-        (movie,) = _touch(tmp_path, "a.mp4")
+        (movie,) = touch(tmp_path, "a.mp4")
 
         doc = _saved(Playlist(videos=[Video(uri=movie)]), tmp_path / "p.gpls")
 
@@ -104,7 +93,7 @@ class TestAPlaylistKeepsTheLists:
         assert "list_id" not in doc["videos"][0]
 
     def test_files_on_them_are_written_the_way_the_videos_are(self, tmp_path):
-        movie, other = _touch(tmp_path, "a.mp4", "sub/b.mp4")
+        movie, other = touch(tmp_path, "a.mp4", "sub/b.mp4")
         media_list = MediaList(
             items=[ListItem(uri=movie), ListItem(uri=other), ListItem(uri=URL)],
             source=ListSource(kind=ListSourceKind.FOLDER, location=tmp_path / "sub"),
@@ -127,7 +116,7 @@ class TestAPlaylistKeepsTheLists:
         assert doc["lists"][0]["source"]["location"] == "sub"
 
     def test_they_come_back_as_they_were(self, tmp_path):
-        movie, other = _touch(tmp_path, "a.mp4", "sub/b.mp4")
+        movie, other = touch(tmp_path, "a.mp4", "sub/b.mp4")
         media_list = MediaList(
             name="Mine",
             items=[
@@ -170,7 +159,7 @@ class TestAPlaylistKeepsTheLists:
         assert loaded.videos[0].list_end_action is ListEndAction.STOP
 
     def test_what_was_added_and_taken_off_by_hand_comes_back(self, tmp_path):
-        movie, gone = _touch(tmp_path, "a.mp4", "b.mp4")
+        movie, gone = touch(tmp_path, "a.mp4", "b.mp4")
         media_list = MediaList(
             items=[ListItem(uri=movie), ListItem(uri=URL, is_added=True)],
             source=ListSource(kind=ListSourceKind.FOLDER, location=tmp_path),
@@ -198,7 +187,7 @@ class TestAPlaylistKeepsTheLists:
         assert "removed" not in doc["lists"][0]
 
     def test_a_file_on_a_list_that_is_gone_stays_on_it(self, tmp_path):
-        movie, gone = _touch(tmp_path, "a.mp4", "b.mp4")
+        movie, gone = touch(tmp_path, "a.mp4", "b.mp4")
         media_list = MediaList(items=[ListItem(uri=movie), ListItem(uri=gone)])
         path = tmp_path / "p.gpls"
 
@@ -211,7 +200,7 @@ class TestAPlaylistKeepsTheLists:
         ]
 
     def test_a_list_that_makes_no_sense_leaves_the_playlist(self, tmp_path):
-        (movie,) = _touch(tmp_path, "a.mp4")
+        (movie,) = touch(tmp_path, "a.mp4")
         path = tmp_path / "p.gpls"
         path.write_text(
             json.dumps(
@@ -232,7 +221,7 @@ class TestAPlaylistKeepsTheLists:
 
 class TestACellWhoseFileIsGone:
     def _saved_with_gone(self, tmp_path, names, playing, gone, list_id=True):
-        files = _touch(tmp_path, *names)
+        files = touch(tmp_path, *names)
         media_list = MediaList(items=[ListItem(uri=file) for file in files])
         video = Video(
             uri=files[playing],
@@ -259,7 +248,7 @@ class TestACellWhoseFileIsGone:
         assert video.list_index == 1
 
     def test_one_whose_list_is_not_there_goes(self, tmp_path):
-        files = _touch(tmp_path, "a.mp4")
+        files = touch(tmp_path, "a.mp4")
         path = tmp_path / "p.gpls"
         Playlist(videos=[Video(uri=files[0], list_id=uuid4())]).save(path)
         files[0].unlink()
@@ -290,7 +279,7 @@ class TestACellWaitingForItsList:
         assert video.read_as_list
 
     def test_for_a_list_file(self, tmp_path):
-        (list_file,) = _touch(tmp_path, "tv.m3u")
+        (list_file,) = touch(tmp_path, "tv.m3u")
         path = tmp_path / "p.gpls"
 
         Playlist(videos=[Video(uri=list_file, read_as_list=True)]).save(path)
@@ -300,7 +289,7 @@ class TestACellWaitingForItsList:
         assert video.read_as_list
 
     def test_a_video_says_nothing_of_it(self, tmp_path):
-        (movie,) = _touch(tmp_path, "a.mp4")
+        (movie,) = touch(tmp_path, "a.mp4")
 
         doc = _saved(Playlist(videos=[Video(uri=movie)]), tmp_path / "p.gpls")
 

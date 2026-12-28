@@ -4,8 +4,6 @@ import logging
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.media import DISABLED_TRACK, SubtitleTrack
 from gridplayer.models.subtitle_selection import (
@@ -19,32 +17,12 @@ from gridplayer.models.video import Video
 from gridplayer.mpv_player import abilities
 from gridplayer.params.static import VideoInitialState
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings
 from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from gridplayer.widgets.video_frame_base import VideoFrameBase
 from gridplayer.widgets.video_frame_mpv import VideoFrameMpv
-from tests.conftest import StandInCell, stand_in_dialogs
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
+from tests.support.blocks import StandInCell, stand_in_dialogs
 
 
 def _track(language=None):

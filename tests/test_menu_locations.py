@@ -16,7 +16,8 @@ from gridplayer.utils.system import show_in_folder
 from gridplayer.utils.system.show_in_folder import FolderRevealer, existing_place
 from gridplayer.utils.video.url_at_time import url_at_time
 from gridplayer.widgets.keymap_model import DATA_ACTION_ID, fill_keymap_model
-from tests.conftest import AtOnce, app_of
+from tests.support.managers import app_of
+from tests.support.qt import AtOnce
 
 FILE_ACTIONS = ("video.copy_file_name", "video.copy_file_path", "video.show_in_folder")
 URL_ACTIONS = (
@@ -30,11 +31,6 @@ ICONS = Path(__file__).parent.parent / "gridplayer" / "resources" / "icons"
 
 FILE = Path(__file__).resolve()
 STREAM = "https://www.youtube.com/watch?v=abcdefghijk"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def _names(items):

@@ -5,27 +5,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtCore import QPoint, QSettings
+from PyQt6.QtCore import QPoint
 
 from gridplayer.dialogs.playlist_lists import Column, PlaylistListsPage
 from gridplayer.models.media_list import ListItem, ListSource, MediaList
 from gridplayer.params.static import ListSourceKind
 from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.settings import Settings
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 def _cell(list_id):

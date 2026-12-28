@@ -4,7 +4,6 @@ from functools import partial
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.menu import SECTIONS, SUBMENUS
@@ -21,11 +20,6 @@ MODE_ITEMS = {
 }
 
 ATTEMPTS_ITEM = "stream.on_network_error.attempts"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def _action(name, mode=NetworkRetryMode.TIMES, is_local_file=False, times="3"):

@@ -2,55 +2,18 @@
 for: a mark on each one's row, and a word at the top of its page."""
 
 import pytest
-from PyQt6.QtCore import QEvent, QObject, QSettings
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtCore import QObject
+from PyQt6.QtWidgets import QWidget
 
-from gridplayer.dialogs import settings as settings_dialog
-from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.models.grid_state import GridState
-from gridplayer.params.settings_fields import general as general_fields
 from gridplayer.playlist_settings import SAVE_ALL_KEY, PlaylistSettings
-from gridplayer.settings import _Settings
 
 VOLUME = "video_defaults/volume"
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
 @pytest.fixture
-def make_settings(tmp_path, monkeypatch):
-    from gridplayer.utils import cache
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-    monkeypatch.setattr(settings_dialog, "Settings", lambda: store)
-    monkeypatch.setattr(cache, "cache_root", lambda: tmp_path / "cache")
-    monkeypatch.setattr(
-        general_fields.QSystemTrayIcon,
-        "isSystemTrayAvailable",
-        staticmethod(lambda: True),
-    )
-    monkeypatch.setattr(general_fields, "taskbar_hiding_blocker", lambda: None)
-
-    made = []
-
-    def _make():
-        dialog = SettingsDialog(None)
-        made.append(dialog)
-        return dialog
-
-    yield _make
-
-    for dialog in made:
-        dialog.close()
-        dialog.deleteLater()
-
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+def make_settings(tray_there, make_settings_dialog):
+    return make_settings_dialog
 
 
 def _marks(dialog, key):

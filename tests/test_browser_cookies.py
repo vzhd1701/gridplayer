@@ -26,7 +26,7 @@ from gridplayer.utils.net.cookies import (
     without_sites,
     ytdl_cookies,
 )
-from tests.conftest import FakeSettings
+from tests.support.fake_settings import FakeSettings
 
 NETSCAPE = "# Netscape HTTP Cookie File\n"
 

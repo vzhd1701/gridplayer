@@ -13,12 +13,6 @@ from gridplayer.widgets.video_block_buffering import BufferingControl
 from gridplayer.widgets.video_block_recovery import STALL_END_MARGIN_MS
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
 
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
 PLAYING = {
     "video_driver.length": 60_000,
     "video_driver.get_ms_per_frame.return_value": 40.0,

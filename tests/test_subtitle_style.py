@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QEvent, QSettings
+from PyQt6.QtCore import QEvent
 from PyQt6.QtWidgets import QApplication, QLabel
 
 from gridplayer.dialogs.settings import SettingsDialog
@@ -20,26 +20,10 @@ from gridplayer.params.settings_fields.subtitles import SUBTITLE_STYLE_FIELDS
 from gridplayer.params.static import SubtitleOutline
 from gridplayer.params.subtitle_style import vlc_values
 from gridplayer.player.managers.settings import SettingsManager
-from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, _default_settings
 from gridplayer.vlc_player import subtitle_style as vlc_style
 from gridplayer.vlc_player.instance import InstanceVLC, typed_option_names
 from gridplayer.widgets.video_frame_base import VideoFrameBase
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
-    PlaylistSettings().clear()
 
 
 def _init_options(vlc_options=()):

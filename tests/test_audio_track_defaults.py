@@ -1,6 +1,5 @@
 import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication, QComboBox, QLineEdit
+from PyQt6.QtWidgets import QComboBox, QLineEdit
 
 from gridplayer.models.audio_selection import (
     AudioDefault,
@@ -20,33 +19,12 @@ from gridplayer.playlist_settings import (
 )
 from gridplayer.settings import Settings
 from gridplayer.widgets.settings_form import SettingsForm
-from tests.settings_layout import layout_sections
+from tests.support.settings_layout import layout_sections
 
 SECTION_OF = layout_sections(VIDEO_PAGE)
 
 MODE_KEY = "video_defaults/audio_track_mode"
 LANGUAGES_KEY = "video_defaults/audio_languages"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    # the store lives on the singleton, so leaving it pointed at a temporary
-    # file follows every test that runs after this module
-    settings.settings = real_settings
 
 
 def _spec(settings_key):

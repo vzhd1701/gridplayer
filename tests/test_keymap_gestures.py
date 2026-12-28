@@ -33,11 +33,6 @@ from gridplayer.utils.keymap import (
 )
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
 def test_a_drag_is_a_mouse_sequence_of_its_own():
     seq = MouseButtonSequence("Ctrl+Middle-Drag")
 

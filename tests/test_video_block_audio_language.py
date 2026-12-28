@@ -4,8 +4,6 @@ import logging
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.audio_selection import (
     AudioDefault,
@@ -14,29 +12,9 @@ from gridplayer.models.audio_selection import (
 )
 from gridplayer.models.stream import STREAM_QUALITY_AUTO, Stream, Streams
 from gridplayer.models.video import Video
-from gridplayer.settings import Settings
 from gridplayer.widgets.video_block_audio import AudioControl
 from gridplayer.widgets.video_block_load import OpenedStream, VideoLoad
 from gridplayer.widgets.video_block_stream import StreamControl
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 def _dubbed_ladder(original="en"):

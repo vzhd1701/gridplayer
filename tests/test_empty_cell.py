@@ -1,6 +1,6 @@
 import pytest
 from PyQt6.QtCore import QSize
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.utils.drop_zone import DropIndicator
 from gridplayer.widgets.cell_chrome import (
@@ -10,11 +10,6 @@ from gridplayer.widgets.cell_chrome import (
     paint_solid_outline,
 )
 from gridplayer.widgets.empty_cell import EmptyCell
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def test_paint_dashed_outline_on_widget():

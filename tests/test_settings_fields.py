@@ -37,7 +37,7 @@ from gridplayer.player.wiring import settings_heard, settings_heard_in_blocks
 from gridplayer.settings import _default_settings, default_value
 from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.video_block_parts import part_classes
-from tests.settings_layout import layout_keys
+from tests.support.settings_layout import layout_keys
 
 ALL_PAGES = list(all_pages())
 

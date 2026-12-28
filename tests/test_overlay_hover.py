@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QWidget
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.params.static import OverlayShow
 from gridplayer.widgets.video_block_hover import LEAVE_HIDE_MS, WATCH_MS, OverlayHover
-from tests.conftest import overlay_part_of
+from tests.support.blocks import overlay_part_of
 
 
 class _OverlayControl:

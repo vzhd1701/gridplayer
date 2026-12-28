@@ -5,8 +5,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.chapter import Chapter
 from gridplayer.models.overlay_rules import OverlayRules
@@ -16,8 +15,6 @@ from gridplayer.models.video import Video
 from gridplayer.params.static import OverlayShow, VideoEndAction, VideoInitialState
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
 from gridplayer.widgets.video_block import VideoBlock
@@ -32,26 +29,6 @@ class _Frame(VideoFrameDummy):
 
     def load_video(self, media_input):
         self.media_input = media_input
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-    settings.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-    PlaylistSettings().clear()
-
-    yield
-
-    settings.settings = real_settings
-    PlaylistSettings().clear()
 
 
 @pytest.fixture

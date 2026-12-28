@@ -3,18 +3,12 @@ the interface goes first meanwhile."""
 
 import sys
 import threading
-import time
 
 import pytest
 from PyQt6.QtCore import QObject
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.utils.off_thread import READING_SWITCH_INTERVAL_S, OffThread
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.qt import wait_until
 
 
 @pytest.fixture
@@ -29,10 +23,7 @@ def _answer(off_thread, function):
     )
     off_thread.run("word", function)
 
-    end = time.monotonic() + 5
-    while not told and time.monotonic() < end:
-        QApplication.processEvents()
-        time.sleep(0.001)
+    wait_until(lambda: told)
 
     ((what, result, error, thread),) = told
     assert what == "word"

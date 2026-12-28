@@ -6,7 +6,6 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.audio_selection import (
     AudioDefault,
@@ -20,12 +19,7 @@ from gridplayer.params.menu import SECTIONS
 from gridplayer.player.manager import Commands
 from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.player.managers.active_block import ActiveBlockManager
-from tests.conftest import is_block_command
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.blocks import is_block_command
 
 
 def _track(language, description=None):

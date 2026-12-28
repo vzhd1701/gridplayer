@@ -6,15 +6,11 @@ nobody wired to a setting is edited and never stored.
 """
 
 import pytest
-from PyQt6.QtCore import QEvent, QSettings, Qt
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtCore import Qt
 
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.dialogs.paged_dialog import SECTION_PAGE_ROLE
-from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.params.static import ProxyMode
-from gridplayer.settings import _Settings
-from gridplayer.utils.net.cookies import CookieStore
 from gridplayer.utils.net.network_checkup import NetworkCheckup
 
 PROXY_URL = "socks5h://127.0.0.1:1080"
@@ -32,55 +28,8 @@ NETWORK_KEYS = (
 
 
 @pytest.fixture
-def settings(tmp_path, monkeypatch):
-    """An ini of our own, so no test writes the one the user has."""
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    monkeypatch.setattr(settings_dialog, "Settings", lambda: store)
-
-    return store
-
-
-@pytest.fixture
-def _no_real_jar(tmp_path, monkeypatch):
-    """Saving the page saves the cookies with it, so redirect those too."""
-
-    monkeypatch.setattr(
-        settings_dialog, "cookie_store", lambda: CookieStore(tmp_path / "cookies.txt")
-    )
-
-
-@pytest.fixture
-def make_dialog(settings, _no_real_jar):
-    """Build the dialog once a test has seeded the settings it wants.
-
-    It reads them as it is constructed, so the seeding has to come first.
-    """
-
-    made = []
-
-    def _make():
-        dialog = SettingsDialog(None)
-        made.append(dialog)
-
-        return dialog
-
-    yield _make
-
-    for dialog in made:
-        dialog.close()
-        dialog.deleteLater()
-
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-
-
-@pytest.fixture
-def dialog(make_dialog):
-    return make_dialog()
+def dialog(make_settings_dialog):
+    return make_settings_dialog()
 
 
 def _choose(combo, value):
@@ -107,11 +56,11 @@ class TestWhatIsStoredShowsUpOnThePage:
         assert dialog.widget("network/verify_tls").isChecked()
         assert dialog.widget("network/allow_http_in_playlists").isChecked()
 
-    def test_a_proxy_that_was_stored(self, settings, make_dialog):
+    def test_a_proxy_that_was_stored(self, settings, make_settings_dialog):
         settings.set("network/proxy_mode", ProxyMode.CUSTOM)
         settings.set("network/proxy_url", PROXY_URL)
 
-        dialog = make_dialog()
+        dialog = make_settings_dialog()
 
         assert dialog.widget("network/proxy_mode").currentData() is ProxyMode.CUSTOM
         assert dialog.widget("network/proxy_url").text() == PROXY_URL
@@ -153,21 +102,21 @@ class TestTheAddressOnlyMattersForACustomProxy:
         assert dialog.widget("network/proxy_url").isEnabled()
 
     def test_a_stored_custom_proxy_opens_it_up_on_the_way_in(
-        self, settings, make_dialog
+        self, settings, make_settings_dialog
     ):
         settings.set("network/proxy_mode", ProxyMode.CUSTOM)
 
-        assert make_dialog().widget("network/proxy_url").isEnabled()
+        assert make_settings_dialog().widget("network/proxy_url").isEnabled()
 
     def test_an_address_is_kept_while_the_proxy_is_switched_off(
-        self, settings, make_dialog
+        self, settings, make_settings_dialog
     ):
         """Switching back to Custom should not mean typing it again."""
 
         settings.set("network/proxy_mode", ProxyMode.CUSTOM)
         settings.set("network/proxy_url", PROXY_URL)
 
-        dialog = make_dialog()
+        dialog = make_settings_dialog()
         _choose(dialog.widget("network/proxy_mode"), ProxyMode.SYSTEM)
 
         dialog.save_settings()

@@ -1,8 +1,6 @@
 import pytest
 from pydantic import ValidationError
-from PyQt6.QtCore import QSettings
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.settings_draft import SettingsMode
@@ -18,19 +16,6 @@ from gridplayer.playlist_settings import (
 )
 from gridplayer.settings import Settings, _default_settings, default_value
 from gridplayer.widgets.settings_form import SettingsForm
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path, mocker):
-    settings = Settings()
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
 
 
 def test_settings_crop_round_trip():

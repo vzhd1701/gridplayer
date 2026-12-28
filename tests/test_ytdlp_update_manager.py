@@ -1,32 +1,15 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from PyQt6.QtCore import QSettings
 
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.params.static import UpdateInterval, YtdlpChannel
 from gridplayer.player.managers import ytdlp_update as manager_module
 from gridplayer.player.managers.ytdlp_update import YtdlpUpdateManager
-from gridplayer.settings import _Settings
 from gridplayer.utils import qt as qt_module
 from gridplayer.utils.ytdlp import ytdlp_runtime, ytdlp_update
 from gridplayer.utils.ytdlp.ytdlp_update import Outcome, Result
-from tests.conftest import AtOnce
-
-
-@pytest.fixture
-def settings(tmp_path, monkeypatch):
-    """An ini of our own, so no test writes the one the user has."""
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    monkeypatch.setattr(manager_module, "Settings", lambda: store)
-    monkeypatch.setattr(settings_dialog, "Settings", lambda: store)
-
-    return store
+from tests.support.qt import AtOnce
 
 
 @pytest.fixture

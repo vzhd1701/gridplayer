@@ -13,7 +13,6 @@ from unittest.mock import Mock, call
 
 import pytest
 from pydantic import ValidationError
-from PyQt6.QtCore import QSettings
 
 from gridplayer.models.media import MediaInput
 from gridplayer.models.playlist import Playlist
@@ -26,7 +25,6 @@ from gridplayer.mpv_player.picture import (
     unavailable_fields,
 )
 from gridplayer.params.static import VideoInitialState, VideoTransform
-from gridplayer.settings import Settings
 from gridplayer.vlc_player import core_vars
 from gridplayer.vlc_player import player_base as player_base_module
 from gridplayer.vlc_player.libvlc import vlc
@@ -42,25 +40,11 @@ from gridplayer.vlc_player.picture import (
 from gridplayer.vlc_player.player_base import VlcPlayerBase
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_load import VideoLoad
-from tests.conftest import mock_block_parts, opening_part_of
+from tests.support.blocks import mock_block_parts, opening_part_of
 
 URI = "http://example.com/a.mp4"
 
 ADJUST = vlc.VideoAdjustOption
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 class TestThePicture:

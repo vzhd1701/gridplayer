@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QPoint, QSettings, Qt
+from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QLabel, QWidget
 
@@ -31,7 +31,6 @@ from gridplayer.models.video import Video
 from gridplayer.params.static import ListSort, ListSourceKind, ListUpdate
 from gridplayer.player.managers.lists import ListsManager, MediaListsRegistry
 from gridplayer.player.managers.playlist import _held_lightly, _is_same_state
-from gridplayer.settings import Settings
 from gridplayer.utils.errors.list_errors import ReadError, ReadErrorKind
 from gridplayer.utils.media_lists import list_cache
 from gridplayer.utils.media_lists.list_order import in_order, sorted_items
@@ -44,23 +43,10 @@ from gridplayer.utils.media_lists.list_refresh import (
     without_removed,
 )
 from gridplayer.utils.net.network import HTTPStatusError
-from tests.conftest import app_of
+from tests.support.managers import app_of
+from tests.support.qt import wait_until
 
 SOURCE = ListSource(kind=ListSourceKind.URL, location="http://tv/get.php")
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 def _channel(number, **fields):
@@ -79,15 +65,6 @@ def _linked(*items, **fields):
 
 def _numbers(media_list):
     return [str(item.uri).rsplit("/", 1)[1] for item in media_list.items]
-
-
-def _wait_until(condition, timeout=5):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        QTest.qWait(10)
-        if condition():
-            return True
-    return False
 
 
 class TestWhichAreLinked:
@@ -514,7 +491,7 @@ class TestReadAsThePlaylistOpens:
         manager.set_lists([kept])
 
         registry = manager._ctx.lists
-        assert _wait_until(lambda: not registry.is_being_read(kept.id))
+        wait_until(lambda: not registry.is_being_read(kept.id))
         assert _numbers(registry.get(kept.id)) == ["1", "2", "3"]
 
     def test_what_was_kept_last_time_is_there_before_it_is_read(
@@ -528,11 +505,11 @@ class TestReadAsThePlaylistOpens:
         manager.set_lists([kept])
 
         registry = manager._ctx.lists
-        assert _wait_until(lambda: len(registry.get(kept.id).items) == 2)
+        wait_until(lambda: len(registry.get(kept.id).items) == 2)
         assert registry.is_being_read(kept.id)
 
         gate.set()
-        assert _wait_until(lambda: len(registry.get(kept.id).items) == 3)
+        wait_until(lambda: len(registry.get(kept.id).items) == 3)
 
     def test_a_list_kept_whole_is_not(self, manager, monkeypatch):
         source = _Source(_channels(1, 2, 3))
@@ -553,12 +530,12 @@ class TestReadAsThePlaylistOpens:
         manager.set_lists([first, second])
 
         registry = manager._ctx.lists
-        assert _wait_until(lambda: registry.is_being_read(first.id))
+        wait_until(lambda: registry.is_being_read(first.id))
         assert not registry.is_being_read(second.id)
 
         gate.set()
         # (the first's source is the second's, kept by then: there before)
-        assert _wait_until(
+        wait_until(
             lambda: (
                 len(registry.get(second.id).items) == 1
                 and not registry.is_being_read(second.id)
@@ -572,7 +549,7 @@ class TestReadAsThePlaylistOpens:
         manager.set_lists([kept])
 
         registry = manager._ctx.lists
-        assert _wait_until(lambda: not registry.is_being_read(kept.id))
+        wait_until(lambda: not registry.is_being_read(kept.id))
         error = registry.read_error(kept.id)
         assert error.kind is ReadErrorKind.HTTP
         assert error.status == 404
@@ -592,7 +569,7 @@ class TestReadAsThePlaylistOpens:
 
         gate.set()
 
-        assert _wait_until(lambda: not registry.is_read_expected(second.id))
+        wait_until(lambda: not registry.is_read_expected(second.id))
         assert not registry.is_as_saved(first.id)
         assert not registry.is_as_saved(second.id)
 
@@ -603,7 +580,7 @@ class TestReadAsThePlaylistOpens:
         manager.set_lists([kept])
 
         registry = manager._ctx.lists
-        assert _wait_until(lambda: not registry.is_read_expected(kept.id))
+        wait_until(lambda: not registry.is_read_expected(kept.id))
         assert registry.is_as_saved(kept.id)
 
     def test_stopped_it_leaves_the_list_be(self, manager, monkeypatch):
@@ -614,11 +591,11 @@ class TestReadAsThePlaylistOpens:
         manager.set_lists([kept])
         registry = manager._ctx.lists
         # past what was kept, reading the source itself
-        assert _wait_until(lambda: source.read == 1)
+        wait_until(lambda: source.read == 1)
 
         registry.stop_reading(kept.id)
 
-        assert _wait_until(lambda: source.stopped)
+        wait_until(lambda: source.stopped)
         assert registry.get(kept.id) is kept
         assert registry.read_error(kept.id) is None
 
@@ -640,12 +617,12 @@ class TestReadAsThePlaylistOpens:
         kept = _linked(_channel(2))
         manager.set_lists([kept])
         registry = manager._ctx.lists
-        assert _wait_until(lambda: registry.is_being_read(kept.id))
+        wait_until(lambda: registry.is_being_read(kept.id))
 
         registry.update_item(kept.id, kept.items[0].key, duration_ms=5_000)
         gate.set()
 
-        assert _wait_until(lambda: not registry.is_being_read(kept.id))
+        wait_until(lambda: not registry.is_being_read(kept.id))
         again = registry.get(kept.id)
         assert _numbers(again) == ["1", "2", "3"]
         assert again.items[1].duration_ms == 5_000
@@ -759,7 +736,7 @@ class TestTheWindow:
 
         dialog._source_panel.link()
 
-        assert _wait_until(lambda: registry.get(media_list.id).is_linked)
+        wait_until(lambda: registry.get(media_list.id).is_linked)
         assert _numbers(registry.get(media_list.id)) == ["1", "2", "3"]
         assert not dialog._source_panel._linked_tag.isHidden()
 
@@ -1017,7 +994,7 @@ class TestTheSortMenu:
 
         dialog.put_in_source_order()
 
-        assert _wait_until(lambda: registry.get(media_list.id).sort is None)
+        wait_until(lambda: registry.get(media_list.id).sort is None)
         assert _numbers(registry.get(media_list.id)) == ["1", "2", "3"]
         assert reading.read == 0
 
@@ -1029,7 +1006,7 @@ class TestTheSortMenu:
 
         dialog.put_in_source_order()
 
-        assert _wait_until(lambda: registry.get(media_list.id).sort is None)
+        wait_until(lambda: registry.get(media_list.id).sort is None)
         assert reading.read == 1
 
     def test_a_linked_list_in_its_source_s_order_already_is_left_be(self, window):
@@ -1166,7 +1143,7 @@ class TestLinkingInTheWindow:
         dialog._source_panel.link()
 
         assert asked == [1]
-        assert _wait_until(lambda: registry.get(media_list.id).is_linked)
+        wait_until(lambda: registry.get(media_list.id).is_linked)
         assert _numbers(registry.get(media_list.id)) == ["1", "2"]
 
     def test_left_as_it_was_where_the_viewer_would_rather(self, window, monkeypatch):
@@ -1196,7 +1173,7 @@ class TestLinkingInTheWindow:
 
         dialog._source_panel.link()
 
-        assert _wait_until(lambda: registry.get(media_list.id).is_linked)
+        wait_until(lambda: registry.get(media_list.id).is_linked)
         assert asked == []
 
 
@@ -1326,7 +1303,7 @@ class TestWhenRead:
         manager.set_lists([kept])
 
         registry = manager._ctx.lists
-        assert _wait_until(lambda: not registry.is_being_read(kept.id))
+        wait_until(lambda: not registry.is_being_read(kept.id))
         assert abs(registry.get(kept.id).read_at - time.time()) < 5
 
     def test_what_was_kept_says_when_it_was_read(self, manager, monkeypatch):
@@ -1338,7 +1315,7 @@ class TestWhenRead:
         manager.set_lists([kept])
 
         registry = manager._ctx.lists
-        assert _wait_until(lambda: len(registry.get(kept.id).items) == 2)
+        wait_until(lambda: len(registry.get(kept.id).items) == 2)
         assert registry.get(kept.id).read_at == 1_700_000_500
         gate.set()
 
@@ -1351,7 +1328,7 @@ class TestWhenRead:
         manager.set_lists([kept])
 
         registry = manager._ctx.lists
-        assert _wait_until(lambda: len(registry.get(kept.id).items) == 2)
+        wait_until(lambda: len(registry.get(kept.id).items) == 2)
         assert registry.get(kept.id).read_at == 1_700_000_500
         gate.set()
 
@@ -1362,7 +1339,7 @@ class TestWhenRead:
 
         dialog._source_panel.refresh()
 
-        assert _wait_until(lambda: len(registry.get(media_list.id).items) == 2)
+        wait_until(lambda: len(registry.get(media_list.id).items) == 2)
         assert abs(registry.get(media_list.id).read_at - time.time()) < 5
 
     def test_put_in_order_from_what_was_kept_it_was_not_read(self, window):
@@ -1374,7 +1351,7 @@ class TestWhenRead:
 
         dialog.put_in_source_order()
 
-        assert _wait_until(lambda: registry.get(media_list.id).sort is None)
+        wait_until(lambda: registry.get(media_list.id).sort is None)
         assert registry.get(media_list.id).read_at == 1_700_000_000
 
     def test_kept_in_the_playlist(self):
@@ -1575,8 +1552,8 @@ class TestReadAsOftenAsThePlaylistSays:
         manager.set_lists([kept])
 
         registry = manager._ctx.lists
-        assert _wait_until(lambda: len(registry.get(kept.id).items) == 2)
-        assert _wait_until(lambda: not registry.is_being_read(kept.id))
+        wait_until(lambda: len(registry.get(kept.id).items) == 2)
+        wait_until(lambda: not registry.is_being_read(kept.id))
         QTest.qWait(50)
         assert source.read == 0
 
@@ -1590,7 +1567,7 @@ class TestReadAsOftenAsThePlaylistSays:
         manager.set_lists([kept])
 
         registry = manager._ctx.lists
-        assert _wait_until(lambda: len(registry.get(kept.id).items) == 3)
+        wait_until(lambda: len(registry.get(kept.id).items) == 3)
         assert source.read == 1
 
     def test_manually_from_what_was_kept(self, manager, monkeypatch, no_overrides):
@@ -1603,7 +1580,7 @@ class TestReadAsOftenAsThePlaylistSays:
         manager.set_lists([kept])
 
         registry = manager._ctx.lists
-        assert _wait_until(lambda: not registry.is_being_read(kept.id))
+        wait_until(lambda: not registry.is_being_read(kept.id))
         assert len(registry.get(kept.id).items) == 2
         assert source.read == 0
 
@@ -1618,7 +1595,7 @@ class TestReadAsOftenAsThePlaylistSays:
         manager.set_lists([kept])
 
         registry = manager._ctx.lists
-        assert _wait_until(lambda: len(registry.get(kept.id).items) == 3)
+        wait_until(lambda: len(registry.get(kept.id).items) == 3)
 
     def test_while_it_is_open_once_it_is_old_enough(
         self, manager, monkeypatch, no_overrides
@@ -1632,7 +1609,7 @@ class TestReadAsOftenAsThePlaylistSays:
 
         manager._read_due_linked()
 
-        assert _wait_until(lambda: len(registry.get(media_list.id).items) == 3)
+        wait_until(lambda: len(registry.get(media_list.id).items) == 3)
         assert abs(registry.get(media_list.id).read_at - time.time()) < 5
 
     def test_not_while_it_is_fresh(self, manager, monkeypatch, no_overrides):
@@ -1672,7 +1649,7 @@ class TestReadAsOftenAsThePlaylistSays:
         (media_list,) = registry.lists()
 
         manager._read_due_linked()
-        assert _wait_until(lambda: registry.read_error(media_list.id) is not None)
+        wait_until(lambda: registry.read_error(media_list.id) is not None)
         assert registry.read_error(media_list.id).status == 429
 
         manager._read_due_linked()

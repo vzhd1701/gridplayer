@@ -6,12 +6,12 @@ from operator import attrgetter
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtWidgets import QApplication, QDialog, QFileDialog, QSpinBox
+from PyQt6.QtWidgets import QDialog, QFileDialog, QSpinBox
 
 from gridplayer.dialogs.block_dialogs import BlockDialogs
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_parts import part_classes
-from tests.conftest import stand_in_dialogs
+from tests.support.blocks import stand_in_dialogs
 
 # what each question is asked with, past the parent
 ASKED = {
@@ -45,11 +45,6 @@ CANCELLED = [
     ("sync", "offset_dialog", "set_offset"),
     ("seek", "to_timecode", "_block.manual_seek"),
 ]
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def test_every_question_is_here():

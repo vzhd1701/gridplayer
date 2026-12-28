@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from gridplayer.player.managers.active_block import ActiveBlockManager
-from tests.conftest import mark_for_loading
+from tests.support.blocks import mark_for_loading
 
 # picking a language reloads the stream, so the next choice lands while the
 # video is not playable; dropping it there is what made "Disable Audio" do

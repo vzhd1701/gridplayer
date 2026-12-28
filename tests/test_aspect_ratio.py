@@ -13,7 +13,7 @@ from gridplayer.params.menu import SECTIONS, SUBMENUS
 from gridplayer.params.settings_fields import choices
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
-from tests.conftest import is_block_command
+from tests.support.blocks import is_block_command
 
 URI = "http://example.com/a.mp4"
 

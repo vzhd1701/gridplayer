@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import QWidget
 
 from gridplayer.player.managers.playlist import PlaylistManager, window_title
 from gridplayer.settings import Settings, _default_settings
-from tests.conftest import app_of, video_shown_alone
+from tests.support.managers import app_of, video_shown_alone
 
 
 class FakeBlock:

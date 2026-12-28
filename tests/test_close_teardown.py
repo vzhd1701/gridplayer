@@ -2,7 +2,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
@@ -20,12 +20,8 @@ from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_vlc_sw import VideoFrameVLCSW
 from gridplayer.widgets.video_overlay import OverlayMode
 from gridplayer.widgets.video_status import LoadStage, StepState
-from tests.conftest import StandInCell, app_of
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.blocks import StandInCell
+from tests.support.managers import app_of
 
 
 class _StubSWFrame(VideoFrameVLCSW):

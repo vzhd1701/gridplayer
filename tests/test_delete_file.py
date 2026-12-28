@@ -2,13 +2,11 @@
 every cell that had it open on to its next video, or closed with none."""
 
 import dataclasses
-import time
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
 from PyQt6 import sip
-from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.media_list import ListItem, MediaList, file_key
@@ -24,11 +22,11 @@ from gridplayer.player.managers import delete_file
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.delete_file import DeleteFileManager
 from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
-from tests.conftest import app_of
+from tests.support.managers import app_of
+from tests.support.qt import wait_until
 
 
 class _Frame(VideoFrameDummy):
@@ -38,21 +36,6 @@ class _Frame(VideoFrameDummy):
         self._fake_media_track = dataclasses.replace(
             self._fake_media_track, length=60000
         )
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
-    PlaylistSettings().clear()
 
 
 @pytest.fixture
@@ -140,15 +123,6 @@ def folder(tmp_path):
 
 def _uri(block):
     return block.video_params.uri
-
-
-def _wait_until(condition, timeout=5.0):
-    deadline = time.monotonic() + timeout
-
-    while not condition():
-        assert time.monotonic() < deadline, "timed out"
-        QApplication.processEvents()
-        time.sleep(0.005)
 
 
 def _closes(block, mocker):
@@ -245,7 +219,7 @@ class TestInAFolder:
         cell = make_cell(strm)
 
         # read on the resolver's thread, which has it open meanwhile
-        _wait_until(lambda: cell.opening.played_uri == folder / "a.mp4")
+        wait_until(lambda: cell.opening.played_uri == folder / "a.mp4")
 
         manager.cmd_delete_active_file()
 
@@ -259,7 +233,7 @@ class TestInAFolder:
         strm = folder / "Film.strm"
         strm.write_text(str(folder / "b.mp4"), encoding="utf-8")
         by_strm = make_cell(strm)
-        _wait_until(lambda: by_strm.opening.played_uri == folder / "b.mp4")
+        wait_until(lambda: by_strm.opening.played_uri == folder / "b.mp4")
         make_cell(folder / "b.mp4")
         released = []
 

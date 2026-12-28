@@ -2,7 +2,6 @@ from unittest.mock import MagicMock
 
 import pytest
 from PyQt6.QtCore import QRect
-from PyQt6.QtWidgets import QApplication
 
 import gridplayer.utils.system.win32_vlc_vout as vlc_vout
 from gridplayer.params import env
@@ -12,11 +11,6 @@ from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 SURFACE = 1
 MAIN = 2
 PICTURE = 3
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 class _Windows:

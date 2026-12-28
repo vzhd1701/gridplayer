@@ -19,8 +19,8 @@ from gridplayer.utils.url_resolve import (
     stream_detect,
 )
 from gridplayer.utils.url_resolve.resolver_base import DirectResolver
-from tests.conftest import FakeSettings
-from tests.conftest import FakeStreamlinkSession as _FakeSession
+from tests.support.fake_settings import FakeSettings
+from tests.support.net import FakeStreamlinkSession as _FakeSession
 
 NETSCAPE_HEADER = "# Netscape HTTP Cookie File\n"
 

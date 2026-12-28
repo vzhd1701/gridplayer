@@ -10,7 +10,7 @@ from gridplayer.params.static import GridMode, TileOverlap, TileSnap
 from gridplayer.player.managers.free_tiles import FreeTilesManager
 from gridplayer.utils.layout.boxes import Box
 from gridplayer.utils.layout.free_tiles import MOVE, FreeTiles, Rect
-from tests.conftest import app_of
+from tests.support.managers import app_of
 
 WIDTH, HEIGHT = 1000, 500
 

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QObject, QPoint, QSettings, Qt, pyqtSignal
+from PyQt6.QtCore import QObject, QPoint, Qt, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QWidget
 
@@ -47,8 +47,9 @@ from gridplayer.widgets.combo_box import MAX_VISIBLE_COMBO_ITEMS
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_subtitles import SubtitleControl
 from gridplayer.widgets.video_frame_base import VideoFrameBase
-from tests.conftest import StandInCell, app_of, nothing_synced
-from tests.fake_playback import add_playback, grid_of
+from tests.support.blocks import StandInCell
+from tests.support.fake_playback import add_playback, grid_of
+from tests.support.managers import app_of, nothing_synced
 
 PAGE = "https://www.youtube.com/watch?v=1"
 OWN = SiteSubtitleKind.OWN
@@ -80,19 +81,6 @@ class _Fetcher(QObject):
 
     def fetch(self, request):
         self.asked.append(request.subtitle)
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 @pytest.fixture(autouse=True)

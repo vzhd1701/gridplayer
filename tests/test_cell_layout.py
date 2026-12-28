@@ -1,16 +1,10 @@
 import pytest
 from PyQt6 import sip
 from PyQt6.QtCore import QRect
-from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.utils.layout import FULL_BOX, CellLayout, grid_box
-from gridplayer.utils.layout.cell_layout import GLIDE_MS
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.qt import wait_until
 
 
 @pytest.mark.parametrize("size", [(1000, 600), (1001, 601), (997, 13)])
@@ -84,11 +78,7 @@ def test_deleted_widget_is_skipped():
 def _wait_there(layout):
     """Until the cells on their way are in their places."""
 
-    for _ in range(100):
-        if not layout.is_gliding():
-            return
-        QTest.qWait(GLIDE_MS // 4)
-    raise AssertionError("still on their way")
+    wait_until(lambda: not layout.is_gliding())
 
 
 def _two_cells(side_by_side=True):

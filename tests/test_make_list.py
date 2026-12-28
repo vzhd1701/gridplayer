@@ -1,15 +1,12 @@
 """A cell that plays one video made to play a list, asked about first; and
 an item of a list opened in a new cell."""
 
-import time
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.dialogs.make_list import MakeFrom, MakeListChoice, MakeListDialog
@@ -18,35 +15,10 @@ from gridplayer.params.static import VideoEndAction
 from gridplayer.player.managers import lists as lists_module
 from gridplayer.player.managers.lists import ListsManager
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings
-from tests.conftest import StandInCell, app_of
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
-    PlaylistSettings().clear()
-
-
-def _touch(root: Path, *names: str) -> list[Path]:
-    files = []
-
-    for name in names:
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.touch()
-        files.append(path)
-
-    return files
+from tests.support.blocks import StandInCell
+from tests.support.files import touch
+from tests.support.managers import app_of
+from tests.support.qt import wait_until
 
 
 class TestTheQuestion:
@@ -126,18 +98,9 @@ def _answer(mocker, answer):
     return mocker.patch.object(lists_module.MakeListDialog, "ask", return_value=answer)
 
 
-def _wait_until(condition, timeout=5):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        QTest.qWait(10)
-        if condition():
-            return True
-    return False
-
-
 class TestMakingAList:
     def test_of_just_the_video(self, manager, mocker, tmp_path):
-        (video,) = _touch(tmp_path, "a.mp4")
+        (video,) = touch(tmp_path, "a.mp4")
         cell = _Cell(video, title="Mine")
         manager._app.active_block.block = cell
         _answer(mocker, MakeListChoice(MakeFrom.VIDEO))
@@ -152,14 +115,14 @@ class TestMakingAList:
         assert manager.windows == [(media_list.id, cell)]
 
     def test_of_its_folder_from_where_it_is(self, manager, mocker, tmp_path):
-        first, second, _under = _touch(tmp_path, "a.mp4", "b.mp4", "sub/c.mp4")
+        first, second, _under = touch(tmp_path, "a.mp4", "b.mp4", "sub/c.mp4")
         cell = _Cell(second)
         manager._app.active_block.block = cell
         _answer(mocker, MakeListChoice(MakeFrom.FOLDER, False))
 
         manager.cmd_manage_list()
 
-        assert _wait_until(lambda: cell.taken)
+        wait_until(lambda: cell.taken)
         (media_list,) = manager._ctx.lists.lists()
         assert [item.uri for item in media_list.items] == [first, second]
         assert media_list.source.location == tmp_path
@@ -167,8 +130,8 @@ class TestMakingAList:
         assert cell.taken == [(media_list.id, 1)]
 
     def test_what_is_on_it_told_as_added(self, manager, mocker, tmp_path):
-        _touch(tmp_path, "a.mp4", "b.mp4")
-        (second,) = _touch(tmp_path, "c.mp4")
+        touch(tmp_path, "a.mp4", "b.mp4")
+        (second,) = touch(tmp_path, "c.mp4")
         cell = _Cell(second)
         manager._app.active_block.block = cell
         _answer(mocker, MakeListChoice(MakeFrom.FOLDER, False))
@@ -177,19 +140,19 @@ class TestMakingAList:
 
         manager.cmd_manage_list()
 
-        assert _wait_until(lambda: told)
+        wait_until(lambda: told)
         (media_list,) = manager._ctx.lists.lists()
         assert told == [(media_list.id, [item.key for item in media_list.items])]
 
     def test_of_its_folder_and_under_it(self, manager, mocker, tmp_path):
-        _touch(tmp_path, "a.mp4", "sub/c.mp4")
+        touch(tmp_path, "a.mp4", "sub/c.mp4")
         cell = _Cell(tmp_path / "a.mp4")
         manager._app.active_block.block = cell
         _answer(mocker, MakeListChoice(MakeFrom.FOLDER, True))
 
         manager.cmd_manage_list()
 
-        assert _wait_until(lambda: cell.taken)
+        wait_until(lambda: cell.taken)
         (media_list,) = manager._ctx.lists.lists()
         assert len(media_list.items) == 2
 

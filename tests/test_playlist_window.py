@@ -7,10 +7,9 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QEvent, QPoint, QSettings, pyqtSignal
+from PyQt6.QtCore import QEvent, QPoint, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 
-from gridplayer.dialogs import playlist_settings
 from gridplayer.dialogs.playlist_settings import PlaylistSettingsDialog
 from gridplayer.models.audio_effects import AudioEffects, Levelling
 from gridplayer.models.grid_state import GridState
@@ -33,32 +32,13 @@ from gridplayer.playlist_settings import (
     SAVE_ALL_KEY,
     PlaylistSettings,
 )
-from gridplayer.settings import _default_settings, _Settings
+from gridplayer.settings import _default_settings
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from gridplayer.widgets.video_block import VideoBlock
-from tests.conftest import mock_block_parts
+from tests.support.blocks import mock_block_parts
 
 SHARING = "playlist/bookmarks_shared"
 VOLUME = "video_defaults/volume"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture
-def settings(tmp_path, monkeypatch):
-    """An ini of our own, so no test writes the one the user has."""
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    monkeypatch.setattr(playlist_settings, "Settings", lambda: store)
-
-    return store
 
 
 class _Part(QWidget):

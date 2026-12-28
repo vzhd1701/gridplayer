@@ -1,17 +1,12 @@
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtWidgets import QApplication, QMenu
+from PyQt6.QtWidgets import QMenu
 
 from gridplayer.params.menu import SECTIONS
 from gridplayer.params.static import GridMode, SeekSyncMode
 from gridplayer.player.managers.menu import MenuManager
-from tests.conftest import app_of
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.managers import app_of
 
 
 def _submenu_names(items):

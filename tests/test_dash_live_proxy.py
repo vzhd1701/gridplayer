@@ -13,7 +13,7 @@ from streamlink import StreamError
 from gridplayer.models.stream import HashableDict, Stream, StreamSessionOpts
 from gridplayer.utils.stream_proxy import dash_live, wrappers
 from gridplayer.utils.stream_proxy.wrappers import DASHLiveHLS
-from tests.test_dash_live import NUMBERED, STARTED
+from tests.support.dash import NUMBERED, STARTED
 
 MANIFEST_URL = "https://cdn.example/live/manifest.mpd"
 

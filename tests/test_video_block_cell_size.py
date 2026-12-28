@@ -3,16 +3,10 @@ from unittest.mock import Mock
 
 import pytest
 from PyQt6.QtCore import QObject
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_cell_size import CellSizeControl
-from tests.conftest import mock_block_parts
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.blocks import mock_block_parts
 
 
 class _Block(QObject):

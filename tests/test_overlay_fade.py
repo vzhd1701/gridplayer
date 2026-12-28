@@ -5,7 +5,7 @@ import pytest
 
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.widgets.video_overlay import FADE_IN_MS, FADE_OUT_MS, OverlayBlock
-from tests.conftest import overlay_part_of
+from tests.support.blocks import overlay_part_of
 
 
 @pytest.fixture

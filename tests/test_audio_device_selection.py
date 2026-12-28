@@ -2,13 +2,9 @@
 
 import json
 
-import pytest
-from PyQt6.QtCore import QSettings
-
 from gridplayer.models.audio_device import AudioDevice, resolve_device_id
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
-from gridplayer.settings import Settings
 
 URI = "http://example.com/a.mp4"
 
@@ -33,20 +29,6 @@ MMDEVICE_LIST = (
     AudioDevice(id=MMDEVICE_ID, name=HEADPHONES),
     AudioDevice(id="{0.0.0.00000000}.{c6a16aef}", name=SPDIF),
 )
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 def _saved(**kwargs):

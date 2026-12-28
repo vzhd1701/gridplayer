@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QObject, QSettings, pyqtSignal
+from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.chapter import Chapter
@@ -30,13 +30,12 @@ from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.widgets import video_block_opening
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_bookmarker import Bookmarker
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
-from tests.conftest import nothing_synced
+from tests.support.managers import nothing_synced
 
 LENGTH = 60000
 
@@ -58,20 +57,6 @@ class _ChapterFrame(VideoFrameDummy):
         self._fake_media_track = dataclasses.replace(
             self._fake_media_track, length=LENGTH, chapters=CHAPTERS
         )
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 def _context():

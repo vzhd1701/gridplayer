@@ -21,11 +21,6 @@ from gridplayer.widgets import video_surface_gl
 from gridplayer.widgets.video_frame_mpv import MpvGLVideoSurface
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
 @pytest.fixture(autouse=True)
 def _grid_never_shown(monkeypatch):
     # nothing drawn: a grid surface made with no context started

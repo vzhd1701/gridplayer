@@ -10,12 +10,8 @@ when it runs on X11 again.
 import os
 
 import pytest
-from PyQt6.QtCore import QEvent, QSettings
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer import settings as settings_module
-from gridplayer.dialogs import settings as settings_dialog
-from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.main.init_app_env import (
     pick_qt_platform,
     qt_platforms_to_try,
@@ -25,11 +21,9 @@ from gridplayer.params import env
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
 from gridplayer.player.managers import settings as settings_manager
 from gridplayer.player.managers.settings import SettingsManager
-from gridplayer.settings import _Settings
-from gridplayer.utils.net.cookies import CookieStore
 from gridplayer.utils.players import media_libs, video_driver
 from gridplayer.utils.players.video_driver import qt_platform_for, session_video_driver
-from tests.conftest import FakeSettings
+from tests.support.fake_settings import FakeSettings
 
 
 @pytest.fixture(autouse=True)
@@ -318,42 +312,6 @@ def test_driver_kept_off_wayland(monkeypatch, platform, picked):
     assert session_video_driver(picked) is picked
 
 
-@pytest.fixture
-def settings(tmp_path, monkeypatch):
-    """An ini of our own, so no test writes the one the user has."""
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    monkeypatch.setattr(settings_dialog, "Settings", lambda: store)
-    monkeypatch.setattr(
-        settings_dialog, "cookie_store", lambda: CookieStore(tmp_path / "cookies.txt")
-    )
-
-    return store
-
-
-@pytest.fixture
-def make_dialog(settings):
-    made = []
-
-    def _make():
-        dialog = SettingsDialog(None)
-        made.append(dialog)
-
-        return dialog
-
-    yield _make
-
-    for dialog in made:
-        dialog.close()
-        dialog.deleteLater()
-
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-
-
 def _driver_items(dialog):
     combo = dialog.widget("player/video_driver")
     return [combo.itemData(i) for i in range(combo.count())]
@@ -377,8 +335,8 @@ def wayland_with_xwayland(monkeypatch):
 
 
 @pytest.mark.usefixtures("pure_wayland")
-def test_dialog_greys_vlc_hardware(make_dialog):
-    dialog = make_dialog()
+def test_dialog_greys_vlc_hardware(make_settings_dialog):
+    dialog = make_settings_dialog()
 
     combo = dialog.widget("player/video_driver")
     available = [
@@ -405,10 +363,10 @@ def test_dialog_greys_vlc_hardware(make_dialog):
         (VideoDriver.VLC_HW_SP, VideoDriver.VLC_SW_SP),
     ],
 )
-def test_dialog_keeps_hardware_pick(settings, make_dialog, stored, shown):
+def test_dialog_keeps_hardware_pick(settings, make_settings_dialog, stored, shown):
     settings.set("player/video_driver", stored)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
 
     assert dialog.value("player/video_driver") is shown
 
@@ -418,10 +376,10 @@ def test_dialog_keeps_hardware_pick(settings, make_dialog, stored, shown):
 
 
 @pytest.mark.usefixtures("pure_wayland")
-def test_dialog_saves_another_driver(settings, make_dialog):
+def test_dialog_saves_another_driver(settings, make_settings_dialog):
     settings.set("player/video_driver", VideoDriver.VLC_HW)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     combo = dialog.widget("player/video_driver")
     combo.setCurrentIndex(combo.findData(VideoDriver.VLC_SW))
     dialog.forms["decoder"]._editors["player/video_driver"].processes.setCurrentIndex(1)
@@ -432,8 +390,8 @@ def test_dialog_saves_another_driver(settings, make_dialog):
 
 
 @pytest.mark.usefixtures("pure_wayland")
-def test_dialog_leaves_hardware_options_alone(make_dialog):
-    dialog = make_dialog()
+def test_dialog_leaves_hardware_options_alone(make_settings_dialog):
+    dialog = make_settings_dialog()
 
     assert not dialog.widget("internal/fake_overlay_invisibility").isEnabled()
     assert not dialog.widget("internal/hw_crop_border_offset").isEnabled()
@@ -441,23 +399,25 @@ def test_dialog_leaves_hardware_options_alone(make_dialog):
     assert dialog.forms["decoder"]._rows["internal/hw_crop_border_offset"].isHidden()
 
 
-def test_dialog_offers_hardware_on_xcb(monkeypatch, make_dialog, settings):
+def test_dialog_offers_hardware_on_xcb(monkeypatch, make_settings_dialog, settings):
     monkeypatch.setattr(env, "IS_MACOS", False)
     monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "xcb")
     settings.set("player/video_driver", VideoDriver.VLC_HW)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
 
     assert VideoDriver.VLC_HW in _driver_items(dialog)
     assert dialog.widget("internal/hw_crop_border_offset").isEnabled()
 
 
 @pytest.mark.usefixtures("pure_wayland")
-def test_a_saved_software_driver_is_not_taken_for_the_default(settings, make_dialog):
+def test_a_saved_software_driver_is_not_taken_for_the_default(
+    settings, make_settings_dialog
+):
     # the default is Hardware, shown here as Software too
     settings.set("player/video_driver", VideoDriver.VLC_SW)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     dialog.show_page("decoder")
 
     assert dialog.forms["decoder"].is_modified("player/video_driver")
@@ -465,10 +425,10 @@ def test_a_saved_software_driver_is_not_taken_for_the_default(settings, make_dia
 
 
 @pytest.mark.usefixtures("pure_wayland")
-def test_a_saved_software_driver_reset_is_forgotten(settings, make_dialog):
+def test_a_saved_software_driver_reset_is_forgotten(settings, make_settings_dialog):
     settings.set("player/video_driver", VideoDriver.VLC_SW)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     dialog.forms["decoder"].reset("player/video_driver")
 
     assert not dialog.forms["decoder"].is_modified("player/video_driver")
@@ -479,23 +439,23 @@ def test_a_saved_software_driver_reset_is_forgotten(settings, make_dialog):
 
 
 @pytest.mark.usefixtures("pure_wayland")
-def test_dialog_says_why_the_hardware_options_are_off(make_dialog):
-    dialog = make_dialog()
+def test_dialog_says_why_the_hardware_options_are_off(make_settings_dialog):
+    dialog = make_settings_dialog()
 
     assert "X server" in dialog.widget("internal/hw_crop_border_offset").toolTip()
 
 
-def test_dialog_says_nothing_of_hardware_on_xcb(monkeypatch, make_dialog):
+def test_dialog_says_nothing_of_hardware_on_xcb(monkeypatch, make_settings_dialog):
     monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "xcb")
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
 
     assert not dialog.widget("player/video_driver").parentWidget().toolTip()
 
 
 @pytest.mark.usefixtures("wayland_with_xwayland")
-def test_hardware_can_be_picked_for_after_a_restart(make_dialog):
-    dialog = make_dialog()
+def test_hardware_can_be_picked_for_after_a_restart(make_settings_dialog):
+    dialog = make_settings_dialog()
 
     combo = dialog.widget("player/video_driver")
 
@@ -503,8 +463,8 @@ def test_hardware_can_be_picked_for_after_a_restart(make_dialog):
 
 
 @pytest.mark.usefixtures("wayland_with_xwayland")
-def test_dialog_says_a_restart_brings_hardware(make_dialog):
-    dialog = make_dialog()
+def test_dialog_says_a_restart_brings_hardware(make_settings_dialog):
+    dialog = make_settings_dialog()
 
     tip = dialog.widget("internal/hw_crop_border_offset").toolTip()
 
@@ -556,13 +516,13 @@ def test_window_system_shown_only_with_a_choice(
 
 @pytest.mark.usefixtures("wayland_with_xwayland")
 def test_hardware_isnt_offered_after_a_restart_with_platform_given(
-    monkeypatch, make_dialog
+    monkeypatch, make_settings_dialog
 ):
     """--platform wayland: the same command line starts on Wayland again."""
 
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", False)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     combo = dialog.widget("player/video_driver")
 
     assert not combo.model().item(combo.findData(VideoDriver.VLC_HW)).isEnabled()

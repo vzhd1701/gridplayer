@@ -4,8 +4,6 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.dialogs.audio_delay import SetAudioDelayDialog
 from gridplayer.models.video import Video
@@ -14,22 +12,8 @@ from gridplayer.params.static import (
     MAX_AUDIO_DELAY_MS,
     MIN_AUDIO_DELAY_MS,
 )
-from gridplayer.settings import Settings
 from gridplayer.utils.time_txt import audio_delay_txt
 from gridplayer.widgets.video_block_audio import AudioControl
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
 
 
 def _block(delay_ms=0, has_audio=True):

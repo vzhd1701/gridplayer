@@ -4,18 +4,12 @@ from uuid import uuid4
 
 import pytest
 from PyQt6.QtCore import QRect, QSize
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.media import VideoTrack
 from gridplayer.multiprocess.safe_shared_memory import SafeSharedMemory
 from gridplayer.params.static import VideoCellViewMode, VideoTransform, ViewParams
 from gridplayer.widgets.video_frame_vlc_sw import VideoDriverVLCSW, VideoFrameVLCSW
 from gridplayer.widgets.video_surface_sw import SoftwareVideoSurface
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 class _StubSWFrame(VideoFrameVLCSW):

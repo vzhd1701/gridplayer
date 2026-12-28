@@ -2,32 +2,14 @@
 
 from unittest.mock import Mock
 
-import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication
-
 from gridplayer.models.audio_device import AudioDevice
 from gridplayer.models.video import Video
-from gridplayer.settings import Settings
 from gridplayer.widgets.video_block_audio import AudioControl
 
 URI = "http://example.com/a.mp4"
 
 SPDIF = AudioDevice(id="{C6A16AEF}", name="Digital Audio (S/PDIF)")
 HEADPHONES = AudioDevice(id="{7DA058ED}", name="Headphones")
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
 
 
 def _block(chosen=None, is_initialized=True, devices=(SPDIF, HEADPHONES)):

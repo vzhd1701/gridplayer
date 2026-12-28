@@ -4,7 +4,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.media import SubtitleTrack
 from gridplayer.models.site_subtitle import SiteSubtitle, SiteSubtitleKind
@@ -19,12 +18,7 @@ from gridplayer.models.subtitle_selection import (
 from gridplayer.models.track_language import language_name
 from gridplayer.params.menu import SECTIONS
 from gridplayer.player.managers.active_block import ActiveBlockManager
-from tests.conftest import named_commands
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.managers import named_commands
 
 
 def _track(language, description=None):

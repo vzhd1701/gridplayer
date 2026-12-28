@@ -2,12 +2,11 @@
 off, with the questions it asks, and Bookmarks in Playlist."""
 
 import sys
-import time
 from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
-from PyQt6.QtCore import QPoint, QSettings, Qt
+from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtGui import QContextMenuEvent, QKeySequence
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QLabel, QWidget
@@ -22,28 +21,13 @@ from gridplayer.player.managers.settings import SettingsManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.widgets.messagebox import QCustomMessageBox
-from tests.conftest import app_of, tell_of_settings
+from tests.support.managers import app_of, tell_of_settings
+from tests.support.qt import wait_until
 
 URL = "https://example.com/watch?v=1"
 
 A = [Bookmark(time_ms=10000), Bookmark(time_ms=30000, name="Goal")]
 B = [Bookmark(time_ms=20000, name="Kick-off")]
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-    PlaylistSettings().clear()
-
-    yield
-
-    PlaylistSettings().clear()
-    settings.settings = real_settings
 
 
 class _Blocks(list):
@@ -253,15 +237,6 @@ class TestFromTheSettings:
 # Bookmarks in Playlist
 
 
-def _settle(until=lambda: True, timeout=2.0):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        QApplication.processEvents()
-        if until():
-            return
-        time.sleep(0.01)
-
-
 @pytest.fixture
 def registry():
     return BookmarksRegistry()
@@ -351,7 +326,7 @@ class TestTheViewer:
         registry.set(URL, None, A)
 
         dialog = open_viewer()
-        _settle(lambda: ("gone.mkv", "1", "File missing") in _rows(dialog))
+        wait_until(lambda: ("gone.mkv", "1", "File missing") in _rows(dialog))
 
         assert _rows(dialog) == [
             ("movie.mkv", "2", "Open in 2 cells"),
@@ -454,7 +429,7 @@ class TestTheViewer:
         registry.set(tmp_path / "unplugged" / "far.mkv", None, A)
 
         dialog = open_viewer()
-        _settle(lambda: ("far.mkv", "2", "Folder not found") in _rows(dialog))
+        wait_until(lambda: ("far.mkv", "2", "Folder not found") in _rows(dialog))
 
         assert _rows(dialog) == [("far.mkv", "2", "Folder not found")]
         assert dialog._unreachable_button.isEnabled()
@@ -505,7 +480,7 @@ class TestRemovingInTheViewer:
         )
 
         dialog = open_viewer()
-        _settle(lambda: "File missing" in [status for *_, status in _rows(dialog)])
+        wait_until(lambda: "File missing" in [status for *_, status in _rows(dialog)])
 
         dialog._remove_unreachable()
 
@@ -522,7 +497,7 @@ class TestRemovingInTheViewer:
         registry.set(tmp_path / "gone.mkv", None, B)
 
         dialog = open_viewer()
-        _settle(
+        wait_until(
             lambda: (
                 {"File missing", "Folder not found"}
                 <= {status for *_, status in _rows(dialog)}

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
 import pytest
-from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QSettings, Qt
+from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
 from PyQt6.QtGui import QMouseEvent, QPalette
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractSpinBox, QApplication, QWidget
@@ -58,31 +58,18 @@ from gridplayer.params.static import (
 )
 from gridplayer.player.managers.video_parameters import VideoParametersManager
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings
 from gridplayer.utils.theme import theme_colors
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl, ViewState
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.conftest import StandInCell, app_of, nothing_synced, wheel_over
-from tests.fake_playback import add_playback, grid_of, no_subtitles
+from tests.support.blocks import StandInCell
+from tests.support.fake_playback import add_playback, grid_of, no_subtitles
+from tests.support.managers import app_of, nothing_synced
+from tests.support.qt import wheel_over
 
 URI = "http://example.com/a.mp4"
 NO_CROP = VideoCrop(0, 0, 0, 0)
 NO_SHIFT = VideoShift(0, 0)
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 class _StubFrame(VideoFrameVLCHWSP):

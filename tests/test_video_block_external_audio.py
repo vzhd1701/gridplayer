@@ -3,9 +3,7 @@
 import logging
 from types import SimpleNamespace
 
-import pytest
-from PyQt6.QtCore import QObject, QSettings
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtCore import QObject
 
 from gridplayer.models.audio_selection import (
     AudioDefault,
@@ -15,30 +13,10 @@ from gridplayer.models.audio_selection import (
 from gridplayer.models.media import AudioTrack
 from gridplayer.models.stream import Streams
 from gridplayer.models.video import Video
-from gridplayer.settings import Settings
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
 from gridplayer.widgets.video_block_stream import StreamControl
-from tests.conftest import StandInCell
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
+from tests.support.blocks import StandInCell
 
 
 def _track(language=None):

@@ -37,11 +37,6 @@ TEXT = QPalette.ColorRole.WindowText
 PICKS = ["#ffffff", "#000000", "#777777", "#1e3a5f", "#f5e6a0", "#ff0000", "#00ff00"]
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
 @pytest.fixture(autouse=True)
 def _theme_colour_after():
     yield

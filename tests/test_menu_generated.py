@@ -9,11 +9,6 @@ from gridplayer.player.managers.menu import _add_action
 from gridplayer.widgets.custom_menu import CustomMenu
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
 @pytest.fixture
 def window():
     window = QWidget()

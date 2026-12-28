@@ -7,7 +7,6 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.audio_selection import AudioExternal
@@ -27,7 +26,9 @@ from gridplayer.settings import Settings
 from gridplayer.utils.media_lists.folder_index import FolderIndex, folder_index
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
-from tests.conftest import menu_item_names
+from tests.support.files import touch
+from tests.support.managers import menu_item_names
+from tests.support.qt import wait_until
 
 
 class _Frame(VideoFrameDummy):
@@ -37,21 +38,6 @@ class _Frame(VideoFrameDummy):
         self._fake_media_track = dataclasses.replace(
             self._fake_media_track, length=60000
         )
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
-    PlaylistSettings().clear()
 
 
 def _scan_now(index, key):
@@ -78,18 +64,6 @@ def _context(blocks=()):
     context.video_blocks = blocks
 
     return context
-
-
-def _touch(root: Path, *names: str) -> list[Path]:
-    files = []
-
-    for name in names:
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.touch()
-        files.append(path)
-
-    return files
 
 
 @pytest.fixture
@@ -127,7 +101,7 @@ def make_block():
 def tree(tmp_path):
     root = tmp_path / "videos"
 
-    _touch(root, "a.mp4", "b.mp4", "s1/c.mp4", "s1/deep/d.mp4", "s2/e.mp4")
+    touch(root, "a.mp4", "b.mp4", "s1/c.mp4", "s1/deep/d.mp4", "s2/e.mp4")
 
     return root
 
@@ -272,7 +246,7 @@ class TestSubfolders:
 
         for name in ("a.mp4", "s1/c.mp4", "s1/deep/d.mp4", "s2/e.mp4"):
             (tree / name).unlink()
-        (fresh,) = _touch(tree, "s3/new.mp4")
+        (fresh,) = touch(tree, "s3/new.mp4")
 
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr("gridplayer.utils.media_lists.next_file.MAX_MISSING_FILES", 2)
@@ -380,7 +354,7 @@ class TestWhileTheTreeIsLookedThrough:
     def test_a_tree_just_looked_through_is_not_looked_through_twice(
         self, make_block, tmp_path, held_scans
     ):
-        (only,) = _touch(tmp_path, "root/a.mp4")
+        (only,) = touch(tmp_path, "root/a.mp4")
         block = make_block(only, is_dir_recursive=True)
 
         block.navigation.next()
@@ -399,9 +373,7 @@ class TestOffTheInterfaceThread:
 
         block.navigation.next()
 
-        deadline = time.monotonic() + 5
-        while _uri(block) == tree / "b.mp4" and time.monotonic() < deadline:
-            QApplication.processEvents()
+        wait_until(lambda: _uri(block) != tree / "b.mp4")
 
         assert _uri(block) == tree / "s1" / "c.mp4"
 
@@ -474,7 +446,7 @@ class TestRandom:
     def test_previous_passes_over_a_file_gone_since_it_played(
         self, make_block, tmp_path
     ):
-        _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
         block = make_block(tmp_path / "a.mp4", end_action=VideoEndAction.SHUFFLE_FILE)
 
         block.navigation.next()
@@ -488,7 +460,7 @@ class TestRandom:
 
     def test_a_file_open_in_another_cell_is_put_off(self, make_block, tmp_path):
         PlaylistSettings().set("playlist/shuffle_avoid_open", True)
-        a, b, _c = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
+        a, b, _c = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
 
         blocks = []
         context = _context(blocks)
@@ -501,7 +473,7 @@ class TestRandom:
             assert _uri(block) != b
 
     def test_with_avoiding_off_any_file_may_come(self, make_block, tmp_path):
-        a, b = _touch(tmp_path, "a.mp4", "b.mp4")
+        a, b = touch(tmp_path, "a.mp4", "b.mp4")
 
         blocks = []
         context = _context(blocks)
@@ -518,7 +490,7 @@ class TestSwitching:
     def test_the_audio_file_picked_for_the_last_one_stays_with_it(
         self, make_block, tmp_path
     ):
-        a, _b, commentary = _touch(tmp_path, "a.mp4", "b.mp4", "commentary.mka")
+        a, _b, commentary = touch(tmp_path, "a.mp4", "b.mp4", "commentary.mka")
         block = make_block(
             a,
             external_audio=[commentary],
@@ -534,7 +506,7 @@ class TestSwitching:
 class TestPlaylist:
     def test_the_root_is_kept_relative_to_the_playlist(self, tmp_path):
         Settings().set("playlist/save_paths_relative", True)
-        video_file, *_ = _touch(tmp_path, "videos/sub/a.mp4")
+        video_file, *_ = touch(tmp_path, "videos/sub/a.mp4")
 
         playlist = Playlist(
             videos=[
@@ -556,7 +528,7 @@ class TestPlaylist:
         assert video.is_dir_recursive
 
     def test_an_old_playlist_has_no_root(self, tmp_path):
-        (video_file,) = _touch(tmp_path, "a.mp4")
+        (video_file,) = touch(tmp_path, "a.mp4")
 
         text = Playlist(videos=[Video(uri=video_file)]).dumps(base_dir=tmp_path)
 

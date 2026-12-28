@@ -9,7 +9,7 @@ from streamlink.stream.hls import parse_m3u8
 
 from gridplayer.utils.net import http_in_playlists as module
 from gridplayer.utils.net.http_in_playlists import allow_http_in_playlists
-from tests.conftest import FakeSettings
+from tests.support.fake_settings import FakeSettings
 
 MASTER_URL = "https://example.com/index.m3u8"
 

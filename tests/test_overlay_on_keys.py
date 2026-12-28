@@ -10,7 +10,7 @@ from gridplayer.params.actions import ACTIONS
 from gridplayer.player.managers.actions import ActionsManager, acts_on_active
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.playlist_settings import PlaylistSettings
-from tests.conftest import app_of
+from tests.support.managers import app_of
 
 
 @pytest.fixture

@@ -22,7 +22,8 @@ from gridplayer.widgets.video_block_sync import (
     SyncControl,
     SyncHold,
 )
-from tests.conftest import app_of, nothing_synced, stand_in_dialogs
+from tests.support.blocks import stand_in_dialogs
+from tests.support.managers import app_of, nothing_synced
 
 LENGTH_MS = 60_000
 

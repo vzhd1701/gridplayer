@@ -14,7 +14,7 @@ import requests
 
 from gridplayer.utils.stream_proxy.server import ProxyRequestHandler, StreamProxyServer
 from gridplayer.utils.url_resolve.resolver_base import DirectResolver
-from tests.conftest import LOGIN
+from tests.support.net import LOGIN
 
 BODY = bytes(range(256)) * 64
 

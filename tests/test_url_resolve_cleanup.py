@@ -8,12 +8,12 @@ import threading
 import time
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.stream import Stream, Streams
 from gridplayer.utils.url_resolve import url_resolve
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
+from tests.support.qt import wait_until
 
 RESOLVE_URL = "gridplayer.utils.url_resolve.url_resolve.resolve_url"
 
@@ -24,18 +24,6 @@ VIDEO = ResolvedVideo(
 )
 
 TIMEOUT_SEC = 5
-
-
-def _process_events_until(condition) -> bool:
-    deadline = time.monotonic() + TIMEOUT_SEC
-
-    while time.monotonic() < deadline:
-        QApplication.processEvents()
-        if condition():
-            return True
-        time.sleep(0.01)
-
-    return False
 
 
 def _resolver():
@@ -75,7 +63,7 @@ def test_a_resolved_url_is_handed_over(mocker):
 
     resolver.resolve("http://page")
 
-    assert _process_events_until(lambda: events)
+    wait_until(lambda: events)
     assert events == [("resolved", VIDEO)]
 
     resolver.cleanup()
@@ -100,7 +88,7 @@ def test_cleanup_does_not_wait_for_a_resolve_in_progress(slow_resolve):
 
     release.set()
 
-    assert _process_events_until(lambda: not url_resolve._abandoned)
+    wait_until(lambda: not url_resolve._abandoned)
     assert thread.isFinished()
 
     # the video it was resolving for is gone, nobody wants the answer
@@ -120,7 +108,7 @@ def test_cleanup_twice_is_harmless(slow_resolve):
 
     release.set()
 
-    assert _process_events_until(lambda: not url_resolve._abandoned)
+    wait_until(lambda: not url_resolve._abandoned)
 
 
 def test_a_list_still_read_is_asked_to_stop(slow_resolve):

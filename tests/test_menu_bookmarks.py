@@ -14,7 +14,8 @@ from gridplayer.player.managers.bookmarks import BookmarksManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.utils import later
 from gridplayer.widgets.keymap_model import DATA_ACTION_ID, fill_keymap_model
-from tests.conftest import command_names, is_block_command, named_commands
+from tests.support.blocks import is_block_command
+from tests.support.managers import command_names, named_commands
 
 BOOKMARK_ACTIONS = (
     "bookmarks.add",

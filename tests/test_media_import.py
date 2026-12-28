@@ -1,7 +1,6 @@
 """What is added is read into files, links and lists, and put into cells."""
 
 import ssl
-from pathlib import Path
 
 import pytest
 
@@ -22,20 +21,9 @@ from gridplayer.utils.media_lists.media_import import (
     recent_uris,
 )
 from gridplayer.utils.media_lists.next_file import ScanRules
+from tests.support.files import touch
 
 RULES = ScanRules()
-
-
-def _touch(root: Path, *names: str) -> list[Path]:
-    files = []
-
-    for name in names:
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.touch()
-        files.append(path)
-
-    return files
 
 
 def _expand(uris, fetch=None):
@@ -44,7 +32,7 @@ def _expand(uris, fetch=None):
 
 class TestReadingWhatIsAdded:
     def test_a_file_is_itself(self, tmp_path):
-        (movie,) = _touch(tmp_path, "a.mp4")
+        (movie,) = touch(tmp_path, "a.mp4")
 
         (group,) = _expand([movie]).groups
 
@@ -57,7 +45,7 @@ class TestReadingWhatIsAdded:
 
     def test_a_folder_is_a_list_of_what_is_in_it_and_under_it(self, tmp_path):
         folder = tmp_path / "Season 1"
-        _touch(folder, "Ep 10.mkv", "Ep 2.mkv", "notes.txt", "Extras/x.mp4")
+        touch(folder, "Ep 10.mkv", "Ep 2.mkv", "notes.txt", "Extras/x.mp4")
 
         (group,) = _expand([folder]).groups
 
@@ -72,7 +60,7 @@ class TestReadingWhatIsAdded:
         assert group.source.is_recursive
 
     def test_a_folder_with_nothing_to_play_could_not_be_read(self, tmp_path):
-        _touch(tmp_path / "empty", "readme.txt")
+        touch(tmp_path / "empty", "readme.txt")
 
         expanded = _expand([tmp_path / "empty"])
 
@@ -186,8 +174,8 @@ class TestReadingWhatIsAdded:
         assert group.uri == "https://host/list.m3u"
 
     def test_the_rest_goes_on_past_one_that_could_not_be_read(self, tmp_path):
-        (movie,) = _touch(tmp_path, "a.mp4")
-        _touch(tmp_path / "empty", "x.txt")
+        (movie,) = touch(tmp_path, "a.mp4")
+        touch(tmp_path / "empty", "x.txt")
 
         expanded = _expand([tmp_path / "empty", movie])
 
@@ -197,7 +185,7 @@ class TestReadingWhatIsAdded:
 
 class TestAFolderAsAList:
     def test_with_its_subfolders(self, tmp_path):
-        top, under = _touch(tmp_path, "a.mp4", "sub/b.mp4")
+        top, under = touch(tmp_path, "a.mp4", "sub/b.mp4")
 
         folder = folder_list(tmp_path, RULES)
 
@@ -205,7 +193,7 @@ class TestAFolderAsAList:
         assert folder.source.is_recursive
 
     def test_or_without(self, tmp_path):
-        top, _under = _touch(tmp_path, "a.mp4", "sub/b.mp4")
+        top, _under = touch(tmp_path, "a.mp4", "sub/b.mp4")
 
         folder = folder_list(tmp_path, RULES, is_recursive=False)
 
@@ -213,14 +201,14 @@ class TestAFolderAsAList:
         assert not folder.source.is_recursive
 
     def test_none_with_nothing_to_play(self, tmp_path):
-        _touch(tmp_path, "notes.txt")
+        touch(tmp_path, "notes.txt")
 
         assert folder_list(tmp_path, RULES) is None
 
 
 class TestEndedEarly:
     def test_a_folder_what_was_found_of_it(self, tmp_path):
-        _touch(tmp_path, "a.mp4", "sub/b.mp4", "sub/c.mp4")
+        touch(tmp_path, "a.mp4", "sub/b.mp4", "sub/c.mp4")
 
         def progress(what, count, of=None):
             if count == 1:
@@ -242,7 +230,7 @@ class TestEndedEarly:
 
 class TestReadingAListAgain:
     def test_from_its_folder_as_it_was_read(self, tmp_path):
-        top, _under = _touch(tmp_path, "a.mp4", "sub/b.mp4")
+        top, _under = touch(tmp_path, "a.mp4", "sub/b.mp4")
         source = ListSource(kind=ListSourceKind.FOLDER, location=tmp_path)
 
         items = read_source(source, RULES)
@@ -384,7 +372,7 @@ class TestPuttingThemIntoCells:
         assert plan_cells([self.FOLDER], AddMode.ONE_CELL) == [self.FOLDER]
 
     def test_all_in_one_cell_named_after_the_first_files_folder(self, tmp_path):
-        a, b = _touch(tmp_path / "Shows", "a.mp4", "b.mp4")
+        a, b = touch(tmp_path / "Shows", "a.mp4", "b.mp4")
 
         (cell,) = plan_cells([ListItem(uri=a), ListItem(uri=b)], AddMode.ONE_CELL)
 
@@ -419,7 +407,7 @@ class TestPuttingThemIntoCells:
         ]
 
     def test_a_list_is_remembered_by_where_it_was_read_from(self, tmp_path):
-        _touch(tmp_path, "f/a.mp4")
+        touch(tmp_path, "f/a.mp4")
         groups = _expand([tmp_path / "f", "https://h/x"]).groups
 
         assert recent_uris(groups) == [tmp_path / "f", "https://h/x"]

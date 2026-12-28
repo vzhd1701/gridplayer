@@ -20,7 +20,7 @@ from gridplayer.utils.system.media_session import (
     MediaState,
     PlaybackStatus,
 )
-from tests.conftest import app_of, video_shown_alone
+from tests.support.managers import app_of, video_shown_alone
 
 DEFAULT_BINDINGS = {
     KEY_PLAY_PAUSE: "playback.play_pause.all",

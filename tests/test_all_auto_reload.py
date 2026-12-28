@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
-from tests.conftest import stand_in_dialogs
+from tests.support.blocks import stand_in_dialogs
 
 
 def _answered(minutes):

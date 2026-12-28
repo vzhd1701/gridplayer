@@ -3,7 +3,7 @@ HLS: which segments, numbered so that each keeps its number from one reading to 
 next and on into a new period, the picture and sound picked, and the playlist written
 of them."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
 
@@ -14,8 +14,7 @@ from gridplayer.utils.stream_proxy.m3u8 import (
     build_live_media_playlist,
     build_rendition_master_playlist,
 )
-
-STARTED = datetime(2026, 11, 15, 12, 0, 0, tzinfo=UTC)
+from tests.support.dash import NUMBERED, STARTED, mpd
 
 URL = "https://cdn.example/live/manifest.mpd"
 
@@ -23,43 +22,6 @@ URL = "https://cdn.example/live/manifest.mpd"
 @pytest.fixture(autouse=True)
 def _forget_numbers():
     dash_live._numbers_given.clear()
-
-
-def _mpd(body: str, kind="dynamic", extra="") -> str:
-    return f"""<?xml version="1.0"?>
-<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="{kind}"
-     availabilityStartTime="2026-11-15T12:00:00Z" {extra}>
-  <Period id="0" start="PT0S">{body}</Period>
-</MPD>"""
-
-
-NUMBERED = _mpd(
-    """
-    <AdaptationSet contentType="video">
-      <SegmentTemplate timescale="1000" duration="2000" startNumber="1"
-          initialization="$RepresentationID$/init.mp4"
-          media="$RepresentationID$/$Number%05d$.m4s"/>
-      <Representation id="v720" bandwidth="3000000" height="720"/>
-      <Representation id="v360" bandwidth="800000" height="360"/>
-      <Representation id="v1080" bandwidth="6000000" height="1080"/>
-    </AdaptationSet>
-    <AdaptationSet contentType="audio" lang="es">
-      <SegmentTemplate timescale="48000" duration="96000"
-          initialization="$RepresentationID$/init.mp4"
-          media="$RepresentationID$/$Number$.m4s"/>
-      <Representation id="a_es" bandwidth="128000"/>
-    </AdaptationSet>
-    <AdaptationSet contentType="audio" lang="en">
-      <Role schemeIdUri="urn:mpeg:dash:role:2011" value="main"/>
-      <SegmentTemplate timescale="48000" duration="96000"
-          initialization="$RepresentationID$/init.mp4"
-          media="$RepresentationID$/$Number$.m4s"/>
-      <Representation id="a_en" bandwidth="96000"/>
-      <Representation id="a_en_hi" bandwidth="192000"/>
-    </AdaptationSet>
-    """,
-    extra='timeShiftBufferDepth="PT10S"',
-)
 
 
 def _at(seconds: float, text: str = NUMBERED, now=None) -> LiveManifest:
@@ -150,7 +112,7 @@ class TestPicked:
         assert _at(21, sound_only).window("video").segments == ()
 
 
-TIMED = _mpd(
+TIMED = mpd(
     """
     <AdaptationSet mimeType="video/mp4">
       <SegmentTemplate timescale="90000" presentationTimeOffset="900000"
@@ -232,7 +194,7 @@ class TestWhere:
         assert segment.url == "https://other.example/root/period/set/rep/2.mp4"
 
     def test_a_segment_list(self):
-        text = _mpd(
+        text = mpd(
             """
             <AdaptationSet contentType="audio">
               <Representation id="a" bandwidth="1">
@@ -255,7 +217,7 @@ class TestWhere:
         ]
 
     def test_pieces_of_one_file(self):
-        text = _mpd(
+        text = mpd(
             """
             <AdaptationSet contentType="audio">
               <Representation id="a" bandwidth="1">
@@ -275,7 +237,7 @@ class TestWhere:
         assert [s.byterange for s in segments] == ["500@100", "300@600"]
 
     def test_the_lowest_level_that_says_how_wins(self):
-        text = _mpd(
+        text = mpd(
             """
             <SegmentList duration="2"><SegmentURL media="wrong.mp4"/></SegmentList>
             <AdaptationSet contentType="video">
@@ -369,7 +331,7 @@ class TestNumbersByTime:
         entries = "".join(
             f'<S t="{i * 191488}" d="96256"/><S d="95232"/>' for i in range(400)
         )
-        text = _mpd(
+        text = mpd(
             f"""
             <AdaptationSet contentType="audio">
               <SegmentTemplate timescale="48000" media="a-$Time$.m4s">

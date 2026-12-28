@@ -4,20 +4,16 @@ and a note saying what's missing and what plays instead."""
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt
+from PyQt6.QtCore import QPoint, QPointF, Qt
 from PyQt6.QtGui import QWheelEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QComboBox
 
-from gridplayer.dialogs import settings as settings_dialog
-from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.window_output import is_mpv_window_output
 from gridplayer.params import env
 from gridplayer.params.settings_fields import advanced, choices
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
-from gridplayer.settings import _Settings
-from gridplayer.utils.net.cookies import CookieStore
 from gridplayer.utils.players import media_libs, video_driver
 from gridplayer.utils.players.media_libs import LibProblem, MediaLib
 from gridplayer.utils.system import compositor_linux
@@ -77,39 +73,6 @@ def wayland_with_xwayland(libs, monkeypatch):
     monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "wayland")
     monkeypatch.setenv("DISPLAY", ":0")
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", True)
-
-
-@pytest.fixture
-def settings(tmp_path, monkeypatch):
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    monkeypatch.setattr(settings_dialog, "Settings", lambda: store)
-    monkeypatch.setattr(
-        settings_dialog, "cookie_store", lambda: CookieStore(tmp_path / "cookies.txt")
-    )
-
-    return store
-
-
-@pytest.fixture
-def make_dialog(settings):
-    made = []
-
-    def _make():
-        dialog = SettingsDialog(None)
-        made.append(dialog)
-        return dialog
-
-    yield _make
-
-    for dialog in made:
-        dialog.close()
-        dialog.deleteLater()
-
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
 def _note(dialog):
@@ -272,38 +235,38 @@ def test_the_list_opens_wide_enough_for_the_reason(monkeypatch):
 # -- the dialog
 
 
-def test_the_dialog_greys_what_cant_run(libs, make_dialog):
+def test_the_dialog_greys_what_cant_run(libs, make_settings_dialog):
     libs[MediaLib.MPV] = LibProblem.MISSING
 
-    combo = make_dialog().widget(DRIVER)
+    combo = make_settings_dialog().widget(DRIVER)
 
     assert combo.reason_of(VideoDriver.MPV_SW) == "libmpv not found"
     assert not combo.model().item(combo.findData(VideoDriver.MPV_HW)).isEnabled()
     assert combo.model().item(combo.findData(VideoDriver.VLC_HW)).isEnabled()
 
 
-def test_a_search_finds_a_greyed_name(libs, make_dialog):
+def test_a_search_finds_a_greyed_name(libs, make_settings_dialog):
     libs[MediaLib.MPV] = LibProblem.MISSING
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     dialog.search("Software <MPV>")
 
     assert dialog.section_page.currentWidget() is dialog.pages["decoder"]
 
 
 @pytest.mark.parametrize("text", ["Processes", "Single process"])
-def test_a_search_finds_the_processes_choice(libs, make_dialog, text):
-    dialog = make_dialog()
+def test_a_search_finds_the_processes_choice(libs, make_settings_dialog, text):
+    dialog = make_settings_dialog()
     dialog.search(text)
 
     assert dialog.section_page.currentWidget() is dialog.pages["decoder"]
 
 
-def test_a_pick_that_cant_run_is_kept(libs, make_dialog, settings):
+def test_a_pick_that_cant_run_is_kept(libs, make_settings_dialog, settings):
     libs[MediaLib.MPV] = LibProblem.MISSING
     settings.set(DRIVER, VideoDriver.MPV_SW)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
 
     assert dialog.value(DRIVER) == VideoDriver.VLC_SW
 
@@ -318,43 +281,47 @@ def test_a_pick_that_cant_run_is_kept(libs, make_dialog, settings):
 HOW_TO_FIX = f'<a href="{advanced.DECODER_HELP_URL}">How to fix</a>'
 
 
-def test_no_bubble_with_both_libraries(libs, make_dialog):
-    assert _note(make_dialog()) is None
+def test_no_bubble_with_both_libraries(libs, make_settings_dialog):
+    assert _note(make_settings_dialog()) is None
 
 
-def test_the_bubble_is_out_of_the_card_under_it(libs, make_dialog):
+def test_the_bubble_is_out_of_the_card_under_it(libs, make_settings_dialog):
     libs[MediaLib.MPV] = LibProblem.MISSING
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     row = dialog.forms["decoder"]._rows[DRIVER]
 
     assert not row.isAncestorOf(dialog.driverNotice)
     assert row.parentWidget() is not dialog.driverNotice.parentWidget()
 
 
-def test_a_library_not_installed_is_only_not_available(libs, make_dialog, settings):
+def test_a_library_not_installed_is_only_not_available(
+    libs, make_settings_dialog, settings
+):
     libs[MediaLib.MPV] = LibProblem.MISSING
     settings.set(DRIVER, VideoDriver.VLC_HW)
 
-    assert _note(make_dialog()) == (
+    assert _note(make_settings_dialog()) == (
         f"Some modes aren't available\nMPV: libmpv not found. {HOW_TO_FIX}"
     )
 
 
-def test_a_pick_that_cant_run_says_what_plays_instead(libs, make_dialog, settings):
+def test_a_pick_that_cant_run_says_what_plays_instead(
+    libs, make_settings_dialog, settings
+):
     libs[MediaLib.MPV] = LibProblem.MISSING
     settings.set(DRIVER, VideoDriver.MPV_HW)
 
-    assert _note(make_dialog()) == (
+    assert _note(make_settings_dialog()) == (
         f"MPV can't run. Playing with VLC for now.\nlibmpv not found. {HOW_TO_FIX}"
     )
 
 
-def test_a_vlc_pick_that_cant_run(libs, make_dialog, settings):
+def test_a_vlc_pick_that_cant_run(libs, make_settings_dialog, settings):
     libs[MediaLib.VLC] = LibProblem.MISSING
     settings.set(DRIVER, VideoDriver.VLC_SW)
 
-    assert _note(make_dialog()) == (
+    assert _note(make_settings_dialog()) == (
         f"VLC can't run. Playing with MPV for now.\nVLC not found. {HOW_TO_FIX}"
     )
 
@@ -367,12 +334,12 @@ def test_a_vlc_pick_that_cant_run(libs, make_dialog, settings):
     ],
 )
 def test_each_problem_says_its_own_in_the_bubble(
-    libs, make_dialog, settings, problem, said
+    libs, make_settings_dialog, settings, problem, said
 ):
     libs[MediaLib.MPV] = problem
     settings.set(DRIVER, VideoDriver.VLC_HW)
 
-    assert said in _note(make_dialog())
+    assert said in _note(make_settings_dialog())
 
 
 @pytest.mark.parametrize(
@@ -390,12 +357,12 @@ def test_the_warning_sign_is_for_a_pick_that_cant_run(
 
 
 def test_the_bubble_calms_down_once_something_else_is_picked(
-    libs, make_dialog, settings
+    libs, make_settings_dialog, settings
 ):
     libs[MediaLib.MPV] = LibProblem.MISSING
     settings.set(DRIVER, VideoDriver.MPV_HW)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     combo = dialog.widget(DRIVER)
     combo.setCurrentIndex(combo.findData(VideoDriver.VLC_SW))
 
@@ -405,50 +372,52 @@ def test_the_bubble_calms_down_once_something_else_is_picked(
 
 
 @pytest.mark.usefixtures("wayland")
-def test_hardware_picked_on_wayland(libs, make_dialog, settings):
+def test_hardware_picked_on_wayland(libs, make_settings_dialog, settings):
     settings.set(DRIVER, VideoDriver.VLC_HW)
 
-    assert _note(make_dialog()) == (
+    assert _note(make_settings_dialog()) == (
         "VLC Hardware can't run. Playing with VLC Software for now.\n"
         f"VLC Hardware: needs X11. {HOW_TO_FIX}"
     )
 
 
 @pytest.mark.usefixtures("wayland")
-def test_wayland_says_it_even_if_the_pick_is_fine(libs, make_dialog, settings):
+def test_wayland_says_it_even_if_the_pick_is_fine(libs, make_settings_dialog, settings):
     settings.set(DRIVER, VideoDriver.MPV_HW)
 
-    assert _note(make_dialog()) == (
+    assert _note(make_settings_dialog()) == (
         f"Some modes aren't available\nVLC Hardware: needs X11. {HOW_TO_FIX}"
     )
 
 
 @pytest.mark.usefixtures("wayland")
-def test_every_reason_gets_a_line(libs, make_dialog, settings):
+def test_every_reason_gets_a_line(libs, make_settings_dialog, settings):
     libs[MediaLib.MPV] = LibProblem.MISSING
     settings.set(DRIVER, VideoDriver.VLC_SW)
 
-    note = _note(make_dialog())
+    note = _note(make_settings_dialog())
 
     assert "MPV: libmpv not found." in note
     assert "VLC Hardware: needs X11." in note
     assert note.count("How to fix") == 2
 
 
-def test_both_missing_says_both(libs, make_dialog):
+def test_both_missing_says_both(libs, make_settings_dialog):
     libs[MediaLib.VLC] = LibProblem.MISSING
     libs[MediaLib.MPV] = LibProblem.MISSING
 
-    note = _note(make_dialog())
+    note = _note(make_settings_dialog())
 
     assert "VLC not found." in note
     assert "MPV: libmpv not found." in note
     assert "<br>" in note
 
 
-def test_the_bubble_goes_away_when_nothing_is_left_to_say(libs, make_dialog, settings):
+def test_the_bubble_goes_away_when_nothing_is_left_to_say(
+    libs, make_settings_dialog, settings
+):
     settings.set(DRIVER, VideoDriver.VLC_SW)
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     assert _note(dialog) is None
 
     libs[MediaLib.MPV] = LibProblem.MISSING
@@ -476,23 +445,23 @@ VLC_ONLY = ("misc/vlc_options", "internal/hw_crop_border_offset")
 
 @pytest.mark.parametrize("key", VLC_ONLY)
 @pytest.mark.parametrize("driver", [VideoDriver.MPV_HW, VideoDriver.MPV_SW])
-def test_vlc_options_grey_out_on_mpv(libs, make_dialog, settings, key, driver):
+def test_vlc_options_grey_out_on_mpv(libs, make_settings_dialog, settings, key, driver):
     settings.set(DRIVER, driver)
 
-    assert not make_dialog().widget(key).isEnabled()
+    assert not make_settings_dialog().widget(key).isEnabled()
 
 
 @pytest.mark.parametrize("key", VLC_ONLY)
-def test_vlc_options_stay_on_vlc(libs, make_dialog, settings, key):
+def test_vlc_options_stay_on_vlc(libs, make_settings_dialog, settings, key):
     settings.set(DRIVER, VideoDriver.VLC_HW_SP)
 
-    assert make_dialog().widget(key).isEnabled()
+    assert make_settings_dialog().widget(key).isEnabled()
 
 
-def test_vlc_options_stay_on_software_vlc(libs, make_dialog, settings):
+def test_vlc_options_stay_on_software_vlc(libs, make_settings_dialog, settings):
     settings.set(DRIVER, VideoDriver.VLC_SW_SP)
 
-    assert make_dialog().widget("misc/vlc_options").isEnabled()
+    assert make_settings_dialog().widget("misc/vlc_options").isEnabled()
 
 
 @pytest.mark.parametrize(
@@ -500,10 +469,10 @@ def test_vlc_options_stay_on_software_vlc(libs, make_dialog, settings):
     [("logging/log_level_vlc", True), ("logging/log_level_mpv", False)],
 )
 def test_a_log_level_on_its_other_page_follows_the_driver(
-    libs, make_dialog, settings, key, is_vlc
+    libs, make_settings_dialog, settings, key, is_vlc
 ):
     settings.set(DRIVER, VideoDriver.VLC_HW)
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     level = dialog.widget(key)
     combo = dialog.widget(DRIVER)
 
@@ -516,10 +485,10 @@ def test_a_log_level_on_its_other_page_follows_the_driver(
     assert level.isEnabled() == is_vlc
 
 
-def test_vlc_log_level_starts_grey_on_mpv(libs, make_dialog, settings):
+def test_vlc_log_level_starts_grey_on_mpv(libs, make_settings_dialog, settings):
     settings.set(DRIVER, VideoDriver.MPV_HW)
 
-    assert not make_dialog().widget("logging/log_level_vlc").isEnabled()
+    assert not make_settings_dialog().widget("logging/log_level_vlc").isEnabled()
 
 
 def _section_of(dialog, key):
@@ -527,8 +496,10 @@ def _section_of(dialog, key):
     return card.parentWidget()
 
 
-def test_vlc_options_section_goes_on_mpv_and_comes_back_on_vlc(libs, make_dialog):
-    dialog = make_dialog()
+def test_vlc_options_section_goes_on_mpv_and_comes_back_on_vlc(
+    libs, make_settings_dialog
+):
+    dialog = make_settings_dialog()
     section = _section_of(dialog, "misc/vlc_options")
     assert "VLC Options" in section.header.text()
 
@@ -543,9 +514,9 @@ def _row_hidden(dialog, key):
     return dialog.forms["decoder"]._rows[key].isHidden()
 
 
-def test_vlc_only_experiments_go_on_mpv(libs, make_dialog, settings):
+def test_vlc_only_experiments_go_on_mpv(libs, make_settings_dialog, settings):
     settings.set(DRIVER, VideoDriver.VLC_HW)
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     key = "internal/hw_crop_border_offset"
 
     assert not _row_hidden(dialog, key)
@@ -566,11 +537,11 @@ VLC_HW_ONLY = (
 
 @pytest.mark.parametrize("key", VLC_HW_ONLY)
 def test_hardware_vlc_workarounds_go_on_software_vlc(
-    libs, make_dialog, monkeypatch, key
+    libs, make_settings_dialog, monkeypatch, key
 ):
     # where all three are there to show
     monkeypatch.setattr(env, "IS_LINUX", True)
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
 
     _pick_decoder(dialog, VideoDriver.VLC_HW)
     _pick_single(dialog, True)
@@ -589,13 +560,13 @@ FLOATING_OVERLAY = ("internal/fake_overlay_invisibility",)
 
 @pytest.mark.parametrize("key", FLOATING_OVERLAY)
 def test_floating_overlay_workarounds_with_direct_output(
-    libs, make_dialog, monkeypatch, key
+    libs, make_settings_dialog, monkeypatch, key
 ):
     monkeypatch.setattr(env, "IS_LINUX", True)
     monkeypatch.setattr(env, "IS_WINDOWS", False)
     # Direct is offered on Linux only with an X server to put its window on
     monkeypatch.setenv("DISPLAY", ":0")
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     output = dialog.widget("player/mpv_output")
 
     _pick_decoder(dialog, VideoDriver.MPV_HW)
@@ -615,10 +586,12 @@ def test_floating_overlay_workarounds_with_direct_output(
     assert not _row_hidden(dialog, key)
 
 
-def test_border_fix_stays_vlc_s_with_direct_output(libs, make_dialog, monkeypatch):
+def test_border_fix_stays_vlc_s_with_direct_output(
+    libs, make_settings_dialog, monkeypatch
+):
     # mpv places the picture on whole pixels: no edges to crop
     monkeypatch.setattr(env, "IS_LINUX", True)
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     output = dialog.widget("player/mpv_output")
 
     _pick_decoder(dialog, VideoDriver.MPV_HW)
@@ -627,10 +600,12 @@ def test_border_fix_stays_vlc_s_with_direct_output(libs, make_dialog, monkeypatc
     assert _row_hidden(dialog, "internal/hw_crop_border_offset")
 
 
-def test_native_drag_events_stay_whatever_the_driver(libs, make_dialog, monkeypatch):
+def test_native_drag_events_stay_whatever_the_driver(
+    libs, make_settings_dialog, monkeypatch
+):
     # dragging cells in the window, which has nothing to do with the driver
     monkeypatch.setattr(env, "IS_LINUX", True)
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     key = "internal/force_native_drag_events"
 
     for decoder in (VideoDriver.VLC_SW, VideoDriver.MPV_SW, VideoDriver.VLC_HW):
@@ -638,9 +613,9 @@ def test_native_drag_events_stay_whatever_the_driver(libs, make_dialog, monkeypa
         assert not _row_hidden(dialog, key)
 
 
-def test_black_line_fix_only_with_fast_output(libs, make_dialog, monkeypatch):
+def test_black_line_fix_only_with_fast_output(libs, make_settings_dialog, monkeypatch):
     monkeypatch.setattr(env, "IS_WINDOWS", True)
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     key = "internal/gl_line_fix"
     output = dialog.widget("player/mpv_output")
 
@@ -656,11 +631,13 @@ def test_black_line_fix_only_with_fast_output(libs, make_dialog, monkeypatch):
     assert _row_hidden(dialog, key)
 
 
-def test_experiments_go_altogether_when_none_apply(libs, make_dialog, monkeypatch):
+def test_experiments_go_altogether_when_none_apply(
+    libs, make_settings_dialog, monkeypatch
+):
     # Windows: no Linux ones, and Black line fix only with Shared output
     monkeypatch.setattr(env, "IS_WINDOWS", True)
     monkeypatch.setattr(env, "IS_LINUX", False)
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     section = _section_of(dialog, "internal/hw_crop_border_offset")
 
     _pick_decoder(dialog, VideoDriver.VLC_SW)
@@ -674,8 +651,8 @@ def test_experiments_go_altogether_when_none_apply(libs, make_dialog, monkeypatc
     assert not section.isHidden()
 
 
-def test_mpv_conf_is_there_only_for_mpv(libs, make_dialog):
-    dialog = make_dialog()
+def test_mpv_conf_is_there_only_for_mpv(libs, make_settings_dialog):
+    dialog = make_settings_dialog()
 
     _pick_decoder(dialog, VideoDriver.VLC_HW)
     assert _row_hidden(dialog, "player/mpv_conf")
@@ -684,8 +661,8 @@ def test_mpv_conf_is_there_only_for_mpv(libs, make_dialog):
     assert not _row_hidden(dialog, "player/mpv_conf")
 
 
-def test_mpv_conf_buttons_are_there_while_it_is_on(libs, make_dialog):
-    dialog = make_dialog()
+def test_mpv_conf_buttons_are_there_while_it_is_on(libs, make_settings_dialog):
+    dialog = make_settings_dialog()
     buttons = (dialog.mpvConfOpenButton, dialog.mpvConfCheckButton)
 
     assert all(button.isHidden() for button in buttons)
@@ -697,8 +674,8 @@ def test_mpv_conf_buttons_are_there_while_it_is_on(libs, make_dialog):
     assert all(button.isHidden() for button in buttons)
 
 
-def test_mpv_conf_buttons_go_before_the_switch(libs, make_dialog):
-    dialog = make_dialog()
+def test_mpv_conf_buttons_go_before_the_switch(libs, make_settings_dialog):
+    dialog = make_settings_dialog()
     switch = dialog.widget("player/mpv_conf")
     line = dialog.forms["decoder"]._rows["player/mpv_conf"].line
     place = [
@@ -710,17 +687,17 @@ def test_mpv_conf_buttons_go_before_the_switch(libs, make_dialog):
     assert place[0] >= 1
 
 
-def test_vlc_options_section_starts_hidden_on_mpv(libs, make_dialog, settings):
+def test_vlc_options_section_starts_hidden_on_mpv(libs, make_settings_dialog, settings):
     settings.set(DRIVER, VideoDriver.MPV_SW)
 
-    assert _section_of(make_dialog(), "misc/vlc_options").isHidden()
+    assert _section_of(make_settings_dialog(), "misc/vlc_options").isHidden()
 
 
-def test_a_saved_vlc_option_survives_mpv(libs, make_dialog, settings):
+def test_a_saved_vlc_option_survives_mpv(libs, make_settings_dialog, settings):
     settings.set(DRIVER, VideoDriver.MPV_HW)
     settings.set("misc/vlc_options", "--no-audio")
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     dialog.save_settings()
 
     assert settings.get("misc/vlc_options") == "--no-audio"
@@ -769,11 +746,11 @@ def test_a_driver_comes_apart_and_back(driver, decoder, is_single):
     ],
 )
 def test_the_two_choices_show_a_saved_driver(
-    libs, make_dialog, settings, stored, decoder, single
+    libs, make_settings_dialog, settings, stored, decoder, single
 ):
     settings.set(DRIVER, stored)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
 
     assert dialog.widget(DRIVER).currentData() == decoder
     assert _editor(dialog).processes.currentData() is single
@@ -781,19 +758,19 @@ def test_the_two_choices_show_a_saved_driver(
 
 
 def test_a_saved_setting_stays_untouched_if_nothing_is_changed(
-    libs, make_dialog, settings
+    libs, make_settings_dialog, settings
 ):
     settings.set(DRIVER, VideoDriver.VLC_HW_SP)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
 
     result = dialog.forms["decoder"].persistence_result()
 
     assert result[DRIVER].value == VideoDriver.VLC_HW_SP
 
 
-def test_the_processes_choice_saves_the_twin(libs, make_dialog, settings):
-    dialog = make_dialog()
+def test_the_processes_choice_saves_the_twin(libs, make_settings_dialog, settings):
+    dialog = make_settings_dialog()
 
     _pick_decoder(dialog, VideoDriver.VLC_SW)
     _pick_single(dialog, True)
@@ -807,8 +784,8 @@ def _processes_line(dialog):
 
 
 @pytest.mark.parametrize("decoder", [VideoDriver.MPV_HW, VideoDriver.MPV_SW])
-def test_mpv_has_no_processes_choice_to_show(libs, make_dialog, decoder):
-    dialog = make_dialog()
+def test_mpv_has_no_processes_choice_to_show(libs, make_settings_dialog, decoder):
+    dialog = make_settings_dialog()
 
     _pick_decoder(dialog, decoder)
 
@@ -817,16 +794,16 @@ def test_mpv_has_no_processes_choice_to_show(libs, make_dialog, decoder):
     assert dialog.value(DRIVER) == decoder
 
 
-def test_mpv_saved_opens_with_no_processes_choice(libs, make_dialog, settings):
+def test_mpv_saved_opens_with_no_processes_choice(libs, make_settings_dialog, settings):
     settings.set(DRIVER, VideoDriver.MPV_SW)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
 
     assert _processes_line(dialog).isHidden()
 
 
-def test_going_back_to_vlc_brings_back_the_choice(libs, make_dialog):
-    dialog = make_dialog()
+def test_going_back_to_vlc_brings_back_the_choice(libs, make_settings_dialog):
+    dialog = make_settings_dialog()
     processes = _editor(dialog).processes
 
     _pick_decoder(dialog, VideoDriver.VLC_SW)
@@ -841,10 +818,12 @@ def test_going_back_to_vlc_brings_back_the_choice(libs, make_dialog):
     assert dialog.value(DRIVER) == VideoDriver.VLC_SW
 
 
-def test_macos_vlc_hardware_is_locked_software_is_not(libs, make_dialog, monkeypatch):
+def test_macos_vlc_hardware_is_locked_software_is_not(
+    libs, make_settings_dialog, monkeypatch
+):
     monkeypatch.setattr(env, "IS_MACOS", True)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     processes = _editor(dialog).processes
 
     _pick_decoder(dialog, VideoDriver.VLC_HW)
@@ -858,8 +837,8 @@ def test_macos_vlc_hardware_is_locked_software_is_not(libs, make_dialog, monkeyp
     assert dialog.value(DRIVER) == VideoDriver.VLC_SW
 
 
-def test_videos_per_process_only_with_multi_process(libs, make_dialog):
-    dialog = make_dialog()
+def test_videos_per_process_only_with_multi_process(libs, make_settings_dialog):
+    dialog = make_settings_dialog()
     row = dialog.forms["decoder"]._rows["player/video_driver_players"]
 
     _pick_decoder(dialog, VideoDriver.VLC_HW)
@@ -875,10 +854,10 @@ def test_videos_per_process_only_with_multi_process(libs, make_dialog):
     assert row.isHidden()
 
 
-def test_reset_goes_back_to_the_default_of_both(libs, make_dialog, settings):
+def test_reset_goes_back_to_the_default_of_both(libs, make_settings_dialog, settings):
     settings.set(DRIVER, VideoDriver.VLC_SW_SP)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     dialog.forms["decoder"].reset(DRIVER)
 
     assert dialog.value(DRIVER) == VideoDriver.MPV_HW
@@ -906,38 +885,40 @@ def test_reset_goes_back_to_the_default_of_both(libs, make_dialog, settings):
     ],
 )
 def test_hardware_picked_on_wayland_with_xwayland(
-    libs, make_dialog, settings, display, said
+    libs, make_settings_dialog, settings, display, said
 ):
     settings.set(DRIVER, VideoDriver.VLC_HW)
     settings.set("player/display_server", display)
 
-    assert _note(make_dialog()) == (
+    assert _note(make_settings_dialog()) == (
         f"VLC Hardware can't run. Playing with VLC Software for now.\n{said}"
     )
 
 
 @pytest.mark.usefixtures("wayland_with_xwayland")
 def test_wayland_with_xwayland_says_nothing_if_hardware_isnt_picked(
-    libs, make_dialog, settings
+    libs, make_settings_dialog, settings
 ):
     settings.set(DRIVER, VideoDriver.MPV_HW)
 
-    assert _note(make_dialog()) is None
+    assert _note(make_settings_dialog()) is None
 
 
 @pytest.mark.usefixtures("wayland_with_xwayland")
-def test_hardware_picked_with_platform_given(libs, make_dialog, settings, monkeypatch):
+def test_hardware_picked_with_platform_given(
+    libs, make_settings_dialog, settings, monkeypatch
+):
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", False)
     settings.set(DRIVER, VideoDriver.VLC_HW)
 
-    assert _note(make_dialog()) == (
+    assert _note(make_settings_dialog()) == (
         "VLC Hardware can't run. Playing with VLC Software for now.\n"
         "VLC Hardware needs X11. GridPlayer was started with --platform wayland."
     )
 
 
 def test_window_system_shows_x11_greyed_for_a_video_in_an_x11_window(
-    libs, make_dialog, settings, monkeypatch
+    libs, make_settings_dialog, settings, monkeypatch
 ):
     # on Xwayland now: VLC Hardware plays
     monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "xcb")
@@ -947,7 +928,7 @@ def test_window_system_shows_x11_greyed_for_a_video_in_an_x11_window(
     settings.set(DRIVER, VideoDriver.VLC_HW)
     settings.set("player/display_server", DisplayServer.WAYLAND)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
     buttons = dialog.widget("player/display_server")
     assert buttons.currentData() == DisplayServer.X11
     assert not buttons.isEnabled()
@@ -1005,21 +986,23 @@ def test_no_compositor_isnt_fixed_by_a_restart(libs):
 
 
 @pytest.mark.usefixtures("x11_without_compositor")
-def test_no_compositor_says_so(libs, make_dialog, settings):
+def test_no_compositor_says_so(libs, make_settings_dialog, settings):
     settings.set(DRIVER, VideoDriver.VLC_HW)
 
-    assert _note(make_dialog()) == (
+    assert _note(make_settings_dialog()) == (
         "VLC Hardware can't run. Playing with VLC Software for now.\n"
         f"VLC Hardware and MPV Direct: need a compositor. {HOW_TO_FIX}"
     )
 
 
 @pytest.mark.usefixtures("x11_without_compositor")
-def test_no_compositor_keeps_direct_picked_for_later(libs, make_dialog, settings):
+def test_no_compositor_keeps_direct_picked_for_later(
+    libs, make_settings_dialog, settings
+):
     settings.set(DRIVER, VideoDriver.MPV_HW)
     settings.set("player/mpv_output", MpvOutput.WINDOW)
 
-    dialog = make_dialog()
+    dialog = make_settings_dialog()
 
     assert dialog.widget("player/mpv_output").currentData() == MpvOutput.READBACK
     assert _note(dialog) == (

@@ -15,12 +15,7 @@ from gridplayer.params.action_ids import (
     GESTURE_ZOOM_SELECT,
 )
 from gridplayer.player.managers.zoom_select import ZoomSelectManager
-from tests.conftest import app_of
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.managers import app_of
 
 
 class _Cursor:

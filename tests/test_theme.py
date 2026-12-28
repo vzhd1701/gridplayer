@@ -15,15 +15,6 @@ from gridplayer.utils.theme.darkmode import is_dark_mode
 from gridplayer.utils.theme.theme_colors import THEME_DARK, THEME_LIGHT, current_colors
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    import gridplayer.settings as settings_mod
-
-    app = QApplication.instance() or QApplication([])
-    settings_mod.SETTINGS = None
-    return app
-
-
 def test_current_colors_match_system_theme():
     colors = current_colors()
     expected = THEME_DARK if is_dark_mode() else THEME_LIGHT

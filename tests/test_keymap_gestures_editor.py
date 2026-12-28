@@ -2,7 +2,6 @@
 own at the bottom of the tree."""
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 import gridplayer.widgets.keymap_add_dialogs as dialogs_module
 import gridplayer.widgets.keymap_editor as editor_module
@@ -25,11 +24,6 @@ from gridplayer.widgets.keymap_model import (
     DATA_SHORTCUTS,
     GESTURES_TITLE,
 )
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 @pytest.fixture

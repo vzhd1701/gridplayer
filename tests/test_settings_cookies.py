@@ -2,12 +2,10 @@ import re
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QEvent, Qt
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtCore import Qt
 
 from gridplayer.dialogs import settings as settings_dialog
-from gridplayer.dialogs.settings import SettingsDialog
-from gridplayer.utils.net.cookies import CookieStore, parse_cookies
+from gridplayer.utils.net.cookies import parse_cookies
 
 NETSCAPE_HEADER = "# Netscape HTTP Cookie File\n"
 
@@ -27,43 +25,15 @@ def _text(*lines):
 
 
 @pytest.fixture
-def store(tmp_path, monkeypatch):
-    """A jar of our own, so no test can reach the real one."""
+def store(_no_real_cookies):
+    """The jar the window shows, one of the test's own."""
 
-    store = CookieStore(tmp_path / "cookies.txt")
-
-    monkeypatch.setattr(settings_dialog, "cookie_store", lambda: store)
-
-    return store
+    return _no_real_cookies
 
 
 @pytest.fixture
-def make_dialog(store):
-    """Build the dialog once the store has been set up the way a test wants.
-
-    It reads the jar as it is constructed, so seeding has to come first.
-    """
-
-    made = []
-
-    def _make():
-        dialog = SettingsDialog(None)
-        made.append(dialog)
-
-        return dialog
-
-    yield _make
-
-    for dialog in made:
-        dialog.close()
-        dialog.deleteLater()
-
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-
-
-@pytest.fixture
-def dialog(make_dialog):
-    return make_dialog()
+def dialog(make_settings_dialog):
+    return make_settings_dialog()
 
 
 def _domains(jar):
@@ -84,15 +54,15 @@ class TestTheSwitchesOnThePage:
 
 
 class TestWhatThePageStartsWith:
-    def test_it_shows_the_jar_that_is_stored(self, store, make_dialog):
+    def test_it_shows_the_jar_that_is_stored(self, store, make_settings_dialog):
         store.save(parse_cookies(_text(_line(".youtube.com", "SID"))))
 
-        dialog = make_dialog()
+        dialog = make_settings_dialog()
 
         assert _domains(dialog.cookiesList.jar) == [".youtube.com"]
 
-    def test_an_empty_store_leaves_the_page_empty(self, make_dialog):
-        assert make_dialog().cookiesList.jar is None
+    def test_an_empty_store_leaves_the_page_empty(self, make_settings_dialog):
+        assert make_settings_dialog().cookiesList.jar is None
 
 
 class TestNothingIsWrittenUntilTheDialogIsAccepted:
@@ -119,9 +89,11 @@ class TestNothingIsWrittenUntilTheDialogIsAccepted:
 
         assert _domains(store.jar) == [".youtube.com"]
 
-    def test_accepting_with_nothing_left_takes_the_file_away(self, store, make_dialog):
+    def test_accepting_with_nothing_left_takes_the_file_away(
+        self, store, make_settings_dialog
+    ):
         store.save(parse_cookies(_text(_line(".youtube.com", "SID"))))
-        dialog = make_dialog()
+        dialog = make_settings_dialog()
 
         dialog.cookiesList.clear()
         dialog.save_cookies()
@@ -155,12 +127,12 @@ class TestNotRewritingForNothing:
         assert [c.value for c in store.jar] == ["new"]
 
     def test_untouched_page_keeps_what_the_store_got_meanwhile(
-        self, store, make_dialog
+        self, store, make_settings_dialog
     ):
         """Read from the browser again while the dialog was open."""
 
         store.save(parse_cookies(_text(_line(".youtube.com", "SID", "old"))))
-        dialog = make_dialog()
+        dialog = make_settings_dialog()
         store.save(parse_cookies(_text(_line(".youtube.com", "SID", "fresh"))))
 
         dialog.save_cookies()

@@ -1,16 +1,10 @@
-import pytest
 from PyQt6.QtCore import QRectF, QSize, Qt
 from PyQt6.QtGui import QPixmap
-from PyQt6.QtWidgets import QApplication, QDialog
+from PyQt6.QtWidgets import QDialog
 
 from gridplayer.params.static import VideoCrop
 from gridplayer.widgets.crop_picker import QCompactCropPicker, SetCropDialog
 from gridplayer.widgets.video_frame_base import PauseSnapshot
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def test_get_crop_returns_value_on_accept(mocker):

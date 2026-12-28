@@ -22,7 +22,7 @@ from gridplayer.utils.net.cookies import CookieStore, parse_cookies
 from gridplayer.utils.url_resolve import resolver_yt_dlp
 from gridplayer.utils.url_resolve.resolver_yt_dlp import YoutubeDLResolver
 from gridplayer.utils.url_resolve.static import ResolverFailed
-from tests.conftest import AtOnce
+from tests.support.qt import AtOnce
 
 NETSCAPE = "# Netscape HTTP Cookie File\n"
 

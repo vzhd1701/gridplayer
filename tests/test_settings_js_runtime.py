@@ -8,13 +8,8 @@ edited and forgotten.
 """
 
 import pytest
-from PyQt6.QtCore import QEvent, QSettings
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.dialogs import settings as settings_dialog
-from gridplayer.dialogs.settings import SettingsDialog
-from gridplayer.settings import _Settings
-from gridplayer.utils.net.cookies import CookieStore
 from gridplayer.utils.system import show_in_folder
 from gridplayer.utils.ytdlp import ytdlp_checkup
 
@@ -22,35 +17,8 @@ SETTING = "streaming/js_runtime_path"
 
 
 @pytest.fixture
-def settings(tmp_path, monkeypatch):
-    """An ini of our own, so no test writes the one the user has."""
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    monkeypatch.setattr(settings_dialog, "Settings", lambda: store)
-
-    return store
-
-
-@pytest.fixture
-def _no_real_jar(tmp_path, monkeypatch):
-    monkeypatch.setattr(
-        settings_dialog, "cookie_store", lambda: CookieStore(tmp_path / "cookies.txt")
-    )
-
-
-@pytest.fixture
-def dialog(settings, _no_real_jar):
-    made = SettingsDialog(None)
-
-    yield made
-
-    made.close()
-    made.deleteLater()
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+def dialog(make_settings_dialog):
+    return make_settings_dialog()
 
 
 @pytest.fixture

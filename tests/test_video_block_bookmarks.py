@@ -9,7 +9,7 @@ from operator import attrgetter
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QPoint, QSettings
+from PyQt6.QtCore import QPoint
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QWidget
 
@@ -28,12 +28,11 @@ from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.plugins.sponsorblock.lookup import SkipSpan
-from gridplayer.settings import Settings
 from gridplayer.utils.video.bookmarks import default_bookmark_name
 from gridplayer.widgets import video_block_bookmarker as bookmarker_module
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
-from tests.conftest import stand_in_dialogs
+from tests.support.blocks import stand_in_dialogs
 
 LENGTH = 60000
 
@@ -64,20 +63,6 @@ class _Frame(VideoFrameDummy):
         self._fake_media_track = dataclasses.replace(
             self._fake_media_track, length=LENGTH
         )
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 def _context():

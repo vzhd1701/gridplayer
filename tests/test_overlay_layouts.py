@@ -22,11 +22,6 @@ from gridplayer.widgets.video_overlay import (
 )
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
 @pytest.fixture
 def overlay():
     overlay = OverlayBlock()

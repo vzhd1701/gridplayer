@@ -8,7 +8,6 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication, QDialog, QWidget
 
 from gridplayer.dialogs.add_choice import AddedItem
@@ -30,35 +29,10 @@ from gridplayer.utils.media_lists import list_progress
 from gridplayer.utils.media_lists.list_progress import ReadingEnough
 from gridplayer.utils.media_lists.media_import import Expanded, ListInput, expand_inputs
 from gridplayer.utils.media_lists.next_file import MAX_MISSING_FILES
-from tests.conftest import StandInCell, app_of
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
-    PlaylistSettings().clear()
-
-
-def _touch(root: Path, *names: str) -> list[Path]:
-    files = []
-
-    for name in names:
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.touch()
-        files.append(path)
-
-    return files
-
+from tests.support.blocks import StandInCell
+from tests.support.files import touch
+from tests.support.managers import app_of
+from tests.support.qt import wait_until
 
 _STEPPING = {
     VideoEndAction.NEXT_FILE,
@@ -159,14 +133,10 @@ def manager(grid):
 
 
 def _wait_for_reading(manager, timeout=5):
-    deadline = time.monotonic() + timeout
-
-    while manager._is_reading or manager._requests or manager.cells_reading:
-        if time.monotonic() > deadline:
-            raise TimeoutError
-
-        QApplication.processEvents()
-        time.sleep(0.01)
+    wait_until(
+        lambda: not (manager._is_reading or manager._requests or manager.cells_reading),
+        timeout=timeout,
+    )
 
 
 def _add(manager, uris, **kwargs):
@@ -182,7 +152,7 @@ def _list_of(manager, video):
 
 class TestFiles:
     def test_each_in_a_cell_of_its_own(self, manager, tmp_path):
-        a, b = _touch(tmp_path, "a.mp4", "b.mp4")
+        a, b = touch(tmp_path, "a.mp4", "b.mp4")
 
         videos = _add(manager, [a, b])
 
@@ -195,7 +165,7 @@ class TestFiles:
         assert video.uri == "https://host/a.mp4"
 
     def test_remembered_as_recent(self, manager, tmp_path):
-        (a,) = _touch(tmp_path, "a.mp4")
+        (a,) = touch(tmp_path, "a.mp4")
 
         _add(manager, [a])
 
@@ -216,7 +186,7 @@ class TestFiles:
     def test_one_that_is_gone_beside_one_that_is_there_is_warned_of(
         self, manager, tmp_path
     ):
-        (a,) = _touch(tmp_path, "a.mp4")
+        (a,) = touch(tmp_path, "a.mp4")
         gone = tmp_path / "gone.mp4"
 
         videos = _add(manager, [a, gone])
@@ -264,7 +234,7 @@ class TestFiles:
         manager._app.recent_list.add_recent_uris.assert_not_called()
 
     def test_nor_beside_one_that_is_there(self, manager, tmp_path):
-        (a,) = _touch(tmp_path, "a.mp4")
+        (a,) = touch(tmp_path, "a.mp4")
 
         _add(manager, [a, tmp_path / "gone.mp4"])
 
@@ -273,7 +243,7 @@ class TestFiles:
 
 class TestAFolder:
     def test_plays_in_one_cell(self, manager, tmp_path):
-        files = _touch(tmp_path / "Shows", "1.mkv", "2.mkv")
+        files = touch(tmp_path / "Shows", "1.mkv", "2.mkv")
 
         (video,) = _add(manager, [tmp_path / "Shows"])
 
@@ -284,7 +254,7 @@ class TestAFolder:
         assert video.list_index == 0
 
     def test_its_cell_goes_on_to_the_next_at_the_end(self, manager, tmp_path):
-        _touch(tmp_path / "Shows", "1.mkv")
+        touch(tmp_path / "Shows", "1.mkv")
 
         (video,) = _add(manager, [tmp_path / "Shows"])
 
@@ -292,14 +262,14 @@ class TestAFolder:
 
     def test_unless_set_to_go_along_another_way(self, manager, tmp_path):
         PlaylistSettings().set("video_defaults/end_action", VideoEndAction.SHUFFLE_FILE)
-        _touch(tmp_path / "Shows", "1.mkv")
+        touch(tmp_path / "Shows", "1.mkv")
 
         (video,) = _add(manager, [tmp_path / "Shows"])
 
         assert video.end_action is VideoEndAction.SHUFFLE_FILE
 
     def test_remembered_as_recent_by_the_folder(self, manager, tmp_path):
-        _touch(tmp_path / "Shows", "1.mkv")
+        touch(tmp_path / "Shows", "1.mkv")
 
         _add(manager, [tmp_path / "Shows"])
 
@@ -309,7 +279,7 @@ class TestAFolder:
 
     def test_from_its_first_file_there_is(self, manager, tmp_path):
         path = tmp_path / "list.m3u"
-        (b,) = _touch(tmp_path, "b.mp4")
+        (b,) = touch(tmp_path, "b.mp4")
         path.write_text("gone.mp4\nb.mp4\n", encoding="utf-8")
 
         (video,) = _add(manager, [path])
@@ -320,7 +290,7 @@ class TestAFolder:
     def test_with_nothing_to_play_its_cell_goes_and_tells_so(
         self, manager, grid, tmp_path
     ):
-        _touch(tmp_path / "Empty", "notes.txt")
+        touch(tmp_path / "Empty", "notes.txt")
 
         (video,) = _add(manager, [tmp_path / "Empty"])
 
@@ -330,8 +300,8 @@ class TestAFolder:
     def test_one_that_could_not_be_read_leaves_the_others(
         self, manager, grid, tmp_path
     ):
-        (a,) = _touch(tmp_path, "a.mp4")
-        _touch(tmp_path / "Empty", "notes.txt")
+        (a,) = touch(tmp_path, "a.mp4")
+        touch(tmp_path / "Empty", "notes.txt")
 
         first, second = _add(manager, [a, tmp_path / "Empty"])
 
@@ -351,7 +321,7 @@ class TestAFolder:
 
     def test_not_looked_for_past_a_drive_of_them_gone(self, manager, grid, tmp_path):
         path = tmp_path / "list.m3u"
-        _touch(tmp_path, "last.mp4")
+        touch(tmp_path, "last.mp4")
         gone = "".join(f"gone{n}.mp4\n" for n in range(MAX_MISSING_FILES))
         path.write_text(f"{gone}last.mp4\n", encoding="utf-8")
 
@@ -362,7 +332,7 @@ class TestAFolder:
 
 class TestACellWaitingForItsList:
     def test_is_there_before_the_list_is_read(self, manager, grid, tmp_path, mocker):
-        _touch(tmp_path / "Shows", "1.mkv")
+        touch(tmp_path / "Shows", "1.mkv")
         reading = mocker.patch.object(add_videos._CellReader, "read")
 
         manager.add_media([tmp_path / "Shows"])
@@ -374,7 +344,7 @@ class TestACellWaitingForItsList:
         reading.assert_called_once()
 
     def test_named_after_where_it_is_read_from(self, manager, tmp_path, mocker):
-        _touch(tmp_path / "Shows", "1.mkv")
+        touch(tmp_path / "Shows", "1.mkv")
         mocker.patch.object(add_videos._CellReader, "read")
 
         manager.add_media([tmp_path / "Shows"])
@@ -413,14 +383,14 @@ class TestACellWaitingForItsList:
         assert list_progress.reading_txt(what, count, of) == told
 
     def test_no_longer_waiting_once_read(self, manager, tmp_path):
-        _touch(tmp_path / "Shows", "1.mkv")
+        touch(tmp_path / "Shows", "1.mkv")
 
         (video,) = _add(manager, [tmp_path / "Shows"])
 
         assert not manager._ctx.lists.is_waiting(video.id)
 
     def test_closed_meanwhile_is_left_be(self, manager, grid, tmp_path):
-        _touch(tmp_path / "Shows", "1.mkv")
+        touch(tmp_path / "Shows", "1.mkv")
         manager.add_media([tmp_path / "Shows"])
         ((video,),) = manager.added
         del grid.placed[str(video.id)]
@@ -431,7 +401,7 @@ class TestACellWaitingForItsList:
         assert video.list_id is None
 
     def test_says_so_should_the_playlist_be_saved(self, manager, tmp_path, mocker):
-        _touch(tmp_path / "Shows", "1.mkv")
+        touch(tmp_path / "Shows", "1.mkv")
         mocker.patch.object(add_videos._CellReader, "read")
 
         manager.add_media([tmp_path / "Shows"])
@@ -440,7 +410,7 @@ class TestACellWaitingForItsList:
         assert video.read_as_list
 
     def test_and_no_more_once_read(self, manager, tmp_path):
-        _touch(tmp_path / "Shows", "1.mkv")
+        touch(tmp_path / "Shows", "1.mkv")
 
         (video,) = _add(manager, [tmp_path / "Shows"])
 
@@ -469,7 +439,7 @@ class TestACellWaitingForItsList:
         assert manager.errors == []
 
     def test_one_saved_as_it_waited_is_read_again(self, manager, grid, tmp_path):
-        _touch(tmp_path / "Shows", "1.mkv")
+        touch(tmp_path / "Shows", "1.mkv")
         video = Video(uri=str(tmp_path / "Shows"), read_as_list=True)
         grid.take([video])
 
@@ -486,7 +456,7 @@ class TestACellWaitingForItsList:
         self, manager, grid, tmp_path, mocker
     ):
         grid.room = 0
-        _touch(tmp_path / "Shows", "1.mkv")
+        touch(tmp_path / "Shows", "1.mkv")
         reading = mocker.patch.object(add_videos._CellReader, "read")
 
         manager.add_media([tmp_path / "Shows"])
@@ -608,8 +578,8 @@ class TestReadingProgress:
 class TestTheWayTheyArePutIntoCells:
     @pytest.fixture
     def things(self, tmp_path):
-        a, b = _touch(tmp_path, "a.mp4", "b.mp4")
-        _touch(tmp_path / "Shows", "1.mkv", "2.mkv")
+        a, b = touch(tmp_path, "a.mp4", "b.mp4")
+        touch(tmp_path / "Shows", "1.mkv", "2.mkv")
 
         return [a, b, tmp_path / "Shows"]
 
@@ -673,7 +643,7 @@ class TestTheWayTheyArePutIntoCells:
     def test_one_file_is_no_question(self, manager, tmp_path, mocker):
         PlaylistSettings().set("playlist/add_mode", AddMode.ASK)
         asked = mocker.patch.object(manager, "_ask")
-        (a,) = _touch(tmp_path, "a.mp4")
+        (a,) = touch(tmp_path, "a.mp4")
 
         _add(manager, [a])
 
@@ -694,8 +664,8 @@ class TestWhatTheViewerIsOffered:
         return question, what, [_option_txt(option) for option in options]
 
     def test_files_folders_and_playlists(self, manager, tmp_path, asked):
-        a, b = _touch(tmp_path, "a.mp4", "b.mp4")
-        _touch(tmp_path / "Shows", "1.mkv", "2.mkv")
+        a, b = touch(tmp_path, "a.mp4", "b.mp4")
+        touch(tmp_path / "Shows", "1.mkv", "2.mkv")
 
         _add(manager, [a, b, tmp_path / "Shows"])
 
@@ -729,7 +699,7 @@ class TestWhatTheViewerIsOffered:
         )
 
     def test_files_alone(self, manager, tmp_path, asked):
-        a, b = _touch(tmp_path, "a.mp4", "b.mp4")
+        a, b = touch(tmp_path, "a.mp4", "b.mp4")
 
         _add(manager, [a, b])
 
@@ -745,7 +715,7 @@ class TestWhatTheViewerIsOffered:
         ]
 
     def test_one_folder(self, manager, tmp_path, asked):
-        _touch(tmp_path / "Shows", "1.mkv", "2.mkv", "3.mkv")
+        touch(tmp_path / "Shows", "1.mkv", "2.mkv", "3.mkv")
 
         _add(manager, [tmp_path / "Shows"])
 
@@ -764,7 +734,7 @@ class TestWhatTheViewerIsOffered:
 
     def test_more_cells_than_fit_says_how_many_do(self, manager, tmp_path, asked):
         manager._app.grid.free_capacity.return_value = 2
-        _touch(tmp_path / "Shows", "1.mkv", "2.mkv", "3.mkv")
+        touch(tmp_path / "Shows", "1.mkv", "2.mkv", "3.mkv")
 
         _add(manager, [tmp_path / "Shows"])
 
@@ -774,7 +744,7 @@ class TestWhatTheViewerIsOffered:
     def test_dropped_in_the_middle_of_a_cell_with_a_video(
         self, manager, tmp_path, asked
     ):
-        a, b = _touch(tmp_path, "a.mp4", "b.mp4")
+        a, b = touch(tmp_path, "a.mp4", "b.mp4")
         cell = SimpleNamespace(
             has_video=True, video_params=Video(uri=a), media_list=None
         )
@@ -800,7 +770,7 @@ class TestWhatTheViewerIsOffered:
     def test_one_file_at_its_edge_or_replacing_its_video_is_not_asked_about(
         self, manager, tmp_path, asked, zone, is_replace
     ):
-        a, b = _touch(tmp_path, "a.mp4", "b.mp4")
+        a, b = touch(tmp_path, "a.mp4", "b.mp4")
         cell = SimpleNamespace(
             has_video=True, video_params=Video(uri=a), media_list=None
         )
@@ -815,7 +785,7 @@ class TestWhatTheViewerIsOffered:
         assert (at, in_zone, replaced) == (cell, zone, is_replace)
 
     def test_asked_over_the_player(self, manager, tmp_path, asked):
-        a, b = _touch(tmp_path, "a.mp4", "b.mp4")
+        a, b = touch(tmp_path, "a.mp4", "b.mp4")
 
         _add(manager, [a, b])
 
@@ -828,7 +798,7 @@ def _option_txt(option):
 
 class TestDropped:
     def test_where_they_were_dropped(self, manager, tmp_path):
-        (a,) = _touch(tmp_path, "a.mp4")
+        (a,) = touch(tmp_path, "a.mp4")
         dst, zone = object(), object()
 
         _add(manager, [a], drop=(dst, zone, True))
@@ -844,8 +814,8 @@ class TestDropped:
         self, manager, grid, tmp_path
     ):
         grid.room = 1
-        (a,) = _touch(tmp_path, "a.mp4")
-        _touch(tmp_path / "Shows", "1.mkv")
+        (a,) = touch(tmp_path, "a.mp4")
+        touch(tmp_path / "Shows", "1.mkv")
 
         _add(manager, [a, tmp_path / "Shows"], drop=(None, None, False))
 
@@ -856,7 +826,7 @@ class TestDropped:
     ):
         PlaylistSettings().set("playlist/add_mode", AddMode.ASK)
         asked = mocker.patch.object(add_videos.AddChoiceDialog, "ask")
-        a, b = _touch(tmp_path, "a.mp4", "b.mp4")
+        a, b = touch(tmp_path, "a.mp4", "b.mp4")
         media_list = manager._ctx.lists.add(
             MediaList(
                 items=[ListItem(uri="http://tv/1")],
@@ -884,7 +854,7 @@ class TestDropped:
     ):
         PlaylistSettings().set("playlist/add_mode", AddMode.ASK)
         asked = mocker.patch.object(manager, "_ask", return_value=None)
-        a, b, c = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
+        a, b, c = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
         media_list = manager._ctx.lists.add(
             MediaList(
                 items=[ListItem(uri="http://tv/1")],
@@ -909,7 +879,7 @@ class TestDropped:
     ):
         PlaylistSettings().set("playlist/add_mode", AddMode.ASK)
         asked = mocker.patch.object(manager, "_ask", return_value=None)
-        (a,) = _touch(tmp_path, "a.mp4")
+        (a,) = touch(tmp_path, "a.mp4")
         cell = SimpleNamespace(
             has_video=True, video_params=Video(uri=a), media_list=None
         )
@@ -928,7 +898,7 @@ class TestToldAsAdded:
         return told
 
     def test_a_list_made_of_a_folder(self, manager, tmp_path, told):
-        _touch(tmp_path / "Shows", "1.mkv", "2.mkv")
+        touch(tmp_path / "Shows", "1.mkv", "2.mkv")
 
         (video,) = _add(manager, [tmp_path / "Shows"])
 
@@ -936,14 +906,14 @@ class TestToldAsAdded:
         assert told == [(media_list.id, [item.key for item in media_list.items])]
 
     def test_a_file_alone_on_no_list(self, manager, tmp_path, told):
-        (a,) = _touch(tmp_path, "a.mp4")
+        (a,) = touch(tmp_path, "a.mp4")
 
         _add(manager, [a])
 
         assert told == []
 
     def test_what_is_added_to_a_cells_list(self, manager, tmp_path, told):
-        a, b = _touch(tmp_path, "a.mp4", "b.mp4")
+        a, b = touch(tmp_path, "a.mp4", "b.mp4")
         media_list = manager._ctx.lists.add(MediaList(items=[ListItem(uri=a)]))
         cell = SimpleNamespace(
             has_video=True,
@@ -972,7 +942,7 @@ class TestAddedToACell:
         return cell
 
     def test_after_what_its_list_has(self, manager, tmp_path):
-        a, b, c = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
+        a, b, c = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
         media_list = manager._ctx.lists.add(MediaList(items=[ListItem(uri=a)]))
         cell = self._cell(manager, Video(uri=a, list_id=media_list.id), media_list)
 
@@ -987,7 +957,7 @@ class TestAddedToACell:
         manager._app.grid.cmd_layout_drop.assert_not_called()
 
     def test_one_with_no_list_gets_one_its_video_first(self, manager, tmp_path, mocker):
-        a, b = _touch(tmp_path, "a.mp4", "b.mp4")
+        a, b = touch(tmp_path, "a.mp4", "b.mp4")
         cell = self._cell(manager, Video(uri=a, title="Mine"))
         PlaylistSettings().set("playlist/add_mode", AddMode.ASK)
         mocker.patch.object(manager, "_ask", return_value=add_videos._ADD_TO_CELL)
@@ -1067,8 +1037,8 @@ class TestAListOnASite:
 
 class TestReadingInTheBackground:
     def test_one_after_the_other_in_the_order_added(self, manager, tmp_path):
-        _touch(tmp_path / "First", "1.mkv")
-        (b,) = _touch(tmp_path, "b.mp4")
+        touch(tmp_path / "First", "1.mkv")
+        (b,) = touch(tmp_path, "b.mp4")
 
         manager.add_media([tmp_path / "First"])
         manager.add_media([b])
@@ -1082,7 +1052,7 @@ class TestReadingInTheBackground:
         self, manager, tmp_path, mocker
     ):
         mocker.patch.object(add_videos, "expand_inputs", side_effect=RuntimeError("x"))
-        _touch(tmp_path / "Shows", "1.mkv")
+        touch(tmp_path / "Shows", "1.mkv")
 
         manager.add_media([tmp_path / "Shows"])
         _wait_for_reading(manager)
@@ -1107,7 +1077,7 @@ class TestManyCells:
         )
 
     def test_added_as_the_playlist_says_once_warned(self, manager, tmp_path, warned):
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         videos = _add(manager, files)
 
@@ -1116,7 +1086,7 @@ class TestManyCells:
 
     def test_nothing_added_thought_better_of(self, manager, tmp_path, warned):
         warned.return_value = (False, True)
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
 
@@ -1124,28 +1094,28 @@ class TestManyCells:
 
     def test_not_asked_how_instead(self, manager, tmp_path, warned, mocker):
         asked = mocker.patch.object(manager, "_ask")
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
 
         asked.assert_not_called()
 
     def test_as_many_as_that_unwarned(self, manager, tmp_path, warned):
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
 
         assert len(_add(manager, files)) == 3
         warned.assert_not_called()
 
     def test_none_where_the_playlist_says_not_to(self, manager, tmp_path, warned):
         PlaylistSettings().set("playlist/warn_many_cells", False)
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         assert len(_add(manager, files)) == 4
         warned.assert_not_called()
 
     def test_counted_as_far_as_there_is_room(self, manager, tmp_path, warned):
         manager._app.grid.free_capacity.return_value = 2
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
 
@@ -1153,7 +1123,7 @@ class TestManyCells:
 
     def test_one_cell_is_never_many(self, manager, tmp_path, warned):
         PlaylistSettings().set("playlist/add_mode", AddMode.ONE_CELL)
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
 
@@ -1161,7 +1131,7 @@ class TestManyCells:
 
     def test_a_cell_for_each_video_of_a_folder(self, manager, tmp_path, warned):
         PlaylistSettings().set("playlist/add_mode", AddMode.CELL_PER_FILE)
-        _touch(tmp_path / "Shows", "1.mkv", "2.mkv", "3.mkv", "4.mkv")
+        touch(tmp_path / "Shows", "1.mkv", "2.mkv", "3.mkv", "4.mkv")
         warned.return_value = (False, True)
 
         _add(manager, [tmp_path / "Shows"])
@@ -1172,7 +1142,7 @@ class TestManyCells:
     def test_folders_waited_for_once_warned(self, manager, tmp_path, warned, mocker):
         folders = []
         for name in "ABCD":
-            _touch(tmp_path / name, "1.mkv")
+            touch(tmp_path / name, "1.mkv")
             folders.append(tmp_path / name)
         waited = mocker.spy(manager._ctx.lists, "wait_for_list")
 
@@ -1187,7 +1157,7 @@ class TestManyCells:
     ):
         folders = []
         for name in "ABCD":
-            _touch(tmp_path / name, "1.mkv")
+            touch(tmp_path / name, "1.mkv")
             folders.append(tmp_path / name)
         waited = mocker.spy(manager._ctx.lists, "wait_for_list")
         warned.return_value = (False, True)
@@ -1201,7 +1171,7 @@ class TestManyCells:
         self, manager, tmp_path, warned
     ):
         warned.return_value = (True, False)
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
 
@@ -1213,7 +1183,7 @@ class TestManyCells:
     ):
         PlaylistSettings().set("playlist/warn_many_cells", True)
         warned.return_value = (True, False)
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
 
@@ -1221,7 +1191,7 @@ class TestManyCells:
 
     def test_dont_warn_again_only_once_added(self, manager, tmp_path, warned):
         warned.return_value = (False, False)
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
 
@@ -1254,7 +1224,7 @@ class TestManyCellsAsked:
         return [option.warning for option in asked.call_args.args[2]]
 
     def test_warned_under_the_way_that_adds_many(self, manager, tmp_path, asked):
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
 
@@ -1265,7 +1235,7 @@ class TestManyCellsAsked:
         ]
 
     def test_the_first_way_still_the_one_picked(self, manager, tmp_path, asked):
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
 
@@ -1274,7 +1244,7 @@ class TestManyCellsAsked:
     def test_not_warned_again_once_picked(self, manager, tmp_path, asked, mocker):
         asked.return_value = AddMode.CELL_EACH
         warned = mocker.patch.object(add_videos.ManyCellsDialog, "ask")
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         videos = _add(manager, files)
 
@@ -1283,7 +1253,7 @@ class TestManyCellsAsked:
 
     def test_none_where_there_is_room_for_no_more(self, manager, tmp_path, asked):
         manager._app.grid.free_capacity.return_value = 3
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
 
@@ -1291,7 +1261,7 @@ class TestManyCellsAsked:
 
     def test_none_where_the_playlist_says_not_to(self, manager, tmp_path, asked):
         PlaylistSettings().set("playlist/warn_many_cells", False)
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         _add(manager, files)
 
@@ -1348,17 +1318,6 @@ def _is_far(uri) -> bool:
     return str(uri).startswith("D:/")
 
 
-def _wait_until(condition, timeout=5):
-    deadline = time.monotonic() + timeout
-
-    while not condition():
-        if time.monotonic() > deadline:
-            raise TimeoutError
-
-        QApplication.processEvents()
-        time.sleep(0.005)
-
-
 class TestShownAsItIsRead:
     @pytest.fixture
     def slow(self, manager, mocker):
@@ -1408,7 +1367,7 @@ class TestShownAsItIsRead:
         PlaylistSettings().set("playlist/add_mode", AddMode.ASK)
 
     def _dialog(self, manager):
-        _wait_until(lambda: manager._dialog is not None)
+        wait_until(lambda: manager._dialog is not None)
         return manager._dialog
 
     @pytest.mark.usefixtures("asked_mode")
@@ -1419,7 +1378,7 @@ class TestShownAsItIsRead:
         told = []
         dialog.tell_reading = lambda text, percent=0: told.append(text)
 
-        _wait_until(lambda: told)
+        wait_until(lambda: told)
         assert told[-1].startswith("Scanning folder…")
         assert dialog.is_reading
         assert dialog.parent() is manager.kept_parent
@@ -1447,7 +1406,7 @@ class TestShownAsItIsRead:
         asked = mocker.spy(dialog, "set_question")
 
         slow.gate.set()
-        _wait_until(lambda: asked.called)
+        wait_until(lambda: asked.called)
 
         question, what, _options = asked.call_args.args[:3]
         assert question == "Add 1 item"
@@ -1467,7 +1426,7 @@ class TestShownAsItIsRead:
         asked = mocker.spy(dialog, "set_question")
 
         dialog.stop_asked.emit()
-        _wait_until(lambda: asked.called)
+        wait_until(lambda: asked.called)
 
         # the second never read
         _question, what, _options = asked.call_args.args[:3]
@@ -1488,7 +1447,7 @@ class TestShownAsItIsRead:
 
     @pytest.mark.usefixtures("asked_mode")
     def test_what_was_added_next_goes_on_once_it_has(self, manager, slow, tmp_path):
-        (b,) = _touch(tmp_path, "b.mp4")
+        (b,) = touch(tmp_path, "b.mp4")
         manager.add_media(["D:/Big"])
         dialog = self._dialog(manager)
 
@@ -1524,7 +1483,7 @@ class TestShownAsItIsRead:
         mocker.patch.object(add_videos.ManyCellsDialog, "ask", side_effect=warned)
         manager.add_media(["D:/Big"])
         self._dialog(manager)
-        _wait_until(lambda: slow_files_found(manager) > 3)
+        wait_until(lambda: slow_files_found(manager) > 3)
 
         slow.gate.set()
         _wait_for_reading(manager)
@@ -1558,7 +1517,7 @@ class TestShownAsItIsRead:
     def test_thought_better_of_a_link_that_does_not_answer(
         self, manager, stuck, tmp_path
     ):
-        (b,) = _touch(tmp_path, "b.mp4")
+        (b,) = touch(tmp_path, "b.mp4")
         manager.add_media(["D:/Stuck"])
         dialog = self._dialog(manager)
 
@@ -1575,16 +1534,16 @@ class TestShownAsItIsRead:
         self, manager, slow, stuck, tmp_path, mocker
     ):
         manager._stop_wait_timer.setInterval(50)
-        (c,) = _touch(tmp_path, "c.mp4")
+        (c,) = touch(tmp_path, "c.mp4")
         manager.add_media(["D:/Big", "D:/Stuck", "D:/Bigger", c])
         dialog = self._dialog(manager)
         asked = mocker.spy(dialog, "set_question")
-        _wait_until(lambda: slow_files_found(manager) > 3)
+        wait_until(lambda: slow_files_found(manager) > 3)
         slow.gate.set()
-        _wait_until(lambda: stuck.is_waiting.is_set())
+        wait_until(lambda: stuck.is_waiting.is_set())
 
         dialog.stop_asked.emit()
-        _wait_until(lambda: asked.called, timeout=2)
+        wait_until(lambda: asked.called, timeout=2)
 
         # read before it, and what needs no reading after it
         _question, what, _options = asked.call_args.args[:3]
@@ -1601,7 +1560,7 @@ class TestShownAsItIsRead:
         reading = manager._reading
         dialog.reject()
 
-        (b,) = _touch(tmp_path, "b.mp4")
+        (b,) = touch(tmp_path, "b.mp4")
         manager._reader.done.emit(reading, Expanded(groups=(ListItem(uri=b),)))
         manager._reader.progress.emit(reading, "files", 5, None)
         QApplication.processEvents()
@@ -1612,7 +1571,7 @@ class TestShownAsItIsRead:
     @pytest.mark.usefixtures("asked_mode")
     def test_read_quickly_asked_without_it(self, manager, tmp_path, mocker):
         asked = mocker.patch.object(manager, "_ask", return_value=None)
-        _touch(tmp_path / "Shows", "1.mkv", "2.mkv")
+        touch(tmp_path / "Shows", "1.mkv", "2.mkv")
 
         _add(manager, [tmp_path / "Shows"])
 
@@ -1624,8 +1583,8 @@ class TestHowFarReadingHasGot:
     def test_counted_over_all_that_is_added(self, manager, tmp_path, mocker):
         PlaylistSettings().set("playlist/add_mode", AddMode.ASK)
         mocker.patch.object(manager, "_ask", return_value=None)
-        _touch(tmp_path / "A", "1.mkv", "2.mkv")
-        _touch(tmp_path / "B", "1.mkv", "2.mkv", "3.mkv")
+        touch(tmp_path / "A", "1.mkv", "2.mkv")
+        touch(tmp_path / "B", "1.mkv", "2.mkv", "3.mkv")
         told = []
         manager._reader.progress.connect(lambda _reading, *args: told.append(args))
 
@@ -1641,7 +1600,7 @@ class TestDroppedInTheMiddleOfAList:
 
     @pytest.fixture
     def cell(self, manager, tmp_path):
-        (a,) = _touch(tmp_path, "a.mp4")
+        (a,) = touch(tmp_path, "a.mp4")
         media_list = manager._ctx.lists.add(MediaList(items=[ListItem(uri=a)]))
 
         return SimpleNamespace(
@@ -1660,7 +1619,7 @@ class TestDroppedInTheMiddleOfAList:
     ):
         PlaylistSettings().set("playlist/add_mode", mode)
         asked = mocker.patch.object(add_videos.AddChoiceDialog, "ask")
-        b, c = _touch(tmp_path, "b.mp4", "c.mp4")
+        b, c = touch(tmp_path, "b.mp4", "c.mp4")
 
         _add(manager, [b, c], drop=(cell, DropZone.CENTER, False))
 
@@ -1673,7 +1632,7 @@ class TestDroppedInTheMiddleOfAList:
         self, manager, tmp_path, cell
     ):
         PlaylistSettings().set("playlist/add_mode", AddMode.CELL_EACH)
-        files = _touch(tmp_path / "Shows", "1.mkv", "2.mkv")
+        files = touch(tmp_path / "Shows", "1.mkv", "2.mkv")
 
         _add(manager, [tmp_path / "Shows"], drop=(cell, DropZone.CENTER, False))
 
@@ -1683,7 +1642,7 @@ class TestDroppedInTheMiddleOfAList:
 
     @pytest.mark.parametrize("zone", [DropZone.BEFORE, DropZone.BELOW])
     def test_at_its_edge_in_a_cell_of_its_own(self, manager, tmp_path, cell, zone):
-        (b,) = _touch(tmp_path, "b.mp4")
+        (b,) = touch(tmp_path, "b.mp4")
 
         _add(manager, [b], drop=(cell, zone, False))
 
@@ -1700,7 +1659,7 @@ class TestDroppedInTheMiddleOfAList:
     ):
         PlaylistSettings().set("playlist/add_mode", AddMode.ASK)
         asked = mocker.patch.object(manager, "_ask", return_value=None)
-        b, c = _touch(tmp_path, "b.mp4", "c.mp4")
+        b, c = touch(tmp_path, "b.mp4", "c.mp4")
 
         _add(manager, [b, c], drop=(cell, DropZone.AFTER, False))
 
@@ -1710,7 +1669,7 @@ class TestDroppedInTheMiddleOfAList:
     def test_to_replace_its_video_in_its_place(self, manager, tmp_path, cell, mocker):
         PlaylistSettings().set("playlist/add_mode", AddMode.ASK)
         asked = mocker.patch.object(add_videos.AddChoiceDialog, "ask")
-        (b,) = _touch(tmp_path, "b.mp4")
+        (b,) = touch(tmp_path, "b.mp4")
 
         _add(manager, [b], drop=(cell, DropZone.CENTER, True))
 

@@ -14,14 +14,12 @@ import dataclasses
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.params.static import OverlayShow, VideoEndAction, VideoInitialState
 from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.settings import Settings
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_load import OpenedStream
 from gridplayer.widgets.video_block_seek import (
@@ -43,20 +41,6 @@ class _ShortFrame(VideoFrameDummy):
         self._fake_media_track = dataclasses.replace(
             self._fake_media_track, length=LENGTH
         )
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 def _context():

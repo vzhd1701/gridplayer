@@ -6,7 +6,6 @@ import logging
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QSettings
 
 from gridplayer.models.video import Video
 from gridplayer.params.static import VideoInitialState
@@ -19,14 +18,6 @@ from gridplayer.widgets.video_block_recovery import (
 )
 
 LENGTH_MS = 600_000
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
 
 
 @pytest.fixture(autouse=True)

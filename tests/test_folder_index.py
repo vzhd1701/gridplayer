@@ -3,17 +3,11 @@
 from pathlib import Path
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.utils.media_lists import folder_index as folder_index_module
 from gridplayer.utils.media_lists.folder_index import FolderIndex, ScanKey
 from gridplayer.utils.media_lists.next_file import ScanRules
-from tests.conftest import AtOnce
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.qt import AtOnce
 
 
 @pytest.fixture

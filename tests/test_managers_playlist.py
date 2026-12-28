@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 from PyQt6 import sip
-from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
+from PyQt6.QtWidgets import QMessageBox, QWidget
 
 from gridplayer.models import read_what_fits as read_what_fits_module
 from gridplayer.models.audio_selection import AudioExternal
@@ -43,7 +43,7 @@ from gridplayer.playlist_settings import (
     grid_overrides_from_state,
 )
 from gridplayer.settings import Settings, _default_settings
-from tests.conftest import app_of, video_shown_alone
+from tests.support.managers import app_of, video_shown_alone
 
 
 class _Playlist:
@@ -58,11 +58,6 @@ class _Playlist:
 
     def dumps(self):
         return "#GRIDPLAYER\n"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 @pytest.fixture(autouse=True)

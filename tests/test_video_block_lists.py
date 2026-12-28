@@ -2,15 +2,14 @@
 will not play, naming an item, and a snapshot of another item."""
 
 import dataclasses
-import time
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QPoint, QSettings, Qt
+from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtGui import QFontMetrics
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.linked_items import linked_items
 from gridplayer.models.media_list import (
@@ -34,8 +33,6 @@ from gridplayer.params.static import (
 )
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings
 from gridplayer.utils.errors.video_errors import ShownError
 from gridplayer.utils.media_lists.files import cell_mime_data, extract_mime_list
 from gridplayer.utils.media_lists.list_refresh import refreshed
@@ -53,7 +50,9 @@ from gridplayer.widgets.video_block_recovery import (
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_overlay import OverlayBlock
 from gridplayer.widgets.video_status import LoadStage
-from tests.conftest import stand_in_dialogs
+from tests.support.blocks import stand_in_dialogs
+from tests.support.files import touch
+from tests.support.qt import wait_until
 
 URL = "https://example.com/live/{}.m3u8"
 
@@ -71,21 +70,6 @@ class _Frame(VideoFrameDummy):
         self.loaded = media_input
 
         super().load_video(media_input)
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
-    PlaylistSettings().clear()
 
 
 @pytest.fixture(autouse=True)
@@ -109,17 +93,6 @@ def _context(lists, blocks):
     context.video_blocks = blocks
 
     return context
-
-
-def _touch(root: Path, *names: str) -> list[Path]:
-    files = []
-
-    for name in names:
-        path = root / name
-        path.touch()
-        files.append(path)
-
-    return files
 
 
 @pytest.fixture
@@ -176,7 +149,7 @@ def make_cell(lists):
 
 @pytest.fixture
 def files(tmp_path):
-    return _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
+    return touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
 
 
 @pytest.fixture
@@ -213,7 +186,7 @@ class TestGoingAlongTheList:
     def test_next_is_the_next_on_the_list_not_in_the_folder(
         self, make_cell, lists, tmp_path
     ):
-        a, _b, c = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
+        a, _b, c = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
         media_list = lists.add(MediaList(items=[ListItem(uri=a), ListItem(uri=c)]))
         block = make_cell(media_list)
 
@@ -662,12 +635,8 @@ class TestWithTheListWindowOpen:
 
 class TestHowLongAnItemIs:
     def _played(self, block):
-        for _ in range(200):
-            QTest.qWait(5)
-            if block.is_video_initialized:
-                return block
-
-        raise AssertionError("never played")
+        wait_until(lambda: block.is_video_initialized)
+        return block
 
     def test_is_learned_as_it_plays(self, make_cell, lists, files):
         media_list = lists.add(MediaList(items=[ListItem(uri=files[0])]))
@@ -943,7 +912,7 @@ class TestAnItemThatWillNotPlay:
     def test_on_past_a_long_stretch_of_files_that_will_not(
         self, make_cell, lists, tmp_path
     ):
-        files = _touch(tmp_path, *(f"{n:02}.mp4" for n in range(MAX_FAILED + 5)))
+        files = touch(tmp_path, *(f"{n:02}.mp4" for n in range(MAX_FAILED + 5)))
         media_list = lists.add(MediaList(items=[ListItem(uri=f) for f in files]))
         block = make_cell(media_list)
 
@@ -1378,7 +1347,7 @@ class TestAFileGoneAsThePlaylistOpens:
 
     @pytest.fixture
     def four(self, lists, tmp_path):
-        files = _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
+        files = touch(tmp_path, "a.mp4", "b.mp4", "c.mp4", "d.mp4")
 
         return lists.add(MediaList(items=[ListItem(uri=file) for file in files]))
 
@@ -1614,17 +1583,6 @@ class TestToldOfWhatIsAdded:
         assert said == ["Added to the list: 3"]
 
 
-def _wait_until(condition, timeout=5):
-    deadline = time.monotonic() + timeout
-
-    while not condition():
-        if time.monotonic() > deadline:
-            raise TimeoutError
-
-        QApplication.processEvents()
-        time.sleep(0.005)
-
-
 class TestOnAStrmFile:
     """A cell keeps the .strm file and reads the link in it as it loads,
     as Kodi and Jellyfin do (#310): on the resolver's thread, as a link is
@@ -1639,7 +1597,7 @@ class TestOnAStrmFile:
 
     @pytest.fixture
     def film(self, tmp_path):
-        return _touch(tmp_path, "film.mkv")[0]
+        return touch(tmp_path, "film.mkv")[0]
 
     def _strm(self, folder, text, name="Some Film (2023).strm"):
         path = folder / name
@@ -1647,7 +1605,7 @@ class TestOnAStrmFile:
         return path
 
     def _loaded(self, cell):
-        _wait_until(lambda: getattr(cell.video_driver, "loaded", None) is not None)
+        wait_until(lambda: getattr(cell.video_driver, "loaded", None) is not None)
         return cell.video_driver.loaded.uri
 
     def test_plays_the_file_it_links_to(self, cell, tmp_path, film):
@@ -1687,7 +1645,7 @@ class TestOnAStrmFile:
         assert cell.title == "Some Film (2023)"
 
     def test_read_again_as_it_loads_again(self, cell, tmp_path, film):
-        other = _touch(tmp_path, "other.mkv")[0]
+        other = touch(tmp_path, "other.mkv")[0]
         strm = self._strm(tmp_path, str(film))
         cell.set_video(Video(uri=strm))
         self._loaded(cell)
@@ -1695,7 +1653,7 @@ class TestOnAStrmFile:
         strm.write_text(str(other), encoding="utf-8")
         cell.reload()
 
-        _wait_until(lambda: cell.opening.played_uri == other)
+        wait_until(lambda: cell.opening.played_uri == other)
         assert self._loaded(cell) == str(other)
 
     @pytest.mark.parametrize(
@@ -1709,7 +1667,7 @@ class TestOnAStrmFile:
     def test_says_why_it_cannot_be_played(self, cell, tmp_path, text, title):
         cell.set_video(Video(uri=self._strm(tmp_path, text)))
 
-        _wait_until(lambda: cell.is_error)
+        wait_until(lambda: cell.is_error)
 
         assert cell.status.last_error.title == title
         assert not cell.status.last_error.is_retryable
@@ -1723,7 +1681,7 @@ class TestOnAStrmFile:
 
         cell.set_video(Video(uri=self._strm(tmp_path, str(film))))
 
-        _wait_until(lambda: cell.status.last_error is not None)
+        wait_until(lambda: cell.status.last_error is not None)
 
         assert cell.status.last_error.is_retryable
         assert not cell.opening.is_playing_file
@@ -1732,7 +1690,7 @@ class TestOnAStrmFile:
     def test_what_it_played_let_go_of_with_it(self, cell, tmp_path, film):
         cell.set_video(Video(uri=self._strm(tmp_path, str(film))))
         self._loaded(cell)
-        other = _touch(tmp_path, "other.mkv")[0]
+        other = touch(tmp_path, "other.mkv")[0]
 
         cell.set_video(Video(uri=other, playback_state=VideoInitialState.STOPPED))
 
@@ -1745,7 +1703,7 @@ class TestOnAStrmFile:
 
         cell.set_video(video)
 
-        _wait_until(lambda: cell.is_error)
+        wait_until(lambda: cell.is_error)
 
         assert cell.status.last_error.title == "File not found"
 
@@ -1758,7 +1716,7 @@ class TestOnAStrmFile:
 
         cell.set_video(Video(uri=self._strm(tmp_path, "https://site/list")))
 
-        _wait_until(lambda: cell.is_error)
+        wait_until(lambda: cell.is_error)
 
         assert cell.status.last_error.title == "Can't play the link"
         assert cell.media_list is None

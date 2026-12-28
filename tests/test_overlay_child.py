@@ -11,7 +11,7 @@ everywhere else, the overlay stays floating.
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QSettings, Qt
+from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, Qt
 from PyQt6.QtGui import QEnterEvent, QMouseEvent
 from PyQt6.QtWidgets import QApplication, QWidget
 
@@ -19,7 +19,6 @@ from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.params.static import OverlayShow, VideoInitialState
 from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.settings import Settings
 from gridplayer.widgets import video_block_overlay, video_overlay
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
@@ -49,20 +48,6 @@ class _HardwareFrame(VideoFrameDummy):
         self.video_surface.winId()
 
         return super().driver_setup(vlc_options)
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 def _context():

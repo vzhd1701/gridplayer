@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 from PyQt6 import sip
-from PyQt6.QtWidgets import QApplication, QDialog, QWidget
+from PyQt6.QtWidgets import QDialog, QWidget
 
 from gridplayer.models.grid_state import GridState
 from gridplayer.params.settings_fields.registry import FIELDS
@@ -12,12 +12,7 @@ from gridplayer.player.managers.background import BACKGROUND_SETTINGS
 from gridplayer.player.managers.settings import SettingsManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings, _default_settings
-from tests.conftest import app_of
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.managers import app_of
 
 
 def _default_grid():

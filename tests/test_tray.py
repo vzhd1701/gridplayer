@@ -5,13 +5,11 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QEvent, QObject, QSettings, pyqtSignal
+from PyQt6.QtCore import QEvent, QObject, pyqtSignal
 from PyQt6.QtGui import QIcon
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QSystemTrayIcon, QWidget
 
-from gridplayer.dialogs import settings as settings_dialog
-from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.models.media import DISABLED_TRACK
 from gridplayer.models.video import Video
 from gridplayer.params.settings_fields import general as general_fields
@@ -23,32 +21,14 @@ from gridplayer.player.managers.screensaver import ScreensaverManager
 from gridplayer.player.managers.tray import TrayManager
 from gridplayer.player.managers.window_state import WindowStateManager
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import _Settings
 from gridplayer.utils.system import taskbar as taskbar_module
 from gridplayer.utils.system.keepawake import KeepAwakeMode
 from gridplayer.utils.system.single_instance import Listener
 from gridplayer.utils.system.taskbar import TaskbarHidingBlocker
 from gridplayer.widgets.video_block import VideoBlock
-from tests.conftest import app_of
+from tests.support.managers import app_of
 
 URI = "http://example.com/a.mp4"
-
-
-@pytest.fixture
-def settings(tmp_path, monkeypatch):
-    """An ini of our own, so no test writes the one the user has."""
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    for module in (window_state_module, tray_module, screensaver_module):
-        monkeypatch.setattr(module, "Settings", lambda: store)
-
-    monkeypatch.setattr(settings_dialog, "Settings", lambda: store)
-
-    return store
 
 
 class FakeVideo:
@@ -837,29 +817,8 @@ class TestPictureOff:
 
 
 @pytest.fixture
-def make_dialog(settings, _no_real_cache, monkeypatch):
-    monkeypatch.setattr(
-        general_fields.QSystemTrayIcon,
-        "isSystemTrayAvailable",
-        staticmethod(lambda: True),
-    )
-    monkeypatch.setattr(general_fields, "taskbar_hiding_blocker", lambda: None)
-
-    made = []
-
-    def _make():
-        dialog = SettingsDialog(None)
-        made.append(dialog)
-
-        return dialog
-
-    yield _make
-
-    for dialog in made:
-        dialog.close()
-        dialog.deleteLater()
-
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+def make_dialog(tray_there, make_settings_dialog):
+    return make_settings_dialog
 
 
 class TestSettings:

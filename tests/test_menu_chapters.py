@@ -10,7 +10,8 @@ from gridplayer.player.managers.actions import QDynamicAction
 from gridplayer.player.managers.menu import MenuManager, _add_inline_actions
 from gridplayer.widgets.custom_menu import CustomMenu
 from gridplayer.widgets.keymap_model import DATA_ACTION_ID, fill_keymap_model
-from tests.conftest import app_of, is_block_command
+from tests.support.blocks import is_block_command
+from tests.support.managers import app_of
 
 CHAPTER_ACTIONS = (
     "seek.previous_chapter",

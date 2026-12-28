@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.media import MediaInput, VideoTrack
 from gridplayer.models.media_list import ItemShape, ListItem, MediaList
@@ -29,18 +28,12 @@ from gridplayer.utils.media_lists.list_refresh import _updated
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.conftest import named_commands
-from tests.test_cb_vout import _make_player
-from tests.test_crop_ratio import _recorded_geometry
+from tests.support.managers import named_commands
+from tests.support.vlc import make_vlc_player, recorded_geometry
 
 URI = "http://example.com/a.ts"
 
 NO_CROP = VideoCrop(0, 0, 0, 0)
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def _read(*tags):
@@ -236,7 +229,7 @@ class TestInTheWidget:
 
 class TestInThePlayer:
     def test_kept_without_the_list_s(self):
-        player, _ = _make_player()
+        player, _ = make_vlc_player()
         player.media = None
         # the list's crop as the widget sends it, worked out into margins
         view = (
@@ -251,7 +244,7 @@ class TestInThePlayer:
         assert (video.aspect_ratio, video.crop_ratio, video.crop) == ("", "", NO_CROP)
 
     def test_the_list_s_again_when_shown_again(self):
-        player, _ = _make_player()
+        player, _ = make_vlc_player()
         player.media_input.list_aspect_ratio = "4:3"
         player.adjust_view = Mock()
 
@@ -261,16 +254,16 @@ class TestInThePlayer:
         assert (view.aspect_ratio, view.is_aspect_ratio_listed) == ("4:3", True)
 
     def test_cut_to_the_list_s_crop_by_its_frame(self, monkeypatch):
-        player, _ = _make_player()
+        player, _ = make_vlc_player()
         player.media_input.list_crop_ratio = "4:3"
-        geometry = _recorded_geometry(monkeypatch)
+        geometry = recorded_geometry(monkeypatch)
 
         player._apply_view(player.media_input.size, player.media_input.view)
 
         assert geometry.call_args.args[2].crop == VideoCrop(80, 0, 80, 0)
 
     def test_none_once_shown_without(self):
-        player, _ = _make_player()
+        player, _ = make_vlc_player()
         player.media = None
         player.media_input.list_aspect_ratio = "4:3"
         player.media_input.list_crop_ratio = "16:9"

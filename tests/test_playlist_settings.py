@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.dialogs.playlist_settings import PlaylistSettingsDialog
 from gridplayer.models.grid_state import GridState
@@ -20,12 +20,7 @@ from gridplayer.playlist_settings import (
     overrides_from_playlist,
 )
 from gridplayer.settings import Settings, _default_settings
-from tests.conftest import app_of
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.managers import app_of
 
 
 @pytest.fixture(autouse=True)

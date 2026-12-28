@@ -15,7 +15,7 @@ from PyQt6.QtGui import QMouseEvent, QWheelEvent
 from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.keymap import WHEEL_NOTCH, WHEEL_PAUSE_MS, WheelNotches
-from tests.conftest import app_of
+from tests.support.managers import app_of
 
 
 class _Wheel(QWheelEvent):

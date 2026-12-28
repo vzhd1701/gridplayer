@@ -1,7 +1,6 @@
 """What the URL resolver worker reports back for each kind of outcome."""
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.stream import Stream, Streams
 from gridplayer.utils.url_resolve.static import (
@@ -13,11 +12,6 @@ from gridplayer.utils.url_resolve.static import (
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolverWorker
 
 RESOLVE_URL = "gridplayer.utils.url_resolve.url_resolve.resolve_url"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def _worker():

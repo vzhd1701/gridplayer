@@ -2,21 +2,10 @@
 the asker's own thread, on a later turn of it."""
 
 import threading
-import time
 from pathlib import Path
 
-from PyQt6.QtTest import QTest
-
 from gridplayer.utils.media_lists.file_checks import FileChecks
-
-
-def _wait_until(condition, timeout=5):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        QTest.qWait(10)
-        if condition():
-            return True
-    return False
+from tests.support.qt import wait_until
 
 
 def test_a_check_done_at_once_is_not_told_while_asking():
@@ -44,7 +33,7 @@ def test_a_check_done_at_once_is_not_told_while_asking():
 
         assert told == []
 
-        assert _wait_until(lambda: told)
+        wait_until(lambda: told)
         assert told == [("a", True, threading.main_thread())]
     finally:
         checks.stop()

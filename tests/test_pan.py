@@ -13,12 +13,8 @@ from gridplayer.params.action_ids import GESTURE_PAN
 from gridplayer.params.static import VideoShift
 from gridplayer.player.managers.pan import PanManager
 from gridplayer.widgets.video_overlay_bars import OverlayBar
-from tests.conftest import StandInCell, app_of
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.blocks import StandInCell
+from tests.support.managers import app_of
 
 
 class _Cursor:

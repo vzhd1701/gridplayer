@@ -13,7 +13,7 @@ from gridplayer.params.static import URLResolver
 from gridplayer.utils.url_resolve import resolvers as registry
 from gridplayer.utils.url_resolve import url_resolve
 from gridplayer.utils.url_resolve.static import NoResolverPlugin
-from tests.conftest import FakeSettings
+from tests.support.fake_settings import FakeSettings
 
 URL = "http://cdn.example/live/master.m3u8"
 

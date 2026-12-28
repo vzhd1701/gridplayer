@@ -8,35 +8,13 @@ import weakref
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.media import MediaInput
 from gridplayer.models.video import Video
-from gridplayer.settings import Settings
 from gridplayer.vlc_player import vlc
 from gridplayer.vlc_player.player_base import VlcPlayerBase
 
 URI = "/videos/a.mp4"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 class _Player(VlcPlayerBase):

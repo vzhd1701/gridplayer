@@ -106,7 +106,7 @@ time: `self._app.closed_videos.remember(...)`. Kept under another name first,
 or looked up by `getattr`, the map can't see it, and the test fails on it. The
 others are not all made yet in a manager's `__init__`: call them from
 `start()` on. In tests, `app=app_of(closed_videos={"remember": ...})`
-(`tests/conftest.py`) stands in for them.
+(`tests/support/managers.py`) stands in for them.
 A manager that acts on a setting's change lists it in `on_settings` with the
 slot to call, which gets nothing and reads what it needs from
 `PlaylistSettings()`, or from `Settings()` where no playlist can have its own. It is told when the value in effect changes, whatever
@@ -118,7 +118,7 @@ started, and what it changed (`Settings().hold()`). One that players are to
 have in common goes in `SHARED_SETTINGS` (`settings.py`), read anew each time.
 Keep no copy of a setting, in the context or on a manager: read it each time.
 In tests, `tell_of_settings(manager)`
-(`tests/conftest.py`) has one made on its own told of what it lists.
+(`tests/support/managers.py`) has one made on its own told of what it lists.
 What a manager keeps and others read is a property of it, or a method if it is
 worked out: `self._app.active_block.block`, `self._app.grid.grid_state()`. Put
 nothing new in the context (`self._ctx`) but what video blocks read.
@@ -172,6 +172,15 @@ everything in one process, in order.
   was made with: one left alive is restyled at every theme change after it.
   `delete_after(SettingsDialog(None))`, a fixture, does it for one made in a
   test.
+* No setting is set as a test starts, and `Settings()` saves to a file of the
+  test's own: set what it needs there, with no stand-in for it.
+  `make_settings_dialog()`, a fixture, makes the Settings window.
+* Wait for a state with `wait_until(lambda: ...)` (`tests/support/qt.py`), which
+  fails the test where it never comes. A fixed wait is only for seeing that
+  nothing happens.
+* What several test files use goes in `tests/support/`, by what it stands in for,
+  or in `tests/conftest.py` where it is a fixture: no test file imports from
+  another.
 * Wait for what a test started off the GUI thread before its window goes.
 * Each process has a `GP_USER_DATA_DIR` of its own, deleted at the end.
 
@@ -262,7 +271,7 @@ a new part goes there, and nowhere else.
 * `block.video_params` and `block.video_driver` raise where the cell has no
   video, or none opened: ask `has_video` / `has_driver` first, never
   `is None`. A stand-in in tests has them from `StandInCell`
-  (`tests/conftest.py`).
+  (`tests/support/blocks.py`).
 * What belongs to one load of the video (what its site said, the stream and
   files its player was opened with) goes in `VideoLoad`
   (`video_block_load.py`), read as `block.load.x`: made anew by the block as a
@@ -295,7 +304,8 @@ a new part goes there, and nowhere else.
   (`dialogs/block_dialogs.py`), as dialogs are a layer above: a new one is a
   method there. What asks gives `None` on Cancel, which changes nothing. A
   question asked of one video and of all is one method for both. In tests,
-  `stand_in_dialogs(ask_timecode=3000)` (`tests/conftest.py`) answers for them.
+  `stand_in_dialogs(ask_timecode=3000)` (`tests/support/blocks.py`) answers for
+  them.
 * In tests, `mock_block_parts(block)` gives a `Mock(spec=VideoBlock)` its
   parts, and `is_block_command("part.method")` checks a command name. A part
   that makes a `QTimer(block)` cannot take a `Mock` as its parent: patch

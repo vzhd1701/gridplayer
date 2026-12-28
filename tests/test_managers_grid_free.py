@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.grid_state import GridCell, GridState
 from gridplayer.params.static import GridMode, TileOverlap, TilePull, TileResize
@@ -22,13 +22,8 @@ from gridplayer.utils.drop_zone import DropZone
 from gridplayer.utils.layout import Box, GridLayout
 from gridplayer.utils.layout.arrange import ArrangeCache
 from gridplayer.utils.layout.free_tiles import Rect
-from tests.conftest import app_closing_quietly
-from tests.test_block_parts import private_names_of_others
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.managers import app_closing_quietly
+from tests.support.private_names import private_names_of_others
 
 
 @pytest.fixture(autouse=True)

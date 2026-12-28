@@ -1,7 +1,6 @@
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 import gridplayer.widgets.video_frame_base as vlc_base
 from gridplayer.models.media import MediaInput, VideoTrack
@@ -26,7 +25,7 @@ from gridplayer.widgets.video_frame_base import (
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
 from gridplayer.widgets.video_frame_vlc_sw_sp import VideoFrameVLCSWSP
 from gridplayer.widgets.video_overlay import OverlayMode
-from tests.conftest import opening_part_of, overlay_part_of
+from tests.support.blocks import opening_part_of, overlay_part_of
 
 # where the picture goes in the cell's VLC window, and the window's size
 PLACED = (0, 4, 416, 242)
@@ -34,11 +33,6 @@ WINDOW = (416, 250)
 
 # a frame at the default frame rate, 25fps
 FRAME_MS = 40
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 class _StubHWFrame(VideoFrameVLCHWSP):

@@ -12,25 +12,10 @@ PipeWire desktop is served by pipewire-pulse.
 import logging
 
 import pytest
-from PyQt6.QtCore import QSettings
 
 from gridplayer.params import env
 from gridplayer.settings import Settings
 from gridplayer.vlc_player.instance import InstanceVLC
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 @pytest.fixture

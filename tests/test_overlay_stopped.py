@@ -23,12 +23,7 @@ from gridplayer.widgets.video_overlay import (
     OverlayMode,
 )
 from gridplayer.widgets.video_overlay_hints import DISC_OPACITY, OverlayDropIndicator
-from tests.conftest import mark_for_loading, opening_part_of, overlay_part_of
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.blocks import mark_for_loading, opening_part_of, overlay_part_of
 
 
 def test_stopped_overlay_offers_play_only():

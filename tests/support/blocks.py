@@ -1,0 +1,142 @@
+"""Stand-ins for a video block, with its parts and the dialogs it opens."""
+
+from functools import cached_property
+from operator import attrgetter
+
+
+def is_block_command(command: str) -> bool:
+    """Whether a VideoBlock command, "reload" or "chapters.next", is there:
+    the block's own, or one of a part of it (see VideoBlockPart)."""
+
+    from gridplayer.widgets.video_block import VideoBlock
+    from gridplayer.widgets.video_block_parts import part_classes
+
+    part, _, method = command.rpartition(".")
+    owner = VideoBlock if not part else part_classes().get(part)
+
+    return owner is not None and hasattr(owner, method)
+
+
+def mark_for_loading(block, *commands):
+    """These commands of a stand-in for a VideoBlock marked @while_loading
+    where the real ones are, for ActiveBlockManager.cmd_active to go by."""
+
+    from gridplayer.widgets.video_block import VideoBlock
+    from gridplayer.widgets.video_block_guards import works_while_loading
+    from gridplayer.widgets.video_block_parts import part_classes
+
+    for command in commands:
+        part, _, method = command.rpartition(".")
+        owner = part_classes()[part] if part else VideoBlock
+        attrgetter(command)(block).is_for_loading = works_while_loading(
+            getattr(owner, method)
+        )
+
+
+def stand_in_dialogs(**answers):
+    """`ctx.dialogs` of a video block, no window opened: what asks answers as
+    given, `ask_timecode=3000`, or else as Cancel does."""
+
+    from unittest.mock import create_autospec
+
+    from gridplayer.dialogs.block_dialogs import BlockDialogs
+
+    dialogs = create_autospec(BlockDialogs, instance=True)
+
+    for name in vars(BlockDialogs):
+        if name.startswith("ask_"):
+            getattr(dialogs, name).return_value = answers.pop(name, None)
+
+    assert not answers, f"BlockDialogs has no {', '.join(answers)}"
+
+    return dialogs
+
+
+class StandInCell:
+    """What a stand-in for a VideoBlock says of the video and the player set on
+    it, as the block does."""
+
+    video_params = None
+    video_driver = None
+
+    @cached_property
+    def load(self):
+        from gridplayer.widgets.video_block_load import VideoLoad
+
+        return VideoLoad()
+
+    @property
+    def has_video(self):
+        return self.video_params is not None
+
+    @property
+    def has_driver(self):
+        return self.video_driver is not None
+
+
+def mock_block_parts(block):
+    """Give a stand-in for a VideoBlock, Mock(spec=VideoBlock), its parts:
+    the spec has only what the class has, and the block makes its parts as
+    it is made."""
+
+    from unittest.mock import Mock
+
+    from gridplayer.widgets.video_block_load import VideoLoad
+    from gridplayer.widgets.video_block_parts import part_classes
+
+    parts = {name: Mock(spec=part) for name, part in part_classes().items()}
+    for name, part in parts.items():
+        setattr(block, name, part)
+    block._parts = tuple(parts.values())
+    block.load = VideoLoad()
+
+    return block
+
+
+def seek_part_of(block):
+    """The seeking of a stand-in for a VideoBlock, a real SeekControl, kept on
+    it; its timers are stand-ins too, as a real one takes no Mock as a parent."""
+
+    from unittest.mock import Mock, patch
+
+    from gridplayer.widgets import video_block_seek
+
+    def _timer(_parent):
+        return Mock(**{"isActive.return_value": False})
+
+    with patch.object(video_block_seek, "QTimer", side_effect=_timer):
+        block.seek = video_block_seek.SeekControl(block)
+
+    return block.seek
+
+
+def opening_part_of(block):
+    """The opening of a stand-in for a VideoBlock, a real OpeningControl, kept
+    on it; its link resolver is a stand-in too, for the same reason."""
+
+    from unittest.mock import patch
+
+    from gridplayer.widgets import video_block_opening
+
+    with patch.object(video_block_opening, "VideoURLResolver"):
+        block.opening = video_block_opening.OpeningControl(block)
+
+    return block.opening
+
+
+def overlay_part_of(block, **stood_in):
+    """The coming and going of a stand-in's overlay, a real OverlayControl,
+    kept on it; its timer is a stand-in, for the same reason. `stood_in`: the
+    methods of it that are not to run, by name, with what each gives."""
+
+    from unittest.mock import Mock, patch
+
+    from gridplayer.widgets import video_block_overlay
+
+    with patch.object(video_block_overlay, "QTimer"):
+        part = block.overlay_control = video_block_overlay.OverlayControl(block)
+
+    for name, value in stood_in.items():
+        setattr(part, name, Mock(return_value=value))
+
+    return part

@@ -1,11 +1,8 @@
 """The SponsorBlock page, from the widgets to the ini and back."""
 
 import pytest
-from PyQt6.QtCore import QEvent, QSettings
-from PyQt6.QtWidgets import QApplication, QComboBox
+from PyQt6.QtWidgets import QComboBox
 
-from gridplayer.dialogs import settings as settings_dialog
-from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.plugins.sponsorblock.categories import (
     CATEGORY_COLORS,
     HIGHLIGHT_CATEGORY,
@@ -13,53 +10,11 @@ from gridplayer.plugins.sponsorblock.categories import (
     SponsorBlockMode,
     category_setting,
 )
-from gridplayer.settings import _Settings
-from gridplayer.utils.net.cookies import CookieStore
 
 
 @pytest.fixture
-def settings(tmp_path, monkeypatch):
-    """An ini of our own, so no test writes the one the user has."""
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    monkeypatch.setattr(settings_dialog, "Settings", lambda: store)
-
-    return store
-
-
-@pytest.fixture
-def make_dialog(settings, tmp_path, monkeypatch):
-    """Build the dialog once a test has seeded the settings it wants."""
-
-    # saving the page saves the cookies with it
-    monkeypatch.setattr(
-        settings_dialog, "cookie_store", lambda: CookieStore(tmp_path / "cookies.txt")
-    )
-
-    made = []
-
-    def _make():
-        dialog = SettingsDialog(None)
-        made.append(dialog)
-
-        return dialog
-
-    yield _make
-
-    for dialog in made:
-        dialog.close()
-        dialog.deleteLater()
-
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-
-
-@pytest.fixture
-def dialog(make_dialog):
-    return make_dialog()
+def dialog(make_settings_dialog):
+    return make_settings_dialog()
 
 
 def _combo(dialog, category) -> QComboBox:
@@ -99,10 +54,10 @@ class TestWhatIsStoredShowsUpOnThePage:
 
         assert skipped == ["sponsor"]
 
-    def test_a_category_that_was_stored(self, settings, make_dialog):
+    def test_a_category_that_was_stored(self, settings, make_settings_dialog):
         settings.set("sponsorblock/intro", SponsorBlockMode.SKIP)
 
-        dialog = make_dialog()
+        dialog = make_settings_dialog()
 
         assert _combo(dialog, "intro").currentData() is SponsorBlockMode.SKIP
 
@@ -115,13 +70,13 @@ class TestWhatIsOnThePageIsStored:
 
         assert settings.get("sponsorblock/outro") is SponsorBlockMode.SKIP
 
-    def test_the_plugin_switched_off_keeps_them(self, settings, make_dialog):
+    def test_the_plugin_switched_off_keeps_them(self, settings, make_settings_dialog):
         """Switching it back on should not mean choosing them all again."""
 
         settings.set("plugins/sponsorblock", True)
         settings.set("sponsorblock/outro", SponsorBlockMode.SKIP)
 
-        dialog = make_dialog()
+        dialog = make_settings_dialog()
         dialog.widget("plugins/sponsorblock").setChecked(False)
 
         dialog.save_settings()

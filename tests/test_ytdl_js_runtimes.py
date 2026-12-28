@@ -12,7 +12,7 @@ from yt_dlp.globals import supported_js_runtimes
 from gridplayer.params import env
 from gridplayer.utils.ytdlp import js_runtime
 from gridplayer.utils.ytdlp.js_runtime import ytdl_js_runtimes
-from tests.conftest import FakeSettings
+from tests.support.fake_settings import FakeSettings
 
 
 @pytest.fixture

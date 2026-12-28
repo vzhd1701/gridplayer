@@ -2,13 +2,8 @@
 
 from types import SimpleNamespace
 
-import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication
-
 from gridplayer.models.media import AudioTrack, Media, MediaInput
 from gridplayer.models.video import Video
-from gridplayer.settings import Settings
 from gridplayer.vlc_player import vlc
 from gridplayer.vlc_player.player_base import SLAVE_PRIORITY, VlcPlayerBase
 
@@ -16,25 +11,6 @@ URI = "http://example.com/a.mp4"
 
 FIRST = "file:///audio/Movie.rus.mp3"
 SECOND = "file:///audio/Movie.fra.mp3"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 class _MinimalPlayer(VlcPlayerBase):

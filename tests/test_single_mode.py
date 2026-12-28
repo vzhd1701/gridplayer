@@ -1,7 +1,6 @@
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.grid_state import GridState
@@ -9,23 +8,9 @@ from gridplayer.params.static import NO_FILL_LIMIT, GridMode, StripMode, StripSi
 from gridplayer.player.managers.grid import GridManager
 from gridplayer.player.managers.single_mode import SingleModeManager
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings
 from gridplayer.utils.layout.boxes import Weights
 from gridplayer.utils.layout.strip import strip_weights
-from tests.conftest import app_of, tell_of_settings
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
+from tests.support.managers import app_of, tell_of_settings
 
 
 def _block(mocker, *, block_id, is_paused, is_stopped=False):

@@ -2,9 +2,6 @@ from threading import Lock as ThreadLock
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-import pytest
-from PyQt6.QtWidgets import QApplication
-
 from gridplayer.params.static import VideoDriver
 from gridplayer.player.managers.video_driver import VideoDriverManager
 from gridplayer.settings import Settings
@@ -14,11 +11,6 @@ from gridplayer.widgets.video_frame_vlc_sw_sp import (
     VideoFrameVLCSWSP,
 )
 from gridplayer.widgets.video_surface_sw import SoftwareVideoSurface
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def test_vlc_sw_sp_enum_value():

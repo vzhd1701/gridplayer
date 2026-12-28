@@ -1,10 +1,6 @@
 """A playlist that keeps all its settings: every value saved with it, the
 whole grid too, and each one its own once saved."""
 
-import pytest
-from PyQt6.QtCore import QSettings
-
-from gridplayer import playlist_settings as session_module
 from gridplayer.models.grid_state import GridState
 from gridplayer.params.settings_bindings import (
     GRID_STATE_ATTR,
@@ -16,21 +12,6 @@ from gridplayer.playlist_settings import (
     PlaylistSettings,
     grid_state_for_dump,
 )
-from gridplayer.settings import _Settings
-
-
-@pytest.fixture
-def settings(tmp_path, monkeypatch):
-    """An ini of our own, so no test writes the one the user has."""
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    monkeypatch.setattr(session_module, "Settings", lambda: store)
-
-    return store
 
 
 class TestTheSession:

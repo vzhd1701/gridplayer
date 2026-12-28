@@ -1,28 +1,12 @@
 from itertools import pairwise
 
 import pytest
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.video import Video
 from gridplayer.mpv_player.deinterlace import makes_field_pictures
 from gridplayer.params.static import SeekAim, VideoInitialState
-from gridplayer.settings import Settings
 from gridplayer.widgets.video_frame_base import DEFAULT_FPS, VideoFrameBase
-from tests.conftest import seek_part_of
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
+from tests.support.blocks import seek_part_of
 
 
 def _stepping_block(mocker, fps, time=0, steps_own_frames=False):

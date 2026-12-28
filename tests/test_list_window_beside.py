@@ -5,30 +5,16 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtCore import QObject, QRect, QSettings, pyqtSignal
+from PyQt6.QtCore import QObject, QRect, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.media_list import ListItem, MediaList
 from gridplayer.player.managers.lists import ListsManager
-from gridplayer.settings import Settings
 from gridplayer.widgets.video_overlay import OverlayBlock
 from gridplayer.widgets.video_overlay_labels import OverlayListWindowTag
-from tests.conftest import StandInCell, app_of
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
+from tests.support.blocks import StandInCell
+from tests.support.managers import app_of
 
 
 class _Cell(QObject, StandInCell):

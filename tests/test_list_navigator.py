@@ -4,7 +4,6 @@ comes next, and when the list has been played through."""
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QSettings
 
 from gridplayer.models.media_list import ListItem, MediaList
 from gridplayer.models.video import Video
@@ -21,21 +20,6 @@ from gridplayer.utils.media_lists.list_navigator import (
 from gridplayer.utils.media_lists.next_file import MAX_MISSING_FILES
 
 URL = "https://example.com/live/{}.m3u8"
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
-    PlaylistSettings().clear()
 
 
 def _files(root: Path, *names: str) -> list[Path]:

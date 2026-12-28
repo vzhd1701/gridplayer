@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtCore import QObject, QSettings, pyqtSignal
+from PyQt6.QtCore import QObject, pyqtSignal
 
 from gridplayer.drivers.wanted_tracks import wanted_subtitle_track_id
 from gridplayer.models.media import DISABLED_TRACK, SubtitleTrack
@@ -16,7 +16,6 @@ from gridplayer.models.subtitle_selection import (
     SubtitleSite,
 )
 from gridplayer.models.video import Video
-from gridplayer.settings import Settings
 from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.video.site_subtitles import SubtitleRequest
 from gridplayer.widgets import video_block_subtitles as subtitles_module
@@ -26,7 +25,7 @@ from gridplayer.widgets.video_block_subtitles import (
     preferred_site_subtitle,
 )
 from gridplayer.widgets.video_frame_base import VideoFrameBase
-from tests.conftest import StandInCell, stand_in_dialogs
+from tests.support.blocks import StandInCell, stand_in_dialogs
 
 OWN = SiteSubtitleKind.OWN
 AUTO = SiteSubtitleKind.AUTO
@@ -40,20 +39,6 @@ def _offer(language, kind=OWN):
 
 
 OFFERS = (_offer("en"), _offer("fr"), _offer("en", AUTO), _offer("de", TRANSLATED))
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 class _Fetcher(QObject):

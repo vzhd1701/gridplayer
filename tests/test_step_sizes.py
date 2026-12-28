@@ -30,8 +30,8 @@ from gridplayer.utils.video.step_sizes import (
 from gridplayer.widgets.settings_form import SettingsForm
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_view import ViewControl
-from tests.conftest import seek_part_of
-from tests.settings_layout import layout_sections
+from tests.support.blocks import seek_part_of
+from tests.support.settings_layout import layout_sections
 
 STEP_KEYS = (
     "playlist/seek_step_short",

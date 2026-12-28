@@ -12,11 +12,6 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from gridplayer.utils import gl_window_size
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
 def _filter(window_size):
     widget = QWidget()
     widget.resize(400, 300)

@@ -1,13 +1,11 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from PyQt6.QtCore import QSettings
 
 from gridplayer.dialogs import settings as settings_dialog
 from gridplayer.params.static import UpdateInterval
 from gridplayer.player.managers import update_check as manager_module
 from gridplayer.player.managers.update_check import UpdateCheckManager
-from gridplayer.settings import _Settings
 from gridplayer.utils import qt as qt_module
 from gridplayer.utils.net import update_check
 from gridplayer.utils.net.update_check import (
@@ -19,7 +17,7 @@ from gridplayer.utils.net.update_check import (
     parse_version,
 )
 from gridplayer.version import __version__
-from tests.conftest import AtOnce
+from tests.support.qt import AtOnce
 
 NOW = datetime(2026, 12, 9, 12, tzinfo=UTC)
 
@@ -227,21 +225,6 @@ class TestNewerRelease:
         )
 
         assert update_check.newer_release(include_dev=False) is None
-
-
-@pytest.fixture
-def settings(tmp_path, monkeypatch):
-    """An ini of our own, so no test writes the one the user has."""
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    monkeypatch.setattr(manager_module, "Settings", lambda: store)
-    monkeypatch.setattr(settings_dialog, "Settings", lambda: store)
-
-    return store
 
 
 def _found(monkeypatch, module, release):

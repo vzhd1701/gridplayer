@@ -2,15 +2,13 @@
 
 from types import SimpleNamespace
 
-import pytest
-from PyQt6.QtWidgets import QApplication
-
 from gridplayer.models.audio_device import AudioDevice
 from gridplayer.models.video import Video
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.menu import SECTIONS
 from gridplayer.player.managers.active_block import ActiveBlockManager
-from tests.conftest import command_names, is_block_command, named_commands
+from tests.support.blocks import is_block_command
+from tests.support.managers import command_names, named_commands
 
 URI = "http://example.com/a.mp4"
 
@@ -25,11 +23,6 @@ OFFERED = (
 )
 
 DEFAULT_ROW = "System Default"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 class _Manager(ActiveBlockManager):

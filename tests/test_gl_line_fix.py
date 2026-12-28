@@ -8,7 +8,7 @@ import gridplayer.mpv_player.gl_context as gl_context
 import gridplayer.settings as settings
 from gridplayer.params import env
 from gridplayer.params.static import GLLineFix
-from tests.conftest import FakeSettings
+from tests.support.fake_settings import FakeSettings
 
 
 @pytest.fixture

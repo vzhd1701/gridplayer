@@ -10,8 +10,7 @@ from unittest.mock import MagicMock, Mock
 
 import pytest
 from PyQt6 import sip
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.grid_state import GridState
 from gridplayer.models.media import VideoTrack
@@ -44,40 +43,20 @@ from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.conftest import (
+from tests.support.blocks import mock_block_parts
+from tests.support.managers import (
     app_of,
-    mock_block_parts,
     named_commands,
     nothing_synced,
     tell_of_settings,
 )
-from tests.settings_layout import layout_keys, layout_sections
+from tests.support.settings_layout import layout_keys, layout_sections
 
 SECTION_OF = layout_sections(PLAYLIST_PAGE)
 
 URI = "http://example.com/a.mp4"
 
 SHARED = calc_shared_view((1920, 1080), (640, 360), ViewParams(scale=2.0))
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
-    PlaylistSettings().clear()
 
 
 class TestTheMenu:

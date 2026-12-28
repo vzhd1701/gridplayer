@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 from PyQt6.QtCore import QEvent, QKeyCombination, QPoint, QPointF, Qt
 from PyQt6.QtGui import QKeyEvent, QKeySequence, QMouseEvent, QWheelEvent
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params.actions import ACTIONS, title_of
@@ -29,12 +28,7 @@ from gridplayer.utils.keymap import (
     split_shortcuts,
 )
 
-
 # QKeySequence / event helpers need a QApplication
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    app = QApplication.instance() or QApplication([])
-    return app
 
 
 # ---------------------------------------------------------------------------

@@ -23,7 +23,7 @@ from gridplayer.utils.layout.boxes import Box
 from gridplayer.utils.layout.free_tiles import MOVE, FreeTiles, TileDrag
 from gridplayer.widgets.settings_controls import SegmentedChoice, Switch, ToggleChips
 from gridplayer.widgets.tile_editor import TileEditor, TileSettings
-from tests.conftest import app_of
+from tests.support.managers import app_of
 
 WIDTH, HEIGHT = 600, 400
 

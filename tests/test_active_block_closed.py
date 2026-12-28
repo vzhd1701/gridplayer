@@ -1,16 +1,8 @@
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-import pytest
-from PyQt6.QtWidgets import QApplication
-
 from gridplayer.player.managers.active_block import ActiveBlockManager
-from tests.conftest import app_of, video_shown_alone
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.managers import app_of, video_shown_alone
 
 
 def _manager(mocker, active):

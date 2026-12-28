@@ -12,14 +12,9 @@ from PyQt6.QtWidgets import QApplication, QWidget
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.params.static import OverlayShow
 from gridplayer.widgets.video_overlay import OverlayBlock
-from tests.conftest import overlay_part_of
+from tests.support.blocks import overlay_part_of
 
 SELECTION = QRect(100, 80, 200, 120)
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def _shown(overlay, holder):

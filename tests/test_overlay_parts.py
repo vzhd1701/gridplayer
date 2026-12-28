@@ -4,18 +4,12 @@ them, and Previous and Next."""
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.params.static import OverlayPart
 from gridplayer.widgets.video_block_navigation import NavigationControl
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 @pytest.fixture

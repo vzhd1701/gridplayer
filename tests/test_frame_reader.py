@@ -4,17 +4,11 @@ from threading import Lock
 from uuid import uuid4
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.multiprocess.safe_shared_memory import SafeSharedMemory
 from gridplayer.vlc_player import rgb_buffer
 from gridplayer.vlc_player.rgb_buffer import FrameReader, InProcessRgbBuffer
 from gridplayer.widgets.video_surface_sw import SoftwareVideoSurface
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def _buffer_with(data):

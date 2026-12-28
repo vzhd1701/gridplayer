@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QSettings
 
 from gridplayer.models.audio_selection import (
     AudioDefault,
@@ -21,20 +20,6 @@ from gridplayer.params.static import AudioTrackMode
 from gridplayer.settings import Settings
 
 URI = "http://example.com/a.mp4"
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 def _video(**kwargs):

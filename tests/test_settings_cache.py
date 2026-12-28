@@ -2,37 +2,22 @@
 saved and shown again, the size limit greyed out when nothing goes on disk,
 and Clear, which empties it at once and says what is left."""
 
-import time
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-from PyQt6.QtCore import QEvent, QSettings, Qt
+from PyQt6.QtCore import Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QLabel, QWidget
 
 from gridplayer.dialogs import settings as settings_dialog
-from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.models.grid_state import GridState
 from gridplayer.params.static import CacheMode
 from gridplayer.player.managers import settings as settings_manager
-from gridplayer.settings import _default_settings, _Settings
+from gridplayer.settings import _default_settings
 from gridplayer.utils import cache
-from tests.conftest import AtOnce, app_of, tell_of_settings
-
-
-@pytest.fixture
-def settings(tmp_path, monkeypatch):
-    """An ini of our own, so no test writes the one the user has."""
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    monkeypatch.setattr(settings_dialog, "Settings", lambda: store)
-
-    return store
+from tests.support.managers import app_of, tell_of_settings
+from tests.support.qt import AtOnce, wait_until
 
 
 @pytest.fixture
@@ -45,22 +30,8 @@ def root(_no_real_cache, monkeypatch):
 
 
 @pytest.fixture
-def make_dialog(settings, root):
-    made = []
-
-    def _make():
-        dialog = SettingsDialog(None)
-        made.append(dialog)
-
-        return dialog
-
-    yield _make
-
-    for dialog in made:
-        dialog.close()
-        dialog.deleteLater()
-
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+def make_dialog(root, make_settings_dialog):
+    return make_settings_dialog
 
 
 def _put(root, size, name="a"):
@@ -73,18 +44,6 @@ def _put(root, size, name="a"):
 
 def _choose(combo, value):
     combo.setCurrentIndex(combo.findData(value))
-
-
-def _said(dialog, text, timeout=5):
-    """Whether what the cache comes to was put beside Clear in time: it is
-    worked out on a thread."""
-
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        QTest.qWait(10)
-        if dialog.cacheSize.text() == text:
-            return True
-    return False
 
 
 class TestSavedAndShownAgain:
@@ -145,7 +104,7 @@ class TestClear:
 
         dialog = make_dialog()
 
-        assert _said(dialog, "1.5 MB")
+        wait_until(lambda: dialog.cacheSize.text() == "1.5 MB")
         assert dialog.cacheClear.isEnabled()
 
     def test_a_little_is_not_nothing(self, root, make_dialog):
@@ -153,22 +112,22 @@ class TestClear:
 
         dialog = make_dialog()
 
-        assert _said(dialog, "0.1 MB")
+        wait_until(lambda: dialog.cacheSize.text() == "0.1 MB")
 
     def test_an_empty_one_has_nothing_to_clear(self, make_dialog):
         dialog = make_dialog()
 
-        assert _said(dialog, "Nothing")
+        wait_until(lambda: dialog.cacheSize.text() == "Nothing")
         assert not dialog.cacheClear.isEnabled()
 
     def test_emptied_at_once_not_on_ok(self, root, make_dialog):
         path = _put(root, 1024 * 1024)
         dialog = make_dialog()
-        assert _said(dialog, "1.0 MB")
+        wait_until(lambda: dialog.cacheSize.text() == "1.0 MB")
 
         QTest.mouseClick(dialog.cacheClear, Qt.MouseButton.LeftButton)
 
-        assert _said(dialog, "Nothing")
+        wait_until(lambda: dialog.cacheSize.text() == "Nothing")
         assert not path.exists()
         assert not dialog.cacheClear.isEnabled()
 

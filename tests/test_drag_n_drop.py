@@ -1,4 +1,3 @@
-import time
 from types import SimpleNamespace
 
 import pytest
@@ -12,12 +11,8 @@ from gridplayer.player.managers.drag_n_drop import DragNDropManager
 from gridplayer.utils.drag_n_drop import drop_is_replace
 from gridplayer.utils.drop_zone import DropIndicator, DropZone
 from gridplayer.utils.media_lists.files import LIST_MIME, VIDEO_MIME
-from tests.conftest import app_of
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.managers import app_of
+from tests.support.qt import wait_until
 
 
 def _mouse_move():
@@ -400,10 +395,7 @@ def test_drag_leave_ends_drag_ui_after_event_loop(mocker):
     assert manager._drag_leave_timer.isActive()
 
     # at once everywhere but Linux, where X11 is given a grace period
-    deadline = time.monotonic() + 2
-    while not ended and time.monotonic() < deadline:
-        QApplication.processEvents()
-        time.sleep(0.01)
+    wait_until(lambda: ended, timeout=2)
 
     assert ended == [False]
     assert not manager._drag_leave_timer.isActive()

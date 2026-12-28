@@ -12,7 +12,7 @@ import pytest
 from gridplayer.params.static import SeekSyncMode
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
-from tests.conftest import nothing_synced
+from tests.support.managers import nothing_synced
 
 
 @pytest.fixture

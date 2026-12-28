@@ -3,15 +3,9 @@ from types import SimpleNamespace
 import pytest
 from PyQt6.QtCore import QEvent, QPointF, Qt
 from PyQt6.QtGui import QMouseEvent
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.player.managers import active_block
 from gridplayer.player.managers.active_block import ActiveBlockManager
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 class _Manager(ActiveBlockManager):

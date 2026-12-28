@@ -13,12 +13,7 @@ from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.drop_zone import DropZone
 from gridplayer.utils.layout import GridLayout, Weights
 from gridplayer.utils.layout.flow_layout import FlowMode
-from tests.conftest import app_closing_quietly
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
+from tests.support.managers import app_closing_quietly
 
 
 @pytest.fixture(autouse=True)

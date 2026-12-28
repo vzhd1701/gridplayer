@@ -18,7 +18,7 @@ from gridplayer.params.static import ProxyMode
 from gridplayer.utils.net import network
 from gridplayer.utils.stream_proxy.server import ProxyRequestHandler, StreamProxyServer
 from gridplayer.utils.url_resolve.resolver_base import DirectResolver
-from tests.conftest import FakeSettings
+from tests.support.fake_settings import FakeSettings
 
 BODY = bytes(range(256)) * 64
 

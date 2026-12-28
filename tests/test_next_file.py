@@ -22,18 +22,7 @@ from gridplayer.utils.media_lists.next_file import (
     order_key,
     scan_folder,
 )
-
-
-def _touch(root: Path, *names: str) -> list[Path]:
-    files = []
-
-    for name in names:
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.touch()
-        files.append(path)
-
-    return files
+from tests.support.files import touch
 
 
 def _names(scan: FolderScan) -> list[str]:
@@ -50,21 +39,21 @@ def _scan(files: list[Path], root: Path) -> FolderScan:
 
 class TestOrder:
     def test_numbers_are_counted_not_spelt(self, tmp_path):
-        _touch(tmp_path, "ep10.mp4", "ep2.mp4", "ep1.mp4")
+        touch(tmp_path, "ep10.mp4", "ep2.mp4", "ep1.mp4")
 
         scan = scan_folder(tmp_path, is_recursive=False)
 
         assert _names(scan) == ["ep1.mp4", "ep2.mp4", "ep10.mp4"]
 
     def test_case_is_not_minded(self, tmp_path):
-        _touch(tmp_path, "b.mp4", "A.mp4", "c.mp4")
+        touch(tmp_path, "b.mp4", "A.mp4", "c.mp4")
 
         scan = scan_folder(tmp_path, is_recursive=False)
 
         assert _names(scan) == ["A.mp4", "b.mp4", "c.mp4"]
 
     def test_a_folders_files_come_before_its_subfolders(self, tmp_path):
-        _touch(
+        touch(
             tmp_path,
             "z.mp4",
             "a/2.mp4",
@@ -86,14 +75,14 @@ class TestOrder:
         ]
 
     def test_subfolders_are_counted_too(self, tmp_path):
-        _touch(tmp_path, "Season 10/a.mp4", "Season 2/a.mp4")
+        touch(tmp_path, "Season 10/a.mp4", "Season 2/a.mp4")
 
         scan = scan_folder(tmp_path, is_recursive=True)
 
         assert _names(scan) == ["Season 2/a.mp4", "Season 10/a.mp4"]
 
     def test_the_keys_are_in_the_order_of_the_files(self, tmp_path):
-        _touch(tmp_path, "b/1.mp4", "a.mp4", "B.mp4", "a/10.mp4", "a/9.mp4")
+        touch(tmp_path, "b/1.mp4", "a.mp4", "B.mp4", "a/10.mp4", "a/9.mp4")
 
         scan = scan_folder(tmp_path, is_recursive=True)
 
@@ -106,7 +95,7 @@ class TestOrder:
 
 class TestWhatIsFound:
     def test_only_media_files(self, tmp_path):
-        _touch(tmp_path, "a.mp4", "b.MKV", "c.mp3", "notes.txt", "cover.jpg", "noext")
+        touch(tmp_path, "a.mp4", "b.MKV", "c.mp3", "notes.txt", "cover.jpg", "noext")
 
         scan = scan_folder(tmp_path, is_recursive=False)
 
@@ -114,7 +103,7 @@ class TestWhatIsFound:
         assert _names(scan) == ["a.mp4", "b.MKV", "c.mp3", "cover.jpg"]
 
     def test_of_some_kinds_only(self, tmp_path):
-        _touch(tmp_path, "a.mp4", "b.jpg", "c.mp3", "d.ogg", "e.png")
+        touch(tmp_path, "a.mp4", "b.jpg", "c.mp3", "d.ogg", "e.png")
         scan = scan_folder(tmp_path, is_recursive=False)
 
         videos = scan.of_kinds(frozenset((MediaKind.VIDEO,)))
@@ -157,7 +146,7 @@ class TestWhatIsFound:
         assert list_kinds(FolderKinds.VIDEOS) == {MediaKind.VIDEO}
 
     def test_without_subfolders_only_the_folders_own(self, tmp_path):
-        _touch(tmp_path, "a.mp4", "sub/b.mp4")
+        touch(tmp_path, "a.mp4", "sub/b.mp4")
 
         scan = scan_folder(tmp_path, is_recursive=False)
 
@@ -165,7 +154,7 @@ class TestWhatIsFound:
 
     def test_a_folder_named_like_a_video_is_not_one(self, tmp_path):
         (tmp_path / "folder.mp4").mkdir()
-        _touch(tmp_path, "a.mp4")
+        touch(tmp_path, "a.mp4")
 
         assert _names(scan_folder(tmp_path, is_recursive=False)) == ["a.mp4"]
 
@@ -186,20 +175,20 @@ class TestWhatIsFound:
         ],
     )
     def test_system_ones_are_passed_over_everywhere(self, tmp_path, name):
-        _touch(tmp_path, "keep.mp4", name)
+        touch(tmp_path, "keep.mp4", name)
 
         assert _names(scan_folder(tmp_path, is_recursive=True)) == ["keep.mp4"]
 
     @pytest.mark.skipif(sys.platform == "win32", reason="a dot hides nothing there")
     @pytest.mark.parametrize("name", [".hidden/a.mp4", ".a.mp4"])
     def test_a_leading_dot_hides_one(self, tmp_path, name):
-        _touch(tmp_path, "keep.mp4", name)
+        touch(tmp_path, "keep.mp4", name)
 
         assert _names(scan_folder(tmp_path, is_recursive=True)) == ["keep.mp4"]
 
     @pytest.mark.skipif(sys.platform != "win32", reason="Windows hides by attribute")
     def test_on_windows_a_leading_dot_hides_nothing(self, tmp_path):
-        _touch(tmp_path, "keep.mp4", ".intro.mp4", ".extras/a.mp4")
+        touch(tmp_path, "keep.mp4", ".intro.mp4", ".extras/a.mp4")
 
         assert _names(scan_folder(tmp_path, is_recursive=True)) == [
             ".intro.mp4",
@@ -208,7 +197,7 @@ class TestWhatIsFound:
         ]
 
     def test_hidden_ones_can_be_kept(self, tmp_path):
-        _touch(tmp_path, "keep.mp4", "._b.mp4", "$RECYCLE.BIN/a.mp4")
+        touch(tmp_path, "keep.mp4", "._b.mp4", "$RECYCLE.BIN/a.mp4")
 
         scan = scan_folder(
             tmp_path, is_recursive=True, rules=ScanRules(is_skip_hidden=False)
@@ -218,7 +207,7 @@ class TestWhatIsFound:
 
     @pytest.mark.skipif(sys.platform != "win32", reason="Windows attributes")
     def test_one_windows_hides_is_passed_over(self, tmp_path):
-        _touch(tmp_path, "keep.mp4", "hidden/a.mp4")
+        touch(tmp_path, "keep.mp4", "hidden/a.mp4")
 
         file_attribute_hidden = 0x2
         ctypes.windll.kernel32.SetFileAttributesW(
@@ -228,7 +217,7 @@ class TestWhatIsFound:
         assert _names(scan_folder(tmp_path, is_recursive=True)) == ["keep.mp4"]
 
     def test_the_limit_stops_the_looking(self, tmp_path):
-        _touch(tmp_path, "1.mp4", "2.mp4", "sub/3.mp4", "sub/4.mp4")
+        touch(tmp_path, "1.mp4", "2.mp4", "sub/3.mp4", "sub/4.mp4")
 
         # the three in the folder, and none in the subfolder
         scan = scan_folder(tmp_path, is_recursive=True, rules=ScanRules(max_entries=3))
@@ -237,7 +226,7 @@ class TestWhatIsFound:
         assert scan.is_truncated
 
     def test_files_that_are_not_videos_count_too(self, tmp_path):
-        _touch(tmp_path, "sub/a.mp4", *(f"note{i}.txt" for i in range(5)))
+        touch(tmp_path, "sub/a.mp4", *(f"note{i}.txt" for i in range(5)))
 
         scan = scan_folder(tmp_path, is_recursive=True, rules=ScanRules(max_entries=6))
 
@@ -245,7 +234,7 @@ class TestWhatIsFound:
         assert scan.is_truncated
 
     def test_within_the_limit_nothing_is_cut(self, tmp_path):
-        _touch(tmp_path, "1.mp4", "sub/2.mp4")
+        touch(tmp_path, "1.mp4", "sub/2.mp4")
 
         # 1.mp4, the subfolder and 2.mp4: just enough
         scan = scan_folder(tmp_path, is_recursive=True, rules=ScanRules(max_entries=3))
@@ -256,7 +245,7 @@ class TestWhatIsFound:
 
 class TestHowFarItHasGot:
     def test_told_the_files_found_after_each_folder(self, tmp_path):
-        _touch(tmp_path, "a.mp4", "b.mp4", "sub/c.mp4", "sub/deeper/d.mp4")
+        touch(tmp_path, "a.mp4", "b.mp4", "sub/c.mp4", "sub/deeper/d.mp4")
         told = []
 
         scan_folder(
@@ -268,7 +257,7 @@ class TestHowFarItHasGot:
         assert told == [("files", 2), ("files", 3), ("files", 4)]
 
     def test_ended_with_the_files_found_by_then(self, tmp_path):
-        _touch(tmp_path, "a.mp4", "b.mp4", "sub/c.mp4", "sub/deeper/d.mp4")
+        touch(tmp_path, "a.mp4", "b.mp4", "sub/c.mp4", "sub/deeper/d.mp4")
 
         def progress(what, count, of=None):
             if count == 3:
@@ -280,7 +269,7 @@ class TestHowFarItHasGot:
         assert scan.is_truncated
 
     def test_all_of_it_looked_through_is_not_cut_short(self, tmp_path):
-        _touch(tmp_path, "a.mp4", "sub/b.mp4")
+        touch(tmp_path, "a.mp4", "sub/b.mp4")
 
         scan = scan_folder(tmp_path, is_recursive=True, progress=lambda *said: None)
 
@@ -290,7 +279,7 @@ class TestHowFarItHasGot:
 class TestLinks:
     @pytest.mark.skipif(sys.platform == "win32", reason="symlinks need privileges")
     def test_a_link_to_a_folder_above_is_not_followed(self, tmp_path):
-        _touch(tmp_path, "a.mp4", "sub/b.mp4")
+        touch(tmp_path, "a.mp4", "sub/b.mp4")
         (tmp_path / "sub" / "loop").symlink_to(tmp_path, target_is_directory=True)
 
         assert _names(scan_folder(tmp_path, is_recursive=True)) == [
@@ -300,7 +289,7 @@ class TestLinks:
 
     @pytest.mark.skipif(sys.platform != "win32", reason="junctions are Windows'")
     def test_a_junction_to_a_folder_above_is_not_followed(self, tmp_path):
-        _touch(tmp_path, "a.mp4", "sub/b.mp4")
+        touch(tmp_path, "a.mp4", "sub/b.mp4")
         subprocess.run(
             [
                 "cmd",
@@ -323,7 +312,7 @@ class TestLinks:
 class TestNeighbour:
     @pytest.fixture
     def scan(self, tmp_path):
-        _touch(tmp_path, "a.mp4", "c.mp4", "sub/e.mp4")
+        touch(tmp_path, "a.mp4", "c.mp4", "sub/e.mp4")
 
         return scan_folder(tmp_path, is_recursive=True)
 
@@ -349,7 +338,7 @@ class TestNeighbour:
         assert scan.neighbour(gone, -1) == tmp_path / "sub" / "e.mp4"
 
     def test_the_only_one_is_its_own_neighbour(self, tmp_path):
-        (only,) = _touch(tmp_path, "a.mp4")
+        (only,) = touch(tmp_path, "a.mp4")
 
         scan = scan_folder(tmp_path, is_recursive=False)
 
@@ -615,7 +604,7 @@ class TestShuffleBagBackThroughGoneFiles:
 class TestNamesAlikeButForTheCase:
     @pytest.fixture
     def scan(self, tmp_path):
-        _touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
+        touch(tmp_path, "a.mp4", "b.mp4", "c.mp4")
 
         return scan_folder(tmp_path, is_recursive=False)
 
@@ -626,7 +615,7 @@ class TestNamesAlikeButForTheCase:
         assert scan.neighbour(current, -1) == tmp_path / "a.mp4"
 
     def test_named_in_small_letters_it_is_still_the_one_on_disk(self, tmp_path):
-        _touch(tmp_path, "A.mp4", "B.mp4", "C.mp4")
+        touch(tmp_path, "A.mp4", "B.mp4", "C.mp4")
         scan = scan_folder(tmp_path, is_recursive=False)
 
         current = tmp_path / "b.mp4"
@@ -638,7 +627,7 @@ class TestNamesAlikeButForTheCase:
 def test_without_subfolders_none_is_asked_whether_to_go_in(tmp_path, mocker):
     from gridplayer.utils.media_lists import next_file
 
-    _touch(tmp_path, "a.mp4", "sub/b.mp4")
+    touch(tmp_path, "a.mp4", "sub/b.mp4")
     asked = mocker.spy(next_file, "_is_folder_to_enter")
 
     scan = scan_folder(tmp_path, is_recursive=False)

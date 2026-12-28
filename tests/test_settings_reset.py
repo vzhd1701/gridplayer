@@ -9,11 +9,10 @@ default if a later version changes it.
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtCore import QEvent, QSettings
+from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication, QDialogButtonBox, QWidget
 
 from gridplayer.dialogs import settings as settings_dialog
-from gridplayer.dialogs.settings import SettingsDialog
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.models.resolver_patterns import (
     ResolverPattern,
@@ -29,23 +28,9 @@ from gridplayer.params.settings_fields import general as general_fields
 from gridplayer.params.settings_fields.kinds import CheckboxField, When
 from gridplayer.params.settings_pages import PAGES
 from gridplayer.params.static import ProxyMode, VideoCellViewMode
-from gridplayer.settings import _Settings, default_value
+from gridplayer.settings import default_value
 from gridplayer.utils.system.taskbar import TaskbarHidingBlocker
 from gridplayer.widgets.settings_form import SettingsForm
-
-
-@pytest.fixture
-def settings(tmp_path, monkeypatch):
-    """An ini of our own, so no test writes the one the user has."""
-
-    store = _Settings.__new__(_Settings)
-    store.settings = QSettings(
-        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
-    )
-
-    monkeypatch.setattr(settings_dialog, "Settings", lambda: store)
-
-    return store
 
 
 @pytest.fixture
@@ -66,29 +51,8 @@ def confirm(monkeypatch):
 
 
 @pytest.fixture
-def make_dialog(settings, _no_real_cache, confirm, monkeypatch):
-    monkeypatch.setattr(
-        general_fields.QSystemTrayIcon,
-        "isSystemTrayAvailable",
-        staticmethod(lambda: True),
-    )
-    monkeypatch.setattr(general_fields, "taskbar_hiding_blocker", lambda: None)
-
-    made = []
-
-    def _make():
-        dialog = SettingsDialog(None)
-        made.append(dialog)
-
-        return dialog
-
-    yield _make
-
-    for dialog in made:
-        dialog.close()
-        dialog.deleteLater()
-
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+def make_dialog(tray_there, confirm, make_settings_dialog):
+    return make_settings_dialog
 
 
 @pytest.fixture

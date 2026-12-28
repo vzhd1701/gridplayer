@@ -41,15 +41,7 @@ from gridplayer.widgets.video_block_still import still_txt
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_picture import VideoFramePicture
 from gridplayer.widgets.video_overlay import OverlayMode
-
-
-def _wait_until(condition, timeout_s=5.0):
-    deadline = time.monotonic() + timeout_s
-    while not condition():
-        if time.monotonic() > deadline:
-            raise AssertionError("timed out")
-        QApplication.processEvents()
-        time.sleep(0.005)
+from tests.support.qt import wait_until
 
 
 def _picture(path: Path, width, height, color=Qt.GlobalColor.red, turn=None):
@@ -213,7 +205,7 @@ def cell(mocker, tmp_path):
 
     try:
         # a screenshot still being saved says so on the cell once it is
-        _wait_until(lambda: not block.screenshot._jobs)
+        wait_until(lambda: not block.screenshot._jobs)
     finally:
         if not block._is_closing:
             block.close_silently()
@@ -227,7 +219,7 @@ def test_a_picture_is_shown_by_qt(cell, tmp_path):
     path = _picture(tmp_path / "a.jpg", 1280, 720)
 
     cell.set_video(Video(uri=path))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
 
     assert cell.is_picture
     assert cell.video_driver.length == 0
@@ -244,7 +236,7 @@ def test_a_picture_then_a_video_takes_the_player_back(cell, tmp_path):
     video.touch()
 
     cell.set_video(Video(uri=picture))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
 
     cell.set_video(Video(uri=video))
 
@@ -254,7 +246,7 @@ def test_a_picture_then_a_video_takes_the_player_back(cell, tmp_path):
 
 def test_a_picture_takes_every_picture_effect(cell, tmp_path):
     cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
 
     assert cell.picture.unavailable() == frozenset()
 
@@ -275,7 +267,7 @@ def _is_grey(rgb) -> bool:
 def test_a_picture_opens_with_its_effects(cell, tmp_path):
     path = _picture(tmp_path / "a.png", 64, 64)
     cell.set_video(Video(uri=path, picture=VideoPicture(invert=True)))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
 
     # red inverted
     assert _shown_middle(cell) == (0, 255, 255)
@@ -283,34 +275,34 @@ def test_a_picture_opens_with_its_effects(cell, tmp_path):
 
 def test_a_picture_changed_and_put_back(cell, tmp_path):
     cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
 
     cell.set_picture(VideoPicture(grayscale=True))
-    _wait_until(lambda: _is_grey(_shown_middle(cell)))
+    wait_until(lambda: _is_grey(_shown_middle(cell)))
     # red's light
     assert abs(_shown_middle(cell)[0] - round(0.2126 * 255)) <= 2
 
     # from the picture as read, not from the grey
     cell.set_picture(VideoPicture())
-    _wait_until(lambda: _shown_middle(cell) == (255, 0, 0))
+    wait_until(lambda: _shown_middle(cell) == (255, 0, 0))
 
 
 def test_a_read_made_before_a_change_is_changed_again(cell, tmp_path):
     cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
     frame = cell.video_driver
 
     # a sharper read on its way as the values change
     frame._read("sharper", (64, 64), then=frame._read_again)
     cell.set_picture(VideoPicture(invert=True))
 
-    _wait_until(lambda: not frame._pending)
-    _wait_until(lambda: _shown_middle(cell) == (0, 255, 255))
+    wait_until(lambda: not frame._pending)
+    wait_until(lambda: _shown_middle(cell) == (0, 255, 255))
 
 
 def test_a_sharper_read_shown_drops_a_change_of_the_one_before(cell, tmp_path):
     cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
     frame = cell.video_driver
 
     cell.set_picture(VideoPicture(invert=True))
@@ -335,7 +327,7 @@ def test_an_animation_read_sharper_keeps_its_values(cell, tmp_path):
     # its first frame kept a minute: a slow machine would see the second
     path = _gif(tmp_path / "a.gif", count=2, size=(960, 540), delay_cs=6000)
     cell.set_video(Video(uri=path))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
     frame = cell.video_driver
     driver = frame.video_driver
     assert frame.video_surface.read_size() == (640, 360)
@@ -343,7 +335,7 @@ def test_an_animation_read_sharper_keeps_its_values(cell, tmp_path):
     frame._read("sharper", (960, 540), then=frame._read_again, is_animated=True)
     cell.set_picture(VideoPicture(invert=True))
 
-    _wait_until(lambda: frame.video_surface.read_size() == (960, 540))
+    wait_until(lambda: frame.video_surface.read_size() == (960, 540))
     assert _middle(driver.frame_shown()) == (0, 255, 255)
 
 
@@ -378,14 +370,14 @@ def test_a_picture_screenshot_has_its_effects(cell, tmp_path):
     Settings().set("screenshots/dir", str(tmp_path / "shots"))
     path = _picture(tmp_path / "a.jpg", 1600, 900)
     cell.set_video(Video(uri=path, picture=VideoPicture(invert=True)))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
 
     taken = []
     frame = cell.video_driver
     frame.screenshot_taken.connect(lambda image, view: taken.append(image))
 
     frame.take_screenshot()
-    _wait_until(lambda: taken)
+    wait_until(lambda: taken)
 
     red, green, blue = _middle(taken[0])
     assert red < 10
@@ -397,7 +389,7 @@ def test_a_picture_qt_cant_read_is_an_error(cell, tmp_path):
     path.write_bytes(b"not a picture")
 
     cell.set_video(Video(uri=path))
-    _wait_until(lambda: cell._is_error)
+    wait_until(lambda: cell._is_error)
 
     assert cell.status.last_error.code == "Qt"
 
@@ -409,7 +401,7 @@ def test_a_read_that_fails_otherwise_is_an_error_too(mocker, cell, tmp_path):
     )
 
     cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
-    _wait_until(lambda: cell._is_error)
+    wait_until(lambda: cell._is_error)
 
     assert not cell.is_video_initialized
 
@@ -418,12 +410,12 @@ def test_a_picture_zoomed_in_is_read_again_sharper(cell, tmp_path):
     path = _picture(tmp_path / "a.jpg", 2560, 1440)
 
     cell.set_video(Video(uri=path))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
     frame = cell.video_driver
     read_w = frame.video_surface.read_size()[0]
 
     frame.set_scale(3)
-    _wait_until(lambda: frame.video_surface.read_size()[0] > read_w * 2)
+    wait_until(lambda: frame.video_surface.read_size()[0] > read_w * 2)
 
 
 def test_a_picture_screenshot_is_all_of_it(cell, tmp_path):
@@ -431,14 +423,14 @@ def test_a_picture_screenshot_is_all_of_it(cell, tmp_path):
     Settings().set("screenshots/dir", str(tmp_path / "shots"))
     path = _picture(tmp_path / "a.jpg", 1600, 900)
     cell.set_video(Video(uri=path))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
 
     taken = []
     frame = cell.video_driver
     frame.screenshot_taken.connect(lambda image, view: taken.append((image, view)))
 
     frame.take_screenshot()
-    _wait_until(lambda: taken)
+    wait_until(lambda: taken)
 
     image, view = taken[0]
     assert isinstance(image, QImage)
@@ -450,14 +442,14 @@ def test_a_turned_picture_screenshot_is_turned(cell, tmp_path):
     Settings().set("screenshots/dir", str(tmp_path / "shots"))
     path = _picture(tmp_path / "a.jpg", 1600, 900)
     cell.set_video(Video(uri=path, transform=VideoTransform.ROTATE_90))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
 
     taken = []
     frame = cell.video_driver
     frame.screenshot_taken.connect(lambda image, view: taken.append((image, view)))
 
     frame.take_screenshot()
-    _wait_until(lambda: taken)
+    wait_until(lambda: taken)
 
     image, view = taken[0]
     assert (image.width(), image.height()) == (900, 1600)
@@ -488,7 +480,7 @@ def test_a_frame_let_go_of_drops_its_reads(cell, tmp_path):
 def _still(cell, tmp_path, **params):
     path = _picture(tmp_path / "a.png", 64, 64)
     cell.set_video(Video(uri=path, **params))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
     return cell
 
 
@@ -505,7 +497,7 @@ def test_a_still_moves_on_after_its_time(mocker, cell, tmp_path):
     _still(cell, tmp_path, end_action=VideoEndAction.NEXT_FILE, picture_time_sec=1)
 
     assert cell.overlay._still_txt == still_txt(VideoEndAction.NEXT_FILE, 1000)
-    _wait_until(lambda: end.called, timeout_s=3)
+    wait_until(lambda: end.called, timeout=3)
 
 
 def test_a_still_shown_for_good_stays(mocker, cell, tmp_path):
@@ -524,7 +516,7 @@ def test_a_looped_still_moves_on_after_its_time(mocker, cell, tmp_path):
     step = mocker.patch.object(cell.navigation, "next")
 
     assert cell.overlay._still_txt == still_txt(VideoEndAction.LOOP_FILE, 1000)
-    _wait_until(lambda: step.called, timeout_s=3)
+    wait_until(lambda: step.called, timeout=3)
     step.assert_called_once_with(is_end=True)
 
 
@@ -546,7 +538,7 @@ def test_a_cell_that_failed_still_takes_play_pause(mocker, cell, tmp_path):
     path = tmp_path / "a.jpg"
     path.write_bytes(b"not a picture")
     cell.set_video(Video(uri=path))
-    _wait_until(lambda: cell._is_error)
+    wait_until(lambda: cell._is_error)
     set_pause = mocker.patch.object(cell, "set_pause")
     followed = []
     cell.sync_pause.connect(followed.append)
@@ -587,7 +579,7 @@ def test_a_paused_still_waits(cell, tmp_path):
     _still(cell, tmp_path, end_action=VideoEndAction.NEXT_FILE, picture_time_sec=5)
 
     cell.set_pause(True)
-    _wait_until(lambda: cell.video_params.is_paused)
+    wait_until(lambda: cell.video_params.is_paused)
     left = cell.still.left_ms
     time.sleep(0.2)
 
@@ -598,11 +590,11 @@ def test_a_paused_still_waits(cell, tmp_path):
 def test_a_still_paused_at_its_end_counts_again_once_played(cell, tmp_path):
     _still(cell, tmp_path, end_action=VideoEndAction.PAUSE, picture_time_sec=1)
 
-    _wait_until(lambda: cell.video_params.is_paused, timeout_s=3)
+    wait_until(lambda: cell.video_params.is_paused, timeout=3)
     assert cell.still.left_ms is None
 
     cell.set_pause(False)
-    _wait_until(lambda: not cell.video_params.is_paused)
+    wait_until(lambda: not cell.video_params.is_paused)
 
     assert cell.still.left_ms > 0
 
@@ -728,7 +720,7 @@ def test_a_picture_on_a_list_is_its_own_thumbnail(tmp_path):
 
     loader = ThumbnailLoader(fetch=lambda _url: b"", size=QSize(160, 90))
     loader.fetch(url)
-    _wait_until(lambda: not loader.is_to_fetch(url) and url not in loader._asked)
+    wait_until(lambda: not loader.is_to_fetch(url) and url not in loader._asked)
 
     picture = loader.picture(url)
     assert (picture.width(), picture.height()) == (160, 90)
@@ -834,7 +826,7 @@ def test_a_long_animation_is_read_smaller():
 
 def _animated(cell, tmp_path, **params):
     cell.set_video(Video(uri=_gif(tmp_path / "a.gif"), **params))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
     return cell
 
 
@@ -845,7 +837,7 @@ def test_an_animation_in_a_cell_plays_as_a_video(cell, tmp_path):
     assert cell.video_driver.length == 2000
     assert cell.video_driver.steps_own_frames()
 
-    _wait_until(lambda: cell.time >= 300, timeout_s=3)
+    wait_until(lambda: cell.time >= 300, timeout=3)
 
 
 def test_a_short_videos_bar_moves_between_reports(cell, tmp_path):
@@ -866,10 +858,10 @@ def test_a_short_videos_bar_moves_between_reports(cell, tmp_path):
 
 def test_a_paused_short_video_stays_where_reported(cell, tmp_path):
     _animated(cell, tmp_path, is_paused=False)
-    _wait_until(lambda: cell.short_time._timer.isActive(), timeout_s=3)
+    wait_until(lambda: cell.short_time._timer.isActive(), timeout=3)
 
     cell.set_pause(True)
-    _wait_until(lambda: not cell.short_time._timer.isActive(), timeout_s=3)
+    wait_until(lambda: not cell.short_time._timer.isActive(), timeout=3)
     shown = []
     cell.time_shown_change.connect(lambda time_ms, length: shown.append(time_ms))
     time.sleep(0.1)
@@ -943,7 +935,7 @@ def test_an_animation_goes_round(cell, tmp_path):
     driver.set_time(1900)
     driver.set_pause(False)
 
-    _wait_until(lambda: told[-1] < 1000, timeout_s=3)
+    wait_until(lambda: told[-1] < 1000, timeout=3)
     assert driver.frame_shown() in driver._frames[:5]
 
 
@@ -1075,7 +1067,7 @@ def test_an_animation_paused_as_it_loads_stays_paused(cell, tmp_path):
     frame = cell.video_driver
     # as the cell does, held by a sync offset or with decoding stopped
     frame.video_ready.connect(lambda: frame.video_driver.set_pause(True))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
 
     shown = frame.video_driver.frame_shown()
     time.sleep(0.3)
@@ -1087,7 +1079,7 @@ def test_an_animation_paused_as_it_loads_stays_paused(cell, tmp_path):
 
 def test_a_still_keeps_no_time(cell, tmp_path):
     cell.set_video(Video(uri=_picture(tmp_path / "a.jpg", 64, 36)))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
 
     # VLC's clock runs on on a still: nothing to seek to on a reload
     cell.time = 5000
@@ -1097,7 +1089,7 @@ def test_a_still_keeps_no_time(cell, tmp_path):
 
 def test_a_short_videos_bar_goes_on_from_a_mark_reached(cell, tmp_path):
     _animated(cell, tmp_path, is_paused=False)
-    _wait_until(lambda: cell.short_time._timer.isActive(), timeout_s=3)
+    wait_until(lambda: cell.short_time._timer.isActive(), timeout=3)
     shown = []
     cell.time_shown_change.connect(lambda time_ms, length: shown.append(time_ms))
 
@@ -1119,7 +1111,7 @@ def test_a_short_videos_bar_goes_on_from_a_mark_reached(cell, tmp_path):
 )
 def test_a_picture_turned_as_a_player_hands_it(cell, tmp_path, transform, size, mark):
     cell.set_video(Video(uri=_picture(tmp_path / "a.png", 320, 180)))
-    _wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.is_video_initialized)
     surface = cell.video_driver.video_surface
 
     cell.set_transform(transform)
@@ -1176,8 +1168,8 @@ def test_flipping_keeps_the_picture_up_until_the_next(cell, tmp_path):
     blue = _picture(tmp_path / "b.png", 64, 64, Qt.GlobalColor.blue)
 
     cell.set_video(Video(uri=red))
-    _wait_until(lambda: cell.is_video_initialized)
-    _wait_until(lambda: cell.video_status.isHidden())
+    wait_until(lambda: cell.is_video_initialized)
+    wait_until(lambda: cell.video_status.isHidden())
 
     cell.set_video(Video(uri=blue))
 
@@ -1189,14 +1181,14 @@ def test_flipping_keeps_the_picture_up_until_the_next(cell, tmp_path):
     assert not cell.overlay._is_on_chrome
     assert not cell.overlay._wanted[cell.overlay.stop_button]
 
-    _wait_until(lambda: cell.is_video_initialized and cell.video_status.isHidden())
+    wait_until(lambda: cell.is_video_initialized and cell.video_status.isHidden())
     assert not cell.video_status.is_holding
     assert cell.overlay.mode is OverlayMode.VIDEO
 
 
 def test_a_hold_run_out_says_it_loads(mocker, cell, tmp_path):
     cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
-    _wait_until(lambda: cell.is_video_initialized and cell.video_status.isHidden())
+    wait_until(lambda: cell.is_video_initialized and cell.video_status.isHidden())
 
     # a video that takes its time loading
     mocker.patch.object(VideoFrameDummy, "load_video")
@@ -1222,7 +1214,7 @@ def test_flipping_from_a_status_holds_nothing(cell, tmp_path):
     broken.write_bytes(b"not a picture")
 
     cell.set_video(Video(uri=broken))
-    _wait_until(lambda: cell._is_error)
+    wait_until(lambda: cell._is_error)
 
     cell.set_video(Video(uri=_picture(tmp_path / "b.png", 64, 64)))
 

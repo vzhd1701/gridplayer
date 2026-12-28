@@ -20,6 +20,7 @@ from gridplayer.utils.video.site_subtitles import (
     fetch_subtitle,
     in_two_line_blocks,
 )
+from tests.support.qt import wait_until
 
 PAGE = "https://www.youtube.com/watch?v=1"
 
@@ -250,16 +251,6 @@ class TestTwoLineBlocks:
         assert in_two_line_blocks(b"<html>no</html>") == b"<html>no</html>"
 
 
-def _wait_for(predicate, timeout=5.0):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        QApplication.processEvents()
-        if predicate():
-            return True
-        time.sleep(0.005)
-    return False
-
-
 class TestFetcher:
     @pytest.fixture
     def gated(self, monkeypatch):
@@ -297,7 +288,7 @@ class TestFetcher:
         assert fetcher.fetch(request) is None
 
         gated.set()
-        assert _wait_for(lambda: fetcher.answers)
+        wait_until(lambda: fetcher.answers)
 
         ((key, path),) = fetcher.answers
         assert key == request.key
@@ -307,7 +298,7 @@ class TestFetcher:
         request = SubtitleRequest(PAGE, OWN)
         gated.set()
         fetcher.fetch(request)
-        _wait_for(lambda: fetcher.answers)
+        wait_until(lambda: fetcher.answers)
 
         assert fetcher.fetch(request) == fetcher.answers[0][1]
         assert fetcher.path_of(request) == fetcher.answers[0][1]
@@ -319,7 +310,7 @@ class TestFetcher:
         fetcher.fetch(SubtitleRequest(PAGE, OWN))
 
         gated.set()
-        _wait_for(lambda: fetcher.answers)
+        wait_until(lambda: fetcher.answers)
         QApplication.processEvents()
 
         assert gated.fetches == [request.key]
@@ -328,13 +319,13 @@ class TestFetcher:
         fetcher.fetch(SubtitleRequest(PAGE, OWN))
         fetcher.fetch(SubtitleRequest(PAGE, AUTO))
 
-        _wait_for(lambda: gated.fetches, timeout=1)
+        wait_until(lambda: gated.fetches, timeout=1)
         time.sleep(0.05)
 
         assert len(gated.fetches) == 1
 
         gated.set()
-        assert _wait_for(lambda: len(fetcher.answers) == 2)
+        wait_until(lambda: len(fetcher.answers) == 2)
 
     def test_one_that_fails_is_none_and_not_asked_again_for_a_while(
         self, fetcher, gated
@@ -346,13 +337,13 @@ class TestFetcher:
         gated.set()
 
         fetcher.fetch(request)
-        _wait_for(lambda: fetcher.answers)
+        wait_until(lambda: fetcher.answers)
 
         assert fetcher.answers == [(request.key, None)]
 
         # answered as it was, without asking the site
         assert fetcher.fetch(request) is None
-        assert _wait_for(lambda: len(fetcher.answers) == 2)
+        wait_until(lambda: len(fetcher.answers) == 2)
         assert fetcher.answers[1] == (request.key, None)
         assert len(gated.fetches) == 1
 
@@ -364,12 +355,12 @@ class TestFetcher:
         gated.set()
 
         fetcher.fetch(request)
-        _wait_for(lambda: fetcher.answers)
+        wait_until(lambda: fetcher.answers)
 
         monkeypatch.setattr(site_subtitles, "FAILED_AGAIN_AFTER_SEC", 0)
 
         fetcher.fetch(request)
-        assert _wait_for(lambda: len(fetcher.answers) == 2)
+        wait_until(lambda: len(fetcher.answers) == 2)
         assert len(gated.fetches) == 2
 
 

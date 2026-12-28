@@ -20,7 +20,7 @@ from gridplayer.widgets.video_block_guards import (
     while_loading,
     works_while_loading,
 )
-from tests.conftest import is_block_command, mark_for_loading
+from tests.support.blocks import is_block_command, mark_for_loading
 
 PACKAGE = Path(gridplayer.__file__).parent
 

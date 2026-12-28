@@ -14,11 +14,6 @@ from PyQt6.QtWidgets import (
 from gridplayer.widgets.settings_page_scroll_area import PageScrollArea
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
 def _wheel_down(widget):
     pos = QPointF(widget.rect().center())
     event = QWheelEvent(

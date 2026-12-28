@@ -8,7 +8,7 @@ from gridplayer.models.media_list import MediaList
 from gridplayer.models.video import Video
 from gridplayer.player.managers.closed_videos import KEPT_CLOSES, ClosedVideosManager
 from gridplayer.utils.layout.grid_layout import GridLayout
-from tests.conftest import app_of
+from tests.support.managers import app_of
 
 
 class _Lists:

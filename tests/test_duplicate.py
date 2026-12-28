@@ -7,7 +7,6 @@ from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
-from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QWidget
 
 from gridplayer.models.bookmark import Bookmark
@@ -17,24 +16,7 @@ from gridplayer.params.static import VideoInitialState
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.duplicate import DuplicateManager
 from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings
-from tests.conftest import app_of
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
-    PlaylistSettings().clear()
+from tests.support.managers import app_of
 
 
 class _Cells:

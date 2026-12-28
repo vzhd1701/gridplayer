@@ -12,8 +12,7 @@ from unittest.mock import MagicMock
 
 import pytest
 import requests
-from PyQt6.QtCore import QSettings
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 from yt_dlp.utils import DownloadError
 
 from gridplayer.dialogs.block_dialogs import BlockDialogs
@@ -33,8 +32,6 @@ from gridplayer.params.static import (
 from gridplayer.player.managers.active_block import ActiveBlockManager
 from gridplayer.player.managers.bookmarks import BookmarksRegistry
 from gridplayer.player.managers.lists import MediaListsRegistry
-from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings
 from gridplayer.utils.errors.list_errors import ReadErrorKind
 from gridplayer.utils.errors.video_errors import (
     ProxyFailure,
@@ -71,11 +68,6 @@ from gridplayer.widgets.video_status import LoadStage, StatusMode
 
 RESOLVE_URL = "gridplayer.utils.url_resolve.url_resolve.resolve_url"
 PICK_RESOLVERS = "gridplayer.utils.url_resolve.url_resolve._pick_resolvers"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 def _http_error(status: int, url="https://cdn.example/v.mp4") -> requests.HTTPError:
@@ -648,20 +640,6 @@ class _Frame(VideoFrameDummy):
         self._fake_media_track = dataclasses.replace(
             self._fake_media_track, length=60000
         )
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
-    PlaylistSettings().clear()
 
 
 @pytest.fixture

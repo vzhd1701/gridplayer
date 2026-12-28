@@ -9,26 +9,10 @@ import logging
 from pathlib import Path
 
 import pytest
-from PyQt6.QtCore import QSettings
 
-from gridplayer.settings import Settings
 from gridplayer.vlc_player.instance import InstanceVLC
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 def _init_options(vlc_options=()):

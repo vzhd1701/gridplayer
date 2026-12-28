@@ -6,7 +6,7 @@ import math
 import pytest
 from PyQt6.QtCore import QPoint
 from PyQt6.QtGui import QColor, QImage, QRegion
-from PyQt6.QtWidgets import QApplication, QWidget
+from PyQt6.QtWidgets import QWidget
 
 from gridplayer.params.static import VideoCellViewMode, VideoTransform, ViewParams
 from gridplayer.widgets.video_surface_sw import SoftwareVideoSurface
@@ -14,12 +14,6 @@ from gridplayer.widgets.video_surface_sw import SoftwareVideoSurface
 GREEN = 0xFF00FF00
 # what a pixel left unpainted shows
 STALE = QColor(255, 0, 255)
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    app = QApplication.instance() or QApplication([])
-    return app
 
 
 def _surface(size, frame=(160, 90), mode=VideoCellViewMode.FIT, zoom=1.0):

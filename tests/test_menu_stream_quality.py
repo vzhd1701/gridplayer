@@ -3,7 +3,6 @@
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.stream import (
     STREAM_QUALITY_AUDIO_ONLY,
@@ -13,13 +12,7 @@ from gridplayer.models.stream import (
     Streams,
 )
 from gridplayer.player.managers.active_block import ActiveBlockManager
-from tests.conftest import is_block_command
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
+from tests.support.blocks import is_block_command
 
 VIDEO_RUNGS = ("360p", "720p", "1080p")
 

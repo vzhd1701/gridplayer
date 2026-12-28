@@ -16,7 +16,7 @@ from gridplayer.widgets.video_frame_mpv_window import (
     _on_picture_pixels,
     _whole_picture,
 )
-from tests.test_mpv_driver import _player
+from tests.support.mpv import make_player
 
 
 def _f32(value: float) -> float:
@@ -156,7 +156,7 @@ _PLACED = WindowPicture(
 
 
 def test_the_picture_is_placed_once_its_size_is_known():
-    player = _player(wid=1234)
+    player = make_player(wid=1234)
 
     player.set_window_picture(_PLACED)
     assert _sets(player) == {"keepaspect": "no"}
@@ -169,7 +169,7 @@ def test_the_picture_is_placed_once_its_size_is_known():
 
 
 def test_only_what_changed_is_sent_again():
-    player = _player(wid=1234)
+    player = make_player(wid=1234)
     _params(player)
     player.set_window_picture(_PLACED)
     player.mpv.commands.clear()
@@ -186,7 +186,7 @@ def test_only_what_changed_is_sent_again():
 
 
 def test_a_turn_places_the_picture_by_its_turned_size():
-    player = _player(wid=1234)
+    player = make_player(wid=1234)
     _params(player, rotate=90)
 
     player.set_window_picture(_PLACED)
@@ -195,7 +195,7 @@ def test_a_turn_places_the_picture_by_its_turned_size():
 
 
 def test_nothing_is_placed_without_a_window_of_its_own():
-    player = _player()
+    player = make_player()
     _params(player)
     player.mpv.commands.clear()
 
@@ -223,7 +223,7 @@ def _screenshot(player):
 
 
 def test_a_screenshot_is_mpvs_picture_as_it_is():
-    player = _player(wid=1234)
+    player = make_player(wid=1234)
 
     taken = _screenshot(player)
     callback = player.mpv.callbacks[("screenshot-raw", "video")]
@@ -244,7 +244,7 @@ def test_a_screenshot_is_mpvs_picture_as_it_is():
     ],
 )
 def test_no_screenshot_where_mpv_has_none_to_give(error, result):
-    player = _player(wid=1234)
+    player = make_player(wid=1234)
 
     taken = _screenshot(player)
     player.mpv.callbacks[("screenshot-raw", "video")](error, result)
@@ -253,7 +253,7 @@ def test_no_screenshot_where_mpv_has_none_to_give(error, result):
 
 
 def test_no_screenshot_asked_of_an_mpv_going():
-    player = _player(wid=1234)
+    player = make_player(wid=1234)
     player.close()
     player.mpv.commands.clear()
 
@@ -293,7 +293,7 @@ def test_direct_where_mpv_can_have_a_window(
 
 
 def test_a_window_with_no_room_gets_the_picture_stretched_over_it():
-    player = _player(wid=1234)
+    player = make_player(wid=1234)
     _params(player)
 
     player.set_window_picture(_PLACED._replace(window=(400, 0)))
@@ -324,7 +324,7 @@ def test_a_picture_less_than_a_pixel_high_is_placed_one_high():
 
     assert view.window_picture.picture[2:] == (400, 1)
 
-    player = _player(wid=1234)
+    player = make_player(wid=1234)
     _params(player, dw=6400, dh=10)
     player.set_window_picture(view.window_picture)
 

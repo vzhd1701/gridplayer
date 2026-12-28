@@ -14,7 +14,6 @@ from PyQt6.QtCore import (
     QPoint,
     QPointF,
     QRect,
-    QSettings,
     Qt,
     pyqtSignal,
 )
@@ -56,25 +55,11 @@ from gridplayer.params.static import ListSourceKind, ListView
 from gridplayer.player.managers.list_info import LookupState
 from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings
 from gridplayer.utils.media_lists.list_progress import ReadingStopped
-from tests.conftest import StandInCell
+from tests.support.blocks import StandInCell
+from tests.support.qt import wait_until
 
 ROOT = Path("/shows/season")
-
-
-@pytest.fixture(autouse=True)
-def _isolated_settings(tmp_path):
-    settings = Settings()
-    real_settings = settings.settings
-
-    settings.settings = QSettings(
-        str(tmp_path / "test.ini"), QSettings.Format.IniFormat
-    )
-
-    yield
-
-    settings.settings = real_settings
 
 
 @pytest.fixture(autouse=True)
@@ -259,15 +244,6 @@ def _taking_a_while(dialog):
 
     dialog._reader._shown_timer.stop()
     dialog._reader._shown_timer.timeout.emit()
-
-
-def _wait_until(condition, timeout=5):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        QTest.qWait(10)
-        if condition():
-            return True
-    return False
 
 
 class TestShowing:
@@ -479,7 +455,7 @@ class TestFindingOnALongList:
         dialog._filter_edit.setText("Channel 20000")
 
         assert dialog._model.rowCount() == len(media_list.items)
-        assert _wait_until(lambda: dialog._model.rowCount() == 1)
+        wait_until(lambda: dialog._model.rowCount() == 1)
 
 
 class TestEditing:
@@ -820,7 +796,7 @@ class TestDraggingRows:
 
         assert moved.dropAction() == Qt.DropAction.CopyAction
         assert drop.dropAction() == Qt.DropAction.CopyAction
-        assert _wait_until(lambda: len(registry.get(season.id).items) == 4)
+        wait_until(lambda: len(registry.get(season.id).items) == 4)
         assert registry.get(season.id).items[1].uri == "http://tv/1"
 
     def test_said_on_a_card_beside_the_pointer(self, dialog):
@@ -921,7 +897,7 @@ class TestAdding:
 
         dialog._add_uris(["http://tv/1"])
 
-        assert _wait_until(lambda: len(registry.get(season.id).items) == 4)
+        wait_until(lambda: len(registry.get(season.id).items) == 4)
         added = registry.get(season.id).items[-1]
         assert added.uri == "http://tv/1"
         assert added.is_added
@@ -932,7 +908,7 @@ class TestAdding:
 
         dialog._model.dropped.emit(["http://tv/1"], 1)
 
-        assert _wait_until(lambda: len(registry.get(season.id).items) == 4)
+        wait_until(lambda: len(registry.get(season.id).items) == 4)
         assert registry.get(season.id).items[1].uri == "http://tv/1"
 
     def test_a_folder_as_its_files(self, make_dialog, registry, season, reading):
@@ -944,7 +920,7 @@ class TestAdding:
 
         dialog._add_uris(["/other"])
 
-        assert _wait_until(lambda: len(registry.get(season.id).items) == 5)
+        wait_until(lambda: len(registry.get(season.id).items) == 5)
 
     def test_one_taken_off_put_back_is_no_longer_kept_off(
         self, make_dialog, registry, season
@@ -955,7 +931,7 @@ class TestAdding:
 
         dialog._add_uris([str(_file("01.mkv"))])
 
-        assert _wait_until(lambda: len(registry.get(season.id).items) == 3)
+        wait_until(lambda: len(registry.get(season.id).items) == 3)
         assert registry.get(season.id).removed == ()
 
     def test_pasted(self, make_dialog, registry, season):
@@ -964,7 +940,7 @@ class TestAdding:
 
         dialog.paste()
 
-        assert _wait_until(lambda: len(registry.get(season.id).items) == 5)
+        wait_until(lambda: len(registry.get(season.id).items) == 5)
 
     def test_nothing_to_paste_said(self, make_dialog, season):
         dialog = make_dialog(season)
@@ -980,7 +956,7 @@ class TestAdding:
 
         dialog._add_uris(["/bad"])
 
-        assert _wait_until(lambda: "Could not be read" in dialog._hint.text())
+        wait_until(lambda: "Could not be read" in dialog._hint.text())
 
 
 class TestReadingAgain:
@@ -994,7 +970,7 @@ class TestReadingAgain:
 
         dialog._source_panel.refresh()
 
-        assert _wait_until(lambda: dialog._hint.text() == "New: 1 · Gone: 1")
+        wait_until(lambda: dialog._hint.text() == "New: 1 · Gone: 1")
         assert [item.uri.name for item in registry.get(season.id).items] == [
             "01.mkv",
             "01b.mkv",
@@ -1007,7 +983,7 @@ class TestReadingAgain:
 
         dialog._source_panel.refresh()
 
-        assert _wait_until(lambda: dialog._hint.text() == "Nothing new")
+        wait_until(lambda: dialog._hint.text() == "Nothing new")
 
     def test_what_went_wrong_said(self, make_dialog, registry, season, reading):
         reading.fresh = FileNotFoundError("Folder not found")
@@ -1015,7 +991,7 @@ class TestReadingAgain:
 
         dialog._source_panel.refresh()
 
-        assert _wait_until(lambda: not dialog._source_panel._error_box.isHidden())
+        wait_until(lambda: not dialog._source_panel._error_box.isHidden())
         assert dialog._source_panel._error_box._title.text() == "Folder not found"
         assert dialog._source_panel._error_box._about.text() == (
             "It may have been moved, renamed or deleted."
@@ -1027,13 +1003,13 @@ class TestReadingAgain:
         reading.fresh = FileNotFoundError("Folder not found")
         dialog = make_dialog(season)
         dialog._source_panel.refresh()
-        assert _wait_until(lambda: not dialog._source_panel._error_box.isHidden())
+        wait_until(lambda: not dialog._source_panel._error_box.isHidden())
         reading.fresh = tuple(ListItem(uri=item.uri) for item in season.items)
 
         dialog._source_panel._error_box._again_button.click()
 
         assert dialog._source_panel._error_box.isHidden()
-        assert _wait_until(lambda: dialog._hint.text() == "Nothing new")
+        wait_until(lambda: dialog._hint.text() == "Nothing new")
         assert dialog._source_panel._error_box.isHidden()
         assert registry.read_error(season.id) is None
 
@@ -1044,7 +1020,7 @@ class TestReadingAgain:
             dialog._source_panel, "_is_reload_confirmed", return_value=True
         )
         dialog._source_panel.reload()
-        assert _wait_until(lambda: not dialog._source_panel._error_box.isHidden())
+        wait_until(lambda: not dialog._source_panel._error_box.isHidden())
         read = mocker.patch.object(dialog._reader, "read_again")
 
         dialog._source_panel._error_box._again_button.click()
@@ -1055,7 +1031,7 @@ class TestReadingAgain:
         reading.fresh = FileNotFoundError("Folder not found")
         dialog = make_dialog(season)
         dialog._source_panel.refresh()
-        assert _wait_until(lambda: not dialog._source_panel._error_box.isHidden())
+        wait_until(lambda: not dialog._source_panel._error_box.isHidden())
 
         dialog._source_panel._error_box._hide_button.click()
 
@@ -1066,7 +1042,7 @@ class TestReadingAgain:
         reading.fresh = FileNotFoundError("Folder not found")
         first = make_dialog(season)
         first._source_panel.refresh()
-        assert _wait_until(lambda: not first._source_panel._error_box.isHidden())
+        wait_until(lambda: not first._source_panel._error_box.isHidden())
         first.done(0)
 
         dialog = make_dialog(season)
@@ -1078,14 +1054,14 @@ class TestReadingAgain:
         reading.fresh = FileNotFoundError("Folder not found")
         dialog = make_dialog(season)
         dialog._source_panel.refresh()
-        assert _wait_until(lambda: not dialog._source_panel._error_box.isHidden())
+        wait_until(lambda: not dialog._source_panel._error_box.isHidden())
         reading.gate = threading.Event()
 
         dialog._source_panel.refresh()
 
         assert dialog._source_panel._error_box.isHidden()
         reading.gate.set()
-        assert _wait_until(lambda: not dialog.is_reading)
+        wait_until(lambda: not dialog.is_reading)
         assert not dialog._source_panel._error_box.isHidden()
 
     def test_full_error_in_the_details(self, make_dialog, season, reading, mocker):
@@ -1099,7 +1075,7 @@ class TestReadingAgain:
 
         dialog._source_panel.refresh()
 
-        assert _wait_until(lambda: not dialog._source_panel._error_box.isHidden())
+        wait_until(lambda: not dialog._source_panel._error_box.isHidden())
         assert dialog._source_panel._error_box._tag.tag == ("File", "Missing")
 
         dialog._source_panel._error_box._details_button.click()
@@ -1120,11 +1096,11 @@ class TestReadingAgain:
         dialog.remove()
         dialog.sort("reverse")
         dialog._add_uris(["http://tv/1"])
-        assert _wait_until(lambda: len(registry.get(season.id).items) == 3)
+        wait_until(lambda: len(registry.get(season.id).items) == 3)
 
         dialog._source_panel.reload()
 
-        assert _wait_until(lambda: dialog._hint.text() == "Reloaded: 3")
+        wait_until(lambda: dialog._hint.text() == "Reloaded: 3")
         media_list = registry.get(season.id)
         assert [item.uri for item in media_list.items] == [
             item.uri for item in season.items
@@ -1159,7 +1135,7 @@ class TestReadingAgain:
 
         dialog._source_panel.reload()
 
-        assert _wait_until(lambda: dialog._hint.text() == "Reloaded: 3")
+        wait_until(lambda: dialog._hint.text() == "Reloaded: 3")
         assert dialog.cell.list_item.uri == season.items[1].uri
 
     def test_asked_first_cancel_the_default(self, make_dialog, season, mocker):
@@ -1435,7 +1411,7 @@ class TestWhatALookupLearned:
 
         dialog._add_uris([str(_file("new.mkv"))])
 
-        assert _wait_until(lambda: told)
+        wait_until(lambda: told)
         added = registry.get(season.id).items[-1]
         assert told == [(season.id, [added.key])]
 
@@ -1598,7 +1574,7 @@ class TestWhileReading:
         dialog._source_panel.refresh()
         held.set()
 
-        assert _wait_until(
+        wait_until(
             lambda: "12.3 MB of 45.3 MB" in dialog._source_panel._progress_label.text()
         )
         assert dialog._source_panel._progress_bar.value() == 27
@@ -1618,9 +1594,7 @@ class TestWhileReading:
 
         dialog._source_panel.refresh()
 
-        assert _wait_until(
-            lambda: dialog._source_panel._progress_label.isVisibleTo(dialog)
-        )
+        wait_until(lambda: dialog._source_panel._progress_label.isVisibleTo(dialog))
         assert dialog._source_panel._progress_label.text() == "Reading…"
 
     def test_never_shown_where_it_takes_no_while(self, make_dialog, season, reading):
@@ -1628,7 +1602,7 @@ class TestWhileReading:
         dialog = make_dialog(season)
         dialog._source_panel.refresh()
 
-        assert _wait_until(lambda: not dialog.is_reading)
+        wait_until(lambda: not dialog.is_reading)
 
         assert not dialog._reader._shown_timer.isActive()
         assert not dialog._source_panel._progress_box.isVisibleTo(dialog)
@@ -1646,9 +1620,7 @@ class TestWhileReading:
 
         held.set()
 
-        assert _wait_until(
-            lambda: not dialog._source_panel._progress_label.isVisibleTo(dialog)
-        )
+        wait_until(lambda: not dialog._source_panel._progress_label.isVisibleTo(dialog))
         assert dialog._source_panel._source_button.text() == "Refresh"
 
     def test_the_button_in_the_corner_stops_it(
@@ -1695,7 +1667,7 @@ class TestWhileReading:
 
         gate.set()
 
-        assert _wait_until(lambda: not dialog.is_reading)
+        wait_until(lambda: not dialog.is_reading)
         assert dialog._source_panel.isHidden()
 
     def test_the_list_left_as_it_is_meanwhile(
@@ -1761,7 +1733,7 @@ class TestWhileReading:
     ):
         dialog = make_dialog(season)
         dialog._source_panel.refresh()
-        assert _wait_until(lambda: reading.told is not None)
+        wait_until(lambda: reading.told is not None)
 
         dialog._reader.stop()
 
@@ -1773,7 +1745,7 @@ class TestWhileReading:
     ):
         dialog = make_dialog(season)
         dialog._source_panel.refresh()
-        assert _wait_until(lambda: reading.told is not None)
+        wait_until(lambda: reading.told is not None)
 
         dialog.accept()
 
@@ -1791,7 +1763,7 @@ class TestWhileReading:
         registry.update_item(season.id, season.items[2].key, duration_ms=31_000)
         held.set()
 
-        assert _wait_until(lambda: dialog._hint.text() == "Nothing new")
+        wait_until(lambda: dialog._hint.text() == "Nothing new")
         assert registry.get(season.id).items[2].duration_ms == 31_000
 
 
@@ -2116,7 +2088,7 @@ class TestWhetherAnythingWasDone:
         )
         dialog._source_panel.refresh()
 
-        assert _wait_until(lambda: dialog._hint.text() == "Nothing new")
+        wait_until(lambda: dialog._hint.text() == "Nothing new")
         assert not dialog.is_edited
 
 
@@ -2314,7 +2286,7 @@ class TestThumbnails:
                 _picture("c")
             )
 
-        assert _wait_until(came)
+        wait_until(came)
         assert sorted(reading.pictures_asked) == [
             _picture("a"),
             _picture("b"),
@@ -2333,7 +2305,7 @@ class TestThumbnails:
         dialog.show()
 
         dialog._list.viewport().grab()
-        _wait_until(lambda: len(reading.pictures_asked) > 0)
+        wait_until(lambda: len(reading.pictures_asked) > 0)
         QTest.qWait(50)
 
         assert 0 < len(reading.pictures_asked) < 20
@@ -2427,7 +2399,7 @@ class TestSortedBySite:
 
         dialog.put_in_source_order()
 
-        assert _wait_until(lambda: not dialog.is_reading)
+        wait_until(lambda: not dialog.is_reading)
         assert _titles(registry, videos) == [
             "Video a",
             "Video b",
@@ -2562,7 +2534,7 @@ class TestPicturesAsTheyCome:
 
         dialog.show()
 
-        assert _wait_until(lambda: (_picture("a"), True) in painted)
+        wait_until(lambda: (_picture("a"), True) in painted)
 
     def test_the_rows_near_at_first_fetched_at_once_those_in_sight_first(
         self, make_dialog, reading, many_videos, mocker
@@ -2574,7 +2546,7 @@ class TestPicturesAsTheyCome:
 
         dialog.show()
 
-        assert _wait_until(lambda: reading.pictures_asked, timeout=0.5)
+        wait_until(lambda: reading.pictures_asked, timeout=0.5)
         QTest.qWait(50)
 
         in_sight = _in_sight(dialog)
@@ -2600,7 +2572,7 @@ class TestPicturesAsTheyCome:
         def near_came():
             return all(loader.picture(url) is not None for url in _near(dialog))
 
-        assert _wait_until(near_came)
+        wait_until(near_came)
 
         page = len(_in_sight(dialog))
         _scrolled_to(dialog, page)
@@ -2615,7 +2587,7 @@ class TestPicturesAsTheyCome:
         dialog = make_dialog(many_videos)
         dialog.resize(600, 560)
         dialog.show()
-        _wait_until(lambda: reading.pictures_asked)
+        wait_until(lambda: reading.pictures_asked)
         QTest.qWait(50)
         at_first = set(reading.pictures_asked)
 
@@ -2630,7 +2602,7 @@ class TestPicturesAsTheyCome:
         # not yet: near for less than a while
         assert set(reading.pictures_asked) == at_first
 
-        assert _wait_until(lambda: stayed <= set(reading.pictures_asked))
+        wait_until(lambda: stayed <= set(reading.pictures_asked))
         assert not went_by & set(reading.pictures_asked)
 
     def test_none_fetched_while_scrolling_on(
@@ -2640,7 +2612,7 @@ class TestPicturesAsTheyCome:
         dialog = make_dialog(many_videos)
         dialog.resize(600, 560)
         dialog.show()
-        _wait_until(lambda: reading.pictures_asked)
+        wait_until(lambda: reading.pictures_asked)
         QTest.qWait(50)
         at_first = set(reading.pictures_asked)
 
@@ -2662,7 +2634,7 @@ class TestPicturesAsTheyCome:
         dialog.show()
 
         # as many fetched as there are at once, the rest waiting their turn
-        _wait_until(lambda: len(reading.pictures_asked) >= 4)
+        wait_until(lambda: len(reading.pictures_asked) >= 4)
         QTest.qWait(50)
         first_near = _near(dialog)
         started = set(reading.pictures_asked)
@@ -2671,7 +2643,7 @@ class TestPicturesAsTheyCome:
         QTest.qWait(500)
         reading.picture_gate.set()
 
-        assert _wait_until(lambda: set(_near(dialog)) <= set(reading.pictures_asked))
+        wait_until(lambda: set(_near(dialog)) <= set(reading.pictures_asked))
         assert not (set(first_near) - started) & set(reading.pictures_asked)
 
     def test_switched_to_them_the_rows_near_at_once(
@@ -2687,7 +2659,7 @@ class TestPicturesAsTheyCome:
 
         dialog.set_view(ListView.THUMBNAILS)
 
-        assert _wait_until(lambda: reading.pictures_asked, timeout=0.5)
+        wait_until(lambda: reading.pictures_asked, timeout=0.5)
         QTest.qWait(50)
         assert set(reading.pictures_asked) == set(_near(dialog))
 
@@ -2748,7 +2720,7 @@ class TestSubfolders:
 
         shown["Include Subfolders"].trigger()
 
-        assert _wait_until(lambda: dialog._hint.text() == "New: 1 · Gone: 0")
+        wait_until(lambda: dialog._hint.text() == "New: 1 · Gone: 0")
         assert reading.read_from[-1].is_recursive
         media_list = registry.get(season.id)
         assert media_list.source.is_recursive
@@ -2768,7 +2740,7 @@ class TestSubfolders:
 
         shown["Include Subfolders"].trigger()
 
-        assert _wait_until(lambda: dialog._hint.text() == "New: 0 · Gone: 1")
+        wait_until(lambda: dialog._hint.text() == "New: 0 · Gone: 1")
         media_list = registry.get(with_subfolders.id)
         assert not media_list.source.is_recursive
         assert [item.uri for item in media_list.items] == [_file("01.mkv")]
@@ -2782,7 +2754,7 @@ class TestSubfolders:
 
         dialog._source_panel.toggle_subfolders()
 
-        assert _wait_until(lambda: not dialog._source_panel._error_box.isHidden())
+        wait_until(lambda: not dialog._source_panel._error_box.isHidden())
         assert registry.get(season.id) == season
         assert dialog._source_panel._source_title.text() == "Source: Folder"
 
@@ -2790,12 +2762,12 @@ class TestSubfolders:
         reading.fresh = FileNotFoundError("Folder not found")
         dialog = make_dialog(season)
         dialog._source_panel.toggle_subfolders()
-        assert _wait_until(lambda: not dialog._source_panel._error_box.isHidden())
+        wait_until(lambda: not dialog._source_panel._error_box.isHidden())
         reading.fresh = tuple(ListItem(uri=item.uri) for item in season.items)
 
         dialog._source_panel._error_box._again_button.click()
 
-        assert _wait_until(lambda: registry.get(season.id).source.is_recursive)
+        wait_until(lambda: registry.get(season.id).source.is_recursive)
         assert reading.read_from[-1].is_recursive
 
     def test_not_while_it_is_read_again(self, make_dialog, season, reading, mocker):
@@ -2808,4 +2780,4 @@ class TestSubfolders:
 
         assert not shown["Include Subfolders"].isEnabled()
         reading.gate.set()
-        assert _wait_until(lambda: not dialog.is_reading)
+        wait_until(lambda: not dialog.is_reading)

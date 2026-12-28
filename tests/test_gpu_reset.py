@@ -9,7 +9,8 @@ from PyQt6.QtCore import Qt
 
 from gridplayer.params.static import MpvOutput, VideoDriver
 from gridplayer.player.managers import gpu_reset
-from tests.conftest import FakeSettings, app_of
+from tests.support.fake_settings import FakeSettings
+from tests.support.managers import app_of
 
 
 class _Watch:

@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 from PyQt6.QtCore import QMimeData, QUrl
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.media_list import ListItem, ListSource, MediaList
 from gridplayer.models.video import Video, VideoBlockMime
@@ -21,11 +20,6 @@ from gridplayer.utils.media_lists.files import (
 )
 
 ROOT = Path("/shows")
-
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
 
 
 @pytest.fixture

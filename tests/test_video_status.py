@@ -13,12 +13,6 @@ from gridplayer.widgets.video_status import (
     elapsed_txt,
 )
 
-
-@pytest.fixture(scope="module", autouse=True)
-def _qapp():
-    return QApplication.instance() or QApplication([])
-
-
 ROWS = (
     "_row_glyph",
     "_row_status",
