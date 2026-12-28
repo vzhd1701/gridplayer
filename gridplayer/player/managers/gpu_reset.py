@@ -30,7 +30,8 @@ RELOAD_DELAY_MS = 5000
 # once more.
 CHECK_AFTER_MS = 15000
 # How long the watch is tried again for, should the driver still not be back
-# when the videos are opened again: a reset after that would go unseen.
+# when the videos are opened again, or the watch turned on: a reset after that
+# would go unseen.
 RETRY_MS = 5000
 RETRIES = 12
 
@@ -85,7 +86,7 @@ class GpuResetManager(ManagerBase):
 
     def apply_settings(self) -> None:
         if self._is_wanted():
-            self._start()
+            self._watch_again()
         else:
             # nor a reload already on its way, or the check after one
             self._reload_timer.stop()

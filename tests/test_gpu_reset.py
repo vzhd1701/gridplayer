@@ -278,6 +278,33 @@ def test_watched_again_once_the_driver_is_back(manager, qapp_wait):
     assert not _Watch.made[1].is_closed
 
 
+@pytest.mark.parametrize("is_turned_on_later", [False, True])
+def test_watched_once_the_driver_is_back_with_no_reset_seen(
+    values, ctx, qapp_wait, is_turned_on_later
+):
+    """The player started, or the setting turned on, before it was back."""
+
+    if is_turned_on_later:
+        values["player/reload_after_gpu_reset"] = False
+        manager = _manager(ctx)
+        values["player/reload_after_gpu_reset"] = True
+        _Watch.failing = 2
+        manager.apply_settings()
+    else:
+        _Watch.failing = 2
+        manager = _manager(ctx)
+
+    assert _Watch.made == []
+
+    manager._retry_timer.setInterval(0)
+    qapp_wait()
+
+    assert len(_Watch.made) == 1
+    assert not manager._retry_timer.isActive()
+
+    manager.stop()
+
+
 def test_retries_give_up_in_the_end(manager, qapp_wait):
     _Watch.failing = gpu_reset.RETRIES + 5
 
