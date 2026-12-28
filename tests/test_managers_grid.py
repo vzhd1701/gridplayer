@@ -383,9 +383,10 @@ def _two_cells_grid(shapes, mode=GridMode.AUTO_ROWS, width=1600):
     return window, grid, cells
 
 
-def test_moved_lines_kept_in_the_grid_state():
-    window, grid, cells = _two_cells_grid((9 / 16, 16 / 9))
+def _two_with_the_line_moved():
+    """Two side by side in 1600x600, the line between them moved to 400."""
 
+    window, grid, cells = _two_cells_grid((9 / 16, 16 / 9))
     assert [c.geometry().getRect() for c in cells] == [
         (0, 0, 800, 600),
         (800, 0, 800, 600),
@@ -394,6 +395,11 @@ def test_moved_lines_kept_in_the_grid_state():
     lines = grid.grid_lines()
     grid.set_grid_weights(lines.moved(lines.line_at(800, 300, 4), 400))
     QApplication.processEvents()
+    return window, grid, cells
+
+
+def test_a_moved_line_is_kept_in_the_grid_state():
+    window, grid, cells = _two_with_the_line_moved()
 
     assert [c.geometry().getRect() for c in cells] == [
         (0, 0, 400, 600),
@@ -401,16 +407,27 @@ def test_moved_lines_kept_in_the_grid_state():
     ]
     assert grid.grid_state().col_weights == [0.25, 0.75]
     assert grid.is_grid_lines_moved()
+    window.close()
+
+
+def test_moved_lines_reset_are_even_again():
+    window, grid, cells = _two_with_the_line_moved()
 
     grid.cmd_reset_grid_lines()
     QApplication.processEvents()
+
     assert cells[0].geometry().width() == 800
     assert grid.grid_state().col_weights == []
+    window.close()
+
+
+def test_lines_are_where_the_grid_state_has_them():
+    window, grid, cells = _two_cells_grid((9 / 16, 16 / 9))
 
     grid.set_grid_state(GridState(mode=GridMode.AUTO_ROWS, col_weights=[0.25, 0.75]))
     QApplication.processEvents()
-    assert cells[0].geometry().width() == 400
 
+    assert cells[0].geometry().width() == 400
     window.close()
 
 
@@ -746,28 +763,51 @@ def test_sizes_reset_at_once_and_undone():
     assert manager.grid_state().sizes == {"A": 2, "C": -1}
 
 
-def test_reset_size_of_a_cell_and_of_the_grid_in_a_fixed_grid():
+def _grid_with_sized_cells():
+    """A 3x3 grid of three, A over 2x2 cells and C over 1x2."""
+
     manager = _make_grid_manager(list("ABC"))
     manager._mode = GridMode.FIXED
     manager.fixed.layout = GridLayout(max_rows=3, max_cols=3)
     manager.fixed.layout.pack_flow(list("ABC"))
     manager.fixed.layout.set_span("A", 2, 2)
     manager.fixed.layout.set_span("C", 1, 2)
-    c_at = manager.fixed.layout.position_of("C")
+    return manager
+
+
+def test_a_cell_over_several_is_a_sized_one():
+    manager = _grid_with_sized_cells()
 
     assert manager.is_grid_sized()
     assert manager.is_grid_cell_sized("A")
     assert not manager.is_grid_cell_sized("B")
 
+
+def test_reset_size_of_one_cell_leaves_the_others():
+    manager = _grid_with_sized_cells()
+
     manager.cmd_reset_grid_cell_size("A")
+
     assert manager.fixed.span_of("A") == (1, 1)
     assert manager.fixed.span_of("C") == (1, 2)
 
+
+def test_reset_sizes_of_the_grid_leaves_the_cells_where_they_are():
+    manager = _grid_with_sized_cells()
+    c_at = manager.fixed.layout.position_of("C")
+
     manager.cmd_reset_grid_sizes()
+
     assert not manager.is_grid_sized()
     assert manager.fixed.layout.position_of("C") == c_at
 
+
+def test_sizes_reset_in_the_grid_can_be_undone():
+    manager = _grid_with_sized_cells()
+    manager.cmd_reset_grid_sizes()
+
     manager.cmd_undo_grid()
+
     assert manager.fixed.span_of("C") == (1, 2)
 
 

@@ -54,10 +54,10 @@ class TestTheBuiltIns:
     @pytest.mark.parametrize(
         ("text", "kind"), [(PLS, "pls"), (XSPF, "xspf"), (M3U, "m3u")]
     )
-    def test_else_its_start(self, text, kind):
+    def test_without_a_known_extension_its_start_says(self, text, kind):
         assert list_formats.format_of("\n  " + text.upper(), "").id == kind
 
-    def test_else_a_plain_m3u(self):
+    def test_with_nothing_to_tell_it_by_it_is_a_plain_m3u(self):
         assert list_formats.format_of("a.mp4\nb.mkv\n", "txt").id == "m3u"
         assert list_formats.sniffed("a.mp4\nb.mkv\n") is None
 

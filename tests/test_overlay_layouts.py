@@ -366,7 +366,7 @@ class TestOnTheControls:
         assert overlay.is_on_controls(_on_screen(overlay.progress_bar))
         assert overlay.is_on_controls(_on_screen(overlay.label_text))
 
-    def test_not_on_the_picture(self, overlay):
+    def test_the_picture_is_not_the_controls(self, overlay):
         overlay.lay_out_now()
 
         assert not overlay.is_on_controls(_on_screen(overlay))

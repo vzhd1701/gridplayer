@@ -340,7 +340,7 @@ class TestTheSlider:
         assert said == [1]
         assert not slider.is_mixed
 
-    def test_not_told_while_held(self):
+    def test_held_it_keeps_its_value(self):
         slider = PictureSlider("Gamma")
         slider.resize(200, 20)
         _press(slider, QPointF(150, 10))
@@ -622,7 +622,11 @@ class TestTheWindow:
         window.map_clicked.emit(blocks[1].video_id, True)
         assert manager._picked == [blocks[0].video_id]
 
-        window.map_clicked.emit(blocks[2].video_id, False)
+    def test_a_click_alone_picks_that_one_only(self, setup):
+        manager, blocks, _ = setup
+
+        _window(manager).map_clicked.emit(blocks[2].video_id, False)
+
         assert manager._picked == [blocks[2].video_id]
 
     def test_several_set_to_one_value(self, setup):

@@ -283,7 +283,7 @@ class TestWhichItemItSays:
 
         assert block.navigation.list_place_txt == "2/3"
 
-    def test_and_as_it_goes_along(self, make_cell, file_list, said):
+    def test_said_anew_as_it_goes_along(self, make_cell, file_list, said):
         block = self._listened(make_cell(file_list), said)
 
         block.navigation.next()
@@ -580,7 +580,7 @@ class TestWithTheListWindowOpen:
         assert not block.overlay.isHidden()
         assert block.overlay.control_widget.isVisibleTo(block.overlay)
 
-    def test_and_goes_as_ever_once_it_is_closed(self, make_cell, file_list):
+    def test_once_it_is_closed_the_overlay_goes_as_ever(self, make_cell, file_list):
         block = make_cell(file_list)
         block.ctx.overlay = OverlayRules(show=OverlayShow.POINTER)
 
@@ -605,7 +605,7 @@ class TestHowLongAnItemIs:
 
         assert lists.get(media_list.id).items[0].duration_ms == 60000
 
-    def test_but_what_the_list_says_stays(self, make_cell, lists, files):
+    def test_a_length_the_list_gives_stays(self, make_cell, lists, files):
         media_list = lists.add(
             MediaList(items=[ListItem(uri=files[0], duration_ms=1234)])
         )
@@ -696,7 +696,7 @@ class TestTheEndOfTheList:
 
         assert _uri(block) == files[0]
 
-    def test_or_stops(self, make_cell, file_list, files):
+    def test_stops_if_set_to(self, make_cell, file_list, files):
         block = self._at_the_end(
             make_cell,
             file_list,
@@ -707,7 +707,7 @@ class TestTheEndOfTheList:
         assert _uri(block) == files[2]
         assert block.is_stopped
 
-    def test_or_pauses_at_the_start(self, make_cell, file_list, files):
+    def test_pauses_at_the_start_if_set_to(self, make_cell, file_list, files):
         block = self._at_the_end(
             make_cell,
             file_list,
@@ -718,7 +718,7 @@ class TestTheEndOfTheList:
         assert _uri(block) == files[2]
         assert block.video_params.is_paused
 
-    def test_or_closes(self, make_cell, file_list):
+    def test_closes_if_set_to(self, make_cell, file_list):
         block = self._at_the_end(
             make_cell, file_list, list_end_action=ListEndAction.CLOSE
         )
@@ -755,7 +755,9 @@ class TestAnItemThatWillNotPlay:
 
         assert _uri(block) == files[1]
 
-    def test_also_where_it_is_gone_through_by_hand(self, make_cell, file_list, files):
+    def test_is_skipped_where_the_list_is_gone_through_by_hand(
+        self, make_cell, file_list, files
+    ):
         block = make_cell(file_list, end_action=VideoEndAction.LOOP_FILE)
 
         block.error()
@@ -904,7 +906,7 @@ class TestAnItemThatWillNotPlay:
         assert not block.recovery.is_skip_counting
         assert block.video_status.note == f"Stopped: {MAX_FAILED + 1} failed in a row"
 
-    def test_nor_with_a_site_turning_requests_away(self, make_cell, lists):
+    def test_not_on_and_on_with_a_site_turning_requests_away(self, make_cell, lists):
         refused = ShownError(
             title="Too many requests", is_retryable=False, is_refused=True
         )
@@ -1266,7 +1268,7 @@ class TestChannelsGivenNewLinks:
         assert block.navigation.list_place_txt == "2/3"
         assert block.list_item.title == "Channel 1"
 
-    def test_and_has_its_new_link(self, make_cell, lists, channels):
+    def test_the_channel_playing_has_its_new_link(self, make_cell, lists, channels):
         block = make_cell(channels, index=1)
 
         self._read_again(lists, channels, "b")
@@ -1431,7 +1433,9 @@ class TestWaitingForItsList:
         assert stop.is_set()
         assert not lists.is_waiting(video.id)
 
-    def test_nor_once_another_video_is_put_in_its_place(self, cell, lists, files):
+    def test_with_another_video_in_its_place_it_is_read_no_further(
+        self, cell, lists, files
+    ):
         video = Video(uri="http://tv/get.php?type=m3u_plus")
         stop = lists.wait_for_list(video.id)
         cell.set_video(video)

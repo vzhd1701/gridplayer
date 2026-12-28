@@ -68,50 +68,82 @@ def test_selection_tint_matches_theme_highlight():
     assert _selection_tint().name() == current_colors()["highlight"]
 
 
-def test_author_credit_fits_names_then_overflows():
-    authors = _short_authors()
+def _small_font():
     font = QFont()
     font.setPixelSize(12)
+    return font
 
-    assert _shown_author_count(authors, font, 10_000) == 3
+
+def test_every_author_is_credited_where_there_is_room():
+    authors = _short_authors()
+
+    assert _shown_author_count(authors, _small_font(), 10_000) == 3
     assert _author_credit_html(authors, 3).count("<a href=") == 3
     assert "+" not in _author_plain(authors, 3)
 
-    narrow = _shown_author_count(authors, font, 1)
-    assert narrow == 1
+
+def test_authors_there_is_no_room_for_are_counted():
+    authors = _short_authors()
+
+    assert _shown_author_count(authors, _small_font(), 1) == 1
     assert "+2 others" in _author_plain(authors, 1)
     assert "+2 others" in _author_credit_html(authors, 1)
 
-    tooltip = _author_tooltip(authors)
-    assert tooltip == "Ann\nBob\nCam"
+
+def test_the_authors_tooltip_names_each_on_a_line():
+    assert _author_tooltip(_short_authors()) == "Ann\nBob\nCam"
 
 
-def test_value_roundtrip_and_left_checkmark():
-    widget = LanguageList()
+@pytest.fixture
+def three_languages(delete_after):
+    """The list, German picked, and its rows by their codes."""
+
+    widget = delete_after(LanguageList())
     widget.add_language_row(_language("en_US"))
     widget.add_language_row(_language("de_DE", _many_authors(2)))
     widget.add_language_row(_language("zh_CN", _many_authors(7), checked=84, ai=16))
-
     widget.setValue("de_DE")
+
+    codes = ("en_US", "de_DE", "zh_CN")
+    rows = {code: widget.itemWidget(widget.item(n)) for n, code in enumerate(codes)}
+    assert None not in rows.values()
+    return widget, rows
+
+
+def test_the_value_is_the_language_set(three_languages):
+    widget, _rows = three_languages
     assert widget.value() == "de_DE"
-
-    selected = widget.itemWidget(widget.currentItem())
-    assert selected is not None
-    assert _has_checkmark(selected)
-    assert selected.icon_checkmark.width() == selected.check_slot_size.width()
-    assert selected.check_icon_size.width() >= 32
-
-    other = widget.itemWidget(widget.item(0))
-    assert other is not None
-    assert not _has_checkmark(other)
-    assert other.icon_checkmark.width() == other.check_slot_size.width()
 
     widget.setValue("en_US")
     assert widget.value() == "en_US"
-    assert not _has_checkmark(selected)
-    assert _has_checkmark(other)
-    assert "background-color:" in other.styleSheet()
-    assert "LanguageRow" in other.styleSheet()
+
+
+def test_the_checkmark_is_on_the_row_picked(three_languages):
+    widget, rows = three_languages
+    assert widget.itemWidget(widget.currentItem()) is rows["de_DE"]
+    assert _has_checkmark(rows["de_DE"])
+    assert not _has_checkmark(rows["en_US"])
+
+    widget.setValue("en_US")
+    assert not _has_checkmark(rows["de_DE"])
+    assert _has_checkmark(rows["en_US"])
+
+
+def test_the_checkmarks_place_is_kept_in_every_row(three_languages):
+    _widget, rows = three_languages
+
+    for row in rows.values():
+        assert row.icon_checkmark.width() == row.check_slot_size.width()
+    assert rows["de_DE"].check_icon_size.width() >= 32
+
+
+def test_the_row_picked_has_a_background_of_its_own(three_languages):
+    widget, rows = three_languages
+
+    widget.setValue("en_US")
+
+    assert "background-color:" in rows["en_US"].styleSheet()
+    assert "LanguageRow" in rows["en_US"].styleSheet()
 
 
 def test_authors_collapse_and_expand_with_width():
@@ -151,6 +183,11 @@ def test_authors_collapse_and_expand_with_width():
     assert "Cam" in row.authors.text()
     assert "+" not in row.authors.text()
     assert row.authors.toolTip() == ""
+
+
+def test_the_list_never_scrolls_sideways():
+    widget = LanguageList()
+
     assert widget.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
 
 
@@ -176,8 +213,11 @@ def test_arabic_row_stays_left_aligned():
     assert arabic.title.alignment() == english.title.alignment()
 
 
-def test_clicking_authors_selects_row_without_text_selection():
-    widget = LanguageList()
+@pytest.fixture
+def row_with_authors(delete_after):
+    """The list, English picked, and the row of German, which has authors."""
+
+    widget = delete_after(LanguageList())
     widget.add_language_row(_language("en_US"))
     widget.add_language_row(_language("de_DE", _short_authors()))
     widget.resize(500, 300)
@@ -185,29 +225,35 @@ def test_clicking_authors_selects_row_without_text_selection():
     QApplication.processEvents()
 
     widget.setValue("en_US")
-    assert widget.value() == "en_US"
-
     row = widget.itemWidget(widget.item(1))
     assert row is not None
     assert row.authors is not None
-    assert not (
-        row.authors.textInteractionFlags()
-        & Qt.TextInteractionFlag.TextSelectableByMouse
-    )
-    assert (
-        row.authors.textInteractionFlags()
-        & Qt.TextInteractionFlag.LinksAccessibleByMouse
-    )
+    return widget, row
+
+
+def _takes_by_mouse(label, flag):
+    return bool(label.textInteractionFlags() & flag)
+
+
+def test_authors_are_links_and_not_text_to_select(row_with_authors):
+    _widget, row = row_with_authors
+
+    flags = Qt.TextInteractionFlag
+    assert not _takes_by_mouse(row.authors, flags.TextSelectableByMouse)
+    assert _takes_by_mouse(row.authors, flags.LinksAccessibleByMouse)
+
+
+def test_a_click_on_the_authors_picks_their_row(row_with_authors):
+    widget, row = row_with_authors
+    assert widget.value() == "en_US"
 
     with patch("PyQt6.QtGui.QDesktopServices.openUrl"):
         QTest.mouseClick(row.authors, Qt.MouseButton.LeftButton)
         QApplication.processEvents()
 
     assert widget.value() == "de_DE"
-    assert not (
-        row.authors.textInteractionFlags()
-        & Qt.TextInteractionFlag.TextSelectableByMouse
-    )
+    flags = Qt.TextInteractionFlag
+    assert not _takes_by_mouse(row.authors, flags.TextSelectableByMouse)
 
 
 @pytest.mark.parametrize(

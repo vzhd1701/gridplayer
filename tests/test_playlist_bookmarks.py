@@ -155,7 +155,9 @@ class TestSharing:
         assert manager.registry.is_shared
         assert len(manager.registry.get(movie, None)) == 3
 
-    def test_or_kept_separate(self, manager, by_cell, movie, answers):
+    def test_lists_that_differ_are_kept_separate_if_the_viewer_says_so(
+        self, manager, by_cell, movie, answers
+    ):
         manager.registry.set(movie, by_cell[0].video_params.id, A)
         manager.registry.set(movie, by_cell[1].video_params.id, B)
         answers.give("Keep Separate")

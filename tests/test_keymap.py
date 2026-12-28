@@ -36,14 +36,18 @@ from gridplayer.utils.keymap import (
 # ---------------------------------------------------------------------------
 
 
-def test_keymap_overrides_mapping_api():
+def test_no_overrides_read_as_an_empty_mapping():
     empty = KeymapOverrides({})
+
     assert not empty
     assert list(empty) == []
     assert empty.get("missing") is None
     assert empty.get("missing", []) == []
 
+
+def test_overrides_read_as_a_mapping():
     o = KeymapOverrides({"A": ["X"], "B": ["Y"]})
+
     assert bool(o)
     assert o["A"] == ["X"]
     assert o.get("B") == ["Y"]
@@ -63,21 +67,33 @@ def test_keymap_overrides_json_roundtrip():
 # ---------------------------------------------------------------------------
 
 
-def test_mouse_sequence_parse_and_properties():
-    assert MouseButtonSequence.is_mouse_sequence("Click")
-    assert MouseButtonSequence.is_mouse_sequence("Double Click")
-    assert MouseButtonSequence.is_mouse_sequence("Shift+Wheel-Up")
-    assert MouseButtonSequence.is_mouse_sequence("Ctrl+Alt+Middle-Click")
-    assert not MouseButtonSequence.is_mouse_sequence("Ctrl+Space")
-    assert not MouseButtonSequence.is_mouse_sequence("NotAKey")
-    assert not MouseButtonSequence.is_mouse_sequence("Ctrl+Foo")
+@pytest.mark.parametrize(
+    ("text", "is_mouse"),
+    [
+        ("Click", True),
+        ("Double Click", True),
+        ("Shift+Wheel-Up", True),
+        ("Ctrl+Alt+Middle-Click", True),
+        ("Ctrl+Space", False),
+        ("NotAKey", False),
+        ("Ctrl+Foo", False),
+    ],
+)
+def test_a_mouse_sequence_is_told_from_the_rest(text, is_mouse):
+    assert MouseButtonSequence.is_mouse_sequence(text) is is_mouse
 
+
+def test_a_wheel_turn_is_no_click():
     seq = MouseButtonSequence("Shift+Wheel-Down")
+
     assert str(seq) == "Shift+Wheel-Down"
     assert seq.is_wheel
     assert not seq.is_click
 
+
+def test_a_double_click_is_a_click():
     seq = MouseButtonSequence("Double Click")
+
     assert seq.is_click
     assert not seq.is_wheel
 
@@ -93,13 +109,14 @@ def test_mouse_sequence_eq_hash():
     assert a != "Click"  # NotImplemented path for non-sequence
 
 
-def test_mouse_sequence_rejects_bad_input():
+@pytest.mark.parametrize(
+    "text",
+    ["NotAButton", "Foo+Click", "Ctrl+NotAButton"],
+    ids=["unknown_button", "unknown_modifier", "unknown_button_with_a_modifier"],
+)
+def test_mouse_sequence_rejects_bad_input(text):
     with pytest.raises(ValueError, match="Bad mouse sequence"):
-        MouseButtonSequence("NotAButton")
-    with pytest.raises(ValueError, match="Bad mouse sequence"):
-        MouseButtonSequence("Foo+Click")  # unknown modifier
-    with pytest.raises(ValueError, match="Bad mouse sequence"):
-        MouseButtonSequence("Ctrl+NotAButton")
+        MouseButtonSequence(text)
 
 
 def _mouse_event(
@@ -129,50 +146,72 @@ def _wheel_event(dx=0, dy=0, modifiers=Qt.KeyboardModifier.NoModifier):
     )
 
 
-def test_mouse_sequence_from_press_release_and_double():
-    press = _mouse_event(QEvent.Type.MouseButtonPress, Qt.MouseButton.LeftButton)
-    assert str(MouseButtonSequence.from_event(press)) == "Click"
+@pytest.mark.parametrize(
+    ("event", "button", "modifier", "expected"),
+    [
+        (
+            QEvent.Type.MouseButtonPress,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            "Click",
+        ),
+        (
+            QEvent.Type.MouseButtonRelease,
+            Qt.MouseButton.MiddleButton,
+            Qt.KeyboardModifier.ShiftModifier,
+            "Shift+Middle-Click",
+        ),
+        (
+            QEvent.Type.MouseButtonDblClick,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.ControlModifier,
+            "Ctrl+Double Click",
+        ),
+    ],
+    ids=["press", "release", "double"],
+)
+def test_mouse_sequence_from_a_button(event, button, modifier, expected):
+    made = MouseButtonSequence.from_event(_mouse_event(event, button, modifier))
 
-    release = _mouse_event(
-        QEvent.Type.MouseButtonRelease,
-        Qt.MouseButton.MiddleButton,
-        Qt.KeyboardModifier.ShiftModifier,
-    )
-    assert str(MouseButtonSequence.from_event(release)) == "Shift+Middle-Click"
-
-    dbl = _mouse_event(
-        QEvent.Type.MouseButtonDblClick,
-        Qt.MouseButton.LeftButton,
-        Qt.KeyboardModifier.ControlModifier,
-    )
-    assert str(MouseButtonSequence.from_event(dbl)) == "Ctrl+Double Click"
-
-
-def test_mouse_sequence_from_wheel_directions():
-    assert str(MouseButtonSequence.from_event(_wheel_event(dy=120))) == "Wheel-Up"
-    assert str(MouseButtonSequence.from_event(_wheel_event(dy=-120))) == "Wheel-Down"
-    assert str(MouseButtonSequence.from_event(_wheel_event(dx=120))) == "Wheel-Left"
-    assert str(MouseButtonSequence.from_event(_wheel_event(dx=-120))) == "Wheel-Right"
-
-    shift_up = _wheel_event(dy=120, modifiers=Qt.KeyboardModifier.ShiftModifier)
-    assert str(MouseButtonSequence.from_event(shift_up)) == "Shift+Wheel-Up"
-
-    ctrl_down = _wheel_event(dy=-120, modifiers=Qt.KeyboardModifier.ControlModifier)
-    assert str(MouseButtonSequence.from_event(ctrl_down)) == "Ctrl+Wheel-Down"
+    assert str(made) == expected
 
 
-def test_mouse_sequence_from_event_errors():
-    empty_wheel = _wheel_event(dx=0, dy=0)
+@pytest.mark.parametrize(
+    ("turn", "expected"),
+    [
+        ({"dy": 120}, "Wheel-Up"),
+        ({"dy": -120}, "Wheel-Down"),
+        ({"dx": 120}, "Wheel-Left"),
+        ({"dx": -120}, "Wheel-Right"),
+        (
+            {"dy": 120, "modifiers": Qt.KeyboardModifier.ShiftModifier},
+            "Shift+Wheel-Up",
+        ),
+        (
+            {"dy": -120, "modifiers": Qt.KeyboardModifier.ControlModifier},
+            "Ctrl+Wheel-Down",
+        ),
+    ],
+    ids=["up", "down", "left", "right", "shift_up", "ctrl_down"],
+)
+def test_mouse_sequence_from_wheel_directions(turn, expected):
+    assert str(MouseButtonSequence.from_event(_wheel_event(**turn))) == expected
+
+
+def test_a_wheel_event_with_no_turn_is_refused():
     with pytest.raises(ValueError, match="Empty wheel"):
-        MouseButtonSequence.from_event(empty_wheel)
+        MouseButtonSequence.from_event(_wheel_event(dx=0, dy=0))
 
+
+def test_a_key_event_is_no_mouse_sequence():
     key_ev = QKeyEvent(
         QEvent.Type.KeyPress, Qt.Key.Key_A, Qt.KeyboardModifier.NoModifier
     )
     with pytest.raises(ValueError, match="Unsupported"):
         MouseButtonSequence.from_event(key_ev)
 
-    # Unknown mouse button not in click_map
+
+def test_an_unknown_mouse_button_is_refused():
     bad = _mouse_event(QEvent.Type.MouseButtonPress, Qt.MouseButton(0))
     with pytest.raises(ValueError, match="Bad mouse"):
         MouseButtonSequence.from_event(bad)
@@ -187,24 +226,37 @@ def test_wheel_direction_enum_used_in_map():
 # ---------------------------------------------------------------------------
 
 
-def test_normalize_shortcut_edge_cases():
-    assert normalize_shortcut("") is None
-    assert normalize_shortcut("   ") is None
-    assert normalize_shortcut(None) is None  # type: ignore[arg-type]
-    assert normalize_shortcut("not-a-real-key-xyz") is None
-    assert normalize_shortcut("Click") == "Click"
-    assert normalize_shortcut("  Ctrl+Space  ") == "Ctrl+Space"
+@pytest.mark.parametrize("text", ["", "   ", None, "not-a-real-key-xyz"])
+def test_what_is_no_shortcut_normalizes_to_none(text):
+    assert normalize_shortcut(text) is None
 
 
-def test_normalize_letter_case_for_conflicts():
+@pytest.mark.parametrize(
+    ("text", "expected"), [("Click", "Click"), ("  Ctrl+Space  ", "Ctrl+Space")]
+)
+def test_a_shortcut_is_kept_without_the_spaces_round_it(text, expected):
+    assert normalize_shortcut(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"), [("u", "U"), ("U", "U"), ("Ctrl+u", "Ctrl+U")]
+)
+def test_a_letters_case_makes_no_other_shortcut(text, expected):
     """Defaults use ``u``; capture produces ``U`` — must be the same chord."""
-    assert normalize_shortcut("u") == "U"
-    assert normalize_shortcut("U") == "U"
-    assert normalize_shortcut("Ctrl+u") == "Ctrl+U"
-    assert normalize_shortcuts(["u", "U", "Click"]) == ["U", "Click"]
-    assert normalize_shortcuts(None) == []
-    assert normalize_shortcuts([]) == []
 
+    assert normalize_shortcut(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("shortcuts", "expected"),
+    [(["u", "U", "Click"], ["U", "Click"]), (None, []), ([], [])],
+    ids=["same_but_for_case", "none", "empty"],
+)
+def test_shortcuts_are_normalized_each_kept_once(shortcuts, expected):
+    assert normalize_shortcuts(shortcuts) == expected
+
+
+def test_a_shortcut_of_another_case_is_taken_from_its_first_owner():
     defaults = {
         "crop.left.more": ["U"],
         "stream.auto_reload": [],
@@ -219,11 +271,15 @@ def test_normalize_letter_case_for_conflicts():
     assert cleaned["crop.left.more"] == []
 
 
-def test_enter_and_return_are_one_logical_shortcut():
-    assert normalize_shortcut("Return") == "Enter"
-    assert normalize_shortcut("Enter") == "Enter"
-    assert normalize_shortcut("Ctrl+Return") == "Ctrl+Enter"
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("Return", "Enter"), ("Enter", "Enter"), ("Ctrl+Return", "Ctrl+Enter")],
+)
+def test_enter_and_return_are_one_shortcut(text, expected):
+    assert normalize_shortcut(text) == expected
 
+
+def test_enter_is_heard_from_both_keys():
     seqs = qkeysequences_for_shortcut("Enter")
     codes = {s[0].toCombined() for s in seqs}
     assert codes == {
@@ -235,12 +291,15 @@ def test_enter_and_return_are_one_logical_shortcut():
 
     assert len(qkeysequences_for_shortcut("Ctrl+Enter")) == 2
     assert len(qkeysequences_for_shortcut("Return")) == 2
-    assert qkeysequences_for_shortcut("Click") == []
-    assert qkeysequences_for_shortcut("Space")  # single ordinary key
-    # Unknown / empty portable text → skipped (count>0 but empty string, or count==0)
-    assert qkeysequences_for_shortcut("not-a-real-key-xyz") == []
-    # Empty portable sequence: count()==0 branch
-    assert qkeysequences_for_shortcut("") == []
+
+
+def test_an_ordinary_key_has_a_key_sequence():
+    assert qkeysequences_for_shortcut("Space")
+
+
+@pytest.mark.parametrize("text", ["Click", "not-a-real-key-xyz", ""])
+def test_what_is_no_key_has_no_key_sequence(text):
+    assert qkeysequences_for_shortcut(text) == []
 
 
 def test_qkeysequences_skips_empty_count_and_duplicate_codes(monkeypatch):
@@ -409,27 +468,28 @@ def test_find_duplicate_shortcuts_normalizes_case():
     assert set(dups["U"]) == {"A", "B"}
 
 
-def test_merge_keymap_variants():
+def test_with_nothing_changed_the_keymap_is_the_defaults():
+    assert merge_keymap({"A": ["1"]}, None)["A"] == ["1"]
+
+
+def test_what_was_changed_is_laid_over_the_defaults():
     defaults = {"A": ["1"], "B": ["2"], "C": ["3"]}
-
-    # No overrides → still returns a full map
-    bare = merge_keymap(defaults, None)
-    assert bare["A"] == ["1"]
-
     overrides = KeymapOverrides({"B": ["X"], "C": ["3"], "UnknownAction": ["Z"]})
+
     merged = merge_keymap(defaults, overrides)
+
     assert merged["A"] == ["1"]
     assert merged["B"] == ["X"]
     assert merged["C"] == ["3"]
     assert "UnknownAction" not in merged
 
-    # dict overrides also work
-    merged2 = merge_keymap(defaults, {"B": ["Y"]})
-    assert merged2["B"] == ["Y"]
 
-    # default_keymap when defaults omitted
-    full = merge_keymap(None, None)
-    assert "playback.play_pause" in full
+def test_changes_are_taken_from_a_plain_dict():
+    assert merge_keymap({"B": ["2"]}, {"B": ["Y"]})["B"] == ["Y"]
+
+
+def test_with_no_defaults_given_they_are_the_apps():
+    assert "playback.play_pause" in merge_keymap(None, None)
 
 
 def test_merge_and_sparse_overrides():

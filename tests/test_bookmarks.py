@@ -253,7 +253,7 @@ class TestInAPlaylist:
         ]
         assert "bookmarks" not in saved["videos"][0]
 
-    def test_and_come_back_with_it(self):
+    def test_a_cells_bookmarks_come_back_with_the_playlist(self):
         cell = uuid4()
         playlist = Playlist(
             bookmarks=[FileBookmarks(uri=URL, cell=cell, bookmarks=list(BOOKMARKS))]
@@ -276,7 +276,7 @@ class TestInAPlaylist:
 
         assert saved["bookmarks"][0]["uri"] == "videos/movie.mkv"
 
-    def test_and_read_back_where_the_playlist_is(self, tmp_path):
+    def test_a_files_path_is_read_from_where_the_playlist_is(self, tmp_path):
         loaded = _parsed(
             {
                 "format": "gridplayer-playlist",
@@ -331,7 +331,7 @@ class TestInAPlaylist:
             {"time_ms": 30000, "name": "Goal", "color": "#3d8bff"},
         ]
 
-    def test_and_comes_back_with_it(self):
+    def test_a_colour_comes_back_with_the_playlist(self):
         bookmarks = [Bookmark(time_ms=30000, color="#3d8bff")]
         playlist = Playlist(bookmarks=[FileBookmarks(uri=URL, bookmarks=bookmarks)])
 

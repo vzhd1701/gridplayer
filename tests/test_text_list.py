@@ -109,17 +109,40 @@ def test_what_is_being_typed_counts(made):
     assert made.value() == "a.com, b.com, c.com, d.com"
 
 
-def test_removed_by_the_button_and_by_the_key(made):
-    assert not made.remove_button.isEnabled()
-
+def test_the_row_picked_is_removed_by_the_button(made):
     made.rows.setCurrentRow(0)
     made.remove_button.click()
+
     assert _shown(made) == ["b.com", "c.com"]
 
+
+@pytest.mark.parametrize("key", [Qt.Key.Key_Delete, Qt.Key.Key_Backspace])
+def test_the_row_picked_is_removed_by_a_key(made, key):
+    made.rows.setCurrentRow(0)
+    QTest.keyClick(made.rows, key)
+
+    assert made.value() == "b.com, c.com"
+
+
+def test_once_one_is_removed_the_next_is_picked(made):
+    made.rows.setCurrentRow(0)
+    made.remove_button.click()
     QTest.keyClick(made.rows, Qt.Key.Key_Delete)
     assert made.value() == "c.com"
 
     QTest.keyClick(made.rows, Qt.Key.Key_Backspace)
+    assert made.value() == ""
+
+
+def test_the_remove_button_is_greyed_with_no_row_picked(made):
+    assert not made.remove_button.isEnabled()
+
+
+def test_the_remove_button_is_greyed_with_no_rows_left(made):
+    made.rows.setCurrentRow(0)
+    for _ in range(3):
+        made.remove_button.click()
+
     assert made.value() == ""
     assert not made.remove_button.isEnabled()
 

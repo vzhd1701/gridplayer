@@ -313,7 +313,7 @@ class TestLoading:
         assert block.subtitles.selected_slave_uris == (path.as_uri(),)
         assert block.video_driver.slaves == []
 
-    def test_then_put_on_once_it_plays(self, fetcher):
+    def test_one_gone_in_with_the_video_is_put_on_once_it_plays(self, fetcher):
         block = _Block(is_initialized=False, selection=SubtitleSite(language="fr"))
         block.subtitles.set_site_offers(OFFERS)
         path = fetcher.arrive(_key("fr"), "fr")
@@ -486,7 +486,7 @@ class TestTranslations:
             _offer("ru", TRANSLATED),
         ]
 
-    def test_and_the_one_picked(self, fetcher, settings):
+    def test_the_one_picked_is_put_out_in_front(self, fetcher, settings):
         settings.set("player/language", "en_US")
         block = _Block(is_initialized=False)
         block.subtitles.set_site_offers((*OFFERS, _offer("ru", TRANSLATED)))
@@ -514,7 +514,7 @@ class TestAPickThisVideoHasNot:
             language="en", source=AUTO
         )
 
-    def test_or_with_the_videos_own(self, fetcher):
+    def test_the_languages_asked_for_stand_in_with_the_videos_own(self, fetcher):
         block = _Block(selection=SubtitleSite(language="en", source=AUTO))
         block.video_params.subtitle_languages = "fr"
         block.video_driver.subtitle_tracks = {0: _track("fre")}

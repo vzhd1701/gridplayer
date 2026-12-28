@@ -180,7 +180,7 @@ class TestTheSitesLength:
         assert not is_site_length_playing(HOUR_MS + 90000, HOUR_MS)
 
     @pytest.mark.parametrize(("length", "site_length"), [(-1, LENGTH), (LENGTH, 0)])
-    def test_either_one_unknown_is_nothing_to_go_against(self, length, site_length):
+    def test_with_a_length_unknown_it_is_taken_as_the_sites(self, length, site_length):
         assert is_site_length_playing(length, site_length)
 
 

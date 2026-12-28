@@ -123,7 +123,7 @@ def test_load_libx11_returns_none_when_missing(monkeypatch):
 
 
 @pytest.mark.parametrize("platform", ["wayland", "offscreen"])
-def test_only_x11_is_asked(monkeypatch, platform):
+def test_off_x11_nothing_is_asked(monkeypatch, platform):
     monkeypatch.setattr(compositor.env, "IS_LINUX", True)
     monkeypatch.setattr(compositor, "_qt_platform_name", lambda: platform)
     load = MagicMock()

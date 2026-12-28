@@ -41,7 +41,7 @@ class TestVersions:
         assert str(parse_version("v0.7.0")) == "0.7.0"
         assert str(parse_version("0.6.0.dev.1a2b3c4")) == "0.6.0.dev.1a2b3c4"
 
-    def test_not_a_version(self):
+    def test_what_is_no_version_is_none(self):
         assert parse_version("continuous") is None
 
 
@@ -209,7 +209,7 @@ class TestNewerRelease:
 
         return asked
 
-    def test_only_releases_unless_asked(self, asked):
+    def test_dev_builds_are_left_out_unless_asked_for(self, asked):
         assert str(update_check.newer_release(include_dev=False).version) == "9.0.0"
         assert asked == [False]
 

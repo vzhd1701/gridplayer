@@ -57,25 +57,27 @@ def test_empty_cell_paints_message_instead_of_plus():
     assert cell.is_empty_cell
 
 
-def test_empty_cell_message_hidden_when_too_small():
+@pytest.mark.parametrize(
+    ("size", "is_shown"),
+    [
+        ((640, 360), True),
+        ((400, 199), False),
+        ((199, 400), False),
+        ((250, 250), True),
+        ((200, 200), False),
+    ],
+)
+def test_empty_cell_message_hidden_when_too_small(size, is_shown):
     holder = QWidget()
     cell = EmptyCell(message="Drag and drop media files or URLs here", parent=holder)
     holder.show()
 
-    cell.resize(640, 360)
-    assert cell._message_label.isVisibleTo(cell)
+    # from the other of the two
+    cell.resize(*((199, 199) if is_shown else (640, 360)))
+    assert cell._message_label.isVisibleTo(cell) is not is_shown
 
-    cell.resize(400, 199)
-    assert not cell._message_label.isVisibleTo(cell)
-
-    cell.resize(199, 400)
-    assert not cell._message_label.isVisibleTo(cell)
-
-    cell.resize(250, 250)
-    assert cell._message_label.isVisibleTo(cell)
-
-    cell.resize(200, 200)
-    assert not cell._message_label.isVisibleTo(cell)
+    cell.resize(*size)
+    assert cell._message_label.isVisibleTo(cell) is is_shown
 
 
 def test_empty_cell_drop_indicator_hides_message():

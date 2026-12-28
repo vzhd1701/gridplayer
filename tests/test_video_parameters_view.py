@@ -1030,7 +1030,7 @@ class TestDeinterlace:
 
         assert blocks[0].video_params.deinterlace_mode is VideoDeinterlaceMode.BOB
 
-    def test_not_undone(self, setup):
+    def test_a_mode_is_nothing_to_undo(self, setup):
         manager, _blocks, _ = setup
         window = self._picture(manager)
 

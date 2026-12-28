@@ -43,7 +43,7 @@ class TestAVideoNobodyAsked:
     def test_it_has_no_way_out_of_its_own(self):
         assert Video(uri=URI).audio_device is None
 
-    def test_and_so_nothing_is_asked_of_vlc(self):
+    def test_no_device_is_asked_of_vlc(self):
         """Which leaves the player wherever the machine already had it."""
 
         assert resolve_device_id(None, DIRECTSOUND_LIST) is None
@@ -65,7 +65,7 @@ class TestFindingTheDeviceAgain:
 
         assert resolve_device_id(unplugged, DIRECTSOUND_LIST) is None
 
-    def test_nor_is_a_name_it_does_not_answer_to_enough(self):
+    def test_the_name_of_another_device_is_not_enough(self):
         gone = AudioDevice(id="{gone}", name="Speakers")
 
         assert resolve_device_id(gone, DIRECTSOUND_LIST) is None

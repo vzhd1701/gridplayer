@@ -169,27 +169,39 @@ def _state(root):
 
 
 class TestUpdate:
-    def test_takes_the_newest_stable(self, pypi, root):
+    @pytest.fixture
+    def newest_taken(self, pypi, root):
+        """The newest stable one taken: the trials made of it, and the result."""
+
         pypi.publish_ytdlp("2026.12.6")
         trials = Trials()
 
-        result = u.update(include_nightly=False, trial=trials, root=root)
+        return trials, u.update(include_nightly=False, trial=trials, root=root)
+
+    def test_takes_the_newest_stable(self, newest_taken):
+        _trials, result = newest_taken
 
         assert result.outcome is Outcome.UPDATED
         assert result.version == "2026.12.6"
 
+    def test_its_folder_has_what_it_needs_compiled(self, newest_taken, root):
         folder = root / "2026.12.6"
+
         assert (folder / "yt_dlp" / "version.py").is_file()
         assert (folder / "yt_dlp_ejs" / "__init__.py").is_file()
         # compiled once, as a frozen app never writes what it compiles
         assert list((folder / "yt_dlp").glob("__pycache__/*.pyc"))
 
+    def test_the_one_taken_is_noted_as_in_use_and_tried_here(self, newest_taken, root):
         state = _state(root)
+
         assert state.in_use == "2026.12.6"
         assert state.versions["2026.12.6"]["gridplayer"] == __version__
         assert u.is_tried_here(state, "2026.12.6")
 
-        # tried before it was taken, in a folder of its own
+    def test_it_is_tried_before_it_is_taken_in_a_folder_of_its_own(self, newest_taken):
+        trials, _result = newest_taken
+
         assert len(trials.folders) == 1
         assert u.PART_SUFFIX in trials.folders[0].name
         assert not trials.folders[0].exists()
@@ -203,7 +215,7 @@ class TestUpdate:
         assert result.version == BUNDLED
         assert not any(url.startswith(FILES) for url in pypi.asked)
 
-    def test_then_up_to_date_with_the_one_downloaded(self, pypi, root):
+    def test_with_the_newest_downloaded_it_is_up_to_date(self, pypi, root):
         pypi.publish_ytdlp("2026.12.6")
         u.update(include_nightly=False, trial=Trials(), root=root)
 
@@ -633,7 +645,7 @@ class TestInUseElsewhere:
 
         return marker
 
-    def test_not_cleaned_up(self, root):
+    def test_one_in_use_is_not_cleaned_up_until_let_go(self, root):
         lock = self._held(root / "2026.12.1")
 
         u.clean_up(root, State(in_use="2026.12.6"))
@@ -645,7 +657,7 @@ class TestInUseElsewhere:
 
         assert not (root / "2026.12.1").exists()
 
-    def test_not_replaced(self, tmp_path):
+    def test_one_in_use_is_not_replaced(self, tmp_path):
         final = tmp_path / "2026.12.6"
         lock = self._held(final)
         (final / "running").touch()
@@ -761,7 +773,9 @@ class TestTake:
         assert not (final / "left").exists()
         assert [p.name for p in tmp_path.iterdir()] == ["2026.12.6"]
 
-    def test_not_the_one_this_session_imports_from(self, tmp_path, monkeypatch):
+    def test_the_one_this_session_imports_from_is_not_replaced(
+        self, tmp_path, monkeypatch
+    ):
         from gridplayer.utils.ytdlp import ytdlp_runtime
 
         final = tmp_path / "2026.12.6"

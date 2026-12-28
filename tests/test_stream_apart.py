@@ -355,7 +355,7 @@ class TestLivePicks:
 
         assert control._languages_asked() == ""
 
-    def test_else_the_languages_of_the_settings(self, control):
+    def test_by_preference_it_is_the_languages_asked_for(self, control):
         control._block.video_params.audio_selection = AudioPreferred()
         control._block.video_params.audio_languages = "fr, en"
 

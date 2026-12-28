@@ -213,7 +213,7 @@ class TestCouldNotBeAdded:
 
         assert shown == [["Couldn't add 1 item", "a.mts", "Not a video"]]
 
-    def test_so_many_the_rest_counted(self, mocker):
+    def test_past_the_most_listed_the_rest_are_counted(self, mocker):
         shown = []
         mocker.patch.object(
             QCustomMessageBox, "exec", lambda box: shown.append(_texts(box))

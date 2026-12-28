@@ -833,20 +833,29 @@ class TestSettings:
         assert dialog.widget("player/close_to_tray").isEnabled()
         assert dialog.widget("player/tray_stop_video").isEnabled()
 
-    def test_no_taskbar_button_minimizes_to_the_tray(self, settings, make_dialog):
+    def _with_no_taskbar_button(self, make_dialog):
         dialog = make_dialog()
         dialog.widget("player/tray_icon").setChecked(True)
-
         dialog.widget("player/hide_taskbar").setChecked(True)
+        return dialog
+
+    def test_no_taskbar_button_minimizes_to_the_tray(self, make_dialog):
+        dialog = self._with_no_taskbar_button(make_dialog)
 
         assert dialog.widget("player/minimize_to_tray").isChecked()
         assert not dialog.widget("player/minimize_to_tray").isEnabled()
 
+    def test_what_no_taskbar_button_ticks_is_not_saved(self, settings, make_dialog):
+        dialog = self._with_no_taskbar_button(make_dialog)
+
         dialog.save_settings()
 
-        # ticked for it, not by the user
         assert settings.get("player/minimize_to_tray") is False
         assert settings.get("player/hide_taskbar") is True
+
+    def test_the_taskbar_button_back_minimizing_is_as_it_was(self, make_dialog):
+        dialog = self._with_no_taskbar_button(make_dialog)
+        dialog.save_settings()
 
         dialog.widget("player/hide_taskbar").setChecked(False)
 

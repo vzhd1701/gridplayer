@@ -158,7 +158,7 @@ class TestNotWatched:
             "loading",
         ],
     )
-    def test_not_watched(self, state):
+    def test_one_still_for_another_reason_is_not_watched(self, state):
         part, _ = make(**state)
 
         part._timer.start.assert_not_called()
@@ -271,7 +271,7 @@ class TestSpinnerOverWhatIsHeld:
     """Gone on to the next video, the one before held up while it loads:
     the spinner once it is slow to come (VideoStatus.hold_is_slow)."""
 
-    def test_not_at_once(self, overlay):
+    def test_no_spinner_at_once_over_what_is_held(self, overlay):
         overlay.set_mode(OverlayMode.HELD)
 
         assert overlay.spinner.isHidden()
@@ -303,7 +303,7 @@ class TestSpinnerOverWhatIsHeld:
 
         assert overlay.spinner.isHidden()
 
-    def test_not_left_for_the_next_hold(self, overlay):
+    def test_the_spinner_is_not_left_for_the_next_hold(self, overlay):
         overlay.set_mode(OverlayMode.HELD)
         overlay.set_held_is_slow()
         overlay.set_mode(OverlayMode.VIDEO)

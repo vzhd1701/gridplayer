@@ -589,26 +589,35 @@ class TestDevice:
 
 
 class TestCopy:
-    def test_sound_given_only_where_ticked(self, setup):
+    def _sound_copied(self, setup):
+        """The first one's sound and picture copied, the second one picked."""
+
         manager, blocks = setup
         window = manager._window
-        page = window.audio_page
+        window.audio_page.volume_box.setValue(50)
+        window.audio_page.delay_box.setValue(300)
+        blocks[0].set_picture(VideoPicture(hue=10))
+        window.copy_asked.emit()
+        pick(manager, blocks[1])
+        return window, blocks[1]
 
+    def test_volume_and_delay_are_not_ticked_at_first(self):
         assert VOLUME not in DEFAULT_COPY_GROUPS
         assert DELAY not in DEFAULT_COPY_GROUPS
         assert MODE in DEFAULT_COPY_GROUPS
 
-        page.volume_box.setValue(50)
-        page.delay_box.setValue(300)
-        blocks[0].set_picture(VideoPicture(hue=10))
-        window.copy_asked.emit()
-        pick(manager, blocks[1])
+    def test_no_volume_is_given_unless_ticked(self, setup):
+        window, block = self._sound_copied(setup)
 
         window.paste_asked.emit(DEFAULT_COPY_GROUPS)
-        assert blocks[1].video_params.volume == 1.0
+
+        assert block.video_params.volume == 1.0
+
+    def test_the_sound_ticked_is_given_and_can_be_undone(self, setup):
+        window, block = self._sound_copied(setup)
 
         window.paste_asked.emit(frozenset({VOLUME, DELAY}))
-        params = blocks[1].video_params
+        params = block.video_params
         assert (params.volume, params.audio_delay_ms) == (0.5, 300)
 
         window.undo_button.click()

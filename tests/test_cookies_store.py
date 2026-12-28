@@ -380,7 +380,7 @@ class TestSummingUpAHost:
 
         assert (row.expires_from, row.expires_to) == (SOON, LATER)
 
-    def test_but_they_are_still_counted(self):
+    def test_cookies_already_past_it_are_still_counted(self):
         (row,) = self._rows(
             _line(".x.com", "dead", "1", expires=PAST),
             _line(".x.com", "a", "2", expires=SOON),

@@ -157,7 +157,7 @@ class TestTicked:
         assert asks["is_crop_off"]
         assert asks["is_crop_custom"]
 
-    def test_neither_with_a_shape(self):
+    def test_with_a_shape_neither_off_nor_custom_is_ticked(self):
         manager = _active(crop_ratio="4:3")
 
         assert not manager.is_active_crop_off()

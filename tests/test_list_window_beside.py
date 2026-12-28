@@ -160,7 +160,7 @@ def test_the_edits_kept_by_the_one_closed_for_another(manager, answer):
     assert manager._ctx.lists.get(media_list.id).name == "Renamed"
 
 
-def test_or_undone_where_the_viewer_says_so(manager, answer):
+def test_the_edits_undone_where_the_viewer_says_so(manager, answer):
     answer.return_value = False
     media_list = _a_list(manager)
     _edited(manager, media_list)

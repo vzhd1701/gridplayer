@@ -110,22 +110,16 @@ def test_no_thread_holds_the_lock_as_a_process_is_forked(monkeypatch):
     assert is_free()
 
 
-def test_migrate_track_changes_true_to_ask(tmp_path):
-    settings = _make_settings(tmp_path, {"playlist/track_changes": True})
+@pytest.mark.parametrize(
+    ("old", "new"), [(True, "ask"), (False, "discard")], ids=["to_ask", "to_discard"]
+)
+def test_migrate_track_changes(tmp_path, old, new):
+    settings = _make_settings(tmp_path, {"playlist/track_changes": old})
 
     settings._migrate_track_changes_flag()
 
     assert not settings.settings.contains("playlist/track_changes")
-    assert settings.settings.value("playlist/unsaved_changes") == "ask"
-
-
-def test_migrate_track_changes_false_to_discard(tmp_path):
-    settings = _make_settings(tmp_path, {"playlist/track_changes": False})
-
-    settings._migrate_track_changes_flag()
-
-    assert not settings.settings.contains("playlist/track_changes")
-    assert settings.settings.value("playlist/unsaved_changes") == "discard"
+    assert settings.settings.value("playlist/unsaved_changes") == new
 
 
 def test_migrate_track_changes_keeps_existing_mode(tmp_path):
@@ -152,22 +146,18 @@ def test_migrate_track_changes_noop_without_legacy_key(tmp_path):
     assert settings.settings.value("player/language") == "en_US"
 
 
-def test_migrate_paused_true_to_paused_state(tmp_path):
-    settings = _make_settings(tmp_path, {"video_defaults/paused": True})
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [(True, "paused"), (False, "playing")],
+    ids=["to_paused_state", "to_playing_state"],
+)
+def test_migrate_paused(tmp_path, old, new):
+    settings = _make_settings(tmp_path, {"video_defaults/paused": old})
 
     settings._migrate_paused_to_initial_state()
 
     assert not settings.settings.contains("video_defaults/paused")
-    assert settings.settings.value("video_defaults/initial_state") == "paused"
-
-
-def test_migrate_paused_false_to_playing_state(tmp_path):
-    settings = _make_settings(tmp_path, {"video_defaults/paused": False})
-
-    settings._migrate_paused_to_initial_state()
-
-    assert not settings.settings.contains("video_defaults/paused")
-    assert settings.settings.value("video_defaults/initial_state") == "playing"
+    assert settings.settings.value("video_defaults/initial_state") == new
 
 
 def test_migrate_paused_keeps_existing_initial_state(tmp_path):
@@ -185,21 +175,18 @@ def test_migrate_paused_keeps_existing_initial_state(tmp_path):
     assert settings.settings.value("video_defaults/initial_state") == "stopped"
 
 
-def test_migrate_repeat_key_and_value(tmp_path):
-    settings = _make_settings(tmp_path, {"video_defaults/repeat": "none"})
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [("none", "stop"), ("single_file", "loop_file")],
+    ids=["none_to_stop", "single_file_to_loop_file"],
+)
+def test_migrate_repeat(tmp_path, old, new):
+    settings = _make_settings(tmp_path, {"video_defaults/repeat": old})
 
     settings._migrate_repeat_to_end_action()
 
     assert not settings.settings.contains("video_defaults/repeat")
-    assert settings.settings.value("video_defaults/end_action") == "stop"
-
-
-def test_migrate_repeat_single_file_to_loop_file(tmp_path):
-    settings = _make_settings(tmp_path, {"video_defaults/repeat": "single_file"})
-
-    settings._migrate_repeat_to_end_action()
-
-    assert settings.settings.value("video_defaults/end_action") == "loop_file"
+    assert settings.settings.value("video_defaults/end_action") == new
 
 
 def test_migrate_repeat_keeps_existing_end_action(tmp_path):
@@ -508,7 +495,7 @@ class TestMigrateOverlayShow:
         assert not settings.settings.contains("playlist/overlay_show")
         assert not settings.settings.contains("playlist/disable_overlay")
 
-    def test_the_older_names_too(self, tmp_path):
+    def test_never_hidden_under_its_older_name_is_always_shown(self, tmp_path):
         settings = self._migrated(tmp_path, {"misc/overlay_hide": False})
 
         assert settings.get("playlist/overlay_show") is OverlayShow.ALWAYS
@@ -564,7 +551,7 @@ class TestMigrateResolverPatterns:
         assert [p.pattern for p in settings.get(self.NEW)] == ["^https://x", "*.x.com"]
         assert not settings.settings.contains(self.OLD)
 
-    def test_once_only(self, tmp_path):
+    def test_migrated_twice_a_regex_gets_one_caret(self, tmp_path):
         settings = _make_settings(tmp_path, {self.OLD: self._saved(("x", "regex"))})
 
         settings._migrate_resolver_patterns()

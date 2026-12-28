@@ -172,7 +172,7 @@ class TestKinds:
             NotAListError(),
         ],
     )
-    def test_not_a_list(self, error):
+    def test_a_link_to_no_list_is_told_so(self, error):
         assert read_error_of(error, LINK).kind is ReadErrorKind.NOT_A_LIST
 
     def test_site_link_that_is_no_list(self):

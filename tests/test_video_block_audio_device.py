@@ -103,7 +103,7 @@ class TestWhatItCanBeSentTo:
 
         assert block.audio.devices == ()
 
-    def test_nor_where_there_is_no_player_yet(self):
+    def test_nothing_where_there_is_no_player_yet(self):
         block = _block()
         block.has_driver = False
 

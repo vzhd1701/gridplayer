@@ -207,7 +207,7 @@ class TestAPluginsSettings:
         assert _shown(dialog) == "page_sponsorblock"
         assert dialog.section_index.currentItem().data(FOUND_ROLE) == 1
 
-    def test_or_their_row_saying_how_many_are_there(self, dialog):
+    def test_a_search_finds_their_row_saying_how_many_are_there(self, dialog):
         dialog.search("sponsorblock")
 
         assert _shown(dialog) == "page_plugins"

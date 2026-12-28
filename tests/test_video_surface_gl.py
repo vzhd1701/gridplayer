@@ -6,6 +6,7 @@ lowest first, each cut to its cell. Nothing here draws: no GL needed."""
 import ctypes
 import gc
 import weakref
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -135,36 +136,53 @@ def test_a_surface_draws_once_its_window_s_grid_surface_is_up():
     assert video_surface_gl.GLGridSurface.of(window) is grid
 
 
-def test_surfaces_are_drawn_lowest_first_and_cut_to_their_cell():
-    window = QWidget()
+@pytest.fixture
+def two_cells(delete_after):
+    """A cell under another, each with a surface: the low one's goes past its
+    cell's right edge."""
+
+    window = delete_after(QWidget())
     window.resize(400, 300)
     low, high = QWidget(window), QWidget(window)
     low.setGeometry(0, 0, 200, 150)
     high.setGeometry(100, 50, 200, 150)
     in_low = QWidget(low)
-    # past the cell's right edge
     in_low.setGeometry(150, 10, 100, 50)
     in_high = QWidget(high)
     in_high.setGeometry(0, 0, 200, 150)
     window.show()
 
-    placed = video_surface_gl.placed_surfaces([in_high, in_low], window)
+    return SimpleNamespace(
+        window=window, low=low, high=high, in_low=in_low, in_high=in_high
+    )
 
-    assert [surface for surface, _, _ in placed] == [in_low, in_high]
-    assert placed[0][1] == QPoint(150, 10)
-    assert placed[0][2] == QRect(150, 10, 50, 50)
-    assert placed[1][2] == QRect(100, 50, 200, 150)
 
-    low.raise_()
-    placed = video_surface_gl.placed_surfaces([in_high, in_low], window)
+def _placed(cells):
+    return video_surface_gl.placed_surfaces([cells.in_high, cells.in_low], cells.window)
 
-    assert [surface for surface, _, _ in placed] == [in_high, in_low]
 
-    high.hide()
-    placed = video_surface_gl.placed_surfaces([in_high, in_low], window)
+def test_surfaces_are_drawn_lowest_first(two_cells):
+    drawn = [surface for surface, _, _ in _placed(two_cells)]
+    assert drawn == [two_cells.in_low, two_cells.in_high]
 
-    assert [surface for surface, _, _ in placed] == [in_low]
-    window.close()
+    two_cells.low.raise_()
+
+    drawn = [surface for surface, _, _ in _placed(two_cells)]
+    assert drawn == [two_cells.in_high, two_cells.in_low]
+
+
+def test_a_surface_is_cut_to_its_cell(two_cells):
+    in_low, in_high = _placed(two_cells)
+
+    assert in_low[1] == QPoint(150, 10)
+    assert in_low[2] == QRect(150, 10, 50, 50)
+    assert in_high[2] == QRect(100, 50, 200, 150)
+
+
+def test_a_surface_of_a_hidden_cell_is_not_drawn(two_cells):
+    two_cells.high.hide()
+
+    assert [surface for surface, _, _ in _placed(two_cells)] == [two_cells.in_low]
 
 
 def _in_window():

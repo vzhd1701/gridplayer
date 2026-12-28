@@ -1507,7 +1507,9 @@ class TestColouringInTheManager:
 
         assert _colors(block) == [BLUE, None, BLUE]
 
-    def test_and_stay_picked_the_current_one_with_them(self, block, open_dialog, shown):
+    def test_coloured_they_stay_picked_and_the_current_one_current(
+        self, block, open_dialog, shown
+    ):
         dialog = open_dialog(block, selected=(0, 2))
         dialog._pick_rows([0, 2], current=2)
         dialog._list.menu_requested.emit(QPoint(10, 10))

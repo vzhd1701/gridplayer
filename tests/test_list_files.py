@@ -148,7 +148,7 @@ class TestM3U:
         with pytest.raises(NotAListError):
             parse_m3u(hls, BASE)
 
-    def test_nor_is_a_master_playlist_of_one(self):
+    def test_an_hls_master_playlist_is_no_list(self):
         hls = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nlow/index.m3u8\n"
 
         with pytest.raises(NotAListError):

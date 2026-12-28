@@ -594,7 +594,7 @@ class TestTheMenu:
 
         assert [_icon_color(icon) for icon in icons] == ["#ffab00", BLUE]
 
-    def test_and_shows_it_in_the_menu(self, make_block):
+    def test_the_marker_in_the_menu_has_its_colour(self, make_block):
         block = make_block(bookmarks=(Bookmark(time_ms=30000, color=BLUE),))
         row = ActiveBlockMenus(block).menu_generator_bookmarks()[0]
 
@@ -799,7 +799,7 @@ class TestAMarkersMenu:
 
         assert block.time == 10000
 
-    def test_and_removes_its_own(self, block):
+    def test_each_of_those_removes_its_own(self, block):
         menu = block.bookmarker.marker_menu((10000, 30000))
 
         self._item(menu.actions()[1].menu(), "Remove Bookmark").trigger()
@@ -992,7 +992,7 @@ class TestColouring:
         assert block.bookmarks[0].color is None
         assert _bookmark_marks(block)[1].color == BLUE
 
-    def test_and_ticked_from_then_on(self, block):
+    def test_a_colour_picked_is_ticked_from_then_on(self, block):
         self._item(self._menu(block), "Blue").trigger()
 
         assert self._ticked(self._menu(block)) == ["Blue"]
@@ -1025,7 +1025,7 @@ class TestColouring:
         # starting from the one it has
         assert picker.call_args.args[1] is None
 
-    def test_and_then_custom_is_ticked_in_that_colour(self, block):
+    def test_for_any_other_colour_custom_is_ticked_in_it(self, block):
         block.bookmarker.replace((Bookmark(time_ms=30000, color="#123456"),))
 
         menu = self._menu(block)

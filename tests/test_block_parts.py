@@ -32,7 +32,7 @@ def test_a_part_uses_no_private_name_but_its_own(name):
     "module",
     [media_list_menus, media_list_reading, media_list_source, media_list_update_button],
 )
-def test_nor_does_a_part_of_the_list_window(module):
+def test_a_part_of_the_list_window_uses_no_private_name_but_its_own(module):
     assert private_names_of_others(inspect.getsource(module)) == []
 
 

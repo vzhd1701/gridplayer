@@ -98,7 +98,7 @@ class TestLinksThatLookLikeLists:
             "/local/file.mp4",
         ],
     )
-    def test_not_others(self, url):
+    def test_any_other_link_does_not_look_like_one(self, url):
         assert not is_web_list_url(url)
 
 
@@ -267,7 +267,7 @@ class TestAVideosPicture:
 
         assert thumbnail_of(info) == "https://cdn/200.jpg"
 
-    def test_or_the_best_one_where_none_says_how_wide(self):
+    def test_the_best_one_where_none_says_how_wide(self):
         info = {
             "thumbnails": [
                 {"url": "https://cdn/worse.jpg"},
@@ -277,7 +277,7 @@ class TestAVideosPicture:
 
         assert thumbnail_of(info) == "https://cdn/best.jpg"
 
-    def test_or_the_one_there_is(self):
+    def test_the_one_there_is(self):
         assert (
             thumbnail_of({"thumbnail": "https://cdn/one.jpg"}) == "https://cdn/one.jpg"
         )

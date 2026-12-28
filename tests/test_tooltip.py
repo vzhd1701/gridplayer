@@ -193,7 +193,7 @@ class TestTipWindow:
 
         assert markers[0] == digits[0]
 
-    def test_and_makes_its_line_no_taller(self):
+    def test_a_bookmark_s_marker_makes_its_line_no_taller(self):
         tip = TipWindow()
         plain = tip.set_text("00:30.000").height()
 
@@ -437,7 +437,7 @@ class TestBetweenRows:
 
         assert not shown.is_shown
 
-    def test_and_the_next_one_comes_sooner(self, shown, form, mouse, clock):
+    def test_after_one_tip_the_next_comes_sooner(self, shown, form, mouse, clock):
         mouse(form.plain)
         shown._on_poll()
         clock(GRACE_MS + 10)

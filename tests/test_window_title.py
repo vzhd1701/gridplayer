@@ -136,7 +136,7 @@ class TestTheWindow:
 
         assert _shown(window) == "Sunrise - GridPlayer"
 
-    def test_and_goes_once_another_video_opens(self, window):
+    def test_the_title_goes_once_another_video_opens(self, window):
         manager = _manager(window, [FakeBlock("Sunset")])
         manager.update_window_title()
 
@@ -177,7 +177,7 @@ class TestTurnedOff:
 
         assert _shown(window) == "list.gpls"
 
-    def test_and_back_on(self, window, settings):
+    def test_turned_back_on_the_title_is_there_again(self, window, settings):
         manager = _manager(window, [FakeBlock("Sunset")])
         settings.set("player/video_title_in_window", False)
         manager.update_window_title()

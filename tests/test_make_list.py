@@ -226,7 +226,7 @@ class TestLookedUpAsAdded:
 
         looked_up.assert_called_once_with(media_list.id, added, is_missing_only=True)
 
-    def test_not_by_default(self, manager, looked_up):
+    def test_nothing_is_looked_up_by_default(self, manager, looked_up):
         self._added(manager)
 
         looked_up.assert_not_called()

@@ -9,42 +9,41 @@ from gridplayer.settings import Settings
 from gridplayer.utils.theme import darkmode
 
 
-def test_is_dark_mode_light_setting_ignores_system(monkeypatch):
-    Settings().set("player/color_scheme", ColorScheme.LIGHT)
-    monkeypatch.setattr(darkmode, "is_system_dark_mode", lambda: True)
-    assert darkmode.is_dark_mode() is False
+@pytest.mark.parametrize(
+    ("scheme", "is_system_dark", "is_dark"),
+    [
+        (ColorScheme.LIGHT, True, False),
+        (ColorScheme.DARK, False, True),
+        (ColorScheme.SYSTEM, True, True),
+        (ColorScheme.SYSTEM, False, False),
+    ],
+    ids=[
+        "light_setting_ignores_system",
+        "dark_setting_ignores_system",
+        "system_follows_dark_os",
+        "system_follows_light_os",
+    ],
+)
+def test_is_dark_mode(monkeypatch, scheme, is_system_dark, is_dark):
+    Settings().set("player/color_scheme", scheme)
+    monkeypatch.setattr(darkmode, "is_system_dark_mode", lambda: is_system_dark)
+
+    assert darkmode.is_dark_mode() is is_dark
 
 
-def test_is_dark_mode_dark_setting_ignores_system(monkeypatch):
-    Settings().set("player/color_scheme", ColorScheme.DARK)
-    monkeypatch.setattr(darkmode, "is_system_dark_mode", lambda: False)
-    assert darkmode.is_dark_mode() is True
-
-
-def test_is_dark_mode_system_follows_os(monkeypatch):
-    Settings().set("player/color_scheme", ColorScheme.SYSTEM)
-    monkeypatch.setattr(darkmode, "is_system_dark_mode", lambda: True)
-    assert darkmode.is_dark_mode() is True
-    monkeypatch.setattr(darkmode, "is_system_dark_mode", lambda: False)
-    assert darkmode.is_dark_mode() is False
-
-
-def test_on_system_theme_changed_skipped_when_manual(monkeypatch):
+@pytest.mark.parametrize(
+    ("scheme", "applied"),
+    [(ColorScheme.DARK, []), (ColorScheme.SYSTEM, [True])],
+    ids=["skipped_when_manual", "applies_when_system"],
+)
+def test_on_system_theme_changed(monkeypatch, scheme, applied):
     called = []
-    Settings().set("player/color_scheme", ColorScheme.DARK)
-    monkeypatch.setattr(theme, "apply_theme", lambda app=None: called.append(app))
-
-    theme.on_system_theme_changed()
-    assert called == []
-
-
-def test_on_system_theme_changed_applies_when_system(monkeypatch):
-    called = []
-    Settings().set("player/color_scheme", ColorScheme.SYSTEM)
+    Settings().set("player/color_scheme", scheme)
     monkeypatch.setattr(theme, "apply_theme", lambda app=None: called.append(True))
 
     theme.on_system_theme_changed()
-    assert called == [True]
+
+    assert called == applied
 
 
 def test_system_asked_once_until_the_theme_is_applied_again(monkeypatch):

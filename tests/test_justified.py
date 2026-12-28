@@ -49,14 +49,17 @@ def _cut(box, shape, width, height):
     return 1 - min(box_shape / shape, shape / box_shape)
 
 
-def test_rows_end_flush_and_keep_the_shapes():
+def test_each_tile_is_as_wide_as_its_picture_for_its_height():
     shapes = [WIDE, TALL, SQUARE, WIDE]
     boxes = justified_boxes(shapes, (2, 2), False, 1920, 1080)
 
     rects = [box_rect(box, 1920, 1080) for box in boxes]
-    # each tile as wide as its picture for its height
     for (_x, _y, width, height), shape in zip(rects, shapes):
         assert width / height == pytest.approx(shape, abs=0.01)
+
+
+def test_rows_end_flush_and_meet():
+    boxes = justified_boxes([WIDE, TALL, SQUARE, WIDE], (2, 2), False, 1920, 1080)
 
     # a row's tiles meet, at one height, and the rows meet
     assert boxes[0].right == boxes[1].left
@@ -65,14 +68,18 @@ def test_rows_end_flush_and_keep_the_shapes():
     assert boxes[1].right == boxes[3].right
 
 
-def test_the_space_left_over_goes_around():
-    # three tall pictures in a wide area: too tall for the whole width
+def test_the_space_beside_tall_pictures_is_shared_by_both_sides():
+    # too tall for the whole width
     boxes = justified_boxes([TALL] * 3, (3,), False, 1920, 1080)
+
     assert (boxes[0].top, boxes[0].bottom) == (0, 1)
     assert boxes[0].left == pytest.approx(1 - boxes[2].right)
 
-    # one wide picture in a tall area: too wide for the whole height
+
+def test_the_space_round_a_wide_picture_is_shared_by_top_and_bottom():
+    # too wide for the whole height
     (box,) = justified_boxes([WIDE], (1,), False, 1080, 1920)
+
     assert (box.left, box.right) == (0, 1)
     assert box.top == pytest.approx(1 - box.bottom)
 
@@ -134,22 +141,27 @@ def test_the_best_split_is_among_those_found(crop):
 def test_cropping_stretches_the_tiles_into_the_space_left():
     # three tall pictures in a wide area leave about 5% of it at the sides
     shapes = [TALL] * 3
-
     boxes = justified_boxes(shapes, (3,), False, 1920, 1080, 0.1)
+
     assert (boxes[0].left, boxes[2].right) == (0, 1)
     assert [(box.top, box.bottom) for box in boxes] == [(0, 1)] * 3
     for box, shape in zip(boxes, shapes):
         assert _cut(box, shape, 1920, 1080) < 0.1
 
-    # cut no more than allowed, the rest of the space left at the sides
+
+def test_cropped_no_more_than_allowed_some_space_is_left_at_the_sides():
+    shapes = [TALL] * 3
     boxes = justified_boxes(shapes, (3,), False, 1920, 1080, 0.05)
+
     assert boxes[0].left == pytest.approx(1 - boxes[2].right)
     assert 0 < boxes[0].left < 0.001
     for box, shape in zip(boxes, shapes):
         assert _cut(box, shape, 1920, 1080) == pytest.approx(0.05)
 
-    # one wide picture in a tall area gets taller
+
+def test_cropped_a_wide_picture_in_a_tall_area_gets_taller():
     (box,) = justified_boxes([WIDE], (1,), False, 1080, 1920, 0.2)
+
     assert (box.left, box.right) == (0, 1)
     assert box.top == pytest.approx(1 - box.bottom)
     assert (box.bottom - box.top) * 1920 == pytest.approx(1080 / WIDE * 1.25)

@@ -557,7 +557,7 @@ class TestPlayedToItsEnd:
         assert not ended.video_params.is_paused
 
     @pytest.mark.parametrize("why", ["none playing", "own loop", "not by the time"])
-    def test_else_it_loops(self, why):
+    def test_with_nothing_to_wait_for_it_loops(self, why):
         ended, clock = self._cells()
         if why == "none playing":
             clock.video_params.is_paused = True
@@ -662,7 +662,7 @@ class TestCatchUp:
         # was late, as long as a seek is guessed to take at most
         assert follow.seeks == [7_000, 7_750 + CATCH_UP_GUESS_MAX_MS]
 
-    def test_not_so_far_if_it_was_not_so_late(self, now):
+    def test_one_less_late_is_sent_ahead_by_less(self, now):
         manager, lead, follow = self._cells()
 
         self._played(now, manager, lead, follow, late_ms=300)
@@ -684,7 +684,7 @@ class TestCatchUp:
     @pytest.mark.parametrize(
         "meanwhile", ["left alone", "closed", "sent elsewhere", "paused"]
     )
-    def test_nor_at_all_if_it_was_let_go_meanwhile(self, now, meanwhile):
+    def test_not_sent_ahead_if_it_was_let_go_meanwhile(self, now, meanwhile):
         manager, lead, follow = self._cells()
         for i in range(1, 4):
             now[0] += 0.25
@@ -780,7 +780,7 @@ class TestCatchUp:
 
         assert follow.seeks == [7_000]
 
-    def test_still_out_it_is_tried_again_further_ahead(self, now):
+    def test_one_still_late_is_sent_further_ahead(self, now):
         manager, lead, follow = self._cells()
         self._played(now, manager, lead, follow, late_ms=800)
 
@@ -831,7 +831,7 @@ class TestCatchUp:
 
         assert follow.sync._seek_takes_ms == (800 + 1_000) / 2
 
-    def test_not_paused(self, now):
+    def test_one_paused_is_not_sent_ahead(self, now):
         manager, lead, follow = self._cells()
         follow.video_params.is_paused = True
 
@@ -839,7 +839,7 @@ class TestCatchUp:
 
         assert follow.seeks == [7_000]
 
-    def test_not_long_after(self, now):
+    def test_one_late_long_after_its_seek_is_not_sent_ahead(self, now):
         manager, lead, follow = self._cells()
         now[0] += CATCH_UP_WITHIN_MS / 1000
 
@@ -945,7 +945,7 @@ class TestHoldWatched:
 
         assert len(follow.seeks) == 1
 
-    def test_not_once_let_go(self):
+    def test_once_let_go_it_is_not_watched(self):
         follow = self._held()
 
         follow.sync.let_go()
@@ -1000,14 +1000,14 @@ class TestPlayLinesUp:
 
         assert follower.seeks == [17_000]
 
-    def test_not_without_offsets(self):
+    def test_without_offsets_playing_seeks_none(self):
         leader, follower = self._cells(0)
 
         VideoBlocksManager.sync_pause(_manager(leader, follower), leader, False)
 
         assert not follower.seeks
 
-    def test_not_paused(self):
+    def test_pausing_seeks_none(self):
         leader, follower = self._cells(-3_000)
 
         VideoBlocksManager.sync_pause(_manager(leader, follower), leader, True)
@@ -1031,7 +1031,7 @@ class TestPlayLinesUp:
 
         assert not follower.seeks
 
-    def test_not_by_percent(self):
+    def test_synced_by_percent_playing_seeks_none(self):
         leader, follower = self._cells(-3_000)
         manager = _manager(leader, follower)
         PlaylistSettings().set("playlist/seek_sync_mode", SeekSyncMode.PERCENT)
@@ -1138,7 +1138,7 @@ class TestLineUp:
 
         manager.choose_seek_sync_mode.assert_called_once_with(SeekSyncMode.TIMECODE)
 
-    def test_not_live_ones(self):
+    def test_a_live_one_gets_no_offset(self):
         a, b, live = Cell(0), Cell(0), Cell(0)
         live.is_live = True
         a.time, b.time, live.time = 1_000, 2_000, 9_000

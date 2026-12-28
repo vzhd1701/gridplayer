@@ -41,7 +41,7 @@ class TestWhatIsLeft:
     def test_the_file(self, file):
         assert existing_place(file) == file
 
-    def test_else_the_nearest_folder(self, tmp_path):
+    def test_without_the_file_the_nearest_folder_there_is(self, tmp_path):
         assert existing_place(tmp_path / "gone" / "too" / "a.mp4") == tmp_path
 
     def test_a_disk_that_fails_has_nothing(self, file, mocker):

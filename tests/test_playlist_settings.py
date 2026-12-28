@@ -180,7 +180,7 @@ class TestTellingOfChanges:
 
         assert told == []
 
-    def test_or_as_a_playlist_opens(self):
+    def test_a_default_changed_is_told_of_as_a_playlist_opens(self):
         told = _heard("playlist/overlay_timeout")
         _defaults_changed(overlay_timeout=12)
 

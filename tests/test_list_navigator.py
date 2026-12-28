@@ -229,7 +229,7 @@ class TestTheNavigator:
     @pytest.mark.parametrize(
         "action", [ListEndAction.PAUSE, ListEndAction.STOP, ListEndAction.CLOSE]
     )
-    def test_or_does_what_it_is_set_to_at_the_end(self, action):
+    def test_at_the_end_it_does_what_it_is_set_to(self, action):
         cell = _Cell(_channels(3), 2, list_end_action=action)
 
         cell.step(FolderStep.NEXT, is_end=True)

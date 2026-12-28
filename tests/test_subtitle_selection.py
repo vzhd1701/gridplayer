@@ -195,7 +195,7 @@ class TestFilesTravelWithThePlaylist:
         assert written["videos"][0]["external_subtitles"] == ["Movie.en.srt"]
         assert written["videos"][0]["subtitle_selection"]["file"] == "Movie.en.srt"
 
-    def test_and_found_again_where_the_playlist_is(self, tmp_path):
+    def test_a_chosen_file_is_found_again_where_the_playlist_is(self, tmp_path):
         subtitles = tmp_path / "Movie.en.srt"
         subtitles.write_text("1\n", encoding="utf-8")
 

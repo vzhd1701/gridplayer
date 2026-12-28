@@ -917,10 +917,11 @@ def test_hardware_picked_with_platform_given(
     )
 
 
-def test_window_system_shows_x11_greyed_for_a_video_in_an_x11_window(
-    libs, make_settings_dialog, settings, monkeypatch
-):
-    # on Xwayland now: VLC Hardware plays
+@pytest.fixture
+def wayland_dialog(libs, make_settings_dialog, settings, monkeypatch):
+    """The Settings window on Xwayland, as VLC Hardware plays there, with
+    Wayland picked for what runs on either."""
+
     monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "xcb")
     monkeypatch.setattr(env, "IS_LINUX", True)
     monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
@@ -928,19 +929,31 @@ def test_window_system_shows_x11_greyed_for_a_video_in_an_x11_window(
     settings.set(DRIVER, VideoDriver.VLC_HW)
     settings.set("player/display_server", DisplayServer.WAYLAND)
 
-    dialog = make_settings_dialog()
-    buttons = dialog.widget("player/display_server")
+    return make_settings_dialog()
+
+
+def test_window_system_shows_x11_greyed_for_a_video_in_an_x11_window(wayland_dialog):
+    buttons = wayland_dialog.widget("player/display_server")
+
     assert buttons.currentData() == DisplayServer.X11
     assert not buttons.isEnabled()
 
-    # a driver that runs on either: its own again
-    _pick_decoder(dialog, VideoDriver.VLC_SW)
+
+def test_window_system_is_its_own_for_a_driver_that_runs_on_either(wayland_dialog):
+    buttons = wayland_dialog.widget("player/display_server")
+
+    _pick_decoder(wayland_dialog, VideoDriver.VLC_SW)
+
     assert buttons.currentData() == DisplayServer.WAYLAND
     assert buttons.isEnabled()
 
-    # Direct, Hardware MPV's own window
-    _pick_decoder(dialog, VideoDriver.MPV_HW)
-    output = dialog.widget("player/mpv_output")
+
+def test_window_system_goes_by_the_output_of_hardware_mpv(wayland_dialog):
+    buttons = wayland_dialog.widget("player/display_server")
+    _pick_decoder(wayland_dialog, VideoDriver.MPV_HW)
+    output = wayland_dialog.widget("player/mpv_output")
+
+    # Direct, MPV's own window
     output.setCurrentIndex(output.findData(MpvOutput.WINDOW))
     assert output.currentData() == MpvOutput.WINDOW
     assert buttons.currentData() == DisplayServer.X11

@@ -247,7 +247,7 @@ class TestTwoLineBlocks:
 
         assert in_two_line_blocks(plain) == plain
 
-    def test_not_srt_is_left_as_it_is(self):
+    def test_what_is_no_srt_is_left_as_it_is(self):
         assert in_two_line_blocks(b"<html>no</html>") == b"<html>no</html>"
 
 
@@ -294,7 +294,7 @@ class TestFetcher:
         assert key == request.key
         assert path.read_bytes() == SRT
 
-    def test_then_it_is_there_at_once(self, fetcher, gated):
+    def test_a_file_fetched_before_is_there_at_once(self, fetcher, gated):
         request = SubtitleRequest(PAGE, OWN)
         gated.set()
         fetcher.fetch(request)
@@ -347,7 +347,9 @@ class TestFetcher:
         assert fetcher.answers[1] == (request.key, None)
         assert len(gated.fetches) == 1
 
-    def test_then_asked_again(self, fetcher, gated, monkeypatch):
+    def test_one_that_failed_is_asked_again_after_a_while(
+        self, fetcher, gated, monkeypatch
+    ):
         broken = SiteSubtitle(
             "de", SiteSubtitleKind.TRANSLATED, "https://broken", "srt"
         )

@@ -196,7 +196,7 @@ class TestVlc:
         assert "equalizer-bands" in told_names
         assert "compressor-ratio" in told_names
 
-    def test_then_only_what_changed_to_the_player_and_its_output(self, told):
+    def test_a_change_sends_only_what_changed_to_the_player_and_its_output(self, told):
         calls, outputs = told
         player = Mock()
         effects = vlc_effects.VlcAudioEffects()

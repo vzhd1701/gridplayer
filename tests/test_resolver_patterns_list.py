@@ -92,7 +92,7 @@ class TestABrokenRegexIsMarked:
 
         assert "missing )" in patterns.table.item(0, 0).toolTip()
 
-    def test_and_unmarked_once_mended(self, patterns):
+    def test_unmarked_once_mended(self, patterns):
         patterns.set_rows(ResolverPatterns([self._regex("(bad")]))
 
         patterns.table.item(0, 0).setText("(good)")

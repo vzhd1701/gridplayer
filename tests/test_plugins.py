@@ -200,7 +200,7 @@ class TestLoading:
             (lambda _api: 1 / 0, "ZeroDivisionError"),
         ],
     )
-    def test_or_none_of_it(self, last, said):
+    def test_with_one_thing_wrong_none_of_it_is_added(self, last, said):
         before = _lists()
 
         def register(api):
@@ -235,7 +235,7 @@ class TestLoading:
             (lambda _api: 1 / 0, "ZeroDivisionError"),
         ],
     )
-    def test_nor_any_of_it_if_its_settings_are_wrong(self, last, said):
+    def test_with_its_settings_wrong_none_of_it_is_added(self, last, said):
         before = _lists()
 
         def wrong_settings(api):
@@ -311,11 +311,14 @@ class TestWhichAreLoaded:
         assert field.label == "Trial"
         assert field.note == "Tries things"
         assert field.byline == "by Someone"
-        # the Settings window says to restart
-        assert "plugins/trial" in registry.settings_applied(Applies.RESTART)
 
         form = SettingsForm(page.items, reset_to=settings.default_value)
         assert form._rows["plugins/trial"].note.text() == field.note
+
+    def test_the_settings_window_says_to_restart_for_one(self):
+        offer_plugins([_module(None)])
+
+        assert "plugins/trial" in registry.settings_applied(Applies.RESTART)
 
     @pytest.mark.parametrize(
         ("author", "url", "shown"),

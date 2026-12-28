@@ -132,7 +132,7 @@ class TestStoppingSharing:
         assert registry.get(MOVIE, FIRST) == A
         assert registry.get(MOVIE, SECOND) == A
 
-    def test_and_from_then_on_its_own(self, registry):
+    def test_once_not_shared_a_change_in_one_cell_leaves_the_others(self, registry):
         registry.set(MOVIE, None, A)
         registry.set_shared(False, [(MOVIE, FIRST), (MOVIE, SECOND)])
 
@@ -275,7 +275,7 @@ class TestSaving:
             FileBookmarks(uri=MOVIE, cell=FIRST, bookmarks=list(A))
         ]
 
-    def test_and_forgotten_once_saved(self, by_cell):
+    def test_a_closed_cell_s_are_forgotten_once_saved(self, by_cell):
         by_cell.set(MOVIE, FIRST, A)
         by_cell.set(MOVIE, SECOND, B)
 

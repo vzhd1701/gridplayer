@@ -465,19 +465,28 @@ def test_an_edge_at_the_pages_middle_is_not_the_tile_centered():
     assert Guide(False, 250, 0, W, GuideKind.PAGE_MIDDLE) in drag.guides()
 
 
-def test_tiles_are_kept_back_to_front_and_put_in_front_or_behind():
-    tiles = _tiles(a=(0, 0, 300, 200), b=(200, 100, 500, 300), c=(700, 0, 900, 100))
+def _two_stacked_and_one_apart():
+    return _tiles(a=(0, 0, 300, 200), b=(200, 100, 500, 300), c=(700, 0, 900, 100))
 
+
+def test_tiles_are_over_and_under_those_they_overlap_alone():
+    tiles = _two_stacked_and_one_apart()
+
+    assert tiles.is_stacked()
     assert tiles.is_under("a")
     assert not tiles.is_under("b")
     assert tiles.is_over("b")
     # c is over nothing, nor under anything
     assert not tiles.is_under("c")
     assert not tiles.is_over("c")
-    assert tiles.is_stacked()
+
+
+def test_a_tile_put_in_front_is_last_and_one_put_behind_first():
+    tiles = _two_stacked_and_one_apart()
 
     tiles.stack("a", is_front=True)
     assert list(tiles.tiles) == ["b", "c", "a"]
+
     tiles.stack("a", is_front=False)
     assert list(tiles.tiles) == ["a", "b", "c"]
 

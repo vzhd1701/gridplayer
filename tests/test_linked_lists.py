@@ -79,7 +79,7 @@ class TestWhichAreLinked:
             ListSource(kind=ListSourceKind.FOLDER, location="/shows")
         )
 
-    def test_nor_a_list_from_nowhere(self):
+    def test_a_list_from_nowhere_is_not(self):
         assert not is_linked_by_default(None)
 
 
@@ -282,7 +282,7 @@ class TestThePlaylistFile:
             {"uri": "http://tv/2", "title": "News", "is_renamed": True}
         ]
 
-    def test_and_the_items_its_cells_play(self):
+    def test_a_linked_list_keeps_the_items_its_cells_play(self):
         media_list = _linked(*_channels(1, 2, 3))
         video = Video(uri="http://tv/3", list_id=media_list.id, list_index=2)
 
@@ -382,7 +382,7 @@ class TestKeptInTheCache:
 
         assert [item.title for item in kept.items] == ["Channel 1", "Channel 2"]
 
-    def test_and_when_it_was_read(self):
+    def test_when_a_link_was_read_is_there_next_time(self):
         list_cache.keep_read(SOURCE, _channels(1), at=1_700_000_000)
 
         assert list_cache.kept_read(SOURCE).at == 1_700_000_000
@@ -421,7 +421,7 @@ class TestRenamed:
 
         assert registry.get(media_list.id).items[0].is_renamed
 
-    def test_and_its_own_back_is_none(self):
+    def test_an_item_given_its_own_name_back_is_not_renamed(self):
         registry = MediaListsRegistry()
         media_list = registry.add(_linked(_channel(1)))
         key = media_list.items[0].key
@@ -1088,7 +1088,7 @@ class TestNothingAdded:
             model.index(-1, -1),
         )
 
-    def test_but_into_a_list_kept_whole(self, window):
+    def test_links_can_be_dropped_into_a_list_kept_whole(self, window):
         registry = MediaListsRegistry()
         media_list = registry.add(MediaList(items=_channels(1, 2), source=SOURCE))
         dialog = window(registry, media_list)
@@ -1117,7 +1117,7 @@ class TestNothingAdded:
 
         assert not adds_to_list(cell, DropZone.CENTER, False)
 
-    def test_but_a_list_kept_whole_is(self):
+    def test_dropped_in_the_middle_of_its_cell_a_list_kept_whole_is_added_to(self):
         from gridplayer.utils.drop_zone import DropZone, adds_to_list
 
         cell = SimpleNamespace(media_list=MediaList(items=_channels(1, 2)))
@@ -1983,7 +1983,7 @@ class TestTheUpdateButton:
             "Next update: when the playlist opens"
         )
 
-    def test_only_by_refresh(self, window):
+    def test_updated_by_hand_it_says_only_on_refresh(self, window):
         registry = MediaListsRegistry()
         media_list = registry.add(_linked(*_channels(1), update=ListUpdate.MANUAL))
 

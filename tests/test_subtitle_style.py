@@ -283,7 +283,7 @@ class TestAVLCPlayerTold:
 
         assert core.player == vlc_values(SubtitleStyle())
 
-    def test_then_only_what_changed(self, core):
+    def test_after_the_first_only_what_changed(self, core):
         style = vlc_style.VlcSubtitleStyle()
         player = object()
         style.apply(player, _style())

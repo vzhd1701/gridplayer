@@ -63,7 +63,7 @@ class TestNumbered:
 
         assert {s.duration for s in sound} == {2.0}
 
-    def test_still_going(self):
+    def test_a_stream_still_going_is_not_over(self):
         assert not _at(21).window("video").is_over
 
     def test_out_a_little_early_where_it_says_so(self):
@@ -92,7 +92,7 @@ class TestPicked:
     def test_the_sound_in_the_language_asked_for(self):
         assert _at(21).pick("audio", languages=("es-es",)).id == "a_es"
 
-    def test_else_the_main_sound_the_best_of_it(self):
+    def test_without_the_language_asked_for_it_is_the_best_of_the_main_sound(self):
         assert _at(21).pick("audio", languages=("fr",)).id == "a_en_hi"
 
     def test_none_of_a_kind_not_there(self):

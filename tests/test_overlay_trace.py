@@ -236,7 +236,7 @@ class TestInsideTheBorder:
 
 
 class TestMarksPicked:
-    def test_only_those_picked(self, overlay):
+    def test_only_the_marks_picked_are_shown(self, overlay):
         _playing(overlay)
         overlay.set_is_paused(True)
         overlay.set_rate(1.5)

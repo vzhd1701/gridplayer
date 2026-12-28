@@ -41,33 +41,40 @@ def test_id_at_cols_first():
     assert layout.id_at(1, 1) == "E"
 
 
-def test_position_of_roundtrip():
-    rows = FlowLayout(mode=FlowMode.ROWS, size=3, ids=["A", "B", "C", "D", "E"])
-    assert rows.position_of("C") == (0, 2)
-    assert rows.position_of("D") == (1, 0)
-    assert rows.id_at(*rows.position_of("E")) == "E"
+@pytest.mark.parametrize(
+    ("mode", "c_at", "d_at"),
+    [(FlowMode.ROWS, (0, 2), (1, 0)), (FlowMode.COLS, (2, 0), (0, 1))],
+    ids=["rows", "cols"],
+)
+def test_a_video_is_found_where_it_is(mode, c_at, d_at):
+    layout = FlowLayout(mode=mode, size=3, ids=["A", "B", "C", "D", "E"])
 
-    cols = FlowLayout(mode=FlowMode.COLS, size=3, ids=["A", "B", "C", "D", "E"])
-    assert cols.position_of("C") == (2, 0)
-    assert cols.position_of("D") == (0, 1)
-    assert cols.id_at(*cols.position_of("E")) == "E"
+    assert layout.position_of("C") == c_at
+    assert layout.position_of("D") == d_at
+    assert layout.id_at(*layout.position_of("E")) == "E"
 
 
-def test_drop_insert_before_and_after():
+@pytest.mark.parametrize(
+    ("zone", "order"),
+    [
+        (DropZone.BEFORE, ["A", "N", "B", "C"]),
+        (DropZone.AFTER, ["A", "B", "N", "C"]),
+    ],
+    ids=["before", "after"],
+)
+def test_a_new_video_goes_to_the_side_it_is_dropped_on(zone, order):
     layout = FlowLayout(ids=["A", "B", "C"])
-    layout.drop(["N"], 0, 0, DropZone.BEFORE, dst_id="B")
-    assert layout.order() == ["A", "N", "B", "C"]
-
-    layout = FlowLayout(ids=["A", "B", "C"])
-    layout.drop(["N"], 0, 0, DropZone.AFTER, dst_id="B")
-    assert layout.order() == ["A", "B", "N", "C"]
+    layout.drop(["N"], 0, 0, zone, dst_id="B")
+    assert layout.order() == order
 
 
-def test_drop_internal_swap_and_move():
+def test_a_video_dropped_on_another_changes_places_with_it():
     layout = FlowLayout(ids=["A", "B", "C", "D"])
     layout.drop([], 0, 0, DropZone.CENTER, src_id="A", dst_id="C")
     assert layout.order() == ["C", "B", "A", "D"]
 
+
+def test_a_video_dropped_beside_another_moves_there():
     layout = FlowLayout(ids=["A", "B", "C", "D"])
     layout.drop([], 0, 0, DropZone.BEFORE, src_id="D", dst_id="A")
     assert layout.order() == ["D", "A", "B", "C"]
@@ -233,23 +240,40 @@ def test_fit_shapes_keeps_the_order():
     assert layout.order() == list("012345")
 
 
-def test_fit_shapes_lays_out_in_columns_when_they_show_more():
-    # wide videos in a tall window: in rows, one above the other
+def test_fit_shapes_lays_out_wide_videos_in_rows_in_a_tall_window():
     layout = _shapes_layout([WIDE] * 3, 1080, 1920)
+
     assert layout.is_columns() is False
     assert layout.displayed_size() == (1, 3)
 
-    # mixed videos in a wide window: some fit better in columns
-    layout = _shapes_layout(
-        [TALL, WIDE, TALL, WIDE, WIDE, TALL, WIDE, TALL], 1920, 1080
-    )
+
+def _mixed_in_columns():
+    """Mixed videos in a wide window: some fit better in columns."""
+
+    return _shapes_layout([TALL, WIDE, TALL, WIDE, WIDE, TALL, WIDE, TALL], 1920, 1080)
+
+
+def test_fit_shapes_lays_out_in_columns_when_they_show_more():
+    layout = _mixed_in_columns()
+
     assert layout.is_columns() is True
-    cols, rows = layout.displayed_size()
+    # the second under the first
     assert layout.id_at(0, 0) == "0"
     assert layout.id_at(1, 0) == "1"
     assert layout.position_of("1") == (1, 0)
+
+
+def test_fit_shapes_finds_each_video_of_a_column_where_it_is():
+    layout = _mixed_in_columns()
+
     for video_id in layout.order():
         assert layout.id_at(*layout.position_of(video_id)) == video_id
+
+
+def test_fit_shapes_has_no_video_past_the_last_row_and_column():
+    layout = _mixed_in_columns()
+    cols, rows = layout.displayed_size()
+
     assert layout.id_at(rows, 0) is None
     assert layout.id_at(0, cols) is None
 
@@ -370,20 +394,26 @@ def test_no_step_where_the_tile_cannot_change():
     assert FlowLayout(ids=["A", "B"]).size_step("A", 1) is None
 
 
-def test_reordered_the_pictures_show_bigger():
+def _wide_and_tall_in_turn(**options):
     ids = ["A", "B", "C", "D", "E", "F"]
-    shapes = dict(zip(ids, [WIDE, TALL] * 3))
+    layout = FlowLayout(mode=FlowMode.SHAPES, ids=ids, **options)
+    layout.fit_to(1920, 1080, dict(zip(ids, [WIDE, TALL] * 3)))
+    return layout
 
-    given = FlowLayout(mode=FlowMode.SHAPES, ids=ids)
-    given.fit_to(1920, 1080, shapes)
 
-    reordered = FlowLayout(mode=FlowMode.SHAPES, ids=ids, is_reordered=True)
-    reordered.fit_to(1920, 1080, shapes)
+def test_reordered_the_pictures_show_bigger():
+    given = _wide_and_tall_in_turn()
+    reordered = _wide_and_tall_in_turn(is_reordered=True)
 
     assert _log_areas(reordered, 1920, 1080) > _log_areas(given, 1920, 1080)
+
+
+def test_reordered_they_are_in_the_order_shown_their_own_kept():
+    ids = ["A", "B", "C", "D", "E", "F"]
+    reordered = _wide_and_tall_in_turn(is_reordered=True)
+
     shown = [i for i, _box in reordered.boxes()]
     assert shown != ids
-    # in the order shown, their own kept
     assert reordered.order() == shown
     assert reordered.ids == ids
     assert [reordered.id_at(*reordered.position_of(i)) for i in ids] == ids

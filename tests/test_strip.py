@@ -84,35 +84,55 @@ def test_a_strip_moved_by_hand_keeps_its_share():
     assert strip_share(Weights()) is None
 
 
-def test_the_strip_line_moves_and_snaps_where_the_big_video_fits():
+@pytest.fixture
+def strip_line():
+    """The strip's line beside a big 4:3 video, and the lines it is of."""
+
     lines = StripLines(3, 1920, 1080, WIDE, main_shape=4 / 3)
-    line = lines.line_at(1440, 500, 4)
+    return lines, lines.line_at(1440, 500, 4)
+
+
+def test_the_strip_line_is_found_beside_the_big_video(strip_line):
+    lines, line = strip_line
 
     assert line == Line(True, 0)
     assert lines.line_at(1400, 500, 4) is None
     assert lines.position(line) == 1440
     assert lines.is_even()
 
+
+def test_the_strip_line_snaps_where_the_big_video_fits(strip_line):
+    lines, line = strip_line
+
     snaps = lines.snaps(line)
+
     # the 4:3 one fits 1440 wide; the three fill the height in one line
     assert (1440, SnapKind.FITS, -1) in [
         (round(t.position), t.kind, t.side) for t in snaps
     ]
     assert any(t.side == 1 for t in snaps)
 
+
+def test_the_strip_line_moved_gives_the_strip_its_share(strip_line):
+    lines, line = strip_line
+
     moved = lines.moved(line, 1200)
+
     assert lines.position(line, moved) == 1200
     assert strip_share(moved) == pytest.approx(0.375)
-    # as at first
+
+
+def test_the_strip_line_evened_is_as_at_first(strip_line):
+    lines, line = strip_line
+
     assert lines.evened(line) == Weights()
     assert lines.weights() == Weights()
 
 
-def test_the_strip_goes_on_the_side_picked():
+def test_the_strip_on_the_left_is_the_right_one_turned_round():
     right = strip_layout(3, 1920, 1080, WIDE)
     left = strip_layout(3, 1920, 1080, WIDE, side=StripSide.LEFT)
 
-    # the right one turned round
     assert left.is_side
     assert left.is_before
     assert [_px(b, 1920, 1080) for b in left.boxes] == [
@@ -123,17 +143,24 @@ def test_the_strip_goes_on_the_side_picked():
     assert _px(left.main, 1920, 1080) == (480, 0, 1920, 1080)
     assert left.share == right.share
 
-    # along the bottom, or the top, of a wide window too
+
+def test_the_strip_goes_along_the_bottom_of_a_wide_window_too():
     bottom = strip_layout(3, 1920, 1080, WIDE, side=StripSide.BOTTOM)
-    top = strip_layout(3, 1920, 1080, WIDE, side=StripSide.TOP)
+
     assert not bottom.is_side
-    assert not top.is_side
     assert _px(bottom.main, 1920, 1080)[:2] == (0, 0)
+
+
+def test_the_strip_goes_along_the_top_of_a_wide_window_too():
+    top = strip_layout(3, 1920, 1080, WIDE, side=StripSide.TOP)
+
+    assert not top.is_side
     assert _px(top.main, 1920, 1080)[3] == 1080
     for box in top.boxes:
         assert _px(box, 1920, 1080)[3] <= _px(top.main, 1920, 1080)[1]
 
-    # and on the right of a tall one
+
+def test_the_strip_goes_on_the_right_of_a_tall_window_too():
     assert strip_layout(3, 1080, 1920, WIDE, side=StripSide.RIGHT).is_side
 
 

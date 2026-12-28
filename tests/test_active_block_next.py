@@ -127,7 +127,7 @@ class TestDraggedOver:
 
         assert _active(manager) is None
 
-    def test_nor_for_what_has_no_place(self, manager, under):
+    def test_nothing_changes_for_what_has_no_place(self, manager, under):
         self._drag(manager, None)
 
         under.assert_not_called()

@@ -213,7 +213,7 @@ class TestTheStrip:
 
         assert not _strip(overlay).isVisible()
 
-    def test_nor_once_they_are_gone(self, overlay):
+    def test_the_strip_goes_with_the_last_of_them(self, overlay):
         overlay.set_seek_marks((GOAL,))
         overlay.set_seek_marks(())
 
@@ -840,7 +840,7 @@ class TestTheirColours:
 
         assert _is_colour(image, label._pointer_x, label.height() - 4, BLUE)
 
-    def test_and_striped_where_it_stands_for_several(self, overlay):
+    def test_the_pointer_is_striped_where_it_stands_for_several(self, overlay):
         overlay.set_seek_marks(
             (_colored(30000, "Goal", RED), _colored(30050, "Replay", GREEN))
         )

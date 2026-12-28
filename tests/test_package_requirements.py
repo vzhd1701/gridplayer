@@ -38,7 +38,7 @@ class TestVersions:
         assert is_pre_release("2026.12.10.232943.dev0")
         assert not is_pre_release("2026.12.6")
 
-    def test_not_a_version(self):
+    def test_what_is_no_version_has_no_key(self):
         assert version_key("nightly") is None
 
 
@@ -108,7 +108,7 @@ class TestMarkers:
         assert evaluate_marker(marker, marker_environment("default"))
         assert not evaluate_marker(marker, marker_environment("pin"))
 
-    def test_or(self):
+    def test_one_of_two_joined_by_or_is_enough(self):
         environment = marker_environment()
 
         assert evaluate_marker(
@@ -128,7 +128,7 @@ class TestMarkers:
         assert evaluate_marker("'linux' in sys_platform", environment)
         assert evaluate_marker("'win' not in sys_platform", environment)
 
-    def test_not_understood(self):
+    def test_a_marker_not_understood_is_refused(self):
         with pytest.raises(MarkerError):
             evaluate_marker("nonsense ==", marker_environment())
 

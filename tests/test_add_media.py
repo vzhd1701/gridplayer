@@ -228,12 +228,12 @@ class TestFiles:
 
         assert str(gone) in manager.errors[0]
 
-    def test_and_is_not_remembered_as_recent(self, manager, tmp_path):
+    def test_one_that_is_gone_is_not_remembered_as_recent(self, manager, tmp_path):
         _add(manager, [tmp_path / "gone.mp4"])
 
         manager._app.recent_list.add_recent_uris.assert_not_called()
 
-    def test_nor_beside_one_that_is_there(self, manager, tmp_path):
+    def test_one_gone_is_left_out_of_recent_beside_one_there(self, manager, tmp_path):
         (a,) = touch(tmp_path, "a.mp4")
 
         _add(manager, [a, tmp_path / "gone.mp4"])
@@ -409,7 +409,7 @@ class TestACellWaitingForItsList:
         ((video,),) = manager.added
         assert video.read_as_list
 
-    def test_and_no_more_once_read(self, manager, tmp_path):
+    def test_once_its_list_is_read_it_waits_no_more(self, manager, tmp_path):
         touch(tmp_path / "Shows", "1.mkv")
 
         (video,) = _add(manager, [tmp_path / "Shows"])
@@ -1026,7 +1026,7 @@ class TestAListOnASite:
         assert video.uri == "https://www.youtube.com/watch?v=b&t=5"
         assert video.list_id is None
 
-    def test_or_neither(self, manager, site, mocker):
+    def test_cancelled_nothing_is_added(self, manager, site, mocker):
         mocker.patch.object(add_videos.AddChoiceDialog, "ask", return_value=None)
 
         _add(manager, [self.OPENED])

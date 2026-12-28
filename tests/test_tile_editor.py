@@ -492,13 +492,17 @@ class TestPopups:
         assert chips.picked() == frozenset({TileSnap.TILE_EDGES})
         assert settings["snapping"] is False
 
-    def test_in_mosaic_arrange_has_pull_to_edge_animate_and_lock_tiles(
-        self, editor, settings
-    ):
+    def _mosaic_popup(self, editor, settings):
         settings["mosaic"] = True
         editor._arrange_settings.click()
         crop, pull = editor._popup.findChildren(SegmentedChoice)
         _reorder, animated, auto_lock = editor._popup.findChildren(Switch)
+        return crop, pull, animated, auto_lock
+
+    def test_in_mosaic_arrange_has_pull_to_edge_animate_and_lock_tiles(
+        self, editor, settings
+    ):
+        _crop, pull, animated, auto_lock = self._mosaic_popup(editor, settings)
         assert pull.currentData() == TilePull.NEAR
         assert animated.isChecked()
         assert not auto_lock.isChecked()
@@ -510,9 +514,13 @@ class TestPopups:
         assert settings["animated"] is False
         assert settings["auto_lock"] is True
 
-        # changed from the menu, say
+    def test_in_mosaic_arrange_follows_what_the_menu_changes(self, editor, settings):
+        crop, pull, animated, _auto_lock = self._mosaic_popup(editor, settings)
+        animated.setChecked(False)
+
         settings.update(pull=TilePull.OFF, animated=True)
         editor.update_settings()
+
         assert pull.currentData() == TilePull.OFF
         assert animated.isChecked()
         assert crop.currentData() == 20
@@ -546,22 +554,30 @@ class TestPopups:
         editor.update_settings()
         assert choice.currentData() == TileResize.FIT
 
-    def test_arrange_sets_and_follows_its_settings(self, editor, settings):
+    def _arrange_popup(self, editor):
         editor._arrange_settings.click()
-        choice = editor._popup.findChild(SegmentedChoice)
-        switch = editor._popup.findChild(Switch)
+        popup = editor._popup
+        return popup.findChild(SegmentedChoice), popup.findChild(Switch)
+
+    def test_arrange_sets_its_settings(self, editor, settings):
+        choice, switch = self._arrange_popup(editor)
         assert editor._arrange_settings.isChecked()
         assert choice.currentData() == 20
         assert not switch.isChecked()
 
         choice.setCurrentIndex(choice.findData(0))
         switch.setChecked(True)
+
         assert settings["crop"] == 0
         assert settings["reordered"] is True
 
-        # changed from the menu, say
+    def test_arrange_follows_what_the_menu_changes(self, editor, settings):
+        choice, switch = self._arrange_popup(editor)
+        switch.setChecked(True)
+
         settings.update(crop=50, reordered=False)
         editor.update_settings()
+
         assert choice.currentData() == 50
         assert not switch.isChecked()
 

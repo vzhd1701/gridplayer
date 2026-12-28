@@ -192,7 +192,7 @@ class TestAFolderAsAList:
         assert [item.uri for item in folder.items] == [top, under]
         assert folder.source.is_recursive
 
-    def test_or_without(self, tmp_path):
+    def test_a_folder_without_its_subfolders(self, tmp_path):
         top, _under = touch(tmp_path, "a.mp4", "sub/b.mp4")
 
         folder = folder_list(tmp_path, RULES, is_recursive=False)

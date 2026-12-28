@@ -26,16 +26,21 @@ from gridplayer.widgets.video_overlay_hints import DISC_OPACITY, OverlayDropIndi
 from tests.support.blocks import mark_for_loading, opening_part_of, overlay_part_of
 
 
-def test_stopped_overlay_offers_play_only():
+def _overlay_stopped():
+    """A playing video's overlay, the video then stopped."""
 
     overlay = OverlayBlock()
     overlay.resize(400, 300)
     overlay.show()
     overlay.set_position(1000, 10_000)
-
     assert not overlay.progress_bar.isHidden()
 
     overlay.set_mode(OverlayMode.STOPPED)
+    return overlay
+
+
+def test_stopped_overlay_offers_play_only():
+    overlay = _overlay_stopped()
 
     assert not overlay.play_button.isHidden()
     assert overlay.stop_button.isHidden()
@@ -47,9 +52,17 @@ def test_stopped_overlay_offers_play_only():
     assert overlay.volume_bar.isHidden()
     assert not overlay.progress_bar_placeholder.isHidden()
 
+
+def test_stopped_overlay_keeps_its_bar_hidden_as_a_time_is_said():
+    overlay = _overlay_stopped()
+
     overlay.set_position(2000, 10_000)
 
     assert overlay.progress_bar.isHidden()
+
+
+def test_playing_again_the_overlay_has_its_controls_back():
+    overlay = _overlay_stopped()
 
     overlay.set_mode(OverlayMode.VIDEO)
 
@@ -218,35 +231,57 @@ def test_told_what_it_already_shows_it_lays_nothing_out_again(mocker):
     assert laid_out.call_count == 1
 
 
-@pytest.mark.parametrize("size", [(200, 120), (640, 360), (1920, 1080)])
-def test_chrome_overlay_stays_put_clear_of_the_frame_and_drops_its_border(size):
+def _active_overlay(size):
     overlay = OverlayBlock()
     overlay.resize(*size)
     overlay.show()
     overlay.set_is_active(True)
     QApplication.processEvents()
+    return overlay
 
-    assert not overlay.border_widget.isHidden()
-    over_video = overlay.exit_button.geometry()
 
-    overlay.set_is_on_chrome(True)
+def _set_on_chrome(overlay, is_on_chrome):
+    overlay.set_is_on_chrome(is_on_chrome)
     QApplication.processEvents()
 
+
+CHROME_SIZES = [(200, 120), (640, 360), (1920, 1080)]
+
+
+@pytest.mark.parametrize("size", CHROME_SIZES)
+def test_chrome_overlay_drops_its_border_for_as_long(size):
+    overlay = _active_overlay(size)
+    assert not overlay.border_widget.isHidden()
+
+    _set_on_chrome(overlay, True)
     assert overlay.border_widget.isHidden()
 
-    # where it is over a video, with room to spare inside the frame's line
+    _set_on_chrome(overlay, False)
+    assert not overlay.border_widget.isHidden()
+
+
+@pytest.mark.parametrize("size", CHROME_SIZES)
+def test_chrome_overlay_stays_where_it_is_over_a_video(size):
+    overlay = _active_overlay(size)
+    over_video = overlay.exit_button.geometry()
+
+    _set_on_chrome(overlay, True)
     assert overlay.exit_button.geometry() == over_video
+
+    _set_on_chrome(overlay, False)
+    assert overlay.exit_button.geometry() == over_video
+
+
+@pytest.mark.parametrize("size", CHROME_SIZES)
+def test_chrome_overlay_has_room_to_spare_inside_the_frames_line(size):
+    overlay = _active_overlay(size)
+    _set_on_chrome(overlay, True)
+    button = overlay.exit_button.geometry()
 
     rect, stroke, _ = dashed_frame(overlay)
     frame_inner = rect.top() + stroke / 2
-    assert over_video.top() - frame_inner >= 4
-    assert (rect.right() - stroke / 2) - (over_video.right() + 1) >= 4
-
-    overlay.set_is_on_chrome(False)
-    QApplication.processEvents()
-
-    assert not overlay.border_widget.isHidden()
-    assert overlay.exit_button.geometry() == over_video
+    assert button.top() - frame_inner >= 4
+    assert (rect.right() - stroke / 2) - (button.right() + 1) >= 4
 
 
 def test_play_pause_button_tracks_paused_state():
@@ -372,27 +407,39 @@ def test_any_local_file_includes_stopped(mocker):
     assert VideoBlocksManager.is_any_videos_playable_not_live(manager) is True
 
 
-def test_stop_in_the_menu_for_every_cell_not_stopped_yet(mocker):
-    """Loading, reconnecting or failed as well as playing: it was there only
+def _cell_not_playing(mocker, *, is_stopped):
+    """Loading, reconnecting or failed, or else stopped."""
+
+    block = mocker.Mock(is_video_initialized=False, is_stopped=is_stopped)
+    block.is_stoppable = VideoBlock.is_stoppable.fget(block)
+    return block
+
+
+def test_every_cell_with_a_video_not_stopped_yet_can_be_stopped(mocker):
+    """Loading, reconnecting or failed as well as playing: Stop was there only
     once the video played."""
 
-    loading = mocker.Mock(is_video_initialized=False, is_stopped=False)
-    stopped = mocker.Mock(is_video_initialized=False, is_stopped=True)
     empty = mocker.Mock(is_stopped=False, has_video=False)
 
-    assert VideoBlock.is_stoppable.fget(loading) is True
-    assert VideoBlock.is_stoppable.fget(stopped) is False
+    assert _cell_not_playing(mocker, is_stopped=False).is_stoppable is True
+    assert _cell_not_playing(mocker, is_stopped=True).is_stoppable is False
     assert VideoBlock.is_stoppable.fget(empty) is False
 
-    for block in (loading, stopped):
-        block.is_stoppable = VideoBlock.is_stoppable.fget(block)
+
+@pytest.mark.parametrize("is_stopped", [False, True])
+def test_stop_is_in_the_menu_unless_the_cell_is_stopped(mocker, is_stopped):
+    block = _cell_not_playing(mocker, is_stopped=is_stopped)
 
     assert ACTIONS["playback.stop"]["show_if"] == "active_block.is_stoppable"
-    assert _active_manager(loading).is_active_stoppable() is True
-    assert _active_manager(stopped).is_active_stoppable() is False
+    assert _active_manager(block).is_active_stoppable() is not is_stopped
+
+
+def test_stop_all_is_in_the_menu_unless_every_cell_is_stopped(mocker):
+    loading = _cell_not_playing(mocker, is_stopped=False)
+    stopped = _cell_not_playing(mocker, is_stopped=True)
+    manager = mocker.Mock()
 
     assert ACTIONS["playback.stop.all"]["show_if"] == "video_blocks.any_is_stoppable"
-    manager = mocker.Mock()
     manager._ctx.video_blocks = [stopped]
     assert VideoBlocksManager.is_any_videos_stoppable(manager) is False
     manager._ctx.video_blocks = [stopped, loading]

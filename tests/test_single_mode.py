@@ -307,27 +307,40 @@ def test_single_mode_is_left_from_one_of_the_strip_too():
     window.close()
 
 
-def test_show_big_shows_one_of_the_strip_big_and_nothing_else():
+def test_show_big_does_nothing_on_the_big_one():
     window, cells, _ctx, _grid, single_mode = _strip_grid()
     single_mode.single_mode_on()
-
-    # on the big one, nothing
     single_mode._app.active_block.block = cells[0]
     assert not single_mode.is_active_in_strip()
-    single_mode.show_big()
-    assert single_mode.single_mode_video() is cells[0]
 
+    single_mode.show_big()
+
+    assert single_mode.single_mode_video() is cells[0]
+    window.close()
+
+
+def test_show_big_puts_one_of_the_strip_in_the_big_ones_place():
+    window, cells, _ctx, _grid, single_mode = _strip_grid()
+    single_mode.single_mode_on()
     single_mode._app.active_block.block = cells[4]
+
     single_mode.show_big()
     QApplication.processEvents()
+
     assert single_mode.is_on
     assert single_mode.single_mode_video() is cells[4]
     assert cells[4].geometry().left() == 0
+    window.close()
 
-    # out of Single Mode, nothing
+
+def test_show_big_does_nothing_out_of_single_mode():
+    window, cells, _ctx, _grid, single_mode = _strip_grid()
+    single_mode.single_mode_on()
     single_mode.single_mode_off()
     single_mode._app.active_block.block = cells[2]
+
     single_mode.show_big()
+
     assert not single_mode.is_on
     window.close()
 
@@ -394,78 +407,134 @@ def _tiles(cells, grid):
     )
 
 
-def test_the_fixed_strip_keeps_every_video_in_its_place():
+def _fixed_strip():
+    """The first of six shown big, the strip holding every video's place."""
+
     window, cells, _ctx, grid, single_mode = _strip_grid(mode=StripMode.FIXED)
     single_mode.single_mode_on()
     QApplication.processEvents()
-    before, (held, held_video) = _tiles(cells, grid)
+    return window, cells, grid, single_mode
 
-    # the big one's place held in the strip, first in the grid's order
-    big = before["v0"]
+
+def test_the_fixed_strip_holds_the_place_of_the_big_one():
+    window, cells, grid, _single_mode = _fixed_strip()
+    tiles, (held, held_video) = _tiles(cells, grid)
+
+    big = tiles["v0"]
     assert big.left() == 0
     assert held_video is cells[0]
     assert held.left() > big.right()
-    strip = [held] + [before[f"v{n}"] for n in range(1, 6)]
+    # first in the grid's order, as big as the others
+    strip = [held] + [tiles[f"v{n}"] for n in range(1, 6)]
     assert len({(r.left(), r.top()) for r in strip}) == 6
     assert all(r.width() == held.width() for r in strip)
-    # pointing at it is pointing at the big one
+    window.close()
+
+
+def test_pointing_at_the_place_held_is_pointing_at_the_big_one():
+    window, cells, grid, _single_mode = _fixed_strip()
+    _tiles_there, (held, _held_video) = _tiles(cells, grid)
+
     centre = window.mapToGlobal(held.center())
     assert grid.strip_held_video_at(centre) is cells[0]
+    window.close()
 
-    # one of the strip shown big: only the big one and the held place move
+
+def test_in_the_fixed_strip_only_the_one_shown_big_and_the_last_move():
+    window, cells, grid, single_mode = _fixed_strip()
+    before, (held, _held_video) = _tiles(cells, grid)
+
     single_mode._app.active_block.block = cells[3]
     single_mode.show_big()
     QApplication.processEvents()
     after, (held_after, held_video) = _tiles(cells, grid)
 
-    assert after["v3"] == big
+    assert after["v3"] == before["v0"]
     assert held_video is cells[3]
     assert held_after == before["v3"]
     assert after["v0"] == held
     for video_id in ("v1", "v2", "v4", "v5"):
         assert after[video_id] == before[video_id]
-
-    # Next Video walks the strip in its order
-    single_mode.next_single_video()
-    QApplication.processEvents()
-    again, (held_again, held_video) = _tiles(cells, grid)
-    assert held_video is cells[4]
-    assert held_again == before["v4"]
-    assert again["v3"] == before["v3"]
     window.close()
 
 
-def test_the_strip_mode_menu_switches_between_the_strips_and_off():
+def test_next_video_walks_the_fixed_strip_in_its_order():
+    window, cells, grid, single_mode = _fixed_strip()
+    before, _held = _tiles(cells, grid)
+    single_mode._app.active_block.block = cells[3]
+    single_mode.show_big()
+    QApplication.processEvents()
+
+    single_mode.next_single_video()
+    QApplication.processEvents()
+
+    after, (held, held_video) = _tiles(cells, grid)
+    assert held_video is cells[4]
+    assert held == before["v4"]
+    assert after["v3"] == before["v3"]
+    window.close()
+
+
+def _swap_strip():
+    """The first of six shown big, the strip of the others beside it."""
+
     window, cells, _ctx, grid, single_mode = _strip_grid()
     PlaylistSettings().set("playlist/pause_background_videos", False)
     single_mode.single_mode_on()
     QApplication.processEvents()
     assert not grid._held_place.isVisible()
+    return window, cells, grid, single_mode
 
-    single_mode.choose_strip(StripMode.FIXED)
+
+def _choose_strip(single_mode, mode):
+    single_mode.choose_strip(mode)
     QApplication.processEvents()
-    assert single_mode.strip_mode() == StripMode.FIXED
+    assert single_mode.strip_mode() == mode
+
+
+def test_the_fixed_strip_picked_shows_the_place_held():
+    window, cells, grid, single_mode = _swap_strip()
+
+    _choose_strip(single_mode, StripMode.FIXED)
+
     assert grid._held_place.isVisible()
     assert all(c.isVisible() for c in cells)
+    window.close()
 
-    single_mode.choose_strip(StripMode.SWAP)
-    QApplication.processEvents()
-    assert single_mode.strip_mode() == StripMode.SWAP
+
+def test_the_swap_strip_picked_holds_no_place():
+    window, _cells, grid, single_mode = _swap_strip()
+    _choose_strip(single_mode, StripMode.FIXED)
+
+    _choose_strip(single_mode, StripMode.SWAP)
+
     assert not grid._held_place.isVisible()
+    window.close()
 
-    # the one that is on, picked again: still on
-    single_mode.choose_strip(StripMode.SWAP)
-    QApplication.processEvents()
-    assert single_mode.strip_mode() == StripMode.SWAP
 
-    single_mode.choose_strip(StripMode.OFF)
-    QApplication.processEvents()
-    assert single_mode.strip_mode() == StripMode.OFF
+def test_the_strip_that_is_on_picked_again_stays_on():
+    window, _cells, _grid, single_mode = _swap_strip()
+
+    _choose_strip(single_mode, StripMode.SWAP)
+    window.close()
+
+
+def test_with_the_strip_off_only_the_big_one_shows():
+    window, cells, _grid, single_mode = _swap_strip()
+
+    _choose_strip(single_mode, StripMode.OFF)
+
     assert [c.isVisible() for c in cells] == [True] + [False] * 5
+    window.close()
 
-    single_mode.choose_strip(StripMode.FIXED)
+
+def test_out_of_single_mode_no_place_is_held():
+    window, cells, grid, single_mode = _swap_strip()
+    _choose_strip(single_mode, StripMode.FIXED)
+
     single_mode.single_mode_off()
     QApplication.processEvents()
+
     assert not grid._held_place.isVisible()
     assert all(c.isVisible() for c in cells)
     window.close()

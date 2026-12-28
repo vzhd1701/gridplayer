@@ -199,7 +199,7 @@ class TestADeviceThatIsNotThere:
 
         assert player._media_player.devices_set == []
 
-    def test_and_it_is_said_out_loud(self):
+    def test_its_absence_is_told_in_the_log(self):
         player = _player(AudioDevice(id="{unplugged}", name="USB Headset"))
 
         _apply(player)
@@ -219,7 +219,7 @@ class TestPuttingItBack:
 
         assert player._media_player.devices_set == [(None, SYSTEM_DEFAULT_DEVICE_ID)]
 
-    def test_and_the_video_stops_asking_for_the_old_one(self):
+    def test_put_back_the_video_stops_asking_for_the_old_one(self):
         player = _player(AudioDevice(id=SPDIF_ID.decode()))
 
         player.set_audio_device(None)
@@ -279,7 +279,7 @@ class TestADeviceThatDidNotTake:
 
         assert player._media_player.devices_set == [(None, SPDIF_ID.decode())]
 
-    def test_not_for_ever(self):
+    def test_asked_for_only_so_many_times(self):
         player = self._asked()
 
         for _ in range(player_base.AUDIO_DEVICE_CHECKS + 5):

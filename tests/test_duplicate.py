@@ -201,14 +201,14 @@ class TestNotMade:
         assert len(setup.grid.added) == 1
         assert setup.warnings == []
 
-    def test_nor_offered_while_its_list_is_read(self, setup):
+    def test_no_duplicate_while_its_list_is_read(self, setup):
         setup.cell(read_as_list=True)
 
         assert not setup.manager.is_active_duplicable()
         setup.manager.cmd_duplicate_active()
         assert setup.grid.added == []
 
-    def test_nor_offered_with_no_cell(self, setup):
+    def test_no_duplicate_with_no_cell(self, setup):
         assert not setup.manager.is_active_duplicable()
         setup.manager.cmd_duplicate_active()
         assert setup.grid.added == []

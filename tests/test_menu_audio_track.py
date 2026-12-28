@@ -404,7 +404,7 @@ class TestTellingTracksApart:
 
         assert titles_of(menu)[5:] == [f"English, {CODEC}"]
 
-    def test_so_is_one_that_only_repeats_the_code(self):
+    def test_a_name_that_only_repeats_the_code_is_left_out(self):
         menu = _manager(tracks={0: _track("eng", "eng")}).menu_generator_audio_track()
 
         assert titles_of(menu)[5:] == [f"English, {CODEC}"]

@@ -610,7 +610,7 @@ class TestPickedFromTheMenu:
         assert block.zooms == [QRect(100, 100, 200, 200)]
         assert _cursor_shape() is None
 
-    def test_only_the_next_one(self, manager, block):
+    def test_the_drag_after_the_next_selects_nothing(self, manager, block):
         _trigger()
 
         manager.arm()

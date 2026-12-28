@@ -234,7 +234,7 @@ class Cell:
             ),
         ],
     )
-    def test_only_types(self, was, now):
+    def test_types_added_leave_the_code_the_same(self, was, now):
         after = self._after(was, now)
 
         assert difference(self.BEFORE, after) is None

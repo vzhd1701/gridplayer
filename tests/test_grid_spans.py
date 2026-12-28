@@ -413,7 +413,7 @@ def test_place_refused_where_the_covered_do_not_fit():
     assert not grid.place("A", 1, 2, 1, 2)
 
 
-def test_editing_shows_every_cell_and_keeps_the_empty_ones():
+def test_editing_shows_every_cell_to_place_a_video_in():
     grid = _grid(["A", "B"], rows=3, cols=3)
     grid.is_editing = True
 
@@ -421,8 +421,15 @@ def test_editing_shows_every_cell_and_keeps_the_empty_ones():
     assert grid.place("A", 2, 2, 1, 1)
     assert grid.id_at(2, 2) == "A"
 
+
+def test_after_editing_empty_cells_stay_till_the_edges_are_compacted():
+    grid = _grid(["A", "B"], rows=3, cols=3)
+    grid.is_editing = True
+    grid.place("A", 2, 2, 1, 1)
+
     grid.is_editing = False
     assert grid.displayed_size() == (3, 3)
+
     grid.remove_video("B")
     grid.compact_edges()
     assert grid.id_at(0, 0) == "A"

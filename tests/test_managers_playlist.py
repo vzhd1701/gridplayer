@@ -548,26 +548,32 @@ def test_playlist_dump_omits_position_and_state_by_default():
     assert "playback_state" not in text
 
 
-def test_playlist_dump_keeps_position_and_state_with_overrides():
-    video = Video(uri="http://example.com/a.mp4", current_position=125, is_paused=True)
+def _paused_at_125():
+    return Video(uri="http://example.com/a.mp4", current_position=125, is_paused=True)
 
-    text = Playlist(videos=[video], save_position=True, save_state=False).dumps()
+
+def test_a_playlist_saved_with_positions_alone_has_no_states():
+    playlist = Playlist(videos=[_paused_at_125()], save_position=True, save_state=False)
+    text = playlist.dumps()
+
     video_dump = json.loads(text)["videos"][0]
     assert video_dump["current_position"] == 125
     assert "is_paused" not in video_dump
     assert "playback_state" not in video_dump
-    parsed = Playlist.parse(text)
-    assert parsed.videos[0].current_position == 125
+    assert Playlist.parse(text).videos[0].current_position == 125
 
-    text = Playlist(videos=[video], save_state=True).dumps()
+
+def test_a_playlist_saved_with_states_has_them_back():
+    text = Playlist(videos=[_paused_at_125()], save_state=True).dumps()
+
     video_dump = json.loads(text)["videos"][0]
     assert video_dump["playback_state"] == "paused"
     assert "is_paused" not in video_dump
     assert "is_stopped" not in video_dump
-    parsed = Playlist.parse(text)
-    assert parsed.videos[0].is_paused is True
-    assert parsed.videos[0].is_stopped is False
-    assert parsed.videos[0].playback_state is VideoInitialState.PAUSED
+    video = Playlist.parse(text).videos[0]
+    assert video.is_paused is True
+    assert video.is_stopped is False
+    assert video.playback_state is VideoInitialState.PAUSED
 
 
 def test_playlist_dump_writes_stopped_when_save_state():
@@ -2171,7 +2177,7 @@ class TestSavedAs:
         ask.assert_not_called()
         assert self._saved_to(manager) == tmp_path / "old.gpls"
 
-    def test_but_for_save_as_from_that_file_on(self, manager, ask, tmp_path):
+    def test_save_as_asks_where_starting_from_its_file(self, manager, ask, tmp_path):
         manager._saved_playlist_path = tmp_path / "old.gpls"
         ask.return_value = (str(tmp_path / "new.GPLS"), "")
 
@@ -2196,7 +2202,7 @@ class TestSavedAs:
         assert self._saved_to(manager) == tmp_path / "new.gpls"
 
     @pytest.mark.parametrize("is_replaced", [True, False])
-    def test_and_is_not_saved_over_another_unasked(
+    def test_with_the_ending_added_it_is_not_saved_over_another_unasked(
         self, manager, ask, confirm, tmp_path, is_replaced
     ):
         # the window asked about "new", which there is none of

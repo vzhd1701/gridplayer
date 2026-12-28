@@ -791,7 +791,7 @@ class TestForEveryVideo:
         assert manager.is_all_videos_param_set_to("is_zoom_to_cursor", True)
         assert not manager.is_all_videos_param_set_to("is_zoom_to_cursor", False)
 
-    def test_neither_is_ticked_while_they_differ(self):
+    def test_while_they_differ_neither_choice_is_ticked(self):
         manager = _manager(
             Video(uri=URI, is_zoom_to_cursor=True),
             Video(uri=URI, is_zoom_to_cursor=False),
@@ -800,7 +800,7 @@ class TestForEveryVideo:
         assert not manager.is_all_videos_param_set_to("is_zoom_to_cursor", True)
         assert not manager.is_all_videos_param_set_to("is_zoom_to_cursor", False)
 
-    def test_neither_is_ticked_with_no_videos(self):
+    def test_with_no_videos_no_choice_is_ticked(self):
         manager = _manager()
 
         assert not manager.is_all_videos_param_set_to("is_zoom_to_cursor", False)

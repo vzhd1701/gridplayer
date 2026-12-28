@@ -78,7 +78,7 @@ class TestWhereItSits:
 
         assert names[names.index("Audio Mode") + 1] == "audio.device"
 
-    def test_and_comes_before_the_volume(self):
+    def test_the_device_comes_before_the_volume(self):
         audio = next(
             item
             for item in SECTIONS["video_active"]
@@ -107,7 +107,7 @@ class TestWhatIsOnOffer:
     def test_the_machines_own_heads_the_list(self):
         assert titles_of(_menu())[0] == DEFAULT_ROW
 
-    def test_then_every_device_the_process_can_reach(self):
+    def test_after_the_machines_own_comes_every_device_it_can_reach(self):
         assert titles_of(_menu())[1:] == ["---", HEADPHONES, SPDIF]
 
     def test_a_video_that_has_not_loaded_offers_nothing(self):
@@ -148,7 +148,7 @@ class TestADeviceThatIsNotThere:
 
         assert titles_of(_menu(gone))[-1] == "USB Headset (not connected)"
 
-    def test_and_it_is_the_row_that_is_ticked(self):
+    def test_the_device_not_there_is_the_row_ticked(self):
         gone = AudioDevice(id="{unplugged}", name="USB Headset")
 
         assert _checked(_manager(gone), _menu(gone)) == ["USB Headset (not connected)"]

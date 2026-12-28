@@ -590,7 +590,7 @@ class TestOnVlcsOpenGlOutput:
         assert core == [("video-filter", "croppadd")]
         assert _enabled(player) == [1]
 
-    def test_only_once(self, core, no_wait):
+    def test_the_output_is_opened_anew_only_once(self, core, no_wait):
         player = _loaded(_GlPlayer)
         player.set_picture(VideoPicture(gamma=50))
         player._media_player.reset_mock()

@@ -2221,7 +2221,7 @@ class TestThumbnails:
         assert dialog.view == ListView.TITLES
         assert "Thumbnails" not in _view_titles(dialog)
 
-    def test_nor_opens_by_them_though_it_was_looked_at_so(
+    def test_a_list_without_any_opens_by_titles_though_left_by_thumbnails(
         self, make_dialog, registry, season
     ):
         registry.remember_view(season.id, ListView.THUMBNAILS)
@@ -2326,7 +2326,9 @@ class TestThumbnails:
 
         assert _rows(dialog) == ["Video a", "Video b", "Video c"]
 
-    def test_but_not_where_only_titles_are_shown(self, make_dialog, videos):
+    def test_not_found_by_the_channel_where_only_titles_are_shown(
+        self, make_dialog, videos
+    ):
         dialog = make_dialog(videos)
         dialog.set_view(ListView.TITLES)
 

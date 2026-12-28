@@ -181,12 +181,12 @@ class TestEditedByHand:
 
         assert edited.removed == (_file("02.mkv"),)
 
-    def test_but_not_what_was_added_by_hand(self):
+    def test_taken_off_what_was_added_by_hand_is_not_remembered(self):
         added = ListItem(uri=_file("x.mkv"), is_added=True)
 
         assert with_removed(_list(added), (added,)).removed == ()
 
-    def test_nor_on_a_list_read_from_nowhere(self):
+    def test_taken_off_a_list_read_from_nowhere_is_not_remembered(self):
         media_list = MediaList(items=_items("01.mkv"))
 
         assert with_removed(media_list, media_list.items).removed == ()
@@ -196,7 +196,7 @@ class TestEditedByHand:
 
         assert item.is_added
 
-    def test_but_not_on_a_list_read_from_nowhere(self):
+    def test_added_to_a_list_read_from_nowhere_is_not_marked(self):
         (item,) = as_added(MediaList(), _items("x.mkv"))
 
         assert not item.is_added
@@ -309,7 +309,7 @@ class TestWhatTheSiteSaysReadAgain:
         assert result.items[0].details.is_published_exact
         assert result.items[0].details.view_count == 250
 
-    def test_and_on_reloading(self):
+    def test_a_date_known_to_the_second_stays_on_reloading(self):
         (item,) = _items("01.mkv", details=_said(100, 1273312425, is_exact=True))
         (fresh,) = _items("01.mkv", details=_said(250, 1286582400))
 

@@ -146,7 +146,7 @@ class TestWhatIsBeingAdded:
         texts = _texts(dialog)
         assert texts[:3] == ["How?", "a.mp4", "Shows — 2 items"]
 
-    def test_so_many_the_rest_counted(self):
+    def test_past_the_most_listed_the_rest_are_counted(self):
         names = [f"{n}.mp4" for n in range(add_choice.WHAT_LISTED + 3)]
 
         dialog = AddChoiceDialog("How?", names, OPTIONS)

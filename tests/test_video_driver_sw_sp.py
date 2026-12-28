@@ -2,6 +2,8 @@ from threading import Lock as ThreadLock
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
+
 from gridplayer.params.static import VideoDriver
 from gridplayer.player.managers.video_driver import VideoDriverManager
 from gridplayer.settings import Settings
@@ -167,9 +169,8 @@ def test_process_image_handles_closed_mapping(mocker):
         driver.cleanup()
 
 
-def test_settings_combo_includes_software_sp(mocker):
+def test_the_same_vlc_drivers_are_offered_on_macos(mocker):
     from gridplayer.params.settings_fields import choices
-    from gridplayer.widgets.settings_form import SettingsForm
 
     mocker.patch("gridplayer.params.env.IS_MACOS", False)
     non_mac = list(choices.video_drivers())
@@ -177,15 +178,22 @@ def test_settings_combo_includes_software_sp(mocker):
     assert VideoDriver.VLC_HW in non_mac
 
     mocker.patch("gridplayer.params.env.IS_MACOS", True)
-    mac = list(choices.video_drivers())
-    assert mac == non_mac
+    assert list(choices.video_drivers()) == non_mac
+
+
+@pytest.mark.parametrize(
+    ("driver", "is_enabled"),
+    [(VideoDriver.VLC_SW, True), (VideoDriver.VLC_SW_SP, False)],
+    ids=["multi_process", "single_process"],
+)
+def test_videos_per_process_is_set_only_with_several_processes(driver, is_enabled):
+    from gridplayer.widgets.settings_form import SettingsForm
 
     form = SettingsForm(("player/video_driver", "player/video_driver_players"))
-    form.set_values({"player/video_driver": VideoDriver.VLC_SW})
-    assert form.is_enabled("player/video_driver_players")
 
-    form.set_values({"player/video_driver": VideoDriver.VLC_SW_SP})
-    assert not form.is_enabled("player/video_driver_players")
+    form.set_values({"player/video_driver": driver})
+
+    assert form.is_enabled("player/video_driver_players") is is_enabled
 
 
 def test_frame_is_copied_when_shown_not_when_delivered(mocker):

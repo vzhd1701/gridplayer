@@ -86,7 +86,7 @@ class TestTheOneVideoAResultStandsFor:
 
         assert _video_of(_FakeYDL(), nested) is VIDEO
 
-    def test_but_not_for_ever(self):
+    def test_lists_too_deep_inside_each_other_are_given_up_on(self):
         nested = VIDEO
         for _ in range(MAX_LIST_NESTING + 1):
             nested = _playlist(nested)

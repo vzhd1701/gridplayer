@@ -265,7 +265,7 @@ def test_it_is_loaded_again_from_where_it_got_to(block, clock):
     assert block.video_params.current_position == 66_000
 
 
-def test_and_told_once(block, clock):
+def test_over_and_over_it_is_loaded_again_once(block, clock):
     block.recovery.loaded()
     block.recovery.time_reported(66_000)
 

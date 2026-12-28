@@ -76,7 +76,7 @@ def _watch_for(hover: OverlayHover, ms: int):
 
 
 class TestShownOnceThePointerStops:
-    def test_not_at_once(self, no_buttons):
+    def test_not_shown_at_once_as_the_pointer_moves(self, no_buttons):
         cell, hover = _hover(delay_ms=300)
 
         hover.pointer_moved()
@@ -229,21 +229,21 @@ class TestWhatACellDoesByItself:
         block.status.sync_overlay_mode.assert_called_once_with()
         block.overlay_control.keep_marks.assert_called_once_with()
 
-    def test_but_under_the_pointer(self, mocker):
+    def test_brings_the_overlay_under_the_pointer(self, mocker):
         block = _offering_block(mocker, is_pointed_at=True)
 
         block.overlay_control.offer()
 
         block.overlay_control.show.assert_called_once_with()
 
-    def test_or_where_it_is_to_show_when_a_video_loads(self, mocker):
+    def test_brings_the_overlay_where_it_is_to_show_when_a_video_loads(self, mocker):
         block = _offering_block(mocker, is_on_load=True)
 
         block.overlay_control.offer()
 
         block.overlay_control.show.assert_called_once_with()
 
-    def test_or_where_it_is_always_up(self, mocker):
+    def test_brings_the_overlay_where_it_is_always_up(self, mocker):
         block = _offering_block(mocker, show=OverlayShow.ALWAYS)
 
         block.overlay_control.offer()
@@ -294,7 +294,7 @@ class TestKeptOnTheControls:
 
         assert not hover.is_resting_on_controls
 
-    def test_nor_with_another_programs_window_over_them(self, no_buttons, pointer):
+    def test_not_with_another_programs_window_over_them(self, no_buttons, pointer):
         _cell, hover = _hover_under(pointer)
         hover.pointer_moved()
 
@@ -302,7 +302,7 @@ class TestKeptOnTheControls:
 
         assert not hover.is_resting_on_controls
 
-    def test_not_on_the_picture(self, no_buttons, pointer):
+    def test_not_kept_on_the_picture(self, no_buttons, pointer):
         cell, hover = _hover_under(pointer)
         cell.is_on_controls = False
         hover.pointer_moved()
@@ -337,7 +337,7 @@ class TestKeptOnTheControls:
 
         assert not hover.is_resting_on_controls
 
-    def test_nor_by_dragging_the_bar(self, no_buttons, pointer):
+    def test_not_kept_by_dragging_the_bar(self, no_buttons, pointer):
         _cell, hover = _hover_under(pointer)
         hover.pointer_moved()
         hover.pressed()

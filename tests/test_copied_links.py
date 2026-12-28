@@ -71,7 +71,7 @@ class TestVideoFilesAndStreams:
             "rtmp://example.com/live",
         ],
     )
-    def test_taken(self, link):
+    def test_a_link_to_a_video_or_a_stream_is_taken(self, link):
         assert is_to_file(link)
 
     @pytest.mark.parametrize(
@@ -85,7 +85,7 @@ class TestVideoFilesAndStreams:
             "https://example.com/mp4",
         ],
     )
-    def test_not_taken(self, link):
+    def test_any_other_link_is_not_taken(self, link):
         assert not is_to_file(link)
 
 
@@ -104,7 +104,7 @@ class TestVideoSites:
             "https://www.bilibili.com/video/BV1xx411c7mD",
         ],
     )
-    def test_taken(self, link):
+    def test_a_link_to_a_video_on_a_site_is_taken(self, link):
         assert is_from_site(link, SITES)
 
     @pytest.mark.parametrize(
@@ -119,7 +119,7 @@ class TestVideoSites:
             "https://github.com/vzhd1701/gridplayer/issues/353",
         ],
     )
-    def test_not_taken(self, link):
+    def test_any_other_link_of_a_site_is_not_taken(self, link):
         assert not is_from_site(link, SITES)
 
     @pytest.mark.parametrize(
@@ -296,7 +296,7 @@ class TestPaths:
     @pytest.mark.parametrize(
         "text", [CLIP, f'"{CLIP}"', f"'{CLIP}'\n", QUrl.fromLocalFile(CLIP).toString()]
     )
-    def test_taken(self, text):
+    def test_a_path_to_a_video_is_taken(self, text):
         assert path_in(_data(text)) == Path(CLIP)
 
     @pytest.mark.parametrize(
@@ -314,7 +314,7 @@ class TestPaths:
             "",
         ],
     )
-    def test_not_taken(self, text):
+    def test_any_other_text_is_no_path(self, text):
         assert path_in(_data(text)) is None
 
     def test_files_copied_are_left(self):
@@ -631,7 +631,7 @@ class TestTheManager:
 
         assert opened == [VIDEO]
 
-    def test_but_not_for_ever(self, manager, opened):
+    def test_text_held_for_good_is_given_up_on(self, manager, opened):
         manager._reader._clipboard.reads_held = 100
 
         self._copy(manager, VIDEO)

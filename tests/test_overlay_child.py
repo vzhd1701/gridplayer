@@ -108,7 +108,7 @@ class TestWhichOverlay:
 
         assert type(block.overlay) is OverlayBlockChild
 
-    def test_and_a_floating_one_where_it_cannot(self, make_block):
+    def test_a_hardware_video_gets_a_floating_one_where_it_cannot(self, make_block):
         _, block = make_block(_HardwareFrame, is_supported=False)
 
         assert type(block.overlay) is OverlayBlockFloating

@@ -7,7 +7,7 @@ def test_the_whole_text_is_in_the_tooltip():
     assert ElidedLabel(PATH).toolTip() == PATH
 
 
-def test_and_once_it_is_set_again():
+def test_the_tooltip_has_the_text_set_last():
     label = ElidedLabel(PATH)
 
     label.setText("D:/Videos")
