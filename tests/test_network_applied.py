@@ -23,7 +23,6 @@ from gridplayer.utils.url_resolve.resolver_base import DirectResolver
 from gridplayer.utils.url_resolve.resolver_yt_dlp import _manifest_protocol
 from gridplayer.utils.ytdlp import ytdlp_checkup
 from gridplayer.vlc_player import instance as vlc_instance
-from tests.support.fake_settings import FakeSettings
 from tests.support.net import FakeStreamlinkSession as _FakeSession
 
 PROXY_URL = "http://127.0.0.1:8080"
@@ -292,12 +291,6 @@ class TestTheVlcSide:
             vlc_instance,
             "vlc_user_agent",
             lambda: CUSTOM_USER_AGENT,
-        )
-        monkeypatch.setattr(
-            vlc_instance.Settings,
-            "__call__",
-            lambda self: FakeSettings({"misc/vlc_options": ""}),
-            raising=False,
         )
 
         created = mocker.patch.object(vlc_instance.vlc, "Instance")

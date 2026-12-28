@@ -10,6 +10,7 @@ from gridplayer.models.media_list import ListSource, MediaList
 from gridplayer.models.video import Video, VideoBlockMime
 from gridplayer.params.static import DropAction, ListSourceKind
 from gridplayer.player.managers.drag_n_drop import DragNDropManager
+from gridplayer.settings import Settings
 from gridplayer.utils.drag_n_drop import drop_is_replace
 from gridplayer.utils.drop_zone import DropIndicator, DropZone
 from gridplayer.utils.media_lists.files import LIST_MIME, VIDEO_MIME
@@ -216,9 +217,7 @@ def test_linux_uses_fake_drag_by_default(mocker):
         "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
     )
     mocker.patch.object(manager, "_is_drag_started", return_value=True)
-    mocker.patch(
-        "gridplayer.player.managers.drag_n_drop.Settings"
-    ).return_value.get.return_value = False
+    Settings().set("internal/force_native_drag_events", False)
     start_fake = mocker.patch.object(manager, "_start_fake_drag")
     make_qdrag = mocker.patch.object(manager, "_make_qdrag")
 
@@ -235,9 +234,7 @@ def test_linux_force_native_drag_uses_qdrag(mocker):
         "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
     )
     mocker.patch.object(manager, "_is_drag_started", return_value=True)
-    mocker.patch(
-        "gridplayer.player.managers.drag_n_drop.Settings"
-    ).return_value.get.return_value = True
+    Settings().set("internal/force_native_drag_events", True)
     start_fake = mocker.patch.object(manager, "_start_fake_drag")
     drag = mocker.Mock()
     mocker.patch.object(manager, "_make_qdrag", return_value=drag)
@@ -291,12 +288,8 @@ def _patch_drop_settings(
     external=DropAction.INSERT,
     modifier=Qt.KeyboardModifier.ShiftModifier,
 ):
-    mocker.patch(
-        "gridplayer.playlist_settings.Settings"
-    ).return_value.get.side_effect = lambda key: {
-        "playlist/drop_action_internal": internal,
-        "playlist/drop_action_external": external,
-    }[key]
+    Settings().set("playlist/drop_action_internal", internal)
+    Settings().set("playlist/drop_action_external", external)
     mocker.patch(
         "gridplayer.player.managers.drag_n_drop.drop_switch_modifier",
         return_value=modifier,

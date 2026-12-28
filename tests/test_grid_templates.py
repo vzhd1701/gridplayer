@@ -12,30 +12,11 @@ from gridplayer.models.grid_templates import OwnGridTemplate, OwnGridTemplates
 from gridplayer.params.static import GRID_TEMPLATES, GridMode, GridTemplate
 from gridplayer.player.managers.grid import GridManager
 from gridplayer.player.managers.grid_templates import SETTING, GridTemplatesManager
-from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.layout import GridLayout
 from gridplayer.widgets.grid_template_icon import grid_template_icon, template_shapes
 from gridplayer.widgets.messagebox import QCustomMessageBox
 from tests.support.managers import app_closing_quietly, named_commands
-
-
-@pytest.fixture(autouse=True)
-def stored(mocker):
-    """The settings as the shipped defaults, the templates kept here."""
-
-    stored = {}
-
-    def get(key):
-        return stored.get(key, _default_settings[key])
-
-    settings = Settings()
-    mocker.patch.object(settings, "get", side_effect=get)
-    mocker.patch.object(settings, "set", side_effect=stored.__setitem__)
-    mocker.patch.object(
-        settings, "reset", side_effect=lambda key: stored.pop(key, None)
-    )
-
-    return stored
+from tests.support.settings import settings_set
 
 
 class _Blocks:
@@ -86,8 +67,8 @@ def _name_typed(mocker, name):
     return mocker.patch.object(QCustomTextInput, "get_name", return_value=name)
 
 
-def _own(stored):
-    return list(stored.get(SETTING, OwnGridTemplates()))
+def _own(settings):
+    return list(settings.get(SETTING))
 
 
 class TestFits:
@@ -180,27 +161,27 @@ class TestTheGridAsATemplate:
 
 
 class TestSave:
-    def test_saved_under_the_name_typed(self, managers, stored, mocker):
+    def test_saved_under_the_name_typed(self, managers, settings, mocker):
         _fixed(managers.grid, 3, 4, [("B", 2, 2)])
         _name_typed(mocker, "Stage")
 
         assert managers.templates.can_save()
         managers.templates.cmd_save()
 
-        assert _own(stored) == [
+        assert _own(settings) == [
             OwnGridTemplate(name="Stage", cols=4, rows=3, big=((0, 1, 2, 2),))
         ]
         assert managers.templates.is_own(0)
         assert not managers.templates.is_grid_fixed_custom()
         assert not managers.templates.can_save()
 
-    def test_cancelled_saves_nothing(self, managers, stored, mocker):
+    def test_cancelled_saves_nothing(self, managers, settings, mocker):
         _fixed(managers.grid, 3, 4)
         _name_typed(mocker, None)
 
         managers.templates.cmd_save()
 
-        assert SETTING not in stored
+        assert SETTING not in settings_set()
 
     def test_not_but_a_fixed_grid(self, managers, mocker):
         asked = _name_typed(mocker, "Stage")
@@ -236,7 +217,7 @@ class TestSave:
 
         assert asked.call_args.kwargs["initial_value"] == name
 
-    def test_a_name_there_is_replaced_once_asked(self, managers, stored, mocker):
+    def test_a_name_there_is_replaced_once_asked(self, managers, settings, mocker):
         _fixed(managers.grid, 2, 2)
         _name_typed(mocker, "Wall")
         managers.templates.cmd_save()
@@ -246,9 +227,9 @@ class TestSave:
         managers.templates.cmd_save()
 
         replace.assert_called_once()
-        assert [(t.name, t.cols) for t in _own(stored)] == [("Wall", 3)]
+        assert [(t.name, t.cols) for t in _own(settings)] == [("Wall", 3)]
 
-    def test_a_name_there_is_kept_when_not_replaced(self, managers, stored, mocker):
+    def test_a_name_there_is_kept_when_not_replaced(self, managers, settings, mocker):
         _fixed(managers.grid, 2, 2)
         _name_typed(mocker, "Wall")
         managers.templates.cmd_save()
@@ -257,9 +238,9 @@ class TestSave:
 
         managers.templates.cmd_save()
 
-        assert [(t.name, t.cols) for t in _own(stored)] == [("Wall", 2)]
+        assert [(t.name, t.cols) for t in _own(settings)] == [("Wall", 2)]
 
-    def test_numbered_after_one_of_ones_own(self, managers, stored, mocker):
+    def test_numbered_after_one_of_ones_own(self, managers, settings, mocker):
         _fixed(managers.grid, 2, 3)
         _name_typed(mocker, "3x2")
         managers.templates.cmd_save()
@@ -271,9 +252,12 @@ class TestSave:
 
 
 class TestPutBack:
-    def test_from_an_auto_grid(self, managers, stored, mocker):
-        stored[SETTING] = OwnGridTemplates().added(
-            OwnGridTemplate(name="Stage", cols=4, rows=3, big=((0, 1, 2, 2),))
+    def test_from_an_auto_grid(self, managers, settings, mocker):
+        settings.set(
+            SETTING,
+            OwnGridTemplates().added(
+                OwnGridTemplate(name="Stage", cols=4, rows=3, big=((0, 1, 2, 2),))
+            ),
         )
         mocker.patch.object(managers.grid.fixed, "_confirm_overflow", return_value=True)
 
@@ -284,9 +268,12 @@ class TestPutBack:
         assert managers.grid.fixed.template_now() == GridTemplate(4, 3, ((0, 1, 2, 2),))
         assert managers.templates.is_own(0)
 
-    def test_listed_ticked_with_its_icon(self, managers, stored):
-        stored[SETTING] = OwnGridTemplates().added(
-            OwnGridTemplate(name="Stage", cols=4, rows=3, big=((0, 1, 2, 2),))
+    def test_listed_ticked_with_its_icon(self, managers, settings):
+        settings.set(
+            SETTING,
+            OwnGridTemplates().added(
+                OwnGridTemplate(name="Stage", cols=4, rows=3, big=((0, 1, 2, 2),))
+            ),
         )
 
         (item,) = managers.templates.menu_generator_own()
@@ -297,11 +284,12 @@ class TestPutBack:
         assert item["is_choice"]
         assert not item["icon"].isNull()
 
-    def test_one_there_cannot_be_is_left_out(self, managers, stored):
-        stored[SETTING] = (
+    def test_one_there_cannot_be_is_left_out(self, managers, settings):
+        settings.set(
+            SETTING,
             OwnGridTemplates()
             .added(OwnGridTemplate(name="Out", cols=2, rows=2, big=((1, 1, 2, 2),)))
-            .added(OwnGridTemplate(name="Stage", cols=4, rows=3))
+            .added(OwnGridTemplate(name="Stage", cols=4, rows=3)),
         )
 
         titles = [i["title"] for i in managers.templates.menu_generator_own()]
@@ -317,41 +305,42 @@ class TestPutBack:
 
 class TestDelete:
     @pytest.fixture(autouse=True)
-    def two(self, stored):
-        stored[SETTING] = (
+    def two(self, settings):
+        settings.set(
+            SETTING,
             OwnGridTemplates()
             .added(OwnGridTemplate(name="A", cols=2, rows=2))
-            .added(OwnGridTemplate(name="B", cols=3, rows=3))
+            .added(OwnGridTemplate(name="B", cols=3, rows=3)),
         )
 
-    def test_once_asked(self, managers, stored, mocker):
+    def test_once_asked(self, managers, settings, mocker):
         mocker.patch.object(QCustomMessageBox, "confirm", return_value=True)
 
         managers.templates.cmd_delete(0)
 
-        assert [t.name for t in _own(stored)] == ["B"]
+        assert [t.name for t in _own(settings)] == ["B"]
 
-    def test_kept_when_not(self, managers, stored, mocker):
+    def test_kept_when_not(self, managers, settings, mocker):
         mocker.patch.object(QCustomMessageBox, "confirm", return_value=False)
 
         managers.templates.cmd_delete(0)
 
-        assert [t.name for t in _own(stored)] == ["A", "B"]
+        assert [t.name for t in _own(settings)] == ["A", "B"]
 
-    def test_all_once_asked(self, managers, stored, mocker):
+    def test_all_once_asked(self, managers, settings, mocker):
         asked = mocker.patch.object(QCustomMessageBox, "confirm", return_value=True)
 
         managers.templates.cmd_delete_all()
 
         assert "2" in asked.call_args.args[2]
-        assert SETTING not in stored
+        assert SETTING not in settings_set()
 
-    def test_all_kept_when_not(self, managers, stored, mocker):
+    def test_all_kept_when_not(self, managers, settings, mocker):
         mocker.patch.object(QCustomMessageBox, "confirm", return_value=False)
 
         managers.templates.cmd_delete_all()
 
-        assert [t.name for t in _own(stored)] == ["A", "B"]
+        assert [t.name for t in _own(settings)] == ["A", "B"]
 
     def test_delete_all_after_them_in_the_menu(self, managers):
         items = managers.templates.menu_generator_delete()
@@ -363,20 +352,22 @@ class TestDelete:
             "grid_templates.delete_all",
         ]
 
-    def test_no_delete_all_for_one(self, managers, stored):
-        stored[SETTING] = stored[SETTING].removed(1)
+    def test_no_delete_all_for_one(self, managers, settings):
+        settings.set(SETTING, settings.get(SETTING).removed(1))
 
         items = managers.templates.menu_generator_delete()
 
         assert [i["func"] for i in items] == [("grid_templates.delete", 0)]
 
-    def test_the_last_leaves_the_setting_at_its_default(self, managers, stored, mocker):
+    def test_the_last_leaves_the_setting_at_its_default(
+        self, managers, settings, mocker
+    ):
         mocker.patch.object(QCustomMessageBox, "confirm", return_value=True)
 
         managers.templates.cmd_delete(1)
         managers.templates.cmd_delete(0)
 
-        assert SETTING not in stored
+        assert SETTING not in settings_set()
 
 
 class TestChooseSize:

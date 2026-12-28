@@ -1,7 +1,5 @@
 """The mpv driver: streams."""
 
-from types import SimpleNamespace
-
 from gridplayer.models.media import (
     StreamAudio,
 )
@@ -197,11 +195,8 @@ def test_a_live_stream_is_not_seeked_or_sped_up():
     ]
 
 
-def test_a_live_stream_that_wont_play_again_times_out(monkeypatch):
-    monkeypatch.setattr(
-        "gridplayer.widgets.video_frame_mpv.Settings",
-        lambda: SimpleNamespace(get=lambda _key: 7),
-    )
+def test_a_live_stream_that_wont_play_again_times_out(settings):
+    settings.set("network/buffering_timeout", 7)
     driver = live_driver()
     driver.set_pause(True)
     said = []

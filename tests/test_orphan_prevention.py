@@ -80,13 +80,8 @@ def no_exit(mocker):
 
 
 @pytest.fixture
-def manager(mocker):
-    # The real one reaches for a QSettings that other tests in the suite have
-    # already taken down with their QApplication.
-    mocker.patch(
-        "gridplayer.multiprocess.process_manager.Settings",
-        return_value=MagicMock(get=MagicMock(return_value=4)),
-    )
+def manager(settings):
+    settings.set("player/video_driver_players", 4)
 
     events = []
     recording_manager = _RecordingManager(events, instance_class=MagicMock())

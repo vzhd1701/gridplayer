@@ -86,15 +86,14 @@ def test_mpv_conf_is_read_only_while_it_is_on(mocker):
     made = mocker.patch("gridplayer.widgets.video_frame_mpv.MpvPlayer")
     mocker.patch("gridplayer.widgets.video_frame_mpv.conf_lines", return_value=["line"])
     media_input = make_player().media_input
-    settings = {"player/mpv_conf": True, "player/video_init_timeout": 120}
-    mocker.patch.object(Settings(), "get", side_effect=settings.get)
+    Settings().set("player/mpv_conf", True)
     driver = make_driver()
 
     driver.load_video(media_input)
     driver.cleanup_start()
     assert made.call_args.kwargs["conf"] == ["line"]
 
-    settings["player/mpv_conf"] = False
+    Settings().set("player/mpv_conf", False)
     driver.load_video(media_input)
     driver.cleanup_start()
     assert made.call_args.kwargs["conf"] is None

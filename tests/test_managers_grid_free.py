@@ -17,20 +17,13 @@ from gridplayer.player.managers import tiled_grid as tiled_module
 from gridplayer.player.managers.grid import GridManager
 from gridplayer.player.managers.tiles import TilesManager
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.drop_zone import DropZone
 from gridplayer.utils.layout import Box, GridLayout
 from gridplayer.utils.layout.arrange import ArrangeCache
 from gridplayer.utils.layout.free_tiles import Rect
 from tests.support.managers import app_closing_quietly
 from tests.support.private_names import private_names_of_others
-
-
-@pytest.fixture(autouse=True)
-def _settings_get(mocker):
-    """Answer with the shipped defaults, never with this machine's settings."""
-
-    mocker.patch.object(Settings(), "get", side_effect=_default_settings.__getitem__)
+from tests.support.settings import settings_set
 
 
 class _Blocks:
@@ -262,12 +255,11 @@ def test_dont_ask_again_ticked_as_they_are_arranged(mocker, is_overridden):
     _free(manager, A=(0, 0, 1000, 500))
     if is_overridden:
         PlaylistSettings().set("playlist/tile_ask_arrange", True)
-    saved = mocker.patch.object(Settings(), "set")
     _question(mocker, is_arranged=True, is_ticked=True)
 
     assert manager.add_videos_to_layout(["new.mp4"]) == ["new.mp4"]
     # for those after it, and for this playlist, whatever it said
-    saved.assert_called_once_with("playlist/tile_ask_arrange", False)
+    assert settings_set() == {"playlist/tile_ask_arrange": False}
     if is_overridden:
         assert PlaylistSettings().get("playlist/tile_ask_arrange") is False
     else:
@@ -277,23 +269,21 @@ def test_dont_ask_again_ticked_as_they_are_arranged(mocker, is_overridden):
 def test_dont_ask_again_ticked_and_cancelled_is_forgotten(mocker):
     manager = _manager({"A": 2.0})
     _free(manager, A=(0, 0, 1000, 500))
-    saved = mocker.patch.object(Settings(), "set")
     _question(mocker, is_ticked=True)
 
     assert manager.add_videos_to_layout(["new.mp4"]) == []
-    saved.assert_not_called()
+    assert settings_set() == {}
 
 
-def test_asking_switched_in_the_menu_for_this_playlist(mocker):
+def test_asking_switched_in_the_menu_for_this_playlist():
     manager = _manager({"A": 2.0})
-    saved = mocker.patch.object(Settings(), "set")
 
     assert manager._app.tiles.is_ask_arrange()
     manager._app.tiles.toggle_ask_arrange()
 
     assert not manager._app.tiles.is_ask_arrange()
     assert PlaylistSettings().is_overridden("playlist/tile_ask_arrange")
-    saved.assert_not_called()
+    assert settings_set() == {}
 
 
 def test_adding_to_arranged_tiles_asks_where_a_locked_one_would_move(mocker):
@@ -899,13 +889,12 @@ def test_room_made_with_dont_ask_again_ticked_stops_asking(mocker):
     # the playlist's own, so that it is the playlist's that is turned off
     # here, the saved setting being left alone
     PlaylistSettings().set("playlist/tile_ask_arrange", True)
-    saved = mocker.patch.object(Settings(), "set")
     question = _question(mocker, is_arranged=True, is_ticked=True)
 
     manager._app.tiles.make_room()
 
     assert not _overlapping(_rects(manager))
-    saved.assert_called_once_with("playlist/tile_ask_arrange", False)
+    assert settings_set() == {"playlist/tile_ask_arrange": False}
 
     # over the other again: arranged with no question
     manager.tiles.set_rect("A", Rect(0, 0, 1000, 500), 1000, 500)

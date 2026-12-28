@@ -472,24 +472,10 @@ class TestTranslations:
         )
         assert fetcher.asked == [_offer("de", TRANSLATED)]
 
-    @pytest.fixture
-    def app_language(self, monkeypatch):
-        """The app's own language, as the settings have it."""
-
-        language = {"tag": "en_US"}
-
-        class _Settings:
-            def get(self, key):
-                return language["tag"] if key == "player/language" else None
-
-        monkeypatch.setattr(subtitles_module, "Settings", _Settings)
-
-        return language
-
     def test_put_out_in_front_in_the_languages_asked_for_and_the_apps(
-        self, fetcher, app_language
+        self, fetcher, settings
     ):
-        app_language["tag"] = "ru_RU"
+        settings.set("player/language", "ru_RU")
         block = _Block()
         block.video_params.subtitle_languages = "de, en"
         block.subtitles.set_site_offers((*OFFERS, _offer("ru", TRANSLATED)))
@@ -500,7 +486,8 @@ class TestTranslations:
             _offer("ru", TRANSLATED),
         ]
 
-    def test_and_the_one_picked(self, fetcher, app_language):
+    def test_and_the_one_picked(self, fetcher, settings):
+        settings.set("player/language", "en_US")
         block = _Block(is_initialized=False)
         block.subtitles.set_site_offers((*OFFERS, _offer("ru", TRANSLATED)))
         block.subtitles.show_site("ru", TRANSLATED)

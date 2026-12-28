@@ -7,9 +7,7 @@ nothing else. Nothing here reaches out: the playlists are parsed as text.
 import pytest
 from streamlink.stream.hls import parse_m3u8
 
-from gridplayer.utils.net import http_in_playlists as module
 from gridplayer.utils.net.http_in_playlists import allow_http_in_playlists
-from tests.support.fake_settings import FakeSettings
 
 MASTER_URL = "https://example.com/index.m3u8"
 
@@ -26,14 +24,12 @@ MEDIA = """#EXTM3U
 
 
 @pytest.fixture
-def settings(monkeypatch):
-    values = {"network/allow_http_in_playlists": True}
-
-    monkeypatch.setattr(module, "Settings", lambda: FakeSettings(values))
+def settings(settings):
+    settings.set("network/allow_http_in_playlists", True)
 
     allow_http_in_playlists()
 
-    return values
+    return settings
 
 
 def _variant(url: str, base: str = MASTER_URL) -> str:
@@ -72,19 +68,19 @@ class TestAllowed:
 
 class TestRefused:
     def test_an_http_variant(self, settings):
-        settings["network/allow_http_in_playlists"] = False
+        settings.set("network/allow_http_in_playlists", False)
 
         with pytest.raises(ValueError, match="insecure"):
             _variant("http://cdn.example.net/720/index.m3u8")
 
     def test_an_http_segment(self, settings):
-        settings["network/allow_http_in_playlists"] = False
+        settings.set("network/allow_http_in_playlists", False)
 
         with pytest.raises(ValueError, match="insecure"):
             _segment("http://cdn.example.net/720/0.ts")
 
     def test_an_http_playlist_is_not_affected(self, settings):
-        settings["network/allow_http_in_playlists"] = False
+        settings.set("network/allow_http_in_playlists", False)
 
         url = "http://cdn.example.net/720/index.m3u8"
 

@@ -12,18 +12,6 @@ from yt_dlp.globals import supported_js_runtimes
 from gridplayer.params import env
 from gridplayer.utils.ytdlp import js_runtime
 from gridplayer.utils.ytdlp.js_runtime import ytdl_js_runtimes
-from tests.support.fake_settings import FakeSettings
-
-
-@pytest.fixture
-def settings(monkeypatch):
-    """The page as it comes out of the box, for a test to edit."""
-
-    values = {"streaming/js_runtime_path": ""}
-
-    monkeypatch.setattr(js_runtime, "Settings", lambda: FakeSettings(values))
-
-    return values
 
 
 @pytest.fixture
@@ -172,7 +160,7 @@ class TestWhereItLooks:
         _fake_binary(data_dir, "deno")
         _fake_binary(elsewhere, "deno")
 
-        settings["streaming/js_runtime_path"] = str(elsewhere)
+        settings.set("streaming/js_runtime_path", str(elsewhere))
 
         assert ytdl_js_runtimes()["deno"] == {"path": str(elsewhere / _exe("deno"))}
 
@@ -185,14 +173,14 @@ class TestWhereItLooks:
         elsewhere.mkdir()
         binary = _fake_binary(elsewhere, "deno")
 
-        settings["streaming/js_runtime_path"] = str(binary)
+        settings.set("streaming/js_runtime_path", str(binary))
 
         assert ytdl_js_runtimes()["deno"] == {"path": str(binary)}
 
     def test_a_folder_that_is_not_there_is_not_an_error(
         self, data_dir, settings, tmp_path
     ):
-        settings["streaming/js_runtime_path"] = str(tmp_path / "gone")
+        settings.set("streaming/js_runtime_path", str(tmp_path / "gone"))
 
         assert ytdl_js_runtimes()["deno"] == {}
 
@@ -251,7 +239,7 @@ class TestMacOSHomebrew:
 
     def test_what_the_person_named_still_wins(self, monkeypatch, data_dir, settings):
         monkeypatch.setattr(js_runtime.env, "IS_MACOS", True)
-        settings["streaming/js_runtime_path"] = "/somewhere/else"
+        settings.set("streaming/js_runtime_path", "/somewhere/else")
 
         assert _posix(js_runtime.js_runtime_dirs())[0].endswith("/somewhere/else")
 

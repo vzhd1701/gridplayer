@@ -80,10 +80,8 @@ class _Vlc:
 
 
 @pytest.fixture
-def frame(monkeypatch):
-    monkeypatch.setattr(
-        vlc_base, "Settings", lambda: MagicMock(get=lambda _: HWCropBorderOffset.PX8)
-    )
+def frame(settings, monkeypatch):
+    settings.set("internal/hw_crop_border_offset", HWCropBorderOffset.PX8)
     monkeypatch.setattr(vlc_base.env, "IS_WINDOWS", True)
     monkeypatch.setattr(vlc_base.env, "IS_LINUX", False)
     monkeypatch.setattr(darkmode, "is_system_dark_mode", lambda: False)

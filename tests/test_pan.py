@@ -6,12 +6,12 @@ from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
 from PyQt6.QtGui import QMouseEvent
 from PyQt6.QtWidgets import QApplication, QDialog, QLineEdit, QWidget
 
-import gridplayer.params.keymap as keymap_module
 import gridplayer.player.managers.pan as pan_module
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params.action_ids import GESTURE_PAN
 from gridplayer.params.static import VideoShift
 from gridplayer.player.managers.pan import PanManager
+from gridplayer.settings import Settings
 from gridplayer.widgets.video_overlay_bars import OverlayBar
 from tests.support.blocks import StandInCell
 from tests.support.managers import app_of
@@ -53,11 +53,8 @@ class _Block(StandInCell):
         self.shifts.append((shift, is_silent))
 
 
-_TRIGGER = {"value": ["Middle-Drag"]}
-
-
 def _trigger(*drags):
-    _TRIGGER["value"] = list(drags)
+    Settings().set("player/keymap", KeymapOverrides({GESTURE_PAN: list(drags)}))
 
 
 @pytest.fixture(autouse=True)
@@ -66,13 +63,6 @@ def _pointer(monkeypatch):
     _trigger("Middle-Drag")
     monkeypatch.setattr(pan_module, "QCursor", _Cursor)
     monkeypatch.setattr(pan_module, "is_modal_open", lambda: False)
-    monkeypatch.setattr(
-        keymap_module,
-        "Settings",
-        lambda: SimpleNamespace(
-            get=lambda _key: KeymapOverrides({GESTURE_PAN: _TRIGGER["value"]})
-        ),
-    )
     monkeypatch.setattr(
         QApplication, "queryKeyboardModifiers", lambda: Qt.KeyboardModifier.NoModifier
     )
@@ -495,9 +485,8 @@ def test_it_is_set_in_the_keymap_middle_by_default():
     assert "pan" not in " ".join(spec.settings_key for spec in PLAYLIST_FIELDS)
 
 
-def test_it_is_set_on_the_shortcuts_page(mocker, delete_after):
+def test_it_is_set_on_the_shortcuts_page(delete_after):
     from gridplayer.dialogs.settings import SettingsDialog
-    from gridplayer.settings import Settings
 
     dialog = delete_after(SettingsDialog(None))
     editor = dialog.widget("player/keymap")
@@ -507,16 +496,12 @@ def test_it_is_set_on_the_shortcuts_page(mocker, delete_after):
 
     editor.tree.set_action_shortcuts(GESTURE_PAN, ["Middle-Drag", "Shift+Drag"])
 
-    written = {}
-    mocker.patch.object(
-        Settings(),
-        "set",
-        side_effect=lambda key, value: written.__setitem__(key, value),
-    )
-
     dialog.save_settings()
 
-    assert written["player/keymap"].get(GESTURE_PAN) == ["Middle-Drag", "Shift+Drag"]
+    assert Settings().get("player/keymap").get(GESTURE_PAN) == [
+        "Middle-Drag",
+        "Shift+Drag",
+    ]
 
 
 class TestAWindowOverThePlayer:

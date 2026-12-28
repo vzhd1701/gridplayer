@@ -437,15 +437,12 @@ class TestThePlaylistSettings:
     """There a reset goes back to the global settings, not out of the box."""
 
     @pytest.mark.parametrize("overridden", [False, True])
-    def test_rounding_does_not_change_an_untouched_value(
-        self, settings, monkeypatch, overridden
-    ):
+    def test_rounding_does_not_change_an_untouched_value(self, settings, overridden):
         from gridplayer.dialogs import playlist_settings
         from gridplayer.models.grid_state import GridState
 
         key = "video_defaults/scale"
         settings.set(key, 1.05)
-        monkeypatch.setattr(playlist_settings, "Settings", lambda: settings)
         overrides = {key: 1.15} if overridden else {}
         dialog = playlist_settings.PlaylistSettingsDialog(overrides, GridState())
 
@@ -457,15 +454,12 @@ class TestThePlaylistSettings:
             assert key not in result
 
     @pytest.mark.parametrize("global_scale", [1.05, 1.15, 1.25, 1.35])
-    def test_reset_restores_inheritance_despite_rounding(
-        self, settings, monkeypatch, global_scale
-    ):
+    def test_reset_restores_inheritance_despite_rounding(self, settings, global_scale):
         from gridplayer.dialogs import playlist_settings
         from gridplayer.models.grid_state import GridState
 
         key = "video_defaults/scale"
         settings.set(key, global_scale)
-        monkeypatch.setattr(playlist_settings, "Settings", lambda: settings)
         dialog = playlist_settings.PlaylistSettingsDialog({key: 2.0}, GridState())
 
         dialog._video_form.reset(key)
@@ -473,15 +467,12 @@ class TestThePlaylistSettings:
         assert not dialog._video_form.is_modified(key)
         assert key not in dialog.result_overrides()
 
-    def test_editing_back_to_the_displayed_value_creates_an_override(
-        self, settings, monkeypatch
-    ):
+    def test_editing_back_to_the_displayed_value_creates_an_override(self, settings):
         from gridplayer.dialogs import playlist_settings
         from gridplayer.models.grid_state import GridState
 
         key = "video_defaults/scale"
         settings.set(key, 1.05)
-        monkeypatch.setattr(playlist_settings, "Settings", lambda: settings)
         dialog = playlist_settings.PlaylistSettingsDialog({}, GridState())
         spin = dialog._video_form.widget(key)
         shown = spin.value()
@@ -490,12 +481,11 @@ class TestThePlaylistSettings:
 
         assert dialog.result_overrides()[key] == shown
 
-    def test_a_field_goes_back_to_the_global_setting(self, settings, monkeypatch):
+    def test_a_field_goes_back_to_the_global_setting(self, settings):
         from gridplayer.dialogs import playlist_settings
         from gridplayer.models.grid_state import GridState
 
         settings.set("video_defaults/cell_view_mode", VideoCellViewMode.STRETCH)
-        monkeypatch.setattr(playlist_settings, "Settings", lambda: settings)
 
         dialog = playlist_settings.PlaylistSettingsDialog(
             {"video_defaults/cell_view_mode": VideoCellViewMode.FIT}, GridState()

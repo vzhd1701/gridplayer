@@ -23,6 +23,7 @@ from gridplayer.utils.url_resolve import resolver_yt_dlp
 from gridplayer.utils.url_resolve.resolver_yt_dlp import YoutubeDLResolver
 from gridplayer.utils.url_resolve.static import ResolverFailed
 from tests.support.qt import AtOnce
+from tests.support.settings import settings_set
 
 NETSCAPE = "# Netscape HTTP Cookie File\n"
 
@@ -523,22 +524,6 @@ class TestTheBrowserCard:
         assert page.browser_card.sites.toolTip() == ", ".join(sites)
 
 
-class _Settings:
-    def __init__(self, source):
-        self.values = {"cookies/browser_source": source}
-        self.reset_keys = []
-
-    def get(self, key):
-        return self.values[key]
-
-    def set(self, key, value):
-        self.values[key] = value
-
-    def reset(self, key):
-        self.reset_keys.append(key)
-        self.values[key] = BrowserCookieSource()
-
-
 @pytest.fixture
 def settings_window(tmp_path, monkeypatch):
     store = CookieStore(tmp_path / "cookies.txt")
@@ -554,25 +539,22 @@ def settings_window(tmp_path, monkeypatch):
 
 
 class TestSavedOnOk:
-    def test_the_source_saved_with_the_cookies(self, settings_window, monkeypatch):
-        settings = _Settings(BrowserCookieSource())
-        monkeypatch.setattr(settings_dialog, "Settings", lambda: settings)
+    def test_the_source_saved_with_the_cookies(self, settings_window, settings):
         settings_window.cookiesList.set_jar(_jar(_line(".youtube.com", "SID")))
         settings_window.cookiesList.set_source(WORK.source(["youtube.com"]))
 
         settings_window.save_cookies()
 
-        assert settings.values["cookies/browser_source"] == WORK.source(["youtube.com"])
+        assert settings.get("cookies/browser_source") == WORK.source(["youtube.com"])
 
     def test_the_browsers_read_of_meanwhile_kept_over_an_edit(
-        self, settings_window, monkeypatch
+        self, settings_window, settings
     ):
         """Read from the browser again while the dialog was open, and another
         site removed on the page."""
 
         source = WORK.source(["youtube.com"])
-        settings = _Settings(source)
-        monkeypatch.setattr(settings_dialog, "Settings", lambda: settings)
+        settings.set("cookies/browser_source", source)
         store = settings_dialog.cookie_store()
         loaded = _jar(_line(".youtube.com", "OLD"), _line(".bank.com", "s"))
         store.save(loaded)
@@ -586,14 +568,15 @@ class TestSavedOnOk:
 
         assert {(c.domain, c.name) for c in store.jar} == {(".youtube.com", "FRESH")}
 
-    def test_cleared_source_reset(self, settings_window, monkeypatch):
-        settings = _Settings(WORK.source(["youtube.com"]))
-        monkeypatch.setattr(settings_dialog, "Settings", lambda: settings)
+    def test_cleared_source_reset(self, settings_window, settings):
+        settings.set("cookies/browser_source", WORK.source(["youtube.com"]))
+        settings.set("cookies/allow_update", False)
         settings_window.cookiesList.set_source(BrowserCookieSource())
 
         settings_window.save_cookies()
 
-        assert settings.reset_keys == ["cookies/browser_source"]
+        # and it alone
+        assert settings_set() == {"cookies/allow_update": False}
 
 
 class TestOnTheSettingsPage:

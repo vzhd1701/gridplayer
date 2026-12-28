@@ -13,7 +13,6 @@ from gridplayer.params.static import URLResolver
 from gridplayer.utils.url_resolve import resolvers as registry
 from gridplayer.utils.url_resolve import url_resolve
 from gridplayer.utils.url_resolve.static import NoResolverPlugin
-from tests.support.fake_settings import FakeSettings
 
 URL = "http://cdn.example/live/master.m3u8"
 
@@ -104,16 +103,6 @@ def test_youtube_links_are_yt_dlp_s_alone():
     assert [resolver_id for resolver_id, _ in picked] == [URLResolver.YT_DLP]
 
 
-@pytest.fixture
-def values(monkeypatch):
-    values = {
-        "streaming/resolver_priority": URLResolver.STREAMLINK,
-        "streaming/resolver_patterns": ResolverPatterns([]),
-    }
-    monkeypatch.setattr(url_resolve, "Settings", lambda: FakeSettings(values))
-    return values
-
-
 def _pattern(resolver):
     return ResolverPattern(
         pattern="cdn.example",
@@ -126,28 +115,28 @@ def _order(url=URL):
     return list(url_resolve._get_resolvers(url))
 
 
-def test_the_priority_one_first_then_the_registry_order(values):
+def test_the_priority_one_first_then_the_registry_order(settings):
     assert _order() == [URLResolver.STREAMLINK, URLResolver.YT_DLP, URLResolver.DIRECT]
 
-    values["streaming/resolver_priority"] = URLResolver.DIRECT
+    settings.set("streaming/resolver_priority", URLResolver.DIRECT)
 
     assert _order() == [URLResolver.DIRECT, URLResolver.STREAMLINK, URLResolver.YT_DLP]
 
 
-def test_a_pattern_matching_the_link_comes_before_the_priority(values):
-    values["streaming/resolver_patterns"] = ResolverPatterns(
-        [_pattern(URLResolver.YT_DLP)]
+def test_a_pattern_matching_the_link_comes_before_the_priority(settings):
+    settings.set(
+        "streaming/resolver_patterns", ResolverPatterns([_pattern(URLResolver.YT_DLP)])
     )
 
     assert _order()[0] == URLResolver.YT_DLP
     assert _order("http://other.example/")[0] == URLResolver.STREAMLINK
 
 
-def test_one_not_registered_is_passed_over(values):
-    values["streaming/resolver_patterns"] = ResolverPatterns([_pattern("gone")])
+def test_one_not_registered_is_passed_over(settings):
+    settings.set("streaming/resolver_patterns", ResolverPatterns([_pattern("gone")]))
     assert _order()[0] == URLResolver.STREAMLINK
 
-    values["streaming/resolver_priority"] = "gone"
+    settings.set("streaming/resolver_priority", "gone")
     assert _order() == [URLResolver.STREAMLINK, URLResolver.YT_DLP, URLResolver.DIRECT]
 
 
@@ -178,7 +167,7 @@ def test_an_id_is_registered_once():
         )
 
 
-def test_one_registered_is_tried_in_its_place(values, monkeypatch):
+def test_one_registered_is_tried_in_its_place(monkeypatch):
     monkeypatch.setattr(registry, "_registry", dict(registry._registry))
     registry.register(
         "extra", url_resolve.resolvers.get("direct").load, order=15, title=str

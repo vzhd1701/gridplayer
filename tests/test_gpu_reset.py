@@ -9,7 +9,6 @@ from PyQt6.QtCore import Qt
 
 from gridplayer.params.static import MpvOutput, VideoDriver
 from gridplayer.player.managers import gpu_reset
-from tests.support.fake_settings import FakeSettings
 from tests.support.managers import app_of
 
 
@@ -37,13 +36,10 @@ class _Watch:
 
 
 @pytest.fixture
-def values(monkeypatch):
-    values = {
-        "player/reload_after_gpu_reset": True,
-        "player/video_driver": VideoDriver.MPV_HW,
-        "player/mpv_output": MpvOutput.WINDOW,
-    }
-    monkeypatch.setattr(gpu_reset, "Settings", lambda: FakeSettings(values))
+def settings(settings, monkeypatch):
+    settings.set("player/reload_after_gpu_reset", True)
+    settings.set("player/video_driver", VideoDriver.MPV_HW)
+    settings.set("player/mpv_output", MpvOutput.WINDOW)
     monkeypatch.setattr(gpu_reset.env, "IS_WINDOWS", True)
     # the driver picked is the one that plays, unless a test says otherwise
     monkeypatch.setattr(gpu_reset, "session_video_driver", lambda driver: driver)
@@ -55,7 +51,7 @@ def values(monkeypatch):
     module = SimpleNamespace(GpuResetWatch=_Watch)
     monkeypatch.setitem(sys.modules, "gridplayer.utils.system.win32_gpu_reset", module)
 
-    return values
+    return settings
 
 
 def _cell(*, native=True, error=False):
@@ -81,7 +77,7 @@ def _manager(ctx, list_window=None):
 
 
 @pytest.fixture
-def manager(values, ctx, list_window):
+def manager(settings, ctx, list_window):
     manager = _manager(ctx, list_window)
     manager.reloads = []
     manager.reload_needed.connect(lambda: manager.reloads.append(1))
@@ -124,10 +120,10 @@ def qapp_wait():
     ],
 )
 def test_watched_only_with_direct_or_vlc_hardware(
-    values, ctx, driver, output, is_watched
+    settings, ctx, driver, output, is_watched
 ):
-    values["player/video_driver"] = driver
-    values["player/mpv_output"] = output
+    settings.set("player/video_driver", driver)
+    settings.set("player/mpv_output", output)
     # none open yet
     ctx.video_blocks[:] = []
 
@@ -137,8 +133,8 @@ def test_watched_only_with_direct_or_vlc_hardware(
     manager.stop()
 
 
-def test_watched_with_vlc_hardware_standing_in(values, ctx, monkeypatch):
-    values["player/mpv_output"] = MpvOutput.GL
+def test_watched_with_vlc_hardware_standing_in(settings, ctx, monkeypatch):
+    settings.set("player/mpv_output", MpvOutput.GL)
     ctx.video_blocks[:] = []
     # MPV picked, but libmpv won't load
     monkeypatch.setattr(
@@ -150,9 +146,9 @@ def test_watched_with_vlc_hardware_standing_in(values, ctx, monkeypatch):
     assert _Watch.made
 
 
-def test_watched_while_videos_stay_direct_until_a_restart(manager, values, ctx):
+def test_watched_while_videos_stay_direct_until_a_restart(manager, settings, ctx):
     # Shared picked, and the reload of the open videos put off until a restart
-    values["player/mpv_output"] = MpvOutput.GL
+    settings.set("player/mpv_output", MpvOutput.GL)
     manager.apply_settings()
 
     assert not _Watch.made[0].is_closed
@@ -164,15 +160,15 @@ def test_watched_while_videos_stay_direct_until_a_restart(manager, values, ctx):
     assert _Watch.made[0].is_closed
 
 
-def test_nothing_runs_when_off(values, ctx):
-    values["player/reload_after_gpu_reset"] = False
+def test_nothing_runs_when_off(settings, ctx):
+    settings.set("player/reload_after_gpu_reset", False)
 
     _manager(ctx).stop()
 
     assert not _Watch.made
 
 
-def test_nothing_runs_off_windows(values, ctx, monkeypatch):
+def test_nothing_runs_off_windows(settings, ctx, monkeypatch):
     monkeypatch.setattr(gpu_reset.env, "IS_WINDOWS", False)
 
     _manager(ctx).stop()
@@ -180,18 +176,18 @@ def test_nothing_runs_off_windows(values, ctx, monkeypatch):
     assert not _Watch.made
 
 
-def test_turned_off_stops_the_watch(manager, values):
-    values["player/reload_after_gpu_reset"] = False
+def test_turned_off_stops_the_watch(manager, settings):
+    settings.set("player/reload_after_gpu_reset", False)
     manager.apply_settings()
 
     assert _Watch.made[0].is_closed
 
 
-def test_turned_off_while_a_reload_waits_reloads_nothing(manager, values, qapp_wait):
+def test_turned_off_while_a_reload_waits_reloads_nothing(manager, settings, qapp_wait):
     manager._reload_timer.setInterval(100)
     _Watch.made[-1].on_reset("Test GPU")
 
-    values["player/reload_after_gpu_reset"] = False
+    settings.set("player/reload_after_gpu_reset", False)
     manager.apply_settings()
     qapp_wait(250)
 
@@ -200,12 +196,12 @@ def test_turned_off_while_a_reload_waits_reloads_nothing(manager, values, qapp_w
 
 @pytest.mark.parametrize("stop", ["turned_off", "closed"])
 def test_a_reset_arriving_once_stopped_reloads_nothing(
-    manager, values, qapp_wait, stop
+    manager, settings, qapp_wait, stop
 ):
     # seen on the watch's thread, then the watch stopped before the reset
     # reaches the manager on its own
     if stop == "turned_off":
-        values["player/reload_after_gpu_reset"] = False
+        settings.set("player/reload_after_gpu_reset", False)
         manager.apply_settings()
     else:
         manager.stop()
@@ -217,12 +213,12 @@ def test_a_reset_arriving_once_stopped_reloads_nothing(
     assert not manager._reload_timer.isActive()
 
 
-def test_turned_off_before_the_check_reloads_no_more(manager, values, ctx, qapp_wait):
+def test_turned_off_before_the_check_reloads_no_more(manager, settings, ctx, qapp_wait):
     manager._check_timer.setInterval(100)
     _reset(manager, qapp_wait)
     ctx.video_blocks[:] = [_cell(error=True)]
 
-    values["player/reload_after_gpu_reset"] = False
+    settings.set("player/reload_after_gpu_reset", False)
     manager.apply_settings()
     qapp_wait(250)
 
@@ -280,14 +276,14 @@ def test_watched_again_once_the_driver_is_back(manager, qapp_wait):
 
 @pytest.mark.parametrize("is_turned_on_later", [False, True])
 def test_watched_once_the_driver_is_back_with_no_reset_seen(
-    values, ctx, qapp_wait, is_turned_on_later
+    settings, ctx, qapp_wait, is_turned_on_later
 ):
     """The player started, or the setting turned on, before it was back."""
 
     if is_turned_on_later:
-        values["player/reload_after_gpu_reset"] = False
+        settings.set("player/reload_after_gpu_reset", False)
         manager = _manager(ctx)
-        values["player/reload_after_gpu_reset"] = True
+        settings.set("player/reload_after_gpu_reset", True)
         _Watch.failing = 2
         manager.apply_settings()
     else:
@@ -317,7 +313,7 @@ def test_retries_give_up_in_the_end(manager, qapp_wait):
     assert _Watch.failing == 5 - 1
 
 
-def _two_gpus(values, ctx, *found_after):
+def _two_gpus(settings, ctx, *found_after):
     _Watch.gpus_found = (["AMD", "NVIDIA"], *found_after)
     manager = _manager(ctx)
     manager._reload_timer.setInterval(0)
@@ -329,8 +325,8 @@ def _open_watches():
     return [watch.gpus for watch in _Watch.made if not watch.is_closed]
 
 
-def test_a_gpu_late_to_come_back_is_watched_again(values, ctx, qapp_wait):
-    manager = _two_gpus(values, ctx, ["AMD"], ["AMD"], ["AMD", "NVIDIA"])
+def test_a_gpu_late_to_come_back_is_watched_again(settings, ctx, qapp_wait):
+    manager = _two_gpus(settings, ctx, ["AMD"], ["AMD"], ["AMD", "NVIDIA"])
 
     _reset(manager, qapp_wait)
 
@@ -339,8 +335,8 @@ def test_a_gpu_late_to_come_back_is_watched_again(values, ctx, qapp_wait):
     manager.stop()
 
 
-def test_the_other_gpu_stays_watched_meanwhile(values, ctx, qapp_wait):
-    manager = _two_gpus(values, ctx, ["AMD"])
+def test_the_other_gpu_stays_watched_meanwhile(settings, ctx, qapp_wait):
+    manager = _two_gpus(settings, ctx, ["AMD"])
     manager._retry_timer.setInterval(10_000)
 
     _reset(manager, qapp_wait)
@@ -359,7 +355,7 @@ def test_the_other_gpu_stays_watched_meanwhile(values, ctx, qapp_wait):
     manager.stop()
 
 
-def test_one_of_two_gpus_of_a_kind_is_missed(values, ctx, qapp_wait):
+def test_one_of_two_gpus_of_a_kind_is_missed(settings, ctx, qapp_wait):
     _Watch.gpus_found = (["NVIDIA", "NVIDIA"], ["NVIDIA"], ["NVIDIA", "NVIDIA"])
     manager = _manager(ctx)
     manager._reload_timer.setInterval(0)
@@ -371,8 +367,8 @@ def test_one_of_two_gpus_of_a_kind_is_missed(values, ctx, qapp_wait):
     manager.stop()
 
 
-def test_a_gpu_gone_for_good_is_given_up(values, ctx, qapp_wait):
-    manager = _two_gpus(values, ctx, ["AMD"])
+def test_a_gpu_gone_for_good_is_given_up(settings, ctx, qapp_wait):
+    manager = _two_gpus(settings, ctx, ["AMD"])
 
     _reset(manager, qapp_wait)
     qapp_wait(200)

@@ -6,11 +6,9 @@ import pytest
 
 from gridplayer.params import env
 from gridplayer.params.static import MpvOutput, VideoDriver
-from gridplayer.player.managers import settings as settings_manager
 from gridplayer.player.managers.settings import SettingsManager
 from gridplayer.utils.players import video_driver
 from gridplayer.utils.players.video_driver import is_mpv_gl_output
-from tests.support.fake_settings import FakeSettings
 
 
 @pytest.fixture(autouse=True)
@@ -64,12 +62,11 @@ def _values(driver):
     ],
 )
 def test_restart_for_a_change_the_session_didnt_start_with(
-    monkeypatch, session_gl, before, after, is_due
+    settings, monkeypatch, session_gl, before, after, is_due
 ):
     monkeypatch.setattr(env, "MPV_GL_OUTPUT", session_gl)
-    monkeypatch.setattr(
-        settings_manager, "Settings", lambda: FakeSettings(_values(after))
-    )
+    for key, value in _values(after).items():
+        settings.set(key, value)
 
     assert SettingsManager._is_gl_output_due(None, _values(before)) is is_due
 

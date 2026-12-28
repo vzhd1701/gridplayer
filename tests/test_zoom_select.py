@@ -7,7 +7,6 @@ from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, Qt
 from PyQt6.QtGui import QContextMenuEvent, QKeyEvent, QMouseEvent, QWindow
 from PyQt6.QtWidgets import QApplication, QWidget
 
-import gridplayer.params.keymap as keymap_module
 import gridplayer.player.managers.zoom_select as zoom_select_module
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params.action_ids import (
@@ -15,6 +14,7 @@ from gridplayer.params.action_ids import (
     GESTURE_ZOOM_SELECT,
 )
 from gridplayer.player.managers.zoom_select import ZoomSelectManager
+from gridplayer.settings import Settings
 from tests.support.managers import app_of
 
 
@@ -77,12 +77,11 @@ class _View:
         self._block.hints.append(is_shown)
 
 
-_KEYMAP = {}
-
-
 def _trigger(*drags, pan=("Middle-Drag",)):
-    _KEYMAP[GESTURE_ZOOM_SELECT] = list(drags)
-    _KEYMAP[GESTURE_PAN] = list(pan)
+    Settings().set(
+        "player/keymap",
+        KeymapOverrides({GESTURE_ZOOM_SELECT: list(drags), GESTURE_PAN: list(pan)}),
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -91,11 +90,6 @@ def _pointer(monkeypatch):
     _trigger("Ctrl+Drag")
     monkeypatch.setattr(zoom_select_module, "QCursor", _Cursor)
     monkeypatch.setattr(zoom_select_module, "is_modal_open", lambda: False)
-    monkeypatch.setattr(
-        keymap_module,
-        "Settings",
-        lambda: SimpleNamespace(get=lambda _key: KeymapOverrides(dict(_KEYMAP))),
-    )
     monkeypatch.setattr(
         QApplication, "queryKeyboardModifiers", lambda: Qt.KeyboardModifier.NoModifier
     )
@@ -933,22 +927,16 @@ class TestTheSetting:
 
         assert [owner for owner, _ in conflicts["Middle-Drag"]] == [GESTURE_PAN]
 
-    def test_it_is_saved(self, mocker, delete_after):
+    def test_it_is_saved(self, delete_after):
         from gridplayer.dialogs.settings import SettingsDialog
-        from gridplayer.settings import Settings
 
         dialog = delete_after(SettingsDialog(None))
         dialog.widget("player/keymap").tree.set_action_shortcuts(
             GESTURE_ZOOM_SELECT, ["Shift+Drag"]
         )
 
-        written = {}
-        mocker.patch.object(
-            Settings(),
-            "set",
-            side_effect=lambda key, value: written.__setitem__(key, value),
-        )
-
         dialog.save_settings()
 
-        assert written["player/keymap"].get(GESTURE_ZOOM_SELECT) == ["Shift+Drag"]
+        assert Settings().get("player/keymap").get(GESTURE_ZOOM_SELECT) == [
+            "Shift+Drag"
+        ]

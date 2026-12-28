@@ -9,7 +9,6 @@ from gridplayer.params.keymap import default_keymap
 from gridplayer.player.managers import media_session as media_session_module
 from gridplayer.player.managers.actions import ActionsManager
 from gridplayer.player.managers.media_session import MediaSessionManager
-from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.system.media_session import (
     KEY_NEXT,
     KEY_PAUSE,
@@ -82,16 +81,6 @@ class FakeActions:
     def trigger(self, action_id):
         self.triggered.append(action_id)
         return True
-
-
-@pytest.fixture(autouse=True)
-def settings(mocker):
-    """The settings at their defaults, but for what a test puts in."""
-
-    values = dict(_default_settings)
-    mocker.patch.object(Settings(), "get", side_effect=values.__getitem__)
-
-    return values
 
 
 @pytest.fixture
@@ -327,7 +316,7 @@ def test_raise_brings_the_window_up(session):
 def test_turned_off_closes_the_session(session, settings):
     manager = _manager(blocks=[FakeBlock("one")])
 
-    settings["player/media_keys_background"] = False
+    settings.set("player/media_keys_background", False)
     manager.apply_enabled()
     manager.refresh()
 

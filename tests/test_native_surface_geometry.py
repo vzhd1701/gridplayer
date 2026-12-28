@@ -11,6 +11,7 @@ from gridplayer.params.static import (
     VideoCellViewMode,
     VideoTransform,
 )
+from gridplayer.settings import Settings
 from gridplayer.utils.theme import darkmode
 from gridplayer.utils.video.aspect_calc import ViewPlacement
 from gridplayer.widgets.video_frame_base import (
@@ -169,12 +170,8 @@ def test_no_snapshot_over_a_video_loaded_paused(frame_class):
     window.close()
 
 
-def _stub_offset_setting(monkeypatch):
-    monkeypatch.setattr(
-        vlc_base,
-        "Settings",
-        lambda: MagicMock(get=lambda _: HWCropBorderOffset.PX8),
-    )
+def _set_offset_setting():
+    Settings().set("internal/hw_crop_border_offset", HWCropBorderOffset.PX8)
 
 
 def _platform(monkeypatch, *, windows):
@@ -186,7 +183,7 @@ def _platform(monkeypatch, *, windows):
 
 
 def test_native_frame_fills_uncovered_area_black_once_loaded(monkeypatch):
-    _stub_offset_setting(monkeypatch)
+    _set_offset_setting()
     _platform(monkeypatch, windows=True)
     frame = _StubHWFrame(vlc_options=[])
 
@@ -202,7 +199,7 @@ def test_native_frame_fills_uncovered_area_black_once_loaded(monkeypatch):
 def test_native_frame_is_not_filled_on_x11(monkeypatch):
     """Measured on X11: the cell is ~85% filler through a drag whatever we do,
     so a fill only adds a second colour and reads as tearing."""
-    _stub_offset_setting(monkeypatch)
+    _set_offset_setting()
     _platform(monkeypatch, windows=False)
     frame = _StubHWFrame(vlc_options=[])
 
@@ -218,7 +215,7 @@ def _placed_at(frame, monkeypatch, target):
 
 def test_native_frame_fills_the_letterbox_black_on_x11(monkeypatch):
     """The surface is over the picture only, the rest is Qt's to paint."""
-    _stub_offset_setting(monkeypatch)
+    _set_offset_setting()
     _platform(monkeypatch, windows=False)
     frame = _StubHWFrame(vlc_options=[])
     frame.resize(DEFAULT_SIZE)
@@ -232,7 +229,7 @@ def test_native_frame_fills_the_letterbox_black_on_x11(monkeypatch):
 
 
 def test_native_frame_is_not_filled_on_x11_while_covered(monkeypatch):
-    _stub_offset_setting(monkeypatch)
+    _set_offset_setting()
     _platform(monkeypatch, windows=False)
     frame = _StubHWFrame(vlc_options=[])
     frame.resize(DEFAULT_SIZE)
@@ -245,7 +242,7 @@ def test_native_frame_is_not_filled_on_x11_while_covered(monkeypatch):
 
 
 def test_native_surface_covers_the_frame_with_no_picture_to_go_by(monkeypatch):
-    _stub_offset_setting(monkeypatch)
+    _set_offset_setting()
     _platform(monkeypatch, windows=True)
     frame = _StubHWFrame(vlc_options=[])
     frame.resize(DEFAULT_SIZE)
@@ -406,7 +403,7 @@ def _playing_1080p(frame, cell_view_mode=VideoCellViewMode.FILL):
 def test_paused_picture_goes_where_vlc_draws_it(monkeypatch):
     """VLC scales its picture up into the surface's hidden margin, so the
     snapshot of it goes past the pane as far: not over the bare target."""
-    _stub_offset_setting(monkeypatch)
+    _set_offset_setting()
     _platform(monkeypatch, windows=True)
     frame = _StubHWFrame(vlc_options=[])
     _playing_1080p(frame)
@@ -418,7 +415,7 @@ def test_paused_picture_goes_where_vlc_draws_it(monkeypatch):
 
 def test_paused_picture_a_row_lower_under_opengl(monkeypatch):
     """VLC's OpenGL output puts an odd row left over above the picture."""
-    _stub_offset_setting(monkeypatch)
+    _set_offset_setting()
     _platform(monkeypatch, windows=False)
     frame = _StubHWFrame(vlc_options=[])
     _playing_1080p(frame, cell_view_mode=VideoCellViewMode.FIT)
@@ -429,7 +426,7 @@ def test_paused_picture_a_row_lower_under_opengl(monkeypatch):
 
 
 def test_paused_picture_of_a_software_frame_is_the_target(monkeypatch):
-    _stub_offset_setting(monkeypatch)
+    _set_offset_setting()
     _platform(monkeypatch, windows=True)
     frame = _StubSWFrame(vlc_options=[])
     frame.resize(DEFAULT_SIZE)
@@ -439,7 +436,7 @@ def test_paused_picture_of_a_software_frame_is_the_target(monkeypatch):
 
 
 def test_paused_picture_nowhere_with_no_frame_size(monkeypatch):
-    _stub_offset_setting(monkeypatch)
+    _set_offset_setting()
     _platform(monkeypatch, windows=True)
     frame = _StubHWFrame(vlc_options=[])
     frame.resize(DEFAULT_SIZE)
@@ -448,7 +445,7 @@ def test_paused_picture_nowhere_with_no_frame_size(monkeypatch):
 
 
 def test_the_aspect_ratio_picked_shapes_the_picture(monkeypatch):
-    _stub_offset_setting(monkeypatch)
+    _set_offset_setting()
     _platform(monkeypatch, windows=True)
     frame = _StubHWFrame(vlc_options=[])
     _playing_1080p(frame, cell_view_mode=VideoCellViewMode.FIT)

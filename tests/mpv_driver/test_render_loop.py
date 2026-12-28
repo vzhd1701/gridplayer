@@ -659,8 +659,8 @@ def test_manager_picks_how_mpv_decodes_and_draws(
 ):
     mocker.patch("gridplayer.mpv_player.renderer.load_mpv")
     mocker.patch.object(MpvRenderService, "_join_qt_share_group", return_value=None)
-    settings = {"player/mpv_cpu_decoding": cpu_decoding}
-    mocker.patch.object(Settings(), "get", side_effect=settings.get)
+    Settings().set("player/mpv_cpu_decoding", cpu_decoding)
+    Settings().set("player/mpv_output", MpvOutput.READBACK)
 
     frame = VideoDriverManager(context=SimpleNamespace())._mpv_video_frame(driver)
 
@@ -688,11 +688,8 @@ def test_manager_has_mpv_draw_into_its_own_windows_where_it_can(
     monkeypatch.setattr(
         "gridplayer.utils.players.video_driver.qt_platform_name", lambda: platform
     )
-    settings = {
-        "player/mpv_cpu_decoding": MpvCpuDecoding.OFF,
-        "player/mpv_output": MpvOutput.WINDOW,
-    }
-    mocker.patch.object(Settings(), "get", side_effect=settings.get)
+    Settings().set("player/mpv_cpu_decoding", MpvCpuDecoding.OFF)
+    Settings().set("player/mpv_output", MpvOutput.WINDOW)
 
     frame = VideoDriverManager(context=SimpleNamespace())._mpv_video_frame(driver)
 

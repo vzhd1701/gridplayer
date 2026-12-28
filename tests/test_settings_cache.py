@@ -168,26 +168,17 @@ class TestAppliedOnOk:
     @pytest.mark.parametrize(
         ("key", "value"), [("cache/mode", CacheMode.MEMORY), ("cache/max_mb", 8)]
     )
-    def test_the_cache_made_to_fit(self, key, value, mocker):
-        current = dict(_default_settings)
-        mocker.patch.object(
-            settings_manager.Settings(), "get", side_effect=current.__getitem__
-        )
+    def test_the_cache_made_to_fit(self, key, value, settings, mocker):
         apply = mocker.patch.object(cache, "apply_settings")
         manager = _manager()
         tell_of_settings(manager)
 
-        current[key] = value
+        settings.set(key, value)
         manager._apply_settings(dict(_default_settings))
 
         apply.assert_called_once_with()
 
     def test_left_alone_otherwise(self, mocker):
-        mocker.patch.object(
-            settings_manager.Settings(),
-            "get",
-            side_effect=dict(_default_settings).__getitem__,
-        )
         apply = mocker.patch.object(cache, "apply_settings")
         manager = _manager()
         tell_of_settings(manager)

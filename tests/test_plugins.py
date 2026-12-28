@@ -278,10 +278,10 @@ class TestWhichAreLoaded:
         )
         return loaded
 
-    def test_whole_only_once_it_is_on(self, loaded, monkeypatch):
+    def test_whole_only_once_it_is_on(self, loaded):
         modules = [_module(None), _module(None, id="other")]
-        values = {"plugins/trial": True, "plugins/other": False}
-        monkeypatch.setattr(init_module, "Settings", lambda: values)
+        # as saved by a run before, no plugin being known of yet in this one
+        settings.Settings().settings.setValue("plugins/trial", True)
 
         init_plugins(plugins=modules)
 
@@ -289,8 +289,8 @@ class TestWhichAreLoaded:
         assert settings.default_value("plugins/trial") is False
         assert settings.default_value("plugins/other") is False
 
-    def test_without_plugins_none_is(self, loaded, monkeypatch):
-        monkeypatch.setattr(init_module, "Settings", lambda: {"plugins/trial": True})
+    def test_without_plugins_none_is(self, loaded):
+        settings.Settings().settings.setValue("plugins/trial", True)
 
         init_plugins(is_with_plugins=False, plugins=[_module(None)])
 

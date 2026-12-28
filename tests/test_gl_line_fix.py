@@ -5,14 +5,12 @@ import pytest
 
 import gridplayer.main.init_app as init_app
 import gridplayer.mpv_player.gl_context as gl_context
-import gridplayer.settings as settings
 from gridplayer.params import env
 from gridplayer.params.static import GLLineFix
-from tests.support.fake_settings import FakeSettings
 
 
 @pytest.fixture
-def settle(monkeypatch):
+def settle(settings, monkeypatch):
     monkeypatch.setattr(env, "MPV_GL_OUTPUT", True)
     monkeypatch.setattr(env, "IS_WINDOWS", True)
 
@@ -20,9 +18,7 @@ def settle(monkeypatch):
     monkeypatch.setattr(init_app, "set_gl_alpha", alpha.append)
 
     def run(fix, vendor):
-        monkeypatch.setattr(
-            settings, "Settings", lambda: FakeSettings({"internal/gl_line_fix": fix})
-        )
+        settings.set("internal/gl_line_fix", fix)
         monkeypatch.setattr(gl_context, "wgl_vendor", lambda: vendor)
         init_app.settle_gl_line_fix()
         return alpha

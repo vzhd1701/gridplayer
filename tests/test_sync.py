@@ -36,7 +36,7 @@ from gridplayer.player.managers.lists import MediaListsRegistry
 from gridplayer.player.managers.snapshots import SnapshotsManager
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings, _default_settings
+from gridplayer.settings import Settings
 from gridplayer.utils.video.aspect_calc import SyncedView, calc_shared_view
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_sync import SyncControl
@@ -546,13 +546,12 @@ class TestSyncingTheView:
         ("rate_sync", "is_rate_sync", [], True),
     ],
 )
-def test_a_default_changed_goes_for_the_open_playlist(mocker, key, name, args, value):
+def test_a_default_changed_goes_for_the_open_playlist(key, name, args, value):
     manager = _manager(_stub("a"))
     PlaylistSettings().clear()
-    defaults = {**_default_settings, f"playlist/{key}": value}
     assert not manager.asks[name](*args)
 
-    mocker.patch.object(Settings(), "get", side_effect=defaults.__getitem__)
+    Settings().set(f"playlist/{key}", value)
 
     assert manager.asks[name](*args)
 

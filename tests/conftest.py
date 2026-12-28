@@ -16,8 +16,7 @@ from gridplayer.params import app_dir, theme
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils import cache, plugin_guard
-from gridplayer.utils.net import cookies, network
-from tests.support.fake_settings import DEFAULT_NETWORK_SETTINGS, FakeSettings
+from gridplayer.utils.net import cookies
 from tests.support.net import COOKIE_LIFETIME_SEC, LOGIN_NAME, LOGIN_VALUE
 
 # Draw nowhere. A widget a test shows is a real window on this desktop
@@ -323,20 +322,6 @@ def _no_real_cookies(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _no_real_network_settings(monkeypatch):
-    """And away from the proxy the user actually has set.
-
-    The same resolvers ask the network page whether VLC can be left to
-    fetch a URL, so a proxy configured on this machine would have them
-    resolve differently here than on one without.
-    """
-
-    monkeypatch.setattr(
-        network, "Settings", lambda: FakeSettings(DEFAULT_NETWORK_SETTINGS)
-    )
-
-
-@pytest.fixture(autouse=True)
 def _no_real_ytdlp_downloads(tmp_path, monkeypatch):
     """And away from the yt-dlp the user had GridPlayer download: the
     Settings dialog and the Checkup ask which one is in use."""
@@ -400,16 +385,12 @@ def serving():
 
 
 @pytest.fixture
-def local_login(_no_real_cookies, monkeypatch):
-    """A stored login for 127.0.0.1, where the test hosts live.
+def local_login(_no_real_cookies, settings):
+    """A stored login for 127.0.0.1, where the test hosts live, sent and never
+    updated."""
 
-    The switches come with it, so a test is not at the mercy of whatever
-    the person running it has cookies set to.
-    """
-
-    values = {"cookies/enabled": True, "cookies/allow_update": False}
-
-    monkeypatch.setattr(cookies, "Settings", lambda: FakeSettings(values))
+    settings.set("cookies/enabled", True)
+    settings.set("cookies/allow_update", False)
 
     expires = int(time.time()) + COOKIE_LIFETIME_SEC
 
@@ -419,5 +400,3 @@ def local_login(_no_real_cookies, monkeypatch):
             f"127.0.0.1\tFALSE\t/\tFALSE\t{expires}\t{LOGIN_NAME}\t{LOGIN_VALUE}\n"
         )
     )
-
-    return values

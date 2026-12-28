@@ -1,14 +1,11 @@
 """Drags and the key held through a drop, kept in the keymap with the
 shortcuts: see params/gestures.py."""
 
-from types import SimpleNamespace
-
 import pytest
 from PyQt6.QtCore import QEvent, QPointF, Qt
 from PyQt6.QtGui import QMouseEvent
 from PyQt6.QtWidgets import QApplication
 
-import gridplayer.params.keymap as keymap_module
 from gridplayer.models.keymap_overrides import KeymapOverrides
 from gridplayer.params.action_ids import (
     GESTURE_DROP_SWITCH,
@@ -172,14 +169,8 @@ def test_the_drop_switch_key_is_a_qt_modifier():
     assert drop_switch_modifier(KeymapOverrides({GESTURE_DROP_SWITCH: []})) is None
 
 
-def test_gestures_are_read_from_the_settings(monkeypatch):
-    monkeypatch.setattr(
-        keymap_module,
-        "Settings",
-        lambda: SimpleNamespace(
-            get=lambda _key: KeymapOverrides({GESTURE_PAN: ["Alt+Drag"]})
-        ),
-    )
+def test_gestures_are_read_from_the_settings(settings):
+    settings.set("player/keymap", KeymapOverrides({GESTURE_PAN: ["Alt+Drag"]}))
 
     assert gesture_shortcuts(GESTURE_PAN) == ["Alt+Drag"]
 
@@ -198,14 +189,10 @@ def test_gestures_are_read_from_the_settings(monkeypatch):
         (Qt.MouseButton.RightButton, Qt.KeyboardModifier.ControlModifier, False),
     ],
 )
-def test_a_press_is_a_gesture_with_its_very_keys(monkeypatch, button, keys, is_press):
-    monkeypatch.setattr(
-        keymap_module,
-        "Settings",
-        lambda: SimpleNamespace(
-            get=lambda _key: KeymapOverrides({GESTURE_PAN: ["Ctrl+Drag"]})
-        ),
-    )
+def test_a_press_is_a_gesture_with_its_very_keys(
+    settings, monkeypatch, button, keys, is_press
+):
+    settings.set("player/keymap", KeymapOverrides({GESTURE_PAN: ["Ctrl+Drag"]}))
     monkeypatch.setattr(
         QApplication, "queryKeyboardModifiers", lambda: Qt.KeyboardModifier.NoModifier
     )

@@ -173,7 +173,8 @@ everything in one process, in order.
   `delete_after(SettingsDialog(None))`, a fixture, does it for one made in a
   test.
 * No setting is set as a test starts, and `Settings()` saves to a file of the
-  test's own: set what it needs there, with no stand-in for it.
+  test's own: set what it needs there, with no stand-in for it. What the app
+  set is `settings_set()` (`tests/support/settings.py`).
   `make_settings_dialog()`, a fixture, makes the Settings window.
 * Wait for a state with `wait_until(lambda: ...)` (`tests/support/qt.py`), which
   fails the test where it never comes. A fixed wait is only for seeing that

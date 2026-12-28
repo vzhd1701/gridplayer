@@ -15,10 +15,8 @@ import pytest
 import requests
 
 from gridplayer.params.static import ProxyMode
-from gridplayer.utils.net import network
 from gridplayer.utils.stream_proxy.server import ProxyRequestHandler, StreamProxyServer
 from gridplayer.utils.url_resolve.resolver_base import DirectResolver
-from tests.support.fake_settings import FakeSettings
 
 BODY = bytes(range(256)) * 64
 
@@ -127,23 +125,11 @@ def relay(serving):
 
 
 @pytest.fixture
-def proxy_configured(forwarder, monkeypatch):
+def proxy_configured(forwarder, settings):
     """The network page, set to a proxy of the user's own."""
 
-    monkeypatch.setattr(
-        network,
-        "Settings",
-        lambda: FakeSettings(
-            {
-                "network/proxy_mode": ProxyMode.CUSTOM,
-                "network/proxy_url": _url_of(forwarder),
-                "network/user_agent": "",
-                "network/force_ipv4": False,
-                "network/timeout": 0,
-                "network/verify_tls": True,
-            }
-        ),
-    )
+    settings.set("network/proxy_mode", ProxyMode.CUSTOM)
+    settings.set("network/proxy_url", _url_of(forwarder))
 
 
 def _url_of(server):

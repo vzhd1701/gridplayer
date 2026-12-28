@@ -11,7 +11,6 @@ import os
 
 import pytest
 
-from gridplayer import settings as settings_module
 from gridplayer.main.init_app_env import (
     pick_qt_platform,
     qt_platforms_to_try,
@@ -19,11 +18,10 @@ from gridplayer.main.init_app_env import (
 )
 from gridplayer.params import env
 from gridplayer.params.static import DisplayServer, MpvOutput, VideoDriver
-from gridplayer.player.managers import settings as settings_manager
 from gridplayer.player.managers.settings import SettingsManager
+from gridplayer.settings import Settings
 from gridplayer.utils.players import media_libs, video_driver
 from gridplayer.utils.players.video_driver import qt_platform_for, session_video_driver
-from tests.support.fake_settings import FakeSettings
 
 
 @pytest.fixture(autouse=True)
@@ -136,15 +134,32 @@ def test_platform_given_is_kept(monkeypatch, given, expected, is_picked):
     _desktop(monkeypatch, "wayland-0", ":0")
     monkeypatch.setattr(env, "QT_PLATFORM", given)
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", False)
-    monkeypatch.setattr(
-        settings_module,
-        "Settings",
-        lambda: FakeSettings(_platform_values(VideoDriver.MPV_HW)),
-    )
+    _set_settings(_platform_values(VideoDriver.MPV_HW))
 
     pick_qt_platform()
 
     assert (env.QT_PLATFORM, env.IS_QT_PLATFORM_PICKED) == (expected, is_picked)
+
+
+@pytest.mark.parametrize(
+    ("setting", "value"),
+    [
+        ("player/display_server", X11),
+        ("player/video_driver", VideoDriver.VLC_HW),
+        ("player/mpv_output", MpvOutput.WINDOW),
+    ],
+)
+def test_platform_goes_by_each_of_its_settings(monkeypatch, setting, value):
+    """Wayland by the others alone: see test_platform_given_is_kept."""
+
+    _desktop(monkeypatch, "wayland-0", ":0")
+    monkeypatch.setattr(env, "QT_PLATFORM", None)
+    monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", False)
+    _set_settings({**_platform_values(VideoDriver.MPV_HW), setting: value})
+
+    pick_qt_platform()
+
+    assert env.QT_PLATFORM == "xcb"
 
 
 @pytest.mark.parametrize(
@@ -201,11 +216,7 @@ def test_no_restart_asked_after_falling_back(monkeypatch):
     _desktop(monkeypatch, "wayland-0", ":42")
     monkeypatch.setattr(env, "QT_PLATFORM", "xcb")
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", True)
-    monkeypatch.setattr(
-        settings_manager,
-        "Settings",
-        lambda: FakeSettings(_platform_values(VideoDriver.VLC_HW)),
-    )
+    _set_settings(_platform_values(VideoDriver.VLC_HW))
 
     monkeypatch.setattr(video_driver, "qt_platform_name", lambda: "wayland")
 
@@ -225,6 +236,11 @@ def _platform_values(driver, display_server=AUTO, output=MpvOutput.READBACK):
     }
 
 
+def _set_settings(values):
+    for key, value in values.items():
+        Settings().set(key, value)
+
+
 @pytest.mark.parametrize(
     ("running", "before", "after", "is_due"),
     [
@@ -241,9 +257,7 @@ def test_restart_for_another_platform(monkeypatch, running, before, after, is_du
     _desktop(monkeypatch, "wayland-0", ":0")
     monkeypatch.setattr(env, "QT_PLATFORM", running)
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", True)
-    monkeypatch.setattr(
-        settings_manager, "Settings", lambda: FakeSettings(_platform_values(after))
-    )
+    _set_settings(_platform_values(after))
 
     is_seen = SettingsManager._is_qt_platform_due(None, _platform_values(before))
 
@@ -255,7 +269,7 @@ def test_restart_for_mpvs_direct_output(monkeypatch):
     monkeypatch.setattr(env, "QT_PLATFORM", "wayland")
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", True)
     after = _platform_values(VideoDriver.MPV_HW, output=MpvOutput.WINDOW)
-    monkeypatch.setattr(settings_manager, "Settings", lambda: FakeSettings(after))
+    _set_settings(after)
 
     assert SettingsManager._is_qt_platform_due(
         None, _platform_values(VideoDriver.MPV_HW)
@@ -267,7 +281,7 @@ def test_restart_for_the_display_setting(monkeypatch):
     monkeypatch.setattr(env, "QT_PLATFORM", "wayland")
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", True)
     after = _platform_values(VideoDriver.MPV_HW, X11)
-    monkeypatch.setattr(settings_manager, "Settings", lambda: FakeSettings(after))
+    _set_settings(after)
 
     assert SettingsManager._is_qt_platform_due(
         None, _platform_values(VideoDriver.MPV_HW)
@@ -279,7 +293,7 @@ def test_no_restart_when_platform_given(monkeypatch):
     monkeypatch.setattr(env, "QT_PLATFORM", "wayland")
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", False)
     after = _platform_values(VideoDriver.VLC_HW)
-    monkeypatch.setattr(settings_manager, "Settings", lambda: FakeSettings(after))
+    _set_settings(after)
 
     is_due = SettingsManager._is_qt_platform_due(
         None, _platform_values(VideoDriver.MPV_HW)
@@ -479,7 +493,7 @@ def test_restart_asked_again_once_put_off(monkeypatch):
     monkeypatch.setattr(env, "QT_PLATFORM", "wayland")
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", True)
     after = _platform_values(VideoDriver.VLC_HW, X11)
-    monkeypatch.setattr(settings_manager, "Settings", lambda: FakeSettings(after))
+    _set_settings(after)
 
     is_due = SettingsManager._is_qt_platform_due(
         None, _platform_values(VideoDriver.VLC_HW)
@@ -493,7 +507,7 @@ def test_no_restart_for_another_change_on_the_platform_running(monkeypatch):
     monkeypatch.setattr(env, "QT_PLATFORM", "xcb")
     monkeypatch.setattr(env, "IS_QT_PLATFORM_PICKED", True)
     after = _platform_values(VideoDriver.VLC_HW_SP)
-    monkeypatch.setattr(settings_manager, "Settings", lambda: FakeSettings(after))
+    _set_settings(after)
 
     is_due = SettingsManager._is_qt_platform_due(
         None, _platform_values(VideoDriver.VLC_HW)

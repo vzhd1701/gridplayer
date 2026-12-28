@@ -22,13 +22,8 @@ def is_fragmented_stream(mocker):
 
 
 @pytest.fixture(autouse=True)
-def settings(mocker):
-    """Keep the resolver away from the app-wide settings singleton."""
-
-    settings = mocker.patch(
-        "gridplayer.utils.url_resolve.resolver_yt_dlp.Settings"
-    ).return_value
-    settings.get.return_value = True
+def settings(settings):
+    settings.set("streaming/hls_via_streamlink", True)
 
     return settings
 
@@ -354,7 +349,7 @@ def test_nothing_left_after_impersonation_is_a_bad_url():
 def test_live_hls_still_honours_the_streamlink_setting(
     settings, hls_via_streamlink, expected
 ):
-    settings.get.return_value = hls_via_streamlink
+    settings.set("streaming/hls_via_streamlink", hls_via_streamlink)
 
     fmt = _dash_fmt("video", protocol="m3u8_native", acodec="mp4a.40.2", fragments=None)
 

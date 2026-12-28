@@ -26,7 +26,6 @@ from gridplayer.utils.net.cookies import (
     without_sites,
     ytdl_cookies,
 )
-from tests.support.fake_settings import FakeSettings
 
 NETSCAPE = "# Netscape HTTP Cookie File\n"
 
@@ -746,21 +745,6 @@ class TestReplaceSites:
         }
 
 
-@pytest.fixture
-def settings(monkeypatch):
-    values = {
-        "cookies/enabled": True,
-        "cookies/allow_update": True,
-        "cookies/browser_source": BrowserCookieSource(),
-    }
-
-    fake = FakeSettings(values)
-    monkeypatch.setattr(cookies, "Settings", lambda: fake)
-    monkeypatch.setattr(browser_cookies, "Settings", lambda: fake)
-
-    return values
-
-
 class TestLoginLost:
     def _hand_back(self, cookie_opts, text):
         buffer = cookie_opts["cookiefile"]
@@ -806,8 +790,11 @@ class TestLoginLost:
         }
 
     def test_renewal_told_before_the_next_one_asks(self, settings, monkeypatch):
-        settings["cookies/browser_source"] = BrowserCookieSource(
-            browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
+        settings.set(
+            "cookies/browser_source",
+            BrowserCookieSource(
+                browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
+            ),
         )
         monkeypatch.setattr(browser_cookies, "read_again", lambda source: None)
         monkeypatch.setattr(browser_cookies, "_lost_login_read_at", None)
@@ -842,8 +829,11 @@ class TestLoginLost:
     def test_read_again_from_the_browser_once_a_minute(
         self, settings, store, monkeypatch
     ):
-        settings["cookies/browser_source"] = BrowserCookieSource(
-            browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
+        settings.set(
+            "cookies/browser_source",
+            BrowserCookieSource(
+                browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
+            ),
         )
         reads = []
         monkeypatch.setattr(browser_cookies, "read_again", reads.append)
@@ -862,7 +852,7 @@ class TestLoginLost:
         source = BrowserCookieSource(
             browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
         )
-        settings["cookies/browser_source"] = source
+        settings.set("cookies/browser_source", source)
         reads = []
         monkeypatch.setattr(browser_cookies, "read_again", reads.append)
         monkeypatch.setattr(browser_cookies, "_lost_login_read_at", None)
@@ -879,8 +869,11 @@ class TestLoginLost:
     def test_nothing_to_read_where_the_browser_gives_no_youtube(
         self, settings, monkeypatch
     ):
-        settings["cookies/browser_source"] = BrowserCookieSource(
-            browser=FIREFOX, path="p", title="Firefox", sites=("x.com",)
+        settings.set(
+            "cookies/browser_source",
+            BrowserCookieSource(
+                browser=FIREFOX, path="p", title="Firefox", sites=("x.com",)
+            ),
         )
         reads = []
         monkeypatch.setattr(browser_cookies, "read_again", reads.append)
@@ -890,8 +883,11 @@ class TestLoginLost:
         assert reads == []
 
     def test_failed_read_keeps_the_jar(self, settings, monkeypatch):
-        settings["cookies/browser_source"] = BrowserCookieSource(
-            browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
+        settings.set(
+            "cookies/browser_source",
+            BrowserCookieSource(
+                browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
+            ),
         )
         monkeypatch.setattr(browser_cookies, "_lost_login_read_at", None)
 
@@ -905,8 +901,11 @@ class TestLoginLost:
 
 class TestReadOnStart:
     def test_links_wait_from_before_the_thread_runs(self, settings, monkeypatch):
-        settings["cookies/browser_source"] = BrowserCookieSource(
-            browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
+        settings.set(
+            "cookies/browser_source",
+            BrowserCookieSource(
+                browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
+            ),
         )
         started = []
         monkeypatch.setattr(
@@ -947,8 +946,11 @@ class TestReadAgain:
         }
 
     def test_on_start_links_wait_for_it(self, settings, store, monkeypatch):
-        settings["cookies/browser_source"] = BrowserCookieSource(
-            browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
+        settings.set(
+            "cookies/browser_source",
+            BrowserCookieSource(
+                browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
+            ),
         )
 
         def slow(source):
@@ -963,9 +965,12 @@ class TestReadAgain:
             assert "SID" in cookie_opts["cookiefile"].getvalue()
 
     def test_not_on_start_when_cookies_are_off(self, settings, monkeypatch):
-        settings["cookies/enabled"] = False
-        settings["cookies/browser_source"] = BrowserCookieSource(
-            browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
+        settings.set("cookies/enabled", False)
+        settings.set(
+            "cookies/browser_source",
+            BrowserCookieSource(
+                browser=FIREFOX, path="p", title="Firefox", sites=("youtube.com",)
+            ),
         )
         monkeypatch.setattr(
             browser_cookies, "read_again", lambda source: pytest.fail("read")

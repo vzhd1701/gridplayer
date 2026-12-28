@@ -42,6 +42,7 @@ from gridplayer.widgets.video_block_audio import AudioControl
 from tests.support.blocks import StandInCell
 from tests.support.fake_playback import add_playback, grid_of, no_subtitles
 from tests.support.managers import app_of, nothing_synced
+from tests.support.settings import settings_set
 
 URI = "http://example.com/a.mp4"
 
@@ -1019,21 +1020,16 @@ class TestEffects:
 
         block.video_driver.set_audio_effects.assert_called_once()
 
-    def test_the_bands_shown_as_last_time_and_remembered(self, setup, monkeypatch):
+    def test_the_bands_shown_as_last_time_and_remembered(self, setup):
         manager, _blocks = setup
         page = manager._window.audio_page
-        told = {}
-        monkeypatch.setattr(
-            "gridplayer.dialogs.video_parameters_audio.Settings",
-            lambda: SimpleNamespace(set=told.__setitem__),
-        )
         # out of the box, hidden
         assert page.eq_bands.isHidden()
 
         page.eq_fold.click()
 
         assert not page.eq_bands.isHidden()
-        assert told == {"player/equalizer_bands_shown": True}
+        assert settings_set() == {"player/equalizer_bands_shown": True}
 
     def test_resets_go_to_a_new_video_s(self, setup):
         manager, blocks = setup

@@ -20,7 +20,7 @@ from gridplayer.params.settings_pages import PLAYLIST_PAGE
 from gridplayer.params.static import MAX_SCALE, MIN_SCALE, SeekAim
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings, overrides_from_playlist
-from gridplayer.settings import Settings, _default_settings
+from gridplayer.settings import _default_settings
 from gridplayer.utils.video.step_sizes import (
     seek_step_label,
     seek_step_ms,
@@ -52,13 +52,6 @@ SEEK_ACTIONS = {
     "seek.back.medium": ("medium", -1),
     "seek.back.long": ("long", -1),
 }
-
-
-@pytest.fixture(autouse=True)
-def _settings_get(mocker):
-    """Answer with the shipped defaults, never with this machine's settings."""
-
-    mocker.patch.object(Settings(), "get", side_effect=_default_settings.__getitem__)
 
 
 def _zoom(percent, is_proportional=False):

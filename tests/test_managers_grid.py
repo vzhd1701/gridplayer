@@ -9,18 +9,10 @@ from gridplayer.params.static import GridMode
 from gridplayer.player.managers.grid import GridManager
 from gridplayer.player.managers.grid_history import UNDO_LIMIT
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.settings import Settings, _default_settings
 from gridplayer.utils.drop_zone import DropZone
 from gridplayer.utils.layout import GridLayout, Weights
 from gridplayer.utils.layout.flow_layout import FlowMode
 from tests.support.managers import app_closing_quietly
-
-
-@pytest.fixture(autouse=True)
-def _settings_get(mocker):
-    """Answer with the shipped defaults, never with this machine's settings."""
-
-    mocker.patch.object(Settings(), "get", side_effect=_default_settings.__getitem__)
 
 
 class _Blocks:

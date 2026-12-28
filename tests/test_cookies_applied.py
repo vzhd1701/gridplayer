@@ -19,21 +19,11 @@ from gridplayer.utils.url_resolve import (
     stream_detect,
 )
 from gridplayer.utils.url_resolve.resolver_base import DirectResolver
-from tests.support.fake_settings import FakeSettings
 from tests.support.net import FakeStreamlinkSession as _FakeSession
 
 NETSCAPE_HEADER = "# Netscape HTTP Cookie File\n"
 
 COOKIE_LINE = ".youtube.com\tTRUE\t/\tFALSE\t0\tSID\tabc\n"
-
-
-@pytest.fixture
-def settings(monkeypatch):
-    values = {"cookies/enabled": True, "cookies/allow_update": True}
-
-    monkeypatch.setattr(cookies_module, "Settings", lambda: FakeSettings(values))
-
-    return values
 
 
 @pytest.fixture
@@ -80,7 +70,7 @@ class TestHandingThemToYtDlp:
             assert cookie_opts == {}
 
     def test_the_switch_being_off_hands_it_nothing(self, settings, store):
-        settings["cookies/enabled"] = False
+        settings.set("cookies/enabled", False)
 
         with ytdl_cookies() as cookie_opts:
             assert cookie_opts == {}
@@ -92,7 +82,7 @@ class TestHandingThemToYtDlp:
         assert _values(store.jar) == {(".youtube.com", "SID"): "refreshed"}
 
     def test_what_it_refreshes_is_dropped_when_told_to(self, settings, store):
-        settings["cookies/allow_update"] = False
+        settings.set("cookies/allow_update", False)
 
         with ytdl_cookies() as cookie_opts:
             _refresh_like_yt_dlp(cookie_opts, "refreshed")
@@ -122,7 +112,7 @@ class TestHandingThemToStreamlink:
         assert session.http.cookies.get("SID") == "abc"
 
     def test_the_switch_being_off_leaves_the_session_alone(self, settings, store):
-        settings["cookies/enabled"] = False
+        settings.set("cookies/enabled", False)
         session = _FakeSession()
 
         apply_to_streamlink(session)
@@ -230,7 +220,7 @@ class TestRememberingWhetherAUrlNeedsOne:
     def test_switching_them_off_is_noticed(self, settings, store):
         assert has_cookies_for(self.URL)
 
-        settings["cookies/enabled"] = False
+        settings.set("cookies/enabled", False)
 
         assert not has_cookies_for(self.URL)
 
@@ -266,7 +256,7 @@ class TestAUrlThatWouldGoStraightToVlc:
         assert stream.protocol == "direct"
 
     def test_the_switch_being_off_hands_it_over_as_it_was(self, settings, store):
-        settings["cookies/enabled"] = False
+        settings.set("cookies/enabled", False)
 
         stream = DirectResolver("https://www.youtube.com/v.mp4").streams["generic"]
 
@@ -311,7 +301,7 @@ class TestCookiesEditedWhileTheProxyIsRunning:
         assert not len(proxy._session.http.cookies)
 
     def test_switching_them_off_stops_them_being_sent(self, proxy, settings):
-        settings["cookies/enabled"] = False
+        settings.set("cookies/enabled", False)
 
         _request(proxy)
 

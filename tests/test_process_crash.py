@@ -30,7 +30,7 @@ class _Instance:
     """A process that only exits, and what the manager reads off it."""
 
     def __init__(self, exit_code, is_dead=False):
-        self.id = f"instance-{exit_code}-{time.monotonic_ns()}"
+        self.id = f"instance-{exit_code}-{id(self)}"
         self.options = ()
         self.process = Process(target=os._exit, args=(exit_code,), daemon=True)
         self.player_count = Value("i", 0)
@@ -54,13 +54,8 @@ class _Manager(ProcessManager):
 
 
 @pytest.fixture
-def make_manager(mocker):
-    # The real one reaches for a QSettings that other tests in the suite have
-    # already taken down with their QApplication.
-    mocker.patch(
-        "gridplayer.multiprocess.process_manager.Settings",
-        return_value=MagicMock(get=MagicMock(return_value=4)),
-    )
+def make_manager(settings):
+    settings.set("player/video_driver_players", 4)
 
     managers = []
 
@@ -120,6 +115,23 @@ def test_every_player_of_the_process_hears_of_it(make_manager):
 
     assert first.reported.wait(WAIT_S)
     assert second.reported.wait(WAIT_S)
+
+
+def test_a_process_is_handed_as_many_players_as_set(make_manager, settings):
+    settings.set("player/video_driver_players", 2)
+    first, second = _Instance(0), _Instance(0)
+    for instance in (first, second):
+        instance.process = Process(target=time.sleep, args=(WAIT_S,), daemon=True)
+    manager = make_manager(first, second)
+
+    for _ in range(3):
+        manager.init_player({}, None, ())
+
+    assert (first.player_count.value, second.player_count.value) == (2, 1)
+
+    # for the manager not to wait for them as it goes
+    first.process.kill()
+    second.process.kill()
 
 
 def test_a_dead_process_is_not_handed_new_players(make_manager):

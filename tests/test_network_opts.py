@@ -22,31 +22,12 @@ from gridplayer.utils.net.network import (
     vlc_user_agent,
     ytdl_network_opts,
 )
-from tests.support.fake_settings import FakeSettings
 from tests.support.net import DEFAULT_TIMEOUT_SEC
 from tests.support.net import FakeStreamlinkSession as _FakeSession
 
 PROXY_URL = "socks5h://127.0.0.1:1080"
 
 VIDEO_URL = "https://example.com/v.mp4"
-
-
-@pytest.fixture
-def settings(monkeypatch):
-    """The page as it comes out of the box, for a test to edit."""
-
-    values = {
-        "network/proxy_mode": ProxyMode.SYSTEM,
-        "network/proxy_url": "",
-        "network/user_agent": "",
-        "network/force_ipv4": False,
-        "network/timeout": 0,
-        "network/verify_tls": True,
-    }
-
-    monkeypatch.setattr(network_module, "Settings", lambda: FakeSettings(values))
-
-    return values
 
 
 @pytest.fixture
@@ -57,8 +38,8 @@ def no_cookies(monkeypatch):
 
 
 def _custom_proxy(settings, url=PROXY_URL):
-    settings["network/proxy_mode"] = ProxyMode.CUSTOM
-    settings["network/proxy_url"] = url
+    settings.set("network/proxy_mode", ProxyMode.CUSTOM)
+    settings.set("network/proxy_url", url)
 
 
 class TestReadingThePage:
@@ -81,7 +62,7 @@ class TestReadingThePage:
         assert opts.use_env is False
 
     def test_refusing_a_proxy_is_not_the_same_as_having_none_configured(self, settings):
-        settings["network/proxy_mode"] = ProxyMode.NONE
+        settings.set("network/proxy_mode", ProxyMode.NONE)
 
         opts = network_opts()
 
@@ -136,31 +117,31 @@ class TestWhetherALinkCanStillGoStraightToVlc:
     def test_refusing_the_machines_proxy(self, settings, no_cookies):
         """VLC looks for one whatever we do, so it has to be kept away."""
 
-        settings["network/proxy_mode"] = ProxyMode.NONE
+        settings.set("network/proxy_mode", ProxyMode.NONE)
 
         assert needs_relay(VIDEO_URL)
 
     def test_an_address_family(self, settings, no_cookies):
-        settings["network/force_ipv4"] = True
+        settings.set("network/force_ipv4", True)
 
         assert needs_relay(VIDEO_URL)
 
     def test_certificates_going_unchecked(self, settings, no_cookies):
-        settings["network/verify_tls"] = False
+        settings.set("network/verify_tls", False)
 
         assert needs_relay(VIDEO_URL)
 
     def test_a_user_agent_on_its_own_does_not(self, settings, no_cookies):
         """It is the one thing VLC can be told, so it is told it."""
 
-        settings["network/user_agent"] = "Mozilla/5.0 (test)"
+        settings.set("network/user_agent", "Mozilla/5.0 (test)")
 
         assert not needs_relay(VIDEO_URL)
 
     def test_a_timeout_on_its_own_does_not(self, settings, no_cookies):
         """Nothing about how long we wait changes where the bytes come from."""
 
-        settings["network/timeout"] = 5
+        settings.set("network/timeout", 5)
 
         assert not needs_relay(VIDEO_URL)
 
@@ -194,7 +175,7 @@ class TestHandingThemToYtDlp:
     def test_refusing_a_proxy_is_said_out_loud(self, settings):
         """Empty reads as no proxy at all; leaving it out reads as find one."""
 
-        settings["network/proxy_mode"] = ProxyMode.NONE
+        settings.set("network/proxy_mode", ProxyMode.NONE)
 
         assert ytdl_network_opts()["proxy"] == ""
 
@@ -204,29 +185,29 @@ class TestHandingThemToYtDlp:
     def test_forcing_ipv4_is_a_source_address(self, settings):
         """Binding to the IPv4 any-address is how yt-dlp is told which."""
 
-        settings["network/force_ipv4"] = True
+        settings.set("network/force_ipv4", True)
 
         assert ytdl_network_opts()["source_address"] == "0.0.0.0"
 
     def test_not_forcing_it_leaves_the_choice_alone(self, settings):
-        settings["network/force_ipv4"] = False
+        settings.set("network/force_ipv4", False)
 
         assert "source_address" not in ytdl_network_opts()
 
     def test_the_user_agent_goes_as_a_header(self, settings):
-        settings["network/user_agent"] = "Mozilla/5.0 (test)"
+        settings.set("network/user_agent", "Mozilla/5.0 (test)")
 
         assert ytdl_network_opts()["http_headers"] == {
             "User-Agent": "Mozilla/5.0 (test)"
         }
 
     def test_certificates_going_unchecked(self, settings):
-        settings["network/verify_tls"] = False
+        settings.set("network/verify_tls", False)
 
         assert ytdl_network_opts()["nocheckcertificate"] is True
 
     def test_a_timeout(self, settings):
-        settings["network/timeout"] = 5
+        settings.set("network/timeout", 5)
 
         assert ytdl_network_opts()["socket_timeout"] == 5
 
@@ -253,7 +234,7 @@ class TestHandingThemToStreamlink:
         assert session.http.trust_env is False
 
     def test_refusing_a_proxy_stops_it_reading_the_environment(self, settings):
-        settings["network/proxy_mode"] = ProxyMode.NONE
+        settings.set("network/proxy_mode", ProxyMode.NONE)
         session = _FakeSession()
 
         apply_to_streamlink(session)
@@ -262,7 +243,7 @@ class TestHandingThemToStreamlink:
         assert session.http.trust_env is False
 
     def test_forcing_ipv4(self, settings):
-        settings["network/force_ipv4"] = True
+        settings.set("network/force_ipv4", True)
         session = _FakeSession()
 
         apply_to_streamlink(session)
@@ -271,7 +252,7 @@ class TestHandingThemToStreamlink:
         assert session.address_family is socket.AF_INET
 
     def test_certificates_going_unchecked(self, settings):
-        settings["network/verify_tls"] = False
+        settings.set("network/verify_tls", False)
         session = _FakeSession()
 
         apply_to_streamlink(session)
@@ -279,7 +260,7 @@ class TestHandingThemToStreamlink:
         assert session.http.verify is False
 
     def test_a_timeout(self, settings):
-        settings["network/timeout"] = 5
+        settings.set("network/timeout", 5)
         session = _FakeSession()
 
         apply_to_streamlink(session)
@@ -298,10 +279,10 @@ class TestApplyingThemAgainToASessionAlreadyRunning:
         """A format's own user agent is not ours to throw away."""
 
         session = _FakeSession({"User-Agent": "Streamlink/1.0"})
-        settings["network/user_agent"] = "Mozilla/5.0 (test)"
+        settings.set("network/user_agent", "Mozilla/5.0 (test)")
         apply_to_streamlink(session)
 
-        settings["network/user_agent"] = ""
+        settings.set("network/user_agent", "")
         apply_to_streamlink(session)
 
         assert session.http.headers["User-Agent"] == "Streamlink/1.0"
@@ -316,11 +297,11 @@ class TestApplyingThemAgainToASessionAlreadyRunning:
         assert session.http.headers["X-Site"] == "whatever the resolver said"
 
     def test_a_timeout_taken_off_the_page_gives_the_old_one_back(self, settings):
-        settings["network/timeout"] = 5
+        settings.set("network/timeout", 5)
         session = _FakeSession()
         apply_to_streamlink(session)
 
-        settings["network/timeout"] = 0
+        settings.set("network/timeout", 0)
         apply_to_streamlink(session)
 
         assert session.http.timeout == DEFAULT_TIMEOUT_SEC
@@ -330,7 +311,7 @@ class TestApplyingThemAgainToASessionAlreadyRunning:
         session = _FakeSession()
         apply_to_streamlink(session)
 
-        settings["network/proxy_mode"] = ProxyMode.SYSTEM
+        settings.set("network/proxy_mode", ProxyMode.SYSTEM)
         apply_to_streamlink(session)
 
         assert session.http.proxies == {}
@@ -341,7 +322,7 @@ class TestGettingASessionReadyToFetchWith:
     """Both pages of settings land on it, from the one call."""
 
     @pytest.fixture
-    def stored_login(self, tmp_path, monkeypatch):
+    def stored_login(self, settings, tmp_path, monkeypatch):
         path = tmp_path / "cookies.txt"
         path.write_text(
             "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tFALSE\t0\tSID\tabc\n",
@@ -351,13 +332,8 @@ class TestGettingASessionReadyToFetchWith:
         store = cookies_module.CookieStore(path)
 
         monkeypatch.setattr(cookies_module, "cookie_store", lambda: store)
-        monkeypatch.setattr(
-            cookies_module,
-            "Settings",
-            lambda: FakeSettings(
-                {"cookies/enabled": True, "cookies/allow_update": False}
-            ),
-        )
+        settings.set("cookies/enabled", True)
+        settings.set("cookies/allow_update", False)
 
         return store
 
@@ -392,11 +368,11 @@ class TestWhatVlcIsCalled:
         assert vlc_user_agent() == DEFAULT_USER_AGENT
 
     def test_one_the_user_set_is_used_instead(self, settings):
-        settings["network/user_agent"] = "Mozilla/5.0 (test)"
+        settings.set("network/user_agent", "Mozilla/5.0 (test)")
 
         assert vlc_user_agent() == "Mozilla/5.0 (test)"
 
     def test_nothing_but_spaces_is_nothing(self, settings):
-        settings["network/user_agent"] = "   "
+        settings.set("network/user_agent", "   ")
 
         assert vlc_user_agent() == DEFAULT_USER_AGENT

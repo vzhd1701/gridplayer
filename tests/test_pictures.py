@@ -981,9 +981,10 @@ class _Vlc(VlcPlayerBase):
     def loopback_load_video_st4_loaded(self): ...
 
 
-def test_vlc_isnt_given_a_picture_it_cant_show(mocker, tmp_path):
+def test_vlc_isnt_given_a_picture_it_cant_show(tmp_path):
     player = _Vlc(vlc_instance=None)
-    mocker.patch.object(Settings(), "sync_get", return_value=10)
+    Settings().set("player/video_init_timeout", 10)
+    Settings().set("network/buffering_timeout", 10)
     player.instance = MagicMock()
     player._media_player = MagicMock()
     errors = []
@@ -1003,9 +1004,10 @@ def test_vlc_isnt_given_a_picture_it_cant_show(mocker, tmp_path):
     player.instance.media_new_path.assert_not_called()
 
 
-def _vlc_loading(mocker, uri):
+def _vlc_loading(uri):
     player = _Vlc(vlc_instance=None)
-    mocker.patch.object(Settings(), "sync_get", return_value=10)
+    Settings().set("player/video_init_timeout", 10)
+    Settings().set("network/buffering_timeout", 10)
     player.instance = MagicMock()
     player._media_player = MagicMock()
     errors = []
@@ -1024,8 +1026,8 @@ def _vlc_loading(mocker, uri):
     return player, errors
 
 
-def test_vlc_takes_a_picture_link_with_a_query_for_a_still(mocker):
-    player, errors = _vlc_loading(mocker, "https://cdn.example.com/photo.jpg?w=800#top")
+def test_vlc_takes_a_picture_link_with_a_query_for_a_still():
+    player, errors = _vlc_loading("https://cdn.example.com/photo.jpg?w=800#top")
 
     assert not errors
     assert ":image-duration=-1" in player._media_options
@@ -1034,15 +1036,15 @@ def test_vlc_takes_a_picture_link_with_a_query_for_a_still(mocker):
     assert player._get_duration() == 0
 
 
-def test_vlc_isnt_given_a_picture_link_it_cant_show(mocker):
-    player, errors = _vlc_loading(mocker, "https://cdn.example.com/photo.avif?w=800")
+def test_vlc_isnt_given_a_picture_link_it_cant_show():
+    player, errors = _vlc_loading("https://cdn.example.com/photo.avif?w=800")
 
     assert errors == ["VLC can't show this picture"]
     player.instance.media_new.assert_not_called()
 
 
-def test_vlc_takes_a_link_ending_in_jpg_after_its_query_for_no_picture(mocker):
-    player, _ = _vlc_loading(mocker, "https://example.com/watch?v=a.jpg")
+def test_vlc_takes_a_link_ending_in_jpg_after_its_query_for_no_picture():
+    player, _ = _vlc_loading("https://example.com/watch?v=a.jpg")
 
     assert ":image-duration=-1" not in player._media_options
 

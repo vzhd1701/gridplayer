@@ -60,13 +60,6 @@ class _Playlist:
         return "#GRIDPLAYER\n"
 
 
-@pytest.fixture(autouse=True)
-def _settings_get(mocker):
-    """Answer with the shipped defaults, never with this machine's settings."""
-
-    mocker.patch.object(Settings(), "get", side_effect=_default_settings.__getitem__)
-
-
 def _with_no_videos(ctx):
     """No video shown alone, for the window's title, unless said."""
 
@@ -241,16 +234,9 @@ def _overlays(collected):
     ]
 
 
-def _patch_playlist_settings(mocker, overrides):
-    settings = Settings()
-    real_get = settings.get
-
-    def fake_get(key):
-        if key in overrides:
-            return overrides[key]
-        return real_get(key)
-
-    mocker.patch.object(settings, "get", side_effect=fake_get)
+def _set_settings(values):
+    for key, value in values.items():
+        Settings().set(key, value)
 
 
 _CUSTOM_PLAYLIST_DEFAULTS = {
@@ -278,7 +264,7 @@ _CUSTOM_PLAYLIST_DEFAULTS = {
 def test_close_playlist_resets_session_to_settings_defaults(mocker):
     manager, _parent = _make_manager(_ctx_with_grid(GridState()))
     mocker.patch.object(manager, "check_playlist_save", return_value=True)
-    _patch_playlist_settings(mocker, _CUSTOM_PLAYLIST_DEFAULTS)
+    _set_settings(_CUSTOM_PLAYLIST_DEFAULTS)
     PlaylistSettings().replace(
         {
             "playlist/seek_sync_mode": SeekSyncMode.TIMECODE,
@@ -354,7 +340,7 @@ def test_close_playlist_does_not_reset_when_save_cancelled(mocker):
 def test_load_playlist_applies_file_settings_after_reset(mocker):
     manager, _parent = _make_manager(_ctx_with_grid(GridState()))
     mocker.patch.object(manager, "check_playlist_save", return_value=True)
-    _patch_playlist_settings(mocker, _CUSTOM_PLAYLIST_DEFAULTS)
+    _set_settings(_CUSTOM_PLAYLIST_DEFAULTS)
 
     collected = _collect_session_changes(manager)
 
@@ -398,7 +384,7 @@ def test_load_playlist_applies_file_settings_after_reset(mocker):
 def test_load_playlist_emits_videos_in_file_order(mocker):
     manager, _parent = _make_manager(_ctx_with_grid(GridState()))
     mocker.patch.object(manager, "check_playlist_save", return_value=True)
-    _patch_playlist_settings(mocker, _CUSTOM_PLAYLIST_DEFAULTS)
+    _set_settings(_CUSTOM_PLAYLIST_DEFAULTS)
 
     videos = [_video("a"), _video("b")]
     loaded = []
@@ -414,7 +400,7 @@ def test_load_playlist_emits_videos_in_file_order(mocker):
 def test_load_playlist_shuffles_layout_when_flag_on(mocker):
     manager, _parent = _make_manager(_ctx_with_grid(GridState()))
     mocker.patch.object(manager, "check_playlist_save", return_value=True)
-    _patch_playlist_settings(mocker, _CUSTOM_PLAYLIST_DEFAULTS)
+    _set_settings(_CUSTOM_PLAYLIST_DEFAULTS)
 
     videos = [_video("a"), _video("b")]
     loaded = []
@@ -431,7 +417,7 @@ def test_a_playlist_with_no_word_on_it_opens_in_its_order(mocker):
     """Whatever Settings say: shuffled, its next save would lose the order."""
     manager, _parent = _make_manager(_ctx_with_grid(GridState()))
     mocker.patch.object(manager, "check_playlist_save", return_value=True)
-    _patch_playlist_settings(mocker, {"playlist/shuffle_on_load": True})
+    _set_settings({"playlist/shuffle_on_load": True})
 
     assert manager.load_playlist(_playlist([_video("a")], shuffle_on_load=None))
 
@@ -439,7 +425,7 @@ def test_a_playlist_with_no_word_on_it_opens_in_its_order(mocker):
 
 
 @pytest.mark.parametrize("whose", ["settings", "playlist", "playlist keeps all"])
-def test_the_order_is_left_out_only_of_a_playlist_shuffled_by_its_own(mocker, whose):
+def test_the_order_is_left_out_only_of_a_playlist_shuffled_by_its_own(whose):
     """Shuffle on Load turned on in Settings changes no open playlist, nor
     has its next save lose the order."""
     ctx = _ctx_with_grid(GridState())
@@ -457,7 +443,7 @@ def test_the_order_is_left_out_only_of_a_playlist_shuffled_by_its_own(mocker, wh
         PlaylistSettings().replace({"playlist/shuffle_on_load": True})
     elif whose == "playlist keeps all":
         defaults[SAVE_ALL_KEY] = True
-    _patch_playlist_settings(mocker, defaults)
+    _set_settings(defaults)
 
     videos, _grid_state = manager._playlist_videos_and_grid_state()
 
@@ -550,10 +536,8 @@ def test_playlist_omits_inherited_session_fields():
     assert parsed.video_defaults.muted is None
 
 
-def test_playlist_dump_omits_position_and_state_by_default(mocker):
-    _patch_playlist_settings(
-        mocker, {"playlist/save_position": False, "playlist/save_state": False}
-    )
+def test_playlist_dump_omits_position_and_state_by_default():
+    _set_settings({"playlist/save_position": False, "playlist/save_state": False})
     video = Video(uri="http://example.com/a.mp4", current_position=125, is_paused=True)
 
     text = Playlist(videos=[video]).dumps()
@@ -1271,8 +1255,8 @@ def test_load_playlist_file_resolves_relative_paths(tmp_path):
     assert [v.uri for v in loaded[0]] == [video_file]
 
 
-def test_playlist_dump_relative_paths_follows_settings_when_unset(tmp_path, mocker):
-    _patch_playlist_settings(mocker, {"playlist/save_paths_relative": True})
+def test_playlist_dump_relative_paths_follows_settings_when_unset(tmp_path):
+    _set_settings({"playlist/save_paths_relative": True})
     video_file = _local_video_file(tmp_path, "videos/a.mp4")
     playlist = Playlist(videos=[Video(uri=video_file)])
 
@@ -1923,7 +1907,7 @@ class TestBookmarks:
     def test_they_are_in_place_before_the_videos_open(self, mocker):
         manager, _parent = _make_manager(_ctx_with_grid(GridState()))
         mocker.patch.object(manager, "check_playlist_save", return_value=True)
-        _patch_playlist_settings(mocker, _CUSTOM_PLAYLIST_DEFAULTS)
+        _set_settings(_CUSTOM_PLAYLIST_DEFAULTS)
 
         order = []
         manager.bookmarks_loaded.connect(
@@ -1988,20 +1972,13 @@ class TestBookmarks:
 
 class TestLastPlaylist:
     @pytest.fixture
-    def settings(self, mocker):
-        """The shipped defaults with the flag turned on, and where the
-        player would have written."""
+    def settings(self, settings, mocker):
+        """With the flag turned on, and what is saved at once noted."""
 
-        values = {
-            **_default_settings,
-            "player/reopen_last_playlist": True,
-        }
+        settings.set("player/reopen_last_playlist", True)
+        mocker.spy(settings, "sync")
 
-        mocker.patch.object(Settings(), "get", side_effect=values.__getitem__)
-        mocker.patch.object(Settings(), "set", side_effect=values.__setitem__)
-        mocker.patch.object(Settings(), "sync")
-
-        return values
+        return settings
 
     @pytest.fixture
     def manager(self):
@@ -2013,7 +1990,7 @@ class TestLastPlaylist:
     def last_playlist(self, tmp_path, settings):
         path = tmp_path / "last.gpls"
         path.write_text("#GRIDPLAYER\n", encoding="utf-8")
-        settings["last_playlist"] = str(path)
+        settings.set("last_playlist", str(path))
         return path
 
     def test_the_open_playlist_is_remembered(self, manager, settings, tmp_path):
@@ -2021,25 +1998,25 @@ class TestLastPlaylist:
 
         manager.remember_last_playlist()
 
-        assert settings["last_playlist"] == str(tmp_path / "open.gpls")
-        Settings().sync.assert_called_once()
+        assert settings.get("last_playlist") == str(tmp_path / "open.gpls")
+        settings.sync.assert_called_once()
 
     def test_no_playlist_open_forgets_it(self, manager, settings):
-        settings["last_playlist"] = "before.gpls"
+        settings.set("last_playlist", "before.gpls")
 
         manager.remember_last_playlist()
 
-        assert settings["last_playlist"] == ""
-        Settings().sync.assert_called_once()
+        assert settings.get("last_playlist") == ""
+        settings.sync.assert_called_once()
 
     def test_flag_off_forgets_it(self, manager, settings, tmp_path):
-        settings["player/reopen_last_playlist"] = False
-        settings["last_playlist"] = "before.gpls"
+        settings.set("player/reopen_last_playlist", False)
+        settings.set("last_playlist", "before.gpls")
         manager._saved_playlist_path = tmp_path / "open.gpls"
 
         manager.remember_last_playlist()
 
-        assert settings["last_playlist"] == ""
+        assert settings.get("last_playlist") == ""
 
     def test_restore_opens_it(self, manager, mocker, last_playlist):
         load = mocker.patch.object(manager, "load_playlist_file")
@@ -2055,29 +2032,29 @@ class TestLastPlaylist:
         mocker.patch.object(
             manager,
             "load_playlist_file",
-            side_effect=lambda _path: seen.append(settings["last_playlist"]),
+            side_effect=lambda _path: seen.append(settings.get("last_playlist")),
         )
 
         manager.restore_last_playlist()
 
         assert seen == [""]
-        Settings().sync.assert_called_once()
+        settings.sync.assert_called_once()
 
     def test_restore_with_flag_off_does_nothing(
         self, manager, mocker, settings, last_playlist
     ):
-        settings["player/reopen_last_playlist"] = False
+        settings.set("player/reopen_last_playlist", False)
         load = mocker.patch.object(manager, "load_playlist_file")
 
         manager.restore_last_playlist()
 
         load.assert_not_called()
-        assert settings["last_playlist"] == str(last_playlist)
+        assert settings.get("last_playlist") == str(last_playlist)
 
     def test_restore_of_a_missing_file_says_nothing(
         self, manager, mocker, settings, tmp_path
     ):
-        settings["last_playlist"] = str(tmp_path / "gone.gpls")
+        settings.set("last_playlist", str(tmp_path / "gone.gpls"))
         load = mocker.patch.object(manager, "load_playlist_file")
         errors = []
         manager.error.connect(errors.append)

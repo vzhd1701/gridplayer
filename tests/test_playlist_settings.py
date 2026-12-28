@@ -21,18 +21,14 @@ from gridplayer.playlist_settings import (
 )
 from gridplayer.settings import Settings, _default_settings
 from tests.support.managers import app_of
+from tests.support.settings import settings_set
 
 
 @pytest.fixture(autouse=True)
-def _settings_get(mocker):
-    """Answer with the shipped defaults, never with this machine's settings."""
+def _view_mode_set():
+    """A new video's view, set to none that any of the tests picks."""
 
-    defaults = {
-        **_default_settings,
-        "video_defaults/cell_view_mode": VideoCellViewMode.STRETCH,
-    }
-
-    mocker.patch.object(Settings(), "get", side_effect=defaults.__getitem__)
+    Settings().set("video_defaults/cell_view_mode", VideoCellViewMode.STRETCH)
 
 
 def _set_grid_mode(form, mode):
@@ -62,14 +58,10 @@ def test_a_video_made_takes_the_playlist_view_mode():
     assert video.cell_view_mode is VideoCellViewMode.FIT
 
 
-def test_playlist_kwargs_builds_video_defaults_from_overrides(mocker):
+def test_playlist_kwargs_builds_video_defaults_from_overrides():
     from gridplayer.models.playlist import Playlist
 
-    mocker.patch.object(
-        Settings(),
-        "get",
-        side_effect=lambda key: _default_settings[key],
-    )
+    Settings().reset("video_defaults/cell_view_mode")
     PlaylistSettings().replace(
         {
             "playlist/overlay_show": OverlayShow.NEVER,
@@ -107,11 +99,11 @@ def _heard(*keys):
     return told
 
 
-def _defaults_changed(mocker, **changed):
+def _defaults_changed(**changed):
     """Other defaults saved, by the Settings window."""
 
-    values = {**_default_settings, **{f"playlist/{k}": v for k, v in changed.items()}}
-    mocker.patch.object(Settings(), "get", side_effect=values.__getitem__)
+    for name, value in changed.items():
+        Settings().set(f"playlist/{name}", value)
 
 
 class TestTellingOfChanges:
@@ -171,35 +163,32 @@ class TestTellingOfChanges:
 
         assert told == ["timeout", "both"]
 
-    def test_a_default_changed_in_the_settings_window_is_told(self, mocker):
+    def test_a_default_changed_in_the_settings_window_is_told(self):
         told = _heard("playlist/overlay_timeout")
-        _defaults_changed(mocker, overlay_timeout=12)
+        _defaults_changed(overlay_timeout=12)
 
         PlaylistSettings().tell_changes()
 
         assert told == [(12,)]
 
-    def test_a_default_under_the_playlists_own_value_is_not(self, mocker):
+    def test_a_default_under_the_playlists_own_value_is_not(self):
         PlaylistSettings().set("playlist/overlay_timeout", 5)
         told = _heard("playlist/overlay_timeout")
-        _defaults_changed(mocker, overlay_timeout=12)
+        _defaults_changed(overlay_timeout=12)
 
         PlaylistSettings().tell_changes()
 
         assert told == []
 
-    def test_or_as_a_playlist_opens(self, mocker):
+    def test_or_as_a_playlist_opens(self):
         told = _heard("playlist/overlay_timeout")
-        _defaults_changed(mocker, overlay_timeout=12)
+        _defaults_changed(overlay_timeout=12)
 
         PlaylistSettings().replace({"playlist/overlay_show": OverlayShow.NEVER})
 
         assert told == [(12,)]
 
-    def test_from_now_on_is_told_once(self, mocker):
-        values = dict(_default_settings)
-        mocker.patch.object(Settings(), "get", side_effect=values.__getitem__)
-        mocker.patch.object(Settings(), "set", side_effect=values.__setitem__)
+    def test_from_now_on_is_told_once(self):
         told = _heard("playlist/warn_many_cells")
 
         PlaylistSettings().set_from_now_on("playlist/warn_many_cells", False)
@@ -254,13 +243,8 @@ def test_playlist_settings_does_not_mark_inherited_empty_cells():
     assert "playlist/grid_preallocate" not in dialog.result_overrides()
 
 
-def test_grid_overrides_keep_file_preallocate_when_it_matches_settings(mocker):
-    def fake_get(key):
-        if key == "playlist/grid_preallocate":
-            return True
-        return _default_settings[key]
-
-    mocker.patch.object(Settings(), "get", side_effect=fake_get)
+def test_grid_overrides_keep_file_preallocate_when_it_matches_settings():
+    Settings().set("playlist/grid_preallocate", True)
     state = GridState.model_validate(
         {
             "mode": GridMode.FIXED,
@@ -379,7 +363,7 @@ def test_result_grid_state_keeps_live_values_for_hidden_keys():
     assert result.cols == 3
 
 
-def test_settings_dialog_save_skips_hidden_grid_fields(mocker, delete_after):
+def test_settings_dialog_save_skips_hidden_grid_fields(delete_after):
     from gridplayer.dialogs.settings import SettingsDialog
 
     dialog = delete_after(SettingsDialog(None))
@@ -399,17 +383,10 @@ def test_settings_dialog_save_skips_hidden_grid_fields(mocker, delete_after):
     assert not form.is_enabled(hidden_key)
     hidden_widget.setValue(hidden_widget.value() + 5)
 
-    written = {}
-    mocker.patch.object(
-        Settings(),
-        "set",
-        side_effect=lambda key, value: written.__setitem__(key, value),
-    )
-
     dialog.save_settings()
 
-    assert hidden_key not in written
-    assert written["playlist/grid_mode"] is other_mode
+    assert hidden_key not in settings_set()
+    assert Settings().get("playlist/grid_mode") is other_mode
 
 
 def test_what_lists_are_shown_by_is_the_playlist_s_to_keep():

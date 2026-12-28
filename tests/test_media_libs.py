@@ -20,6 +20,7 @@ from gridplayer.utils.players.media_libs import LibProblem, MediaLib
 from gridplayer.video_libs import loading
 from gridplayer.vlc_player import init_vlc
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
+from tests.support.settings import settings_set
 
 ALL_VLC = (
     VideoDriver.VLC_HW,
@@ -520,13 +521,12 @@ def test_the_dummy_needs_nothing(libs):
     assert video_driver.session_video_driver(VideoDriver.DUMMY) == VideoDriver.DUMMY
 
 
-def test_the_setting_stays_as_it_is(libs, mocker):
+def test_the_setting_stays_as_it_is(libs):
     libs.mpv = None
-    settings_set = mocker.patch.object(Settings(), "set")
 
     video_driver.session_video_driver(VideoDriver.MPV_HW)
 
-    settings_set.assert_not_called()
+    assert settings_set() == {}
 
 
 def test_loading_goes_to_the_other_when_the_first_wont_load(libs):
@@ -624,8 +624,8 @@ def manager(mocker):
     return made
 
 
-def test_the_player_says_nothing_with_the_library_there(libs, told, manager, mocker):
-    mocker.patch.object(Settings(), "get", return_value=VideoDriver.MPV_HW)
+def test_the_player_says_nothing_with_the_library_there(libs, told, manager):
+    Settings().set("player/video_driver", VideoDriver.MPV_HW)
 
     assert manager.video_driver() is manager.mpv_frame.return_value
 
@@ -633,9 +633,9 @@ def test_the_player_says_nothing_with_the_library_there(libs, told, manager, moc
 
 
 def test_the_player_says_nothing_about_software_on_wayland(
-    libs, told, manager, mocker, monkeypatch
+    libs, told, manager, monkeypatch
 ):
-    mocker.patch.object(Settings(), "get", return_value=VideoDriver.VLC_HW)
+    Settings().set("player/video_driver", VideoDriver.VLC_HW)
     monkeypatch.setattr(video_driver, "is_hw_video_available", lambda: False)
 
     manager.video_driver()
@@ -644,9 +644,9 @@ def test_the_player_says_nothing_about_software_on_wayland(
     told.assert_not_called()
 
 
-def test_the_player_says_once_it_stood_in_with_vlc(libs, told, manager, mocker):
+def test_the_player_says_once_it_stood_in_with_vlc(libs, told, manager):
     libs.mpv = None
-    mocker.patch.object(Settings(), "get", return_value=VideoDriver.MPV_HW)
+    Settings().set("player/video_driver", VideoDriver.MPV_HW)
 
     assert manager.video_driver() is manager.vlc_frame.return_value
     manager.video_driver()
@@ -656,9 +656,9 @@ def test_the_player_says_once_it_stood_in_with_vlc(libs, told, manager, mocker):
     assert told.call_args.kwargs["info"] == "Playing with VLC for now."
 
 
-def test_the_player_says_once_it_stood_in_with_mpv(libs, told, manager, mocker):
+def test_the_player_says_once_it_stood_in_with_mpv(libs, told, manager):
     libs.vlc = None
-    mocker.patch.object(Settings(), "get", return_value=VideoDriver.VLC_SW_SP)
+    Settings().set("player/video_driver", VideoDriver.VLC_SW_SP)
 
     assert manager.video_driver() is manager.mpv_frame.return_value
 
@@ -667,11 +667,9 @@ def test_the_player_says_once_it_stood_in_with_mpv(libs, told, manager, mocker):
     assert told.call_args.kwargs["info"] == "Playing with MPV for now."
 
 
-def test_the_player_says_when_a_library_wont_load_when_first_used(
-    libs, told, manager, mocker
-):
+def test_the_player_says_when_a_library_wont_load_when_first_used(libs, told, manager):
     libs.mpv_problem = LibProblem.TOO_OLD
-    mocker.patch.object(Settings(), "get", return_value=VideoDriver.MPV_HW)
+    Settings().set("player/video_driver", VideoDriver.MPV_HW)
 
     manager.video_driver()
 
@@ -679,10 +677,10 @@ def test_the_player_says_when_a_library_wont_load_when_first_used(
     assert told.call_args.args[2] == "libmpv is too old"
 
 
-def test_with_nothing_to_play_with_the_cell_stays_empty(libs, told, manager, mocker):
+def test_with_nothing_to_play_with_the_cell_stays_empty(libs, told, manager):
     libs.mpv_problem = LibProblem.WONT_LOAD
     libs.vlc = None
-    mocker.patch.object(Settings(), "get", return_value=VideoDriver.MPV_HW)
+    Settings().set("player/video_driver", VideoDriver.MPV_HW)
 
     assert manager.video_driver() is VideoFrameDummy
 

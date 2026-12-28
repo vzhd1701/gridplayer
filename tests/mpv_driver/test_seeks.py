@@ -10,6 +10,7 @@ from gridplayer.params.static import (
     SeekAim,
     SeekPrecision,
 )
+from gridplayer.settings import Settings
 from gridplayer.widgets.video_frame_mpv import (
     VideoFrameMpv,
 )
@@ -40,13 +41,10 @@ def test_a_seek_to_the_start_stays_at_the_start():
     assert driver._player.mpv.commands == [("seek", 0, "absolute+exact")]
 
 
-def _seeking(monkeypatch, precision, at_ms=22_000):
+def _seeking(precision, at_ms=22_000):
     """A two-minute video at a time, seeking as the setting says."""
 
-    monkeypatch.setattr(
-        "gridplayer.widgets.video_frame_mpv.Settings",
-        lambda: SimpleNamespace(get=lambda _key: precision),
-    )
+    Settings().set("player/mpv_seek_precision", precision)
     driver = driver_playing()
     driver._media.length = 120_000
 
@@ -65,8 +63,8 @@ def test_the_frame_passes_on_what_a_seek_is_for():
     frame.video_driver.set_time.assert_called_once_with(5000, SeekAim.HAND)
 
 
-def test_the_last_time_reported_goes_on_to_the_block(monkeypatch):
-    driver = _seeking(monkeypatch, SeekPrecision.EXACT, at_ms=None)
+def test_the_last_time_reported_goes_on_to_the_block():
+    driver = _seeking(SeekPrecision.EXACT, at_ms=None)
     told = []
     driver.time_changed.connect(told.append)
 
@@ -79,8 +77,8 @@ _FRAME_STEP_AIMS = (SeekAim.NEXT_FRAME, SeekAim.PREVIOUS_FRAME)
 
 
 @pytest.mark.parametrize("aim", [aim for aim in SeekAim if aim not in _FRAME_STEP_AIMS])
-def test_every_seek_is_exact_when_set_so(monkeypatch, aim):
-    driver = _seeking(monkeypatch, SeekPrecision.EXACT)
+def test_every_seek_is_exact_when_set_so(aim):
+    driver = _seeking(SeekPrecision.EXACT)
 
     driver.set_time(27_000, aim)
 
@@ -95,8 +93,8 @@ def test_every_seek_is_exact_when_set_so(monkeypatch, aim):
         (SeekAim.PREVIOUS_FRAME, ("frame-back-step",)),
     ],
 )
-def test_a_frame_step_goes_by_the_videos_own_frames(monkeypatch, aim, command):
-    driver = _seeking(monkeypatch, SeekPrecision.FAST)
+def test_a_frame_step_goes_by_the_videos_own_frames(aim, command):
+    driver = _seeking(SeekPrecision.FAST)
 
     assert driver.steps_own_frames()
 
@@ -114,21 +112,19 @@ def test_a_frame_step_goes_by_the_videos_own_frames(monkeypatch, aim, command):
         {"deinterlace": "auto", "vf": ""},
     ],
 )
-def test_no_frames_of_its_own_to_step_by_with_a_picture_for_each_field(
-    monkeypatch, options
-):
+def test_no_frames_of_its_own_to_step_by_with_a_picture_for_each_field(options):
     """mpv's own step would go a field, half a frame: the block steps by time."""
 
-    driver = _seeking(monkeypatch, SeekPrecision.EXACT)
+    driver = _seeking(SeekPrecision.EXACT)
     driver._player._deinterlace_options.update(options)
 
     assert not driver.steps_own_frames()
 
 
-def test_a_step_goes_as_the_block_had_it_whatever_has_changed_since(monkeypatch):
+def test_a_step_goes_as_the_block_had_it_whatever_has_changed_since():
     """The block waits for frame_stepped once it has taken the player's step."""
 
-    driver = _seeking(monkeypatch, SeekPrecision.EXACT)
+    driver = _seeking(SeekPrecision.EXACT)
     driver._player._deinterlace_options["deinterlace"] = "yes"
 
     driver.set_time(27_000, SeekAim.NEXT_FRAME)
@@ -136,8 +132,8 @@ def test_a_step_goes_as_the_block_had_it_whatever_has_changed_since(monkeypatch)
     assert driver._player.mpv.commands == [("seek", 0.006, "relative+exact")]
 
 
-def test_mpv_s_own_deinterlacer_idle_leaves_its_frames_to_step_by(monkeypatch):
-    driver = _seeking(monkeypatch, SeekPrecision.EXACT)
+def test_mpv_s_own_deinterlacer_idle_leaves_its_frames_to_step_by():
+    driver = _seeking(SeekPrecision.EXACT)
     player = driver._player
     player._deinterlace_options["deinterlace"] = "auto"
 
@@ -150,8 +146,8 @@ def test_mpv_s_own_deinterlacer_idle_leaves_its_frames_to_step_by(monkeypatch):
     assert not driver.steps_own_frames()
 
 
-def test_a_live_stream_has_no_frames_to_step_by(monkeypatch):
-    driver = _seeking(monkeypatch, SeekPrecision.EXACT)
+def test_a_live_stream_has_no_frames_to_step_by():
+    driver = _seeking(SeekPrecision.EXACT)
     driver._player.media_input.is_live = True
 
     assert not driver.steps_own_frames()
@@ -296,17 +292,17 @@ def test_a_seek_made_after_a_step_lands_as_a_seek(seek):
 
 
 @pytest.mark.parametrize("precision", list(SeekPrecision))
-def test_a_frame_step_or_a_synced_seek_is_always_exact(monkeypatch, precision):
-    driver = _seeking(monkeypatch, precision)
+def test_a_frame_step_or_a_synced_seek_is_always_exact(precision):
+    driver = _seeking(precision)
 
     driver.set_time(27_000, SeekAim.EXACT)
 
     assert driver._player.mpv.commands == [("seek", 27.0, "absolute+exact")]
 
 
-def test_a_seek_by_hand_lands_on_the_key_frame_before_it(monkeypatch):
+def test_a_seek_by_hand_lands_on_the_key_frame_before_it():
     # short of it, as VLC lands, and never past the end
-    driver = _seeking(monkeypatch, SeekPrecision.EXACT_MARKS)
+    driver = _seeking(SeekPrecision.EXACT_MARKS)
 
     driver.set_time(27_000, SeekAim.HAND)
 
@@ -320,8 +316,8 @@ def _taken(player):
     player.mpv.callbacks[command](None, None)
 
 
-def test_one_forwards_is_looked_at_once_mpv_has_it(monkeypatch):
-    driver = _seeking(monkeypatch, SeekPrecision.EXACT_MARKS)
+def test_one_forwards_is_looked_at_once_mpv_has_it():
+    driver = _seeking(SeekPrecision.EXACT_MARKS)
 
     driver.set_time(27_000, SeekAim.HAND)
 
@@ -332,16 +328,16 @@ def test_one_forwards_is_looked_at_once_mpv_has_it(monkeypatch):
     assert driver._player._forward_seek == (22.0, 27.0)
 
 
-def test_one_backwards_is_not(monkeypatch):
-    driver = _seeking(monkeypatch, SeekPrecision.EXACT_MARKS)
+def test_one_backwards_is_not():
+    driver = _seeking(SeekPrecision.EXACT_MARKS)
 
     driver.set_time(17_000, SeekAim.HAND)
 
     assert driver._player.mpv.callbacks[driver._player.mpv.commands[-1]] is None
 
 
-def test_seeks_one_after_another_go_from_the_last_one(monkeypatch):
-    driver = _seeking(monkeypatch, SeekPrecision.EXACT_MARKS)
+def test_seeks_one_after_another_go_from_the_last_one():
+    driver = _seeking(SeekPrecision.EXACT_MARKS)
 
     driver.set_time(27_000, SeekAim.HAND)
     driver.set_time(32_000, SeekAim.HAND)
@@ -416,24 +412,24 @@ def test_an_exact_seek_after_it_leaves_nothing_to_look_at():
     assert player._forward_seek is None
 
 
-def test_a_seek_by_hand_from_nowhere_known_lands_before_it(monkeypatch):
-    driver = _seeking(monkeypatch, SeekPrecision.FAST, at_ms=None)
+def test_a_seek_by_hand_from_nowhere_known_lands_before_it():
+    driver = _seeking(SeekPrecision.FAST, at_ms=None)
 
     driver.set_time(27_000, SeekAim.HAND)
 
     assert driver._player.mpv.commands == [("seek", 27.0, "absolute+keyframes")]
 
 
-def test_a_bookmark_or_chapter_is_exact_unless_all_are_fast(monkeypatch):
-    driver = _seeking(monkeypatch, SeekPrecision.EXACT_MARKS)
+def test_a_bookmark_or_chapter_is_exact_unless_all_are_fast():
+    driver = _seeking(SeekPrecision.EXACT_MARKS)
 
     driver.set_time(30_000, SeekAim.MARK)
 
     assert driver._player.mpv.commands == [("seek", 30.0, "absolute+exact")]
 
 
-def test_a_fast_bookmark_lands_short_of_it_never_past(monkeypatch):
-    driver = _seeking(monkeypatch, SeekPrecision.FAST, at_ms=10_000)
+def test_a_fast_bookmark_lands_short_of_it_never_past():
+    driver = _seeking(SeekPrecision.FAST, at_ms=10_000)
 
     driver.set_time(30_000, SeekAim.MARK)
 

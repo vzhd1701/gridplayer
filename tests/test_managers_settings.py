@@ -41,11 +41,9 @@ def _manager(apply, grid_state=None):
 def test_apply_settings_applies_grid_config_when_grid_changed(mocker):
     apply = mocker.Mock()
     manager = _manager(apply)
-    current = dict(_default_settings)
-    current["playlist/grid_mode"] = GridMode.FIXED
-    current["playlist/grid_rows"] = 1
-    current["playlist/grid_cols"] = 1
-    mocker.patch.object(Settings(), "get", side_effect=current.__getitem__)
+    Settings().set("playlist/grid_mode", GridMode.FIXED)
+    Settings().set("playlist/grid_rows", 1)
+    Settings().set("playlist/grid_cols", 1)
 
     manager._apply_settings(dict(_default_settings))
 
@@ -68,9 +66,7 @@ def test_apply_settings_updates_inherited_grid_fields_only(mocker):
         preallocate=False,
     )
     manager = _manager(apply, grid_state=live)
-    current = dict(_default_settings)
-    current["playlist/grid_preallocate"] = True
-    mocker.patch.object(Settings(), "get", side_effect=current.__getitem__)
+    Settings().set("playlist/grid_preallocate", True)
 
     manager._apply_settings(dict(_default_settings))
 
@@ -95,9 +91,7 @@ def test_apply_settings_keeps_overridden_grid_field(mocker):
         preallocate=False,
     )
     manager = _manager(apply, grid_state=live)
-    current = dict(_default_settings)
-    current["playlist/grid_preallocate"] = True
-    mocker.patch.object(Settings(), "get", side_effect=current.__getitem__)
+    Settings().set("playlist/grid_preallocate", True)
 
     manager._apply_settings(dict(_default_settings))
 
@@ -107,7 +101,6 @@ def test_apply_settings_keeps_overridden_grid_field(mocker):
 def test_apply_settings_skips_grid_config_when_unchanged(mocker):
     apply = mocker.Mock()
     manager = _manager(apply)
-    mocker.patch.object(Settings(), "get", side_effect=_default_settings.__getitem__)
 
     manager._apply_settings(dict(_default_settings))
 
@@ -124,11 +117,8 @@ def test_apply_settings_skips_grid_config_when_unchanged(mocker):
 def test_apply_settings_puts_the_background_on(mocker, key, value):
     manager = _manager(mocker.Mock())
     changed = mocker.Mock()
-    mocker.patch.object(Settings(), "get", side_effect=_default_settings.__getitem__)
     PlaylistSettings().listen([(frozenset(BACKGROUND_SETTINGS), changed)])
-    current = dict(_default_settings)
-    current[key] = value
-    mocker.patch.object(Settings(), "get", side_effect=current.__getitem__)
+    Settings().set(key, value)
 
     manager._apply_settings(dict(_default_settings))
 
@@ -138,7 +128,6 @@ def test_apply_settings_puts_the_background_on(mocker, key, value):
 def test_apply_settings_leaves_the_background_be_when_unchanged(mocker):
     manager = _manager(mocker.Mock())
     changed = mocker.Mock()
-    mocker.patch.object(Settings(), "get", side_effect=_default_settings.__getitem__)
     PlaylistSettings().listen([(frozenset(BACKGROUND_SETTINGS), changed)])
 
     manager._apply_settings(dict(_default_settings))
@@ -203,7 +192,10 @@ def test_what_opens_the_videos_again_and_what_asks_for_a_restart(
     mocker, is_gl, restarting
 ):
     """Each setting changed by itself, on a session that picked no window
-    system, and draws MPV's video by GL or not."""
+    system, and draws MPV's video by GL or not.
+
+    A stand-in for the settings, as what each is changed to is made up: it only
+    has to differ from the default, and couldn't be saved."""
 
     manager = _manager(mocker.Mock())
     mocker.patch.object(settings_manager.env, "IS_QT_PLATFORM_PICKED", False)

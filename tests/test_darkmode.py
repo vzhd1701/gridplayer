@@ -5,32 +5,24 @@ from PyQt6.QtCore import Qt
 
 from gridplayer.params import theme
 from gridplayer.params.static import ColorScheme
+from gridplayer.settings import Settings
 from gridplayer.utils.theme import darkmode
 
 
-class _FakeSettings:
-    def __init__(self, scheme):
-        self._scheme = scheme
-
-    def get(self, key):
-        assert key == "player/color_scheme"
-        return self._scheme
-
-
 def test_is_dark_mode_light_setting_ignores_system(monkeypatch):
-    monkeypatch.setattr(darkmode, "Settings", lambda: _FakeSettings(ColorScheme.LIGHT))
+    Settings().set("player/color_scheme", ColorScheme.LIGHT)
     monkeypatch.setattr(darkmode, "is_system_dark_mode", lambda: True)
     assert darkmode.is_dark_mode() is False
 
 
 def test_is_dark_mode_dark_setting_ignores_system(monkeypatch):
-    monkeypatch.setattr(darkmode, "Settings", lambda: _FakeSettings(ColorScheme.DARK))
+    Settings().set("player/color_scheme", ColorScheme.DARK)
     monkeypatch.setattr(darkmode, "is_system_dark_mode", lambda: False)
     assert darkmode.is_dark_mode() is True
 
 
 def test_is_dark_mode_system_follows_os(monkeypatch):
-    monkeypatch.setattr(darkmode, "Settings", lambda: _FakeSettings(ColorScheme.SYSTEM))
+    Settings().set("player/color_scheme", ColorScheme.SYSTEM)
     monkeypatch.setattr(darkmode, "is_system_dark_mode", lambda: True)
     assert darkmode.is_dark_mode() is True
     monkeypatch.setattr(darkmode, "is_system_dark_mode", lambda: False)
@@ -39,7 +31,7 @@ def test_is_dark_mode_system_follows_os(monkeypatch):
 
 def test_on_system_theme_changed_skipped_when_manual(monkeypatch):
     called = []
-    monkeypatch.setattr(darkmode, "Settings", lambda: _FakeSettings(ColorScheme.DARK))
+    Settings().set("player/color_scheme", ColorScheme.DARK)
     monkeypatch.setattr(theme, "apply_theme", lambda app=None: called.append(app))
 
     theme.on_system_theme_changed()
@@ -48,7 +40,7 @@ def test_on_system_theme_changed_skipped_when_manual(monkeypatch):
 
 def test_on_system_theme_changed_applies_when_system(monkeypatch):
     called = []
-    monkeypatch.setattr(darkmode, "Settings", lambda: _FakeSettings(ColorScheme.SYSTEM))
+    Settings().set("player/color_scheme", ColorScheme.SYSTEM)
     monkeypatch.setattr(theme, "apply_theme", lambda app=None: called.append(True))
 
     theme.on_system_theme_changed()
@@ -62,7 +54,7 @@ def test_system_asked_once_until_the_theme_is_applied_again(monkeypatch):
         asked.append(True)
         return Qt.ColorScheme.Dark
 
-    monkeypatch.setattr(darkmode, "Settings", lambda: _FakeSettings(ColorScheme.SYSTEM))
+    Settings().set("player/color_scheme", ColorScheme.SYSTEM)
     monkeypatch.setattr(darkmode.env, "IS_LINUX", False)
     hints = SimpleNamespace(colorScheme=color_scheme)
     monkeypatch.setattr(

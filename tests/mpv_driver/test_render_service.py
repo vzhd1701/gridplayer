@@ -14,10 +14,10 @@ from gridplayer.player.managers.video_driver import VideoDriverManager
 from gridplayer.settings import Settings
 
 
-def test_manager_has_nobody_to_tell_of_skipping_frames_on_vlc(mocker):
+def test_manager_has_nobody_to_tell_of_skipping_frames_on_vlc():
     manager = VideoDriverManager(context=SimpleNamespace())
 
-    mocker.patch.object(Settings(), "get", return_value=True)
+    Settings().set("player/mpv_skip_frames", True)
     manager.apply_mpv_skip_frames()
 
     assert manager._mpv_render_service is None
@@ -31,7 +31,7 @@ def test_skipping_frames_goes_to_every_video_there_is(mocker):
 
     manager = VideoDriverManager(context=SimpleNamespace())
     manager._mpv_render_service = service
-    mocker.patch.object(Settings(), "get", return_value=True)
+    Settings().set("player/mpv_skip_frames", True)
     manager.apply_mpv_skip_frames()
 
     for video in videos:
@@ -49,8 +49,8 @@ def test_skipping_frames_goes_to_a_video_in_its_own_window_too(mocker):
     player.set_skip_frames.assert_called_once_with(True)
 
 
-def test_manager_makes_no_render_service_for_vlc(mocker):
-    mocker.patch.object(Settings(), "get", return_value=VideoDriver.VLC_SW_SP)
+def test_manager_makes_no_render_service_for_vlc():
+    Settings().set("player/video_driver", VideoDriver.VLC_SW_SP)
 
     manager = VideoDriverManager(context=SimpleNamespace())
     manager.video_driver()

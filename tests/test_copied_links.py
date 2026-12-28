@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PyQt6.QtCore import QMimeData, QObject, QSettings, Qt, QUrl, pyqtSignal
+from PyQt6.QtCore import QMimeData, QObject, Qt, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.plugins.copied_links import last_used as last_used_module
@@ -519,8 +519,6 @@ class TestTheManager:
     @pytest.fixture
     def manager(self, tmp_path, monkeypatch, platform, opened):
         monkeypatch.setenv("GP_USER_DATA_DIR", str(tmp_path))
-        ini = QSettings(str(tmp_path / "test.ini"), QSettings.Format.IniFormat)
-        monkeypatch.setattr(Settings(), "settings", ini)
         monkeypatch.setattr(manager_module, "OffThread", AtOnce)
         ctx = SimpleNamespace(video_blocks=SimpleNamespace(videos=[]))
         manager = CopiedLinksManager(
