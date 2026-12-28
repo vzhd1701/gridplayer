@@ -1,4 +1,5 @@
 import json
+import shutil
 from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
@@ -43,30 +44,25 @@ from gridplayer.playlist_settings import (
     grid_overrides_from_state,
 )
 from gridplayer.settings import Settings, _default_settings
+from tests.support.files import touch
 from tests.support.managers import app_of, video_shown_alone
 
 
-class _Playlist:
-    def __init__(self, error=None):
-        self.error = error
-        self.saved_to = None
+class _NoBlocks(list):
+    """No videos open, as the blocks' manager has it."""
 
-    def save(self, filename):
-        if self.error is not None:
-            raise self.error
-        self.saved_to = filename
+    videos = ()
 
-    def dumps(self):
-        return "#GRIDPLAYER\n"
+    def blocks_for_ids(self, ids):
+        return []
 
 
-def _with_no_videos(ctx):
-    """No video shown alone, for the window's title, unless said."""
-
-    if not hasattr(ctx, "video_blocks"):
-        ctx.video_blocks = []
-
-    return ctx
+def _ctx_with_grid(live_grid):
+    return SimpleNamespace(
+        grid_state=live_grid,
+        snapshots={},
+        video_blocks=_NoBlocks(),
+    )
 
 
 def _app(ctx):
@@ -118,9 +114,55 @@ def _delete_parents():
 def _make_manager(ctx=None):
     parent = QWidget()
     _parents.append(parent)
-    ctx = _with_no_videos(SimpleNamespace() if ctx is None else ctx)
+    ctx = _ctx_with_grid(GridState()) if ctx is None else ctx
     manager = PlaylistManager(context=ctx, app=_app(ctx), parent=parent)
     return manager, parent
+
+
+@pytest.fixture
+def question(mocker):
+    """Whether to save the changes, asked of the viewer: they are discarded."""
+
+    return mocker.patch(
+        "gridplayer.player.managers.playlist.QCustomMessageBox.cancellable_question",
+        return_value=QMessageBox.StandardButton.Discard,
+    )
+
+
+def _change(manager):
+    """A setting of the playlist's own changed."""
+
+    timeout = PlaylistSettings().get("playlist/overlay_timeout")
+    PlaylistSettings().set("playlist/overlay_timeout", timeout + 1)
+    assert manager.asks["is_changed"]()
+
+
+def _new_and_changed():
+    """A playlist with no file yet, and with changes."""
+
+    manager, _parent = _make_manager()
+    manager.start()
+    _change(manager)
+    return manager
+
+
+def _opened_and_changed(path):
+    """A playlist opened from its file, and changed since."""
+
+    Playlist(videos=[]).save(path)
+    manager, _parent = _make_manager()
+    manager.load_playlist_file(path)
+    assert manager.saved_playlist_path() == path
+    _change(manager)
+    return manager
+
+
+def _heard(signal):
+    """What a signal gives from now on."""
+
+    heard = []
+    signal.connect(heard.append)
+    return heard
 
 
 def _video(name):
@@ -158,33 +200,27 @@ def _playlist(videos, shuffle_on_load):
     )
 
 
-def test_write_playlist_emits_playlist_saved(mocker):
+def test_write_playlist_emits_playlist_saved(tmp_path):
     manager, _parent = _make_manager()
-    playlist = _Playlist()
-    mocker.patch.object(manager, "_set_saved_playlist")
+    emitted = _heard(manager.playlist_saved)
 
-    emitted = []
-    manager.playlist_saved.connect(emitted.append)
+    file_path = tmp_path / "saved.gpls"
+    assert manager._write_playlist(Playlist(zoom_step=15), file_path) is True
 
-    file_path = Path("saved.gpls")
-    assert manager._write_playlist(playlist, file_path) is True
-
-    assert playlist.saved_to == file_path
+    assert Playlist.read(file_path).zoom_step == 15
     assert emitted == [file_path]
 
 
-def test_write_playlist_does_not_emit_playlist_saved_on_error(mocker):
+def test_write_playlist_does_not_emit_playlist_saved_on_error(tmp_path):
     manager, _parent = _make_manager()
-    playlist = _Playlist(error=OSError("disk full"))
-    mocker.patch.object(manager, "_set_saved_playlist")
+    emitted = _heard(manager.playlist_saved)
 
-    emitted = []
-    manager.playlist_saved.connect(emitted.append)
+    file_path = tmp_path / "gone" / "saved.gpls"
+    assert manager._write_playlist(Playlist(), file_path) is False
 
-    assert manager._write_playlist(playlist, Path("saved.gpls")) is False
-    assert playlist.saved_to is None
+    assert not file_path.exists()
     assert emitted == []
-    manager._set_saved_playlist.assert_not_called()
+    assert manager.saved_playlist_path() is None
 
 
 # each told of on its own, by its value then
@@ -261,9 +297,8 @@ _CUSTOM_PLAYLIST_DEFAULTS = {
 }
 
 
-def test_close_playlist_resets_session_to_settings_defaults(mocker):
-    manager, _parent = _make_manager(_ctx_with_grid(GridState()))
-    mocker.patch.object(manager, "check_playlist_save", return_value=True)
+def test_close_playlist_resets_session_to_settings_defaults():
+    manager, _parent = _make_manager()
     _set_settings(_CUSTOM_PLAYLIST_DEFAULTS)
     PlaylistSettings().replace(
         {
@@ -305,27 +340,27 @@ def test_close_playlist_resets_session_to_settings_defaults(mocker):
     ]
 
 
-def test_force_close_playlist_does_not_ask(mocker):
+def test_force_close_playlist_does_not_ask(question):
     """Closing the window asks first, then force closes.
 
-    A second prompt after a Discard would be a regression, so make the stub
-    refuse: if the check ran at all, the close could not go through.
+    A second prompt after a Discard would be a regression, so make the answer
+    a refusal: if it asked at all, the close could not go through.
     """
-    manager, _parent = _make_manager(_ctx_with_grid(GridState()))
-    check = mocker.patch.object(manager, "check_playlist_save", return_value=False)
+    manager = _new_and_changed()
+    question.return_value = QMessageBox.StandardButton.Cancel
 
     closed = []
     manager.playlist_closed.connect(lambda: closed.append(True))
 
     manager.cmd_force_close_playlist()
 
-    check.assert_not_called()
+    question.assert_not_called()
     assert closed == [True]
 
 
-def test_close_playlist_does_not_reset_when_save_cancelled(mocker):
-    manager, _parent = _make_manager()
-    mocker.patch.object(manager, "check_playlist_save", return_value=False)
+def test_close_playlist_does_not_reset_when_save_cancelled(question):
+    manager = _new_and_changed()
+    question.return_value = QMessageBox.StandardButton.Cancel
 
     collected = _collect_session_changes(manager)
     closed = []
@@ -337,9 +372,8 @@ def test_close_playlist_does_not_reset_when_save_cancelled(mocker):
     assert not any(collected.values())
 
 
-def test_load_playlist_applies_file_settings_after_reset(mocker):
-    manager, _parent = _make_manager(_ctx_with_grid(GridState()))
-    mocker.patch.object(manager, "check_playlist_save", return_value=True)
+def test_load_playlist_applies_file_settings_after_reset():
+    manager, _parent = _make_manager()
     _set_settings(_CUSTOM_PLAYLIST_DEFAULTS)
 
     collected = _collect_session_changes(manager)
@@ -381,9 +415,8 @@ def test_load_playlist_applies_file_settings_after_reset(mocker):
     ]
 
 
-def test_load_playlist_emits_videos_in_file_order(mocker):
-    manager, _parent = _make_manager(_ctx_with_grid(GridState()))
-    mocker.patch.object(manager, "check_playlist_save", return_value=True)
+def test_load_playlist_emits_videos_in_file_order():
+    manager, _parent = _make_manager()
     _set_settings(_CUSTOM_PLAYLIST_DEFAULTS)
 
     videos = [_video("a"), _video("b")]
@@ -397,9 +430,8 @@ def test_load_playlist_emits_videos_in_file_order(mocker):
     manager._app.grid.cmd_shuffle_layout.assert_not_called()
 
 
-def test_load_playlist_shuffles_layout_when_flag_on(mocker):
-    manager, _parent = _make_manager(_ctx_with_grid(GridState()))
-    mocker.patch.object(manager, "check_playlist_save", return_value=True)
+def test_load_playlist_shuffles_layout_when_flag_on():
+    manager, _parent = _make_manager()
     _set_settings(_CUSTOM_PLAYLIST_DEFAULTS)
 
     videos = [_video("a"), _video("b")]
@@ -413,10 +445,9 @@ def test_load_playlist_shuffles_layout_when_flag_on(mocker):
     manager._app.grid.cmd_shuffle_layout.assert_called_once_with()
 
 
-def test_a_playlist_with_no_word_on_it_opens_in_its_order(mocker):
+def test_a_playlist_with_no_word_on_it_opens_in_its_order():
     """Whatever Settings say: shuffled, its next save would lose the order."""
-    manager, _parent = _make_manager(_ctx_with_grid(GridState()))
-    mocker.patch.object(manager, "check_playlist_save", return_value=True)
+    manager, _parent = _make_manager()
     _set_settings({"playlist/shuffle_on_load": True})
 
     assert manager.load_playlist(_playlist([_video("a")], shuffle_on_load=None))
@@ -450,13 +481,8 @@ def test_the_order_is_left_out_only_of_a_playlist_shuffled_by_its_own(whose):
     assert videos == ([b, a] if whose == "settings" else [a, b])
 
 
-def test_process_arguments_adds_files_to_layout(mocker):
+def test_process_arguments_adds_files_to_layout():
     manager, _parent = _make_manager()
-    mocker.patch(
-        "gridplayer.player.managers.playlist.get_playlist_path",
-        return_value=None,
-    )
-
     manager.process_arguments(["a.mp4"])
 
     # read and put into cells the way anything added is; see AddVideosManager
@@ -469,13 +495,9 @@ class TestArgumentsWhileADialogIsOpen:
     manager is, wait for an open dialog to close."""
 
     @pytest.fixture
-    def manager(self, mocker):
+    def manager(self):
         manager, parent = _make_manager()
         manager.kept_parent = parent
-        mocker.patch(
-            "gridplayer.player.managers.playlist.get_playlist_path",
-            return_value=None,
-        )
         return manager
 
     @pytest.fixture
@@ -691,10 +713,8 @@ def test_playlist_migrates_paused_video_default():
     assert defaults["initial_state"] == "paused"
 
 
-def test_load_playlist_file_accepts_empty_template(tmp_path, mocker):
+def test_load_playlist_file_accepts_empty_template(tmp_path):
     manager, _parent = _make_manager()
-    mocker.patch.object(manager, "load_playlist", return_value=True)
-    mocker.patch.object(manager, "_make_playlist", return_value=Playlist(videos=[]))
 
     path = tmp_path / "template.gpls"
     path.write_text(
@@ -716,66 +736,68 @@ def test_load_playlist_file_accepts_empty_template(tmp_path, mocker):
         encoding="utf-8",
     )
 
-    errors = []
-    loaded = []
-    manager.error.connect(errors.append)
+    errors = _heard(manager.error)
     manager.warning.connect(errors.append)
-    manager.playlist_file_loaded.connect(loaded.append)
+    loaded = _heard(manager.playlist_file_loaded)
+    videos = _heard(manager.videos_loaded)
+    grids = _heard(manager.grid_state_loaded)
 
     manager.load_playlist_file(path)
 
     assert errors == []
     assert loaded == [path]
-    loaded_playlist = manager.load_playlist.call_args[0][0]
-    assert loaded_playlist.videos == []
-    assert loaded_playlist.grid_state.mode == GridMode.FIXED
-    assert loaded_playlist.grid_state.cols == 4
-    assert loaded_playlist.grid_state.rows == 3
-    assert loaded_playlist.seek_sync_mode == SeekSyncMode.PERCENT
-    assert loaded_playlist.view_sync is True
-    assert loaded_playlist.pause_sync is True
-    assert loaded_playlist.rate_sync is True
-    assert manager._saved_playlist_path == path
+    assert videos == [[]]
+    assert grids[-1].mode == GridMode.FIXED
+    assert grids[-1].cols == 4
+    assert grids[-1].rows == 3
+    assert PlaylistSettings().get("playlist/seek_sync_mode") == SeekSyncMode.PERCENT
+    assert PlaylistSettings().get("playlist/view_sync") is True
+    assert PlaylistSettings().get("playlist/pause_sync") is True
+    assert PlaylistSettings().get("playlist/rate_sync") is True
+    assert manager.saved_playlist_path() == path
 
 
-def test_load_playlist_file_accepts_header_only_empty_playlist(tmp_path, mocker):
+def test_load_playlist_file_accepts_header_only_empty_playlist(tmp_path):
     manager, _parent = _make_manager()
-    mocker.patch.object(manager, "load_playlist", return_value=True)
-    mocker.patch.object(manager, "_make_playlist", return_value=Playlist(videos=[]))
 
     path = tmp_path / "empty.gpls"
     path.write_text("#GRIDPLAYER\n", encoding="utf-8")
 
-    errors = []
-    loaded = []
-    manager.error.connect(errors.append)
+    errors = _heard(manager.error)
     manager.warning.connect(errors.append)
-    manager.playlist_file_loaded.connect(loaded.append)
+    loaded = _heard(manager.playlist_file_loaded)
+    videos = _heard(manager.videos_loaded)
 
     manager.load_playlist_file(path)
 
     assert errors == []
     assert loaded == [path]
-    loaded_playlist = manager.load_playlist.call_args[0][0]
-    assert loaded_playlist.videos == []
-    assert manager._saved_playlist_path == path
+    assert videos == [[]]
+    assert manager.saved_playlist_path() == path
 
 
-def test_load_playlist_file_rejects_blank_file(tmp_path, mocker):
+def _closed_or_loaded(manager):
+    """What there is of the open playlist's going, or another's coming."""
+
+    heard = _heard(manager.videos_loaded)
+    manager.playlist_closed.connect(lambda: heard.append("closed"))
+    return heard
+
+
+def test_load_playlist_file_rejects_blank_file(tmp_path):
     manager, _parent = _make_manager()
-    mocker.patch.object(manager, "load_playlist", return_value=True)
 
     path = tmp_path / "blank.gpls"
     path.write_text("   \n\n", encoding="utf-8")
 
-    errors = []
-    manager.error.connect(errors.append)
+    errors = _heard(manager.error)
+    changed = _closed_or_loaded(manager)
 
     manager.load_playlist_file(path)
 
     assert len(errors) == 1
     assert "Invalid playlist format!" in errors[0]
-    manager.load_playlist.assert_not_called()
+    assert changed == []
 
 
 def test_playlist_settings_applies_grid_via_config_not_restore(mocker):
@@ -825,122 +847,83 @@ def test_playlist_settings_dialog_is_disposed_of_on_cancel(mocker):
     dialog.deleteLater.assert_called_once_with()
 
 
-def test_check_playlist_save_skips_unsaved_empty(mocker):
-    manager, _parent = _make_manager(SimpleNamespace(video_blocks=[]))
-    question = mocker.patch(
-        "gridplayer.player.managers.playlist.QCustomMessageBox.cancellable_question"
-    )
+def test_check_playlist_save_skips_unsaved_empty(question):
+    manager, _parent = _make_manager()
+    manager.start()
 
     assert manager.check_playlist_save() is True
     question.assert_not_called()
 
 
-def test_check_playlist_save_prompts_dirty_empty_template(mocker):
-    manager, _parent = _make_manager(SimpleNamespace(video_blocks=[]))
-    manager._saved_playlist_path = Path("template.gpls")
-    mocker.patch.object(manager, "_is_playlist_changed", return_value=True)
-    question = mocker.patch(
-        "gridplayer.player.managers.playlist.QCustomMessageBox.cancellable_question",
-        return_value=QMessageBox.StandardButton.Discard,
-    )
+def test_check_playlist_save_prompts_dirty_empty_template(tmp_path, question):
+    manager = _opened_and_changed(tmp_path / "template.gpls")
 
     assert manager.check_playlist_save() is True
     question.assert_called_once()
 
 
-def test_check_playlist_save_discard_mode_skips_prompt(mocker):
-    manager, _parent = _make_manager(SimpleNamespace(video_blocks=[]))
-    manager._saved_playlist_path = Path("x.gpls")
-    mocker.patch.object(manager, "_is_playlist_changed", return_value=True)
-    save = mocker.patch.object(manager, "cmd_save_playlist")
-    question = mocker.patch(
-        "gridplayer.player.managers.playlist.QCustomMessageBox.cancellable_question"
-    )
+def test_check_playlist_save_discard_mode_skips_prompt(tmp_path, question):
+    manager = _opened_and_changed(tmp_path / "x.gpls")
+    saved = _heard(manager.playlist_saved)
     PlaylistSettings().set("playlist/unsaved_changes", UnsavedChangesMode.DISCARD)
 
     assert manager.check_playlist_save() is True
-    save.assert_not_called()
+    assert saved == []
     question.assert_not_called()
 
 
-def test_check_playlist_save_auto_save_discard_saves_named_playlist(mocker):
-    manager, _parent = _make_manager(SimpleNamespace(video_blocks=[]))
-    manager._saved_playlist_path = Path("x.gpls")
-    mocker.patch.object(manager, "_is_playlist_changed", return_value=True)
-    save = mocker.patch.object(manager, "cmd_save_playlist", return_value=True)
-    question = mocker.patch(
-        "gridplayer.player.managers.playlist.QCustomMessageBox.cancellable_question"
-    )
+@pytest.mark.parametrize(
+    "mode",
+    [UnsavedChangesMode.AUTO_SAVE_DISCARD, UnsavedChangesMode.AUTO_SAVE_ASK],
+    ids=["auto_save_discard", "auto_save_ask"],
+)
+def test_check_playlist_save_auto_saves_named_playlist(tmp_path, question, mode):
+    path = tmp_path / "x.gpls"
+    manager = _opened_and_changed(path)
+    saved = _heard(manager.playlist_saved)
+    PlaylistSettings().set("playlist/unsaved_changes", mode)
+
+    assert manager.check_playlist_save() is True
+    assert saved == [path]
+    assert Playlist.read(path).unsaved_changes is mode
+    question.assert_not_called()
+
+
+def test_check_playlist_save_auto_save_discard_drops_unnamed_playlist(question):
+    manager = _new_and_changed()
+    saved = _heard(manager.playlist_saved)
     PlaylistSettings().set(
         "playlist/unsaved_changes", UnsavedChangesMode.AUTO_SAVE_DISCARD
     )
 
     assert manager.check_playlist_save() is True
-    save.assert_called_once_with()
+    assert saved == []
     question.assert_not_called()
 
 
-def test_check_playlist_save_auto_save_discard_drops_unnamed_playlist(mocker):
-    manager, _parent = _make_manager(SimpleNamespace(video_blocks=[]))
-    mocker.patch.object(manager, "_is_playlist_changed", return_value=True)
-    save = mocker.patch.object(manager, "cmd_save_playlist")
-    question = mocker.patch(
-        "gridplayer.player.managers.playlist.QCustomMessageBox.cancellable_question"
-    )
-    PlaylistSettings().set(
-        "playlist/unsaved_changes", UnsavedChangesMode.AUTO_SAVE_DISCARD
-    )
-
-    assert manager.check_playlist_save() is True
-    save.assert_not_called()
-    question.assert_not_called()
-
-
-def test_check_playlist_save_auto_save_ask_saves_named_playlist(mocker):
-    manager, _parent = _make_manager(SimpleNamespace(video_blocks=[]))
-    manager._saved_playlist_path = Path("x.gpls")
-    mocker.patch.object(manager, "_is_playlist_changed", return_value=True)
-    save = mocker.patch.object(manager, "cmd_save_playlist", return_value=True)
-    question = mocker.patch(
-        "gridplayer.player.managers.playlist.QCustomMessageBox.cancellable_question"
-    )
+def test_check_playlist_save_auto_save_ask_prompts_unnamed_playlist(question):
+    manager = _new_and_changed()
+    saved = _heard(manager.playlist_saved)
     PlaylistSettings().set("playlist/unsaved_changes", UnsavedChangesMode.AUTO_SAVE_ASK)
 
     assert manager.check_playlist_save() is True
-    save.assert_called_once_with()
-    question.assert_not_called()
-
-
-def test_check_playlist_save_auto_save_ask_prompts_unnamed_playlist(mocker):
-    manager, _parent = _make_manager(SimpleNamespace(video_blocks=[]))
-    mocker.patch.object(manager, "_is_playlist_changed", return_value=True)
-    save = mocker.patch.object(manager, "cmd_save_playlist")
-    question = mocker.patch(
-        "gridplayer.player.managers.playlist.QCustomMessageBox.cancellable_question",
-        return_value=QMessageBox.StandardButton.Discard,
-    )
-    PlaylistSettings().set("playlist/unsaved_changes", UnsavedChangesMode.AUTO_SAVE_ASK)
-
-    assert manager.check_playlist_save() is True
-    save.assert_not_called()
+    assert saved == []
     question.assert_called_once()
 
 
-def test_check_playlist_save_auto_save_failure_falls_back_to_ask(mocker):
-    manager, _parent = _make_manager(SimpleNamespace(video_blocks=[]))
-    manager._saved_playlist_path = Path("x.gpls")
-    mocker.patch.object(manager, "_is_playlist_changed", return_value=True)
-    save = mocker.patch.object(manager, "cmd_save_playlist", return_value=False)
-    question = mocker.patch(
-        "gridplayer.player.managers.playlist.QCustomMessageBox.cancellable_question",
-        return_value=QMessageBox.StandardButton.Discard,
-    )
+def test_check_playlist_save_auto_save_failure_falls_back_to_ask(tmp_path, question):
+    folder = tmp_path / "unplugged"
+    folder.mkdir()
+    manager = _opened_and_changed(folder / "x.gpls")
+    errors = _heard(manager.error)
     PlaylistSettings().set(
         "playlist/unsaved_changes", UnsavedChangesMode.AUTO_SAVE_DISCARD
     )
+    shutil.rmtree(folder)
 
     assert manager.check_playlist_save() is True
-    save.assert_called_once_with()
+    assert len(errors) == 1
+    assert "Failed to save playlist!" in errors[0]
     question.assert_called_once()
 
 
@@ -1059,23 +1042,6 @@ def test_playlist_dump_keeps_nonempty_cells_and_order():
     assert grid["video_order"] == ["a"]
 
 
-class _NoBlocks(list):
-    videos = ()
-
-    """No videos open, as the blocks' manager has it."""
-
-    def blocks_for_ids(self, ids):
-        return []
-
-
-def _ctx_with_grid(live_grid):
-    return SimpleNamespace(
-        grid_state=live_grid,
-        snapshots={},
-        video_blocks=_NoBlocks(),
-    )
-
-
 def test_make_playlist_dumps_only_session_grid_overrides():
     manager, _parent = _make_manager(
         _ctx_with_grid(
@@ -1128,7 +1094,7 @@ def test_reset_grid_override_marks_playlist_changed():
 
 
 def test_init_baselines_fresh_session():
-    manager, _parent = _make_manager(_ctx_with_grid(GridState()))
+    manager, _parent = _make_manager()
 
     manager.start()
 
@@ -1136,20 +1102,16 @@ def test_init_baselines_fresh_session():
     assert manager._is_playlist_changed() is False
 
 
-def test_check_playlist_save_alerts_modified_empty_playlist(mocker):
-    manager, _parent = _make_manager(_ctx_with_grid(GridState()))
+def test_check_playlist_save_alerts_modified_empty_playlist(question):
+    manager, _parent = _make_manager()
     manager.start()
     PlaylistSettings().set("playlist/overlay_on_load", True)
-    question = mocker.patch(
-        "gridplayer.player.managers.playlist.QCustomMessageBox.cancellable_question",
-        return_value=QMessageBox.StandardButton.Discard,
-    )
 
     assert manager.check_playlist_save() is True
     question.assert_called_once()
 
 
-def test_close_playlist_rebaselines_to_pristine(mocker):
+def test_close_playlist_rebaselines_to_pristine():
     manager, _parent = _make_manager(
         _ctx_with_grid(GridState(mode=GridMode.FIXED, rows=3, cols=3, preallocate=True))
     )
@@ -1161,7 +1123,6 @@ def test_close_playlist_rebaselines_to_pristine(mocker):
         }
     )
     manager._set_saved_playlist(Path("x.gpls"))
-    mocker.patch.object(manager, "check_playlist_save", return_value=True)
     closed = []
     manager.playlist_closed.connect(lambda: closed.append(True))
 
@@ -1252,7 +1213,7 @@ def test_load_playlist_file_resolves_relative_paths(tmp_path):
     playlist_file = tmp_path / "p.gpls"
     playlist_file.write_text("#GRIDPLAYER\nvideos/a.mp4\n", encoding="utf-8")
 
-    manager, _parent = _make_manager(_ctx_with_grid(GridState()))
+    manager, _parent = _make_manager()
     loaded = []
     manager.videos_loaded.connect(loaded.append)
 
@@ -1721,9 +1682,8 @@ def test_playlist_parse_json_rejects_bool_version():
         Playlist.parse(json.dumps({"format": FORMAT_ID, "version": True}))
 
 
-def test_load_playlist_file_rejects_newer_version(tmp_path, mocker):
+def test_load_playlist_file_rejects_newer_version(tmp_path):
     manager, _parent = _make_manager()
-    mocker.patch.object(manager, "load_playlist", return_value=True)
 
     path = tmp_path / "new.gpls"
     path.write_text(
@@ -1731,20 +1691,18 @@ def test_load_playlist_file_rejects_newer_version(tmp_path, mocker):
         encoding="utf-8",
     )
 
-    errors = []
-    manager.error.connect(errors.append)
+    errors = _heard(manager.error)
+    changed = _closed_or_loaded(manager)
 
     manager.load_playlist_file(path)
 
     assert len(errors) == 1
     assert "This playlist was saved with a newer GridPlayer" in errors[0]
-    manager.load_playlist.assert_not_called()
+    assert changed == []
 
 
-def test_load_playlist_file_opens_with_a_setting_it_cant_read(tmp_path, mocker):
+def test_load_playlist_file_opens_with_a_setting_it_cant_read(tmp_path):
     manager, _parent = _make_manager()
-    mocker.patch.object(manager, "load_playlist", return_value=True)
-    mocker.patch.object(manager, "_make_playlist", return_value=Playlist(videos=[]))
 
     path = tmp_path / "bad.gpls"
     path.write_text(
@@ -1758,45 +1716,43 @@ def test_load_playlist_file_opens_with_a_setting_it_cant_read(tmp_path, mocker):
         encoding="utf-8",
     )
 
-    errors, warnings = [], []
-    manager.error.connect(errors.append)
-    manager.warning.connect(warnings.append)
+    errors = _heard(manager.error)
+    warnings = _heard(manager.warning)
+    videos = _heard(manager.videos_loaded)
 
     manager.load_playlist_file(path)
 
     assert errors == []
     assert len(warnings) == 1
     assert str(path) in warnings[0]
-    opened = manager.load_playlist.call_args[0][0]
-    assert opened.overlay_timeout is None
-    assert opened.zoom_step == 15
+    assert videos == [[]]
+    assert "playlist/overlay_timeout" not in PlaylistSettings().as_dict()
+    assert PlaylistSettings().get("playlist/zoom_step") == 15
 
 
 @pytest.mark.parametrize(
     "mode",
     [UnsavedChangesMode.AUTO_SAVE_DISCARD, UnsavedChangesMode.AUTO_SAVE_ASK],
 )
-def test_whats_left_out_is_not_saved_over_without_asking(tmp_path, mocker, mode):
-    manager, _parent = _make_manager()
-    mocker.patch.object(manager, "load_playlist", return_value=True)
-    mocker.patch.object(manager, "_make_playlist", return_value=Playlist(videos=[]))
-    mocker.patch.object(manager, "_is_playlist_changed", return_value=True)
-    asked = mocker.patch.object(manager, "_ask_playlist_save", return_value=True)
-    PlaylistSettings().set("playlist/unsaved_changes", mode)
-
+def test_whats_left_out_is_not_saved_over_without_asking(tmp_path, question, mode):
     path = tmp_path / "newer.gpls"
     newer = {"format": FORMAT_ID, "settings": {"zoom_step": "of a newer one"}}
     path.write_text(json.dumps(newer), encoding="utf-8")
+    manager, _parent = _make_manager()
     manager.load_playlist_file(path)
+    PlaylistSettings().set("playlist/unsaved_changes", mode)
+    _change(manager)
 
     assert manager.check_playlist_save()
-    asked.assert_called_once()
+    question.assert_called_once()
     assert json.loads(path.read_text(encoding="utf-8")) == newer
 
     # saved by the viewer, it is as any other from then on
-    manager._write_playlist(Playlist(videos=[]), path)
+    assert manager.cmd_save_playlist()
+    _change(manager)
     assert manager.check_playlist_save()
-    asked.assert_called_once()
+    question.assert_called_once()
+    assert not manager.asks["is_changed"]()
 
 
 def test_playlist_dump_relative_external_audio(tmp_path):
@@ -1883,7 +1839,7 @@ class TestBookmarks:
     ]
 
     def _manager(self, entries, is_shared=True):
-        manager, parent = _make_manager(_ctx_with_grid(GridState()))
+        manager, parent = _make_manager()
         manager._app.bookmarks.bookmarks_to_save = lambda: list(entries)
         manager._app.bookmarks.is_shared = lambda: is_shared
         return manager, parent
@@ -1910,9 +1866,8 @@ class TestBookmarks:
 
         assert manager._make_playlist().bookmarks_shared is None
 
-    def test_they_are_in_place_before_the_videos_open(self, mocker):
-        manager, _parent = _make_manager(_ctx_with_grid(GridState()))
-        mocker.patch.object(manager, "check_playlist_save", return_value=True)
+    def test_they_are_in_place_before_the_videos_open(self):
+        manager, _parent = _make_manager()
         _set_settings(_CUSTOM_PLAYLIST_DEFAULTS)
 
         order = []
@@ -1929,19 +1884,18 @@ class TestBookmarks:
         # with the cells the videos open in, to tell those that do not
         assert order == [(self.ENTRIES, [video.id]), "videos"]
 
-    def test_once_saved_those_of_cells_closed_are_forgotten(self, mocker):
+    def test_once_saved_those_of_cells_closed_are_forgotten(self, tmp_path):
         manager, _parent = _make_manager()
-        mocker.patch.object(manager, "_set_saved_playlist")
         forgotten = []
         manager._app.bookmarks.forget_bookmarks_of_cells_gone = lambda: (
             forgotten.append(True)
         )
 
-        manager._write_playlist(_Playlist(), Path("x.gpls"))
+        manager._write_playlist(Playlist(), tmp_path / "x.gpls")
 
         assert forgotten == [True]
 
-    def test_not_saved_they_are_kept(self, mocker):
+    def test_not_saved_they_are_kept(self, tmp_path):
         manager, _parent = _make_manager()
         manager.error.connect(lambda _message: None)
         forgotten = []
@@ -1949,7 +1903,7 @@ class TestBookmarks:
             forgotten.append(True)
         )
 
-        manager._write_playlist(_Playlist(error=OSError("full")), Path("x.gpls"))
+        assert not manager._write_playlist(Playlist(), tmp_path / "gone" / "x.gpls")
 
         assert forgotten == []
 
@@ -1988,7 +1942,7 @@ class TestLastPlaylist:
 
     @pytest.fixture
     def manager(self):
-        manager, parent = _make_manager(SimpleNamespace(video_blocks=[]))
+        manager, parent = _make_manager()
         yield manager
         parent.deleteLater()
 
@@ -2024,21 +1978,17 @@ class TestLastPlaylist:
 
         assert settings.get("last_playlist") == ""
 
-    def test_restore_opens_it(self, manager, mocker, last_playlist):
-        load = mocker.patch.object(manager, "load_playlist_file")
+    def test_restore_opens_it(self, manager, last_playlist):
+        loaded = _heard(manager.playlist_file_loaded)
 
         manager.restore_last_playlist()
 
-        load.assert_called_once_with(last_playlist)
+        assert loaded == [last_playlist]
 
-    def test_restore_forgets_it_before_opening(
-        self, manager, mocker, settings, last_playlist
-    ):
+    def test_restore_forgets_it_before_opening(self, manager, settings, last_playlist):
         seen = []
-        mocker.patch.object(
-            manager,
-            "load_playlist_file",
-            side_effect=lambda _path: seen.append(settings.get("last_playlist")),
+        manager.videos_loaded.connect(
+            lambda _videos: seen.append(settings.get("last_playlist"))
         )
 
         manager.restore_last_playlist()
@@ -2046,60 +1996,50 @@ class TestLastPlaylist:
         assert seen == [""]
         settings.sync.assert_called_once()
 
-    def test_restore_with_flag_off_does_nothing(
-        self, manager, mocker, settings, last_playlist
-    ):
+    def test_restore_with_flag_off_does_nothing(self, manager, settings, last_playlist):
         settings.set("player/reopen_last_playlist", False)
-        load = mocker.patch.object(manager, "load_playlist_file")
+        changed = _closed_or_loaded(manager)
 
         manager.restore_last_playlist()
 
-        load.assert_not_called()
+        assert changed == []
         assert settings.get("last_playlist") == str(last_playlist)
 
-    def test_restore_of_a_missing_file_says_nothing(
-        self, manager, mocker, settings, tmp_path
-    ):
+    def test_restore_of_a_missing_file_says_nothing(self, manager, settings, tmp_path):
         settings.set("last_playlist", str(tmp_path / "gone.gpls"))
-        load = mocker.patch.object(manager, "load_playlist_file")
-        errors = []
-        manager.error.connect(errors.append)
+        changed = _closed_or_loaded(manager)
+        errors = _heard(manager.error)
 
         manager.restore_last_playlist()
 
-        load.assert_not_called()
+        assert changed == []
         assert errors == []
 
-    def test_restore_leaves_videos_opened_meanwhile(
-        self, manager, mocker, last_playlist
-    ):
-        manager._ctx.video_blocks = [object()]
-        load = mocker.patch.object(manager, "load_playlist_file")
+    @pytest.mark.usefixtures("last_playlist")
+    def test_restore_leaves_videos_opened_meanwhile(self, manager):
+        manager._ctx.video_blocks.append(object())
+        changed = _closed_or_loaded(manager)
 
         manager.restore_last_playlist()
 
-        load.assert_not_called()
+        assert changed == []
 
-    def test_restore_leaves_a_playlist_opened_meanwhile(
-        self, manager, mocker, last_playlist, tmp_path
-    ):
+    @pytest.mark.usefixtures("last_playlist")
+    def test_restore_leaves_a_playlist_opened_meanwhile(self, manager, tmp_path):
         manager._saved_playlist_path = tmp_path / "other.gpls"
-        load = mocker.patch.object(manager, "load_playlist_file")
+        changed = _closed_or_loaded(manager)
 
         manager.restore_last_playlist()
 
-        load.assert_not_called()
+        assert changed == []
 
-    def test_restore_loads_the_real_file(self, manager, mocker, last_playlist):
-        mocker.patch.object(manager, "load_playlist", return_value=True)
-        mocker.patch.object(manager, "_make_playlist", return_value=Playlist(videos=[]))
-        loaded = []
-        manager.playlist_file_loaded.connect(loaded.append)
+    def test_restore_loads_the_real_file(self, manager, last_playlist):
+        loaded = _heard(manager.playlist_file_loaded)
 
         manager.restore_last_playlist()
 
         assert loaded == [last_playlist]
-        assert manager._saved_playlist_path == last_playlist
+        assert manager.saved_playlist_path() == last_playlist
 
 
 class TestOverlaySettingsFromBefore:
@@ -2140,11 +2080,13 @@ class TestSavedAs:
     """Where a playlist is saved, asked of the viewer."""
 
     @pytest.fixture
-    def manager(self, mocker):
+    def manager(self):
         manager, _parent = _make_manager()
-        mocker.patch.object(manager, "_make_playlist", return_value=_Playlist())
-        mocker.patch.object(manager, "_set_saved_playlist")
         return manager
+
+    @pytest.fixture
+    def saved(self, manager):
+        return _heard(manager.playlist_saved)
 
     @pytest.fixture
     def ask(self, mocker):
@@ -2158,24 +2100,23 @@ class TestSavedAs:
             "gridplayer.player.managers.playlist.QCustomMessageBox.confirm"
         )
 
-    def _saved_to(self, manager):
-        return manager._make_playlist.return_value.saved_to
-
-    def test_one_with_no_file_yet_is_asked_about(self, manager, ask, tmp_path):
+    def test_one_with_no_file_yet_is_asked_about(self, manager, saved, ask, tmp_path):
         ask.return_value = (str(tmp_path / "new.gpls"), "")
 
         assert manager.cmd_save_playlist()
 
         assert Path(ask.call_args.kwargs["directory"]).name == "Untitled.gpls"
-        assert self._saved_to(manager) == tmp_path / "new.gpls"
+        assert saved == [tmp_path / "new.gpls"]
+        assert Playlist.read(tmp_path / "new.gpls").videos == []
 
-    def test_one_with_a_file_is_not(self, manager, ask, tmp_path):
+    def test_one_with_a_file_is_not(self, manager, saved, ask, tmp_path):
         manager._saved_playlist_path = tmp_path / "old.gpls"
 
         assert manager.cmd_save_playlist()
 
         ask.assert_not_called()
-        assert self._saved_to(manager) == tmp_path / "old.gpls"
+        assert saved == [tmp_path / "old.gpls"]
+        assert Playlist.read(tmp_path / "old.gpls").videos == []
 
     def test_save_as_asks_where_starting_from_its_file(self, manager, ask, tmp_path):
         manager._saved_playlist_path = tmp_path / "old.gpls"
@@ -2185,13 +2126,13 @@ class TestSavedAs:
 
         assert ask.call_args.kwargs["directory"] == str(tmp_path / "old.gpls")
         # Windows has the two the same, as paths
-        assert self._saved_to(manager).name == "new.GPLS"
+        assert [file.name for file in tmp_path.iterdir()] == ["new.GPLS"]
 
-    def test_cancelled_nothing_is_saved(self, manager, ask):
+    def test_cancelled_nothing_is_saved(self, manager, saved, ask):
         ask.return_value = ("", "")
 
         assert not manager.cmd_save_playlist()
-        assert self._saved_to(manager) is None
+        assert saved == []
 
     def test_a_name_with_no_ending_gets_it(self, manager, ask, confirm, tmp_path):
         ask.return_value = (str(tmp_path / "new"), "")
@@ -2199,11 +2140,11 @@ class TestSavedAs:
         assert manager.cmd_save_playlist()
 
         confirm.assert_not_called()
-        assert self._saved_to(manager) == tmp_path / "new.gpls"
+        assert list(tmp_path.iterdir()) == [tmp_path / "new.gpls"]
 
     @pytest.mark.parametrize("is_replaced", [True, False])
     def test_with_the_ending_added_it_is_not_saved_over_another_unasked(
-        self, manager, ask, confirm, tmp_path, is_replaced
+        self, manager, saved, ask, confirm, tmp_path, is_replaced
     ):
         # the window asked about "new", which there is none of
         other = tmp_path / "new.gpls"
@@ -2214,21 +2155,23 @@ class TestSavedAs:
         assert manager.cmd_save_playlist() is is_replaced
 
         assert "new.gpls" in confirm.call_args.args[2]
-        assert self._saved_to(manager) == (other if is_replaced else None)
+        assert saved == ([other] if is_replaced else [])
+        assert (other.read_text() == "another playlist") is not is_replaced
 
 
 @pytest.mark.parametrize(
     ("is_picked", "files"), [(True, ["a.gpls"]), (True, []), (False, ["a.gpls"])]
 )
-def test_open_playlist_opens_the_one_picked(mocker, is_picked, files):
+def test_open_playlist_opens_the_one_picked(mocker, tmp_path, is_picked, files):
     manager, _parent = _make_manager()
+    opened = _heard(manager.playlist_file_loaded)
+    picked = touch(tmp_path, *files)
+    for file in picked:
+        Playlist().save(file)
     dialog = mocker.patch("gridplayer.player.managers.playlist.QFileDialog")
     dialog.return_value.exec.return_value = is_picked
-    dialog.return_value.selectedFiles.return_value = files
-    load = mocker.patch.object(manager, "load_playlist_file")
+    dialog.return_value.selectedFiles.return_value = [str(file) for file in picked]
 
     manager.cmd_open_playlist()
 
-    assert load.call_args_list == (
-        [call(Path("a.gpls"))] if is_picked and files else []
-    )
+    assert opened == (picked if is_picked else [])

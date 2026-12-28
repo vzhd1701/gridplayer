@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from PyQt6.QtCore import QEvent, QMimeData, QPoint, QPointF, Qt, QUrl
-from PyQt6.QtGui import QDropEvent, QKeyEvent, QMouseEvent
+from PyQt6.QtGui import QDragMoveEvent, QDropEvent, QKeyEvent, QMouseEvent
 from PyQt6.QtWidgets import QApplication, QDialog, QLineEdit, QWidget
 
 from gridplayer.models.media_list import ListSource, MediaList
@@ -16,6 +16,7 @@ from gridplayer.utils.drop_zone import DropIndicator, DropZone
 from gridplayer.utils.media_lists.files import LIST_MIME, VIDEO_MIME
 from tests.support.files import touch
 from tests.support.managers import app_of
+from tests.support.pointer import FakeCursor
 from tests.support.qt import wait_until
 
 
@@ -129,7 +130,20 @@ def _make_manager():
         add_videos={"add_media": lambda *_args, **_kwargs: None},
     )
     manager = DragNDropManager(context=_Ctx(), app=app, parent=parent)
+    # as the video blocks' manager does
+    manager.set_drag_ui.connect(
+        lambda is_on: setattr(manager._ctx, "is_drag_ui", is_on)
+    )
     return manager, parent
+
+
+@pytest.fixture
+def pointer(mocker):
+    """Where the pointer is, by its `at`."""
+
+    mocker.patch.object(FakeCursor, "at", QPoint(0, 0))
+    mocker.patch("gridplayer.player.managers.drag_n_drop.QCursor", FakeCursor)
+    return FakeCursor
 
 
 def _left_press():
@@ -154,11 +168,20 @@ def _left_move(local, screen):
     )
 
 
-def test_a_left_press_is_the_start_of_moving_the_video(mocker):
-    manager, _parent = _make_manager()
-    mocker.patch(
-        "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
+def _drop(mime, at):
+    """The mime data is to be kept by Python: the event only points to it."""
+
+    return QDropEvent(
+        QPointF(at),
+        Qt.DropAction.CopyAction,
+        mime,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
     )
+
+
+def test_a_left_press_is_the_start_of_moving_the_video():
+    manager, _parent = _make_manager()
 
     manager.mousePressEvent(_left_press())
 
@@ -172,9 +195,6 @@ def test_a_drag_starts_once_the_pointer_has_gone_far_enough_on_the_screen(mocker
     manager, _parent = _make_manager()
     manager._app.active_block.block = object()
     mocker.patch(
-        "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
-    )
-    mocker.patch(
         "gridplayer.player.managers.drag_n_drop.QApplication.startDragDistance",
         return_value=10,
     )
@@ -184,68 +204,88 @@ def test_a_drag_starts_once_the_pointer_has_gone_far_enough_on_the_screen(mocker
     assert manager._is_drag_started(_left_move((225, 320), (525, 520)))
 
 
-def test_a_press_on_a_free_tile_is_no_drag_of_the_video(mocker):
+def test_a_press_on_a_free_tile_is_no_drag_of_the_video():
     manager, _parent = _make_manager()
     manager._app.active_block.block = object()
     manager._app.free_tiles.is_tile_pressed = lambda: True
-    mocker.patch(
-        "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
-    )
     manager.mousePressEvent(_left_press())
 
     assert not manager._is_drag_started(_left_move((60, 20), (560, 520)))
 
 
-def test_a_press_that_drags_the_picture_moves_no_video(mocker):
+def test_a_press_that_drags_the_picture_moves_no_video():
     """A drag the picture is moved about with: see PanManager."""
 
     manager, _parent = _make_manager()
     manager._app.pan.is_pan_press = lambda _event: True
-    mocker.patch(
-        "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
-    )
 
     manager.mousePressEvent(_left_press())
 
     assert manager._drag_start_position is None
 
 
-def test_linux_uses_fake_drag_by_default(mocker):
-    manager, _parent = _make_manager()
+class _Cell(QWidget):
+    """A cell 300 wide and 100 high, what it was marked with in `shown`."""
+
+    def __init__(self, media_list=None, video_id="it"):
+        super().__init__()
+
+        self.resize(300, 100)
+        self.media_list = media_list
+        self.drag_data = VideoBlockMime(id=video_id, video=Video(uri="http://a/b.mp4"))
+        self.shown = []
+
+    def set_drop_indicator(self, indicator):
+        self.shown.append(indicator)
+
+    def at(self, zone):
+        """Where in it a drop is for this zone, in a grid of rows."""
+
+        third = {DropZone.BEFORE: 0, DropZone.CENTER: 1, DropZone.AFTER: 2}[zone]
+        return QPoint(50 + third * 100, 50)
+
+
+@pytest.fixture
+def linux_drag(mocker, delete_after):
+    """A cell pressed and dragged on Linux, where a drag of Qt's own freezes
+    the modifiers: `drag()` it, and what came of it. Qt's own would hold the
+    test up till the mouse is let go."""
+
     mocker.patch("gridplayer.player.managers.drag_n_drop.env.IS_LINUX", True)
-    mocker.patch(
-        "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
-    )
-    mocker.patch.object(manager, "_is_drag_started", return_value=True)
-    Settings().set("internal/force_native_drag_events", False)
-    start_fake = mocker.patch.object(manager, "_start_fake_drag")
-    make_qdrag = mocker.patch.object(manager, "_make_qdrag")
-
-    assert manager.mouseMoveEvent(_mouse_move()) is True
-    start_fake.assert_called_once()
-    make_qdrag.assert_not_called()
-
-
-def test_linux_force_native_drag_uses_qdrag(mocker):
+    qdrag = mocker.patch("gridplayer.player.managers.drag_n_drop.QDrag")
     manager, _parent = _make_manager()
-    manager._app.active_block.block = object()
-    mocker.patch("gridplayer.player.managers.drag_n_drop.env.IS_LINUX", True)
-    mocker.patch(
-        "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
-    )
-    mocker.patch.object(manager, "_is_drag_started", return_value=True)
+    cell = manager._app.active_block.block = delete_after(_Cell())
+    drag_ui = []
+    manager.set_drag_ui.connect(drag_ui.append)
+
+    def drag():
+        manager.mousePressEvent(_left_press())
+        return manager.mouseMoveEvent(_left_move((60, 20), (560, 520)))
+
+    yield SimpleNamespace(drag=drag, qdrag=qdrag, cell=cell, drag_ui=drag_ui)
+
+    # the pointer as it was, should the drag be still going
+    manager.keyPressEvent(_key_press(Qt.Key.Key_Escape))
+
+
+def test_linux_uses_fake_drag_by_default(linux_drag):
+    assert linux_drag.drag() is True
+
+    assert QApplication.overrideCursor().shape() == Qt.CursorShape.ClosedHandCursor
+    assert linux_drag.drag_ui == [True]
+    assert linux_drag.cell.shown == [DropIndicator.SOURCE]
+    linux_drag.qdrag.assert_not_called()
+
+
+def test_linux_force_native_drag_uses_qdrag(linux_drag):
     Settings().set("internal/force_native_drag_events", True)
-    start_fake = mocker.patch.object(manager, "_start_fake_drag")
-    drag = mocker.Mock()
-    mocker.patch.object(manager, "_make_qdrag", return_value=drag)
-    mocker.patch.object(manager, "_ensure_drag_ui")
-    mocker.patch.object(manager, "_set_source")
-    mocker.patch.object(manager, "_end_drag_ui")
 
-    manager.mouseMoveEvent(_mouse_move())
+    linux_drag.drag()
 
-    start_fake.assert_not_called()
-    drag.exec.assert_called_once()
+    linux_drag.qdrag.return_value.exec.assert_called_once()
+    assert QApplication.overrideCursor() is None
+    # held up by it till it was let go
+    assert linux_drag.drag_ui == [True, False]
 
 
 def test_fake_drag_mouse_move_does_not_use_event_keyboard_modifiers(mocker):
@@ -253,7 +293,6 @@ def test_fake_drag_mouse_move_does_not_use_event_keyboard_modifiers(mocker):
     manager, _parent = _make_manager()
     manager._is_fake_drag_active = True
     manager._ctx.is_drag_ui = True
-    _patch_drop_settings(mocker)
     mocker.patch.object(
         QApplication,
         "queryKeyboardModifiers",
@@ -267,7 +306,6 @@ def test_fake_drag_key_press_shift_does_not_use_event_keyboard_modifiers(mocker)
     manager, _parent = _make_manager()
     manager._is_fake_drag_active = True
     manager._ctx.is_drag_ui = True
-    _patch_drop_settings(mocker)
     mocker.patch.object(
         QApplication,
         "queryKeyboardModifiers",
@@ -282,30 +320,17 @@ def test_fake_drag_key_press_shift_does_not_use_event_keyboard_modifiers(mocker)
     )
 
 
-def _patch_drop_settings(
-    mocker,
-    internal=DropAction.INSERT,
-    external=DropAction.INSERT,
-    modifier=Qt.KeyboardModifier.ShiftModifier,
-):
-    Settings().set("playlist/drop_action_internal", internal)
-    Settings().set("playlist/drop_action_external", external)
-    mocker.patch(
-        "gridplayer.player.managers.drag_n_drop.drop_switch_modifier",
-        return_value=modifier,
-    )
-
-
 def test_is_replace_reads_os_keyboard_state(mocker):
     manager, _parent = _make_manager()
-    _patch_drop_settings(mocker)
-    mocker.patch(
-        "gridplayer.player.managers.drag_n_drop.query_drop_modifiers",
+    mocker.patch.object(
+        QApplication,
+        "queryKeyboardModifiers",
         return_value=Qt.KeyboardModifier.NoModifier,
     )
     assert manager._is_replace(True) is False
-    mocker.patch(
-        "gridplayer.player.managers.drag_n_drop.query_drop_modifiers",
+    mocker.patch.object(
+        QApplication,
+        "queryKeyboardModifiers",
         return_value=Qt.KeyboardModifier.ShiftModifier,
     )
     assert manager._is_replace(True) is True
@@ -313,7 +338,6 @@ def test_is_replace_reads_os_keyboard_state(mocker):
 
 def test_is_replace_uses_dnd_move_action_as_shift(mocker):
     manager, _parent = _make_manager()
-    _patch_drop_settings(mocker)
     mocker.patch.object(
         QApplication,
         "queryKeyboardModifiers",
@@ -333,7 +357,6 @@ def test_is_replace_uses_dnd_move_action_as_shift(mocker):
 
 def test_is_replace_uses_event_modifiers_when_query_empty(mocker):
     manager, _parent = _make_manager()
-    _patch_drop_settings(mocker)
     mocker.patch.object(
         QApplication,
         "queryKeyboardModifiers",
@@ -346,11 +369,11 @@ def test_is_replace_uses_event_modifiers_when_query_empty(mocker):
 
 def test_is_replace_internal_and_external_use_separate_defaults(mocker):
     manager, _parent = _make_manager()
-    _patch_drop_settings(
-        mocker, internal=DropAction.REPLACE, external=DropAction.INSERT
-    )
-    mocker.patch(
-        "gridplayer.player.managers.drag_n_drop.query_drop_modifiers",
+    Settings().set("playlist/drop_action_internal", DropAction.REPLACE)
+    Settings().set("playlist/drop_action_external", DropAction.INSERT)
+    mocker.patch.object(
+        QApplication,
+        "queryKeyboardModifiers",
         return_value=Qt.KeyboardModifier.NoModifier,
     )
     assert manager._is_replace(True) is True
@@ -379,10 +402,10 @@ def _file_drag_event():
     )
 
 
-def test_drag_leave_ends_drag_ui_after_event_loop(mocker):
-    manager, _parent = _make_manager()
+def test_drag_leave_ends_drag_ui_after_event_loop(pointer):
+    manager, parent = _make_manager()
     manager._ctx.is_drag_ui = True
-    mocker.patch.object(manager, "_is_pointer_over_player", return_value=False)
+    pointer.at = parent.mapToGlobal(parent.rect().bottomRight()) + QPoint(5, 5)
     ended = []
     manager.set_drag_ui.connect(ended.append)
 
@@ -398,23 +421,24 @@ def test_drag_leave_ends_drag_ui_after_event_loop(mocker):
     assert not manager._drag_leave_timer.isActive()
 
 
-def test_drag_leave_while_over_player_keeps_drag_ui(mocker):
-    manager, _parent = _make_manager()
+def test_drag_leave_while_over_player_keeps_drag_ui(mocker, pointer):
+    # on Linux, where it is during a drag isn't known
+    mocker.patch("gridplayer.player.managers.drag_n_drop.env.IS_LINUX", False)
+    manager, parent = _make_manager()
     manager._ctx.is_drag_ui = True
-    mocker.patch.object(manager, "_is_pointer_over_player", return_value=True)
+    pointer.at = parent.mapToGlobal(parent.rect().center())
     ended = []
     manager.set_drag_ui.connect(ended.append)
 
     manager.dragLeaveEvent(QEvent(QEvent.Type.DragLeave))
-    QApplication.processEvents()
+    wait_until(lambda: not manager._drag_leave_timer.isActive())
 
     assert ended == []
 
 
-def test_drag_enter_after_leave_keeps_drag_ui(mocker):
+def test_drag_enter_after_leave_keeps_drag_ui():
     manager, parent = _make_manager()
     manager._ctx.is_drag_ui = True
-    _patch_drop_settings(mocker)
     ended = []
     manager.set_drag_ui.connect(ended.append)
 
@@ -429,11 +453,11 @@ def test_drag_enter_after_leave_keeps_drag_ui(mocker):
     assert ended == []
 
 
-def test_fake_drag_leave_does_not_end_drag_ui(mocker):
-    manager, _parent = _make_manager()
+def test_fake_drag_leave_does_not_end_drag_ui(pointer):
+    manager, parent = _make_manager()
     manager._ctx.is_drag_ui = True
     manager._is_fake_drag_active = True
-    mocker.patch.object(manager, "_is_pointer_over_player", return_value=False)
+    pointer.at = parent.mapToGlobal(parent.rect().bottomRight()) + QPoint(5, 5)
     ended = []
     manager.set_drag_ui.connect(ended.append)
 
@@ -610,10 +634,7 @@ class TestAWindowOverThePlayer:
     and its drops are its own."""
 
     @pytest.fixture
-    def manager(self, mocker):
-        mocker.patch(
-            "gridplayer.player.managers.drag_n_drop.is_modal_open", return_value=False
-        )
+    def manager(self):
         manager, self.player = _make_manager()
         self.activated = []
         manager._app.window_state.activate_window = lambda: self.activated.append(True)
@@ -637,21 +658,15 @@ class TestAWindowOverThePlayer:
         assert self.activated == []
 
     def test_what_is_dropped_there_is_its_own(self, manager, mocker):
-        finish = mocker.patch.object(manager, "_finish_drop")
+        add_media = manager._app.add_videos.add_media = mocker.Mock()
         data = QMimeData()
         data.setText("http://tv/1")
-        drop = QDropEvent(
-            QPointF(5, 5),
-            Qt.DropAction.CopyAction,
-            data,
-            Qt.MouseButton.LeftButton,
-            Qt.KeyboardModifier.NoModifier,
-        )
+        drop = _drop(data, QPoint(5, 5))
 
         assert manager.eventFilter(QWidget(self.window), drop) is False
         QApplication.processEvents()
 
-        finish.assert_not_called()
+        add_media.assert_not_called()
         assert not drop.isAccepted()
 
     def test_the_player_s_own_still_moves_the_video(self, manager):
@@ -660,81 +675,87 @@ class TestAWindowOverThePlayer:
         assert manager._drag_start_position == QPoint(510, 520)
         assert self.activated == [True]
 
-    def test_a_drag_gone_on_to_it_is_off_the_player(self, manager, mocker):
+    def test_a_drag_gone_on_to_it_is_off_the_player(self, manager, mocker, pointer):
         mocker.patch("gridplayer.player.managers.drag_n_drop.env.IS_LINUX", False)
-        mocker.patch.object(QApplication, "topLevelAt", return_value=self.window)
         self.player.setGeometry(0, 0, 4000, 4000)
+        pointer.at = QPoint(500, 500)
+        assert manager._is_pointer_over_player() is True
+
+        mocker.patch.object(QApplication, "topLevelAt", return_value=self.window)
 
         assert manager._is_pointer_over_player() is False
 
 
-class _ListCell:
-    def __init__(self, media_list):
-        self.media_list = media_list
-        self.shown = []
-
-    def set_drop_indicator(self, indicator):
-        self.shown.append(indicator)
-
-
-def _dragged(mime):
-    return SimpleNamespace(mimeData=lambda: mime)
-
-
 def _files(*files):
     mime = QMimeData()
-    mime.setUrls([QUrl.fromLocalFile(str(file)) for file in files or ["C:/a.mp4"]])
-    return _dragged(mime)
+    mime.setUrls([QUrl.fromLocalFile(str(file)) for file in files])
+    return mime
+
+
+def _cell_mime(cell):
+    """A cell dragged, as another player gets it: in text."""
+
+    mime = QMimeData()
+    mime.setData(VIDEO_MIME, cell.drag_data.model_dump_json().encode())
+    return mime
 
 
 class TestTheMarkOverACellPlayingAList:
     @pytest.fixture
-    def shown(self, mocker):
-        def _shown(media_list, zone, event, is_internal=False, is_replace=False):
-            manager, _parent = _make_manager()
-            cell = _ListCell(media_list)
-            mocker.patch.object(manager, "_hover_at", return_value=(cell, zone))
-            mocker.patch.object(manager, "_is_replace", return_value=is_replace)
+    def files(self, tmp_path):
+        return _files(*touch(tmp_path, "a.mp4", "b.mp4"))
 
-            manager._update_drop_target(QPoint(), is_internal=is_internal, event=event)
+    @pytest.fixture
+    def shown(self, delete_after):
+        def _shown(media_list, zone, mime, dragged=None):
+            manager, _parent = _make_manager()
+            cell = delete_after(_Cell(media_list))
+            manager._app.grid.get_cell_at = lambda _pos: cell
+            manager._ctx.video_blocks = SimpleNamespace(by_id={"here": dragged}.get)
+
+            # kept by Python: the event only points to it
+            event = QDragMoveEvent(
+                cell.at(zone),
+                Qt.DropAction.CopyAction,
+                mime,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+            )
+            manager.dragMoveEvent(event, cell)
 
             return cell.shown[-1]
 
         return _shown
 
-    def test_files_in_its_middle_go_on_its_list(self, shown):
-        assert shown(MediaList(), DropZone.CENTER, _files()) == (
-            DropIndicator.ADD_TO_LIST
-        )
+    def test_files_in_its_middle_go_on_its_list(self, shown, files):
+        assert shown(MediaList(), DropZone.CENTER, files) == (DropIndicator.ADD_TO_LIST)
 
-    def test_at_its_edge_in_a_cell_of_their_own(self, shown):
-        assert shown(MediaList(), DropZone.AFTER, _files()) == DropIndicator.ARROW_RIGHT
+    def test_at_its_edge_in_a_cell_of_their_own(self, shown, files):
+        assert shown(MediaList(), DropZone.AFTER, files) == DropIndicator.ARROW_RIGHT
 
-    def test_to_replace_its_video(self, shown):
-        assert (
-            shown(MediaList(), DropZone.CENTER, _files(), is_replace=True)
-            == DropIndicator.REPLACE
-        )
+    def test_to_replace_its_video(self, shown, files):
+        Settings().set("playlist/drop_action_external", DropAction.REPLACE)
 
-    def test_not_for_a_linked_list(self, shown):
+        assert shown(MediaList(), DropZone.CENTER, files) == DropIndicator.REPLACE
+
+    def test_not_for_a_linked_list(self, shown, files):
         linked = MediaList(
             source=ListSource(kind=ListSourceKind.URL, location="http://tv/l"),
             is_linked=True,
         )
 
-        assert shown(linked, DropZone.CENTER, _files()) == DropIndicator.DOT
+        assert shown(linked, DropZone.CENTER, files) == DropIndicator.DOT
 
-    def test_not_for_a_cell_from_another_player(self, shown):
-        mime = QMimeData()
-        mime.setData(VIDEO_MIME, b"{}")
+    def test_not_for_a_cell_from_another_player(self, shown, delete_after):
+        theirs = _cell_mime(delete_after(_Cell(video_id="there")))
 
-        assert shown(MediaList(), DropZone.CENTER, _dragged(mime)) == (
-            DropIndicator.DOT
-        )
+        assert shown(MediaList(), DropZone.CENTER, theirs) == DropIndicator.DOT
 
-    def test_not_for_a_cell_of_this_one(self, shown):
+    def test_not_for_a_cell_of_this_one(self, shown, delete_after):
+        ours = delete_after(_Cell(video_id="here"))
+
         assert (
-            shown(MediaList(), DropZone.CENTER, _files(), is_internal=True)
+            shown(MediaList(), DropZone.CENTER, _cell_mime(ours), dragged=ours)
             == DropIndicator.SWAP
         )
 
@@ -743,39 +764,33 @@ class TestLetGoOf:
     """What a drop gives, once Qt is done with it."""
 
     @pytest.fixture
-    def manager(self, mocker):
+    def manager(self, mocker, delete_after):
         manager, manager.window = _make_manager()
         manager._ctx.is_drag_ui = True
         manager._ctx.video_blocks = SimpleNamespace(by_id={}.get)
-        manager.cell = _ListCell(None)
-        mocker.patch.object(
-            manager, "_hover_at", return_value=(manager.cell, DropZone.BEFORE)
-        )
-        mocker.patch.object(manager, "_is_replace", return_value=False)
+        manager.cell = delete_after(_Cell())
+        manager._app.grid.get_cell_at = lambda _pos: manager.cell
         manager._app.add_videos.add_media = mocker.Mock()
         manager._app.grid.cmd_layout_drop = mocker.Mock()
         manager.hidden = []
         manager.set_drag_ui.connect(manager.hidden.append)
         return manager
 
-    def _drop(self, manager, mime, mocker):
-        event = SimpleNamespace(
-            mimeData=lambda: mime,
-            position=lambda: QPointF(1, 1),
-            acceptProposedAction=mocker.Mock(),
-        )
+    def _drop(self, manager, mime):
+        event = _drop(mime, manager.cell.at(DropZone.BEFORE))
+        event.ignore()
 
-        assert manager.dropEvent(event, manager.window)
+        assert manager.dropEvent(event, manager.cell)
 
         # Qt is told before anything is done, which may take long
-        event.acceptProposedAction.assert_called_once()
+        assert event.isAccepted()
         assert manager.hidden == []
         wait_until(lambda: manager.hidden == [False])
 
-    def test_files_go_where_they_were_over(self, manager, mocker, tmp_path):
+    def test_files_go_where_they_were_over(self, manager, tmp_path):
         videos = touch(tmp_path, "a.mp4", "b.mp4")
 
-        self._drop(manager, _files(*videos).mimeData(), mocker)
+        self._drop(manager, _files(*videos))
 
         (files,) = manager._app.add_videos.add_media.call_args.args
         assert [Path(file) for file in files] == videos
@@ -783,40 +798,33 @@ class TestLetGoOf:
             "drop": (manager.cell, DropZone.BEFORE, False)
         }
 
-    def test_a_playlist_is_opened(self, manager, mocker, tmp_path):
+    def test_a_playlist_is_opened(self, manager, tmp_path):
         opened = []
         manager.playlist_dropped.connect(opened.append)
         (playlist,) = touch(tmp_path, "list.gpls")
 
-        self._drop(manager, _files(playlist).mimeData(), mocker)
+        self._drop(manager, _files(playlist))
 
         assert opened == [playlist]
         manager._app.add_videos.add_media.assert_not_called()
 
-    def test_a_cell_of_this_player_is_moved(self, manager, mocker):
-        block = SimpleNamespace(set_drop_indicator=lambda _indicator: None)
+    def test_a_cell_of_this_player_is_moved(self, manager, delete_after):
+        block = delete_after(_Cell())
         manager._ctx.video_blocks.by_id = {"it": block}.get
-        mime = QMimeData()
-        mime.setData(
-            VIDEO_MIME,
-            VideoBlockMime(id="it", video=Video(uri="http://a/b.mp4"))
-            .model_dump_json()
-            .encode(),
-        )
 
-        self._drop(manager, mime, mocker)
+        self._drop(manager, _cell_mime(block))
 
         manager._app.grid.cmd_layout_drop.assert_called_once_with(
             [], block, manager.cell, DropZone.BEFORE, False
         )
 
 
-def test_escape_ends_a_drag_and_nothing_is_moved(mocker):
+def test_escape_ends_a_drag_and_nothing_is_moved(mocker, delete_after):
     manager, _parent = _make_manager()
     manager._app.grid.cmd_layout_drop = mocker.Mock()
     manager._ctx.is_drag_ui = True
     manager._is_fake_drag_active = True
-    manager._source_block = manager._drop_block = _ListCell(None)
+    manager._source_block = manager._drop_block = delete_after(_Cell())
     shown = []
     manager.set_drag_ui.connect(shown.append)
 
