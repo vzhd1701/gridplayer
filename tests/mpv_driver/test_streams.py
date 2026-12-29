@@ -175,6 +175,21 @@ def test_a_live_stream_stopped_stays_so_whatever_mpv_says_late():
     assert said == []
 
 
+def test_a_live_stream_stopped_keeps_its_picture_whatever_mpv_says_late():
+    """Played and stopped again before mpv says it plays: it has only black left
+    to draw."""
+
+    player = stream_player(is_live=True)
+    player._dims = (640, 360)
+    player.set_pause(True)
+    player.set_pause(False)
+    player.set_pause(True)
+
+    tell_restart(player)
+
+    assert player.render_size() is None
+
+
 def test_pausing_a_video_stays_a_pause():
     player = stream_player()
 

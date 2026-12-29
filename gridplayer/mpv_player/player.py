@@ -1935,7 +1935,10 @@ class MpvPlayer(QObject):
             elif event_id == ids.PLAYBACK_RESTART:
                 self._memory_taken()
                 self.has_restarted = True
-                self.is_picture_held = False
+                # a live stream played and stopped again before this was told
+                # has only mpv's black left to draw: its last picture stays up
+                if not (self.media_input.is_live and self.is_pause_asked):
+                    self.is_picture_held = False
                 self._wake_renderer()
                 self.playback_restarted.emit()
                 # where a seek landed, with no wait for the next read
