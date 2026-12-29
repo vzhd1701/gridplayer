@@ -41,12 +41,14 @@ What a run covers of the app, but for VLC's own processes:
 
 import argparse
 import faulthandler
+import gc
 import importlib
 import importlib.util
 import json
 import os
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -64,6 +66,10 @@ _stall_file = None
 _hang_at: float | None = None
 _stall_s: float | None = None
 _stall_timer = None
+# when the garbage collection going on was started, and how long one is worth a
+# word in the stall file: nothing else of Python's runs meanwhile
+_gc_since = 0.0
+LONG_GC_S = 1
 
 
 def _load(scenario: str):
@@ -115,6 +121,21 @@ def _watch_for_stalls(out: Path) -> None:
     _stall_timer.timeout.connect(_put_stall_dump_off)
     _stall_timer.start(1000)
     _put_stall_dump_off()
+    gc.callbacks.append(_note_a_long_gc)
+
+
+def _note_a_long_gc(phase: str, _info) -> None:
+    global _gc_since
+
+    if phase == "start":
+        _gc_since = time.monotonic()
+        return
+
+    took = time.monotonic() - _gc_since
+    if took >= LONG_GC_S:
+        name = threading.current_thread().name
+        _stall_file.write(f"\ngarbage collection on {name} took {took:.1f} s\n")
+        _stall_file.flush()
 
 
 def _put_stall_dump_off() -> None:

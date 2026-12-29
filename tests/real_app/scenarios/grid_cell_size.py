@@ -70,15 +70,17 @@ def scenario(d):
         timeout=5,
     )
     d.managers.grid.fixed.resize(3, 3)
-    d.pump(0.5)
 
-    d.check("the buttons there", overlay.cell_bigger_button.isVisibleTo(overlay))
+    d.stays(
+        "the buttons there",
+        lambda: overlay.cell_bigger_button.isVisibleTo(overlay),
+        0.5,
+    )
     d.check("and the picker's", overlay.cell_size_button.isVisibleTo(overlay))
 
     # a step bigger, from its own button
     overlay.cell_bigger_button.clicked.emit()
-    d.pump(0.5)
-    d.check("A two by two", _span(d, a) == (2, 2), _span(d, a))
+    d.check_soon("A two by two", lambda: _span(d, a) == (2, 2), lambda: _span(d, a))
     d.shot("1_bigger")
 
     # and smaller again, the pointer on it: greyed at once, not once the
@@ -86,6 +88,7 @@ def scenario(d):
     button = overlay.cell_smaller_button
     QCursor.setPos(button.mapToGlobal(button.rect().center()))
     button.clicked.emit()
+    # no longer: at once is what this is about
     d.pump(0.05)
     d.check("A one cell again", _span(d, a) == (1, 1), _span(d, a))
     d.check("its Smaller greyed at once", not button.is_available)
@@ -122,18 +125,19 @@ def scenario(d):
         Qt.KeyboardModifier.NoModifier,
         at,
     )
-    d.pump(0.5)
-    d.check("B three wide", _span(d, b) == (1, 3), _span(d, b))
-    d.check("the picker gone", _picker() is None)
-    d.check("its button no longer lit", not overlay.cell_size_button.is_down)
+    d.check_soon("B three wide", lambda: _span(d, b) == (1, 3), lambda: _span(d, b))
+    d.check_soon("the picker gone", lambda: _picker() is None)
+    d.check_soon(
+        "its button no longer lit", lambda: not overlay.cell_size_button.is_down
+    )
 
     # back to one cell, from its menu
     d.act(b, "grid.reset_cell_size")
-    d.pump(0.5)
-    d.check("B one cell", _span(d, b) == (1, 1), _span(d, b))
+    d.check_soon("B one cell", lambda: _span(d, b) == (1, 1), lambda: _span(d, b))
     d.act(b, "grid.undo")
-    d.pump(0.5)
-    d.check("B three wide again", _span(d, b) == (1, 3), _span(d, b))
+    d.check_soon(
+        "B three wide again", lambda: _span(d, b) == (1, 3), lambda: _span(d, b)
+    )
     d.shot("3_picked")
 
     # the menu's Cell Size
@@ -153,8 +157,7 @@ def scenario(d):
         titles,
     )
     d.act(c, "grid.cell.taller")
-    d.pump(0.5)
-    d.check("C two high", _span(d, c) == (2, 1), _span(d, c))
+    d.check_soon("C two high", lambda: _span(d, c) == (2, 1), lambda: _span(d, c))
 
     # small cells: no room for the size buttons
     d.player.resize(900, 560)

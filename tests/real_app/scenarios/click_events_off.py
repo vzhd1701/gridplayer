@@ -36,11 +36,11 @@ def scenario(d):
         d.check(f"{cell.title}: playing before", _is_playing(cell), d.state(cell))
         _click(d, cell)
         _click(d, cell, double=True)
-        d.wait(1)
-        d.check(
+        d.stays(
             f"{cell.title}: a click does nothing",
-            _is_playing(cell) and not d.managers.single_mode.is_on,
-            d.state(cell),
+            lambda cell=cell: _is_playing(cell) and not d.managers.single_mode.is_on,
+            1,
+            lambda cell=cell: d.state(cell),
         )
 
     d.act(clip, "playlist.disable_mouse_clicks")

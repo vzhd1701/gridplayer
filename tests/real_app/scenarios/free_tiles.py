@@ -59,10 +59,13 @@ def scenario(d):
     # the cells made tiles, nothing moving
     cells = {c.video_params.uri.name: c.geometry() for c in d.cells}
     d.act(d.cells[0], "grid.mode.free_tiles")
-    d.pump(0.3)
-    d.check("Free Tiles", d.managers.grid.is_free())
-    now = {c.video_params.uri.name: c.geometry() for c in d.cells}
-    d.check("each tile where its cell was", now == cells, (now, cells))
+    d.check_soon("Free Tiles", lambda: d.managers.grid.is_free())
+    d.stays(
+        "each tile where its cell was",
+        lambda: {c.video_params.uri.name: c.geometry() for c in d.cells} == cells,
+        0.3,
+        lambda: ({c.video_params.uri.name: c.geometry() for c in d.cells}, cells),
+    )
 
     # laid out by hand, to know where they are
     place_tile(d, "a.mp4", (20, 20, 260, 155))
@@ -162,20 +165,22 @@ def scenario(d):
     QApplication.sendEvent(
         QApplication.instance(), QEvent(QEvent.Type.ApplicationDeactivate)
     )
-    d.pump(0.1)
+    d.check_soon("let go of on leaving", lambda: manager._drag is None)
     frame = manager._frame
-    left_shown = [
-        w
-        for w in (*manager._guides, tag, *frame._outline, *frame._lit, *frame._dashed)
-        if w.isVisible()
-    ]
-    d.check("let go of on leaving", manager._drag is None)
-    d.check("nothing shown once left", not left_shown, left_shown)
+
+    def left_shown():
+        shown = (*manager._guides, tag, *frame._outline, *frame._lit, *frame._dashed)
+        return [w for w in shown if w.isVisible()]
+
+    d.check_soon("nothing shown once left", lambda: not left_shown(), left_shown)
     mouse(d, "release", tile_point(d, 124, 270))
     d.act(d.cells[0], "grid.undo")
-    d.pump(0.3)
+    d.check_soon(
+        "undone, c back",
+        lambda: is_near(tile_rects(d)["c.mp4"], (20, 200, 260, 335)),
+        lambda: tile_rects(d)["c.mp4"],
+    )
     c_rect = tile_rects(d)["c.mp4"]
-    d.check("undone, c back", is_near(c_rect, (20, 200, 260, 335)), c_rect)
 
     # Shift: any shape
     drag(
@@ -190,48 +195,57 @@ def scenario(d):
     # a double click on b's right edge: to the page's edge
     mouse(d, "move", tile_point(d, 499, 300))
     mouse(d, "double", tile_point(d, 499, 300))
-    d.pump(0.2)
-    b_rect = tile_rects(d)["b.mp4"]
-    d.check(
-        "b stretched to the page's edge", is_near(b_rect, (260, 233, 700, 368)), b_rect
+    d.check_soon(
+        "b stretched to the page's edge",
+        lambda: is_near(tile_rects(d)["b.mp4"], (260, 233, 700, 368)),
+        lambda: tile_rects(d)["b.mp4"],
     )
     d.shot("3_sized")
 
     # undone, one step back; Arrange, and undone
     by_hand = tile_rects(d)
     d.act(d.cells[0], "tiles.arrange")
-    d.pump(0.3)
+    d.stays(
+        "arranged: none over another",
+        lambda: not overlapping(tile_rects(d)),
+        0.3,
+        lambda: tile_rects(d),
+    )
+    d.check_soon(
+        "arranged anew", lambda: tile_rects(d) != by_hand, lambda: tile_rects(d)
+    )
     rects = tile_rects(d)
-    d.check("arranged: none over another", not overlapping(rects), rects)
-    d.check("arranged anew", rects != by_hand, rects)
     d.shot("4_arranged")
     d.act(d.cells[0], "grid.undo")
-    d.pump(0.3)
-    d.check("Arrange undone", tile_rects(d) == by_hand, tile_rects(d))
+    d.check_soon(
+        "Arrange undone", lambda: tile_rects(d) == by_hand, lambda: tile_rects(d)
+    )
 
     # a video added: where there is room
     d.open(d.media.clips[0])
     d.wait_until(lambda: len(d.cells) == 4, "four cells")
-    d.pump(0.5)
-    rects = d.managers.grid.free_page().tiles.rects(
-        d.managers.grid.free_page().rect.width(),
-        d.managers.grid.free_page().rect.height(),
-    )
-    d.check(
+
+    def tiles_by_id():
+        page = d.managers.grid.free_page()
+        return page.tiles.rects(page.rect.width(), page.rect.height())
+
+    d.stays(
         "four tiles, none over another",
-        len(rects) == 4 and not overlapping(rects),
-        rects,
+        lambda: len(tiles_by_id()) == 4 and not overlapping(tiles_by_id()),
+        0.5,
+        tiles_by_id,
     )
     d.shot("5_added")
 
     # Single Mode and back: the tiles as they were
     tiles = dict(d.managers.grid.free_page().tiles.tiles)
     d.act(d.cells[0], "single_mode.toggle")
-    d.pump(0.5)
-    d.check("Single Mode", d.managers.single_mode.is_on)
+    d.check_soon("Single Mode", lambda: d.managers.single_mode.is_on)
     d.act(d.cells[0], "single_mode.toggle")
-    d.pump(0.5)
-    d.check("the tiles as they were", d.managers.grid.free_page().tiles.tiles == tiles)
+    d.check_soon(
+        "the tiles as they were",
+        lambda: d.managers.grid.free_page().tiles.tiles == tiles,
+    )
 
     # the window made wider, Scale to Fit: the tiles scaled together to fill
     # it, from top to bottom; made back, as they are kept, fitted
@@ -239,23 +253,28 @@ def scenario(d):
     stored = dict(free.tiles)
     page_shape = free.page_shape
     d.player.resize(WIDTH + 300, HEIGHT)
-    d.pump(0.5)
-    page = d.managers.grid.free_page()
-    d.check("the page is all of the area", page.rect == d.managers.grid.grid_area())
-    rects = tile_rects(d)
-    top = min(r.top for r in rects.values())
-    bottom = max(r.bottom for r in rects.values())
-    d.check(
-        "wider: fitted top to bottom",
-        top < 1 and bottom > page.rect.height() - 1,
-        rects,
+    d.stays(
+        "the page is all of the area",
+        lambda: d.managers.grid.free_page().rect == d.managers.grid.grid_area(),
+        0.5,
     )
+    d.check_soon(
+        "wider: fitted top to bottom",
+        lambda: (
+            min(r.top for r in tile_rects(d).values()) < 1
+            and max(r.bottom for r in tile_rects(d).values())
+            > d.managers.grid.free_page().rect.height() - 1
+        ),
+        lambda: tile_rects(d),
+    )
+    page = d.managers.grid.free_page()
+    rects = tile_rects(d)
     d.shot("6_wider_fitted")
     d.player.resize(WIDTH, HEIGHT)
-    d.pump(0.5)
-    d.check(
+    d.stays(
         "made back: kept as they were",
-        free.tiles == stored and free.page_shape == page_shape,
+        lambda: free.tiles == stored and free.page_shape == page_shape,
+        0.5,
     )
 
     # Keep Tile Sizes, wider: the tiles as big, in the middle, the room
@@ -267,21 +286,23 @@ def scenario(d):
     rects = tile_rects(d)
     sizes = {name: (r.width, r.height) for name, r in rects.items()}
     d.player.resize(WIDTH + 300, HEIGHT)
-    d.pump(0.5)
+    d.stays(
+        "wider: the tiles as big",
+        lambda: all(
+            is_near((r.width, r.height), sizes[n]) for n, r in tile_rects(d).items()
+        ),
+        0.5,
+        lambda: tile_rects(d),
+    )
     page = d.managers.grid.free_page()
     rects = tile_rects(d)
-    d.check(
-        "wider: the tiles as big",
-        all(is_near((r.width, r.height), sizes[n]) for n, r in rects.items()),
-        rects,
-    )
     d.check("in the middle", _is_in_middle(rects, page.rect.width()), rects)
     d.shot("6_wider")
     d.player.resize(WIDTH, HEIGHT)
-    d.pump(0.5)
-    d.check(
+    d.stays(
         "made back: as they were",
-        free.tiles == stored and free.page_shape == page_shape,
+        lambda: free.tiles == stored and free.page_shape == page_shape,
+        0.5,
     )
 
     # wider again, the rightmost tile moved into the room beside
@@ -306,10 +327,10 @@ def scenario(d):
     # back to Rows First: in the order the tiles are read in
     order = d.managers.grid.free_page().tiles.order()
     d.run(d.cells[0], "grid.set_mode", GridMode.AUTO_ROWS)
-    d.pump(0.3)
-    d.check("not Free Tiles", not d.managers.grid.is_free())
-    d.check(
+    d.check_soon("not Free Tiles", lambda: not d.managers.grid.is_free())
+    d.stays(
         "the videos in reading order",
-        d.managers.grid.layout_order() == order,
-        (d.managers.grid.layout_order(), order),
+        lambda: d.managers.grid.layout_order() == order,
+        0.3,
+        lambda: (d.managers.grid.layout_order(), order),
     )

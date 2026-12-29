@@ -28,7 +28,11 @@ def scenario(d):
     # past what was out when it was opened: it's followed, not read once
     d.wait(15)
     held = frame_bytes(cell)
-    d.wait(1)
-    d.check("still moving", frame_bytes(cell) != held)
-    d.check("nothing asked for too early", not live.too_early, live.too_early[:5])
+    d.check_soon("still moving", lambda: frame_bytes(cell) != held)
+    d.stays(
+        "nothing asked for too early",
+        lambda: not live.too_early,
+        1,
+        lambda: live.too_early[:5],
+    )
     d.shot("later")

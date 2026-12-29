@@ -52,7 +52,8 @@ def scenario(d):
 
     d.open(f"{d.serve(d.media.dubs, _with_cookie(QuietHandler))}/master.m3u8")
     stream_cell = d.wait_for_cell("master.m3u8")
-    d.wait_until(lambda: stream_cell.time > 2000, "the stream plays on")
+    # CI's Windows runner has taken over 20 s
+    d.wait_until(lambda: stream_cell.time > 2000, "the stream plays on", timeout=60)
     d.wait_until(
         lambda: stream_cell.video_driver.media.cur_audio_track is not None,
         "with its sound",

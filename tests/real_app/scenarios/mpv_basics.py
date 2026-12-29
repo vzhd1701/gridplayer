@@ -74,18 +74,24 @@ def _playing(d):
     d.wait_until(lambda: not first.video_params.is_paused, "a plays")
     before = grab_cell(first)
     time_before = first.time
-    d.wait(1.5)
-    d.check("the time moves", first.time > time_before, (time_before, first.time))
-    d.check("the picture moves", grab_cell(first) != before)
-    d.check("b stays paused", second.video_params.is_paused)
+    d.check_soon(
+        "the time moves",
+        lambda: first.time > time_before,
+        lambda: (time_before, first.time),
+    )
+    d.check_soon("the picture moves", lambda: grab_cell(first) != before)
+    d.stays("b stays paused", lambda: second.video_params.is_paused, 1.5)
 
     d.act(first, "playback.play_pause")
     d.wait_until(lambda: first.video_params.is_paused, "a pauses")
     d.wait(0.3)
     paused_at = first.time
     still = grab_cell(first)
-    d.wait(0.7)
-    d.check("paused, it stays", grab_cell(first) == still and first.time == paused_at)
+    d.stays(
+        "paused, it stays",
+        lambda: grab_cell(first) == still and first.time == paused_at,
+        0.7,
+    )
 
     d.act(first, "seek.to_percent.50")
     d.wait_until(lambda: 9_000 <= first.time <= 11_000, "a seeks while paused")
@@ -113,12 +119,11 @@ def _resizing(d):
     d.wait_until(lambda: _rendered_size(block) == (640, 360), "own size", SETTLE_S)
 
     d.player.resize(320, 240)
-    d.pump()
-    frame_size = _rendered_size(block)
-    d.check(
+    d.stays(
         "mid-resize the frame stays and is scaled",
-        frame_size == (640, 360),
-        frame_size,
+        lambda: _rendered_size(block) == (640, 360),
+        0.05,
+        lambda: _rendered_size(block),
     )
     _shaped(d, "scaled to the new size", block, 16 / 9)
 
@@ -200,8 +205,12 @@ def _zoom_and_pan(d):
     d.act(block, "view.move.right")
     d.act(block, "view.move.right")
     d.act(block, "view.move.down")
-    d.wait(0.2)
-    d.check("moved", block.video_params.shift != shift_before, block.video_params.shift)
+    d.stays(
+        "moved",
+        lambda: block.video_params.shift != shift_before,
+        0.2,
+        lambda: block.video_params.shift,
+    )
 
     source_x, source_y, source_w, source_h = frame.view_placement().source
     picture_w, picture_h = _picture_size(frame)
@@ -221,9 +230,11 @@ def _zoom_and_pan(d):
     )
 
     d.act(block, "view.zoom.reset")
-    d.wait(0.4)
-    off = _difference(grab_cell(block), whole)
-    d.check("zoom reset, the whole picture again", off < PICTURE_SLACK, off)
+    d.check_soon(
+        "zoom reset, the whole picture again",
+        lambda: _difference(grab_cell(block), whole) < PICTURE_SLACK,
+        lambda: _difference(grab_cell(block), whole),
+    )
 
     d.act(block, "video.close")
 
@@ -254,8 +265,11 @@ def _closing(d):
     for block in blocks[0], blocks[2]:
         d.act(block, "playback.play_pause")
     before = blocks[0].time
-    d.wait(1)
-    d.check("the others play on", blocks[0].time > before, (before, blocks[0].time))
+    d.check_soon(
+        "the others play on",
+        lambda: blocks[0].time > before,
+        lambda: (before, blocks[0].time),
+    )
 
     d.open(d.media.clips[1])
     d.wait_for_cell("b.mp4")

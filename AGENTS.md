@@ -206,8 +206,8 @@ than writing a harness of your own.
   optional `SETTINGS`; the docstring of `run.py` has an example, and
   `driver.py` what `d` does: `open`, `wait_for_cell`, `act` (an action of
   `params/actions/` by id), `menu` and `choose` (a generated menu),
-  `wait_until`, `check`, `note`, `shot`, `through_modal`, `serve`,
-  `fake_sponsorblock`.
+  `wait_until`, `check`, `check_soon`, `stays`, `note`, `shot`,
+  `through_modal`, `serve`, `fake_sponsorblock`.
 * The media are made by ffmpeg into `build/test-media/` the first time; the
   docstring of `tests/real_app/media.py` says what there is: a folder and a
   list of clips, a file with chapters, two audio and two subtitle tracks and
@@ -246,6 +246,11 @@ than writing a harness of your own.
   * The managers' context is `player._context`, the managers themselves
     `player.app` (`d.managers`).
 * What to know when writing a scenario:
+  * Check what was just done and takes a moment with `d.check_soon(what,
+    question)`, and that nothing comes to change it with `d.stays(what,
+    question, seconds)`: no fixed wait and a `check`. What was so before it
+    was done passes `check_soon` at once, so it is one for `stays`. Both ask
+    many times: a question changes nothing itself.
   * Wait for state, not for time. Tracks, sizes and languages are listed
     only once a video has loaded, and choosing an audio file, a size or a
     language reloads it.

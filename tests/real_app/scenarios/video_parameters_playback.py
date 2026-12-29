@@ -51,56 +51,65 @@ def scenario(d):
     d.wait_until(lambda: feature.chapters.playing == 2, "Part Two playing")
     page.chapter_back.click()
     d.wait_until(lambda: feature.chapters.playing == 1, "back to Part One")
-    d.pump(0.5)
-    d.check("shown as playing", box.currentText() == "Part One", box.currentText())
+    # the window sees it at its next look, every 250 ms
+    d.wait_until(lambda: box.currentText() == "Part One", "the window shows it")
+    d.stays(
+        "shown as playing",
+        lambda: box.currentText() == "Part One",
+        0.5,
+        lambda: box.currentText(),
+    )
 
     for speed in (125, 150, 175):
         page.speed_slider._set_by_viewer(speed)
-    d.pump(0.3)
+    d.check_soon(
+        "the speed",
+        lambda: feature.video_params.rate == 1.75,
+        lambda: feature.video_params.rate,
+    )
     params = feature.video_params
-    d.check("the speed", params.rate == 1.75, params.rate)
     window.undo_button.click()
-    d.pump(0.3)
-    d.check("the slider's moves one change", params.rate == 1.0, params.rate)
+    d.check_soon(
+        "the slider's moves one change", lambda: params.rate == 1.0, lambda: params.rate
+    )
 
     _type(page.loop_start_box, "0:20")
     _type(page.loop_end_box, "0:40")
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "the loop typed",
-        (params.loop_start, params.loop_end) == (20_000, 40_000),
-        (params.loop_start, params.loop_end),
+        lambda: (params.loop_start, params.loop_end) == (20_000, 40_000),
+        lambda: (params.loop_start, params.loop_end),
     )
     page.loop_start_clear.click()
     page.loop_chapter_button.click()
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "the chapter as the loop",
-        (params.loop_start, params.loop_end) == (15_000, 30_000),
-        (params.loop_start, params.loop_end),
+        lambda: (params.loop_start, params.loop_end) == (15_000, 30_000),
+        lambda: (params.loop_start, params.loop_end),
     )
     page.end_box.activated.emit(page.end_box._keys.index(VideoEndAction.STOP))
     d.pump(0.5)
     d.shot("playback-file", window)
 
     window.card_resets["loop"].click()
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "the loop reset",
-        (params.loop_start, params.loop_end) == (None, None),
-        (params.loop_start, params.loop_end),
+        lambda: (params.loop_start, params.loop_end) == (None, None),
+        lambda: (params.loop_start, params.loop_end),
     )
 
     window.map_clicked.emit(listed.video_id, False)
-    d.pump(0.5)
-    d.check("the list's rows", not page.list_end_box.isHidden())
-    d.check("its place", page.list_place.text() == "1/3", page.list_place.text())
+    d.check_soon("the list's rows", lambda: not page.list_end_box.isHidden())
+    d.check_soon(
+        "its place",
+        lambda: page.list_place.text() == "1/3",
+        lambda: page.list_place.text(),
+    )
     page.list_end_box.activated.emit(page.list_end_box._keys.index(ListEndAction.STOP))
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "its end",
-        listed.video_params.list_end_action == ListEndAction.STOP,
-        listed.video_params.list_end_action,
+        lambda: listed.video_params.list_end_action == ListEndAction.STOP,
+        lambda: listed.video_params.list_end_action,
     )
     d.shot("playback-list", window)
     window.show_card("source")
@@ -108,39 +117,40 @@ def scenario(d):
     d.shot("playback-list-source", window)
 
     window.map_clicked.emit(stream.video_id, False)
-    d.pump(0.5)
-    d.check(
+    d.check_soon(
         "Source and Network Stream for a live stream",
-        [
-            card.isHidden()
-            for card in (
-                page.jump_card,
-                page.speed_card,
-                page.loop_card,
-                page.source_card,
-                page.stream_card,
-            )
-        ]
-        == [True, True, True, False, False],
+        lambda: (
+            [
+                card.isHidden()
+                for card in (
+                    page.jump_card,
+                    page.speed_card,
+                    page.loop_card,
+                    page.source_card,
+                    page.stream_card,
+                )
+            ]
+            == [True, True, True, False, False]
+        ),
     )
-    d.check("its list to make", page.make_list_button.isEnabled())
+    d.stays("its list to make", lambda: page.make_list_button.isEnabled(), 0.5)
     page.reload_check.click()
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "an auto reload",
-        stream.video_params.auto_reload_timer_min > 0,
-        stream.video_params.auto_reload_timer_min,
+        lambda: stream.video_params.auto_reload_timer_min > 0,
+        lambda: stream.video_params.auto_reload_timer_min,
     )
     d.shot("playback-live", window)
 
     window.pick_all_asked.emit()
     d.pump(0.5)
     page.speed_slider._set_by_viewer(200)
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "the speed to all but the live one",
-        [c.video_params.rate for c in (feature, listed, stream)] == [2.0, 2.0, 1.0],
-        [c.video_params.rate for c in (feature, listed, stream)],
+        lambda: (
+            [c.video_params.rate for c in (feature, listed, stream)] == [2.0, 2.0, 1.0]
+        ),
+        lambda: [c.video_params.rate for c in (feature, listed, stream)],
     )
     d.shot("playback-all", window)
 
@@ -178,5 +188,4 @@ def scenario(d):
 
     d.through_modal(page.make_list_button.click, "playback-make-list", make_it)
     d.wait_until(lambda: feature.media_list is not None, "a list made")
-    d.pump(0.5)
-    d.check("its rows now a list's", page.make_list_button.isHidden())
+    d.check_soon("its rows now a list's", lambda: page.make_list_button.isHidden())

@@ -21,7 +21,11 @@ def scenario(d):
     d.wait(4)
     before = b.time
     d.choose(b, "active_block.subtitle_track_menu", "French")
-    d.wait(1.5)
 
     # VLC's clock steps back a little on any track change; this is seconds
-    d.check("it plays on from where it was", b.time > before - 500, (before, b.time))
+    d.stays(
+        "it plays on from where it was",
+        lambda: b.time > before - 500,
+        1.5,
+        lambda: (before, b.time),
+    )

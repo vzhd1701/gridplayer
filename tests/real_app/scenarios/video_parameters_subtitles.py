@@ -58,8 +58,11 @@ def scenario(d):
     )
     tracks.activated.emit(keys.index(french))
     d.wait_until(lambda: language() == "fre", "French shows")
-    d.pump(0.5)
-    d.check("shown as picked", tracks.currentText().startswith("French"))
+    # the window sees it at its next look, every 250 ms
+    d.wait_until(
+        lambda: tracks.currentText().startswith("French"), "the window shows it"
+    )
+    d.stays("shown as picked", lambda: tracks.currentText().startswith("French"), 0.5)
 
     tracks.activated.emit(tracks._keys.index(files[0]))
     d.wait_until(
@@ -69,31 +72,33 @@ def scenario(d):
 
     for delay in (300, 600, 900):
         page.delay_slider._set_by_viewer(delay)
-    d.pump(0.3)
+    d.check_soon(
+        "the delay",
+        lambda: feature.video_params.subtitle_delay_ms == 900,
+        lambda: feature.video_params.subtitle_delay_ms,
+    )
     params = feature.video_params
-    d.check("the delay", params.subtitle_delay_ms == 900, params.subtitle_delay_ms)
 
     window.undo_button.click()
-    d.pump(0.3)
-    d.check("the slider's moves one change", params.subtitle_delay_ms == 0)
+    d.check_soon("the slider's moves one change", lambda: params.subtitle_delay_ms == 0)
 
     page.delay_box.setValue(-1500)
-    d.pump(0.3)
+    d.check_soon("a reset to use", lambda: page.delay_reset.isEnabled())
     reset = page.delay_reset
-    d.check("a reset to use", reset.isEnabled())
     reset.click()
-    d.pump(0.3)
-    d.check("on time again", params.subtitle_delay_ms == 0, params.subtitle_delay_ms)
+    d.check_soon(
+        "on time again",
+        lambda: params.subtitle_delay_ms == 0,
+        lambda: params.subtitle_delay_ms,
+    )
 
     page.size_box.setValue(150)
     page.margin_box.setValue(40)
     page.color_picker._take(QColor("#ffff00"))
-    d.pump(0.3)
-    style = style_of(params)
-    d.check(
+    d.check_soon(
         "its look",
-        style == SubtitleStyle(size=150, margin=40, color="#ffff00"),
-        style,
+        lambda: style_of(params) == SubtitleStyle(size=150, margin=40, color="#ffff00"),
+        lambda: style_of(params),
     )
     told = _player_look(feature)
     if told is None:
@@ -105,16 +110,18 @@ def scenario(d):
     d.shot("subtitles-look", feature)
 
     window.card_resets["subtitle_look"].click()
-    d.pump(0.3)
-    d.check("back to New Videos'", style_of(params) == SubtitleStyle())
+    d.check_soon("back to New Videos'", lambda: style_of(params) == SubtitleStyle())
     told = _player_look(feature)
     if told is not None:
         d.check("its player told", told == (100, 0, "#ffffff"), told)
 
     window.pick_all_asked.emit()
-    d.pump(0.5)
-    shared = [tracks.itemText(i) for i in range(tracks.count())]
-    d.check("the choices both have", shared[:1] == ["Off"], shared)
+    d.stays(
+        "the choices both have",
+        lambda: [tracks.itemText(i) for i in range(tracks.count())][:1] == ["Off"],
+        0.5,
+        lambda: [tracks.itemText(i) for i in range(tracks.count())],
+    )
     tracks.activated.emit(0)
     d.wait_until(lambda: feature.subtitles.track_showing == -1, "none on the feature")
     d.check(
@@ -128,9 +135,10 @@ def scenario(d):
 
     d.managers.video_parameters._picked = [clip.video_id]
     d.managers.video_parameters._refresh()
-    d.pump(0.5)
-    d.check("a clip with none: no delay", not page.delay_card.body.isEnabled())
-    d.check("and a line why", page.no_subtitles_note.isVisible())
+    d.check_soon(
+        "a clip with none: no delay", lambda: not page.delay_card.body.isEnabled()
+    )
+    d.check_soon("and a line why", lambda: page.no_subtitles_note.isVisible())
 
 
 def _player_look(block):

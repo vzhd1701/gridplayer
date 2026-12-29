@@ -106,11 +106,7 @@ def scenario(d):
         third_shown != third_before,
     )
 
-    d.pump(1)
-    d.check(
-        "with nothing more to come",
-        _picture(third) == third_shown,
-    )
+    d.stays("with nothing more to come", lambda: _picture(third) == third_shown, 1)
 
     d.shot("shown again")
 

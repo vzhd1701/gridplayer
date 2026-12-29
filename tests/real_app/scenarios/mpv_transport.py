@@ -103,8 +103,7 @@ def _step(d, block, name, action, direction):
         d.wait_until(lambda p=picture: grab_cell(block) != p, "and shows it", 3)
 
     # none landed a frame off and only then came right
-    d.wait(0.3)
-    d.check(f"{name}: {action} stays there", _frame_no(block) == frame_no)
+    d.stays(f"{name}: {action} stays there", lambda: _frame_no(block) == frame_no, 0.3)
 
 
 def _bar_drag(d):
@@ -248,8 +247,11 @@ def _random_start(d):
     time_at_load, picture_at_load = block.time, grab_cell(block)
     d.check("it starts somewhere else", time_at_load > 0, time_at_load)
 
-    d.wait(0.5)
-    d.check("that's what it shows from the start", grab_cell(block) == picture_at_load)
+    d.stays(
+        "that's what it shows from the start",
+        lambda: grab_cell(block) == picture_at_load,
+        0.5,
+    )
 
     close_video(d, block)
 

@@ -337,9 +337,8 @@ def _paused_to_automatic_from(d, flagged, *first):
     d.wait(0.5)
 
     d.act(b, "picture.deinterlace.auto")
-    d.wait(1.5)
 
-    d.check(f"from {first}: paused still", b.video_params.is_paused)
+    d.stays(f"from {first}: paused still", lambda: b.video_params.is_paused, 1.5)
     d.check(f"from {first}: no reload", mpv_player(b) is loaded)
     d.wait_until(lambda: _comb(d, b) < CLEAN, f"from {first}: goes by the file")
 

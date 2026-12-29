@@ -48,24 +48,24 @@ def scenario(d):
     in_grid = _boxes(d)
 
     d.act(d.cells[0], "single_mode.toggle")
-    d.pump(0.5)
-    d.check("single mode", d.managers.single_mode.is_on)
+    d.check_soon("single mode", lambda: d.managers.single_mode.is_on)
 
     d.act(d.cells[0], "single_mode.strip.swap")
-    d.pump(0.5)
-    d.check("strip on", d.ask("single_mode.is_strip", StripMode.SWAP))
-    d.check("all in sight", all(c.isVisible() for c in d.cells))
-    boxes = _boxes(d)
-    d.check("the first big", boxes[0] == (0, 0, STRIP_LINE, HEIGHT), boxes)
-    d.check(
-        "the others in the strip, a quarter of the height each",
-        [b[0] for b in boxes[1:]] == [STRIP_LINE] * 2
-        and [b[3] for b in boxes[1:]] == [100, 100],
-        boxes,
+    d.check_soon("strip on", lambda: d.ask("single_mode.is_strip", StripMode.SWAP))
+    d.check_soon("all in sight", lambda: all(c.isVisible() for c in d.cells))
+    d.check_soon(
+        "the first big",
+        lambda: _boxes(d)[0] == (0, 0, STRIP_LINE, HEIGHT),
+        lambda: _boxes(d),
     )
-    d.check(
+    d.check_soon(
+        "the others in the strip, a quarter of the height each",
+        lambda: [(b[0], b[3]) for b in _boxes(d)[1:]] == [(STRIP_LINE, 100)] * 2,
+        lambda: _boxes(d),
+    )
+    d.check_soon(
         "the strip keeps playing",
-        not any(c.video_params.is_paused for c in d.cells),
+        lambda: not any(c.video_params.is_paused for c in d.cells),
     )
     d.shot("1_strip")
 
@@ -84,23 +84,26 @@ def scenario(d):
         and not d.managers.actions.by_id["single_mode.toggle"].is_skipped,
     )
     d.act(d.cells[2], "single_mode.show_big")
-    d.pump(0.3)
-    d.check("the third big", _big(d) is d.cells[2], _boxes(d))
-    d.check("still single mode", d.managers.single_mode.is_on)
-    d.check("the third on the left", d.cells[2].geometry().x() == 0, _boxes(d))
+    d.check_soon("the third big", lambda: _big(d) is d.cells[2], lambda: _boxes(d))
+    d.stays("still single mode", lambda: d.managers.single_mode.is_on, 0.3)
+    d.check_soon(
+        "the third on the left",
+        lambda: d.cells[2].geometry().x() == 0,
+        lambda: _boxes(d),
+    )
 
     # Next Video: the one after it, round to the first
     d.act(d.cells[2], "single_mode.next_video")
-    d.pump(0.3)
-    d.check("next is the first", _big(d) is d.cells[0], _boxes(d))
+    d.check_soon("next is the first", lambda: _big(d) is d.cells[0], lambda: _boxes(d))
 
     # a double click on one in the strip
     second = d.cells[1].geometry()
     mouse(d, "move", d.cells[1].mapToGlobal(second.center() - second.topLeft()))
     mouse(d, "double", d.cells[1].mapToGlobal(second.center() - second.topLeft()))
-    d.pump(0.3)
-    d.check("a double click shows it big", _big(d) is d.cells[1], _boxes(d))
-    d.check("still single mode after it", d.managers.single_mode.is_on)
+    d.check_soon(
+        "a double click shows it big", lambda: _big(d) is d.cells[1], lambda: _boxes(d)
+    )
+    d.stays("still single mode after it", lambda: d.managers.single_mode.is_on, 0.3)
     d.shot("2_swapped")
 
     # the strip's line dragged, snapping where the big one fits
@@ -129,15 +132,15 @@ def scenario(d):
     d.shot("3_moved")
 
     d.act(d.cells[1], "grid.undo")
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "undone",
-        d.cells[1].geometry().width() == STRIP_LINE
-        and d.managers.grid.grid_state().strip_share is None,
-        _boxes(d),
+        lambda: (
+            d.cells[1].geometry().width() == STRIP_LINE
+            and d.managers.grid.grid_state().strip_share is None
+        ),
+        lambda: _boxes(d),
     )
 
     d.act(d.cells[1], "single_mode.toggle")
-    d.pump(0.5)
-    d.check("single mode left", not d.managers.single_mode.is_on)
-    d.check("the grid as it was", _boxes(d) == in_grid, _boxes(d))
+    d.check_soon("single mode left", lambda: not d.managers.single_mode.is_on)
+    d.check_soon("the grid as it was", lambda: _boxes(d) == in_grid, lambda: _boxes(d))

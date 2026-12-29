@@ -203,14 +203,12 @@ def scenario(d):
     d.check("sized by its edge: locked", _is_locked(d, "b.mp4"))
 
     d.act(d.cells[0], "grid.undo")
-    d.pump(0.3)
-    undone = tile_rects(d)
-    d.check(
+    d.check_soon(
         "undone: as before the sizing",
-        all(is_near(undone[n], r, slack=1) for n, r in before.items()),
-        (before, undone),
+        lambda: all(is_near(tile_rects(d)[n], r, slack=1) for n, r in before.items()),
+        lambda: (before, tile_rects(d)),
     )
-    d.check("undone: not locked", not _is_locked(d, "b.mp4"))
+    d.check_soon("undone: not locked", lambda: not _is_locked(d, "b.mp4"))
 
     # the window made narrower: arranged for it at once, not once done
     d.player.resize(WIDTH - 150, HEIGHT)

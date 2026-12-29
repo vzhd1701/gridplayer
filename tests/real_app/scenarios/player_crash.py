@@ -27,5 +27,4 @@ def scenario(d):
     Thread(target=process_manager.crash.emit, args=("a process",)).start()
     d.wait_until(lambda: said == ["a process"], "the process's crash is said", 5)
 
-    d.pump(0.3)
-    d.check("each once", len(said) == 1, said)
+    d.stays("each once", lambda: len(said) == 1, 0.3, said)

@@ -163,8 +163,9 @@ def _files_beside_it(d):
     broken = folder / "broken.srt"
     broken.write_bytes(b"\x00\x01\x02 nothing anyone could read")
     b.subtitles.add_external([broken])
-    d.wait(1)
-    d.check("a file with no subtitles in it", not b.subtitles.external_track_ids)
+    d.stays(
+        "a file with no subtitles in it", lambda: not b.subtitles.external_track_ids, 1
+    )
     d.check("it still plays", b.is_playable)
     reload_video(d, b)
     d.check("nor does it stop a load", b.is_playable)

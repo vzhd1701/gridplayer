@@ -30,13 +30,12 @@ def scenario(d):
     box = page.volume_max_box
     box.setCurrentIndex(box._keys.index(200))
     page.volume_box.setValue(150)
-    d.pump(0.5)
-    d.check(
+    d.check_soon(
         "past 100%",
-        (params.volume_max, params.volume) == (200, 1.5),
-        (params.volume_max, params.volume),
+        lambda: (params.volume_max, params.volume) == (200, 1.5),
+        lambda: (params.volume_max, params.volume),
     )
-    d.check("the slider goes to 200%", page.volume_slider._maximum == 200)
+    d.stays("the slider goes to 200%", lambda: page.volume_slider._maximum == 200, 0.5)
     if told is not None:
         d.wait_until(lambda: _told(feature) == 150, "told 150%")
     d.shot("1-window", window)
@@ -47,8 +46,7 @@ def scenario(d):
     d.shot("2-bar", bar)
 
     box.setCurrentIndex(box._keys.index(100))
-    d.pump(0.5)
-    d.check("its own kept", params.volume == 1.5, params.volume)
+    d.stays("its own kept", lambda: params.volume == 1.5, 0.5, lambda: params.volume)
     if told is not None:
         d.wait_until(lambda: _told(feature) == 100, "played at 100%")
     d.check("the bar at the top", bar.position == 1.0, bar.position)

@@ -36,6 +36,13 @@ def _button(box, text):
     return next(b for b in box.findChildren(QPushButton) if b.text() == text)
 
 
+def _grid_cell(d, video_id):
+    """What the grid keeps of a video's cell: where it is, and its size."""
+
+    cells = {c.video_id: c for c in d.managers.grid.grid_state().cells}
+    return cells.get(video_id)
+
+
 def scenario(d):
     open_videos(d, *d.media.clips)
     d.check("nothing to reopen at first", not _can_reopen(d))
@@ -61,8 +68,7 @@ def scenario(d):
     )
     d.wait_until(lambda: back.is_video_initialized, "loaded again")
     # as the player has it, once it has had time to say
-    d.pump(1.0)
-    d.check("still paused", back.video_params.is_paused)
+    d.stays("still paused", lambda: back.video_params.is_paused, 1.0)
     d.check(
         "where it was",
         abs(back.time - position) < 500,
@@ -109,18 +115,25 @@ def scenario(d):
     again = cell_named(d, "c.mp4")
     d.run(again, "active_block.do", "ending.set_action", VideoEndAction.LOOP_FILE)
     d.wait_until(lambda: again.is_video_initialized, "loaded again")
-    d.pump(1.0)
-    d.check("from its start", 0 < again.time < 3000, again.time)
+    d.check_soon("from its start", lambda: 0 < again.time < 3000, lambda: again.time)
 
     # in Edit Grid: a big cell closed by its button, reopened by the bar's
     d.act(d.cells[0], "grid.edit")
     d.pump(0.5)
     first = cell_named(d, "a.mp4")
     d.managers.grid.fixed.set_span(first.video_id, 1, 2)
-    d.pump(0.3)
-    cells = {c.video_id: c for c in d.managers.grid.grid_state().cells}
-    big = cells[first.video_id]
-    d.check("a big cell", (big.rowspan, big.colspan) == (1, 2), big)
+    d.check_soon(
+        "a big cell",
+        lambda: (
+            (
+                _grid_cell(d, first.video_id).rowspan,
+                _grid_cell(d, first.video_id).colspan,
+            )
+            == (1, 2)
+        ),
+        lambda: _grid_cell(d, first.video_id),
+    )
+    big = _grid_cell(d, first.video_id)
 
     editor = _editor(d)
     cell = next(c for c in editor._cells if c.video_id == first.video_id)
@@ -130,8 +143,7 @@ def scenario(d):
 
     editor._action_buttons["reopen"].click()
     d.wait_until(lambda: len(d.cells) == 3, "reopened from the bar")
-    cells = {c.video_id: c for c in d.managers.grid.grid_state().cells}
-    back = cells.get(first.video_id)
+    back = _grid_cell(d, first.video_id)
     d.check(
         "of its size, in its place",
         back is not None

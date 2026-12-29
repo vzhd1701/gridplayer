@@ -43,8 +43,14 @@ def scenario(d):
     d.wait_until(
         lambda: feature.audio.track_playing == spanish[1], "the Spanish track heard"
     )
-    d.pump(0.5)
-    d.check("shown as picked", tracks.currentIndex() == 4, tracks.currentText())
+    # the window sees it at its next look, every 250 ms
+    d.wait_until(lambda: tracks.currentIndex() == 4, "the window shows it")
+    d.stays(
+        "shown as picked",
+        lambda: tracks.currentIndex() == 4,
+        0.5,
+        lambda: tracks.currentText(),
+    )
 
     tracks.activated.emit(5)
     d.wait_until(
@@ -59,51 +65,50 @@ def scenario(d):
         page.volume_slider._set_by_viewer(volume)
     page.delay_box.setValue(250)
     page.mode_box.activated.emit(page.mode_box._keys.index(AudioChannelMode.MONO))
-    d.pump(0.3)
     params = feature.video_params
-    d.check(
+
+    def heard():
+        return params.volume, params.audio_delay_ms, params.audio_channel_mode
+
+    d.check_soon(
         "volume, delay and mode",
-        (params.volume, params.audio_delay_ms, params.audio_channel_mode)
-        == (0.6, 250, AudioChannelMode.MONO),
-        (params.volume, params.audio_delay_ms, params.audio_channel_mode),
+        lambda: heard() == (0.6, 250, AudioChannelMode.MONO),
+        heard,
     )
 
     for _ in range(2):
         window.undo_button.click()
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "the mode and the delay undone, the volume kept",
-        (params.volume, params.audio_delay_ms, params.audio_channel_mode)
-        == (0.6, 0, AudioChannelMode.UNSET),
-        (params.volume, params.audio_delay_ms, params.audio_channel_mode),
+        lambda: heard() == (0.6, 0, AudioChannelMode.UNSET),
+        heard,
     )
     window.undo_button.click()
-    d.pump(0.3)
-    d.check("the slider's moves one change", params.volume == 1.0, params.volume)
+    d.check_soon(
+        "the slider's moves one change",
+        lambda: params.volume == 1.0,
+        lambda: params.volume,
+    )
 
     window.pick_all_asked.emit()
-    d.pump(0.5)
-    d.check("no track to choose with two", not tracks.isEnabled())
+    d.check_soon("no track to choose with two", lambda: not tracks.isEnabled())
 
     page.mute_button.click()
-    d.pump(0.3)
-    d.check("both muted", params.is_muted and clip.video_params.is_muted)
+    d.check_soon("both muted", lambda: params.is_muted and clip.video_params.is_muted)
 
     window.each.buttons["volume"].click()
     d.pump(0.5)
     panel = window.each.panels["volume"]
     panel.toggles[feature.video_id].click()
     panel.boxes[clip.video_id].setValue(40)
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "one unmuted, the other its own volume",
-        not params.is_muted and clip.video_params.volume == 0.4,
-        (params.is_muted, clip.video_params.volume),
+        lambda: not params.is_muted and clip.video_params.volume == 0.4,
+        lambda: (params.is_muted, clip.video_params.volume),
     )
-    d.check("some muted", page.mute_button.toolTip().startswith("Some"))
+    d.stays("some muted", lambda: page.mute_button.toolTip().startswith("Some"), 0.3)
     d.shot("audio-two", window)
 
     window.card_resets["sound"].click()
-    d.pump(0.3)
-    d.check("a new video's sound", clip.video_params.volume == 1.0)
-    d.check("not muted again", clip.video_params.is_muted)
+    d.check_soon("a new video's sound", lambda: clip.video_params.volume == 1.0)
+    d.stays("not muted again", lambda: clip.video_params.is_muted, 0.3)

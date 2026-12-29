@@ -33,60 +33,56 @@ def scenario(d):
     )
 
     window.sliders["brightness"]._set_by_viewer(30)
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "a slider changes the one picked alone",
-        [x.video_params.picture.brightness for x in d.cells] == [0, 30, 0],
-        [x.video_params.picture for x in d.cells],
+        lambda: [x.video_params.picture.brightness for x in d.cells] == [0, 30, 0],
+        lambda: [x.video_params.picture for x in d.cells],
     )
 
     window.map_clicked.emit(c.video_id, True)
-    d.pump(0.3)
-    d.check("Shift-click picks one more", manager._picked == [b.video_id, c.video_id])
-    d.check("their values differ", window.sliders["brightness"].is_mixed)
+    d.check_soon(
+        "Shift-click picks one more",
+        lambda: manager._picked == [b.video_id, c.video_id],
+    )
+    d.check_soon("their values differ", lambda: window.sliders["brightness"].is_mixed)
 
     window.sliders["contrast"]._set_by_viewer(-20)
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "both get it",
-        [x.video_params.picture.contrast for x in d.cells] == [0, -20, -20],
+        lambda: [x.video_params.picture.contrast for x in d.cells] == [0, -20, -20],
     )
 
     window.switches["invert"].click()
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "an effect switched on for both",
-        [x.video_params.picture.invert for x in d.cells] == [False, True, True],
+        lambda: [x.video_params.picture.invert for x in d.cells] == [False, True, True],
     )
     window.switches["invert"].click()
 
     window.map_clicked.emit(b.video_id, False)
     d.pump(0.3)
     window.apply_card.give()
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "every video has its picture",
-        all(
+        lambda: all(
             x.video_params.picture == VideoPicture(brightness=30, contrast=-20)
             for x in d.cells
         ),
-        [x.video_params.picture for x in d.cells],
+        lambda: [x.video_params.picture for x in d.cells],
     )
 
     window.pick_all_asked.emit()
     d.pump(0.3)
     window.card_resets["adjust"].click()
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "reset, as they were",
-        not any(x.video_params.picture.is_changed for x in d.cells),
+        lambda: not any(x.video_params.picture.is_changed for x in d.cells),
     )
 
     window.close()
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "closed, the cells are marked no more",
-        all(x.marks.number is None and not x.marks.is_picked for x in d.cells),
+        lambda: all(x.marks.number is None and not x.marks.is_picked for x in d.cells),
     )
 
     d.act(a, "picture.brightness.up")
@@ -104,8 +100,7 @@ def scenario(d):
     for x in d.cells:
         x.is_active = False
         x.overlay_control.hide()
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "the window closed, no overlay is kept up for the mark",
-        not any(x.overlay.is_shown for x in d.cells),
+        lambda: not any(x.overlay.is_shown for x in d.cells),
     )

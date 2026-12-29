@@ -61,6 +61,10 @@ def _press(role):
     return press
 
 
+def _saved() -> list:
+    return list(Settings().get("player/grid_templates"))
+
+
 def scenario(d):
     videos = (*d.media.clips, d.media.shapes / "square.mp4")
     open_videos(d, *videos, size=(WIDTH, HEIGHT))
@@ -76,14 +80,20 @@ def scenario(d):
         dialog.accept()
 
     d.through_modal(lambda: d.act(first, "grid.mode.fixed"), "2_choose_size", size)
-    d.pump(0.3)
-    d.check("a Fixed Grid", d.managers.grid.grid_state().mode == GridMode.FIXED)
-    d.check("Choose Size… ticked", actions["grid.mode.fixed"].check_if())
+    d.check_soon(
+        "a Fixed Grid", lambda: d.managers.grid.grid_state().mode == GridMode.FIXED
+    )
+    d.check_soon("Choose Size… ticked", lambda: actions["grid.mode.fixed"].check_if())
 
     d.act(first, "grid.cell.bigger")
-    d.pump(0.3)
-    d.check("the first cell big", d.managers.grid.fixed.template_now() == STAGE)
-    d.check("still none of the templates", actions["grid.mode.fixed"].check_if())
+    d.check_soon(
+        "the first cell big", lambda: d.managers.grid.fixed.template_now() == STAGE
+    )
+    d.stays(
+        "still none of the templates",
+        lambda: actions["grid.mode.fixed"].check_if(),
+        0.3,
+    )
     d.check("can be saved", actions["grid.template.save"].is_enabled)
 
     def name_it(dialog):
@@ -92,13 +102,10 @@ def scenario(d):
         dialog.accept()
 
     d.through_modal(lambda: d.act(first, "grid.template.save"), "3_name", name_it)
-    d.pump(0.3)
-
-    saved = list(Settings().get("player/grid_templates"))
-    d.check(
+    d.check_soon(
         "saved in the settings",
-        [(t.name, t.template) for t in saved] == [("Stage", STAGE)],
-        saved,
+        lambda: [(t.name, t.template) for t in _saved()] == [("Stage", STAGE)],
+        _saved,
     )
     d.check(
         "listed after the templates",
@@ -124,18 +131,17 @@ def scenario(d):
         "6_leave_fixed",
         _press("AcceptRole"),
     )
-    d.pump(0.3)
-    d.check(
-        "an Auto grid again", d.managers.grid.grid_state().mode == GridMode.AUTO_ROWS
+    d.check_soon(
+        "an Auto grid again",
+        lambda: d.managers.grid.grid_state().mode == GridMode.AUTO_ROWS,
     )
 
     d.choose(first, "grid_templates.own_menu", "Stage")
-    d.pump(0.3)
-    d.check("made again", d.managers.grid.fixed.template_now() == STAGE)
-    d.check(
+    d.check_soon("made again", lambda: d.managers.grid.fixed.template_now() == STAGE)
+    d.check_soon(
         "the first video in the big cell",
-        first.geometry().size() == d.cells[1].geometry().size() * 2,
-        (first.geometry(), d.cells[1].geometry()),
+        lambda: first.geometry().size() == d.cells[1].geometry().size() * 2,
+        lambda: (first.geometry(), d.cells[1].geometry()),
     )
     d.shot("7_stage_again")
 
@@ -144,9 +150,7 @@ def scenario(d):
         "8_delete",
         _press("DestructiveRole"),
     )
-    d.pump(0.3)
-    saved = list(Settings().get("player/grid_templates"))
-    d.check("deleted", not saved, saved)
+    d.check_soon("deleted", lambda: not _saved(), _saved)
     d.check("gone from the menu", d.menu(first, "grid_templates.own_menu") == [])
     d.check("Choose Size… ticked again", actions["grid.mode.fixed"].check_if())
     titles, _ = _shot_menu(d, "Fixed Grid", "9_fixed_grid_menu_empty")
@@ -170,8 +174,7 @@ def scenario(d):
         "11_delete_all",
         _press("DestructiveRole"),
     )
-    d.pump(0.3)
-    d.check("all deleted", not list(Settings().get("player/grid_templates")))
+    d.check_soon("all deleted", lambda: not _saved())
 
 
 def _shot_generated(d, action, shot):

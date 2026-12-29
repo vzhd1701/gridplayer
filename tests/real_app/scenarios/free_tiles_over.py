@@ -49,11 +49,10 @@ def scenario(d):
     d.check("no stacking with Stop", actions["tiles.bring_to_front"].is_skipped)
 
     d.act(a, "tiles.overlap.on")
-    d.pump(0.2)
-    d.check(
+    d.check_soon(
         "Tile Overlap on",
-        d.managers.tiles.overlap() == TileOverlap.ON,
-        d.managers.tiles.overlap(),
+        lambda: d.managers.tiles.overlap() == TileOverlap.ON,
+        lambda: d.managers.tiles.overlap(),
     )
     actions["tiles.bring_to_front"].adapt()
     d.check("stacking in the menu", not actions["tiles.bring_to_front"].is_skipped)
@@ -61,10 +60,15 @@ def scenario(d):
     # near a's right edge: its frame, the edge lit
     frame = d.player._managers_inst["free_tiles"]._frame
     mouse(d, "move", tile_point(d, 259, 90))
-    d.pump(0.1)
-    d.check("outline shown", _shown(frame._outline) == 4, _shown(frame._outline))
-    d.check("its edge lit", _shown(frame._lit) == 1, _shown(frame._lit))
-    d.check("nothing dashed yet", _shown(frame._dashed) == 0)
+    d.check_soon(
+        "outline shown",
+        lambda: _shown(frame._outline) == 4,
+        lambda: _shown(frame._outline),
+    )
+    d.check_soon(
+        "its edge lit", lambda: _shown(frame._lit) == 1, lambda: _shown(frame._lit)
+    )
+    d.stays("nothing dashed yet", lambda: _shown(frame._dashed) == 0, 0.1)
 
     # b sized by its left edge over a: dashed where it started while held
     place_tile(d, "b.mp4", (300, 20, 540, 155))
@@ -78,16 +82,19 @@ def scenario(d):
     d.check("no overlay shown while sized", not shown, shown)
     d.shot("1_sizing_over")
     mouse(d, "release", tile_point(d, 200, 90))
-    d.pump(0.2)
-    b_rect = tile_rects(d)["b.mp4"]
-    d.check("b over a", _is_over(d, "a.mp4", "b.mp4"), b_rect)
+    d.stays(
+        "b over a",
+        lambda: _is_over(d, "a.mp4", "b.mp4"),
+        0.2,
+        lambda: tile_rects(d)["b.mp4"],
+    )
     d.check(
         "b in front of a",
         _order(d).index("b.mp4") > _order(d).index("a.mp4"),
         _order(d),
     )
-    d.check("no dashes once let go", _shown(frame._dashed) == 0)
-    d.check("its overlay back once let go", b.overlay.is_shown)
+    d.check_soon("no dashes once let go", lambda: _shown(frame._dashed) == 0)
+    d.check_soon("its overlay back once let go", lambda: b.overlay.is_shown)
 
     # a dragged by its middle over b: in front of it, pointed at there
     drag(d, tile_point(d, 100, 90), tile_point(d, 160, 110))
@@ -101,13 +108,13 @@ def scenario(d):
 
     # Send to Back, and undone
     d.act(a, "tiles.send_to_back")
-    d.pump(0.2)
-    d.check("a behind", _order(d)[0] == "a.mp4", _order(d))
-    d.check("b pointed at", d.managers.grid.get_cell_at(point) is b)
+    d.check_soon("a behind", lambda: _order(d)[0] == "a.mp4", lambda: _order(d))
+    d.check_soon("b pointed at", lambda: d.managers.grid.get_cell_at(point) is b)
     d.shot("3_behind")
     d.act(a, "grid.undo")
-    d.pump(0.2)
-    d.check("a in front again", _order(d)[-1] == "a.mp4", _order(d))
+    d.check_soon(
+        "a in front again", lambda: _order(d)[-1] == "a.mp4", lambda: _order(d)
+    )
 
     # Ctrl+Click on b's own part puts it in front, Ctrl+Shift+Click behind
     place_tile(d, "a.mp4", (20, 20, 260, 155))
@@ -118,14 +125,18 @@ def scenario(d):
     mouse(d, "move", own)
     mouse(d, "press", own, Qt.KeyboardModifier.ControlModifier)
     mouse(d, "release", own, Qt.KeyboardModifier.ControlModifier)
-    d.pump(0.2)
-    d.check("Ctrl+Click put b in front", _order(d)[-1] == "b.mp4", _order(d))
-    d.check("b still playing", not b.video_params.is_paused)
+    d.check_soon(
+        "Ctrl+Click put b in front", lambda: _order(d)[-1] == "b.mp4", lambda: _order(d)
+    )
+    d.stays("b still playing", lambda: not b.video_params.is_paused, 0.2)
     modifiers = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier
     mouse(d, "press", own, modifiers)
     mouse(d, "release", own, modifiers)
-    d.pump(0.2)
-    d.check("Ctrl+Shift+Click put b behind", _order(d)[0] == "b.mp4", _order(d))
+    d.check_soon(
+        "Ctrl+Shift+Click put b behind",
+        lambda: _order(d)[0] == "b.mp4",
+        lambda: _order(d),
+    )
 
     # Stop: b, behind a, moves as it likes until it is clear of it, then
     # stops at its edge
@@ -153,9 +164,9 @@ def scenario(d):
     d.wait_until(lambda: len(d.cells) == 2, "b closed")
     d.act(d.cells[0], "video.reopen_closed")
     d.wait_until(lambda: len(d.cells) == 3, "b opened again")
-    d.pump(0.3)
-    d.check(
+    d.stays(
         "b back where it was, as deep",
-        is_near(tile_rects(d)["b.mp4"], rect) and _order(d) == order,
-        (tile_rects(d)["b.mp4"], _order(d)),
+        lambda: is_near(tile_rects(d)["b.mp4"], rect) and _order(d) == order,
+        0.3,
+        lambda: (tile_rects(d)["b.mp4"], _order(d)),
     )

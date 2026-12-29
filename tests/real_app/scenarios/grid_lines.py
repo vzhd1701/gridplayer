@@ -57,9 +57,10 @@ def scenario(d):
     shapes = d.media.shapes
     open_videos(d, shapes / "phone.mp4", shapes / "square.mp4", size=(WIDTH, HEIGHT))
     d.wait_until(lambda: not any(c.video_params.is_paused for c in d.cells), "playing")
-    d.pump(0.5)
 
-    d.check("side by side, even", _widths(d) == [350, 350], _widths(d))
+    d.stays(
+        "side by side, even", lambda: _widths(d) == [350, 350], 0.5, lambda: _widths(d)
+    )
 
     # over the line: the pointer turns, the line shows
     mouse(d, "move", _on_grid(d, 300))
@@ -131,8 +132,7 @@ def scenario(d):
     mouse(d, "move", _on_grid(d, 450))
     d.check("dragged again", _widths(d)[0] == 450, _widths(d))
     QTest.keyClick(d.player, Qt.Key.Key_Escape)
-    d.pump(0.2)
-    d.check("Esc puts it back", _widths(d)[0] == 169, _widths(d))
+    d.check_soon("Esc puts it back", lambda: _widths(d)[0] == 169, lambda: _widths(d))
     mouse(d, "release", _on_grid(d, 450))
     d.check("let go after Esc: no move", _widths(d)[0] == 169, _widths(d))
     d.check("no pointer left", pointer_shape() is None and _mark(d) is None)
@@ -159,16 +159,14 @@ def scenario(d):
     # from the menu
     cell = d.cells[0]
     d.act(cell, "grid.lines.fit_to_videos")
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "fit: the phone video just fits",
-        abs(_widths(d)[0] - PHONE_FITS) <= 1,
-        _widths(d),
+        lambda: abs(_widths(d)[0] - PHONE_FITS) <= 1,
+        lambda: _widths(d),
     )
     d.shot("3_fitted")
     d.act(cell, "grid.lines.reset")
-    d.pump(0.3)
-    d.check("reset: even", _widths(d) == [350, 350], _widths(d))
+    d.check_soon("reset: even", lambda: _widths(d) == [350, 350], lambda: _widths(d))
 
     # snapping off
     d.act(cell, "grid.lines.snap")
@@ -187,8 +185,9 @@ def scenario(d):
     d.managers.grid.apply_grid_config(
         GridState(mode=GridMode.FIXED, rows=1, cols=3, preallocate=True)
     )
-    d.pump(0.5)
-    d.check("fixed: three even", _widths(d) == [233, 234], _widths(d))
+    d.check_soon(
+        "fixed: three even", lambda: _widths(d) == [233, 234], lambda: _widths(d)
+    )
     mouse(d, "move", _on_grid(d, 467))
     mouse(d, "press", _on_grid(d, 467))
     mouse(d, "move", _on_grid(d, 600))
@@ -228,11 +227,13 @@ def scenario(d):
         GridState(mode=GridMode.AUTO_ROWS, is_fit=True, is_match_shapes=False, size=3)
     )
     d.managers.grid.cmd_reset_grid_lines()
-    d.pump(0.5)
-    d.check(
+    d.check_soon(
         "fill gaps: three over two",
-        _row_widths(d, True) == [233, 234, 233] and _row_widths(d, False) == [350, 350],
-        (_row_widths(d, True), _row_widths(d, False)),
+        lambda: (
+            _row_widths(d, True) == [233, 234, 233]
+            and _row_widths(d, False) == [350, 350]
+        ),
+        lambda: (_row_widths(d, True), _row_widths(d, False)),
     )
 
     top, bottom = HEIGHT // 4, HEIGHT * 3 // 4
@@ -275,9 +276,12 @@ def scenario(d):
     mark = _mark(d)
     d.check("shown on hover", mark is not None and mark.width() == 4, mark)
     QApplication.sendEvent(d.player.windowHandle(), QEvent(QEvent.Type.Leave))
-    d.pump(0.4)
-    d.check("gone once the pointer leaves", _mark(d) is None, _mark(d))
-    d.check("its pointer too", pointer_shape() is None, pointer_shape())
+    d.check_soon(
+        "gone once the pointer leaves", lambda: _mark(d) is None, lambda: _mark(d)
+    )
+    d.check_soon(
+        "its pointer too", lambda: pointer_shape() is None, lambda: pointer_shape()
+    )
     d.act(d.cells[0], "grid.lines.show")
     # back from elsewhere: Qt drops a move to where the last one was
     mouse(d, "move", _on_grid(d, 300, bottom))
@@ -295,26 +299,28 @@ def scenario(d):
     shutil.copy(d.media.shapes / "square.mp4", d.out / "f.mp4")
     d.open(d.out / "f.mp4")
     d.wait_until(lambda: len(d.cells) == 6, "six cells")
-    d.pump(0.5)
-    columns = _row_widths(d, True)
-    d.check(
+    d.check_soon(
         "full rows in the columns",
-        columns[0] == 150 and _row_widths(d, False) == columns,
-        (columns, _row_widths(d, False)),
+        lambda: (
+            _row_widths(d, True)[0] == 150
+            and _row_widths(d, False) == _row_widths(d, True)
+        ),
+        lambda: (_row_widths(d, True), _row_widths(d, False)),
     )
+    columns = _row_widths(d, True)
 
     # Link Rows off: nothing moves, until a row's line is moved
     d.act(d.cells[0], "grid.link_rows")
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "not linked",
-        not d.managers.grid.grid_state().is_linked,
-        d.managers.grid.grid_state(),
+        lambda: not d.managers.grid.grid_state().is_linked,
+        lambda: d.managers.grid.grid_state(),
     )
-    d.check(
+    d.stays(
         "unlinked: nothing moved",
-        _row_widths(d, True) == columns and _row_widths(d, False) == columns,
-        (_row_widths(d, True), _row_widths(d, False)),
+        lambda: _row_widths(d, True) == columns and _row_widths(d, False) == columns,
+        0.3,
+        lambda: (_row_widths(d, True), _row_widths(d, False)),
     )
 
     mouse(d, "move", _on_grid(d, 150, top))
@@ -342,20 +348,23 @@ def scenario(d):
 
     # Link Rows on: the rows' lines where they are on average
     d.act(d.cells[0], "grid.link_rows")
-    d.pump(0.3)
-    d.check(
-        "linked", d.managers.grid.grid_state().is_linked, d.managers.grid.grid_state()
+    d.check_soon(
+        "linked",
+        lambda: d.managers.grid.grid_state().is_linked,
+        lambda: d.managers.grid.grid_state(),
     )
-    d.check(
+    d.check_soon(
         "own lines gone",
-        d.managers.grid.grid_state().line_weights == [],
-        d.managers.grid.grid_state(),
+        lambda: d.managers.grid.grid_state().line_weights == [],
+        lambda: d.managers.grid.grid_state(),
     )
-    d.check(
+    d.check_soon(
         "linked: on average",
-        _row_widths(d, True)[0] == 130
-        and _row_widths(d, False) == _row_widths(d, True),
-        (_row_widths(d, True), _row_widths(d, False)),
+        lambda: (
+            _row_widths(d, True)[0] == 130
+            and _row_widths(d, False) == _row_widths(d, True)
+        ),
+        lambda: (_row_widths(d, True), _row_widths(d, False)),
     )
 
     # its name goes by the way the videos are laid out

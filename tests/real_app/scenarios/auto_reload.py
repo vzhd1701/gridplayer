@@ -59,6 +59,7 @@ def scenario(d):
     d.act(cell, "playback.stop")
     # as a site names it
     cell.title = "The site's title"
-    d.pump(4)
-    d.check("a stopped one keeps its title", cell.title == "The site's title")
+    d.stays(
+        "a stopped one keeps its title", lambda: cell.title == "The site's title", 4
+    )
     d.check("and stays stopped", cell.is_stopped and not cell.has_driver)

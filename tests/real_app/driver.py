@@ -79,23 +79,33 @@ class Driver:
         """Run the app until predicate() is true; a failure if it never is.
 
         An exception from the predicate counts as not yet: the cell it asks
-        about may not be there, or not have loaded.
+        about may not be there, or not have loaded. The last one is told if it
+        never is.
         """
 
-        deadline = time.monotonic() + timeout
+        waited, raised = self._until(predicate, timeout)
+        if waited is None:
+            self.fail(f"gave up after {timeout}s waiting until {what}{raised}")
+            return False
+
+        self._step(f"waited {waited:.1f}s: {what}")
+        return True
+
+    def _until(self, question, timeout: float) -> tuple[float | None, str]:
+        """The seconds until it was so, None if it never was, and what it raised
+        as it was last asked: once more when the time is up, as the app may have
+        stood still for all of it."""
+
         started = time.monotonic()
 
-        while time.monotonic() < deadline:
-            try:
-                if predicate():
-                    self._step(f"waited {time.monotonic() - started:.1f}s: {what}")
-                    return True
-            except Exception:
-                pass
+        while True:
+            is_so, raised = _asked(question)
+            waited = time.monotonic() - started
+            if is_so:
+                return waited, ""
+            if waited >= timeout:
+                return None, raised
             self.pump(0.05)
-
-        self.fail(f"gave up after {timeout}s waiting until {what}")
-        return False
 
     # -- cells
 
@@ -307,6 +317,42 @@ class Driver:
         if not ok:
             self.fail(f"{what}" + (f": {detail}" if detail is not None else ""))
         return bool(ok)
+
+    def check_soon(
+        self, what: str, question: Callable, detail=None, timeout: float = 5
+    ) -> bool:
+        """A check of what was just done and takes a moment to show: passes once
+        question() is true, asked for so long. `detail` a function too, for what
+        there is by the end.
+
+        Not for what was so before it was done, which passes at once: see
+        `stays`.
+        """
+
+        waited, raised = self._until(question, timeout)
+
+        if waited is None:
+            said = _said(detail)
+            return self.check(what, False, f"{said}{raised}" if raised else said)
+
+        self._step(f"check {what}", ok=True, waited=round(waited, 2))
+        return True
+
+    def stays(self, what: str, question: Callable, seconds: float, detail=None) -> bool:
+        """A check that nothing comes to change it: question() is true all along,
+        for so long. `detail` a function too, for what it was once it wasn't."""
+
+        deadline = time.monotonic() + seconds
+
+        while True:
+            is_so, raised = _asked(question)
+            if not is_so:
+                said = _said(detail)
+                return self.check(what, False, f"{said}{raised}" if raised else said)
+            if time.monotonic() >= deadline:
+                self._step(f"check {what}", ok=True, stayed=seconds)
+                return True
+            self.pump(0.05)
 
     def left_out(self, what: str) -> None:
         """Say what this run can't check, and why: a pass with something left
@@ -636,6 +682,27 @@ class _LiveDashHandler(QuietHandler):
             return
 
         super().do_GET()
+
+
+def _asked(question) -> tuple[bool, str]:
+    """Whether it is so, and what asking raised, which counts as not."""
+
+    try:
+        return bool(question()), ""
+    except Exception as e:
+        return False, f" (asking raised {type(e).__name__}: {e})"
+
+
+def _said(detail):
+    """A check's detail, asked for now where it is a function."""
+
+    if not callable(detail):
+        return detail
+
+    try:
+        return detail()
+    except Exception as e:
+        return f"<{type(e).__name__}: {e}>"
 
 
 def _read(block, read):

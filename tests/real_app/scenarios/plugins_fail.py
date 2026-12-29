@@ -65,8 +65,9 @@ def scenario(d):
         "seeking": lambda: d.act(b, "seek.to_percent.50"),
     }.items():
         do()
-        d.pump(0.2)
-        d.check(f"{place} is off", place in _off(), _off())
+        d.check_soon(
+            f"{place} is off", lambda place=place: place in _off(), lambda: _off()
+        )
 
     d.check(
         "so is one asked with it",
@@ -97,5 +98,9 @@ def scenario(d):
     )
     _is_playing_on(d, b)
 
-    d.pump(0.2)
-    d.check("each said once", len(_told) == len(set(_told)) == len(_off()), _told)
+    d.stays(
+        "each said once",
+        lambda: len(_told) == len(set(_told)) == len(_off()),
+        0.2,
+        _told,
+    )

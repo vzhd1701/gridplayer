@@ -39,15 +39,23 @@ def scenario(d):
     a, b = cell_named(d, "a.mp4"), cell_named(d, "b.mp4")
 
     d.act(b, "tiles.lock")
-    d.pump(0.2)
-    d.check("b locked", grid.tiles.locked == {b.video_id}, grid.tiles.locked)
-    order = list(grid.tiles.tiles)
-    d.check("b in front", order[-1] == b.video_id, order)
+    d.check_soon(
+        "b locked", lambda: grid.tiles.locked == {b.video_id}, lambda: grid.tiles.locked
+    )
+    d.check_soon(
+        "b in front",
+        lambda: list(grid.tiles.tiles)[-1] == b.video_id,
+        lambda: list(grid.tiles.tiles),
+    )
 
     # its edge: no resize pointer
     mouse(d, "move", tile_point(d, 459, 70))
-    d.pump(0.2)
-    d.check("no resize pointer on b's edge", pointer_shape() is None, pointer_shape())
+    d.stays(
+        "no resize pointer on b's edge",
+        lambda: pointer_shape() is None,
+        0.2,
+        lambda: pointer_shape(),
+    )
 
     # its middle dragged: it stays
     drag(d, tile_point(d, 360, 70), tile_point(d, 400, 200))
@@ -65,9 +73,11 @@ def scenario(d):
     )
     d.shot("0_lock_shown")
     mouse(d, "release", tile_point(d, 160, 250))
-    d.pump(0.2)
-    shown = [x.geometry() for x in badges if x.isVisible()]
-    d.check("no lock once let go", not shown, shown)
+    d.check_soon(
+        "no lock once let go",
+        lambda: not [x.geometry() for x in badges if x.isVisible()],
+        lambda: [x.geometry() for x in badges if x.isVisible()],
+    )
     place_tile(d, "c.mp4", C)
 
     for overlap in TileOverlap:
@@ -83,22 +93,25 @@ def scenario(d):
     d.shot("1_stopped")
 
     d.act(a, "tiles.arrange")
-    d.pump(0.3)
+    d.stays(
+        "b stayed when arranged",
+        lambda: is_near(tile_rects(d)["b.mp4"], B),
+        0.3,
+        lambda: tile_rects(d)["b.mp4"],
+    )
     rects = tile_rects(d)
-    d.check("b stayed when arranged", is_near(rects["b.mp4"], B), rects["b.mp4"])
     d.check("arranged with none over another", not overlapping(rects), rects)
     d.shot("2_arranged")
     d.act(a, "grid.undo")
     d.pump(0.2)
     d.act(a, "tiles.fit_to_window")
-    d.pump(0.3)
-    rects = tile_rects(d)
-    d.check(
+    d.check_soon(
         "b bigger with the others",
-        rects["b.mp4"].width > 210 and not overlapping(rects),
-        rects,
+        lambda: tile_rects(d)["b.mp4"].width > 210 and not overlapping(tile_rects(d)),
+        lambda: tile_rects(d),
     )
 
     d.act(b, "tiles.lock")
-    d.pump(0.2)
-    d.check("b let go of", grid.tiles.locked == set(), grid.tiles.locked)
+    d.check_soon(
+        "b let go of", lambda: grid.tiles.locked == set(), lambda: grid.tiles.locked
+    )

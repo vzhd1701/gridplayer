@@ -138,6 +138,8 @@ RUN_TIMEOUT_SEC = 300
 HANG_SEC = RUN_TIMEOUT_SEC - 20
 # an app standing still this long says where each thread was, each time
 STALL_SEC = 5
+# as much of that as is told: a thread importing streamlink takes 5000 or so
+STALL_CHARS = 20_000
 
 pytestmark = [
     pytest.mark.real_app,
@@ -315,7 +317,8 @@ def _stalls(out) -> str:
     return (
         f"\nthe app stood still for {STALL_SEC} s or more;"
         f" the last it said of where each thread was:\n"
-        f"{text[text.rfind('Timeout (') :][-6000:]}"
+        # from the top: the innermost call of a thread comes first
+        f"{text[max(text.rfind('Timeout ('), 0) :][:STALL_CHARS]}"
     )
 
 

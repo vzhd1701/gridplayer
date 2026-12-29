@@ -92,11 +92,12 @@ def _turns_and_flips(d):
             ),
             "it's shown",
         )
-        d.wait(0.3)
-        d.check(
+        as_opened = corners_after(VideoTransform.NONE, file_turn)
+        d.stays(
             f"file {file_turn.name}: as first opened",
-            corners_on_show(block) == corners_after(VideoTransform.NONE, file_turn),
-            corners_on_show(block),
+            lambda block=block, corners=as_opened: corners_on_show(block) == corners,
+            0.3,
+            lambda block=block: corners_on_show(block),
         )
 
         for transform in (
@@ -154,14 +155,10 @@ def _crop_on_a_flip(d):
     # the left half of the picture as shown, which holds the clip's right half
     block.view.crop(CLIP_W // 2, 0, 0, 0)
 
-    d.wait(0.3)
-
-    colors = corners_on_show(block)
-
-    d.check(
+    d.check_soon(
         "a crop on a flip goes by the picture as shown",
-        set(colors.values()) == {"red", "blue"},
-        colors,
+        lambda: set(corners_on_show(block).values()) == {"red", "blue"},
+        lambda: corners_on_show(block),
     )
 
     close_video(d, block)
@@ -181,14 +178,11 @@ def _zoom_on_a_flip(d):
         rect.height() // 4,
     )
     block.view.zoom_to_selection(part.translated(block.video_driver.pos()))
-    d.wait(0.5)
 
-    colors = corners_on_show(block)
-
-    d.check(
+    d.check_soon(
         "a zoom on a flip goes by the picture as shown",
-        set(colors.values()) == {"blue"},
-        colors,
+        lambda: set(corners_on_show(block).values()) == {"blue"},
+        lambda: corners_on_show(block),
     )
 
     close_video(d, block)
@@ -228,8 +222,9 @@ def _view_modes_on_a_flip(d):
     shown("Fit: all of it", whole)
 
     block.view.set_anchor(VideoAnchor.LEFT)
-    d.wait(0.3)
-    d.check("Fit, anchored left: against the left", picture_rect(block).left() == 0)
+    d.check_soon(
+        "Fit, anchored left: against the left", lambda: picture_rect(block).left() == 0
+    )
     shown("and still all of it", whole)
     block.view.set_anchor(VideoAnchor.CENTER)
 
@@ -248,20 +243,19 @@ def _view_modes_on_a_flip(d):
     block.view.set_shift_past_edges(False)
 
     block.view.shift_by(100, 0)
-    d.wait(0.3)
-    d.check(
+    d.stays(
         "not past the edges: stays where all of it is on show",
-        picture_rect(block).right() < block.video_driver.width(),
-        picture_rect(block),
+        lambda: picture_rect(block).right() < block.video_driver.width(),
+        0.3,
+        lambda: picture_rect(block),
     )
     block.view.shift_reset()
 
     block.view.set_cell_view_mode(VideoCellViewMode.STRETCH)
-    d.wait(0.3)
-    d.check(
+    d.check_soon(
         "Stretch: the whole cell",
-        picture_rect(block).width() == block.video_driver.width(),
-        picture_rect(block),
+        lambda: picture_rect(block).width() == block.video_driver.width(),
+        lambda: picture_rect(block),
     )
     shown("and all of the picture", whole)
 
@@ -306,14 +300,11 @@ def _zoom_to_selection(d):
     )
 
     block.view.zoom_to_selection(part.translated(block.video_driver.pos()))
-    d.wait(0.5)
 
-    colors = corners_on_show(block)
-
-    d.check(
+    d.check_soon(
         "zoom to selection shows what was selected",
-        set(colors.values()) == {"white"},
-        colors,
+        lambda: set(corners_on_show(block).values()) == {"white"},
+        lambda: corners_on_show(block),
     )
 
     close_video(d, block)
@@ -333,14 +324,15 @@ def _zoom_to_cursor(d):
     for _ in range(12):
         d.act(block, "view.zoom.in")
     block.ctx.context_menu_pos = None
-    d.wait(0.5)
 
-    colors = corners_on_show(block)
+    def is_on_the_green():
+        colors = corners_on_show(block)
+        return colors["top_right"] == "green" and "white" not in colors.values()
 
-    d.check(
+    d.check_soon(
         "zoom to cursor stays on what's under it",
-        colors["top_right"] == "green" and "white" not in colors.values(),
-        colors,
+        is_on_the_green,
+        lambda: corners_on_show(block),
     )
 
     d.act(block, "view.zoom.reset")
@@ -370,14 +362,11 @@ def _sync_view(d):
     d.wait(0.3)
 
     first.view.sync_others()
-    d.wait(0.5)
 
-    colors = corners_on_show(second)
-
-    d.check(
+    d.check_soon(
         "the other shows the same part of its picture",
-        set(colors.values()) == {"blue"},
-        colors,
+        lambda: set(corners_on_show(second).values()) == {"blue"},
+        lambda: corners_on_show(second),
     )
 
     close_video(d, first)
@@ -547,11 +536,9 @@ def _live_pause(d):
 
     d.act(block, "playback.play_pause")
     d.wait_until(lambda: block.video_params.is_paused, "it pauses")
-    d.wait(0.3)
 
+    d.stays("the last frame stays up", lambda: _has_frame(block), 0.3)
     picture = grab_cell(block)
-
-    d.check("the last frame stays up", _has_frame(block))
     if is_direct(block):
         # mpv's own window shows nothing once the stream is let go of
         d.check(
@@ -564,8 +551,7 @@ def _live_pause(d):
             not block.video_driver.pause_snapshot.isVisible(),
         )
 
-    d.wait(1.5)
-    d.check("and doesn't change", grab_cell(block) == picture)
+    d.stays("and doesn't change", lambda: grab_cell(block) == picture, 1.5)
 
     d.shot("live_paused", block)
 
@@ -576,17 +562,15 @@ def _live_pause(d):
         lambda: block.is_video_initialized and block.video_params.is_paused,
         "reloaded, paused",
     )
-    d.wait(1)
-    d.check("and a picture is up", _lit_points(grab_cell(block)) > 0)
+    d.check_soon("and a picture is up", lambda: _lit_points(grab_cell(block)) > 0)
 
     # Played and paused again at once, before mpv is back: no picture to take
     # then, and the one up stays
     d.act(block, "playback.play_pause")
     d.act(block, "playback.play_pause")
     d.wait_until(lambda: block.video_params.is_paused, "paused again at once")
-    d.wait(1.5)
+    d.stays("the picture stays up", lambda: _lit_points(grab_cell(block)) > 0, 1.5)
     picture = grab_cell(block)
-    d.check("the picture stays up", _lit_points(picture) > 0)
 
     d.act(block, "playback.play_pause")
     d.wait_until(lambda: not block.video_params.is_paused, "it plays again")

@@ -35,10 +35,14 @@ def scenario(d):
     d.shot("0_before")
 
     d.act(b, "tiles.arrange")
-    d.pump(0.3)
+    d.stays(
+        "a stayed",
+        lambda: is_near(tile_rects(d)["a.mp4"], MIDDLE),
+        0.3,
+        lambda: tile_rects(d)["a.mp4"],
+    )
     rects = tile_rects(d)
     shapes = {c.video_params.uri.name: c.picture_shape for c in d.cells}
-    d.check("a stayed", is_near(rects["a.mp4"], MIDDLE), rects["a.mp4"])
     d.check("none over another", not overlapping(rects), rects)
     sides = {
         name: "left"
@@ -55,15 +59,26 @@ def scenario(d):
     d.shot("1_arranged_20")
 
     d.act(b, "tiles.crop.0")
-    d.pump(0.3)
-    rects = tile_rects(d)
-    cuts = {n: round(_cut(r, shapes[n]), 3) for n, r in rects.items() if n != "a.mp4"}
-    d.check(
-        "Off: arranged again, shapes kept", all(c < 0.01 for c in cuts.values()), cuts
+
+    def cuts():
+        others = {n: r for n, r in tile_rects(d).items() if n != "a.mp4"}
+        return {n: round(_cut(r, shapes[n]), 3) for n, r in others.items()}
+
+    d.check_soon(
+        "Off: arranged again, shapes kept",
+        lambda: all(c < 0.01 for c in cuts().values()),
+        cuts,
     )
-    d.check("Off: a stayed", is_near(rects["a.mp4"], MIDDLE), rects["a.mp4"])
+    d.stays(
+        "Off: a stayed",
+        lambda: is_near(tile_rects(d)["a.mp4"], MIDDLE),
+        0.3,
+        lambda: tile_rects(d)["a.mp4"],
+    )
+    rects = tile_rects(d)
     d.shot("2_arranged_off")
 
     d.act(b, "grid.undo")
-    d.pump(0.3)
-    d.check("undone to 20%", grid._tiled.crop == 20, grid._tiled.crop)
+    d.check_soon(
+        "undone to 20%", lambda: grid._tiled.crop == 20, lambda: grid._tiled.crop
+    )

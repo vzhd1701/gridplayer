@@ -73,11 +73,17 @@ def scenario(d):
 
 
 def _shows(d, b, what):
-    d.wait_until(lambda: b.subtitles.site_showing == SubtitleSite(language="en"), what)
+    # CI's Mac runner has taken over 20 s
+    english = SubtitleSite(language="en")
+    d.wait_until(lambda: b.subtitles.site_showing == english, what, timeout=60)
 
     if b.has_driver and b.video_driver.media_lib == MediaLib.MPV:
         mpv = mpv_of(b)
-        d.wait_until(lambda: str(mpv.sub_text or "").startswith(LINE), f"{LINE} shows")
+        d.wait_until(
+            lambda: str(mpv.sub_text or "").startswith(LINE),
+            f"{LINE} shows",
+            timeout=60,
+        )
 
 
 def _vtt(seconds):

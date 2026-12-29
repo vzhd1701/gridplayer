@@ -28,39 +28,38 @@ def scenario(d):
     d.check("no slider for each with one picked", not button.isVisible())
 
     window.pick_all_asked.emit()
-    d.pump(0.3)
-    d.check("its button with three picked", button.isVisible())
+    d.check_soon("its button with three picked", lambda: button.isVisible())
 
     button.click()
-    d.pump(0.3)
-    panel = window.each.panels["brightness"]
-    d.check(
+    d.check_soon(
         "a slider for each, in the map's order",
-        panel.isVisible() and list(panel.sliders) == [x.video_id for x in d.cells],
+        lambda: (
+            window.each.panels["brightness"].isVisible()
+            and list(window.each.panels["brightness"].sliders)
+            == [x.video_id for x in d.cells]
+        ),
     )
+    panel = window.each.panels["brightness"]
 
     panel.boxes[b.video_id].setValue(30)
     panel.boxes[c.video_id].setValue(95)
-    d.pump(0.3)
-    d.check(
-        "each its own",
-        _brightness(d) == [0, 30, 95],
-        _brightness(d),
+    d.check_soon(
+        "each its own", lambda: _brightness(d) == [0, 30, 95], lambda: _brightness(d)
     )
 
     QTest.keyClick(panel.shift_slider, Qt.Key.Key_PageUp)
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "Shift moves them all, each held at its end",
-        _brightness(d) == [10, 40, 100],
-        _brightness(d),
+        lambda: _brightness(d) == [10, 40, 100],
+        lambda: _brightness(d),
     )
-    d.check("Shift back in the middle", panel.shift_slider.value == 0)
+    d.stays("Shift back in the middle", lambda: panel.shift_slider.value == 0, 0.3)
     d.shot("each-brightness", window)
 
     window.undo_button.click()
-    d.pump(0.3)
-    d.check("Shift undone", _brightness(d) == [0, 30, 95], _brightness(d))
+    d.check_soon(
+        "Shift undone", lambda: _brightness(d) == [0, 30, 95], lambda: _brightness(d)
+    )
 
     window.show_card("zoom")
     d.pump(0.3)
@@ -68,10 +67,12 @@ def scenario(d):
     zoom.each.buttons["zoom"].click()
     d.pump(0.3)
     zoom.each.panels["zoom"].boxes[c.video_id].setValue(200)
-    d.pump(1)
 
-    scales = [x.video_params.scale for x in d.cells]
-    d.check("a zoom of its own", scales == [1, 1, 2], scales)
+    d.check_soon(
+        "a zoom of its own",
+        lambda: [x.video_params.scale for x in d.cells] == [1, 1, 2],
+        lambda: [x.video_params.scale for x in d.cells],
+    )
     d.shot("each-zoom", window)
 
     # Tab goes from control to control: not the player's Next Active
@@ -96,11 +97,11 @@ def scenario(d):
     heading.setFocus(Qt.FocusReason.TabFocusReason)
     d.pump(0.1)
     QTest.keyClick(heading, Qt.Key.Key_Space)
-    d.pump(0.3)
-    d.check("Space folds a card", window.effects_card.is_folded)
-    d.check(
+    d.check_soon("Space folds a card", lambda: window.effects_card.is_folded)
+    d.stays(
         "and the videos play on",
-        not any(x.video_params.is_paused for x in d.cells),
+        lambda: not any(x.video_params.is_paused for x in d.cells),
+        0.3,
     )
 
     # Page Up steps a box: not the player's Previous File
@@ -109,11 +110,11 @@ def scenario(d):
     d.pump(0.1)
     uris = [x.video_params.uri for x in d.cells]
     QTest.keyClick(box.lineEdit(), Qt.Key.Key_PageUp)
-    d.pump(0.5)
-    d.check("Page Up steps a box", box.value() > 0, box.value())
-    d.check(
+    d.check_soon("Page Up steps a box", lambda: box.value() > 0, lambda: box.value())
+    d.stays(
         "and each video plays the file it did",
-        [x.video_params.uri for x in d.cells] == uris,
+        lambda: [x.video_params.uri for x in d.cells] == uris,
+        0.5,
     )
 
 

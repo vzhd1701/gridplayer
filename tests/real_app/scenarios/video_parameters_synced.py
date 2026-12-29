@@ -32,11 +32,11 @@ def scenario(d):
 
     page = window.playback_page
     window.show_card("jump")
-    d.pump(0.3)
-    d.check(
+    d.stays(
         "the Jump card says it",
-        page.seek_sync.is_on and page.pause_sync.is_on,
-        page.seek_sync.toolTip(),
+        lambda: page.seek_sync.is_on and page.pause_sync.is_on,
+        0.3,
+        lambda: page.seek_sync.toolTip(),
     )
     d.shot("synced-jump", window)
 
@@ -50,19 +50,20 @@ def scenario(d):
     # two picked: one step, not one for each
     page.seek_buttons["short", 1].click()
     d.wait_until(lambda: all(abs(c.time - 10_000) < 600 for c in cells), "all at 0:10")
-    d.pump(1.0)
-    times = [c.time for c in cells]
-    d.check("still at 0:10", all(abs(t - 10_000) < 600 for t in times), times)
+    d.stays(
+        "still at 0:10",
+        lambda: all(abs(c.time - 10_000) < 600 for c in cells),
+        1.0,
+        lambda: [c.time for c in cells],
+    )
 
     window.show_card("speed")
-    d.pump(0.3)
-    d.check("the Speed card says it", page.speed_sync.is_on)
+    d.stays("the Speed card says it", lambda: page.speed_sync.is_on, 0.3)
     d.check("no speed of its own", not page.each.buttons["rate"].isEnabled())
 
     window.show_card("zoom")
-    d.pump(0.3)
+    d.stays("the Zoom card says it", lambda: window.zoom_page.sync_chip.is_on, 0.3)
     zoom = window.zoom_page
-    d.check("the Zoom card says it", zoom.sync_chip.is_on)
     d.check("no zoom of its own", not zoom.each.buttons["zoom"].isEnabled())
 
     zoom.zoom_slider._set_by_viewer(150)

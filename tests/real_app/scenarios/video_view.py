@@ -41,13 +41,14 @@ def scenario(d):
     page.crop_box.chosen.emit("1:1")
     page.flip_buttons[FLIP_ACROSS].click()
     page.view_mode_choice.chosen.emit(VideoCellViewMode.FILL)
-    d.pump(1)
 
     params = first.video_params
-    d.check(
+    d.check_soon(
         "shaped as it plays",
-        (params.crop_ratio, params.transform, params.cell_view_mode)
-        == ("1:1", VideoTransform.HFLIP, VideoCellViewMode.FILL),
+        lambda: (
+            (params.crop_ratio, params.transform, params.cell_view_mode)
+            == ("1:1", VideoTransform.HFLIP, VideoCellViewMode.FILL)
+        ),
         params,
     )
     d.shot("view-page", window)
@@ -55,9 +56,8 @@ def scenario(d):
     page.view_mode_choice.chosen.emit(VideoCellViewMode.FIT)
     page.crop_box.chosen.emit("custom")
     page.crop_preview_button.setChecked(True)
-    d.pump(1)
-    d.check("its margins shown", page.margin_boxes["left"].value() > 0)
-    d.check("and its preview", page.crop_preview.isVisible())
+    d.stays("its margins shown", lambda: page.margin_boxes["left"].value() > 0, 1)
+    d.check_soon("and its preview", lambda: page.crop_preview.isVisible())
     d.shot("view-custom", window)
 
     was = params.crop
@@ -70,8 +70,7 @@ def scenario(d):
         (was, params.crop),
     )
     window.undo_button.click()
-    d.pump(0.5)
-    d.check("one change to undo", params.crop == was, params.crop)
+    d.check_soon("one change to undo", lambda: params.crop == was, lambda: params.crop)
 
     _give_all(d, window, {ASPECT, TURN, CROP})
     d.check(
@@ -86,19 +85,19 @@ def scenario(d):
     )
 
     d.act(first, "view.position.set")
-    d.pump(1)
-    d.check(
-        "Set Position at the Zoom and position card", window.pages.current_index() == 1
+    d.check_soon(
+        "Set Position at the Zoom and position card",
+        lambda: window.pages.current_index() == 1,
     )
     zoom = window.zoom_page
 
     zoom.zoom_slider._set_by_viewer(200)
     zoom.anchor_buttons[VideoAnchor.TOP_LEFT].click()
     zoom.position_preview_button.setChecked(True)
-    d.pump(1)
-    d.check(
+    d.stays(
         "zoomed as it plays",
-        (params.scale, params.anchor) == (2.0, VideoAnchor.TOP_LEFT),
+        lambda: (params.scale, params.anchor) == (2.0, VideoAnchor.TOP_LEFT),
+        1,
         params,
     )
     d.check(
@@ -133,10 +132,9 @@ def scenario(d):
 
     window.undo_button.click()
     window.undo_button.click()
-    d.pump(1)
-    d.check(
+    d.check_soon(
         "a drag each one change to undo",
-        (params.scale, tuple(params.shift)) == (2.0, (0, 0)),
+        lambda: (params.scale, tuple(params.shift)) == (2.0, (0, 0)),
         params,
     )
 
@@ -152,41 +150,40 @@ def scenario(d):
     d.shot("applied", d.player)
 
     window.undo_button.click()
-    d.pump(1)
-    d.check(
+    d.check_soon(
         "undone, the others as they were",
-        all(c.video_params.scale == 1.0 for c in (second, third))
-        and first.video_params.scale == 2.0,
-        [c.video_params.scale for c in d.cells],
+        lambda: (
+            all(c.video_params.scale == 1.0 for c in (second, third))
+            and first.video_params.scale == 2.0
+        ),
+        lambda: [c.video_params.scale for c in d.cells],
     )
 
     window.pick_all_asked.emit()
     d.pump(0.5)
     zoom.zoom_reset.click()
-    d.pump(1)
-    d.check(
+    d.check_soon(
         "the zoom reset, the shape kept",
-        all(
+        lambda: all(
             c.video_params.scale == 1.0
             and c.video_params.transform is VideoTransform.HFLIP
             for c in (first, second)
         ),
-        [c.video_params for c in d.cells],
+        lambda: [c.video_params for c in d.cells],
     )
 
     window.show_card("view")
     d.pump(0.5)
     window.card_resets["view"].click()
-    d.pump(1)
-    d.check(
+    d.check_soon(
         "the view reset, as new videos are",
-        all(
+        lambda: all(
             (c.video_params.crop_ratio, c.video_params.transform)
             == ("", VideoTransform.NONE)
             and c.video_params.crop == first.video_params.crop
             for c in d.cells
         ),
-        [c.video_params for c in d.cells],
+        lambda: [c.video_params for c in d.cells],
     )
 
     window.close()

@@ -75,8 +75,7 @@ def scenario(d):
     d.check("Reorder to Fit still on", d.managers.grid.is_reordered())
     d.wait_until(lambda: copy.is_video_initialized, "the copy loaded")
     # as the player has it, once it has had time to say
-    d.pump(1.0)
-    d.check("paused", copy.video_params.is_paused)
+    d.stays("paused", lambda: copy.video_params.is_paused, 1.0)
     d.check("where it was", abs(copy.time - position) < 500, (copy.time, position))
     d.check(
         "zoomed as it is",
@@ -119,12 +118,10 @@ def scenario(d):
     # Single Mode, the grid's last cell free: in as a new video, which
     # leaves Single Mode, as any video added or closed does
     d.act(d.cells[0], "single_mode.toggle")
-    d.pump(0.5)
-    d.check("Single Mode", d.managers.single_mode.is_on)
+    d.check_soon("Single Mode", lambda: d.managers.single_mode.is_on)
     d.act(d.managers.active_block.block, "video.duplicate")
     d.wait_until(lambda: len(d.cells) == 6, "copied in Single Mode")
-    d.pump(0.5)
-    d.check("out of Single Mode", not d.managers.single_mode.is_on)
+    d.stays("out of Single Mode", lambda: not d.managers.single_mode.is_on, 0.5)
     d.shot("4_after_single_mode")
 
     # Free Tiles, the six filling the window: asked to arrange them, and
@@ -136,16 +133,14 @@ def scenario(d):
         "6_free_tiles_no_room",
         inspect=_says("No room for the new videos."),
     )
-    d.pump(0.5)
-    d.check("still six", len(d.cells) == 6, len(d.cells))
+    d.stays("still six", lambda: len(d.cells) == 6, 0.5, lambda: len(d.cells))
 
     # one closed: room for a tile of its own
     d.act(cell_named(d, "c.mp4"), "video.close")
     d.wait_until(lambda: len(d.cells) == 5, "one closed")
     d.act(cell_named(d, "b.mp4"), "video.duplicate")
     d.wait_until(lambda: len(d.cells) == 6, "copied in Free Tiles")
-    d.pump(0.5)
-    d.check("three of b.mp4", len(_copies(d, "b.mp4")) == 3)
+    d.stays("three of b.mp4", lambda: len(_copies(d, "b.mp4")) == 3, 0.5)
     d.shot("7_free_tiles")
 
     # tiles as Arrange left them, or Mosaic: nothing placed by hand to

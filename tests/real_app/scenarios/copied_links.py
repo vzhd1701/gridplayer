@@ -16,20 +16,17 @@ def scenario(d):
     copy = QApplication.clipboard().setText
 
     copy(f"{base}/page.html")
-    d.pump(0.5)
-    d.check("a page is left", not d.cells)
+    d.stays("a page is left", lambda: not d.cells, 0.5)
 
     copy(str(d.media.root / "no such.mp4"))
-    d.pump(0.5)
-    d.check("a path to nothing is left", not d.cells)
+    d.stays("a path to nothing is left", lambda: not d.cells, 0.5)
 
     copy(link)
     b = d.wait_for_cell("feature.mkv")
 
     copy("")
     copy(link)
-    d.pump(0.5)
-    d.check("not opened twice", len(d.cells) == 1)
+    d.stays("not opened twice", lambda: len(d.cells) == 1, 0.5)
 
     copy(f'"{d.media.clips[0]}"')
     d.wait_until(lambda: len(d.cells) == 2, "the file is opened by its path")
@@ -39,5 +36,4 @@ def scenario(d):
     d.check("unticked", not d.ask("copied_links.is_watching"))
 
     copy(link + "?again")
-    d.pump(0.5)
-    d.check("nothing opened while it is off", len(d.cells) == 2)
+    d.stays("nothing opened while it is off", lambda: len(d.cells) == 2, 0.5)

@@ -37,9 +37,8 @@ def scenario(d):
 
     box.setText("0:10")
     page.random_time_button.click()
-    d.pump(0.6)
-    d.check("let go by Random", not box.hasFocus())
-    d.check("following again", box.text() != "0:10", box.text())
+    d.check_soon("let go by Random", lambda: not box.hasFocus())
+    d.check_soon("following again", lambda: box.text() != "0:10", lambda: box.text())
 
     page.time_slider._set_by_viewer(250)
     length = first.video_driver.length
@@ -49,9 +48,8 @@ def scenario(d):
     window.pick_all_asked.emit()
     d.pump(0.5)
     page.each.buttons["time"].click()
-    d.pump(0.5)
+    d.check_soon("a bar each", lambda: len(page.each.panels["time"].sliders) == 2)
     panel = page.each.panels["time"]
-    d.check("a bar each", len(panel.sliders) == 2)
 
     panel.sliders[second.video_id]._set_by_viewer(45_000)
     d.wait_until(lambda: abs(second.time - 45_000) < 2_000, "the second moved")

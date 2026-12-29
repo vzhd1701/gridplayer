@@ -68,19 +68,17 @@ def scenario(d):
     if "is_night_mode" not in missing:
         page.night_box.setCurrentIndex(page.night_box._keys.index(True))
     page.eq_box.activated.emit(page.eq_box._keys.index("rock"))
-    d.pump(0.5)
 
-    effects = block.video_params.audio_effects
-    d.check(
-        "the video has them",
-        (effects.levelling, effects.is_night_mode, effects.eq_preset)
-        == (
-            Levelling.OFF if "levelling" in missing else Levelling.STRONG,
-            "is_night_mode" not in missing,
-            "rock",
-        ),
-        effects,
+    def chosen():
+        effects = block.video_params.audio_effects
+        return effects.levelling, effects.is_night_mode, effects.eq_preset
+
+    offered = (
+        Levelling.OFF if "levelling" in missing else Levelling.STRONG,
+        "is_night_mode" not in missing,
+        "rock",
     )
+    d.check_soon("the video has them", lambda: chosen() == offered, chosen)
     if is_mpv:
         d.wait_until(
             lambda: all(
@@ -107,12 +105,13 @@ def scenario(d):
     for steps in range(80, -1, -10):
         slider.setValue(steps)
         d.pump(0.05)
-    d.pump(0.5)
-    d.check(
+    d.check_soon(
         "the band moved, custom",
-        block.video_params.audio_effects.eq_bands[0] == 0.0
-        and page.eq_box.currentText() == "Custom",
-        block.video_params.audio_effects,
+        lambda: (
+            block.video_params.audio_effects.eq_bands[0] == 0.0
+            and page.eq_box.currentText() == "Custom"
+        ),
+        lambda: block.video_params.audio_effects,
     )
     if not is_mpv:
         d.wait_until(
@@ -123,11 +122,10 @@ def scenario(d):
     d.shot("effects", window)
 
     window.undo_button.click()
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "the slider's moves one change",
-        block.video_params.audio_effects.eq_preset == "rock",
-        block.video_params.audio_effects,
+        lambda: block.video_params.audio_effects.eq_preset == "rock",
+        lambda: block.video_params.audio_effects,
     )
 
     d.act(block, "video.reload")
@@ -145,11 +143,10 @@ def scenario(d):
     reset = window.card_resets["audio_effects"]
     d.wait_until(reset.isEnabled, "the card's reset")
     reset.click()
-    d.pump(0.5)
-    d.check(
+    d.check_soon(
         "none again",
-        block.video_params.audio_effects == AudioEffects(),
-        block.video_params.audio_effects,
+        lambda: block.video_params.audio_effects == AudioEffects(),
+        lambda: block.video_params.audio_effects,
     )
     if is_mpv:
         d.wait_until(lambda: _told(block)["af"] == "", "mpv's chain empty")

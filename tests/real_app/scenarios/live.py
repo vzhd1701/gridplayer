@@ -31,9 +31,8 @@ def scenario(d):
 
     held = frame_bytes(cell)
     asked = live.asked
-    d.wait(5)
 
-    d.check("paused, the picture stays", frame_bytes(cell) == held)
+    d.stays("paused, the picture stays", lambda: frame_bytes(cell) == held, 5)
     d.check("and isn't blank", not _is_all_one_colour(held))
     d.check("and nothing more is fetched", live.asked == asked, live.asked - asked)
     d.shot("paused")

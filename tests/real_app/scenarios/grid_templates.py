@@ -29,54 +29,63 @@ def scenario(d):
     videos = (*d.media.clips, d.media.shapes / "square.mp4")
     open_videos(d, *videos, size=(WIDTH, HEIGHT))
     first = d.cells[0]
-    d.pump(0.5)
 
     actions = d.managers.actions.by_id
-    d.check("no undo yet", not actions["grid.undo"].is_enabled)
+    d.stays("no undo yet", lambda: not actions["grid.undo"].is_enabled, 0.5)
     d.check("bigger cells only in Fixed Grid", actions["grid.cell.bigger"].is_skipped)
 
     d.act(first, "grid.template.1_5")
-    d.pump(0.3)
-    state = d.managers.grid.grid_state()
-    d.check("Fixed Grid", state.mode == GridMode.FIXED, state.mode)
-    d.check("the template ticked", actions["grid.template.1_5"].check_if())
-    d.check(
+    d.check_soon(
+        "Fixed Grid",
+        lambda: d.managers.grid.grid_state().mode == GridMode.FIXED,
+        lambda: d.managers.grid.grid_state().mode,
+    )
+    d.check_soon("the template ticked", lambda: actions["grid.template.1_5"].check_if())
+    d.check_soon(
         "the first video in the big cell",
-        first.geometry().size() == d.cells[1].geometry().size() * 2,
-        (first.geometry(), d.cells[1].geometry()),
+        lambda: first.geometry().size() == d.cells[1].geometry().size() * 2,
+        lambda: (first.geometry(), d.cells[1].geometry()),
     )
     d.shot("1_template")
 
     d.act(first, "grid.cell.smaller")
-    d.pump(0.3)
-    d.check("smaller", first.geometry().size() == d.cells[1].geometry().size())
-    d.check("not the template now", not actions["grid.template.1_5"].check_if())
-    d.check("can't go smaller", not actions["grid.cell.smaller"].is_enabled)
+    d.check_soon(
+        "smaller", lambda: first.geometry().size() == d.cells[1].geometry().size()
+    )
+    d.check_soon(
+        "not the template now", lambda: not actions["grid.template.1_5"].check_if()
+    )
+    d.check_soon(
+        "can't go smaller", lambda: not actions["grid.cell.smaller"].is_enabled
+    )
     d.shot("2_smaller")
 
     d.act(first, "grid.cell.bigger")
-    d.pump(0.3)
-    d.check("bigger again", actions["grid.template.1_5"].check_if())
+    d.check_soon("bigger again", lambda: actions["grid.template.1_5"].check_if())
 
     d.act(first, "grid.undo")
     d.act(first, "grid.undo")
-    d.pump(0.3)
-    d.check("undone to the template", actions["grid.template.1_5"].check_if())
-
-    d.act(first, "grid.undo")
-    d.pump(0.3)
-    state = d.managers.grid.grid_state()
-    d.check("undone to Auto", state.mode == GridMode.AUTO_ROWS, state.mode)
-    d.check(
-        "all the same size again",
-        len({c.geometry().size().width() for c in d.cells}) == 1,
-        _rects(d),
+    d.check_soon(
+        "undone to the template", lambda: actions["grid.template.1_5"].check_if()
     )
-    d.check("nothing more to undo", not actions["grid.undo"].is_enabled)
+
+    d.act(first, "grid.undo")
+    d.check_soon(
+        "undone to Auto",
+        lambda: d.managers.grid.grid_state().mode == GridMode.AUTO_ROWS,
+        lambda: d.managers.grid.grid_state().mode,
+    )
+    d.check_soon(
+        "all the same size again",
+        lambda: len({c.geometry().size().width() for c in d.cells}) == 1,
+        lambda: _rects(d),
+    )
+    d.check_soon("nothing more to undo", lambda: not actions["grid.undo"].is_enabled)
 
     d.act(first, "grid.redo")
-    d.pump(0.3)
-    d.check("redone", actions["grid.template.1_5"].check_if(), _rects(d))
+    d.check_soon(
+        "redone", lambda: actions["grid.template.1_5"].check_if(), lambda: _rects(d)
+    )
     d.shot("3_redone")
 
     d.check(

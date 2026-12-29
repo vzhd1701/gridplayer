@@ -26,39 +26,54 @@ def scenario(d):
     # left on another tab, then opened by the failed one's gear
     window = open_parameters(d, feature, "picture")
     gear.clicked.emit()
-    d.pump(0.5)
     page = window.playback_page
 
-    d.check("opened on Playback", window.tabs.current_index() == 0)
-    d.check(
-        "its name", window.title.text().endswith("missing.mp4"), window.title.text()
+    d.check_soon("opened on Playback", lambda: window.tabs.current_index() == 0)
+    d.check_soon(
+        "its name",
+        lambda: window.title.text().endswith("missing.mp4"),
+        lambda: window.title.text(),
     )
-    d.check("its number", window.detail.text() == "Cell 2", window.detail.text())
-    d.check("failed", window.state_line.text() == "Failed", window.state_line.text())
-    d.check("its box hatched", window.map._states == {failed.video_id: "failed"})
+    d.check_soon(
+        "its number",
+        lambda: window.detail.text() == "Cell 2",
+        lambda: window.detail.text(),
+    )
+    d.check_soon(
+        "failed",
+        lambda: window.state_line.text() == "Failed",
+        lambda: window.state_line.text(),
+    )
+    d.stays(
+        "its box hatched",
+        lambda: window.map._states == {failed.video_id: "failed"},
+        0.5,
+    )
     d.check("Play still there", page.play_pause_button.isEnabled())
-    d.check("no time", not page.time_slider.isEnabled())
-    d.check("no time to type", not page.go_to_box.isEnabled())
-    d.check("no speed", not page.speed_card.body.isEnabled())
-    d.check("no loop", not page.loop_card.body.isEnabled())
+    d.check_soon("no time", lambda: not page.time_slider.isEnabled())
+    d.check_soon("no time to type", lambda: not page.go_to_box.isEnabled())
+    d.check_soon("no speed", lambda: not page.speed_card.body.isEnabled())
+    d.check_soon("no loop", lambda: not page.loop_card.body.isEnabled())
     d.check("its source", page.source_card.isEnabled())
     d.shot("unloaded", window)
 
     window.pick_all_asked.emit()
-    d.pump(0.5)
-    d.check("both", window.title.text() == "2 cells", window.title.text())
-    d.check(
-        "one failed",
-        "1 failed" in window.state_line.text().split(" · "),
-        window.state_line.text(),
+    d.check_soon(
+        "both", lambda: window.title.text() == "2 cells", lambda: window.title.text()
     )
-    d.check("the speed for the loaded one", page.speed_card.body.isEnabled())
+    d.check_soon(
+        "one failed",
+        lambda: "1 failed" in window.state_line.text().split(" · "),
+        lambda: window.state_line.text(),
+    )
+    d.check_soon(
+        "the speed for the loaded one", lambda: page.speed_card.body.isEnabled()
+    )
 
     page.speed_slider._set_by_viewer(150)
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "set for the loaded one alone",
-        (feature.video_params.rate, failed.video_params.rate) == (1.5, 1.0),
-        (feature.video_params.rate, failed.video_params.rate),
+        lambda: (feature.video_params.rate, failed.video_params.rate) == (1.5, 1.0),
+        lambda: (feature.video_params.rate, failed.video_params.rate),
     )
     d.shot("unloaded-with-loaded", window)

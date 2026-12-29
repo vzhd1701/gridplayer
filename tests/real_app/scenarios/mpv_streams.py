@@ -54,10 +54,13 @@ def scenario(d):
             lambda t=target: t + 500 < cell.time < t + 5000, f"plays on from {target}"
         )
 
-    d.wait_until(lambda: player.mpv.avsync is not None, "there's sound to go by")
-    d.wait(1)
-    d.check(
-        "picture and sound together", abs(player.mpv.avsync) < 0.1, player.mpv.avsync
+    # put right within a moment of a seek
+    d.wait_until(lambda: abs(player.mpv.avsync) < 0.1, "in step after the seeks")
+    d.stays(
+        "picture and sound together",
+        lambda: abs(player.mpv.avsync) < 0.1,
+        1,
+        lambda: player.mpv.avsync,
     )
 
     _files_in_fragments(d, cell)

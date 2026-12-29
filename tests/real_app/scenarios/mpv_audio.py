@@ -400,8 +400,7 @@ def _picture_off_and_on(d):
     d.wait_until(lambda: picture_box(grab_cell(b)) is not None, "the picture, paused")
     # the frame from before can still be on show a moment: mpv drew black after
     # it, and nothing more while paused
-    d.pump(1)
-    d.check("still there", picture_box(grab_cell(b)) is not None)
+    d.stays("still there", lambda: picture_box(grab_cell(b)) is not None, 1)
     d.shot("picture_on_paused")
 
     # the player in the tray does this
@@ -417,8 +416,7 @@ def _picture_off_and_on(d):
     d.choose(b, "active_block.audio_track_menu", "Disable Audio")
     d.wait_until(lambda: mpv_of(b).aid is False, "no sound track")
     b.video_driver.video_driver.set_video_track(-1)
-    d.wait(0.5)
-    d.check("the picture stays", mpv_of(b).vid == 1, mpv_of(b).vid)
+    d.stays("the picture stays", lambda: mpv_of(b).vid == 1, 0.5, lambda: mpv_of(b).vid)
 
     close_video(d, b)
 
@@ -479,8 +477,7 @@ def _odd_files(d):
 
     mpv_before = mpv_of(b)
     b.audio.add_external([broken])
-    d.wait(1)
-    d.check("no reload for it", mpv_of(b) is mpv_before)
+    d.stays("no reload for it", lambda: mpv_of(b) is mpv_before, 1)
     d.check("no track from it", not b.audio.external_track_ids, b.audio.tracks)
     d.wait_until(_moving(b), "plays on")
 
@@ -497,8 +494,12 @@ def _odd_files(d):
     # swapped for it, it's loaded again without a file to go by
     b.audio.play_external(str(broken))
     _loaded(d, b, "plays without")
-    d.wait(1)
-    d.check("no track from it", not b.audio.external_track_ids, b.audio.tracks)
+    d.stays(
+        "no track from it",
+        lambda: not b.audio.external_track_ids,
+        1,
+        lambda: b.audio.tracks,
+    )
     d.check("no error", not b.status.last_error, b.status.last_error)
     d.wait_until(_moving(b), "plays on")
 

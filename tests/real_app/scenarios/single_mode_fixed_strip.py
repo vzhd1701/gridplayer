@@ -58,30 +58,35 @@ def scenario(d):
     )
 
     d.act(d.cells[0], "single_mode.toggle")
-    d.pump(0.5)
-    d.check("single mode", d.managers.single_mode.is_on)
-    d.check(
+    d.check_soon("single mode", lambda: d.managers.single_mode.is_on)
+    d.check_soon(
         "the strip items in Single Mode's",
-        d.managers.actions.by_id["single_mode.strip.fixed"].show_if(),
+        lambda: d.managers.actions.by_id["single_mode.strip.fixed"].show_if(),
     )
-    d.check(
+    d.stays(
         "the sides greyed out with no strip",
-        not d.managers.actions.by_id["single_mode.strip_side.left"].is_enabled,
+        lambda: not d.managers.actions.by_id["single_mode.strip_side.left"].is_enabled,
+        0.5,
     )
 
     d.act(d.cells[0], "single_mode.strip.fixed")
-    d.pump(0.5)
-    d.check(
-        "fixed strip on",
-        d.ask("single_mode.is_strip", StripMode.FIXED),
+    d.check_soon(
+        "fixed strip on", lambda: d.ask("single_mode.is_strip", StripMode.FIXED)
     )
-    d.check("the first big", _box(d.cells[0]) == (0, 0, STRIP_LINE, HEIGHT))
-    d.check(
+    d.check_soon(
+        "the first big", lambda: _box(d.cells[0]) == (0, 0, STRIP_LINE, HEIGHT)
+    )
+    d.check_soon(
         "its place held first in the strip, the others after it",
-        _held(d).isVisible()
-        and [_box(_held(d))[1], _box(d.cells[1])[1], _box(d.cells[2])[1]] == TILE_TOPS
-        and all(_box(w)[0] == STRIP_LINE for w in (_held(d), d.cells[1], d.cells[2])),
-        [_box(_held(d)), _box(d.cells[1]), _box(d.cells[2])],
+        lambda: (
+            _held(d).isVisible()
+            and [_box(_held(d))[1], _box(d.cells[1])[1], _box(d.cells[2])[1]]
+            == TILE_TOPS
+            and all(
+                _box(w)[0] == STRIP_LINE for w in (_held(d), d.cells[1], d.cells[2])
+            )
+        ),
+        lambda: [_box(_held(d)), _box(d.cells[1]), _box(d.cells[2])],
     )
     d.shot("1_fixed")
 
@@ -100,37 +105,35 @@ def scenario(d):
 
     # the Strip instead: the held place gone, the third's tile the first's
     d.act(d.cells[2], "single_mode.strip.swap")
-    d.pump(0.3)
-    d.check("the strip on", d.ask("single_mode.is_strip", StripMode.SWAP))
-    d.check("no held place", not _held(d).isVisible())
+    d.check_soon("the strip on", lambda: d.ask("single_mode.is_strip", StripMode.SWAP))
+    d.check_soon("no held place", lambda: not _held(d).isVisible())
     d.act(d.cells[2], "single_mode.strip.fixed")
-    d.pump(0.3)
-    d.check("the fixed strip again", _held(d).isVisible())
+    d.check_soon("the fixed strip again", lambda: _held(d).isVisible())
 
     # off, and back
     d.act(d.cells[2], "single_mode.strip.off")
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "off: only the big one",
-        not _held(d).isVisible()
-        and [c.isVisible() for c in d.cells] == [False, False, True],
-        [c.isVisible() for c in d.cells],
+        lambda: (
+            not _held(d).isVisible()
+            and [c.isVisible() for c in d.cells] == [False, False, True]
+        ),
+        lambda: [c.isVisible() for c in d.cells],
     )
     d.act(d.cells[2], "single_mode.strip.fixed")
     d.pump(0.3)
 
     # on the left
     d.act(d.cells[2], "single_mode.strip_side.left")
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "the big one on the right",
-        _box(d.cells[2]) == (WIDTH - STRIP_LINE, 0, STRIP_LINE, HEIGHT),
-        _box(d.cells[2]),
+        lambda: _box(d.cells[2]) == (WIDTH - STRIP_LINE, 0, STRIP_LINE, HEIGHT),
+        lambda: _box(d.cells[2]),
     )
-    d.check(
+    d.check_soon(
         "the strip on the left",
-        all(_box(w)[0] == 0 for w in (d.cells[0], d.cells[1], _held(d))),
-        [_box(w) for w in (d.cells[0], d.cells[1], _held(d))],
+        lambda: all(_box(w)[0] == 0 for w in (d.cells[0], d.cells[1], _held(d))),
+        lambda: [_box(w) for w in (d.cells[0], d.cells[1], _held(d))],
     )
     d.shot("3_left")
 

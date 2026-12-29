@@ -55,30 +55,33 @@ def scenario(d):
     )
     before = _area(_boxes(d)[a.video_id])
     overlay.cell_bigger_button.clicked.emit()
-    d.pump(0.8)
-    after = _area(_boxes(d)[a.video_id])
-    d.check("a bigger", after > before, (before, after))
-    d.check("in its place", d.managers.grid.layout_order() == ids)
+    d.check_soon(
+        "a bigger",
+        lambda: _area(_boxes(d)[a.video_id]) > before,
+        lambda: (before, _area(_boxes(d)[a.video_id])),
+    )
+    d.stays("in its place", lambda: d.managers.grid.layout_order() == ids, 0.8)
     d.shot("2b_bigger")
     d.act(a, "grid.undo")
-    d.pump(0.8)
-    d.check("a back", _area(_boxes(d)[a.video_id]) == before)
+    d.check_soon("a back", lambda: _area(_boxes(d)[a.video_id]) == before)
 
     # bigger again, from its menu, then all reset
     d.act(a, "grid.cell.bigger")
-    d.pump(0.8)
-    d.check("a bigger again", _area(_boxes(d)[a.video_id]) > before)
+    d.check_soon("a bigger again", lambda: _area(_boxes(d)[a.video_id]) > before)
     d.act(a, "grid.reset_sizes")
-    d.pump(0.8)
-    d.check("reset", _area(_boxes(d)[a.video_id]) == before)
-    d.check("nothing to reset", not d.ask("grid.is_any_cell_sized"))
+    d.check_soon("reset", lambda: _area(_boxes(d)[a.video_id]) == before)
+    d.check_soon("nothing to reset", lambda: not d.ask("grid.is_any_cell_sized"))
     b = d.cells[2]
 
     # the videos reordered to fit
     before = _log_areas(d)
     d.act(b, "grid.reorder_to_fit")
-    d.pump(0.8)
-    d.check("no smaller", _log_areas(d) >= before - 0.01, (before, _log_areas(d)))
+    d.stays(
+        "no smaller",
+        lambda: _log_areas(d) >= before - 0.01,
+        0.8,
+        lambda: (before, _log_areas(d)),
+    )
     d.check("their order kept", d.managers.grid.layout_order() == ids)
     d.shot("3_reordered")
 

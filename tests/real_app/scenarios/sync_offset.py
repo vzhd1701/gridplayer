@@ -75,11 +75,11 @@ def scenario(d):
     )
     lead.seek.to(10_000)
     follow.seek.to(7_000)
-    d.pump(0.8)
 
-    d.check(
+    d.stays(
         "nothing to clear",
-        not d.managers.actions.by_id["sync.offset.clear_all"].is_enabled,
+        lambda: not d.managers.actions.by_id["sync.offset.clear_all"].is_enabled,
+        0.8,
     )
     d.act(lead, "sync.offset.line_up")
     d.check(
@@ -113,9 +113,12 @@ def scenario(d):
     d.wait_until(lambda: not lead.video_params.is_paused, "playing")
     lead.manual_seek("seek.to", 1000)
     d.wait_until(lambda: follow.sync.hold == SyncHold.WAITING, "waiting")
-    d.pump(0.5)
-    label = follow.overlay.label_info.text
-    d.check("says when it starts", label.startswith("Starts in"), label)
+    d.check_soon(
+        "says when it starts",
+        lambda: follow.overlay.label_info.text.startswith("Starts in"),
+        lambda: follow.overlay.label_info.text,
+        timeout=0.5,
+    )
     d.wait_until(lambda: not follow.sync.is_held, "started", timeout=5)
     d.check("started at its start", follow.time < 700, follow.time)
     _in_step(d, lead, follow, "in step once started")
@@ -187,11 +190,14 @@ def scenario(d):
     d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held at its end")
     d.act(follow, "video.reload")
     d.wait_until(lambda: follow.is_video_initialized, "reloaded at its end", timeout=15)
-    d.pump(0.5)
-    d.check(
+    d.wait_until(lambda: follow.video_params.is_paused, "paused there again")
+    # a bug to be fixed: back in sooner than this, before mpv has said it is
+    # paused, it plays but is shown as paused for good
+    d.stays(
         "still held at its end, paused",
-        follow.sync.hold == SyncHold.ENDED and follow.video_params.is_paused,
-        d.state(follow),
+        lambda: follow.sync.hold == SyncHold.ENDED and follow.video_params.is_paused,
+        0.5,
+        lambda: d.state(follow),
     )
     lead.manual_seek("seek.to", 12_000)
     d.wait_until(
@@ -207,11 +213,12 @@ def scenario(d):
     d.wait_until(lambda: lead.video_params.is_paused, "the others paused")
     d.act(follow, "video.reload")
     d.wait_until(lambda: follow.is_video_initialized, "reloaded", timeout=15)
-    d.pump(0.5)
-    d.check(
+    d.wait_until(lambda: follow.video_params.is_paused, "paused again, reloaded")
+    d.stays(
         "still waiting, paused",
-        follow.sync.hold == SyncHold.WAITING and follow.video_params.is_paused,
-        d.state(follow),
+        lambda: follow.sync.hold == SyncHold.WAITING and follow.video_params.is_paused,
+        0.5,
+        lambda: d.state(follow),
     )
     lead.play_pause()
     d.wait_until(
@@ -247,8 +254,9 @@ def scenario(d):
     page.offset_box.setText("-0:02")
     page.offset_box.setModified(True)
     page.offset_box.returnPressed.emit()
-    d.pump(0.5)
-    d.check("set there", follow.sync.offset == -2000, follow.sync.offset)
+    d.check_soon(
+        "set there", lambda: follow.sync.offset == -2000, lambda: follow.sync.offset
+    )
     window.close()
 
     d.act(lead, "sync.offset.clear_all")

@@ -38,6 +38,11 @@ def _shape(rect) -> float:
     return rect.width / rect.height
 
 
+def _are_as_placed(d) -> bool:
+    rects = tile_rects(d)
+    return is_near(rects["a.mp4"], A) and is_near(rects["b.mp4"], B)
+
+
 def scenario(d):
     keep_videos_from_dragging()
     open_as_tiles(d)
@@ -47,11 +52,10 @@ def scenario(d):
 
     a = cell_named(d, "a.mp4")
     d.act(a, "tiles.overlap.push")
-    d.pump(0.2)
-    d.check(
+    d.check_soon(
         "Push Aside on",
-        d.managers.tiles.overlap() == TileOverlap.PUSH,
-        d.managers.tiles.overlap(),
+        lambda: d.managers.tiles.overlap() == TileOverlap.PUSH,
+        lambda: d.managers.tiles.overlap(),
     )
 
     # a dragged by its middle onto b, held: b smaller in its own place
@@ -72,11 +76,11 @@ def scenario(d):
     # back again, still held: b as it was
     mouse(d, "move", tile_point(d, 125, 70))
     mouse(d, "move", tile_point(d, 120, 70))
-    d.pump(0.1)
-    d.check(
+    d.stays(
         "b back as a goes away",
-        is_near(tile_rects(d)["b.mp4"], B),
-        tile_rects(d)["b.mp4"],
+        lambda: is_near(tile_rects(d)["b.mp4"], B),
+        0.1,
+        lambda: tile_rects(d)["b.mp4"],
     )
 
     # Esc: all back, nothing to undo
@@ -86,13 +90,7 @@ def scenario(d):
     QTest.keyClick(d.player.windowHandle(), Qt.Key.Key_Escape)
     d.pump(0.2)
     mouse(d, "release", tile_point(d, 220, 70))
-    d.pump(0.2)
-    rects = tile_rects(d)
-    d.check(
-        "Esc put them back",
-        is_near(rects["a.mp4"], A) and is_near(rects["b.mp4"], B),
-        rects,
-    )
+    d.stays("Esc put them back", lambda: _are_as_placed(d), 0.2, lambda: tile_rects(d))
     d.check("nothing to undo from Esc", len(undo) == undone, len(undo))
 
     # over most of b: b goes where there is room, as big as it was
@@ -107,21 +105,23 @@ def scenario(d):
     )
     d.shot("2_jumped")
     d.act(a, "grid.undo")
-    d.pump(0.2)
-    rects = tile_rects(d)
-    d.check(
-        "one change undone",
-        is_near(rects["a.mp4"], A) and is_near(rects["b.mp4"], B),
-        rects,
-    )
+    d.check_soon("one change undone", lambda: _are_as_placed(d), lambda: tile_rects(d))
 
     # Make Room: a put over b, b set aside
     d.managers.tiles.set_overlap(TileOverlap.ON)
     place_tile(d, "a.mp4", (100, 20, 300, 120))
     d.act(a, "tiles.make_room")
-    d.pump(0.2)
-    rects = tile_rects(d)
-    d.check("Make Room left none over another", not overlapping(rects), rects)
-    d.check("a stayed", is_near(rects["a.mp4"], (100, 20, 300, 120)), rects["a.mp4"])
-    d.check("b in its place", _is_inside(rects["b.mp4"], B), rects["b.mp4"])
+    d.check_soon(
+        "Make Room left none over another",
+        lambda: not overlapping(tile_rects(d)),
+        lambda: tile_rects(d),
+    )
+    d.stays(
+        "a stayed",
+        lambda: is_near(tile_rects(d)["a.mp4"], (100, 20, 300, 120)),
+        0.2,
+        lambda: tile_rects(d)["a.mp4"],
+    )
+    b_rect = tile_rects(d)["b.mp4"]
+    d.check("b in its place", _is_inside(b_rect, B), b_rect)
     d.shot("3_made_room")

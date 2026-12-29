@@ -77,24 +77,23 @@ def scenario(d):
 
     # undone, back where it was
     d.act(c, "grid.undo")
-    d.pump(0.5)
-    back = _px(d, c)
-    d.check(
+    d.check_soon(
         "undone",
-        back
-        == (
-            round(width * 0.5),
-            round(height * 0.55),
-            round(width * 0.9),
-            round(height * 0.9),
+        lambda: (
+            _px(d, c)
+            == (
+                round(width * 0.5),
+                round(height * 0.55),
+                round(width * 0.9),
+                round(height * 0.9),
+            )
         ),
-        back,
+        lambda: _px(d, c),
     )
 
     # from the menu
     d.act(c, "tiles.fill_space")
-    d.pump(0.5)
-    d.check("filled from the menu", _px(d, c) == filled, _px(d, c))
+    d.check_soon("filled from the menu", lambda: _px(d, c) == filled, lambda: _px(d, c))
 
     d.act(c, "tiles.fit_to_video")
     d.pump(0.5)
@@ -123,9 +122,8 @@ def scenario(d):
 
     # out of Free Tiles, the tile buttons go
     d.act(a, "grid.mode.rows_first")
-    d.pump(0.5)
-    d.check(
+    d.check_soon(
         "no tile buttons out of Free Tiles",
-        not any(shown for shown, _, _ in _buttons(c).values()),
-        _buttons(c),
+        lambda: not any(shown for shown, _, _ in _buttons(c).values()),
+        lambda: _buttons(c),
     )

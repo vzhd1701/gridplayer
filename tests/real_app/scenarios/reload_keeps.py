@@ -39,8 +39,7 @@ def scenario(d):
     d.act(d.cells[0], "snapshots.save.1")
     before = d.managers.grid.grid_state().copy()
     d.act(d.cells[0], "grid.mode.free_tiles")
-    d.pump(0.3)
-    d.check("something to undo", d.managers.grid.can_undo())
+    d.check_soon("something to undo", lambda: d.managers.grid.can_undo())
 
     _reload(d)
     d.check("the same videos", _ids(d) == ids, _ids(d))
@@ -49,21 +48,18 @@ def scenario(d):
     d.check("undo kept", d.managers.grid.can_undo())
 
     d.act(d.cells[0], "grid.undo")
-    d.pump(0.3)
-    d.check(
+    d.check_soon(
         "undone",
-        d.managers.grid.grid_state().mode == before.mode,
-        d.managers.grid.grid_state().mode,
+        lambda: d.managers.grid.grid_state().mode == before.mode,
+        lambda: d.managers.grid.grid_state().mode,
     )
     d.act(d.cells[0], "snapshots.load.1")
-    d.pump(0.5)
-    d.check("the snapshot loads", len(d.cells) == 3)
+    d.stays("the snapshot loads", lambda: len(d.cells) == 3, 0.5)
 
     big = ids[1]
     d.act(d.cells[1], "single_mode.toggle")
-    d.pump(0.5)
     others = [i for i in ids if i != big]
-    d.check("the others paused", _paused(d) == others, _paused(d))
+    d.check_soon("the others paused", lambda: _paused(d) == others, lambda: _paused(d))
 
     sizes = [c.height() for c in d.cells]
     _reload(d)
@@ -94,8 +90,9 @@ def scenario(d):
 
     # left at once, the others still loading
     d.act(d.cells[1], "single_mode.strip.off")
-    d.pump(0.5)
-    d.check("the others paused again", _paused(d) == others, _paused(d))
+    d.check_soon(
+        "the others paused again", lambda: _paused(d) == others, lambda: _paused(d)
+    )
     commands.resolve("video_blocks.reload")()
     d.check("still loading", not any(c.is_playable for c in d.cells))
     loads = []
@@ -109,8 +106,9 @@ def scenario(d):
     if not d.ask("window_state.is_pause_minimized"):
         commands.resolve("window_state.toggle_pause_minimized")()
     d.player.showMinimized()
-    d.pump(0.5)
-    d.check("paused in the background", _paused(d) == ids, _paused(d))
+    d.check_soon(
+        "paused in the background", lambda: _paused(d) == ids, lambda: _paused(d)
+    )
     _reload(d)
     d.check("reloaded paused", _paused(d) == ids, _paused(d))
     d.player.showNormal()

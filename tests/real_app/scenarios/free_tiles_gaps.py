@@ -65,8 +65,9 @@ def scenario(d):
     d.check("said so", tag is not None and "Same gap" in tag._text, tag and tag._text)
     d.shot("1_row")
     mouse(d, "release", tile_point(d, 483, 163))
-    d.pump(0.2)
-    d.check("marks gone once let go", not _gap_marks(d), len(_gap_marks(d)))
+    d.check_soon(
+        "marks gone once let go", lambda: not _gap_marks(d), lambda: len(_gap_marks(d))
+    )
 
     # with Alt, moved as the pointer goes
     drag(
