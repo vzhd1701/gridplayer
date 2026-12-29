@@ -328,7 +328,9 @@ def test_an_animation_read_sharper_keeps_its_values(cell, tmp_path):
 
 
 def test_an_animation_changed_shows_it_at_once_unread(mocker, cell, tmp_path):
-    _animated(cell, tmp_path)
+    # its first frame kept a minute: a slow machine would see the second
+    cell.set_video(Video(uri=_gif(tmp_path / "a.gif", delay_cs=6000)))
+    wait_until(lambda: cell.is_video_initialized)
     driver = cell.video_driver.video_driver
     assert _middle(driver.frame_shown()) == (255, 0, 0)
     read = mocker.patch("gridplayer.widgets.video_frame_picture.run_later")
