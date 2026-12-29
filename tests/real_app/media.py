@@ -187,7 +187,10 @@ def tone(frequency: int, seconds: int) -> list[str]:
 
 
 def pattern(seconds: int, size="320x180", source="testsrc") -> list[str]:
-    return ["-f", "lavfi", "-i", f"{source}=size={size}:rate=25:duration={seconds}"]
+    # 4:2:0, as videos are: testsrc alone gives H.264 in 4:4:4, which graphics cards
+    # don't decode, and Hardware MPV would play on the CPU
+    of = f"size={size}:rate=25:duration={seconds}"
+    return ["-f", "lavfi", "-i", f"{source}={of},format=yuv420p"]
 
 
 def _srt(text: str, seconds: int) -> str:
