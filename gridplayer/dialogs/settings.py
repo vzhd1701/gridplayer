@@ -30,7 +30,15 @@ from gridplayer.mpv_player.window_output import is_mpv_window_output
 from gridplayer.params import env
 from gridplayer.params.app_dir import get_app_data_dir
 from gridplayer.params.settings_fields.advanced import driver_notice
-from gridplayer.params.settings_fields.kinds import Info, InMenu, Page, Section
+from gridplayer.params.settings_fields.kinds import (
+    Info,
+    InMenu,
+    KeymapField,
+    Page,
+    ResolverPatternsField,
+    Section,
+    TextListField,
+)
 from gridplayer.params.settings_fields.registry import FIELDS
 from gridplayer.params.settings_pages import PAGES
 from gridplayer.params.static import CacheMode, VideoDriver, YtdlpChannel
@@ -81,9 +89,9 @@ MARK_ICON_PX = 16
 # on its page
 IN_MENU_MAX = 2
 
-# Each a table saved as one value: read from the file as the window opens, or
-# one row changed here would take away those another player saved since
-_TABLES = ("player/keymap", "streaming/resolver_patterns")
+# Each a table or a list saved as one value: read from the file as the window
+# opens, or one row changed here would take away those another player saved since
+_TABLE_FIELDS = (KeymapField, ResolverPatternsField, TextListField)
 
 # each library's log level, there to set only while its driver is chosen
 _LOG_LEVEL_OF_LIB = {
@@ -486,8 +494,13 @@ class SettingsDialog(PagedDialog):
     # loading and saving
 
     def load_settings(self) -> None:
+        # a plugin's too
+        self._tables = [
+            key for key, spec in FIELDS.items() if isinstance(spec, _TABLE_FIELDS)
+        ]
+
         self._as_loaded = Settings().get_all()
-        self._as_loaded.update({key: Settings().saved(key) for key in _TABLES})
+        self._as_loaded.update({key: Settings().saved(key) for key in self._tables})
         for form in self.forms.values():
             form.set_values({key: self._as_loaded[key] for key in form.keys()})
 
@@ -506,7 +519,7 @@ class SettingsDialog(PagedDialog):
         otherwise since."""
 
         # what the window showed of another player's is this one's too now
-        for key in _TABLES:
+        for key in self._tables:
             Settings().take_on(key, self._as_loaded[key])
 
         for form in self.forms.values():

@@ -358,11 +358,13 @@ class TestWithAnotherPlayerOpen:
             if value is None:
                 another.remove(key)
             else:
-                another.setValue(key, value.model_dump_json())
+                is_text = isinstance(value, str)
+                another.setValue(key, value if is_text else value.model_dump_json())
         another.sync()
 
     KEYMAP = "player/keymap"
     PATTERNS = "streaming/resolver_patterns"
+    SITES = "copied_links/sites"
 
     def test_a_shortcut_set_leaves_the_other_player_s(self, settings, make_dialog):
         """All of them are one value: made from what this player started with,
@@ -401,6 +403,20 @@ class TestWithAnotherPlayerOpen:
         dialog.save_settings()
 
         assert list(settings.saved(self.PATTERNS)) == [theirs, ours]
+
+    def test_a_plugin_s_site_added_leaves_the_other_player_s(
+        self, settings, make_dialog
+    ):
+        settings.hold()
+        self._save_as_another(settings, **{self.SITES: "a.example"})
+
+        dialog = make_dialog()
+        sites = dialog.widget(self.SITES)
+        sites.set_value(f"{sites.value()}, b.example")
+        dialog.save_settings()
+
+        assert settings.saved(self.SITES) == "a.example, b.example"
+        assert settings.get(self.SITES) == "a.example, b.example"
 
     def test_shortcuts_seen_there_are_taken_on_with_ok_alone(
         self, settings, make_dialog
