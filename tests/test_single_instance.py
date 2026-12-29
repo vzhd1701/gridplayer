@@ -84,6 +84,20 @@ def test_it_goes_on_listening_whatever_it_is_sent(running):
     assert running.told == ["shown", ["a.mp4"]]
 
 
+@unix_only
+def test_several_started_at_once_wait_their_turn(address):
+    """The one running has yet to take any of them."""
+
+    assert not single_instance.is_delegated_to_primary(["gridplayer"])
+
+    for _ in range(5):
+        client = socket.socket(socket.AF_UNIX)
+        client.settimeout(5)
+        # refused on macOS where it finds no room, timed out on Linux
+        client.connect(address)
+        client.close()
+
+
 def test_closed_it_listens_no_more(running):
     running.listener.cleanup()
 

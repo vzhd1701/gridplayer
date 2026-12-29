@@ -42,12 +42,16 @@ else:
         """Dummy"""
 
 
+# how many started at once may wait for the running one to take what they hand
+# it: one more is refused on macOS, and would open as a player of its own
+MAX_WAITING = 16
+
 LISTENER: connection.Listener | None = None
 
 
 def _init_listener() -> connection.Listener | None:
     try:
-        return connection.Listener(S_NAME, S_TYPE)
+        return connection.Listener(S_NAME, S_TYPE, backlog=MAX_WAITING)
     except OSError:
         logging.getLogger(__name__).debug(
             "Couldn't start single instance listener,"
