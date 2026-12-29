@@ -104,6 +104,12 @@ class SeekControl(VideoBlockPart):
         # follow once it lands
         self._is_step_sync_due = False
 
+        # where the seek before the last was aimed, when the last was made
+        # before it landed; and whether the last time reported is from before
+        # the last seek
+        self._seek_before_ms: int | None = None
+        self._is_time_from_before = False
+
     def loaded(self) -> None:
         # a fresh player has no pass behind it to compare times against
         self._last_time = None
@@ -112,6 +118,8 @@ class SeekControl(VideoBlockPart):
         # a seek made on it has nothing left to land on
         self._seek_target = None
         self._seek_behind = None
+        self._seek_before_ms = None
+        self._is_time_from_before = False
         self._held_seek = None
         self._seek_hold_timer.stop()
         self._reported_ms = None
@@ -274,6 +282,8 @@ class SeekControl(VideoBlockPart):
         self._seek_target = seek_ms
         self._seek_landed_at = None
         self._is_seek_heard = False
+        self._seek_before_ms = behind if is_behind else None
+        self._is_time_from_before = False
 
         # one that close to the end can run into it before it is seen to
         # arrive, which is no sign of it having been turned down
@@ -333,11 +343,22 @@ class SeekControl(VideoBlockPart):
         return -short_ms <= new_time - self._seek_made_ms <= played_ms
 
     @property
-    def held_ms(self) -> int | None:
-        """Where the viewer's seek that waits for the one before is to go,
-        None where none waits."""
+    def going_to_ms(self) -> int | None:
+        """Where the video is going, while the time reported is still from
+        before: a seek of the viewer's waits for the one before, or the
+        player hasn't got round to the last. None otherwise."""
 
-        return None if self._held_seek is None else self._held_seek[0]
+        if self._held_seek is not None:
+            return self._held_seek[0]
+
+        return self._seek_target if self._is_time_from_before else None
+
+    @property
+    def is_time_from_before(self) -> bool:
+        """Whether the player last said a time from before the last seek: the
+        block's is where that goes, though it may never get there."""
+
+        return self._is_time_from_before
 
     @property
     def arriving_time(self) -> int:
@@ -394,6 +415,7 @@ class SeekControl(VideoBlockPart):
         """
 
         target = self._seek_target
+        self._is_time_from_before = False
 
         if target is None:
             return False
@@ -439,11 +461,18 @@ class SeekControl(VideoBlockPart):
         # where it went, it would send those following it there by the time;
         # nor is it a pass going round, from where the seek goes. Not once
         # one of the seek's own has come: those after it are later still.
+        # From before is also where the seek before it went, landing only now.
         if (
             landing is SeekLanding.ASTRAY
             and not self._is_seek_heard
-            and self._is_played_on_from_before(new_time, SEEK_FROM_SHORT_MS)
+            and (
+                self._is_played_on_from_before(new_time, SEEK_FROM_SHORT_MS)
+                or self._is_played_on(
+                    new_time, self._seek_before_ms, SEEK_FROM_SHORT_MS
+                )
+            )
         ):
+            self._is_time_from_before = True
             self._last_time = target
             return True
 
@@ -456,12 +485,18 @@ class SeekControl(VideoBlockPart):
         as a seek is waited on at most: where it was played on to, the seek
         not made yet."""
 
-        if self._seek_from_ms is None:
+        return self._is_played_on(new_time, self._seek_from_ms, short_ms)
+
+    def _is_played_on(self, new_time: int, from_ms: int | None, short_ms: int) -> bool:
+        """Whether a time is on from from_ms (or up to short_ms short of it),
+        for as long as a seek is waited on at most."""
+
+        if from_ms is None:
             return False
 
         played_ms = SEEK_HOLD_MAX_MS * max(self._block.video_params.rate, 1)
 
-        return -short_ms <= new_time - self._seek_from_ms <= played_ms
+        return -short_ms <= new_time - from_ms <= played_ms
 
     def _seek_again(self, new_time: int) -> bool:
         """Make the last seek again, the stream having turned it down."""

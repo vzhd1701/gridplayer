@@ -1140,12 +1140,12 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         is_seek_on_its_way = self.seek.follow(new_time)
 
-        # Where the viewer's seek waiting goes is the time meanwhile, for the
-        # bar not to jump back; where the one before lands says nothing about
-        # the loop.
-        held_ms = self.seek.held_ms
-        if held_ms is not None:
-            self.time = held_ms
+        # Where a seek goes is the time while the player still says one from
+        # before it, for the bar not to jump back; which says nothing about
+        # the loop either.
+        going_to_ms = self.seek.going_to_ms
+        if going_to_ms is not None:
+            self.time = going_to_ms
             return
 
         # no end to a still's time, which VLC's clock runs on: see StillControl

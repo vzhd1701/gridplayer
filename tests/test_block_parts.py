@@ -46,7 +46,7 @@ def test_one_that_is_private_is_seen(line):
 def _block_with_parts():
     block = Mock(_parts=[Mock(spec=VideoBlockPart) for _ in range(2)])
     block._is_closing = False
-    block.seek.held_ms = None
+    block.seek.going_to_ms = None
     block.video_driver.length = 10_000
     block.video_params.read_as_list = None
     block.ctx.lists.is_waiting.return_value = False

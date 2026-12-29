@@ -544,7 +544,7 @@ def _playing_block(mocker, is_wrapped):
     block.seek.is_wrapped.return_value = is_wrapped
     # no seek on its way anywhere, nor one waiting to be made
     block.seek.follow.return_value = False
-    block.seek.held_ms = None
+    block.seek.going_to_ms = None
 
     return block
 

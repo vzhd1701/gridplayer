@@ -34,6 +34,7 @@ class CellSeek:
     def __init__(self, cell):
         self._cell = cell
         self.is_on_its_way = False
+        self.is_time_from_before = False
 
     @property
     def arriving_time(self):

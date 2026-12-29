@@ -572,7 +572,11 @@ class SyncControl(VideoBlockPart):
             self._log.debug(f"{block.id}: held, playing: paused again")
             block.set_own_pause(True)
 
-        if abs(block.time - self._hold_ms) > HOLD_OFF_MS and self._hold_seeks > 0:
+        is_off = (
+            block.seek.is_time_from_before
+            or abs(block.time - self._hold_ms) > HOLD_OFF_MS
+        )
+        if is_off and self._hold_seeks > 0:
             self._log.debug(
                 f"{block.id}: held at {self._hold_ms}, at {block.time}: sent again"
             )

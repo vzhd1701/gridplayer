@@ -221,6 +221,43 @@ class TestFromBeforeOnAFile:
 
         assert block.seek.is_on_its_way
 
+    def test_the_time_is_where_the_seek_goes_meanwhile(self, block):
+        self._sought_back(block)
+
+        _reported(block, 10044)
+
+        assert block.time == 1000
+
+    def test_nor_does_one_of_the_seek_before_it_landing_late(self, block):
+        block.load.stream = OpenedStream(is_adaptive=False)
+        block.seek.to(10000)
+        block.seek.to(1000)
+        # the first given up on, the second made before a word of it
+        block.seek._seek_hold_timer.stop()
+        block.seek._make_held_seek()
+        assert _seeks(block) == [10000, 1000]
+
+        _reported(block, 10044)
+
+        assert block.seek.is_on_its_way
+        assert block.time == 1000
+
+        _reported(block, 1040)
+
+        assert not block.seek.is_on_its_way
+        assert block.time == 1040
+
+    def test_held_there_the_seek_is_made_again_if_it_never_lands(self, block):
+        block.load.stream = OpenedStream(is_adaptive=False)
+        _reported(block, 10000)
+        # before its start by the time it follows: held at its first frame
+        block.sync.go_to(-5000)
+        _reported(block, 10044)
+
+        block.sync._check_hold()
+
+        assert _seeks(block) == [0, 0]
+
     def test_one_played_on_further_ends_the_seek(self, block):
         self._sought_back(block)
 
