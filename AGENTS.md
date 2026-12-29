@@ -251,6 +251,9 @@ than writing a harness of your own.
     question, seconds)`: no fixed wait and a `check`. What was so before it
     was done passes `check_soon` at once, so it is one for `stays`. Both ask
     many times: a question changes nothing itself.
+  * A `check_soon` that passes at once gives what is asked next no time: what
+    the player has been told gets one of its own, as VLC may be on a thread or
+    in a process of its own.
   * Wait for state, not for time. Tracks, sizes and languages are listed
     only once a video has loaded, and choosing an audio file, a size or a
     language reloads it.

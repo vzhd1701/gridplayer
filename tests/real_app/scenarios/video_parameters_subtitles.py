@@ -100,20 +100,28 @@ def scenario(d):
         lambda: style_of(params) == SubtitleStyle(size=150, margin=40, color="#ffff00"),
         lambda: style_of(params),
     )
-    told = _player_look(feature)
-    if told is None:
-        d.left_out("what the player was told: it is in a process of its own")
+    # a player on a thread of its own hears of it a moment later
+    is_told = _player_look(feature) is not None
+    if is_told:
+        d.check_soon(
+            "its player told",
+            lambda: _player_look(feature) == (150, 40, "#ffff00"),
+            lambda: _player_look(feature),
+        )
     else:
-        d.check("its player told", told == (150, 40, "#ffff00"), told)
+        d.left_out("what the player was told: it is in a process of its own")
     # VLC draws the next line so
     d.pump(5.5)
     d.shot("subtitles-look", feature)
 
     window.card_resets["subtitle_look"].click()
     d.check_soon("back to New Videos'", lambda: style_of(params) == SubtitleStyle())
-    told = _player_look(feature)
-    if told is not None:
-        d.check("its player told", told == (100, 0, "#ffffff"), told)
+    if is_told:
+        d.check_soon(
+            "its player told",
+            lambda: _player_look(feature) == (100, 0, "#ffffff"),
+            lambda: _player_look(feature),
+        )
 
     window.pick_all_asked.emit()
     d.stays(
