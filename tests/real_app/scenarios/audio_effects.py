@@ -1,12 +1,16 @@
 """The Audio tab's Effects card: what is set there reaches the player, as it
 plays and on a reload. VLC has its three filters in its chain from the
 start, only their settings changed after; mpv its chain set anew, the
-equalizer's bands moved where they are. The video plays on through it."""
+equalizer's bands moved where they are. The video plays on through it. What
+this libmpv hasn't got (the Mac package's: Even Out Volume and Night Mode) is
+greyed out."""
 
 from PyQt6.QtCore import QPoint
 from PyQt6.QtWidgets import QScrollArea
 
 from gridplayer.models.audio_effects import AudioEffects, Levelling
+from gridplayer.mpv_player import abilities
+from gridplayer.mpv_player.audio_effects import NEEDED_FILTERS, unavailable_effects
 from gridplayer.vlc_player import core_vars
 from gridplayer.vlc_player.audio_effects import CHAIN
 
@@ -43,6 +47,7 @@ def scenario(d):
     (block,) = d.cells
     d.wait_until(lambda: len(block.audio.tracks) == 2, "its sound")
     is_mpv = _is_mpv(block)
+    missing = unavailable_effects(abilities.known()) if is_mpv else frozenset()
 
     if not is_mpv:
         d.check(
@@ -59,8 +64,17 @@ def scenario(d):
     d.pump(0.5)
     page = window.audio_page
 
-    page.levelling_box.setCurrentIndex(page.levelling_box._keys.index(Levelling.STRONG))
-    page.night_box.setCurrentIndex(page.night_box._keys.index(True))
+    d.check(
+        "greyed out where the player can't",
+        (page.levelling_box.isEnabled(), page.night_box.isEnabled())
+        == ("levelling" not in missing, "is_night_mode" not in missing),
+        missing,
+    )
+    if "levelling" not in missing:
+        strong = page.levelling_box._keys.index(Levelling.STRONG)
+        page.levelling_box.setCurrentIndex(strong)
+    if "is_night_mode" not in missing:
+        page.night_box.setCurrentIndex(page.night_box._keys.index(True))
     page.eq_box.activated.emit(page.eq_box._keys.index("rock"))
     d.pump(0.5)
 
@@ -68,16 +82,22 @@ def scenario(d):
     d.check(
         "the video has them",
         (effects.levelling, effects.is_night_mode, effects.eq_preset)
-        == (Levelling.STRONG, True, "rock"),
+        == (
+            Levelling.OFF if "levelling" in missing else Levelling.STRONG,
+            "is_night_mode" not in missing,
+            "rock",
+        ),
         effects,
     )
     if is_mpv:
         d.wait_until(
             lambda: all(
                 name in _told(block)["af"]
-                for name in ("firequalizer", "dynaudnorm", "acompressor")
+                for effect, names in NEEDED_FILTERS.items()
+                if effect not in missing
+                for name in names
             ),
-            "mpv's chain with the three",
+            "mpv's chain with those it can",
         )
     else:
         d.wait_until(
@@ -153,17 +173,24 @@ def scenario(d):
         )
 
     # and from the menu, ticked there
-    d.act(block, "audio.night_mode")
+    night_action = d.managers.actions.by_id["audio.night_mode"]
+    d.check(
+        "Night Mode greyed out where the player can't",
+        night_action.is_enabled == ("is_night_mode" not in missing),
+    )
+    if night_action.is_enabled:
+        d.act(block, "audio.night_mode")
     d.act(block, "audio.equalizer.pop")
     effects = block.video_params.audio_effects
     d.check(
         "the menu's",
-        effects.is_night_mode and effects.eq_preset == "pop",
+        effects.is_night_mode == ("is_night_mode" not in missing)
+        and effects.eq_preset == "pop",
         effects,
     )
     d.check(
         "ticked in it",
-        d.managers.actions.by_id["audio.night_mode"].check_if()
+        night_action.check_if() == effects.is_night_mode
         and d.managers.actions.by_id["audio.equalizer.pop"].check_if()
         and not d.managers.actions.by_id["audio.equalizer.rock"].check_if(),
     )

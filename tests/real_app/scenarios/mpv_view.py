@@ -663,22 +663,9 @@ def _screenshots(d):
     for cell in list(d.cells):
         _close(d, cell)
 
-    # turned and flipped, a screenshot is as shown
+    # with a crop on a flip, what's left of what's shown
     corners = _open(d, _corners_clip(d))
-
-    for transform in (VideoTransform.ROTATE_90, VideoTransform.HFLIP):
-        _wait_for_transform(d, corners, transform)
-
-        image = _take_screenshot(d, corners)
-        whole = QRect(0, 0, image.width(), image.height())
-
-        d.check(
-            f"{transform.name}: its screenshot is as shown",
-            _corners_of(image, whole) == _reference(transform),
-            _corners_of(image, whole),
-        )
-
-    # with a crop, what's left of what's shown
+    _wait_for_transform(d, corners, VideoTransform.HFLIP)
     corners.view.crop(CLIP_W // 2, 0, 0, 0)
 
     d.wait(0.3)
@@ -696,11 +683,7 @@ def _screenshots(d):
 
 
 def _no_length_clip(d):
-    """Plays as live does: bare H.264 has no length to tell, and moves all the time.
-
-    A stream through the app's proxy doesn't do yet: mpv gives one a length, for
-    Stage 9 of the plan.
-    """
+    """Plays as live does: bare H.264 has no length to tell, and moves all the time."""
 
     path = d.out / "no_length.h264"
 

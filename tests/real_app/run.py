@@ -197,6 +197,8 @@ def main() -> int:
     (out / "report.json").write_text(json.dumps(report, indent=1, default=str))
 
     print(f"\n{'PASSED' if report['ok'] else 'FAILED'}: {out}")
+    for line in report["left_out"]:
+        print(f"  left out: {line}")
     for line in report["failures"]:
         print(f"  failed: {line}")
     for text in report["errors"]:

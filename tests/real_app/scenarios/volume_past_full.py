@@ -27,7 +27,7 @@ def scenario(d):
 
     told = _told(feature)
     if told is None:
-        d.note("a player in a process of its own: what it was told isn't seen")
+        d.left_out("what the player was told: it is in a process of its own")
 
     box = page.volume_max_box
     box.setCurrentIndex(box._keys.index(200))

@@ -262,16 +262,16 @@ def scenario(d):
         "Fit Lines as the menu has it",
         fit.isEnabled() == d.managers.grid.is_grid_lines_fittable(),
     )
-    if fit.isEnabled():
-        fit.click()
-        d.pump(0.3)
-        weights = d.managers.grid.grid_state().col_weights
-        d.check("fitted: the lines moved", bool(weights))
-        shown = _editor(d)._col_weights
-        d.check("the editor drawing them there", shown == tuple(weights), shown)
-        QTest.keyClick(_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
-        d.pump(0.3)
-        d.check("fit undone", not d.managers.grid.grid_state().col_weights)
+    d.check("Fit Lines on", fit.isEnabled())
+    fit.click()
+    d.pump(0.3)
+    weights = d.managers.grid.grid_state().col_weights
+    d.check("fitted: the lines moved", bool(weights))
+    shown = _editor(d)._col_weights
+    d.check("the editor drawing them there", shown == tuple(weights), shown)
+    QTest.keyClick(_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+    d.pump(0.3)
+    d.check("fit undone", not d.managers.grid.grid_state().col_weights)
 
     # moved a little, it snaps back to even, and says so
     editor = _editor(d)

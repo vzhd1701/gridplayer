@@ -245,6 +245,8 @@ than writing a harness of your own.
   * Wait for state, not for time. Tracks, sizes and languages are listed
     only once a video has loaded, and choosing an audio file, a size or a
     language reloads it.
+  * What can't be checked on this machine or driver is told with
+    `d.left_out(what)`, never skipped in silence.
   * A seek takes a moment to land, and `time` is the old one until it has
     (`chapters.playing` already goes by where it is arriving): wait for the
     time before judging from it.

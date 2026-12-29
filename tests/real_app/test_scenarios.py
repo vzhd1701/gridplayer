@@ -78,6 +78,7 @@ NEEDS_LIBMPV = {
 # the scenarios written for VLC that the MPV drivers are held to as well
 ALSO_ON_MPV = (
     "aspect_ratio",
+    "audio_effects",
     "click_events_off",
     "cookies",
     "crop_ratio",
@@ -288,6 +289,8 @@ def _run_once(scenario, out, env=None) -> str | None:
     report = json.loads(report_file.read_text())
 
     if report["ok"]:
+        for what in report["left_out"]:
+            warnings.warn(f"{scenario} left out {what}", stacklevel=1)
         return None
 
     failure = "\n".join(

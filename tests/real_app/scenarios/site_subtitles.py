@@ -3,8 +3,6 @@ track on it, read by yt-dlp. Picking them from the menu, keeping them through
 a reload, turning them off, and the languages asked for finding them."""
 
 import shutil
-import tempfile
-from pathlib import Path
 
 from gridplayer.models.subtitle_selection import SubtitleSite
 from gridplayer.utils.players.media_libs import MediaLib
@@ -27,7 +25,8 @@ LINE = "Site line"
 
 
 def scenario(d):
-    site = Path(tempfile.mkdtemp(prefix="gp-site-"))
+    site = d.out / "site"
+    site.mkdir(exist_ok=True)
     shutil.copy(d.media.folder / "a.mp4", site / "clip.mp4")
     (site / "en.vtt").write_text(_vtt(20), encoding="utf-8")
 

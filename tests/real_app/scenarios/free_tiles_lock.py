@@ -52,7 +52,8 @@ def scenario(d):
     d.act(b, "tiles.lock")
     d.pump(0.2)
     d.check("b locked", grid.tiles.locked == {b.video_id}, grid.tiles.locked)
-    d.check("b in front", list(grid.tiles.tiles)[-1] == b.video_id, None)
+    order = list(grid.tiles.tiles)
+    d.check("b in front", order[-1] == b.video_id, order)
 
     # its edge: no resize pointer
     _mouse(d, "move", _at(d, 459, 70))
@@ -76,7 +77,8 @@ def scenario(d):
     d.shot("0_lock_shown")
     _mouse(d, "release", _at(d, 160, 250))
     d.pump(0.2)
-    d.check("no lock once let go", not any(x.isVisible() for x in badges), None)
+    shown = [x.geometry() for x in badges if x.isVisible()]
+    d.check("no lock once let go", not shown, shown)
     _set(d, "c.mp4", C)
 
     for overlap in TileOverlap:

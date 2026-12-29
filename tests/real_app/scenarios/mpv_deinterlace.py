@@ -200,7 +200,7 @@ def _modes(d, flagged):
 
         # This bar isn't film, which is all that one is for: it comes and goes, as it
         # stays on VLC. See _film.
-        if "IVTC" not in action:
+        if action != "picture.deinterlace_mode.ivtc":
             _check_comb(d, b, action, is_combed=False)
 
         params = _mpv(b).video_out_params
@@ -253,7 +253,7 @@ def _is_missing(action: str) -> bool:
 
 def _film(d):
     if _is_missing("picture.deinterlace_mode.ivtc"):
-        d.note("film: no IVTC in this libmpv")
+        d.left_out("film matched up: no IVTC in this libmpv")
         return
 
     b = _open(d, _clip(d, "film.mkv", _TELECINE, *_FLAGS))

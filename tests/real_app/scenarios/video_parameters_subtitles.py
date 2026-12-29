@@ -98,11 +98,10 @@ def scenario(d):
         style,
     )
     told = _player_look(feature)
-    d.check(
-        "its player told",
-        told is None or told == (150, 40, "#ffff00"),
-        told,
-    )
+    if told is None:
+        d.left_out("what the player was told: it is in a process of its own")
+    else:
+        d.check("its player told", told == (150, 40, "#ffff00"), told)
     # VLC draws the next line so
     d.pump(5.5)
     d.shot("subtitles-look", feature)
@@ -111,7 +110,8 @@ def scenario(d):
     d.pump(0.3)
     d.check("back to New Videos'", style_of(params) == SubtitleStyle())
     told = _player_look(feature)
-    d.check("its player told", told is None or told == (100, 0, "#ffffff"), told)
+    if told is not None:
+        d.check("its player told", told == (100, 0, "#ffffff"), told)
 
     window.pick_all_asked.emit()
     d.pump(0.5)

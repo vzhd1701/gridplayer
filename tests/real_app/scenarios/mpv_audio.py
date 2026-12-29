@@ -176,7 +176,7 @@ def _ways_out(d):
     d.note(f"ways out: {[(one.id, one.name) for one in devices]}")
 
     if not devices:
-        d.note("no way out on this machine to choose from")
+        d.left_out("choosing a way out: this machine has none")
         _close(d, b)
         return
 
@@ -310,7 +310,7 @@ def _one_channel_and_surround(d):
 
     d.wait_until(has_the_mix, "the mix")
     if room_file and player_module._ROOM_FILTER_BROKE.is_set():
-        d.note("this libmpv has no room filter: the plain mix")
+        d.left_out("the room effect: this libmpv has no filter for it")
         room_file = None
     d.wait_until(_moving(b), "it plays on")
 

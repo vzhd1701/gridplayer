@@ -35,7 +35,7 @@ def scenario(d):
     d.pump(1.5)
 
     if _told(a) is None:
-        d.note("a player in a process of its own: what it was told isn't seen")
+        d.left_out("what the player was told: it is in a process of its own")
     players = [_player_of(c) for c in (a, b)]
 
     # New Videos', from the start

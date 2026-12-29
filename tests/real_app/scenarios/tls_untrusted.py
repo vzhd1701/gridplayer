@@ -19,7 +19,7 @@ from tests.real_app.driver import LocalHTTPServer, QuietHandler
 
 def scenario(d):
     if shutil.which("openssl") is None:
-        d._step("no openssl here to make a certificate with: nothing tried")
+        d.left_out("all of it: no openssl here to make a certificate with")
         return
 
     url = f"{_serve_https(d, d.media.hls.parent)}/{d.media.hls.name}/master.m3u8"

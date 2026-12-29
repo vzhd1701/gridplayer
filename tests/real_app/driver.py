@@ -55,6 +55,7 @@ class Driver:
         self.steps: list[dict] = []
         self.failures: list[str] = []
         self.errors: list[str] = []
+        self.not_checked: list[str] = []
         self._servers: list[LocalHTTPServer] = []
 
     # -- time
@@ -307,6 +308,13 @@ class Driver:
             self.fail(f"{what}" + (f": {detail}" if detail is not None else ""))
         return bool(ok)
 
+    def left_out(self, what: str) -> None:
+        """Say what this run can't check, and why: a pass with something left
+        out is told as a warning."""
+
+        self.not_checked.append(what)
+        self._step(f"LEFT OUT {what}")
+
     def fail(self, message: str) -> None:
         self.failures.append(message)
         self._step(f"FAILED {message}")
@@ -414,6 +422,7 @@ class Driver:
             "ok": not self.failures and not errors,
             "failures": self.failures,
             "errors": errors,
+            "left_out": self.not_checked,
             "steps": self.steps,
         }
 

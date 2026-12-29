@@ -154,9 +154,8 @@ def scenario(d):
         _press("DestructiveRole"),
     )
     d.pump(0.3)
-    d.check(
-        "deleted", not list(Settings().get("player/grid_templates")), Settings().get
-    )
+    saved = list(Settings().get("player/grid_templates"))
+    d.check("deleted", not saved, saved)
     d.check("gone from the menu", d.menu(first, "grid_templates.own_menu") == [])
     d.check("Choose Size… ticked again", actions["grid.mode.fixed"].check_if())
     titles, _ = _shot_menu(d, "Fixed Grid", "9_fixed_grid_menu_empty")
