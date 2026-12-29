@@ -46,16 +46,18 @@ def test_no_more_kept_than_the_setting_says(manager, settings):
     assert list(settings.get("recent_list_videos")) == [A, B]
 
 
-def test_fewer_shown_once_the_setting_is_lowered(manager, settings, tmp_path):
+def test_fewer_shown_once_the_setting_is_lowered(manager, settings):
+    # a short path: one of over 100 characters is shown by its name alone
+    folder = Path("/lists")
     manager.add_recent_uris([A, B, C])
     for name in "abc":
-        manager.add_recent_playlist(tmp_path / name)
+        manager.add_recent_playlist(folder / name)
 
     settings.set("player/recent_list_max_size", 1)
 
     assert titles_of(manager.menu_generator_recent_videos()) == [A, "---", "Clear List"]
     assert titles_of(manager.menu_generator_recent_playlists()) == [
-        str(tmp_path / "c"),
+        str(folder / "c"),
         "---",
         "Clear List",
     ]
