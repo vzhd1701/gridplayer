@@ -449,7 +449,23 @@ def test_a_quick_pause_and_play_both_reach_mpv():
     ]
 
 
-def test_asking_for_what_it_was_just_asked_only_answers():
+def test_asking_for_what_mpv_has_said_only_answers():
+    driver = driver_playing()
+    driver.set_pause(True)
+    driver._player._on_pause("pause", True)
+    answers = []
+    driver.playback_status_changed.connect(answers.append)
+
+    driver.set_pause(True)
+
+    assert driver._player.mpv.commands == [("set", "pause", "yes")]
+    assert answers == [True]
+
+
+def test_asking_for_what_is_on_its_way_leaves_the_answer_to_mpv():
+    """Answered here, a play would follow at once: mpv, played and paused in
+    one go, says nothing of either."""
+
     driver = driver_playing()
     answers = []
     driver.playback_status_changed.connect(answers.append)
@@ -458,4 +474,4 @@ def test_asking_for_what_it_was_just_asked_only_answers():
     driver.set_pause(True)
 
     assert driver._player.mpv.commands == [("set", "pause", "yes")]
-    assert answers == [True]
+    assert answers == []

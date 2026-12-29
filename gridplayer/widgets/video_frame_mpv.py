@@ -627,9 +627,13 @@ class VideoDriverMpv(VideoDriverBase):
         if self._player is None:
             return
 
-        # nothing would come back to say so, and the frame waits for that
         if self._player.is_pause_asked == is_paused:
-            self.playback_status_changed_emit(is_paused)
+            # nothing more would come back to say so, and the frame waits for
+            # that. Not said by mpv yet, it's left to say it: taken as done
+            # here, a play would follow, and mpv, told both in one go, says
+            # nothing of either
+            if self._player.is_paused == is_paused:
+                self.playback_status_changed_emit(is_paused)
             return
 
         self._player.set_pause(is_paused)

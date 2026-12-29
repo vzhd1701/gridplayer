@@ -191,8 +191,6 @@ def scenario(d):
     d.act(follow, "video.reload")
     d.wait_until(lambda: follow.is_video_initialized, "reloaded at its end", timeout=15)
     d.wait_until(lambda: follow.video_params.is_paused, "paused there again")
-    # a bug to be fixed: back in sooner than this, before mpv has said it is
-    # paused, it plays but is shown as paused for good
     d.stays(
         "still held at its end, paused",
         lambda: follow.sync.hold == SyncHold.ENDED and follow.video_params.is_paused,
@@ -204,6 +202,20 @@ def scenario(d):
         lambda: not follow.sync.is_held and not follow.video_params.is_paused,
         "back in after the reload, playing",
     )
+
+    # the same with the others back at once, its pause still on its way: a few
+    # times, as it is a matter of milliseconds
+    for turn in range(1, 5):
+        lead.manual_seek("seek.to", 40_000)
+        d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held once more")
+        d.act(follow, "video.reload")
+        d.wait_until(lambda: follow.is_video_initialized, "reloaded", timeout=15)
+        lead.manual_seek("seek.to", 12_000)
+        d.check_soon(
+            f"back in at once, playing, {turn}",
+            lambda: not follow.sync.is_held and not follow.video_params.is_paused,
+            lambda: d.state(follow),
+        )
 
     # loaded again while waiting, the others paused: still waiting, and
     # starting with them
