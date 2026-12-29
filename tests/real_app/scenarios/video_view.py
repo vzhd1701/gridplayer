@@ -13,6 +13,13 @@ from PyQt6.QtTest import QTest
 from gridplayer.dialogs.video_parameters_copy import ASPECT, CROP, TURN, ZOOM
 from gridplayer.dialogs.video_parameters_view import FLIP_ACROSS
 from gridplayer.params.static import VideoAnchor, VideoCellViewMode, VideoTransform
+from tests.real_app.support.parameters_window import (
+    choose,
+    open_parameters,
+    pick_all,
+    picked_videos,
+    slide,
+)
 
 SETTINGS = {"video_defaults/cell_view_mode": "fit"}
 
@@ -28,19 +35,15 @@ def scenario(d):
     )
     first, second, third = d.cells
 
-    manager = d.player._managers_inst["video_parameters"]
-
-    d.act(first, "crop.set")
-    window = manager._window
-    d.wait_until(window.isVisible, "the window is open")
+    window = open_parameters(d, first, action="crop.set")
     page = window.view_page
 
     d.check("at the View card", window.pages.current_index() == 0)
-    d.check("for that video", manager._picked == [first.video_id])
+    d.check("for that video", picked_videos(d) == [first.video_id])
 
-    page.crop_box.chosen.emit("1:1")
+    choose(d, page.crop_box, "1:1")
     page.flip_buttons[FLIP_ACROSS].click()
-    page.view_mode_choice.chosen.emit(VideoCellViewMode.FILL)
+    choose(d, page.view_mode_choice, VideoCellViewMode.FILL)
 
     params = first.video_params
     d.check_soon(
@@ -53,8 +56,8 @@ def scenario(d):
     )
     d.shot("view-page", window)
 
-    page.view_mode_choice.chosen.emit(VideoCellViewMode.FIT)
-    page.crop_box.chosen.emit("custom")
+    choose(d, page.view_mode_choice, VideoCellViewMode.FIT)
+    choose(d, page.crop_box, "custom")
     page.crop_preview_button.setChecked(True)
     d.stays("its margins shown", lambda: page.margin_boxes["left"].value() > 0, 1)
     d.check_soon("and its preview", lambda: page.crop_preview.isVisible())
@@ -91,7 +94,7 @@ def scenario(d):
     )
     zoom = window.zoom_page
 
-    zoom.zoom_slider._set_by_viewer(200)
+    slide(zoom.zoom_slider, 200)
     zoom.anchor_buttons[VideoAnchor.TOP_LEFT].click()
     zoom.position_preview_button.setChecked(True)
     d.stays(
@@ -159,7 +162,7 @@ def scenario(d):
         lambda: [c.video_params.scale for c in d.cells],
     )
 
-    window.pick_all_asked.emit()
+    pick_all(d, window)
     d.pump(0.5)
     zoom.zoom_reset.click()
     d.check_soon(

@@ -61,7 +61,7 @@ def scenario(d):
     d.shot("1-own", d.player)
 
     # New Videos changed in the Playlist window, given to those here too
-    playlist = d.player._managers_inst["playlist"]
+    playlist = d.managers.playlist
     playlist._give_videos_here({"video_defaults/subtitle_bold": True})
     _wait_told(d, (a, b), (True, None), "given to both")
     d.check(

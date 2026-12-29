@@ -4,6 +4,7 @@ from PyQt6.QtCore import QPoint
 
 from gridplayer.utils.layout.free_tiles import Rect
 from tests.real_app.support.cells import cell_named, open_videos
+from tests.real_app.support.grid import tag_word
 
 WIDTH, HEIGHT = 700, 400
 
@@ -56,3 +57,9 @@ def overlapping(rects) -> list:
         for b, rb in found[i + 1 :]
         if ra.overlaps(rb)
     ]
+
+
+def tile_word(d) -> str | None:
+    """What the word beside a tile being dragged says, None where there is none."""
+
+    return tag_word(d.managers.free_tiles._tag)

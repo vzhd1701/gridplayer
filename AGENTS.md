@@ -215,7 +215,8 @@ than writing a harness of your own.
   those with `d.serve`).
 * No scenario imports from another: what two of them need is in
   `tests/real_app/support/`, by what it is for (`cells`, `mouse`, `tiles`,
-  `pictures`, `players`...). Look there before writing a helper. Media of a
+  `editor` for Edit Grid, `parameters_window`, `pictures`, `players`...). Look
+  there before writing a helper. Media of a
   scenario's own are made with `media.ffmpeg(...)`, in `d.out`.
 * Benchmarks take real footage, cut by `tests/real_app/bench/make_media.sh`
   into `build/bench-media/`: clips of known size, rate and codec, a `mix`
@@ -254,6 +255,9 @@ than writing a harness of your own.
   * A `check_soon` that passes at once gives what is asked next no time: what
     the player has been told gets one of its own, as VLC may be on a thread or
     in a process of its own.
+  * Emit no signal of a button or a list by hand: `click` (`mouse`),
+    `click_overlay` (`cells`), `choose` and `type_in` (`parameters_window`) do
+    it as the viewer does, and fail on one greyed out, hidden or covered.
   * Wait for state, not for time. Tracks, sizes and languages are listed
     only once a video has loaded, and choosing an audio file, a size or a
     language reloads it.

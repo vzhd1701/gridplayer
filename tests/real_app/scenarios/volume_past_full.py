@@ -2,7 +2,7 @@
 volume set past 100% and told to its player as it is; lowered again, played
 at it, the video's own kept."""
 
-from tests.real_app.support.parameters_window import open_parameters
+from tests.real_app.support.parameters_window import choose, open_parameters, slider_end
 from tests.real_app.support.players import mpv_of, mpv_player, vlc_player
 
 SETTINGS = {
@@ -28,14 +28,16 @@ def scenario(d):
         d.left_out("what the player was told: it is in a process of its own")
 
     box = page.volume_max_box
-    box.setCurrentIndex(box._keys.index(200))
+    choose(d, box, 200)
     page.volume_box.setValue(150)
     d.check_soon(
         "past 100%",
         lambda: (params.volume_max, params.volume) == (200, 1.5),
         lambda: (params.volume_max, params.volume),
     )
-    d.stays("the slider goes to 200%", lambda: page.volume_slider._maximum == 200, 0.5)
+    d.stays(
+        "the slider goes to 200%", lambda: slider_end(page.volume_slider) == 200, 0.5
+    )
     if told is not None:
         d.wait_until(lambda: _told(feature) == 150, "told 150%")
     d.shot("1-window", window)
@@ -45,7 +47,7 @@ def scenario(d):
     bar.resize(24, 120)
     d.shot("2-bar", bar)
 
-    box.setCurrentIndex(box._keys.index(100))
+    choose(d, box, 100)
     d.stays("its own kept", lambda: params.volume == 1.5, 0.5, lambda: params.volume)
     if told is not None:
         d.wait_until(lambda: _told(feature) == 100, "played at 100%")

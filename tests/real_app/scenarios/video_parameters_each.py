@@ -9,7 +9,7 @@ from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractSpinBox, QComboBox, QLineEdit
 
-from tests.real_app.support.parameters_window import open_parameters
+from tests.real_app.support.parameters_window import open_parameters, pick_all
 
 SETTINGS = {"video_defaults/cell_view_mode": "fit"}
 
@@ -27,7 +27,7 @@ def scenario(d):
     button = window.each.buttons["brightness"]
     d.check("no slider for each with one picked", not button.isVisible())
 
-    window.pick_all_asked.emit()
+    pick_all(d, window)
     d.check_soon("its button with three picked", lambda: button.isVisible())
 
     button.click()

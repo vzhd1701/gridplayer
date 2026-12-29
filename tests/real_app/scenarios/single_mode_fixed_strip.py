@@ -27,7 +27,7 @@ def _big(d):
 
 
 def _held(d):
-    return d.player._managers_inst["grid"]._held_place
+    return d.managers.grid._held_place
 
 
 def _box(widget):

@@ -7,29 +7,23 @@ closes, the last first, and reopens any of them. One closed for a template with
 too few cells can be reopened too. Closing the playlist forgets them all.
 """
 
-from PyQt6.QtCore import QPoint
 from PyQt6.QtWidgets import QPushButton
 
 from gridplayer.params.static import VideoEndAction
 from tests.real_app.support.cells import cell_named, names_in_order, open_videos
-from tests.real_app.support.mouse import mouse_on
+from tests.real_app.support.editor import (
+    bar_button,
+    cell_editor,
+    click_bar,
+    click_done,
+)
+from tests.real_app.support.mouse import click
 
 RECENTLY_CLOSED = "closed_videos.menu"
 
 
 def _can_reopen(d):
     return d.managers.actions.by_id["video.reopen_closed"].is_enabled
-
-
-def _editor(d):
-    return d.player._managers_inst["grid_edit"]._editor
-
-
-def _click_in_editor(d, point: QPoint):
-    """Pointed at, as the system would have it, then clicked."""
-
-    for kind in ("hover", "press", "release"):
-        mouse_on(d, _editor(d), kind, point)
 
 
 def _button(box, text):
@@ -135,13 +129,13 @@ def scenario(d):
     )
     big = _grid_cell(d, first.video_id)
 
-    editor = _editor(d)
-    cell = next(c for c in editor._cells if c.video_id == first.video_id)
-    _click_in_editor(d, editor.close_rect_of(cell).center().toPoint())
+    editor = cell_editor(d)
+    cell = next(c for c in editor.cells() if c.video_id == first.video_id)
+    click(d, editor, editor.close_rect_of(cell).center().toPoint())
     d.wait_until(lambda: len(d.cells) == 2, "closed from the editor")
-    d.check("the bar's button on", editor._action_buttons["reopen"].isEnabled())
+    d.check("the bar's button on", bar_button(editor, "reopen").isEnabled())
 
-    editor._action_buttons["reopen"].click()
+    click_bar(d, editor, "reopen")
     d.wait_until(lambda: len(d.cells) == 3, "reopened from the bar")
     back = _grid_cell(d, first.video_id)
     d.check(
@@ -151,9 +145,9 @@ def scenario(d):
         == (big.row, big.col, big.rowspan, big.colspan),
         (back, big),
     )
-    d.check("the bar's button off", not editor._action_buttons["reopen"].isEnabled())
+    d.check("the bar's button off", not bar_button(editor, "reopen").isEnabled())
     d.shot("1_editor", widget=editor)
-    editor.done.emit()
+    click_done(d, editor)
     d.pump(0.3)
 
     # those a template has no room for

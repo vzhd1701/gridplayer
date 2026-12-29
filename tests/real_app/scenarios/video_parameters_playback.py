@@ -7,20 +7,21 @@ Play/Pause; a percent and a time gone to, a jump by the long seek step, the
 next file of the folder, and a list made of it."""
 
 from gridplayer.params.static import FolderKinds, ListEndAction, VideoEndAction
-from tests.real_app.support.parameters_window import open_parameters
+from tests.real_app.support.parameters_window import (
+    choices,
+    choose,
+    open_parameters,
+    pick_all,
+    pick_video,
+    slide,
+    type_in,
+)
 
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
     # the feature's folder has one video, and sound beside it to step to
     "video_defaults/folder_kinds": FolderKinds.EVERYTHING,
 }
-
-
-def _type(box, text: str):
-    box.setFocus()
-    box.setText(text)
-    box.setModified(True)
-    box.returnPressed.emit()
 
 
 def scenario(d):
@@ -47,7 +48,7 @@ def scenario(d):
         "its chapters", names == ["Intro", "Part One", "Part Two", "Credits"], names
     )
 
-    box.activated.emit(2)
+    choose(d, box, choices(box)[2])
     d.wait_until(lambda: feature.chapters.playing == 2, "Part Two playing")
     page.chapter_back.click()
     d.wait_until(lambda: feature.chapters.playing == 1, "back to Part One")
@@ -61,7 +62,7 @@ def scenario(d):
     )
 
     for speed in (125, 150, 175):
-        page.speed_slider._set_by_viewer(speed)
+        slide(page.speed_slider, speed)
     d.check_soon(
         "the speed",
         lambda: feature.video_params.rate == 1.75,
@@ -73,8 +74,8 @@ def scenario(d):
         "the slider's moves one change", lambda: params.rate == 1.0, lambda: params.rate
     )
 
-    _type(page.loop_start_box, "0:20")
-    _type(page.loop_end_box, "0:40")
+    type_in(d, page.loop_start_box, "0:20")
+    type_in(d, page.loop_end_box, "0:40")
     d.check_soon(
         "the loop typed",
         lambda: (params.loop_start, params.loop_end) == (20_000, 40_000),
@@ -87,7 +88,7 @@ def scenario(d):
         lambda: (params.loop_start, params.loop_end) == (15_000, 30_000),
         lambda: (params.loop_start, params.loop_end),
     )
-    page.end_box.activated.emit(page.end_box._keys.index(VideoEndAction.STOP))
+    choose(d, page.end_box, VideoEndAction.STOP)
     d.pump(0.5)
     d.shot("playback-file", window)
 
@@ -98,14 +99,14 @@ def scenario(d):
         lambda: (params.loop_start, params.loop_end),
     )
 
-    window.map_clicked.emit(listed.video_id, False)
+    pick_video(d, window, listed)
     d.check_soon("the list's rows", lambda: not page.list_end_box.isHidden())
     d.check_soon(
         "its place",
         lambda: page.list_place.text() == "1/3",
         lambda: page.list_place.text(),
     )
-    page.list_end_box.activated.emit(page.list_end_box._keys.index(ListEndAction.STOP))
+    choose(d, page.list_end_box, ListEndAction.STOP)
     d.check_soon(
         "its end",
         lambda: listed.video_params.list_end_action == ListEndAction.STOP,
@@ -116,7 +117,7 @@ def scenario(d):
     d.pump(0.5)
     d.shot("playback-list-source", window)
 
-    window.map_clicked.emit(stream.video_id, False)
+    pick_video(d, window, stream)
     d.check_soon(
         "Source and Network Stream for a live stream",
         lambda: (
@@ -142,9 +143,9 @@ def scenario(d):
     )
     d.shot("playback-live", window)
 
-    window.pick_all_asked.emit()
+    pick_all(d, window)
     d.pump(0.5)
-    page.speed_slider._set_by_viewer(200)
+    slide(page.speed_slider, 200)
     d.check_soon(
         "the speed to all but the live one",
         lambda: (
@@ -155,7 +156,7 @@ def scenario(d):
     d.shot("playback-all", window)
 
     # a jump by the long step, and the next file of its folder
-    window.map_clicked.emit(feature.video_id, False)
+    pick_video(d, window, feature)
     d.pump(0.5)
     d.shot("playback-jumps", window)
     was_paused = feature.video_params.is_paused
@@ -166,12 +167,10 @@ def scenario(d):
     d.shot("playback-paused", window)
     page.play_pause_button.click()
     d.wait_until(lambda: feature.video_params.is_paused == was_paused, "and back")
-    page.go_to_box.setText("50%")
-    page.go_to_box.returnPressed.emit()
+    type_in(d, page.go_to_box, "50%")
     half_ms = feature.video_driver.length // 2
     d.wait_until(lambda: abs(feature.time - half_ms) < 2_000, "gone to the middle")
-    page.go_to_box.setText("0:05")
-    page.go_to_box.returnPressed.emit()
+    type_in(d, page.go_to_box, "0:05")
     d.wait_until(lambda: abs(feature.time - 5_000) < 2_000, "gone to 0:05")
     start_ms = feature.time
     page.seek_buttons["long", 1].click()

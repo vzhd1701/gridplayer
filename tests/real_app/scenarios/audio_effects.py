@@ -13,7 +13,11 @@ from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.audio_effects import NEEDED_FILTERS, unavailable_effects
 from gridplayer.vlc_player import core_vars
 from gridplayer.vlc_player.audio_effects import CHAIN
-from tests.real_app.support.parameters_window import open_parameters
+from tests.real_app.support.parameters_window import (
+    choose,
+    equalizer_slider,
+    open_parameters,
+)
 from tests.real_app.support.players import is_mpv_driver, mpv_of, mpv_player, vlc_player
 
 SETTINGS = {
@@ -63,11 +67,10 @@ def scenario(d):
         missing,
     )
     if "levelling" not in missing:
-        strong = page.levelling_box._keys.index(Levelling.STRONG)
-        page.levelling_box.setCurrentIndex(strong)
+        choose(d, page.levelling_box, Levelling.STRONG)
     if "is_night_mode" not in missing:
-        page.night_box.setCurrentIndex(page.night_box._keys.index(True))
-    page.eq_box.activated.emit(page.eq_box._keys.index("rock"))
+        choose(d, page.night_box, True)
+    choose(d, page.eq_box, "rock")
 
     def chosen():
         effects = block.video_params.audio_effects
@@ -101,7 +104,7 @@ def scenario(d):
         )
 
     started = block.time
-    slider = page.eq_bands._sliders["eq_band_0"]
+    slider = equalizer_slider(page, "eq_band_0")
     for steps in range(80, -1, -10):
         slider.setValue(steps)
         d.pump(0.05)

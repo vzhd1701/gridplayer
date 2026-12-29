@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.static import GridMode
 from tests.real_app.support.cells import cell_named, open_videos
+from tests.real_app.support.grid import undo_steps
 from tests.real_app.support.mouse import (
     drag,
     keep_videos_from_dragging,
@@ -37,6 +38,7 @@ from tests.real_app.support.tiles import (
     place_tile,
     tile_point,
     tile_rects,
+    tile_word,
 )
 
 
@@ -130,7 +132,7 @@ def scenario(d):
     d.check("a stopped at c, its shape kept", is_near(a, (20, 20, 340, 200)), a)
 
     # Esc puts it back, with nothing to undo
-    undo = d.player._managers_inst["grid"]._history._undo
+    undo = undo_steps(d)
     undo_before = len(undo)
     drag(d, tile_point(d, 339, 199), tile_point(d, 200, 120), release=False)
     QTest.keyClick(d.player.windowHandle(), Qt.Key.Key_Escape)
@@ -142,8 +144,7 @@ def scenario(d):
 
     # snapped to the page's edge: lines and a word say so; Esc
     drag(d, tile_point(d, 140, 270), tile_point(d, 124, 270), release=False)
-    tag = d.player._managers_inst["free_tiles"]._tag
-    said = tag._text if tag is not None and tag.isVisible() else None
+    said = tile_word(d)
     # its top at the page's middle too, as it was, and on a's bottom
     d.check(
         "c at the page's edge, and it says so",
@@ -154,14 +155,14 @@ def scenario(d):
     QTest.keyClick(d.player.windowHandle(), Qt.Key.Key_Escape)
     d.pump(0.1)
     mouse(d, "release", tile_point(d, 124, 270))
-    d.check("no word once let go", not tag.isVisible())
+    d.check("no word once let go", tile_word(d) is None)
     c_rect = tile_rects(d)["c.mp4"]
     d.check("Esc put c back", is_near(c_rect, (20, 200, 260, 335)), c_rect)
 
     # the application left while it is held (Alt+Tab): let go of there,
     # nothing of it left over the other windows, one change to undo
     drag(d, tile_point(d, 140, 270), tile_point(d, 124, 270), release=False)
-    manager = d.player._managers_inst["free_tiles"]
+    manager = d.managers.free_tiles
     QApplication.sendEvent(
         QApplication.instance(), QEvent(QEvent.Type.ApplicationDeactivate)
     )
@@ -169,7 +170,13 @@ def scenario(d):
     frame = manager._frame
 
     def left_shown():
-        shown = (*manager._guides, tag, *frame._outline, *frame._lit, *frame._dashed)
+        shown = (
+            *manager._guides,
+            manager._tag,
+            *frame._outline,
+            *frame._lit,
+            *frame._dashed,
+        )
         return [w for w in shown if w.isVisible()]
 
     d.check_soon("nothing shown once left", lambda: not left_shown(), left_shown)
@@ -224,6 +231,11 @@ def scenario(d):
     # a video added: where there is room
     d.open(d.media.clips[0])
     d.wait_until(lambda: len(d.cells) == 4, "four cells")
+    # its tile is made its picture's shape once that is known: not later, the window
+    # another size by then
+    d.wait_until(
+        lambda: all(c.is_playable and c.picture_shape for c in d.cells), "all loaded"
+    )
 
     def tiles_by_id():
         page = d.managers.grid.free_page()
@@ -249,7 +261,7 @@ def scenario(d):
 
     # the window made wider, Scale to Fit: the tiles scaled together to fill
     # it, from top to bottom; made back, as they are kept, fitted
-    free = d.player._managers_inst["grid"].tiles
+    free = d.managers.grid.tiles
     stored = dict(free.tiles)
     page_shape = free.page_shape
     d.player.resize(WIDTH + 300, HEIGHT)

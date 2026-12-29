@@ -2,7 +2,7 @@
 the video menu and from the tile's own overlay buttons."""
 
 from gridplayer.utils.layout.free_tiles import Rect
-from tests.real_app.support.cells import open_videos
+from tests.real_app.support.cells import click_overlay, open_videos
 
 SETTINGS = {"playlist/overlay_show": "always"}
 
@@ -59,7 +59,7 @@ def scenario(d):
     d.shot("before")
 
     # from the overlay button
-    c.overlay.fill_space_button.clicked.emit()
+    click_overlay(d, c, "fill_space_button")
     d.pump(0.5)
     filled = _px(d, c)
     d.note(f"filled {filled} buttons {_buttons(c)}")
@@ -107,7 +107,7 @@ def scenario(d):
     )
     d.shot("fit")
 
-    c.overlay.lock_tile_button.clicked.emit()
+    click_overlay(d, c, "lock_tile_button")
     d.pump(0.5)
     d.note(f"locked buttons {_buttons(c)}")
     d.check("locked", d.managers.tiles.is_locked(c.video_id))

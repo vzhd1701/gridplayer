@@ -31,7 +31,7 @@ PHONE_FITS = 168.75
 
 
 def _lines_manager(d):
-    return d.player._managers_inst["grid_lines"]
+    return d.managers.grid_lines
 
 
 def _widths(d):

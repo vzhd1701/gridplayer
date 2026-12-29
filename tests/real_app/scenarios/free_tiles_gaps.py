@@ -17,11 +17,12 @@ from tests.real_app.support.tiles import (
     place_tile,
     tile_point,
     tile_rects,
+    tile_word,
 )
 
 
 def _manager(d):
-    return d.player._managers_inst["free_tiles"]
+    return d.managers.free_tiles
 
 
 def _gap_marks(d):
@@ -61,8 +62,8 @@ def scenario(d):
         "c snapped to the gap", is_near(rects["c.mp4"], (400, 120, 560, 200)), rects
     )
     d.check("both gaps marked", len(_gap_marks(d)) == 2, len(_gap_marks(d)))
-    tag = _manager(d)._tag
-    d.check("said so", tag is not None and "Same gap" in tag._text, tag and tag._text)
+    word = tile_word(d)
+    d.check("said so", word is not None and "Same gap" in word, word)
     d.shot("1_row")
     mouse(d, "release", tile_point(d, 483, 163))
     d.check_soon(

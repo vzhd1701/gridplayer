@@ -4,7 +4,13 @@ says it failed, and its box is hatched; what needs a loaded video is
 greyed out, Play and what a stream does on failing are not. Picked with a
 loaded one, it is left out of what only that one can take."""
 
-from tests.real_app.support.parameters_window import open_parameters
+from tests.real_app.support.cells import click_overlay
+from tests.real_app.support.parameters_window import (
+    open_parameters,
+    pick_all,
+    slide,
+    states_on_map,
+)
 
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
@@ -25,7 +31,7 @@ def scenario(d):
 
     # left on another tab, then opened by the failed one's gear
     window = open_parameters(d, feature, "picture")
-    gear.clicked.emit()
+    click_overlay(d, failed, "parameters_button")
     page = window.playback_page
 
     d.check_soon("opened on Playback", lambda: window.tabs.current_index() == 0)
@@ -46,7 +52,7 @@ def scenario(d):
     )
     d.stays(
         "its box hatched",
-        lambda: window.map._states == {failed.video_id: "failed"},
+        lambda: states_on_map(window) == {failed.video_id: "failed"},
         0.5,
     )
     d.check("Play still there", page.play_pause_button.isEnabled())
@@ -57,7 +63,7 @@ def scenario(d):
     d.check("its source", page.source_card.isEnabled())
     d.shot("unloaded", window)
 
-    window.pick_all_asked.emit()
+    pick_all(d, window)
     d.check_soon(
         "both", lambda: window.title.text() == "2 cells", lambda: window.title.text()
     )
@@ -70,7 +76,7 @@ def scenario(d):
         "the speed for the loaded one", lambda: page.speed_card.body.isEnabled()
     )
 
-    page.speed_slider._set_by_viewer(150)
+    slide(page.speed_slider, 150)
     d.check_soon(
         "set for the loaded one alone",
         lambda: (feature.video_params.rate, failed.video_params.rate) == (1.5, 1.0),

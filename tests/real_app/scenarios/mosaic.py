@@ -32,7 +32,7 @@ def _in_place(d) -> bool:
     way there still, nor about to be arranged around a tile held still."""
 
     page = d.managers.grid.free_page()
-    grid = d.player._managers_inst["grid"]
+    grid = d.managers.grid
     # held still, the others are arranged in a moment, then slide
     if grid._tiled.arranger._rest_timer.isActive() or grid._grid.is_gliding():
         return False
@@ -96,7 +96,7 @@ def _held_and_let_go(d, name, start, end, label):
 def scenario(d):
     keep_videos_from_dragging()
     open_as_tiles(d, mode="grid.mode.mosaic")
-    grid = d.player._managers_inst["grid"]
+    grid = d.managers.grid
     d.check("Mosaic", grid.is_mode(GridMode.MOSAIC))
 
     # its menu: what is Free Tiles' alone not there

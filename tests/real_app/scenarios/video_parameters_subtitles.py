@@ -9,7 +9,15 @@ from PyQt6.QtGui import QColor
 
 from gridplayer.models.subtitle_style import SubtitleStyle, style_of
 from gridplayer.vlc_player import core_vars
-from tests.real_app.support.parameters_window import open_parameters
+from tests.real_app.support.parameters_window import (
+    choices,
+    choose,
+    open_parameters,
+    pick_all,
+    pick_color,
+    pick_video,
+    slide,
+)
 from tests.real_app.support.players import mpv_player, vlc_player
 
 SETTINGS = {
@@ -32,7 +40,7 @@ def scenario(d):
     tracks = page.track_box
 
     names = [tracks.itemText(i) for i in range(tracks.count())]
-    keys = list(tracks._keys)
+    keys = choices(tracks)
     files = [key for key in keys if key[0] == "file"]
     d.check(
         "its tracks and the file beside it",
@@ -56,7 +64,7 @@ def scenario(d):
         for key, name in zip(keys, names, strict=True)
         if key[0] == "track" and name.startswith("French")
     )
-    tracks.activated.emit(keys.index(french))
+    choose(d, tracks, french)
     d.wait_until(lambda: language() == "fre", "French shows")
     # the window sees it at its next look, every 250 ms
     d.wait_until(
@@ -64,14 +72,14 @@ def scenario(d):
     )
     d.stays("shown as picked", lambda: tracks.currentText().startswith("French"), 0.5)
 
-    tracks.activated.emit(tracks._keys.index(files[0]))
+    choose(d, tracks, files[0])
     d.wait_until(
         lambda: feature.subtitles.track_showing in feature.subtitles.external_track_ids,
         "the German file shows",
     )
 
     for delay in (300, 600, 900):
-        page.delay_slider._set_by_viewer(delay)
+        slide(page.delay_slider, delay)
     d.check_soon(
         "the delay",
         lambda: feature.video_params.subtitle_delay_ms == 900,
@@ -94,7 +102,7 @@ def scenario(d):
 
     page.size_box.setValue(150)
     page.margin_box.setValue(40)
-    page.color_picker._take(QColor("#ffff00"))
+    pick_color(page.color_picker, QColor("#ffff00"))
     d.check_soon(
         "its look",
         lambda: style_of(params) == SubtitleStyle(size=150, margin=40, color="#ffff00"),
@@ -123,14 +131,14 @@ def scenario(d):
             lambda: _player_look(feature),
         )
 
-    window.pick_all_asked.emit()
+    pick_all(d, window)
     d.stays(
         "the choices both have",
         lambda: [tracks.itemText(i) for i in range(tracks.count())][:1] == ["Off"],
         0.5,
         lambda: [tracks.itemText(i) for i in range(tracks.count())],
     )
-    tracks.activated.emit(0)
+    choose(d, tracks, choices(tracks)[0])
     d.wait_until(lambda: feature.subtitles.track_showing == -1, "none on the feature")
     d.check(
         "both off",
@@ -141,8 +149,7 @@ def scenario(d):
     )
     d.shot("subtitles-two", window)
 
-    d.managers.video_parameters._picked = [clip.video_id]
-    d.managers.video_parameters._refresh()
+    pick_video(d, window, clip)
     d.check_soon(
         "a clip with none: no delay", lambda: not page.delay_card.body.isEnabled()
     )

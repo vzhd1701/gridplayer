@@ -1,21 +1,21 @@
 """A cell's size from the video itself, in a Fixed Grid: the buttons in its
 overlay's title bar make it a step bigger and smaller, and the third picks
-its size from a small grid, as a table's is picked. In an Auto grid the
+its size from a small grid, as a table's is picked; a click outside that
+only closes it. In an Auto grid the
 buttons are not there. The video's menu has the sizes in Cell Size.
 A step there is no room for is greyed. A cell too small for its
 overlay's full layout has no size buttons.
 """
 
-from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
-from PyQt6.QtGui import QCursor, QMouseEvent
-from PyQt6.QtTest import QTest
+from PyQt6.QtCore import QPoint
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.menu import SECTIONS
 from gridplayer.params.static import GridMode
 from gridplayer.widgets.grid_span_picker import CELL, GAP, PADDING, GridSpanPicker
 from gridplayer.widgets.video_overlay import OverlayLayout
-from tests.real_app.support.cells import open_videos
+from tests.real_app.support.cells import click_overlay, open_videos
+from tests.real_app.support.mouse import click, mouse_on
 
 # three by three cells, each big enough for its overlay's full layout
 WIDTH, HEIGHT = 1800, 1020
@@ -79,52 +79,53 @@ def scenario(d):
     d.check("and the picker's", overlay.cell_size_button.isVisibleTo(overlay))
 
     # a step bigger, from its own button
-    overlay.cell_bigger_button.clicked.emit()
+    click_overlay(d, a, "cell_bigger_button")
     d.check_soon("A two by two", lambda: _span(d, a) == (2, 2), lambda: _span(d, a))
     d.shot("1_bigger")
 
     # and smaller again, the pointer on it: greyed at once, not once the
     # grid settles
     button = overlay.cell_smaller_button
-    QCursor.setPos(button.mapToGlobal(button.rect().center()))
-    button.clicked.emit()
-    # no longer: at once is what this is about
-    d.pump(0.05)
+    # no wait after it: at once is what this is about
+    click_overlay(d, a, "cell_smaller_button")
     d.check("A one cell again", _span(d, a) == (1, 1), _span(d, a))
     d.check("its Smaller greyed at once", not button.is_available)
     d.check("its Bigger not", overlay.cell_bigger_button.is_available)
 
     # B three wide, picked
     overlay = _overlay(b)
-    overlay.cell_size_button.clicked.emit()
+    click_overlay(d, b, "cell_size_button")
     d.wait_until(lambda: _picker() is not None, "the picker shown", timeout=5)
     picker = _picker()
     d.check("of the grid's size", (picker._rows, picker._cols) == (3, 3))
     d.check("its button lit", overlay.cell_size_button.is_down)
-    d.check(
-        "a click outside only closes it",
-        picker.testAttribute(Qt.WidgetAttribute.WA_NoMouseReplay),
-    )
     d.shot("2_picker", widget=picker)
 
+    # pressed outside, over A's Bigger, where it would show. A desktop may hand the
+    # press on to what is under it once the picker is gone, which offscreen never
+    # comes: pressed once more for it
+    a.overlay_control.show()
+    d.pump(0.05)
+    under = a.overlay.cell_bigger_button
+    at = under.mapTo(d.player, under.rect().center())
+    mouse_on(d, d.player, "press", at)
+    d.check("closed by a click outside", _picker() is None)
+    mouse_on(d, d.player, "press", at)
+    mouse_on(d, d.player, "release", at)
+    d.stays(
+        "a click outside only closes it",
+        lambda: _span(d, a) == (1, 1),
+        0.5,
+        lambda: _span(d, a),
+    )
+    click_overlay(d, b, "cell_size_button")
+    d.wait_until(lambda: _picker() is not None, "the picker again", timeout=5)
+    picker = _picker()
+
     at = QPoint(PADDING + 2 * (CELL + GAP) + CELL // 2, PADDING + CELL // 2)
-    QApplication.sendEvent(
-        picker,
-        QMouseEvent(
-            QEvent.Type.MouseMove,
-            QPointF(at),
-            Qt.MouseButton.NoButton,
-            Qt.MouseButton.NoButton,
-            Qt.KeyboardModifier.NoModifier,
-        ),
-    )
+    mouse_on(d, picker, "hover", at)
     d.check("three by one shown", picker._pick == (1, 3), picker._pick)
-    QTest.mouseRelease(
-        picker.windowHandle(),
-        Qt.MouseButton.LeftButton,
-        Qt.KeyboardModifier.NoModifier,
-        at,
-    )
+    click(d, picker, at)
     d.check_soon("B three wide", lambda: _span(d, b) == (1, 3), lambda: _span(d, b))
     d.check_soon("the picker gone", lambda: _picker() is None)
     d.check_soon(

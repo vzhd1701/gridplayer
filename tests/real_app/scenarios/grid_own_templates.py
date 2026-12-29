@@ -33,9 +33,7 @@ def _shot_menu(d, name, shot):
     from gridplayer.widgets.custom_menu import CustomMenu
 
     holder = CustomMenu(parent=d.player)
-    d.player._managers_inst["menu"]._add_submenu(
-        _submenu(SECTIONS["playlist"], name), holder
-    )
+    d.managers.menu._add_submenu(_submenu(SECTIONS["playlist"], name), holder)
     menu = holder.actions()[0].menu()
     menu.popup(d.player.mapToGlobal(QPoint(20, 20)))
     d.pump(0.3)

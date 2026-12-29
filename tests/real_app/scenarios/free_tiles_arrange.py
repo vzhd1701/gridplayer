@@ -23,8 +23,8 @@ def _cut(rect, shape):
 def scenario(d):
     keep_videos_from_dragging()
     open_as_tiles(d)
-    grid = d.player._managers_inst["grid"]
-    d.check("crop limit 20% by default", grid._tiled.crop == 20, grid._tiled.crop)
+    grid = d.managers.grid
+    d.check("crop limit 20% by default", grid.tile_crop() == 20, grid.tile_crop())
 
     a, b = cell_named(d, "a.mp4"), cell_named(d, "b.mp4")
     place_tile(d, "a.mp4", MIDDLE)
@@ -80,5 +80,5 @@ def scenario(d):
 
     d.act(b, "grid.undo")
     d.check_soon(
-        "undone to 20%", lambda: grid._tiled.crop == 20, lambda: grid._tiled.crop
+        "undone to 20%", lambda: grid.tile_crop() == 20, lambda: grid.tile_crop()
     )

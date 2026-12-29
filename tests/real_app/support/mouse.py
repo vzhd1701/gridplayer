@@ -3,7 +3,7 @@
 from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
 from PyQt6.QtGui import QCursor, QDrag, QMouseEvent
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QScrollArea
 
 LEFT = Qt.MouseButton.LeftButton
 NO_KEYS = Qt.KeyboardModifier.NoModifier
@@ -123,3 +123,65 @@ def drag_on(d, widget, start: QPoint, end: QPoint, steps=8, release=True) -> Non
     if release:
         mouse_on(d, widget, "release", end)
     d.pump(0.3)
+
+
+def click(d, widget, at: QPoint | None = None, modifiers=NO_KEYS) -> bool:
+    """A click on a widget, in its middle or at a point of it, as the viewer's:
+    scrolled to first on a page that scrolls. A failure where a viewer couldn't:
+    it is hidden, greyed out, or under something else of its window."""
+
+    _scroll_to(widget)
+    d.pump(0.05)
+
+    at = widget.rect().center() if at is None else at
+    window = widget.window()
+    point = widget.mapTo(window, at)
+
+    why_not = _why_not_clicked(widget, window, point)
+    if why_not is not None:
+        d.fail(f"can't click {_name_of(widget)}: {why_not}")
+        return False
+
+    QCursor.setPos(widget.mapToGlobal(at))
+    QTest.mouseMove(window.windowHandle(), point)
+    QTest.mouseClick(window.windowHandle(), LEFT, modifiers, point)
+    d.pump(0.05)
+    return True
+
+
+def click_choice(d, buttons, key) -> bool:
+    """The choice with this key clicked, in a row of buttons (SegmentedChoice)."""
+
+    index = buttons.findData(key)
+    if index < 0:
+        raise ValueError(f"no choice {key!r} in {_name_of(buttons)}")
+
+    segment = buttons._segments()[index]
+    return click(d, buttons, segment.center().toPoint())
+
+
+def _scroll_to(widget) -> None:
+    above = widget.parentWidget()
+    while above is not None and not widget.isWindow():
+        if isinstance(above, QScrollArea):
+            above.ensureWidgetVisible(widget)
+        above = above.parentWidget()
+
+
+def _why_not_clicked(widget, window, point: QPoint) -> str | None:
+    if not widget.isVisible():
+        return "it is hidden"
+    # a button of a video's overlay is never disabled, but greyed by its own
+    if not widget.isEnabled() or not getattr(widget, "is_available", True):
+        return "it is greyed out"
+
+    there = window.childAt(point) or window
+    if there is not widget and not widget.isAncestorOf(there):
+        return f"{_name_of(there)} is over it"
+    return None
+
+
+def _name_of(widget) -> str:
+    text = getattr(widget, "text", None)
+    shown = text() if callable(text) else widget.accessibleName()
+    return f"{type(widget).__name__} {shown!r}" if shown else type(widget).__name__

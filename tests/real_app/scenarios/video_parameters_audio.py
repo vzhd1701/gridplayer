@@ -5,7 +5,13 @@ off, for all picked or one video's row; the card's reset puts a new video's
 sound back."""
 
 from gridplayer.params.static import AudioChannelMode
-from tests.real_app.support.parameters_window import open_parameters
+from tests.real_app.support.parameters_window import (
+    choices,
+    choose,
+    open_parameters,
+    pick_all,
+    slide,
+)
 
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
@@ -38,8 +44,8 @@ def scenario(d):
     )
     d.shot("audio-one", window)
 
-    spanish = tracks._keys[4]
-    tracks.activated.emit(tracks._keys.index(spanish))
+    spanish = choices(tracks)[4]
+    choose(d, tracks, spanish)
     d.wait_until(
         lambda: feature.audio.track_playing == spanish[1], "the Spanish track heard"
     )
@@ -52,7 +58,7 @@ def scenario(d):
         lambda: tracks.currentText(),
     )
 
-    tracks.activated.emit(5)
+    choose(d, tracks, choices(tracks)[5])
     d.wait_until(
         lambda: (
             feature.audio.attached_file is not None
@@ -62,9 +68,9 @@ def scenario(d):
     )
 
     for volume in (90, 75, 60):
-        page.volume_slider._set_by_viewer(volume)
+        slide(page.volume_slider, volume)
     page.delay_box.setValue(250)
-    page.mode_box.activated.emit(page.mode_box._keys.index(AudioChannelMode.MONO))
+    choose(d, page.mode_box, AudioChannelMode.MONO)
     params = feature.video_params
 
     def heard():
@@ -90,7 +96,7 @@ def scenario(d):
         lambda: params.volume,
     )
 
-    window.pick_all_asked.emit()
+    pick_all(d, window)
     d.check_soon("no track to choose with two", lambda: not tracks.isEnabled())
 
     page.mute_button.click()

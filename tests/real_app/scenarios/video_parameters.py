@@ -6,6 +6,13 @@ back. Closed, the marks go, and a cell's picture changed is marked only
 with its controls; and the actions step the picture a cell at a time."""
 
 from gridplayer.models.video_picture import VideoPicture
+from tests.real_app.support.parameters_window import (
+    open_parameters,
+    pick_all,
+    pick_video,
+    picked_videos,
+    slide,
+)
 
 SETTINGS = {"video_defaults/cell_view_mode": "fit"}
 
@@ -18,13 +25,9 @@ def scenario(d):
     )
     a, b, c = d.cells
 
-    manager = d.player._managers_inst["video_parameters"]
+    window = open_parameters(d, b)
 
-    d.act(b, "picture.parameters")
-    window = manager._window
-    d.wait_until(window.isVisible, "the window is open")
-
-    d.check("for the video it was opened on", manager._picked == [b.video_id])
+    d.check("for the video it was opened on", picked_videos(d) == [b.video_id])
     d.check(
         "the cells numbered, that one ringed",
         [(x.marks.number, x.marks.is_picked) for x in d.cells]
@@ -32,21 +35,21 @@ def scenario(d):
         [(x.marks.number, x.marks.is_picked) for x in d.cells],
     )
 
-    window.sliders["brightness"]._set_by_viewer(30)
+    slide(window.sliders["brightness"], 30)
     d.check_soon(
         "a slider changes the one picked alone",
         lambda: [x.video_params.picture.brightness for x in d.cells] == [0, 30, 0],
         lambda: [x.video_params.picture for x in d.cells],
     )
 
-    window.map_clicked.emit(c.video_id, True)
+    pick_video(d, window, c, is_added=True)
     d.check_soon(
         "Shift-click picks one more",
-        lambda: manager._picked == [b.video_id, c.video_id],
+        lambda: picked_videos(d) == [b.video_id, c.video_id],
     )
     d.check_soon("their values differ", lambda: window.sliders["brightness"].is_mixed)
 
-    window.sliders["contrast"]._set_by_viewer(-20)
+    slide(window.sliders["contrast"], -20)
     d.check_soon(
         "both get it",
         lambda: [x.video_params.picture.contrast for x in d.cells] == [0, -20, -20],
@@ -59,7 +62,7 @@ def scenario(d):
     )
     window.switches["invert"].click()
 
-    window.map_clicked.emit(b.video_id, False)
+    pick_video(d, window, b)
     d.pump(0.3)
     window.apply_card.give()
     d.check_soon(
@@ -71,7 +74,7 @@ def scenario(d):
         lambda: [x.video_params.picture for x in d.cells],
     )
 
-    window.pick_all_asked.emit()
+    pick_all(d, window)
     d.pump(0.3)
     window.card_resets["adjust"].click()
     d.check_soon(

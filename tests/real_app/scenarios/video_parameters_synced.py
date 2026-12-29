@@ -7,6 +7,12 @@ Seek's settings in its dropdown, and Speed turned off with a click, the
 videos' own speeds back."""
 
 from gridplayer.params.static import SeekSyncMode
+from tests.real_app.support.parameters_window import (
+    open_parameters,
+    pick_video,
+    slide,
+    type_in,
+)
 
 SETTINGS = {
     "playlist/rate_sync": True,
@@ -23,11 +29,8 @@ def scenario(d):
         "three playing",
     )
     cells = list(d.cells)
-    manager = d.player._managers_inst["video_parameters"]
-    d.act(cells[0], "picture.parameters")
-    window = manager._window
-    d.wait_until(window.isVisible, "the window is open")
-    window.map_clicked.emit(cells[1].video_id, True)
+    window = open_parameters(d, cells[0])
+    pick_video(d, window, cells[1], is_added=True)
     d.pump(0.3)
 
     page = window.playback_page
@@ -43,8 +46,7 @@ def scenario(d):
     page.play_pause_button.click()
     d.wait_until(lambda: all(c.video_params.is_paused for c in cells), "all paused")
 
-    page.go_to_box.setText("0:05")
-    page.go_to_box.returnPressed.emit()
+    type_in(d, page.go_to_box, "0:05")
     d.wait_until(lambda: all(abs(c.time - 5_000) < 600 for c in cells), "all at 0:05")
 
     # two picked: one step, not one for each
@@ -66,7 +68,7 @@ def scenario(d):
     zoom = window.zoom_page
     d.check("no zoom of its own", not zoom.each.buttons["zoom"].isEnabled())
 
-    zoom.zoom_slider._set_by_viewer(150)
+    slide(zoom.zoom_slider, 150)
     d.wait_until(lambda: all(c.video_params.scale > 1.0 for c in cells), "all zoomed")
     d.shot("synced-zoom", window)
 

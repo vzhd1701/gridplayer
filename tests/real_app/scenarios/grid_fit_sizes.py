@@ -8,7 +8,7 @@ order the videos are in.
 import math
 
 from gridplayer.params.static import GridMode
-from tests.real_app.support.cells import open_videos
+from tests.real_app.support.cells import click_overlay, open_videos
 
 # big enough for a's overlay's full layout, with its size buttons
 WIDTH, HEIGHT = 1800, 1000
@@ -54,7 +54,7 @@ def scenario(d):
         and not overlay.cell_size_button.isVisibleTo(overlay),
     )
     before = _area(_boxes(d)[a.video_id])
-    overlay.cell_bigger_button.clicked.emit()
+    click_overlay(d, a, "cell_bigger_button")
     d.check_soon(
         "a bigger",
         lambda: _area(_boxes(d)[a.video_id]) > before,

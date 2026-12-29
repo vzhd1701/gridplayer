@@ -17,7 +17,7 @@ from statistics import median
 
 from gridplayer.params.static import SeekSyncMode
 from gridplayer.widgets.video_block_sync import SyncHold
-from tests.real_app.support.parameters_window import open_parameters
+from tests.real_app.support.parameters_window import open_parameters, type_in
 
 SETTINGS = {"playlist/pause_sync": True}
 
@@ -262,10 +262,7 @@ def scenario(d):
     )
     d.shot("parameters-offset", window)
 
-    page.offset_box.setFocus()
-    page.offset_box.setText("-0:02")
-    page.offset_box.setModified(True)
-    page.offset_box.returnPressed.emit()
+    type_in(d, page.offset_box, "-0:02")
     d.check_soon(
         "set there", lambda: follow.sync.offset == -2000, lambda: follow.sync.offset
     )

@@ -24,10 +24,24 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.static import GridMode, TileOverlap, TileResize
-from gridplayer.widgets.settings_controls import SegmentedChoice, Switch
+from gridplayer.widgets.settings_controls import Switch
 from gridplayer.widgets.tile_editor import NUDGE_MS
 from tests.real_app.support.cells import cell_named
-from tests.real_app.support.mouse import drag_on, mouse_on
+from tests.real_app.support.editor import (
+    bar,
+    bar_button,
+    bar_popup,
+    cell_editor,
+    click_bar,
+    hint,
+    lock_point,
+    mode_on_bar,
+    popup_choice,
+    switch_mode,
+    tile_at,
+    tile_editor,
+)
+from tests.real_app.support.mouse import click_choice, drag_on, mouse_on
 from tests.real_app.support.tiles import is_near, open_as_tiles, place_tile, tile_rects
 
 A = (20, 20, 220, 120)
@@ -35,22 +49,18 @@ B = (300, 20, 500, 120)
 C = (20, 220, 220, 320)
 
 
-def _editor(d):
-    return d.player._managers_inst["tile_edit"]._editor
-
-
 def _mouse(d, kind, point: QPoint):
-    mouse_on(d, _editor(d), kind, point)
+    mouse_on(d, tile_editor(d), kind, point)
 
 
 def _drag(d, start: QPoint, end: QPoint, release=True):
-    drag_on(d, _editor(d), start, end, release=release)
+    drag_on(d, tile_editor(d), start, end, release=release)
 
 
 def _shift_drag(d, start: QPoint, end: QPoint):
     """A drag with Shift held, the key that switches a drop."""
 
-    editor = _editor(d)
+    editor = tile_editor(d)
     QTest.mousePress(
         editor, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.ShiftModifier, start
     )
@@ -80,7 +90,7 @@ def _click(d, point: QPoint):
 
 
 def _key(d, key, modifiers=Qt.KeyboardModifier.NoModifier):
-    QTest.keyClick(_editor(d), key, modifiers)
+    QTest.keyClick(tile_editor(d), key, modifiers)
     d.pump(0.05)
 
 
@@ -90,22 +100,23 @@ def scenario(d):
     place_tile(d, "b.mp4", B)
     place_tile(d, "c.mp4", C)
 
-    grid = d.player._managers_inst["grid"]
+    grid = d.managers.grid
     a, b, c = (cell_named(d, name).video_id for name in ("a.mp4", "b.mp4", "c.mp4"))
     actions = d.managers.actions.by_id
 
     d.act(d.cells[0], "grid.edit")
     d.check_soon(
-        "the editor shown", lambda: _editor(d) is not None and _editor(d).isVisible()
+        "the editor shown",
+        lambda: tile_editor(d) is not None and tile_editor(d).isVisible(),
     )
     d.check_soon(
         "over the tiles",
-        lambda: _editor(d).geometry() == d.managers.grid.free_page().rect,
-        lambda: (_editor(d).geometry(), d.managers.grid.free_page().rect),
+        lambda: tile_editor(d).geometry() == d.managers.grid.free_page().rect,
+        lambda: (tile_editor(d).geometry(), d.managers.grid.free_page().rect),
     )
     d.check_soon("overlays hidden", lambda: d.ctx.is_overlay_suppressed)
     d.check_soon("ticked in the menu", lambda: actions["grid.edit"].check_if())
-    editor = _editor(d)
+    editor = tile_editor(d)
     d.shot("1_editor", widget=editor)
 
     # a dragged by its middle, to the right
@@ -114,7 +125,7 @@ def scenario(d):
         "a moved", is_near(tile_rects(d)["a.mp4"], (70, 20, 270, 120)), tile_rects(d)
     )
     d.check("a picked by it", editor.picked() == a, editor.picked())
-    editor._action_buttons["undo"].click()
+    click_bar(d, editor, "undo")
     d.check_soon(
         "put back by Undo",
         lambda: is_near(tile_rects(d)["a.mp4"], A),
@@ -129,7 +140,7 @@ def scenario(d):
         is_near(rects["a.mp4"], B) and is_near(rects["b.mp4"], A),
         rects,
     )
-    editor._action_buttons["undo"].click()
+    click_bar(d, editor, "undo")
     d.check_soon(
         "swap undone",
         lambda: (
@@ -152,7 +163,7 @@ def scenario(d):
         "its right edge, with Ctrl", is_near(tile_rects(d)["a.mp4"], (23, 30, 224, 130))
     )
     d.pump(NUDGE_MS / 1000 + 0.3)
-    editor._action_buttons["undo"].click()
+    click_bar(d, editor, "undo")
     d.check_soon(
         "one Undo for the keys",
         lambda: is_near(tile_rects(d)["a.mp4"], A),
@@ -165,7 +176,7 @@ def scenario(d):
     d.check("Tab picks b", editor.picked() == b, editor.picked())
 
     # b's lock, under its name
-    lock = editor._label_of(b).tools["lock"].center().toPoint()
+    lock = lock_point(editor, b)
     d.shot("2_picked", widget=editor)
     _click(d, lock)
     d.check("b locked", grid.tiles.locked == {b}, grid.tiles.locked)
@@ -173,15 +184,14 @@ def scenario(d):
     d.check("b let go of", not grid.tiles.locked, grid.tiles.locked)
 
     # Tile Overlap on, from the bar
-    editor._overlap.click()
+    click_bar(d, editor, "overlap")
     d.check_soon(
         "Tile Overlap shown",
-        lambda: editor._popup is not None and editor._popup.isVisible(),
+        lambda: bar_popup(editor) is not None and bar_popup(editor).isVisible(),
     )
-    popup = editor._popup
     d.shot("3_overlap")
-    choice = popup.findChild(SegmentedChoice)
-    choice.setCurrentIndex(choice.findData(TileOverlap.ON))
+    choice = popup_choice(editor)
+    click_choice(d, choice, TileOverlap.ON)
     d.check(
         "set to On",
         d.managers.tiles.overlap() == TileOverlap.ON,
@@ -189,16 +199,16 @@ def scenario(d):
     )
 
     # a second click on its button closes it, and opens no other
-    button = editor._overlap
+    button = bar_button(editor, "overlap")
     at = button.mapTo(editor, button.rect().center())
     _click(d, at)
-    d.check("closed by its button", editor._popup is None, editor._popup)
+    d.check("closed by its button", bar_popup(editor) is None, bar_popup(editor))
     d.check("the button let go of", not button.isChecked())
     d.pump(0.4)
     _click(d, at)
-    d.check("opened again by the next click", editor._popup is not None)
+    d.check("opened again by the next click", bar_popup(editor) is not None)
     _click(d, at)
-    d.check("and closed by the one after", editor._popup is None)
+    d.check("and closed by the one after", bar_popup(editor) is None)
 
     # On Window Resize, from the bar; its key, pressed with it up: the
     # popup follows
@@ -208,20 +218,18 @@ def scenario(d):
         [QKeySequence("Ctrl+Alt+R")]
     )
     d.pump(0.3)
-    editor._resize.click()
+    click_bar(d, editor, "resize")
     d.check_soon(
         "On Window Resize shown",
-        lambda: (
-            editor._popup.findChild(SegmentedChoice).currentData() == TileResize.FIT
-        ),
+        lambda: popup_choice(editor).currentData() == TileResize.FIT,
     )
-    choice = editor._popup.findChild(SegmentedChoice)
+    choice = popup_choice(editor)
     d.shot("3b_window_resize", widget=editor)
-    d.shot("3c_window_resize_popup", widget=editor._popup)
-    choice.setCurrentIndex(choice.findData(TileResize.KEEP))
+    d.shot("3c_window_resize_popup", widget=bar_popup(editor))
+    click_choice(d, choice, TileResize.KEEP)
     d.check("set to Keep Tile Sizes", d.managers.grid.tile_resize() == TileResize.KEEP)
     QTest.keyClick(
-        editor._popup,
+        bar_popup(editor),
         Qt.Key.Key_R,
         Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier,
     )
@@ -233,13 +241,13 @@ def scenario(d):
         lambda: choice.currentData() == TileResize.FIT,
         lambda: choice.currentData(),
     )
-    button = editor._resize
+    button = bar_button(editor, "resize")
     _click(d, button.mapTo(editor, button.rect().center()))
-    d.check("closed by its button", editor._popup is None, editor._popup)
+    d.check("closed by its button", bar_popup(editor) is None, bar_popup(editor))
     d.pump(0.4)
     # Scale to Fit fits the tiles to the window at once: both changes undone
-    editor._action_buttons["undo"].click()
-    editor._action_buttons["undo"].click()
+    click_bar(d, editor, "undo")
+    click_bar(d, editor, "undo")
     d.check_soon(
         "Keep Tile Sizes undone",
         lambda: d.managers.grid.tile_resize() == TileResize.FIT,
@@ -259,18 +267,18 @@ def scenario(d):
         [QKeySequence("Ctrl+Alt+S")]
     )
     d.pump(0.3)
-    editor._snap.click()
+    click_bar(d, editor, "snap")
     d.check_soon(
         "Snap Tiles as it is",
         lambda: (
-            editor._popup.findChild(Switch).isChecked()
+            bar_popup(editor).findChild(Switch).isChecked()
             == d.managers.grid_lines.is_snapping()
         ),
     )
-    switch = editor._popup.findChild(Switch)
+    switch = bar_popup(editor).findChild(Switch)
     is_on = d.managers.grid_lines.is_snapping()
     QTest.keyClick(
-        editor._popup,
+        bar_popup(editor),
         Qt.Key.Key_S,
         Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier,
     )
@@ -278,8 +286,8 @@ def scenario(d):
         "its key turned it", lambda: d.managers.grid_lines.is_snapping() != is_on
     )
     d.check_soon("the switch with it", lambda: switch.isChecked() != is_on)
-    d.stays("Snap To still up", lambda: editor._popup is not None, 0.3)
-    editor._popup.close()
+    d.stays("Snap To still up", lambda: bar_popup(editor) is not None, 0.3)
+    bar_popup(editor).close()
     d.pump(0.5)
     _key(
         d,
@@ -298,7 +306,7 @@ def scenario(d):
     # a's bottom edge, under c, still a's
     rects = tile_rects(d)
     bottom = round(rects["a.mp4"].bottom) - 2
-    taken = editor._tile_at(QPoint(round(rects["c.mp4"].center_x), bottom))
+    taken = tile_at(editor, QPoint(round(rects["c.mp4"].center_x), bottom))
     d.check("a's hidden edge taken", taken == (a, (0, 1)), taken)
 
     # Delete closes the picked one, Reopen opens it again
@@ -306,8 +314,8 @@ def scenario(d):
     d.check("b picked", editor.picked() == b, editor.picked())
     _key(d, Qt.Key.Key_Delete)
     d.wait_until(lambda: len(d.cells) == 2, "b closed")
-    d.check("reopen on", editor._action_buttons["reopen"].isEnabled())
-    editor._action_buttons["reopen"].click()
+    d.check("reopen on", bar_button(editor, "reopen").isEnabled())
+    click_bar(d, editor, "reopen")
     d.wait_until(lambda: len(d.cells) == 3, "b open again")
     d.stays(
         "b where it was",
@@ -317,10 +325,10 @@ def scenario(d):
     )
 
     # the keys, from "?"
-    editor._help.click()
-    d.check_soon("the keys listed", lambda: editor._popup is not None)
-    d.shot("5_keys", widget=editor._popup)
-    editor._popup.close()
+    click_bar(d, editor, "help")
+    d.check_soon("the keys listed", lambda: bar_popup(editor) is not None)
+    d.shot("5_keys", widget=bar_popup(editor))
+    bar_popup(editor).close()
     d.pump(0.5)
 
     # a player's own key: Space plays and pauses
@@ -339,72 +347,74 @@ def scenario(d):
 
     # Esc: done
     _key(d, Qt.Key.Key_Escape)
-    d.check_soon("the editor gone", lambda: _editor(d) is None)
+    d.check_soon("the editor gone", lambda: tile_editor(d) is None)
     d.check_soon("overlays back", lambda: not d.ctx.is_overlay_suppressed)
     d.check_soon("unticked", lambda: not actions["grid.edit"].check_if())
 
     # the bar's switch: Grid, then Tiles again, the bar kept where it was
-    grid_edit = d.player._managers_inst["grid_edit"]
     d.act(d.cells[0], "grid.edit")
     d.pump(0.3)
-    editor = _editor(d)
-    editor._bar.offset = QPoint(-100, -150)
+    editor = tile_editor(d)
+    bar(editor).offset = QPoint(-100, -150)
     editor.place_bar()
-    bar_at = editor._bar.geometry()
-    editor._kind.setCurrentIndex(editor._kind.findData(GridMode.FIXED))
+    bar_at = bar(editor).geometry()
+    switch_mode(d, editor, GridMode.FIXED)
     d.check_soon("a Fixed Grid", lambda: d.managers.grid.is_fixed())
-    d.check_soon("its cells edited", lambda: grid_edit._editor is not None)
-    d.check_soon("the tiles' editor gone", lambda: _editor(d) is None)
+    d.check_soon("its cells edited", lambda: cell_editor(d) is not None)
+    d.check_soon("the tiles' editor gone", lambda: tile_editor(d) is None)
     d.stays("overlays still hidden", lambda: d.ctx.is_overlay_suppressed, 0.5)
     d.check("still ticked", actions["grid.edit"].check_if())
     d.check_soon(
         "the bar where it was",
-        lambda: grid_edit._editor._bar.geometry().top() == bar_at.top(),
-        lambda: (grid_edit._editor._bar.geometry(), bar_at),
+        lambda: bar(cell_editor(d)).geometry().top() == bar_at.top(),
+        lambda: (bar(cell_editor(d)).geometry(), bar_at),
     )
-    d.check_soon("no hint", lambda: grid_edit._editor._hint.isHidden())
-    d.shot("6_switched", widget=grid_edit._editor)
+    d.check_soon("no hint", lambda: hint(cell_editor(d)).isHidden())
+    d.shot("6_switched", widget=cell_editor(d))
 
     # the switch undone: the tiles' editor again; redone: the cells'
-    grid_edit._editor._action_buttons["undo"].click()
+    click_bar(d, cell_editor(d), "undo")
     d.check_soon("undone: Free Tiles", lambda: d.managers.grid.is_free())
     d.check_soon(
-        "its tiles edited", lambda: _editor(d) is not None and grid_edit._editor is None
+        "its tiles edited",
+        lambda: tile_editor(d) is not None and cell_editor(d) is None,
     )
     d.check_soon(
         "the switch says Free Tiles",
-        lambda: _editor(d)._kind.currentData() == GridMode.FREE,
+        lambda: mode_on_bar(tile_editor(d)) == GridMode.FREE,
     )
-    _editor(d)._action_buttons["redo"].click()
+    click_bar(d, tile_editor(d), "redo")
     d.check_soon("redone: a Fixed Grid", lambda: d.managers.grid.is_fixed())
     d.check_soon(
-        "its cells edited", lambda: grid_edit._editor is not None and _editor(d) is None
+        "its cells edited",
+        lambda: cell_editor(d) is not None and tile_editor(d) is None,
     )
     d.stays("overlays hidden all along", lambda: d.ctx.is_overlay_suppressed, 0.5)
-    grid_edit._editor._kind.setCurrentIndex(
-        grid_edit._editor._kind.findData(GridMode.FREE)
-    )
+    switch_mode(d, cell_editor(d), GridMode.FREE)
     d.check_soon("Free Tiles again", lambda: d.managers.grid.is_free())
-    d.check_soon("the tiles edited", lambda: _editor(d) is not None)
-    d.check_soon("the cells' editor gone", lambda: grid_edit._editor is None)
+    d.check_soon("the tiles edited", lambda: tile_editor(d) is not None)
+    d.check_soon("the cells' editor gone", lambda: cell_editor(d) is None)
 
     # to Mosaic and back by the switch: the same editor, Free Tiles' own
     # buttons hidden in Mosaic
-    editor = _editor(d)
-    editor._kind.setCurrentIndex(editor._kind.findData(GridMode.MOSAIC))
+    editor = tile_editor(d)
+    switch_mode(d, editor, GridMode.MOSAIC)
     d.check_soon("Mosaic", lambda: d.managers.grid.is_mode(GridMode.MOSAIC))
-    d.stays("the same editor", lambda: _editor(d) is editor, 0.5)
+    d.stays("the same editor", lambda: tile_editor(d) is editor, 0.5)
     d.check_soon(
-        "no Arrange Tiles in Mosaic", lambda: not editor._arrange.isVisibleTo(editor)
+        "no Arrange Tiles in Mosaic",
+        lambda: not bar_button(editor, "arrange").isVisibleTo(editor),
     )
-    d.shot("7_mosaic_bar", widget=editor._bar)
-    editor._kind.setCurrentIndex(editor._kind.findData(GridMode.FREE))
+    d.shot("7_mosaic_bar", widget=bar(editor))
+    switch_mode(d, editor, GridMode.FREE)
     d.check_soon(
         "Free Tiles from Mosaic", lambda: d.managers.grid.is_mode(GridMode.FREE)
     )
-    d.check_soon("Arrange Tiles back", lambda: editor._arrange.isVisibleTo(editor))
+    d.check_soon(
+        "Arrange Tiles back", lambda: bar_button(editor, "arrange").isVisibleTo(editor)
+    )
     d.act(d.cells[0], "grid.edit")
-    d.check_soon("Edit Grid again: done", lambda: _editor(d) is None)
+    d.check_soon("Edit Grid again: done", lambda: tile_editor(d) is None)
     d.check_soon("overlays back again", lambda: not d.ctx.is_overlay_suppressed)
 
     # from the Auto modes: Fit Shapes made Free Tiles, rows a Fixed Grid
@@ -412,20 +422,20 @@ def scenario(d):
     d.pump(0.3)
     d.act(d.cells[0], "grid.edit")
     d.check_soon("Fit Shapes: Free Tiles", lambda: d.managers.grid.is_free())
-    d.check_soon("its tiles edited", lambda: _editor(d) is not None)
+    d.check_soon("its tiles edited", lambda: tile_editor(d) is not None)
     _key(d, Qt.Key.Key_Escape)
     d.managers.grid.cmd_set_grid_mode(GridMode.AUTO_ROWS)
     d.pump(0.3)
     d.act(d.cells[0], "grid.edit")
     d.check_soon("rows: a Fixed Grid", lambda: d.managers.grid.is_fixed())
-    d.check_soon("its cells edited", lambda: grid_edit._editor is not None)
+    d.check_soon("its cells edited", lambda: cell_editor(d) is not None)
 
     # undone back to rows: nothing to edit, the editor gone
-    grid_edit._editor._action_buttons["undo"].click()
+    click_bar(d, cell_editor(d), "undo")
     d.check_soon(
         "rows again",
         lambda: d.managers.grid.is_mode(GridMode.AUTO_ROWS),
         lambda: d.managers.grid.grid_state().mode,
     )
-    d.check_soon("no editor", lambda: grid_edit._editor is None and _editor(d) is None)
+    d.check_soon("no editor", lambda: cell_editor(d) is None and tile_editor(d) is None)
     d.check_soon("overlays back at last", lambda: not d.ctx.is_overlay_suppressed)

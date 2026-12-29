@@ -19,13 +19,21 @@ from PyQt6.QtTest import QTest
 
 from gridplayer.params.static import GridMode
 from tests.real_app.support.cells import open_videos
+from tests.real_app.support.editor import (
+    bar,
+    bar_button,
+    cell_editor,
+    click_bar,
+    close_button_at,
+    column_widths,
+    drag_target,
+    line_pointed_at,
+    swapped_with,
+    word_by_pointer,
+)
 from tests.real_app.support.mouse import drag_on, mouse_on
 
 WIDTH, HEIGHT = 640, 400
-
-
-def _editor(d):
-    return d.player._managers_inst["grid_edit"]._editor
 
 
 def _spans(d):
@@ -36,11 +44,11 @@ def _spans(d):
 
 
 def _mouse(d, kind, point: QPoint):
-    mouse_on(d, _editor(d), kind, point)
+    mouse_on(d, cell_editor(d), kind, point)
 
 
 def _drag(d, start: QPoint, end: QPoint, release=True):
-    drag_on(d, _editor(d), start, end, steps=4, release=release)
+    drag_on(d, cell_editor(d), start, end, steps=4, release=release)
 
 
 def _inside(rect, x_share, y_share) -> QPoint:
@@ -58,9 +66,10 @@ def scenario(d):
 
     d.act(d.cells[0], "grid.edit")
     d.check_soon(
-        "the editor shown", lambda: _editor(d) is not None and _editor(d).isVisible()
+        "the editor shown",
+        lambda: cell_editor(d) is not None and cell_editor(d).isVisible(),
     )
-    editor = _editor(d)
+    editor = cell_editor(d)
     state = d.managers.grid.grid_state()
     d.check("made a Fixed Grid", state.mode == GridMode.FIXED, state.mode)
     d.check("of its size", (state.rows, state.cols) == (2, 2), state)
@@ -74,7 +83,7 @@ def scenario(d):
     d.shot("1_editor", widget=editor)
 
     # a column more, from the bar
-    editor._more_cols.click()
+    click_bar(d, editor, "more_cols")
     d.check_soon(
         "three columns",
         lambda: d.managers.grid.grid_state().cols == 3,
@@ -85,7 +94,7 @@ def scenario(d):
     )
 
     # A's right edge to the next line: B goes to the free cell beside it
-    editor = _editor(d)
+    editor = cell_editor(d)
     rect = editor.rect_of(0, 0, 1, 1)
     _drag(
         d,
@@ -100,13 +109,14 @@ def scenario(d):
     rect = editor.rect_of(0, 0, 1, 2)
     end = _inside(editor.rect_of(1, 1, 1, 1), 0.9, 0.9)
     _drag(d, QPoint(rect.right() - 4, rect.bottom() - 4), end, release=False)
-    d.check("no room shown", not editor._is_target_ok, editor._target)
+    target, is_room = drag_target(editor)
+    d.check("no room shown", not is_room, target)
     d.shot("2_no_room", widget=editor)
     _mouse(d, "release", end)
     d.stays("A as it was", lambda: _spans(d)[a] == (0, 0, 1, 2), 0.3, lambda: _spans(d))
 
     # a row more, and then there is
-    editor._more_rows.click()
+    click_bar(d, editor, "more_rows")
     d.pump(0.3)
     rect = editor.rect_of(0, 0, 1, 2)
     _drag(
@@ -124,26 +134,30 @@ def scenario(d):
     d.shot("3_big", widget=editor)
 
     # the bar dragged up out of the way, and kept there
-    bar = editor._bar
-    grab = bar.geometry().topLeft() + QPoint(4, bar.height() // 2)
+    its_bar = bar(editor)
+    grab = its_bar.geometry().topLeft() + QPoint(4, its_bar.height() // 2)
     _drag(d, grab, grab - QPoint(0, 150))
-    moved = bar.geometry()
+    moved = its_bar.geometry()
     d.check("bar moved up", moved.top() < HEIGHT - 150, moved)
-    editor._more_cols.click()
-    editor._fewer_cols.click()
+    click_bar(d, editor, "more_cols")
+    click_bar(d, editor, "fewer_cols")
     d.stays(
         "bar kept there",
-        lambda: _editor(d)._bar.geometry() == moved,
+        lambda: bar(cell_editor(d)).geometry() == moved,
         0.3,
-        lambda: bar.geometry(),
+        lambda: its_bar.geometry(),
     )
 
     # dragged by a button that is off, as well
-    redo = editor._action_buttons["redo"]
+    redo = bar_button(editor, "redo")
     d.check("redo off", not redo.isEnabled())
-    grab = bar.mapTo(editor, redo.geometry().center())
+    grab = its_bar.mapTo(editor, redo.geometry().center())
     _drag(d, grab, grab + QPoint(0, 60))
-    d.check("bar moved by it", bar.geometry().top() == moved.top() + 60, bar.geometry())
+    d.check(
+        "bar moved by it",
+        its_bar.geometry().top() == moved.top() + 60,
+        its_bar.geometry(),
+    )
 
     # B dragged by its middle onto C: C lit, a word saying so; let go,
     # they swap
@@ -154,17 +168,12 @@ def scenario(d):
         editor.rect_of(*c_at).center(),
         release=False,
     )
-    swapping = editor._swap_with
+    swapping = swapped_with(editor)
     d.check("C lit", swapping is not None and swapping.video_id == c, swapping)
-    d.check(
-        "the swap said",
-        editor._tag is not None
-        and editor._tag.isVisible()
-        and editor._tag._text == "Swap",
-    )
+    d.check("the swap said", word_by_pointer(editor) == "Swap")
     d.shot("3_swap", widget=editor)
     _mouse(d, "release", editor.rect_of(*c_at).center())
-    d.check_soon("the word gone", lambda: not editor._tag.isVisible())
+    d.check_soon("the word gone", lambda: word_by_pointer(editor) is None)
     d.check_soon(
         "swapped",
         lambda: (_spans(d)[b], _spans(d)[c]) == (c_at, b_at),
@@ -182,28 +191,31 @@ def scenario(d):
     )
 
     # the gap between A and the column beside it is a line, moved left
-    editor = _editor(d)
+    editor = cell_editor(d)
     line_x = editor.rect_of(0, 2, 1, 1).left()
     at = QPoint(line_x, editor.rect_of(0, 2, 1, 1).center().y())
     _mouse(d, "hover", at)
-    d.check("a line under the pointer", editor._hover_line is not None)
-    d.check("Reset Lines off, the lines even", not editor._reset_lines.isEnabled())
+    d.check("a line under the pointer", line_pointed_at(editor) is not None)
+    d.check(
+        "Reset Lines off, the lines even",
+        not bar_button(editor, "reset_lines").isEnabled(),
+    )
     _drag(d, at, at - QPoint(80, 0))
     weights = d.managers.grid.grid_state().col_weights
     d.check("the columns no longer even", len(set(weights)) > 1, weights)
     d.check("A as big as it was", _spans(d)[a] == (0, 0, 2, 2), _spans(d))
     d.shot("4_line", widget=editor)
 
-    QTest.keyClick(_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(cell_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
     d.check_soon(
         "one undo puts it back", lambda: not d.managers.grid.grid_state().col_weights
     )
 
     # the bar's Reset Lines, then Fit Lines to Videos, each one undo
     _drag(d, at, at - QPoint(80, 0))
-    editor = _editor(d)
-    d.check("Reset Lines on", editor._reset_lines.isEnabled())
-    editor._reset_lines.click()
+    editor = cell_editor(d)
+    d.check("Reset Lines on", bar_button(editor, "reset_lines").isEnabled())
+    click_bar(d, editor, "reset_lines")
     d.check_soon(
         "reset: even",
         lambda: len(set(d.managers.grid.grid_state().col_weights)) <= 1,
@@ -211,27 +223,28 @@ def scenario(d):
     )
     d.check_soon(
         "the editor drawing them even",
-        lambda: len(set(_editor(d)._col_weights)) <= 1,
-        lambda: _editor(d)._col_weights,
+        lambda: len(set(column_widths(cell_editor(d)))) <= 1,
+        lambda: column_widths(cell_editor(d)),
     )
     d.check_soon(
-        "Reset Lines off again", lambda: not _editor(d)._reset_lines.isEnabled()
+        "Reset Lines off again",
+        lambda: not bar_button(cell_editor(d), "reset_lines").isEnabled(),
     )
-    QTest.keyClick(_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(cell_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
     d.pump(0.3)
-    QTest.keyClick(_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(cell_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
     d.check_soon("both undone", lambda: not d.managers.grid.grid_state().col_weights)
     d.stays(
         "Fit Lines as the menu has it",
         lambda: (
-            _editor(d)._fit_lines.isEnabled()
+            bar_button(cell_editor(d), "fit_lines").isEnabled()
             == d.managers.grid.is_grid_lines_fittable()
         ),
         0.3,
     )
-    fit = _editor(d)._fit_lines
-    d.check("Fit Lines on", fit.isEnabled())
-    fit.click()
+    editor = cell_editor(d)
+    d.check("Fit Lines on", bar_button(editor, "fit_lines").isEnabled())
+    click_bar(d, editor, "fit_lines")
     d.check_soon(
         "fitted: the lines moved",
         lambda: bool(d.managers.grid.grid_state().col_weights),
@@ -239,49 +252,55 @@ def scenario(d):
     d.stays(
         "the editor drawing them there",
         lambda: (
-            _editor(d)._col_weights == tuple(d.managers.grid.grid_state().col_weights)
+            column_widths(cell_editor(d))
+            == tuple(d.managers.grid.grid_state().col_weights)
         ),
         0.3,
-        lambda: _editor(d)._col_weights,
+        lambda: column_widths(cell_editor(d)),
     )
     weights = d.managers.grid.grid_state().col_weights
-    QTest.keyClick(_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(cell_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
     d.check_soon("fit undone", lambda: not d.managers.grid.grid_state().col_weights)
 
     # moved a little, it snaps back to even, and says so
-    editor = _editor(d)
+    editor = cell_editor(d)
     _drag(d, at, at + QPoint(3, 0), release=False)
-    tag = editor._tag
-    d.check(
-        "the snap said",
-        tag is not None and tag.isVisible() and tag._text == "Even",
-        tag and tag._text,
-    )
+    word = word_by_pointer(editor)
+    d.check("the snap said", word == "Even", word)
     d.shot("4_snapped", widget=editor)
     _mouse(d, "release", at + QPoint(3, 0))
-    d.check_soon("and no longer, let go", lambda: not editor._tag.isVisible())
+    d.check_soon("and no longer, let go", lambda: word_by_pointer(editor) is None)
 
     # Snap Lines off from the bar's magnet, on again by its menu item
-    d.stays("the magnet pressed in", lambda: editor._snap.isChecked(), 0.2)
-    editor._snap.click()
+    d.stays(
+        "the magnet pressed in", lambda: bar_button(editor, "snap").isChecked(), 0.2
+    )
+    click_bar(d, editor, "snap")
     d.check_soon("snapping off", lambda: not d.managers.grid_lines.is_snapping())
-    d.check_soon("the magnet let out", lambda: not editor._snap.isChecked())
+    d.check_soon(
+        "the magnet let out", lambda: not bar_button(editor, "snap").isChecked()
+    )
     _drag(d, at, at + QPoint(3, 0), release=False)
-    d.check("no snap said", not editor._tag.isVisible())
+    d.check("no snap said", word_by_pointer(editor) is None)
     _mouse(d, "release", at + QPoint(3, 0))
     d.pump(0.2)
-    QTest.keyClick(_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClick(cell_editor(d), Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
     d.pump(0.3)
     d.managers.actions.by_id["grid.lines.snap"].trigger()
     d.check_soon("snapping on", lambda: d.managers.grid_lines.is_snapping())
-    d.check_soon("the magnet pressed in again", lambda: _editor(d)._snap.isChecked())
+    d.check_soon(
+        "the magnet pressed in again",
+        lambda: bar_button(cell_editor(d), "snap").isChecked(),
+    )
 
     # the square closed with the button in its name
-    editor = _editor(d)
+    editor = cell_editor(d)
     square = next(cell for cell in editor.cells() if cell.video_id == sq)
     close = editor.close_rect_of(square).center().toPoint()
     _mouse(d, "hover", close)
-    d.check("the close button under the pointer", editor._close_at(close) == square)
+    d.check(
+        "the close button under the pointer", close_button_at(editor, close) == square
+    )
     d.shot("5_close", widget=editor)
     _mouse(d, "press", close)
     _mouse(d, "release", close)
@@ -289,16 +308,16 @@ def scenario(d):
     d.check("the others where they were", _spans(d)[a] == (0, 0, 2, 2), _spans(d))
 
     # closing it left nothing to undo: the next change can be, at once
-    editor = _editor(d)
-    d.check("nothing to undo", not editor._action_buttons["undo"].isEnabled())
-    editor._more_rows.click()
-    d.check_soon("then undo lit", lambda: editor._action_buttons["undo"].isEnabled())
-    editor._action_buttons["undo"].click()
+    editor = cell_editor(d)
+    d.check("nothing to undo", not bar_button(editor, "undo").isEnabled())
+    click_bar(d, editor, "more_rows")
+    d.check_soon("then undo lit", lambda: bar_button(editor, "undo").isEnabled())
+    click_bar(d, editor, "undo")
     d.pump(0.2)
 
     # done
     QTest.keyClick(editor, Qt.Key.Key_Escape)
-    d.check_soon("editor gone", lambda: _editor(d) is None)
+    d.check_soon("editor gone", lambda: cell_editor(d) is None)
     d.check_soon("overlays back", lambda: not d.ctx.is_overlay_suppressed)
     d.check_soon(
         "not ticked", lambda: not d.managers.actions.by_id["grid.edit"].check_if()
@@ -318,15 +337,15 @@ def scenario(d):
 
     # Done with a line still held: let go of where it is, one change to undo
     d.act(d.cells[0], "grid.edit")
-    d.wait_until(lambda: _editor(d) is not None, "the editor again")
+    d.wait_until(lambda: cell_editor(d) is not None, "the editor again")
     d.pump(0.3)
-    editor = _editor(d)
+    editor = cell_editor(d)
     at = QPoint(
         editor.rect_of(0, 2, 1, 1).left(), editor.rect_of(0, 2, 1, 1).center().y()
     )
     _drag(d, at, at - QPoint(80, 0), release=False)
     QTest.keyClick(editor, Qt.Key.Key_Return)
-    d.check_soon("editor gone", lambda: _editor(d) is None)
+    d.check_soon("editor gone", lambda: cell_editor(d) is None)
     d.stays(
         "the line where it was let go",
         lambda: len(set(d.managers.grid.grid_state().col_weights)) > 1,

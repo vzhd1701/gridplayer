@@ -306,7 +306,7 @@ class Driver:
         store = Settings()
         previous = store.get_all()
         store.set(key, value)
-        self.player._managers_inst["settings"]._apply_settings(previous)
+        self.managers.settings._apply_settings(previous)
 
     # -- judging
 

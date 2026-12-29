@@ -35,7 +35,7 @@ def scenario(d):
     place_tile(d, "b.mp4", B)
     place_tile(d, "c.mp4", C)
 
-    grid = d.player._managers_inst["grid"]
+    grid = d.managers.grid
     a, b = cell_named(d, "a.mp4"), cell_named(d, "b.mp4")
 
     d.act(b, "tiles.lock")
@@ -62,7 +62,7 @@ def scenario(d):
     d.check("b stayed", is_near(tile_rects(d)["b.mp4"], B), tile_rects(d)["b.mp4"])
 
     # another held: a lock on b, and only while it is
-    badges = d.player._managers_inst["free_tiles"]._locks._badges
+    badges = d.managers.free_tiles._locks._badges
     drag(d, tile_point(d, 120, 250), tile_point(d, 160, 250), release=False)
     shown = [x.geometry() for x in badges if x.isVisible()]
     b_middle = tile_point(d, 360, 70)

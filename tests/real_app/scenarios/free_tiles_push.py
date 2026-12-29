@@ -10,6 +10,7 @@ from PyQt6.QtTest import QTest
 
 from gridplayer.params.static import TileOverlap
 from tests.real_app.support.cells import cell_named
+from tests.real_app.support.grid import undo_steps
 from tests.real_app.support.mouse import drag, keep_videos_from_dragging, mouse
 from tests.real_app.support.tiles import (
     is_near,
@@ -84,7 +85,7 @@ def scenario(d):
     )
 
     # Esc: all back, nothing to undo
-    undo = d.player._managers_inst["grid"]._history._undo
+    undo = undo_steps(d)
     undone = len(undo)
     mouse(d, "move", tile_point(d, 220, 70))
     QTest.keyClick(d.player.windowHandle(), Qt.Key.Key_Escape)

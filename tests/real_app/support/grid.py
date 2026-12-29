@@ -12,7 +12,18 @@ def grid_point(d, x, y) -> QPoint:
 def line_word(d) -> str | None:
     """What the word beside a line being moved says, None where there is none."""
 
-    tag = d.managers.grid_lines._tag
+    return tag_word(d.managers.grid_lines._tag)
+
+
+def tag_word(tag) -> str | None:
+    """What such a word says (GridLineTag), None where it isn't shown."""
+
     if tag is None or not tag.isVisible():
         return None
     return tag._text
+
+
+def undo_steps(d) -> list:
+    """The grid as it was before each change that can be undone, last one last."""
+
+    return d.managers.grid._history._undo

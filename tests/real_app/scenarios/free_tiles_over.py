@@ -24,7 +24,7 @@ from tests.real_app.support.tiles import (
 
 
 def _order(d) -> list[str]:
-    tiles = d.player._managers_inst["grid"].tiles.tiles
+    tiles = d.managers.grid.tiles.tiles
     return [d.ctx.video_blocks.by_video_id(i).video_params.uri.name for i in tiles]
 
 
@@ -58,7 +58,7 @@ def scenario(d):
     d.check("stacking in the menu", not actions["tiles.bring_to_front"].is_skipped)
 
     # near a's right edge: its frame, the edge lit
-    frame = d.player._managers_inst["free_tiles"]._frame
+    frame = d.managers.free_tiles._frame
     mouse(d, "move", tile_point(d, 259, 90))
     d.check_soon(
         "outline shown",

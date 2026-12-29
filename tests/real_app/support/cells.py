@@ -1,4 +1,6 @@
-"""Videos opened in cells, closed, loaded again."""
+"""Videos opened in cells, closed, loaded again, their overlays' buttons clicked."""
+
+from tests.real_app.support.mouse import click
 
 
 def open_videos(d, *paths, size=None) -> list:
@@ -45,3 +47,13 @@ def names_in_order(d) -> list[str]:
 
     blocks = d.ctx.video_blocks.blocks_for_ids(d.managers.grid.layout_order())
     return [b.video_params.uri.name for b in blocks]
+
+
+def click_overlay(d, cell, name: str) -> None:
+    """A button over the video clicked, by its name in the overlay. The overlay is up
+    first, as the pointer coming over the video has it."""
+
+    button = getattr(cell.overlay, name)
+    cell.overlay_control.show()
+    d.wait_until(button.isVisible, f"the overlay's {name} is shown", timeout=5)
+    click(d, button)
