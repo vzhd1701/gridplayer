@@ -1,12 +1,15 @@
 """Something slow done off the interface thread, told back on it once done."""
 
 import contextlib
+import ctypes
 import sys
 import threading
 from collections.abc import Callable, Generator
 from typing import Any
 
 from PyQt6.QtCore import QObject, pyqtSignal
+
+from gridplayer.params import env
 
 
 class OffThread(QObject):
@@ -47,7 +50,16 @@ class OffThread(QObject):
 # waits up to that long for every one of them: an animated cell a frame at a
 # time is a stutter of a few hundred ms. A short turn keeps it smooth, for
 # the reading taking a little longer.
-READING_SWITCH_INTERVAL_S = 0.0005
+#
+# On Windows no shorter than 1 ms: Python waits for its turn there in whole
+# milliseconds, and less is none at all. Every waiting thread then asks again and
+# again without a pause, which on a PC with few cores left the reader next to
+# nothing: a link that opens in a second took over 40 s, the window stuck. And a
+# wait of 1 ms is one only with the system's timer set to it, see `_set_timer`.
+READING_SWITCH_INTERVAL_S = 0.001 if env.IS_WINDOWS else 0.0005
+
+# Windows' timer, in ms: its own ticks are 15.6 ms apart, and a wait ends on one
+_TIMER_MS = 1
 
 _readers = 0
 _readers_lock = threading.Lock()
@@ -65,6 +77,7 @@ def interface_first() -> Generator[None]:
         if _readers == 0:
             _kept_switch_interval = sys.getswitchinterval()
             sys.setswitchinterval(READING_SWITCH_INTERVAL_S)
+            _set_timer(is_fine=True)
         _readers += 1
 
     try:
@@ -74,3 +87,18 @@ def interface_first() -> Generator[None]:
             _readers -= 1
             if _readers == 0:
                 sys.setswitchinterval(_kept_switch_interval)
+                _set_timer(is_fine=False)
+
+
+def _set_timer(is_fine: bool) -> None:
+    """Windows: have waits of a millisecond last one, for this process, or no longer.
+    Each time it is asked for has to be given back. Windows 11 pays it no heed while
+    none of the app's windows is seen, when there is nothing to keep smooth."""
+
+    if sys.platform != "win32":
+        return
+
+    if is_fine:
+        ctypes.windll.winmm.timeBeginPeriod(_TIMER_MS)
+    else:
+        ctypes.windll.winmm.timeEndPeriod(_TIMER_MS)
