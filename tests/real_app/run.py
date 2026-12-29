@@ -104,7 +104,12 @@ def _watch_for_stalls(out: Path) -> None:
     long: a timer of it puts faulthandler's dump off every second, which only
     goes as nothing is handled there, the GIL held elsewhere say, and again
     every so long while that lasts. faulthandler has the one timer, which
-    the hang watch gets back for the last stretch, should the GUI get there."""
+    the hang watch gets back for the last stretch, should the GUI get there.
+
+    So does each step of the scenario (`driver.on_step`): one that does thing
+    after thing, waiting for none, never gets to the timer. A dump is only for an
+    app that is stuck: it reads the stacks of threads as they run, and now and
+    then crashes on one (Ubuntu 26.04 on CI, 2026-12-29)."""
 
     global _stall_file, _stall_s, _stall_timer
 
@@ -206,12 +211,15 @@ def main() -> int:
     excepthook.fatal = driver.crashed
 
     _watch_for_stalls(out)
+    if _stall_timer is not None:
+        driver.on_step = _put_stall_dump_off
 
     try:
         module.scenario(driver)
     except Exception:
         driver.error(*sys.exc_info())
 
+    driver.on_step = None
     _stop_watching(out)
 
     report = driver.report()

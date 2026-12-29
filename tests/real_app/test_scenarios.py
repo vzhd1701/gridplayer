@@ -285,7 +285,8 @@ def _run_once(scenario, out, env=None) -> str | None:
         )
     if not report_file.exists():
         pytest.fail(
-            f"the run ended without a report:\n{run.stdout[-3000:]}{run.stderr[-3000:]}"
+            f"the run ended without a report, by exit code {run.returncode}:\n"
+            f"{run.stdout[-3000:]}{run.stderr[-3000:]}{_stalls(out)}"
         )
 
     report = json.loads(report_file.read_text())

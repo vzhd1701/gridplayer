@@ -60,6 +60,8 @@ class Driver:
         self.failures: list[str] = []
         self.errors: list[str] = []
         self.not_checked: list[str] = []
+        # called as each step is told: the run isn't stuck
+        self.on_step: Callable[[], object] | None = None
         # the part of a long scenario being run, see `part`
         self._part: str | None = None
         # whether something in it wasn't done, and the parts of which that is so,
@@ -535,6 +537,8 @@ class Driver:
         entry = {"t": round(time.monotonic() - _STARTED, 2), "step": label, **details}
         self.steps.append(entry)
         print(json.dumps(entry, default=str), flush=True)
+        if self.on_step is not None:
+            self.on_step()
 
     def report(self) -> dict:
         from gridplayer.utils import plugin_guard

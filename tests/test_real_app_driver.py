@@ -250,3 +250,13 @@ class TestCloseUnanswered:
 
         assert question.exec() == QDialog.DialogCode.Accepted
         assert not driver.failures
+
+
+def test_each_step_is_told_of(driver):
+    told = []
+    driver.on_step = lambda: told.append(len(driver.steps))
+
+    driver.check("one", True)
+    driver.wait_until(lambda: True, "two")
+
+    assert told == [1, 2]
