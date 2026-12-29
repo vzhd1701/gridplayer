@@ -159,6 +159,22 @@ def test_files_added_to_a_video_are_not_kept_for_opening_again():
     assert not [c for c in player.mpv.commands if c[0] == "change-list"]
 
 
+def test_a_live_stream_stopped_stays_so_whatever_mpv_says_late():
+    """Loaded paused, played and paused again at once: mpv says it's no longer
+    paused once it's stopped."""
+
+    player = stream_player(is_live=True)
+    player.set_pause(False)
+    player.set_pause(True)
+    said = []
+    player.paused_changed.connect(said.append)
+
+    player._on_pause("pause", False)
+
+    assert player.is_paused
+    assert said == []
+
+
 def test_pausing_a_video_stays_a_pause():
     player = stream_player()
 

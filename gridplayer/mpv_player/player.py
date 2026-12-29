@@ -2355,6 +2355,12 @@ class MpvPlayer(QObject):
         if is_paused is None:
             return
 
+        # A live stream is stopped, not paused, and that's told as it's done (see
+        # _set_live_stopped). Loaded paused and played, mpv says it's no longer
+        # paused, which may come once it's stopped again: not that it plays.
+        if self.media_input.is_live:
+            return
+
         self.is_paused = bool(is_paused)
         self._follow_time()
 
