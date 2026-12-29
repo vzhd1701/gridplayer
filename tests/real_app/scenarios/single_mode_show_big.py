@@ -8,6 +8,8 @@ from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtGui import QCursor
 from PyQt6.QtTest import QTest
 
+from tests.real_app.support.cells import open_videos
+
 
 def _big(d):
     return d.managers.single_mode.single_mode_video()
@@ -40,9 +42,7 @@ def _press_n(d, cell):
 
 
 def scenario(d):
-    d.open(*d.media.clips)
-    d.wait_until(lambda: len(d.cells) == 3, "three cells")
-    first, second, third = d.cells
+    first, second, third = open_videos(d, *d.media.clips)
     d.act(first, "single_mode.toggle")
     d.act(first, "single_mode.strip.swap")
     d.pump(0.5)

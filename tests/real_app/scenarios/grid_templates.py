@@ -5,6 +5,7 @@ and do it again: the template too, back to the Auto grid there was.
 """
 
 from gridplayer.params.static import GridMode
+from tests.real_app.support.cells import open_videos
 
 WIDTH, HEIGHT = 600, 450
 
@@ -25,18 +26,8 @@ def _rects(d):
 
 
 def scenario(d):
-    d.player.resize(WIDTH, HEIGHT)
-    d.pump(0.3)
-
-    folder = d.media.folder
-    d.open(
-        folder / "a.mp4",
-        folder / "b.mp4",
-        folder / "c.mp4",
-        d.media.shapes / "square.mp4",
-    )
-    d.wait_until(lambda: len(d.cells) == 4, "four cells")
-    d.wait_until(lambda: all(c.is_playable for c in d.cells), "all playing")
+    videos = (*d.media.clips, d.media.shapes / "square.mp4")
+    open_videos(d, *videos, size=(WIDTH, HEIGHT))
     first = d.cells[0]
     d.pump(0.5)
 

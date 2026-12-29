@@ -2,6 +2,9 @@
 volume set past 100% and told to its player as it is; lowered again, played
 at it, the video's own kept."""
 
+from tests.real_app.support.parameters_window import open_parameters
+from tests.real_app.support.players import mpv_of, mpv_player, vlc_player
+
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
     "video_defaults/muted": False,
@@ -17,12 +20,7 @@ def scenario(d):
     d.wait_until(lambda: len(feature.audio.tracks) == 2, "its sound")
     params = feature.video_params
 
-    manager = d.player._managers_inst["video_parameters"]
-    d.act(feature, "picture.parameters")
-    window = manager._window
-    d.wait_until(window.isVisible, "the window is open")
-    window.show_card("sound")
-    d.pump(0.5)
+    window = open_parameters(d, feature, "sound")
     page = window.audio_page
 
     told = _told(feature)
@@ -60,10 +58,8 @@ def _told(block):
     """The volume its player was told, in percent; None for a player in a
     process of its own."""
 
-    frame = block.video_driver
-    name = type(frame).__name__
-    if name.startswith("VideoFrameMpv"):
-        return round(frame.video_driver._player.mpv.volume)
-    if name in ("VideoFrameVLCSWSP", "VideoFrameVLCHWSP"):
-        return frame.video_driver.player._media_player.audio_get_volume()
+    if mpv_player(block) is not None:
+        return round(mpv_of(block).volume)
+    if (player := vlc_player(block)) is not None:
+        return player._media_player.audio_get_volume()
     return None

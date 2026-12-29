@@ -2,6 +2,7 @@
 the video menu and from the tile's own overlay buttons."""
 
 from gridplayer.utils.layout.free_tiles import Rect
+from tests.real_app.support.cells import open_videos
 
 SETTINGS = {"playlist/overlay_show": "always"}
 
@@ -26,14 +27,8 @@ def _buttons(cell) -> dict:
 
 def scenario(d):
     # c big enough for its overlay's size buttons (see OverlayLayout.FULL)
-    d.player.resize(1600, 1000)
-    d.pump(0.3)
-    d.open(*d.media.clips[:3])
-    d.wait_until(lambda: len(d.cells) == 3, "three cells")
-    d.wait_until(lambda: all(c.is_video_initialized for c in d.cells), "loaded")
+    a, b, c = open_videos(d, *d.media.clips, size=(1600, 1000))
     d.pump(0.5)
-
-    a, b, c = d.cells
     d.act(a, "grid.mode.free_tiles")
     d.pump(0.5)
 

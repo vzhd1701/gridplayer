@@ -172,7 +172,9 @@ def ensure() -> Media:
     return media
 
 
-def _ffmpeg(*args, cwd: Path) -> None:
+def ffmpeg(*args, cwd: Path) -> None:
+    """Run it with these, in that folder, writing over what is there."""
+
     subprocess.run(
         ["ffmpeg", "-nostdin", "-loglevel", "error", "-y", *map(str, args)],
         cwd=cwd,
@@ -180,11 +182,11 @@ def _ffmpeg(*args, cwd: Path) -> None:
     )
 
 
-def _tone(frequency: int, seconds: int) -> list[str]:
+def tone(frequency: int, seconds: int) -> list[str]:
     return ["-f", "lavfi", "-i", f"sine=frequency={frequency}:duration={seconds}"]
 
 
-def _pattern(seconds: int, size="320x180", source="testsrc") -> list[str]:
+def pattern(seconds: int, size="320x180", source="testsrc") -> list[str]:
     return ["-f", "lavfi", "-i", f"{source}=size={size}:rate=25:duration={seconds}"]
 
 
@@ -203,9 +205,9 @@ def _make(media: Media) -> None:
     media.folder.mkdir(parents=True)
 
     for name, frequency in zip("abc", (440, 550, 660)):
-        _ffmpeg(
-            *_pattern(20),
-            *_tone(frequency, 20),
+        ffmpeg(
+            *pattern(20),
+            *tone(frequency, 20),
             "-metadata",
             f"title=Clip {name.upper()}",
             "-c:v",
@@ -250,10 +252,10 @@ def _make_feature(where: Path) -> None:
         chapters.append(f"title={title}")
     (where / "chapters.txt").write_text("\n".join(chapters) + "\n", encoding="utf-8")
 
-    _ffmpeg(
-        *_pattern(60),
-        *_tone(440, 60),
-        *_tone(660, 60),
+    ffmpeg(
+        *pattern(60),
+        *tone(440, 60),
+        *tone(660, 60),
         "-i",
         "en.srt",
         "-i",
@@ -269,7 +271,7 @@ def _make_feature(where: Path) -> None:
         "feature.mkv",
         cwd=where,
     )
-    _ffmpeg(*_tone(880, 60), "-c:a", "aac", "feature.commentary.m4a", cwd=where)
+    ffmpeg(*tone(880, 60), "-c:a", "aac", "feature.commentary.m4a", cwd=where)
 
     for scratch in ("en.srt", "fr.srt", "chapters.txt"):
         (where / scratch).unlink()
@@ -278,9 +280,9 @@ def _make_feature(where: Path) -> None:
 def _make_hls(where: Path) -> None:
     where.mkdir()
 
-    _ffmpeg(
-        *_pattern(30, size="640x360", source="testsrc2"),
-        *_tone(330, 30),
+    ffmpeg(
+        *pattern(30, size="640x360", source="testsrc2"),
+        *tone(330, 30),
         "-filter_complex",
         "[0:v]split=3[a][b][c];[a]scale=640:360[o0];[b]scale=320:180[o1];"
         "[c]scale=160:90[o2]",
@@ -301,16 +303,16 @@ def _make_fragmented(where: Path) -> None:
 
     as_youtube = ("-movflags", "+dash+global_sidx", "-f", "mp4")
 
-    _ffmpeg(
-        *_pattern(Media.FRAGMENTED_LENGTH_S, size="640x360", source="testsrc2"),
+    ffmpeg(
+        *pattern(Media.FRAGMENTED_LENGTH_S, size="640x360", source="testsrc2"),
         *("-c:v", "libx264", "-preset", "ultrafast", "-b:v", "400k"),
         *("-g", "150", "-keyint_min", "150", "-sc_threshold", "0"),
         *as_youtube,
         "video.mp4",
         cwd=where,
     )
-    _ffmpeg(
-        *_tone(330, Media.FRAGMENTED_LENGTH_S),
+    ffmpeg(
+        *tone(330, Media.FRAGMENTED_LENGTH_S),
         *("-c:a", "aac", "-b:a", "128k", "-frag_duration", "10000000"),
         *as_youtube,
         "audio.mp4",
@@ -321,10 +323,10 @@ def _make_fragmented(where: Path) -> None:
 def _make_dubs(where: Path) -> None:
     where.mkdir()
 
-    _ffmpeg(
-        *_pattern(30, size="640x360", source="testsrc2"),
-        *_tone(330, 30),
-        *_tone(550, 30),
+    ffmpeg(
+        *pattern(30, size="640x360", source="testsrc2"),
+        *tone(330, 30),
+        *tone(550, 30),
         "-filter_complex",
         "[0:v]split=2[a][b];[a]scale=640:360[o0];[b]scale=320:180[o1]",
         *("-map", "[o0]", "-map", "[o1]", "-map", "1:a", "-map", "2:a"),
@@ -344,9 +346,9 @@ def _make_dubs(where: Path) -> None:
 def _make_dash(where: Path) -> None:
     where.mkdir()
 
-    _ffmpeg(
-        *_pattern(60, size="640x360", source="testsrc2"),
-        *_tone(440, 60),
+    ffmpeg(
+        *pattern(60, size="640x360", source="testsrc2"),
+        *tone(440, 60),
         *("-c:v", "libx264", "-preset", "ultrafast", "-g", "50", "-c:a", "aac"),
         *("-f", "dash", "-seg_duration", "2", "-use_template", "1"),
         *("-use_timeline", "0"),
@@ -360,25 +362,25 @@ def _make_shapes(where: Path) -> None:
 
     h264 = ("-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p")
 
-    _ffmpeg(
-        *_pattern(10, size="640x360", source="testsrc2"), *h264, "square.mp4", cwd=where
+    ffmpeg(
+        *pattern(10, size="640x360", source="testsrc2"), *h264, "square.mp4", cwd=where
     )
-    _ffmpeg(
-        *_pattern(10, size="640x360", source="testsrc2"),
+    ffmpeg(
+        *pattern(10, size="640x360", source="testsrc2"),
         *("-vf", "scale=320:360,setsar=2/1"),
         *h264,
         "wide_pixels.mp4",
         cwd=where,
     )
-    _ffmpeg(
-        *_pattern(10, size="720x576", source="testsrc2"),
+    ffmpeg(
+        *pattern(10, size="720x576", source="testsrc2"),
         *("-vf", "setsar=64/45"),
         *h264,
         *("-f", "mpegts"),
         "wide_pixels.ts",
         cwd=where,
     )
-    _ffmpeg(
+    ffmpeg(
         *("-display_rotation:v:0", "90"),
         *("-i", "wide_pixels.mp4", "-c", "copy"),
         "phone.mp4",
@@ -393,7 +395,7 @@ FRAME_COLOURS = r"format=rgb24,geq=r='mod(N\,12)*20+10':g='floor(N/12)*20+10':b=
 def _make_vfr(where: Path) -> None:
     where.mkdir()
 
-    _ffmpeg(
+    ffmpeg(
         *("-f", "lavfi", "-i", "color=c=black:size=320x180:rate=5:duration=4"),
         *("-f", "lavfi", "-i", "color=c=black:size=320x180:rate=25:duration=4"),
         *(
@@ -411,7 +413,7 @@ def _make_short(where: Path) -> None:
     where.mkdir()
 
     # with the encoder settings of #129
-    _ffmpeg(
+    ffmpeg(
         *("-f", "lavfi", "-i", "color=c=black:size=320x180:rate=25"),
         *("-frames:v", "45", "-vf", f"{FRAME_COLOURS},format=yuv420p"),
         *("-c:v", "libx264", "-preset", "slow", "-crf", "26", "-pix_fmt", "yuv420p"),
@@ -419,7 +421,7 @@ def _make_short(where: Path) -> None:
         cwd=where,
     )
 
-    _ffmpeg(
+    ffmpeg(
         *("-f", "lavfi", "-i", "sine=frequency=440:sample_rate=22050:duration=1"),
         *("-ac", "1", "-c:a", "pcm_s16le"),
         "sound.wav",
@@ -431,9 +433,9 @@ def _make_from_one(where: Path) -> None:
     where.mkdir()
 
     # more segments than a live stream's window keeps (LIVESTREAM_EDGE)
-    _ffmpeg(
-        *_pattern(60, source="testsrc2"),
-        *_tone(440, 60),
+    ffmpeg(
+        *pattern(60, source="testsrc2"),
+        *tone(440, 60),
         *("-c:v", "libx264", "-preset", "ultrafast", "-g", "25", "-c:a", "aac"),
         *("-f", "hls", "-hls_time", "1", "-hls_list_size", "0"),
         *("-start_number", "1", "-hls_segment_filename", "seg%d.ts"),
@@ -456,28 +458,28 @@ def _make_pictures(where: Path) -> None:
     where.mkdir()
 
     for name in ("1 clip.mp4", "4 clip.mp4"):
-        _ffmpeg(
-            *_pattern(5),
+        ffmpeg(
+            *pattern(5),
             *("-c:v", "libx264", "-preset", "ultrafast"),
             name,
             cwd=where,
         )
 
-    _ffmpeg(
-        *_pattern(1, size="640x360", source="smptebars"),
+    ffmpeg(
+        *pattern(1, size="640x360", source="smptebars"),
         *("-frames:v", "1"),
         "2 still.jpg",
         cwd=where,
     )
 
-    _ffmpeg(
+    ffmpeg(
         *("-f", "lavfi", "-i", "testsrc=size=320x180:rate=10:duration=1"),
         *("-loop", "0"),
         "3 anim.gif",
         cwd=where,
     )
 
-    _ffmpeg(*_tone(440, 5), *("-c:a", "aac"), "5 tone.m4a", cwd=where)
+    ffmpeg(*tone(440, 5), *("-c:a", "aac"), "5 tone.m4a", cwd=where)
 
 
 if __name__ == "__main__":

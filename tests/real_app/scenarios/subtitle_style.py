@@ -9,6 +9,7 @@ player's own blink, as for a CPU filter."""
 import sys
 
 from gridplayer.models.subtitle_style import SubtitleStyle
+from tests.real_app.support.players import mpv_player, vlc_player
 
 # one that every machine running these has, and that looks unlike the usual
 FONT = "DejaVu Serif" if sys.platform.startswith("linux") else "Courier New"
@@ -88,31 +89,22 @@ def _wait_told(d, cells, wanted, what):
 def _player_of(block):
     """Its player, which a reload makes anew."""
 
-    frame = block.video_driver
-    name = type(frame).__name__
-    if name.startswith("VideoFrameMpv"):
-        return frame.video_driver._player
-    if name in ("VideoFrameVLCSWSP", "VideoFrameVLCHWSP"):
-        return frame.video_driver.player._media_player
-    return None
+    return mpv_player(block) or vlc_player(block)
 
 
 def _told(block):
     """Bold and the size its player was told, as (True, 130); None for a
     player in a process of its own."""
 
-    frame = block.video_driver
-    name = type(frame).__name__
-    if name.startswith("VideoFrameMpv"):
-        player = frame.video_driver._player
+    if (player := mpv_player(block)) is not None:
         options = player._subtitle_options
         plain = float(player._subtitle_view.height)
         return (
             options["sub-bold"] == "yes",
             round(float(options["sub-scale"]) / plain * 100),
         )
-    if name in ("VideoFrameVLCSWSP", "VideoFrameVLCHWSP"):
-        told = frame.video_driver.player._subtitle_vars._told
+    if (player := vlc_player(block)) is not None:
+        told = player._subtitle_vars._told
         return (told.get("freetype-bold"), told.get("sub-text-scale"))
     return None
 
@@ -120,10 +112,8 @@ def _told(block):
 def _font(block):
     """The font its player was told; None for one in a process of its own."""
 
-    frame = block.video_driver
-    name = type(frame).__name__
-    if name.startswith("VideoFrameMpv"):
-        return frame.video_driver._player._subtitle_options["sub-font"]
-    if name in ("VideoFrameVLCSWSP", "VideoFrameVLCHWSP"):
-        return frame.video_driver.player._subtitle_vars._told.get("freetype-font")
+    if (player := mpv_player(block)) is not None:
+        return player._subtitle_options["sub-font"]
+    if (player := vlc_player(block)) is not None:
+        return player._subtitle_vars._told.get("freetype-font")
     return None

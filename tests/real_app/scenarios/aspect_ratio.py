@@ -4,64 +4,62 @@ video's own pixels are. Its screenshot comes out the same shape."""
 
 from gridplayer.params.action_ids import ratio_id
 from gridplayer.params.static import VideoTransform
-from tests.real_app.scenarios.pixel_shape import (
-    _grab,
-    _picture,
-    _picture_box,
-    _ratio,
-    _screenshot,
+from tests.real_app.support.pictures import (
+    SHAPE_SLACK,
+    as_number,
+    check_shape,
+    grab_cell,
+    open_picture,
+    picture_box,
+    screenshot_box,
+    shoot_picture,
+    shown_ratio,
 )
 
 SETTINGS = {"video_defaults/cell_view_mode": "fit"}
-
-# a picture a few hundred pixels across, to the pixel or so
-SLACK = 0.03
 
 
 def scenario(d):
     shapes = d.media.shapes
 
-    b = _play(d, shapes / "square.mp4")
+    b = open_picture(d, shapes / "square.mp4")
     _pick(d, b, "4:3")
-    _shaped(d, "16:9 shown 4:3", _picture(d, b, "square_4_3"), 4 / 3)
-    _shaped(d, "its screenshot", _size_ratio(_screenshot(d, b)), 4 / 3)
+    check_shape(d, "16:9 shown 4:3", shoot_picture(d, b, "square_4_3"), 4 / 3)
+    check_shape(d, "its screenshot", screenshot_box(d, b), 4 / 3)
 
     d.act(b, "picture.transform.rotate_90")
     d.wait_until(
         lambda: (
             b.is_video_initialized
             and b.video_driver._transform == VideoTransform.ROTATE_90
-            and _picture_box(_grab(b)) is not None
+            and picture_box(grab_cell(b)) is not None
         ),
         "the picture is turned",
     )
-    _shaped(d, "turned, still 4:3", _picture(d, b, "square_turned_4_3"), 4 / 3)
+    check_shape(d, "turned, still 4:3", shoot_picture(d, b, "square_turned_4_3"), 4 / 3)
 
     _pick(d, b, "")
-    d.wait_until(lambda: 0 < _ratio(_picture_box(_grab(b))) < 1, "back to its own")
-    _shaped(d, "Default, its own again", _picture(d, b, "square_turned"), 9 / 16)
+    d.wait_until(lambda: 0 < shown_ratio(b) < 1, "back to its own")
+    check_shape(
+        d, "Default, its own again", shoot_picture(d, b, "square_turned"), 9 / 16
+    )
     d.act(b, "video.close")
 
-    b = _play(d, shapes / "phone.mp4")
+    b = open_picture(d, shapes / "phone.mp4")
     _pick(d, b, "16:9")
-    _shaped(d, "a file turned shown 16:9", _picture(d, b, "phone_16_9"), 16 / 9)
-    _shaped(d, "its screenshot", _size_ratio(_screenshot(d, b)), 16 / 9)
+    check_shape(
+        d, "a file turned shown 16:9", shoot_picture(d, b, "phone_16_9"), 16 / 9
+    )
+    check_shape(d, "its screenshot", screenshot_box(d, b), 16 / 9)
     d.act(b, "video.close")
 
-    b = _play(d, shapes / "wide_pixels.ts")
+    b = open_picture(d, shapes / "wide_pixels.ts")
     d.wait_until(
         lambda: b.video_driver.media.cur_video_track.sar is not None,
         "the stream says its pixels",
     )
     _pick(d, b, "1:1")
-    _shaped(d, "wide pixels shown 1:1", _picture(d, b, "wide_pixels_1_1"), 1)
-
-
-def _play(d, path):
-    d.open(path)
-    b = d.wait_for_cell(path.name)
-    d.wait_until(lambda: _picture_box(_grab(b)) is not None, "a picture is on show")
-    return b
+    check_shape(d, "wide pixels shown 1:1", shoot_picture(d, b, "wide_pixels_1_1"), 1)
 
 
 def _pick(d, b, ratio):
@@ -70,27 +68,6 @@ def _pick(d, b, ratio):
 
     if ratio:
         d.wait_until(
-            lambda: abs(_ratio(_picture_box(_grab(b))) - _as_number(ratio)) < SLACK,
+            lambda: abs(shown_ratio(b) - as_number(ratio)) < SHAPE_SLACK,
             f"the picture is {ratio}",
         )
-
-
-def _as_number(ratio):
-    width, height = ratio.split(":")
-    return float(width) / float(height)
-
-
-def _size_ratio(size):
-    if size is None:
-        return None
-
-    width, height = size
-    return 0, width, 0, height
-
-
-def _shaped(d, what, box, ratio):
-    d.check(
-        f"{what}",
-        box is not None and abs(_ratio(box) - ratio) < SLACK,
-        (box, round(_ratio(box), 3), round(ratio, 3)),
-    )

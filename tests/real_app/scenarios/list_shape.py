@@ -5,13 +5,17 @@ show the video as it is, and the list's own item lets them back."""
 
 import shutil
 
-from tests.real_app.scenarios.aspect_ratio import _as_number, _shaped
-from tests.real_app.scenarios.pixel_shape import _grab, _picture, _picture_box, _ratio
+from tests.real_app.support.pictures import (
+    SHAPE_SLACK,
+    as_number,
+    check_shape,
+    grab_cell,
+    picture_box,
+    shoot_picture,
+    shown_ratio,
+)
 
 SETTINGS = {"video_defaults/cell_view_mode": "fit"}
-
-# a picture a few hundred pixels across, to the pixel or so
-SLACK = 0.03
 
 
 def scenario(d):
@@ -83,18 +87,21 @@ def _next(d, b, name):
     d.act(b, "navigation.next_file")
     d.wait_until(lambda: b.video_params.uri.name == name, f"on to {name}")
     d.wait_until(
-        lambda: b.is_playable and _picture_box(_grab(b)) is not None,
+        lambda: b.is_playable and picture_box(grab_cell(b)) is not None,
         f"{name} plays",
     )
 
 
 def _shown(d, b, ratio, what):
     d.wait_until(
-        lambda: abs(_ratio(_picture_box(_grab(b))) - _as_number(ratio)) < SLACK,
+        lambda: abs(shown_ratio(b) - as_number(ratio)) < SHAPE_SLACK,
         f"the picture is {ratio}",
     )
-    _shaped(
-        d, what, _picture(d, b, f"shown_{ratio.replace(':', '_')}"), _as_number(ratio)
+    check_shape(
+        d,
+        what,
+        shoot_picture(d, b, f"shown_{ratio.replace(':', '_')}"),
+        as_number(ratio),
     )
 
 

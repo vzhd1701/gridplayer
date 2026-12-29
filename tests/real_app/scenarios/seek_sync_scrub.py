@@ -13,8 +13,8 @@ import math
 import os
 import time
 
-from gridplayer.settings import Settings
-from tests.real_app.scenarios.pixel_shape import _grab
+from tests.real_app.support.pictures import grab_cell
+from tests.real_app.support.players import is_mpv_driver
 
 # how far apart the two may be once both have landed, and from the aim
 CLOSE_MS = 700
@@ -100,7 +100,7 @@ def _both_play_on(d, dragged, other, aim, what):
             timeout=max(deadline - time.monotonic(), 0.5),
         )
 
-        before = {block: (block.time, _picture(block)) for block in cells}
+        before = {block: (block.time, grab_cell(block)) for block in cells}
         d.wait(1)
 
         went_on = all(_went_on(block, before[block][0]) for block in cells)
@@ -128,13 +128,13 @@ def _both_play_on(d, dragged, other, aim, what):
         )
         d.check(
             f"{what}: {name}'s picture moves",
-            _picture(block) != picture_before,
+            grab_cell(block) != picture_before,
         )
 
     # VLC can come out of a quick drag up to a second later in one cell than
     # in the other (docs/findings/KNOWN_ISSUES.md), so they play on apart
     gap = abs(dragged.time - other.time)
-    if _is_mpv():
+    if is_mpv_driver():
         d.check(f"{what}: the two together", gap <= CLOSE_MS, gap)
     else:
         d._step(f"{what}: the two apart by", gap_ms=gap)
@@ -145,12 +145,3 @@ def _went_on(block, time_before) -> bool:
 
     played = (block.time - time_before) % block.video_driver.length
     return 500 <= played <= 1500
-
-
-def _is_mpv() -> bool:
-    driver = Settings().get("player/video_driver")
-    return str(getattr(driver, "value", driver)).startswith("mpv")
-
-
-def _picture(block):
-    return _grab(block)

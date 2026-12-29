@@ -6,6 +6,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QImage
 
 from gridplayer.models.video_picture import VideoPicture
+from tests.real_app.support.pictures import take_screenshot
 
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
@@ -78,25 +79,9 @@ def scenario(d):
 
 
 def _screenshot(d, b) -> QImage:
-    folder = d.out / "screenshots"
-    before = set(folder.glob("*")) if folder.is_dir() else set()
-    found = []
-
-    def taken() -> bool:
-        if folder.is_dir():
-            for path in set(folder.glob("*")) - before:
-                image = QImage(str(path))
-                if not image.isNull():
-                    found.append(image)
-                    return True
-        return False
-
     # what's shown after a change is the next picture VLC makes
     d.pump(1)
-    d.act(b, "video.screenshot")
-    d.wait_until(taken, "the screenshot is saved")
-
-    return found[0]
+    return take_screenshot(d, b)
 
 
 def _grain(plain: QImage, grainy: QImage) -> float:

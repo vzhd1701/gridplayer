@@ -7,25 +7,14 @@ closes, the last first, and reopens any of them. One closed for a template with
 too few cells can be reopened too. Closing the playlist forgets them all.
 """
 
-from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
-from PyQt6.QtGui import QCursor, QMouseEvent
-from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication, QPushButton
+from PyQt6.QtCore import QPoint
+from PyQt6.QtWidgets import QPushButton
 
 from gridplayer.params.static import VideoEndAction
+from tests.real_app.support.cells import cell_named, names_in_order, open_videos
+from tests.real_app.support.mouse import mouse_on
 
 RECENTLY_CLOSED = "closed_videos.menu"
-
-
-def _names(d):
-    return [
-        b.video_params.uri.name
-        for b in d.ctx.video_blocks.blocks_for_ids(d.managers.grid.layout_order())
-    ]
-
-
-def _by_name(d, name):
-    return next(b for b in d.cells if b.video_params.uri.name == name)
 
 
 def _can_reopen(d):
@@ -39,29 +28,8 @@ def _editor(d):
 def _click_in_editor(d, point: QPoint):
     """Pointed at, as the system would have it, then clicked."""
 
-    editor = _editor(d)
-    window = editor.windowHandle()
-    QCursor.setPos(editor.mapToGlobal(point))
-    d.pump(0.05)
-    # a move with no button held, which QTest's never comes as
-    QApplication.sendEvent(
-        editor,
-        QMouseEvent(
-            QEvent.Type.MouseMove,
-            QPointF(point),
-            Qt.MouseButton.NoButton,
-            Qt.MouseButton.NoButton,
-            Qt.KeyboardModifier.NoModifier,
-        ),
-    )
-    QTest.mousePress(
-        window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point
-    )
-    d.pump(0.05)
-    QTest.mouseRelease(
-        window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point
-    )
-    d.pump(0.05)
+    for kind in ("hover", "press", "release"):
+        mouse_on(d, _editor(d), kind, point)
 
 
 def _button(box, text):
@@ -69,13 +37,11 @@ def _button(box, text):
 
 
 def scenario(d):
-    d.open(*d.media.clips)
-    d.wait_until(lambda: len(d.cells) == 3, "three cells")
-    d.wait_until(lambda: all(c.is_video_initialized for c in d.cells), "loaded")
+    open_videos(d, *d.media.clips)
     d.check("nothing to reopen at first", not _can_reopen(d))
 
     # the middle one, paused halfway, closed and opened again
-    middle = _by_name(d, "b.mp4")
+    middle = cell_named(d, "b.mp4")
     d.act(middle, "seek.to_percent.50")
     d.run(middle, "active_block.do", "set_pause", True)
     d.wait_until(lambda: middle.video_params.is_paused, "paused")
@@ -87,8 +53,12 @@ def scenario(d):
 
     d.act(d.cells[0], "video.reopen_closed")
     d.wait_until(lambda: len(d.cells) == 3, "reopened")
-    back = _by_name(d, "b.mp4")
-    d.check("back in the middle", _names(d) == ["a.mp4", "b.mp4", "c.mp4"], _names(d))
+    back = cell_named(d, "b.mp4")
+    d.check(
+        "back in the middle",
+        names_in_order(d) == ["a.mp4", "b.mp4", "c.mp4"],
+        names_in_order(d),
+    )
     d.wait_until(lambda: back.is_video_initialized, "loaded again")
     # as the player has it, once it has had time to say
     d.pump(1.0)
@@ -101,9 +71,9 @@ def scenario(d):
     d.check("nothing more to reopen", not _can_reopen(d))
 
     # two closed: the menu lists them, the last first, either reopened
-    d.act(_by_name(d, "c.mp4"), "video.close")
+    d.act(cell_named(d, "c.mp4"), "video.close")
     d.wait_until(lambda: len(d.cells) == 2, "c closed")
-    d.act(_by_name(d, "a.mp4"), "video.close")
+    d.act(cell_named(d, "a.mp4"), "video.close")
     d.wait_until(lambda: len(d.cells) == 1, "a closed")
     listed = d.menu(d.cells[0], RECENTLY_CLOSED)
     d.check(
@@ -120,11 +90,15 @@ def scenario(d):
     )
     d.act(d.cells[0], "video.reopen_closed")
     d.wait_until(lambda: len(d.cells) == 3, "a reopened")
-    d.check("all back in order", _names(d) == ["a.mp4", "b.mp4", "c.mp4"], _names(d))
+    d.check(
+        "all back in order",
+        names_in_order(d) == ["a.mp4", "b.mp4", "c.mp4"],
+        names_in_order(d),
+    )
 
     # closed at its end: back from its start. Reopened a moment ago, it's to have
     # loaded first: a loading video's commands are dropped
-    last = _by_name(d, "c.mp4")
+    last = cell_named(d, "c.mp4")
     d.wait_until(lambda: last.is_video_initialized, "c loaded again")
     d.run(last, "active_block.do", "ending.set_action", VideoEndAction.CLOSE)
     d.run(last, "active_block.do", "set_pause", False)
@@ -132,7 +106,7 @@ def scenario(d):
     d.wait_until(lambda: len(d.cells) == 2, "closed at its end", timeout=20)
     d.act(d.cells[0], "video.reopen_closed")
     d.wait_until(lambda: len(d.cells) == 3, "reopened")
-    again = _by_name(d, "c.mp4")
+    again = cell_named(d, "c.mp4")
     d.run(again, "active_block.do", "ending.set_action", VideoEndAction.LOOP_FILE)
     d.wait_until(lambda: again.is_video_initialized, "loaded again")
     d.pump(1.0)
@@ -141,7 +115,7 @@ def scenario(d):
     # in Edit Grid: a big cell closed by its button, reopened by the bar's
     d.act(d.cells[0], "grid.edit")
     d.pump(0.5)
-    first = _by_name(d, "a.mp4")
+    first = cell_named(d, "a.mp4")
     d.managers.grid.fixed.set_span(first.video_id, 1, 2)
     d.pump(0.3)
     cells = {c.video_id: c for c in d.managers.grid.grid_state().cells}

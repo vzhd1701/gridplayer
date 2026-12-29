@@ -9,6 +9,8 @@ from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractSpinBox, QComboBox, QLineEdit
 
+from tests.real_app.support.parameters_window import open_parameters
+
 SETTINGS = {"video_defaults/cell_view_mode": "fit"}
 
 
@@ -20,13 +22,7 @@ def scenario(d):
     )
     a, b, c = d.cells
 
-    manager = d.player._managers_inst["video_parameters"]
-
-    d.act(a, "picture.parameters")
-    window = manager._window
-    d.wait_until(window.isVisible, "the window is open")
-    window.show_card("picture")
-    d.pump(0.3)
+    window = open_parameters(d, a, "picture")
 
     button = window.each.buttons["brightness"]
     d.check("no slider for each with one picked", not button.isVisible())

@@ -14,12 +14,12 @@ it. Esc is done: the videos' overlays
 back, and only the cells with videos shown.
 """
 
-from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
-from PyQt6.QtGui import QCursor, QMouseEvent
+from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.static import GridMode
+from tests.real_app.support.cells import open_videos
+from tests.real_app.support.mouse import drag_on, mouse_on
 
 WIDTH, HEIGHT = 640, 400
 
@@ -36,48 +36,11 @@ def _spans(d):
 
 
 def _mouse(d, kind, point: QPoint):
-    """The mouse at a point of the editor, as its window has it from the
-    system."""
-
-    editor = _editor(d)
-    window = editor.windowHandle()
-    QCursor.setPos(editor.mapToGlobal(point))
-    if kind == "hover":
-        # a move with no button held, which QTest's never comes as; after
-        # what the cursor put there brings, a leave of the window among it
-        d.pump(0.05)
-        QApplication.sendEvent(
-            editor,
-            QMouseEvent(
-                QEvent.Type.MouseMove,
-                QPointF(point),
-                Qt.MouseButton.NoButton,
-                Qt.MouseButton.NoButton,
-                Qt.KeyboardModifier.NoModifier,
-            ),
-        )
-        return
-    if kind == "move":
-        QTest.mouseMove(window, point)
-    elif kind == "press":
-        QTest.mousePress(
-            window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point
-        )
-    else:
-        QTest.mouseRelease(
-            window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point
-        )
-    d.pump(0.05)
+    mouse_on(d, _editor(d), kind, point)
 
 
 def _drag(d, start: QPoint, end: QPoint, release=True):
-    _mouse(d, "move", start)
-    _mouse(d, "press", start)
-    for step in range(1, 5):
-        _mouse(d, "move", start + (end - start) * step / 4)
-    if release:
-        _mouse(d, "release", end)
-    d.pump(0.3)
+    drag_on(d, _editor(d), start, end, steps=4, release=release)
 
 
 def _inside(rect, x_share, y_share) -> QPoint:
@@ -88,18 +51,8 @@ def _inside(rect, x_share, y_share) -> QPoint:
 
 
 def scenario(d):
-    d.player.resize(WIDTH, HEIGHT)
-    d.pump(0.3)
-
-    folder = d.media.folder
-    d.open(
-        folder / "a.mp4",
-        folder / "b.mp4",
-        folder / "c.mp4",
-        d.media.shapes / "square.mp4",
-    )
-    d.wait_until(lambda: len(d.cells) == 4, "four cells")
-    d.wait_until(lambda: all(c.is_playable for c in d.cells), "all playing")
+    videos = (*d.media.clips, d.media.shapes / "square.mp4")
+    open_videos(d, *videos, size=(WIDTH, HEIGHT))
     a, b, c, sq = (cell.video_id for cell in d.cells)
     d.pump(0.5)
 

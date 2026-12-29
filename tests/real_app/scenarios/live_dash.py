@@ -2,7 +2,7 @@
 pause, and nothing asked for before it's out. VLC follows the manifest itself; mpv,
 whose DASH reader can't, is served it by the proxy as live HLS."""
 
-from tests.real_app.scenarios.live import _is_moving, _picture
+from tests.real_app.support.pictures import frame_bytes, wait_for_motion
 
 SETTINGS = {
     "video_defaults/network_retry_mode": "times",
@@ -16,7 +16,7 @@ def scenario(d):
     cell = d.wait_for_cell("live.mpd")
 
     d.check("it's live", cell.is_live)
-    _is_moving(d, cell)
+    wait_for_motion(d, cell)
     d.check("with its sound", cell.video_driver.media.cur_audio_track is not None)
 
     d.act(cell, "playback.play_pause")
@@ -27,8 +27,8 @@ def scenario(d):
 
     # past what was out when it was opened: it's followed, not read once
     d.wait(15)
-    held = _picture(cell)
+    held = frame_bytes(cell)
     d.wait(1)
-    d.check("still moving", _picture(cell) != held)
+    d.check("still moving", frame_bytes(cell) != held)
     d.check("nothing asked for too early", not live.too_early, live.too_early[:5])
     d.shot("later")

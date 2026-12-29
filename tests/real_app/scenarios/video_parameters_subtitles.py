@@ -8,6 +8,9 @@ out."""
 from PyQt6.QtGui import QColor
 
 from gridplayer.models.subtitle_style import SubtitleStyle, style_of
+from gridplayer.vlc_player import core_vars
+from tests.real_app.support.parameters_window import open_parameters
+from tests.real_app.support.players import mpv_player, vlc_player
 
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
@@ -24,12 +27,7 @@ def scenario(d):
     feature, clip = d.cells
     d.wait_until(lambda: len(feature.subtitles.tracks) >= 2, "two subtitle tracks")
 
-    manager = d.player._managers_inst["video_parameters"]
-    d.act(feature, "picture.parameters")
-    window = manager._window
-    d.wait_until(window.isVisible, "the window is open")
-    window.show_card("subtitle_track")
-    d.pump(0.5)
+    window = open_parameters(d, feature, "subtitle_track")
     page = window.subtitles_page
     tracks = page.track_box
 
@@ -128,8 +126,8 @@ def scenario(d):
     )
     d.shot("subtitles-two", window)
 
-    manager._picked = [clip.video_id]
-    manager._refresh()
+    d.managers.video_parameters._picked = [clip.video_id]
+    d.managers.video_parameters._refresh()
     d.pump(0.5)
     d.check("a clip with none: no delay", not page.delay_card.body.isEnabled())
     d.check("and a line why", page.no_subtitles_note.isVisible())
@@ -139,26 +137,21 @@ def _player_look(block):
     """The size, the raise and the colour its player has, as (150, 40,
     "#ffff00"); None for a player in a process of its own."""
 
-    frame = block.video_driver
-    name = type(frame).__name__
-    if name.startswith("VideoFrameMpv"):
-        options = frame.video_driver._player._subtitle_options
-        scale = float(options["sub-scale"])
-        plain = float(frame.video_driver._player._subtitle_view.height)
+    if (player := mpv_player(block)) is not None:
+        options = player._subtitle_options
+        plain = float(player._subtitle_view.height)
         return (
-            round(scale / plain * 100),
+            round(float(options["sub-scale"]) / plain * 100),
             # mpv's place is a share of the picture: the raise as asked
-            frame.video_driver._player.media_input.video.subtitle_margin,
+            player.media_input.video.subtitle_margin,
             options["sub-color"].lower()[:7],
         )
-    if name in ("VideoFrameVLCSWSP", "VideoFrameVLCHWSP"):
-        from gridplayer.vlc_player import core_vars
-
-        player = frame.video_driver.player._media_player
-        color = core_vars.get_integer(player, "freetype-color")
+    if (player := vlc_player(block)) is not None:
+        media_player = player._media_player
+        color = core_vars.get_integer(media_player, "freetype-color")
         return (
-            core_vars.get_integer(player, "sub-text-scale"),
-            core_vars.get_integer(player, "sub-margin"),
+            core_vars.get_integer(media_player, "sub-text-scale"),
+            core_vars.get_integer(media_player, "sub-margin"),
             None if color is None else f"#{color:06x}",
         )
     return None

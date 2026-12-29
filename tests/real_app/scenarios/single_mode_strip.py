@@ -7,11 +7,12 @@ fits, and Undo takes it back. Leaving Single Mode puts the grid back.
 """
 
 from PyQt6.QtCore import QPoint, Qt
-from PyQt6.QtGui import QCursor
-from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.static import StripMode
+from tests.real_app.support.cells import open_videos
+from tests.real_app.support.grid import grid_point, line_word
+from tests.real_app.support.mouse import mouse
 
 # a window twice as wide as tall: the 16:9 videos' strip, at a quarter of
 # the height a video, is 100 * 16 / 9 = 178 wide, and the big one just
@@ -37,45 +38,12 @@ def _boxes(d):
     ]
 
 
-def _at(d, x, y=HEIGHT // 2) -> QPoint:
-    return d.managers.grid.grid_area().topLeft() + QPoint(x, y)
-
-
-def _mouse(d, kind, pos):
-    QCursor.setPos(pos)
-    window = d.player.windowHandle()
-    local = window.mapFromGlobal(pos)
-    if kind == "move":
-        QTest.mouseMove(window, local)
-    elif kind == "press":
-        QTest.mousePress(
-            window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, local
-        )
-    elif kind == "release":
-        QTest.mouseRelease(
-            window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, local
-        )
-    elif kind == "double":
-        QTest.mouseDClick(
-            window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, local
-        )
-    d.pump(0.15)
-
-
-def _tag(d):
-    tag = d.player._managers_inst["grid_lines"]._tag
-    if tag is None or not tag.isVisible():
-        return None
-    return tag._text
+def _on_grid(d, x, y=HEIGHT // 2) -> QPoint:
+    return grid_point(d, x, y)
 
 
 def scenario(d):
-    d.player.resize(WIDTH, HEIGHT)
-    d.pump(0.3)
-
-    d.open(*d.media.clips)
-    d.wait_until(lambda: len(d.cells) == 3, "three cells")
-    d.wait_until(lambda: all(c.picture_shape for c in d.cells), "shapes known")
+    open_videos(d, *d.media.clips, size=(WIDTH, HEIGHT))
     d.wait_until(lambda: not any(c.video_params.is_paused for c in d.cells), "playing")
     in_grid = _boxes(d)
 
@@ -128,30 +96,30 @@ def scenario(d):
 
     # a double click on one in the strip
     second = d.cells[1].geometry()
-    _mouse(d, "move", d.cells[1].mapToGlobal(second.center() - second.topLeft()))
-    _mouse(d, "double", d.cells[1].mapToGlobal(second.center() - second.topLeft()))
+    mouse(d, "move", d.cells[1].mapToGlobal(second.center() - second.topLeft()))
+    mouse(d, "double", d.cells[1].mapToGlobal(second.center() - second.topLeft()))
     d.pump(0.3)
     d.check("a double click shows it big", _big(d) is d.cells[1], _boxes(d))
     d.check("still single mode after it", d.managers.single_mode.is_on)
     d.shot("2_swapped")
 
     # the strip's line dragged, snapping where the big one fits
-    _mouse(d, "move", _at(d, STRIP_LINE - 1))
+    mouse(d, "move", _on_grid(d, STRIP_LINE - 1))
     d.check(
         "resize pointer on the strip's line",
         QApplication.overrideCursor() is not None
         and QApplication.overrideCursor().shape() == Qt.CursorShape.SplitHCursor,
     )
-    _mouse(d, "press", _at(d, STRIP_LINE - 1))
-    _mouse(d, "move", _at(d, 680))
-    _mouse(d, "move", _at(d, MAIN_FITS - 5))
+    mouse(d, "press", _on_grid(d, STRIP_LINE - 1))
+    mouse(d, "move", _on_grid(d, 680))
+    mouse(d, "move", _on_grid(d, MAIN_FITS - 5))
     d.check(
         "snapped where the big one fits",
         d.cells[1].geometry().width() == MAIN_FITS,
         _boxes(d),
     )
-    d.check("says so", _tag(d) == "Left fits", _tag(d))
-    _mouse(d, "release", _at(d, MAIN_FITS - 5))
+    d.check("says so", line_word(d) == "Left fits", line_word(d))
+    mouse(d, "release", _on_grid(d, MAIN_FITS - 5))
     d.check(
         "kept in the grid state",
         d.managers.grid.grid_state().strip_share is not None,

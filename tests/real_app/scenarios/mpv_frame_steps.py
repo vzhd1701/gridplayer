@@ -10,7 +10,7 @@ the others go where the step landed and the one stepped stays on its frame. VLC 
 from PyQt6.QtGui import QColor
 
 from tests.real_app.media import VFR_FRAMES, frame_shown
-from tests.real_app.scenarios.pixel_shape import _grab
+from tests.real_app.support.pictures import grab_cell
 
 SETTINGS = {"player/video_driver": "mpv_hw"}
 
@@ -21,7 +21,7 @@ HELD_PRESSES = 5
 
 
 def _shown(b) -> int:
-    image = _grab(b)
+    image = grab_cell(b)
     return frame_shown(QColor(image.pixel(image.width() // 2, image.height() // 2)))
 
 

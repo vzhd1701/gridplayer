@@ -8,6 +8,7 @@ order the videos are in.
 import math
 
 from gridplayer.params.static import GridMode
+from tests.real_app.support.cells import open_videos
 
 # big enough for a's overlay's full layout, with its size buttons
 WIDTH, HEIGHT = 1800, 1000
@@ -28,19 +29,16 @@ def _log_areas(d):
 
 
 def scenario(d):
-    d.player.resize(WIDTH, HEIGHT)
-    d.pump(0.3)
-
     folder, shapes = d.media.folder, d.media.shapes
-    d.open(
+    open_videos(
+        d,
         folder / "a.mp4",
         shapes / "phone.mp4",
         folder / "b.mp4",
         shapes / "square.mp4",
         folder / "c.mp4",
+        size=(WIDTH, HEIGHT),
     )
-    d.wait_until(lambda: len(d.cells) == 5, "five cells")
-    d.wait_until(lambda: all(c.is_playable for c in d.cells), "all playing")
     ids = [cell.video_id for cell in d.cells]
 
     d.managers.grid.cmd_set_grid_mode(GridMode.AUTO_SHAPES)

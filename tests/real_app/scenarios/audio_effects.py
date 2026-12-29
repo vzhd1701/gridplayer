@@ -13,6 +13,8 @@ from gridplayer.mpv_player import abilities
 from gridplayer.mpv_player.audio_effects import NEEDED_FILTERS, unavailable_effects
 from gridplayer.vlc_player import core_vars
 from gridplayer.vlc_player.audio_effects import CHAIN
+from tests.real_app.support.parameters_window import open_parameters
+from tests.real_app.support.players import is_mpv_driver, mpv_of, mpv_player, vlc_player
 
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
@@ -20,24 +22,19 @@ SETTINGS = {
 }
 
 
-def _is_mpv(block) -> bool:
-    return type(block.video_driver).__name__.startswith("VideoFrameMpv")
-
-
 def _told(block) -> dict:
     """What the player has: VLC's chain and bands, or mpv's chain."""
 
-    if _is_mpv(block):
-        player = block.video_driver.video_driver._player
-        if player is None:
+    if is_mpv_driver():
+        if mpv_player(block) is None:
             return {}
-        filters = player.mpv._get_property("af") or []
+        filters = mpv_of(block)._get_property("af") or []
         return {"af": " ".join(str(f) for f in filters)}
 
-    vlc_player = block.video_driver.video_driver.player._media_player
+    media_player = vlc_player(block)._media_player
     return {
-        "audio-filter": core_vars.get_string(vlc_player, "audio-filter"),
-        "equalizer-bands": core_vars.get_string(vlc_player, "equalizer-bands"),
+        "audio-filter": core_vars.get_string(media_player, "audio-filter"),
+        "equalizer-bands": core_vars.get_string(media_player, "equalizer-bands"),
     }
 
 
@@ -46,7 +43,7 @@ def scenario(d):
     d.wait_until(lambda: d.cells and d.cells[0].is_playable, "the video is open")
     (block,) = d.cells
     d.wait_until(lambda: len(block.audio.tracks) == 2, "its sound")
-    is_mpv = _is_mpv(block)
+    is_mpv = is_mpv_driver()
     missing = unavailable_effects(abilities.known()) if is_mpv else frozenset()
 
     if not is_mpv:
@@ -56,12 +53,7 @@ def scenario(d):
             _told(block),
         )
 
-    manager = d.player._managers_inst["video_parameters"]
-    d.act(block, "picture.parameters")
-    window = manager._window
-    d.wait_until(window.isVisible, "the window is open")
-    window.show_card("audio_effects")
-    d.pump(0.5)
+    window = open_parameters(d, block, "audio_effects")
     page = window.audio_page
 
     d.check(

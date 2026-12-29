@@ -7,6 +7,7 @@ Play/Pause; a percent and a time gone to, a jump by the long seek step, the
 next file of the folder, and a list made of it."""
 
 from gridplayer.params.static import FolderKinds, ListEndAction, VideoEndAction
+from tests.real_app.support.parameters_window import open_parameters
 
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
@@ -35,12 +36,7 @@ def scenario(d):
     d.wait_until(lambda: len(feature.chapters.all) == 4, "four chapters")
     d.check("it's live", stream.is_live)
 
-    manager = d.player._managers_inst["video_parameters"]
-    d.act(feature, "picture.parameters")
-    window = manager._window
-    d.wait_until(window.isVisible, "the window is open")
-    window.show_card("jump")
-    d.pump(0.5)
+    window = open_parameters(d, feature, "jump")
     page = window.playback_page
 
     d.check("the Playback tab first", window.tabs.current_index() == 0)

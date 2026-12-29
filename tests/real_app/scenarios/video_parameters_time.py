@@ -3,6 +3,8 @@ following the video and typed over to go elsewhere; clicked in and left by
 Random, following again; the bar dragged; two videos, a bar for each, one
 moved alone and Shift moving both."""
 
+from tests.real_app.support.parameters_window import open_parameters
+
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
 }
@@ -16,12 +18,7 @@ def scenario(d):
     )
     first, second = d.cells
 
-    manager = d.player._managers_inst["video_parameters"]
-    d.act(first, "picture.parameters")
-    window = manager._window
-    d.wait_until(window.isVisible, "the window is open")
-    window.show_card("jump")
-    d.pump(0.5)
+    window = open_parameters(d, first, "jump")
     page = window.playback_page
     box = page.go_to_box
 

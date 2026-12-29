@@ -8,6 +8,7 @@ import collections
 import time
 
 from tests.real_app.composed import is_direct
+from tests.real_app.support.players import mpv_of
 
 SETTINGS = {
     "player/video_driver": "mpv_hw",
@@ -190,7 +191,7 @@ def _count_draws(cell):
     if is_direct(cell):
 
         def drawn_by_mpv(one) -> int:
-            mpv = one.video_driver.video_driver._player.mpv
+            mpv = mpv_of(one)
             return (mpv.estimated_frame_number or 0) - (mpv.frame_drop_count or 0)
 
         return drawn_by_mpv

@@ -15,6 +15,7 @@ from gridplayer.params.menu import SECTIONS
 from gridplayer.params.static import GridMode
 from gridplayer.widgets.grid_span_picker import CELL, GAP, PADDING, GridSpanPicker
 from gridplayer.widgets.video_overlay import OverlayLayout
+from tests.real_app.support.cells import open_videos
 
 # three by three cells, each big enough for its overlay's full layout
 WIDTH, HEIGHT = 1800, 1020
@@ -53,14 +54,7 @@ def _cell_size_menu(d, cell) -> list[str]:
 
 
 def scenario(d):
-    d.player.resize(WIDTH, HEIGHT)
-    d.pump(0.3)
-
-    folder = d.media.folder
-    d.open(folder / "a.mp4", folder / "b.mp4", folder / "c.mp4")
-    d.wait_until(lambda: len(d.cells) == 3, "three cells")
-    d.wait_until(lambda: all(c.is_playable for c in d.cells), "all playing")
-    a, b, c = d.cells
+    a, b, c = open_videos(d, *d.media.clips, size=(WIDTH, HEIGHT))
 
     overlay = _overlay(a)
     d.check("no buttons in Auto", not overlay.cell_bigger_button.isVisibleTo(overlay))

@@ -2,13 +2,15 @@
 drag lands where it ends, and speed, the loop, a saved or random start and what
 happens at the end of a video all work from mpv's time."""
 
-import subprocess
 import time
 from itertools import pairwise
 from pathlib import Path
 
 from gridplayer.params.static import VideoEndAction
-from tests.real_app.scenarios.pixel_shape import _grab
+from tests.real_app.media import ffmpeg
+from tests.real_app.support.cells import close_video
+from tests.real_app.support.pictures import grab_cell
+from tests.real_app.support.players import mpv_of
 
 SETTINGS = {
     "player/video_driver": "mpv_hw",
@@ -47,13 +49,10 @@ def _clip(d, name: str, rate: str = "30", seconds: float = 10) -> Path:
     path = d.out / name
 
     if not path.exists():
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
-                f"testsrc2=size=320x180:rate={rate}:duration={seconds}",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path),
-            ],
-            check=True,
+        ffmpeg(
+            "-f", "lavfi", "-i",
+            f"testsrc2=size=320x180:rate={rate}:duration={seconds}",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", path, cwd=d.out,
         )  # fmt: skip
 
     return path
@@ -70,17 +69,8 @@ def _open(d, path, is_playing=False):
     return block
 
 
-def _close(d, block):
-    d.act(block, "video.close")
-    d.wait(0.3)
-
-
-def _mpv(block):
-    return block.video_driver.video_driver._player.mpv
-
-
 def _frame_no(block):
-    return _mpv(block).estimated_frame_number
+    return mpv_of(block).estimated_frame_number
 
 
 def _frame_steps(d):
@@ -94,14 +84,14 @@ def _frame_steps(d):
         _step(d, block, name, "seek.next_frame", 1)
         _step(d, block, name, "seek.previous_frame", -1)
 
-        _close(d, block)
+        close_video(d, block)
 
 
 def _step(d, block, name, action, direction):
     frame_no = _frame_no(block)
 
     for _ in range(FRAME_STEPS):
-        picture = _grab(block)
+        picture = grab_cell(block)
         frame_no += direction
 
         d.act(block, action)
@@ -110,7 +100,7 @@ def _step(d, block, name, action, direction):
             f"{name}: {action} goes to frame {frame_no}",
             3,
         )
-        d.wait_until(lambda p=picture: _grab(block) != p, "and shows it", 3)
+        d.wait_until(lambda p=picture: grab_cell(block) != p, "and shows it", 3)
 
     # none landed a frame off and only then came right
     d.wait(0.3)
@@ -148,7 +138,7 @@ def _bar_drag(d):
         what = "playing" if is_playing else "paused"
 
         d.wait_until(
-            lambda a=aim, b=block: abs(_mpv(b).time_pos * 1000 - a) < 1000,
+            lambda a=aim, b=block: abs(mpv_of(b).time_pos * 1000 - a) < 1000,
             f"{what}: the drag lands where it ended",
             5,
         )
@@ -157,7 +147,7 @@ def _bar_drag(d):
                 f"{what}: pictures came along", len(shown) > DRAG_SEEKS / 4, len(shown)
             )
 
-        _close(d, block)
+        close_video(d, block)
 
 
 def _time_reports(d):
@@ -171,7 +161,7 @@ def _time_reports(d):
     # about what VLC sends, not one a frame
     d.check("the time is told a few times a second", 6 <= len(reports) <= 14, reports)
 
-    _close(d, block)
+    close_video(d, block)
 
 
 def _speed(d):
@@ -190,9 +180,9 @@ def _speed(d):
     block.set_rate(2.0)
     block.reload()
     d.wait_until(lambda: block.is_playable, "it reloads")
-    d.wait_until(lambda: _mpv(block).speed == 2.0, "the speed stays through a reload")
+    d.wait_until(lambda: mpv_of(block).speed == 2.0, "the speed stays through a reload")
 
-    _close(d, block)
+    close_video(d, block)
 
 
 def _loop_ab(d):
@@ -221,7 +211,7 @@ def _loop_ab(d):
         (start, end, seen),
     )
 
-    _close(d, block)
+    close_video(d, block)
 
 
 def _saved_position(d):
@@ -240,7 +230,7 @@ def _saved_position(d):
     d.wait_until(lambda: block.time < position - 1000, "it goes round", 6)
     d.check("from the start of the video", block.time < 1000, block.time)
 
-    _close(d, block)
+    close_video(d, block)
 
 
 def _random_start(d):
@@ -255,13 +245,13 @@ def _random_start(d):
     block.reload()
     d.wait_until(lambda: block.is_playable, "it reloads")
 
-    time_at_load, picture_at_load = block.time, _grab(block)
+    time_at_load, picture_at_load = block.time, grab_cell(block)
     d.check("it starts somewhere else", time_at_load > 0, time_at_load)
 
     d.wait(0.5)
-    d.check("that's what it shows from the start", _grab(block) == picture_at_load)
+    d.check("that's what it shows from the start", grab_cell(block) == picture_at_load)
 
-    _close(d, block)
+    close_video(d, block)
 
 
 def _end_actions(d):
@@ -272,14 +262,14 @@ def _end_actions(d):
     block.seek.to(3600)
     d.wait_until(lambda: block.time < 1000, "looping, it goes round", 4)
     d.check("and keeps playing", not block.video_params.is_paused)
-    _close(d, block)
+    close_video(d, block)
 
     block = _open(d, path, is_playing=True)
     block.ending.set_action(VideoEndAction.PAUSE)
     block.seek.to(3600)
     d.wait_until(lambda: block.video_params.is_paused, "it pauses at the end", 4)
     d.wait_until(lambda: _frame_no(block) == 0, "on the first frame", 3)
-    _close(d, block)
+    close_video(d, block)
 
     block = _open(d, path, is_playing=True)
     block.ending.set_action(VideoEndAction.STOP)
@@ -287,7 +277,7 @@ def _end_actions(d):
     d.wait_until(lambda: block.is_stopped, "it stops at the end", 4)
     d.act(block, "playback.play_pause")
     d.wait_until(lambda: block.is_playable and not block.is_stopped, "and plays again")
-    _close(d, block)
+    close_video(d, block)
 
     block = _open(d, path, is_playing=True)
     block.ending.set_action(VideoEndAction.CLOSE)
@@ -304,4 +294,4 @@ def _next_file_at_end(d):
     d.wait_until(lambda: block.video_params.uri.name == "b.mp4", "on to the next file")
     d.wait_until(lambda: block.is_playable, "which plays")
 
-    _close(d, block)
+    close_video(d, block)

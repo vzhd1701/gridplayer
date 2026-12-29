@@ -5,6 +5,7 @@ off, for all picked or one video's row; the card's reset puts a new video's
 sound back."""
 
 from gridplayer.params.static import AudioChannelMode
+from tests.real_app.support.parameters_window import open_parameters
 
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
@@ -22,12 +23,7 @@ def scenario(d):
     feature, clip = d.cells
     d.wait_until(lambda: len(feature.audio.tracks) == 2, "two audio tracks")
 
-    manager = d.player._managers_inst["video_parameters"]
-    d.act(feature, "picture.parameters")
-    window = manager._window
-    d.wait_until(window.isVisible, "the window is open")
-    window.show_card("track")
-    d.pump(0.5)
+    window = open_parameters(d, feature, "track")
     page = window.audio_page
     tracks = page.track_box
 

@@ -4,41 +4,30 @@ going by the picture as shown. A screenshot has all the picture's pixels, howeve
 small its cell. Many cells loaded paused all get their picture. Zooms and sync go
 by the picture too, and a paused live stream stays up."""
 
-import subprocess
-
 from PyQt6.QtCore import QPoint, QRect
-from PyQt6.QtGui import QColor, QImage
+from PyQt6.QtGui import QImage
 
 from gridplayer.params.static import VideoAnchor, VideoCellViewMode, VideoTransform
-from gridplayer.utils.video.screenshots import transformed_image
 from tests.real_app.composed import is_direct
-from tests.real_app.scenarios.pixel_shape import _grab
+from tests.real_app.media import ffmpeg
+from tests.real_app.support.cells import close_video, open_video
+from tests.real_app.support.corners import (
+    CLIP_W,
+    FILE_TURNS,
+    _nearest,
+    corners_after,
+    corners_clip,
+    corners_of,
+    corners_on_show,
+    picture_rect,
+)
+from tests.real_app.support.pictures import grab_cell, take_screenshot
 
 SETTINGS = {
     "player/video_driver": "mpv_hw",
     "video_defaults/cell_view_mode": "fit",
     "video_defaults/initial_state": "paused",
 }
-
-CLIP_W, CLIP_H = 640, 360
-
-# what the file says to turn it by, and how to tell ffmpeg, anticlockwise
-FILE_TURNS = {
-    VideoTransform.ROTATE_90: "270",
-    VideoTransform.ROTATE_180: "180",
-    VideoTransform.ROTATE_270: "90",
-}
-
-# what's in each corner of the clip: the turns and flips only move these about
-CORNERS = {
-    "top_left": "red",
-    "top_right": "green",
-    "bottom_left": "blue",
-    "bottom_right": "white",
-}
-
-# how close a corner's colour has to be, the video having been through a codec
-COLOR_SLACK = 110
 
 SMALL_CELLS = 16
 
@@ -59,63 +48,6 @@ def scenario(d):
     _screenshots(d)
 
     _live_pause(d)
-
-
-def _corners_clip(d, file_turn=VideoTransform.NONE):
-    plain = d.out / "corners.mp4"
-
-    if not plain.exists():
-        boxes = ",".join(
-            f"drawbox=x={x}:y={y}:w={CLIP_W // 2}:h={CLIP_H // 2}:color={color}:t=fill"
-            for (x, y), color in zip(
-                (
-                    (0, 0),
-                    (CLIP_W // 2, 0),
-                    (0, CLIP_H // 2),
-                    (CLIP_W // 2, CLIP_H // 2),
-                ),
-                CORNERS.values(),
-                strict=True,
-            )
-        )
-
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
-                f"color=gray:size={CLIP_W}x{CLIP_H}:rate=30:duration=4",
-                "-vf", boxes,
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(plain),
-            ],
-            check=True,
-        )  # fmt: skip
-
-    if file_turn == VideoTransform.NONE:
-        return plain
-
-    turned = d.out / f"corners_{file_turn.name}.mp4"
-
-    if not turned.exists():
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-loglevel", "error",
-                "-display_rotation:v:0", FILE_TURNS[file_turn],
-                "-i", str(plain), "-c", "copy", str(turned),
-            ],
-            check=True,
-        )  # fmt: skip
-
-    return turned
-
-
-def _open(d, path):
-    d.open(path)
-
-    return d.wait_for_cell(path.name)
-
-
-def _close(d, block):
-    d.act(block, "video.close")
-    d.wait(0.3)
 
 
 def _surface(block):
@@ -140,7 +72,7 @@ def _wait_for_transform(d, block, transform):
             block.is_video_initialized
             and block.video_params.transform == transform
             and _has_frame(block)
-            and _corners_on_show(block) is not None
+            and corners_on_show(block) is not None
         ),
         f"it's shown {transform.name}",
     )
@@ -148,108 +80,23 @@ def _wait_for_transform(d, block, transform):
     d.wait(0.3)
 
 
-def _picture_rect(block) -> QRect | None:
-    placement = block.video_driver.view_placement()
-
-    if placement is None:
-        return None
-
-    return QRect(*(round(side) for side in placement.target))
-
-
-def _corners_on_show(block):
-    rect = _picture_rect(block)
-
-    if rect is None:
-        return None
-
-    return _corners_of(_grab(block), rect)
-
-
-def _corners_of(image: QImage, rect: QRect):
-    """The name of the colour nearest what's in each of the four corners."""
-
-    left, top = rect.left(), rect.top()
-    width, height = rect.width(), rect.height()
-
-    spots = {
-        "top_left": (left + width // 4, top + height // 4),
-        "top_right": (left + width * 3 // 4, top + height // 4),
-        "bottom_left": (left + width // 4, top + height * 3 // 4),
-        "bottom_right": (left + width * 3 // 4, top + height * 3 // 4),
-    }
-
-    return {corner: _nearest(image.pixelColor(*spot)) for corner, spot in spots.items()}
-
-
-def _nearest(color: QColor) -> str | None:
-    def far(name):
-        known = QColor(name)
-        return (
-            abs(known.red() - color.red())
-            + abs(known.green() - color.green())
-            + abs(known.blue() - color.blue())
-        )
-
-    # ffmpeg's green is half lit
-    near = {
-        name: far("#008000" if name == "green" else name) for name in CORNERS.values()
-    }
-    best = min(near, key=near.get)
-
-    return best if near[best] < COLOR_SLACK else None
-
-
-def _reference(transform, file_turn=VideoTransform.NONE):
-    """Where the colours should be: the corners as an image, what's picked done to
-    the frame as stored, and the file's turn after that, as the VLC drivers have
-    it. A flip on a file on its side comes out the other way on screen."""
-
-    image = QImage(2, 2, QImage.Format.Format_RGB32)
-    image.setPixelColor(0, 0, QColor("red"))
-    image.setPixelColor(1, 0, QColor("green"))
-    image.setPixelColor(0, 1, QColor("blue"))
-    image.setPixelColor(1, 1, QColor("white"))
-
-    image = transformed_image(image, transform)
-    image = transformed_image(image, file_turn)
-
-    def name(x, y):
-        return QColor(image.pixelColor(x, y)).name()
-
-    names = {
-        "#ff0000": "red",
-        "#008000": "green",
-        "#00ff00": "green",
-        "#0000ff": "blue",
-        "#ffffff": "white",
-    }
-
-    return {
-        "top_left": names[name(0, 0)],
-        "top_right": names[name(1, 0)],
-        "bottom_left": names[name(0, 1)],
-        "bottom_right": names[name(1, 1)],
-    }
-
-
 def _turns_and_flips(d):
     for file_turn in (VideoTransform.NONE, *FILE_TURNS):
-        block = _open(d, _corners_clip(d, file_turn))
+        block = open_video(d, corners_clip(d, file_turn))
 
         # before any transform is asked for, which opens it again with its track
         # known: the software renderer turns it by a filter set as it preloads
         d.wait_until(
             lambda block=block: (
-                _has_frame(block) and _corners_on_show(block) is not None
+                _has_frame(block) and corners_on_show(block) is not None
             ),
             "it's shown",
         )
         d.wait(0.3)
         d.check(
             f"file {file_turn.name}: as first opened",
-            _corners_on_show(block) == _reference(VideoTransform.NONE, file_turn),
-            _corners_on_show(block),
+            corners_on_show(block) == corners_after(VideoTransform.NONE, file_turn),
+            corners_on_show(block),
         )
 
         for transform in (
@@ -263,11 +110,11 @@ def _turns_and_flips(d):
             VideoTransform.ANTITRANSPOSE,
         ):
             what = f"file {file_turn.name}, {transform.name}"
-            expected = _reference(transform, file_turn)
+            expected = corners_after(transform, file_turn)
 
             _wait_for_transform(d, block, transform)
 
-            rect = _picture_rect(block)
+            rect = picture_rect(block)
             is_tall = (transform in _SIDEWAYS) != (file_turn in _SIDEWAYS)
 
             d.check(
@@ -275,20 +122,20 @@ def _turns_and_flips(d):
             )
             d.check(
                 f"{what}: the colours",
-                _corners_on_show(block) == expected,
-                (_corners_on_show(block), expected),
+                corners_on_show(block) == expected,
+                (corners_on_show(block), expected),
             )
 
-            image = _take_screenshot(d, block)
+            image = take_screenshot(d, block)
             whole = QRect(0, 0, image.width(), image.height())
 
             d.check(
                 f"{what}: the screenshot",
-                _corners_of(image, whole) == expected,
-                (_corners_of(image, whole), expected),
+                corners_of(image, whole) == expected,
+                (corners_of(image, whole), expected),
             )
 
-        _close(d, block)
+        close_video(d, block)
 
 
 _SIDEWAYS = {
@@ -300,7 +147,7 @@ _SIDEWAYS = {
 
 
 def _crop_on_a_flip(d):
-    block = _open(d, _corners_clip(d))
+    block = open_video(d, corners_clip(d))
 
     _wait_for_transform(d, block, VideoTransform.HFLIP)
 
@@ -309,7 +156,7 @@ def _crop_on_a_flip(d):
 
     d.wait(0.3)
 
-    colors = _corners_on_show(block)
+    colors = corners_on_show(block)
 
     d.check(
         "a crop on a flip goes by the picture as shown",
@@ -317,15 +164,15 @@ def _crop_on_a_flip(d):
         colors,
     )
 
-    _close(d, block)
+    close_video(d, block)
 
 
 def _zoom_on_a_flip(d):
-    block = _open(d, _corners_clip(d))
+    block = open_video(d, corners_clip(d))
 
     _wait_for_transform(d, block, VideoTransform.VFLIP)
 
-    rect = _picture_rect(block)
+    rect = picture_rect(block)
     # what's top left as shown is the clip's bottom left
     part = QRect(
         rect.left() + rect.width() // 10,
@@ -336,7 +183,7 @@ def _zoom_on_a_flip(d):
     block.view.zoom_to_selection(part.translated(block.video_driver.pos()))
     d.wait(0.5)
 
-    colors = _corners_on_show(block)
+    colors = corners_on_show(block)
 
     d.check(
         "a zoom on a flip goes by the picture as shown",
@@ -344,14 +191,14 @@ def _zoom_on_a_flip(d):
         colors,
     )
 
-    _close(d, block)
+    close_video(d, block)
 
 
 def _view_modes_on_a_flip(d):
     """On a picture turned and flipped: tall, in a wide cell, with red and blue on
     top and green and white below it, red and green on its left."""
 
-    block = _open(d, _corners_clip(d))
+    block = open_video(d, corners_clip(d))
 
     _wait_for_transform(d, block, VideoTransform.TRANSPOSE)
 
@@ -364,23 +211,25 @@ def _view_modes_on_a_flip(d):
 
     def shown(what, expected):
         d.wait(0.3)
-        colors = _corners_on_show(block)
+        colors = corners_on_show(block)
         d.check(what, colors == expected, colors)
 
-    rect = _picture_rect(block)
+    rect = picture_rect(block)
     d.check(
         "Fit: narrower than the cell", rect.width() < block.video_driver.width(), rect
     )
     d.check(
         "with black beside it",
-        _nearest(_grab(block).pixelColor(rect.left() // 2, rect.height() // 2)) is None
-        and _grab(block).pixelColor(rect.left() // 2, rect.height() // 2).value() < 30,
+        _nearest(grab_cell(block).pixelColor(rect.left() // 2, rect.height() // 2))
+        is None
+        and grab_cell(block).pixelColor(rect.left() // 2, rect.height() // 2).value()
+        < 30,
     )
     shown("Fit: all of it", whole)
 
     block.view.set_anchor(VideoAnchor.LEFT)
     d.wait(0.3)
-    d.check("Fit, anchored left: against the left", _picture_rect(block).left() == 0)
+    d.check("Fit, anchored left: against the left", picture_rect(block).left() == 0)
     shown("and still all of it", whole)
     block.view.set_anchor(VideoAnchor.CENTER)
 
@@ -402,8 +251,8 @@ def _view_modes_on_a_flip(d):
     d.wait(0.3)
     d.check(
         "not past the edges: stays where all of it is on show",
-        _picture_rect(block).right() < block.video_driver.width(),
-        _picture_rect(block),
+        picture_rect(block).right() < block.video_driver.width(),
+        picture_rect(block),
     )
     block.view.shift_reset()
 
@@ -411,8 +260,8 @@ def _view_modes_on_a_flip(d):
     d.wait(0.3)
     d.check(
         "Stretch: the whole cell",
-        _picture_rect(block).width() == block.video_driver.width(),
-        _picture_rect(block),
+        picture_rect(block).width() == block.video_driver.width(),
+        picture_rect(block),
     )
     shown("and all of the picture", whole)
 
@@ -441,14 +290,14 @@ def _view_modes_on_a_flip(d):
         },
     )
 
-    _close(d, block)
+    close_video(d, block)
 
 
 def _zoom_to_selection(d):
-    block = _open(d, _corners_clip(d))
-    d.wait_until(lambda: _picture_rect(block) is not None, "it's placed")
+    block = open_video(d, corners_clip(d))
+    d.wait_until(lambda: picture_rect(block) is not None, "it's placed")
 
-    rect = _picture_rect(block)
+    rect = picture_rect(block)
     part = QRect(
         rect.left() + rect.width() * 6 // 10,
         rect.top() + rect.height() * 6 // 10,
@@ -459,7 +308,7 @@ def _zoom_to_selection(d):
     block.view.zoom_to_selection(part.translated(block.video_driver.pos()))
     d.wait(0.5)
 
-    colors = _corners_on_show(block)
+    colors = corners_on_show(block)
 
     d.check(
         "zoom to selection shows what was selected",
@@ -467,16 +316,16 @@ def _zoom_to_selection(d):
         colors,
     )
 
-    _close(d, block)
+    close_video(d, block)
 
 
 def _zoom_to_cursor(d):
-    block = _open(d, _corners_clip(d))
-    d.wait_until(lambda: _picture_rect(block) is not None, "it's placed")
+    block = open_video(d, corners_clip(d))
+    d.wait_until(lambda: picture_rect(block) is not None, "it's placed")
 
     d.act(block, "view.zoom.to_cursor")
 
-    rect = _picture_rect(block)
+    rect = picture_rect(block)
     # over the green, top right, as a context menu would have opened
     spot = QPoint(rect.left() + rect.width() * 7 // 8, rect.top() + rect.height() // 8)
 
@@ -486,7 +335,7 @@ def _zoom_to_cursor(d):
     block.ctx.context_menu_pos = None
     d.wait(0.5)
 
-    colors = _corners_on_show(block)
+    colors = corners_on_show(block)
 
     d.check(
         "zoom to cursor stays on what's under it",
@@ -497,19 +346,19 @@ def _zoom_to_cursor(d):
     d.act(block, "view.zoom.reset")
     d.act(block, "view.zoom.to_cursor")
 
-    _close(d, block)
+    close_video(d, block)
 
 
 def _sync_view(d):
-    first = _open(d, _corners_clip(d))
-    d.wait_until(lambda: _picture_rect(first) is not None, "the first is placed")
+    first = open_video(d, corners_clip(d))
+    d.wait_until(lambda: picture_rect(first) is not None, "the first is placed")
 
-    d.open(_corners_clip(d))
+    d.open(corners_clip(d))
     d.wait_until(lambda: len(d.cells) == 2, "both are there")
     second = next(cell for cell in d.cells if cell is not first)
-    d.wait_until(lambda: _picture_rect(second) is not None, "the second is placed")
+    d.wait_until(lambda: picture_rect(second) is not None, "the second is placed")
 
-    rect = _picture_rect(first)
+    rect = picture_rect(first)
     part = QRect(
         rect.left() + rect.width() // 10,
         rect.top() + rect.height() * 6 // 10,
@@ -523,7 +372,7 @@ def _sync_view(d):
     first.view.sync_others()
     d.wait(0.5)
 
-    colors = _corners_on_show(second)
+    colors = corners_on_show(second)
 
     d.check(
         "the other shows the same part of its picture",
@@ -531,22 +380,18 @@ def _sync_view(d):
         colors,
     )
 
-    _close(d, first)
-    _close(d, second)
+    close_video(d, first)
+    close_video(d, second)
 
 
 def _detailed_clip(d):
     path = d.out / "stripes.mp4"
 
     if not path.exists():
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
-                "color=gray:size=1280x720:rate=30:duration=4",
-                "-vf", "geq=lum='if(mod(floor(X/2),2),220,30)':cb=128:cr=128",
-                "-c:v", "libx264", "-qp", "4", "-pix_fmt", "yuv420p", str(path),
-            ],
-            check=True,
+        ffmpeg(
+            "-f", "lavfi", "-i", "color=gray:size=1280x720:rate=30:duration=4",
+            "-vf", "geq=lum='if(mod(floor(X/2),2),220,30)':cb=128:cr=128",
+            "-c:v", "libx264", "-qp", "4", "-pix_fmt", "yuv420p", path, cwd=d.out,
         )  # fmt: skip
 
     return path
@@ -564,26 +409,6 @@ def _sharpness(image: QImage) -> float:
     )
 
     return total / (width // 2)
-
-
-def _take_screenshot(d, block) -> QImage:
-    folder = d.out / "screenshots"
-    before = set(folder.glob("*")) if folder.is_dir() else set()
-
-    found = []
-
-    def saved():
-        for path in set(folder.glob("*")) - before if folder.is_dir() else ():
-            image = QImage(str(path))
-            if not image.isNull():
-                found.append(image)
-                return True
-        return False
-
-    d.act(block, "video.screenshot")
-    d.wait_until(saved, "the screenshot is saved")
-
-    return found[0]
 
 
 def _screenshots(d):
@@ -625,7 +450,7 @@ def _screenshots(d):
             d.act(block, "playback.play_pause")
             d.wait_until(lambda: not block.video_params.is_paused, "it plays")
 
-        image = _take_screenshot(d, block)
+        image = take_screenshot(d, block)
 
         d.check(
             f"{what}: a screenshot is the picture's own size",
@@ -661,17 +486,17 @@ def _screenshots(d):
     d.wait_until(lambda: len(set(folder.glob("*")) - before) == 2, "two are saved", 5)
 
     for cell in list(d.cells):
-        _close(d, cell)
+        close_video(d, cell)
 
     # with a crop on a flip, what's left of what's shown
-    corners = _open(d, _corners_clip(d))
+    corners = open_video(d, corners_clip(d))
     _wait_for_transform(d, corners, VideoTransform.HFLIP)
     corners.view.crop(CLIP_W // 2, 0, 0, 0)
 
     d.wait(0.3)
 
-    image = _take_screenshot(d, corners)
-    colors = _corners_of(image, QRect(0, 0, image.width(), image.height()))
+    image = take_screenshot(d, corners)
+    colors = corners_of(image, QRect(0, 0, image.width(), image.height()))
 
     d.check(
         "a crop on a flip: its screenshot is what's left",
@@ -679,7 +504,7 @@ def _screenshots(d):
         colors,
     )
 
-    _close(d, corners)
+    close_video(d, corners)
 
 
 def _no_length_clip(d):
@@ -688,13 +513,10 @@ def _no_length_clip(d):
     path = d.out / "no_length.h264"
 
     if not path.exists():
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
-                f"testsrc2=size=320x180:rate=25:duration={LIVE_SECONDS}",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-f", "h264", str(path),
-            ],
-            check=True,
+        ffmpeg(
+            "-f", "lavfi", "-i",
+            f"testsrc2=size=320x180:rate=25:duration={LIVE_SECONDS}",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-f", "h264", path, cwd=d.out,
         )  # fmt: skip
 
     return path
@@ -713,7 +535,7 @@ def _lit_points(image: QImage) -> int:
 
 
 def _live_pause(d):
-    block = _open(d, _no_length_clip(d))
+    block = open_video(d, _no_length_clip(d))
 
     d.wait_until(lambda: block.is_live, "it's live")
 
@@ -727,7 +549,7 @@ def _live_pause(d):
     d.wait_until(lambda: block.video_params.is_paused, "it pauses")
     d.wait(0.3)
 
-    picture = _grab(block)
+    picture = grab_cell(block)
 
     d.check("the last frame stays up", _has_frame(block))
     if is_direct(block):
@@ -743,7 +565,7 @@ def _live_pause(d):
         )
 
     d.wait(1.5)
-    d.check("and doesn't change", _grab(block) == picture)
+    d.check("and doesn't change", grab_cell(block) == picture)
 
     d.shot("live_paused", block)
 
@@ -755,7 +577,7 @@ def _live_pause(d):
         "reloaded, paused",
     )
     d.wait(1)
-    d.check("and a picture is up", _lit_points(_grab(block)) > 0)
+    d.check("and a picture is up", _lit_points(grab_cell(block)) > 0)
 
     # Played and paused again at once, before mpv is back: no picture to take
     # then, and the one up stays
@@ -763,11 +585,11 @@ def _live_pause(d):
     d.act(block, "playback.play_pause")
     d.wait_until(lambda: block.video_params.is_paused, "paused again at once")
     d.wait(1.5)
-    picture = _grab(block)
+    picture = grab_cell(block)
     d.check("the picture stays up", _lit_points(picture) > 0)
 
     d.act(block, "playback.play_pause")
     d.wait_until(lambda: not block.video_params.is_paused, "it plays again")
-    d.wait_until(lambda: _grab(block) != picture, "and moves on", 5)
+    d.wait_until(lambda: grab_cell(block) != picture, "and moves on", 5)
 
-    _close(d, block)
+    close_video(d, block)

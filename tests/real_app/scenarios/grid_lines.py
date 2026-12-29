@@ -13,13 +13,15 @@ and goes once the pointer leaves, unless "Show grid lines on hover" is off.
 
 import shutil
 
-from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
-from PyQt6.QtGui import QCursor, QMouseEvent
+from PyQt6.QtCore import QEvent, QPoint, Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.grid_state import GridState
 from gridplayer.params.static import GridMode
+from tests.real_app.support.cells import open_videos
+from tests.real_app.support.grid import grid_point, line_word
+from tests.real_app.support.mouse import mouse, pointer_shape
 
 # side by side, the phone video's whole picture is 300 * 9 / 16 wide, and
 # the 16:9 one's 533: just more than there is. Small enough for the
@@ -40,60 +42,8 @@ def _row_widths(d, top):
     return [c.geometry().width() for c in d.cells if (c.geometry().top() == 0) == top]
 
 
-def _at(d, x, y=HEIGHT // 2) -> QPoint:
-    return d.managers.grid.grid_area().topLeft() + QPoint(x, y)
-
-
-def _mouse(
-    d,
-    kind,
-    pos,
-    button=Qt.MouseButton.LeftButton,
-    modifiers=Qt.KeyboardModifier.NoModifier,
-):
-    """The pointer there, and the mouse event, as the window it is over has
-    them from the system."""
-
-    # offscreen, where the pointer is is what it was last put at
-    QCursor.setPos(pos)
-
-    window = d.player.windowHandle()
-    local = window.mapFromGlobal(pos)
-
-    if kind == "move" and modifiers != Qt.KeyboardModifier.NoModifier:
-        # a move with keys held, which QTest has no way to make
-        event = QMouseEvent(
-            QEvent.Type.MouseMove,
-            QPointF(local),
-            QPointF(pos),
-            Qt.MouseButton.NoButton,
-            Qt.MouseButton.LeftButton,
-            modifiers,
-        )
-        QApplication.sendEvent(window, event)
-    elif kind == "move":
-        QTest.mouseMove(window, local)
-    elif kind == "press":
-        QTest.mousePress(window, button, modifiers, local)
-    elif kind == "release":
-        QTest.mouseRelease(window, button, modifiers, local)
-    elif kind == "double":
-        QTest.mouseDClick(window, button, modifiers, local)
-
-    d.pump(0.1)
-
-
-def _tag(d):
-    """What the word beside the line says, None when it is not shown."""
-    tag = _lines_manager(d)._tag
-    if tag is None or not tag.isVisible():
-        return None
-    return tag._text
-
-
-def _cursor():
-    cursor = QApplication.overrideCursor()
-    return None if cursor is None else cursor.shape()
+def _on_grid(d, x, y=HEIGHT // 2) -> QPoint:
+    return grid_point(d, x, y)
 
 
 def _mark(d):
@@ -104,63 +54,65 @@ def _mark(d):
 
 
 def scenario(d):
-    d.player.resize(WIDTH, HEIGHT)
-    d.pump(0.3)
-
-    d.open(d.media.shapes / "phone.mp4", d.media.shapes / "square.mp4")
-    d.wait_until(lambda: len(d.cells) == 2, "two cells")
-    d.wait_until(
-        lambda: all(cell.picture_shape for cell in d.cells), "shapes known", timeout=20
-    )
+    shapes = d.media.shapes
+    open_videos(d, shapes / "phone.mp4", shapes / "square.mp4", size=(WIDTH, HEIGHT))
     d.wait_until(lambda: not any(c.video_params.is_paused for c in d.cells), "playing")
     d.pump(0.5)
 
     d.check("side by side, even", _widths(d) == [350, 350], _widths(d))
 
     # over the line: the pointer turns, the line shows
-    _mouse(d, "move", _at(d, 300))
-    d.check("no line away from it", _cursor() is None and _mark(d) is None)
+    mouse(d, "move", _on_grid(d, 300))
+    d.check("no line away from it", pointer_shape() is None and _mark(d) is None)
 
-    _mouse(d, "move", _at(d, 348))
-    d.check("resize pointer on it", _cursor() == Qt.CursorShape.SplitHCursor, _cursor())
+    mouse(d, "move", _on_grid(d, 348))
+    d.check(
+        "resize pointer on it",
+        pointer_shape() == Qt.CursorShape.SplitHCursor,
+        pointer_shape(),
+    )
     d.check("the line shown on hover", _mark(d) is not None, _mark(d))
 
     # dragged: the line shows, the cells go with it, live
-    _mouse(d, "press", _at(d, 348))
+    mouse(d, "press", _on_grid(d, 348))
     mark = _mark(d)
     d.check(
         "the line shown on it",
         mark is not None
         and mark.width() == 4
         and mark.height() == HEIGHT
-        and mark.x() + mark.width() // 2 == _at(d, 350).x(),
+        and mark.x() + mark.width() // 2 == _on_grid(d, 350).x(),
         mark,
     )
-    _mouse(d, "move", _at(d, 300))
-    _mouse(d, "move", _at(d, 250))
+    mouse(d, "move", _on_grid(d, 300))
+    mouse(d, "move", _on_grid(d, 250))
     d.check("cells follow the line", _widths(d) == [250, 450], _widths(d))
     d.shot("1_dragged")
 
     # near where the phone video just fits, it snaps there
-    _mouse(d, "move", _at(d, 174))
+    mouse(d, "move", _on_grid(d, 174))
     d.check("snapped where the phone fits", _widths(d)[0] == 169, _widths(d))
     mark = _mark(d)
     d.check("snapped line thicker", mark is not None and mark.width() == 6, mark)
-    d.check("says why: the video on the left fits", _tag(d) == "Left fits", _tag(d))
+    d.check(
+        "says why: the video on the left fits",
+        line_word(d) == "Left fits",
+        line_word(d),
+    )
     d.shot("2_snapped")
 
     # Alt held: no snapping
-    _mouse(d, "move", _at(d, 174), modifiers=Qt.KeyboardModifier.AltModifier)
+    mouse(d, "move", _on_grid(d, 174), modifiers=Qt.KeyboardModifier.AltModifier)
     d.check("with Alt where the pointer is", _widths(d)[0] == 174, _widths(d))
-    d.check("with Alt nothing said", _tag(d) is None, _tag(d))
+    d.check("with Alt nothing said", line_word(d) is None, line_word(d))
 
     # the cells even
-    _mouse(d, "move", _at(d, 345))
+    mouse(d, "move", _on_grid(d, 345))
     d.check("snapped even", _widths(d) == [350, 350], _widths(d))
-    d.check("says why: even", _tag(d) == "Even", _tag(d))
+    d.check("says why: even", line_word(d) == "Even", line_word(d))
 
-    _mouse(d, "move", _at(d, 174))
-    _mouse(d, "release", _at(d, 174))
+    mouse(d, "move", _on_grid(d, 174))
+    mouse(d, "release", _on_grid(d, 174))
     d.check("left where it was let go", _widths(d)[0] == 169, _widths(d))
     weights = d.managers.grid.grid_state().col_weights
     d.check("kept in the grid state", len(weights) == 2, weights)
@@ -174,16 +126,16 @@ def scenario(d):
     )
 
     # Esc puts it back where it was pressed
-    _mouse(d, "move", _at(d, 170))
-    _mouse(d, "press", _at(d, 170))
-    _mouse(d, "move", _at(d, 450))
+    mouse(d, "move", _on_grid(d, 170))
+    mouse(d, "press", _on_grid(d, 170))
+    mouse(d, "move", _on_grid(d, 450))
     d.check("dragged again", _widths(d)[0] == 450, _widths(d))
     QTest.keyClick(d.player, Qt.Key.Key_Escape)
     d.pump(0.2)
     d.check("Esc puts it back", _widths(d)[0] == 169, _widths(d))
-    _mouse(d, "release", _at(d, 450))
+    mouse(d, "release", _on_grid(d, 450))
     d.check("let go after Esc: no move", _widths(d)[0] == 169, _widths(d))
-    d.check("no pointer left", _cursor() is None and _mark(d) is None)
+    d.check("no pointer left", pointer_shape() is None and _mark(d) is None)
 
     # the drag undone and done again, the one put back by Esc no change
     d.act(d.cells[0], "grid.undo")
@@ -192,8 +144,8 @@ def scenario(d):
     d.check("drag redone", _widths(d)[0] == 169, _widths(d))
 
     # a double click evens the lines out
-    _mouse(d, "move", _at(d, 169))
-    _mouse(d, "double", _at(d, 169))
+    mouse(d, "move", _on_grid(d, 169))
+    mouse(d, "double", _on_grid(d, 169))
     d.check("double click evens out", _widths(d) == [350, 350], _widths(d))
     d.act(d.cells[0], "grid.undo")
     d.check("double click undone", _widths(d)[0] == 169, _widths(d))
@@ -220,12 +172,12 @@ def scenario(d):
 
     # snapping off
     d.act(cell, "grid.lines.snap")
-    _mouse(d, "move", _at(d, 349))
-    _mouse(d, "press", _at(d, 349))
-    _mouse(d, "move", _at(d, 174))
+    mouse(d, "move", _on_grid(d, 349))
+    mouse(d, "press", _on_grid(d, 349))
+    mouse(d, "move", _on_grid(d, 174))
     d.check("snapping off: where the pointer is", _widths(d)[0] == 174, _widths(d))
-    d.check("snapping off: nothing said", _tag(d) is None, _tag(d))
-    _mouse(d, "release", _at(d, 174))
+    d.check("snapping off: nothing said", line_word(d) is None, line_word(d))
+    mouse(d, "release", _on_grid(d, 174))
     d.act(cell, "grid.lines.snap")
     d.act(cell, "grid.lines.reset")
     d.pump(0.3)
@@ -237,24 +189,24 @@ def scenario(d):
     )
     d.pump(0.5)
     d.check("fixed: three even", _widths(d) == [233, 234], _widths(d))
-    _mouse(d, "move", _at(d, 467))
-    _mouse(d, "press", _at(d, 467))
-    _mouse(d, "move", _at(d, 600))
-    _mouse(d, "release", _at(d, 600))
+    mouse(d, "move", _on_grid(d, 467))
+    mouse(d, "press", _on_grid(d, 467))
+    mouse(d, "move", _on_grid(d, 600))
+    mouse(d, "release", _on_grid(d, 600))
     d.check("fixed: moved at once", _widths(d) == [233, 367], _widths(d))
-    _mouse(d, "move", _at(d, 300))
-    _mouse(d, "move", _at(d, 599))
+    mouse(d, "move", _on_grid(d, 300))
+    mouse(d, "move", _on_grid(d, 599))
     d.check(
         "fixed: found where it went",
-        _cursor() == Qt.CursorShape.SplitHCursor,
-        _cursor(),
+        pointer_shape() == Qt.CursorShape.SplitHCursor,
+        pointer_shape(),
     )
-    _mouse(d, "move", _at(d, 300))
+    mouse(d, "move", _on_grid(d, 300))
 
     # Fit Shapes lays the videos out by their shapes: no lines to move
     d.managers.grid.cmd_set_grid_mode(GridMode.AUTO_SHAPES)
     d.pump(0.5)
-    _mouse(d, "move", _at(d, 300))
+    mouse(d, "move", _on_grid(d, 300))
     line = d.managers.grid.grid_lines()
     d.check("no lines in Fit Shapes", line is None)
     actions = d.managers.actions.by_id
@@ -284,26 +236,28 @@ def scenario(d):
     )
 
     top, bottom = HEIGHT // 4, HEIGHT * 3 // 4
-    _mouse(d, "move", _at(d, 233, top))
-    _mouse(d, "press", _at(d, 233, top))
-    _mouse(d, "move", _at(d, 150, top))
-    _mouse(d, "release", _at(d, 150, top))
+    mouse(d, "move", _on_grid(d, 233, top))
+    mouse(d, "press", _on_grid(d, 233, top))
+    mouse(d, "move", _on_grid(d, 150, top))
+    mouse(d, "release", _on_grid(d, 150, top))
     d.check(
         "a column moved: the short row stays",
         _row_widths(d, True)[0] == 150 and _row_widths(d, False) == [350, 350],
         (_row_widths(d, True), _row_widths(d, False)),
     )
 
-    _mouse(d, "move", _at(d, 300, bottom))
-    _mouse(d, "move", _at(d, 233, bottom))
-    d.check("no column line in the short row", _cursor() is None, _cursor())
-    _mouse(d, "move", _at(d, 351, bottom))
+    mouse(d, "move", _on_grid(d, 300, bottom))
+    mouse(d, "move", _on_grid(d, 233, bottom))
+    d.check("no column line in the short row", pointer_shape() is None, pointer_shape())
+    mouse(d, "move", _on_grid(d, 351, bottom))
     d.check(
-        "the short row's own line", _cursor() == Qt.CursorShape.SplitHCursor, _cursor()
+        "the short row's own line",
+        pointer_shape() == Qt.CursorShape.SplitHCursor,
+        pointer_shape(),
     )
-    _mouse(d, "press", _at(d, 351, bottom))
-    _mouse(d, "move", _at(d, 250, bottom))
-    _mouse(d, "release", _at(d, 250, bottom))
+    mouse(d, "press", _on_grid(d, 351, bottom))
+    mouse(d, "move", _on_grid(d, 250, bottom))
+    mouse(d, "release", _on_grid(d, 250, bottom))
     d.check(
         "its line moved: the columns stay",
         _row_widths(d, False) == [250, 450] and _row_widths(d, True)[0] == 150,
@@ -316,21 +270,25 @@ def scenario(d):
     )
 
     # shown on hover, gone once the pointer leaves, and not once turned off
-    _mouse(d, "move", _at(d, 300, bottom))
-    _mouse(d, "move", _at(d, 251, bottom))
+    mouse(d, "move", _on_grid(d, 300, bottom))
+    mouse(d, "move", _on_grid(d, 251, bottom))
     mark = _mark(d)
     d.check("shown on hover", mark is not None and mark.width() == 4, mark)
     QApplication.sendEvent(d.player.windowHandle(), QEvent(QEvent.Type.Leave))
     d.pump(0.4)
     d.check("gone once the pointer leaves", _mark(d) is None, _mark(d))
-    d.check("its pointer too", _cursor() is None, _cursor())
+    d.check("its pointer too", pointer_shape() is None, pointer_shape())
     d.act(d.cells[0], "grid.lines.show")
     # back from elsewhere: Qt drops a move to where the last one was
-    _mouse(d, "move", _at(d, 300, bottom))
-    _mouse(d, "move", _at(d, 251, bottom))
+    mouse(d, "move", _on_grid(d, 300, bottom))
+    mouse(d, "move", _on_grid(d, 251, bottom))
     d.check("not shown on hover once off", _mark(d) is None, _mark(d))
-    d.check("its pointer still", _cursor() == Qt.CursorShape.SplitHCursor, _cursor())
-    _mouse(d, "move", _at(d, 300, bottom))
+    d.check(
+        "its pointer still",
+        pointer_shape() == Qt.CursorShape.SplitHCursor,
+        pointer_shape(),
+    )
+    mouse(d, "move", _on_grid(d, 300, bottom))
     d.act(d.cells[0], "grid.lines.show")
 
     # a sixth video fills the row: both rows have the columns
@@ -359,9 +317,9 @@ def scenario(d):
         (_row_widths(d, True), _row_widths(d, False)),
     )
 
-    _mouse(d, "move", _at(d, 150, top))
-    _mouse(d, "press", _at(d, 150, top))
-    _mouse(d, "move", _at(d, 110, top))
+    mouse(d, "move", _on_grid(d, 150, top))
+    mouse(d, "press", _on_grid(d, 150, top))
+    mouse(d, "move", _on_grid(d, 110, top))
     d.check(
         "the top row's line alone",
         _row_widths(d, True)[0] == 110 and _row_widths(d, False) == columns,
@@ -376,11 +334,11 @@ def scenario(d):
     d.shot("4_unlinked")
 
     # back near the bottom row's line: in line with it
-    _mouse(d, "move", _at(d, 155, top))
+    mouse(d, "move", _on_grid(d, 155, top))
     d.check("snapped in line", _row_widths(d, True) == columns, _row_widths(d, True))
-    d.check("says why: aligned", _tag(d) == "Aligned", _tag(d))
-    _mouse(d, "move", _at(d, 110, top))
-    _mouse(d, "release", _at(d, 110, top))
+    d.check("says why: aligned", line_word(d) == "Aligned", line_word(d))
+    mouse(d, "move", _on_grid(d, 110, top))
+    mouse(d, "release", _on_grid(d, 110, top))
 
     # Link Rows on: the rows' lines where they are on average
     d.act(d.cells[0], "grid.link_rows")

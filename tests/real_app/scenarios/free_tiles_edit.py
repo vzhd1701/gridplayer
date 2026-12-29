@@ -19,21 +19,16 @@ Grid, which Undo takes back to rows, the editor gone.
 """
 
 from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
-from PyQt6.QtGui import QCursor, QKeySequence, QMouseEvent
+from PyQt6.QtGui import QKeySequence, QMouseEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.params.static import GridMode, TileOverlap, TileResize
 from gridplayer.widgets.settings_controls import SegmentedChoice, Switch
 from gridplayer.widgets.tile_editor import NUDGE_MS
-from tests.real_app.scenarios.free_tiles import (
-    HEIGHT,
-    WIDTH,
-    _by_name,
-    _near,
-    _rects,
-    _set,
-)
+from tests.real_app.support.cells import cell_named
+from tests.real_app.support.mouse import drag_on, mouse_on
+from tests.real_app.support.tiles import is_near, open_as_tiles, place_tile, tile_rects
 
 A = (20, 20, 220, 120)
 B = (300, 20, 500, 120)
@@ -45,45 +40,11 @@ def _editor(d):
 
 
 def _mouse(d, kind, point: QPoint):
-    """The mouse at a point of the editor, as its window has it from the
-    system."""
-
-    editor = _editor(d)
-    window = editor.windowHandle()
-    QCursor.setPos(editor.mapToGlobal(point))
-    if kind == "hover":
-        d.pump(0.05)
-        QApplication.sendEvent(
-            editor,
-            QMouseEvent(
-                QEvent.Type.MouseMove,
-                QPointF(point),
-                Qt.MouseButton.NoButton,
-                Qt.MouseButton.NoButton,
-                Qt.KeyboardModifier.NoModifier,
-            ),
-        )
-    elif kind == "move":
-        QTest.mouseMove(window, point)
-    elif kind == "press":
-        QTest.mousePress(
-            window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point
-        )
-    else:
-        QTest.mouseRelease(
-            window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point
-        )
-    d.pump(0.05)
+    mouse_on(d, _editor(d), kind, point)
 
 
 def _drag(d, start: QPoint, end: QPoint, release=True):
-    _mouse(d, "move", start)
-    _mouse(d, "press", start)
-    for step in range(1, 9):
-        _mouse(d, "move", start + (end - start) * step / 8)
-    if release:
-        _mouse(d, "release", end)
-    d.pump(0.3)
+    drag_on(d, _editor(d), start, end, release=release)
 
 
 def _shift_drag(d, start: QPoint, end: QPoint):
@@ -124,22 +85,13 @@ def _key(d, key, modifiers=Qt.KeyboardModifier.NoModifier):
 
 
 def scenario(d):
-    d.player.resize(WIDTH, HEIGHT)
-    d.pump(0.3)
-
-    d.open(*d.media.clips)
-    d.wait_until(lambda: len(d.cells) == 3, "three cells")
-    d.wait_until(lambda: all(c.picture_shape for c in d.cells), "shapes known")
-    d.pump(0.5)
-
-    d.act(d.cells[0], "grid.mode.free_tiles")
-    d.pump(0.3)
-    _set(d, "a.mp4", A)
-    _set(d, "b.mp4", B)
-    _set(d, "c.mp4", C)
+    open_as_tiles(d)
+    place_tile(d, "a.mp4", A)
+    place_tile(d, "b.mp4", B)
+    place_tile(d, "c.mp4", C)
 
     grid = d.player._managers_inst["grid"]
-    a, b, c = (_by_name(d, name).video_id for name in ("a.mp4", "b.mp4", "c.mp4"))
+    a, b, c = (cell_named(d, name).video_id for name in ("a.mp4", "b.mp4", "c.mp4"))
     actions = d.managers.actions.by_id
 
     d.act(d.cells[0], "grid.edit")
@@ -158,26 +110,28 @@ def scenario(d):
 
     # a dragged by its middle, to the right
     _drag(d, QPoint(120, 70), QPoint(170, 70))
-    d.check("a moved", _near(_rects(d)["a.mp4"], (70, 20, 270, 120)), _rects(d))
+    d.check(
+        "a moved", is_near(tile_rects(d)["a.mp4"], (70, 20, 270, 120)), tile_rects(d)
+    )
     d.check("a picked by it", editor.picked() == a, editor.picked())
     editor._action_buttons["undo"].click()
     d.pump(0.3)
-    d.check("put back by Undo", _near(_rects(d)["a.mp4"], A), _rects(d))
+    d.check("put back by Undo", is_near(tile_rects(d)["a.mp4"], A), tile_rects(d))
 
     # a dragged onto b with Shift held: the two swap, one change to undo
     _shift_drag(d, QPoint(120, 70), QPoint(400, 70))
-    rects = _rects(d)
+    rects = tile_rects(d)
     d.check(
         "swapped",
-        _near(rects["a.mp4"], B) and _near(rects["b.mp4"], A),
+        is_near(rects["a.mp4"], B) and is_near(rects["b.mp4"], A),
         rects,
     )
     editor._action_buttons["undo"].click()
     d.pump(0.3)
-    rects = _rects(d)
+    rects = tile_rects(d)
     d.check(
         "swap undone",
-        _near(rects["a.mp4"], A) and _near(rects["b.mp4"], B),
+        is_near(rects["a.mp4"], A) and is_near(rects["b.mp4"], B),
         rects,
     )
 
@@ -187,13 +141,17 @@ def scenario(d):
     for _ in range(3):
         _key(d, Qt.Key.Key_Right)
     _key(d, Qt.Key.Key_Down, Qt.KeyboardModifier.ShiftModifier)
-    d.check("a nudged", _near(_rects(d)["a.mp4"], (23, 30, 223, 130)), _rects(d))
+    d.check(
+        "a nudged", is_near(tile_rects(d)["a.mp4"], (23, 30, 223, 130)), tile_rects(d)
+    )
     _key(d, Qt.Key.Key_Right, Qt.KeyboardModifier.ControlModifier)
-    d.check("its right edge, with Ctrl", _near(_rects(d)["a.mp4"], (23, 30, 224, 130)))
+    d.check(
+        "its right edge, with Ctrl", is_near(tile_rects(d)["a.mp4"], (23, 30, 224, 130))
+    )
     d.pump(NUDGE_MS / 1000 + 0.3)
     editor._action_buttons["undo"].click()
     d.pump(0.3)
-    d.check("one Undo for the keys", _near(_rects(d)["a.mp4"], A), _rects(d))
+    d.check("one Undo for the keys", is_near(tile_rects(d)["a.mp4"], A), tile_rects(d))
 
     # Tab: b, the next as they are read
     _click(d, QPoint(120, 70))
@@ -237,7 +195,7 @@ def scenario(d):
     # On Window Resize, from the bar; its key, pressed with it up: the
     # popup follows
     d.pump(0.4)
-    before = _rects(d)
+    before = tile_rects(d)
     d.managers.actions.by_id["tiles.window_resize.fit"].setShortcuts(
         [QKeySequence("Ctrl+Alt+R")]
     )
@@ -271,10 +229,10 @@ def scenario(d):
     editor._action_buttons["undo"].click()
     d.pump(0.3)
     d.check("Keep Tile Sizes undone", d.managers.grid.tile_resize() == TileResize.FIT)
-    rects = _rects(d)
+    rects = tile_rects(d)
     d.check(
         "the tiles where they were",
-        all(_near(rects[name], tuple(before[name])) for name in before),
+        all(is_near(rects[name], tuple(before[name])) for name in before),
         rects,
     )
 
@@ -314,7 +272,7 @@ def scenario(d):
     d.shot("4_over", widget=editor)
 
     # a's bottom edge, under c, still a's
-    rects = _rects(d)
+    rects = tile_rects(d)
     bottom = round(rects["a.mp4"].bottom) - 2
     taken = editor._tile_at(QPoint(round(rects["c.mp4"].center_x), bottom))
     d.check("a's hidden edge taken", taken == (a, (0, 1)), taken)
@@ -328,7 +286,7 @@ def scenario(d):
     editor._action_buttons["reopen"].click()
     d.wait_until(lambda: len(d.cells) == 3, "b open again")
     d.pump(0.5)
-    d.check("b where it was", _near(_rects(d)["b.mp4"], B, 2), _rects(d))
+    d.check("b where it was", is_near(tile_rects(d)["b.mp4"], B, 2), tile_rects(d))
 
     # the keys, from "?"
     editor._help.click()

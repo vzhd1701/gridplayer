@@ -213,6 +213,10 @@ than writing a harness of your own.
   list of clips, a file with chapters, two audio and two subtitle tracks and
   files to find beside it, a stream in three sizes and a dubbed one (serve
   those with `d.serve`).
+* No scenario imports from another: what two of them need is in
+  `tests/real_app/support/`, by what it is for (`cells`, `mouse`, `tiles`,
+  `pictures`, `players`...). Look there before writing a helper. Media of a
+  scenario's own are made with `media.ffmpeg(...)`, in `d.out`.
 * Benchmarks take real footage, cut by `tests/real_app/bench/make_media.sh`
   into `build/bench-media/`: clips of known size, rate and codec, a `mix`
   of them and a `small` set (`CLIPS=mix` / `small`), all without sound.

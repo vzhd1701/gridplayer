@@ -3,6 +3,7 @@ silent, and says nothing. The cell is loaded again, as for a video failing, and 
 once that's no better."""
 
 from tests.real_app.driver import QuietHandler
+from tests.real_app.support.players import mpv_player
 
 SETTINGS = {
     "player/video_driver": "mpv_hw",
@@ -28,7 +29,7 @@ def scenario(d):
     d.open(f"{d.serve(d.media.dubs, _NoSound)}/master.m3u8")
     cell = d.wait_for_cell("master.m3u8")
 
-    player = cell.video_driver.video_driver._player
+    player = mpv_player(cell)
     d.check("the sound was to be opened apart", player.media_input.stream_audio)
 
     d.wait_until(lambda: cell.is_error, "the cell is told", timeout=30)

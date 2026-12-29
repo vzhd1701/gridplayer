@@ -8,6 +8,7 @@ from gridplayer.models.grid_templates import OwnGridTemplate, OwnGridTemplates
 from gridplayer.params.menu import SECTIONS
 from gridplayer.params.static import GridMode, GridTemplate
 from gridplayer.settings import Settings
+from tests.real_app.support.cells import open_videos
 
 WIDTH, HEIGHT = 800, 600
 STAGE = GridTemplate(4, 3, ((0, 0, 2, 2),))
@@ -61,18 +62,8 @@ def _press(role):
 
 
 def scenario(d):
-    d.player.resize(WIDTH, HEIGHT)
-    d.pump(0.3)
-
-    folder = d.media.folder
-    d.open(
-        folder / "a.mp4",
-        folder / "b.mp4",
-        folder / "c.mp4",
-        d.media.shapes / "square.mp4",
-    )
-    d.wait_until(lambda: len(d.cells) == 4, "four cells")
-    d.wait_until(lambda: all(c.is_playable for c in d.cells), "all playing")
+    videos = (*d.media.clips, d.media.shapes / "square.mp4")
+    open_videos(d, *videos, size=(WIDTH, HEIGHT))
     first = d.cells[0]
     actions = d.managers.actions.by_id
 

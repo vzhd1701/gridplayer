@@ -6,6 +6,8 @@ import shutil
 
 from gridplayer.models.subtitle_selection import SubtitleSite
 from gridplayer.utils.players.media_libs import MediaLib
+from tests.real_app.support.cells import reload_video
+from tests.real_app.support.players import mpv_of
 
 SETTINGS = {
     # yt-dlp reads the page; Streamlink knows nothing of one
@@ -56,7 +58,7 @@ def scenario(d):
         b.video_params.subtitle_selection,
     )
 
-    _reload(d, b)
+    reload_video(d, b)
     _shows(d, b, "they show again after a reload")
 
     d.choose(b, "active_block.subtitle_track_menu", "Off")
@@ -66,7 +68,7 @@ def scenario(d):
     d.choose(b, "active_block.subtitle_track_menu", "Preferred")
     _shows(d, b, "the languages asked for find them")
 
-    _reload(d, b)
+    reload_video(d, b)
     _shows(d, b, "and find them again after a reload")
 
 
@@ -74,14 +76,8 @@ def _shows(d, b, what):
     d.wait_until(lambda: b.subtitles.site_showing == SubtitleSite(language="en"), what)
 
     if b.has_driver and b.video_driver.media_lib == MediaLib.MPV:
-        mpv = b.video_driver.video_driver._player.mpv
+        mpv = mpv_of(b)
         d.wait_until(lambda: str(mpv.sub_text or "").startswith(LINE), f"{LINE} shows")
-
-
-def _reload(d, b):
-    b.reload()
-    d.wait_until(lambda: not b.is_video_initialized, "it's reloading")
-    d.wait_until(lambda: b.is_playable, "it's back")
 
 
 def _vtt(seconds):

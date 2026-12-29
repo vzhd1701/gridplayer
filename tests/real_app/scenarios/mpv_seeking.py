@@ -8,6 +8,7 @@ import time
 
 from gridplayer.params.static import SeekPrecision
 from gridplayer.settings import Settings
+from tests.real_app.support.players import mpv_player
 
 SETTINGS = {"player/video_driver": "mpv_hw"}
 
@@ -16,7 +17,7 @@ def _lands(d, cell, at_s, what):
     """Where mpv is once it has stopped moving, against where it should be. And the
     cell told so, which a frame step goes from: mpv says it a moment before."""
 
-    player = cell.video_driver.video_driver._player
+    player = mpv_player(cell)
     started = time.monotonic()
 
     is_there = d.wait_until(

@@ -4,6 +4,8 @@ says it failed, and its box is hatched; what needs a loaded video is
 greyed out, Play and what a stream does on failing are not. Picked with a
 loaded one, it is left out of what only that one can take."""
 
+from tests.real_app.support.parameters_window import open_parameters
+
 SETTINGS = {
     "video_defaults/cell_view_mode": "fit",
 }
@@ -22,12 +24,7 @@ def scenario(d):
     d.check("its gear", not gear.isHidden())
 
     # left on another tab, then opened by the failed one's gear
-    manager = d.player._managers_inst["video_parameters"]
-    d.act(feature, "picture.parameters")
-    window = manager._window
-    d.wait_until(window.isVisible, "the window is open")
-    window.show_card("picture")
-    d.pump(0.3)
+    window = open_parameters(d, feature, "picture")
     gear.clicked.emit()
     d.pump(0.5)
     page = window.playback_page

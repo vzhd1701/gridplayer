@@ -17,9 +17,9 @@ from itertools import pairwise
 
 from PyQt6.QtGui import QColor
 
-from gridplayer.settings import Settings
 from tests.real_app.media import frame_shown
-from tests.real_app.scenarios.pixel_shape import _grab
+from tests.real_app.support.pictures import grab_cell
+from tests.real_app.support.players import is_mpv_driver
 
 CLIP_FRAMES = 45
 
@@ -32,7 +32,7 @@ WRAP_MS = 150
 def scenario(d):
     _clip(d)
 
-    if _is_mpv():
+    if is_mpv_driver():
         _sound(d)
 
 
@@ -56,7 +56,7 @@ def _clip(d):
     # the first starts late, and the run ends in the middle of one
     whole = passes[1:]
     d.check("the clip goes round", len(whole) >= 2, len(passes))
-    end = CLIP_FRAMES - 1 if _is_mpv() else CLIP_FRAMES - 2
+    end = CLIP_FRAMES - 1 if is_mpv_driver() else CLIP_FRAMES - 2
     d.check(
         f"the clip reaches frame {end + 1} of {CLIP_FRAMES}",
         any(max(seen) >= end for seen in whole),
@@ -96,11 +96,6 @@ def _sound(d):
     )
 
 
-def _is_mpv() -> bool:
-    driver = Settings().get("player/video_driver")
-    return str(getattr(driver, "value", driver)).startswith("mpv")
-
-
 def _shown(b) -> int:
-    image = _grab(b)
+    image = grab_cell(b)
     return frame_shown(QColor(image.pixel(image.width() // 2, image.height() // 2)))

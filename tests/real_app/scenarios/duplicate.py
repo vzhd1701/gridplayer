@@ -13,17 +13,7 @@ from PyQt6.QtWidgets import QLabel
 
 from gridplayer.models.grid_state import GridState
 from gridplayer.params.static import GridMode
-
-
-def _names(d):
-    return [
-        b.video_params.uri.name
-        for b in d.ctx.video_blocks.blocks_for_ids(d.managers.grid.layout_order())
-    ]
-
-
-def _by_name(d, name):
-    return next(b for b in d.cells if b.video_params.uri.name == name)
+from tests.real_app.support.cells import cell_named, names_in_order, open_videos
 
 
 def _copies(d, name):
@@ -59,9 +49,7 @@ def _asked(d, do) -> list[str]:
 
 
 def scenario(d):
-    d.open(*d.media.clips)
-    d.wait_until(lambda: len(d.cells) == 3, "three cells")
-    d.wait_until(lambda: all(c.is_video_initialized for c in d.cells), "loaded")
+    open_videos(d, *d.media.clips)
 
     # Fit Shapes, reordered: a copy doesn't turn Reorder to Fit off, as a
     # drop on a place does
@@ -71,7 +59,7 @@ def scenario(d):
     d.pump(0.3)
 
     # the middle one: halfway, paused, zoomed in, with its sound
-    middle = _by_name(d, "b.mp4")
+    middle = cell_named(d, "b.mp4")
     d.act(middle, "seek.to_percent.50")
     d.run(middle, "active_block.do", "set_pause", True)
     d.wait_until(lambda: middle.video_params.is_paused, "paused")
@@ -116,10 +104,10 @@ def scenario(d):
         GridState(mode=GridMode.FIXED, rows=2, cols=3, preallocate=True)
     )
     d.pump(0.5)
-    before = _names(d)
-    d.act(_by_name(d, "a.mp4"), "video.duplicate")
+    before = names_in_order(d)
+    d.act(cell_named(d, "a.mp4"), "video.duplicate")
     d.wait_until(lambda: len(d.cells) == 5, "copied in the Fixed Grid")
-    after = _names(d)
+    after = names_in_order(d)
     at = before.index("a.mp4")
     d.check(
         "right after a.mp4",
@@ -144,7 +132,7 @@ def scenario(d):
     d.managers.grid.cmd_set_grid_mode(GridMode.FREE)
     d.pump(0.5)
     d.through_modal(
-        lambda: d.act(_by_name(d, "c.mp4"), "video.duplicate"),
+        lambda: d.act(cell_named(d, "c.mp4"), "video.duplicate"),
         "6_free_tiles_no_room",
         inspect=_says("No room for the new videos."),
     )
@@ -152,9 +140,9 @@ def scenario(d):
     d.check("still six", len(d.cells) == 6, len(d.cells))
 
     # one closed: room for a tile of its own
-    d.act(_by_name(d, "c.mp4"), "video.close")
+    d.act(cell_named(d, "c.mp4"), "video.close")
     d.wait_until(lambda: len(d.cells) == 5, "one closed")
-    d.act(_by_name(d, "b.mp4"), "video.duplicate")
+    d.act(cell_named(d, "b.mp4"), "video.duplicate")
     d.wait_until(lambda: len(d.cells) == 6, "copied in Free Tiles")
     d.pump(0.5)
     d.check("three of b.mp4", len(_copies(d, "b.mp4")) == 3)
@@ -166,14 +154,14 @@ def scenario(d):
     d.pump(0.5)
     d.check(
         "not asked, arranged",
-        not _asked(d, lambda: d.act(_by_name(d, "a.mp4"), "video.duplicate")),
+        not _asked(d, lambda: d.act(cell_named(d, "a.mp4"), "video.duplicate")),
     )
     d.wait_until(lambda: len(d.cells) == 7, "copied in arranged Free Tiles")
     d.managers.grid.cmd_set_grid_mode(GridMode.MOSAIC)
     d.pump(0.5)
     d.check(
         "not asked, Mosaic",
-        not _asked(d, lambda: d.act(_by_name(d, "a.mp4"), "video.duplicate")),
+        not _asked(d, lambda: d.act(cell_named(d, "a.mp4"), "video.duplicate")),
     )
     d.wait_until(lambda: len(d.cells) == 8, "copied in Mosaic")
     d.pump(0.5)

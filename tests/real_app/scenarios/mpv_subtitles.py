@@ -15,18 +15,16 @@ from gridplayer.models.subtitle_selection import SubtitleExternal, SubtitleTrack
 from gridplayer.mpv_player import abilities
 from gridplayer.params.static import VideoTransform
 from tests.real_app.composed import is_direct
-from tests.real_app.media import _ffmpeg, _pattern
-from tests.real_app.scenarios.mpv_transport import _mpv
-from tests.real_app.scenarios.mpv_view import (
-    _close,
-    _corners_clip,
-    _corners_of,
-    _corners_on_show,
-    _open,
-    _reference,
-    _take_screenshot,
+from tests.real_app.media import ffmpeg, pattern
+from tests.real_app.support.cells import close_video, open_video, reload_video
+from tests.real_app.support.corners import (
+    corners_after,
+    corners_clip,
+    corners_of,
+    corners_on_show,
 )
-from tests.real_app.scenarios.pixel_shape import _grab
+from tests.real_app.support.pictures import grab_cell, take_screenshot
+from tests.real_app.support.players import mpv_of
 
 SETTINGS = {
     "player/video_driver": "mpv_hw",
@@ -50,59 +48,55 @@ def scenario(d):
 
 def _says(d, b, text):
     # the lines leave half a second between them
-    d.wait_until(lambda: str(_mpv(b).sub_text or "").startswith(text), f"{text} shows")
-
-
-def _reload(d, b):
-    b.reload()
-    d.wait_until(lambda: not b.is_video_initialized, "it's reloading")
-    d.wait_until(lambda: b.is_playable, "it's back")
+    d.wait_until(
+        lambda: str(mpv_of(b).sub_text or "").startswith(text), f"{text} shows"
+    )
 
 
 def _the_files_tracks(d):
-    b = _open(d, d.media.feature)
+    b = open_video(d, d.media.feature)
 
     d.check("nothing shows to begin with", b.subtitles.track_showing == -1)
     d.check("both tracks are listed", len(b.subtitles.tracks) == 2, b.subtitles.tracks)
 
     d.choose(b, "active_block.subtitle_track_menu", "French")
     _says(d, b, "Francais")
-    _reload(d, b)
+    reload_video(d, b)
     _says(d, b, "Francais")
 
     d.choose(b, "active_block.subtitle_track_menu", "Off")
-    d.wait_until(lambda: not _mpv(b).sub_text, "nothing shows")
-    _reload(d, b)
+    d.wait_until(lambda: not mpv_of(b).sub_text, "nothing shows")
+    reload_video(d, b)
     d.check("still off", b.subtitles.track_showing == -1, b.subtitles.track_showing)
 
     # the file marks the first
     d.choose(b, "active_block.subtitle_track_menu", "Default")
     _says(d, b, "English")
-    _reload(d, b)
+    reload_video(d, b)
     _says(d, b, "English")
 
     b.subtitles.set_languages("fr")
     b.subtitles.apply_preference()
     _says(d, b, "Francais")
-    _reload(d, b)
+    reload_video(d, b)
     _says(d, b, "Francais")
 
     b.subtitles.set_languages("ja")
-    d.wait_until(lambda: not _mpv(b).sub_text, "none in the language asked for")
+    d.wait_until(lambda: not mpv_of(b).sub_text, "none in the language asked for")
 
     d.act(b, "subtitles.delay.later")
     delay = b.video_params.subtitle_delay_ms
     d.wait_until(lambda: _is_delayed(b, delay), "mpv moves them")
-    _reload(d, b)
-    d.check("and after a reload", _is_delayed(b, delay), _mpv(b).sub_delay)
+    reload_video(d, b)
+    d.check("and after a reload", _is_delayed(b, delay), mpv_of(b).sub_delay)
     d.act(b, "subtitles.delay.reset")
-    d.wait_until(lambda: _mpv(b).sub_delay == 0, "and back")
+    d.wait_until(lambda: mpv_of(b).sub_delay == 0, "and back")
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _is_delayed(b, delay_ms) -> bool:
-    return abs(_mpv(b).sub_delay * 1000 - delay_ms) < 1
+    return abs(mpv_of(b).sub_delay * 1000 - delay_ms) < 1
 
 
 def _files_beside_it(d):
@@ -121,7 +115,7 @@ def _files_beside_it(d):
         "WEBVTT\n\n00:00:00.000 --> 00:01:00.000\nTwin vtt\n", encoding="utf-8"
     )
 
-    b = _open(d, video)
+    b = open_video(d, video)
 
     d.choose(b, "active_block.subtitle_track_menu", "Detect Subtitle Files")
     d.wait_until(lambda: b.subtitles.discovered_files, "German is found")
@@ -136,7 +130,7 @@ def _files_beside_it(d):
         b.subtitles.external_tracks,
     )
 
-    _reload(d, b)
+    reload_video(d, b)
     _says(d, b, "Deutsch")
 
     d.choose(b, "active_block.subtitle_track_menu", "French")
@@ -146,7 +140,7 @@ def _files_beside_it(d):
 
     b.subtitles.add_external([italian])
     _says(d, b, "Italiano")
-    _reload(d, b)
+    reload_video(d, b)
     _says(d, b, "Italiano")
     b.subtitles.show_external(str(german))
     _says(d, b, "Deutsch")
@@ -160,7 +154,7 @@ def _files_beside_it(d):
     d.wait_until(lambda: len(b.subtitles.external_tracks) == 2, "both on")
     b.subtitles.show_external(str(twin_vtt))
     _says(d, b, "Twin vtt")
-    _reload(d, b)
+    reload_video(d, b)
     _says(d, b, "Twin vtt")
     b.subtitles.remove_external()
     d.wait_until(lambda: b.is_playable, "they're gone")
@@ -172,10 +166,10 @@ def _files_beside_it(d):
     d.wait(1)
     d.check("a file with no subtitles in it", not b.subtitles.external_track_ids)
     d.check("it still plays", b.is_playable)
-    _reload(d, b)
+    reload_video(d, b)
     d.check("nor does it stop a load", b.is_playable)
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _srt(text):
@@ -184,17 +178,17 @@ def _srt(text):
 
 def _vobsub(d):
     folder = d.out / "vobsub"
-    folder.mkdir()
+    folder.mkdir(exist_ok=True)
 
     video = _black_clip(d, folder / "dvd.mkv", "640x360")
     index = folder / "dvd.idx"
     _write_vobsub(index, ("en", "de"))
 
-    b = _open(d, video)
+    b = open_video(d, video)
 
     if not abilities.known().reads_subtitle_file(index):
         _greyed_out(d, b, index)
-        _close(d, b)
+        close_video(d, b)
         return
 
     b.subtitles.add_external([index])
@@ -211,13 +205,13 @@ def _vobsub(d):
         selection,
     )
 
-    _reload(d, b)
-    d.check("and picked again", _mpv(b).sid == second, _mpv(b).sid)
+    reload_video(d, b)
+    d.check("and picked again", mpv_of(b).sid == second, mpv_of(b).sid)
     # told only when it's opened with the video: mpv forgets it for a file added later
     d.check("it says what it is", b.subtitles.external_track_name(second) == "German")
     d.wait_until(lambda: _lit(b) > 0, "and shown")
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _greyed_out(d, b, file):
@@ -234,7 +228,7 @@ def _greyed_out(d, b, file):
 
 def _character_sets(d):
     folder = d.out / "sets"
-    folder.mkdir()
+    folder.mkdir(exist_ok=True)
 
     video = _black_clip(d, folder / "text.mkv", "320x180")
 
@@ -249,34 +243,34 @@ def _character_sets(d):
 
 
 def _in_character_set(d, video, file, encoding, text):
-    b = _open(d, video)
+    b = open_video(d, video)
 
     b.subtitles.add_external([file])
     d.wait_until(lambda: b.subtitles.external_track_ids, f"{file.name} is on")
     b.subtitles.set_encoding(encoding)
     d.wait_until(
-        lambda: b.is_playable and encoding in _mpv(b).sub_codepage, "read again"
+        lambda: b.is_playable and encoding in mpv_of(b).sub_codepage, "read again"
     )
     _says(d, b, text)
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _tracks_with_nothing_to_name_them(d):
     folder = d.out / "unnamed"
-    folder.mkdir()
+    folder.mkdir(exist_ok=True)
 
     for number in (1, 2):
         (folder / f"{number}.srt").write_text(_srt(f"Track {number}"), encoding="utf-8")
 
-    _ffmpeg(
-        *_pattern(60, "320x180", "color"),
+    ffmpeg(
+        *pattern(60, "320x180", "color"),
         "-i", "1.srt", "-i", "2.srt", "-map", "0:v", "-map", "1", "-map", "2",
         "-c:v", "libx264", "-preset", "ultrafast", "-c:s", "srt", "plain.mkv",
         cwd=folder,
     )  # fmt: skip
 
-    b = _open(d, folder / "plain.mkv")
+    b = open_video(d, folder / "plain.mkv")
 
     second = list(b.subtitles.tracks)[1]
     b.subtitles.set_track(second)
@@ -289,22 +283,22 @@ def _tracks_with_nothing_to_name_them(d):
         selection,
     )
 
-    _reload(d, b)
+    reload_video(d, b)
     _says(d, b, "Track 2")
 
     # what a playlist saved on VLC has, which counts every kind of track together
     b.video_params.subtitle_selection = SubtitleTrackId(id=4, position=1)
-    _reload(d, b)
+    reload_video(d, b)
     _says(d, b, "Track 2")
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _showing_the_line(d, size):
     folder = d.out / f"line_{size}"
     folder.mkdir(exist_ok=True)
 
-    b = _open(d, _black_clip(d, folder / "line.mkv", size, "A line of text"))
+    b = open_video(d, _black_clip(d, folder / "line.mkv", size, "A line of text"))
     b.subtitles.set_track(next(iter(b.subtitles.tracks)))
     d.wait_until(lambda: _lit(b) > 0, "the line shows")
 
@@ -315,11 +309,11 @@ def _style_as_it_plays(d):
     from gridplayer.models.subtitle_style import SubtitleStyle
 
     b = _showing_the_line(d, "640x360")
-    mpv_before = _mpv(b)
+    mpv_before = mpv_of(b)
 
     b.subtitles.set_style(SubtitleStyle(color="#ff0000"))
     d.wait_until(lambda: _is_line(b, QColor("#ff0000")), "it turns red")
-    d.check("with no reload", _mpv(b) is mpv_before)
+    d.check("with no reload", mpv_of(b) is mpv_before)
 
     b.subtitles.set_style(SubtitleStyle())
     d.wait_until(lambda: _is_line(b, QColor("#ffffff")), "and back")
@@ -329,9 +323,9 @@ def _style_as_it_plays(d):
     d.wait_until(lambda: _lit(b) > small * 2, "bigger")
     b.subtitles.set_style(SubtitleStyle())
 
-    d.check("still with no reload", _mpv(b) is mpv_before)
+    d.check("still with no reload", mpv_of(b) is mpv_before)
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _kept_on_show(d):
@@ -364,10 +358,10 @@ def _kept_on_show(d):
     # Where mpv places the picture in a window over the part on show (Direct, zoomed
     # in far, or on X11), it lays the line out in that window: nothing to keep up
     if not _is_placed(b):
-        d.wait_until(lambda: _mpv(b).sub_scale < 1, "they keep up as it zooms")
+        d.wait_until(lambda: mpv_of(b).sub_scale < 1, "they keep up as it zooms")
         # past what it takes, mpv would refuse it and leave the line as wide as the
         # picture
-        d.wait_until(lambda: _mpv(b).sub_margin_x > 25, "kept to what's on show")
+        d.wait_until(lambda: mpv_of(b).sub_margin_x > 25, "kept to what's on show")
     if settle is not None:
         settle.setInterval(settle_ms)
         settle.start()
@@ -375,20 +369,20 @@ def _kept_on_show(d):
     d.wait_until(lambda: _lit(b) > 0, "zoomed in")
     d.act(b, "view.zoom.reset")
 
-    _close(d, b)
+    close_video(d, b)
 
     # a flip is of the picture, and the picture here is black
     b = _showing_the_line(d, "640x360")
     d.wait(0.5)
-    plain = _grab(b)
+    plain = grab_cell(b)
 
     b.set_transform(VideoTransform.HFLIP)
     d.wait_until(lambda: b.is_playable and _lit(b) > 0, "flipped")
     d.wait(0.5)
-    difference, lit = _difference(plain, _grab(b)), _lit(b)
+    difference, lit = _difference(plain, grab_cell(b)), _lit(b)
     d.check("the line isn't", difference < lit / 20, (difference, lit))
 
-    _close(d, b)
+    close_video(d, b)
 
     _flips_with_a_line(d)
 
@@ -396,7 +390,7 @@ def _kept_on_show(d):
     # mpv draws at its window's size on Direct
     b = _showing_the_line(d, "160x90")
     if is_direct(b):
-        _close(d, b)
+        close_video(d, b)
         return
 
     surface = b.video_driver.video_surface
@@ -405,7 +399,7 @@ def _kept_on_show(d):
     d.choose(b, "active_block.subtitle_track_menu", "Off")
     d.wait_until(lambda: surface.frame_size()[0] == 160, "only as big as it is")
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _flips_with_a_line(d):
@@ -415,13 +409,13 @@ def _flips_with_a_line(d):
     line.write_text(_srt("A line"), encoding="utf-8")
 
     for file_turn in (VideoTransform.NONE, VideoTransform.ROTATE_90):
-        b = _open(d, _corners_clip(d, file_turn))
+        b = open_video(d, corners_clip(d, file_turn))
         b.subtitles.add_external([line])
         d.wait_until(lambda b=b: b.subtitles.external_track_ids, "the line is on")
 
         for transform in (VideoTransform.HFLIP, VideoTransform.TRANSPOSE):
             what = f"file {file_turn.name}, {transform.name}"
-            expected = _reference(transform, file_turn)
+            expected = corners_after(transform, file_turn)
 
             b.set_transform(transform)
             d.wait_until(
@@ -439,16 +433,16 @@ def _flips_with_a_line(d):
                     lambda s=surface: s._is_flip_in_mpv, f"{what}: mpv flips it"
                 )
             d.wait_until(
-                lambda b=b, e=expected: _corners_on_show(b) == e,
+                lambda b=b, e=expected: corners_on_show(b) == e,
                 f"{what}: with the line, as it should be",
             )
 
-            image = _take_screenshot(d, b)
+            image = take_screenshot(d, b)
             whole = QRect(0, 0, image.width(), image.height())
             d.check(
                 f"{what}: and the screenshot",
-                _corners_of(image, whole) == expected,
-                (_corners_of(image, whole), expected),
+                corners_of(image, whole) == expected,
+                (corners_of(image, whole), expected),
             )
 
             d.choose(b, "active_block.subtitle_track_menu", "Off")
@@ -457,7 +451,7 @@ def _flips_with_a_line(d):
                     lambda s=surface: not s._is_flip_in_mpv, f"{what}: painted"
                 )
             d.wait_until(
-                lambda b=b, e=expected: _corners_on_show(b) == e,
+                lambda b=b, e=expected: corners_on_show(b) == e,
                 f"{what}: with none, as it should be",
             )
 
@@ -465,7 +459,7 @@ def _flips_with_a_line(d):
             if not is_flipped_by_mpv:
                 d.wait_until(lambda s=surface: s._is_flip_in_mpv, f"{what}: mpv again")
 
-        _close(d, b)
+        close_video(d, b)
 
 
 def _is_placed(b) -> bool:
@@ -481,8 +475,8 @@ def _black_clip(d, path, size, line="A line"):
     srt = path.with_suffix(".line.srt")
     srt.write_text(_srt(line), encoding="utf-8")
 
-    _ffmpeg(
-        *_pattern(60, size, "color"),
+    ffmpeg(
+        *pattern(60, size, "color"),
         "-i", srt.name, "-map", "0:v", "-map", "1", "-c:v", "libx264",
         "-preset", "ultrafast", "-c:s", "srt", "-metadata:s:s:0", "language=eng",
         path.name, cwd=path.parent,
@@ -500,7 +494,7 @@ def _every_other_pixel(image):
 
 
 def _lit(b) -> int:
-    image = _grab(b)
+    image = grab_cell(b)
 
     return sum(
         1
@@ -516,7 +510,7 @@ def _brightness(color) -> int:
 def _is_line(b, color) -> bool:
     """Whether the brightest of what's on show is this colour."""
 
-    image = _grab(b)
+    image = grab_cell(b)
     brightest = max(
         (image.pixelColor(x, y) for x, y in _every_other_pixel(image)),
         key=_brightness,

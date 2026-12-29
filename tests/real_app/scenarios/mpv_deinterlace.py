@@ -14,10 +14,10 @@ from PyQt6.QtGui import qGray
 from gridplayer.mpv_player import abilities, deinterlace, player
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.static import VideoDeinterlaceMode
-from tests.real_app.media import _ffmpeg
-from tests.real_app.scenarios.mpv_subtitles import _reload
-from tests.real_app.scenarios.mpv_transport import _mpv
-from tests.real_app.scenarios.mpv_view import _close, _open, _take_screenshot
+from tests.real_app.media import ffmpeg
+from tests.real_app.support.cells import close_video, open_video, reload_video
+from tests.real_app.support.pictures import take_screenshot
+from tests.real_app.support.players import mpv_of, mpv_player
 
 SETTINGS = {
     "player/video_driver": "mpv_hw",
@@ -88,7 +88,7 @@ def _clip(d, name, graph, *flags):
     path = d.out / name
 
     if not path.exists():
-        _ffmpeg(
+        ffmpeg(
             "-f",
             "lavfi",
             "-i",
@@ -108,7 +108,7 @@ def _clip(d, name, graph, *flags):
 def _comb(d, b) -> int:
     """How much rows differ from the next one, for each row of those looked at."""
 
-    image = _take_screenshot(d, b)
+    image = take_screenshot(d, b)
     width, height = image.width(), image.height()
     first = height // 4
 
@@ -144,7 +144,7 @@ def _check_comb(d, b, what, is_combed):
 
 
 def _as_it_plays(d, flagged):
-    b = _open(d, flagged)
+    b = open_video(d, flagged)
 
     _check_comb(d, b, "automatic, file says interlaced", is_combed=False)
 
@@ -162,30 +162,30 @@ def _as_it_plays(d, flagged):
     d.check("none of that took a reload", b.is_video_initialized)
 
     d.act(b, "picture.deinterlace.off")
-    _reload(d, b)
+    reload_video(d, b)
     _check_comb(d, b, "still off after a reload", is_combed=True)
 
     d.act(b, "picture.deinterlace.on")
     d.act(b, "picture.deinterlace_mode.yadif")
-    _reload(d, b)
+    reload_video(d, b)
     _check_comb(d, b, "a mode after a reload", is_combed=False)
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _wait_for_rate(d, b, rate, what, slack=4):
     d.wait_until(
-        lambda: abs((_mpv(b).estimated_vf_fps or 0) - rate) < slack,
+        lambda: abs((mpv_of(b).estimated_vf_fps or 0) - rate) < slack,
         f"{what}: {rate} pictures a second",
         timeout=8,
     )
 
 
 def _modes(d, flagged):
-    b = _open(d, flagged)
+    b = open_video(d, flagged)
     d.act(b, "picture.deinterlace.on")
 
-    size = tuple(_mpv(b).video_out_params[key] for key in ("w", "h"))
+    size = tuple(mpv_of(b).video_out_params[key] for key in ("w", "h"))
 
     for action, rate in MODE_RATES.items():
         if _is_missing(action):
@@ -203,10 +203,10 @@ def _modes(d, flagged):
         if action != "picture.deinterlace_mode.ivtc":
             _check_comb(d, b, action, is_combed=False)
 
-        params = _mpv(b).video_out_params
+        params = mpv_of(b).video_out_params
         d.check(f"{action}: the same size", (params["w"], params["h"]) == size)
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _combs_of_many(d, b) -> list[int]:
@@ -231,7 +231,7 @@ def _film_state(b, combs) -> dict:
     """What a film check found, and what mpv was doing: every shot clean once, on
     a macOS runner with software decoding (2026-11-26), with nothing to say why."""
 
-    mpv = _mpv(b)
+    mpv = mpv_of(b)
 
     return {
         "combs": combs,
@@ -256,7 +256,7 @@ def _film(d):
         d.left_out("film matched up: no IVTC in this libmpv")
         return
 
-    b = _open(d, _clip(d, "film.mkv", _TELECINE, *_FLAGS))
+    b = open_video(d, _clip(d, "film.mkv", _TELECINE, *_FLAGS))
 
     d.act(b, "picture.deinterlace.off")
     combs = _combs_of_many(d, b)
@@ -267,30 +267,30 @@ def _film(d):
     combs = _combs_of_many(d, b)
     d.check("film, matched up: clean", max(combs) < CLEAN, _film_state(b, combs))
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _automatic_goes_by_the_file(d, flagged, unflagged):
-    b = _open(d, unflagged)
+    b = open_video(d, unflagged)
     _check_comb(d, b, "automatic, file says nothing", is_combed=True)
     d.act(b, "picture.deinterlace.on")
     _check_comb(d, b, "on, file says nothing", is_combed=False)
-    _close(d, b)
+    close_video(d, b)
 
     # Only asked of a name once the file has said so, by its frames
     for clip, what, is_combed in (
         (flagged, "file says interlaced", False),
         (unflagged, "file says nothing", True),
     ):
-        b = _open(d, clip)
+        b = open_video(d, clip)
         d.act(b, "picture.deinterlace_mode.yadif")
         d.act(b, "picture.deinterlace.auto")
         _check_comb(d, b, f"automatic, by name, {what}", is_combed)
-        _close(d, b)
+        close_video(d, b)
 
 
 def _paused(d, flagged):
-    b = _open(d, flagged)
+    b = open_video(d, flagged)
     d.act(b, "picture.deinterlace.off")
     b.set_pause(True)
     d.wait_until(lambda: b.video_params.is_paused, "it's paused")
@@ -304,11 +304,11 @@ def _paused(d, flagged):
     # by name, Automatic only hears of it from a frame, the one there's going to be
     d.act(b, "picture.deinterlace_mode.yadif")
     d.act(b, "picture.deinterlace.auto")
-    _reload(d, b)
+    reload_video(d, b)
     d.check("paused after the reload", b.video_params.is_paused)
     d.wait_until(lambda: _comb(d, b) < CLEAN, "automatic, by name, opened paused")
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _paused_to_automatic(d, flagged):
@@ -323,8 +323,8 @@ def _paused_to_automatic(d, flagged):
 
 
 def _paused_to_automatic_from(d, flagged, *first):
-    b = _open(d, flagged)
-    loaded = b.video_driver.video_driver._player
+    b = open_video(d, flagged)
+    loaded = mpv_player(b)
 
     for action in first:
         d.act(b, action)
@@ -340,16 +340,16 @@ def _paused_to_automatic_from(d, flagged, *first):
     d.wait(1.5)
 
     d.check(f"from {first}: paused still", b.video_params.is_paused)
-    d.check(f"from {first}: no reload", b.video_driver.video_driver._player is loaded)
+    d.check(f"from {first}: no reload", mpv_player(b) is loaded)
     d.wait_until(lambda: _comb(d, b) < CLEAN, f"from {first}: goes by the file")
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _frame_steps(d, flagged):
     """However many pictures a second a mode makes, a step is a frame of the video."""
 
-    b = _open(d, flagged)
+    b = open_video(d, flagged)
     b.set_pause(True)
     d.wait_until(lambda: b.video_params.is_paused, "it's paused")
     # by hand, so on the key frame before it, 8.3 s in, where seeks by hand are fast
@@ -376,7 +376,7 @@ def _frame_steps(d, flagged):
                 )
                 d.wait(0.1)
 
-    _close(d, b)
+    close_video(d, b)
 
 
 def _a_filter_it_has_not_got(d, flagged):
@@ -389,19 +389,19 @@ def _a_filter_it_has_not_got(d, flagged):
             abilities, "_known", abilities.Abilities(frozenset(), frozenset())
         ),
     ):
-        b = _open(d, flagged)
+        b = open_video(d, flagged)
         d.act(b, "picture.deinterlace.on")
         d.act(b, "picture.deinterlace_mode.yadif")
 
         d.wait_until(lambda: mode in player._REFUSED_MODES, "it's refused")
-        d.wait_until(lambda: not _mpv(b).vf, "the filter's gone")
-        d.wait_until(lambda: _mpv(b).deinterlace is True, "mpv's own takes over")
+        d.wait_until(lambda: not mpv_of(b).vf, "the filter's gone")
+        d.wait_until(lambda: mpv_of(b).deinterlace is True, "mpv's own takes over")
         _check_comb(d, b, "a mode it hasn't got", is_combed=False)
 
-        _reload(d, b)
-        d.check("it isn't tried again", not _mpv(b).vf)
+        reload_video(d, b)
+        d.check("it isn't tried again", not mpv_of(b).vf)
         _check_comb(d, b, "a mode it hasn't got, from the start", is_combed=False)
-        _close(d, b)
+        close_video(d, b)
 
     player._REFUSED_MODES.clear()
 
@@ -420,11 +420,11 @@ def _hardware_keeps_up(d, flagged):
         d.act(b, "picture.deinterlace.on")
 
     d.wait_until(
-        lambda: all((_mpv(b).estimated_vf_fps or 0) > 40 for b in blocks),
+        lambda: all((mpv_of(b).estimated_vf_fps or 0) > 40 for b in blocks),
         "each deinterlaced",
     )
 
-    decoders = [_mpv(b).hwdec_current for b in blocks]
+    decoders = [mpv_of(b).hwdec_current for b in blocks]
     d.note(f"decoding with {decoders}", blocks[0])
 
     for round_number in range(10):
@@ -443,8 +443,8 @@ def _hardware_keeps_up(d, flagged):
             b.set_pause(False)
 
     d.check(
-        "still the same decoder", [_mpv(b).hwdec_current for b in blocks] == decoders
+        "still the same decoder", [mpv_of(b).hwdec_current for b in blocks] == decoders
     )
 
     for b in blocks:
-        _close(d, b)
+        close_video(d, b)

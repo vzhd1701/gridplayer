@@ -14,6 +14,7 @@ from gridplayer.models.stream import (
     Streams,
     StreamSessionOpts,
 )
+from tests.real_app.support.players import mpv_player
 
 SETTINGS = {
     "player/video_driver": "mpv_hw",
@@ -28,7 +29,7 @@ def scenario(d):
     cell = d.wait_for_cell("master.m3u8")
 
     media = cell.video_driver.media
-    player = cell.video_driver.video_driver._player
+    player = mpv_player(cell)
 
     d.check("the sound was opened apart", player.media_input.stream_audio is not None)
     d.check("as the video's own", media.external_audio_ids == (), media.audio_tracks)
@@ -101,7 +102,7 @@ def _files_in_fragments(d, cell):
         lambda: cell.is_playable and cell.video_driver.length > 60000, "the file plays"
     )
 
-    player = cell.video_driver.video_driver._player
+    player = mpv_player(cell)
 
     d.check(
         "as the file it is", player.mpv.file_format != "hls", player.mpv.file_format

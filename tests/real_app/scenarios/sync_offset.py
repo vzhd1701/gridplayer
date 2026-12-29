@@ -17,6 +17,7 @@ from statistics import median
 
 from gridplayer.params.static import SeekSyncMode
 from gridplayer.widgets.video_block_sync import SyncHold
+from tests.real_app.support.parameters_window import open_parameters
 
 SETTINGS = {"playlist/pause_sync": True}
 
@@ -235,12 +236,7 @@ def scenario(d):
     )
 
     # the Parameters window
-    manager = d.player._managers_inst["video_parameters"]
-    d.act(follow, "picture.parameters")
-    window = manager._window
-    d.wait_until(window.isVisible, "the window is open")
-    window.show_card("jump")
-    d.pump(0.3)
+    window = open_parameters(d, follow, "jump")
     page = window.playback_page
     d.check(
         "it shows the offset", page.offset_box.text() == "-0:03", page.offset_box.text()

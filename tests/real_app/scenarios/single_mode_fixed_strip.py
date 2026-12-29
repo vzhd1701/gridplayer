@@ -12,6 +12,7 @@ from PyQt6.QtGui import QCursor
 from PyQt6.QtTest import QTest
 
 from gridplayer.params.static import StripMode
+from tests.real_app.support.cells import open_videos
 
 # a window twice as wide as tall: the 16:9 videos' strip, at a quarter of
 # the height a video, is 100 * 16 / 9 = 178 wide; its three tiles, 100 high,
@@ -48,12 +49,7 @@ def _double_click(d, widget):
 
 
 def scenario(d):
-    d.player.resize(WIDTH, HEIGHT)
-    d.pump(0.3)
-
-    d.open(*d.media.clips)
-    d.wait_until(lambda: len(d.cells) == 3, "three cells")
-    d.wait_until(lambda: all(c.picture_shape for c in d.cells), "shapes known")
+    open_videos(d, *d.media.clips, size=(WIDTH, HEIGHT))
 
     d.check(
         "no strip items in the grid's menu",

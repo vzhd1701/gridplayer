@@ -4,8 +4,8 @@ the GPU. What's read of the GPU is made up here, full or not as the scenario say
 Reloaded once there's room again, it goes back to the GPU."""
 
 from gridplayer.utils.system import video_memory
-from tests.real_app.scenarios.mpv_subtitles import _reload
-from tests.real_app.scenarios.mpv_transport import _mpv
+from tests.real_app.support.cells import reload_video
+from tests.real_app.support.players import mpv_of
 
 SETTINGS = {
     "player/video_driver": "mpv_hw",
@@ -43,9 +43,9 @@ def scenario(d):
     d.check(
         "opened with room again: on the GPU", _decoder(third) == "auto", _decoder(third)
     )
-    d.check("the one on the CPU says so", _mpv(second).hwdec_current == "no")
+    d.check("the one on the CPU says so", mpv_of(second).hwdec_current == "no")
 
-    _reload(d, second)
+    reload_video(d, second)
     d.wait_until(lambda: second.time > 1000, "it plays again", timeout=30)
     d.check(
         "reloaded with room: on the GPU", _decoder(second) == "auto", _decoder(second)
@@ -69,6 +69,6 @@ def _open_playing(d, path):
 
 def _decoder(cell) -> str:
     # a list from 0.36 on, as the option became one
-    hwdec = _mpv(cell).hwdec
+    hwdec = mpv_of(cell).hwdec
 
     return ",".join(hwdec) if isinstance(hwdec, list) else hwdec

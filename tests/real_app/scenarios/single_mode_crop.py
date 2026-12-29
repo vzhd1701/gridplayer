@@ -6,13 +6,18 @@ window big. With Any, in Settings or from the menu, the phone video fills
 the window too."""
 
 from gridplayer.params.static import NO_FILL_LIMIT
-from tests.real_app.scenarios.pixel_shape import _grab, _picture, _picture_box, _ratio
+from tests.real_app.support.pictures import (
+    SHAPE_SLACK,
+    box_ratio,
+    grab_cell,
+    picture_box,
+    shoot_picture,
+)
 
 SETTINGS = {"video_defaults/cell_view_mode": "fill"}
 
 # to the pixel or so, on a few hundred
 SLACK_PX = 3
-SLACK = 0.03
 
 
 def scenario(d):
@@ -20,19 +25,19 @@ def scenario(d):
     d.open(shapes / "phone.mp4", shapes / "square.mp4")
     phone = d.wait_for_cell("phone.mp4")
     wide = d.wait_for_cell("square.mp4")
-    d.wait_until(lambda: _picture_box(_grab(phone)) is not None, "a picture is on")
+    d.wait_until(lambda: picture_box(grab_cell(phone)) is not None, "a picture is on")
 
     cut = _fill_cut(phone)
     d.check("in the grid, Fill cuts more than 20% of it", cut > 0.2, cut)
     d.wait_until(
         lambda: _is_filled(phone), "in the grid, it fills its cell all the same"
     )
-    _picture(d, phone, "grid")
+    shoot_picture(d, phone, "grid")
 
     d.act(phone, "single_mode.toggle")
     d.check("shown big", d.managers.single_mode.single_mode_video() is phone)
     d.wait_until(lambda: _is_whole(phone), "big, it is shown whole")
-    _picture(d, phone, "big_whole")
+    shoot_picture(d, phone, "big_whole")
 
     d.act(phone, "single_mode.next_video")
     d.check(
@@ -54,7 +59,7 @@ def scenario(d):
         d.ask("single_mode.is_crop", NO_FILL_LIMIT),
     )
     d.wait_until(lambda: _is_filled(phone), "with Any from the menu, it fills")
-    _picture(d, phone, "big_filled")
+    shoot_picture(d, phone, "big_filled")
 
     d.act(phone, "single_mode.crop.20")
     d.wait_until(lambda: _is_whole(phone), "with 20% from the menu, whole again")
@@ -72,18 +77,18 @@ def _fill_cut(b):
 
 
 def _is_filled(b):
-    image = _grab(b)
-    box = _picture_box(image)
+    image = grab_cell(b)
+    box = picture_box(image)
     return box is not None and _near(box, (0, image.width(), 0, image.height()))
 
 
 def _is_whole(b):
-    image = _grab(b)
-    box = _picture_box(image)
+    image = grab_cell(b)
+    box = picture_box(image)
     return (
         box is not None
         and abs(box[3] - box[2] - image.height()) <= SLACK_PX
-        and abs(_ratio(box) - 9 / 16) < SLACK
+        and abs(box_ratio(box) - 9 / 16) < SHAPE_SLACK
     )
 
 

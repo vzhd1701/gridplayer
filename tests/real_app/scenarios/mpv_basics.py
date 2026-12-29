@@ -7,8 +7,9 @@ from PyQt6.QtGui import QColor, QImage
 
 from gridplayer.mpv_player.quality import FAST
 from gridplayer.params.static import MpvPictureQuality
-from tests.real_app.composed import has_direct_picture, is_direct
-from tests.real_app.scenarios.pixel_shape import _grab, _picture_box, _ratio
+from tests.real_app.composed import is_direct
+from tests.real_app.support.pictures import box_ratio, grab_cell, picture_box
+from tests.real_app.support.players import has_mpv_picture, mpv_of, mpv_player
 
 SETTINGS = {
     "player/video_driver": "mpv_hw",
@@ -44,13 +45,6 @@ def _rendered_size(block):
     return _driver(block).video_surface.frame_size()
 
 
-def _has_picture(block) -> bool:
-    if is_direct(block):
-        return has_direct_picture(block)
-
-    return _rendered_size(block)[0] > 0
-
-
 def _picture_size(frame):
     if hasattr(frame.video_surface, "picture_size"):
         return frame.video_surface.picture_size()
@@ -61,7 +55,7 @@ def _picture_size(frame):
 def _open_paused(d, path, name):
     d.open(path)
     block = d.wait_for_cell(name)
-    d.wait_until(lambda: _has_picture(block), "a frame came")
+    d.wait_until(lambda: has_mpv_picture(block), "a frame came")
     return block
 
 
@@ -78,24 +72,24 @@ def _playing(d):
 
     d.act(first, "playback.play_pause")
     d.wait_until(lambda: not first.video_params.is_paused, "a plays")
-    before = _grab(first)
+    before = grab_cell(first)
     time_before = first.time
     d.wait(1.5)
     d.check("the time moves", first.time > time_before, (time_before, first.time))
-    d.check("the picture moves", _grab(first) != before)
+    d.check("the picture moves", grab_cell(first) != before)
     d.check("b stays paused", second.video_params.is_paused)
 
     d.act(first, "playback.play_pause")
     d.wait_until(lambda: first.video_params.is_paused, "a pauses")
     d.wait(0.3)
     paused_at = first.time
-    still = _grab(first)
+    still = grab_cell(first)
     d.wait(0.7)
-    d.check("paused, it stays", _grab(first) == still and first.time == paused_at)
+    d.check("paused, it stays", grab_cell(first) == still and first.time == paused_at)
 
     d.act(first, "seek.to_percent.50")
     d.wait_until(lambda: 9_000 <= first.time <= 11_000, "a seeks while paused")
-    d.wait_until(lambda: _grab(first) != still, "and shows where it went")
+    d.wait_until(lambda: grab_cell(first) != still, "and shows where it went")
 
     d.act(first, "video.close")
     d.act(second, "video.close")
@@ -148,8 +142,8 @@ def _resizing(d):
 
 
 def _shaped(d, what, block, ratio):
-    box = _picture_box(_grab(block))
-    shape = _ratio(box)
+    box = picture_box(grab_cell(block))
+    shape = box_ratio(box)
     d.check(what, abs(shape - ratio) < 0.05 * ratio, (box, round(shape, 3)))
 
 
@@ -188,7 +182,7 @@ def _zoom_and_pan(d):
     d.wait(0.4)
     frame = _driver(block)
     d.wait_until(lambda: frame.picture_rect() is not None, "placed")
-    whole = _grab(block)
+    whole = grab_cell(block)
     size = whole.size()
     width, height = size.width(), size.height()
 
@@ -199,7 +193,7 @@ def _zoom_and_pan(d):
     d.shot("zoomed", frame)
 
     middle = QRect(width // 4, height // 4, width // 2, height // 2)
-    off = _difference(_grab(block), _expected_zoom(whole, middle))
+    off = _difference(grab_cell(block), _expected_zoom(whole, middle))
     d.check("zoomed in, it is the middle of the picture", off < PICTURE_SLACK, off)
 
     shift_before = block.video_params.shift
@@ -219,7 +213,7 @@ def _zoom_and_pan(d):
     )
 
     d.shot("moved", frame)
-    off = _difference(_grab(block), _expected_zoom(whole, part))
+    off = _difference(grab_cell(block), _expected_zoom(whole, part))
     d.check(
         "moved, it is that part of the picture",
         off < PICTURE_SLACK,
@@ -228,7 +222,7 @@ def _zoom_and_pan(d):
 
     d.act(block, "view.zoom.reset")
     d.wait(0.4)
-    off = _difference(_grab(block), whole)
+    off = _difference(grab_cell(block), whole)
     d.check("zoom reset, the whole picture again", off < PICTURE_SLACK, off)
 
     d.act(block, "video.close")
@@ -292,13 +286,13 @@ def _reload_all(d):
     d.wait_for_cell("a.mp4")
     d.wait_for_cell("b.mp4")
     d.check("two again after Reload All", len(d.cells) == 2)
-    d.wait_until(lambda: _has_picture(d.cell("a.mp4")), "pictures again")
+    d.wait_until(lambda: has_mpv_picture(d.cell("a.mp4")), "pictures again")
     d.shot("reloaded")
 
 
 def _skipping_frames(d):
     def asks_for(block):
-        return _driver(block).video_driver._player.mpv.vd_lavc_skipframe
+        return mpv_of(block).vd_lavc_skipframe
 
     block = d.cell("a.mp4")
     d.check("every frame to begin with", asks_for(block) == "default")
@@ -323,19 +317,16 @@ def _picture_quality(d):
     """Auto goes by the cell's size, which the window this runs in decides: only
     the two that hold whatever the size are checked."""
 
-    def player(block):
-        return _driver(block).video_driver._player
-
     def scales_with(block):
-        return player(block).mpv.scale
+        return mpv_of(block).scale
 
     block = d.cell("a.mp4")
     # Software MPV scales on the CPU, its own way whatever the setting
-    if player(block)._is_software:
+    if mpv_player(block)._is_software:
         d.note("Software MPV: no picture quality to check")
         return
 
-    own = player(block)._high_quality["scale"]
+    own = mpv_player(block)._high_quality["scale"]
 
     d.change_setting("player/mpv_picture_quality", MpvPictureQuality.HIGH)
     d.wait_until(lambda: scales_with(block) == own, "mpv's own, with no reload")

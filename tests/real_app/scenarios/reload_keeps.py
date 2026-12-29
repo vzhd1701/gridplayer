@@ -4,6 +4,8 @@ too, and the others playing again once Single Mode is left."""
 
 from PyQt6.QtCore import QCoreApplication, QEvent
 
+from tests.real_app.support.cells import open_videos
+
 
 def _ids(d):
     return [c.video_id for c in d.cells]
@@ -30,9 +32,7 @@ def _paused(d):
 def scenario(d):
     commands = d.ctx.commands
 
-    d.open(*d.media.clips)
-    d.wait_until(lambda: len(d.cells) == 3, "three cells")
-    d.wait_until(lambda: all(c.is_playable for c in d.cells), "loaded")
+    open_videos(d, *d.media.clips)
     d.wait_until(lambda: not _paused(d), "playing")
     ids = _ids(d)
 
